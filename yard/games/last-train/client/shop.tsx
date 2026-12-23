@@ -169,7 +169,7 @@ function Shut(props: { readonly r: Rect; readonly px: number; readonly short: st
 /** What a phone's card says of its kind in its tooltip, where the face draws no kind tag for a tap to land on. */
 export const kindSays = (kind: string): string => (KINDS[kind] === undefined ? "" : `${kind[0]!.toUpperCase()}${kind.slice(1)}: ${KINDS[kind]} `);
 
-/** SOLD on the deck's edge, where the price of what stood there was. The second of two quick presses on what stood there opens nothing of it. */
+/** SOLD on the deck's edge, where the price of what stood there was. The second of two quick presses on that opens nothing of it. */
 function Sold(props: { readonly name: string; readonly x: number; readonly y: number }) {
   useOpenedByPress();
   const tip = useTip({ title: "Sold", line: `${props.name}: bought already.` });

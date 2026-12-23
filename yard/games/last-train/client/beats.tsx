@@ -13,6 +13,7 @@
 // - The train's own motion (rail/scenery.ts) hears four cues: `pass` as the first car of a run is about to fire,
 //   `highball` as the whistle is blown, held a moment while the train gathers speed, `car` as each car's turn comes, and
 //   `ran` as the last has fired. `next` names the car whose turn comes after this cue, so the light is with it by then.
+//   A turn ended with nothing on the train has each empty flatcar knock (`hollow`).
 // - A blow is told by its size (blow.ts): its number, its star, its throw and the land's shake go by that. `shot` names
 //   each foe the blow about to land strikes: what the car throws lands as the cue ends. A blow on several foes lands on
 //   all of them at once. A carriage taken off leaves with the blow that takes it (`torn`; `hooked`: on the hook of `n`).
@@ -265,6 +266,12 @@ const NOTCH_MS = { highball: [90], wide: [230, 420] } as const;
 const LANDS_MS = { end: 130, highball: 185 } as const;
 /** How long after the first of its two knocks the arm's landing is over. */
 const KNOCKS_MS = 70;
+/**
+ * With nothing on the train the empty carriages knock hollow, front to back, under the arm's last knock and the first
+ * foe's coming: the first so long after the pull, and each `each` after the one before, or closer where they are many. The
+ * turn waits for none of it. (Between the pull and the foe's blow nothing at all was seen of the train. Filmed, 2026-12-23.)
+ */
+const HOLLOW = { from: 185, each: 58, within: 200 } as const;
 /** Nothing answers a pull before the arm has landed. It goes by the page's own clock, so the wait is as long at Fast. */
 const waits = (ms: number): Beat => ({ beat: "hold", ms, real: true });
 /** When a carriage that couples clanks: as it is down on its flatcar (rail/lost.ts); and when the next thing may be heard. */
@@ -290,15 +297,26 @@ function pulledHighball(b: Block<LtEvent>, told: readonly Mech[]): boolean {
   return last !== undefined && b.children.filter((x) => isBlock(x) && x.block === BLOCK.car).length >= last.n + told.filter((e) => e.ev === "couple").length;
 }
 
+/** The knocks of a train that has nothing on it as the turn ends; none where a carriage has something to do. */
+function hollow(told: readonly Mech[], at: At): readonly Beat[] {
+  const flatcars = at.before?.fight?.train.flatcars ?? [];
+  if (flatcars.some((f) => f.card !== null) || told.some((e) => e.ev === "couple")) return [];
+  const each = Math.min(HOLLOW.each, HOLLOW.within / Math.max(1, flatcars.length - 1));
+  return flatcars.flatMap((_, i) => {
+    const after = HOLLOW.from + each * i;
+    return [{ beat: "scenery", cue: "hollow", who: FIG.car(i + 1), n: i + 1, after } as Beat, instep("train.hollow", after, { rate: 1.06 - 0.04 * i, gain: -i })];
+  });
+}
+
 /** The turn's end: the light on the engine, and the lever heard, which the train waits for; the whistle where a highball was blown. Wide open is told on its own, and blows its own, once the lever is over. */
-function endBeats(b: Block<LtEvent>): readonly Beat[] {
+function endBeats(b: Block<LtEvent>, at: At): readonly Beat[] {
   const told = flat(b).filter(isTrain);
   const light: Beat = { beat: "turn", who: FIG.engine };
   if (told.some((e) => e.ev === "wide")) return [light, waits(WIDE_STOP_MS), ...NOTCH_MS.wide.map((after, i) => instep("lever.notch", after, { rate: 1 - 0.08 * i, gain: 2 * i })), instep("lever.stop", WIDE_STOP_MS, { gain: 2, dip: 9 })];
   const lands = LANDS_MS.highball;
   if (pulledHighball(b, told)) return [light, waits(lands + KNOCKS_MS), { beat: "scenery", cue: "highball", ms: WHISTLE_MS, after: lands }, instep("lever.notch", NOTCH_MS.highball[0]), instep("lever.drop", lands), instep("whistle.short", lands)];
   // A card couples quietly at first; anything else waits for the second knock too.
-  return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), instep("lever.drop", LANDS_MS.end)];
+  return [light, waits(LANDS_MS.end + (told.some((e) => e.ev === "couple") ? 0 : KNOCKS_MS)), instep("lever.drop", LANDS_MS.end), ...hollow(told, at)];
 }
 
 /** A fight that pays nothing, a start's, won with fire on the train: it burns on, whatever burned up in the winning. In a run she runs free from the fall itself (`paidBeats`). */
@@ -644,7 +662,7 @@ export const cues: CueTable<Shape> = {
       case "enemyAct":
         return actBeats(b, cue.within, at);
       case "endTurn":
-        return [...endBeats(b), ...runNext(b.children, [...cue.within, b], at)];
+        return [...endBeats(b, at), ...runNext(b.children, [...cue.within, b], at)];
       case "encounterEnd":
         return wonBeats(b, at);
       // She is at the stop pressed. Into a fight she runs on.

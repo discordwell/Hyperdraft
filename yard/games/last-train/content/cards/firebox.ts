@@ -118,16 +118,16 @@ export const FIREBOX_CARDS = {
   meltdown: {
     name: "Meltdown", rarity: "rare", cost: [2, 2], paint: "azure",
     played: [
-      [{ do: "spend", n: "all" }, { do: "hit", n: 3, per: "took", to: "all" }, { do: "light", who: "all" }],
-      [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took", to: "all" }, { do: "light", who: "all" }],
+      [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took", to: "all" }],
+      [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took", to: "all" }],
     ],
     coupled: [
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "spend", n: "all" }, { do: "hit", n: 4, per: "took", to: "all" }] }],
       [{ do: "on", hears: "lost", who: "self", then: [{ do: "spend", n: "all" }, { do: "hit", n: 6, per: "took", to: "all" }] }],
     ],
     own: {
-      played: "Spend all your Heat. Each deals {hit} damage to every foe. Set your train alight.",
-      coupled: "When this carriage is destroyed, spend all your Heat. Each deals {hit} damage to every foe.",
+      played: "Spend all your Heat. Each deals {hit} damage to every foe.",
+      coupled: "When it's destroyed, spend all your Heat. Each deals {hit} damage to every foe.",
     },
   },
 } satisfies CardRows;

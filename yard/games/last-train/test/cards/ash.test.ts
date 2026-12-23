@@ -13,18 +13,18 @@ const FULL_HAND = 10;
 
 describe("the Ash cards", () => {
   theCards(ASH_CARDS, {
-    clinkers_rake: { says: "Play: Burn a Cinder in your hand to deal # damage and draw a card; without one, deal # damage. Couple for #: Burn a Cinder in your hand to deal # damage and draw a card." },
-    ash_blanket: { says: "Play: Gain # Block, and # more for each Cinder in your hand. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
+    clinkers_rake: { says: "Play: Burn a Cinder you hold to deal # damage and draw a card; without one, deal #. Couple for #: Burn a Cinder you hold to deal # damage and draw a card." },
+    ash_blanket: { says: "Play: Gain # Block, plus # for each Cinder you hold. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
     open_her_up: {
       says: "Play: Highball now. Couple: Activate the carriage behind and throw # Cinder into your next hand.",
       plus: "Play: Highball now. It throws no Cinders. Couple: Activate the carriage behind twice and throw # Cinder into your next hand.",
     },
     ash_hopper: {
-      says: "Play: Burn every Cinder in your hand. Deal # damage for each; without one, deal #. Couple: Burn every Cinder in your hand. Deal # damage for each.",
+      says: "Play: Burn every Cinder you hold. Deal # damage for each; without one, deal #. Couple: Burn every Cinder you hold. Deal # damage for each.",
       grows: [SCALE_COUNTS.cinders],
     },
     spark_shower: {
-      says: "Play: Burn every Cinder in your hand. Deal # damage to every foe for each; without one, deal #. Couple: Burn a Cinder in your hand to deal # damage to every foe.",
+      says: "Play: Burn every Cinder you hold. Deal # damage to every foe for each; without one, deal them #. Couple: Burn a Cinder you hold to deal # damage to every foe.",
       grows: [SCALE_COUNTS.cinders],
     },
     blowdown: {
@@ -32,17 +32,16 @@ describe("the Ash cards", () => {
       plus: "Play: Gain # energy, draw a card and throw # Cinder into your next hand. Couple for #: Throw # Cinder into your next hand, gain # energy and draw a card.",
     },
     slag_shot: { says: "Play: Deal # damage and throw # Cinder into your next hand. Couple: Deal # damage and throw # Cinder into your next hand." },
-    hot_hooves: { says: "Play: Deal # damage, and # more for each Cinder in your hand. Couple for #: Deal # damage, and # more for each Cinder that has burned this fight.", grows: [SCALE_COUNTS.cinders] },
+    hot_hooves: { says: "Play: Deal # damage, plus # for each Cinder you hold. Couple for #: Deal # damage, plus # for each Cinder burned this fight.", grows: [SCALE_COUNTS.cinders] },
     shake_the_grate: {
       says: "Play: Put # Cinders in your hand and generate # Heat. Couple for #: Whenever you draw a Cinder, draw # cards.",
     },
     smoke_signals: {
-      says: "Play: Burn every Cinder in your hand. Draw a card for each and # more. Couple: Burn a Cinder in your hand to draw # cards.",
-      plus: "Play: Burn every Cinder in your hand. Draw # cards for each and # more. Couple: Burn a Cinder in your hand to draw # cards.",
+      says: "Play: Burn every Cinder you hold. Draw a card, plus # for each. Couple: Burn a Cinder you hold to draw # cards.",
       grows: [SCALE_COUNTS.cinders],
     },
     burnt_ends: {
-      says: "Play: Burn every Cinder in your hand. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
+      says: "Play: Burn every Cinder you hold. Gain # energy and # Block for each. Couple for #: The first two Cinders to burn each turn give you # energy each.",
       grows: [SCALE_COUNTS.cinders],
     },
     fire_drill: {
@@ -51,7 +50,7 @@ describe("the Ash cards", () => {
     },
     slingshot: { says: "Play: Put # Cinders in your hand. This turn you can play Cinders for free. Each deals # damage. Couple: You can play Cinders for free. Each deals # damage.", grows: [SCALE_COUNTS.cinders] },
     ashes_to_ashes: { says: "Play: Put # Cinders in your hand, then burn every Cinder in it. Deal # damage to every foe for each. Couple: Whenever a Cinder burns, deal # damage to every foe.", grows: [SCALE_COUNTS.cinders] },
-    till_the_cows_come_home: { says: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make one more pass.", plus: "Play: Highball now, and again for each energy you have left. Spend it all. Couple: Your Highballs make two more passes.", grows: [SCALE_COUNTS.energy] },
+    till_the_cows_come_home: { says: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs make one more pass.", plus: "Play: Spend all your energy. Highball once, plus once for each energy spent. Couple: Your Highballs make two more passes.", grows: [SCALE_COUNTS.energy] },
   });
 
   const BUTTS = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "headbutt"] as const;

@@ -14,7 +14,8 @@ import { BELOW, IN_HOLE, belowOf, bossOf, holeOf, hollowOf, hourOf, ontoOf, plan
 import { HERO, HERO_OUT, foeFigure } from "../shape.tsx";
 import { INK as I, LIGHT, type Lighting } from "../skin.tsx";
 import { Actor, type Foe, type Ground } from "./actor.ts";
-import { EAR, STEP, aliveIn, seedOf, twitch } from "./alive.ts";
+import { EAR, aliveIn, seedOf, twitch } from "./alive.ts";
+import { STEP } from "./lives.ts";
 import type { Stamp } from "./batch.ts";
 import { blowsOf, familyOf, figure, figureAspect, inksOf, modelOf, plain, tallOf } from "./cast.ts";
 import { BEHIND, BLOW, BOSS_BLOWS, FALLS, Foes, NEARER, OWN_MOVES, REELS, RING, STILL, WOKEN, fallsBy, passes, takesBlow, type Blow } from "./foes.ts";

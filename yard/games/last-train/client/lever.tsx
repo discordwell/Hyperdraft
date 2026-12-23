@@ -33,7 +33,7 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Lever as Notch } from "../mechanics/types.ts";
 import type { LastPress } from "./come.ts";
-import { MOVED, comes, inARow, strays, usePointerMoves } from "./come.ts";
+import { GONE, MOVED, comes, hurries, inARow, strays, usePointerMoves } from "./come.ts";
 import { glyphs } from "./glyphs.tsx";
 import type { LeverPlace } from "./layout.tsx";
 import { LEVER } from "./layout.tsx";
@@ -534,12 +534,16 @@ export type LeverProps = {
   readonly onRead?: (notch: Stop | null) => void;
   /** It shows that a press hurries the turn on (taught.tsx `useHurry`): where the player last pressed, in its first words' place. */
   readonly hurry?: boolean;
+  /** The turn just ended is offered again: a mouse that has stood still since it pulled is hurrying that turn on, and pulls nothing. */
+  readonly offered?: boolean;
+  /** Such a press, lost: the offer answers it (lesson.tsx `knocks`). */
+  readonly onLost?: () => void;
   /** A card of the hand is held: the lever stands over the places marked for it, which reach under its rim. */
   readonly over?: boolean;
 };
 
 /** How far over the arm of the last lever drawn stands, and how many levers are on the page: the page that comes has the same one. */
-let stood = 0, drawn = 0;
+let armAt = 0, drawn = 0;
 
 export function Lever(props: LeverProps) {
   const { at: place, phone, pulled } = props;
@@ -553,13 +557,28 @@ export function Lever(props: LeverProps) {
   const still = levelOf(snap.shell.settings.motion) === "off" || store.clock.frozen();
   const root = useRef<HTMLDivElement>(null);
   const arm = useRef<SVGGElement>(null);
-  const [left] = useState(() => (pulled === null && !still && drawn > 0 ? stood : 0));
+  const [left] = useState(() => (pulled === null && !still && drawn > 0 ? armAt : 0));
   const angle = useRef(pulled === null ? left : STOP[pulled]);
   const run = useRef(0);
   /** The arm lies home, and a press may pull it. */
   const [home, setHome] = useState(pulled === null);
   const press = useRef<LastPress>({ at: null });
-  usePointerMoves((p) => strays(press.current, p));
+  /** Where the pointer last pressed the lever, until it has gone from there for something else; and whether that press is lost. */
+  const stood = useRef<LastPress & { lost: boolean }>({ at: null, lost: false });
+  usePointerMoves((p) => (strays(press.current, p), strays(stood.current, p, GONE)));
+  /**
+   * Regression (played by mouse, 2026-12-23): clicks on END TURN to hurry the turn on, the mouse still, ran on into the
+   * lesson's offer of that turn, and the next of them ended the turn after it: the offer was gone unread.
+   */
+  const presses = (e: PointerEvent): void => {
+    const lost = props.offered === true && hurries(stood.current, e.pointerType);
+    const at = { x: e.clientX, y: e.clientY };
+    press.current.at = at;
+    stood.current = { at, lost };
+    if (!lost) return;
+    e.stopPropagation();
+    props.onLost?.();
+  };
   /** The hand on the grip: the bearing it took it at, the notch the arm has come to, whether it has lost its hold, and whether the arm lies against the strap. */
   const hand = useRef<{ readonly id: number; readonly from: number; readonly x: number; readonly y: number; notch: Stop | null; lost: boolean; barred: boolean } | null>(null);
   /** Why the arm stops at the strap, said while the hand holds it there and a moment after. */
@@ -577,7 +596,7 @@ export function Lever(props: LeverProps) {
   /** The arm stands at `a`; what it has passed on the way of a pull lies lemon behind it. */
   const stand = (a: number, to: Stop | null, t: number): void => {
     angle.current = a;
-    stood = a;
+    armAt = a;
     arm.current?.setAttribute("transform", `rotate(${a.toFixed(2)})`);
     const el = root.current;
     if (el === null) return;
@@ -623,7 +642,7 @@ export function Lever(props: LeverProps) {
   }, [pulled]);
   useLayoutEffect(() => {
     drawn++;
-    stood = angle.current;
+    armAt = angle.current;
     return () => void drawn--;
   }, []);
   useEffect(() => {
@@ -698,7 +717,7 @@ export function Lever(props: LeverProps) {
     setHeld(false);
     setStopped((was) => (was === null ? null : { ...was, held: false }));
     // The notch under the hand is not one it has come to rest on.
-    press.current.at = { x: e.clientX, y: e.clientY };
+    press.current.at = stood.current.at = { x: e.clientX, y: e.clientY };
     if (by.notch !== null) props.onRest(by.notch, false);
     const key = pulls && by.notch !== null ? notches[by.notch].key : null;
     if (key !== null) {
@@ -726,7 +745,7 @@ export function Lever(props: LeverProps) {
     </svg>
   );
   return (
-    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={(e) => void (press.current.at = { x: e.clientX, y: e.clientY })} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
+    <div ref={root} className="lever" data-region="lever" data-lit={lit ?? undefined} data-pulled={pulled ?? undefined} role="group" aria-label="The lever" onPointerDownCapture={presses} onClickCapture={(e) => e.detail !== 0 && stood.current.lost && e.stopPropagation()} style={{ position: "absolute", left: 0, top: 0, zIndex: `calc(var(--z-live) ${props.over === true || stopped !== null ? "+ 2" : "- 1"})` }}>
       <style>{CSS}</style>
       {svg(
         <>
