@@ -41,7 +41,7 @@ ${PAIR} { background: none; border-color: transparent !important; box-shadow: no
 ${PAIR} :is([data-tip-head] .display, [data-held-mark]) { display: none !important; }
 ${PAIR} [data-explain-card], ${PAIR} [data-upgrades] { margin: 0 !important; }
 ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; font-family: var(--font-display); font-weight: 400 !important; font-size: 23px !important; line-height: 1.2; color: rgb(${LAMP}); text-shadow: 0 0 12px rgb(${NIGHT}), 0 0 4px rgb(${NIGHT}); }
-${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
+${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; font-size: 15px; }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
 ${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
@@ -106,11 +106,7 @@ ${fireInks}
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
-.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms, opacity 140ms; }
-.shore button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 ${u(34)} rgba(${LAMP}, 0.32); }
-.shore button.go:hover { background: #ffe0a4; }
-.shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
-.shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 18)}; line-height: 1; }
 
 ${cornerStyle}
 /* The lantern, and whatever else stands at the side */
@@ -209,12 +205,10 @@ ${cornerStyle}
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
 .setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
 .ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
-.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms, opacity 140ms; line-height: 1.3; }
+.shore button.way { text-align: left; padding: ${u(20, 9)} ${u(32, 22)} ${u(21, 10)}; display: flex; flex-direction: column; gap: ${u(4)}; line-height: 1.3; }
 .way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
 .way span { font-family: var(--font-body); font-weight: 500; font-size: ${u(19, 12.5)}; }
-.shore button.way[data-on] { border-color: rgb(${LAMP}); background: rgba(${LAMP}, 0.1); color: var(--paper); }
 .shore button.way[data-on] b { color: rgb(${LAMP}); }
-.shore button.way:not([data-on]):hover { border-color: rgba(${MOON}, 0.6); }
 .ways[data-small] { flex-direction: row; flex-wrap: wrap; margin-top: ${u(16)}; }
 .ways[data-small] .way { padding: ${u(8)} ${u(16)}; }
 .ways[data-small] .way span { display: none; }
@@ -260,9 +254,9 @@ ${cornerStyle}
 .story-row { width: min(92%, ${u(760, 520)}); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .story-row > :first-child { justify-self: start; }
 .story-row > :last-child { justify-self: end; }
-.story button { text-transform: lowercase; border-radius: 999px; padding: 0 26px; min-height: 50px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); font-size: 21px; }
+.story button { text-transform: lowercase; padding: 0 28px; min-height: 50px; font-size: 21px; }
 .story button::first-letter { text-transform: uppercase; }
-.story button[data-control="intro-continue"] { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
+.story-row [data-control="rules"] { align-self: center !important; width: 50px; min-width: 50px; height: 50px; padding: 0 !important; }
 .story[data-still] * { animation: none !important; }
 @keyframes story-in { from { opacity: 0; } }
 @keyframes story-nears { from { scale: 1.05; } }
