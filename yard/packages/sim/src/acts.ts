@@ -163,6 +163,14 @@ export class ActsRecord {
     if (start?.screen.screen === "encounter") this.enter(start);
   }
 
+  /** A fight already begun, taken up as it stands: what its start did is not told of any thing. */
+  stands(at: GameState): void {
+    this.enter(at);
+  }
+
+  /** Her health as the last step left it, before anything a won fight healed. */
+  health = 0;
+
   /** A fight begun outside a run: `begin` is done to a copy of `before`, as it was done to the fight's own state. */
   opens(before: GameState, begin: (sim: Sim) => void): void {
     const sim: Sim = { game: this.ears.game, state: core.cloneState(before), log: core.createLog(true) };
@@ -171,10 +179,13 @@ export class ActsRecord {
     this.look(sim.state);
   }
 
-  /** One step of the run: the state it was taken in, what was seen of it, and the act. */
-  step(before: GameState, obs: Observation, action: Action): void {
-    if (before.screen.screen === "encounter") this.act(before, obs, action);
-    else this.choice(obs, action);
+  /**
+   * One step of the run: the state it was taken in, what was seen of it, and the act. With no `obs` it is looked at only
+   * as a turn ends: what could have been played earlier in the turn is then not told apart.
+   */
+  step(before: GameState, obs: Observation | null, action: Action): void {
+    if (before.screen.screen === "encounter") this.act(before, obs ?? (action.t === "endTurn" ? core.observe(this.game, before) : null), action);
+    else if (obs !== null) this.choice(obs, action);
     const heard = core.step(this.ears.game, before, action, { events: true });
     if (!heard.ok) {
       this.unsaid.add("a step the overheard game refused");
@@ -192,11 +203,11 @@ export class ActsRecord {
 
   // ---- the player's own acts ----------------------------------------------------------------------------------------
 
-  private act(before: GameState, obs: Observation, action: Action): void {
+  private act(before: GameState, obs: Observation | null, action: Action): void {
     const { row } = this;
-    if (row === null || before.screen.screen !== "encounter" || obs.screen.view !== "encounter") return;
+    if (row === null || before.screen.screen !== "encounter") return;
     const { run } = before;
-    for (const { action: a } of obs.legal) {
+    for (const { action: a } of obs?.legal ?? []) {
       if (a.t === "play") this.playable.add(a.card);
       if (a.t === "mech") this.pressable.add(buttonKey(a));
     }
@@ -214,19 +225,20 @@ export class ActsRecord {
       row.own = (row.own ?? 0) + 1;
       this.pressed.add(buttonKey(action));
       did({ key: buttonKey(action), uid: null }, buttonKey(action));
-    } else if (action.t === "endTurn") {
+    } else if (action.t === "endTurn" && obs?.screen.view === "encounter") {
+      const { hand, energy } = obs.screen;
       const payloads = (core as { readonly payloadsOf?: typeof core.payloadsOf }).payloadsOf?.(this.game);
       const laid = payloads?.cards(action.payload) ?? [];
       for (const uid of laid) did({ key: cardKey(run.deck[uid]?.card), uid }, card(uid));
       this.current = null;
       const most = Math.max(laid.length, ...obs.legal.map((l) => (l.action.t === "endTurn" ? (payloads?.cards(l.action.payload).length ?? 0) : 0)));
-      const left = obs.screen.hand.filter((c) => !laid.includes(c.uid));
+      const left = hand.filter((c) => !laid.includes(c.uid));
       const plays = new Set(obs.legal.flatMap((l) => (l.action.t === "play" ? [l.action.card as number] : [])));
       const open = left.filter((c) => plays.has(c.uid));
-      let purse = obs.screen.energy;
+      let purse = energy;
       for (const cost of open.map((c) => c.cost ?? 0).sort((x, y) => x - y)) if (cost <= purse) (purse -= cost), row.idle++;
       row.idle = Math.min(left.length, row.idle + most - laid.length);
-      row.energy.left = obs.screen.energy;
+      row.energy.left = energy;
       const says = (cs: typeof left): string[] => cs.map((c) => card(c.uid));
       if (open.length > 0) row.could = says(open);
       const [might, never] = [left.filter((c) => !plays.has(c.uid) && this.playable.has(c.uid)), left.filter((c) => !this.playable.has(c.uid))];
@@ -277,6 +289,7 @@ export class ActsRecord {
 
   private event(e: GameEvent, where: Where, state: GameState): void {
     if (e.e === "cardGained") this.ids.set(e.card, e.def);
+    if (e.e === "hp" && e.unit.unit === "player" && this.fight !== null) this.health = e.after;
     if (e.e === "encounterStarted") return this.enterEvents(e.case, state);
     if (this.fight === null) return;
     if (e.e === "turnStarted") return this.openRow(e.turn);
@@ -453,6 +466,7 @@ export class ActsRecord {
   private enter(at: GameState): void {
     if (at.screen.screen !== "encounter") return;
     this.enterEvents(at.screen.enc.caseId, at);
+    this.health = at.run.hp;
     this.sync(at.screen.enc.enemies);
     this.openRow(at.screen.enc.turn);
     for (const h of at.screen.enc.piles.hand) this.hand.add(h.uid);
