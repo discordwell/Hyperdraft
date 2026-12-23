@@ -81,7 +81,7 @@ for (const id of wanted) {
     continue;
   }
   const recipe = RECIPES[id] ?? {};
-  const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1120, height: 700 };
+  const viewport = game.kind === 'roguelike' ? { width: 1200, height: 750 } : { width: 1728, height: 934 };
   const context = await browser.newContext({ viewport: recipe.window ?? viewport, deviceScaleFactor: 1.5 });
   await context.route(/runlog/, (route) => route.abort());
   const page = await context.newPage();
