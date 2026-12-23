@@ -29,6 +29,7 @@ import { Drawer } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
+import { RefusedLayer } from "../ui/Refused.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
@@ -450,7 +451,7 @@ export function App() {
   const kind = pageKindOf(s, route);
   const over = s.screen === "game" ? views.over(snap.model) : null;
   const Over = over?.view;
-  const intro = s.screen === "game" && s.intro ? (store.game.words.intro ?? null) : null;
+  const intro = s.intro ? (store.game.words.intro ?? null) : null;
   const motionOn = s.settings.speed !== "instant" && s.settings.motion !== "reduced" && !(s.settings.motion === "system" && systemReduced());
   // A piece a new window size moves by a step glides there (glide.ts; the owner, 2026-12-06, BRIEF 5.13).
   useGlide(box, motionOn);
@@ -582,6 +583,8 @@ export function App() {
       <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
+      {/* And one refusal, said where the press was. */}
+      <RefusedLayer w={f.size.w} />
       <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
     </BoxContext.Provider>
   );

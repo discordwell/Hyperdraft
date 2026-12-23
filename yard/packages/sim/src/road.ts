@@ -32,6 +32,9 @@ export function boldOf(name: string): Bold | null {
 
 const COSTS = { hard: 0.3, plain: 0.12, rest: 0.3 };
 
+/** A shop is worth the way with the price of two common cards in hand, in the game's own money: a game may count in coins or in buttons. */
+const TWO_CARDS = 2;
+
 /** The keys of the ways a bold player leaves open here; null where there is nothing to choose or no map. */
 export function boldWays(game: Game, obs: Observation, bold: Bold): readonly string[] | null {
   if (obs.screen.view !== "board" || obs.run.map === undefined) return null;
@@ -60,7 +63,7 @@ export function boldWays(game: Game, obs: Observation, bold: Bold): readonly str
       case "study":
         return on(hp < bold.rest ? 0 : 1.2, hp);
       case "fence":
-        return on(obs.run.gold >= 100 ? 1 : 0.3, hp);
+        return on(obs.run.gold >= TWO_CARDS * game.content.economy.cardPrice.common ? 1 : 0.3, hp);
       case "event":
         return on(0.6, hp);
       case "pass":
