@@ -5,6 +5,7 @@ import { Light } from '../pieces/light.js'
 import { boatOf, body } from '../pieces/hulls.js'
 import { hullOf } from '../pieces/models.js'
 import { after, fails, FIRST, STEP } from '../pieces/hurt.js'
+import { INK } from '../pieces/palette.js'
 import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js'
 import { tune, voice } from './voice.js'
 import { BAYS } from './line.js'
@@ -23,7 +24,7 @@ export const there = () => [...ships].sort((a, b) => (a.kind === 'her' ? -1 : b.
 
 /** a little over the ring: where a mark on it is drawn */
 export const SEA = ICE + 0.5
-const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = 50, WARM = '#ffb45e', HOT = '#ffc98a', UP = V(0, 1, 0)
+const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), S = 50, UP = V(0, 1, 0)
 const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10) }
 let space, light, clock = 0; const ships = new Set()
 
@@ -129,7 +130,7 @@ function step(p) { const a = p.act; if (!a) return put(p); a.t0 ??= clock; const
 function live(p, dt) {
   step(p); sway(p, late(p, dt), dt)
   p.blows = p.blows.filter((b) => { const t = clock - b.t0; if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.updateMatrixWorld(true);
-  for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? fails(clock - blow.t0 - after(blow.gone.indexOf(i)), i) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit)
+  for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? fails(clock - blow.t0 - after(blow.gone.indexOf(i))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit)
   doors(p, dt); shine(p); burns(p, dt)
 }
 const M = new T.Matrix4(), ONE = V(1, 1, 1), AT = V(), PORT = new T.Quaternion().setFromAxisAngle(UP, Math.PI), AHEAD = new T.Quaternion()
@@ -154,16 +155,16 @@ function sway(p, rate, dt) {
 function shine(p) {
   const at = (x, y, z) => p.sway.localToWorld(V(x, y, z)); let used = 0
   for (let k = 0; k < SHOTS; k++) { const e = p.fired[k], age = e ? clock - e.t0 : -1, on = age >= 0 && age < 14; p.uni.uShot.value[k] = on ? age : -1; if (on) used = k + 1; if (!e || age > 0.9) continue
-    const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); p.build.muzzles.forEach(([x, z, y, big], i) => { const s = age - i * 0.035; if (s < 0) return; const m = at(e.b.x + x, y, e.s * z), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 3); light.streak(m.clone().addScaledVector(d, (10 + 34 * (1 - f)) * big), m, 6 * big, HOT, f * 1.3, 1.7); light.glow(m, 22 * big, WARM, f * 0.8, { core: 0 }); light.glow(m, 9 * big, '#fff0d8', f)
-      if (i % 2) return; const q = s / 0.24, off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d)); if (q < 1.5) { const far = b.clone().addScaledVector(d, 20).add(off), from = m.clone().lerp(far, clamp(q - 0.45)), to = m.clone().lerp(far, clamp(q)); light.streak(from, to, 2.4, '#ffe0b0', 1, 0.2) } }) }
+    const a = V(e.l[0], 0, e.l[1]), b = V(e.l[2], 0, e.l[3]), d = b.clone().sub(a).normalize(); p.build.muzzles.forEach(([x, z, y, big], i) => { const s = age - i * 0.035; if (s < 0) return; const m = at(e.b.x + x, y, e.s * z), f = Math.max(0, 1 - s / 0.5) ** 2; m.addScaledVector(d, 3); light.glow(m, 26 * big, INK.fire, f); light.streak(m.clone().addScaledVector(d, 52 * big), m, 13 * big, INK.fire, f, 0.05)
+      if (i % 2) return; const q = s / 0.26, tone = p.side === 'you' ? INK.hersShot : INK.foeShot, off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d)); if (q < 1.5) { const far = b.clone().addScaledVector(d, 20).add(off), from = m.clone().lerp(far, clamp(q - 0.45)), to = m.clone().lerp(far, clamp(q)); light.streak(from, to, 4.4 * big, tone, 1, 0.15); light.streak(from.clone().lerp(to, 0.6), to, 2.2 * big, INK.fire, 1, 0.3) } }) }
   p.uni.uShots.value = used
 }
 /** The engines. Those behind burn while it goes ahead, those on its flanks while it comes round: at the bow on the one side, at the stern on the other */
 function burns(p, dt) {
   const { x, z } = p.position, a = -p.rotation.y, was = p.was ?? { x, z }, ahead = dt > 0 ? ((x - was.x) * Math.cos(a) + (z - was.z) * Math.sin(a)) / dt / p.u : 0; p.was = { x, z }
   p.runs += (clamp(Math.abs(ahead) > 400 ? 0 : ahead / 26) - p.runs) * (1 - Math.exp(-dt * 4)); const run = p.uni.uRun.value = p.runs, [warm, hot] = p.build.burns, at = (x, y, z) => p.sway.localToWorld(V(x, y, z)), flick = (i) => 0.92 + 0.08 * Math.sin(clock * 31 + i * 2.4)
-  /** it is white where it leaves the bell, and thins out to nothing */
-  const flame = (from, to, r, k) => { const n = 5; for (let i = 0; i < n; i++) { const a = from.clone().lerp(to, i / n), b = from.clone().lerp(to, (i + 1) / n), q = 1 - i / n; light.streak(b, a, r * (0.35 + 0.65 * q), i ? warm : hot, k * q * q * 0.9, (0.35 + 0.65 * (q - 1 / n)) / (0.35 + 0.65 * q)) } light.glow(from, r * 2.2, warm, k * 0.5, { core: 0 }) }
+  /** two long points, one in the other: pale, and what is hottest in it */
+  const flame = (from, to, r, k) => { light.streak(to, from, r * 1.5, warm, 1, 0.02); light.streak(from.clone().lerp(to, 0.55), from, r * 0.95, hot, 1, 0.05) }
   if (run > 0.02) p.build.engines.forEach(([x, y, z, r], i) => { const k = run * flick(i); flame(at(x + 1, y, z), at(x - r * (2 + 7 * k), y, z), r, k) })
   const turn = clamp(Math.abs(p.spin) * 2.2), s = Math.sign(p.spin); if (turn > 0.03) p.build.jets.forEach(([x, y, z], i) => { const side = (x > 0 ? -1 : 1) * s, k = turn * flick(i); for (const d of [-7, 0, 7]) flame(at(x + d, y, side * z), at(x + d, y - 2, side * (z + 8 + 34 * k)), 2.6, k) })
 }
