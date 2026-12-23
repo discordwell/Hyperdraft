@@ -36,6 +36,10 @@ const played = (state: GameState) => gameForRun(game, state.run);
 /** What a lost run's last step left: what would have kept her up, for the page that says it. */
 const lost = new WeakMap<GameState, Chance>();
 
+/** The fight each observation was read from, for a card played ahead on a copy of it (would.ts). */
+const readFrom = new WeakMap<Shape["obs"], GameState>();
+export const stateOf = (o: Shape["obs"]): GameState | null => readFrom.get(o) ?? null;
+
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 export const engine: Engine<Shape> = {
@@ -54,7 +58,9 @@ export const engine: Engine<Shape> = {
     const trace = traceIn(g, state, obs);
     const tally = obs.screen.view === "over" ? lineRunOf(state.run)?.tally : undefined;
     const barred = obs.screen.view === "over" || obs.screen.view === "encounter" ? undefined : lineRunOf(state.run)?.refused;
-    return { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
+    const read: Shape["obs"] = { ...freeInDeck(state, obs), turn: turnIn(g, state, obs), gods: godsIn(g, state, obs), seized: seizedOf(state, obs), held: heldBy(state.run), ...(trace === null ? {} : { trace }), ...(barred === undefined ? {} : { barred }), ...(lost.has(state) ? { chance: lost.get(state)! } : {}), ...(tally === undefined ? {} : { tally }) };
+    readFrom.set(read, state);
+    return read;
   },
   // Every end of the turn is offered, a landing on each foe and the ride among them: each is a control of its own
   // (shape.tsx `END`; every action offered has its control: packages/shell/gfx/run.ts).
