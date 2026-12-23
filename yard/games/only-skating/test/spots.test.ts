@@ -8,7 +8,7 @@ import { game } from "../content/index.ts";
 import { FIGHTS, STARTER, fight, part } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { caseLineOf } from "../mechanics/line/data.ts";
-import { LONGEST, rowOf, said, spotKeys } from "../mechanics/line/spots.ts";
+import { LONGEST, rowOf, said, spotKeys, spotTraits } from "../mechanics/line/spots.ts";
 import { holdsMark } from "../mechanics/line/spot-verbs.ts";
 import type { EventBlock, LogEntry } from "../../../packages/core/src/index.ts";
 import { act, edit, endTurn, fightOf, flat, inHand, lineIn, mechEvents, nextFight, play, read } from "./helpers/fight.ts";
@@ -424,6 +424,21 @@ describe("The Bought", () => {
     expect(paid(events)).toBe(40);
     expect(standing(after).some((e) => e.uid === him)).toBe(false);
     expect(trickNow(after)!.state).toBe("done");
+  });
+  it("sends one last who goes down to nothing but his own trick", () => {
+    let s = endTurn(game, lineFor(S, 500), `land:${first(S)}`).state;
+    expect(standing(s)).toHaveLength(1);
+    const him = first(s);
+    s = unhurt(s);
+    expect(trickNow(s)!.key).toBe("a2-debt");
+    expect(viewOf(s).spot.trick?.says).toContain("Only a landing that ends on his trick reaches him");
+    expect(viewOf(lineFor(s, 500)).lands.map((l) => l.foe), "a plain card's line").toEqual([]);
+    const kind = KINDS[trickNow(s)!.on[0]!]!;
+    const signs = (x: GameState) => read(game, x).enc.enemies.map((e) => spotTraits(read(game, x), lineIn(game, x), e.uid).map((t) => t.id));
+    expect(signs(s)).toEqual([["his_only", `his_${kind}`]]);
+    const his = edit(game, tricksFor(s, [[500, kind]]), (es) => void (lineIn(game, es.state).tricksThisTurn = 1));
+    expect([viewOf(his).lands.map((l) => l.foe), signs(his)]).toEqual([[him], [[`his_${kind}`]]]);
+    expect(over(endTurn(game, his, `land:${him}`).state)).toBe(true);
   });
   it("takes her oldest debt with him where she owes one", () => {
     let s = unhurt(spotFight("a2-debt", { debt: owing }));

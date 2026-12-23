@@ -41,8 +41,8 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
  * stood with him goes home, and the landing that fells him says so.
  */
-/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. */
-export type Rises = { readonly yet: readonly number[]; readonly whole: number };
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean };
 
 export type SpotRow = {
   readonly says: Says;
