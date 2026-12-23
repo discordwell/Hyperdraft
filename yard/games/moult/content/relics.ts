@@ -23,7 +23,7 @@ const came = just(own("came"));
 export const WEDGE = relicId("wedge");
 
 export const relics: readonly RelicDef[] = [
-  relic("wedge", "Iron Wedge", "starter", "The first time each fight that you end your turn Soft, foes do half damage until your next.", [rule("wedge")]),
+  relic("wedge", "Iron Wedge", "starter", "The first time each fight you end your turn Soft, foes do half damage until your next turn.", [rule("wedge")]),
 
   // ---- common ----------------------------------------------------------------------------------------------------------
   relic("stone", "Stomach Stone", "common", "When you moult, gain 8 Shell straight after.", [on("moulted", [shell(8)])]),
@@ -60,12 +60,12 @@ export const relics: readonly RelicDef[] = [
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")]),
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the next hit on you misses.", [on("dusk", [when(isSoft, does("slip", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. Half of what fights pay you goes to its owner.", [thing("full"), change("goldTimes", { set: 0.5 })]),
-  relic("kettle", "Fish Kettle", "rare", "A cast left lying when your turn ends is boiled down: 1 energy next turn for every 5 Shell in it.", [on("dusk", [thingDoes("kettle", 5)])]),
+  relic("kettle", "Fish Kettle", "rare", "A cast still lying there when your turn ends is boiled: 1 energy next turn for every 5 Shell in it.", [on("dusk", [thingDoes("kettle", 5)])]),
   relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it.", [on("moulted", [thingDoes("broom", 20)])]),
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
   relic("moss", "Moss Bandage", "rare", "A limb you have lost grows back at the start of each turn.", [thing("moss", 1)]),
 
-  // ---- a boss's: strong, and with a price. The first five from any of them, the others from the one that had it ----------
+  // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
   relic("bolt", "Broken Bolt", "boss", "1 more energy each turn. You do not sleep any more: a rest only upgrades.", [more(1), change("noRest", { set: 1 })]),
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")]),
   relic("trap", "Gin Trap", "boss", "1 more energy each turn. One limb is in the trap, and no moult grows it back.", [more(1), thing("trap")]),
@@ -74,7 +74,7 @@ export const relics: readonly RelicDef[] = [
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy.", [rule("freeMoult")], "a1_stag"),
   relic("rasp", "Wallfish Rasp", "boss", "Gain 1 Shell for every 2 damage you do to a foe's health. Cards give you no Shell.", [thing("rasp", 2)], "a1_wallfish"),
   relic("jaws", "The Hornet's Jaws", "boss", "1 more energy each turn. You walk into every fight 2 limbs short.", [more(1), thing("jaws", 2)], "a1_hornet"),
-  relic("hinge", "Number Nine's Hinge", "boss", "If you play no card in a turn, nothing can hit you until your next.", [thing("hinge")], "a2_nine"),
+  relic("hinge", "Number Nine's Hinge", "boss", "Play no card in a turn, and nothing can hit you until your next turn.", [thing("hinge")], "a2_nine"),
   relic("thumb", "The Robber's Thumb", "boss", "The last card you play each turn is back in your hand next turn, and costs nothing. Fights pay you no gold.", [thing("thumb"), change("noFightGold", { set: 1 })], "a2_robber"),
-  relic("fare", "Bill of Fare", "boss", "1 more energy each turn. While you are Soft, every hit on you does 4 more. You are on it, under Fish.", [more(1), rule("softHurt", 4)], "a2_victualler"),
+  relic("fare", "Bill of Fare", "boss", "1 more energy each turn. While you are Soft, every hit on you does 4 more.", [more(1), rule("softHurt", 4)], "a2_victualler"),
 ];

@@ -32,7 +32,7 @@ const all: readonly Potion[] = [
   jar("clove", "Clove Oil", "uncommon", "The fishmonger's. A drop in the tank and they feel nothing.", [energy(spare), draw(spare), does("limb", spare)], "Lose every limb you can spare. Gain 1 energy and draw a card for each."),
   jar("lime", "Quicklime", "uncommon", "The dealers'. It gets the meat out of a shell.", [does("pierceAll", 18)], "Deal 18 damage to every foe, past Shell."),
   jar("meat", "Drugged Meat", "rare", "The kennel's, for the one that has to be moved.", [stun()], "A foe eats it and does nothing this turn."),
-  jar("honey", "Mad Honey", "rare", "The dealers'. The bees had it off the wrong flowers.", [{ op: "turnAround", target: { sel: "chosen" } }], "A foe makes its attack on the others and not on you."),
+  jar("honey", "Mad Honey", "rare", "The dealers'. The bees had it off the wrong flowers.", [{ op: "turnAround", target: { sel: "chosen" } }], "A foe makes its attack now, on the others and not on you."),
   jar("pepper", "Pepper Paste", "rare", "The kennel's. It goes on the gums.", [{ op: "twice" }], "The next card you play happens twice."),
 ];
 
