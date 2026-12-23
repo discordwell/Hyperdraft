@@ -136,11 +136,11 @@ function roseOf({ x, y }: Point, ink: Ink): string {
     ${[45, 135, 225, 315].map(a => point(a, 30, 6)).join("")}${[90, 180, 270, 0].map(a => point(a, a === 0 ? 48 : 42, 7)).join("")}<path d="M0 -66l5 10h-10Z" fill="${ink.ink}"/></g>`;
 }
 
-/** The chart's frame, its scale in light and dark along every side. */
+/** The chart's frame, its scale in light and dark along its sides and its foot: its top is under the string of lights. */
 function frameOf(w: number, h: number, ink: Ink): string {
   const step = 48;
   let ticks = "";
-  for (let x = 14, i = 0; x < w - 14; x += step, i++) if (i % 2 === 0) ticks += `M${x} 17H${Math.min(x + step, w - 14)}M${x} ${h - 17}H${Math.min(x + step, w - 14)}`;
-  for (let y = 14, i = 0; y < h - 14; y += step, i++) if (i % 2 === 0) ticks += `M17 ${y}V${Math.min(y + step, h - 14)}M${w - 17} ${y}V${Math.min(y + step, h - 14)}`;
-  return `<path d="${ticks}" stroke="${ink.ink}" stroke-opacity=".6" stroke-width="5"/><g fill="none" stroke="${ink.ink}" stroke-opacity=".6"><path d="M14 14H${f(w - 14)}V${h - 14}H14ZM20 20H${f(w - 20)}V${h - 20}H20Z"/></g>`;
+  for (let x = 14, i = 0; x < w - 14; x += step, i++) if (i % 2 === 0) ticks += `M${x} ${h - 17}H${Math.min(x + step, w - 14)}`;
+  for (let y = -34, i = 0; y < h - 14; y += step, i++) if (i % 2 === 0) ticks += `M17 ${y}V${Math.min(y + step, h - 14)}M${w - 17} ${y}V${Math.min(y + step, h - 14)}`;
+  return `<path d="${ticks}" stroke="${ink.ink}" stroke-opacity=".6" stroke-width="5"/><g fill="none" stroke="${ink.ink}" stroke-opacity=".6"><path d="M14 -9V${h - 14}H${f(w - 14)}V-9M20 -9V${h - 20}H${f(w - 20)}V-9"/></g>`;
 }

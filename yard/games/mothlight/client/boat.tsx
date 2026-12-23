@@ -13,7 +13,7 @@ import type { Berth } from "./berth.ts";
 import { berthOf } from "./berth.ts";
 import { paceOf } from "./pace.ts";
 import { listed } from "./phone/words.tsx";
-import { aboardUrl, hullSvg, installStringCss } from "./skin/string.ts";
+import { HULL_PAST, aboardUrl, hullSvg, installStringCss } from "./skin/string.ts";
 import { useLanded } from "./sums.ts";
 import { HERO } from "./table.tsx";
 
@@ -39,8 +39,9 @@ function Thing({ berth, at, picture, label, tip: words, control, onClick, zone, 
   return onClick === undefined ? <span {...attrs} role="img" data-zone={zone}>{body}</span> : <button type="button" {...attrs} data-control={control} data-zone={zone} onClick={onClick}>{body}</button>;
 }
 
-const Number = ({ berth, of, children }: { readonly berth: Berth; readonly of: string; readonly children: ReactNode }) => (
-  <span className="boat-n" style={{ fontSize: berth.words, height: boardOf(berth), lineHeight: `${boardOf(berth)}px` }}><span data-value-of={of}>{children}</span></span>
+/** What is wider than its board has room for is written smaller. */
+const Number = ({ berth, of, children }: { readonly berth: Berth; readonly of: string; readonly children: string | number }) => (
+  <span className="boat-n" style={{ fontSize: berth.words * Math.min(1, 5.6 / `${children}`.length), height: boardOf(berth), lineHeight: `${boardOf(berth)}px` }}><span data-value-of={of}>{children}</span></span>
 );
 
 const PILES = [
@@ -96,7 +97,7 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
   const map = phone || piles === undefined ? () => send({ kind: "local", msg: { t: "chart", open: chart?.open !== true } }) : () => send({ kind: "drawer", open: "map" });
   return (
     <div data-region="boat" {...(phone ? { "data-tip-through": "" } : {})} {...(pace > 0 && !phone ? { "data-rides": "" } : {})} className="boat" style={{ left: x, width: w, height: h, ...(top === undefined ? { bottom: 0 } : { top }) }}>
-      <img src={hullSvg(w, h, boards, top !== undefined)} width={w} height={h} alt="" draggable={false} />
+      <img src={hullSvg(w, h, boards, top !== undefined)} width={w + 2 * HULL_PAST} height={h + HULL_PAST} alt="" draggable={false} />
       {health !== undefined && <Thing berth={berth} at={{ col: 0, row: 0 }} picture="heart" label={`Health ${health.hp} of ${health.most}`} tip={{ title: `Health ${health.hp} of ${health.most}`, line: "At 0 the run is over." }}><Number berth={berth} of={valueField.hp(HERO)}>{`${come.hp}/${health.most}`}</Number></Thing>}
       {piles !== undefined && phone && <SmallPiles berth={berth} at={{ col: 0, row: 0 }} piles={piles} />}
       {piles !== undefined && !phone && PILES.map((of, i) => <Pile key={of.key} berth={berth} at={([{ col: 0, row: 2 }, { col: 1, row: 2 }, { col: 0, row: 0 }] as const)[i]!} piles={piles} of={of} />)}

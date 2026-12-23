@@ -35,38 +35,47 @@ export const quaySvg = (w: number, h: number, top: number): string => kept(`quay
   <path d="M${w * 0.34} ${top + 1}V${h - 2}M${w * 0.74} ${top + 1}V${h - 2}" stroke="${wood.dark}" stroke-width="1.6"/><g fill="${brass.dark}"><circle cx="${w * 0.3}" cy="${(top + h) / 2}" r="1.3"/><circle cx="${w * 0.7}" cy="${(top + h) / 2}" r="1.3"/><circle cx="10" cy="${(top + h) / 2}" r="1.3"/></g></svg>`);
 export const POST = { top: wood.light, body: wood.base, dark: wood.dark, rope: rope.base, wound: rope.dark } as const;
 
-/** How far in the sides of the hull stand from its middle, `y` down from the bow, as a share of its half width. */
-const beam = (u: number): number => Math.min(1, 1 - (1 - Math.min(1, u)) ** 2.6);
+/** How far out the sides of the hull stand from its middle, `u` of the way from the bow to where it is widest, as a share of its half width. */
+const beam = (u: number): number => 1 - (1 - Math.min(1, u)) ** 1.75;
+
+/** The water's room round the hull in its picture. */
+export const HULL_PAST = 14;
 
 /**
- * Pip's boat, looked down into from the quay: the bow away from us, a board across it under each row of what lies in it.
- * `boards`: where they are, from the bow; `stern`: its end is in sight, and is not under the window's edge.
+ * Pip's boat, looked down into from the quay: the bow away from us with an oar out over each side of it, a thwart across
+ * it under each row of what lies in it. `boards`: where those are, from the bow; `stern`: its end is in sight, and is not
+ * under the window's edge.
  */
 export function hullSvg(w: number, h: number, boards: readonly { readonly y: number; readonly h: number }[], stern: boolean): string {
   return kept(`hull ${w} ${h} ${boards.map((b) => `${b.y}+${b.h}`).join()} ${stern}`, () => {
-    const mid = w / 2, bow = h * 0.55, wide = mid - 4;
+    const mid = w / 2, bow = Math.min(h * 0.8, w * 0.86), wide = mid - 4, k = w / 130, P = HULL_PAST;
     const side = (inset: number, from: number) => {
-      const steps = Array.from({ length: 15 }, (_, i) => i / 14), foot = stern ? h - 7 - inset : h + 30;
+      const foot = stern ? h - 7 - inset : h + 30;
       const half = (y: number) => Math.max(0, wide - inset) * beam((y - from) / (bow - from)) * (stern ? 1 - 0.1 * Math.max(0, (y - bow) / (h - bow)) ** 2 : 1);
-      const ys = [...steps.map((u) => from + (bow - from) * u ** 1.7), ...(stern ? [0.35, 0.7, 1].map((u) => bow + (foot - bow) * u) : [foot])];
+      const ys = [...Array.from({ length: 15 }, (_, i) => from + (bow - from) * (i / 14) ** 1.5), ...(stern ? [0.35, 0.7, 1].map((u) => bow + (foot - bow) * u) : [foot])];
       const line = (sign: number) => ys.map((y) => `${(mid + sign * half(y)).toFixed(1)} ${y.toFixed(1)}`);
       return `M${line(-1).join("L")}L${line(1).reverse().join("L")}Z`;
     };
-    const out = side(0, 2), rail = side(6, 9), inner = side(9, 13);
-    const ribs = Array.from({ length: Math.floor(h / 26) }, (_, i) => `M0 ${24 + i * 26}Q${mid} ${40 + i * 26} ${w} ${24 + i * 26}`).join("");
-    const planks = [0.42, 0.72].flatMap((k) => [-1, 1].map((s) => `M${mid + s * wide * k * 0.5} 12Q${mid + s * wide * k * 1.06} ${h * 0.3} ${mid + s * wide * k} ${h + 10}`)).join("");
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" overflow="visible"><defs>
-      <clipPath id="in"><path d="${inner}"/></clipPath><clipPath id="out"><path d="${out}"/></clipPath>
+    const out = side(0, 2), rail = side(6 * k ** 0.5, 10), inner = side(9 * k ** 0.5, 15);
+    const ribs = Array.from({ length: Math.ceil(h / 22) }, (_, i) => `M0 ${30 + i * 22}Q${mid} ${44 + i * 22} ${w} ${30 + i * 22}`).join("");
+    const keel = `M${mid} 14V${h}`, planks = [0.36, 0.7].flatMap((x) => [-1, 1].map((s) => `M${mid + s * 2} 14Q${mid + s * wide * x} ${bow * 0.4} ${mid + s * wide * x} ${bow}V${h + 4}`)).join("");
+    /** The same water on both sides of the bow. */
+    const wave = (off: number, from: number, to: number) => [-1, 1].map((s) => { const at = (u: number): string => `${(mid + s * (wide * beam(u) + off)).toFixed(1)} ${(2 + (bow - 2) * u - off * 0.8).toFixed(1)}`; const n = 7; return `M${Array.from({ length: n }, (_, i) => at(from + ((to - from) * i) / (n - 1))).join("L")}`; }).join("");
+    const oar = (s: number) => `<g transform="translate(${mid} ${bow * 0.86}) scale(${s * k} ${k}) rotate(31)"><path d="M0 0V-56" stroke="#1b1220" stroke-width="6.4" stroke-linecap="round"/><path d="M-6 -50Q-8.5 -72 -5 -84Q0 -88 5 -84Q8.5 -72 6 -50Q0 -45 -6 -50Z" fill="#1b1220" stroke="#1b1220" stroke-width="2.6"/><path d="M0 0V-56" stroke="${wood.light}" stroke-width="3.8" stroke-linecap="round"/><path d="M-5.4 -51Q-7.6 -72 -4.4 -82.6Q0 -86 4.4 -82.6Q7.6 -72 5.4 -51Q0 -46.6 -5.4 -51Z" fill="${wood.light}"/><path d="M0.6 -50V-83.6Q3.4 -83.6 4.4 -82.6Q7.6 -72 5.4 -51Q3 -48.8 0.6 -48.8Z" fill="${wood.base}"/><path d="M-4 -76Q0 -79 4.6 -76" stroke="#c8553f" stroke-width="4.4" fill="none"/></g>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-P} ${-P} ${w + 2 * P} ${h + P}" width="${w + 2 * P}" height="${h + P}"><defs>
+      <clipPath id="in"><path d="${inner}"/></clipPath>
       <linearGradient id="side" x2="1"><stop stop-color="${wood.light}"/><stop offset=".5" stop-color="${wood.base}"/><stop offset="1" stop-color="${wood.light}"/></linearGradient>
-      <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#1d1526"/><stop offset="1" stop-color="#2a1c2a"/></linearGradient>
-      <linearGradient id="board" x2="0" y2="1"><stop stop-color="#7a4f38"/><stop offset=".2" stop-color="#4a2f2c"/><stop offset="1" stop-color="#352229"/></linearGradient>
-      <radialGradient id="warm" cx="1" cy="0" r="1.1"><stop stop-color="rgb(${LAMP})" stop-opacity=".34"/><stop offset=".6" stop-color="rgb(${LAMP})" stop-opacity=".07"/><stop offset="1" stop-color="rgb(${LAMP})" stop-opacity="0"/></radialGradient></defs>
+      <linearGradient id="deep" x2="0" y2="1"><stop stop-color="#2a1c2c"/><stop offset="1" stop-color="#3a2630"/></linearGradient>
+      <linearGradient id="board" x2="0" y2="1"><stop stop-color="#7d523a"/><stop offset="1" stop-color="#5d3a30"/></linearGradient><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#0e0814" stop-opacity=".75"/><stop offset="1" stop-color="#0e0814" stop-opacity="0"/></linearGradient>
+      <radialGradient id="warm" cx="1" cy="0" r="1.1"><stop stop-color="rgb(${LAMP})" stop-opacity=".3"/><stop offset=".6" stop-color="rgb(${LAMP})" stop-opacity=".07"/><stop offset="1" stop-color="rgb(${LAMP})" stop-opacity="0"/></radialGradient></defs>
+      <g fill="none" stroke="rgb(${MOON})" stroke-linecap="round"><path d="${wave(5, 0.3, 1)}" stroke-width="1.6" stroke-opacity=".34" stroke-dasharray="26 6 9 12"/></g>
       <path d="${out}" fill="${wood.dark}" stroke="#1b1220" stroke-width="3"/><path d="${side(1.5, 3.5)}" fill="url(#side)"/><path d="${rail}" fill="${wood.dark}"/><path d="${inner}" fill="url(#deep)"/>
-      <g clip-path="url(#in)"><path d="${planks}" stroke="#3d2933" stroke-width="2" fill="none"/><path d="${ribs}" stroke="#4b3036" stroke-width="5" stroke-opacity=".75" fill="none"/>
-        ${boards.map((b) => `<path d="M0 ${b.y - 5}H${w}V${b.y + 2}H0Z" fill="${wood.light}" fill-opacity=".8"/><rect y="${b.y}" width="${w}" height="${b.h}" fill="url(#board)"/><path d="M0 ${b.y + b.h}H${w}" stroke="#120c18" stroke-width="3" stroke-opacity=".7"/>`).join("")}</g>
+      <g clip-path="url(#in)"><path d="${planks}" stroke="#241722" stroke-width="1.6" fill="none"/><path d="${ribs}" stroke="#573a38" stroke-width="4.4" fill="none"/><path d="${keel}" stroke="#573a38" stroke-width="5"/>
+        ${boards.map((b) => `<rect y="${b.y + b.h - 1}" width="${w}" height="${b.h * 0.5}" fill="url(#shade)"/><rect y="${b.y - 4}" width="${w}" height="${b.h + 4}" fill="url(#board)"/><path d="M0 ${b.y - 3.4}H${w}" stroke="${wood.light}" stroke-width="1.6"/><path d="M0 ${b.y + b.h * 0.42}H${w * 0.34}M${w * 0.6} ${b.y + b.h * 0.56}H${w}" stroke="#46292a" stroke-width="1.2" stroke-opacity=".7"/>`).join("")}</g>
       <path d="${rail}" fill="none" stroke="${rope.light}" stroke-width="1.2" stroke-opacity=".5"/><path d="${out}" fill="url(#warm)"/>
       ${stern ? `<path d="M${mid - wide * 0.89} ${h - 9}H${mid + wide * 0.89}L${mid + wide * 0.84} ${h - 1}H${mid - wide * 0.84}Z" fill="${wood.base}" stroke="#1b1220" stroke-width="1.5"/><path d="M${mid - wide * 0.88} ${h - 8}H${mid + wide * 0.88}" stroke="${rope.light}" stroke-opacity=".6" stroke-width="1.4"/>` : ""}
-      <circle cx="${mid}" cy="10" r="3.4" fill="none" stroke="${brass.base}" stroke-width="2"/></svg>`;
+      ${oar(-1)}${oar(1)}
+      <path d="M${mid - 6 * k} 13L${mid} 1L${mid + 6 * k} 13Q${mid} 18 ${mid - 6 * k} 13Z" fill="${wood.light}" stroke="#1b1220" stroke-width="1.6"/><circle cx="${mid}" cy="17" r="${3.2 * k ** 0.5}" fill="none" stroke="${brass.light}" stroke-width="1.8"/></svg>`;
   });
 }
 
@@ -81,20 +90,20 @@ const CSS = `
 .string-lamp { position: absolute; transform-origin: 50% 0; }
 .string-lamp > svg { position: absolute; left: 0; top: 0; overflow: visible; }
 .string-lamp > span { position: absolute; }
-.lamp-light, .lamp-flare, .pip-shine, .pip-sky { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); border-radius: 50%; }
+.lamp-light, .lamp-flare, .pip-shine { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%); border-radius: 50%; }
 .lamp-light { width: 200%; aspect-ratio: 1; background: radial-gradient(closest-side, rgba(255, 246, 214, 0.62), rgba(${LAMP}, 0.42) 26%, rgba(${LAMP}, 0.13) 58%, transparent); }
 .lamp-flare { width: 460%; aspect-ratio: 1; opacity: 0; background: radial-gradient(closest-side, rgba(255, 252, 236, 0.95), rgba(255, 224, 150, 0.6) 22%, rgba(${LAMP}, 0.2) 52%, transparent); }
 .string-lamp:hover .lamp-light, .string-lamp:focus-visible .lamp-light { background: radial-gradient(closest-side, rgba(255, 250, 230, 0.95), rgba(${LAMP}, 0.62) 30%, rgba(${LAMP}, 0.2) 62%, transparent); }
 .string-lamp:focus-visible { outline: none; }
 /* A hook with nothing on it yet: a bulb of dark glass. */
 .string-bulb { position: absolute; }
-.string-bulb::before { content: ""; position: absolute; left: calc(50% - 3.5px); top: 2px; width: 7px; height: 9px; border-radius: 45% 45% 50% 50%; background: radial-gradient(circle at 34% 30%, rgba(${MOON}, 0.75) 0 12%, rgba(38, 60, 98, 0.95) 34%, rgba(16, 28, 56, 0.95)); box-shadow: 0 -2px 0 0 #3b3a48; }
+.string-bulb::before { content: ""; position: absolute; left: calc(50% - 3.5px); top: 0; width: 7px; height: 9px; border-radius: 45% 45% 50% 50%; background: radial-gradient(circle at 34% 30%, rgba(${MOON}, 0.75) 0 12%, rgba(38, 60, 98, 0.95) 34%, rgba(16, 28, 56, 0.95)); box-shadow: 0 -2px 0 -1px #6b5a48; }
 .string-relics { position: absolute; top: 0; }
 .string-row { position: absolute; inset: 0; }
 /* Pip's own */
 .string-pip { position: absolute; transform-origin: 50% 0; z-index: 1; }
 .string-pip > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.pip-shine { aspect-ratio: 1; top: 62%; background: radial-gradient(closest-side, rgba(255, 246, 214, 0.9), rgba(${LAMP}, 0.5) 24%, rgba(${LAMP}, 0.16) 55%, transparent); }
+.pip-shine { background: radial-gradient(closest-side, rgba(255, 246, 214, 0.9), rgba(${LAMP}, 0.5) 24%, rgba(${LAMP}, 0.16) 55%, transparent); }
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .string-quay { position: absolute; top: 0; right: 0; }
 .string-quay > img, .string-quay > svg { position: absolute; overflow: visible; pointer-events: none; }
@@ -107,10 +116,9 @@ const CSS = `
 
 /* Pip's boat */
 .boat { position: absolute; z-index: var(--z-live); pointer-events: none; color: #fff6dc; }
-.boat > img { position: absolute; left: 0; top: 0; }
+.boat > img { position: absolute; left: ${-HULL_PAST}px; top: ${-HULL_PAST}px; max-width: none; }
 /* The night water it lies on, and the light that is broken on the water beside it. */
 .boat::before { content: ""; position: absolute; inset: -26px -34px -30px -60px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.4) 62%, transparent); }
-.boat-ripples { position: absolute; left: 0; top: 0; overflow: visible; }
 .boat-thing { position: absolute; pointer-events: auto; display: block; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: inherit; min-width: 0 !important; min-height: 0 !important; line-height: 1; }
 .boat-thing > i { position: absolute; left: 50%; transform: translateX(-50%); display: block; transition: scale 140ms ease-out, translate 140ms ease-out; transform-origin: 50% 90%; }
 .boat-thing > i > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 2px rgba(10, 6, 16, 0.7)); }
@@ -124,10 +132,11 @@ button.boat-thing:is(:hover, :focus-visible) { color: rgb(${LAMP}) !important; }
 .boat-small > img { width: 100%; height: 100%; }
 .boat-n { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; white-space: nowrap; text-shadow: 0 1px 2px rgba(10, 6, 16, 0.95), 0 0 5px rgba(10, 6, 16, 0.8); }
 .boat-n > span + span { margin-left: 0.5em; }
-.boat-thing[data-none] { opacity: 0.5; }
+.boat-thing { transition: opacity 240ms ease-out; }
+.boat-thing[data-none] { opacity: 0; pointer-events: none; }
 /* It rides the swell, all that lies in it with it; what is pressed stays where it is. */
 @media (prefers-reduced-motion: no-preference) {
-  .boat[data-rides] > :is(img, .boat-ripples), .boat[data-rides] .boat-thing > * { animation: boat-rides 6.4s ease-in-out infinite; }
+  .boat[data-rides] > img, .boat[data-rides] .boat-thing > * { animation: boat-rides 6.4s ease-in-out infinite; }
 }
 @keyframes boat-rides { 0%, 100% { translate: 0 0; } 50% { translate: 0 3px; } }
 [data-region="run-bar"][data-comes], [data-region="boat"][data-comes] { animation: page-dark 300ms ease-out both; }

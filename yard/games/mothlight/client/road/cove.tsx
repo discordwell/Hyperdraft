@@ -25,9 +25,9 @@ export function Cove(props: { readonly box: DesignBox; readonly act: number; rea
   return (
     <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={`linear-gradient(0deg, ${night(0.85)}, transparent 42%)`}>
       <style>{roadStyle}</style>
-      <Do x={400 * k} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
-      <Do x={864 * k} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
-      <Do x={1328 * k} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
+      <Do x={436 * k} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} />
+      <Do x={880 * k} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} />
+      <Do x={1324 * k} actionKey={props.study} control="study" name="Practise" does={upgradeWord(props.upgrades, "Upgrade")} />
     </Place>
   );
 }

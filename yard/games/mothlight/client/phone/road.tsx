@@ -18,7 +18,7 @@ import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { paceOf } from "../pace.ts";
 import type { Dealt, PageProps } from "../pages/offers.tsx";
-import { Deal, OnButton, Thing, fitCards, keyOf, roomOf } from "../pages/offers.tsx";
+import { Deal, OnButton, Thing, fitCards, keyOf, overBoat, roomOf } from "../pages/offers.tsx";
 import { Deck, pilesOf } from "../pages/deck.tsx";
 import type { Bed } from "../road/cove.tsx";
 import { bedShown, restSaid } from "../road/cove.tsx";
@@ -123,7 +123,7 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
   const relic = (id: string | null) => keyOf(legal, (a) => a.t === "buyRelic" && a.relic === id);
   const buying = stock.relics.find((r) => r.relic === picked && !r.sold);
   const leave = keyOf(legal, (a) => a.t === "leaveFence");
-  const room = roomOf(box, false);
+  const over = overBoat(box), room = over ? box.size.w - 24 : roomOf(box, false).w;
   const price = (n: number) => <span className="tag" data-short={n > gold ? "" : undefined}><Gold n={n} /></span>;
   return (
     <Shore
@@ -152,10 +152,10 @@ function Market(props: PageProps & { readonly act: number; readonly lights: numb
         </>
       }
     >
-      <div ref={shelves.ref} className="market" data-scrolls="">
+      <div ref={shelves.ref} className="market" data-over={over ? "" : undefined} data-scrolls="">
         <Deal
           zone="shop"
-          fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room.w, h: 0 }, unitOf(box), true, 24), scrolls: false }}
+          fit={{ ...fitCards(Math.max(1, stock.cards.length), { w: room, h: 0 }, unitOf(box), true, 24), scrolls: false }}
           cards={stock.cards.map((c, i) => ({ face: faceOf(c.card, 2000 + i), k: c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card), deed: <>Buy <Gold n={c.price} /></>, sold: c.sold, under: price(c.price) }))}
         />
         <div className="things" data-of="relic">

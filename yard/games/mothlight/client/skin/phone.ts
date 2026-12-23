@@ -166,6 +166,9 @@ const CSS = `
 /* A phone's shop is one column that scrolls: its cards over their prices, then its relics. */
 .market { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-height: 100%; min-height: 0; overflow-y: auto; scrollbar-width: none; }
 .market > .deal { flex: none; max-height: none; }
+/* Its cards end over Pip's boat: what is scrolled up from under them stands beside it. */
+.market[data-over] { box-sizing: border-box; width: calc(100% + var(--boat)); margin-left: calc(-1 * var(--boat)); }
+.market[data-over] > .things { box-sizing: border-box; padding-left: var(--boat); }
 .tag { display: flex; align-items: center; justify-content: center; gap: 3px; margin-top: 4px; font-family: var(--font-display); font-size: 15px; line-height: 1; }
 [data-form="phone"] .market .things { flex: none; padding-bottom: 6px; }
 [data-form="phone"] .market .thing-picture { width: 84px; }
@@ -238,10 +241,17 @@ const CSS = `
 /* The pages between fights. Pip's boat lies in the corner of each: what is pressed and read stands beside it. */
 [data-form="phone"] .shore:has(> [data-region="boat"]) .shore-foot { padding-left: var(--boat); }
 /* A page full of cards has its head beside its buttons, and so has a reward on the lowest windows. */
-[data-form="phone"] .shore-page[data-strip] .shore-head { position: absolute; pointer-events: none; left: var(--boat); bottom: 0; height: ${TAP}; padding: 0 0 8px 6px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+[data-form="phone"] .shore-page[data-strip] .shore-head { grid-area: 1 / 1 / -1 / -1; position: absolute; pointer-events: none; left: var(--boat); bottom: 0; height: ${TAP}; padding: 0 0 8px 6px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
 [data-form="phone"] .shore-page[data-strip] .shore-head h2 { font-size: 19px; }
 [data-form="phone"] .shore-page[data-strip] .shore-head p { margin: 0; }
-[data-form="phone"] .shore-page[data-strip]:has(> .shore-head) .shore-foot { justify-content: flex-end; padding-right: 12px; }
+[data-form="phone"] .shore-page[data-wide][data-strip]:has(> .shore-head) .shore-foot { justify-content: flex-end; padding-right: 12px; }
+[data-form="phone"] .shore:not([data-sea]):has(> [data-region="boat"]) .shore-side:not([data-at]) { padding-bottom: 60px; }
+/* What is said of the lantern stands beside the boat, not at Pip's feet over it; the head of a low window at the other end then. */
+[data-form="phone"] .shore[data-sea]:has(> [data-region="boat"]) .shore-side:not([data-at]) { left: calc(var(--boat) + 6px); width: min(250px, calc(50% - 160px)); top: auto; bottom: 7px; justify-content: flex-start; }
+[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand { align-items: flex-start; text-align: left; }
+[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand-words { min-height: 0; padding: 0; align-items: flex-start; gap: 0; }
+[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand-words span { max-width: none; }
+[data-form="phone"] .shore[data-sea] .shore-page[data-strip]:not([data-wide]) .shore-head { left: auto; right: 0; padding-right: 14px; }
 [data-form="phone"] .shore-page[data-strip] .shore-main { padding-top: 6px; }
 /* What is offered on the quay: one line of pictures over one of words, the pictures as large as the longest words leave room for. */
 @supports (grid-template-rows: subgrid) {

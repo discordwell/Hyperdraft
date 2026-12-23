@@ -17,6 +17,7 @@ import { lanternFire } from "../relic-art/lanterns.ts";
 import { paceOf } from "../pace.ts";
 import { useSea } from "../sea.tsx";
 import type { ShoreProps } from "../shore.tsx";
+import { berthOf } from "../berth.ts";
 import { Shore, boatOn, underLine, unitOf } from "../shore.tsx";
 import { PHONE_LEAST, plainFace } from "../phone/face.tsx";
 import { useReading } from "../phone/sheet.tsx";
@@ -85,6 +86,9 @@ export function roomOf(box: Box, sides: boolean, strip = !sides, sea = false): {
   const free = sides ? 2 * (box.form === "phone" ? PHONE_SIDE : Math.max(124, 272 * u)) : boatOn(box) + Math.max(12, 40 * u);
   return { w: box.size.w - free, h: box.size.h - underLine(box) - head - foot - Math.max(12, 34 * u) };
 }
+
+/** Whether one row of a phone's cards with a price under each ends over Pip's boat, and may be as wide as the page. */
+export const overBoat = (box: Box): boolean => box.size.h - berthOf(box, false).h + 10 >= underLine(box) + 6 + FACE.phone.h + 24;
 
 /**
  * `copies`: what taking each of the same cards under this one does. `deed`, `now`: what a phone's sheet says takes the

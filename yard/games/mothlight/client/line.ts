@@ -10,13 +10,17 @@ export type Flares = Readonly<Record<string, number>>;
 /** A gust over the line: `n` counts them, `hard` is 1 for a blow that shakes everything. */
 export type Gust = { readonly n: number; readonly hard: number };
 
-export type Hook = { readonly x: number; readonly y: number };
+/** A place on the line, and how long the thread is that hangs there. */
+export type Hook = { readonly x: number; readonly y: number; readonly thread: number };
+type Point = { readonly x: number; readonly y: number };
 
 export type Line = {
   /** The line's ends, off the window at the left and at its post on the quay, and its lowest point. */
-  readonly from: Hook;
-  readonly to: Hook;
-  readonly low: Hook;
+  readonly from: Point;
+  readonly to: Point;
+  readonly low: Point;
+  /** How far down anything on it may hang. */
+  readonly foot: number;
   /** A relic's side, Pip's lantern's, and how far apart relics hang while there is room. */
   readonly lamp: number;
   readonly pip: number;
@@ -26,11 +30,14 @@ export type Line = {
   readonly quay: number;
 };
 
+/** A lamp and its thread, as high as it is wide times this. */
+export const LAMP_H = 1.06;
+
 export function lineOf(box: DesignBox): Line {
   const phone = box.form === "phone", { w } = box.size, left = box.bleed?.left ?? 0;
   const press = phone ? Math.ceil(44 / Math.min(1, box.scale)) : 48, quay = 2 * press + (phone ? 2 : 16);
-  const to = { x: w - quay - (phone ? 4 : 12), y: phone ? 4 : 7 }, pip = phone ? 34 : 52;
-  return { from: { x: -left - 12, y: phone ? -4 : -7 }, to, low: { x: Math.round(to.x * 0.485), y: topOf(box) - pip }, lamp: phone ? 26 : 44, pip, apart: phone ? 33 : 58, press, quay };
+  const to = { x: w - quay - (phone ? 4 : 12), y: phone ? 1 : 3 }, pip = phone ? 34 : 52, foot = topOf(box);
+  return { from: { x: -left - 12, y: phone ? -15 : -30 }, to, low: { x: Math.round(to.x * 0.485), y: foot - pip - (phone ? 1.3 : 2.2) }, foot, lamp: phone ? 26 : 44, pip, apart: phone ? 33 : 58, press, quay };
 }
 
 /** How high the line hangs at `x`: a lantern's weight in its middle, and the line's own on both sides of it. */
@@ -38,6 +45,15 @@ export function heightAt({ from, to, low }: Line, x: number): number {
   const end = x < low.x ? from : to, u = Math.min(1, Math.max(0, (low.x - x) / (low.x - end.x)));
   return low.y - (low.y - end.y) * (0.5 * u + 0.5 * u * u);
 }
+
+/** How far each thing on the line draws it down, and how near to it, in shares of a lamp. */
+const DRAWS = 0.05, NEAR = 0.6;
+/** How high the line is at `x`, with what hangs at `loads` on it. */
+export const drawnAt = (line: Line, x: number, loads: readonly number[]): number =>
+  heightAt(line, x) + line.lamp * DRAWS * loads.reduce((most, at) => Math.max(most, 1 - Math.abs(x - at) / (line.lamp * NEAR)), 0);
+
+/** Threads are as long as they were at hand, in shares of a lamp. */
+const THREADS = [0.09, 0, 0.2, 0.05, 0.26, 0.13, 0.02, 0.22];
 
 /** Where `n` relics hang, the first found first, clear of the first `clear` px; `next`: where the one after them will. */
 export function hooksOf(line: Line, n: number, clear = 0): { readonly hooks: readonly Hook[]; readonly next: Hook } {
@@ -47,7 +63,8 @@ export function hooksOf(line: Line, n: number, clear = 0): { readonly hooks: rea
   const apart = Math.min(line.apart, room / each);
   const hook = (i: number): Hook => {
     const x = low.x + (i % 2 === 0 ? -1 : 1) * (first + Math.floor(i / 2) * apart);
-    return { x, y: heightAt(line, x) };
+    const y = heightAt(line, x) + lamp * DRAWS;
+    return { x, y, thread: Math.max(0, Math.min(lamp * THREADS[i % THREADS.length]!, line.foot - y - lamp * LAMP_H)) };
   };
   return { hooks: Array.from({ length: n }, (_, i) => hook(i)), next: hook(n) };
 }

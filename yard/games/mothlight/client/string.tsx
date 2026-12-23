@@ -17,7 +17,7 @@ import { openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { MothObs, Shape } from "./engine.tsx";
 import { useLanternSaid } from "./lantern.tsx";
 import type { Flares, Gust, Hook, Line } from "./line.ts";
-import { STIR_MS, heightAt, hooksOf, lineOf, stirred } from "./line.ts";
+import { LAMP_H, STIR_MS, drawnAt, hooksOf, lineOf, stirred } from "./line.ts";
 import { paceOf } from "./pace.ts";
 import { listed } from "./phone/words.tsx";
 import { POST, ROPE, THREAD, aboardUrl, installStringCss, lanternUrl, quaySvg, shineOf } from "./skin/string.ts";
@@ -32,23 +32,24 @@ type Relic = MothObs["run"]["relics"][number];
 /** What comes as a page does: a breath of wind. */
 const BREATH = 0.45;
 
-/** The rope between its ends, `at` px down from where it hangs at each point. */
-function ropeOf(line: Line, at: (along: number) => number = () => 0): string {
-  const { from, to } = line, n = 44, wide = to.x - from.x;
-  return `M${Array.from({ length: n + 1 }, (_, i) => { const x = from.x + (wide * i) / n; return `${x.toFixed(1)} ${(heightAt(line, x) + at(i / n)).toFixed(2)}`; }).join("L")}`;
+/** The rope between its ends with what hangs at `loads` on it, `at` px down from where it hangs in a calm at each point. */
+function ropeOf(line: Line, loads: readonly number[], at: (along: number) => number = () => 0): string {
+  const { from, to, lamp } = line, n = 40, wide = to.x - from.x;
+  const xs = [...Array.from({ length: n + 1 }, (_, i) => from.x + (wide * i) / n), ...loads.flatMap((x) => [x - lamp * 0.6, x, x + lamp * 0.6])].sort((a, b) => a - b);
+  return `M${xs.map((x) => `${x.toFixed(1)} ${(drawnAt(line, x, loads) + at((x - from.x) / wide)).toFixed(2)}`).join("L")}`;
 }
 
 /** Stirs the line and all that hangs on it: once as it comes, and at every gust after. */
-function useStirs(line: Line, gust: Gust | null, pace: number) {
-  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), seen = useRef(gust?.n ?? 0), now = useRef(line);
-  now.current = line;
+function useStirs(line: Line, loads: readonly number[], gust: Gust | null, pace: number) {
+  const { clock } = useStore(), host = useRef<HTMLDivElement>(null), run = useRef(0), seen = useRef(gust?.n ?? 0), now = useRef({ line, loads });
+  now.current = { line, loads };
   const stir = (hard: number): void => {
     const mine = ++run.current, began = clock.now();
     const draw = (): boolean => {
-      const el = host.current, l = now.current, ms = clock.now() - began;
+      const el = host.current, { line: l, loads: on } = now.current, ms = clock.now() - began;
       if (el === null || mine !== run.current) return false;
       const over = ms >= STIR_MS;
-      for (const path of el.querySelectorAll(".string-rope path")) path.setAttribute("d", ropeOf(l, over ? undefined : (along) => stirred(along, ms, hard).y));
+      for (const path of el.querySelectorAll(".string-rope path")) path.setAttribute("d", ropeOf(l, on, over ? undefined : (along) => stirred(along, ms, hard).y));
       for (const [i, lamp] of [...el.querySelectorAll<HTMLElement>("[data-hangs]")].entries()) {
         const s = stirred((Number(lamp.dataset["hangs"]) - l.from.x) / (l.to.x - l.from.x), ms, hard, i);
         lamp.style.translate = over ? "" : `0 ${s.y.toFixed(2)}px`;
@@ -85,32 +86,32 @@ function useFlares(n: number, pace: number) {
 
 type Lamp = { readonly relic: Relic; readonly at: Hook; readonly size: number; readonly flares: number; /** It is on its way here. */ readonly comes: boolean; readonly pace: number };
 
-const Hung = ({ relic, size }: { readonly relic: Relic; readonly size: number }) => (
+const Hung = ({ relic, size, thread }: { readonly relic: Relic; readonly size: number; readonly thread: number }) => (
   <>
     <i className="lamp-light" />
     <i className="lamp-flare" />
-    <svg width={size} height={size} aria-hidden="true"><path d={`M${size * 0.2} ${size * 0.5}L${size / 2} 0L${size * 0.8} ${size * 0.5}`} fill="none" stroke={THREAD} strokeWidth={size > 30 ? 1.6 : 1.1} /></svg>
-    <span className="lamp-picture" style={{ left: 0, top: size * 0.06, width: size, height: size }}><Art artKey={`relic/${relic.relic}`} w={size} h={size} fit="contain" /></span>
+    <svg width={size} height={size} aria-hidden="true"><path d={`M${size * 0.2} ${thread + size * 0.5}L${size / 2} ${thread}V${-size * 0.03}V${thread}L${size * 0.8} ${thread + size * 0.5}`} fill="none" stroke={THREAD} strokeWidth={size > 30 ? 1.6 : 1.1} /></svg>
+    <span className="lamp-picture" style={{ left: 0, top: thread + size * (LAMP_H - 1), width: size, height: size }}><Art artKey={`relic/${relic.relic}`} w={size} h={size} fit="contain" /></span>
   </>
 );
 
-const lampStyle = ({ at, size }: Lamp) => ({ left: at.x - size / 2, top: at.y, width: size, height: size * 1.06 });
+const lampStyle = ({ at, size }: Lamp) => ({ left: at.x - size / 2, top: at.y, width: size, height: size * LAMP_H + at.thread });
 
 /** A relic on its thread, a light behind it. */
 function Lamp(props: Lamp) {
   const { relic, at, comes } = props, el = useFlares(props.flares, props.pace);
   const tip = useTip({ title: relic.name, line: relic.text }, { page: `r:${relic.relic}` });
-  return <span ref={el} {...tip} role="img" aria-label={relic.name} className="held-relic string-lamp" data-hangs={at.x} data-held={`relic/${relic.relic}`} data-comes={comes ? "" : undefined} style={lampStyle(props)}><Hung relic={relic} size={props.size} /></span>;
+  return <span ref={el} {...tip} role="img" aria-label={relic.name} className="held-relic string-lamp" data-hangs={at.x} data-held={`relic/${relic.relic}`} data-comes={comes ? "" : undefined} style={lampStyle(props)}><Hung relic={relic} size={props.size} thread={at.thread} /></span>;
 }
 
 /** The same under a thumb: one press on any of them lists them all (`Relics`). */
 function SmallLamp(props: Lamp & { readonly from: number }) {
   const { relic, at, comes } = props, el = useFlares(props.flares, props.pace), { left, ...rest } = lampStyle(props);
-  return <span ref={el} className="held-relic string-lamp" data-hangs={at.x} data-held={`relic/${relic.relic}`} data-comes={comes ? "" : undefined} style={{ ...rest, left: left - props.from }}><Hung relic={relic} size={props.size} /></span>;
+  return <span ref={el} className="held-relic string-lamp" data-hangs={at.x} data-held={`relic/${relic.relic}`} data-comes={comes ? "" : undefined} style={{ ...rest, left: left - props.from }}><Hung relic={relic} size={props.size} thread={at.thread} /></span>;
 }
 
-function Relics({ o, line, flares, pace, clear, phone }: { readonly o: MothObs; readonly line: Line; readonly flares: Flares; readonly pace: number; /** Px kept free at the line's far end. */ readonly clear: number; readonly phone: boolean }) {
-  const held = o.run.relics, come = useLanded("relics", held.length), { hooks, next } = hooksOf(line, held.length, clear);
+function Relics({ o, line, hooks, next, flares, pace, phone }: { readonly o: MothObs; readonly line: Line; readonly hooks: readonly Hook[]; readonly next: Hook; readonly flares: Flares; readonly pace: number; readonly phone: boolean }) {
+  const held = o.run.relics, come = useLanded("relics", held.length);
   const tip = useTip(listed(held.length === 1 ? "Your relic" : `Your ${held.length} relics`, "", held.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text }))));
   const lamps = held.map((relic, i) => ({ relic, at: hooks[i]!, size: line.lamp, flares: flares[relic.relic] ?? 0, comes: i >= come, pace }));
   const bulb = <i className="string-bulb" data-hook="next" aria-hidden="true" style={{ left: next.x - line.lamp / 2, top: next.y, width: line.lamp, height: line.lamp }} />;
@@ -147,12 +148,14 @@ function PipsLantern({ o, line, pace }: { readonly o: MothObs; readonly line: Li
   }, [lit, seen]);
   const shine = shineOf(seen);
   return (
-    <span ref={el} {...tip} role="img" aria-label={`${title}. ${flame} Flame carried`} className="string-pip" data-hangs={low.x} data-lit={seen > 0 ? "" : undefined} style={{ left: low.x - pip / 2, top: low.y, width: pip, height: pip }}>
-      {seen > 0 && <i className="pip-shine" style={{ width: `${shine.wide * 100}%`, opacity: shine.bright }} />}
+    <>
+    {seen > 0 && <i className="pip-shine" style={{ left: low.x, top: low.y + pip * 0.6, width: pip * shine.wide, height: pip * shine.wide, opacity: shine.bright }} />}
+    <span ref={el} {...tip} role="img" aria-label={`${title}. ${flame} Flame carried`} className="string-pip" data-hangs={low.x} data-lit={seen > 0 ? "" : undefined} style={{ left: low.x - pip / 2, top: drawnAt(line, low.x, [low.x]), width: pip, height: pip }}>
       <i className="lamp-flare" />
       <img src={lanternUrl(seen)} alt="" draggable={false} />
       <span className="unseen" data-value-of="lantern">{flame}</span>
     </span>
+    </>
   );
 }
 
@@ -186,16 +189,18 @@ function Plays({ name, phone }: { readonly name: string | null; readonly phone: 
 
 /** `o`: what the page tells of the run so far. `gust`, `flares`: what a fight's replay tells the line of. */
 export function LightString({ box, o, send, gust = null, flares = {} }: { readonly box: DesignBox; readonly o: MothObs; readonly send: Send; readonly gust?: Gust | null; readonly flares?: Flares }) {
-  const line = lineOf(box), high = topOf(box), phone = box.form === "phone", snap = useSnap(), pace = paceOf(snap), host = useStirs(line, gust, pace);
-  const deal = useStore().deal(), rope = ropeOf(line);
+  const line = lineOf(box), high = topOf(box), phone = box.form === "phone", snap = useSnap(), pace = paceOf(snap), deal = useStore().deal();
+  // A deal's mark hangs at the far end.
+  const { hooks, next } = hooksOf(line, o.run.relics.length, deal === null ? 0 : phone ? line.press : 230), loads = [line.low.x, ...hooks.map((h) => h.x)];
+  const host = useStirs(line, loads, gust, pace), rope = ropeOf(line, loads);
   return (
     <div ref={host} data-region="run-bar" {...(phone ? { "data-tip-through": "" } : {})} className="string display" style={{ height: high }}>
       <i className="string-sky" />
       <svg className="string-rope" width={box.size.w} height={high} aria-hidden="true" fill="none" strokeLinejoin="round">
         {ROPE.map((r) => <path key={r.width} d={rope} stroke={r.stroke} strokeWidth={phone ? r.width * 0.72 : r.width} {...("dash" in r ? { strokeDasharray: r.dash } : {})} />)}
       </svg>
-      <Relics o={o} line={line} flares={flares} pace={pace} clear={deal === null ? 0 : phone ? line.press : 230} phone={phone} />
       <PipsLantern o={o} line={line} pace={pace} />
+      <Relics o={o} line={line} hooks={hooks} next={next} flares={flares} pace={pace} phone={phone} />
       <Plays name={o.run.tuning?.name ?? null} phone={phone} />
       <Quay line={line} high={high} send={send} />
       {snap.shell.saveError !== null && <span className="string-unsaved" role="status" style={{ right: 12, top: high + 6 }}>Not saving: this browser blocked storage.</span>}
