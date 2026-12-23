@@ -34,7 +34,7 @@ export const FLOAT_CSS = `
 .float-ring { left: 50%; top: calc(100% + var(--sits) * 0.72); width: 118%; height: calc(var(--sits) * 0.8); translate: -50% -50%; border-radius: 50%; border: 1.5px solid rgba(214, 236, 246, 0.75); opacity: 0; }
 /* Up out of the water: the thing rises and what is under the water's line is not seen, so the line stands still. */
 .deal[data-floats] > * { animation: float-up calc(640ms * var(--pace, 1)) cubic-bezier(0.18, 0.8, 0.3, 1) calc((120ms + 130ms * min(var(--n, 0), 5)) * var(--pace, 1)) both; }
-@keyframes float-up { from { translate: 0 calc(100% + var(--sits)); clip-path: inset(-30% -40% calc(100% + var(--sits) * 0.3) -40%); } to { translate: 0 0; clip-path: inset(-30% -40% calc(var(--sits) * -2.6) -40%); } }
+@keyframes float-up { from { translate: 0 calc(110% + var(--sits)); clip-path: inset(-30% -40% calc(110% + var(--sits) * 0.3) -40%); } to { translate: 0 0; clip-path: inset(-30% -40% calc(var(--sits) * -2.6) -40%); } }
 .deal[data-floats] .float-ring { animation: float-ring calc(1100ms * var(--pace, 1)) ease-out calc((200ms + 130ms * min(var(--n, 0), 5)) * var(--pace, 1)) backwards; }
 @keyframes float-ring { 0% { opacity: 0; scale: 0.5; } 25% { opacity: 0.9; } 100% { opacity: 0; scale: 1.35; } }
 .deal[data-floats] .float-light { transition: opacity 180ms; opacity: 0.8; }
