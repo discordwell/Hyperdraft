@@ -143,7 +143,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'attack': {
       const until = all.findIndex((x, i) => i > at && (x.kind === 'attack' || x.kind === 'turn'));
       const force = all.slice(at + 1, until < 0 ? undefined : until).reduce((n, x) => n + (x.kind === 'hurt' && x.id === b.on ? x.n ?? 0 : 0), 0);
-      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force: weight(force, step), set };
+      return { ...raw, kind: 'blow', name: c?.attacks?.[b.n ?? 0]?.name, form: c?.form, source: id, force: weight(force, step), ...(!b.on && { falls: who === 'you' ? 'foe' : 'you' }), set }; // nobody in the way: it falls on whose candle it puts out, and has the time of a blow that does
     }
     case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
