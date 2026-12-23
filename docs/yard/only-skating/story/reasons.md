@@ -26,6 +26,10 @@ thing with no sentence here has no business in the run. Whoever adds a fight, a 
 - **The Colonel's parts** are Wheels's best stock, out of the strongbox: the regiment took her shop for its back pay.
 - **The Cook's parts** are off the boards of skaters who went into his pot.
 - **The lord's parts** are out of his cases, and were skated before he had them.
+- **The Velvet Rope** was round the stair at Acquired. The stair is eaten, so there is nothing left for it to be round, and whoever sees one
+  still stands back from it.
+- **What a place pays** is the place's own: what was in the pots, on the shelves, in a pocket. Why each of them is there is under *Why* in
+  `../spots.md`.
 - **A Stash** is a hole in a wall that another skater has used: one thing out of it, and the rest stays for the next.
 - **The Shop** is Wheels's cart, with what the Levy left her. She sells to anybody with coin, soldiers, brutes and the lord's guests
   alike, which is why none of them has robbed the cart, and why it is always a little ahead on the road.

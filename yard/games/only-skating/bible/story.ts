@@ -61,18 +61,12 @@
 //
 // LN266, LN270, LN274: every name here is the game's own. The theme's parties are read as roles and wants.
 
-import type { Bible, Line, Optional, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
+import type { Bible, Line, Scene, Speaker } from "../../../packages/lint/src/story/types.ts";
 
 const say = (by: Speaker, text: string, more: Omit<Line, "by" | "text"> = {}): Line => ({ by, text, ...more });
 /** A way in or out that the picture carries, with no words. */
 const shown = (when: string): Line => ({ by: "narrator", text: "", when });
 const meet = (...people: readonly (readonly [string, Speaker])[]) => people.map(([person, by]) => ({ person, by }));
-/**
- * A spot's optional trick: it says what it pays, and pays at once (B5.14-optional-pays). Each is a thing done, never a
- * thing avoided, so T3 can count it in the line (the engine's optional step is a count of symbols).
- */
-const trick = (name: string, kind: Optional["pays"][number]["kind"]): Optional => ({ name, pays: [{ kind }] });
-
 /** A pool piece: a fight at a spot (L111). It opens on no words: its rule is on the page. On the map it is a Fight. */
 const fight = (key: string, act: number, day: number, title: string, more: Partial<Scene> = {}): Scene => ({
   key, act, day, title, slot: "pool", fight: true, ...more,
@@ -240,22 +234,20 @@ const act1: Scene[] = [
 
   // ---- the pool (14): every piece is a fight at a spot ----
   fight("a1-sacks", 1, 2, "Pressed Men", { meets: meet(["ranker", "ranker"]) }),
-  fight("a1-pilgrims", 1, 2, "The Holy Stair", { optional: trick("Clear the whole stair in one", "card") }),
+  fight("a1-pilgrims", 1, 2, "The Holy Stair"),
   after("a1-pilgrims", fight("a1-knees", 1, 3, "Sisters on the Stair", { meets: meet(["nun", "nun"]) })),
-  fight("a1-hung", 1, 2, "The Wrights' Shrine", { optional: trick("Grind the shrine's rail from end to end", "gold") }),
+  fight("a1-hung", 1, 2, "The Wrights' Shrine"),
   fight("a1-rite", 1, 4, "Wrights", { meets: meet(["priest", "priest"]) }),
-  fight("a1-poster", 1, 3, "Wanted", { meets: meet(["deputy", "deputy"]), optional: trick("Ride the wall over every poster", "card") }),
-  // The owner's tip (B5.14-optional-list): the Unbending hear the bells, and their hard fight pays more if she takes it.
-  // Where she can no longer reach them, the tip pays a little coin (LN549).
-  fight("a1-bells", 1, 4, "The Bell Tower", { optional: trick("Ring every bell on the way down", "tip") }),
+  fight("a1-poster", 1, 3, "Wanted", { meets: meet(["deputy", "deputy"]) }),
+  fight("a1-bells", 1, 4, "The Bell Tower"),
   fight("a1-curfew", 1, 3, "After the Bell", { meets: meet(["nun", "nun"]) }),
   fight("a1-shares", 1, 4, "Fair Shares", { meets: meet(["priest", "priest"]) }),
   hard("a1-example", 1, 4, "The Provost", { meets: meet(["marshal", "marshal"]) }),
-  hard("a1-walker", 1, 5, "The Walking Cathedral", { optional: trick("Hit every pipe", "card") }),
+  hard("a1-walker", 1, 5, "The Walking Cathedral"),
   hard("a1-orders", 1, 5, "The Unbending", { meets: meet(["plated", "plated"]) }),
   after("a1-sacks", fight("a1-again", 1, 7, "Pressed Men Again")),
   // The collector's people, after the lift: they rope off whatever she skates well. Their polish is the light of a blade.
-  fight("a1-marble", 1, 7, "The Nave", { optional: trick("Cross the whole nave on one push", "heal") }),
+  fight("a1-marble", 1, 7, "The Nave"),
   fight("a1-label", 1, 8, "Spoken For"),
   fight("a1-statue", 1, 7, "The Statue", { meets: meet(["sweeper", "sweeper"]) }),
   fight("a1-bridge", 1, 8, "The Closed Bridge", { meets: meet(["plated", "plated"]) }),
@@ -328,26 +320,22 @@ const act2: Scene[] = [
   },
 
   // ---- the pool (11) ----
-  fight("a2-trench", 2, 2, "The Long Trench", { meets: meet(["scout", "scout"]), optional: trick("Ride it to the far end", "card") }),
+  fight("a2-trench", 2, 2, "The Long Trench", { meets: meet(["scout", "scout"]) }),
   fight("a2-seal", 2, 2, "The Licensed", { meets: meet(["raider", "raider"]) }),
   after("a2-seal", fight("a2-bigger", 2, 7, "More Licences", { meets: meet(["raider", "raider"]) })),
   // The collector's people, out on the front: they lift what she skates.
-  fight("a2-bowl", 2, 3, "The Crater", { optional: trick("Carve the whole rim", "card") }),
+  fight("a2-bowl", 2, 3, "The Crater"),
   // What the gods' price looks like when it lands, on a skater. The Bought wear the gods' changes before she does (3.3).
-  fight("a2-air", 2, 3, "The Floating Man", { meets: meet(["floater", "floater"]), optional: trick("Get high enough to hand him a can", "heal") }),
+  fight("a2-air", 2, 3, "The Floating Man", { meets: meet(["floater", "floater"]) }),
   after("a2-air", fight("a2-debt", 2, 4, "The Bought", { meets: meet(["restless", "restless"]) })),
   fight("a2-gravy", 2, 3, "Gravy", { meets: meet(["scout", "scout"]) }),
   fight("a2-fees", 2, 4, "Two Licences", { meets: meet(["raider", "raider"]) }),
   fight("a2-larder", 2, 4, "The Larder", { meets: meet(["scout", "scout"]) }),
   hard("a2-hunt", 2, 5, "The Huntsman", { meets: meet(["hunter", "hunter"]) }),
-  // The owner's tip again. It points at a hard fight she can still reach (LN549): the Huntsman, who hears the pots go
-  // over, or the Teeming, Grown, which the spilled pots draw. With neither in reach it pays a little coin. The Kitchen
-  // stands from row 7 and the Huntsman from row 5, so a tip at him alone could point behind her (the T2 referee's
-  // tuning 4 of round 2; mended in round 3).
-  fight("a2-pots", 2, 7, "The Field Kitchen", { meets: meet(["scout", "scout"]), optional: trick("Knock every pot over", "tip") }),
+  fight("a2-pots", 2, 7, "The Field Kitchen", { meets: meet(["scout", "scout"]) }),
   fight("a2-rubble", 2, 7, "Acquired", { meets: meet(["sweeper", "sweeper"]) }),
   // The sergeant has followed her through the gate.
-  fight("a2-gap", 2, 8, "The Flyover", { optional: trick("Jump the gap", "gold") }),
+  fight("a2-gap", 2, 8, "The Flyover"),
   hard("a2-road", 2, 9, "The Teeming, Grown"),
 ];
 
@@ -409,10 +397,10 @@ const act3: Scene[] = [
   },
 
   // ---- the pool (9) ----
-  fight("a3-ledges", 3, 2, "The Plaza", { optional: trick("Grind every ledge", "card") }),
+  fight("a3-ledges", 3, 2, "The Plaza"),
   after("a3-ledges", fight("a3-seen", 3, 4, "More Attendants")),
   fight("a3-masks", 3, 3, "The Forewarned", { meets: meet(["seer", "seer"]) }),
-  fight("a3-ditch", 3, 3, "The Ditch", { optional: trick("Ride it to the end", "heal") }),
+  fight("a3-ditch", 3, 3, "The Ditch"),
   fight("a3-review", 3, 2, "First Night", { meets: meet(["reviewer", "reviewer"]) }),
   // He takes her best trick for the wall, and she gets it back by landing on him.
   fight("a3-hook", 3, 3, "One for the Wall", { meets: meet(["hanger", "hanger"]) }),
@@ -425,7 +413,7 @@ const act3: Scene[] = [
   fight("a3-early", 3, 5, "The Bailiffs", { meets: meet(["taker", "taker"]) }),
   after("a3-first-play", fight("a3-rewrite", 3, 7, "The Play, Again", { meets: meet(["clown", "clown"]) })),
   fight("a3-lost", 3, 7, "A Long Way for a Bag"),
-  fight("a3-famous", 3, 8, "The Stairs of Old", { optional: trick("Go down them in one", "card") }),
+  fight("a3-famous", 3, 8, "The Stairs of Old"),
 ];
 
 // ---- 7.4 Act 4, Private Collection (LN613, LN614, LN620 to LN622) ---------------------------------------------------
@@ -739,18 +727,4 @@ export const page: Readonly<Record<string, PageStop>> = {
   "a3-rewrite": { stop: "fight", party: "troupe", spot: "ramp" },
   "a3-lost": { stop: "fight", party: "conscripts", spot: "gap" },
   "a3-famous": { stop: "fight", party: "keepers", spot: "stairs" },
-};
-
-// ---- 7.1, 7.2 Where a tip points ----------------------------------------------------------------------------------------
-
-/**
- * The hard fights a spot's tip may point at (B5.14-optional-list), in the order it takes them: it points at the first
- * she can still reach from where she stands (LN549: by reach, never by row alone). With none in reach it pays a little
- * coin, as it does if the engine cannot mark a fight (ask T2-tip). Each spot names a hard fight whose own row is later
- * than its own, so its tip is not spent on a fight that can only be behind her (the T2 referee's tuning 4 of round 2,
- * mended in round 3: the Field Kitchen stands from row 7 and pointed only at the Huntsman, who stands from row 5).
- */
-export const tips: Readonly<Record<string, readonly string[]>> = {
-  "a1-bells": ["a1-orders"],
-  "a2-pots": ["a2-hunt", "a2-road"],
 };
