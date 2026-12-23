@@ -146,7 +146,7 @@ const sound = {
   dial: foe(3, "dial", "Star Dial", "elite", 280, [{ is: "dial" }], ["North", hit(44)], ["East", block(18), hit(20)], ["South", hit(11, 3)], ["West", on("exposed"), shadow, hit(15)]),
   mourner: foe(3, "mourner", "The Mourner", "elite", 190, [{ is: "mourns", n: 4 }], ["Veil", block(12), hit(13)], ["Lament", hit(22)], ["Wail", hit(10, 2)]),
   // A thin deck of one good blow has to find another: many copies of a small one do half after the first.
-  nautilus: foe(3, "nautilus", "The Nautilus", "elite", 270, [{ is: "learns" }], ["Jet", hit(23), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(17)], ["Beak", hit(40)]),
+  nautilus: foe(3, "nautilus", "The Nautilus", "elite", 280, [{ is: "learns" }], ["Jet", hit(25), on("shaken")], ["Ninety arms", hit(6, 5)], ["Hood", block(22), flame(1), hit(18)], ["Beak", hit(42)]),
 };
 const moon = foe(3, "jelly", "Moon Drop", "regular", 88, [{ is: "falls", into: sound.droplet, count: 2, name: "Droplet" }], ["Moonburn", on("bleeding"), hit(11)], ["Falling stars", hit(5, 3)]);
 const last = foe(3, "last", "The Last Dark", "boss", 240, [{ is: "dims" }], ["Nightfall", hit(27)], ["No stars", hit(12, 2)], ["Hush of the sea", block(18), hit(19)]);

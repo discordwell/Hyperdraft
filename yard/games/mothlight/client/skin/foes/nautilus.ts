@@ -2,7 +2,7 @@
 // room behind its head first and on inward, and all go dark as the turn ends. The more it knows, the wider its eye.
 
 import type { Build, Finish, P3 } from "./kit.ts";
-import { TAU, blink, bronze, clamp, dice, fade, gold, ink, ivory, max, mix, moon, ramp, sides, silver, times } from "./kit.ts";
+import { TAU, blink, bronze, clamp, dice, fade, gold, ink, ivory, max, mix, ramp, sides, silver, times } from "./kit.ts";
 
 const { sin, cos, abs, exp, sign, hypot, PI } = Math;
 const ROOMS = 10, FIRST = 2;
