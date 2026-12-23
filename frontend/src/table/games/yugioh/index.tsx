@@ -5,12 +5,15 @@ import { beat } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { AnswerScreen, Court, DeckStone, StrengthScreen } from './intro';
+import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
 import { ends } from './Ruin';
 import { Story } from './Story';
 import terms from './terms.json';
 import type { Card, DuelBoard } from './types';
 import './yugioh.css';
+
+layCourt();
 
 const GUESSES: Record<string, string> = { attack: 'An attack', summon: 'A summon', neither: 'Neither' };
 
@@ -129,5 +132,5 @@ export default defineGame<DuelBoard>({
     const lost = whose(over.won ? 'foe' : 'you');
     return over.cause.includes('draw') ? `${lost} deck ran out` : over.cause.includes('life') ? `${lost} life is gone` : over.cause;
   },
-  dies: (from, to) => /monsters|backs|field/.test(from) && (to === null || /grave|banished/.test(to)),
+  dies: (from, to, card) => /monsters|backs|field/.test(from) && (to === null ? card.sub === 'token' : /grave|banished/.test(to)), // any other that is nowhere went to a hand or a deck
 });

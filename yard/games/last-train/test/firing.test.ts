@@ -8,11 +8,11 @@ import { describe, expect, it } from "vitest";
 import type { CardUid, GameState, RngKey } from "../../../packages/core/src/index.ts";
 import { SCHEMA, contentHash, createLog, encounterKey, initialRun, legalAction, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
-import { walkStep } from "../../../harness/stop/balance.ts";
+import { walkStep } from "../../../packages/discover/src/walk-step.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
 import { card, fight } from "../content/keys.ts";
-import { trainTell } from "../mechanics/train/words.ts";
+import { trainTell } from "../mechanics/train/tells.ts";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const UNNAMED = "something the log does not name";
@@ -28,7 +28,7 @@ function gang(deck: readonly CardKey[], order: readonly number[]): GameState {
   return state;
 }
 
-/** The health a step took off foes, by the source the balance read credits it to (harness/stop/balance.ts `walkStep`). */
+/** The health a step took off foes, by the source it is credited to. */
 function credited(s: GameState, key: string): Record<string, number> {
   const legal = legalAction(game, s, key);
   if (legal === null) throw new Error(`${key} is not legal`);
@@ -40,8 +40,8 @@ function credited(s: GameState, key: string): Record<string, number> {
   return out;
 }
 
-describe("a car's hits are its card's", () => {
-  it("two Headbutts laid at the whistle fire, and the log credits every point they take to Headbutt, none to no card", () => {
+describe("a carriage's hits are its card's", () => {
+  it("two Headbutts laid at the whistle activate, and the log credits every point they take to Headbutt, none to no card", () => {
     // The hand: Headbutt (uid 1), Headbutt (2), Rivet Gun (11), Brace (6), Brace (7); Headbutt laid on flatcar 1, Rivet Gun on 2.
     const deck: readonly CardKey[] = ["headbutt", "headbutt", "headbutt", "headbutt", "headbutt", "brace", "brace", "brace", "brace", "brace", "rivet_gun"];
     const s = gang(deck, [0, 1, 10, 5, 6, 2, 3, 4, 7, 8, 9]);

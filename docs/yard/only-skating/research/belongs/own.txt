@@ -17,3 +17,6 @@ grim dark
 grim dark far future
 far future
 the far future
+# 2026-12-19, LN535, the owner: the game's description is exactly "In the grim darkness of the far future, there is only skating". The sentence is his, and stands on the title, the page and the shelf and nowhere else in the game (the story's answer to Q-grimdark-8).
+grim darkness of the far future
+there is only skating

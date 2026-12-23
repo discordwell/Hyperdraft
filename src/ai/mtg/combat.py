@@ -640,8 +640,8 @@ def plan_blocks(snapshot: Snapshot, attacks: Attack, score: Score = default_scor
 
 MOST = 50_000
 """Block-search units (``_Work``) a search may spend that no smaller budget holds: the blocks, the answer to the empty
-attack, what each blocker is worth. Under a second. Without it ten creatures a side and a planeswalker took a minute, and
-one match held up every other on the server."""
+attack, what each blocker is worth. Under a second. Without it one attack among a dozen creatures a side took over a
+minute, and a decision looks at a hundred positions."""
 
 
 class _Work:

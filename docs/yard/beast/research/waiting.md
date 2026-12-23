@@ -7,8 +7,8 @@ of delve's `deckbuilders.md` section 3.4 and `reference-spikes.md`, the Slay the
 section 9, the endurance formats of `format.md` section 2.1 and the holds of `capture.md` sections 2 and 3, and does
 not read them again [read: the architect's contract, unit 3].
 
-The owner held things in the pen with the door unshut, put up bars, kept a little Block and took his time, and nothing
-pressed him (LN179); the row he gave with it asks that no line lets a player wait in safety (LN180) [read: the late
+With v0.5's door left unshut, bars up and a little Block, nothing presses a player who takes his time (LN179); the row
+beside it asks that no line lets a player wait in safety (LN180) [read: the late
 notes, LN179, LN180]. This file maps how other games answer that. It proposes no rule for beast [judged].
 
 Tags: `read` (a source states it, with its id in the References table), `counted` (counted here, with the
@@ -278,9 +278,9 @@ Caption: each row is [read] from its last column, and the kind is [judged] by th
 - **What round 3 read.** The mechanic's own simulation found that a player who holds a whole room and never shuts
   loses more health than one who shuts (16.8 against 6.3 in a cleared room) and reaches the hundred in about 32 turns,
   and so settled that nothing is paid for days or turns [read: docs/yard/beast/mechanic/synthesis.md section 14.10].
-  The owner, playing, found the wait safe (LN179) [read: the late notes, LN179]. The simulation's player held every
-  thing it could and never shut, where the owner put bars up first and kept a little Block [inferred: from section
-  14.10 and LN179].
+  The wait is safe all the same (LN179) [read: the late notes, LN179]. The simulation's player held every thing it
+  could and never shut; the safe line puts bars up first and keeps a little Block [inferred: from section 14.10 and
+  LN179].
 - **What the two rows bind.** L75: no timer, nothing counts down and no rule fires on an announced turn; L76:
   lingering earns nothing [read: what-binds R4]. A clock (Monster Train's waves, Hearthstone's turn 90, Giant Head's
   count) is the one price kind L75 names; the others act each turn without a count [inferred: from L75 and table D3].

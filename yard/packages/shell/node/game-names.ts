@@ -15,8 +15,10 @@ const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 export function namesOf(m: { readonly id: string; readonly title: string }): Name[] {
   return [
     { what: `the id ${m.id}`, re: new RegExp(`["']${esc(m.id)}["']|games/${esc(m.id)}\\b`) },
-    // As words: a title inside another word is not the title (test/no-game.test.ts holds an example).
-    { what: `the title ${m.title}`, re: new RegExp(`\\b${esc(m.title)}\\b`, "i") },
+    // As words: a title inside another word is not the title (test/no-game.test.ts holds an example). The edges are
+    // "no letter or digit beside it", not `\b`: a title that ends in a mark (an exclamation mark, 2026-12-20) has no word
+    // boundary after it at a line's end or before a space, and `\b` never found it.
+    { what: `the title ${m.title}`, re: new RegExp(`(?<![\\p{L}\\p{N}_])${esc(m.title)}(?![\\p{L}\\p{N}_])`, "iu") },
   ];
 }
 

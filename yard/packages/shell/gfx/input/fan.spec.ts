@@ -43,6 +43,8 @@ test("a game's cards in reach, each in a wrapper reaching over the card before i
       await page.evaluate(() => (window as unknown as Win).__yard.settled());
       // A fight under a panel (a scene the run plays as it lands there) has no card in reach until the panel goes.
       if ((await page.evaluate(() => document.body.getAttribute("data-page-over"))) !== null) continue;
+      // The card that is up is drawn large over the cards beside it (ui/hand/Hand.tsx): a cover, and not the wrappers'.
+      if ((await page.locator("[data-peek]").count()) > 0) continue;
       tried++;
       const laid = await page.evaluate(layWrapperFan);
       if (laid === 0) continue;

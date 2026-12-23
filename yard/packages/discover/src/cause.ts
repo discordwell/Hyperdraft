@@ -2,8 +2,8 @@
 // (harness unit ID, item 3; IB's item 5). Before, `pnpm sim:cause` played every base run, then every wider run, then
 // (where the player won few) every drafting run, kept no chunk and wrote nothing until the end: 6.8 thread-hours on
 // delve, started whole again under each new key, so a gate's whole measures for the slowest game stood about 3.5 hours
-// on four workers. It is now the census's shape (breadth.ts): the same three arms, each a reading at its line, played
-// pass by pass on a budget (LIMITS `measure.budget`'s third value), every chunk kept in a cache, what each start spent
+// on four workers. It is now breadth.ts's shape: the same three arms, each a reading at its line, played
+// pass by pass on a budget (LIMITS `measure.budget`'s second value), every chunk kept in a cache, what each start spent
 // kept beside it, and the reading written whole after every pass, saying the runs each arm rests on.
 //
 // - The player's own arm, watched: each turn it searched read again by a search `width` times as wide. Its reading is
@@ -27,7 +27,7 @@ import type { Pool } from "./pool.ts";
 /** The three arms' ids. */
 export const CAUSE_ARMS = { base: "cause:base", wider: "cause:wider", drafts: "cause:drafts" } as const;
 
-const armOf = (id: string): CensusArm => ({ id, player: "cause", added: [], draft: "own", dealAny: [] });
+const armOf = (id: string): CensusArm => ({ id, player: "cause", added: [], draft: "own" });
 
 /**
  * The least spread a won-or-lost reading is settled with: a run's outcome spreads at most a half. Read alone (no other

@@ -16,6 +16,8 @@ function board(day: number, leads: readonly { readonly lead: LeadId; readonly la
   s.run.leads = leads.map((l) => ({ lead: l.lead, lastDay: l.lastDay, soured: l.soured ?? false }));
   s.run.offered = leads.map((l) => l.lead);
   s.run.relics = relics.map(relicId);
+  // Whoever was in the office this morning has had his answer.
+  s.run.called = [{ id: "", way: "", act: s.run.act, day }];
   // A mid-act board: a lead followed and no day off yesterday, so a day off may be taken (rule 109, ruling 22).
   s.run.actLog = { followed: 1, lastOffDuty: 0 };
   return s;
@@ -38,14 +40,18 @@ const takeWords = (slots: readonly string[]): string => {
 
 /** The pays back in the board's words, as rewardText writes them. */
 const inWords = (v: LeadView): string =>
-  v.pays.map((p) => and([`${p.gold} gold`, ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
+  v.pays.map((p) => and([...(p.goldRange !== undefined ? [`${p.goldRange.min} to ${p.goldRange.max} gold`] : p.gold > 0 || !(p.card || p.relic || p.gives !== undefined) ? [`${p.gold} gold`] : []), ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...(p.owes === undefined ? [] : ["a favor"]), ...(p.gives ?? []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
+
+/** An elite's gold: a range, and the middle of it for what reads one number. */
+const ELITE_GOLD = { gold: 34, goldRange: { min: 28, max: 40 } };
 
 describe("a lead's pays", () => {
   it("say what its words say, for every lead of the content, fresh and soured", () => {
     for (const lead of Object.values(G.content.leads)) {
       for (const soured of [false, true]) {
         const v = shown(board(3, [{ lead: lead.id, lastDay: 4, soured }]), lead.id);
-        expect(inWords(v), lead.id).toBe(v.reward);
+        // A case that pays by how it ends says each way (act1-fights.test.ts reads them).
+        if (v.pays.every((p) => p.says === undefined)) expect(inWords(v), lead.id).toBe(v.reward);
       }
     }
   });
@@ -54,11 +60,11 @@ describe("a lead's pays", () => {
   // joins its take, one choice of five; soured, it pays no card of its own, and the take is alone.
   it("an elite pays gold, a relic and its take, one choice of a power, a rare and 3 at elite odds; soured, the take alone", () => {
     const fresh = shown(board(3, [{ lead: A1_9, lastDay: 5 }]), A1_9);
-    expect(fresh.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "elite", "elite", "elite"] }] }]);
-    expect(fresh.reward).toBe("30 gold, a relic and a card of 5: a power, a rare and 3 at elite odds");
+    expect(fresh.pays).toEqual([{ ...ELITE_GOLD, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "elite", "elite", "elite"] }] }]);
+    expect(fresh.reward).toBe("28 to 40 gold, a relic and a card of 5: a power, a rare and 3 at elite odds");
     const soured = shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9);
-    expect(soured.pays).toEqual([{ gold: G.content.economy.gold.elite, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "rare"] }] }]);
-    expect(soured.reward).toBe("30 gold, a relic and a card of 3: a power and 2 rares");
+    expect(soured.pays).toEqual([{ ...ELITE_GOLD, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "rare"] }] }]);
+    expect(soured.reward).toBe("28 to 40 gold, a relic and a card of 3: a power and 2 rares");
   });
 
   // Trunk check B, defect 1: the take offers a power first, whatever its rarity (the maintainer's ruling, 2026-12-07,
@@ -86,8 +92,8 @@ describe("a lead's goesCold", () => {
     const s = board(3, [{ lead: A1_7, lastDay: 3 }, { lead: A1_MIDPOINT, lastDay: 11 }]);
     const v = shown(s, A1_7);
     // Act 3's Stop Press reads fire_unanswered too (run-whole.md 2.1).
-    expect(v.goesCold).toEqual({ cold: "consequence", says: "The Jungle Under the Viaduct gets one more enemy.", cases: [G.content.cases[THE_JUNGLE_UNDER_THE_VIADUCT]!.name, "Stop the Presses"] });
-    expect(v.cold).toBe("The Jungle Under the Viaduct gets one more enemy.");
+    expect(v.goesCold).toEqual({ cold: "consequence", says: "One of the men who set it turns up at a big case later.", cases: [G.content.cases[THE_JUNGLE_UNDER_THE_VIADUCT]!.name, "Stop the Presses"] });
+    expect(v.cold).toBe("One of the men who set it turns up at a big case later.");
     const r = step(G, s, { t: "offDuty", what: "rest" });
     if (!r.ok) throw new Error("rest rejected");
     expect(r.state.run.flags.length).toBeGreaterThan(s.run.flags.length);

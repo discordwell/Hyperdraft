@@ -1,6 +1,6 @@
 ## The game
 
-Bring the other side from 40 Capital to 0. Your Cash fills up each turn (1, then one more a turn, 5 at most) and what you do not spend is gone.
+Bring the other side from 40 Capital to 0. Your Cash fills up each turn (2, then one more a turn, 5 at most) and what you do not spend is gone.
 
 Every Trader has Credit. **Borrow** on it at any time in your turn, even as it comes: each Debt is 1 Cash now and +1 Attack while it lies there. When you end your turn you pay today's **Rate** (0 to 3) in Capital for every Debt you have. The tape shows today and three days more; a day is one turn of each side. **Repay** 1 Cash a Debt, from the turn after. A Trader that dies with Debt costs its owner 1 Capital for each, at once.
 

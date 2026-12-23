@@ -5,7 +5,7 @@ import { makeBot } from "@yard/sim";
 import { noir } from "@yard/content-noir";
 import { plantGame } from "@yard/content-plant";
 import { legalActions, newRun, seed } from "@yard/core";
-import { boundsFrom, estimate, gauntletFrom, kindOf, numbers, plantVerdict, recordRun, shrink, startOf } from "../src/index.ts";
+import { boundsFrom, decoyReadings, estimate, gauntletFrom, kindOf, numbers, plantVerdict, recordRun, shrink, startOf } from "../src/index.ts";
 import type { Finding, Force, Report, RunRecord } from "../src/index.ts";
 
 const { game, answers } = plantGame(1);
@@ -32,9 +32,9 @@ describe("a recorded run", () => {
       expect(d.kinds).toContain(d.chosen);
       for (const k of d.kinds) for (const part of k.split(":")) expect(ids.has(part), k).toBe(false);
     }
-    const taken = plain.decisions.filter((d) => d.view === "reward" && d.took !== null);
+    const taken = plain.decisions.filter((d) => d.view === "reward" && d.took.length > 0);
     expect(taken.length).toBeGreaterThan(0);
-    for (const d of taken) expect(d.offered).toContain(d.took);
+    for (const d of taken) expect(d.offered).toEqual(expect.arrayContaining([...d.took]));
   });
 
   it("is the same run for the same seed", () => {
@@ -42,7 +42,7 @@ describe("a recorded run", () => {
   });
 
   it("never taking a kind of action takes it nowhere", () => {
-    const kind = plain.decisions.find((d) => d.view === "reward" && d.took !== null)!.chosen;
+    const kind = plain.decisions.find((d) => d.view === "reward" && d.took.length > 0)!.chosen;
     const never = play([{ kind, mode: "never" }]);
     expect(never.decisions.filter((d) => d.chosen === kind && d.kinds.length > 1)).toEqual([]);
     expect(never.fights[never.fights.length - 1]!.build.deck.length).toBe(startOf(game, "regular").build.deck.length);
@@ -120,7 +120,7 @@ describe("statistics for many noisy estimates", () => {
 describe("reading a report against a planted game's answers", () => {
   const e = estimate([1, 2, 3]);
   const finding = (kind: Finding["kind"], subject: string[], holds = true): Finding => ({ kind, subject, claim: "", est: e, bar: null, confirm: e, second: null, holds, failed: holds ? null : "held-out" });
-  const report = (findings: Finding[]): Report => ({ findings }) as unknown as Report;
+  const report = (findings: Finding[]): Report => ({ findings, cards: [] }) as unknown as Report;
 
   it("passes when the three plants hold and no decoy is called good", () => {
     const v = plantVerdict(report([finding("pair", [answers.pair[1], answers.pair[0]]), finding("spend", [answers.spend]), finding("upgrade", [answers.upgrade]), finding("card-low", [answers.decoys.loud]), finding("upgrade-null", [answers.decoys.flat])]), answers);
@@ -134,5 +134,18 @@ describe("reading a report against a planted game's answers", () => {
     const v = plantVerdict(report([finding("pair", [...answers.pair]), finding("spend", [answers.spend]), finding("upgrade", [answers.upgrade]), finding("card-high", [answers.decoys.loud])]), answers);
     expect(v.pass).toBe(false);
     expect(v.decoysFlagged).toHaveLength(1);
+  });
+
+  it("reads each decoy against the median of its peers: a card value, an upgrade, a text on being spent", () => {
+    const at = (mean: number) => estimate([mean - 1, mean, mean + 1]);
+    const row = (card: string, weak: number, upgrade: number | null, spent: number | null) => ({ card, weak: at(weak), upgrade: upgrade === null ? null : at(upgrade), mode: spent === null ? null : { spent: at(spent) } });
+    const cards = [row("a", 1, 0, null), row("b", 2, 1, 4), row("loud", -3, 2, null), row("flat", 5, -1, null), row("quiet", 3, null, 1)];
+    const got = decoyReadings({ cards } as unknown as Report, { loud: "loud", flat: "flat", quiet: "quiet" });
+    const of = (decoy: string, reading: string) => got.find((d) => d.decoy === decoy && d.reading === reading);
+    expect(of("loud", "card")).toMatchObject({ value: -3, median: 2, below: true });
+    expect(of("flat", "upgrade")).toMatchObject({ value: -1, median: 0.5, below: true });
+    expect(of("quiet", "spent")).toMatchObject({ value: 1, median: 2.5, below: true });
+    expect(of("flat", "card")).toMatchObject({ below: false });
+    expect(of("quiet", "upgrade")).toBeUndefined();
   });
 });

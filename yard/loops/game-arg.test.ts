@@ -27,7 +27,7 @@ describe("forGame", () => {
 
   it("typechecks the game's pack where the loop's list does not, so a green loop compiled that game", () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
-    expect(forGame([tsc("packages/core")], readManifest("anchor")).map((s) => s.args)).toEqual([["-p", "packages/core"], ["-p", "packages/content-anchor"]]);
+    expect(forGame([tsc("packages/core")], readManifest("probe")).map((s) => s.args)).toEqual([["-p", "packages/core"], ["-p", "packages/content-probe"]]);
   });
 });
 
@@ -49,7 +49,7 @@ describe("gameTableSteps", () => {
       ["tsc", "-p", "games/four-dollars/art"],
       ["tsc", "-p", "games/four-dollars/audio"],
     ]);
-    for (const id of ["anchor", "probe"]) expect(gameTableSteps(readManifest(id)), id).toEqual([]);
+    for (const id of ["probe", "stub"]) expect(gameTableSteps(readManifest(id)), id).toEqual([]);
   });
 });
 
@@ -76,7 +76,7 @@ describe("needClient", () => {
     expect(needClient(readManifest("four-dollars"), "pnpm gfx")).toEqual({ kind: "app", dir: "yard/packages/client", dist: "yard/packages/client/dist" });
     const shell = { ...readManifest("probe"), client: "yard/games/probe/client/index.ts" };
     expect(needClient(shell, "pnpm gfx")).toEqual({ kind: "shell", module: "yard/games/probe/client/index.ts", dist: "yard/packages/shell/dist/probe" });
-    expect(() => needClient(readManifest("anchor"), "pnpm gfx")).toThrow("anchor has no client: yard/games/anchor/game.json names none, and pnpm gfx needs one");
+    expect(() => needClient(readManifest("probe"), "pnpm gfx")).toThrow("probe has no client: yard/games/probe/game.json names none, and pnpm gfx needs one");
   });
 
   it("refuses another game that names a client with its own build, which draws one game", () => {
@@ -88,7 +88,7 @@ describe("needClient", () => {
 describe("the loops", () => {
   it("read --game, the first game without it", () => {
     expect(loopGame(["--workers", "4"]).id).toBe("four-dollars");
-    expect(loopGame(["--workers", "4", "--game", "anchor"]).id).toBe("anchor");
+    expect(loopGame(["--workers", "4", "--game", "probe"]).id).toBe("probe");
     expect(() => loopGame(["--game", "no-such-game"])).toThrow(`no game 'no-such-game'; the games are ${gameIds().join(", ")}`);
   });
 

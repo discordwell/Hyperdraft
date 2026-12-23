@@ -484,17 +484,19 @@ stop.
 
 ## 11. Between fights (B5.14-office), in brief
 
-**As built (T4).** LN286's three rules, each a promise with its example (22 to 24) and a pure function in
-`mechanics/train/runstate.ts` that A1 wires into the chart's stops: at the cap of eight a Pick-up brings no flatcar,
-and its riders pay a plain fight's scrip instead (`pickUp`, `pickUpAtCap`); from the scene The Back Car until the
-Hangman Express is beaten, the train is a flatcar short (`takeBackCar`, `backCar: "short"`); The Offer pays the shop's
-price for the card's rarity, and the card is gone for the run (`offerPrice`). A Berth's card is chosen between fights
-in the cab, the plan's one hub (12.1).
+**As built (A1).** LN286's three rules, each a promise with its example (22 to 24), are the train's acts on the
+chart (`content/map.ts`; `mechanics/train/runstate.ts` `trainHub`): a Pick-up stop, and Buck at Act 1's first switch,
+bring one flatcar, and at the cap of eight the riders pay a plain fight's scrip instead (`pickUp`, `pickUpAtCap`); from
+the scene The Back Car until the Hangman Express is beaten, the train is a flatcar short (`takeBackCar`, `backCar:
+"short"`); The Offer, Act 2's Unknown stop, pays the shop's price for the card's rarity, and the card is gone for the
+run (`offerPrice`, `takeOffer`), or the player leaves it and travels on. A Berth's card is chosen between fights in the
+cab, the plan's one hub (12.1).
 
 Services are stops on the chart, the same in every act, each at the cost of the stop not taken: Water (heal a third,
-or one card a tier), Shop (cards, fittings, a removal, for scrip), Find (a fitting, taken or left), Pick-up (one more
-flatcar for the run). The chart is draft-2's section 10.6: eleven rows before the boss, two to four wide, the cold open
-on every line, Water before the boss, two Pick-ups and three hard fights an act, a hard fight paying a fitting.
+or one card a tier), Shop (cards, fittings, a removal, for scrip), Find (two fittings, one taken or both left: LN325),
+Pick-up (one more flatcar for the run). The chart is draft-2's section 10.6: eleven rows before the boss, two to four
+wide, the cold open on every line, Water before the boss, two Pick-ups and three hard fights an act, a hard fight paying
+a fitting.
 
 ## 12. The plan (T4 writes this as `bible/plan.ts`)
 

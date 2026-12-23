@@ -2,11 +2,11 @@
 
 Fill the bench, then grow the trees. Threesister strikes for two more for each creature on the bench and Twinbough for one more, and both heal everybody, so a full bench is both the weapon and the cure. For the first two or three turns stand something with five or six health in front and lose nothing large.
 
-Do not play to last. You win when the first vast one is yours, and most of your long matches are lost.
+Do not play to last: of the matches that go past nine turns each you win one in three. With the first vast one on the table yours it is one in two.
 
 ## What to keep
 
-Blossom Stones for the vast forms. Lamplighter and Morning Dew until somebody on the bench needs just that light. Sudden Spring for the turn it makes a vast one early, or to make their hurt small creature worth two candles.
+Blossom Stones for the vast forms. Lamplighter and Morning Dew until somebody on the bench needs just that light. There is one Sudden Spring: keep it for the turn it makes a vast one early, or to make their hurt small creature worth two candles.
 
 ## Lines
 
@@ -22,7 +22,7 @@ Quillkit draws two cards when it grows: grow it on the bench early, whatever it 
 
 Mending puts the healed one to sleep, which costs nothing on the bench: step the hurt one back first, then heal it.
 
-The Quiet Judge fells whoever is hurt already, of any size. To one who is whole he does four. Hurt their vast one first, then bring him.
+The Quiet Judge fells whoever is hurt already, of any size. To one who is whole he does four. Hurt their vast one first, then bring him. When it hides on the bench, Follow the Lantern brings it up.
 
 Relight turns a ghost into a candle. Do it with a small ghost; a large one is worth more as food.
 
