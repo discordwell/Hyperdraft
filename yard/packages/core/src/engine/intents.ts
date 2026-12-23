@@ -220,7 +220,11 @@ export function refreshSwappedIntents(es: EncSim): void {
     intent.action = to;
     es.log.emit({ e: "intent", actor: actor.actor === "scene" ? null : actor.uid, action: to, hesitate: intent.hesitate });
   };
-  for (const e of es.enc.enemies) refresh({ actor: "enemy", uid: e.uid }, e.intent);
+  for (const e of es.enc.enemies) {
+    const swung = aboutToSwing(es, e);
+    refresh({ actor: "enemy", uid: e.uid }, e.intent);
+    if (!swung && aboutToSwing(es, e)) e.intent!.turned = true;
+  }
   refresh({ actor: "scene" }, es.enc.scene.intent);
 }
 
@@ -257,9 +261,11 @@ export function aboutToAttack(es: EncSim, e: EnemyState): boolean {
 /**
  * Whether he swings at the end of this turn at all: at you, or at somebody here who is theirs to hit and not yours
  * (content `healthShows`: Old Tuesday at your side, the men on the picket). It is what a case waits for as it closes
- * (enemy-turn.ts `blowsToCome`).
+ * (enemy-turn.ts `blowsToCome`), so only a blow that he showed as your turn began counts: one that a filled step gave him
+ * since may have come with the very pitch that closes the case, and a pitch leaves you nothing to answer it with.
  */
 export function aboutToSwing(es: EncSim, e: EnemyState): boolean {
+  if (e.intent?.turned === true) return false;
   if (aboutToAttack(es, e)) return true;
   if (e.intent === null || e.intent.hesitate || e.justIn) return false;
   const action = actionDef(patternOf(es.game, es, { actor: "enemy", uid: e.uid }), e.intent.action, es.run.difficulty);

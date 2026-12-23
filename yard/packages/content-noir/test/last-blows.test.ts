@@ -132,4 +132,20 @@ describe("what happens whenever a step fills, at the last one, on Hard", () => {
     const g = gameWith({ cards: [KEY, FILL], enemies: [caller], cases: [room([caller.id, BITER])] });
     expect(lost(g, beginIn(g))).toBe(3);
   });
+
+  // Regression (2026-12-23, The Last Rally): one pitch read the men's debts to the hall, which turns the Union Men from a
+  // call to a Picket Sign, and held the floor, which closes the case. Both Signs landed that very turn, on somebody they had
+  // shown nothing. Three more ordinary cases turn somebody so: The Funhouse, Lot Thirty-One and The Client Wants to Go.
+  it.each([["in one pitch with the last step", ["one", "two"]], ["as the last step", ["two", "one"]]])("nor does a step filled %s hand anybody a blow to land: he showed none as your turn began", (_, order) => {
+    const calls = action("lb_calls", "Calls", []); const signs = action("lb_signs", "Picket Sign", [attack(15)]);
+    const caller: EnemyDef = { id: enemyId("lb_caller"), name: "Caller", acts: [1], role: "test", hp: 50, pattern: cycle([], [calls, signs]), triggers: [] };
+    const told = { one: [{ op: "swapAction", actor: { actor: "enemy", enemy: caller.id }, from: calls.id, to: signs.id }], two: [] } as const;
+    const hall = { ...caseOf("lb", { enemies: [caller.id, BITER], steps: order.map((key) => ({ key, goals: [symbolsGoal(1, "key")] as never, onFill: [...told[key as "one" | "two"]] })) }), lastBlows: true as const };
+    const g = gameWith({ cards: [KEY, FILL], enemies: [caller], cases: [hall] });
+    const s = setHand(start(g, { case: "lb", deck: ["lb_key", "lb_key", "lb_fill"], difficulty: "hard" }), [1, 2]);
+    const both = endTurnPlan(g, s, spendPayload([cardUid(1), cardUid(2)], false))!;
+    expect([both.closes, both.lost]).toEqual([true, 3]);
+    // Where the case goes on, he swings as he now shows.
+    if (order[0] === "one") expect(endTurnPlan(g, s, spendPayload([cardUid(1)], false))!.lost).toBe(18);
+  });
 });
