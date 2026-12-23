@@ -188,19 +188,21 @@ const as = (kind: string, rate = 1): Bitten => ({ sound: `bite.${kind}` as Bite,
 const BY_FOE: Readonly<Record<string, Bitten>> = {
   moth_1_crab: as("claw", 1.2), moth_1_jelly: as("bell", 1.5), moth_1_gull: as("bill"), moth_1_post: as("rope"), moth_1_clam: as("shell"), moth_1_sprat: as("teeth"), moth_1_puff: as("air"), moth_1_seal: as("slap"),
   moth_1_ray: as("slap", 0.8), moth_1_port: as("flame", 0.84), moth_1_star: as("flame", 1.19), moth_1_snuff: as("iron", 1.4), moth_1_wright: as("wood"), moth_1_boss: as("bell", 0.75), moth_1_master: as("slap", 1.12), moth_1_catfish: as("slap", 0.72),
+  moth_1_horse: as("wave", 1.1), moth_1_nest: as("bill", 0.72), moth_1_egg: as("shell", 1.4),
   moth_2_crab: as("claw", 0.95), moth_2_jelly: as("chime"), moth_2_gull: as("bill", 0.86), moth_2_wax: as("wax"), moth_2_leech: as("teeth", 0.75), moth_2_beadle: as("staff"), moth_2_stone: as("stone"), moth_2_effigy: as("stone", 0.8),
   moth_2_chorister: as("sung"), moth_2_ray: as("pipe", 0.75), moth_2_pane: as("glass", 1.2), moth_2_window: as("glass", 0.85), moth_2_cantor: as("staff", 1.3), moth_2_verger: as("iron", 1.2), moth_2_boss: as("bell"), moth_2_bell: as("bell", 0.75),
   moth_2_organist: as("pipe"), moth_2_organ: as("pipe", 0.75), moth_2_pipe: as("pipe", 1.5), moth_2_ebb: as("sung", 0.75), moth_2_flow: as("sung", 1.12), moth_2_abbot: as("staff", 0.8),
   moth_3_drop: as("slap", 1.5), moth_3_crab: as("claw", 0.75), moth_3_gull: as("bill", 0.72), moth_3_angler: as("teeth", 0.66), moth_3_gloam: as("dark", 1.2), moth_3_urchin: as("quills"), moth_3_weight: as("iron", 0.75), moth_3_lamprey: as("teeth", 0.85),
   moth_3_ray: as("slap", 0.66), moth_3_dial: as("iron", 1.5), moth_3_mourner: as("sung", 0.67), moth_3_nautilus: as("shell", 0.72), moth_3_jelly: as("star"), moth_3_last: as("dark", 0.8), moth_3_boss: as("dark", 0.9), moth_3_ring: as("star", 0.84),
-  moth_3_total: as("dark", 0.72), moth_3_lit: as("flame", 0.72), moth_3_light: as("stone", 0.72), moth_3_keeper: as("claw", 0.67), moth_3_rib: as("wood", 1.15), moth_3_heart: as("beat"), moth_3_whale: as("slap", 0.6),
+  moth_3_total: as("dark", 0.72), moth_3_lit: as("flame", 0.72), moth_3_light: as("stone", 0.72), moth_3_keeper: as("claw", 0.67), moth_3_rib: as("wood", 1.15), moth_3_heart: as("beat"), moth_3_whale: as("slap", 0.6), moth_3_albatross: as("bill", 0.6),
 };
 /** The moves that strike with something else than the body they are of. */
 const BY_MOVE: Readonly<Partial<Record<Move, Bitten>>> = {
   wave: as("wave"), jet: as("wave", 1.2), launch: as("wave", 0.9), roll: as("wave", 0.8), wreck: as("wood", 0.8), topple: as("wood", 0.62), tacks: as("quills", 1.25), lash: as("sting"), barb: as("sting", 0.8), stars: as("star"), burn: as("flame", 1.2),
   maw: as("dark"), dark: as("dark", 0.8), doors: as("wood", 0.7), snuff: as("air", 0.8), breath: as("air", 0.75), beak: as("bill", 0.6), beads: as("staff", 1.6), kneel: as("stone", 0.8), penance: as("bell", 0.75), moths: as("bill", 1.4),
+  hooves: as("iron", 0.9), ebb: as("wave", 0.9), glide: as("slap", 0.8), gust: as("air", 0.84), illwind: as("air", 0.66),
 };
-const SCREAMS: Readonly<Record<string, Bitten>> = { moth_1_gull: as("scream"), moth_2_gull: as("scream", 0.84), moth_3_gull: as("scream", 0.72) };
+const SCREAMS: Readonly<Record<string, Bitten>> = { moth_1_nest: as("scream", 0.76), moth_1_gull: as("scream"), moth_2_gull: as("scream", 0.84), moth_3_gull: as("scream", 0.72) };
 
 /** What foe `def` strikes with in its move `action`; null for one nobody gave anything to, which test/audio.test.tsx does not let by. */
 export function biteOf(def: string, action: string | null): Bitten | null {

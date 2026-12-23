@@ -263,6 +263,11 @@ function taken(lift: Ask, is: Ask, at: At): Ask[] {
 }
 /** What a fight paid is heard one by one as it gets to the boat (taken.ts `pour`), and so is what a shop gives for a light. */
 const poured = (at: At): boolean => at.level !== "off" && (at.before?.screen.view === "fence" || (fightOf(at.before) !== null && at.obs?.screen.view === "reward"));
+/** A foe's mark by its name, as a page has it. */
+const marked = (o: MothObs | null | undefined, uid: number, mark: string): boolean => marksOf(o ?? null, uid).some((m) => m.id === mark);
+/** The hit that puts the Albatross out of your reach: its wings are heard to come open. */
+const takesWing = (e: Event<"hit">, within: Within, at: At): boolean =>
+  e.target.unit === "enemy" && marked(at.before, e.target.uid, "wing") && marked(at.obs, e.target.uid, "aloft") && within[0] !== undefined && flat(within[0]).findLast((x) => x.e === "hit" && x.target.unit === "enemy" && x.amount - (x.taken ?? 0) > x.absorbed) === e;
 
 function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): Ask[] {
   switch (e.e) {
@@ -273,6 +278,7 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
       return [
         ...(e.absorbed <= 0 || foeOf(e.target.uid, at) !== PLANKED ? blow(e, within, at, heft) : [...blow(e, within, at, heft).filter((s) => s.sound !== "blow.held"), { sound: "planks.off", rate: semitones(3 - Math.min(8, e.absorbed / 3)) } as const]),
         ...(fell === null || isBoss(foeOf(e.target.uid, at)) ? [] : [...falls(foeOf(e.target.uid, at), FELT_MS), ...ends(fell, within, at, CHORD_MS)]),
+        ...(takesWing(e, within, at) ? [{ sound: "wings.open", after: 90 } as const] : []),
       ];
     }
     case "hp":
@@ -319,10 +325,13 @@ function ofEvent(e: GameEvent, within: Within, at: At, seen: readonly Beat[]): A
     }
     case "defeated": {
       const foe = foeOf(e.enemy, at);
+      if (e.how === "fled" && marked(at.before, e.enemy, "hatches")) return [{ sound: "egg.opens", real: true }];
       // A keeper that comes back as something else has not fallen yet: its great fall is for the fight's end.
       if (isBoss(foe) && fightOf(at.obs) === null) return [{ sound: "keeper.falls", dip: 10, alone: 4000 }];
       return felledByBlow(e, within) && !isBoss(foe) ? [] : [...falls(foe), ...ends(e, within, at, 300)];
     }
+    case "turnStarted":
+      return (fightOf(at.obs)?.enemies ?? []).some((x) => marked(at.obs, x.uid, "wave") !== marked(at.before, x.uid, "wave") && marked(at.before, x.uid, "wave") !== marked(at.before, x.uid, "tide")) ? [{ sound: "tide.turns", real: true }] : [];
     case "encounterStarted":
       return [{ sound: (fightOf(at.obs)?.enemies ?? []).some((x) => weightOf(x.enemy) !== "medium") ? "fight.hard" : "fight.begins", dip: 4 }];
     case "day":
