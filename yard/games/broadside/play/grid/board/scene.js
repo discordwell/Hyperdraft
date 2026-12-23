@@ -119,8 +119,8 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** Whoever waits until the picture has come to where it goes. It moves while a turn is shown and never while somebody gives orders: a drop would miss (a stranger, 23 December). */
   const arrivals = new Set(), arrived = () => (B?.open && !guest && on.has('me') ? new Promise((go) => arrivals.add(go)) : Promise.resolve())
   const arrives = (moves) => { if (arrivals.size && (!moves && !goes && !comes || guest || !on.has('me'))) { for (const go of arrivals) go(); arrivals.clear() } }
-  /** The cell under a place on the screen. */
-  const cellUnder = (x, y) => { const a = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, -1).unproject(cam), b = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, 1).unproject(cam), k = a.y / (a.y - b.y); return cellAt([a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k]) }
+  /** The cell under a place on the screen, with what lies between two cells; h above the board. */
+  const cellUnder = (x, y, h = 0) => { const a = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, -1).unproject(cam), b = new T.Vector3(x / W * 2 - 1, 1 - y / H * 2, 1).unproject(cam), k = (a.y - h) / (a.y - b.y); return cellAt([a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k]) }
   /** a place of the board on the screen, in pixels; h above it */
   const px = ([x, z], h = 0) => { v.set(x, h, z).project(cam); return [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
   /** Where the middle of the free part of the page looks at, on an open board. */

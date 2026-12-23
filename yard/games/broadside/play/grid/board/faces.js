@@ -5,12 +5,12 @@ const EVERY = 60, REST = 2, MOST = 900 // milliseconds between two pictures at l
 /** draw(id, w, h): a canvas or null. first(): what is wanted soonest. all: every picture there is a card for. may(): nothing is going on now. size: points across and down */
 export function faces({ draw, first, all, may, size: [w, h] }) {
   const rules = document.head.appendChild(document.createElement('style')).sheet, left = new Set(all)
+  const bake = (id) => { const c = draw(id, w, h); left.delete(id); if (c) rules.insertRule(`[data-pic="${id}"]{--pic:url(${c.toDataURL('image/jpeg', 0.9)});--there:1}`) }
   const next = () => {
     if (!left.size) return
     if (!may()) return void setTimeout(next, 200)
-    const t = performance.now(), id = first().find((q) => left.has(q)) ?? [...left][0], c = draw(id, w, h); left.delete(id)
-    if (c) rules.insertRule(`[data-pic="${id}"]{--pic:url(${c.toDataURL('image/jpeg', 0.9)});--there:1}`)
+    const t = performance.now(), id = first().find((q) => left.has(q)) ?? [...left][0]; bake(id)
     setTimeout(next, Math.min(MOST, Math.max(EVERY, REST * (performance.now() - t))))
   }
-  setTimeout(next, EVERY); return { get left() { return left.size } }
+  setTimeout(next, EVERY); return { get left() { return left.size }, now: (ids) => { for (const id of ids) if (left.has(id)) bake(id) } }
 }
