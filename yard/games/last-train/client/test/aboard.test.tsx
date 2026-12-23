@@ -96,7 +96,7 @@ describe("the train as it fights", () => {
   });
 
   it("numbers the third carriage where the third with a card isn't carriage 3", () => {
-    const cards = ["buckshot", "steam_hammer", "brace"];
+    const cards = ["buckshot", "steam_hammer", "brace"] as const;
     const said = (...places: number[]): string => {
       const s = between({ cards });
       const uids = cards.map((key) => Number(Object.entries(s.run.deck).find(([, c]) => String(c!.card) === key)![0]));
