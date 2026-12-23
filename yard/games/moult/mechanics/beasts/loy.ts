@@ -2,8 +2,8 @@
 // and of the first; and her own of eleven years ago. Break one and he is out on the floor, running for the next, and
 // what she does to him there is done to that one already. Out of the last there is only the man.
 
-import type { FallenFoe, FlagId } from "../../../../packages/core/src/index.ts";
-import { defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
+import type { FallenFoe, FlagId, StatusKey } from "../../../../packages/core/src/index.ts";
+import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
 import type { At, Coming, DeedOf, Table } from "./own.ts";
@@ -53,7 +53,9 @@ function dresses(a: At): void {
   }
   Object.assign(e, { enemy: into, ...(cast > 0 ? { hp: cast, maxHp: cast } : { maxHp: maxOf(a, into) }) });
   e.cursor.taken = 0;
-  say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `He gets into the shell you left. “${SAYS.hers}”` : "He is in the next one.");
+  // He asks once, and does it again without asking.
+  say(a.anew(e), "pullsOn", loy.at, cast > 0 ? `He gets into the shell you left.${loy.asked ? "" : ` “${SAYS.hers}”`}` : "He is in the next one.");
+  if (cast > 0) loy.asked = true;
 }
 
 /** The shells after the one he wears or runs for. */
@@ -108,7 +110,8 @@ export const LOY: Table<LoyRule> = {
     open: (a) => a.es.enc.turn > a.mine.n,
     takes: (a, _r, n) => (a.es.enc.turn > a.mine.n ? n : 0),
     dusk(a) {
-      if (a.es.enc.turn <= a.mine.n) return;
+      // What the card that broke the last shell left on him is off again before it can act.
+      if (a.es.enc.turn <= a.mine.n) return bare(a);
       ends(a, LEFT.alive);
       say(a, "left", 1, null);
       defeatEnemies(a.es, [a.e.uid], "fled");
@@ -116,6 +119,9 @@ export const LOY: Table<LoyRule> = {
     fell: (a) => ends(a, LEFT.dead),
   },
 };
+function bare(a: At): void {
+  for (const [id, n] of Object.entries(a.e.statuses)) if (n > 0) changeStacks(a.es, unit(a.e), id as StatusKey, -n);
+}
 /** How it ended, for the story. */
 const ends = (a: At, how: FlagId): void => void setFlag(a.es, how);
 
