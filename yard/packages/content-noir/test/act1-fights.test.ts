@@ -856,6 +856,13 @@ describe("Mrs. Toth's Furniture", () => {
     expect(enc(s).enemies.map((e) => e.enemy)).toEqual(["marshal_odom"]);
     expect(see(s).paying!.now.says).toBe("An empty flat");
   });
+
+  it("and with the marshal down there is nobody left to mind you: the case is over", () => {
+    let s = edit(second(), (c) => { enc(c).enemies = enc(c).enemies.filter((e) => e.enemy !== "marshal_odom"); });
+    for (let i = 0; i < 2; i++) s = end(noir, s, []);
+    expect(inside(s)).toHaveLength(2);
+    expect(end(noir, s, []).run.lastEncounter).toMatchObject({ result: "victory", way: "passed" });
+  });
 });
 
 describe("the old cases, each with a line of its own (fights.md 6)", () => {
