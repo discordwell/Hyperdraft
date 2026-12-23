@@ -73,7 +73,7 @@ describe("the plan of every act (synthesis 12.1)", () => {
   });
 
   it("six rows: a cold open alone first, three stops on each row the player chooses in, the middle fight alone on row 4, the bunk alone before the boss", () => {
-    const met = new Set<string>();
+    const met = new Set<string>(), middles = new Set<string>();
     for (let n = 1; n <= 50; n++)
       for (const map of mapsOf(n)) {
         const act = map.act - 1;
@@ -81,7 +81,10 @@ describe("the plan of every act (synthesis 12.1)", () => {
         expect(first).toHaveLength(1);
         expect(COLD_OPENS[act]).toContain(first[0]);
         met.add(first[0]!);
-        expect(map.stops.filter((s) => s.row === 3).map((s) => s.case)).toEqual([MIDDLES[act]]);
+        const middle = map.stops.filter((s) => s.row === 3).map((s) => s.case);
+        expect(middle).toHaveLength(1);
+        expect(MIDDLES[act]).toContain(middle[0]);
+        middles.add(middle[0]!);
         expect(rowKinds(map, 5)).toEqual(["bunk"]);
         // 2026-12-12, LN46, the owner: "You can just pick from one of the three."
         for (const r of [1, 2, 4]) expect(rowKinds(map, r).length, `seed ${n} act ${map.act} row ${r}`).toBe(3);
@@ -94,6 +97,7 @@ describe("the plan of every act (synthesis 12.1)", () => {
       }
     // A4 (2026-12-18): each act has three cold opens, and runs meet every one of them.
     expect([...met].sort()).toEqual(COLD_OPENS.flat().map(String).sort());
+    expect([...middles].sort()).toEqual(MIDDLES.flat().map(String).sort());
   });
 
   // Regression (A1 r1 verifier finding 3): `beforeLast` filled the row before the boss with bunks, so 201 of 481 row-4
@@ -129,8 +133,22 @@ describe("the plan of every act (synthesis 12.1)", () => {
     expect(caseDef(game.content, fightId(1)).name).toBe("Wolves at the Door");
   });
 
-  it("the meadow's middle fight is An Old Tunnel, where the story's midpoint has the rock cornering Marl", () => {
-    expect([MIDDLES[0], caseDef(game.content, MIDDLES[0]!).name]).toEqual([fightId(2), "An Old Tunnel"]);
+  it("the meadow has three middle fights, An Old Tunnel the first, and Marl is cornered at the back of each", () => {
+    const middles = MIDDLES[0]!.map((id) => caseDef(game.content, id));
+    expect([middles.length, middles[0]!.id, middles[0]!.name]).toEqual([3, fightId(2), "An Old Tunnel"]);
+    for (const c of middles) expect(c.people.map((p) => game.content.people[p.who]!.name), c.name).toEqual(["Marl"]);
+  });
+
+  // Regression (as reported on 2026-12-23): the same middle fight stood on day 4 of all of 104 runs, so who started again
+  // after a lost Act 1 met the same fight on the same day.
+  it("a run meets no middle fight the run before it met, in an act that has more than one", () => {
+    for (const [i, ids] of MIDDLES.entries())
+      for (const id of ids.length > 1 ? ids : [])
+        for (let n = 1; n <= 20; n++) {
+          const { run } = newRun(game, { seed: seed(n), difficulty: "hard", profile: { ...NEW_PROFILE, runsPlayed: 1, met: { [id]: 1 } } });
+          const act = ACTS[i]!;
+          expect(makeMap(game, { ...run, act }, act).stops.find((s) => s.row === 3)!.case, `seed ${n}, after ${id}`).not.toBe(id);
+        }
   });
 });
 
@@ -265,7 +283,7 @@ describe("a stop with one way on (ADDENDUM 10 item 7)", () => {
       const s = boardAt(5, act, (map) => map.stops.find((x) => x.row === 2)!.id, 3);
       endDay(sim(s));
       if (s.screen.screen !== "encounter") throw new Error(`act ${act}: the middle fight waited (${s.screen.screen})`);
-      expect(MIDDLES).toContain(s.screen.enc.caseId);
+      expect(MIDDLES[act - 1]).toContain(s.screen.enc.caseId);
     }
   });
 });
