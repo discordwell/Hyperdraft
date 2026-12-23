@@ -606,7 +606,9 @@ export class StageApp {
       const height = r.height * (inRow(r) ? rowK : 1);
       const solid = this.solid(r);
       const upright = city ? v.stance(r, s, solid ? (file) => bodyState(file) === "ready" : undefined) : null;
-      const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * s.lie, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + s.lie * LYING_TURN };
+      // Over backwards, so to the right for whoever faces left, and to the left for the detective.
+      const back = -r.side * s.lie;
+      const stance = upright === null || s.lie === 0 ? upright : { ...upright, x: upright.x - height * LYING_SHIFT * back, y: upright.y - height * LYING_THICK * s.lie, sx: upright.sx * (1 - LYING_NARROW * s.lie), turn: upright.turn + back * LYING_TURN };
       if (solid) v.askBodies((file, feet) => (void this.track(loadBody(file, feet)), void this.track(loadFolds(file))), r.role);
       // Whoever fights is a 3D body, never a painting (the owner, 2026-12-12: "Just have one and just have it be the 3D one"):
       // the one made for him (body.ts), and until it has come his own outline in the dark; or, where nobody has made him
@@ -615,7 +617,7 @@ export class StageApp {
       const real = stance !== null && stance.art.status === "real";
       if (real && (solid || r.kind !== "fighter")) {
         const tint = s.flash ? PAPER : s.ink ? INK : shadeOf(r.id);
-        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
+        stood.push({ who: r.who, depth, as: { stance, shown: { pole: r.pole, asleep: r.asleep, rim: r.kind === "waiting" ? s.rim : 0, rimColor: RIM, clip: r.clip, tint: tint?.color ?? null, toward: tint?.k ?? 0, drain: s.drain, value: s.value, alpha: s.alpha, lamp: s.pool, act: scene.act, side: r.side, now: seconds === 0 ? 0 : seconds + r.seed.phase / 1000, time: t / 1000, sway: s.body === null ? 0 : Math.sin((now + r.seed.swayPhase) / r.seed.swayPeriod * Math.PI * 2), dark: solid && bodyState(stance.file) !== "ready", still: !idles || level === "off", ...(r.who === "augie" && scene.air !== undefined ? { air: scene.air } : {}) } } });
         // His bubbles go up whether he moves or not.
         if (r.who === "augie" && scene.air !== undefined) idleKey += `${Math.round(seconds * 30)};`;
         v.root.visible = v.floor.visible = false;
