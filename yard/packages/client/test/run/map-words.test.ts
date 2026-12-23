@@ -26,7 +26,7 @@ function morning(): Store {
 
 const allowed = (s: Stands): boolean =>
   inAttr(s, "data-card") || inAttr(s, "data-relic-face") || inAttr(s, "data-words", "story") || inAttr(s, "data-words", "line") || inAttr(s, "data-hook") ||
-  inAttr(s, "data-district-name") || inAttr(s, "role", "tooltip") || inClass(s, "name-under", "lead-name", "job-stamp", "door-glass", "keycap") ||
+  inAttr(s, "data-district-name") || inAttr(s, "role", "tooltip") || inClass(s, "name-under", "lead-title", "ahead-name", "hot-label", "job-stamp", "door-glass", "keycap") ||
   s.up.some((t) => t.name === "button" || t.name === "h1" || t.name === "h2" || t.name === "h3");
 
 const list = (all: readonly Stands[]): string[] => [...new Set(all.map((s) => `${s.text}  [${placeOf(s)}]`))];

@@ -243,9 +243,6 @@ export const wordsStand = (w: number, h: number): boolean => w >= (h < 200 ? 118
 const narrowAt = (w: number): boolean => w < 136;
 /** How tall the band of symbols at a card's foot is, and how far over its edge it stands (style.ts `.enc-band`). */
 const bandH = (w: number): number => (narrowAt(w) ? 26 : 30);
-const BAND_FOOT = 5;
-/** How far up a card its symbols reach: what stands on its foot stands over this. */
-export const overBand = (w: number): number => bandH(w) + BAND_FOOT;
 /** The text's sizes on a small face: 13 or 12 px, then 11 px (SPEC §5.6), which it takes only once the picture has given up half its height. */
 const TEXT_SIZES = { wide: [13, 12, 11], narrow: [12, 11] } as const;
 /** The owner's list, 2026-12-23: "Nothing under 16; the picture on a card gives way first." The least size a card's words are read at on the desk, in pixels of the page, as long as they fit at all. */
