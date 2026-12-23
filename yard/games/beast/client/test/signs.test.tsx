@@ -462,6 +462,46 @@ describe("the card Sticky Note keeps", () => {
   });
 });
 
+describe("SCP-049's slip", () => {
+  const f = foeFight(["scp_049", "patient"], ["duck", "surprise", "duck", "surprise"]);
+  const slip = (g: FoeFight) => lineOf(g, 0).foe!.slip!;
+  const [first, second] = slip(f).signs;
+  /** The cards of the hand that make a noise, or none, by their place in it. */
+  const of = (sign: "quiet" | "loud", g: FoeFight): number[] => (sign === "loud" ? [1, 3] : [0, 2]).filter((i) => g.s.screen.screen === "encounter" && g.s.screen.enc.piles.hand.some((h) => h.uid === g.hand[i]));
+  const other = (sign: "quiet" | "loud") => (sign === "loud" ? "quiet" : "loud");
+  /** The cards that wear the tick, and the slip: how much of it is filled, and would be with the card held. */
+  const drawn = (g: FoeFight, held: number | null, w: number, h: number) => {
+    const markup = page(g, held, w, h);
+    const fits = markup.slice(markup.indexOf('data-zone="hand"')).split(/(?= data-card-uid=")/).flatMap((part) => (part.includes("data-fits=") ? [g.hand.findIndex((u) => String(u) === / data-card-uid="(\d+)"/.exec(part)?.[1])] : []));
+    const at = markup.indexOf("data-slip=");
+    return { fits: [...new Set(fits)].sort(), signs: [...markup.slice(at).matchAll(/data-sign="(\w+)"/g)].slice(0, slip(g).signs.length).map((m) => m[1]), filled: / data-slip-filled="(\d)"/.exec(markup)?.[1], then: / data-slip-then="(\d)"/.exec(markup)?.[1] };
+  };
+  const SIZES = [[1728, 934], [844, 390]] as const;
+
+  it("is in his hand with its four signs, and the cards that fit the next one are ticked", () => {
+    for (const [w, h] of SIZES) {
+      expect(drawn(f, null, w, h), `${w}`).toEqual({ fits: of(first!, f), signs: [...slip(f).signs], filled: "0", then: undefined });
+      const g = playIn(f, of(first!, f)[0]!, first === "loud" ? 0 : null);
+      expect(drawn(g, null, w, h), `${w}`).toEqual({ fits: of(second!, g), signs: [...slip(f).signs], filled: "1", then: undefined });
+    }
+  });
+
+  it("stands as the card held would leave it, one that fits and one that doesn't", () => {
+    for (const [w, h] of SIZES) {
+      expect(drawn(f, of(first!, f)[0]!, w, h).then, `${w}`).toBe("1");
+      expect(drawn(f, of(other(first!), f)[0]!, w, h).then, `${w}`).toBeUndefined();
+      const g = playIn(f, of(first!, f)[0]!, first === "loud" ? 0 : null);
+      expect(drawn(g, of(second!, g)[0]!, w, h).then, `${w}`).toBe("2");
+      expect(drawn(g, of(other(second!), g)[0]!, w, h).then, `${w}`).toBe("0");
+    }
+  });
+
+  it("says nothing of it again on his plate", () => {
+    const turn = turnOf(f.game, f.s)!;
+    for (const i of [0, 1]) expect(signMarks(turn, turn.previews[`play:${f.hand[i]}${i === 1 ? `:e${f.things[0]}` : ""}`]!, f.things[0]!, () => "").filter((m) => m.key.startsWith("sign-ticks"))).toEqual([]);
+  });
+});
+
 describe("what the Clerk cuts for", () => {
   /** The cards with his stamp, by their place in the hand as it was given, each with its number: before he cuts, or as he does (`data-was-cut`). */
   const stamped = (g: FoeFight, markup: string, as: "data-cut" | "data-was-cut" = "data-cut") => [...markup.matchAll(new RegExp(` data-card-uid="(\\d+)"|${as}="(\\d+)"`, "g"))].reduce<{ readonly at: number; readonly out: (readonly [number, number])[] }>((a, x) => (x[1] !== undefined ? { ...a, at: g.hand.findIndex((u) => String(u) === x[1]) } : { ...a, out: [...a.out, [a.at, Number(x[2])] as const] }), { at: -1, out: [] }).out;
@@ -537,7 +577,7 @@ describe("END TURN, the slips and the turn's end say one number for a Clerk", ()
             }, pack));
             const drawn = page(f);
             const at = `turn ${turn}, ${hard ? "hard" : "regular"}, ${n} of ${uids.length} in, ${bars} bars`;
-            const said = /data-costs="press".*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
+            const said = /data-costs="press"[^]*?−<\/span>(?:<span data-value-of="costs:press">(\d+)<\/span>)?(<span[^>]*>\+?\?)?/.exec(drawn);
             const end = press(f);
             const cuts = end.signs.reduce((sum, x) => sum + (x.kind === "cuts" ? (x.n ?? 0) * ((x.on as { readonly cards?: readonly unknown[] }).cards?.length ?? 0) : 0), 0);
             // In the dark rooms END TURN says the part he can know, "+?" after it, or "?" alone where he can know none: the cuts.
@@ -744,6 +784,26 @@ describe("what rolls off an Office Chair", () => {
     const held = page(f, 0);
     expect([drawn(held, "data-rolls"), drawn(held, "data-rolls-to")]).toEqual([[{ v: String(rolled[0]!.n), then: true }], [{ v: String(f.things[1]), then: true }]]);
     expect(signMarks(turnOf(f.game, f.s), turnOf(f.game, f.s)!.previews[`play:${f.hand[0]}`]!, f.things[1]!, () => "", OVER_IT)).toEqual([]);
+  });
+});
+
+describe("the Night Guard at the cage's door (2026-12-23)", () => {
+  const ran = { key: "clerk", fright: 9 } as const;
+  it.each([["a desk", 1728, 934], ["a phone", 750, 340]] as const)("has his hand on it while he is loose, and says before the card is let go that it shuts, or how many bars short it is and who walks out, on %s", (_, wide, high) => {
+    const at = (bars: number, held: number | null): string => page(foeFight([ran, "guard"], ["hello", "duck"], { bars }), held, wide, high);
+    const f = foeFight([ran, "guard"], ["hello", "duck"], { bars: 30 });
+    const [clerk, guard] = f.things;
+    expect(drawn(at(30, null), "data-his-door")).toEqual([{ v: String(guard), then: false }]);
+    expect([drawn(at(30, 1), "data-shuts-now"), drawn(at(30, 1), "data-shuts-short")]).toEqual([[], []]);
+    expect([drawn(at(30, 0), "data-shuts-now"), drawn(at(30, 0), "data-walks-out")]).toEqual([[{ v: "0", then: true }], []]);
+    const short = foeFight([ran, "guard"], ["hello", "duck"], { bars: 1 });
+    const out = playIn(short, 0).signs.filter((s) => s.kind === "walksOut");
+    expect(out.map((s) => s.on)).toEqual([{ thing: clerk }]);
+    expect([drawn(at(1, 0), "data-shuts-short"), drawn(at(1, 0), "data-walks-out")]).toEqual([[{ v: String(out[0]!.n), then: true }], [{ v: String(clerk), then: true }]]);
+  });
+
+  it("has nobody's hand on it with him in the cage", () => {
+    expect(drawn(page(foeFight([{ key: "guard", in: true }, "clerk"], ["duck"], { bars: 30 })), "data-his-door")).toEqual([]);
   });
 });
 

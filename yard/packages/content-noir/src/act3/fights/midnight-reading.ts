@@ -20,7 +20,7 @@ export const midnightReading: Fight = {
     id: CASE, name: "The Midnight Reading", act: 3, tier: "normal", street: false,
     mech: says("He reads your dearest card out on the air: you can't play it this turn. You can still spend it.", "Spend what he reads", { rule: { id: "on_the_air", who: MERRILL, reads: 1, alone: 2 } }),
     place: { plate: "bg/case/the_midnight_reading", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: MERRILL }, says: "Our next name tonight is... oh, God. Not him." },
+    opening: null,
     people: [],
     enemies: [slot(USHER), slot(MERRILL)],
     waves: [wave([slot(LAMPLIGHTER)], 4)],
@@ -36,7 +36,7 @@ export const midnightReading: Fight = {
   leads: [
     {
       def: { id: leadId("a3_62_the_midnight_reading"), act: 3, kind: "pool", title: "The Midnight Reading", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "Guy Merrill's been reading names on the radio since midnight. He's crying, and he can't stop. He's up to the S's.",
+      says: "Guy Merrill's been reading names on the radio since midnight, and he can't stop. He's up to the S's.",
       by: "bust/fulton_kid",
       story: { channel: "door", circles: ["press"] },
     },
@@ -44,8 +44,7 @@ export const midnightReading: Fight = {
   spot: { district: "lantern_row", spot: [0.52, 0.6] },
   story: {
     speaker: "bust/fulton_kid", knows: ["press"],
-    cracked: ["It went to a hymn, and then it just went. I never heard the city so quiet."],
-    passed: ["They got a new man reading. He's got your voice, Mr. Sloane."],
+    cracked: [],
     hands: {},
   },
 };

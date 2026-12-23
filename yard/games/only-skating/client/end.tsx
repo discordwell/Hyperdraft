@@ -28,7 +28,6 @@ import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
 import { scenePictureKey } from "./slice.tsx";
 import { keep, mostly, wheelsSays } from "./wheels.ts";
-import { CAST_FIGURE } from "./standins.tsx";
 
 /** The run's biggest landing: what it dealt, and the foe it is told by with that foe's most health: the most of a foe it felled, or the one it was landed on. */
 export type Best = { readonly deals: number; readonly on: string; readonly of: number };
@@ -151,7 +150,7 @@ export const AGAIN_WORDS = "Drop in again";
 /** Which of its pictures a won ending's page keeps beside its words. */
 const KEPT: Readonly<Record<EndingKey, number>> = { "a4-down": 2, "a4-free": 3 };
 
-type EndModel = { readonly obs: SkateObs | null; readonly best?: Best | null; readonly left?: Left | null; readonly ending?: EndingKey | null; readonly nibs?: string | null };
+type EndModel = { readonly obs: SkateObs | null; readonly best?: Best | null; readonly left?: Left | null; readonly ending?: EndingKey | null; readonly hindsight?: string | null };
 
 /**
  * The end of a run on both forms: its picture at the left, the words and the ways on at the right. A won run keeps the
@@ -179,7 +178,11 @@ export function EndingPage(props: { readonly model: EndModel; readonly send: Sen
           </div>
         )}
         {!won && <Close left={left} phone={phone} />}
-        {!won && props.model.nibs != null && <Nibs says={props.model.nibs} seen={o.run.act > 1} phone={phone} />}
+        {!won && props.model.hindsight != null && (
+          <p data-region="hindsight" style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", color: BRASS }}>
+            {props.model.hindsight}
+          </p>
+        )}
         {props.where !== null && (
           <p data-loss-where style={{ ...P, fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)", color: "var(--game-pearl)" }}>
             {props.where}
@@ -329,20 +332,6 @@ function Close(props: { readonly left: Left | null; readonly phone: boolean }) {
           {heldWords(left)}
         </p>
       )}
-    </div>
-  );
-}
-/** Whose picture is his (standins.tsx `CAST_FIGURE`). */
-const NIBS = CAST_FIGURE["tagalong"]!;
-
-/** What Nibs has to say of it, beside his face once she has met him (`seen`): in Act 1 the words stand alone. */
-function Nibs(props: { readonly says: string; readonly seen: boolean; readonly phone: boolean }) {
-  const { phone } = props;
-  const h = phone ? 46 : 104;
-  return (
-    <div data-region="nibs" className="row" style={{ gap: phone ? 8 : 16, alignItems: "center" }}>
-      {props.seen && <FoePicture foe={NIBS} px={h} />}
-      <p style={{ ...P, fontSize: phone ? "var(--fs-md)" : "var(--fs-xl)", color: BRASS, ...(props.seen ? { fontStyle: "italic" } : {}) }}>{props.seen ? `\u201c${props.says}\u201d` : props.says}</p>
     </div>
   );
 }

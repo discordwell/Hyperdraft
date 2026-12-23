@@ -713,9 +713,10 @@ export type Jobs = { readonly kinds: Readonly<Record<JobId, JobDef>>; readonly o
 
 /**
  * A fight that gets ready while it is left alone: up to the first of `days` its people have the first of `healthBps` of
- * their health, from the second on the second, and as much more each day between.
+ * their health, from the second on the second, and as much more each day between. In an elite's or a boss's fight only he
+ * has it, unless it is `everybody`'s.
  */
-export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps] };
+export type Growth = { readonly days: readonly [number, number]; readonly healthBps: readonly [Bps, Bps]; readonly everybody?: true };
 
 export type CaseDef = {
   readonly id: CaseId;
@@ -753,6 +754,8 @@ export type CaseDef = {
   readonly shuffledIn?: readonly CardId[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
+  /** Waves only Hard has, after `waves` (run/difficulty.ts `onDifficulty`). */
+  readonly hardWaves?: NonEmpty<WaveDef>;
   readonly scene: SceneDef;
   /**
    * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is
@@ -1401,6 +1404,12 @@ export type MapRules = {
   readonly width: readonly [number, number];
   readonly spacing?: Partial<MapSpacing>;
   /**
+   * The forks are shared out: a stop with one way on is given a second before its neighbour is, and seldom a third
+   * (Mothlight, 2026-12-23: 55 stops in 100 had one way on, three of them in a row on most maps; now 36, and two in a
+   * row on half of the maps at most). Absent: as they fall.
+   */
+  readonly shared?: true;
+  /**
    * A flag set when a stop holding the case is walked past (its row left behind with another of its stops taken), so
    * a later fight can read it (rule 105): what was behind a door passed by is out in the halls.
    */
@@ -1557,8 +1566,6 @@ export type FavorDef = {
   readonly name: string;
   /** The card it is thrown as, act by act, the last for every act after it. */
   readonly cards: NonEmpty<CardId>;
-  /** What he says as he does it. */
-  readonly says: string;
 };
 
 /**
@@ -1624,7 +1631,10 @@ export type CallerDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
-  readonly says: string;
+  /** Where you go to him: the place's painting, by the client's art key. Absent when he comes to you. */
+  readonly at?: string;
+  /** Absent where his name and his answers say it. */
+  readonly says?: string;
   /** Who has nothing to offer you does not come: no relic, not that card in the deck, that case closed already, or nobody under half health. */
   readonly needs?: { readonly relic: true } | { readonly hurt: true } | { readonly card: CardId } | { readonly open: CaseId };
   /** He comes on that day, or the first morning after it, and not on one of `Callers.days`; `answered`: only if you gave that caller that answer before. */
@@ -1645,7 +1655,8 @@ export type DoorDef = {
   readonly name: string;
   /** The portrait he is drawn by (the client's art key). */
   readonly by: string;
-  readonly says: string;
+  /** Absent where his name and what he sells say it. */
+  readonly says?: string;
   /** What he sells as a picture on his price tag (the client's art key) with the sign on its corner (its symbol's name), where it is not a card or a relic, which show themselves. */
   readonly shows?: { readonly pic: string; readonly sign?: string };
   /** The acts he comes in; absent, any. */

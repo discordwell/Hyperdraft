@@ -37,7 +37,7 @@ export const breadOverTheWall: Fight = {
     id: BREAD, name: "Bread over the Wall", act: 2, tier: "normal", street: false,
     mech: says(`You draw up to five, bread included. ${FED} loaves over and you may go.`, "Bread takes up your hand", { rule: { id: "bread", loaf: LOAF, loaves: LOAVES, guard: GUARD, go: ENOUGH } }),
     place: { plate: "bg/case/bread_over_the_wall", mirror: false, ways: [] },
-    opening: { who: { by: "person", person: NELL }, says: "Throw it high! The wire's hot tonight." },
+    opening: null,
     people: [{ who: NELL, at: 0.06 }],
     enemies: [slot(GUARD)],
     waves: [wave([slot(GUARD)], 3), wave([slot(TORPEDO)], 4)],
@@ -59,7 +59,7 @@ export const breadOverTheWall: Fight = {
   leads: [
     {
       def: { id: leadId("a2_44_bread_over_the_wall"), act: 2, kind: "pool", title: "Bread over the Wall", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: BREAD }, reads: [] },
-      says: "They've been sitting down in there two days with nothing to eat. We baked all night. Can you throw?",
+      says: "They've been sitting down in there two days with nothing to eat. Can you throw?",
       by: "bust/nell",
       story: { channel: "door", circles: ["cut"] },
     },
@@ -67,7 +67,7 @@ export const breadOverTheWall: Fight = {
   spot: { district: "cut", spot: [0.77, 0.57] },
   story: {
     speaker: "bust/nell", knows: ["cut"],
-    cracked: ["One landed on a foreman. Walter says that was the best one."],
+    cracked: [],
     hands: {},
   },
 };

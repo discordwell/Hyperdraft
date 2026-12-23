@@ -21,7 +21,7 @@ The plan of the round that began on 2026-12-22. It sets the direction and the se
 
 ## The road
 
-An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked example `games/beast/content/map.ts`), nine rows and then the beacon, two to four stops a row. Every stop's kind and every way on is seen from the act's start.
+An act is a sea chart: `MapRules` (`packages/core/src/content.ts`; worked example `games/beast/content/map.ts`), nine rows and then the beacon, two to four stops a row. Every stop's kind and every way on is seen from the act's start. The forks are shared out (`shared`): a stop with one way on is the exception, and seldom two in a row.
 
 | Stop | What it is |
 | --- | --- |
@@ -53,7 +53,7 @@ Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six st
 
 ## The foes
 
-A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan.
+A finished deck plays fifteen cards in a turn. A foe asks something of that deck: which card first, how many, in what order, whom to finish. Eight ordinary foes and three hard ones an act, so two runs do not meet the same six. Each move is shown before it lands, and each question has an answer in every plan. No two foes of an act's ordinary fights share a rule: of the small ones that come in numbers, a Sprat is braver in company, a Chorister sings back half of the hardest hit it took.
 
 The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins turn-1 fights should need three turns or more, and be hurt on the way. They do it by changing (what fell comes back as something else; a part that must go first), not with a wall of health alone and never with a limit on what you may do. Act 1's bosses stay as hard as they are. The Buoy King gets up once with 60 health if he falls while you hold exactly 1 energy, so his light is paid for. The Harbour Master hits once with each arm that is up, and each hit on him sends one under, so he asks for many hits or for Block.
 

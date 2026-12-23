@@ -3,7 +3,7 @@
 
 import type { ComponentType } from "react";
 import { FIGHT_PAGE } from "../content/words.ts";
-import type { CardInDeck } from "../rules/types.ts";
+import type { CardInDeck } from "../../../packages/run/src/types.ts";
 import type { ActionKey, DesignBox } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
