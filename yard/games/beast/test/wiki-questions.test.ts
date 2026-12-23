@@ -455,7 +455,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       { setup: fight(fightId("monitor"), { Big: 1, G: 2 }, some(20, "Quiet", "wait_for_it")), script: [now(intent("Big", "Patrol 11")), end(), now(intent("Big", "Hall Pass 6")), end(), now(intent("Big", "Detention 14")), end(), now(intent("Big", "Patrol 11"))] },
       {
         setup: fight(room("a3_kennels"), { Dog: 1, D: 2 }, some(30, "Quiet", "wait_for_it")),
-        script: [now(intent("Dog", "Show Its Teeth 5")), end(), now(intent("Dog", "Snap 5x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 5x2"))],
+        script: [now(intent("Dog", "Show Its Teeth 5")), end(), now(intent("Dog", "Snap 6x2")), end(), now(intent("Dog", "Lunge 11")), end(), now(intent("Dog", "Snap 6x2"))],
       },
     ],
     holds: () => {
@@ -696,7 +696,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   // Each of these comes once the run holds any one of what its answer names (test/trophy-offers.test.ts), and here none before.
   ...Object.fromEntries(
-    ([["velvet_rope", "Plus One, Knitted for You or Name Tags"], ["collector_shelf", "Plus One, Knitted for You or Name Tags"], ["seekers_lamp", "Peekaboo or Musical Chairs"]] as const).map(([key, makers]): [string, Proof] => [
+    (
+      [
+        ["velvet_rope", "Plus One, Knitted for You or Name Tags, "],
+        ["collector_shelf", "Plus One, Knitted for You or Name Tags, "],
+        ["seekers_lamp", "Peekaboo or Musical Chairs, "],
+        ["night_vision", "a card or a trophy that makes things Creeped Out, "],
+        ["gaffer", "a card that is used up or uses up others, "],
+        ["foam_finger", "a card or a trophy that uses Hype, "],
+      ] as const
+    ).map(([key, makers]): [string, Proof] => [
       comesId(key),
       {
         says: "fact",
@@ -704,7 +713,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
         plays: [],
         holds: () => {
           for (const difficulty of ["regular", "hard"] as const) expect(relicPool(game, newRun(game, { seed: seed(7), difficulty }).run, ["common", "uncommon", "rare", "boss"])).not.toContain(trophyId(key));
-          expect(answer(comesId(key))).toContain(`once you have ${makers}, `);
+          expect(answer(comesId(key))).toContain(`once you have ${makers}`);
         },
       },
     ]),

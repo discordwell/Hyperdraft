@@ -70,6 +70,9 @@ export type FallenFoe = { readonly was: EnemyState; readonly behind: readonly En
 /** A foe's attack as its move says it: what each hit deals before statuses, how many hits, and the words on it. */
 export type FoeAttack = { readonly amount: number; readonly times: number; readonly flags: readonly string[] };
 
+/** A foe's attack as a module sizes it (`FoeRules.attack`); `flags`, where given, are its words in place of the move's. */
+export type SizedAttack = { readonly amount: number; readonly times: number; readonly flags?: readonly string[] };
+
 /** A trait a rule puts on a foe for as long as it says so (`FoeRules.traits`). */
 /** `n`: its number, drawn beside its mark (steps off, cards come back). */
 export type FoeTrait = { readonly id: string; readonly name: string; readonly says: string; readonly n?: number };
@@ -91,7 +94,7 @@ export type FoeRules<S = Json> = {
    * Its attack as it lands now, read once as the attack starts and wherever its move is shown, so the number on its head
    * is the number that lands. Null: as its move says.
    */
-  readonly attack?: (es: EncSim, s: S, foe: EnemyUid, as: FoeAttack) => { readonly amount: number; readonly times: number } | null;
+  readonly attack?: (es: EncSim, s: S, foe: EnemyUid, as: FoeAttack) => SizedAttack | null;
   /**
    * Its turn has come and it has a move to make (it does not hesitate): what it does before it, true when that is in the
    * move's place. Asked in a forecast for a foe whose move is hidden too; the move itself does nothing there.
@@ -1823,8 +1826,8 @@ export function mechFoeMove(es: EncSim, foe: EnemyUid, picked: ActionId): Action
 }
 
 /** A foe's attack as it lands now (`FoeRules.attack`); null where no module sizes it. */
-export function mechFoeAttack(es: EncSim, foe: EnemyUid, as: FoeAttack): { readonly amount: number; readonly times: number } | null {
-  let now: { readonly amount: number; readonly times: number } | null = null;
+export function mechFoeAttack(es: EncSim, foe: EnemyUid, as: FoeAttack): SizedAttack | null {
+  let now: SizedAttack | null = null;
   foeRule(es, "attack", (rule, s) => void (now = rule(es, s, foe, now === null ? as : { ...as, ...(now as object) }) ?? now));
   return now;
 }

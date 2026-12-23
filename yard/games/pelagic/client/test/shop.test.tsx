@@ -199,6 +199,16 @@ describe("the cleaners' practice", () => {
 });
 
 describe("the cleaners' stock", () => {
+  it("stays open after the buy that leaves nothing to pay for, till she leaves it", () => {
+    const rich = atShop(999);
+    const priced = legalActions(game, rich).flatMap((l) => { const r = l.action.t === "buyCard" ? step(game, rich, l.action) : null; return r !== null && r.ok ? [{ action: l.action, price: 999 - r.state.run.gold }] : []; });
+    const { action, price } = priced.reduce((a, b) => (b.price < a.price ? b : a));
+    const bought = step(game, atShop(price), action);
+    if (!bought.ok) throw new Error(JSON.stringify(bought.rejected));
+    expect([bought.state.run.gold, bought.state.screen.screen]).toEqual([0, rich.screen.screen]);
+    expect(legalActions(game, bought.state).map((l) => l.action.t)).toContain("leaveFence");
+  });
+
   it("draws every card and keepsake for sale with its price, said as what buying it costs", () => {
     const store = storeAt(atShop(300));
     const o = store.obs()!;

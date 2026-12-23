@@ -1,4 +1,5 @@
-// What a new game still has of the starter's economy (harness/starter/own.md, copied by `yard new` as games/<id>/own.md):
+// A game's own page (harness/starter/own.md, copied by `yard new` as games/<id>/own.md): his words about its world, which
+// whoever paints it reads first (tools/art/handoff.ts), and what the game still has of the starter's economy:
 // its one tension and a row for each count, answered by the game or not yet. The owner, 2026-12-22 (BRIEF 5.103): "I like
 // not providing a single structure", since one shape for all ends in clones. A line of advice; it holds nothing.
 
@@ -17,6 +18,16 @@ export function ownOf(page: string): Own {
     .map((l) => l.split("|").slice(1, -1).map((c) => c.trim()))
     .filter(([what]) => what !== undefined && what !== "" && !/^-+$/.test(what));
   return { tension: tension === "" || tension.startsWith("(") || tension.startsWith("|") ? null : tension, open: rows.filter((r) => r.length < 2 || r.at(-1) === "").map((r) => r[0]!), rows: rows.length };
+}
+
+/** The starter's stand-in for his words, which `yard new` writes the sentence over. */
+export const NOT_SAID = "(paste them here)";
+
+/** His words about the game's world, as the page quotes them (its lines that start with ">" under their heading), or null. */
+export function worldOf(page: string): string | null {
+  const quoted = /^\*\*His words about this world[^\n]*\n\n?((?:>[^\n]*(?:\n|$))+)/m.exec(page)?.[1];
+  const said = quoted?.replace(/^> ?/gm, "").trim() ?? "";
+  return said === "" || said === NOT_SAID ? null : said;
 }
 
 /** What `yard playable` says of it, or null: a game with no page began before there was one, or has answered. */
