@@ -40,6 +40,8 @@ export const FIGHT = {
   steel: 10, mended: 0,
   offer: { cards: 3, first: { seldom: 85, old: 15 }, odds: { plain: 62, seldom: 33, old: 5 }, refitted: [0, 0.25, 0.5] /* by act: how likely a card comes refitted */ },
 }
+/** For each ship of theirs that was taken in a fight that is won. (The lead, 2026-12-23, after a stranger's Gunship was "simply gone": "brings 10 steel after a won fight, and it is seen".) */
+export const TAKEN = { steel: 10 }
 /** A captain who is beaten leaves one card of three, or none; and besides that the part of his that stands beside him on the map, or his yard crew stays and mends her by so much, or neither; where he has no part for her, the crew comes without asking. Steel comes anyway. The cards are those of his own deck, each kind of card once: uncommon, rare or refitted, by these `odds`; where he has too few, others of its kinds.
  *  Whoever has got away, he or she, leaves steel and no choice. (It was one thing of all this, so that a part is a choice. The lead, 2026-12-23: a run gave four to eight cards and nobody could build on anything; "a beaten captain leaves one of three cards of his deck ALWAYS, or none, and besides that his part OR his crew".) */
 export const CAPTAIN = { steel: 20, crew: 4, parts: 1, cards: 3, odds: { plain: 2, seldom: 3, old: 3 } }
@@ -71,20 +73,20 @@ export const NEXT = { tailed: 'one more of them, already behind her' }
  * costs: hull, steel, jammed (cards), next (a harder start of the next fight). gives: hull, steel, card [kind, how rare] (it is seen before he chooses), part (seen as well), refit and strike (one card, and he says which).
  */
 export const SIGNALS = {
-  dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom'] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
+  dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom', { ship: 1 }] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
   mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 1 }, { card: [2, 'seldom'] }], round: ['Go round', {}, {}] } },
   convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 45 }], one: ['Break the last one', {}, { steel: 10 }] } },
   workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 15 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
   frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 12 }] } },
-  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old'] }], on: ['Go on', {}, {}] } },
-  hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'old'] }], cut: ['Cut up its hull', {}, { steel: 12 }] } },
+  shut: { name: 'A gap they have closed, ships waiting behind it', acts: [1], choices: { open: ['Push it open', { hull: 2 }, { card: [1, 'old', { ship: 1 }] }], on: ['Go on', {}, {}] } },
+  hangar: { name: 'A broken carrier, its flights aboard', acts: [1], choices: { load: ['Take them all, and overfill her hangar', { jammed: 1 }, { card: [0, 'seldom', { ship: 1, refitted: 1 }] }], cut: ['Cut up its hull', {}, { steel: 12 }] } },
   depot: { name: 'A depot of theirs, the guard is out', acts: [2], choices: { load: ['Load what fits, and more', { jammed: 1 }, { card: [2, 'old'] }], burst: ['Go over it', { hull: 2 }, { steel: 35 }], on: ['Go on', {}, {}] } },
   berth: { name: 'An empty foundry, as long as she is', acts: [2], choices: { lie: ['Lie in it', { next: 'tailed' }, { hull: 6 }], strip: ['Take the plates off its walls', {}, { steel: 15 }] } },
 }
 
 export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
 const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `Puts ${n} Jammed ${n === 1 ? 'card' : 'cards'} in the deck`, next: (how) => `The next fight begins with ${NEXT[how]}` }
-const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how], trades) => `one ${RARE[how]} card${trades ? `, ${trades[kind]}` : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'Takes one card out of the deck, for good' }
+const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how, { ship, refitted } = {}], trades) => `one ${RARE[how]} ${ship ? 'ship' : 'card'}${trades ? `, ${trades[kind]}` : ''}${refitted ? ', refitted' : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'Takes one card out of the deck, for good' }
 /** One sentence, or two: what can be counted stands behind the verb, and the rest is a sentence already. (A player who won act 1, 2026-12-23: "Costs the next fight begins with one more of them", "Gives one card out of the deck".) */
 const said = (verb, words, what, trades) => { const all = Object.entries(what).map(([v, x]) => words[v](x, trades)), whole = all.filter((l) => /^[A-Z]/.test(l)), rest = all.filter((l) => !whole.includes(l)); return [...(rest.length || !all.length ? [`${verb} ${rest.join(', ') || 'nothing'}`] : []), ...whole].join('. ') }
 /** A choice of a signal in words, for a page and for the wiki. */

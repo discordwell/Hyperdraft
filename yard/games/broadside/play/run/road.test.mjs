@@ -4,8 +4,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { dice } from './dice.mjs'
 import { on, ways } from './chart.mjs'
-import { fresh, pairs, road, VERSION } from './road.mjs'
+import { fresh, pairs, road, struck, VERSION } from './road.mjs'
 import { dull } from '../grid/shadow/captain.mjs'
+import { shipIn } from '../grid/shadow/ships.mjs'
 import { PLACES, ACTS, CAPTAIN, END, FIGHT, HULL, JAM, QUIET, REFUSED, REGULAR, SIGNALS, START, TURNED, WRECK, YARD } from './table.mjs'
 
 const TOYS = ['shadow'], RUNS = 100, MOST = 9000
@@ -192,6 +193,12 @@ test('every choice of a signal costs and gives what the table says', () => {
   }
   assert.ok(seen >= 20)
 })
+// (23 December: "one ship still in its hangar" gave an order card.)
+test('where a signal says there is a ship, what one gets is a ship', () => {
+  for (const id of Object.keys(SIGNALS)) if (Object.values(SIGNALS[id].choices).some(([, , g]) => g.card?.[2]?.ship)) {
+    let n = 0; for (let seed = 1; n < 4; seed++) { const s = goes(R, R.start(seed), (v) => v.act > SIGNALS[id].acts.at(-1) || v.choices && v.stop.signal === id, dice(seed, id)); if (s?.here?.signal === id) { n++; assert.ok(R.isShip(s.here.card), `${id}: ${s.here.card}`) } }
+  }
+})
 test('a harder start that is owed already cannot be promised a second time', () => {
   const s = { ...to(R, 'signal', 2), here: { signal: 'convoy', card: null, part: null } }; assert.ok(has(R, s, 'pick:all').length); assert.deepEqual(has(R, { ...s, next: ['tailed'] }, 'pick:'), ['pick:one'])
 })
@@ -227,16 +234,24 @@ test('a run of an older build comes back the same where everything in it is stil
   const bare = { ...s, v: 6, chart: { ...s.chart, rows: s.chart.rows.map((row) => row.map(({ part, card, ...q }) => q)) } }, on = (q) => q.chart.rows.flat().filter((q) => q.kind === 'wreck'), now = R.migrate(bare); assert.equal(now.v, VERSION); assert.ok(on(now).every((q) => q.part || q.card)); assert.deepEqual(R.migrate(bare), now) // until 6 nobody knew what lay in a wreck
   const won = ends(R, to(R, 'captain', 7), 5), { offer, one: { parts: [part], crew }, ...here } = won.here, seven = { ...won, v: 7, here: { ...here, one: { cards: offer, part, crew } }, want: { one: 'card:1' } }; assert.deepEqual(R.migrate(seven), won) // until 7 he left one thing of all of it
 })
+// (23 December: a stranger's Boarding Pod took a Gunship, and in the next fight "the taken one was simply gone".)
+test('each ship of theirs that is taken brings steel when the fight is won, and nothing when it is lost', () => {
+  const s = to(R, 'fight'), has = { deck: ['boat', 'boat'] }, begins = () => { const f = full.start(1, 'road.picket', 'hard', has); for (const q of f.foes) { q.held = 3; shipIn(f, 'boat', [q.x, q.y - 1]); Object.assign(f.ships.at(-1), { on: q.id, boards: q.id, boarded: 1 }) } return f }
+  const taken = full.step(begins(), 'end').state; assert.deepEqual(full.see(taken).prizes, ['flight', 'gunboat'])
+  const won = (f) => R.stands({ ...s, fighting: 'road.picket' }, { ...f, ended: 9 }, true), two = won(taken), none = won(begins()); assert.equal(two.steel, none.steel + 20); assert.equal(two.here.won.steel, FIGHT.steel + 20); assert.deepEqual(two.here.won.prizes, ['flight', 'gunboat'])
+  const lost = R.stands(s, { ...taken, ended: 0 }, true); assert.equal(lost.end, 'lost'); assert.equal(lost.steel, s.steel)
+})
 test('of a refitted card the page knows what is new and what is gone', () => {
   const only = (was, is, how) => fresh(was, is).filter(([, h]) => h === how).map(([w]) => w).join(' ')
   assert.equal(only('Counts 1. Once a turn.', 'Counts 2. Once a turn.', 1), '2.'); assert.equal(only('Counts 1.', 'Counts 1. Costs no order.', 1), 'Costs no order.')
   const was = 'Calls all back. Once a fight. Free if one is away.', is = 'Calls all back. Free if one is away.'; assert.equal(only(was, is, 1), ''); assert.equal(only(was, is, -1), 'Once a fight.'); assert.equal(only(was, is, 0), is)
 })
-test('where the words of a card change the old ones stand over the new, and what lies close together is one change', () => {
+test('where the words of a card change, what lies close together is one change, and of the old text the sentences that lose a word are read whole', () => {
   assert.deepEqual(pairs('4, once. Then they must come aboard to load.', '4, twice. Then they must come aboard to load.'), [['4,'], ['once.', 'twice.'], ['Then they must come aboard to load.']])
   assert.deepEqual(pairs('It hits. Ends there.', 'It hits. Ends there. Fuel 5.'), [['It hits. Ends there.'], ['', 'Fuel 5.']]); assert.deepEqual(pairs('A great one by one space.', 'A small one along.'), [['A'], ['great one by one space.', 'small one along.']])
   assert.deepEqual(pairs('3 to the first foe that passes.', '3 to the first foe that passes, 5 if it lies alone.'), [['3 to the first foe that passes,'], ['', '5 if it lies alone.']])
-  const near = ['Aims at it, if it is as near as she is.', 'Aims at it, if it is as near. Hull 3.']; assert.deepEqual(pairs(...near), [['Aims at it, if it is as near.'], ['as she is.', 'Hull 3.']]); assert.deepEqual(pairs(...near, true)[0], ['Aims at it, if it is as near'])
+  const near = ['Aims at it, if it is as near as she is.', 'Aims at it, if it is as near. Hull 3.']; assert.deepEqual(pairs(...near), [['Aims at it, if it is as near.'], ['as she is.', 'Hull 3.']]); assert.equal(struck(...near), near[0])
+  assert.equal(struck('3 to a foe beside it. Small ones cannot move.', '3 to a foe beside it. Small ones held. Mends itself.'), 'Small ones cannot move.'); assert.equal(struck('It hits. Ends there.', 'It hits. Ends there. Fuel 5.'), '')
 })
 // (23 December: the deck page's `.over` had laid a dark pane over a fight, whose labels have that class too.)
 test('no style of the run reaches past its own sheet', () => {
