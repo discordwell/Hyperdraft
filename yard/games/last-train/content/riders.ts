@@ -41,7 +41,7 @@ const ALL_RIDERS = {
     rules: [{ do: "while", what: "highballCost", n: 0, first: 1, inFight: true }, { do: "while", what: "noSmoke" }, { do: "on", hears: "fight", then: [{ do: "next", what: "energy", n: 1 }] }],
     says: "Gain {next} more energy on your first turn. The first Highball of each fight costs no energy, and no smoke hides a foe.",
   },
-  top_pen: { name: "The top pen", worth: 3, act: 3, scene: "a3-pen", health: 10, rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 4 }] }], says: "Start every fight with {cows} cows in the cab." },
+  top_pen: { name: "The top pen", worth: 3, act: 3, scene: "a3-pen", health: 10, rules: [{ do: "on", hears: "fight", then: [{ do: "cows", who: "cab", n: 2 }] }], says: "Start every fight with {cows} cows in the cab." },
 } as const satisfies Readonly<Record<string, Rider>>;
 
 export type RiderKey = keyof typeof ALL_RIDERS;

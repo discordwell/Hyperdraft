@@ -202,6 +202,12 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes">, f: FoeSp
   return { x: left, y, w: Math.max(8, right - left), h: f.plate.y + f.plate.h - y };
 }
 
+/**
+ * How far past a carriage a card let go still lies on it, in design px: on the desk, and under a finger. Regression (a
+ * player's run by finger, 2026-12-23): let go 8 px beside a carriage, a card meant for it was played at the one foe.
+ */
+const SLIP = { desk: 10, phone: 16 } as const;
+
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
   return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: isPhoneLayout(l) ? phoneFoeDrop(l, f) : foeDrop(l, f) }))];
@@ -221,7 +227,7 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
       const line = over ? `Lay ${held.name} here. It couples at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples when you end the turn.`;
-      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, near: isPhoneLayout(l) ? SLIP.phone : SLIP.desk, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];

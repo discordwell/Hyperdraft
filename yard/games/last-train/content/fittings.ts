@@ -123,8 +123,8 @@ export const FITTINGS = {
   },
   express_ticket: {
     name: "Express Ticket", rarity: "boss",
-    rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 3 }, { do: "while", what: "freeLays", till: "turnEnd" }] }, { do: "while", what: "moreDraw", n: -1, from: 4 }],
-    says: "On your first turn, draw {next} more cards, and laying a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
+    rules: [{ do: "on", hears: "fight", then: [{ do: "next", what: "draw", n: 1 }, { do: "while", what: "freeLays", till: "turnEnd" }] }, { do: "while", what: "moreDraw", n: -1, from: 4 }],
+    says: "On your first turn, draw {next} more card, and laying a card costs nothing. From turn {moreDraw.from} on, draw {moreDraw} card fewer each turn.",
   },
   herd_bull: {
     name: "Herd Bull", rarity: "boss",

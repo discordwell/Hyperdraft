@@ -311,7 +311,7 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("devils_own_coal", { heat: 45, hp: 50 }, (f) => [ends(f).run.hp, foeHp(f, ends(f))])).toEqual([[48, 200 - 9], [50, 200]]);
   },
   express_ticket: () => {
-    expect(opens("express_ticket", (s) => idly(s, 4).map((x) => first(x).piles.hand.length))).toEqual([[8, 5, 5, 4, 4], [5, 5, 5, 5, 5]]);
+    expect(opens("express_ticket", (s) => idly(s, 4).map((x) => first(x).piles.hand.length))).toEqual([[6, 5, 5, 4, 4], [5, 5, 5, 5, 5]]);
     const s = edit(dealt("express_ticket"), (es) => void (es.enc.player.energy = 0));
     const hand = first(s).piles.hand.map((h) => h.uid);
     const next = endsAsSaid(fixture, s, `${hand[0]}@1,${hand[1]}@2`).state;
@@ -395,7 +395,7 @@ describe("a run is given fittings", () => {
 
   it("a rider's help holds beside a fitting that says the same, and nobody sells it", () => {
     const s = inFight(between({ fittings: ["salt_lick", "nose_ring"], train: { riders: ["top_pen", "cow_on_the_line"] } }), "a1_gate");
-    expect([fightTrain(s).cab, read(s, pack).enc.player.block]).toEqual([2 + 4, 8 + 5]);
+    expect([fightTrain(s).cab, read(s, pack).enc.player.block]).toEqual([2 + 2, 8 + 5]);
     expect(Object.keys(pack.content.relics)).not.toEqual(expect.arrayContaining(["top_pen"]));
   });
 

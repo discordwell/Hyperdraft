@@ -25,8 +25,8 @@ export const WORKS_CARDS = {
       [{ do: "hit", n: 9 }, { do: "activate", who: "front" }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 3 }] }],
       [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 5 }] }],
+      [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 7 }] }],
     ],
   },
   switchback: {
