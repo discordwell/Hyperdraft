@@ -77,7 +77,7 @@ function Lying(props: { readonly c: CardView; readonly w: number; readonly h: nu
   return (
     <span data-deck-card={c.uid} style={{ width: w, touchAction: phone ? "pan-x" : undefined }}>
       <UiButton tip={tip} label={c.name} onClick={() => undefined}>
-        <Card face={faceOf(c, c.uid as number)} w={w} h={h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone)} />
+        <Card face={faceOf(c, c.uid as number)} w={w} h={h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone, w)} />
       </UiButton>
     </span>
   );

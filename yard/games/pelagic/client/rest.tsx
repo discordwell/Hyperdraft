@@ -238,7 +238,7 @@ function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k
   return (
     <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} {...readable(!tips)} />
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
         <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
           <span aria-hidden="true" className="display">
             →
@@ -246,7 +246,7 @@ function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k
           {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips)} />
+        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
     </span>
   );

@@ -405,7 +405,7 @@ function OfferedCard(props: { readonly c: Offer; readonly zone: string; readonly
     <span className="col" data-offered="" {...(c.short === true ? { "data-short": "", ...whyNot(c.lacks) } : {})} {...props.out} style={{ alignItems: "center", gap: 4, ...props.out?.style }}>
       <ActionButton actionKey={c.key} tip={c.tip === null ? undefined : tip} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none" }}>
         {/* No kind word: the head says the kind (cards.tsx); a word on the face too was the template's double. */}
-        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips)} />
+        <Card face={faceOf(c.face, c.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
       {c.under}
     </span>
@@ -638,7 +638,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
   return (
     <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} {...readable(!tips)} />
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="unknown" tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
         <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
           <span aria-hidden="true" className="display">
             →
@@ -646,7 +646,7 @@ function PracticePair(props: { readonly was: CardView; readonly up: PgFace; read
           {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips)} />
+        <Card face={betterThan(props.up, props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
     </span>
   );
