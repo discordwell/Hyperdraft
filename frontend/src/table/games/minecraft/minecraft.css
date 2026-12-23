@@ -198,6 +198,10 @@
 .mc-card .mc-num .mc-sign { width: 10cqw; height: 10cqw; }
 .mc-card-name[data-long] { font-size: 9cqw; }
 .mc-card-name i { font-style: normal; }
+.mc-price { display: inline-flex; flex-wrap: wrap; justify-content: center; }
+.mc-price .mc-bit { margin: 0 -.06em; }
+.mc-kind { display: contents; }
+.mc-kind b { display: none; }
 .mc-card[data-size=tiny] :is(.mc-card-name, .mc-card-signs) { display: none; }
 .mc-back .mc-card-in { padding: 14cqw; background: #2f7fd0; box-shadow: inset 0 2.5cqw 0 #6fb7f0, inset 0 -2.5cqw 0 #1f5a9a, 0 0 0 2px var(--ink); }
 .mc .t-hand-card { border-radius: 0; }
@@ -254,9 +258,9 @@
 .mc[data-phone] .mc-foe { top: 6px; right: 62px; gap: 7px; padding: 2px 6px; }
 .mc[data-phone] :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
 .mc[data-phone] .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
-.mc[data-phone] .mc-num { height: 18px; padding: 0 3px; font-size: 16px; line-height: 18px; gap: 2px; box-shadow: 0 0 0 1.5px var(--ink); }
-.mc[data-phone] .mc-num .mc-sign { width: 10px; height: 10px; }
-.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px); }
+.mc[data-phone] .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
+.mc[data-phone] .mc-num .mc-sign { width: 9px; height: 9px; }
+.mc[data-phone] .mc-plate { outline-width: 2px !important; outline-offset: 1.5px !important; gap: 1.5px; top: calc(100% - 8px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] { top: calc(100% - 10px + var(--under, 0px)); }
 .mc[data-phone] .mc-plate[data-quiet] .mc-num { height: 15px; padding: 0 2px; font-size: 13px; line-height: 15px; }
 .mc[data-phone] .mc-plate[data-quiet] .mc-sign { width: 8px; height: 8px; }
@@ -297,6 +301,26 @@
 .mc[data-phone] .mc-says > span { font-size: 18px; white-space: normal; text-align: center; max-width: 340px; }
 .mc[data-phone] .mc-asked { top: 40px; width: max-content; max-width: 94%; font-size: 18px; }
 
+/* On a phone, upright or on its side, one reads at a glance what to dig for it: each kind once, as large as a number, in a dark line like the purse over the hand.
+   The picture is the name there; the words come with the card one takes up (`says` in index.tsx). */
+@media (max-width: 699px), (max-height: 500px) {
+  .mc-card .mc-card-name { display: none; }
+  .mc-card:not(.mc-back) .mc-card-in { display: flex; flex-direction: column; align-items: flex-start; }
+  .mc-card-art { inset: 6cqw; }
+  .mc-card .mc-card-plate { bottom: 7cqw; }
+  .mc:not([data-phone]) .mc-hand .mc-card-plate { bottom: 21cqw; } /* the hand there stands a little below the edge of the window */
+  .mc-card .mc-card-in .mc-card-cost { position: relative; inset: auto; width: calc(100% - max(0px, var(--covered, 0px) - 4cqw)); font-size: max(20.5cqw, 18px); filter: none; background: #241f3f; }
+  .mc-card-signs { position: relative; inset: auto; margin: 3cqw 0 0 3.5cqw; }
+  .mc-price { gap: 0 1cqw; padding: 1.5cqw 0; }
+  .mc-kind { position: relative; display: block; width: 1.3em; height: 1.08em; }
+  .mc-price .mc-bit { margin: 0; }
+  .mc-price .mc-bit + .mc-bit { display: none; }
+  .mc-kind b { --i: var(--ink); position: absolute; display: block; right: 0; bottom: 0; font: 400 .88em/.8 Blockhand, monospace; text-shadow: 2px 0 0 var(--i), -2px 0 0 var(--i), 0 2px 0 var(--i), 0 -2px 0 var(--i), 2px 2px 0 var(--i), -2px 2px 0 var(--i), 2px -2px 0 var(--i), -2px -2px 0 var(--i); }
+  .mc-kind[data-short] .mc-bit { filter: grayscale(.5) brightness(.92); opacity: .8; }
+  .mc-kind[data-short] b { color: #ff8f96; }
+}
+@media (max-width: 380px) { .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-card-plate { left: 3.5cqw; gap: .8cqw; } .mc-slide[data-crowded] .t-hand-card:not([data-raised], [data-held]) .mc-num { padding: 0 .8cqw; gap: .8cqw; } }
+
 @media (max-width: 1360px), (max-height: 800px) { /* a small window: the same foot, smaller */
   .mc:not([data-phone]) .mc-foot { column-gap: 16px; padding-inline: 16px; }
   .mc:not([data-phone]) .mc-foe { top: 114px; gap: 11px; padding: 3px 9px; }
@@ -311,6 +335,20 @@
   .mc:not([data-phone]) .t-controls { --apart: 7px; }
   .mc:not([data-phone]) .t-controls .t-end:not([data-quiet]) { min-height: 42px; }
   .mc:not([data-phone]) .mc-right .t-pile { font-size: 17px; }
+}
+@media (max-height: 500px) { /* a phone on its side: the numbers are no larger than those they belong to, and stand clear of the hand (`line` in places.ts) */
+  .mc:not([data-phone]) .mc-plate { gap: 1.5px; outline-width: 2px !important; outline-offset: 1.5px !important; }
+  .mc:not([data-phone]) .mc-foe { gap: 7px; padding: 2px 6px; } /* clear of the numbers of the lane at the back */
+  .mc:not([data-phone]) :is(.mc-foe .mc-stuff, .mc-count, .mc-foe .t-pile) { gap: 2px; font-size: 18px; }
+  .mc:not([data-phone]) .mc-foe :is(.mc-stuff .mc-bit, .mc-sign) { width: 15px; height: 15px; }
+  .mc:not([data-phone]) .mc-body .mc-num { height: 18px; padding: 0 2px; font-size: 16px; line-height: 18px; gap: 1px; box-shadow: 0 0 0 1.5px var(--ink); }
+  .mc:not([data-phone]) .mc-body .mc-num .mc-sign { width: 9px; height: 9px; }
+  .mc:not([data-phone]) .mc-body[data-crowd] .mc-num { padding: 0 1px; }
+}
+@media (max-width: 388px) { /* Undo and the diamonds beside each other */
+  .mc[data-phone] .mc-foot .mc-purse { grid-template-columns: repeat(5, 26px); gap: 4px; padding-left: 54px; }
+  .mc[data-phone] .t-controls { gap: 6px; }
+  .mc[data-phone] .t-controls .t-undo { width: 48px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) { .mc *, .mc *::before, .mc *::after { transition: none !important; animation: none !important; } }

@@ -88,6 +88,44 @@ export function rung({ house, phone }: Pick<Site, 'house' | 'phone'>, place: num
   return { x: mid + ((x0 + x1) / 2 - mid) * 0.965, y: doors ? house.slots[0] + house.slab + 146 : top + (gone ? 52 : 232), k: 0.72 };
 }
 
+/** What is yours, below the house: in units and from a corner of its own (pixels of the house). */
+export interface Row {
+  u: number;
+  x: number;
+  y: number;
+  tokens: Rect;
+  purse: Rect;
+  deck: Rect;
+  /** Your discard pile, where it does not lie in the house. */
+  gone: Rect | null;
+  controls: Rect;
+  /** Its left edge, top and width. */
+  hand: [x: number, y: number, w: number];
+}
+/** At a desk these are the plan's own units. On a phone the house is drawn as small as the page is low, and a thumb is as large as ever: the
+ *  row is as wide as the page there, and what is pressed in it is 44 pixels high, with 20 between the money and the deck: a tap on either
+ *  is an action spent, and the second tap on the deck fell on the money (23 December 2026). On its side the row lies beside the hand. */
+export function rowOf(s: Site, thieves: boolean): Row {
+  const left = -s.x, right = s.w - s.x; // the edges of the page
+  if (s.phone) {
+    const k = Math.min(s.w / 390, Math.max(s.u, Math.min(1, s.u * 1.8))), wider = k > s.u, y = (wider ? 612 : 616) * s.u, x = (left + right - 390 * k) / 2;
+    const [tokens, purse, deck, gone, controls]: Rect[] = thieves ? [[6, 0, 60, 48], [66, 0, 118, 48], [140, 0, 188, 48], [192, 0, 224, 48], [230, 0, 386, 48]] : [[6, 0, 66, 48], [74, 0, 130, 48], [154, 0, 206, 48], [0, 0, 0, 0], [222, 0, 386, 48]];
+    return { u: k, x, y, tokens, purse, deck, gone: thieves ? gone : null, controls, hand: [x + 8 * k, Math.max(670 * s.u, y + 48 * k + 2), 374 * k] };
+  }
+  const hand = 708 * s.u;
+  if (s.u < 0.55) {
+    const x = Math.min(1412 * s.u, right - 206), w = right - 4 - x;
+    return {
+      u: 1, x, y: s.house.size[1] * s.u - 96, tokens: [0, 0, 44, 44], purse: [48, 0, 100, 44], deck: [120, 0, 166, 44], gone: thieves ? [170, 0, w, 44] : null, controls: [0, 48, w, 92],
+      hand: [hand, 664 * s.u, Math.min(694 * s.u, x - 6 - hand)],
+    };
+  }
+  return {
+    u: s.u, x: 0, y: 0, tokens: [1424, 660, 1540, 772], purse: [1556, 668, 1722, 768], deck: [1424, 793, 1500, 831], gone: thieves ? [1424, 835, 1500, 873] : null,
+    controls: thieves ? [1508, 796, 1716, 872] : [1424, 796, 1716, 872], hand: [hand, 664 * s.u, 694 * s.u],
+  };
+}
+
 /** Where the thieves' boxes stand, and the `i`th of them. */
 export const lootOf = (s: Pick<Site, 'phone'>): [x: number, y: number, box: number, gap: number] => (s.phone ? [298, 484, 26, 3] : [30, 638, 36, 5]);
 export function lootAt(s: Site, i: number): Rect {
