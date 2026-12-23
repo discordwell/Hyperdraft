@@ -35,6 +35,7 @@ import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
+import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
@@ -362,6 +363,8 @@ function whoSays(l: Line): string {
 export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  // Nobody has a word in the quiet before a boss, whose name is not up yet (quiet.ts).
+  if (inQuiet(m)) return [];
   // The gate's two great moments are said as they are seen, and not once the step has played to its end.
   // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
   // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.

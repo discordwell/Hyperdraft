@@ -89,7 +89,7 @@ import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
 import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
-import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, useShakesHead, walksTo } from "./stop-moves.ts";
+import { sleepsNow, stopNow, useCardComes, useDeckNow, useMoney, walksTo } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import type { Does, Dropped } from "./vending.tsx";
 import { Storeroom } from "./storeroom.tsx";
@@ -1206,10 +1206,8 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
   const words = takeOutOfferTip(offer, n, props.gold, props.gone);
   const tip = useTip(words);
   const used = offer === "used";
-  const head = useRef<HTMLSpanElement>(null);
-  useShakesHead(head, offer === "short");
   const box = (
-    <span ref={head} className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : used ? 0.85 : 0.6, textAlign: "center" }}>
+    <span className="col" data-take-out={offer} {...(used ? { "data-taken-out": "" } : {})} style={{ width: props.w, height: props.h, boxSizing: "border-box", alignItems: "center", justifyContent: "center", gap: 6, padding: 6, color: PALETTE.paper, opacity: offer === "open" ? 1 : used ? 0.85 : 0.6, textAlign: "center" }}>
       <Glyph name="discard" size={Math.round(Math.min(40, props.h * 0.28))} />
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1.15 }}>
         {used ? takenOutWords(props.gone) : "Take a card out"}
@@ -1222,7 +1220,7 @@ function TakeOutOffer(props: { readonly offer: TakeOutState; readonly n: number;
       {box}
     </UiButton>
   );
-  return offer === "open" ? button : <NotNow title={words.title} why={words.line}>{button}</NotNow>;
+  return offer === "open" ? button : <NotNow title={words.title} why={words.line}><span data-no-sale="" style={{ display: "contents" }}>{button}</span></NotNow>;
 }
 
 /** The shell's veil in the dark of the pages between fights, and not in the window's own ground. */

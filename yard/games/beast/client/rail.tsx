@@ -18,7 +18,7 @@ export const HUNG_CSS = `[${HANGS}] [data-rarity-mark] { visibility: hidden; }`;
 export function Rail(props: { readonly w: number; readonly h: number; readonly children?: ReactNode }) {
   const { w, h } = props;
   return (
-    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", left: 0, top: -h / 2, width: w, height: h, pointerEvents: "none", boxSizing: "border-box", borderTop: `2px solid ${PALETTE.ink}`, borderBottom: `2px solid ${PALETTE.ink}`, background: `linear-gradient(${PALETTE.paper}, ${PALETTE.steel} 30%, ${PALETTE.steelDark} 85%, ${PALETTE.concrete})`, boxShadow: `0 4px 6px ${PALETTE.ink}` }}>
+    <span {...{ [ATTR.dress]: "item" }} aria-hidden="true" style={{ position: "absolute", left: 0, top: -h / 2, width: w, height: h, pointerEvents: "none", boxSizing: "border-box", borderTop: `2px solid ${PALETTE.ink}`, borderBottom: `2px solid ${PALETTE.ink}`, background: `linear-gradient(${PALETTE.paper}, ${PALETTE.steel} 30%, ${PALETTE.steelDark} 85%, ${PALETTE.concrete})` }}>
       <span style={{ position: "absolute", left: 0, right: 0, top: h / 2 - 2, height: 0, transform: "scaleY(0.6)" }}>{props.children}</span>
     </span>
   );
@@ -40,11 +40,11 @@ export function Peg(props: { readonly plays: boolean; readonly w: number; readon
   );
 }
 
-/** A snapshot on its peg: white to its edge, small round corners, its shadow on what is behind it, at its own small angle. */
+/** A snapshot on its peg: white to its edge, small round corners, at its own small angle. No shadow: the darkest ink is lighter than the band, and glowed round it. */
 export const hangs = (uid: number, w: number): CSSProperties => ({ ...SNAPSHOT, transform: `rotate(${tiltOf(uid, w).toFixed(2)}deg)` });
 /** The same pointed at: straight, `up` px over where it hung. */
 export const comesForward = (up: number): CSSProperties => ({ ...SNAPSHOT, transform: `translateY(${-up}px)` });
-const SNAPSHOT = { "--radius-card": "4px", borderRadius: 4, boxShadow: `0 3px 6px ${PALETTE.ink}`, transformOrigin: "50% 0" } as CSSProperties;
+const SNAPSHOT = { "--radius-card": "4px", borderRadius: 4, transformOrigin: "50% 0" } as CSSProperties;
 
 /** What hangs in `on` swings with the cage, a little and once; with reduced motion it hangs still. */
 export function useSwings(on: RefObject<HTMLElement | null>): void {
