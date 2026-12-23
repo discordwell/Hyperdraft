@@ -35,3 +35,8 @@ it('is struck harder the more it hurts, with what was thrown at it', () => {
   expect([by(1), by(3), by(7)]).toEqual([['graze', 'scorch'], ['hit', 'scorch'], ['slam', 'scorch']]);
   for (const how of Object.keys(BLOWS)) expect(heard({ kind: 'hurt', id: 'b1', n: 3, struck: true, how }), how).toHaveLength(2);
 });
+
+it('meets paper on paper where a blow does nothing', () => {
+  const voices = (force: number) => heard({ kind: 'blow', id: 'a1', on: 'b1', force })!.map((c) => c.voice);
+  expect([voices(0), voices(2)]).toEqual([['leap', 'blocked'], ['leap']]);
+});
