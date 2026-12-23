@@ -18,7 +18,7 @@ import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import { inputKind } from "../../../packages/shell/src/app/input.ts";
 import type { InputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandSound } from "../audio/hand.ts";
-import type { TrainSound } from "../audio/patches.ts";
+import type { TrainSound } from "../audio/sounds.ts";
 import { INTRO } from "./intro.ts";
 import type { Model } from "./shape.tsx";
 import { FALLS_HOME_MS, ZONE } from "./shape.tsx";

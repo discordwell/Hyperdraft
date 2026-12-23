@@ -1,4 +1,4 @@
-// The game's own sounds (audio/patches.ts) as a page plays them: the pulls that matter are heard, a train burning up is
+// The game's own sounds (audio/sounds.ts) as a page plays them: the pulls that matter are heard, a train burning up is
 // one event and not eight, and nothing plays with the sound off. What each sounds like is measured by the audio report
 // (tools/audio/report.ts) and heard from its files (audio/listen.ts), not here.
 
@@ -17,7 +17,6 @@ import { audio as table } from "../../audio/table.ts";
 import { game } from "../../content/index.ts";
 import { startState } from "../../content/starts.ts";
 import { audio } from "../audio.ts";
-import { cues } from "../beats.tsx";
 import { client } from "../index.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 
@@ -161,7 +160,7 @@ async function mixed(children: readonly LtEvent[]): Promise<{ readonly heard: re
   let ms = 0;
   for (const event of children) {
     const cue = { t: "event", event, within: [turn] } as never;
-    const beats = cues.beats(cue, { view: null, before: null, obs: null } as never);
+    const beats = client.cues.beats(cue, { view: null, before: null, obs: null } as never);
     for (const ask of soundsOf(audio, { cue, beats } as never)) {
       const take = await table.render(ask.sound, count(heard, ask.sound) % table.sounds[ask.sound]!.variants);
       heard.push(ask.sound);

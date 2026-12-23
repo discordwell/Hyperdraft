@@ -725,11 +725,12 @@ export type Beat =
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `light`: a scratch: whoever is struck stays in the drawing it is in and is knocked a little, and the next cue comes sooner.
    * `held`: what of it Block held, beside what went through or in all: a game with numbers of its own (`GameClient.numbers`) has it as one more number.
    * `jolt`: how far the whole picture jolts for it on a 3D stage (cinema/stage.tsx), figures and place together, in px at 1440
    * wide, in place of the figures' own small shake. Absent: the stage reckons that shake by the blow.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly jolt?: number; readonly held?: number}
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly jolt?: number; readonly held?: number; readonly light?: true }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */
@@ -1186,7 +1187,7 @@ export type CardSlots = {
   readonly rarityRoom?: (face: CardFace, w: number) => number;
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
-   * face too small to be read there (2026-12-23, as asked for Delve!: "nothing one has to read stands under 16 px at 1728
+   * face too small to be read there (2026-12-23, as asked: "nothing one has to read stands under 16 px at 1728
    * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes.
    */
   readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; /** Its words as they break there, where that is not as they are. */ readonly text?: string } | null;
@@ -1389,8 +1390,8 @@ export type ArtTable = {
   readonly hero?: string;
   /** A figure's idle as it was painted: the sheet's size and the painted part on it (left, top, right, bottom). Absent, or null, the shell shows the sheet whole (ui/Foe.tsx). */
   painted?(art: string): Painted | null;
-  /** Which way a figure's pictures are painted facing: the stage draws them left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
-  drawnFacing?(art: string): "left" | "right" | null;
+  /** Which way a figure's picture in a pose is painted facing: the stage draws it left for right where the scene has it face the other way (`StageFigure.faces`). Absent, or null: as painted, whichever way it faces. */
+  drawnFacing?(art: string, pose: string): "left" | "right" | null;
   /**
    * Where a picture has what it is of, in shares of its width and height, [x, y]: a frame of another shape than the
    * picture's cuts it so that this point stays in it, at the same share of the frame. Absent, or null: at its middle.
@@ -1656,7 +1657,7 @@ export type AudioSound = {
  * lies on, half a second on at the soonest, and not while a sound wants to be alone (`SoundAsk.alone`).
  */
 export type AudioBed =
-  | { readonly files: readonly string[] }
+  | { readonly files: readonly string[]; /** Wanted again, it goes on where it was left, and does not begin again. */ readonly goesOn?: true }
   | { readonly seconds: number; readonly tail?: number; readonly rate?: number; readonly layerOf?: string; readonly enters?: number; draw(ctx: BaseAudioContext): void | Promise<void> };
 
 /** How the shell mixes a game's sound. A part left out is the first game's (audio/mix.ts `MIX`). */

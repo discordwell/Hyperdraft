@@ -151,17 +151,26 @@ export const HAND = {
     iron(s, door, [1310, 1990, 2840], 0.11, 0.09);
     push(s, door, 150, 90, 0.06, 0.45);
   }, 2),
-  // A card made better: its four bolts turned a quarter, a tooth of the ratchet and a second close behind it.
-  "hand.better": fx(320, -1, (s) => {
-    for (const [at, k, f] of [[0, 1, 1040], [s.between(0.076, 0.088), 0.72, 1210]] as const) {
-      const falls = at + s.between(0.014, 0.019);
-      knock(s, at, 2400, 0.42 * k, 0.005);
-      struck(s, { at, f: f * 1.27, peak: 0.26 * k, ring: 0.02, modes: BAR });
-      knock(s, falls, 1850, 0.66 * k, 0.008);
-      struck(s, { at: falls, f, peak: 0.56 * k, ring: 0.06, modes: BAR, dull: 0.9 });
-      push(s, falls, 165, 100, 0.04, 0.35 * k);
+  // A card made better: a bolt turned with a ratchet, two pulls of the handle, and tight. Nothing is hammered in her shed.
+  "hand.better": fx(420, -1, (s) => {
+    let at = 0;
+    for (const teeth of [4, 3]) {
+      for (let i = 0; i < teeth; i++) {
+        const k = teeth === 4 ? 0.8 : 1;
+        knock(s, at, 2300, 0.45 * k, 0.005);
+        struck(s, { at, f: (teeth === 4 ? 980 : 1120) + 45 * i, peak: 0.36 * k, ring: 0.022, modes: BAR });
+        struck(s, { at, f: 430, peak: 0.24 * k, ring: 0.018, modes: WOOD });
+        at += s.between(0.026, 0.032);
+      }
+      at += s.between(0.05, 0.062);
     }
-  }),
+    // The last of it bites, and the wrench creaks on it.
+    const tight = at - 0.03;
+    knock(s, tight, 1700, 0.7, 0.01);
+    struck(s, { at: tight, f: 640, peak: 0.6, ring: 0.07, modes: BAR, dull: 0.9 });
+    iron(s, tight, [1420, 2110, 3050], 0.13, 0.12);
+    push(s, tight, 160, 100, 0.05, 0.45);
+  }, 2),
   // A fitting put on: three teeth of a ratchet and the nut home.
   "hand.fitting": fx(400, -1, (s) => {
     let at = 0;
