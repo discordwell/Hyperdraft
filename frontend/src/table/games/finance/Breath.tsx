@@ -21,7 +21,7 @@ const REST: Keyframe = { translate: '0 0', rotate: '0deg', scale: '1' };
 
 /** One stroke: he paws, and stands there drawn back further and fuller than before. `much`: 0 at rest, 1 as far as he goes. */
 function paws(id: string, air: HTMLElement, draw: string | undefined, to: 1 | -1, much: number, u: number, ms: number) {
-  const { back, up, turn, wide, tall } = DRAWN[wayOf(draw)], full = 1 + 0.15 * much, lean = Math.max(-16, Math.min(16, turn)), was = held.get(id);
+  const { back, up, turn, wide, tall } = DRAWN[wayOf(draw)], full = 1 + 0.2 * much, lean = Math.max(-16, Math.min(16, turn)), was = held.get(id);
   const stands: Keyframe = { translate: `${-to * back * 0.8 * much * u}px ${-up * 0.6 * much * u}px`, rotate: `${to * lean * much}deg`, scale: `${(1 + (wide - 1) * much) * full} ${(1 + (tall - 1) * much) * full}` };
   const goes = air.animate([
     { ...poseOf(air), easing: 'cubic-bezier(.3,0,.5,1)' },
@@ -50,7 +50,7 @@ function letsGo(id: string, air: HTMLElement | null) {
 
 export function Breath({ pressed, u }: { pressed: boolean; u: number }) {
   const { board, table, el } = usePlay<FinanceBoard>(), { pace } = table;
-  const wait = waitOf(board, table, pressed), own = useRef<HTMLElement>(null), strokes = useRef({ of: '', n: 0 });
+  const wait = waitOf(board, table, pressed), own = useRef<HTMLElement>(null), strokes = useRef({ n: 0, next: 0 });
   const airOf = (id: string) => el(`thing:${id}`)?.querySelector<HTMLElement>('.fi-air') ?? null;
   const ahead = (id: string) => (wait?.side === 'foe' || el(`thing:${id}`)?.dataset.turned !== undefined ? 1 : -1); // one that has turned round is drawn in a mirror
   const now = useRef(wait);
@@ -58,12 +58,14 @@ export function Breath({ pressed, u }: { pressed: boolean; u: number }) {
   const on = wait && !wait.decided ? `${board.turn} ${board.active}` : null;
   useEffect(() => {
     if (!on) return;
-    if (strokes.current.of !== on) strokes.current = { of: on, n: 0 };
+    const drum = strokes.current, begins = performance.now();
+    if (drum.next < begins - 400) Object.assign(drum, { n: 0, next: begins }); // else it is the same breath: between the press and the answer the page may know nothing for a moment
     let next: ReturnType<typeof setTimeout>;
     const moves = !still() && typeof document.body.animate === 'function', k = pace / PACE_MS;
     const stroke = () => {
-      const { line, may, mine } = now.current ?? { line: [], may: [], mine: false }, n = strokes.current.n++, drums = !mine && n < STROKES.length;
+      const { line, may, mine } = now.current ?? { line: [], may: [], mine: false }, n = drum.n++, drums = !mine && n < STROKES.length;
       const ms = (mine ? YOURS_MS : drums ? STROKES[n] : CALM_MS) * Math.max(0.6, k);
+      drum.next = performance.now() + ms;
       next = setTimeout(stroke, ms);
       if (drums) say(`tense${Math.min(4, 1 + (n >> 1))}`, { gain: Math.min(0, n - 7) });
       if (!moves) return;
@@ -71,16 +73,15 @@ export function Breath({ pressed, u }: { pressed: boolean; u: number }) {
       const stirs = !mine && may.length ? airOf(may[n % may.length]) : null, side = n % 2 ? 1 : -1;
       stirs?.animate([REST, { translate: `${side * 5 * u}px ${-9 * u}px`, rotate: `${side * 5}deg`, scale: '.97 1.06', offset: 0.35, easing: 'ease-in-out' }, { translate: `${side * -3 * u}px 0`, rotate: `${side * -3}deg`, scale: '1.02 .98', offset: 0.72, easing: 'ease-in-out' }, REST], { duration: Math.max(260, ms * 1.1) });
     };
-    stroke();
+    if (!drum.n && !now.current?.mine) say('hush');
+    next = setTimeout(stroke, drum.next - begins);
     return () => clearTimeout(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on]);
 
   const hush = on !== null && !wait!.mine;
   useEffect(() => {
-    if (!hush) return;
-    say('hush');
-    if (still()) return;
+    if (!hush || still()) return;
     const people = [...own.current?.closest('.fi')?.querySelectorAll<HTMLElement>('.fi-crowd') ?? []].filter((it) => typeof it.animate === 'function');
     const down = people.map((it) => it.animate([{ translate: '0 0' }, { translate: `0 ${7 * u}px` }], { duration: 900, easing: 'cubic-bezier(.2,.6,.3,1)', fill: 'forwards' }));
     return () => {

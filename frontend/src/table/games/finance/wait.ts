@@ -17,10 +17,10 @@ export interface Wait {
   decided: boolean;
 }
 
-/** `pressed`: the person has pressed Attack, and the page has not heard yet what comes of it. */
-export function waitOf({ phase, active, attack }: FinanceBoard, { coming, beats, lookingBack, over, page }: Pick<Table<FinanceBoard>, 'coming' | 'beats' | 'lookingBack' | 'over' | 'page'>, pressed: boolean): Wait | null {
+/** `pressed`: the person has pressed Attack, and the page has not heard yet what comes of it. In an empty street nobody has to choose. */
+export function waitOf({ phase, active, attack, foe }: FinanceBoard, { coming, beats, lookingBack, over, page }: Pick<Table<FinanceBoard>, 'coming' | 'beats' | 'lookingBack' | 'over' | 'page'>, pressed: boolean): Wait | null {
   const line = list(attack?.line), side: Who = active === 'you' ? 'foe' : 'you', mine = side === 'you' && !page?.watch;
-  if (!line.length || lookingBack || over || beats.length || !(phase === 'block' || (pressed && phase === 'main'))) return null;
+  if (!line.length || lookingBack || over || beats.length || !(phase === 'block' || (pressed && phase === 'main' && foe.floor.length))) return null;
   const blocks = blocksIn(attack, coming), blocked = Object.values(blocks);
   const may = phase === 'block' ? [...new Set(line.filter((a) => !blocked.includes(a)).flatMap((a) => list(attack?.may_block?.[a])))].filter((b) => !(b in blocks)) : [];
   return { side, mine, line, may, decided: phase === 'block' && coming?.kind === 'done' };

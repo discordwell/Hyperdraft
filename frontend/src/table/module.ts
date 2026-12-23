@@ -172,8 +172,7 @@ export interface GameModule<B extends Board = Board> {
    * discarded, pays for something; it is held up just long enough to be known. Null: not even that, the board shows it going where it goes. Default: yes. */
   reads?: (step: Step<B>) => boolean | null;
   /** Whether this step of theirs only goes on with what their `last` one began (the card says "throw two away", and this throws them): the two are
-   * told as one movement, with nothing waited for between them. Also the answer that had to be waited for (who blocks, and with it the blow),
-   * from whichever side what it answers came. Default: what is picked or chosen (`ANSWERS` in pace.ts). */
+   * told as one movement, with nothing waited for between them. Default: what is picked or chosen (`ANSWERS` in pace.ts). */
   goesOn?: (step: Step<B>, last: Step<B>) => boolean;
   /** How long what this step brought is still at it on the board (a creature is woven, a small one grows into a giant), as a part of the pace:
    * neither their `next` step begins before that nor is your turn called (no `next`: this very step calls it). Default: none. What dies or is taken off the table is waited for anyway. */

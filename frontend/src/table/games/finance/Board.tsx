@@ -297,7 +297,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
         {!lifted && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
-      <Breath pressed={charged === table.step?.n && (table.busy || coming?.by === 'you')} u={lay.u} />
+      <Breath pressed={charged === table.step?.n && (table.busy || table.steps.length > charged + 1)} u={lay.u} />
       <Blows />
       <Losses />
       <Coins />

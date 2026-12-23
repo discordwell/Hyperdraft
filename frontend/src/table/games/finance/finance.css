@@ -384,6 +384,8 @@ button.fi-pin { cursor: pointer; }
 .t-table:has(.fi[data-mine]) .t-announce-card, .t-table:has(.fi[data-mine]) .t-announce-card ~ .t-line { display: none; }
 .t-announce-card .fi-card-sky .fi-fitted { animation: fi-sway 1.9s ease-in-out .4s infinite alternate; }
 /* What an order does has been thrown from it at each of them: no line says so again. */
+/* Who blocks swings over to the one it blocks: no line has to say so. */
+.t-table:has(.fi[data-turn=you] .fi-trader[data-fights]) .t-line:not([data-quiet]) { display: none; }
 @media (prefers-reduced-motion: no-preference) { .t-table[data-game=finance] .t-announce-card ~ .t-line, .t-table:has(.fi[data-beat=hurt]) .t-line:not([data-quiet]) { display: none; } }
 
 /* The words are on the card that is held up. */
