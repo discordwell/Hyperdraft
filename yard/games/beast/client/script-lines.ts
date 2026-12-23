@@ -23,8 +23,11 @@ const READS = { least: 300, letter: 24 } as const;
 const SAYS = 24;
 export const readsIn = (text: string): number => READS.least + READS.letter * text.length;
 
-/** The window comes up out of the lid, and goes back in; the verb stands alone this long; a letter of hers and one of the machine's; ENTER; a line it has typed stands on, and hers do. */
-export const TERMINAL = { opens: 260, shuts: 200, verb: 380, hers: 42, its: 19, enter: 190, stands: 800, sent: 520 } as const;
+/** The window comes up out of the lid, and goes back in; the verb stands alone this long; a letter of hers and one of the machine's; ENTER; hers stand on. */
+export const TERMINAL = { opens: 260, shuts: 200, verb: 380, hers: 42, its: 19, enter: 190, sent: 520 } as const;
+// 2026-12-23, as asked: two seconds at the least, and only then does the turn's spider land. It was 0.8 s, with the spider and the deal over it.
+/** How long a line of the machine's stands whole, before its window goes back in. */
+export const STANDS = 2000;
 // 2026-12-23, as asked: T2 is a small exchange, her question, a breath, his answer, a shorter breath, and what he adds.
 /** Between a question and its answer, and between that and what he adds. */
 export const BREATHS = { answer: 420, adds: 230 } as const;
@@ -47,7 +50,7 @@ export const heldAt = (turn: number): number => (turn === CLOSES_ON ? 1 : sceneA
 
 const asks = 500, finger = asks + readsIn(CLOSING[0]!.text);
 /** When the close goes on, in ms from its start at Normal: the room has gone still; the machine asks; the camera is on her finger; ENTER is down. */
-export const CLOSE = { asks, finger, down: finger + 1050 } as const;
+export const CLOSE = { asks, finger, down: finger + 900 } as const;
 // 2026-12-23, as asked: a full second of nothing after the key, no sound, no motion and no line. Fast does not shorten it.
 export const NOTHING = 1000;
 export const closePart = (ms: number): ClosePart => (ms < CLOSE.asks ? "still" : ms < CLOSE.finger ? "asks" : ms < CLOSE.down ? "finger" : "down");
@@ -61,7 +64,7 @@ export function linesAt(turn: number, seen: boolean): readonly ScriptLine[] {
 /** Lines one after another. `still`: all at once, for as long as they all take to read (motion off, and Instant). */
 export function timed(lines: readonly ScriptLine[], still = false): readonly Timed[] {
   const all = lines.reduce((a, l) => a + readsIn(l.text), 0);
-  if (still) return lines.map((line) => ({ line, place: placeOf(line), hand: null, at: 0, from: 0, whole: 0, upto: all }));
+  if (still) return lines.map((line) => ({ line, place: placeOf(line), hand: null, at: 0, from: 0, whole: 0, upto: Math.max(all, STANDS) }));
   const out: Omit<Timed, "upto">[] = [];
   let t = 0;
   lines.forEach((line, i) => {
@@ -85,7 +88,7 @@ export function timed(lines: readonly ScriptLine[], still = false): readonly Tim
     const from = at + opens + (verb === "" ? 0 : TERMINAL.verb);
     const whole = from + (line.text.length - verb.length) * TERMINAL[hand];
     out.push({ line, place, hand, at, from, whole });
-    t = whole + (hand === "its" ? TERMINAL.stands : i === lines.length - 1 || placeOf(lines[i + 1]!) !== "machine" ? TERMINAL.sent : TERMINAL.enter);
+    t = whole + (hand === "its" ? STANDS + TERMINAL.shuts : i === lines.length - 1 || placeOf(lines[i + 1]!) !== "machine" ? TERMINAL.sent : TERMINAL.enter);
   });
   // What was said stands until the talk is over: until the machine's window comes up, or the last of it is read.
   return out.map((x, i) => ({ ...x, upto: (x.place === "machine" ? undefined : out.slice(i).find((y) => y.place === "machine")?.at) ?? t }));
@@ -102,6 +105,9 @@ export function lettersAt(x: Timed, ms: number): number | null {
 /** Who is saying a line at `ms`, his mouth or hers open for as long as it takes to say, or null. */
 export const sayingAt = (lines: readonly Timed[], ms: number): "him" | "her" | null =>
   lines.map((x) => (x.place !== "machine" && ms >= x.at && ms < x.at + SAYS * x.line.text.length ? x.place : null)).find((by) => by !== null) ?? null;
+
+/** How long the replay waits on line `i` of a turn off its scene: on the machine's until it has been read and its window is back in the lid, so what comes in comes after it; on any other not at all. */
+export const turnHold = (turn: number, i: number, still: boolean): number => (SCRIPT[turn]?.[i]?.by === "terminal" ? timed(linesAt(turn, true), still)[i - sceneAt(turn).length]!.upto : 0);
 
 /** How long the replay waits on line `i` of a turn's scene: until the next is said, and the last until it has been read. */
 export function sceneHold(turn: number, i: number): number {
