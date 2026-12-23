@@ -96,6 +96,8 @@ function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanv
   }
   return all[n] as HTMLImageElement;
 }
+/** Whether the picture of a container painted so is there. */
+export const boxSeen = (paint: string | null): boolean => picture(`box/${paintNumber(paint ?? PAINT)}`) !== null;
 /** How high a container is for its width, as she has them on her. */
 export const BOX = 0.75;
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
