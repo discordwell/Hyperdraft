@@ -1,7 +1,8 @@
 /** The small scenes of the room, each with its sound: a fight on the sill, a cat that comes down somewhere. The page calls them; what they draw is in `act.ts`. */
 import { say } from '../../audio';
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
+import type { Share } from './count';
 import type { Bout } from './fight';
 import { ringOf, type Layout } from './layout';
 import { coatOf } from './paint/coats';
@@ -189,6 +190,26 @@ export function couchScene(cat: HTMLElement, up: boolean, nth: number, ms: numbe
   hops(cat, Math.max(0, ms - HOP_UP));
   if (up) burst(layerOf(cat.closest('.cats')), { shape: 'spark', n: 6, ink: ['#fff6d8', '#ffd978', '#ffc93c'], x, y: cat.offsetTop + (act?.offsetTop ?? 0) + (tag?.offsetTop ?? 0), way: -90, wide: 230, far: 80 * px, sinks: 8, size: 0.44 * px, ms: 440, after: ms });
   say('better', { after: ms / 1000, pitch: up ? step : -3 - step, gain: up ? 0 : -2, pan: panOf(x, at) });
+}
+
+const GOLD = ['#fff6d8', '#ffd978', '#ffc93c'];
+/** One of those that bring a house many points sits up with what it brings, heard a step higher than the one before it. `nth`: after how many others; null: it brings all of them, and has just come down. */
+export function countScene(room: Element | null, { who, cat }: Share, nth: number | null, at: Layout): void {
+  const thing = room?.querySelector<HTMLElement>(`.cats-thing[data-thing="${cat}"]:not([data-ghost])`), px = at.k * at.s * (who === 'foe' ? 0.6 : 1);
+  if (!thing) return;
+  const x = thing.offsetLeft + thing.offsetWidth / 2, y = thing.offsetTop;
+  burst(layerOf(room), { shape: 'spark', n: nth === null ? 9 : 5, ink: GOLD, x, y: y + 6 * px, way: -90, wide: 210, far: 84 * px, sinks: 10 * px, size: 0.46 * Math.max(0.5, px), ms: 460 });
+  if (nth === null) return; // `points` says it
+  const up = moves(actOf(thing), [{ transform: 'scale(1.1, .72)', easing: 'cubic-bezier(.2, .8, .3, 1)' }, { transform: `translateY(${(-17 * px).toFixed(1)}px) scale(.95, 1.1)`, offset: 0.42, easing: 'ease-in' }, { transform: 'scale(1.05, .94)', offset: 0.76 }, { transform: 'none' }], 270);
+  if (up) fromNow(up);
+  say('count', { pan: panOf(x, at), theirs: who === 'foe', pitch: [0, 2, 4, 7, 9][nth % 5] + 12 * Math.floor(nth / 5) - (who === 'foe' ? 5 : 0), gain: who === 'foe' ? -4 : Math.min(3, nth * 0.6) });
+}
+
+/** All of them are counted: what they come to is heard as one, and shines. */
+export function sumScene(room: Element | null, who: Who, points: number, at: Layout): void {
+  const { x, y, h } = at[who].score, px = h / 104;
+  burst(layerOf(room), { shape: 'spark', n: Math.min(18, 6 + points), ink: GOLD, x, y, way: -90, wide: 360, far: 190 * px, sinks: 16 * px, size: 0.8 * Math.max(0.4, px), ms: 620 });
+  say('sum', { pan: panOf(x, at), theirs: who === 'foe', pitch: who === 'foe' ? -5 : 0, gain: (who === 'foe' ? -5 : 0) + Math.min(3, (points - 4) * 0.3) });
 }
 
 const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];

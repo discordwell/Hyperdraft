@@ -81,8 +81,8 @@ export function useChange(path: string, late = 0): number | null | undefined {
 /** Green floats up from a number when its change is good for you: their gain is not. */
 const goodFor = (who: Who) => (who === 'foe' ? 'down' : undefined);
 
-/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `up`: so far over it is the upper edge of the place, px. */
-export function PlaceSign({ who, house, late, place, size, over, up, style }: { who: Who; house: House; late?: number; place: PlaceName; size: number; over: PlaceName | null; up?: number; style?: CSSProperties }) {
+/** What a place of `house` is worth now (it changes when who changes it has come there, `late` ms after the board has), and beside it what the move in the hand would make of it, or may, while that hangs on a cat you cannot see. `up`: so far over it is the upper edge of the place, px. `told`: what it gains is told by the cats that bring it. */
+export function PlaceSign({ who, house, told, late, place, size, over, up, style }: { who: Who; house: House; told?: boolean; late?: number; place: PlaceName; size: number; over: PlaceName | null; up?: number; style?: CSSProperties }) {
   const { board, bind, preview, hold, by } = usePlay<CatsBoard>(), couch = place === 'couch', sick = place === 'bowl' && house.sick;
   const better = useChange(`${who}.couch_better`, late), points = useChange(`${who}.points.${place}`, late);
   const bet = betAt(board, hold, place), blind = !!board.trick?.covered && hold !== null;
@@ -97,7 +97,7 @@ export function PlaceSign({ who, house, late, place, size, over, up, style }: { 
         </span>
       )}
       {(!couch || house.points.couch !== 0) && (
-        <span ref={bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
+        <span ref={told ? undefined : bind(`stat:${who}.points.${place}`)} data-late={late} data-good={goodFor(who)} className={`cats-plate ${couch ? 'cats-pays' : ''}`} aria-label={`${place}: ${house.points[place]} points`}>
           <Num size="calc(var(--h) * .66)">{house.points[place]}</Num>
         </span>
       )}
@@ -124,16 +124,18 @@ function Mouths({ eat, then, holds }: { eat: number; then: number | null; holds:
   );
 }
 
-/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. */
-export function Score({ who, house, late, size, over, style }: { who: Who; house: House; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
+/** The house number: its points. What of them lies nowhere in the room has a plate of its own, so that they add up. `grown`: how large the plate is while many points are counted. */
+export function Score({ who, house, told, grown, late, size, over, style }: { who: Who; house: House; told?: boolean; grown?: number; late?: number; size: number; over: PlaceName | null; style?: CSSProperties }) {
   const { board, bind, hold } = usePlay<CatsBoard>(), change = useChange(`${who}.score`, late), { score, points: { more } } = house;
   const bet = hold && betOf(board, hold, over), there = !!over && !!betAt(board, hold, over); // then the place says it
   return (
     <span className="cats-score" data-who={who} style={{ '--h': `${size}px`, ...style } as CSSProperties}>
-      <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
-        <Num size="calc(var(--h) * .7)">{score}</Num>
+      <span className="cats-grows" style={{ scale: `${grown ?? 1}` }}>
+        <span className="cats-plate" key={score} data-look={`${who}_points`} aria-label={`${who === 'you' ? 'Your' : 'Their'} points: ${score}`}>
+          <Num size="calc(var(--h) * .7)">{score}</Num>
+        </span>
       </span>
-      <span ref={bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
+      <span ref={told ? undefined : bind(`stat:${who}.points.more`)} data-good={goodFor(who)} className="cats-more" data-look={`${who}_points`} data-none={more ? undefined : ''} aria-label={`${more} more from what cats do`}>
         <Paw /><Num size="calc(var(--h) * .26)">{signed(more)}</Num>
       </span>
       {there ? null : bet ? <Torn bet={bet} who={who} /> : <Sure by={change} who={who} />}
