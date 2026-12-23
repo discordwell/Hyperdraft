@@ -456,6 +456,12 @@ describe("the skin", () => {
     });
   });
 
+  // As asked, 2026-12-23: Guard has one sign. Three cubes stood over the foe who would gain it, and a shield on his plate once he had it.
+  it("draws Guard over a head as the shield a plate holds it in", () => {
+    const shield = /<path d="(M[^"]+Z)"/.exec(readFileSync(new URL("../../../../packages/shell/src/ui/plate/PlateParts.tsx", import.meta.url), "utf8"))![1]!;
+    expect(glyphs.guard.svg).toContain(shield);
+  });
+
   // T7 r9 p1 fixer, 2026-12-11 (looker-screen 2; L74): a plate's chips took the plate's own ink, so the Guard shield (the
   // shell's BlockShield, filled with the chip's ink) was the plate's colour, and "10 123/123" read as one number.
   it("draws Guard's shield apart from its plate, its number readable on it", () => {
