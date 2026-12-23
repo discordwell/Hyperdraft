@@ -55,7 +55,6 @@ const CSS = `
 .ph-chips [data-status="grit"] svg, .ph-chips [data-status="grit"] { color: rgb(${LAMP}); }
 .ph-chips [data-status="bleeding"] svg { color: #ff8a96; }
 .ph-column { touch-action: manipulation; }
-.ph-ringed { border: 2px dashed rgb(${LAMP}) !important; border-radius: 14px; background: rgba(${LAMP}, 0.07) !important; }
 .ph-away { touch-action: manipulation; }
 
 /* The hand */

@@ -1,10 +1,12 @@
 // The game's sound, as the shell plays it: every sound and loop drawn in the page by the code beside this file, and which
 // loops lie under which page. cues.ts says what each thing that happens sounds like.
 
+import { inputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { weightOf } from "../table.tsx";
+import { takeHand } from "./hand.ts";
 import { fails, wingsHeard } from "./hurt.ts";
 import { GAIN } from "./mix.ts";
 import { BEDS, SOUNDS } from "./table.ts";
@@ -42,6 +44,7 @@ export const audio: GameAudio<Shape> = {
   mix: { gain: GAIN, crossfadeMs: 2200, groundUnder: 5, ringOn: true },
   blow: { sound: "blow.first" },
   early: true,
+  bedHand: takeHand,
   at: (obs) => {
     const part = keeperPart(obs);
     // Off a fight, a part means the run is over and won.
@@ -87,7 +90,9 @@ export const audio: GameAudio<Shape> = {
   touch: (what, on) => {
     switch (what) {
       case "over":
-        return { sound: on.kind === "card" ? "touch.card" : "touch.over" };
+        // The mouse's way over the cards is pointing.ts's.
+        return on.kind !== "card" ? { sound: "touch.over" } : inputKind() === "keys" ? { sound: "touch.card" } : null;
+      // How a thing gives under the hand is heard as it is seen (press.ts), and here only that it comes up again.
       case "down":
         return null;
       case "press":
