@@ -8,3 +8,17 @@
 - `count.mjs` was written new: its old plans, cards and voyages belonged to the toy.
 - A deck's plan is a table of what each card is worth to it (`plans.mjs`); `sailor.mjs` chooses at the stops by it, `knows` goes for the plan the deck is furthest on the way to.
 - Later, after points 1 to 4: a census of pairs of cards (the lead's letter).
+
+The captain (match.mjs, captain.mjs, chairs.mjs), 23 December:
+- One mind for both chairs: what is good for him is what is good for her, seen from there. Only the temper differs (tempers.mjs).
+- He gets `veiled(turned(s))` and nothing else, and both decks are dealt anew in his head: he never knows her hand, nor what he will draw.
+- Steps are counted and never time, so the same state gives the same orders on every machine; a phone is slower and not duller.
+- The sealed swing is a small game of its own: his three against her three, odds for each, and a draw by a hash of what only he knows. So he is not read by playing the match twice from her side.
+- In odd games 8 parts of 10 go by the worst that can come of a swing and 2 by the plan itself: pure odds made him wait.
+- Whole strikes are tried first and then a beam over single orders: a beam alone never found three ships on one bay.
+- After a card that shows others (Scramble) he stops and thinks again. He once planned with flights that were not there.
+- Looking three turns ahead against two is worth 3 hull a match with equal decks; twice as wide is worth nothing that can be measured.
+- When there is nothing in reach a ship goes toward him: without that he lay idle for half a match.
+- Hard and Regular differ in how far he looks and how many plans he weighs. His cards and his hull are not touched by it.
+- What a captain costs her is set by his hull (../shadow/tuning.mjs), each by himself, on decks runs had when they met him (`count.mjs hulls`). Never by making him duller.
+- Every number of a run is measured with a player who chooses well at the stops too. A player who takes every card made act 3 look like a wall.
