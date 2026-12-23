@@ -82,7 +82,7 @@ function lies(ring: At, her: At, w: number): string {
 function Ground({ box, act, seed, place, head }: { readonly box: DesignBox; readonly act: number; readonly seed: string; readonly place: Place; /** Where the act's name stands. */ readonly head: At | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const key = [act, seed, innerWidth, innerHeight, devicePixelRatio, box.scale, box.offset.x, box.offset.y].join();
-  useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 2) * box.scale, w: 350 * box.scale, h: 44 * box.scale } }); }, [key]);
+  useLayoutEffect(() => { if (canvas.current !== null) paintBehind(canvas.current, Math.min(2, devicePixelRatio), { w: innerWidth, h: innerHeight, act, key: seed, place: grown(place, box.scale, box.offset), head: head && { x: box.offset.x + (head.x - 8) * box.scale, y: box.offset.y + (head.y - 12) * box.scale, w: 350 * box.scale, h: 54 * box.scale } }); }, [key]);
   return createPortal(<div className="pl-ground"><canvas ref={canvas} /></div>, under().sheet);
 }
 /** The two ends of a way as one name. */
