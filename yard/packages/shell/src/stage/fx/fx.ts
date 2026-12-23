@@ -17,6 +17,7 @@
 
 import type { Beat, CardPlayed, Clock, Delivered, FigureId, GameEvent, GameShape, MotionLevel, Point, Rect, Replayer, Size } from "../../game.ts";
 import { ATTR, attrIs } from "../../page.ts";
+import { turnedBack } from "../../ui/hand/way.ts";
 import { HOME_MS } from "../timing.ts";
 import type { NumberLook, NumberOf, NumberSaid } from "./numbers.ts";
 
@@ -29,7 +30,7 @@ export type Item =
    * null while where it lands is not drawn yet (`wait`: a card drawn from a pile lands in a hand drawn after its cue).
    * `goes`: when it sets out; till then it stands. `lands`: the card's own place it flies to, which moves as the page lays
    * out more beside it. `played`: it is flown for its play, with no beat of its own. `fades`: it goes out from then on, where
-   * no pile takes it. `free`: its replay was cut short by the next one, and its times are the page's clock's.
+   * no pile takes it. `free`: no replay's, or its replay was cut short by the next one: its times are the page's clock's.
    */
   | { readonly kind: "card"; readonly id: string; readonly uid: number; readonly keys: readonly Key[] | null; readonly clone: Element | null; readonly size: Size; readonly goes: number; readonly lands: string | null; readonly wait: { readonly at: string; readonly from: Rect; readonly t0: number; readonly dur: number } | null; readonly until: number; readonly played?: true; readonly fades?: number; readonly free?: true }
   /**
@@ -268,7 +269,7 @@ export class Effects {
 
   /** Whether the card is in flight now: the page hides the card itself, and its copy is drawn flying. */
   flying(uid: number): boolean {
-    return this.active().some((it) => it.kind === "card" && it.uid === uid && it.free !== true);
+    return this.active().some((it) => it.kind === "card" && it.uid === uid && (it.free !== true || it.lands !== null));
   }
 
   /**
@@ -302,6 +303,44 @@ export class Effects {
     this.bump();
   }
 
+  /**
+   * The page goes back to where a turn began (`draw` puts it there): the cards of the hand it leaves go into the pile they
+   * were drawn from, and those the turn began with come out of the one they had gone to, within `ms` of the page's clock.
+   * A card in both hands stays in the hand.
+   */
+  handTurns(draw: () => void, ms: number): void {
+    if (this.level() === "off" || ms <= 0) return draw();
+    const seen = (): ReadonlyMap<number, { readonly r: Rect; readonly clone: Element | null }> =>
+      new Map(this.drawn("hand").flatMap((uid) => {
+        const r = this.locate(cardIn(uid, "hand"));
+        return r === null ? [] : [[uid, { r, clone: this.capture(cardIn(uid, "hand")) }] as const];
+      }));
+    const had = seen();
+    const drawPile = this.locate(zoneOf("draw"));
+    draw();
+    const has = seen();
+    const discard = this.locate(zoneOf("discard"));
+    const leave = [...had].filter(([uid]) => !has.has(uid));
+    const come = [...has].filter(([uid]) => !had.has(uid));
+    const at = turnedBack(ms, leave.length, come.length);
+    const now = this.clock.now();
+    // With no pile on the page a card goes down out of the hand, and comes up into it.
+    const pileAt = (r: Rect, pile: Rect | null): Rect => (pile === null ? { ...r, y: r.y + r.h } : landIn(r, pile));
+    const card = (uid: number, clone: Element | null, size: Rect, keys: readonly Key[], goes: number, lands: string | null): Item => ({ kind: "card", id: this.id("card"), uid, keys, clone, size, goes, lands, wait: null, until: goes + at.flies, free: true, ...(lands === null && drawPile === null ? { fades: goes } : {}) });
+    this.items.push(
+      ...leave.map(([uid, { r, clone }], i) => {
+        const goes = now + at.leave[i]!;
+        return card(uid, clone, r, [{ t: now, r }, { t: goes, r }, { t: goes + at.flies, r: pileAt(r, drawPile) }], goes, null);
+      }),
+      ...come.map(([uid, { r, clone }], i) => {
+        const goes = now + at.come[i]!;
+        return card(uid, clone, r, [{ t: goes, r: pileAt(r, discard) }, { t: goes + at.flies, r }], goes, cardIn(uid, "hand"));
+      }),
+    );
+    this.loop();
+    this.bump();
+  }
+
   /** Nothing is in the air any more: a page that is put still (`Store.settleNow`). */
   clear(): void {
     if (this.items.length === 0) return;
@@ -327,10 +366,10 @@ export class Effects {
    * since (the next card drawn makes the row close up) turns to where it is now, from where it is seen.
    */
   private resolve(): void {
-    const now = this.now();
     const factor = this.replay.progress()?.factor ?? 1;
     this.items = this.items.map((it) => {
       if (it.kind !== "card") return it;
+      const now = this.timeOf(it);
       if (it.wait !== null) {
         const w = it.wait;
         const to = this.locate(w.at);
@@ -381,7 +420,8 @@ export class Effects {
       this.standOn(this.read);
       this.read = null;
       this.replayId = d.replay;
-      this.items = this.freed();
+      // A hand on its way back is there as the next step begins.
+      this.items = this.freed().filter((it) => it.kind !== "card" || it.lands === null);
     }
     if (d.snap) {
       if (this.items.length > 0) {

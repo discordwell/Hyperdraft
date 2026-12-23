@@ -105,8 +105,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly uncounted?: boolean;
   /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
   readonly letGo?: EffectsOptions["letGo"];
-  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts). None: it is drawn, and no more. */
-  readonly undone?: (draw: () => void) => void;
+  /** Draws the page an undo leaves by `draw`, with what a card it gives back does (ui/hand/undone.ts), or, a whole `turn` taken back, the hands of both. None: it is drawn, and no more. */
+  readonly undone?: (draw: () => void, turn: boolean) => void;
   /** Begins a new run on the newest build (app/newest.ts `Newest.begin`): by `here`, or on the page that comes. None, and a run begins at once. */
   readonly newest?: (run: NextRun, here: () => void) => () => void;
 };
@@ -914,12 +914,12 @@ export class Store<G extends GameShape> {
     this.undoLocals = [];
     this.keptOn = from.keptOn;
     this.local = this.withDevice(this.game.slice.cancel?.(from.local) ?? from.local);
-    this.wentBack(s, "the whole turn");
+    this.wentBack(s, "the whole turn", true);
     return true;
   }
 
-  /** The page stands where the session went back to; `what` was taken back. */
-  private wentBack(s: Session<G>, what: string): void {
+  /** The page stands where the session went back to; `what` was taken back, a whole `turn` or one step. */
+  private wentBack(s: Session<G>, what: string, turn = false): void {
     this.replayer.reset(s.view());
     this.show(s.obs());
     this.status = null;
@@ -930,7 +930,7 @@ export class Store<G extends GameShape> {
     this.saveKept();
     const draw = () => this.emit();
     if (this.deps.undone === undefined) draw();
-    else this.deps.undone(draw);
+    else this.deps.undone(draw, turn);
   }
 
   openDrawer(name: string | null): void {
