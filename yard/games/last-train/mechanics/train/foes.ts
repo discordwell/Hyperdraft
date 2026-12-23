@@ -152,7 +152,7 @@ function dropHook(ctx: TrainCtx, engine: FoeView | undefined): void {
 const HELD = { by: (card: number): string => `held:${card}`, gives: (foe: number): string => `heldFor:${foe}` } as const;
 
 /** The foe whose own hook holds a card (`keeps`); null for a card the Hook Car holds. */
-const holderOf = (ctx: TrainCtx, card: number): number | null => ctx.s.fight.notes[HELD.by(card)] ?? null;
+export const holderOf = (ctx: Pick<TrainCtx, "s">, card: number): number | null => ctx.s.fight.notes[HELD.by(card)] ?? null;
 
 /** A foe's own hook (`keeps`) has just taken this card, and holds it: `settleHeld` gives the Strength. A boxcar is no card, and nothing of it is held. */
 export function holds(ctx: TrainCtx, card: number, by: number): void {

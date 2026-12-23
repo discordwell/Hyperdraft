@@ -22,7 +22,7 @@ import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
-import { enemyPlate, holdsFor, hookedLine, trainLine } from "../table.tsx";
+import { enemyPlate, holdsFor, hookedBy, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
 import { PaidFittings, payWords } from "../pages.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
@@ -110,6 +110,12 @@ describe("the Hangman's hook", () => {
     const widow = { uid: 2, enemy: "hangmans_widow", name: "The Hangman's Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
     expect(enemyPlate(widow, null, false, ["Brace"], null, hers).statuses.map((c) => c.tip)).toEqual([`Each of its hits deals that much more. ${step} of it is for the carriage its hook took.`]);
     expect(holdsFor("rustler")).toBeNull();
+  });
+
+  it("shows on each of her two hooks the cards that one took, and on the Hook Car all of his", () => {
+    const train = { hook: ["Brace", "Graze"], holders: [4, 5] };
+    expect([hookedBy(train, 4, "her_hook"), hookedBy(train, 5, "her_hook"), hookedBy({ hook: ["Brace"], holders: [4] }, 5, "her_hook")]).toEqual([["Brace"], ["Graze"], []]);
+    expect(hookedBy({ hook: ["Brace", "Graze"], holders: [null, null] }, 3, "hook_car")).toEqual(["Brace", "Graze"]);
   });
 
   it("marks a hooked carriage's card as dropped once the Hook Car has fallen", () => {

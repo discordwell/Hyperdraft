@@ -319,6 +319,14 @@ export function holdsFor(kind: string): Holds | null {
 }
 export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage it takes, until ${h.by} falls`;
 
+/**
+ * The cards this foe's own hook holds, by name. Regression (a player's run on Hard, 2026-12-23): the Widow has two hooks,
+ * and both wore the Brace that one of them had taken.
+ */
+export function hookedBy(train: { readonly hook: readonly string[]; readonly holders: readonly (number | null)[] }, uid: number, kind: string): readonly string[] {
+  return train.hook.filter((_, i) => (train.holders[i] ?? null) === (foeRole(kind) === "hook" ? null : uid));
+}
+
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { readonly title: string; readonly line: string } {
   return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Beat ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
