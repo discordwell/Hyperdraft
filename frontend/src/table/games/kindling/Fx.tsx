@@ -56,7 +56,8 @@ export function Fx() {
       add: (draw, ms, of) => {
         const key = `${++count.current}`;
         setItems((was) => [...was, { key, draw, of }]);
-        setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms);
+        // Counted from the first picture of it, as its movement is: where that comes late, it does not go before it has arrived.
+        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => setItems((was) => was.filter((i) => i.key !== key)), ms)));
       },
       ends: (of) => setItems((was) => was.filter((i) => i.of !== of)),
     });
