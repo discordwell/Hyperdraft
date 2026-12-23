@@ -267,7 +267,8 @@ function TileGlyph(props: { readonly name: string; readonly size: number; readon
  * the top of the ladder ringed in that metal's ink.
  */
 const tileLook = (is: number, to: number | null, box: TileBox): CSSProperties => ({
-  background: box.on,
+  // Named only where it has one: set to nothing it took the button's own see-through ground away, and the tile was a yellow block.
+  ...(box.on === undefined ? {} : { background: box.on }),
   width: box.w,
   height: box.h,
   boxSizing: "border-box",
