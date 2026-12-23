@@ -106,6 +106,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
   /** The eye follows her, a little late, so that she is seen to set off and to come round. True while it moves. */
   function follow(dt) {
     const p = on.get('me'); if (!(B?.open || B?.turns) || !p) return false
+    if (p.swings > clock && p.act) { if (goes) { goes.t0 += dt; goes.t1 += dt } return true } // the picture stands while she swings: her hull is what moves (the lead, 2026-12-23)
     const x = p.position.x, z = p.position.z, way = -p.rotation.y, a = heads(way), ends = arrivals.size && !loose.size && !p.act, near = 1 - Math.exp(-dt * (ends ? 7 : 2.6)), turn = 1 - Math.exp(-dt * (ends ? 6 : 2)), dx = x - eye.x, dz = z - eye.z; let da = wrap(a - eye.a)
     if (B.slip) { B.slip.x -= Math.cos(way) * dt * 7; B.slip.y -= Math.sin(way) * dt * 7 }
     if (goes) { const { from, to, t0, t1 } = goes, k = t1 > t0 ? slowly((clock - t0) / (t1 - t0)) : 1; for (const q in to) eye[q] = from[q] + (to[q] - from[q]) * k; if (k >= 1) goes = null; lens() }
@@ -280,6 +281,7 @@ export function makeScene(canvas, { kinds = {}, phone = false } = {}) {
         const s = big ? (B.open ? 2.8 : 3) + (Math.abs(a.by) > 1 ? 1.5 : 0) : 0.3, turn = p.at0.turn + wrap(face(a.face) - p.at0.turn)
         if (big) for (const d of a.does) { const q = d.why === 'crushed' && on.get(d.id); if (q) d.f = reached(p, turn, q) + LAG / s }
         go(p, 'turn', { turn }, s); if (big) for (const q of beside(list, i, p.side)) { gone.add(q); carry(q.id, q.to, s * 0.2, s * 0.8) }
+        if (a.id === 'me' && B.fixed) p.swings = clock + s
         if (a.id === 'me') { const by = turn - p.at0.turn; if (!calm && !B.fixed && (B.open || B.turns)) comes = { from: eye.a, by: wrap(turn - eye.a), t0: clock + LATE, t1: clock + s + AFTER } }
         if (String(a.from) !== String(a.to)) { const f = p.at0.turn, k = (a.pivot ?? 0) * S, c = [p.at0.x + Math.cos(f) * k, p.at0.z + Math.sin(f) * k]; carry(a.id, a.to, big ? LAG : 0, s + (big ? LAG : 0), slowly, (u) => { const t = f + (turn - f) * u; return [c[0] - Math.cos(t) * k, c[1] - Math.sin(t) * k] }) }
         along(s, 0.3); does(s); await wait(s * (big ? 0.82 : small(a, list) ? 0.1 : 0.5))
