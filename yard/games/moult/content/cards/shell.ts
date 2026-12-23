@@ -1,7 +1,10 @@
 // The cards that put Shell on, take it off, or do something with what she wears or has had knocked off her.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { card, cracked, does, draw, each, hit, just, lasts, might, next, nextTurns, on, own, rule, scale, shell, some, someHit, spend, sweep, turnStart, worn } from "./kit.ts";
+import { atLeast, card, cracked, does, draw, each, hit, just, lasts, might, next, nextTurns, on, own, rule, scale, shell, some, someHit, spend, sweep, turnStart, worn } from "./kit.ts";
+
+/** As it is printed first it only puts Shell on; one better it does more. */
+const roomy = { needs: (up: number) => (up ? null : { is: atLeast(own("room"), 1), why: "Your shell is full." }) };
 
 export const shellCards: CardDef[] = [
   card("plate", "Plate", "starter", 1, (up) => (up ? [each(scale(own("soft"), 1), shell(6))] : [shell(6)]), ["Gain #0 Shell.", "Gain #0.0 Shell, twice if you are Soft."]),
@@ -13,8 +16,8 @@ export const shellCards: CardDef[] = [
   card("shoulder", "Shoulder Through", "common", 1, (up) => [does("stripAll"), hit(just(own("dropped"))), ...(up ? [does("dropCast")] : [])], ["Lose all your Shell. Deal that much damage%1.", "Lose all your Shell. Deal that much damage%1. What you lost is your cast now."], someHit(worn, "You have no Shell to put into it.")),
   card("back", "Give It Him Back", "common", 1, (up) => [hit(just(own(up ? "knockedAll" : "knocked")))], ["Deal damage equal to the Shell knocked off you since your last turn%0.", "Deal damage equal to the Shell and health knocked off you since your last turn%0."], someHit(own("knockedAll"), "Nothing has been knocked off you.")),
   card("sit", "Sit on Them", "common", 1, (up) => [sweep(just(up ? worn : own("halfWorn")))], ["Every foe takes damage equal to half the Shell you are wearing%0.", "Every foe takes damage equal to the Shell you are wearing%0."], someHit(worn, "You are wearing no Shell.")),
-  card("takedoor", "Take the Door Off", "common", 1, (up) => [up ? does("overfill", 14) : shell(14), next(does("strip", 14))], ["Gain #0 Shell. Lose #1.0 as your next turn starts.", "Gain #0 Shell, even past what your shell holds. Lose #1.0 as your next turn starts."]),
-  card("pad", "Pad It Out", "common", 1, (up) => [shell(4), spend(10), shell(just(own("stuffed"), 5)), ...(up ? [draw(just(own("stuffed")))] : [])], ["Gain #0 Shell. Stuff in any cards from your hand: 5 more Shell for each, and they are gone.", "Gain #0 Shell. Stuff in any cards from your hand: 5 more Shell and a new card for each, and they are gone."]),
+  card("takedoor", "Take the Door Off", "common", 1, (up) => [up ? does("overfill", 14) : shell(14), next(does("strip", 14))], ["Gain #0 Shell. Lose #1.0 as your next turn starts.", "Gain #0 Shell, even past what your shell holds. Lose #1.0 as your next turn starts."], roomy),
+  card("pad", "Pad It Out", "common", 1, (up) => [shell(4), spend(10), shell(just(own("stuffed"), 5)), ...(up ? [draw(just(own("stuffed")))] : [])], ["Gain #0 Shell. Stuff in any cards from your hand: 5 more Shell for each, and they are gone.", "Gain #0 Shell. Stuff in any cards from your hand: 5 more Shell and a new card for each, and they are gone."], roomy),
   card("tight", "Tight Under the Arm", "common", 1, (up) => [shell(13), does(up ? "tightFour" : "tight", 2)], ["Gain #0 Shell. Until you moult, each attack you play costs you #1 health.", "Gain #0 Shell. Until you moult, each attack you play costs you #1 health. That moult gives 1 Might for every 4 Shell."]),
   card("nail", "Hang It on the Nail", "uncommon", 0, (up) => [does("stripAll"), next(shell(just(own(up ? "droppedHalfAgain" : "dropped"))))], ["Take off your Shell. It goes back on next turn.", "Take off your Shell. It goes back on next turn, with half as much again."], some(worn, "You have no Shell to take off.")),
   card("straps", "Let Out the Straps", "uncommon", 1, (up) => [does("straps", up ? 3 : 2)], ["Your shell holds twice as much. You cannot moult until it is full.", "Your shell holds three times as much. You cannot moult until it is full."]),

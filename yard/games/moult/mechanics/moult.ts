@@ -27,6 +27,8 @@ export type Fight = {
   holds: number; cap: number | null; strapped: boolean;
   /** Shell shed this turn, in the last moult, in the biggest and in all of the fight; moults this turn and this fight; of the turn's own, how many are used. */
   shedNow: number; shedLast: number; shedMost: number; shedFight: number; moultsNow: number; moults: number; own: number;
+  /** What the card being played cost her: a card in the hand is worded with its own price here (`asPaid`), so what asks this in `hitBonus` shows in its number. */
+  price: number;
   /** Shell and health knocked off her since her last turn ended. */
   knocked: number; hurt: number;
   /** Limbs lost; how many of them cost no card; how many she has lost in the whole fight. */
@@ -242,8 +244,10 @@ function climbs(es: EncSim, ev: Does, n = 1): void {
   ownOp!.apply(es, es.enc.mech![id]!, ev, n, SELF);
 }
 
+/** As often as she likes: a turn has to end. */
+const MANY = 30;
 /** The turn's own moults she has left, and what one costs now. */
-export const ownMoults = (es: EncSim, s: Fight): number => (holdsRule(es, "often") || inHandSides(es).some((side) => side.splits !== undefined) ? 99 : 1 + sum(es, "moults") - s.own);
+export const ownMoults = (es: EncSim, s: Fight): number => (holdsRule(es, "often") || inHandSides(es).some((side) => side.splits !== undefined) ? MANY : 1 + sum(es, "moults")) - s.own;
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || (holdsRule(es, "firstFree") && fightOf(es)?.own === 0) ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
 
 /** Why nothing can make her moult now, or null. */
@@ -255,7 +259,7 @@ function whyStuck(es: EncSim, s: Fight, counts = es.enc.player.block): string | 
 function whyNotMoult(es: EncSim, s: Fight): string | null {
   const stuck = whyStuck(es, s);
   if (stuck !== null) return stuck;
-  if (ownMoults(es, s) <= 0) return "You have moulted this turn.";
+  if (ownMoults(es, s) <= 0) return s.own >= MANY ? `You have moulted ${MANY} times this turn.` : "You have moulted this turn.";
   if (es.enc.player.energy < moultCost(es)) return `A moult costs ${moultCost(es)} energy.`;
   return null;
 }
@@ -661,9 +665,11 @@ function paid(es: EncSim, s: Fight, card: CardUid, cost: number): void {
 }
 /** The fight with a card's Shell already taken, for the words of a card that is paid for so. */
 export function asPaid(es: EncSim, card: CardUid): EncSim {
-  if (shellPrice(es, card) === 0) return es;
-  const now = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
-  paid(now, fightOf(now)!, card, now.enc.player.energy);
+  const face = faceOf(es.game, es.run, card);
+  if (face === null) return es;
+  const now = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) }), s = fightOf(now)!;
+  s.price = playCost(es, card, face);
+  if (shellPrice(es, card) > 0) paid(now, s, card, now.enc.player.energy);
   return now;
 }
 /** A hit on a foe whose cracks do not mend: a quarter bigger again for each past the first. */
@@ -734,7 +740,7 @@ const mechanic: Mechanic<Fight & Json> = {
     again: 0, twice: 0, milk: [], softAttacks: 0, swings: 1, ending: false, staying: false, carry: 0,
     oil: false, wedge: 0, dropped: 0, stuffed: 0, sprouts: 0, grown: 0, better: 0, chin: false, raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
     counts: [], early: { more: 0, times: 1 }, halfway: [], front: null, doubled: [], turned: [], fell: 0, boundless: false, pastFull: false, hp: es.run.hp, brokenBy: 0,
-    waiting: 0, owed: 0, due: 0, dueHurts: false, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null, deep: 0,
+    price: 0, waiting: 0, owed: 0, due: 0, dueHurts: false, shut: [], slab: null, slabbed: null, queue: [], reacting: false, now: null, deep: 0,
   } satisfies Fight) as unknown as Fight & Json,
   acts: {
     menu: (es, s) => (whyNotMoult(es, s) === null ? [PAYLOAD] : []),
@@ -891,6 +897,7 @@ const mechanic: Mechanic<Fight & Json> = {
   playing(es, s, card, cost, effect: Effect) {
     if (s.slab === null && rules(es, "pays").length > 0) paid(es, s, card, cost);
     s.oil = false;
+    s.price = cost;
     const over = s.slabbed === card ? s.slab!.times : 1;
     if (defOf(es.game, es.run, card).type !== "attack") return over === 1 ? effect : echo(effect, over, 1);
     const whole = over * (1 + s.again), hits = 1 + moreHits(s);
