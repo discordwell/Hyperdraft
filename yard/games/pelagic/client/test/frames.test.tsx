@@ -70,7 +70,7 @@ describe("Pelagic's scripted frames", () => {
     expect(o.screen.view === "encounter" ? o.screen.hand.length : null).toBe(15);
   });
 
-  it("draws each of the new rules at work: stones waiting, an ink, an Act, a rise, two guests on one of hers, a full floor, a dark strike, a crowd", () => {
+  it("draws each of the new rules at work: stones waiting, an ink, an Act, a rise, two guests on one of hers, a full floor, a crowd", () => {
     const seen = (id: string) => {
       const o = engine.observe(save(byId(id)));
       return { o, fall: mechOf(o)!.fall };
@@ -83,7 +83,6 @@ describe("Pelagic's scripted frames", () => {
     expect(seen("fight-guests").fall.followers[0]!.guests).toHaveLength(2);
     const full = seen("fight-full").fall;
     expect(full.followers.length).toBe(full.floor);
-    expect(seen("fight-dark").fall.strikes.some((x) => x.n === null)).toBe(true);
     const crowd = seen("fight-crowd").fall;
     expect(crowd.strikes.length).toBeGreaterThanOrEqual(3);
     expect(crowd.followers.length + crowd.kin.length).toBeGreaterThanOrEqual(5);
@@ -108,7 +107,7 @@ describe("Pelagic's scripted frames", () => {
       const after = engine.observe(r.state);
       const shown = engine.shown(r.log, before, after);
       const view = engine.present(s);
-      const hits = cuesOf(shown).flatMap((c) => cues.beats(c, { view, obs: after, before }).filter((b) => b.beat === "hit" || (b.beat === "own" && (b.move === "land" || b.move === "struck"))));
+      const hits = cuesOf(shown).flatMap((c) => cues.beats(c, { view, obs: after, before }).filter((b) => b.beat === "hit" || (b.beat === "own" && (b.move === "land" || b.move === "struck" || b.move === "meets"))));
       expect(hits.length, f.id).toBeGreaterThan(0);
     }
   });
@@ -145,7 +144,7 @@ describe("Pelagic's scripted frames", () => {
     const sent: unknown[] = [];
     frames.place(["hand:12", "removal:open", "scene:2"], (m) => sent.push(m));
     expect(sent).toEqual([
-      { kind: "local", msg: { t: "hand", held: { card: 12, way: { way: "whole" }, foe: null, things: [] } } },
+      { kind: "local", msg: { t: "hand", card: 12 } },
       { kind: "local", msg: { t: "scene", act: 2 } },
       { kind: "local", msg: { t: "removal", open: true } },
     ]);

@@ -15,4 +15,4 @@ const pack = game.content.intro;
 if (pack?.screens === undefined) throw new Error("the pack has no intro (content `intro`)");
 
 /** Who the player is and what she is doing are the intro question's right answers, never shown. */
-export const INTRO: Intro = { screens: pack.screens, who: pack.who, doing: pack.doing, draw: introPage };
+export const INTRO: Intro = { screens: pack.screens, who: pack.who, doing: pack.doing, draw: introPage(pack.screens.flatMap((s) => s.picture ?? [])) };
