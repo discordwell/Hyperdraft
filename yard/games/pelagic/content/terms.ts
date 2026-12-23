@@ -284,7 +284,7 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.fresh, "New", "term", ["new"], "It joined this turn. It can guard, but not strike, eat, Act or rise.", ["A new follower that is Quick can do all of that at once."], "new quick"),
     row(TERM.tapped, "Tired", "term", ["Tired", "tired", "tires?"], "It has done its work this round, so it cannot block or guard until it is rested.", [
       "A creature that strikes, eats or Acts is tired.",
-      "Your followers are rested again as your turn starts, and the kin as the hunt's turn starts.",
+      "A tired follower is rested again as your turn starts, and a tired kin as the hunt's turn starts.",
     ], "tapped wears"),
     row(TERM.quick, "Quick", "keyword", ["Quick"], "It can strike, eat and Act on the turn it joins.", [], "quick new"),
     row(TERM.young, "Young N", "keyword", ["Young"], `You can cast it for ${t.young} mana. It is then a 1/1 with no words until it has eaten N food.`, [
