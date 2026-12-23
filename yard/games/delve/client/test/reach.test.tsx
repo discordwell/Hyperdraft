@@ -97,6 +97,8 @@ describe("a foe whose hits pass walls", () => {
     const page = render(s);
     expect(page).toContain(html(wallLine(null)));
     expect(page).toContain(html("Its Snatch reaches past your walls, but a card on your course makes them take it this turn."));
+    // Its blow is a plain one this turn, and says no more that it passes them.
+    expect([render(stood), page].map((x) => [...x.matchAll(/data-chip-glyph="(hit|reach)"/g)].map((m) => m[1]))).toEqual([["reach"], ["hit"]]);
   });
 
   it("reads each foe's moves at the run's difficulty, and says when only part of a move passes", () => {

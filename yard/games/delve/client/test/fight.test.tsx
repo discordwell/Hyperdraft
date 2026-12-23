@@ -926,13 +926,16 @@ describe("a foe's marks, intent and statuses", () => {
       const { over, rest } = headOf({ chips, unread: false });
       return [over!.chips.map((c) => c.glyph), rest.map((k) => k.glyph), rest.filter((k) => k.now === true).map((k) => k.glyph)];
     };
-    expect(at(chip("hit", 14), chip("reach"), chip("guard", 8), chip("rise", 2))).toEqual([["hit"], ["reach", "guard", "rise"], ["reach"]]);
+    expect(at(chip("hit", 14), chip("batter"), chip("guard", 8), chip("rise", 2))).toEqual([["hit"], ["batter", "guard", "rise"], ["batter"]]);
+    // One that passes walls says so there, with its number (2026-12-23), and beside one that does not as a second.
+    expect(at(chip("reach", 26), chip("rise", 2))).toEqual([["reach"], ["rise"], []]);
+    expect(at(chip("hit", 9), chip("reach", 5))).toEqual([["hit", "reach"], [], []]);
     // From the front and from behind her: two numbers of one blow. Told by the order alone: that it hits, and how hard cannot be seen.
     expect(at(chip("hit", 9), chip("behind", 5))).toEqual([["hit", "behind"], [], []]);
     expect(at(chip("hit"), chip("unread"))).toEqual([["hit", "unread"], [], []]);
     expect(at(chip("guard", 8), chip("rise", 2))).toEqual([["guard"], ["rise"], []]);
     // One just in waits, and what it does after that changes nothing yet.
-    expect(at(chip("waits"), chip("hit", 14), chip("reach"))).toEqual([["waits"], ["hit", "reach"], []]);
+    expect(at(chip("waits"), chip("reach", 14))).toEqual([["waits"], ["reach"], []]);
     expect(headOf({ chips: [], unread: true })).toEqual({ over: { chips: [], unread: true }, rest: [] });
     expect(headOf(null)).toEqual({ over: null, rest: [] });
   });

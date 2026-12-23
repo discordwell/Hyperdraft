@@ -111,7 +111,7 @@ describe("the Lake Eel on the page", () => {
 describe("a move that her row changes", () => {
   it("is over the foe's head as the row will bring it: the Climber's arm, the Horn-blower's horn", () => {
     const CLIMBER: FoePut = { key: "climber" };
-    expect(head(laid([CLIMBER], [null]))).toEqual([["hit", 29], ["reach", null]]);
+    expect(head(laid([CLIMBER], [null]))).toEqual([["reach", 29]]);
     expect(head(laid([CLIMBER], ["pick"]))).toEqual([["hit", 14]]);
     const HORN: FoePut = { key: "hornblower" };
     expect(head(laid([HORN], ["pick"])).map(([glyph]) => glyph)).not.toContain("hit");

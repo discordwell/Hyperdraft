@@ -1006,15 +1006,13 @@ export function statusChips(s: Statuses): StatusChip[] {
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
 /**
- * A hit's flags (core PartView `flags`, types.ts HitFlag) as glyphs and their words, each a whole sentence about the hit
- * or the hits it rides on: what it does to walls and to the course (T7 r7 fixer, 2026-12-10, looker-rules 1: "hits you 2
+ * A hit's flags (core PartView `flags`, types.ts HitFlag) but the one that it passes walls, which is the hit's own sign
+ * (`partsOf`), as glyphs and their words, each a whole sentence about the hit or the hits it rides on: what it does to walls and to the course (T7 r7 fixer, 2026-12-10, looker-rules 1: "hits you 2
  * times for 14, this hit passes your walls" called two hits "this hit").
  */
 function flagParts(flags: readonly string[], hits: number): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] {
-  const these = hits > 1 ? "These hits pass" : "The hit passes";
   const strike = hits > 1 ? "These hits strike" : "The hit strikes";
   return flags.flatMap((f): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] => {
-    if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: `${these} your walls.` }];
     if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: `${strike} walls twice as hard.` }];
     if (f === "stretch") return [{ glyph: "stretch" as GlyphName, n: null, line: "It runs the longest unbroken stretch of your row." }];
     return [];
@@ -1030,6 +1028,8 @@ function statusNote(id: string): string {
 /** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
 const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "jaws" };
 
+const hitLine = (p: { readonly hits: number; readonly perHit: number }): string => (p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.`);
+
 /**
  * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
@@ -1040,7 +1040,7 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     case "hit":
       if (!isBlow(p)) return [];
       if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.` }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
+      return [p.flags?.includes("reach") === true ? { glyph: "reach", n: p.perHit, times: p.hits, line: `${hitLine(p)} ${p.hits > 1 ? "These hits pass" : "The hit passes"} your walls.` } : { glyph: "hit", n: p.perHit, times: p.hits, line: hitLine(p) }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
     case "block":
       return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
     case "status": {
@@ -1085,6 +1085,9 @@ export function bothSides(i: IntentView | null, course: Pick<CourseView, "behind
     }),
   };
 }
+
+/** A foe's move while a card on the course as laid makes the walls meet every hit (`reachHeld`): none of its hits passes them. */
+export const metByWalls = (i: IntentView | null): IntentView | null => (i === null ? null : { ...i, parts: i.parts.map((p) => (p.part === "hit" && p.flags !== undefined ? { ...p, flags: p.flags.filter((f) => f !== "reach") } : p)) });
 
 /** A sentence as the text game's move words end it: a full stop where it has none. */
 const sentence = (t: string): string => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
@@ -1233,10 +1236,13 @@ const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "L
  */
 export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly does?: readonly GlyphName[]; readonly now?: boolean; readonly tip: { readonly title: string; readonly line: string } };
 
-/** A blow as its chips say it: from the front, from behind her, or the closed eye for how hard. */
-const BLOW: ReadonlySet<string> = new Set(["hit", "behind", "unread"]);
-/** What of a move besides its blow changes what a wall is worth this turn. */
-const PAST_WALLS: ReadonlySet<string> = new Set(["reach", "batter"]);
+/**
+ * A blow as its chips say it: from the front, past her walls, from behind her, or the closed eye for how hard. Regression
+ * (2026-12-23): that a blow passes walls was a second sign, which went under the foe's feet and from there into its count,
+ * so a wall was laid against a blow of 26 that no wall meets. As asked: "a blow past walls wears the arc over the block IN
+ * PLACE of the plain arrow ... with its number beside it".
+ */
+const BLOW: ReadonlySet<string> = new Set(["hit", "reach", "behind", "unread"]);
 
 /**
  * A foe's move as its head wears it, and the rest of it as marks for its feet (2026-12-23, as asked: "BODIES FIRST. Above
@@ -1247,7 +1253,7 @@ export function headOf(intent: Intent | null): { readonly over: Intent | null; r
   const waits = intent.chips[0]!.glyph === "waits";
   const blow = waits ? [] : intent.chips.filter((c) => BLOW.has(c.glyph));
   const over = blow.length > 0 ? blow : intent.chips.slice(0, 1);
-  const rest = intent.chips.filter((c) => !over.includes(c)).map((c): Mark => ({ glyph: c.glyph as GlyphName, n: c.n, now: !waits && PAST_WALLS.has(c.glyph), tip: { title: glyphTitle(c.glyph), line: c.tip } }));
+  const rest = intent.chips.filter((c) => !over.includes(c)).map((c): Mark => ({ glyph: c.glyph as GlyphName, n: c.n, now: !waits && c.glyph === "batter", tip: { title: glyphTitle(c.glyph), line: c.tip } }));
   return { over: { ...intent, chips: over }, rest };
 }
 
@@ -1340,7 +1346,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
   if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, now: true, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
-  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, now: strikes && !reach.held && reach.next !== false, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, now: strikes && !reach.held && reach.next === undefined, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
 }
 
