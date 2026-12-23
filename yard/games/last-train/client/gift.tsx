@@ -15,12 +15,14 @@ import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { GOES, paceOf, useTakenOver } from "./going.ts";
+import { BarOver } from "./chart.tsx";
+import { useKeysGoOn } from "./keys.ts";
 import { Say, press } from "./kit.tsx";
 import type { Near } from "./near.ts";
 import { nearOf } from "./near.ts";
 import { breathes, placed } from "./near.tsx";
 import { OfferedCard, picturedOf, picturesOver } from "./pages.tsx";
-import { TAP, clamp01 } from "./phone/rect.tsx";
+import { clamp01 } from "./phone/rect.tsx";
 import { castName } from "./said.ts";
 import type { StoryPicture } from "./scenes.tsx";
 import { plateSize } from "./scenes.tsx";
@@ -82,7 +84,7 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
     const size = plateSize(says, px, w - x - 8, { x: 20, y: 13 });
     const ox = stands(FOLK.ox, x + 4 * u, 330, -22);
     const plate = { x: w - 8 - size.w, y: top + 6, ...size };
-    return { ...near, cards, folk: { stoker: null, player: stands(FOLK.player, 190 * u, 440, 51), ox }, says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.x - plate.x) }, leave: { x: w - 8 - 108, y: plate.y + plate.h + 6, w: 108, h: TAP, px: 16 }, how: { x: side, y: y - 18, px: 13 } };
+    return { ...near, cards, folk: { stoker: null, player: stands(FOLK.player, 190 * u, 440, 51), ox }, says: { ...plate, px, mouth: Math.max(8, ox.x + ox.w * MOUTH.x - plate.x) }, leave: { x: w - 8 - 108, y: plate.y + plate.h + 6, w: 108, h: near.tap, px: 16 }, how: { x: side, y: y - 18, px: 13 } };
   }
   const gap = 14 * u;
   const leave = { x: 44 * u, y: h - 24 * s - Math.max(44, 52 * s), w: Math.max(150, 208 * s), h: Math.max(44, 52 * s), px: Math.max(18, 26 * s) };
@@ -125,6 +127,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
   const page = useRef<HTMLDivElement>(null);
   useOpenedByPress();
   useTakenOver(page, gift.cards, WALL);
+  useKeysGoOn(page);
   const touch = useInputKind() === "touch";
   const leave = useTip({ title: "Leave them", line: "Take none of the three." });
   const says = picture.lines.map((l) => l.text);
@@ -191,7 +194,13 @@ const picturesOf = (m: Model): readonly StoryPicture[] => {
 
 function GiftOver(props: Props) {
   const gift = giftOf(props.model);
-  return gift === null ? null : <GiftScene {...props} gift={gift} picture={picturesOf(props.model).at(-1)!} />;
+  if (gift === null) return null;
+  return (
+    <>
+      <GiftScene {...props} gift={gift} picture={picturesOf(props.model).at(-1)!} />
+      <BarOver model={props.model} send={props.send} train />
+    </>
+  );
 }
 
 /** Over the page: what Buck holds out, once the pictures before it have been gone on from; null with nothing held out. */

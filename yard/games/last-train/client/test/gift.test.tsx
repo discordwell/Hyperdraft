@@ -62,6 +62,17 @@ describe("Buck's cards", () => {
     }
   });
 
+  // Regression (the look at the stops, 2026-12-23): the bar stood dim over his cab, and DECK opened nothing there.
+  it("leave the deck, the rules and the settings open over the cab, each number on the page once", () => {
+    for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
+      const store = atSwitch();
+      const markup = redrawOver(store, size, form);
+      const cab = markup.slice(markup.indexOf('data-region="scene-over"'));
+      for (const control of ["deck", "rules", "settings"]) expect(tagsWith(cab, { "data-control": control }), control).toHaveLength(1);
+      expect(tagsWith(markup, { "data-value-of": "deck" })).toHaveLength(1);
+    }
+  });
+
   it("are three whole cards in the last picture of his scene, each its own control, and none before it", () => {
     for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
       const store = atSwitch();

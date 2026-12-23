@@ -22,11 +22,12 @@ import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { paceOf, usePutBack } from "./going.ts";
+import { keysLost, keysTo, useKeysGoOn } from "./keys.ts";
 import { BerthMark, BillOn } from "./marks.tsx";
 import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
-import { benchLay } from "./near.ts";
-import { NearCar, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
+import { benchLay, middleIn } from "./near.ts";
+import { NearCar, Reach, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf } from "./shape.tsx";
 
@@ -123,12 +124,16 @@ export function Bench(props: {
     addEventListener("keydown", shut);
     return () => removeEventListener("keydown", shut);
   }, []);
-  // Picked by the keyboard, the button that takes it is the next thing Enter presses.
+  // Picked by the keyboard, the button that takes it is the next thing Enter presses; put back, the card is.
   const byKey = useRef(false);
+  const was = useRef<number | null>(null);
   useEffect(() => {
-    if (byKey.current && going !== null) take.current?.querySelector("button")?.focus({ preventScroll: true });
+    if (byKey.current && going !== null) keysTo(take.current?.querySelector("button"));
+    else if (picked === null && was.current !== null && keysLost()) keysTo(page.current?.querySelector<HTMLElement>(`[data-control="${TAKE_OUT.pick(was.current)}"]`));
     byKey.current = false;
+    was.current = picked;
   }, [picked]);
+  useKeysGoOn(page);
   // Picked where it is cut by the edge, the card comes whole into sight, with the button under it.
   useEffect(() => {
     if (at === null || L.rolls === null) return;
@@ -150,8 +155,8 @@ export function Bench(props: {
   );
   const taking =
     going === null ? null : (
-      <span ref={take} onClickCapture={once} style={{ position: "absolute", zIndex: 3, ...(L.phone ? { right: 14, top: L.back.y } : { left: Math.max(8, Math.min(props.box.size.w - 8, at!.x + at!.w / 2)), top: at!.y + at!.h + (L.rows === 1 ? 10 : -14) * L.s, translate: "-50% 0" }) }}>
-        <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"]') ?? null} />
+      <span ref={take} onClickCapture={once} style={{ position: "absolute", zIndex: 3, ...(L.phone ? { right: 14, top: L.back.y } : { left: at!.x + at!.w / 2, top: at!.y + at!.h + (L.rows === 1 ? 10 : -14) * L.s, translate: middleIn(at!.x + at!.w / 2, props.box.size.w) }) }}>
+        <TakeIt t={going} L={L} card={() => page.current?.querySelector('[data-ware][aria-pressed="true"] [data-reach]') ?? null} />
       </span>
     );
   const said = going?.take?.gone !== undefined && going.take.gone !== "" ? going.take.gone : props.under;
@@ -196,7 +201,7 @@ function TakeIt(props: { readonly t: Laid; readonly L: BenchLay; readonly card: 
   const { t, L } = props;
   const tip = useTip({ title: t.take?.word ?? "", line: t.take?.gone ?? "" }, { focusOpens: false, anchor: props.card });
   return (
-    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: 44, height: L.phone ? 44 : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
+    <ActionButton actionKey={t.key} control={TAKE_OUT.take} tip={tip} attrs={press("next")} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", minHeight: L.phone ? L.tap : 44, height: L.phone ? L.tap : Math.max(44, 52 * L.s), padding: L.phone ? "0 14px" : "0 20px", fontSize: L.phone ? 18 : Math.round(26 * L.s) }}>
       {t.take?.word}
       {t.take?.price}
     </ActionButton>
@@ -238,19 +243,22 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
   const { face } = t;
   // Over the card where it has come forward, not over its name.
   const card = useRef<HTMLSpanElement>(null);
-  const over = { focusable: false, anchor: () => card.current };
+  const over = { anchor: () => card.current };
   const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, over);
   const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." }, { anchor: over.anchor });
   const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, over);
-  const rise = { ["--rises" as string]: phone ? "-8px" : `${-Math.round(20 * s)}px` };
+  const rises = phone ? 8 : Math.round(20 * s);
   const inside = (
-    <span ref={card} data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
-      {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
-      {t.billed === true && <BillOn h={r.h} tips={false} />}
-      <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
-      {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
-      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
-    </span>
+    <>
+      <Reach by={card} h={r.h} rises={rises + (t.n > 1 && !phone ? Math.round(14 * s) : 0)} />
+      <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ["--rises" as string]: `${-rises}px` }}>
+        {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
+        {t.billed === true && <BillOn h={r.h} tips={false} />}
+        <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
+        {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
+        {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
+      </span>
+    </>
   );
   if (t.key === null)
     return (

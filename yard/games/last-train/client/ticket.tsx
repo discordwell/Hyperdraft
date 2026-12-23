@@ -9,7 +9,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
-import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { CardDrawn, CardMark } from "../../../packages/shell/src/game.ts";
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
@@ -39,11 +39,14 @@ export const FOOT = 15;
 /** The least size a card's words are read at, in design px: 16 on a window 1728 wide, 11 on a phone. Under it they stand only where nothing else holds them whole. */
 export const WORDS_READ = { desk: 15.5, phone: 11 } as const;
 type Sizes = { readonly read: readonly number[]; readonly under: readonly number[] };
-/** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. */
-export function wordSizes(w: number, h: number, phone: boolean): Sizes {
+/** The words' sizes in the order tried, on a face `w` by `h`: a large one, to be chosen, is read at arm's length. `drawn`: how large the window draws a px of a phone's page. */
+export function wordSizes(w: number, h: number, phone: boolean, drawn = 1): Sizes {
   if (!phone) return { read: h >= 320 ? [18, 17, 16] : h >= 290 ? [17.5, 16.5, 15.5] : [15.5], under: [14.5, 13.5, 12.5, 11.5, 11, 10.5, 10, 9.5, 9] };
   if (w >= 190) return { read: [14.5, 14, 13.5, 13], under: [12.5, 12, 11.5, 11, 10.5, 10, 9.5, 9] };
-  return { read: w >= 156 ? [13, 12.5, 12, 11.5, 11] : h >= 170 ? [12, 11.5, 11] : [11.5, 11], under: [10.5, 10, 9.5, 9] };
+  const read = w >= 156 ? [13, 12.5, 12, 11.5, 11] : h >= 170 ? [12, 11.5, 11] : [11.5, 11];
+  // Regression (the look at the stops, 2026-12-23): on a window 667 wide, which draws the page smaller, 11 px were 10.3.
+  const least = WORDS_READ.phone / Math.min(1, drawn);
+  return { read: [...read.filter((px) => px > least), least], under: [11, 10.5, 10, 9.5, 9].filter((px) => px < least) };
 }
 /** The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand on it. */
 const PICTURE = 0.34;
@@ -154,13 +157,14 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const burnt = face.id === "cinder";
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
-  const sizes = wordSizes(w, h, phone);
+  const drawn = useDesignBox()?.scale ?? 1;
+  const sizes = wordSizes(w, h, phone, drawn);
   const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, w, h, phone);
   const inPlace = face.was?.inPlace === true;
   // A cost that is another, written in its place: the disc it had, small, and the one it has now.
   const dearer = inPlace && face.was!.cost !== face.cost;
   const room = narrow ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity) - (dearer ? cut.disc : 0);
-  const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
+  const key = [face.title, face.text, face.was?.text ?? "", inPlace ? face.was!.cost : "", w, h, narrow ? props.inSight : "", foot, fonts, phone, sizes.read.at(-1)].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
   const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null });
   const name = useRef<HTMLSpanElement>(null);

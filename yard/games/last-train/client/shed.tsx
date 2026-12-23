@@ -16,7 +16,8 @@ import { aspectOf } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
 import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
 import { TrainBar } from "./chart.tsx";
-import { nearOf, shedLay } from "./near.ts";
+import type { Head } from "./near.ts";
+import { nearOf, overCards, shedLay } from "./near.ts";
 import { breathes, comeTo, placed, useArrives } from "./near.tsx";
 import { TakenOut, takesOut } from "./outs.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
@@ -61,11 +62,18 @@ export function shedLaid(o: LtObs, keyOf: (uid: number) => ActionKey | null): re
   });
 }
 
+/** The work laid out, in the shed or where a stop gave it: how many kinds, and the head over them. */
+export const workOver = (o: LtObs): { readonly n: number; readonly head: Head } | null => (o.inner.screen.view !== "study" || o.inner.screen.does === "remove" ? null : { n: kindsOf(o, o.inner.screen.upgrades.map((c) => c.uid as unknown as number)).length, head: { title: shedHead(o.inner), price: false } });
+
 /** The inside of the shed: its wall, its floor and her engine on the rail, over the land the stage draws. */
 function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
   const { left, right } = props.box.bleed ?? { left: 0, right: 0 };
-  const { rail, x, w } = shedLay(props.box);
+  const { rail } = shedLay(props.box);
   const { top, phone } = nearOf(props.box);
+  // The shed is where it is; what stands over many cards is she, farther in.
+  const { n, head } = workOver(pageObs(props.model)!)!;
+  const on = overCards(props.box, n, "shed", head, aspectOf(ART.engine)) ?? shedLay(props.box);
+  const { x, w } = on;
   const wide = props.box.size.w + left + right;
   const tall = (wide * INSIDE.h) / INSIDE.w;
   const url = pagePicture("shed");
@@ -82,7 +90,7 @@ function Inside(props: { readonly model: Model; readonly box: DesignBox }) {
           </>
         )}
       </div>
-      <span data-rolls="" style={{ position: "absolute", left: x, top: rail + (phone ? 2 : 4) - h, width: w, height: h }}>
+      <span data-rolls="" style={{ position: "absolute", left: x, top: on.rail + (phone ? 2 : 4) - h, width: w, height: h }}>
         <span style={placed({ x: 0, y: 0, w, h })}>
           <Filled art={ART.engine} />
         </span>

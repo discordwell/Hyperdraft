@@ -107,6 +107,11 @@ const ROUND = (() => {
 
 export const KIT_CSS = `
 :root { --track-display: .005em; }
+/* No press and no drag selects a page's words or pictures; the wiki is there to be read, and copied from.
+   Regressions: a drag from the gap between two hand cards selected the page's text (T7 r1 p1, first-timer 18); a double
+   click on REMOVE A CARD painted the whole page in the browser's blue (the look at the stops, 2026-12-23). */
+[data-region="app"] { -webkit-user-select: none; user-select: none; }
+[data-region="app"] :is(input, textarea, [contenteditable="true"], [data-region="wiki"]) { -webkit-user-select: text; user-select: text; }
 /* Letters that lean and stand close want their words a little farther apart than their own space sets them. */
 .display { word-spacing: .08em; }
 ${PLAIN} { position: relative; isolation: isolate; background: none; border-color: transparent; color: ${PLUM}; --edge: 3.5px; --under: 5px; --corner: 6px; --ground: ${BONE}; --lean: ${LEAN}deg; line-height: 1; padding: 7px 18px; word-spacing: .08em; }

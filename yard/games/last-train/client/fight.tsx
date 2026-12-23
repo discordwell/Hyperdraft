@@ -875,8 +875,7 @@ export function Fight(props: Props) {
     after: afterRect(rowOf(l.hero.plate)),
   };
   return (
-    // No drag selects the page's text (T7 r1 p1, first-timer 18: a drag from the gap between two hand cards did).
-    <div data-region="fight" style={{ position: "absolute", inset: 0, userSelect: "none", WebkitUserSelect: "none" }}>
+    <div data-region="fight" style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar), zIndex: BAR_LAYER }}
         left={
