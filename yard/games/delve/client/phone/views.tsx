@@ -135,7 +135,7 @@ export function PhoneRun(props: Props) {
         <RunSection act={o.inner.run.act} room={{ w: size.w, h: size.h - BAR_H }} clear={size.w - l.map.x - l.map.w} />
       </div>
       <PlaceHead act={o.inner.run.act} r={rectOf(l, "place")!} />
-      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} />
+      <PhoneMap map={map} open={stops} box={l.map} keyBox={rectOf(l, "key")!} hero={o.inner.words?.hero ?? "Wren"} atBoss={o.atBoss} atNext={o.atNext} heads={o.heads} />
       <ForgeColumn r={rectOf(l, "forge")} m={m} o={o} tiles={tiles} />
       <Ways l={l} keys={rest.map((x, i) => [`leftover ${i + 1}`, x.key] as const)} />
       <MapOpens />
@@ -270,7 +270,7 @@ export function PhoneRest(props: Props) {
       )}
       {layer.map !== undefined && (
         <div style={{ position: "absolute", left: on.x + on.w / 2, top: on.y + on.h, transform: "translate(-50%, -100%)", ...SLAB, padding: "6px 10px" }}>
-          <WaysOn map={layer.map} open={stops} />
+          <WaysOn map={layer.map} open={stops} heads={o.heads} />
         </div>
       )}
       {beside}

@@ -312,7 +312,7 @@ export function Rest(props: Props) {
             <NightDone model={m} o={o} />
             {layer.map !== undefined && (
               <div style={{ ...ON_SLAB, padding: `${RUN_SLAB}px ${RUN_SLAB * 2}px` }}>
-                <WaysOn map={layer.map} open={stops} />
+                <WaysOn map={layer.map} open={stops} heads={o.heads} />
               </div>
             )}
           </div>

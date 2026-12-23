@@ -28,6 +28,7 @@ import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { game } from "../content/index.ts";
 import { COLD_OPENS, MIDDLES, fightId } from "../content/fights.ts";
 import { OPENING, OPENING_DRAW } from "../content/seeds.ts";
+import { waitingAt } from "../mechanics/course/hard-rooms.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { flat } from "./helpers/course-fixture.ts";
 import { intoFirstFight } from "./helpers/first-fight.ts";
@@ -150,6 +151,32 @@ describe("what each stop shows and does (LN28, LN46)", () => {
       for (const v of mapView(game, s.run)!.stops.filter((x) => x.kind === "open" || x.kind === "middle")) expect(v.modules).toBeUndefined();
     }
     expect(rules.kinds["vein"]!.word).toBe("Hard fight");
+  });
+
+  // 2026-12-23 (a first player: "The map shows what each room pays before you go in, but not who is in it").
+  it("says who waits in each hard room and at the act's end, and he is who is met there, over twenty maps; no other room says, and no act holds one foe in two hard rooms", () => {
+    const met = new Set<string>();
+    for (let n = 1; n <= 20; n++)
+      for (const act of ACTS) {
+        const board = boardAt(n, act, () => null, 1);
+        const map = board.run.map!;
+        const hard: string[] = [];
+        for (const stop of map.stops) {
+          const at = `seed ${n}, act ${act}, ${stop.id}`;
+          const who = waitingAt(game, board.run, stop);
+          expect(mapView(game, board.run)!.stops.find((x) => x.id === stop.id)!.name, at).toBe(who?.name);
+          expect(who !== null, at).toBe(stop.kind === "vein" || stop.kind === LAST_STOP);
+          if (who === null) continue;
+          if (stop.kind === "vein") hard.push(who.foe);
+          const s = boardAt(n, act, (m) => m.stops.find((x) => x.to.includes(stop.id))!.id, stop.row + 1);
+          const r = step(game, s, legalAction(game, s, `travel:${stop.id}`)!.action);
+          if (!r.ok || r.state.screen.screen !== "encounter") throw new Error(`${at}: no fight`);
+          expect(r.state.screen.enc.enemies.map((e) => e.enemy), at).toContain(who.foe);
+          met.add(who.name);
+        }
+        expect(new Set(hard).size, `seed ${n}, act ${act}`).toBe(hard.length);
+      }
+    expect([...met].sort()).toEqual(["3 Standing Stones", "Foreman", "Lake Serpent", "Lamp-thief", "Shield-bearer", "The Great Tor", "The King", "The Mason", "The Thaw"]);
   });
 
   // A4 r3 (2026-12-19; LN469, LN480): Keld's bench, which stood here and offered a card for the taking, is one event of

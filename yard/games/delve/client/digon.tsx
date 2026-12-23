@@ -26,7 +26,7 @@ import type { OpenFace } from "./shape.tsx";
 import { INK, METAL } from "./skin.tsx";
 import { DIG, digRoom } from "./skin/digs.ts";
 import type { OpenRoom } from "./skin/theatre.tsx";
-import { BossHead, GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
+import { FoeHead, GrowingFigure, Rise, WaitFigure, grewWords, useGrowing } from "./waits.tsx";
 
 /** Its key among the page's legal actions. */
 export const DIG_ON_KEY = `mech:${COURSE}:${DIG_ON}`;
@@ -218,7 +218,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
   );
   const heads = (
     <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center" }}>
-      <BossHead foe={f.foe} h={headH} />
+      <FoeHead foe={f.foe} h={headH} />
       <span key={before === null ? swing : "before"} data-waits-for={f.boss} style={{ position: "relative", display: "inline-flex", marginLeft: Math.round(headH * -0.2), ...(swing === null || before !== null ? {} : { animation: `delve-dig-grows ${over(0, 1.2)}` }) }}>
         <GrowingFigure g={f.grew === undefined ? { who, runs: null, gained: null } : grows} h={waitH}>
           <WaitFigure who={who} bare h={waitH} />

@@ -10,12 +10,12 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { StopHead, mapLayout, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
-import type { AtBoss, AtNext } from "../shape.tsx";
+import type { AtBoss, AtNext, MapHeads } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
 import { WaitMark } from "../waits.tsx";
-import { HARDER_KINDS, mapGlyphs, stopPays, wayWords } from "../grid.tsx";
+import { mapGlyphs, mapWho, stopPays, wayWords } from "../grid.tsx";
 import { RUN } from "../skin.tsx";
 import { phoneMapGeometry } from "./pages.tsx";
 import { lineH } from "./rect.tsx";
@@ -43,11 +43,11 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean }) {
+function StopMark(props: { readonly s: Stop; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean }) {
   const { s } = props;
-  // What a fight ahead is marked with: a harder one's crossed picks, or the ore a plain one pays, in its metal's ink.
-  const pay = s.been !== undefined ? undefined : HARDER_KINDS.has(s.kind) ? { glyph: "elite" as const, ink: undefined } : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
-  const words = wayWords(s, props.word);
+  // The ore a plain fight ahead pays, in its metal's ink.
+  const pay = s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
+  const words = wayWords(s, props.word, props.who?.name);
   const tip = useTip(words, props.k === undefined ? { acts: false, focusable: false } : undefined);
   const open = props.k !== undefined;
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
@@ -69,7 +69,8 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
     border: props.here ? "3px solid var(--focus)" : "2px solid var(--line)",
     opacity: s.been === "passed" ? 0.45 : 1,
   };
-  const glyph = <Glyph name={mapGlyphs()[s.kind] ?? "fight"} size={Math.round(props.size * 0.56)} title={props.word} />;
+  const kind = mapGlyphs()[s.kind] ?? "fight";
+  const glyph = props.who === undefined ? <Glyph name={kind} size={Math.round(props.size * 0.56)} title={props.word} /> : <StopHead who={props.who} glyph={kind} label={`${props.who.name}, ${props.word}`} size={props.size - (props.here ? 6 : 4)} />;
   const badge = pay !== undefined ? (
     <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke-hair) solid var(--ink)" }}>
       <Glyph name={pay.glyph} size={12} />
@@ -91,8 +92,9 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
 }
 
 /** The act's map across in `box` (page coordinates), its key under it on the act's shut rock. */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined }) {
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined }) {
   const { map, box } = props;
+  const who = mapWho(props.heads);
   const c = acrossCentres(map, box);
   // One entry a word: kinds the game words alike ("Fight") are one in the key.
   const last = map.stops.find((s) => s.kind === LAST_STOP);
@@ -112,7 +114,7 @@ export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonl
       {map.stops.map((s) => {
         const at = c.at.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} word={map.kinds[s.kind] ?? s.kind} k={props.open[s.id]} c={at} size={c.stop} here={map.at === s.id} />;
+        return <StopMark key={s.id} s={s} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={c.stop} here={map.at === s.id} />;
       })}
       {props.atBoss !== undefined && foot !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: foot.x, top: foot.y + c.stop / 2 + 6, transform: "translateX(-50%)" }} />}
       {props.atNext?.stops.map((id) => {

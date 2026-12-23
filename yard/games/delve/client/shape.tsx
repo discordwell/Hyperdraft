@@ -28,6 +28,7 @@ import type { FoeName } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
+import type { Waiting } from "../mechanics/course/hard-rooms.ts";
 import type { ArrivalView, NoiseView } from "../mechanics/noise/index.ts";
 import type { FoeSign, Laid, OreByMetal, Place, TIER_NAMES } from "../mechanics/types.ts";
 import type { EventPage } from "./event.ts";
@@ -92,6 +93,9 @@ export type AtBoss = { readonly boss: string; readonly foe: string; readonly who
 /** Who waits in the next fight (2026-12-22; an event that is dug woke him), and the stops of the map that fight may be. */
 export type AtNext = { readonly who: ArrivalView; readonly stops: readonly string[] };
 
+/** Who waits in the map's hard rooms and with its boss, by stop (2026-12-23; mechanics/course/hard-rooms.ts). */
+export type MapHeads = Readonly<Record<string, Waiting>>;
+
 /**
  * The face open after a fight won (2026-12-22, dig on; mechanics/course/digon.ts): the ore a press takes and its metal, the
  * noise its price goes by (`loud`), how often she has dug on here and still may, who goes ahead for it (`wait`), and who
@@ -128,6 +132,8 @@ export type DelveObs = {
   readonly atBoss?: AtBoss;
   /** Between fights: who waits in the next fight (2026-12-22), and the stops of the map it may be; absent while nobody does, and in a fight. */
   readonly atNext?: AtNext;
+  /** On a run with a map: whose head each hard room and the boss's stop shows. */
+  readonly heads?: MapHeads;
   /** On the page after a fight won, never a boss's: the face she may dig on in, open or dug out; absent on every other page. */
   readonly face?: OpenFace;
   /**

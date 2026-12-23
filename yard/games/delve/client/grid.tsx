@@ -23,16 +23,16 @@ import type { MapFacts } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { RunMap, mapLayout } from "../../../packages/shell/src/ui/RunMap.tsx";
+import { RunMap, StopHead, mapLayout, type StopWho } from "../../../packages/shell/src/ui/RunMap.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { PLACES, TIER_NAMES } from "../mechanics/types.ts";
 import { look } from "./art.tsx";
 import { metalInk } from "./bar.tsx";
 import { RUN } from "./skin.tsx";
-import type { AtBoss, AtNext, GlyphName, Model, Place, Shape } from "./shape.tsx";
+import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape } from "./shape.tsx";
 import { RUN_ART } from "./shape.tsx";
-import { WaitMark } from "./waits.tsx";
+import { FoeHead, WaitMark } from "./waits.tsx";
 
 /** The act's place: the Long Meadow, the King's Stair, the Old Country (content/fights.ts `PLACE_NAMES`). */
 export const placeOfAct = (act: number): Place => PLACES[Math.min(PLACES.length, Math.max(1, act)) - 1]!;
@@ -157,11 +157,14 @@ export function Tag(props: { readonly glyph?: GlyphName; readonly ring: string; 
   );
 }
 
-/** A stop's tooltip: its kind's word and what is there, and of a fight ahead that it is a harder one, or the ore it pays beyond what is dug. */
-export function wayWords(stop: MapFacts["stops"][number], word: string): { readonly title: string; readonly line: string } {
+/** The heads the shell's map draws in its stops, from who waits there. */
+export const mapWho = (heads: MapHeads | undefined): Readonly<Record<string, StopWho>> => Object.fromEntries(Object.entries(heads ?? {}).map(([id, { foe, name }]) => [id, { name, head: (size) => <FoeHead foe={foe} h={size} /> }]));
+
+/** A stop's tooltip: who waits there where the map shows him (`who`), its kind's word and what is there, and of a plain fight ahead the ore it pays beyond what is dug. */
+export function wayWords(stop: MapFacts["stops"][number], word: string, who?: string): { readonly title: string; readonly line: string } {
   const title = stop.says === undefined || stop.says === "" ? word : `${word}: ${stop.says}`;
+  if (who !== undefined) return { title: who, line: `${title}.` };
   if (!payMarked(stop)) return { title, line: stop.name ?? "" };
-  if (HARDER_KINDS.has(stop.kind)) return { title, line: "A harder fight." };
   return { title, line: `Win it for ${stopPays(stop).map((p) => p.says).join(" and ")} on top of what you dig.` };
 }
 
@@ -217,8 +220,8 @@ export const MARK_H = 22;
 export const markTop = (y: number, size: number): number => y + size * 0.56 - 2;
 
 /** What a stop pays, side by side under it; its sentence a tooltip, as the stop's own says it. */
-function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly x: number; readonly y: number; readonly size: number }) {
-  const tip = useTip(wayWords(props.stop, props.word), { focusable: false });
+function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly who: string | undefined; readonly x: number; readonly y: number; readonly size: number }) {
+  const tip = useTip(wayWords(props.stop, props.word, props.who), { focusable: false });
   return (
     <span
       {...tip}
@@ -236,10 +239,10 @@ function PayMark(props: { readonly stop: MapFacts["stops"][number]; readonly wor
 export const WAY = 60;
 
 /** One way on: its stop's glyph in the open stop's hot ink, its kind's word and what is there in its tooltip, and what it pays under it. */
-function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly k: ActionKey; readonly glyph: GlyphName }) {
+function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word: string; readonly k: ActionKey; readonly glyph: GlyphName; readonly who: StopWho | undefined }) {
   const s = props.stop;
   const marked = payMarked(s);
-  const tip = useTip(wayWords(s, props.word));
+  const tip = useTip(wayWords(s, props.word, props.who?.name));
   return (
     <span className="col" style={{ alignItems: "center", gap: 6, width: WAY + 40 }}>
       <ActionButton
@@ -249,7 +252,7 @@ function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word:
         attrs={{ "data-way": s.id, "data-way-kind": s.kind, ...(marked ? { "data-pays-of": s.id } : {}) }}
         style={{ width: WAY, height: WAY, minWidth: 0, minHeight: 0, padding: 0, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--hot)", color: "var(--on-hot)", border: "2px solid var(--line)" }}
       >
-        <Glyph name={props.glyph} size={Math.round(WAY * 0.54)} title={props.word} />
+        {props.who === undefined ? <Glyph name={props.glyph} size={Math.round(WAY * 0.54)} title={props.word} /> : <StopHead who={props.who} glyph={props.glyph} label={`${props.who.name}, ${props.word}`} size={WAY - 4} />}
       </ActionButton>
       {marked && (
         <span style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
@@ -267,13 +270,14 @@ function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word:
  * `screen.map-undeclared` on the rest at every size). Each is its legal `travel`, drawn as the map draws a stop open now;
  * the map itself is the run page's, one step on.
  */
-export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>> }) {
+export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly heads: MapHeads | undefined }) {
   const glyphs = mapGlyphs();
+  const who = mapWho(props.heads);
   const ways = props.map.stops.filter((s) => props.open[s.id] !== undefined).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
   return (
     <div data-region="ways-on" className="row" style={{ gap: 20, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
       {ways.map((s) => (
-        <WayOn key={s.id} stop={s} word={props.map.kinds[s.kind] ?? s.kind} k={props.open[s.id]!} glyph={glyphs[s.kind] ?? "on"} />
+        <WayOn key={s.id} stop={s} word={props.map.kinds[s.kind] ?? s.kind} k={props.open[s.id]!} glyph={glyphs[s.kind] ?? "on"} who={who[s.id]} />
       ))}
     </div>
   );
@@ -308,7 +312,7 @@ function HereMark(props: { readonly hero: string; readonly x: number; readonly y
  * on any part of the section (screen.text-contrast: "Trader" at 2.07:1 and "Hard fight" at 2.26:1 on the section's sky
  * at 1024 by 768); where Wren stands is her picture (`HereMark`). The key itself is the shell's (ask G2-map-key).
  */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly style?: CSSProperties }) {
+export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly w: number; readonly h: number; readonly hero?: string; readonly ledge?: string; readonly backdrop?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly style?: CSSProperties }) {
   const { map, w, h } = props;
   const centres = stopCentres(map, w, h);
   const here = map.at === null ? undefined : centres.at.get(map.at);
@@ -318,7 +322,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
   return (
     <div data-region="act-map" style={{ position: "relative", width: w, height: h, flex: "none", color: "var(--paper)", ...props.style }}>
       <div aria-hidden="true" data-map-ledge="" style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: keyH, background: props.ledge ?? RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" }} />
-      <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
+      <RunMap map={downward(map)} open={props.open} w={w} h={h} glyphs={mapGlyphs()} who={mapWho(props.heads)} here="" {...(props.backdrop === undefined ? {} : { backdrop: props.backdrop })} />
       {here !== undefined && <HereMark hero={props.hero ?? "Wren"} x={here.x} y={here.y} size={centres.size} />}
       {/* Who waits with the boss stands at his right hand, Wren's own mark at a stop's left. */}
       {props.atBoss !== undefined && foot !== undefined && <WaitMark comes at={props.atBoss} h={Math.round(centres.size * 0.95)} style={{ position: "absolute", left: foot.x + centres.size * 0.62 + 8, top: foot.y - centres.size * 0.5, zIndex: 1 }} />}
@@ -330,7 +334,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
         const c = centres.at.get(s.id);
         if (c === undefined) return null;
         const size = props.open[s.id] === undefined ? centres.size : centres.size * 1.12;
-        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} x={c.x} y={c.y} size={size} />;
+        return <PayMark key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} who={props.heads?.[s.id]?.name} x={c.x} y={c.y} size={size} />;
       })}
     </div>
   );

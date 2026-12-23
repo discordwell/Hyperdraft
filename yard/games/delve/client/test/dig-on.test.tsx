@@ -51,7 +51,7 @@ function shown(markup: string) {
     adds: Number(/data-dig-adds="(\d+)"/.exec(m)?.[1] ?? 0),
     // Over each block that still stands, the health he would have once it is dug.
     steps: [...m.matchAll(/data-dig-step="(\d+)"/g)].map((x) => Number(x[1])),
-    boss: /data-boss-head="(\w+)"/.exec(m)![1],
+    boss: /data-foe-head="(\w+)"/.exec(m)![1],
   };
 }
 
