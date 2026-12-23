@@ -1,7 +1,7 @@
 // The fight's page: the landing (../fight/board.tsx), the hand under it, and END TURN, which says what your health will be
 // before it is pressed. While a card is held or a rung pointed at, both show the turn with it done.
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
@@ -14,10 +14,14 @@ import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Board, endsOf, placesOf, playOf, tried } from "../fight/board.tsx";
 import { over, people } from "../fight/beam.ts";
+import type { Fight } from "../fight/door.ts";
 import { cardOf, costNow, whyNot } from "../fight/door.ts";
 import { CARDS } from "../fight/cards.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { FIGHT } from "./engine.ts";
+import { pageTakenBy } from "../../../packages/shell/src/app/keys.ts";
+import { drags } from "../../../packages/shell/src/ui/drag.ts";
+import { wiki } from "../../../packages/shell/src/wiki/store.ts";
+import { FIGHT, endsAt } from "./engine.ts";
 import { Key } from "./key.tsx";
 import { pointsAt } from "./lesson.ts";
 import type { Props } from "./parts.tsx";
@@ -28,6 +32,8 @@ const pitch = (id: string): number => ({ his: 0, both: 1, hers: 2 })[CARDS[id]!.
 const HAND = { h: 250, w: 186, whole: 140, gap: 3 } as const;
 /** The room at each end of the hand's row: the piles, and UNDO with END TURN. */
 const SIDE = 260;
+/** END TURN is as wide as the longest it says, so that it stands still under the hand. */
+const END_W = 176;
 
 function Counter(props: { readonly glyph: string; readonly n: string; readonly title: string; readonly line: string; readonly open?: () => void; readonly control?: string }) {
   const tip = useTip({ title: props.title, line: props.line });
@@ -56,6 +62,33 @@ ${it.pull === undefined ? "" : `@keyframes pid-pull { from { transform: translat
   );
 }
 
+/**
+ * The one press that loses the run is asked once more, on END TURN itself (engine.ts `endsAt`). `asks` is whether the question stands; `first`
+ * takes a press and says whether it was the asking one, which ends nothing. `other`: the player is about something else, a key of his hand or an end.
+ */
+function useLastPress(f: Fight | null, now: boolean, other: boolean): { readonly asks: boolean; readonly first: () => boolean } {
+  const store = useStore();
+  const [asked, setAsked] = useState<Fight | null>(null);
+  const first = (): boolean => {
+    if (!now || f === null || endsAt(asked, f)) return false;
+    setAsked(f);
+    return true;
+  };
+  useEffect(() => {
+    if (other) setAsked(null);
+  }, [other]);
+  // The key that ends a turn is index.tsx's and sends it at once: the press that only asks is taken here, before the page's own keys hear it.
+  useEffect(() => {
+    const press = (e: KeyboardEvent): void => {
+      if (e.key.toLowerCase() !== "e" || e.repeat || e.metaKey || e.altKey || e.ctrlKey || wiki.isOpen() || pageTakenBy(store) !== null || drags.get() !== null) return;
+      if (first()) e.stopPropagation(), e.preventDefault();
+    };
+    window.addEventListener("keydown", press, { capture: true });
+    return () => window.removeEventListener("keydown", press, { capture: true });
+  });
+  return { asks: now && !other && asked !== null && asked === f, first };
+}
+
 export function FightPage(props: Props) {
   const { model: m, send, box: { size: { w, h } } } = props;
   const held = useHandNow((n) => (n === null || n.by === "read" ? null : (n.key as string | null)));
@@ -64,10 +97,11 @@ export function FightPage(props: Props) {
   const [look, setLook] = useState<string | null>(null);
   const shown = m.view?.moment ?? last.current;
   last.current = shown;
-  if (shown === null) return null;
-  const f = shown.fight;
   // While a step plays, the floor shows its moments; once the player can act, the turn as it would end now.
   const now = !m.shell.busy && m.legal.size > 0;
+  const { asks, first } = useLastPress(shown?.fight ?? null, now, held !== null || look !== null);
+  if (shown === null) return null;
+  const f = shown.fight;
   const then = now && over(f) === null ? tried(f, (held ?? look)?.slice(FIGHT.length) ?? null) : null;
   const top = h - HAND.h - 36;
   const board: Rect = { x: 16, y: BAR_H + 12, w: w - 32, h: top - BAR_H - 24 };
@@ -91,15 +125,18 @@ export function FightPage(props: Props) {
       <Bar {...props} />
       <Board shown={shown} then={then} rect={board} glides={levelOf(m.shell.settings.motion) !== "off"} prefix={FIGHT} look={setLook} press={(k) => send({ kind: "act", key: key(k) })} />
       <div className="col" style={{ position: "absolute", left: 24, bottom: 24, gap: 10, alignItems: "flex-start" }}>
-        {pile("draw", f.draw.length, "Draw pile", "Cards still to draw.", "draw")}
-        {pile("discard", f.gone.length, "Discard pile", "Played and spent cards.", "gone")}
+        {pile("draw", f.draw.length, "Draw pile", "Keys still to draw.", "draw")}
+        {pile("discard", f.gone.length, "Discard pile", "Keys that were played, or left over at the end of a turn.", "gone")}
       </div>
       <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, flexWrap: "nowrap" }}>
         <UndoButton />
-        <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" style={{ ...(lost ? { background: "var(--hot)", color: "var(--paper)" } : {}), minWidth: 156, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-          <span>END TURN</span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>
-        </ActionButton>
+        {/* The second click of a double click is the same press, and answers nothing. */}
+        <span style={{ display: "flex" }} onClickCapture={(e) => { if (first() || (asks && e.detail > 1)) e.stopPropagation(); }}>
+          <ActionButton actionKey={`${FIGHT}end`} moveOn="end-turn" control="end-turn" label={asks ? "Press again: it stays here" : undefined} style={{ ...(asks ? { background: "var(--paper)", color: "var(--hot)", borderColor: "var(--hot)" } : lost ? { background: "var(--hot)", color: "var(--paper)" } : {}), minWidth: END_W, minHeight: 72, fontSize: "var(--fs-xl)", display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+            <span>{asks ? "PRESS AGAIN:" : "END TURN"}</span>
+            {asks ? <span style={{ fontSize: "var(--fs-lg)" }}>IT STAYS HERE</span> : <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-lg)", color: left < has && !lost ? "var(--focus)" : undefined }}><Glyph name="health" size={18} />{lost ? "THE RUN IS LOST" : then !== null && people(then.end).length === 0 && !f.lesson ? "ALL GO HOME" : left < has ? `${has} to ${left}` : has}</span>}
+          </ActionButton>
+        </span>
       </div>
       <Hand
         cards={cards}

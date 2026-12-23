@@ -1,15 +1,14 @@
 // The map is the building: thirteen floors to an act, cut so that every gallery and every flight of the stair is seen from outside,
 // the city far below, the lift's shaft at its side with the car stuck in it. The stops are doors on the galleries (the shell's
-// `RunMap` draws their signs and takes the presses); everything else here is ground. `floorOf` and `plan` are pure.
+// `RunMap` draws their signs and takes the presses); everything else here is ground. `plan` is pure.
 
 import type { MapFacts } from "../../../packages/shell/src/game.ts";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TO_AN_ACT, floorOf } from "../content/says.ts";
+import type { Left } from "./parts.tsx";
 import { INK } from "./skin.tsx";
 
 type MapStopFacts = MapFacts["stops"][number];
-
-/** Floors to an act, and the floor a row of the act's chart is. */
-export const FLOORS = 13;
-export const floorOf = (act: number, row: number): number => (act - 1) * FLOORS + row + 1;
 
 type At = { readonly x: number; readonly y: number };
 export type Plan = { readonly w: number; readonly h: number; readonly left: number; readonly right: number; readonly tall: number; readonly top: number; readonly at: (id: string) => At; readonly y: (row: number) => number };
@@ -109,6 +108,41 @@ export function Building(props: { readonly map: MapFacts; readonly act: number; 
       {here !== null && <Carried x={p.at(here.id).x} y={p.y(here.row ?? 0) - 3} />}
     </svg>
   );
+}
+
+/** A grand piano with its lid up, seen from the side of its keys, and the thing that stands on it now. In a box of 60 by 40. */
+export const Grand = (props: { readonly w: number }) => (
+  <svg aria-hidden="true" width={props.w} height={(props.w * 40) / 60} viewBox="0 0 60 40" style={{ display: "block", overflow: "visible" }}>
+    <g stroke={INK.ivory} strokeWidth={1.6} strokeLinejoin="round" paintOrder="stroke">
+      <path d="M8 17L49 1q5 4 3 16Z" fill={INK.lacquer} />
+      <path d="M4 17h52v9H4Z" fill={INK.lacquer} />
+      <path d="M8 26h5l-1 13H9ZM47 26h5l-1 13h-3ZM29 26h3l-0.5 13h-2Z" fill={INK.lacquer} />
+    </g>
+    <path d="M6 21.5h48" stroke={INK.ivory} strokeWidth={3} strokeDasharray="2.4 0.7" />
+    <path d="M36 16L40 5" stroke={INK.brass} strokeWidth={1.4} />
+  </svg>
+);
+
+/** How clear the last piano that stayed here stands, and the two before it. */
+const CLEAR = [1, 0.62, 0.4] as const;
+/**
+ * The pianos of the last few runs, each on the floor where it was put down for good, and pointed at it says which run that was. They stand
+ * at the ends of a gallery, where no stop and no flight of the stair is.
+ */
+export function Stayed(props: { readonly left: readonly Left[]; readonly map: MapFacts; readonly act: number; readonly w: number; readonly h: number }) {
+  const p = plan(props.map, props.w, props.h);
+  const wide = Math.min(56, (p.right - p.left) * 0.13);
+  return props.left.map((one, i) => {
+    const row = one.floor - floorOf(props.act, 0);
+    if (row < 0 || row >= TO_AN_ACT) return null;
+    const beside = props.left.slice(0, i).filter((x) => x.floor === one.floor).length;
+    const x = [p.left + 4, p.right - wide - 4, p.left + 4 + wide * 0.5][beside]!;
+    return <One key={one.run} says={one.says} x={x} y={p.y(row) - 3} w={wide} clear={CLEAR[i] ?? 0.4} />;
+  });
+}
+function One(props: { readonly says: string; readonly x: number; readonly y: number; readonly w: number; readonly clear: number }) {
+  const tip = useTip({ title: props.says, line: "" });
+  return <span {...tip} role="img" aria-label={props.says} data-stayed="" style={{ position: "absolute", left: props.x, top: props.y - (props.w * 40) / 60, opacity: props.clear }}><Grand w={props.w} /></span>;
 }
 
 /** The two of them and the piano, as small as they are on so large a house. */

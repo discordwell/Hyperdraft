@@ -9,8 +9,8 @@ import { SCHEMA, carried, printOf } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { TURN_MINUTES, book, game } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
-import { RESTS } from "../content/says.ts";
-import { GROUP_NAMES, STOPS, words } from "../content/words.ts";
+import { KEYS, RESTS, floorOf } from "../content/says.ts";
+import { GROUP_NAMES, STOPS, rungs, words } from "../content/words.ts";
 import type { Fight, Shown } from "../fight/door.ts";
 import { door } from "../fight/door.ts";
 import { KINDS } from "../fight/foes.ts";
@@ -24,7 +24,7 @@ export type PageEvent =
   | { readonly e: "moment"; readonly shown: Shown }
   | { readonly e: "now"; readonly view: View; readonly reveals: boolean };
 
-export type Local = { /** The card of the hand that is picked up. */ readonly up: number | null };
+export type Local = { /** The key of the hand that is picked up. */ readonly up: number | null };
 export type Model = {
   /** The page being shown: while a step plays, the one it began on. */
   readonly obs: Observation<Mine> | null;
@@ -33,13 +33,21 @@ export type Model = {
   readonly local: Local;
   readonly shell: ShellState;
 };
+/** A piano that was put down for good: the floor, the people who got it (their group's id), and which of the player's runs that was, from 1. */
+export type Stays = { readonly floor: number; readonly group: string; readonly run: number };
+/** What the player keeps from run to run: how many he has played to an end, and the last pianos he lost, the newest first. */
+export type Profile = { readonly runs: number; readonly stays: readonly Stays[] };
+/** So many of them are to be seen in the house. */
+export const SEEN = 3;
+const isStays = (x: unknown): x is Stays => ((s) => typeof s?.floor === "number" && typeof s.group === "string" && typeof s.run === "number")(x as Partial<Stays> | null);
+
 export type Shape = {
   readonly state: RunState<Mine>;
   readonly obs: Observation<Mine>;
   readonly action: Act<Mine>;
   readonly event: PageEvent;
   readonly view: View;
-  readonly profile: { readonly runs: number };
+  readonly profile: Profile;
   readonly model: Model;
   readonly local: Local;
   readonly msg: Local;
@@ -51,12 +59,21 @@ export const FIGHT = "f:";
 
 const CONTENT = printOf(book, run, KINDS);
 
+/** Whether the turn, ended as it stands, puts an end on the floor and loses the run. Never in the lesson, which has one press it to see that once. */
+export const losesRun = (f: Fight): boolean => !f.lesson && door.over(f) === null && door.forecast(f).down !== null;
+/**
+ * A press on END TURN, by the button or by its key: whether it ends the turn, or is asked once more because it loses the run. `asked`: the
+ * fight that was asked of already, as the page held it then. A step and an UNDO both hand the page a new one, and the question with it is gone.
+ * Regression (12-23): on the first floor one end let down for nothing and one press lost the whole run.
+ */
+export const endsAt = (asked: Fight | null, f: Fight): boolean => asked === f || !losesRun(f);
+
 function present(s: RunState<Mine>): View {
   const moment = s.place.at === "fight" && s.asks.length === 0 ? { fight: door.see(s.place.fight as Fight) as Fight, ev: null, ms: 0 } : null;
   return { health: moment === null ? s.health : door.health(moment.fight).you, healthMax: s.healthMax, gold: moment === null ? s.gold : Math.max(0, s.gold - (moment.fight.turn - 1) * TURN_MINUTES), moment };
 }
 
-export const cardName = (id: string, level: number): string => `${words.name(id)}${"+".repeat(level)}`;
+export const cardName = (id: string, level: number): string => `${words.name(id)}${level > 0 ? ", tuned" : ""}`;
 const eventsOf = (log: Log<PageEvent>): PageEvent[] => log.filter((x: LogEntry<PageEvent>): x is PageEvent => "e" in x);
 
 /** What an action is called, for a reader of the screen and for a control that says nothing else. */
@@ -79,7 +96,7 @@ function said(o: Observation<Mine>, a: Act<Mine>): string {
     case "buy":
       return `Buy ${words.name(a.id)}`;
     case "remove":
-      return "Take a card out";
+      return KEYS.out;
     case "rest":
       return RESTS[a.id] ?? a.id;
     case "choose":
@@ -99,9 +116,9 @@ function told(e: PageEvent): string | null {
     case "gold":
       return e.n < 0 ? `It takes ${-e.n} minutes.` : `You save ${e.n} minutes.`;
     case "health":
-      return e.n < 0 ? `You lose ${-e.n} health.` : `You get ${e.n} health back.`;
+      return e.n < 0 ? `You lose ${rungs(-e.n)}.` : `You get ${rungs(e.n)} back.`;
     case "card":
-      return `${cardName(e.id, e.level)} is ${{ added: "in your deck", removed: "out of your deck", upgraded: "better" }[e.what]}.`;
+      return e.what === "upgraded" ? `${words.name(e.id)} is tuned.` : `${cardName(e.id, e.level)}: ${e.what === "added" ? "in" : "out of"} your deck.`;
     case "artifact":
       return `You have ${words.name(e.id)}.`;
     case "fightBegun":
@@ -154,9 +171,18 @@ export const engine: Engine<Shape> = {
     }),
   seedIfOver: (s) => (run.ended(s) === null ? null : s.dice.seed),
   profiles: {
-    fresh: { runs: 0 },
-    parse: (raw) => ({ runs: Number((raw as { readonly runs?: unknown } | null)?.runs) || 0 }),
+    fresh: { runs: 0, stays: [] },
+    // One from before a lost piano stayed has only the count.
+    parse(raw) {
+      const { runs, stays } = (raw ?? {}) as { readonly runs?: unknown; readonly stays?: unknown };
+      return { runs: Number(runs) || 0, stays: Array.isArray(stays) ? stays.filter(isStays).slice(0, SEEN) : [] };
+    },
     started: (p) => p,
-    afterRun: (p) => ({ runs: p.runs + 1 }),
+    afterRun(p, s, result) {
+      const run = p.runs + 1;
+      if (result === "won") return { ...p, runs: run };
+      const row = s.chart.stops.find((x) => x.id === s.path.at(-1))?.row ?? 0;
+      return { runs: run, stays: [{ floor: floorOf(s.act, row), group: s.tally.lostTo ?? "", run }, ...p.stays].slice(0, SEEN) };
+    },
   },
 };

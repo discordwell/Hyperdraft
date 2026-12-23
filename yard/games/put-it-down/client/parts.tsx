@@ -1,7 +1,9 @@
 // What the pages share: a card's and a thing's face, the run bar, the page on the piano's front (front.tsx), and what stands or lies on it.
 
 import type { ComponentProps, ReactNode } from "react";
-import type { ActionKey, CardFace, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
+import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import type { ActionKey, CardFace, ObsOf, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -14,10 +16,13 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { MORNING, TURN_MINUTES } from "../content/index.ts";
-import { LIP } from "../content/says.ts";
-import { WAY, words } from "../content/words.ts";
+import { LIP, floorOf, leftOn } from "../content/says.ts";
+import { WAY, rungs, words } from "../content/words.ts";
+import { GROUPS, KINDS } from "../fight/foes.ts";
+import { Grand } from "./building.tsx";
 import type { Shape } from "./engine.ts";
-import { Front, type Item } from "./front.tsx";
+import { engine } from "./engine.ts";
+import { Front, type Item, cutOf } from "./front.tsx";
 import { Key } from "./key.tsx";
 import { HUE, INK } from "./skin.tsx";
 
@@ -41,6 +46,19 @@ export function faceOf(id: string, level: number, uid = 0): CardFace {
 }
 export const thingOf = (id: string): Thing => ({ picture: `relic/${id}`, name: words.name(id), text: words.artifactWords(id) });
 
+/** The floor the two stand on. */
+export const floorNow = (o: ObsOf<Shape>): number => floorOf(o.act, o.chart.stops.find((s) => s.id === o.chart.at)?.row ?? 0);
+
+/** A piano that an earlier run left in the house, with what is said of it. */
+export type Left = { readonly floor: number; readonly run: number; readonly says: string };
+/** Whose it is now: the first of the people it was lost to. */
+const whose = (group: string): string => ((name) => (name === undefined ? "somebody" : `${name.charAt(0).toLowerCase()}${name.slice(1)}`))(KINDS[GROUPS[group]?.foes[0] ?? ""]?.name);
+/** The pianos of the last few runs that were lost, the newest first (engine.ts `Profile`). */
+export function useLeft(): readonly Left[] {
+  const { runs, stays } = engine.profiles.parse(useStore().currentSession()?.profile);
+  return stays.map((s) => ({ floor: s.floor, run: s.run, says: leftOn(s.floor, whose(s.group), runs + 1 - s.run) }));
+}
+
 /** What a thing takes of the morning. */
 export const Minutes = (props: { readonly n: number | string; readonly size?: number }) => (
   <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={20} />{props.n}</span>
@@ -58,14 +76,14 @@ export function Bar(props: Props) {
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, fontSize: 17, ["--fs-md" as string]: "17px" }}
       left={
         <>
-          <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Health ${v.health} of ${v.healthMax}`} tip={{ title: `Health ${v.health} of ${v.healthMax}`, line: "At 0 the run is over." }} />
+          <BarItem glyph="health" n={`${v.health}/${v.healthMax}`} valueOf="health" label={`Rungs: ${v.health} of ${v.healthMax}`} tip={{ title: `${v.health} of ${rungs(v.healthMax)}`, line: "How high both ends can still be lifted. A weight that nobody holds breaks one." }} />
           <BarItem glyph="gold" n={clock(v.gold)} valueOf={undefined} label={`${clock(v.gold)}, ${v.gold} minutes till noon`} tip={{ title: `${v.gold} minutes till noon`, line: `Each turn of a fight takes ${TURN_MINUTES}. At noon people come home, and every floor has one more of them.` }} />
           {o.artifacts.map((a) => <ThingHeld key={a.id} thing={thingOf(a.id)} size={28} />)}
         </>
       }
       right={
         <>
-          <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} cards`, line: "Every card you own." }} />
+          <BarItem glyph="deck" n={o.deck.length} valueOf="deck" label={`Deck ${o.deck.length}`} control="deck" onClick={open("deck")} tip={{ title: `Your deck, ${o.deck.length} keys`, line: "Every key you have." }} />
           <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={open("map")} tip={{ title: WAY.name, line: "Every stop, and the ways between them." }} />
         </>
       }
@@ -75,10 +93,14 @@ export function Bar(props: Props) {
 
 /** A page of the run: the front of the piano under the bar, what can be done on its keys, and UNDO at the end of its board. */
 export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | "corner"> & { readonly at: string; readonly bare?: boolean }) {
-  const { at, bare, box, model: _, send: _send, ...front } = props;
+  const { at, bare, box, model, send: _send, ...front } = props;
+  const cut = cutOf(box.size.h, useForm() === "phone", front.keys);
+  // It was lost on this floor once, and stands there yet.
+  const stood = useLeft().find((x) => bare !== true && model.obs !== null && x.floor === floorNow(model.obs));
   return (
     <div data-region={at} style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
       <Front {...front} size={box.size} {...(bare === true ? {} : { corner: <UndoButton style={{ width: 64, height: 56, fontSize: 16 }} /> })} />
+      {stood !== undefined && <div data-stayed="" style={{ position: "absolute", left: 24, bottom: cut.keys + cut.board, display: "flex", alignItems: "flex-end", gap: 10 }}><Grand w={150} /><span style={{ maxWidth: 190, marginBottom: 14, padding: "6px 12px", borderRadius: 6, background: INK.ivory, color: INK.lacquer, fontSize: 18, lineHeight: 1.25 }}>{stood.says}</span></div>}
       {bare !== true && <Bar {...props} />}
     </div>
   );

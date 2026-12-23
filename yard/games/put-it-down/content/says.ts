@@ -15,6 +15,11 @@ export const tillNoon = (n: number): string => (n === 0 ? "It is noon" : `${minu
 /** On the lip of a key that is on sale, and of one there is no time left for. */
 export const LIP = { half: "half", late: "no time" } as const;
 
-/** The house, and where the piano stands in it when a run ends. */
+/** The house: its floors, how many of them are an act, and the floor that a row of an act's chart is. */
 export const FLOORS = 40;
+export const TO_AN_ACT = 13;
+export const floorOf = (act: number, row: number): number => (act - 1) * TO_AN_ACT + row + 1;
+/** Where the piano stands in it when a run ends. */
 export const onFloor = (n: number): string => `Floor ${n} of ${FLOORS}`;
+/** A piano that an earlier run left in the house: on which floor, whose it is now, and how many runs ago that was. */
+export const leftOn = (floor: number, whose: string, ago: number): string => `Lost on floor ${floor} to ${whose}, ${ago === 1 ? "1 run" : `${ago} runs`} ago.`;

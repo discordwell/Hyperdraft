@@ -7,11 +7,16 @@ import type { Piano } from "../fight/cards.ts";
 import { CARDS, FIGHT_VERBS } from "../fight/cards.ts";
 import { ARTIFACTS } from "./artifacts.ts";
 
+// One word for each thing, here and wherever a player reads: a card is a key, to upgrade is to tune, health is the rungs of the two ladders,
+// an artifact is a thing on the lid.
+const keys = (n: number): string => (n === 1 ? "a key" : `${n} keys`);
+export const rungs = (n: number): string => (n === 1 ? "1 rung" : `${n} rungs`);
+
 const RUN_VERBS = runVerbs({
-  gold: (n) => `Save ${n} minutes`, pay: (n) => `Takes ${n} minutes`, heal: (n) => `Get ${n} health back`, mend: (p) => `Get ${p}% of your health back`, hurt: (n) => `Lose ${n} health`,
-  healthMax: (n) => (n < 0 ? `Lose ${-n} max health` : `Get ${n} max health`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
-  remove: (n) => (n === 1 ? "Take a card out of your deck" : `Take ${n} cards out of your deck`), upgrade: (n) => (n === 1 ? "Upgrade a card" : `Upgrade ${n} cards`), copy: () => "Copy a card of your deck",
-  gain: (name) => `Get ${name}`, artifact: () => "Find an artifact", offer: (n) => `${n} more card to choose from after a fight`, price: (p) => `Open doors take ${-p}% less time`,
+  gold: (n) => `Save ${n} minutes`, pay: (n) => `Takes ${n} minutes`, heal: (n) => `Get ${rungs(n)} back`, mend: (p) => `Get ${p}% of your rungs back`, hurt: (n) => `Break ${rungs(n)}`,
+  healthMax: (n) => (n < 0 ? `Lose ${rungs(-n)} for good` : `Get ${n} more ${n === 1 ? "rung" : "rungs"} for good`), card: (name, n, up) => `Get ${n === 1 ? "" : `${n} `}${name}${up ? "+" : ""}`,
+  remove: (n) => `Take ${keys(n)} out of your deck`, upgrade: (n) => `Tune ${keys(n)}`, copy: () => "Copy a key of your deck",
+  gain: (name) => `Get ${name}`, artifact: () => "Find a thing to take up", offer: (n) => `${n} more ${n === 1 ? "key" : "keys"} to choose from after a fight`, price: (p) => `Open doors take ${-p}% less time`,
 }, { gold: 0.25, healthMax: 2, leastMax: 15, low: { under: 0.4, times: 1.6 }, artifact: 18, remove: 6, upgrade: 7, copy: 5, offer: 8, price: 15 });
 
 /** What an artifact bends for the fight: a number of `book.numbers.rules` that the fight reads (fight/door.ts). */
@@ -20,7 +25,7 @@ const bends = (rule: string, says: (n: number) => string, each: number) => verb<
 export const VERBS = {
   ...RUN_VERBS, ...FIGHT_VERBS,
   further: bends("far", (n) => `Every slide counts ${n === 1 ? "1 place" : `${n} places`} more`, 7),
-  hand: bends("cards", (n) => `Draw ${n} more card each turn`, 16),
+  hand: bends("cards", (n) => `Draw ${n} more ${n === 1 ? "key" : "keys"} each turn`, 16),
   his: bends("his", (n) => `He has ${n} more strength each turn`, 16),
   hers: bends("hers", (n) => `She has ${n} more strength each turn`, 16),
   tied: bends("straps", (n) => `Both hold ${n} more, every turn`, 18),
@@ -45,13 +50,12 @@ export const STOPS = {
   fight: { name: "Somebody", says: "Wants it put down." }, hard: { name: "The whole floor", says: "All of one mind. One of them has something for you to take up afterwards." }, shop: { name: "An open door", says: "Somebody who wants company. What is on the table takes as long as you sit there." },
   rest: { name: "Nobody home", says: "The one place to put it down and mean nothing by it." }, unknown: { name: "Unknown", says: "Somebody is there. You see who when you come to it." }, find: { name: "A thing to take up", says: "Since you are going up anyway." }, boss: { name: "The lift", says: "It is broken. It opens all the same." },
 } as const;
-export const RESTS: Readonly<Record<string, string>> = { sit: "Sit down", mend: "Mend your things" };
 
 /** The map: its name, which way it runs (`up`, `down` or `across`), and the title of the page between two acts. */
 export const WAY = { name: "The building", runs: "up", seam: "Further up" } as const;
 /** The last page's title. */
 export const ENDINGS = { won: "Thirteen floors up", lost: "It stays here" };
-/** A card picked out of the deck: the question, what comes of it, and the button. */
+/** A key picked out of the deck: the question, what comes of it, and the button. */
 export const PICKS = {
   remove: { ask: "Which key comes out?", gone: "Gone for the rest of the run.", take: "Take it out" },
   upgrade: { ask: "Which key is tuned?", gone: "Better for the rest of the run.", take: "Tune it" },
@@ -61,12 +65,12 @@ export const PICKS = {
 export const KINDS = { strike: "Played at one of them.", move: "Played at one end of the piano.", trick: "Played anywhere.", burden: "Takes a place in your hand and can't be played." };
 /** Why a rest or a choice can't be taken, by the verb of it that can't be done now. */
 export const SHUT: Readonly<Record<string, string>> = {
-  pay: "There is no time for it.", hurt: "You don't have the health for it.", healthMax: "You don't have the health for it.", heal: "You are not hurt.", mend: "You are not hurt.",
-  remove: "You have no card to spare.", upgrade: "None of your cards gets better.", gain: "You have it already.",
+  pay: "There is no time for it.", hurt: "Too few rungs are left for it.", healthMax: "Too few rungs are left for it.", heal: "No rung is broken.", mend: "No rung is broken.",
+  remove: "You have no key to spare.", upgrade: "None of your keys can be tuned.", gain: "You have it already.",
 };
 
 export const words = tongue<Hands & Piano>({
   verbs: VERBS, cards: CARDS, artifacts: ARTIFACTS as Readonly<Record<string, Artifact>>, names: NAMES,
-  phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `At a rest you can also: ${says}`, unplayable: "It can't be played." },
+  phrases: { when: { fightWon: () => "After each fight" }, rest: (says) => `Where nobody is home you can also: ${says}`, unplayable: "It can't be played." },
   weigh: { often: { fightWon: 6 }, energy: 3, dead: 6, fit: 0.7, partners: 4, rest: 0.25 },
 });

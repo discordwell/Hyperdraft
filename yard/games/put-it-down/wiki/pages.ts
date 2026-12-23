@@ -23,8 +23,9 @@ const DOES: Readonly<Record<Way, string>> = {
 const costs = (id: string, cost: number | null): string => (cost === null ? "" : `Costs ${cost === 0 ? "nothing" : `${cost} strength, ${{ his: "his", hers: "hers", both: "half his and half hers" }[CARDS[id]!.by]}`}. `);
 
 const pages: readonly AskPage[] = [
-  page("rule", "u:fight", "A fight", ["Everybody shows what he will do when you end your turn: pale people and a pale piano stand where they will be, and a red number is what will be left.", "When it ends, they do it first. Then each weight nobody holds sinks its end. Then whoever can't hold on at that slope slides.", "It is won when nobody on this floor wants it put down any more, and lost when an end touches the floor.", "How high each end can still be lifted is all the health there is. Between two floors the two share it.", "Your keys go back into the stool at the end of the turn and you draw new ones."]),
-  page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like, until something hidden is shown: a card drawn, a turn ended, a stop come to."]),
+  page("rule", "u:fight", "A fight", ["Everybody shows what he will do when you end your turn: pale people and a pale piano stand where they will be, and a red number is what will be left.", "When it ends, they do it first. Then each weight nobody holds sinks its end. Then whoever can't hold on at that slope slides.", "It is won when nobody on this floor wants it put down any more, and lost when an end touches the floor.", "The rungs that are left, his and hers, are all there is to lose. Between two floors the two share them.", "At the end of the turn the keys left in your hand go on the discard pile, and you draw new ones."]),
+  page("rule", "u:key", "A key", ["What you hold in your hand and play are keys of the piano. The black keys on one are what it costs in strength: his at its left, hers at its right.", "One that can't be played now lies pressed down, and says why where you point at it."]),
+  page("rule", "u:undo", "UNDO", ["Takes back what you did last, as often as you like, until something hidden is shown: a key drawn, a turn ended, a stop come to."]),
   page("rule", "u:map", WAY.name, Object.values(STOPS).map((s) => `${s.name}: ${s.says}`)),
   ...terms.terms.map((t) => page("term", `t:${t.id}`, t.name, t.page)),
   ...Object.keys(CARDS).map((id) => {
@@ -35,4 +36,4 @@ const pages: readonly AskPage[] = [
   ...Object.entries(KINDS).map(([id, k]) => page("foe", `e:${id}`, k.name, [`${k.thing ? "" : `Wants it ${k.want}. `}Weighs ${k.weight}.${k.grip < 9 ? ` Slides at a slope of ${k.grip}.` : ""}`, DOES[k.way]])),
 ];
 
-export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["artifact", "artifacts"], build: "1", pages };
+export const ask: AskFile = { v: 1, game: terms.game, title: "Put It Down", relic: ["thing on the lid", "things on the lid"], build: "1", pages };

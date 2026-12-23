@@ -17,16 +17,16 @@ import type { Page as RunPage } from "../../../packages/run/src/index.ts";
 import type { Mine } from "../content/index.ts";
 import { MORNING, book } from "../content/index.ts";
 import { EVENTS } from "../content/events.ts";
-import { BOARD, KEYS, RESTS, minutes, onFloor, tillNoon } from "../content/says.ts";
+import { BOARD, KEYS, RESTS, floorOf, minutes, onFloor, tillNoon } from "../content/says.ts";
 import { ENDINGS, PICKS, SHUT, STOPS, WAY, words } from "../content/words.ts";
 import type { Fight } from "../fight/door.ts";
-import { Building, floorOf, plan } from "./building.tsx";
+import { Building, Stayed, plan } from "./building.tsx";
 import type { Model } from "./engine.ts";
 import { type Item, act, cutOf, press } from "./front.tsx";
 import { Key } from "./key.tsx";
 import type { Props } from "./parts.tsx";
 import { INK } from "./skin.tsx";
-import { BAR_H, Bar, Behind, Minutes, Page, Pile, Price, Standing, cardKey, faceOf, key, uidOf } from "./parts.tsx";
+import { BAR_H, Bar, Behind, Minutes, Page, Pile, Price, Standing, cardKey, faceOf, floorNow, key, uidOf, useLeft } from "./parts.tsx";
 
 /** The page the run is on, when it is the one asked for. */
 type At<K> = Extract<RunPage<Mine>, { readonly at: K }>;
@@ -41,7 +41,7 @@ const askOf = <K extends string>(m: Model, ask: K): Ask<K> | null => ((p) => (p 
 export function mapOf(m: Model): MapFacts | undefined {
   const o = m.obs;
   if (o === null) return undefined;
-  const says = (s: (typeof o.chart.stops)[number]): string => `${STOPS[s.kind as keyof typeof STOPS].says}${s.pays === null ? "" : ` ${s.pays.cards > 0 ? " A card" : ""}${s.pays.artifact ? " and a thing to take up" : ""}${s.pays.cards > 0 ? " afterwards." : ""}`}`;
+  const says = (s: (typeof o.chart.stops)[number]): string => `${STOPS[s.kind as keyof typeof STOPS].says}${s.pays === null ? "" : ` ${s.pays.cards > 0 ? " A key" : ""}${s.pays.artifact ? " and a thing to take up" : ""}${s.pays.cards > 0 ? " afterwards." : ""}`}`;
   return {
     at: o.chart.at,
     kinds: Object.fromEntries(Object.entries(STOPS).map(([k, s]) => [k, s.name])),
@@ -58,6 +58,7 @@ const spentOf = (m: Model): number => 1 - (m.obs?.gold ?? MORNING) / MORNING;
 function House(props: { readonly map: MapFacts; readonly act: number; readonly open: Readonly<Record<string, ReturnType<typeof key>>>; readonly w: number; readonly h: number; readonly spent: number }) {
   const { map, w, h } = props;
   const p = plan(map, w, h);
+  const left = useLeft();
   const size = Math.min(52, Math.max(40, Math.round(p.tall * 0.78)));
   return (
     <div style={{ position: "relative", width: w, height: h }}>
@@ -66,6 +67,7 @@ function House(props: { readonly map: MapFacts; readonly act: number; readonly o
         map={map} open={props.open} w={w} h={h} direction={WAY.runs} legend={false} style={{ position: "absolute", inset: 0 }}
         drawn={{ at: p.at, size, glyph: 0.62, look: (s, how) => ({ background: how.open ? INK.ochre : s.been === undefined ? INK.lacquer : INK.shade, color: how.open ? INK.lacquer : INK.ivory, border: `2px solid ${how.open ? INK.ivory : INK.bone}`, borderRadius: "8px 8px 2px 2px", opacity: s.been === "passed" ? 0.45 : 1 }) }}
       />
+      <Stayed left={left} map={map} act={props.act} w={w} h={h} />
     </div>
   );
 }
@@ -167,7 +169,7 @@ export function PickPage(props: Props) {
         words={PICKS[page.why]}
         price={page.price > 0 ? <Minutes n={page.price} /> : null}
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
-        cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It gets no better." : null }))}
+        cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
         draw={({ face }, at) => <Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips />}
       />
     </>
@@ -249,7 +251,7 @@ export function EndPage(props: Props) {
   if (page === null || obs === null) return null;
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const send = sendOf(store);
-  const floor = floorOf(obs.act, obs.chart.stops.find((s) => s.id === obs.chart.at)?.row ?? 0);
+  const floor = floorNow(obs);
   return (
     <Page
       {...props} bare at="ending" picture={page.won ? "bg/won" : "bg/lost"} title={page.won ? ENDINGS.won : ENDINGS.lost}

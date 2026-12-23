@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { AskKind } from "../../../packages/wiki/src/registry.ts";
 import { ask } from "./pages.ts";
 
-const SHELVES: readonly (readonly [AskKind, string])[] = [["rule", "How it goes"], ["term", "Words"], ["card", "Cards"], ["trophy", "Artifacts"], ["foe", "Foes"]];
+const SHELVES: readonly (readonly [AskKind, string])[] = [["rule", "How it goes"], ["term", "Words"], ["card", "Keys"], ["trophy", "On the lid"], ["foe", "People"]];
 const safe = (s: string): string => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const name = (id: string): string => ask.pages.find((p) => p.id === id)?.title ?? id;
 const link = (id: string): string => `<a href="#${id}">${safe(name(id))}</a>`;
