@@ -1,6 +1,7 @@
 // What a fight or a chest leaves: cards to take one of, or relics. The offer is the page, as large as the window lets it
 // be; what the fight paid stands beside the heading.
 
+import { useEffect } from "react";
 import type { Observation } from "../../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import { useForm } from "../../../../packages/shell/src/app/box.ts";
@@ -20,7 +21,7 @@ import { Bodies, Killed, foughtIn, greatOne } from "./killed.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Paid } from "./more.ts";
 import { moreOf } from "./more.ts";
-import { Falls, useShut } from "./oyster.tsx";
+import { Falls, Opens, fetchOyster, useOpens } from "./oyster.tsx";
 import type { Props } from "./page.tsx";
 import { Beside, FRIEZE, Heading, Page, Said, Way, keyOf, onPhone, pageObs, roomOf, unitOf, useStill } from "./page.tsx";
 
@@ -47,7 +48,8 @@ export function Reward(props: Props) {
   // The replay holds this page once she has taken one: the run has it already, and the page not yet.
   const has = (of: Observation | null, r: string): boolean => of?.run.relics.some((x) => x.relic === r) ?? false;
   const taken = beside ? (relics.find((r) => has(model.obs, r.relic) && !has(o, r.relic)) ?? null) : null, still = useStill();
-  useShut(chest);
+  const opens = useOpens(chest && relics.length > 0 && !still ? `${o!.run.act} ${last!.id} ${o!.run.day} ${o!.run.gold} ${o!.run.deck.map((c) => c.uid).join()}` : null) && taken === null;
+  useEffect(() => { if (chest) fetchOyster(); }, [chest]);
   // As with a relic, so with a card: it goes to the deck, and the others drop.
   const held = new Set(o?.run.deck.map((c) => c.uid)), took = o === model.obs ? null : (model.obs?.run.deck.find((c) => !held.has(c.uid)) ?? null);
   const fit = fitCards(cards.length, { w: room.w - (phone ? 60 : 160 * u), h: room.h - (phone ? 84 : (chest || fought === null ? 230 : 262 + FRIEZE) * u) }, phone ? 16 : 52 * u, 1.92 * (phone ? 1 : u), phone ? 0.7 : 0.9);
@@ -55,7 +57,7 @@ export function Reward(props: Props) {
   const margin = !phone || cards.length === 0 ? 0 : (room.w - fit.cols * (FACE.w * fit.scale + fit.gap)) / 2 - 8;
   return (
     <Page {...props} region="reward" ground={chest || boss !== null ? undefined : ground} fell={fell} className="m-offer">
-      {chest && relics.length > 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={taken === null || still ? undefined : (room) => <Falls room={room} />} from={836} fromPhone={480} />}
+      {chest && relics.length > 0 && <Beside box={box} act={o?.run.act ?? 1} picture={taken === null ? "page/chest-1" : "page/chest-shut"} over={still ? undefined : taken !== null ? (room) => <Falls room={room} /> : opens ? (room) => <Opens room={room} /> : undefined} from={836} fromPhone={480} />}
       {boss !== null && <Beside box={box} act={o?.run.act ?? 1} figures={painted("her", "hero/idle")} ground={ground ?? null} stand={(of, room) => <Killed foe={boss} her={of[0]} room={room} />} from={836} fromPhone={480} />}
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? "Take one" : "Take it"}</Heading>

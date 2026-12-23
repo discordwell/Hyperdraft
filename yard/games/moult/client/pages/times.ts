@@ -18,3 +18,5 @@ export const COIN = { most: 6, after: 300, apart: 55, goes: 440, counts: 320 } a
 export const SLEEPS = { ms: 1100, dusk: 500, breath: 980, sinks: 620, heals: 280, healing: 560 } as const;
 /** One picture of the story gives way to the next in its frame; and at the same place only who is in it changes. What each then does is in acts.ts. */
 export const PASSES = { ms: 420, same: 130 } as const;
+/** An oyster's page has come: it lies there shut, is pulled at after so long, gives after so long, and springs open; then what was in it comes out, one after another. The sound of it (audio/things.ts `oyster.opens`) lets go as it gives. */
+export const OPENS = { pulled: 300, gives: 680, springs: 260, comes: 240, apart: 60 } as const;
