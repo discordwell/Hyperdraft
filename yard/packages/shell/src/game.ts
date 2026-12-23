@@ -1220,7 +1220,7 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
-   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * Block as something the player looks at would make it (a card under the pointer), as the game draws it in
    * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
    */
   readonly blockThen?: ReactNode;
