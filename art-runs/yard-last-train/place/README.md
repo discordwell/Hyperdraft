@@ -7,7 +7,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 ## Painting them
 
-352 pictures in the 17 lists `kit.py` writes; what is painted is named in `want.json`. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
+349 pictures in the 17 lists `kit.py` writes; what is painted is named in `want.json`. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
 
 | Lists | First, second | What is in them |
 |---|---|---|
@@ -24,7 +24,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 | `want-06` | 12, 22 | The foes whose picture was of another place: Cow Tipper, the Chair, the Ice Car, the Turntable, the Night Mail and the others; the opening of Act 3 |
 | `want-07` | 20 | Fittings |
 | `more-01` | 21, 14 | Headbutt's card, then the other commons that came from a house, a garden or a fair: Branding Iron, Kerosene, Cattle Car, Bull Bar, Milk Run, Ratchet, Cowhand, Well Done, Cow Pie, Graze, the cards of Hot Lunch and Trip Hammer; the Brand Inspector, the Slag Ladle |
-| `more-02` | 53, 26 | The Devil on his horse, in his black coat; Her Hook; 24 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
+| `more-02` | 51, 25 | The Devil on his horse, in his black coat; Her Hook; 23 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
 
 The painted lists, and those written by hand, are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card was. `came` names what is painted out of a list that is still open. In a list of `takes` every picture is asked for twice: look at both, give the better one the name without `.b`, and leave the other out (take-in passes over a name with `.b`). `card.x` in a list is x's card alone; its carriage stays where x stands.
 

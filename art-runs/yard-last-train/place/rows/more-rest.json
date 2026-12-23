@@ -382,32 +382,6 @@
  },
  {
   "kind": "card",
-  "id": "herd_instinct",
-  "name": "Herd Instinct",
-  "paint": "pink",
-  "night": 3,
-  "measure": [
-   "dining_car",
-   "coupling_rod"
-  ],
-  "also": [
-   "cows"
-  ],
-  "shot": "From on the ground beside the rail, out of the middle of a tuft of grass that somebody has just seen.",
-  "card": "At the foot of the picture, near and out of focus, a few blades of tall pale grass stand up before us. And down to them, side by side, over the front edge of an open carriage with low {colour} planks, come three heads on three long necks, all at the very same slant: the black-and-white cow in the middle, the dun one at the left, the grey one at the right, large, cheek against cheek, filling the middle of the picture. All six ears point forward, all six eyes look at the same blade, and three long tongues are stretched out to it, exactly alike. One of them has seen something green, and so all of them have. Behind them, high up and small, the back end of the carriage has lifted off the rails, for nobody is standing on it any more. Nobody else is in the picture.",
-  "small": "three cows' faces side by side with their tongues out, coming down over a pink edge.",
-  "light": "It is early, and the air has been washed: a clear, cool, lime-green first light from the whole sky, no sun yet and no lamp. It shines through the blades before us and through the thin edges of their ears, dew hangs on the grass and on three noses, and there is not one hard shadow. Behind the heads is only sky, pale at the bottom, still green as a bottle at the top. A tongue's length to us.",
-  "car": "A herd car: a flatcar carrying three stout slate iron posts in a row along the deck, and on each one big cow's head cut out of thick smooth iron plate, two ears, a blunt nose, no eyes, all three facing screen-left and exactly alike; one long pale steel rod joins them, neck to neck to neck, so that what one does all do.",
-  "foot": [
-   "posts"
-  ],
-  "high": 1.5,
-  "long": "three quarters",
-  "painted": "The three iron heads are freshly painted {paint}; posts and rod are bare iron.",
-  "work": "the rod has been jerked forward and all three iron heads have dipped at once, toward screen-left and down, at the very same slant, a small hard lemon-white flash at each nose, the foremost the brightest"
- },
- {
-  "kind": "card",
   "id": "baggage_car",
   "name": "Baggage Car",
   "paint": "green",
