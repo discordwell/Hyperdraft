@@ -13,6 +13,7 @@ import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
 import { Over } from "./her-page.tsx";
 import { fresh, letGo, update } from "./local.ts";
+import { answers } from "./move/answer.ts";
 import { MOVE_CSS } from "./move/css.ts";
 import { softly } from "./move/leave.ts";
 import { ARRIVED, sails } from "./move/pace.ts";
@@ -40,6 +41,7 @@ function dress(): void {
   document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + MOVE_CSS }));
   listen();
   softly();
+  answers();
   setTimeout(fetchAhead, 1500);
 }
 const styled = (page: View<Shape>): View<Shape> => {

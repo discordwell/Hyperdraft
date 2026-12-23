@@ -17,6 +17,9 @@ export const MOVE_CSS = `
 #hf-under > #hff { animation: hf-in-water calc(.45s * var(--pace, 1)) calc(.12s * var(--pace, 1)) backwards; } .hff-note { animation: hf-in-water calc(.3s * var(--pace, 1)) calc(.5s * var(--pace, 1)) backwards; }
 @property --band-top { syntax: "<length>"; inherits: false; initial-value: -100px; } @property --band-foot { syntax: "<length>"; inherits: false; initial-value: 4000px; }
 #hf-under > .hf-her { transition: --band-top calc(.5s * var(--pace, 1)) ease-out, --band-foot calc(.5s * var(--pace, 1)) ease-out; }
+/* Whatever can be pressed gives under the press, everywhere alike; what cannot be had leaves the press to what holds it, which says so. */
+:is(.hf, .hb, [data-region^="drawer-"]) button { transition: transform .16s, translate .16s, scale .16s, background-color .16s, filter .3s; } :is(.hf, .hb, [data-region^="drawer-"]) button:active:not(:disabled) { scale: .965; transition-duration: .05s; }
+.hf :is(.hf-go, .hf-plain, .hf-undo, .hf-open):hover:not(:disabled) { translate: 0 -2px; } .hf-choice[data-can="false"] button:disabled { pointer-events: none; }
 /* A wreck that is dealt with goes pale, and what was still to be had of it with it. */
 .hf-wreck { transition: opacity .3s; } .hf-offers { transition: opacity .16s, visibility 0s .16s; } .hf-offers[inert] { opacity: 0; } .hf-fate { animation: hf-in-water .5s; }
 .hf-windows i { transition: background-color .35s, box-shadow .35s; }

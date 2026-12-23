@@ -1,0 +1,57 @@
+// Everything that can be pressed answers in one way, wherever it is: a touch so soft under the pointer that one would only
+// miss it, a press that gives, and what cannot be had says so by a shake of the head and shows what is short.
+
+import type { No } from "../../rules/observe.ts";
+import { sound } from "../sound/mouth.ts";
+import { pace } from "./pace.ts";
+
+/** The pointer has to lie on a thing for so long before it is felt, and two things are never felt nearer than that: a sweep over many of them is silent. ms */
+const RESTS = 50, APART = 80;
+/** What a thing is short of, and where in the bar that stands. */
+const SHORT: Readonly<Partial<Record<No, "racks" | "blood">>> = { racks: "racks", containers: "racks", whole: "blood", blood: "blood" };
+
+const button = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>("button:not(:disabled)") : null);
+
+let on: HTMLElement | null = null;
+let felt = 0;
+let resting: ReturnType<typeof setTimeout> | undefined;
+function over(e: PointerEvent): void {
+  const el = button(e);
+  if (el === on) return;
+  on = el;
+  clearTimeout(resting);
+  // A finger feels nothing before it presses, and a page that comes under a mouse that lies still has not been pointed at.
+  if (el === null || e.pointerType !== "mouse" || (e.movementX === 0 && e.movementY === 0)) return;
+  resting = setTimeout(() => {
+    if (performance.now() - felt < APART || !el.isConnected) return;
+    felt = performance.now();
+    sound.take({ gain: -14 });
+  }, RESTS);
+}
+
+const SHAKE = [0, -5, 4, -2, 0].map((x) => ({ translate: `${x}px 0` }));
+const SWELL = [{ scale: 1 }, { scale: 1.16, offset: 0.35 }, { scale: 1 }];
+function refused(e: PointerEvent): void {
+  const no = e.button === 0 && e.target instanceof Element ? e.target.closest<HTMLElement>('.hf-choice[data-can="false"], .hf-undo:disabled') : null;
+  if (no === null) return;
+  sound.no();
+  const duration = 300 * pace();
+  if (duration === 0) return;
+  no.animate(SHAKE, { duration, easing: "ease-in-out" });
+  const why = no.querySelector<HTMLElement>("[data-why], .hf-why");
+  why?.animate(SWELL, { duration: duration * 1.4 });
+  const short = SHORT[(no.dataset["why"] ?? "done") as No];
+  if (short !== undefined) document.querySelector(`.hf-bar [data-value-of="${short}"] > .hf-turns`)?.animate([{ scale: 1 }, { scale: 1.25, color: "#ff9384", offset: 0.35 }, { scale: 1 }], { duration: duration * 1.8 });
+}
+
+/** An act of the run and a step back say their own (`sound/mouth.ts`): every other button is heard as softly as it matters. */
+function press(e: MouseEvent): void {
+  const el = button(e);
+  if (el !== null && !el.matches('[data-action-key], [data-control="undo"]')) sound.lay({ gain: -5 });
+}
+
+export function answers(): void {
+  addEventListener("pointerover", over, true);
+  addEventListener("pointerdown", refused, true);
+  addEventListener("click", press, true);
+}
