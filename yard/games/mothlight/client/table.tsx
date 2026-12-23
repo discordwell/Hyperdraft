@@ -116,7 +116,9 @@ export function presentedHand(m: { readonly obs: Observation | null; readonly sh
   for (const h of [...page.hand, ...page.habits, ...(newest?.hand ?? []), ...(newest?.habits ?? [])]) faces.set(h.uid as unknown as number, h as unknown as CardFaceView & { readonly uid: number });
   // What can be played is the newest turn's to say, once the page has come to it. Until then (the blow that won the fight,
   // the turn just ended) a card stands as it stood: every card left was struck out with the winning blow (filmed 2026-12-23).
-  const waits = newest === null || v?.turn !== newest.turn;
+  // Nor does a card go under for the moment between a play and the choice it asks for: it can be chosen (filmed 2026-12-23).
+  const asks = newest?.pending != null && newest.pending.choice !== "scryPlace" && page.pending === null;
+  const waits = newest === null || v?.turn !== newest.turn || asks;
   const playable = new Map((waits ? page : newest).hand.map((h) => [h.uid as unknown as number, h.playable]));
   const uids = v === null ? [] : v.hand.map((h) => h.uid as unknown as number);
   const hand = uids.flatMap((uid) => {

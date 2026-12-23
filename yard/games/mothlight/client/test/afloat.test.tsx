@@ -80,3 +80,14 @@ it("marks what a narrow card does to every foe", () => {
   expect(marks(2)).toEqual([[{ glyph: "hit", text: "12" }]]);
   expect(marks(4)).toEqual([[{ glyph: "guard", text: "9" }]]);
 });
+
+// Regression (a fight filmed with a finger, 2026-12-23): Daybreak spent the last energy and asks what to burn, and for the
+// moment in between every card of the hand went under and came up again.
+it("leaves the hand as it stood between a play and the choice it asks for", () => {
+  const before = at(2), shown = client.engine.observe(before), r = client.engine.step(before, "play:2" as never);
+  if (!r.ok) throw new Error(r.reason);
+  const obs = client.engine.observe(r.state), view = client.engine.present(r.state);
+  const lies = (page: typeof obs) => presentedHand({ obs, shown: page, view })!.hand.map((c) => [c.uid, c.playable]);
+  expect(lies(shown)).toEqual([[1, true], [3, true], [4, false], [5, true]]);
+  expect(low(drawn(r.state, 1728, 934)), "every card can be chosen").toEqual([]);
+});

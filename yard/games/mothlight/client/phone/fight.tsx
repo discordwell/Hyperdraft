@@ -141,6 +141,8 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
   if (read !== null && inHand(read) === null) setRead(null);
   const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
   const chosen = (uid: number): ActionKey | null => (choice === null ? null : (m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === uid)?.key ?? null));
+  /** It can be played, or chosen while a choice is made. */
+  const live = (h: HandCard): boolean => (choice === null ? h.playable : chosen(h.uid) !== null);
   const held = inHand(dragged ?? m.aim ?? read);
   const aimed = m.aim === null ? [] : playsOf(m.legal, m.aim);
   const goes = held === null ? [] : playsOf(m.legal, held.uid);
@@ -238,7 +240,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
                 slot={slots[i]!}
                 z={i + 1}
                 lifted={held?.uid === h.uid}
-                live={choice === null ? h.playable : chosen(h.uid) !== null}
+                live={live(h)}
                 low={choice === null && !h.playable}
                 says={costSays(h.cost, plays, enc)}
                 lock={lockOn(m, h.uid)}
@@ -264,7 +266,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
         )}
       </div>
 
-      {held !== null && <HeldCard key={held.uid} card={held} rect={l.sheet} tap={tapOf(box)} />}
+      {held !== null && <HeldCard key={held.uid} card={held} live={live(held)} rect={l.sheet} tap={tapOf(box)} />}
       <DragLayer
         faceOf={(uid) => {
           const h = inHand(uid);

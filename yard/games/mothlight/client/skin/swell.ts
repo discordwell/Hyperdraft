@@ -45,6 +45,8 @@ const CARDS = '[data-region="fight"] [data-hand-card]', SLOTS = '[data-region="f
 const PLACES = '[data-region="fight"] :is([data-hand-card], .ph-slot[data-uid])';
 /** Drawn of a place while its card is still in the air. */
 const FLIES = `:has(> button > .card[style*="visibility"])`;
+const UNPAID = ':has(.card-cost[data-playable="false"], .ph-cost:not([data-live]))';
+const LOOKS_DARK = `:is([data-region="fight"] [data-peek], .ph-held)${UNPAID}`, GOES_DARK = `:is([data-region="fight"] [data-peek], .ph-held, [data-region="fx"] [data-fx="card"])${UNPAID}`;
 /** From what a thing is on a dry card to what it is on one in the dark. */
 const dims = (dry: string, dark: string): string => `color-mix(in srgb, ${dark} calc(var(--dark) * 100%), ${dry})`;
 
@@ -103,9 +105,11 @@ ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !imp
   ${CARDS}[data-cant]:hover > button::after { inset: 100% 0 -60px !important; }
 }
 [data-drag-ghost] .card, [data-peek] .card { box-shadow: 0 0 36px 4px rgba(${LAMP}, 0.5); border-radius: 10px; }
-/* Shown large beside a narrow hand, a card that can't be paid for is in the dark still, near as it is; what is said of it stands over it. */
-[data-region="fight"] [data-peek]:has(.card-cost[data-playable="false"]) { --card: #26446a; --on-card: #d9e8f0; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
-[data-region="fight"] [data-peek]:has(.card-cost[data-playable="false"]) .card-window::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: 0.34; }
+/* Out of the water it is in the dark still, if it can't be paid for: shown large, or on its way to a pile. What is said of a large one stands over it. */
+${GOES_DARK} { --card: #1a304c; --on-card: #d9e8f0; --card-frame: #46688a; --rarity-rare: #86713f; --rarity-uncommon: #31688f; }
+${LOOKS_DARK} { --card: #26446a; }
+${GOES_DARK} .ph-art { position: relative; }
+${GOES_DARK} :is(.card-window, .ph-art)::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: 0.34; }
 :root[data-input="keys"]:has([data-region="fight"] [data-peek]) [data-region="refused"] { margin-top: -72px; }
 
 /* The energy: flames afloat by the hand, and their number. */
