@@ -9,9 +9,13 @@ import { endsOf, lostTo } from "../road/ending.tsx";
 import { pictureOf } from "../road/place.tsx";
 import { before, castIn, fileOf } from "../road/skin/pictures/cast.ts";
 import { paintings, picture } from "../road/skin/pictures/index.ts";
+import { livesOf } from "../road/skin/pictures/lives.ts";
 
 const files = new URL("../pictures/cast/", import.meta.url);
 const all = paintings.map(([id, act]) => ({ id, act, svg: picture(id, act) }));
+
+/** Pip stands large in these, seen from near: they are read with their own page alone. */
+const NEAR: ReadonlySet<string> = new Set(["fire-1", "oil-2"]);
 
 describe("who stands in the paintings", () => {
   it("has each of them drawn, small enough to come with the page", () => {
@@ -19,7 +23,7 @@ describe("who stands in the paintings", () => {
     for (const { id, act, svg } of all) castIn(svg)?.figures.forEach((figure, i) => {
       const file = fileOf(`${id}-${act}`, figure, i), at = new URL(`${file}.webp`, files), entry = (CAST as Record<string, unknown>)[file];
       if (entry === undefined || statSync(at, { throwIfNoEntry: false }) === undefined) missing.push(file);
-      else if (readFileSync(at).length > 84_000) heavy.push(file);
+      else if (readFileSync(at).length > (NEAR.has(file) ? 160_000 : 84_000)) heavy.push(file);
     });
     expect({ missing, heavy }).toEqual({ missing: [], heavy: [] });
   });
@@ -31,7 +35,10 @@ describe("who stands in the paintings", () => {
     expect(new Set(stands("lost").flat())).toEqual(new Set(["fallen"]));
     const dark = all.filter(({ id }) => !["cove", "shop", "trader", "traderLit", "traderFire", "sea", "wreck", "mark"].includes(id) && !/^(won|lost)/.test(id));
     expect(dark.length).toBeGreaterThan(15);
-    expect(dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip")).map(({ id }) => id)).toEqual([]);
+    // From the bottom of the shark's sea he is only his light.
+    const unseen = dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip"));
+    expect(unseen.map(({ id }) => id)).toEqual(["shark"]);
+    expect(unseen.map(({ svg }) => livesOf(svg)?.pip?.lamp)).not.toContain(undefined);
   });
 
   it("stands every foe of the crossing over Pip on the last page, behind him, and the Whale for what is inside it", () => {
