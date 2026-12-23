@@ -177,16 +177,17 @@ function Pictures(props: { readonly picture: string | null; readonly over: React
  * intro checks read). The picture's region is named for the checks that read it (`intro-picture` for the intro). The
  * lines keep the room of `rows` caption rows (at least SCENE_ROWS) on every page, so the picture's box is the same on a
  * page of one line as on a page of two. `over`: what is pinned on the picture, placed from the picture's own corners.
+ * `said`: what a game draws in the lines' room itself; absent, `lines` as captions.
  * Regression (ask T7-scene-steady, the third game's slice, 2026-12-11): the
  * picture took what the lines left, and jumped as the player went on through a scene.
  */
-export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly style?: CSSProperties | undefined; /** Which picture of its scene this is, and how long it takes to come over the last one, in ms. Absent: a scene of one picture. */ readonly turn?: SceneTurn }) {
+export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly said?: ReactNode; readonly style?: CSSProperties | undefined; /** Which picture of its scene this is, and how long it takes to come over the last one, in ms. Absent: a scene of one picture. */ readonly turn?: SceneTurn }) {
   const r = props.at.rect;
   const phone = useForm() === "phone";
   const [box, size] = usePlace({ w: r.w, h: r.h * 0.75 });
   const lines = (
     <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
-      <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
+      {props.said ?? <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />}
     </div>
   );
   // On a phone the window is wide and short: the picture at its left, its full height, and the lines and what goes on
@@ -251,7 +252,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
       <div key={props.turn?.n} className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge, ...comes(props.turn) }}>
         <div ref={column} data-scene-scroll="" className="col" style={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", touchAction: "pan-y" }}>
           <div data-scene-lines="" className="col" style={{ alignItems: "center", margin: "auto 0" }}>
-            <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
+            {props.said ?? <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />}
           </div>
         </div>
         {props.children !== undefined && (
