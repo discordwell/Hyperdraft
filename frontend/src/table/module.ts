@@ -65,6 +65,8 @@ export interface Screen {
 /** What `Inspect` shows about a card beside its face. */
 export interface About {
   text?: string;
+  /** What is on it now, which its printed face cannot say (it has attacked, it wears a hat). */
+  now?: string;
   /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
   announced?: string | null;
   /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
@@ -134,14 +136,14 @@ export interface GameModule<B extends Board = Board> {
   Run?: ComponentType<{ id: string; onIntro: () => void }>;
   after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What a card's own face says where it is read, and is not told again beside it (`kit/Inspect.tsx`): held up large out of the hand (`hand`), as it
-   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its text, both or neither. */
-  says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'text')[];
+   * lies among others in a pack, a choice or an open pile (`row`), or as it stands on the table. Its name, its kind (`About.line`), its text, or nothing. */
+  says?: (card: CardOf<B>, where: Way) => readonly ('name' | 'line' | 'text')[];
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
   /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
    * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
   spoken?: Readonly<Record<string, string>>;
-  /** Those of them that say what the table shows anyway ("Bench"): told only where a card is held open to be read. */
+  /** Those of them that say what the table shows anyway ("Bench"): where a card is held open to be read they are told when they are touched. */
   plain?: readonly string[];
   about?: (card: CardOf<B>, id: string, board: B) => About;
   /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */

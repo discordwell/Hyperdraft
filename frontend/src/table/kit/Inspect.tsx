@@ -104,7 +104,8 @@ function Reads() {
     const r = at?.getBoundingClientRect();
     if (!at || !r?.width || way === 'hand') return true;
     if (at.dataset.small === 'no' || sign(at)) return false;
-    return small(r) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
+    // One whose words are printed on it would be too small to read at that size: there they are told beside it.
+    return (small(r) && !(way === 'table' && card && game.says!(card, 'hand').includes('text'))) || at.dataset.small !== undefined || (at.dataset.look !== undefined && !drawn(at)) || (way === 'row' && (pinned || (r.width < READABLE && !!card && game.says!(card, 'row').includes('text'))));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at, way, pinned]);
   useEffect(() => setAsked([]), [id]);
@@ -113,12 +114,13 @@ function Reads() {
   const own = game.terms ?? {}, spoken = game.spoken ?? own; // what the card has, and what its text speaks of
   const told = useMemo((): Told | null => {
     if (!about || !card || id === null) return null;
-    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? game.says!(card, up ? 'hand' : way), text = said.includes('text') ? undefined : about.text;
-    const has = (about.terms ?? []).filter((t) => t in own), first = [...new Set([...has, ...termsIn(about.text ?? '', spoken)])].filter((t) => pinned || !game.plain?.includes(t));
+    const said = (up ? undefined : at?.dataset.says?.split(' ')) ?? game.says!(card, up ? 'hand' : way), text = [said.includes('text') ? null : about.text, about.now].filter(Boolean).join('\n') || undefined;
+    const has = (about.terms ?? []).filter((t) => t in own), used = termsIn([about.text, about.now].join('\n'), spoken);
+    const first = [...new Set([...has, ...used])].filter((t) => !game.plain?.includes(t) || (pinned && !used.includes(t))); // one that stands in the text can be touched there
     const say = pinned ? (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term])) : undefined;
     const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
     return {
-      name: said.includes('name') ? undefined : card.name, line: about.line, text, made: about.made,
+      name: said.includes('name') ? undefined : card.name, line: said.includes('line') ? undefined : about.line, text, made: about.made,
       why: table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null,
       means: about.glance && !pinned ? [] : [...first, ...asked.filter((t) => !first.includes(t))].map((term) => ({
         term, words: <Words text={has.includes(term) ? own[term] : spoken[term]} terms={without(spoken, term)} draw={game.signs} onTerm={say} />,
