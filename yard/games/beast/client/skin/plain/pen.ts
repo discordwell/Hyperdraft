@@ -20,7 +20,16 @@ function inkOf(color: string): Ink {
 /** Rings about a point, one ink running into the next. */
 class Rings {
   private readonly stops: (readonly [share: number, ink: Ink])[] = [];
-  constructor(private readonly x: number, private readonly y: number, private readonly from: number, private readonly to: number) {}
+  private readonly x: number;
+  private readonly y: number;
+  private readonly from: number;
+  private readonly to: number;
+  constructor(x: number, y: number, from: number, to: number) {
+    this.x = x;
+    this.y = y;
+    this.from = from;
+    this.to = to;
+  }
   addColorStop(share: number, color: string): void {
     this.stops.push([share, inkOf(color)]);
   }
@@ -49,7 +58,10 @@ export class PlainPen {
   private by: Matrix = [1, 0, 0, 1, 0, 0];
   private readonly kept: (readonly [Matrix, number, string | Rings, string | Rings, number])[] = [];
 
-  constructor(readonly canvas: PlainCanvas) {
+  readonly canvas: PlainCanvas;
+
+  constructor(canvas: PlainCanvas) {
+    this.canvas = canvas;
     this.data = new Float32Array(4 * canvas.width * canvas.height);
   }
 
