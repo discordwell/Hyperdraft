@@ -24,6 +24,9 @@ const faults = (page: Page, card: string): Promise<readonly string[]> =>
       const px = (parseFloat(getComputedStyle(words).fontSize) * face.getBoundingClientRect().width) / face.offsetWidth;
       if (px < 15) wrong.push(`${name}'s words are ${px} px`);
       if (words.scrollHeight > words.clientHeight + 1 || words.scrollWidth > words.clientWidth + 1) wrong.push(`${name}'s words are cut`);
+      const tag = face.querySelector(".enc-type-tag")?.getBoundingClientRect();
+      const said = face.querySelector("[data-card-name]")!.getBoundingClientRect();
+      if (tag !== undefined && tag.top < said.bottom - 1) wrong.push(`${name}'s type lies on its name`);
       if (seen.has(name)) wrong.push(`${name} stands there twice`);
       seen.add(name);
     }

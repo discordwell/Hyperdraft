@@ -19,12 +19,14 @@ export type Listed<F extends CardFaceView = CardFaceView> = { readonly id: strin
 /** How large a face of a list is drawn on the desk, against the hand's: the smallest words of any card are then read at 15 px and more. */
 export const LIST_K = 1.28;
 
-/** Equal cards once, in the list's order, each with all that it stands for. */
-export function once<T>(cards: readonly T[], face: (t: T) => CardFaceView): readonly (readonly [T, ...T[]])[] {
+/**
+ * Equal cards once, in the list's order, each with all that it stands for. Two are equal where the game tells nothing
+ * different of them, whatever it is, and `apart`, what the list itself knows of a card, says the same of both.
+ */
+export function once<T>(cards: readonly T[], face: (t: T) => CardFaceView, apart: (t: T) => unknown = () => null): readonly (readonly [T, ...T[]])[] {
   const same = new Map<string, [T, ...T[]]>();
   for (const c of cards) {
-    const f = face(c);
-    const key = JSON.stringify([f.card, f.upgraded, f.cost, f.text, f.symbols, f.struck ?? null, (f as { readonly temporary?: boolean }).temporary ?? false]);
+    const key = JSON.stringify([{ ...face(c), uid: null }, apart(c)]);
     const all = same.get(key);
     if (all === undefined) same.set(key, [c]);
     else all.push(c);

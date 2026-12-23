@@ -379,7 +379,7 @@ function RemoveDialog(props: { readonly obs: Observation; readonly price: number
   const picked = deck.find((c) => c.uid === pick) ?? null;
   const phone = useFrameNow()?.form === "phone";
   const can = (c: CardView) => keyOf(obs, "removeCard", (a) => a.card === c.uid) !== null;
-  const cards = once(deck, (c) => c).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
+  const cards = once(deck, (c) => c, can).map((all) => ({ id: String(all[0].uid), now: all[0], n: all.length }));
   return (
     <>
       <div data-dialog-outside="true" aria-hidden="true" onPointerDown={() => store.setRemoval(null)} style={{ position: "absolute", inset: 0, zIndex: "var(--z-dialog)" }} />

@@ -14,7 +14,7 @@ import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Store } from "../../src/shared/app/store.ts";
 import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { frameFor } from "../../src/shared/layout/screens.ts";
-import { once } from "../../src/run/CardRoom.tsx";
+import { stacks } from "../../e2e/displayed.ts";
 import { saveSession } from "../../src/shared/hooks/fixtures.ts";
 import { frameSessions } from "./frames.ts";
 import { testStore } from "./store-runs.ts";
@@ -47,13 +47,10 @@ function enabledKeys(markup: string, attr: "data-action-key" | "data-look-key" =
   return out;
 }
 
-/** The keys that do to a card of the deck what `l` does, one for each card equal to it; of another action, its own. */
+/** The keys one button carries for `l`: those of the cards equal to its card; of another action, its own. */
 function alike(obs: Observation, l: Observation["legal"][number]): readonly Observation["legal"][number]["key"][] {
-  const { t } = l.action;
-  if (t !== "upgrade" && t !== "removeCard" && t !== "copyCard") return [l.key];
-  const { card } = l.action;
-  const equal = once(obs.run.deck, (c) => c).find((all) => all.some((c) => c.uid === card)) ?? [];
-  return obs.legal.flatMap((x) => (x.action.t === t && equal.some((c) => c.uid === (x.action as { readonly card: CardUid }).card) ? [x.key] : []));
+  const as = stacks(obs);
+  return obs.legal.flatMap((x) => (x.key === l.key || (as.has(l.key) && as.get(x.key) === as.get(l.key)) ? [x.key] : []));
 }
 
 function resetUi(store: Store): void {

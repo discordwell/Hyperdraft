@@ -112,7 +112,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
   // ones the last goes first, so what is left of them stays where they stood.
   const upgrades = new Map(s.upgrades.map((c) => [c.uid as number, c] as const));
   const ticked = new Set(done.map((c) => c.uid as number));
-  const open = once(obs.run.deck.filter((c) => upgrades.has(c.uid)), (c) => c).map((all) => ({ all, n: all.length, now: all[0], up: upgrades.get(all[0].uid), key: keyOf(obs, "upgrade", (a) => a.card === all.at(-1)!.uid) }));
+  const open = once(obs.run.deck.filter((c) => upgrades.has(c.uid)), (c) => c, (c) => ({ ...upgrades.get(c.uid), uid: null })).map((all) => ({ all, n: all.length, now: all[0], up: upgrades.get(all[0].uid), key: keyOf(obs, "upgrade", (a) => a.card === all.at(-1)!.uid) }));
   type Shown = Listed<CardView> & { readonly key: string | null; readonly uid: number };
   const cards = obs.run.deck.flatMap((c): readonly Shown[] => {
     if (ticked.has(c.uid)) return [{ id: String(c.uid), uid: c.uid, now: c, n: 1, key: null }];

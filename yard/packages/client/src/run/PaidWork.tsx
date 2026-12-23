@@ -59,8 +59,7 @@ function DeckWork(props: { readonly frame: Frame }) {
       ? []
       : does === "letGo"
         ? (obs.run.favors ?? []).map((f) => ({ id: f.favor, attrs: { "data-favor": f.favor }, title: `${words.press} ${f.name}`, key: keyOf(obs, "letGo", (a) => a.favor === f.favor), now: f.card, n: 1 }))
-        : once(s.upgrades, (c) => c).map(([c, ...others]) => {
-            const now = obs.run.deck.find((d) => d.uid === c.uid) ?? c;
+        : once(s.upgrades.map((c) => ({ c, now: obs.run.deck.find((d) => d.uid === c.uid) ?? c })), (x) => x.now, (x) => ({ ...x.c, uid: null })).map(([{ c, now }, ...others]) => {
             const t = does === "remove" ? "removeCard" : does === "copy" ? "copyCard" : "upgrade";
             return { id: String(c.uid), attrs: { "data-card-uid": c.uid }, title: `${words.press} ${now.name}`, key: keyOf(obs, t, (a) => a.card === c.uid), now, n: 1 + others.length, ...(does === "upgrade" ? { up: c } : {}) };
           });
