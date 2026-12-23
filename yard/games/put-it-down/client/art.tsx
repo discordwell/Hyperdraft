@@ -46,6 +46,7 @@ const SHAPES: Readonly<Record<string, string>> = {
   "relic/skate": fill("M4 38q6 14 20 14h52q14 0 20-14l-6-4q-6 8-16 8H26q-10 0-16-8Z", INK.rust) + dot(28, 64, 9, INK.ivory) + dot(72, 64, 9, INK.ivory) + dot(28, 64, 3, INK.slate) + dot(72, 64, 3, INK.slate),
   "relic/bowl": fill("M22 14Q2 34 4 58Q8 92 50 98Q92 92 96 58Q98 34 78 14Z", INK.ivory) + fill("M9 42H91Q97 52 95 62Q88 92 50 96Q12 92 5 62Q4 50 9 42Z", INK.sky) + fill("M34 68q12-13 28-1l11-9q-3 10 1 20l-12-8q-15 12-28-2Z", INK.rust) + line("M22 14Q2 34 4 58Q8 92 50 98Q92 92 96 58Q98 34 78 14Z", INK.lacquer, 4),
   "relic/cake": fill("M8 98V72H92V98Z", INK.ivory) + fill("M22 72V46H78V72Z", INK.linen) + fill("M34 46V24H66V46Z", INK.ivory) + line("M8 98V72H22V46H34V24H66V46H78V72H92V98Z", INK.dust, 2.5) + line("M8 76q7 8 14 0t14 0 14 0 14 0 14 0 14 0M22 50q7 7 14 0t14 0 14 0 14 0M34 28q8 6 16 0t16 0", INK.rust, 3) + fill("M41 24q-1-12 4-12t4 12Z", INK.lacquer) + fill("M50 24q0-13 5-13t6 13Z", INK.linen) + dot(45, 8, 4, INK.skin) + dot(55.5, 7, 4, INK.skin) + dot(20, 88, 3, INK.lamp) + dot(50, 88, 3, INK.lamp) + dot(80, 88, 3, INK.lamp),
+  "relic/thermos": fill("M32 98V30H68V98Z", INK.slab) + fill("M36 28V10H64V28Z", INK.brass),
   "relic/webbing": line("M20 80Q10 30 50 30T80 80M30 84Q30 48 50 48t20 36", INK.bone, 9),
   "relic/gloves": fill("M18 90V52l-6-22h10l6 16V18h8v26h4V14h8v30h4V20h8v30l4 40Z", INK.ochre),
   "relic/watch": line("M50 4v20M50 78v18", INK.rust, 12) + dot(50, 50, 28, INK.brass) + dot(50, 50, 22, INK.ivory) + line("M50 36v14l10 6", INK.lacquer, 4),

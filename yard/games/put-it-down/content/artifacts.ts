@@ -10,6 +10,7 @@ export const ARTIFACTS = {
   webbing: { tier: "plain", always: [{ v: "tied", n: 1 }] },
   skate: { tier: "plain", always: [{ v: "rides", n: 4 }] },
   bowl: { tier: "plain", always: [{ v: "calm", n: 1 }] },
+  thermos: { tier: "plain", always: [{ v: "his", n: 1 }] },
   gloves: { tier: "event", always: [{ v: "hers", n: 1 }] },
   cake: { tier: "event", always: [{ v: "slips", n: 5, tunes: 3 }] },
   watch: { tier: "event", always: [{ v: "price", by: -0.25 }] },
