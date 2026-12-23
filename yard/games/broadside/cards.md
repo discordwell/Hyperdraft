@@ -14,11 +14,11 @@ First deck, 12 cards: Fighters 2, Corvette 2, Tug 1, Torpedo 3, Gun 3, Boarding 
 | Lead Flight | 1 | 0 seldom | 6 | 1 | 1, and every other ship with the same foe brings 1 more. Fuel 3. (+) Also torpedoes that hit it this turn |
 | Guard Flight | 1 | 0 seldom | 4 | 1 | Takes out the first torpedo or flight that comes within three of it, every turn, by itself. Fuel 4. (+) Two |
 | Corvette | 1 | 1 plain | 3 | 2 | 2 to a foe beside it. It stands in the way of shots. (+) What it stands beside cannot shoot past it |
-| Tug | 1 | 1 plain | 4 | 1 | Shoves the foe beside it two spaces straight away from itself, a great one (size 8 up) one space. (+) Or pulls it along |
+| Tug | 1 | 1 plain | 4 | 1 | Shoves the foe beside it two spaces straight away from itself, a great one (size 8 up) one space. What it is shoved, the foe cannot go this turn. (+) Or pulls it along |
 | Boarding Boat | 1 | 1 plain | 4 | 1 | Two turns with a foe of size 6 or less, and it is taken: it breaks. (+) Then the foe is yours, shoots its own once, and breaks |
 | Frigate | 2 | 1 seldom | 2 | 4 | 3 to a foe beside it, and that foe cannot move away. Lost for good. (+) Is whole again every turn it was not hit |
 | Tender | 1 | 1 seldom | 3 | 2 | Ships within two of it are whole again when the turn ends and burn no fuel. (+) And bombers beside it are loaded |
-| Decoy | 0 | 1 seldom | 2 | 1 | Whoever aims, aims at it, if it is nearer than she is. (+) Hull 3 |
+| Decoy | 0 | 1 seldom | 2 | 1 | Whoever aims, aims at it, if it lies as near as she does. (+) Hull 3 |
 | Destroyer | 2 | 1 old | 3 | 3 | 2 to a foe beside it. Every second turn a torpedo straight ahead. Lost for good. (+) Every turn |
 | Minelayer | 1 | 2 seldom | 3 | 1 | Leaves a mine where it was each time it is sent to a new place. (+) One on each side of it |
 
@@ -32,7 +32,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Tug 1, Torpedo 3, Gun 3, Boarding 
 | Spread | 2 | 2 seldom | One torpedo of 2 from every free bay of one side |
 | Gun | 1 | 2 plain | Loaded, it brings 2 when she fires. (+) And 2 more if nothing else is loaded on its side |
 | Long Gun | 2 | 2 seldom | Brings 4, and goes on through what it breaks. (+) Reaches eight spaces |
-| Close Gun | 1 | 2 seldom | Fires by itself at whoever is beside its bay when the turn ends: 3. It does not wait for Fire |
+| Close Gun | 1 | 2 seldom | Goes off by itself at the first foe right beside its bay, as she goes: 3. It does not wait for Fire. (+) What it does not break cannot move next turn |
 
 ## Orders
 
@@ -43,7 +43,7 @@ First deck, 12 cards: Fighters 2, Corvette 2, Tug 1, Torpedo 3, Gun 3, Boarding 
 | All Aboard | 0 | 0 seldom | Every flight comes aboard now, from anywhere, and is in your hand |
 | Again | 2 | 0 old | Every ship that is out works twice this turn |
 | Run Again | 1 | 2 seldom | Every torpedo of yours that is out runs twice this turn |
-| Full Ahead | 1 | 1 seldom | She goes four this turn. Her black shows it at once. The wheel does not answer next turn |
+| Full Ahead | 1 | 1 seldom | She goes four this turn. Her black shows it at once. The wheel cannot be ordered in the same turn, nor this when the wheel is over. (+) The wheel can |
 | Hard Over | 2 | 1 old | The wheel answers this turn. Once a fight |
 
 ## Parts (they are no cards; each gives something and takes something)

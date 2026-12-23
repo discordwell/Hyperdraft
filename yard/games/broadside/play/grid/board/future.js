@@ -1,7 +1,9 @@
 // What will happen, read from END played on copies. Everything the board shows of the future comes from here, so it cannot say one thing and do another.
 import { coming } from '../rules/orders.mjs'
 
-export const bodies = (seen) => [{ ...seen.me, id: 'me', mine: true }, ...seen.foes, ...(seen.small ?? [])]
+/** A ship of hers that is out, as a body on the board. It looks at the foe it is with, and otherwise where she looks. */
+const bodyOf = (q, seen) => { const f = seen.foes.find((b) => b.id === q.on), dx = f && f.at[0] - q.cell[0], dy = f && f.at[1] - q.cell[1]; return { id: q.id, kind: q.kind, at: q.cell, face: q.face ?? (f ? (Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 0 : 2) : dy > 0 ? 1 : 3) : seen.me.face), cells: [q.cell], hull: q.hull, hullMax: q.of, mine: true, big: 1.4, ship: true } }
+export const bodies = (seen) => { const small = seen.small ?? [], ships = (seen.ships ?? []).filter((q) => q.cell && !small.some((b) => b.id === q.id)); return [{ ...seen.me, id: 'me', mine: true }, ...seen.foes, ...small, ...ships.map((q) => bodyOf(q, seen))] }
 
 /** One END: where everybody goes, who fires in what order at which cells, who is hurt and who is gone. */
 function read(events, before, after, sure) {
@@ -11,6 +13,7 @@ function read(events, before, after, sure) {
   const go = (id, to, turns) => { const from = paths.get(id)?.at(-1) ?? at.get(id)?.at ?? to; if (turns && String(from) === String(to)) return; if (!paths.has(id)) paths.set(id, [from]); paths.get(id).push(to) }
   for (const e of events) {
     if (e.t === 'go' || e.t === 'shove' || e.t === 'turn') { go(e.id, e.at, e.t === 'turn'); shot = null }
+    else if (e.t === 'work') shot = null
     else if (e.t === 'gun') { if (shot?.guns && shot.by === e.id && shot.side === e.side) shot.lines.push({ from: e.from, cells: e.cells }); else shots.push(shot = { n: shots.length + 1, by: e.id, side: e.side, guns: true, lines: [{ from: e.from, cells: e.cells }], hits: [] }) }
     else if (e.t === 'shot') shots.push(shot = { n: shots.length + 1, by: e.id, lines: [{ cells: e.cells, at: e.at }], hits: [] })
     else if (e.t === 'hit') { const h = hurt.get(e.to) ?? { dmg: 0, stopped: 0 }; h.dmg += e.dmg; h.stopped += e.stopped ?? 0; hurt.set(e.to, h); (shot ? shot.hits : bumps).push(e) }
