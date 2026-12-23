@@ -17,7 +17,7 @@ export const press = (s: BeastState, start: string): BeastState => {
 };
 
 /** Everybody loose is in the cage, behind bars that hold, and he strong enough to stand through the script whatever hits him. */
-export const caught = (s: BeastState): BeastState => edit(s, (es, c) => { es.run.hp = es.run.maxHp = 9999; for (const x of es.enc.enemies) putIn(es, c, x.uid); c.bars = 200; }, game) as BeastState;
+export const caught = (s: BeastState): BeastState => edit(s, (es, c) => { es.run.hp = es.run.maxHp = 9999; for (const x of es.enc.enemies) putIn(es, c, x.uid); c.bars = 9999; }, game) as BeastState;
 
 /** The Doorman shut in for good, and the door of SCP-3125's room open before him: he goes in or he walks away. */
 export function atTheDoor(): BeastState {

@@ -64,6 +64,7 @@ import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
 import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
+import type { PhoneFightLayout } from "./phone/fight.tsx";
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -918,6 +919,20 @@ function runsTo(m: Pick<Model, "obs" | "shown" | "told">): readonly number[] | n
   const now = encounterOf(m.obs), here = now !== null && now.case.id === encounterOf(pageObs(m))?.case.id;
   return [...new Set([...ran, ...(here ? cageOf(m.obs)!.things.filter((x) => x.inCage).map((x) => x.uid) : [])])];
 }
+const onPhone = (l: FightLayout): l is PhoneFightLayout => "phone" in l;
+/**
+ * The fight `now` with its plates, its cage and whoever is in that already in the places they have once all have run in
+ * (`last`). Regression (filmed, 2026-12-23): each that ran in had those in the cage laid out again, closer and smaller, and
+ * they were moved before they had shrunk, so a spider's leg stood out through the left of the cage for the whole run-in.
+ */
+function inAtLast(now: FightLayout, last: FightLayout): FightLayout {
+  const there = new Map(last.things.flatMap((t) => (t.stand === "cage" ? [[t.uid, t] as const] : [])));
+  const things = now.things.map((t) => (t.stand === "cage" ? (there.get(t.uid) ?? t) : t));
+  const settled = things.filter((t) => t.stand === "cage" && there.has(t.uid));
+  const l = { ...now, lines: last.lines, cage: last.cage, things, stands: new Map([...now.stands, ...settled.map((t) => [t.figure, last.stands.get(t.figure)!] as const)]) };
+  if (!onPhone(l) || !onPhone(last)) return l;
+  return { ...l, phone: { ...l.phone, intents: new Map([...l.phone.intents, ...settled.map((t) => [t.uid, last.phone.intents.get(t.uid)!] as const)]) } } as FightLayout;
+}
 /**
  * What the plates do that is not in their places: they do not ride along with whoever runs in (the shell's `carryParts`), and
  * his own signs go with him as he walks away from the last door (2026-12-23). Null most of the time.
@@ -937,7 +952,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
   return (m, box) => {
     const stand = lay(m, box) as FightLayout | null;
     const he = changing(m), ends = runsTo(m);
-    const l = stand === null || ends === null ? stand : { ...stand, lines: (lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout).lines };
+    const l = stand === null || ends === null ? stand : inAtLast(stand, lay({ ...m, told: { ...m.told!, ran: ends } }, box) as FightLayout);
     // The cage is as tall as what is in it, and a boss's cell sets out as tall as it stood (`carriedOff`).
     if (l !== null && carriedOff(m)) return { ...l, stood: (lay({ ...m, told: { ...m.told!, won: undefined } }, box) as FightLayout).cage };
     const own = ownKey(m);
@@ -1105,8 +1120,9 @@ export function sceneWith(dress: Dress | null): SceneOf {
       }
       // A shut thing is down in its cell; the door that wins the fight shuts it down where it stands in the cage.
       if (t.stand === "coming") figures.splice(1, 0, { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "waiting", dark: true });
-      // His own cell has no gate standing open beside him, so he is in the middle of it.
-      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : local(s.feet), height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
+      // His own cell has no gate standing open beside him, so he is in the middle of it; and nor has the cage once the last
+      // door is shut, so its things are in its middle too. Regression (filmed, 2026-12-23): a leg stood out at its left.
+      else if (t.stand === "shut" || (t.stand === "cage" && shut.has(t.figure))) figures.push({ id: t.figure, art: stanced(look.figureArt(enemy), shutAs(nth(t.figure))), faces: "left", feet: own?.uid === t.uid ? { ...local(s.feet), x: l.stood!.x - l.stage.x + l.stood!.w / 2 } : { ...local(s.feet), x: local(s.feet).x + (t.stand === "cage" ? ((1 - CAGE_BODY) / 2) * l.cage.w : 0) }, height: s.height, weight: weightOf(enemy, g), kind: "down", dark: false });
       else if (loose.has(t.figure) && thingDataOf(g, enemy)?.aside) {
         const prop: StageFigure = { id: t.figure, art: look.figureArt(enemy), faces: "left", feet: local(s.feet), height: s.height, weight: "medium", kind: "bystander", dark: false, ...(enemy === BOSSES_LATER.enemies.terminal ? { was: thingFigure(DESK) } : {}) };
         // The room's door is the one that stood shut there.

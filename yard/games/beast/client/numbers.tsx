@@ -33,8 +33,8 @@ export const boxOf = (of: NumberOf, n: number, px: number): { readonly w: number
 
 // ---- where it stands ----------------------------------------------------------------------------------------------
 
-/** What no number covers: a plate, the cage's own, a sign over a head, a card held up and the hand's. */
-const KEEPS = '[data-plate-of], [data-region="cage"], [data-intent-of], [data-peek], [data-card-uid], [data-sunk]';
+/** What no number covers: a plate and, on a phone, the signs over it, the cage's own, a sign over a head, a card held up and the hand's. */
+const KEEPS = '[data-plate-of], [data-line-chips], [data-region="cage"], [data-intent-of], [data-peek], [data-card-uid], [data-sunk]';
 const GAP = 5, STEP = 6;
 const meets = (a: Rect, b: Rect): boolean => a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
 
@@ -92,7 +92,8 @@ function Draw(props: NumberDrawn) {
     <span
       className="display"
       style={{
-        position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.08, fontSize: px, lineHeight: 0.9, fontWeight: 700, whiteSpace: "nowrap", color: ink,
+        // Over a card on its way to a pile, which on a phone goes up past the plates (2026-12-23).
+        position: "absolute", inset: 0, zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.08, fontSize: px, lineHeight: 0.9, fontWeight: 700, whiteSpace: "nowrap", color: ink,
         WebkitTextStroke: `${line}px var(--ink)`, paintOrder: "stroke fill", filter: `drop-shadow(0 ${px * 0.05}px 0 var(--ink))`,
         ...(props.still ? {} : { opacity: out, transform: `translateY(${-(1 - out) * px * 0.3}px) scale(${1 + 0.8 * (1 - on) * (1 - on)})` }),
       }}

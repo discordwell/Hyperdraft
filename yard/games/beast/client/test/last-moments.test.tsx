@@ -2,9 +2,15 @@
 // open door, the win, and the plates while the spiders run into the cage.
 // From yard/: node_modules/.bin/vitest run --config games/beast/client/vitest.config.ts games/beast/client/test/last-moments.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameEvent } from "../../../../packages/core/src/index.ts";
-import type { Delivered } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { BoxContext } from "../../../../packages/shell/src/app/box.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
+import type { Delivered, GameShape, Rect } from "../../../../packages/shell/src/game.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
@@ -15,12 +21,16 @@ import { audio } from "../audio.ts";
 import { GOING } from "../beats.tsx";
 import { DRESS } from "../dress.tsx";
 import client from "../index.tsx";
+import { boxOf, freeAt } from "../numbers.tsx";
+import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { WALKS_OFF } from "../room-door.ts";
 import type { BeastState, Model, Shape } from "../shape.tsx";
+import { thingFigure } from "../shape.tsx";
 import { stanced } from "../skin/foe-acts.ts";
 import { LEAVES } from "../skin/acts.ts";
 import { ROOM_DOOR_ART } from "../skin/names.ts";
-import { encounterOf, fightLayout, sceneWith } from "../table.tsx";
+import type { CagedScene } from "../skin/theatre.tsx";
+import { cagedOf, encounterOf, fightLayout, sceneWith, wonByThisStep } from "../table.tsx";
 import { atTheDoor, cageBursts, caught, caughtPart, press } from "./last-room.ts";
 
 const FRAME = 50;
@@ -114,7 +124,8 @@ describe("the run's last fight won", () => {
 });
 
 // Regression (filmed, 2026-12-23): laid again for each that ran in, the plates slid over one another for 1.6 s and none could be read.
-it("stands every plate in the row it ends in from the first that runs into the cage, while the bodies run", () => {
+// Regression (filmed, 2026-12-23): those in the cage were laid again too, moved before they had shrunk, and a spider's leg stood out at its left.
+it("stands every plate in the row it ends in from the first that runs into the cage, and each that is in where it ends in there, while the bodies run", () => {
   const e = client.engine;
   let from = caughtPart();
   for (let turn = 1; turn <= 6; turn++) from = press(from, "endTurn:press");
@@ -122,12 +133,46 @@ it("stands every plate in the row it ends in from the first that runs into the c
   expect(uids.length).toBeGreaterThan(2);
   const { shell } = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer }).getSnapshot().model;
   for (const box of [desk.box, phone.box]) {
-    const lines = (o: Pick<Model, "shown" | "obs" | "told">) => {
-      const l = fightLayout(DRESS, { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(o.shown === null || o.shown === o.obs ? to : from), ...o } as Model, box)!;
-      return uids.map((u) => l.lines.get(u));
-    };
-    const obs = e.observe(to), shown = e.observe(from), last = lines({ shown: obs, obs, told: null });
+    const laid = (o: Pick<Model, "shown" | "obs" | "told">) => fightLayout(DRESS, { legal: [], aim: null, rest: null, scene: 0, shell, view: e.present(o.shown === null || o.shown === o.obs ? to : from), ...o } as Model, box)!;
+    const lines = (o: Parameters<typeof laid>[0]) => uids.map((u) => laid(o).lines.get(u));
+    const obs = e.observe(to), shown = e.observe(from), there = laid({ shown: obs, obs, told: null }), last = lines({ shown: obs, obs, told: null });
     expect(lines({ shown, obs: shown, told: { ran: uids.slice(0, 1), burst: false } }), "with only the first one in").not.toEqual(last);
-    for (let n = 1; n <= uids.length; n++) expect(lines({ shown, obs, told: { ran: uids.slice(0, n), burst: false } }), `${n} in`).toEqual(last);
+    for (let n = 1; n <= uids.length; n++) {
+      const told = { ran: uids.slice(0, n), burst: false }, now = laid({ shown, obs, told });
+      expect(lines({ shown, obs, told }), `${n} in`).toEqual(last);
+      expect(now.cage, `${n} in`).toEqual(there.cage);
+      for (const u of told.ran) expect(now.stands.get(thingFigure(u)), `${n} in, ${u}`).toEqual(there.stands.get(thingFigure(u)));
+    }
   }
+});
+
+// Regression (filmed, 2026-12-23): the cage's gate is no longer open beside them, and they stood at its left with a leg through it.
+it("has those the last door shuts in the middle of their cell", () => {
+  const shut = told(caught(press(cageBursts(caughtPart()), "endTurn:press")), "endTurn:press").pages.filter((p) => wonByThisStep(p.m) && cagedOf(p.m).length > (encounterOf(p.m.shown)?.caged?.length ?? 0));
+  expect(shut.length).toBeGreaterThan(3);
+  for (const { box } of [desk, phone])
+    for (const { m } of shut) {
+      const { figures, cage } = sceneWith(DRESS)(m, box) as CagedScene;
+      const xs = figures.filter((f) => f.kind === "down" && f.feet.x > cage!.x && f.feet.x < cage!.x + cage!.w).map((f) => f.feet.x);
+      expect(xs.length).toBeGreaterThan(2);
+      expect(Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - (cage!.x + cage!.w / 2))).toBeLessThan(2);
+    }
+});
+
+// Regression (filmed, 2026-12-23): on a phone the "+63" of a burst lay on the signs that stand over each plate.
+it("puts what a burst gives back over the sign of each on a phone, and so over all that stands on its plate, in one row", () => {
+  setInputKind("touch", undefined);
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: createReplayer });
+  store.loadFixture(cageBursts(caughtPart()));
+  store.settleNow();
+  const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: phone.box }, createElement(Page, { box: phone.box }))));
+  setInputKind("mouse", undefined);
+  const l = fightLayout(DRESS, store.getSnapshot().model as Model, phone.box) as PhoneFightLayout;
+  const caged = l.things.filter((t) => t.stand === "cage");
+  expect(caged.length).toBeGreaterThan(2);
+  const tops = caged.map((t) => Number(new RegExp(`data-lands-on="${t.figure}"[^>]*?;top:([\\d.]+)px`).exec(page)?.[1]));
+  const signs = caged.map((t) => l.phone.intents.get(t.uid)!), px = 24;
+  const put = signs.reduce<Rect[]>((laid, r, i) => [...laid, freeAt(boxOf("heal", 63, px), { x: r.x + r.w / 2, y: tops[i]! - 0.35 * px }, { x: 6, y: 6, w: 832, h: 378 }, [...signs, ...laid])], []);
+  put.forEach((r, i) => expect(r.y + r.h).toBeLessThanOrEqual(signs[i]!.y));
+  expect(new Set(put.map((r) => r.y)).size).toBe(1);
 });
