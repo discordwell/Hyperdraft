@@ -296,5 +296,5 @@ describe("whole runs of act two, alone", () => {
           const r = playRun(alone, s, difficulty, rand(s), { cap: 60_000, deep: false, policy });
           expect([s, r.result]).not.toEqual([s, "capped"]);
         }
-      }, 240_000);
+      });
 });

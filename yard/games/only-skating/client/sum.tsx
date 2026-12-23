@@ -9,16 +9,18 @@
 //   it stands finished until the hit.
 
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Point } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { KIND_WORD, numberWord } from "../mechanics/line/words.ts";
 import type { LandingItem, TimesPart } from "../mechanics/types.ts";
 import { type Playback, type PlayedStep, landingOn, playbackOf, stepAt } from "./playback.ts";
-import type { FightLayout, GlyphName, Landed, SkateObs } from "./shape.tsx";
-import { FIG } from "./shape.tsx";
+import type { FightLayout, GlyphName, Kind, Landed, SkateObs } from "./shape.tsx";
+import { FIG, kindGlyph } from "./shape.tsx";
+import { KIND_INK } from "./skin.tsx";
 
 /** The names a number takes from a million on, each a thousand of the one before. */
 const BIG = ["million", "billion", "trillion", "quadrillion", "quintillion"] as const;
@@ -167,6 +169,52 @@ export function LandingCount(props: { readonly landed: Landed | null; readonly o
   return (
     <div data-landing-count="" aria-hidden="true" style={{ position: "absolute", left: props.at.x, top: props.at.y, zIndex: "var(--z-live)", pointerEvents: "none", color: "var(--paper)", textShadow: INK_EDGE, whiteSpace: "nowrap", opacity: 1 - gone, transform: gone > 0 ? `translateX(${Math.round(60 * gone * u)}px)` : undefined }}>
       {i === null ? <Whole p={p} t={t} u={u} wide={props.wide} at={props.at} on={on} still={level === "off"} /> : <Climb p={p} i={i} t={t} u={u} name={nameOf(props.obs, p.steps[i]!)} />}
+    </div>
+  );
+}
+
+/** How far apart the four of an Ultimate light up, and how long they stay after the last has with the blow, ms at Normal. */
+export const FOUR = { apart: 70, stays: 250, goes: 160 } as const;
+
+/**
+ * An Ultimate, on the way down into it: the four of its kind come alight over the line one after another, the last with
+ * the blow, and go up out of it as she rides on. With motion off they are there until the blow has been read.
+ */
+export function FourLit(props: { readonly landed: Landed | null; readonly obs: SkateObs; readonly unit?: number }) {
+  const { landed, unit: u = 1 } = props;
+  const still = levelOf(useSnap().shell.settings.motion) === "off";
+  const t = useSince(landed);
+  const here = useRef<HTMLDivElement>(null);
+  const [on, setOn] = useState<Readonly<Partial<Record<Kind, Point>>>>({});
+  const kinds = landed === null || landed.foe === null ? [] : (props.obs.turn?.ends.find((e) => e.foe === landed.foe)?.ultimates ?? []);
+  const when = kinds.length === 0 ? null : `${landed!.replay}:${landed!.at}`;
+  useEffect(() => {
+    if (when === null) return;
+    const page = here.current?.closest('[data-region="fight"]');
+    setOn(Object.fromEntries(kinds.flatMap((k) => {
+      const el = page?.querySelector(`[data-bar-kind="${k}"]`), r = el == null ? null : designRect(el);
+      return r === null ? [] : [[k, { x: r.x + r.w / 2, y: r.y }]];
+    })));
+    // Where the bar has them is asked once a landing: it doesn't move under it.
+  }, [when]);
+  const landing = landed === null ? null : (landed.own ?? landingOn(props.obs, landed.foe));
+  if (t === null || when === null || landing === null || landing.tally.length === 0) return null;
+  const { hit } = playbackOf(landing, still ? "off" : "light"), size = 30 * u;
+  const gone = still ? (t > hit + FOUR.stays ? 1 : 0) : clamp01((t - hit - FOUR.stays) / FOUR.goes);
+  return (
+    <div ref={here} aria-hidden="true" data-four-lit="" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: "calc(var(--z-live) + 3)" }}>
+      {gone < 1 && kinds.map((k) => {
+        const at = on[k];
+        return at === undefined ? null : [0, 1, 2, 3].map((i) => {
+          const since = still ? 120 : t - (hit - (3 - i) * FOUR.apart);
+          if (since < 0) return null;
+          return (
+            <span key={`${k}${i}`} style={{ position: "absolute", left: at.x + (i - 1.5) * (size + 6 * u) - size / 2, top: at.y - size - 8 * u - 60 * u * gone * gone, opacity: 1 - gone, transform: `scale(${1 + 0.6 * (1 - clamp01(since / 120)) ** 2})`, filter: `drop-shadow(0 0 ${8 * u}px ${KIND_INK[k]})`, lineHeight: 0 }}>
+              <Glyph name={kindGlyph(k)} size={size} />
+            </span>
+          );
+        });
+      })}
     </div>
   );
 }

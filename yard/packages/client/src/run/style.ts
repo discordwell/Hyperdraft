@@ -5,7 +5,10 @@
 
 import { TEACH_CSS } from "./teach/style.ts";
 import { HUB_CSS } from "./hub/style.ts";
+import { HIS_CSS } from "../shared/ui/his/style.ts";
 import { FIRST, frontCss } from "./front.ts";
+import { PAD_CSS } from "./pocket/style.ts";
+import { LOSS_CSS } from "./loss/style.ts";
 
 /** A zigzag bottom edge: a soured lead's torn folder (SPEC §4.2 `soured`) and the bottom of a receipt. */
 function zigzag(teeth: number, depth: string): string {
@@ -18,9 +21,10 @@ export const RUN_CSS = `
 .run-screen, .close-slip { --torn-edge: ${zigzag(28, "9px")}; --receipt-edge: ${zigzag(36, "7px")}; }
 /* The run screens stand on the slate, their boxes in the charcoal (screen R4: on charcoal they measured 32 to 88% near-black,
    "all of your designs are primarily orange/black", the owner, 2026-12-03). */
-.run-screen { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--ink); color: var(--paper); }
-.run-screen > [data-region="run-bar"] { flex: none; position: relative; }
-.run-body { position: relative; flex: 1; min-height: 0; }
+.run-screen { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }
+/* A page lies right of his leaf and his block, under the tabs. */
+.run-body { position: absolute; left: var(--his-column); right: 0; top: var(--his-head); bottom: 0; }
+.run-body[data-whole="true"] { left: 0; }
 /* The place the fight was in, its lights down, darkest at the foot where the deck's counts and SKIP stand. */
 .run-room { position: absolute; inset: 0; overflow: hidden; }
 .run-room > img { display: block; width: 100%; height: 100%; }
@@ -90,6 +94,10 @@ export const RUN_CSS = `
 /* Who brought the lead, in its picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it. */
 .lead-corner-at { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; z-index: 1; pointer-events: none; }
 .lead-corner-at[data-thing="true"] { width: 46%; max-width: 110px; }
+/* A face is no taller than the picture it stands on, however low a card of many words makes that, and its name stands beside
+   it. Regression (a new player, 2026-12-23): THE LANDLADY lay under the face, over the title. */
+.lead-corner-at:not([data-thing="true"]) { width: auto; max-width: none; height: calc(100% + 4px); max-height: 80px; flex-direction: row; }
+.lead-corner-at:not([data-thing="true"]) .lead-corner { width: auto; height: 100%; }
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
@@ -212,9 +220,6 @@ button.ware:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px
 .price { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); color: var(--paper); --cut: var(--ink); line-height: 1; }
 .price s { font-size: var(--fs-md); text-decoration-thickness: 2px; opacity: 0.8; }
 .price[data-short] { color: var(--mark); }
-/* Pressed for all the same: the price shakes its head once, and says what he is short. */
-.price[data-asked] { animation: shakes-no calc(240ms * var(--pace)) ease-out; }
-@keyframes shakes-no { 20% { translate: -7px 0; } 45% { translate: 6px 0; } 70% { translate: -4px 0; } 88% { translate: 2px 0; } }
 .price .short-by { margin-left: 6px; white-space: nowrap; color: var(--paper); }
 .sold { display: flex; align-items: center; justify-content: center; width: 100%; height: calc(212px * var(--face-k, 1) + 34px); border: var(--stroke) dashed var(--line); border-radius: var(--radius); }
 .sold-relic { height: 100%; min-height: 160px; }
@@ -279,8 +284,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .day-hp { display: flex; gap: 8px; align-items: center; justify-content: center; font-size: var(--fs-md); }
 .day-hp .fact, .day-off .fact { --cut: var(--ground); }
 .day-off { align-items: center; justify-content: center; min-height: 64px; border-style: dashed; }
-.day-tile[data-fatal="true"] { border: var(--stroke) solid var(--mark); }
-.day-tile[data-fatal="true"] .day-pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 2px), var(--mark) calc(50% - 2px), var(--mark) calc(50% + 2px), transparent calc(50% + 2px)); }
 .over-deck { display: flex; gap: 14px; align-items: flex-start; min-height: 0; overflow-y: auto; }
 .over-deck .fact, .over-relics .fact { --cut: var(--ink); }
 .deck-list { flex: 1; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.2; }
@@ -321,9 +324,103 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
 @media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
+/* The reward: the case's file lies open (docs/yard/four-dollars/frame.md 4). On its left side the sheet with the place's
+   picture, the stamp across it, its name and what it paid; on its right side what he may take, under clips; the way out is
+   the tag on its string. The foot under it is the deck's symbols, beside the block. On a narrow page, a phone, and where more
+   than three things lie in it, the sheet goes along the file's upper edge. Lengths are the drawing's, on 1728 by 934. */
+.tag-picture, .offer-clip { display: none; }
+.open-file { --f: calc(var(--his-k) * 1px); gap: 0; }
+.open-file::before { content: ""; z-index: 1; background: linear-gradient(95deg, color-mix(in srgb, var(--manila-dark) 42%, transparent), color-mix(in srgb, var(--manila-lit) 42%, transparent) 4%, color-mix(in srgb, var(--manila-lit) 50%, transparent) 40%, color-mix(in srgb, var(--manila) 42%, transparent)), var(--file) 0 0 / 100% 100%; box-shadow: calc(10 * var(--f)) calc(14 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); transform-origin: 0 50%; }
+.open-file > * { z-index: 1; }
+.open-file .offer, .open-file .relic-offer { position: relative; }
+.open-file .enc-line { color: var(--ink); }
+.open-file [data-kept-back] { border-color: var(--ink) !important; }
+.open-file .stamp-big { white-space: nowrap; flex: none; }
+.open-file .receipt { clip-path: none; }
+.open-file .receipt-facts { flex-wrap: nowrap; border-bottom: 0; }
+.open-file .receipt-facts .fact-n { font-size: inherit !important; }
+.open-file .receipt-facts .fact svg { width: 0.72em; height: 0.72em; }
+.open-file .receipt-facts [data-healed] svg { color: var(--mark); }
+.open-file .deck-strip > .fact { display: none; }
+.open-file .deck-strip .sym svg { width: 0.85em; height: 0.85em; }
+.open-file .tag-out { position: absolute; right: 0; padding: 0; background: none; border: 0; box-shadow: none; color: var(--slip-ink); min-height: 0; width: calc(298 * var(--tag)); height: calc(206 * var(--tag)); }
+.open-file .tag-picture { display: block; position: absolute; inset: 0; }
+.open-file .tag-word { position: absolute; left: calc(88 * var(--tag)); top: calc(72 * var(--tag)); width: calc(170 * var(--tag)); text-align: center; font-size: calc(74 * var(--tag)); line-height: 1.03; letter-spacing: 0.02em; rotate: 25deg; white-space: nowrap; }
+.open-file .tag-word[data-small] { font-size: calc(44 * var(--tag)); top: calc(88 * var(--tag)); }
+.open-file .tag-out:hover:not(:disabled) .tag-picture { filter: brightness(1.08); }
+[data-form="desk"] .open-file { --tag: var(--f); grid-template-columns: calc(404 * var(--f)) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) calc(148 * var(--f)); padding: calc(40 * var(--f)) calc(26 * var(--f)) 0 0; }
+[data-form="desk"] .open-file::before { grid-area: 1 / 2 / 2 / 3; }
+[data-form="desk"] .open-file::after { content: ""; grid-area: 1 / 1 / 2 / 2; background: linear-gradient(100deg, color-mix(in srgb, var(--manila-dark) 30%, transparent), color-mix(in srgb, var(--manila-lit) 45%, transparent) 60%, color-mix(in srgb, var(--manila-dark) 40%, transparent)), var(--file) 0 0 / 260% 100%; box-shadow: calc(10 * var(--f)) calc(14 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
+[data-form="desk"] .open-file > .reward-receipt { grid-area: 1 / 1 / 2 / 2; max-width: none; overflow: visible; padding: calc(44 * var(--f)) calc(24 * var(--f)) 0; }
+[data-form="desk"] .open-file > .col { grid-area: 1 / 2 / 2 / 3; justify-content: flex-start !important; padding: calc(74 * var(--f)) calc(14 * var(--f)) 0; }
+[data-form="desk"] .open-file > .col:has(> .enc-line) { padding-top: calc(20 * var(--f)); gap: calc(46 * var(--f)) !important; }
+[data-form="desk"] .open-file > .col > .enc-line { align-self: flex-start; margin-left: calc(12 * var(--f)); font-size: calc(44 * var(--f)) !important; line-height: 1; }
+[data-form="desk"] .open-file > .col:has(.relic-offer) { padding: calc(120 * var(--f)) calc(36 * var(--f)) 0; }
+[data-form="desk"] .open-file > .reward-foot { grid-area: 2 / 1 / 3 / -1; padding: 0 0 0 calc(10 * var(--f)); }
+[data-form="desk"] .open-file .deck-strip { gap: calc(30 * var(--f)); font-size: calc(40 * var(--f)); }
+[data-form="desk"] .open-file .tag-out { bottom: calc(100 * var(--f)); }
+.file-string { position: absolute; left: calc(378 * var(--f)); bottom: calc(184 * var(--f)); width: calc(820 * var(--f)); overflow: visible; pointer-events: none; transform-origin: 3.4% 54%; }
+[data-form="desk"] .open-file .offer-clip { display: block; position: absolute; z-index: 2; left: 50%; top: calc(-54 * var(--f)); width: calc(43 * var(--f)); translate: -50% 0; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
+.open-file :is(.ware-card, .ware-relic) { filter: drop-shadow(5px 7px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent)); }
+.open-file[data-sheet="side"] .receipt { position: relative; rotate: -1.4deg; box-shadow: calc(4 * var(--f)) calc(6 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); gap: calc(12 * var(--f)); padding: calc(18 * var(--f)); }
+.receipt-place { display: block; overflow: hidden; }
+.open-file[data-sheet="side"] .receipt-place { height: calc(200 * var(--f)); }
+.open-file[data-sheet="side"] .receipt-head { position: absolute; right: calc(8 * var(--f)); top: calc(-26 * var(--f)); width: calc(112 * var(--f)); height: calc(112 * var(--f)); }
+.open-file[data-sheet="side"] .stamp-big { position: absolute; z-index: 1; left: calc(-20 * var(--f)); top: calc(96 * var(--f)); font-size: calc(88 * var(--f)); transform: rotate(-6deg); }
+.open-file[data-sheet="side"] .receipt-case { font-size: calc(42 * var(--f)) !important; }
+.open-file[data-sheet="side"] .receipt-facts { flex-wrap: wrap; font-size: calc(62 * var(--f)); gap: calc(8 * var(--f)) calc(26 * var(--f)); }
+/* The sheet along the file's upper edge. */
+.open-file[data-sheet="edge"] .receipt { flex-direction: row; flex-wrap: nowrap; align-items: center; background: none; }
+.open-file[data-sheet="edge"] .receipt > :not(.stamp-big) { background: var(--paper); }
+.open-file[data-sheet="edge"] .receipt-place { display: none; }
+.open-file[data-sheet="edge"] .stamp-big { transform: rotate(-3deg); }
+.open-file[data-sheet="edge"] .receipt-facts { border: 0; }
+[data-form="desk"] .open-file[data-sheet="edge"] { grid-template-columns: minmax(0, 1fr); padding-top: calc(66 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"]::before { grid-area: 1 / 1 / 2 / 2; }
+[data-form="desk"] .open-file[data-sheet="edge"]::after { content: none; }
+[data-form="desk"] .open-file[data-sheet="edge"] > .reward-receipt { position: absolute; inset: 0; padding: 0 0 0 calc(18 * var(--f)); pointer-events: none; }
+.open-file[data-sheet="edge"] .receipt > * { pointer-events: auto; }
+[data-form="desk"] .open-file[data-sheet="edge"] > .col { grid-area: 1 / 1 / 2 / 2; padding-top: calc(150 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] > .col:has(> .enc-line) { padding-top: calc(100 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt { gap: 14px; padding: 0; min-height: calc(104 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt > :not(.stamp-big, .receipt-head) { padding: 6px 12px; }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt-head { width: calc(88 * var(--f)); height: calc(88 * var(--f)); }
+/* What the case told him lies at the file's foot, where there is room for its lines. */
+[data-form="desk"] .open-file[data-sheet="edge"] .found-list { position: absolute; left: calc(26 * var(--f)); bottom: calc(24 * var(--f)); max-width: 60%; }
+[data-form="desk"] .open-file[data-sheet="edge"] .stamp-big { font-size: calc(72 * var(--f)); }
+[data-form="desk"] .open-file[data-sheet="edge"] .receipt-facts { font-size: calc(54 * var(--f)); }
+/* On a phone the stamp and what it paid, and the symbols on the file itself; what the case told him is in the casebook. */
+[data-form="phone"] .reward-grid.open-file { --tag: calc(0.51 * 1px); grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 48px; padding: 8px 8px 0 4px; }
+[data-form="phone"] .reward-grid.open-file[data-many] { --tag: calc(0.4 * 1px); }
+[data-form="phone"] .reward-grid.open-file::before { position: absolute; left: -8px; top: 0; right: 6px; bottom: 6px; box-shadow: 5px 6px 0 color-mix(in srgb, var(--paper-shade) 55%, transparent); }
+[data-form="phone"] .reward-grid.open-file > .reward-receipt { position: absolute; left: 0; top: -40px; grid-row: auto; overflow: visible; }
+[data-form="phone"] .reward-grid.open-file > .col { grid-area: 1 / 1 / 2 / 2; align-items: flex-start !important; justify-content: flex-start !important; }
+[data-form="phone"] .reward-grid.open-file > .reward-foot { grid-area: 2 / 1 / 3 / 2; padding-left: 8px; }
+[data-form="phone"] .reward-grid.open-file [data-region="options"] { align-self: stretch; }
+[data-form="phone"] .reward-grid.open-file .receipt { flex-direction: row; align-items: center; gap: 10px; padding: 0; height: 40px; clip-path: none; }
+[data-form="phone"] .reward-grid.open-file .receipt > :is(.receipt-head, .receipt-case, .found-list) { display: none; }
+[data-form="phone"] .reward-grid.open-file .receipt > :not(.stamp-big) { height: 36px; padding: 0 10px; box-sizing: border-box; }
+[data-form="phone"] .reward-grid.open-file .receipt-exhibit-name { display: none; }
+[data-form="phone"] .reward-grid.open-file .receipt-exhibits { flex-direction: row; align-items: center; }
+[data-form="phone"] .reward-grid.open-file .stamp-big { font-size: 32px; }
+[data-form="phone"] .reward-grid.open-file .receipt-facts { flex-wrap: nowrap; font-size: 28px; }
+[data-form="phone"] .reward-grid.open-file .deck-strip { gap: 22px; flex-wrap: nowrap; color: var(--ink); font-size: 26px; }
+[data-form="phone"] .reward-grid.open-file .reward-foot > .enc-line { margin: 0 158px 0 auto; }
+[data-form="phone"] .reward-grid.open-file .tag-out { right: -4px; bottom: 0; }
+/* It comes up from below shut and opens; as he chooses, its string pulls tight and it shuts over what is left in it. */
+.open-file::before, .open-file > .col, .file-string, .open-file .tag-out { animation: file-opens calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.open-file::after { animation: from-below calc(240ms * var(--pace)) var(--ease-out) backwards; }
+.open-file > .col { transform-origin: 0 50%; }
+.open-file .tag-out { transform-origin: calc(-1000 * var(--tag)) 50%; }
+.open-file [data-region="options"] > * { animation: none; }
+@keyframes file-opens { from { translate: 0 100vh; scale: 0 1; } 55% { translate: 0 0; scale: 0 1; } }
+.open-file:has([data-goes])::before, .open-file:has([data-goes]) > .col, .open-file:has([data-goes]) .tag-out { animation: file-shuts calc(170ms * var(--pace)) var(--ease-in) calc(60ms * var(--pace)) forwards; }
+.open-file:has([data-goes]) .file-string { animation: string-tight calc(230ms * var(--pace)) var(--ease-in) forwards; }
+@keyframes file-shuts { to { scale: 0 1; } }
+@keyframes string-tight { 30% { scale: 1 0.25; } to { scale: 0 0.25; } }
+.fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 176px 1fr; gap: 24px 18px; padding: 16px 16px 16px 8px; }
 .fence-shelves { gap: 18px; justify-content: center; }
-.fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 16px; }
+.fence-cards { display: grid; grid-template-columns: repeat(6, calc(var(--card-w) * 1.15)); gap: 10px; }
 .fence-cards { --face-k: 1.15; }
 .fence-cards .ware { padding: 0; }
 .under-counter { font-family: var(--font-display); font-size: var(--fs-sm); letter-spacing: 0.08em; color: var(--mark); }
@@ -440,12 +537,6 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 .called-rule { grid-column: 1 / -1; font-family: var(--font-body); font-size: clamp(14px, 1.1vw, 23px); line-height: 1.4; }
 .won-foot { display: flex; gap: 10px; }
 .over-head { flex: 1 0 auto; display: flex; flex-direction: column; gap: 14px; }
-/* After a loss they stand in the column under AGAIN, FROM THE TOP, a row each and smaller than it. */
-.over-grid .bench { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-.over-grid .called { grid-template-rows: auto auto; gap: 2px 12px; padding: 8px 10px; }
-.over-grid .called-face { grid-row: 1 / 3; width: 60px; }
-.over-grid .called-name { font-size: 22px; }
-.over-grid .called-rule { grid-column: 2; font-size: 14px; line-height: 1.3; }
 /* The folder on the new-run page: everybody who tells it another way, small, a signature under one who has signed. */
 .folder { display: flex; flex-wrap: wrap; gap: 8px; }
 button.filed { position: relative; width: 48px; height: 48px; min-height: 0; padding: 0; background: var(--ink); border: var(--stroke-hair) solid var(--line); overflow: visible; }
@@ -470,15 +561,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-who { display: contents; }
 [data-form="phone"] .called-name { font-size: 21px; }
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
-/* On a phone whoever beat him goes beside the word, so that the column under it holds more of them. */
 [data-form="phone"] .over-head { flex: none; }
-[data-form="phone"] .over-head[data-beside] { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-[data-form="phone"] .over-head[data-beside] h1 { font-size: 36px !important; }
-[data-form="phone"] .over-head[data-beside] .end-people { flex: 1; min-width: 0; order: 1; }
-[data-form="phone"] .over-head[data-beside] [data-region="run-count"] { order: 2; }
-[data-form="phone"] .over-grid .called { padding: 5px 8px; }
-[data-form="phone"] .over-grid .called-face { width: 44px; }
-[data-form="phone"] .over-grid .called-name { font-size: 18px; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
 /* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
@@ -491,11 +574,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 .paper-drops { animation: paper-drops calc(320ms * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.6) backwards; }
 @keyframes paper-drops { from { translate: 0 -110vh; rotate: -16deg; } }
 /* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
-.room9-next { flex: none; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 16px; margin-top: 10px; }
 .room9-proved { display: block; margin-top: 4px; }
-.room9-again { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-[data-form="phone"] .room9-next { margin: 0; gap: 8px; }
-[data-form="phone"] .room9-again > .small { font-size: 12.5px; line-height: 1.1; }
 /* The draft a run opens with (Draft.tsx): a page of cards or relics all in sight, a tick on each picked up. */
 .draft { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; padding: 16px; }
 .draft-head { flex: none; height: 76px; display: flex; gap: 16px; align-items: center; justify-content: center; }
@@ -556,6 +635,7 @@ ${frontCss((n) => `calc(${n}px * var(--k))`)}
 .front-side { position: absolute; inset: 0; }
 .front-menu { position: absolute; left: calc(64px * var(--k)); right: 0; bottom: 0; display: flex; flex-direction: column; align-items: flex-start; gap: calc(9px * var(--k)); }
 .front-menu .serif { font-size: max(15px, calc(18px * var(--k))) !important; line-height: 1.3; max-width: calc(480px * var(--k)); }
+.front-menu .hard-does { max-width: none; white-space: nowrap; padding-bottom: calc(6px * var(--k)); }
 .front-menu [data-region="streaks"] { padding-bottom: calc(8px * var(--k)); }
 .new-run-start { padding-bottom: calc(6px * var(--k)); }
 .front-small { gap: calc(16px * var(--k)); }
@@ -634,7 +714,7 @@ export function installRunCss(doc: Document | undefined = globalThis.document): 
   installed = true;
   const el = doc.createElement("style");
   el.id = "yard-run";
-  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS;
+  el.textContent = RUN_CSS + TEACH_CSS + HUB_CSS + PAD_CSS + HIS_CSS + LOSS_CSS;
   doc.head.appendChild(el);
 }
 

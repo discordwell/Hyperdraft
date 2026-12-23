@@ -52,7 +52,8 @@ function wait(): void {
   const next = nextSmall(performance.now());
   setTimeout(() => {
     if (hears.size === 0) return;
-    if (document.visibilityState !== "hidden") for (const fn of hears) fn(next.n);
+    // Nobody sees it where there is no page (audio/turns.tsx listens to a fight without one).
+    if (typeof document !== "undefined" && document.visibilityState !== "hidden") for (const fn of hears) fn(next.n);
     wait();
   }, next.ms + 1);
 }

@@ -752,7 +752,8 @@ export class ActorView {
       from: s.from === null || s.drain > 0 ? null : { left: s.from.left },
       stride: s.stride ?? null,
       does: act ? s.pose : "",
-      winds: s.winds != null && this.acts(s.winds.pose) ? s.winds : null,
+      // Whoever strikes is drawn back for it first, by the joints of the body he stands in: a painted blow has none of its own.
+      winds: s.winds == null ? null : this.acts(s.winds.pose) ? s.winds : { ...s.winds, pose: "attack" },
       blows: s.blows ?? 0,
     };
   }

@@ -14,7 +14,7 @@ import { useForm } from "../../app/box.ts";
 import { useSnap, useStore } from "../../app/context.tsx";
 import { levelOf } from "../../stage/level.ts";
 import { speedFactor } from "../../stage/timing.ts";
-import { PHONE, pressRoom } from "../../theme/css.ts";
+import { METRICS, PHONE, pressRoom } from "../../theme/css.ts";
 import { Glyph, useGlyphTitle } from "../Glyph.tsx";
 import type { TipWords } from "../Tip.tsx";
 import { useTip } from "../Tip.tsx";
@@ -58,9 +58,19 @@ export function HpBar(props: { readonly hp: number; readonly max: number; readon
  */
 export function usePlateText(): (px: number) => number {
   const phone = useForm() === "phone";
-  const least = useStore().skin.tokens.plate.least ?? 0;
+  const least = useDeskLeast();
   return (px) => Math.max(phone ? PHONE.text : least, px);
 }
+
+/** The size a chip's name is printed at under it with Names on, by the chip's `u`. */
+export function useNamePx(): (u: number) => number {
+  const phone = useForm() === "phone";
+  const named = useStore().skin.tokens.plate.named ?? 11;
+  return (u) => Math.max(phone ? 11 : named, 11 * u);
+}
+
+/** The least a number on a desk's plate is drawn at, in design px: the skin's own, or the least anything one reads there is. */
+export const useDeskLeast = (): number => useStore().skin.tokens.plate.least ?? METRICS.deskSize.xs;
 
 /** "47/70": health large, the most small after it, on their own dark back so they read over any picture. */
 export function HpNumbers(props: { readonly figure: FigureId; readonly hp: number; readonly max: number; readonly u: number }) {
@@ -191,7 +201,7 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
   const fs = usePlateText();
   const phone = useForm() === "phone";
   const u = props.u;
-  const labels = snap.shell.settings.labels;
+  const labels = snap.shell.settings.labels, namePx = useNamePx();
   return (
     <span
       {...props.attrs}
@@ -207,7 +217,7 @@ export function ChipFace(props: { readonly glyph: string; readonly u: number; re
         {props.children}
       </span>
       {labels && (
-        <span className="small" data-label-of={props.glyph} style={{ fontSize: Math.max(11, 11 * u), whiteSpace: "nowrap" }}>
+        <span className="small" data-label-of={props.glyph} style={{ fontSize: namePx(u), whiteSpace: "nowrap" }}>
           {title}
         </span>
       )}

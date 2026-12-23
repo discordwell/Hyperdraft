@@ -108,7 +108,7 @@ export function RulesControl(props: { readonly stop?: boolean }) {
   return store.game.words.terms === undefined ? null : <RulesButton {...props} row />;
 }
 
-const STORY_TIP = { title: "The story", line: "Shows how it begins." } as const;
+const STORY_TIP = { title: "The story", line: "Shows the story so far." } as const;
 
 /**
  * The Rules control of a page with no run bar (the title and the new-run page, the ending: the game's own page or the
@@ -153,7 +153,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
  * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
  * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
  */
-function VariantMark(props: { readonly name: string | null; readonly named: boolean }) {
+export function VariantMark(props: { readonly name: string | null; readonly named: boolean }) {
   const deal = useStore().deal();
   return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} named={props.named} />;
 }
@@ -247,7 +247,7 @@ const share = (x: number): number => (Number.isFinite(x) ? Math.min(1, Math.max(
 export function Progress(props: { readonly line: ProgressLine; readonly style?: CSSProperties }) {
   return (
     <div {...{ [ATTR.dress]: "progress" }} style={{ display: "flex", alignItems: "center", gap: 10, padding: "0 12px", height: PROGRESS_H, ...props.style }}>
-      <span className="small" style={{ flex: "none" }}>
+      <span className="small" style={{ flex: "none", fontSize: "var(--fs-md)", lineHeight: 1 }}>
         {props.line.word}
       </span>
       {props.line.parts.map((p, i) => (

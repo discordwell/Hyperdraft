@@ -103,6 +103,14 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0.075, dur: 0.012, type: "bandpass", freq: s.vary(1500, 0.06), q: 1, attack: 0.0006, peak: 0.8 });
     knock(s, 0.076, 300, 0.03, 0.35);
   }),
+  // A slab in the rock of a won fight's room (client/slabs.tsx): it grates out of its bed by a hand's breadth, and stands with a stone's knock.
+  "slab.stands": fx(430, -5, (s) => {
+    for (let i = 0; i < 5; i++) scrape(s, i * 0.046, 0.075, 330 + 45 * i, 420 + 50 * i, 0.75 + 0.06 * i);
+    grit(s, 0.02, 0.21, 16, 800, 2600, [-14, -5]);
+    knock(s, 0.24, 205, 0.09, 0.75);
+    s.burst({ at: 0.24, dur: 0.035, type: "bandpass", freq: s.vary(900, 0.06), q: 0.9, attack: 0.0008, peak: 0.6 });
+    grit(s, 0.25, 0.13, 7, 900, 2600, [-17, -8]);
+  }),
   // The library's three, 5 dB under where it has them, among her own card sounds: a hand dealt was as loud
   // as a heavy blow, and a hand put away louder than her pick on a wolf (2026-12-23, as asked: what
   // stands out from its neighbours). The shuffle, the longest of them, is softer still.
@@ -649,6 +657,29 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 340, 0.035, 0.7);
     swish(s, 0.008, 0.1, 700, 1900, 0.5);
   }),
+  // A ware hung under the cart, set swinging: it knocks on its hook, and once more as it comes back.
+  "stall.sways": fx(720, -17.5, (s) => {
+    for (const [at, peak] of [[0, 1], [0.54, 0.4]] as const) {
+      knock(s, at, 290, 0.07, 0.8 * peak);
+      iron(s, at + 0.012, 1050, 0.11, 0.3 * peak);
+    }
+  }),
+  // A gust along the cloth: it fills, its hem flaps, and it hangs again.
+  "stall.cloth": fx(1700, -25, (s) => {
+    for (const [f, q] of [[430, 0.9], [950, 1.1]] as const) s.chain(s.noise(0, 1.7), s.filter("bandpass", s.vary(f, 0.08), q), s.swell(0, 0.6, 0.15, 0.9, f < 500 ? 0.8 : 0.35));
+    for (const at of [0.5, 0.68, 0.83, 1.02]) s.burst({ at: s.vary(at, 0.03), dur: 0.07, type: "lowpass", freq: s.vary(900, 0.12), q: 0.8, attack: 0.008, peak: 0.9 - 0.45 * at });
+  }),
+  // The carter's dog lifts his head, and the tag at his neck tells of it.
+  "dog.tag": fx(300, -23, (s) => {
+    for (const [at, f, peak] of [[0, 3900, 0.7], [0.055, 4350, 1], [0.13, 3700, 0.5], [0.2, 4200, 0.25]] as const) s.modal(at, [{ f: s.vary(f, 0.02), decay: 0.07, amp: peak * 0.6 }, { f: s.vary(f * 1.52, 0.02), decay: 0.04, amp: peak * 0.25 }]);
+  }),
+  // His tail on the ground as he wags, each time it comes down (client/skin/stall-things.ts `mindsAt`: every fourth step), softer and softer.
+  "dog.tail": fx(1130, -18, (s) => {
+    for (const [i, peak] of [1, 0.75, 0.5, 0.3].entries()) {
+      thump(s, i * 0.333, 125, 0.08, 0.9 * peak);
+      s.burst({ at: i * 0.333, dur: 0.05, type: "lowpass", freq: s.vary(700, 0.1), q: 0.7, attack: 0.002, peak: 0.5 * peak });
+    }
+  }),
   // A card pushed through the slot of the honesty box: its paper over the wood, and its edge on the box's floor.
   "stall.slot": fx(240, -5, (s) => {
     s.burst({ at: 0, dur: 0.01, type: "bandpass", freq: s.vary(1900, 0.06), q: 1.3, attack: 0.0006, peak: 0.6 });
@@ -750,6 +781,21 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
     [[0.13, 1], [0.19, 0.3], [0.235, 0.24], [0.27, 0.18], [0.297, 0.12]].forEach(([at, amp]) => s.modal(at!, [{ f, decay: 0.05, amp: amp! * 0.6 }, { f: f * 1.51, decay: 0.035, amp: amp! * 0.4 }]));
   }),
   // The hand is full: a dull refusal.
+  // Something knocks behind the title's shut gate: a fist on thick oak, its bars jumping in their holes, and the vault behind it
+  // giving the blow back.
+  "gate.knock": fx(560, 1, (s) => {
+    const f = s.vary(126, 0.03);
+    s.modal(0, [
+      { f, decay: 0.2, amp: 0.8 },
+      { f: f * 2.71, decay: 0.12, amp: 0.55 },
+      { f: f * 4.6, decay: 0.07, amp: 0.3 },
+      { f: f * 7.3, decay: 0.03, amp: 0.15 },
+    ]);
+    thump(s, 0.002, 96, 0.2, 0.7);
+    s.burst({ at: 0, dur: 0.035, type: "bandpass", freq: 880, q: 0.8, attack: 0.0008, peak: 0.6 });
+    s.grains({ at: 0.025, span: 0.15, count: 8, dur: [0.003, 0.008], freq: [1300, 3400], q: 5, db: [-24, -14] });
+    s.burst({ at: 0.03, dur: 0.48, type: "lowpass", freq: 460, q: 0.7, attack: 0.03, peak: 0.16 });
+  }),
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });
     s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 400, attack: 0.0008, peak: 0.5 });
@@ -763,7 +809,7 @@ export const DRAWN: { readonly [K in DelveSound]: Patch } = {
  */
 const THROWS: { readonly [K in DelveSound]?: number } = {
   "card.shuffle": 1, "card.over": 2, "card.home": 1, "card.spent": 4, "course.quiet": 2, "course.frost": 2, "ore.lands": 1, "noise.stirs": 2, "fire.stone": 16, "noise.tell": 1, "hit.guarded": 5, "hero.lamp": 5, "foe.climbs": 1,
-  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "walk.step": 2, "ui.over": 2,
+  "foe.flee": 1, "swing.light": 2, "wind.arm": 2, "wind.shell": 10, "body.man": 6, "blow.deep": 1, "move.dig": 1, "night.lamp": 4, "night.burn": 2, "stall.sways": 1, "walk.step": 2, "ui.over": 2,
 };
 
 export const PATCHES = Object.fromEntries(

@@ -161,6 +161,8 @@ describe("the scripted frames", () => {
         const back = JSON.parse(JSON.stringify(f.save)) as DelveState;
         const o = engine.observe(back);
         expect(o, f.id).toEqual(engine.observe(f.save as DelveState));
+        const c = engine.counted!(back);
+        expect([facts.truth(c), facts.where!(c)], `${f.id}, by its counts alone`).toEqual([facts.truth(o), facts.where!(o)]);
         // The wagers' frames play a deal of the game's; every other plays the variant asked for.
         expect(engine.variantOf(back), f.id).toEqual(/deal/.test(f.id) ? expect.stringMatching(/^deal-/) : v);
         engine.present(back);
@@ -535,8 +537,9 @@ describe("the facts", () => {
           continue;
         }
         // A move that will do nothing draws no number, but one that runs her row draws its 0 (2026-12-22; table.tsx `runsRow`).
-        const hits = (x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
-        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit").map((c) => ({ n: c.n, times: c.times }));
+        // One just in waits this turn: its move after that is listed, not over its head (2026-12-23, table.tsx `headOf`).
+        const hits = (x.justIn ? [] : x.intent?.parts ?? []).flatMap((p) => (p.part === "hit" && !x.intent!.hesitate && ((x.intent!.nothing ?? null) === null || p.flags?.includes("stretch") === true) ? [{ n: p.perHit, times: p.hits }] : []));
+        const drawn = (h.intent?.chips ?? []).filter((c) => c.glyph === "hit" || c.glyph === "reach").map((c) => ({ n: c.n, times: c.times }));
         expect(drawn, `${f.id} ${x.name}`).toEqual(hits);
         numbers += hits.length;
       }

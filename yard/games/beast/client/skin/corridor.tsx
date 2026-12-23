@@ -31,9 +31,12 @@ export function Corridor(props: { readonly place: string; readonly w: number; re
     shade.addColorStop(1, "#040914f2");
     paint.fillStyle = shade;
     paint.fillRect(0, line, width, height - line);
-    // Its lamps up: the fight's stage has lights of its own over this wall, and here the wall is all there is.
+    // Its lamps up: the fight's stage has lights of its own over this wall, and here the wall is all there is. For this
+    // one drawing: the next place painted here lay over the last one's light, burnt out (seen between acts, 2026-12-23).
+    paint.save();
     paint.globalCompositeOperation = "lighter";
     paint.drawImage(paint.canvas, 0, 0);
+    paint.restore();
   }, [place]);
   return <canvas ref={el} width={3840 * SHARE} height={1080 * SHARE} aria-hidden="true" style={{ display: "block", width: props.w, height: props.h, objectFit: "cover" }} />;
 }

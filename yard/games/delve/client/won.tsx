@@ -1,5 +1,5 @@
 // What a fight won gives, seen and heard coming in (2026-12-23, as asked: "the ore and gold won come in as things and go to
-// their places on the bar"): the health, the gold and the ore spring from their marks beside "You won the fight.", fly to
+// their places on the bar"): the health, the gold and the ore spring from their marks by the last foe, fly to
 // their counts on the run bar a few at a time, and each count goes up as they land. The bar said the sum already as the page
 // came. The ore of a dig on (digon.tsx `Swing`) is counted as it lands too.
 
@@ -28,6 +28,8 @@ export const WON = { first: 260, kinds: 110, pieces: 45, ms: 460 } as const;
  * after it was dealt; a keepsake as a card; then what stands under them, and the forge.
  */
 export const DEALT = { first: 560, apart: 120, ms: 300, skip: 1080, forge: 1160 } as const;
+/** When her blow opens the rock behind the last foe (skin/theatre.tsx), in the same: as the page comes, and for a second choice on it. */
+export const BREAKS = { first: DEALT.first - 80, next: 110 } as const;
 /** A second choice on the same page, the card after a hard fight's keepsake, waits only for the page to turn: all of it comes so much sooner. */
 const SOONER = DEALT.first - 160;
 /** The page is all there. */
@@ -86,22 +88,30 @@ const offeredOf = (m: Pick<Model, "obs">): number => {
 
 const paceOf = (m: Model): number => (levelOf(m.shell.settings.motion) === "off" ? 0 : speedFactor[m.shell.settings.speed]);
 const at = (ms: number, pace: number) => ({ after: ms * pace, real: true }) as const;
-/** Each thing offered, as it is laid. */
+/** How far into its sound a slab knocks home, ms (audio/patches.ts `slab.stands`). */
+const KNOCKS = 240;
+/** Each thing offered, as it stands out of the rock: stone on stone, and no card laid (2026-12-23). */
 const dealtSounds = (m: Model, sooner: number, pace: number): readonly SoundAsk[] =>
-  Array.from({ length: offeredOf(m) }, (_, i) => ({ sound: "card.laid", rate: 1 + 0.03 * i, ...at(DEALT.first - sooner + i * DEALT.apart + DEALT.ms * 0.62, pace) }));
+  Array.from({ length: offeredOf(m) }, (_, i) => {
+    const from = (DEALT.first - sooner + i * DEALT.apart) * pace;
+    return { sound: "slab.stands", rate: 1 + 0.03 * i, after: Math.max(from, from + DEALT.ms * pace - KNOCKS), real: true };
+  });
 
-/** What is heard as the page comes: each piece as it lands, a little higher each time, and each card as it is laid. The health has its own sound as it leaves its mark: the replay's. */
+/** Her blow on the rock, where it opens on something. */
+const opens = (m: Model, ms: number, pace: number): readonly SoundAsk[] => (offeredOf(m) === 0 ? [] : [{ sound: "course.dug", ...at(ms, pace) }]);
+
+/** What is heard as the page comes: each piece as it lands, a little higher each time, and each slab as it stands. The health has its own sound as it leaves its mark: the replay's. */
 export function wonSounds(m: Model): readonly SoundAsk[] {
   const pieces = piecesOf(m), pace = paceOf(m);
   if (pace === 0) return pieces.length === 0 ? [] : [{ sound: "ore.pay" }];
-  return [...pieces.filter((p) => p.to !== "health").map((p) => ({ sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, ...at(p.at + WON.ms, pace) })), ...dealtSounds(m, 0, pace)];
+  return [...opens(m, BREAKS.first, pace), ...pieces.filter((p) => p.to !== "health").map((p) => ({ sound: p.to === "gold" ? "gold.lands" : "ore.lands", rate: 1 + 0.045 * p.i, ...at(p.at + WON.ms, pace) })), ...dealtSounds(m, 0, pace)];
 }
 
 /** What is heard as another choice comes on the page of the first. */
 export function nextDealtSounds(from: Model, to: Model): readonly SoundAsk[] | null {
   const choice = (m: Model) => (m.obs?.inner.screen.view === "reward" ? (m.obs.inner.screen.choice?.choice ?? null) : null);
   const [was, is] = [choice(from), choice(to)], pace = paceOf(to);
-  return was === null || is === null || was === is || pace === 0 ? null : dealtSounds(to, SOONER, pace);
+  return was === null || is === null || was === is || pace === 0 ? null : [...opens(to, BREAKS.next, pace), ...dealtSounds(to, SOONER, pace)];
 }
 
 const REWARD = '[data-region="reward"]';
@@ -129,6 +139,16 @@ ${REWARD}>[data-zone="reward"] [data-card-uid]{transition:translate ${120 * pace
 ${REWARD}>[data-zone="reward"] button:is(:hover,:focus-visible) [data-card-uid]{translate:0 -7px;scale:1.04}
 }`;
 };
+
+/**
+ * In the room a fight was won in (slabs.tsx) the marks stand on the ground at once, and each slab comes out of the dark of
+ * its bed once her blow has opened the rock, one after another.
+ */
+const slabsCss = (pace: number, sooner: number): string => `
+@keyframes delve-slab-out{0%{opacity:0;filter:brightness(.15);translate:0 6px}20%{opacity:1;filter:brightness(.3)}55%{filter:brightness(.65);translate:0 -3px}100%{filter:none;translate:0 0}}
+${[1, 2, 3, 4, 5].map((i) => `${OFFERED}>:nth-child(${i}){animation:delve-slab-out ${DEALT.ms * pace}ms ${(DEALT.first + (i - 1) * DEALT.apart - sooner) * pace}ms steps(5) backwards}`).join("\n")}
+${REWARD}>[data-won]{animation:none}
+${REWARD}>[data-won]>:nth-child(2),${REWARD}>:is([data-pit],[data-way-on],[data-dig-on]){${`animation:delve-marks-come ${220 * pace}ms ${120 * pace}ms ease-out backwards`}}`;
 
 /** What has been seen to come in, so that a page drawn again brings none of it a second time. */
 const came = new WeakSet<Gained>();
@@ -245,11 +265,11 @@ export function useWon(model: Model): { readonly short: (to: Count) => number; r
 }
 
 /** The page's sheet: how its things come, and once it stands, how those of a second choice do. */
-export function useComes(): string {
+export function useComes(stays = false): string {
   const pace = speedFactor[useSnap().shell.settings.speed], [stands, setStands] = useState(false);
   useEffect(() => {
     const id = setTimeout(() => setStands(true), STANDS * pace);
     return () => clearTimeout(id);
   }, []);
-  return comesCss(pace, stands ? SOONER : 0);
+  return comesCss(pace, stands ? SOONER : 0) + (stays ? slabsCss(pace, stands ? SOONER : 0) : "");
 }

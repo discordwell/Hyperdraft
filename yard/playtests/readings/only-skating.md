@@ -1,10 +1,10 @@
-# Only Skating: the harder Hard of 23 December 2026 (c6c737dea), read by 13:20 UTC
+# Only Skating: Hard as it is out since 15:01 UTC on 23 December 2026 (e956fed73, played as 9dfc4b2e5f, which has the same numbers), read by 15:26 UTC
 
-- **Hard is very hard now: a strong human should win about one run in five.** Our strongest test player, going boldly over the map, won 6 of 30 runs, so 10 to 37 in 100. On the build before (3c643b6c5) it won 16 of the same 30.
-- **A player with a person's habits wins about one run in eight:** 4 of 30, so 5 to 30 in 100, where it won 20 before.
-- **Act 1 is as it was.** What got harder is every boss after it. Suet the Cook takes 25 health from the strongest player (7 before) and Lord Alabaster 34 (10).
-- **The Last Park is the wall for a strong deck.** 19 of the 30 runs got there and 13 ended there, 12 of them on a blow of The Receiver. Before it ended 2 of 18.
-- **One blow ends too many good runs.** 10 of the strongest player's 24 lost runs ended on one blow while it had more than half of its health. For the other player 8 of 26 ended on one doubled blow of a Bailiff.
-- **Lord Alabaster costs by the bleeding of his marks, not by his men:** 26 of the 38 health he takes in a fight, 4 to 7 on each of the first five turns.
-- **What to change first:** a top on what a Bailiff and The Receiver hit for, and a third off Lord Alabaster's marks. The makers' next build has the first of the two, and it is being played now.
-- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 14 of 29, so 31 to 66 in 100. On the same starts it won 8 on the build before (87ad65b9b).
+- **Somebody who plays by habit wins about one in five:** 6 of 28 runs, so 10 to 40 in 100.
+- **Lord Alabaster is a boss now and no longer a wall.** He takes 21 of the strong player's health and ended 1 of 23 meetings, where it was 36 and 11 of 23. Suet the Cook is his equal: 20 health, 2 of 27.
+- **The Last Park decides the run, for both players.** It ended 8 of 22 for the strong one and 8 of 14 for the one with habits. The bleeding takes about 26 health there. What ends it is one more blow, The Receiver's of 22 to 42 on a hand with little Block, or a Bailiff's on turn 3 or 4.
+- **One blow seldom ends a healthy run any more:** 5 of 37 lost runs, where it was 18 of 46. Four of the five were Bailiffs.
+- **Act 1 is safe and Act 2 is the long middle:** of the player with habits 2 of 28 ended in Act 1, 7 in Act 2 and 5 in Act 3.
+- **What to change first:** nothing in how hard it is.
+- How: 57 runs on Hard from the same 30 starts, by two players that see only what a player sees. Three more took over an hour or were still playing and are not counted.

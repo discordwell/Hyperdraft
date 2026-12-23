@@ -7,7 +7,7 @@ import { SOUNDS } from "../../audio/cues.ts";
 import type { Gained, Model } from "../shape.tsx";
 import { cues } from "../beats.tsx";
 import { gainedOf, healedOf } from "../slice.tsx";
-import { DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
+import { BREAKS, DEALT, WON, dugOnSounds, nextDealtSounds, piecesOf, wonSounds } from "../won.tsx";
 
 type Choice = { readonly choice: "card" | "relic"; readonly options: readonly unknown[] };
 /** A page after a fight that gave `gained`, `paid` of it by the map, offering `choice`. */
@@ -42,7 +42,7 @@ describe("what a fight won gives", () => {
     const m = page({ gold: 11, ore: [] }, { healed: 12 });
     expect(sum(m, "health")).toBe(12);
     expect(piecesOf(m)[0]!.to).toBe("health");
-    expect(wonSounds(m).filter((s) => s.sound !== "card.laid")).toHaveLength(6);
+    expect(wonSounds(m).filter((s) => s.sound !== "slab.stands" && s.sound !== "course.dug")).toHaveLength(6);
   });
 
   it("is nothing on the run's first page, and nothing where the fight gave nothing", () => {
@@ -50,22 +50,25 @@ describe("what a fight won gives", () => {
     expect(piecesOf(page(null))).toEqual([]);
   });
 
-  it("is heard as each piece lands and each card is laid, by sounds the game has", () => {
+  it("is heard as each piece lands and each slab stands, by sounds the game has", () => {
     const m = page({ gold: 11, ore: [{ metal: 1, n: 2 }] });
     const sounds = wonSounds(m);
     for (const s of sounds) expect(SOUNDS).toContain(s.sound);
-    expect(sounds.filter((s) => s.sound !== "card.laid").map((s) => s.after)).toEqual(piecesOf(m).map((p) => p.at + WON.ms));
-    const laid = sounds.filter((s) => s.sound === "card.laid").map((s) => s.after!);
+    // 2026-12-23, asked for: "She turns to the rock behind him and strikes it once; three slabs stand in the wall where she struck."
+    expect(sounds.filter((s) => s.sound === "course.dug").map((s) => s.after)).toEqual([BREAKS.first]);
+    expect(sounds.filter((s) => s.sound !== "slab.stands" && s.sound !== "course.dug").map((s) => s.after)).toEqual(piecesOf(m).map((p) => p.at + WON.ms));
+    const laid = sounds.filter((s) => s.sound === "slab.stands").map((s) => s.after!);
     expect(laid).toHaveLength(3);
+    expect(laid[0]).toBeGreaterThan(BREAKS.first);
     expect([laid[1]! - laid[0]!, laid[2]! - laid[1]!]).toEqual([DEALT.apart, DEALT.apart]);
-    expect(wonSounds(page({ gold: 11, ore: [] }, { speed: "fast" }))[0]!.after).toBe((WON.first + WON.ms) / 2);
+    expect(wonSounds(page({ gold: 11, ore: [] }, { speed: "fast" })).find((s) => s.sound === "gold.lands")!.after).toBe((WON.first + WON.ms) / 2);
     // With nothing moving the pay is heard once, at once.
     for (const still of [{ motion: "reduced" }, { speed: "instant" }]) expect(wonSounds(page({ gold: 11, ore: [] }, still))).toEqual([{ sound: "ore.pay" }]);
   });
 
   it("deals the card after a hard fight's keepsake sooner than a first one, and says nothing where the choice stays", () => {
     const [keepsake, card] = [page(null, { choice: { choice: "relic", options: [1, 2] } }), page(null)];
-    expect(nextDealtSounds(keepsake, card)!.map((s) => s.sound)).toEqual(["card.laid", "card.laid", "card.laid"]);
+    expect(nextDealtSounds(keepsake, card)!.map((s) => s.sound)).toEqual(["course.dug", "slab.stands", "slab.stands", "slab.stands"]);
     expect(nextDealtSounds(keepsake, card)![0]!.after!).toBeLessThan(wonSounds(card)[0]!.after!);
     expect(nextDealtSounds(card, card)).toBeNull();
     expect(audio.model!(card, card)).toBeNull();

@@ -26,7 +26,7 @@ const differ: PackWikiData["differ"] = {
   standard: [
     `Each turn you have ${eco.energy} energy and draw ${tuning.draw} cards. When you end your turn, your hand goes to your discard pile.`,
     "Foes show what they will do before they act.",
-    "A won fight pays gold and a card. A hard fight pays a relic as well.",
+    "A won fight pays pearls and a card. A hard fight pays a relic as well.",
     "Each act has a boss at its end. If you lose all your health the run is over.",
   ],
   different: [
@@ -77,7 +77,8 @@ const told: typeof game = {
   content: {
     ...game.content,
     enemies: Object.fromEntries(Object.entries(game.content.enemies).filter(([id]) => !LAST.is(id))),
-    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight)),
+    // A fight that opens in two ways (content/foes/kit.ts `or`) opens here as its slots say, which is what the site reads; the other is told on each foe's page (run.ts `opensPart`).
+    cases: Object.fromEntries(Object.entries(game.content.cases).filter(([id]) => id !== LAST.fight).map(([id, { mech: _or, ...c }]) => [id, c])),
     people: Object.fromEntries(Object.entries(game.content.people).filter(([id]) => id !== "loy")),
     flags: {},
     // Her jars have their words in the glossary; nobody owes her anything, and there is no page of people.

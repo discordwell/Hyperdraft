@@ -28,7 +28,7 @@ import { isPoolOp } from "../mechanics/course/ops/index.ts";
 import { cardText, doesText, tierName, timesWord } from "../mechanics/course/words.ts";
 import type { Grows } from "../mechanics/course/words.ts";
 import { raisesFrom } from "../mechanics/course/forge.ts";
-import { SIGNS, pinnedOf, tierPinned } from "./skin.tsx";
+import { NAMED_PX, SIGNS, pinnedOf, tierPinned } from "./skin.tsx";
 import { KEEP, faceTiers, hitsMore, keptData } from "../mechanics/course/keepsakes.ts";
 import { COURSE_TUNING, courseTuning } from "../mechanics/course/tuning.ts";
 import { driveTimes, foldGives, goesBeside, perCount, temperStep, toppleHits } from "../mechanics/course/standing.ts";
@@ -44,6 +44,7 @@ import { DEN, denW } from "./skin/den.ts";
 import { figureAspect, look } from "./art.tsx";
 import { LIES, doingArt, doingOf, KING_STANDS, kingOver, menOn, slabsUnder } from "./foe-looks.ts";
 import { foePage } from "./things.tsx";
+import { glyphTitle } from "./glyphs.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
@@ -57,6 +58,7 @@ import type { BossKey, BossSeen, CourseScene, Hour } from "./plan.ts";
 import { BELOW, DUSK } from "./plan.ts";
 import { isLow } from "./skin/hurt.ts";
 import { TOLD_LINE_H, chipsApart, phoneFightLayout } from "./phone/fight.tsx";
+import { BELT, FRAMED, LIP, WALL } from "./frame/asked.ts";
 
 // ---- the views a page reads ---------------------------------------------------------------------------------------
 
@@ -174,15 +176,18 @@ const clamp01 = (n: number): number => (n < 0 ? 0 : n > 1 ? 1 : n);
 
 /** The page's edge, and the gaps between its parts. */
 export const EDGE = 16;
-const BAR_H = 36;
+const BAR_H = FRAMED ? 0 : 36;
+/** What her belt takes of the foot, and the rock of the right edge (frame/asked.ts). */
+const FOOT_H = FRAMED ? BELT.desk : 0;
+const SIDE_W = FRAMED ? WALL.desk : 0;
 const BLOCK_GAP = 6;
 const BESIDE_W = 56;
 const PLATE_H = 66;
 /**
- * How much taller a plate stands with Names on: room for a narrow plate's statuses, marks and after tag in three rows,
- * each with its name under it (a crowded fight's plate at 1024 by 768 is 116 px wide).
+ * How much taller a plate stands with Names on: a name's line under its signs, which are few enough for one row
+ * (2026-12-23, bodies first; it kept three rows till then).
  */
-export const NAMES_ROOM = 52;
+export const NAMES_ROOM = 16;
 const HERO_PLATE_W = 214;
 /** How far Wren's figure reaches in front of her feet, as a share of her height: the voxel idle's alpha box (0.293). */
 const HERO_FRONT = 0.3;
@@ -245,8 +250,7 @@ export function tallOf(enemy: string): number | undefined {
  * a one-foe fight stood half the stage long, larger than the elite beside it, and grew once the elite fell).
  */
 const COMMON_PACK = 3;
-const PILE_W = 78;
-const RIGHT_COL = 96;
+const PILE_W = 78, PILE_H = 30;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
 /**
@@ -254,8 +258,10 @@ export const HAND_WIDEST = 112;
  * stands under 16 px at 1728 wide, in the hand too"): 16 px on the glass at 1728 by 934. A phone keeps its own sizes.
  */
 export const READ = 15.5;
-/** How wide UNDO stands on a desk: its word at `READ`. */
-const UNDO_W = 58;
+/** How wide UNDO stands on a desk: its word at `READ`; and how high under Work. */
+const UNDO_W = 58, UNDO_LOW = 36;
+/** The band over the hand's cards. */
+const HAND_OVER = 9;
 /** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
 export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
@@ -310,12 +316,13 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const { w: W, h: H } = box.size;
   const fx = clamp01((W - 1024) / 416);
   const fy = clamp01((H - 768) / 132);
-  const bar: Rect = { x: 0, y: 0, w: W, h: BAR_H };
+  const bar: Rect = FRAMED ? { x: 0, y: H - FOOT_H, w: W, h: FOOT_H } : { x: 0, y: 0, w: W, h: BAR_H };
   // The hand's band. With Names on a card is drawn at its widest at every size, so a line holds a mark's name beside
   // another's (G2 r2, LN191: at 96 px, Chisel's, the Cairn's, Drive Home's and Set a Prop's two marks and their names
   // took two lines, and Temper's and Raise the Fold's three and four, so their pictures gave the words their height).
   const card = handCardOf(W, H, names);
-  const bandTop = H - 10 - card.h - 14;
+  // The cards stand with their feet in the ground at the band's foot.
+  const bandTop = H - FOOT_H - LIP.desk + 2 - card.h - HAND_OVER;
   // The course: blocks sized so the cap fits the width with Work at its end, no taller than the height allows.
   const workW = Math.round(lerp(124, 150, fx));
   const workGap = 14;
@@ -323,7 +330,8 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // The blocks that `span` of them and the den after them may have, short of `right`.
   const sized = (span: number, right: number): number => (right - workGap - courseX - span * BLOCK_GAP) / (span + DEN.w / DEN.h);
   const span = cap > 0 ? cap : COURSE_SPAN;
-  const fullBlock = Math.floor(Math.min(sized(span, W - EDGE - workW), lerp(96, 112, fy)));
+  const right = W - Math.max(EDGE, SIDE_W + 12);
+  const fullBlock = Math.floor(Math.min(sized(span, right - workW), lerp(96, 112, fy)));
   const workX = courseX + span * (fullBlock + BLOCK_GAP) + denW(fullBlock) + workGap;
   const block = len <= span ? fullBlock : Math.floor(sized(len, workX));
   const marks = 26;
@@ -334,11 +342,16 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   const end = courseEnd(course, n);
   const den: Rect = { x: end + BLOCK_GAP, y: course.y + marks + cell - block, w: denW(block), h: block };
   const fullCell = Math.round(fullBlock * 1.3);
-  const work: Rect = { x: workX, y: bandTop - 8 - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 };
+  const foot = bandTop - 8, pastWork = workX + workW + 10, pile = (x: number, y: number, w = PILE_W): Rect => ({ x, y, w, h: PILE_H });
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
-  // no room past Work, and there it stays under the piles, below Work.
-  const pastWork = work.x + work.w + 10;
-  const undo: Rect = { ...(pastWork + UNDO_W <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: UNDO_W, h: 40 };
+  // no room past Work, and there it stands right under it.
+  const level = pastWork + UNDO_W <= right, high = marks + fullCell;
+  const work: Rect = level ? { x: workX, y: foot - fullCell + Math.round((fullCell - 64) / 2), w: workW, h: 64 } : { x: workX, y: foot - high + PILE_H + 6, w: workW, h: Math.min(64, high - PILE_H - UNDO_LOW - 12) };
+  const undo: Rect = level ? { x: pastWork, y: work.y + 12, w: UNDO_W, h: 40 } : { x: workX, y: foot - UNDO_LOW, w: workW, h: UNDO_LOW };
+  // The piles stand past UNDO, one over another, for the hand has the band's whole width; where the window has no room
+  // there, in a row under Work, or over it where UNDO is under it.
+  const pileX = right - PILE_W, third = Math.floor((undo.x + undo.w - workX) / 3), rowY = level ? foot - PILE_H : foot - high;
+  const piles = undo.x + undo.w + 12 <= pileX && level ? { draw: pile(pileX, work.y - 22), discard: pile(pileX, work.y + 16), exhausted: pile(pileX, work.y + 54) } : { draw: pile(workX, rowY, third), discard: pile(workX + third, rowY, third), exhausted: pile(workX + 2 * third, rowY, third) };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -358,7 +371,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   });
   // Past the light: the stage's right edge.
   const rimW = Math.round(Math.max(W * 0.085, RIM_MIN));
-  const rim: Rect = { x: W - EDGE - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
+  const rim: Rect = { x: W - Math.max(EDGE, SIDE_W + 4) - rimW, y: BAR_H, w: rimW, h: ground - BAR_H };
   // Wren stands over the course's start; the foes share the stage's right part, each in a place of its own across it,
   // inside the rim. A foe stands at a person's height unless its figure is too wide for its place: then it is as tall
   // as its place lets it be, a little wider than the place, so a pack reads as a pack and never as one beast. A place is
@@ -416,11 +429,8 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     return place(toldFigure(i), rim.x + inner - toldW / 2 - i * toldW * TOLD_STEP, height, rimW);
   });
   const chipsY = chipsApart(waiting.map((p) => p.intent.y), TOLD_CHIP_H + 4 + (shapes.lined === true && names ? TOLD_LINE_H : 0));
-  // The band: the draw pile at the left, the hand, the discard and used-up piles and UNDO at the right. The hand stands
-  // HAND_GAP from each pile, so a hand of ten at 1024 by 768 lays its cards side by side at 80 px (T7 r4 fixer).
-  const pile = (x: number, y: number): Rect => ({ x, y, w: PILE_W, h: 30 });
-  const right = W - EDGE - RIGHT_COL;
-  const hand: Rect = { x: EDGE + PILE_W + HAND_GAP, y: bandTop + 14, w: right - HAND_GAP - (EDGE + PILE_W + HAND_GAP), h: card.h };
+  // The hand has the band's whole width, for a card is as wide as its blocks.
+  const hand: Rect = { x: 10, y: bandTop + HAND_OVER, w: W - SIDE_W - (SIDE_W === 0 ? 20 : 18), h: card.h };
   return {
     size: box.size,
     bar,
@@ -436,7 +446,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
     work,
     hand,
     card,
-    piles: { draw: pile(EDGE, bandTop + 18), discard: pile(right, bandTop + 18), exhausted: pile(right, bandTop + 54) },
+    piles,
     undo,
   };
 }
@@ -474,9 +484,6 @@ export function hitRoom(w: number, h: number): number {
   return HIT_REACH * h + c.knock * Math.min(2.5, 1 + 0.5 * (MOST_BLOWS - 1)) * s + c.shake * s;
 }
 
-/** The room between the hand and the pile at each side of it. */
-const HAND_GAP = 6;
-
 /**
  * The window sizes a page is read at and the least px it may draw words at each: the harness's `SIZE_GRID` and
  * `screen.text-floor`, held equal by test/look.test.tsx. A copy, so that no player loads harness/targets.ts (2026-12-22).
@@ -495,48 +502,48 @@ export const leastScale = (px: number): number => Math.ceil(100 * Math.max(...TE
  */
 export const NAMES_LEAST = leastScale(NAME_PX);
 
+/** The least a hand card is laid out at, wide or tall: its name and its words stand there whole at the desk's own size (skin.tsx `readsAt`; test/face-room.test.tsx). */
+export const HAND_LAID = [{ w: 109, h: 157 }, { w: 96, h: 165 }] as const;
 /**
- * The size a hand card in `slot` is laid out at, then scaled to its slot: the hand's card (`FightLayout.card`), and no
- * narrower than its widest at 1440, so its marks leave its picture whole (client/test/face-room.test.tsx); with
- * Names on, no wider than keeps its names at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names
- * spec on hall-8 at 1024 by 768): a hand of ten, each card 80 px, laid out at the widest card's 112 px, drew the names
- * at 7.85 px against the floor of 8.
+ * The size a hand card in `slot` is laid out at, then scaled to its slot: the slot's own, and where that is under
+ * `HAND_LAID`, in a full hand or a small window, that size at the slot's shape; with Names on, no larger than keeps its names
+ * at the text floor once scaled. Regression (G2 r2, pnpm gfx:input's names spec on hall-8 at 1024 by 768): a hand of ten,
+ * each card 80 px, laid out at the widest card's 112 px, drew the names at 7.85 px against the floor of 8.
  */
-export function handFull(l: Pick<FightLayout, "card">, slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
-  // A card grown past its widest at 1440 keeps its words' size as a longer hand narrows it: laid out at its slot's own.
-  if (slot.w >= HAND_WIDEST) return { w: slot.w, h: slot.h };
-  const card = l.card.w >= HAND_WIDEST ? l.card : { w: HAND_WIDEST, h: Math.round(HAND_WIDEST * 1.4) };
-  if (!names || slot.w >= card.w * NAMES_LEAST) return card;
-  const w = Math.floor(slot.w / NAMES_LEAST);
-  return { w, h: Math.round(w * 1.4) };
+export function handFull(slot: Pick<Rect, "w" | "h">, names: boolean): { readonly w: number; readonly h: number } {
+  const k = Math.max(names ? NAMES_LEAST : 0, ...HAND_LAID.map((x) => Math.min(1, slot.w / x.w, slot.h / x.h)));
+  if (k === 1) return { w: slot.w, h: slot.h };
+  const w = Math.floor(slot.w / k + 1e-6);
+  return { w, h: Math.round((slot.h * w) / slot.w) };
 }
 
-/**
- * The hand's cards' boxes inside the hand's rect: centred, side by side, never one over another. A hand too full for
- * that draws its cards smaller (T7 r2 fixer, 2026-12-09, looker-screen 2: ten cards at 1024 by 768 stood 78 px apart,
- * and each card's right 18 px lay under the next card; T7 r4 fixer, 2026-12-09, looker-rules 2 and LN37 (5): laid over
- * its neighbour's frame by 5 px, a card of a hand of ten at 1024 by 768 still lay partly under the next).
- */
-/** The least width a card in the hand is drawn at (A3 r1, bold B8): past it, cards overlap rather than shrink. */
-const HAND_LEAST = 80;
+/** The least a block of the hand is drawn wide (A3 r1, bold B8): past it, cards overlap rather than shrink. */
+export const HAND_LEAST = 66;
 
 /** The least of a card the next leaves showing, when the hand overlaps (A3 r1, bold B8). */
 export const HAND_STRIP = 24;
 
-export function handSlots(l: Pick<FightLayout, "hand" | "card">, n: number): readonly Rect[] {
-  if (n <= 0) return [];
-  const fanned = (w: number): number => (n === 1 ? 0 : Math.min(w + 8, (l.hand.w - w) / (n - 1)));
-  // A3 r1 cap 2 (bold B8): the hand has no top. Cards shrink to share the band, down to their least width; past that they
-  // keep it and overlap, each a strip in from the last (HAND_STRIP at the most a turn can draw on the page's sizes).
-  // A grown card (`handCardOf`) gives a longer hand its width first, down to its widest at 1440, and keeps its height.
-  const full = l.card.w <= HAND_WIDEST ? l.card.w : Math.max(HAND_WIDEST, Math.min(l.card.w, Math.floor((l.hand.w + 8) / n) - 8));
-  const w = n === 1 || fanned(full) >= full ? full : Math.max(Math.min(full, HAND_LEAST), Math.floor(l.hand.w / n));
-  const h = w === full ? l.card.h : Math.min(l.card.h, Math.round(w * 1.4));
-  const step = fanned(w);
-  const span = step * (n - 1) + w;
-  const x0 = Math.round((l.hand.w - span) / 2);
-  const y = Math.round((l.card.h - h) / 2);
-  return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * step), y, w, h }));
+/** The room between two cards of the hand. */
+const BLOCKS_GAP = 6;
+/**
+ * The hand's cards' boxes inside the hand's rect: a card is as wide as the blocks it takes, one, two or three (as asked,
+ * 2026-12-23), and they stand in one row, centred, side by side, none over another (T7 r2 and r4 fixers, 2026-12-09, looker-screen
+ * 2, looker-rules 2: at 1024 by 768 each card's right end lay under the next). `takes`: how many each takes. A full hand
+ * narrows every block alike, down to the least; the hand has no top (A3 r1 cap 2), so past that its cards overlap alike.
+ */
+export function handSlots(l: Pick<FightLayout, "hand" | "card">, takes: readonly number[]): readonly Rect[] {
+  const blocks = takes.reduce((a, n) => a + n, 0), n = takes.length;
+  if (blocks === 0) return [];
+  const one = Math.max(HAND_LEAST, Math.min(l.card.w, (l.hand.w + BLOCKS_GAP) / blocks - BLOCKS_GAP)), wide = (k: number) => k * (one + BLOCKS_GAP) - BLOCKS_GAP;
+  const over = Math.max(0, wide(blocks) - l.hand.w), last = wide(takes[n - 1]!);
+  // What a card gives to the next: all of them alike, a strip of each left.
+  const step = (k: number) => wide(k) + BLOCKS_GAP - (n < 2 ? 0 : over / (n - 1));
+  let x = over > 0 ? 0 : (l.hand.w - wide(blocks)) / 2;
+  return takes.map((k, i) => {
+    const r = { x: Math.round(over > 0 && i === n - 1 ? l.hand.w - last : x), y: 0, w: Math.floor(wide(k)), h: l.card.h };
+    x += Math.max(HAND_STRIP, step(k));
+    return r;
+  });
 }
 
 // ---- the stage ----------------------------------------------------------------------------------------------------
@@ -762,12 +769,17 @@ export function waitingOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Wa
   const enc = encounterOf(o?.inner ?? null);
   if (o === null || enc === null) return [];
   const kase = playedGame(o.inner).content.cases[enc.case.id];
+  /** The move the one more on Hard makes first: the fight's own word for him, or his kind's. */
+  const joinerOpens = (enemy: string): string | null => {
+    const id = kase?.hardWaves?.flatMap((w) => w.enemies).find((e) => e.enemy === enemy)?.opensWith?.[0], moves = movesOfKind(o.inner, enemy);
+    return id === undefined || moves === undefined ? opensWith(moves) : (playedGame(o.inner).content.enemies[enemy as EnemyId]?.pattern.actions.find((a) => a.id === id)?.name ?? null);
+  };
   const waves: Waiting[] = wavesComing(o.inner, enc).map((a, k) => {
     const by = a.when === "cleared" && enc.ifCleared?.then === "next" ? kase?.waves.find((w) => typeof w.turn === "number" && w.turn > enc.turn)?.turn : undefined;
     return {
       id: waveFigure(k), enemy: a.enemy, name: a.name, hp: dealtHealth(o.inner, a.enemy), rise: 0, turns: 0, from: a.when, waited: null,
       ...(typeof by === "number" ? { within: by - enc.turn } : {}),
-      ...(a.more ? { second: { turn: enc.turn + 1, opens: opensWith(movesOfKind(o.inner, a.enemy)) } } : {}),
+      ...(a.more ? { second: { turn: enc.turn + 1, opens: joinerOpens(a.enemy) } } : {}),
     };
   });
   const told: Waiting[] = (noiseOf(o)?.told ?? []).map((t, k) => ({ id: toldFigure(k), enemy: t.kind, name: t.name, hp: t.hp, rise: t.rise, turns: t.turns, from: "noise", waited: t.waited ?? null, ...(t.low === undefined ? {} : { low: t.low }) }));
@@ -960,7 +972,7 @@ export function sceneOf(m: Model, box: DesignBox): StageScene | null {
     const w = Math.max(OVER.w, f.height * figureAspect(drawn.art)), y = f.intent.y - OVER.h;
     return [{ x: f.feet.x - w / 2, y, w, h: f.feet.y - y }, f.plate].map((r) => ({ ...r, x: r.x - l.stage.x, y: r.y - l.stage.y }));
   });
-  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, below: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
+  const scene: CourseScene = { rect: l.stage, told: tells, backdrop: look.backdrop(place), figures: [...figures, ...waiting], acting: null, bandTop: l.bandTop, spots, row: cellAt(l.course, 0).y - l.stage.y, hollow: { x: l.den.x + l.den.w * 0.65 - l.stage.x, y: l.den.y + l.den.h * 0.15 - l.stage.y }, yard: course?.foes.some((f) => f.ask === "maren") === true, low: isLow(m.view?.inner.hp ?? o.inner.run.hp, o.inner.run.maxHp), boss: bossSeen(m, box.form), hole: course?.behind === undefined ? null : { boards: course.behind.boards }, climbedDown: [...belowOn(m)], hour: hourAt(place, o.inner.run.map, enc.case.id) };
   return scene;
 }
 
@@ -994,15 +1006,13 @@ export function statusChips(s: Statuses): StatusChip[] {
 const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.id === id)?.name ?? id;
 
 /**
- * A hit's flags (core PartView `flags`, types.ts HitFlag) as glyphs and their words, each a whole sentence about the hit
- * or the hits it rides on: what it does to walls and to the course (T7 r7 fixer, 2026-12-10, looker-rules 1: "hits you 2
+ * A hit's flags (core PartView `flags`, types.ts HitFlag) but the one that it passes walls, which is the hit's own sign
+ * (`partsOf`), as glyphs and their words, each a whole sentence about the hit or the hits it rides on: what it does to walls and to the course (T7 r7 fixer, 2026-12-10, looker-rules 1: "hits you 2
  * times for 14, this hit passes your walls" called two hits "this hit").
  */
 function flagParts(flags: readonly string[], hits: number): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] {
-  const these = hits > 1 ? "These hits pass" : "The hit passes";
   const strike = hits > 1 ? "These hits strike" : "The hit strikes";
   return flags.flatMap((f): { readonly glyph: GlyphName; readonly n: number | null; readonly line: string }[] => {
-    if (f === "reach") return [{ glyph: "reach" as GlyphName, n: null, line: `${these} your walls.` }];
     if (f === "batter") return [{ glyph: "batter" as GlyphName, n: null, line: `${strike} walls twice as hard.` }];
     if (f === "stretch") return [{ glyph: "stretch" as GlyphName, n: null, line: "It runs the longest unbroken stretch of your row." }];
     return [];
@@ -1018,6 +1028,8 @@ function statusNote(id: string): string {
 /** The mark of what a foe's own rule does in its move's place (2026-12-22, course/index.ts `ASIDE_TEXT`), as its sign has it (signs.tsx). */
 const OWN_MARK: Readonly<Record<string, GlyphName>> = { eats: "claim", fells: "jaws" };
 
+const hitLine = (p: { readonly hits: number; readonly perHit: number }): string => (p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.`);
+
 /**
  * One part of an intent as glyphs, each with what it does as a whole sentence whose subject is the foe ("It hits you for
  * 14."), without the move's name; null for a part with no words of its own (T7 r7 fixer, 2026-12-10, looker-rules 1:
@@ -1028,7 +1040,7 @@ function partsOf(p: PartView): { readonly glyph: string; readonly n: number | nu
     case "hit":
       if (!isBlow(p)) return [];
       if (p.flags?.includes(BEHIND) === true) return [{ glyph: "behind", n: p.perHit, times: p.hits, line: `${p.hits > 1 ? `Each time it hits you for ${p.perHit} more` : `It hits you for ${p.perHit} more`} from behind. Your walls do not stop that, your Guard does.` }];
-      return [{ glyph: "hit", n: p.perHit, times: p.hits, line: p.hits > 1 ? `It hits you ${p.hits} times for ${p.perHit}.` : `It hits you for ${p.perHit}.` }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
+      return [p.flags?.includes("reach") === true ? { glyph: "reach", n: p.perHit, times: p.hits, line: `${hitLine(p)} ${p.hits > 1 ? "These hits pass" : "The hit passes"} your walls.` } : { glyph: "hit", n: p.perHit, times: p.hits, line: hitLine(p) }, ...flagParts(p.flags ?? [], p.hits).map((x) => ({ ...x, times: 1 }))];
     case "block":
       return [{ glyph: "guard", n: p.amount, times: 1, line: p.to === "self" ? `It gains ${p.amount} Guard.` : `It gives ${p.amount} Guard to the foe beside it.` }];
     case "status": {
@@ -1073,6 +1085,9 @@ export function bothSides(i: IntentView | null, course: Pick<CourseView, "behind
     }),
   };
 }
+
+/** A foe's move while a card on the course as laid makes the walls meet every hit (`reachHeld`): none of its hits passes them. */
+export const metByWalls = (i: IntentView | null): IntentView | null => (i === null ? null : { ...i, parts: i.parts.map((p) => (p.part === "hit" && p.flags !== undefined ? { ...p, flags: p.flags.filter((f) => f !== "reach") } : p)) });
 
 /** A sentence as the text game's move words end it: a full stop where it has none. */
 const sentence = (t: string): string => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
@@ -1213,8 +1228,34 @@ export function markName(glyph: GlyphName): string {
 }
 const MARK_NAMES: Partial<Record<GlyphName, string>> = { front: "Front", lit: "Lit", dark: "Dark", night: "Night", snap: "Snaps", reach: "Reach", closing: "Closing" };
 
-/** A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. `does`: what that does here, by its signs, drawn after the glyph. */
-export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly does?: readonly GlyphName[]; readonly tip: { readonly title: string; readonly line: string } };
+/**
+ * A foe's mark on the course (CourseView.foes): a glyph, a number or none, and its words. `does`: what that does here, by
+ * its signs, drawn after the glyph. `now`: it changes something this turn, so it stands under the foe's feet; the others
+ * are counted there and listed where the foe is pointed at or pressed (2026-12-23, as asked: "under its feet health and at
+ * most the marks that change something this turn; everything else opens with a press or the pointer on the foe").
+ */
+export type Mark = { readonly glyph: GlyphName; readonly n: number | null; readonly does?: readonly GlyphName[]; readonly now?: boolean; readonly tip: { readonly title: string; readonly line: string } };
+
+/**
+ * A blow as its chips say it: from the front, past her walls, from behind her, or the closed eye for how hard. Regression
+ * (2026-12-23): that a blow passes walls was a second sign, which went under the foe's feet and from there into its count,
+ * so a wall was laid against a blow of 26 that no wall meets. As asked: "a blow past walls wears the arc over the block IN
+ * PLACE of the plain arrow ... with its number beside it".
+ */
+const BLOW: ReadonlySet<string> = new Set(["hit", "reach", "behind", "unread"]);
+
+/**
+ * A foe's move as its head wears it, and the rest of it as marks for its feet (2026-12-23, as asked: "BODIES FIRST. Above
+ * a head only what the foe is about to do (its blow and number, or its one sign)").
+ */
+export function headOf(intent: Intent | null): { readonly over: Intent | null; readonly rest: readonly Mark[] } {
+  if (intent === null || intent.chips.length < 2) return { over: intent, rest: [] };
+  const waits = intent.chips[0]!.glyph === "waits";
+  const blow = waits ? [] : intent.chips.filter((c) => BLOW.has(c.glyph));
+  const over = blow.length > 0 ? blow : intent.chips.slice(0, 1);
+  const rest = intent.chips.filter((c) => !over.includes(c)).map((c): Mark => ({ glyph: c.glyph as GlyphName, n: c.n, now: !waits && c.glyph === "batter", tip: { title: glyphTitle(c.glyph), line: c.tip } }));
+  return { over: { ...intent, chips: over }, rest };
+}
 
 /**
  * What the dark does in each place, by its signs: on the meadow it hides a move and lets its blow by Guard, in the caves it
@@ -1280,9 +1321,9 @@ const NIGHT_LIT_FELL = "Something the dark woke. It stands in the light already,
  * A foe's marks, from the course's view of it: the front one, lit or unlit, a night thing, and what it snaps back for.
  * On the Fell an unlit foe's mark stands beside its unread stamp and says only a wall stops its hits; a night thing in
  * the dark there says what the light laid in the row does to it (`light`, the forecast's). `ring`: how many Standing Stones stand.
- * `seen`: its move shows though the dark hides most (rule light.hall), so its mark doesn't say it is hidden.
+ * `strikes`: whether its move this turn may be a blow. That a move is hidden is said over its head.
  */
-export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0, seen = false): Mark[] {
+export function marksOf(f: CourseView["foes"][number] | undefined, place: Place, light: RowLight | null = null, hat = false, reach: Reach = NO_REACH, ring = 0, strikes = true): Mark[] {
   if (f === undefined) return [];
   const unlit = (hat ? UNLIT_HAT : UNLIT)[place];
   const out: Mark[] = [];
@@ -1290,22 +1331,22 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
   // A light laid in the row lights it when it fires, and the mark says so before Work (T7 r6 fixer, 2026-12-09,
   // looker-first-timer F8: a dark foe's tag said nothing of the light reaching it).
   const lights = !f.lit && light?.laid === true ? { ...unlit, line: `${unlit.line} The light on your course lights it when it fires.` } : unlit;
-  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "salt" ? {} : { does: (hat ? DARK_DOES.hall : DARK_DOES[place]).filter((g) => g !== "unread" || !seen) }), tip: lights });
+  out.push(f.lit ? { glyph: "lit", n: null, tip: { title: "Lit", line: "In the light, so you can see what it will do." } } : { glyph: "dark", n: null, ...(place === "fell" && !hat ? { does: DARK_DOES.fell.filter((g) => g !== "unread"), now: strikes } : {}), tip: lights });
   const row = place === "fell" && !f.lit && light?.laid === true ? ` ${light.lost ? NIGHT_ROW.lost : NIGHT_ROW.kept}` : "";
   if (f.night) out.push({ glyph: "night", n: null, tip: { title: "A night thing", line: place === "fell" && f.lit ? NIGHT_LIT_FELL : `${hat && place === "salt" ? NIGHT.hall : NIGHT[place]}${row}` } });
-  if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
+  if (f.snaps > 0) out.push({ glyph: "snap", n: f.snaps, now: true, tip: { title: `Snaps back ${f.snaps}`, line: f.snapsPast === true ? "Every hit of a card you lay draws one, past any wall. Only Guard meets it." : "When a card you lay hits it while no wall stands, it hits back at once." } });
   // 2026-12-22, the foes' round: what a foe asks is on it from the first turn. A Mender's goes once he has nobody left to get up.
-  if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
-  if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
-  if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
-  if (f.ask === "shell" && (f.n ?? 0) > 0) out.push({ glyph: "ring", n: f.n!, tip: { title: `${f.n} ${f.n === 1 ? "ring" : "rings"} on its shell`, line: "Each is in the number of its blow. Every card the shut shell stops breaks one." } });
+  if ((f.ask === "tender" || f.ask === "tender2") && (f.n ?? 0) > 0) out.push({ glyph: "got-up", n: null, now: true, tip: { title: "Gets the fallen up", line: "Fell another foe while he stands, and on his turn it gets up again, as good as new. Each foe gets up once." } });
+  if (f.ask === "ringstone" && f.front && ring > 1) out.push({ glyph: "turned", n: null, now: true, tip: { title: "The ring turns", line: "Strike it, and it goes to the back of the ring. The next Stone faces you." } });
+  if (f.ask === "stone") out.push({ glyph: "stuck", n: f.n ?? 0, now: true, tip: { title: `${f.n ?? 0} of 3 cards stuck`, line: "The first card you lay that strikes it each Work sticks in it. The third splits it." } });
+  if (f.ask === "shell" && (f.n ?? 0) > 0) out.push({ glyph: "ring", n: f.n!, now: true, tip: { title: `${f.n} ${f.n === 1 ? "ring" : "rings"} on its shell`, line: "Each is in the number of its blow. Every card the shut shell stops breaks one." } });
   if (f.ask === "maren" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore dug since his last Break`, line: `Each takes ${ORE_OFF_BREAK} off his next Break, so it will be ${ORE_OFF_BREAK * f.n!} less.` } });
   if (f.ask === "household" && f.mines === "next") out.push({ glyph: "foe-pick", n: null, tip: { title: "Next turn he digs under a wall", line: "His pick will lie under your thickest wall, and that wall won't meet it. Guard laid before it will, and so will another wall." } });
   if (f.ask === "noonman" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `Carries ${f.n} of your ore`, line: "Each makes its hits 2 harder. Fell it, and the ore is yours." } });
-  if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
+  if (f.as === "veined" && (f.n ?? 0) > 0) out.push({ glyph: "seam", n: f.n!, now: true, tip: { title: `${f.n} ore in it`, line: "Fell it from the block it faces, and the ore is yours. From any other, it's lost." } });
   // 2026-12-22, as asked: the number he asks now stands on his sack, so it is read without words.
-  if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
-  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
+  if (f.ask === "thief" && f.asks !== undefined && (f.n ?? 0) > 0) out.push({ glyph: "loosed", n: f.asks, now: true, tip: { title: `One card for ${f.asks} shakes a light loose`, line: `The first card each Work to take ${f.asks} from him shakes a light out of his sack.` } });
+  if (reach.moves.length > 0) out.push({ glyph: "reach", n: null, now: strikes && !reach.held && reach.next === undefined, tip: { title: "Reaches past your walls", line: reachLine(reach, place === "fell" && !f.lit && !hat) } });
   return out;
 }
 
@@ -1316,7 +1357,7 @@ export function marksOf(f: CourseView["foes"][number] | undefined, place: Place,
 export function closingMark(noise: NoiseView | null, uid: number): Mark[] {
   const d = noise?.draws ?? null;
   const foe = d?.foes.find((x) => x.uid === uid);
-  return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
+  return d === null || foe === undefined ? [] : [{ glyph: "closing", n: d.turns, now: true, tip: { title: "The dark draws in", line: `${drawsWords(d)} Take ${foe.more} more health off this one and it stops.` } }];
 }
 
 /**
@@ -1329,8 +1370,8 @@ export const cutOf = (f: CourseView["foes"][number] | undefined, max: number, lo
 /** A move whose hits pass Wren's walls: `whole` when each of its hits does, not only some (the King's Great Blow). */
 export type Reaching = { readonly name: string; readonly whole: boolean };
 
-/** A foe's moves that pass walls, and whether the course as laid holds them to the walls this turn (Get Behind the Wall). */
-export type Reach = { readonly moves: readonly Reaching[]; readonly held: boolean };
+/** A foe's moves that pass walls, and whether the course as laid holds them to the walls this turn (Get Behind the Wall). `next`: whether its next move is one of them, absent where that cannot be told. */
+export type Reach = { readonly moves: readonly Reaching[]; readonly held: boolean; readonly next?: boolean };
 const NO_REACH: Reach = { moves: [], held: false };
 
 /**
@@ -1403,7 +1444,7 @@ export type FigureHeld = { readonly figure: FigureId; readonly statuses: Readonl
 
 /**
  * Each figure of a fight as the observation holds it, for `screen.truth`: Wren's statuses, and each foe's statuses and
- * its intent as the glyphs `intentOf` draws it with, or unread while hidden (T7 r4 fixer, 2026-12-09, LN37 (1),
+ * its intent as the glyphs its head wears (`headOf`), or unread while hidden (T7 r4 fixer, 2026-12-09, LN37 (1),
  * looker-rules 3, looker-screen 3: delve stated no figures, so the gate compared none of its statuses or intents).
  */
 export function figuresOf(o: Observation): readonly FigureHeld[] {
@@ -1413,7 +1454,7 @@ export function figuresOf(o: Observation): readonly FigureHeld[] {
   return [
     { figure: HERO, statuses: held(e.statuses), intent: null },
     ...e.enemies.map((x) => {
-      const i = intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined);
+      const i = headOf(intentOf(bothSides(x.intent, course), x.intentHidden === true, x.justIn, x.intentHidden === true ? nextInDark(x.enemy, x.moves) : undefined)).over;
       return { figure: foeFigure(x.uid as unknown as number), statuses: held(x.statuses), intent: i === null ? null : { unread: i.unread, chips: i.chips.map((c) => ({ glyph: c.glyph, n: c.n, times: c.times })) } };
     }),
   ];
@@ -1503,9 +1544,15 @@ export function foePlate(e: EnemyView, now: { readonly hp: number; readonly stat
  * the marks stood beside the intent over the head, where "snaps back 6" read as a second hit and three foes' heads ran
  * together at 1024 by 768).
  */
-export function statusLine(plate: Rect): Rect {
-  return { x: plate.x + 3, y: plate.y + STATUS_TOP, w: plate.w - 6, h: plate.h - STATUS_TOP };
+export function statusLine(plate: Rect, phone = false): Rect {
+  // A phone's plate is a finger tall: the line is its foot, under the health at its top (2026-12-23; it stood over the
+  // plate till then, on the foe's body).
+  const top = phone ? plate.h - PHONE_LINE_H : STATUS_TOP;
+  return { x: plate.x + 3, y: plate.y + top, w: plate.w - 6, h: plate.h - top };
 }
+
+/** The room a foe's signs take at the foot of its plate on a phone: one row at `LINE_U`. */
+const PHONE_LINE_H = 22;
 
 /** Where a foe's status line starts in its plate: under the health row, whose Guard shield stands 30 px tall at scale 1. */
 const STATUS_TOP = 34;
@@ -1549,9 +1596,11 @@ export type LineItem = (u: number, least?: number) => number;
 
 /** How wide a name printed under a glyph stands at `px`: a share of its size a letter, generous for the words' face. */
 export const nameWidth = (name: string, px: number): number => name.length * px * 0.66;
-/** The size a status chip's name is printed at under it (the shell's ChipFace), and a mark's (fight.tsx `MarkView`). */
-export const chipNamePx = (u: number): number => Math.max(11, 11 * u);
-export const markNamePx = (u: number): number => Math.max(9, 11 * u);
+/** The size a sign's name is printed at under it on the desk: the shell's ChipFace, and fight.tsx `MarkView`. */
+export const chipNamePx = (u: number): number => Math.max(NAMED_PX, 11 * u);
+
+/** The scale a foe's line is drawn at where it has the room. */
+export const LINE_U = 0.8;
 
 /** A status chip with `digits` in its number, and with Names on its name under it. */
 export const chipItem =
@@ -1562,14 +1611,14 @@ export const chipItem =
 export const markItem =
   (digits: number, name = "", more = 0): LineItem =>
   (u, least) =>
-    Math.max(markWidth(u, digits, least) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
+    Math.max(markWidth(u, digits, least) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, chipNamePx(u)) + 2 * 2 * u);
 
 /**
  * The scale a status line's items are drawn at: the largest, up to 0.8, at which every item stands inside the line, in as
  * few lines as its height holds.
  */
 export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, names = false, least = 0): number {
-  for (let u = 0.8; u > 0.45; u -= 0.05) {
+  for (let u = LINE_U; u > 0.45; u -= 0.05) {
     if (lineFits(items, line, u, names, least)) return Math.round(u * 100) / 100;
   }
   return 0.45;

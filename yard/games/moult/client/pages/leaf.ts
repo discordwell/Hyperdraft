@@ -14,8 +14,6 @@ const small = (name: string): boolean => /^(drawer|over):/.test(name) && !name.s
 const FRONT = ["title", "newRun"];
 
 export function turn(from: string, to: string): { readonly ms: number } | null | undefined {
-  // From one picture of the story to the next the leaf stays, and what is in its frame changes (scene.tsx).
-  if (from.startsWith(STORY) && to.startsWith(STORY)) return null;
   if (small(from) || small(to) || (FRONT.includes(from) && FRONT.includes(to))) return undefined;
   return { ms: to === "ending" || to === "title" ? LAST_LEAF_MS : LEAF_MS };
 }

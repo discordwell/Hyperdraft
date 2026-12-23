@@ -22,23 +22,25 @@
 import type { ReactNode } from "react";
 import type { Game, Line, Observation } from "../../../packages/core/src/index.ts";
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
-import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
+import type { BarDress, DesignBox, DressItem, Frame, ProgressLine, Rect } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
-import { pieceCaseId, sceneOf } from "../content/fights.ts";
+import { sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
+import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { BAR_H } from "./table.tsx";
+import { LOOK, wholePicture } from "./look.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
@@ -105,15 +107,14 @@ export const DRESSED_BAR = BAR_H + PROGRESS_H;
  * The picture's window on the site's paper page: under the dressed bar, with a strip of the page between, and a margin
  * of the page round its other three sides. A window round the picture, never a viewfinder over it (packet, section 2).
  */
-const frame: Frame = {
-  window: (box: DesignBox) => {
-    // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
-    if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
-    const y = DRESSED_BAR + Math.round(INSET * 0.6);
-    return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
-  },
-  radius: RADIUS,
+export const windowIn = (box: DesignBox): Rect => {
+  if (LOOK !== null) return wholePicture(box);
+  // A phone has no page round its video: the window is the whole page under the bar (the kit's stage 2, 2026-12-19).
+  if (box.form === "phone") return { x: 0, y: PHONE.bar, w: box.size.w, h: box.size.h - PHONE.bar };
+  const y = DRESSED_BAR + Math.round(INSET * 0.6);
+  return { x: INSET, y, w: box.size.w - 2 * INSET, h: box.size.h - y - INSET };
 };
+const frame: Frame = { window: windowIn, radius: LOOK === null ? RADIUS : 0 };
 
 // ---- the bar's dress ----------------------------------------------------------------------------------------------------
 
@@ -360,6 +361,8 @@ function whoSays(l: Line): string {
 export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  // Nobody has a word in the quiet before a boss, whose name is not up yet (quiet.ts).
+  if (inQuiet(m)) return [];
   // The gate's two great moments are said as they are seen, and not once the step has played to its end.
   // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
   // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.
@@ -368,7 +371,7 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
   if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
   if (m.told?.gate === "in" || m.told?.gate === "there" || m.told?.gate === "stands") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
-  // What SCP-3125's part says goes with it, as the door shuts on it (2026-12-23): its last line stood on until its turn had been told.
+  // What is said beside SCP-3125's part goes with it, as the door shuts on it (2026-12-23).
   if (partIsShut(o, m.view)) return [];
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
@@ -377,16 +380,14 @@ export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Par
 // ---- the front gate's lines (A4 r3, the act-three author; mechanics/cage/gate.ts) ------------------------------------------
 
 /**
- * The gate's lines by its chain's stage (bible a3-boss). 2026-12-23, the coordinator: a boss says his one line as he comes
- * in, and only his own, so the Doorman's two forms say one each (the second's is the owner's, LN696) on their first turn;
- * and "everything of SCP-3125 stays exactly as it is": at its room's open door Ruth's, once in the rest, a beat a turn,
- * the last held.
+ * The gate's lines by its chain's stage (bible a3-boss): the Doorman Unlocked's own (LN696) on his first turn, and Ruth's,
+ * who comes along, on the first in SCP-3125's room. Nobody says another word there (2026-12-23, as asked).
  */
 const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[]>>> = (() => {
   const scene = sceneOf("a3-boss");
   const l = scene.lines ?? [];
   const beats = (lines: readonly (StoryScene["opening"] | undefined)[]) => lines.flatMap((x) => (x === undefined ? [] : beatsOf(speakerName(x.by), x.text)));
-  return { one: [[...FIGHT_LINES.get(pieceCaseId({ key: "a3_gate" }))!], []], two: [...beats([l[3]]), []], door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
+  return { two: [...beats([l[3]]), []], part: [...beats([l[5]]), []] };
 })();
 
 /** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
