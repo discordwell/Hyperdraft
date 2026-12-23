@@ -141,7 +141,7 @@ export function RunBar(props: { readonly m: Model; readonly box: DesignBox; read
   if (o === null) return null;
   const { box, send, foot } = props;
   const { now, hp } = held(props.m, o);
-  const on = { o, now, box, send, foot, deedsThen: props.deedsThen };
+  const on = { o, now, box, send, foot, deedsThen: props.deedsThen, asks: props.m.local.asks };
   return (
     <>
       <WentNote m={props.m} box={box} />
