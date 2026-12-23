@@ -197,7 +197,7 @@ export const STORY_TITLE = "The story";
 
 /** What a hover says of a thing nobody has described yet, by what it is. */
 export const TIP_SAY = {
-  part: "A part.", person: "Somebody who may come aboard.", arm: "An arm: one more place for a hand.", foe: "A ship of the Orders.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
+  part: "A part.", person: "Somebody who may come aboard.", arm: "An arm: one more place for a hand.", foe: "A ship of the siege.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
 } as const;
 export const FAR_SAY = (n: number, share: string): string => `${days(n)} from the way in: ${share}`;
 

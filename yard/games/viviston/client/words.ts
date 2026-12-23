@@ -13,7 +13,7 @@ export const lights = (n: number): string => s(n, "light");
 export const TITLE_WORDS = {
   hook: "You are a freighter made of four hundred people, and you have a delivery for a city under siege.",
   fresh: "New run",
-  regular: { title: "Regular", line: "The Orders hit more softly." },
+  regular: { title: "Regular", line: "The siege hits more softly." },
   hard: { title: "Hard", line: "The game as it is meant." },
   go: { title: "Continue", line: "Go on with the run you left." },
   waits: (hard: boolean, act: number, day: number): string => `${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,

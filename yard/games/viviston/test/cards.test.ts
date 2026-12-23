@@ -9,6 +9,13 @@ import { book, tongue } from "../content/index.ts";
 import { textOf } from "../fight/words.ts";
 import { ENTRIES, FIGHT_RULES, PART_IDS } from "../wiki/pages.ts";
 import { sheetOf } from "../wiki/source.ts";
+import * as WORDS from "../client/words.ts";
+import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
+import { PEOPLE } from "../story/people.ts";
+import * as SAID from "../story/said.ts";
+import * as SEAMS from "../story/seams.ts";
+import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
+import { SIGNALS } from "../story/signals.ts";
 
 /** Words no card may use, with what to say in their place. */
 const VAGUE: readonly (readonly [RegExp, string])[] = [
@@ -36,4 +43,14 @@ test("nor does the wiki, on the page of any of them or of a word of the fight", 
 test("each other hand on what the Shared Tendon holds is worth three, and each hand elsewhere one", () => {
   expect(textOf(PARTS["everybodyPull"]!, "own")).toBe("+3 grip for each other hand on what this one holds, +1 for each hand on anything else.");
   expect(textOf(PARTS["tinOpener"]!, "metal")).toContain("The next throw at that ship hurts it twice as much.");
+});
+
+/** Every sentence somewhere in this, whatever it hangs on. */
+const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(sentences) : []);
+test("whoever holds the siege is one of three peoples, and nobody a player reads of is of the four before them", () => {
+  // The ships of the four were taken out, and every name and word of theirs with them (asked for so by the lead, 2026-12-22).
+  const said = [WORDS, NAMES, SIGNAL_NAMES, PEOPLE, SAID, SEAMS, SHIPS, HARD, BOSSES, SIGNALS, Object.values(PARTS).map((p) => [p.name, textOf(p, null)]), ENTRIES.map((e) => [e.title, e.text])].flatMap(sentences);
+  expect(said.length).toBeGreaterThan(1000);
+  expect(said.filter((x) => /[a-z,] (Drawn|Poured|Still|Hollow)\b|\bOrders\b|Holtzmann/.test(x))).toEqual([]);
+  for (const people of ["Melk", "Bitaxi", "Court"]) expect(said.some((x) => new RegExp(`\\b${people}\\b`).test(x)), people).toBe(true);
 });

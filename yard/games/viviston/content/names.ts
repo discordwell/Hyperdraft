@@ -25,8 +25,8 @@ export const SALVAGE_NAMES: Record<keyof typeof SALVAGE, string> = {
 /** Apart from the others: a signal may be called for the person it is about, by the same id. */
 export const SIGNAL_NAMES: Record<keyof typeof SIGNALS, string> = {
   sister: "Somebody's Sister", usher: "One Degree Too Warm", knocking: "Knocking", asleep: "Nine Days On",
-  rentedArm: "An Arm for Hire", ticking: "Still Winding", vote: "The Vote", afloat: "A Strong Grip",
-  tableLaid: "All Untied", dinner: "Talk First", fairExchange: "The Fair Exchange", directions: "Ten in a Hull for Four", school: "Thirty on a Vane",
+  rentedArm: "An Arm for Hire", ticking: "Still Burning", vote: "The Vote", afloat: "A Strong Grip",
+  tableLaid: "Every Perch Empty", dinner: "Talk First", fairExchange: "The Fair Exchange", directions: "Ten in a Hull for Four", school: "Thirty at the Shutters",
   pilot: "The Pilot", wages: "Nine Hundred Portions", eastSide: "The East Quarter",
   maudBack: "One Arm Fewer", wilfWrites: "A Card with a Hill", wilfBack: "A Good Coat", usherAgain: "Four Degrees Up", usherLast: "Going Our Way",
   supperPaid: "Swept Out", blanketBack: "Our Blanket", armBack: "Back on Thursday", register: "Thirty Names",

@@ -1,6 +1,6 @@
 // Thirty people who can come aboard. `habit` is for whoever gives them a rule, and the wiki shows it. `face` is the body each of
-// them chose, for whoever paints it; the player never reads that. Four of them (Keep Dry, the Sixtieth, Low Fever, Fourth Gate) were born
-// among the others and asked for a human body.
+// them chose, for whoever paints it; the player never reads that. Keep Dry was born a Melk, the Sixtieth a Bitaxi, Low Fever and
+// Fourth Gate at the Lishanist Court; they asked for a human body.
 // `great` are the five who come only from a boss or a signal. `aboard` is never more than 14 words.
 
 export type Person = {
@@ -42,20 +42,20 @@ export const PEOPLE = {
     face: "Ulla Brandt, who was a mooring point for eleven years: one single colossal closed hand, six metres high, of ivory bone, grey tendon and thick calloused skin, its fingers shut for good round a broken-off steel girder. Its wrist ends in a broad root of pale bone like a tree stump torn out of a wall, with a few lumps of grey concrete still held in it. Deep between the two great tendons on the back of the hand is the square, calm, broken-nosed face of a woman of fifty with pale eyes.",
   },
   keepDry: {
-    name: "Keep Dry", was: "a Poured, who asked to be made again", from: "hard",
+    name: "Keep Dry", was: "a Melk, who came for a container and stayed", from: "hard",
     habit: "Carries twice what anybody else can and puts it down very gently.",
-    aboard: "He got his name off a container. We haven't told him.",
+    aboard: "He got his name off it. KEEP DRY, it says. We haven't told him.",
     leaves: "He carried his own bag. We'd never seen him carry only one.",
     onHer: "A second pair of shoulders under the racks.",
-    face: "Keep Dry, who was born one of another, alien kind, cast of black slag, and asked for a human body, and did not know how many of anything one has. A broad, low, heavy body like a thick slab, of glossy black-brown skin like cooled lava with frozen flow lines and a dull red warmth deep in a few pores, and eight limbs as thick as columns, all exactly alike, each ending in the same broad, new, pale human palm. On four of them, held up very gently, rest two dented freight containers. In the front edge of the slab, a little too low, brand new, is the round, smooth, slightly worried face of a young man. KEEP DRY is stencilled beside it in worn white paint.",
+    face: "Keep Dry, who was born a Melk, and asked for a human body, and did not know how many of anything one has. A broad, low, heavy body like a thick slab, of glossy black-brown skin like cooled lava with frozen flow lines and a dull red warmth deep in a few pores, and eight limbs as thick as columns, all exactly alike, each ending in the same broad, new, pale human palm. On four of them, held up very gently, rest two dented freight containers. In the front edge of the slab, a little too low, brand new, is the round, smooth, slightly worried face of a young man. KEEP DRY is stencilled beside it in worn white paint.",
   },
   sixtieth: {
-    name: "The Sixtieth", was: "a Drawn, sixtieth in her line", from: "hard",
-    habit: "Is the first of her line to let go of anything. For a moment nobody knows what to do.",
-    aboard: "I let go. Nobody in my line has ever let go.",
+    name: "The Sixtieth", was: "a Bitaxi, sixtieth of her line on one keel", from: "hard",
+    habit: "Is the first on her keel to let go of anything. For a moment nobody knows what to do.",
+    aboard: "I let go. Nobody on our keel has ever let go.",
     leaves: "She tied herself to the airlock, and then she untied it.",
     onHer: "A thin dark line down her side with nothing at the other end.",
-    face: "The Sixtieth, who was born one of another, alien kind, a knot in a line, and asked only for a human face. A loose, open, see-through globe four metres wide, wound from kilometres of thin, dark, wet-looking line, in many layers, with a small amber warmth in its middle; and held in the front of it, like a stone in a net, the narrow, pale, grave, hairless face of a young woman with very large dark eyes, new and unlined. In one place the lines come together into six long, careful fingers. One single loose end drifts away, and she is looking at it.",
+    face: "The Sixtieth, who was born a Bitaxi, and asked only for a human face. A loose, open, see-through globe four metres wide, wound from kilometres of thin, dark, wet-looking line, in many layers, with a small amber warmth in its middle; and held in the front of it, like a stone in a net, the narrow, pale, grave, hairless face of a young woman with very large dark eyes, new and unlined. In one place the lines come together into six long, careful fingers. One single loose end drifts away, and she is looking at it.",
   },
   lunt: {
     name: "Miss Lunt", was: "listened to other people's ships", from: "hard",
@@ -105,15 +105,15 @@ export const PEOPLE = {
     aboard: "I did your spine. I'd do it differently now.",
     leaves: "Stand up straight. No. All of you.",
     onHer: "The long seam down her back, opened and sewn again in small neat stitches.",
-    face: "Dr. Henrike Obuya, who grew ships, and whose body is her own notebook: one long, slender, gently curved spine, seven metres of it, and set out along it one after the other a dozen trial pieces, every one different and every one alive: a lattice of bare ivory bone, a sleek band of seal-grey muscle, a fan of cartilage, a window of clear skin over a beautifully arranged small set of organs, a hand with three fingers, a hand with nine, a patch of new young skin; beside each a few tiny white handwritten marks on the skin. At one end the stern, very dark face of a woman of seventy with close white hair and one clear lens grown over her left eye; at the other end a fine three-fingered hand with a stylus.",
+    face: "Dr. Henrike Obuya, who grew ships, and whose body is her own notebook: an upright, open lattice of living ivory bone, five metres high and three wide, a hand's length deep, grown in one piece and quite regular, with thirty square compartments in it, and in every compartment one trial piece, each different and each alive: a sleek pad of seal-grey muscle, a small fan of cartilage, a window of clear skin over a beautifully arranged small set of organs, a hand with three fingers, a hand with nine, a patch of new young skin stretched like a drum, a coil of pale nerve; beside each a few tiny white handwritten marks on the bone. In one compartment near the middle, filling it, the stern, very dark face of a woman of seventy with close white hair and one clear lens grown over her left eye, reading. From the side of the lattice reach two thin, very steady, very dark old human arms with fine three-fingered hands, sewing at one of the compartments with a white thread. It stands on nothing, it hangs a little aslant.",
   },
   usher: {
-    name: "Low Fever", was: "a Still, once very cold and very high", from: "signal", great: true,
+    name: "Low Fever", was: "very high at the Lishanist Court, once", from: "signal", great: true,
     habit: "Gives a thing up at once, and has it back before anybody has missed it.",
     aboard: "I'd like to be warm, please. I was told one only had to ask.",
     leaves: "He left the heating on for us.",
     onHer: "A row of thin black vanes, folded, warm to the touch.",
-    face: "Low Fever, who was born one of another, alien kind that lives in the cold, and asked for a body that may be warm. A tall, narrow stack, four metres high, of some forty paper-thin, velvet-black vanes folded close together, a hair-thin orange glow along their edges, melting frost on the lowest. In one gap between the vanes, like something kept between the pages of a book, the long, mild, elderly face of a man with flushed pink cheeks, eyes half closed, plainly enjoying the heat; lower down, out of another gap, one brand-new pink hand is held out into the sunlight. Round the lower half a crumpled heat blanket of thin silver foil.",
+    face: "Low Fever, who was born high at the Lishanist Court, and asked for a body that may be warm. A tall, narrow stack, four metres high, of some forty paper-thin, velvet-black vanes folded close together, a hair-thin orange glow along their edges, melting frost on the lowest. In one gap between the vanes, like something kept between the pages of a book, the long, mild, elderly face of a man with flushed pink cheeks, eyes half closed, plainly enjoying the heat; lower down, out of another gap, one brand-new pink hand is held out into the sunlight. Round the lower half a crumpled heat blanket of thin silver foil.",
   },
   wilf: {
     name: "Wilf Okafor", was: "one of us, before", from: "signal", great: true,
@@ -155,7 +155,7 @@ export const PEOPLE = {
     aboard: "I'll need to see where it hurts. Then I'll need it in writing.",
     leaves: "He says we were never covered for any of this.",
     onHer: "A small number beside every scar.",
-    face: "Graham Petty, who assesses damage and has to get into every crack: he is flat. One long strip of pale, freckled, leathery skin and thin cartilage, four metres long, one wide, nowhere thicker than a hand, waved like a sheet of paper in the air. Along both edges long, flat, many-jointed human fingers; over the whole of it, in neat rows, some hundred small, round, clear lenses of living tissue, each with a tiny number beside it on the skin. In the front end, wide and flat like the head on a coin, the pale, patient face of a man of forty with no eyebrows and thin ginger hair.",
+    face: "Graham Petty, who assesses damage and has to get into every crack: he folds. One single sheet of pale, freckled, leathery human skin, four metres by three, nowhere thicker than a finger, with the sharp straight creases of a large map that has been folded to the size of a hand a thousand times, thin cartilage along the folds; half of it is spread open towards us, the other half is still folded in flat panels, one over the other. Over the open panels, in neat rows, some sixty small, round, clear lenses of living tissue set flush in the skin, each with a tiny number beside it. At each of the four corners one long, flat, pale human hand, two of them pulling the sheet open. In the middle panel, flat as the head on a coin and flush with the skin, the pale, patient face of a man of forty with no eyebrows and thin ginger hair. No fringe, no legs, no tail.",
   },
   luis: {
     name: "Luis Marte", was: "lost wrestling matches professionally", from: "anywhere",
@@ -167,19 +167,19 @@ export const PEOPLE = {
   },
   agnieszka: {
     name: "Agnieszka Dudek", was: "night nurse, burns ward", from: "anywhere",
-    habit: "Goes round last thing and lies along whichever wound's the worst.",
+    habit: "Goes round last thing and closes round whichever wound's the worst.",
     aboard: "Which one's bleeding? Which one's bleeding most?",
     leaves: "She did her round before she went.",
-    onHer: "Two small hands on one long wrist. They fold when there's nothing to do.",
-    face: "Agnieszka Dudek, night nurse on the burns ward: a body made to lay itself round a wound. One long, soft, supple band, seven metres long, two hands wide and no thicker than a cushion, covered in short, fine, pale-grey down, hanging in space in wide, quiet loops like a bandage being unrolled; along the whole inner side of it a row of twenty small, immaculate human hands, all folded. At one end, just as wide as the band, the spare face of a woman of thirty-five with shadows under her eyes, wide awake. A thin line of light beats slowly under the skin beside her cheek.",
+    onHer: "A grey padded ring with small folded hands inside.",
+    face: "Agnieszka Dudek, night nurse on the burns ward: a body made to close round a wound. One broad, closed, softly padded ring, three metres across, like a cuff for the arm of a giant, with no beginning and no end, covered on the outside in short, fine, pale-grey down; it hangs at a slant, so that we look into it. All round the inner side, in two even rows, thirty small, immaculate, pale human hands, their palms turned inward, half of them folded, half of them just opening. In the outer side of the ring, turned to us, let into the grey down and flush with it, the spare face of a woman of thirty-five with shadows under her eyes, wide awake. A thin line of warm light beats slowly under the skin beside her cheek and runs on round the ring.",
   },
   abernathys: {
     name: "The Abernathys", was: "a family of six, once", from: "anywhere",
     habit: "There are about forty of them now. Each one fetches something small.",
     aboard: "Some of them are outside. Some of them are still arriving.",
     leaves: "They all went at once, except one. Then that one went.",
-    onHer: "Small finned things along every rib. They turn their heads together.",
-    face: "The Abernathys, one family of six who are now some forty bodies: a loose, turning swarm of them, seen in depth, some near, some far. Each is no longer than a forearm: a smooth, slim, warm brown-pink, drop-shaped body of muscle with two long, narrow, translucent steering fins of thin skin and one pair of small human hands folded against it, a band of faded orange heat film round the middle, and in the blunt front end a small, sober human face. The same six faces return again and again: a tired father, a mother, a grandmother, two half-grown children and a small girl. All forty look at us at the same moment.",
+    onHer: "Small four-handed people along every rib. They turn their faces together.",
+    face: "The Abernathys, one family of six who are now some forty small bodies: a loose cloud of them tumbling in depth, a few near and large, most farther off and small, every one turned another way. Each body is a cross of four human hands, joined at the wrists, warm brown-pink, quite clean of anything else, no longer than a forearm from fingertip to fingertip; and in the middle, where the four wrists meet, a small, sober human face, looking out between them. They have no front and no back, no fins, no tail, no legs. The same six faces return again and again: a tired father, a mother, a grandmother, two half-grown children and a small girl. Some of the hands hold something small that they have fetched: a steel bolt, a coil of wire, a chip of rust-red container wall, a spoon. A narrow band of faded orange heat film round one wrist of each.",
   },
   nasrin: {
     name: "Nasrin Vahidi", was: "collected debts for banks", from: "anywhere",
@@ -222,12 +222,12 @@ export const PEOPLE = {
     face: "Fatoumata Diallo, who moved things at night: a big, thick, soft body five metres long like a folded quilt, all of her own deep-brown skin, stitched by nature into some hundred deep pockets in neat rows, each closed with a pursed seam of muscle, and most of them bulging with something square. Out of two of them come slim arms that are just drawing a third one shut. Out of another pocket, between its two lips of skin, looks the bright, wide-awake, perfectly innocent face of a woman of thirty-three.",
   },
   warden: {
-    name: "Fourth Gate", was: "a Poured, cast to stand in one place", from: "anywhere",
+    name: "Fourth Gate", was: "the Court's fourth gate, for sixty years", from: "anywhere",
     habit: "Stands in front of one thing and can't be moved off it.",
     aboard: "Where do I stand? I'd like to be told where to stand.",
     leaves: "He asked who'd be standing there. We said we would.",
-    onHer: "A round black shield over the middle rib. He has the place by heart.",
-    face: "Fourth Gate, who was born one of another, alien kind, cast in one piece out of slag to stand in one place, and asked for a human face and for hands. One single round, curved shield of black-brown volcanic glass, four metres across, with rippled broken edges, dull red deep in its pores, polished bright in one spot where he leaned for nineteen years. In the middle of it, set flush into the glass, new and pale, the broad, serious, honest face of a man of thirty; and round its lower rim, new and a little unsure, a dozen strong, pale human hands, open, looking for something to hold.",
+    onHer: "A round black disc over the middle rib. He has the place by heart.",
+    face: "Fourth Gate, who was born to stand in one place, the fourth gate of the Lishanist Court, and asked for a human face and for hands. One single round, curved shield of black-brown volcanic glass, four metres across, with rippled broken edges, dull red deep in its pores, polished bright in one spot where he leaned for sixty years. In the middle of it, set flush into the glass, new and pale, the broad, serious, honest face of a man of thirty; and round its lower rim, new and a little unsure, a dozen strong, pale human hands, open, looking for something to hold.",
   },
   sunny: {
     name: "Sunny Ramaswamy", was: "bookmaker, barred from nine moons", from: "anywhere",
@@ -267,7 +267,7 @@ export const PEOPLE = {
 export const VOICES = {
   provost: {
     name: "The Provost", was: "commands the siege",
-    face: "Not human and never was: the Provost, one of an alien kind that lives in the cold, the last one aboard a vast dark ship. One very long, slow, ribbon-like body of silver-grey translucent tissue, thirty metres of it, as thin as a curtain and finely pleated, lying in wide exhausted folds one over the other, frost along one side of every pleat and along the other a dull orange inner heat that he plainly suffers from; towards one end, where the pleats draw together, one smooth blunt fold with one single dark vertical seam. No face, no eyes. Upright, spent, dignified.",
+    face: "Not human and never was: the Provost, of the Lishanist Court, the last one aboard a vast ship built for nine hundred. One very long, slow, ribbon-like body of silver-grey translucent tissue, thirty metres of it, as thin as a curtain and finely pleated, lying in wide exhausted folds one over the other, frost along one side of every pleat and along the other a dull orange inner heat that he plainly suffers from; towards one end, where the pleats draw together, one smooth blunt fold with one single dark vertical seam. No face, no eyes. Upright, spent, dignified.",
   },
   adeyemi: {
     name: "Mrs. Adeyemi", was: "Berthing, Viviston",
