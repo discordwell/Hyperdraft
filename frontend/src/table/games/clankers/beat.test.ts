@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import type { Step } from '../../types';
-import { beat, volleyOf } from './beat';
+import { tellingOf } from '../../pace';
+import type { Beat, Step } from '../../types';
+import { beat, clockOf, setsOut, timesOf, volleyOf, type Blow } from './beat';
 import type { Clankers } from './types';
 
 const board = { cards: {}, you: { core: 'a', robots: [], workshop: 9 }, foe: { core: 'b', robots: [], workshop: 9 }, yard: [] } as unknown as Clankers;
@@ -62,11 +63,39 @@ it('blow after blow of a crowd comes faster, the one that brings the workshop do
     if (b) now = { ...now, foe: { ...now.foe, workshop: b.set!['foe.workshop'] as number } };
     return b;
   });
-  expect(told.map((b) => b?.volley)).toEqual([0, 1, 2, 3, 4].map((nth) => ({ nth, of: 5 })).concat(undefined as never));
+  expect(told.map((b) => b?.volley)).toEqual([0, 1, 2, 3, 4].map((nth) => ({ nth, of: 5, run: nth, next: ids.slice(nth + 1, 5) })).concat(undefined as never));
   const takes = told.slice(0, 5).map((b, i) => b!.lasts! * Math.max(0.5, 0.82 ** i));
   expect(takes[3]).toBeLessThan(takes[0] * 0.6);
   expect(takes[4]).toBeGreaterThan(takes[0] * 1.4);
   expect(volleyOf(0, 9)).toBeGreaterThan(volleyOf(5, 9));
+});
+
+// They were two or three pictures on their way, and nobody saw who struck (the critic, 2026-12-23).
+it.each([false, true])('each of a crowd is seen to come before it strikes, by the time the page tells its blow; a fight between them: %s', (fight) => {
+  const ids = Array.from({ length: 10 }, (_, i) => `r${i}`), cards = Object.fromEntries([...ids, 'x', 'y'].map((id) => [id, { name: id, art: '/x/tinkerling.png', power: 2, body: 9, parts: [] }]));
+  const was = { cards, you: { core: 'a', robots: ['y'], workshop: 40 }, foe: { core: 'b', robots: [...ids, 'x'], workshop: 9 }, yard: [], phase: 'attacked' } as unknown as Clankers;
+  const beats: Record<string, unknown>[] = ids.map((by) => ({ what: 'workshop', side: 'you', amount: 2, by, cause: by }));
+  if (fight) beats.splice(4, 0, { what: 'clash', attacker: 'x', blocker: 'y', hit: 1, back: 1 }); // two fight in the middle of it
+  const steps = [{ n: 0, by: null, kind: 'start', source: null, targets: [], beats: [], placement: null, undoes: null, board: was }, { n: 1, by: 'foe', kind: 'fight', source: null, targets: [], beats, placement: null, undoes: null, board: { ...was, you: { ...was.you, workshop: 20 } } }] as unknown as Step<Clankers>[];
+  const told = tellingOf(steps, 1, { beat }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+  for (const pace of [1300, 780]) {
+    const ms = told.beats.map((b) => b * pace), begins = ms.map((_, i) => ms.slice(0, i).reduce((sum, x) => sum + x, 0));
+    const out = new Map<string, number>(); // when each sets out, from the beginning of the first blow
+    told.inside.forEach(({ beat: b }, i) => {
+      for (const [id, sets] of setsOut(b as Beat & Blow, ms[i], pace / 1300)) {
+        const nth = told.inside.findIndex((other) => other.beat.source === id);
+        expect(begins[i] + sets.wait + sets.lead).toBeCloseTo(begins[nth], 0); // it is there as its own beat begins, whichever beat reckons it
+        expect(sets.takes).toBeCloseTo(ms[nth], 0);
+        out.set(id, Math.min(out.get(id) ?? Infinity, begins[i] + sets.wait));
+      }
+    });
+    told.inside.forEach(({ beat: b }, i) => {
+      const { hits } = timesOf(b, was, ms[i]);
+      expect(begins[i] - (out.get(b.source!) ?? begins[i]) + hits).toBeGreaterThan((out.has(b.source!) ? 380 : 100) * pace / 1300);
+    });
+    expect(out.size).toBe(fight ? 7 : 8); // all but the first, the first after the fight, and the last
+  }
+  expect(clockOf(1000).hits).toBeLessThan(400);
 });
 
 it('an old program that a robot runs once more strikes by itself', () => { // Loop Engine ran at everybody Subroutine Cascade hits, one after another (2026-12-23)

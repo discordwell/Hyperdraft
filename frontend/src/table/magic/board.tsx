@@ -613,7 +613,7 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
 }
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
-  const { name: dress, Ground } = useContext(Worn);
+  const { name: dress, Ground, Tells } = useContext(Worn);
   const { preview, hold, card } = usePlay<MagicBoard>(), soon = useSoon() as unknown as Play;
   const page = table.page!;
   const now = fightOf(board);
@@ -674,6 +674,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
       <Buried />
       <Buttons />
+      {Tells && !page.watch && <Tells asked={board.ask?.kind === 'mulligan'} />}
       {board.ask?.kind === 'mulligan' ? !page.watch && <p className="mx-opens">{board.ask.prompt}</p> : <Asked />}
       <Uses />
     </div>

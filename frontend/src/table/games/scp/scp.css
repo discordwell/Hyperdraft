@@ -240,9 +240,9 @@
 /* whoever steps into the drain is seen in the water */
 .scp-person::before { content: ''; position: absolute; left: 50%; bottom: calc(-7 * var(--u)); width: 96%; height: calc(22 * var(--u)); margin-left: -48%; border: calc(2 * var(--u)) solid rgb(226 250 244 / .8); border-radius: 50%; box-shadow: inset 0 0 0 calc(5 * var(--u)) rgb(226 250 244 / .0), inset 0 0 0 calc(7 * var(--u)) rgb(226 250 244 / .45); opacity: 0; pointer-events: none; animation: scp-ripple .95s .12s cubic-bezier(.1, .6, .4, 1); }
 /* the guards have won: one after the other the crew goes under, and the water closes */
-.scp-person[data-rises] img { animation: scp-rises .44s cubic-bezier(.2, .8, .3, 1); }
+.scp-person[data-rises] img { animation: scp-wades-up .44s cubic-bezier(.2, .8, .3, 1); }
 .scp-person[data-rises] .scp-tag { animation: scp-in .2s .34s backwards; }
-@keyframes scp-rises { from { transform: translateY(80%); } }
+@keyframes scp-wades-up { from { transform: translateY(80%); } }
 .scp-person[data-rises], .scp[data-won=guards] .scp-person { clip-path: inset(-20% -60% -9%); }
 .scp[data-won=guards] .scp-person img { animation: scp-under .8s calc(.2s + var(--i) * .13s) cubic-bezier(.55, 0, .8, .5) both; }
 .scp[data-won=guards] .scp-person .scp-tag { opacity: 0; transition: opacity .2s; }
@@ -516,7 +516,7 @@
 .scp-reveal { position: absolute; inset: 0; z-index: 20; overflow: clip; background: #14090c; pointer-events: none; transform-origin: 0 0; animation: scp-comes var(--comes) cubic-bezier(.5, 0, .35, 1) both; transition: opacity .24s; } /* the curtain comes up from where it hangs */
 .scp-reveal[data-gone] { opacity: 0; }
 .scp-reveal-back { position: absolute; inset: 0; animation: scp-looms calc(2300ms * var(--k)) var(--tears) both; } /* a monster looks out, and lunges once; what is none is only looked at (`seen`); a lie jolts, and its light fails */
-.scp-reveal[data-outcome=locked] .scp-reveal-back { animation-name: scp-rams; }
+.scp-reveal[data-outcome=locked] .scp-reveal-back { animation-name: scp-lunges; }
 .scp-reveal[data-outcome=seen] .scp-reveal-back { animation-name: scp-looks; }
 .scp-reveal-art.t-painting { position: absolute; inset: 0; filter: brightness(1.25); }
 .scp-reveal-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(closest-side, #fff6ea, rgb(255 214 190 / .75) 40%, rgb(255 120 110 / 0)); animation: scp-flare calc(380ms * var(--k)) calc(var(--tears) - 40ms) both; }
@@ -584,7 +584,7 @@
   44% { transform: scale(1.07); animation-timing-function: cubic-bezier(.5, 0, .9, .5); } 49% { transform: scale(1.25) translate(0, 1.6%) rotate(.5deg); animation-timing-function: cubic-bezier(.2, .7, .3, 1); }
   60% { transform: scale(1.15) translate(0, .6%); animation-timing-function: linear; } 100% { transform: scale(1.19) translate(0, .6%); }
 }
-@keyframes scp-rams { /* against the shutters, as they fall */
+@keyframes scp-lunges { /* against the shutters, as they fall */
   0% { transform: scale(1.24); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 12% { transform: scale(1.03); animation-timing-function: cubic-bezier(.5, 0, .9, .5); }
   26% { transform: scale(1.22) translate(0, 1.2%); animation-timing-function: cubic-bezier(.1, .7, .3, 1); } 33% { transform: scale(1.08) translate(0, -.6%); } 38% { transform: scale(1.11); animation-timing-function: linear; } 100% { transform: scale(1.05); }
 }
