@@ -434,21 +434,23 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
 
   // ---- A blow, blow by blow (2026-12-23, as asked: "A blow has a WIND-UP, a CONTACT and a CONSEQUENCE, in picture and in
   // sound"). A wind-up swells and is loudest at its end, where the blow lands (client/blow-sounds.ts sets it so).
+  // Each is softer than the plain blow it leads to, as the ear adds it up over an eighth of a second: a wolf's snarl was 3 dB
+  // over its bite, and a boss's over his blow (2026-12-23).
   // Wren's pick comes round: air, opening as it speeds up, and its iron singing a little.
-  "swing.pick": fx(190, -8, (s) => {
+  "swing.pick": fx(190, -10, (s) => {
     s.chain(s.noise(0, 0.19), s.filter("bandpass", s.vary(420, 0.08), 1.3, { to: 1900, at: 0, until: 0.165 }), s.swell(0, 0.155, 0.006, 0.024));
     s.chain(s.noise(0.06, 0.13), s.filter("bandpass", 3400, 5, { to: 5200, at: 0.06, until: 0.165 }), s.swell(0.06, 0.1, 0.004, 0.02, 0.22));
   }),
   // Let go of: something small goes by through the air.
-  "swing.throw": fx(130, -9, (s) => {
+  "swing.throw": fx(130, -11, (s) => {
     s.chain(s.noise(0, 0.13), s.filter("bandpass", s.vary(1700, 0.08), 1.6, { to: 800, at: 0, until: 0.12 }), s.swell(0, 0.03, 0.03, 0.06));
   }),
   // A lamp's light gathers before it is cast.
-  "swing.light": fx(210, -10, (s) => {
+  "swing.light": fx(210, -13, (s) => {
     for (const [f, a] of [[660, 0.5], [1326, 0.35], [1980, 0.2]] as const) s.chain(s.osc("sine", s.vary(f, 0.006), 0, 0.2, f * 1.12), s.swell(0, 0.17, 0.004, 0.026, a));
   }),
   // A beast before it bites: a short snarl, drawn in.
-  "wind.snarl": fx(260, -7, (s) => {
+  "wind.snarl": fx(260, -12, (s) => {
     const n = s.noise(0, 0.25), bp = s.filter("bandpass", s.vary(300, 0.08), 4, { to: 760, at: 0, until: 0.22 }), lfo = s.osc("sine", s.vary(31, 0.1), 0, 0.25), depth = s.ctx.createGain();
     depth.gain.value = 110;
     lfo.connect(depth).connect(bp.frequency);
@@ -456,12 +458,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.chain(s.osc("sawtooth", s.vary(118, 0.06), 0, 0.24, 176), s.filter("lowpass", 640, 1.4), s.swell(0, 0.16, 0.03, 0.05, 0.42));
   }),
   // A man draws his arm back and swings: cloth, then air.
-  "wind.arm": fx(230, -8, (s) => {
+  "wind.arm": fx(230, -10, (s) => {
     s.chain(s.noise(0, 0.08), s.filter("bandpass", s.vary(2100, 0.1), 0.9), s.swell(0, 0.03, 0.01, 0.04, 0.35));
     s.chain(s.noise(0.05, 0.18), s.filter("bandpass", s.vary(300, 0.08), 1.2, { to: 1150, at: 0.05, until: 0.2 }), s.swell(0.05, 0.145, 0.006, 0.029));
   }),
   // A stone leans into it: a grind that gathers.
-  "wind.stone": fx(260, -7, (s) => {
+  "wind.stone": fx(260, -10, (s) => {
     s.chain(s.noise(0, 0.25), s.filter("bandpass", s.vary(190, 0.08), 2.4, { to: 420, at: 0, until: 0.22 }), s.swell(0, 0.2, 0.01, 0.04));
     grit(s, 0.01, 0.21, 16, 350, 1500, [-20, -9], 0.6);
   }),
@@ -471,7 +473,7 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.chain(s.noise(0, 0.23), s.filter("bandpass", 900, 2, { to: 1700, at: 0, until: 0.21 }), s.swell(0, 0.19, 0.006, 0.03, 0.3));
   }),
   // A boss brings his whole weight up: the floor hums under it, and then the air goes.
-  "wind.boss": fx(440, -4, (s) => {
+  "wind.boss": fx(440, -7, (s) => {
     s.chain(s.osc("sawtooth", s.vary(70, 0.04), 0, 0.42, 112), s.filter("lowpass", 260, 1.3, { to: 720, at: 0, until: 0.38 }), s.swell(0, 0.36, 0.01, 0.05, 0.6));
     s.chain(s.noise(0.12, 0.31), s.filter("bandpass", 210, 1.1, { to: 900, at: 0.12, until: 0.39 }), s.swell(0.12, 0.265, 0.008, 0.04));
   }, 2),
