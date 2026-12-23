@@ -50,7 +50,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   const tell: Options["tell"] = (what) => {
     if (what === null) { if (said !== null && !reached()) { card.style.visibility = "hidden"; said = null; } return; }
     left = null;
-    const { told, at, clear, now, steps, stands } = what, /* the old picture of a part is nowhere else any more (asked for so, 2026-12-23) */ art = stands === undefined ? what.art : null;
+    const { told, at, clear, now, steps, stands, plate } = what, /* the old picture of a part is nowhere else any more (asked for so, 2026-12-23) */ art = stands === undefined && plate === undefined ? what.art : null;
     if (said?.title !== told.title) lay = null;
     if (said === null || said.title !== told.title || said.words !== told.words || said.now !== told.now || moment !== now || by !== lastBy()) {
       by = lastBy(); moment = now;
@@ -64,8 +64,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
       if (card.offsetHeight > innerHeight - 56) card.dataset["tall"] = "";
     }
     said = told;
-    if (stands !== undefined) { const { style } = card; card.dataset["stands"] = ""; style.left = `${stands.x - stands.wide / 2}px`; style.top = ""; style.bottom = `${stands.foot}px`; style.width = `${stands.wide}px`; style.fontSize = `${stands.px}px`; style.visibility = "visible"; return; }
-    delete card.dataset["stands"]; card.style.bottom = card.style.width = card.style.fontSize = "";
+    if (stands !== undefined) { const { style } = card; card.dataset["stands"] = ""; delete card.dataset["plate"]; style.left = `${stands.x - stands.wide / 2}px`; style.top = ""; style.bottom = `${stands.foot}px`; style.width = `${stands.wide}px`; style.fontSize = `${stands.px}px`; style.visibility = "visible"; return; }
+    delete card.dataset["stands"]; card.style.bottom = card.style.width = card.style.fontSize = ""; if (plate === undefined) delete card.dataset["plate"]; else { card.dataset["plate"] = ""; card.style.fontSize = `${plate}px`; }
     const p = stage.beside(at, card.offsetWidth, card.offsetHeight, clear, still(lay, at), true);
     lay = { x: p.x, y: p.y, by: { x: at.x, y: at.y } };
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
@@ -80,7 +80,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     if (note.textContent !== what.text) note.textContent = what.text;
     const says = `${what.turn} ${innerWidth} ${innerHeight} ${what.text}`, had = stood?.says === says ? still(stood, what.at) : null;
     if (had === null || (!what.moving && stood?.acts !== what.acts)) {
-      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, [], had);
+      const p = what.shy && what.moving ? null : stage.beside(what.at, note.offsetWidth, note.offsetHeight, stage.readable, had);
       // A lesson never lies on a number: it waits until there is room.
       if (p === null || (what.shy && !p.clear)) { stood = null; note.style.visibility = "hidden"; return false; }
       stood = { x: p.x, y: p.y, by: { x: what.at.x, y: what.at.y }, says, acts: what.moving ? NaN : what.acts };

@@ -66,7 +66,7 @@ const FULL: Board = { hand: ["palm:5", "palm:3"], foes: [{ kind: "picket", hull:
 test("a hand that goes over to something else says before it is let go what it leaves and what it takes", () => {
   const on = (what: string): State => board({ ...FULL, on: { a0: what, a1: "f2" } }), s = on("f1"), thing = (kind: string): string => s.things.find((x) => x.kind === kind && x.home === null)?.id ?? "";
   const from: Readonly<Record<string, string>> = { f1: "Frees the Raider.", w1: "Lets go of the wound.", a1: "Lets go of the other hand.", [thing("wreck")]: "Lets go of the wreck.", [thing("crate")]: "Lets go of the container." };
-  const to: Readonly<Record<string, RegExp>> = { f1: /^(Catches|Holds)/, f2: /^Holds: 8 of 9\.$/, w1: /bleed|clos/i, c0: /container|rib|stops/i, a1: /hand/i, [thing("wreck")]: /wreck|ours|holds/i, [thing("crate")]: /container|rib|stops/i };
+  const to: Readonly<Record<string, RegExp>> = { f1: /^(Catches|Holds)/, f2: /^Holds: 8 of 9\.$/, w1: /bleed|clos/i, c0: /container|bay|stops/i, a1: /hand/i, [thing("wreck")]: /wreck|ours|holds/i, [thing("crate")]: /container|rib|stops/i };
   let looked = 0;
   for (const [what, leaves] of Object.entries(from)) {
     const t = on(what), it = taken(mid(t), moves(t), "a0");
@@ -222,7 +222,7 @@ test("that a full hand can go over to something else is said once, when no empty
 test("where a shot comes to an open rib, a container is said to stop it: until one has, again when she has lost blood", () => {
   for (const what of ["fling", "full", "half", "slips", "caught", "wound"]) learnt(what);
   const at = (blood: number, n = 9, more: object = {}): Fight => board({ hand: ["palm", "palm"], crates: 3, foes: [{ kind: "picket", acts: [{ t: "shot", n, rib: 1 }] }], blood, turn: 1, ...more }) as unknown as Fight;
-  const said = { what: "cover", at: "w1", text: "This rib is struck for 9. A container held in front of it takes 7 of it." };
+  const said = { what: "cover", at: "w1", text: "This bay is struck for 9. A container held in front of it takes 7 of it." };
   expect(line(at(70), rules, null)).toEqual(said);
   expect(line(at(70, 5), rules, null)?.text).toContain("takes all of it.");
   // Not with no hand for it, no container, or something there already.
@@ -344,9 +344,9 @@ test("a lesson stands by the thing it was said of, for its time, and no longer",
   // Nobody has seen it yet: there was no room for it.
   expect(stays({ ...ours, turn: null }, ours, 6)).toBe(true);
   // Its numbers are those of this moment, not those it was first said with.
-  const rib = { what: "cover", at: "w1", text: "This rib is struck for 19.", turn: 3 };
-  expect(asNow(rib, { what: "cover", at: "w1", text: "This rib is struck for 13." })).toEqual({ ...rib, text: "This rib is struck for 13." });
-  expect(asNow(rib, { what: "cover", at: "w2", text: "This rib is struck for 7." })).toBe(rib);
+  const rib = { what: "cover", at: "w1", text: "This bay is struck for 19.", turn: 3 };
+  expect(asNow(rib, { what: "cover", at: "w1", text: "This bay is struck for 13." })).toEqual({ ...rib, text: "This bay is struck for 13." });
+  expect(asNow(rib, { what: "cover", at: "w2", text: "This bay is struck for 7." })).toBe(rib);
 });
 
 test("a Duellist that has had its one hand this turn says so, to a hand and to what is thrown", () => {
@@ -390,7 +390,7 @@ test("where a hand can take over what another holds, and take hold of that hand 
 test("what a hand takes hold of is named before it is let go: a hand, a ship, a container", () => {
   const s = board({ hand: ["palm", "palm"], foes: [{ kind: "picket" }], crates: 1, turn: 3 }), f = s as unknown as Fight;
   const says = (key: string): string => effect(moveOf(key) as Move, f, rules.tries(f, key), null, rules);
-  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this rib$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
+  for (const [to, words] of [["f1", /^(Holds|Catches)/], ["c0", /^Holds the container before this bay$/], ["a1", /^Holds this hand$/]] as const) { const key = `grab:a0:${to}`; if (keys(K, s).includes(key)) expect(says(key)).toMatch(words); else expect(to).toBe("a1"); }
 });
 
 test("a hand on a ship whose shots grow with every hand says how large it makes them, before it is let go of", () => {

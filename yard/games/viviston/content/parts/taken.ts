@@ -45,7 +45,7 @@ const lightOf = (c: C, a: Hand): number | null => {
 };
 export const readingLamp = part({
   id: "readingLamp", name: "Lure Magnet", family: "taken", rarity: "common", looks: "lamp", grip: 3, places: 1, n: { glare: 5 },
-  text: "Every blow goes to the rib of what it holds: a ship, wound, container, wreck or missile.",
+  text: "Every blow goes to the bay of what it holds: a ship, wound, container, wreck or missile.",
   job: "chooses where all of them aim",
   on: {
     grab: (c, a) => {
@@ -55,7 +55,7 @@ export const readingLamp = part({
     aimed: (c, a, _n, rib) => lightOf(c, a) ?? rib,
   },
   own: {
-    name: "Lasting Pull", grip: 5, text: "When it lets go, blows still go to that rib.",
+    name: "Lasting Pull", grip: 5, text: "When it lets go, blows still go to that bay.",
     on: {
       letGo: (c, a, _n, l) => {
         const rib = l.rib ?? standsAt(c, l.id);
@@ -75,7 +75,7 @@ const passes = (h: Readonly<Hit>): boolean => h.by === h.id;
 const itsOwn = (c: C, h: Readonly<Hit>): boolean => c.foe(h.id)?.kind === "everythingInItsPlace" && c.foe(h.by)?.kind === "station";
 export const dogLead = part({
   id: "dogLead", name: "Keel Line", family: "taken", rarity: "common", looks: "cable", grip: 3, places: 1, n: { x: 2, more: 2 },
-  text: "Any ship it holds, caught or not, can stand in front of a rib. A blow there hurts it {x:times} as much.",
+  text: "Any ship it holds, caught or not, can stand in front of a bay. A blow there hurts it {x:times} as much.",
   job: "a shield that is still alive",
   on: {
     stands: (c, _a, _n, id) => c.foe(id) !== undefined,
@@ -87,7 +87,7 @@ export const dogLead = part({
     },
   },
   own: {
-    name: "Wide Line", grip: 4, text: "That ship stands in front of the ribs on both sides as well.",
+    name: "Wide Line", grip: 4, text: "That ship stands in front of the bays on both sides as well.",
     on: { covers: (c, _a, _n, id, rib) => { const at = c.foe(id)?.rib ?? null; return at !== null && Math.abs(at - rib) === 1; } },
   },
   metal: {
@@ -134,7 +134,7 @@ const recovers = (c: C, a: Hand | Card, what: Broken): boolean => {
 };
 export const doorstop = part({
   id: "doorstop", name: "Station Keeper", family: "taken", rarity: "common", looks: "plate", grip: 3, places: 1, n: { back: 0, dry: 0 },
-  text: "A container, wreck or missile it lets go of stays in front of that rib, and still pays. Once a turn this hand can then act again.",
+  text: "A container, wreck or missile it lets go of stays in front of that bay, and still pays. Once a turn this hand can then act again.",
   job: "armour that needs no hand, and a hand that is free again",
   on: {
     letGo: (c, a, n, l) => {
@@ -549,7 +549,7 @@ export const goodBoots = part({
 
 export const bagOfBolts = part({
   id: "bagOfBolts", name: "Wire Net", family: "taken", rarity: "uncommon", looks: "net", grip: 3, places: 1, n: { each: 0, spread: 0 },
-  text: "Grabs a whole stack of containers, or all that drifts, as one. It covers the ribs on both sides, too.",
+  text: "Grabs a whole stack of containers, or all that drifts, as one. It covers the bays on both sides, too.",
   job: "picks up the whole floor, and hangs it out before her",
   on: {
     grab: (c, a, n, id, stack, was) => {
