@@ -589,7 +589,7 @@ describe("Long Siding: two empty boxcars ride at the back in every fight", () =>
   });
 
   it("a hook takes one and has no card for it", () => {
-    const game = gameWith({}, bolts(siding), foes(word("hook"), hit(1)));
+    const game = gameWith({}, bolts(siding), foes(word("hook:rear"), hit(1)));
     const { s } = begun(game, ["headbutt"]);
     const { state } = ends(game, s);
     expect([keys(game, state).filter((k) => k === "boxcar").length, view(game, state).hook]).toEqual([1, []]);

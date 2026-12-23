@@ -183,17 +183,18 @@ export type CaseData = { readonly trouble: Trouble; readonly bringsBackCar?: tru
  * A carriage as a foe's word names it, read on the train as its turn began (foes.ts `flatcarNamed`):
  * - `rear`, `front`, `third` (the third loaded one from the front, or your last if there are fewer), `middle` (the middle
  *   loaded one, the one nearer the front of two), `newest` (the one coupled last), `hardest` (the one that dealt the most
- *   in the last pass, the front one if none did), `mine` (the one the foe stands on);
+ *   in the last pass, the front one if none did), `blocker` (the one that gained the most Block in it, the back one if
+ *   none did), `mine` (the one the foe stands on);
  * - `blue`, `white`, `yellow`: the first of that paint, and nobody if there is none.
  * A hit on a carriage nobody has lands on Daisy.
  */
-export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest" | "mine" | "blue" | "white" | "yellow";
+export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest" | "blocker" | "mine" | "blue" | "white" | "yellow";
 
 /**
  * An enemy's word to the train: the `ev` of `{ op: "mech", id: "train", ev, n }`, n a whole number. Each has one row
  * (train/foe-words/): what it does, its clause in the intent, the carriages it brackets, and what the forecast says of it.
  * - `drag`: lay n Drag. `board:<car>`: board the named car, or the nearest without a boarder (n unused, 0).
- * - `hook`: the foe's hook takes the rearmost car's card, and holds it until it falls (n unused). `pull`: the Devil pulls off the car that hurt
+ * - `hook:<car>`: the foe's hook takes the named car's card, and holds it until it falls (n unused). `pull`: the Devil pulls off the car that hurt
  *   him most last run, its card to the discard pile (n unused).
  * - `town`: the Company Town's move: fewer than `townModels` of its models standing, and health enough left, it builds the
  *   next out of its own; and whether it built or not it shells Daisy and the rearmost car for n each.
@@ -208,7 +209,7 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  *   not spent. `freeze:<car>`: the named car sits out the next pass. `turn`: turns the train end for end, empty places and
  *   the foes on it too.
  */
-export type TrainEnemyEv = "drag" | "hook" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "rob" | "call" | "halve" | "turn" | `${"board" | "light" | "freeze"}:${FoeCar}`;
+export type TrainEnemyEv = "drag" | "pull" | "town" | "tip" | "cut" | "kick" | "bill" | "pack" | "rob" | "call" | "halve" | "turn" | `${"board" | "hook" | "light" | "freeze"}:${FoeCar}`;
 
 /** The words on a foe's attack: the car it is aimed at (`beforeBlock` reads it; `hitWords` words it), and `through`, a hit whose rest goes on into the next car behind. */
 export type CarFlag = `car:${FoeCar}`;
@@ -400,6 +401,8 @@ export type Promised = { draw: number; energy: number; block: number; hand: numb
  * - `built`: the models the Company Town has built this fight (10.2).
  * - `boss`: the Town or the Hangman's engine, noted while it stands, so the word that its helpers leave can name it (absent in a fight with neither).
  * - `lastRun`: the damage each car dealt in the last whole run, by card uid as text (the Devil's Reach reads the most).
+ *   `lastBlock`: the Block each gained in it (a Vulture's hook reads the most); absent before the fight's first, and in a
+ *   fight saved before it was kept, until its next.
  * - `berthsDone`: the Berths' cards were coupled this fight (LN284: after the first draw).
  * - `holds`: under fork F4's arm `hold` only, the Hold each car has left, by flatcar (set to `hold` as it couples).
  * - `blind`: on a reading of the turn ahead only (forecast.ts): the cards that came off the draw pile in it, into the hand or
@@ -429,6 +432,7 @@ export type TrainState = {
   turn: TurnTally;
   fight: FightTally;
   lastRun: Record<string, number>;
+  lastBlock?: Record<string, number>;
   berthsDone: boolean;
   blind?: number[];
 };

@@ -106,6 +106,7 @@ export function copyTrain(s: TrainState): TrainState {
       worked: { ...fight.worked },
     },
     lastRun: { ...s.lastRun },
+    ...(s.lastBlock === undefined ? {} : { lastBlock: { ...s.lastBlock } }),
     ...(s.blind === undefined ? {} : { blind: [...s.blind] }),
   };
 }

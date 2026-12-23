@@ -13,10 +13,10 @@ import { WHERE_IT_GOES } from "../../../../packages/shell/src/ui/hand/words.ts";
 import { CONTROL, ZONE } from "../shape.tsx";
 import { layoutOfModel, presentedHand } from "../table.tsx";
 import { aspectOf } from "../art.tsx";
-import { isPhoneLayout } from "../phone/fight.tsx";
+import { intentPress, isPhoneLayout } from "../phone/fight.tsx";
 import { FREE_FLATCAR_LINE } from "../phone/words.tsx";
 import { KINDS } from "../words.tsx";
-import { TAP } from "../phone/rect.tsx";
+import { TAP, meets } from "../phone/rect.tsx";
 import { FITTINGS, PHONES, attr, boxAt, boxOf, drawnAt, esc, frameOf, onPhone, overOnPhone, redraw, scripted, tagValue, tagsWith, workshopWord } from "./page-at.tsx";
 import { skinVars } from "../../../../packages/shell/src/theme/css.ts";
 import { nightLine } from "../skin.tsx";
@@ -497,6 +497,18 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
     // The desk's plates are as they were.
     const desk = drawnAt("fight-aboard", { w: 1440, h: 900 }, "desk", "mouse", aim).markup;
     expect(desk.includes(HELD_AT_RULE) || desk.includes(`${HELD_AT}=`)).toBe(false);
+  });
+
+  // Regression (a picture at 844 by 390, 2026-12-23): both stood at the foot of the carriage he was on, one over the other.
+  it("stands the sign of a blow on a boarded carriage clear of what everybody means to do", () => {
+    for (const size of PHONES) {
+      const { markup, model, box } = onPhone("fight-aboard", size, "touch");
+      const l = layoutOfModel(model, box, aspectOf)!;
+      const signs = tagsWith(markup, { "data-struck": null }).map(boxOf);
+      expect(signs.length, `${size.w}x${size.h}`).toBe(1);
+      for (const s of signs) for (const f of l.foes) expect(meets(s, intentPress(f.intent)), `${size.w}x${size.h}, ${f.id}`).toBe(false);
+      expect(signs[0]).toEqual(l.cars[0]!.chip);
+    }
   });
 
   // Regression (last-train-phone verify r1, frames.mjs): with ten flatcars a free flatcar's explainer stood 43.5 wide at

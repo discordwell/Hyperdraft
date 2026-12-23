@@ -139,7 +139,7 @@ describe("the Herd, played and coupled", () => {
 
   it("Sacred Cow: a turn none can be boarded or destroyed in; coupled, the one ahead never can", () => {
     bothTiers("sacred_cow", (k, n) => {
-      const foes = [bites(9), bites(9, "front"), foe([[word("board:front")]]), foe([[word("hook")]])];
+      const foes = [bites(9), bites(9, "front"), foe([[word("board:front")]]), foe([[word("hook:rear")]])];
       const s = scene({ hand: [k], cars: ["headbutt", "headbutt"], foes }).play(k);
       const next = s.end();
       expect([s.block, next.train]).toEqual([n("played", "block"), ["headbutt", "headbutt"]]);

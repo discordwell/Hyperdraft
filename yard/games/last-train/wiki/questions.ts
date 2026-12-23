@@ -291,6 +291,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "e:company_town": [
     { id: "town-crane", q: `What does the crane on ${theFoe("company_town")} mean?`, a: `The crane means ${theFoe("company_town")} builds a model this turn, and its number is the health the model gets, taken out of the Town's own. It builds none while ${numberWord(t.townModels)} stand, or with too little health left for the next.`, also: ["what does the Town do with the crane", "what is the crane over the Town"] },
   ],
+  "e:vulture": [
+    { id: "vulture-bag", q: `Which carriage does a ${foe("vulture")} take?`, a: `The one that gained the most Block in your last pass, or your back carriage if none did. It hits hardest the turn after, so let it take a card you can spare. You get the card back when that ${foe("vulture")} falls.`, also: ["what do the birds take", "how do I keep my Block carriage from the Vulture", "why did the Vulture take my Cowcatcher"] },
+  ],
   "t:smoke": [{ id: "smoke-see", q: "How do I see what a foe in the smoke will do?", a: `Hit it with anything this turn.`, also: ["how do I see a hidden move", "why can't I see what it will do"] }],
   // ---- counts on cards ------------------------------------------------------------------------------------------------
   "t:extra-card": [

@@ -69,7 +69,7 @@ export function SettingsButton(props: OwnButton) {
   const phone = useForm() === "phone";
   return (
     <button type="button" {...tip} data-control="settings" className={props.className} style={{ minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)", border: "none", ...props.style }} onClick={() => store.send({ kind: "drawer", open: SETTINGS_DRAWER })} aria-label="Settings">
-      {props.children ?? "≡"}
+      {props.children ?? <span style={{ fontSize: "1.7em", lineHeight: 0, verticalAlign: "-0.12em" }}>≡</span>}
     </button>
   );
 }

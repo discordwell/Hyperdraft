@@ -129,6 +129,7 @@ export function runTrain(ctx: TrainCtx, how: "run" | "highball"): number {
   // What a card or an answer left for this pass is over with it.
   s.lasting = s.lasting.filter((l) => l.till !== "pass");
   s.lastRun = { ...s.run.damage };
+  s.lastBlock = { ...s.run.blockBy };
   if (how === "highball") s.drag = 0;
   else port.emit("run", chain.pass.cars.size);
   return chain.pass.cars.size;

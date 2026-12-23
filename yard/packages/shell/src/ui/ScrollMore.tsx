@@ -55,7 +55,7 @@ const PRESSED = 'button, a[href], input, select, textarea, [role="button"], [dat
  * 750x340, each pressed there only on that part until the list was scrolled.
  *
  * The room is in the page's own pixels, and a rectangle in the window's, where a small phone's page is drawn smaller
- * (`k`). Regression (Last Train's settings at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
+ * (`k`). Regression (a settings list at 667x375, 2026-12-23): the two were added as one, so the foot moved with the
  * room given and the room went round until React stopped the page (error 185, a blank page).
  */
 function footRoom(el: HTMLElement, given: number): number {
