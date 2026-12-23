@@ -166,6 +166,33 @@ describe("whom a card reaches, and with how much", () => {
     expect(marks(twice)).toEqual({ learns: 1 });
     expect(laid.lost(laid.play(twice, "play:3:e1"))[0]! - laid.lost(twice)[0]!).toBe(Math.ceil(blow / 2));
   });
+
+  it("Grey Whiskers takes half while you hold less than 2 energy, once the card is paid for, and its plate counts down to it", () => {
+    let s = laid.withEnergy(fight("1_fog", ["flash", "spark", "flash", "spark", "flash", ...FILL]), 4);
+    const took = [1, 2, 3, 4, 5].map((uid) => { const before = hps(s)[0]!; s = play(s, `play:${uid}:e1`); return [before - hps(s)[0]!, marks(s)["fog"]]; });
+    expect(took).toEqual([[5, 2], [9, 1], [5, 1], [9, 0], [5, 0]]);
+    const dim = play(fight("1_fog", ["fold", "flash", "spark", "sweep", "fold", ...FILL]), "play:1", "play:5");
+    expect(marks(dim)).toEqual({ fog: null });
+    expect(plateOf(dim)["fog"]).toBe("Takes half while you hold less than 2 energy. It takes half now.");
+    expect(hps(dim)[0]! - hps(play(dim, "play:2:e1"))[0]!).toBe(3);
+    expect(hps(dim)[0]! - hps(play(dim, "play:3:e1"))[0]!).toBe(6);
+  });
+
+  it("Grey Whiskers takes in full what lands as your turn starts, for you hold that turn's energy then", () => {
+    const s = laid.fight(["ripples", "ripples", "fold", ...FILL, ...FILL], { room: "1_fog", foes: [900] }), [now, later] = laid.nums("ripples") as [number, number];
+    const once = laid.play(s, "play:3", "play:4", "play:1");
+    expect(laid.lost(once)).toEqual([Math.ceil(now / 2)]);
+    // The second has not been played: its words tell now by halves, and what comes next turn in full.
+    expect([...laid.says(once, "Ripples").matchAll(/\d+/g)].map(Number)).toEqual([Math.ceil(now / 2), later]);
+    expect(laid.lost(laid.play(laid.quiet(once), "endTurn:"))).toEqual([Math.ceil(now / 2) + later]);
+  });
+
+  it("Grey Whiskers sees both halves of a card that happens twice by what is left once it is paid for", () => {
+    for (const energy of [3, 2]) {
+      const s = laid.withEnergy(laid.fight(["twins", "swoop", ...FILL, ...FILL], { room: "1_fog", foes: [900] }), energy), blow = laid.nums("swoop")[0]!;
+      expect(laid.lost(laid.play(s, "play:1", "play:2:e1"))).toEqual([energy === 3 ? 2 * blow : 2 * Math.ceil(blow / 2)]);
+    }
+  });
 });
 
 describe("the number a card shows", () => {
@@ -194,6 +221,18 @@ describe("the number a card shows", () => {
     const sparks = play(met, "play:4:e1");
     expect(page(sparks).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
     expect(hps(sparks)[0]! - hps(play(sparks, "play:5:e1"))[0]!).toBe(6);
+  });
+
+  it("is half in the fog, for a card aimed and one that hits all, as soon as its cost would bring the fog in", () => {
+    const s = fight("1_fog", ["flash", "spark", "sweep", "flash", "spark", ...FILL]);
+    expect(both(s, "play:1:e1")).toEqual([5, 5]);
+    expect(page(s).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 3 damage 3 times.");
+    // It costs 2 of the 3.
+    expect(both(s, "play:3")).toEqual([7, 7]);
+    const next = play(s, "play:2:e1");
+    expect(both(next, "play:1:e1")).toEqual([5, 5]);
+    expect(page(next).hand.find((c) => c.name === "Sparks")!.text).toBe("Deal 2 damage 3 times.");
+    expect(hps(next)[0]! - hps(play(next, "play:5:e1"))[0]!).toBe(6);
   });
 
   it("tells each hit apart where the shell gives way between them", () => {
@@ -733,7 +772,7 @@ describe("a boss in its shapes", () => {
   });
 
   // A reading's player (2026-12-22) left Mother of Bells at 1 health for a hundred turns behind three Cocoons: she never grew, and Pip's Flame did.
-  it.each(["1_yard", "1_quay", "2_doors", "2_beacon", "2_organ", "3_beacon", "3_light", "3_chambers"])("cannot be waited out: %s", (room) => {
+  it.each(["1_yard", "1_quay", "1_fog", "2_doors", "2_beacon", "2_organ", "3_beacon", "3_light", "3_chambers"])("cannot be waited out: %s", (room) => {
     let state = fight(room, FILL, { hp: 9999 });
     const shadows = () => page(state).hand.filter((c) => c.card === cardKey("shadow")).length;
     const turns = Array.from({ length: 24 }, () => {
