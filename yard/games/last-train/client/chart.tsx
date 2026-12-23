@@ -46,7 +46,7 @@ import type { Trouble } from "../mechanics/types.ts";
 import { riderPage } from "../wiki/pages.ts";
 import type { Aboard, BerthAct, BerthSet, GlyphName, LtObs, Model, Shape } from "./shape.tsx";
 import { CONTROL, FIG, VALUE, berthOfPayload, faceOf, keptDeck, pageObs } from "./shape.tsx";
-import { Purse } from "./clopper.tsx";
+import { Purse, SPENT_LINE } from "./clopper.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { SLOT } from "./layout.tsx";
 import { BILL, trainNow } from "./road.tsx";
@@ -394,7 +394,7 @@ function BarItems(props: { readonly model: Model; readonly send: Send<Shape>; re
       style={{ position: "absolute", left: 0, top: 0, right: 0, height: BAR_H, ...(props.under === true ? {} : { zIndex: BAR_LAYER }) }}
       left={
         <>
-          <Purse money={o.run.gold} shows={shows.gold} line="Spent at the shop." over={props.over === true} />
+          <Purse money={o.run.gold} shows={shows.gold} line={SPENT_LINE} over={props.over === true} />
           {day && <BarItem glyph="on" n={`${o.run.day}/${DAYS}`} valueOf={undefined} label={`Day ${o.run.day} of ${DAYS}`} tip={{ title: `Day ${o.run.day} of ${DAYS}`, line: `One day a stop. The end of the line is day ${DAYS}.` }} />}
           <BarItem glyph="health" n={`${shows.hp}/${o.run.maxHp}`} valueOf={of(valueField.hp(FIG.hero))} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "Daisy's health. At 0 the run is over." }} />
         </>

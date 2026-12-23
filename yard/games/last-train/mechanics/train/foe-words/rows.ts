@@ -31,5 +31,7 @@ export type FoeTrait = Exclude<keyof FoeData, "at" | "role" | "town">;
 export type FoeTraitRow = {
   /** Its rule, a whole sentence or two. `nameOf`: another foe's name, for one it brings or becomes. */
   readonly says: (data: FoeData, nameOf: (foe: string) => string) => string;
+  /** What its wiki page says of it after that, where its badge has no room. */
+  readonly more?: string;
 };
 

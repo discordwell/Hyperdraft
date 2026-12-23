@@ -83,7 +83,7 @@ describe("the Hangman's hook", () => {
   const step = trainTuning(game).hangmanStep;
 
   it("says on its intent what the cards it holds do to the engine, by the train's tuning", () => {
-    expect(trainLine("hook", 0, "hooks your back carriage")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for each carriage it takes, until the Hook Car falls`);
+    expect(trainLine("hook", 0, "hooks your back carriage")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for it, until the Hook Car falls`);
   });
 
   // Regression: the plate had no picture for Rattled, and read its turns as damage: "deals that much less".
@@ -104,7 +104,7 @@ describe("the Hangman's hook", () => {
   });
 
   it("shows the cards it holds over the Hook Car's plate, and says what they do", () => {
-    expect(hookedLine(["Brace"])).toEqual({ title: "Taken by the hook: Brace", line: `The Hangman Express hits ${step} harder for each carriage the hook has taken. Beat the Hook Car, and the card drops into your discard pile.` });
+    expect(hookedLine(["Brace"])).toEqual({ title: "Taken by the hook: Brace", line: `The Hangman Express hits ${step} harder for each. Beat the Hook Car, and the card drops into your discard pile.` });
     const plate = { x: 900, y: 600, w: 230, h: 76 };
     const r = hookLoadRect(plate, 2);
     expect(r.y + r.h).toBeLessThanOrEqual(plate.y);
@@ -116,8 +116,8 @@ describe("the Hangman's hook", () => {
   // was or why she hit harder.
   it("says the same of Her Hook, for the Hangman's Widow", () => {
     const hers = holdsFor("her_hook")!;
-    expect(hookedLine(["Brace"], hers).line).toBe(`The Hangman's Widow hits ${step} harder for each carriage the hook has taken. Beat Her Hook, and the card drops into your discard pile.`);
-    expect(trainLine("hook", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for each carriage it takes, until Her Hook falls`);
+    expect(hookedLine(["Brace"], hers).line).toBe(`The Hangman's Widow hits ${step} harder for each. Beat Her Hook, and the card drops into your discard pile.`);
+    expect(trainLine("hook", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for it, until Her Hook falls`);
     const widow = { uid: 2, enemy: "hangmans_widow", name: "The Hangman's Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
     expect(enemyPlate(widow, null, false, ["Brace"], null, hers).statuses.map((c) => c.tip)).toEqual([`Each of its hits deals that much more. ${step} of it is for the carriage its hook took.`]);
     expect(holdsFor("rustler")).toBeNull();
@@ -136,11 +136,11 @@ describe("the Hangman's hook", () => {
 
 // BRIEF B5.15: every enemy shows its attack pattern on hover and in the wiki, not only some. No foe's hover here said it.
 describe("a foe's hover", () => {
-  it("says the order its moves come in after the next one, as its wiki page does, and when the smoke hides the next one too", () => {
+  it("says the order its moves come in, as its wiki page does, in the smoke too", () => {
     const bull = { uid: 2, enemy: "yard_bull", name: "Yard Bull", hp: 40, maxHp: 44, block: 0, statuses: {}, intent: { name: "Bull Rush", text: "Bull Rush: 10 damage", parts: [] } } as unknown as EnemyView;
     const order = `Its moves go in order: ${game.content.enemies[bull.enemy]!.pattern.actions.map((a) => a.name).join(", then ")}, then round again.`;
-    expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44. Next: Bull Rush: 10 damage. ${order}`);
-    expect(enemyPlate(bull, null, true).tip).toBe(`Health 40 of 44. You can't see what it does next. ${order}`);
+    expect(enemyPlate(bull, null, false).tip).toBe(`Health 40 of 44.\n${order}`);
+    expect(enemyPlate(bull, null, true).tip).toBe(`Health 40 of 44.\n${order}`);
   });
 
   // Regression (a player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one went.
@@ -153,15 +153,8 @@ describe("a foe's hover", () => {
     };
     const each = "Timber: destroys your back carriage, unless you Highball this turn.";
     expect(tips("")).toEqual([each, `${each} Another foe takes carriage 2 first, so it takes none.`]);
-    expect(tips(":hb")).toEqual([each, each]);
-  });
-
-  // Regression (the wiki's check, 2026-12-22): a plain hit's intent is its move's name and a figure, so the Hook Car's
-  // hover said "Next: Swing at the Cab 5." where its page says "Swing at the Cab: 5 damage".
-  it("says a plain hit as its page does: the move, then its damage", () => {
-    const next = (name: string, text: string): string => enemyPlate({ uid: 3, enemy: "hook_car", name: "Hook Car", hp: 25, maxHp: 25, block: 0, statuses: {}, intent: { name, text, parts: [] } } as unknown as EnemyView, null, false).tip!;
-    expect(next("Swing at the Cab", "Swing at the Cab 5")).toMatch(/^Health 25 of 25\. Next: Swing at the Cab: 5 damage\. /);
-    expect(next("Stamp", "Stamp 4x2")).toMatch(/ Next: Stamp: 4 damage twice\. /);
+    const none = `${each} Nothing comes of it this turn.`;
+    expect(tips(":hb")).toEqual([none, none]);
   });
 });
 
@@ -262,7 +255,7 @@ describe("a hit aimed at a carriage", () => {
     const chip = intentOf(intent, false)!.chips[0]!;
     expect(chip.glyph).toBe("car-hit");
     expect(chip.tip).toContain("Nip the Heels: 8 damage to your back carriage.");
-    expect(chip.tip).toContain("A hit on a carriage meets your Block.");
+    expect(chip.tip).toContain("Past your Block it destroys the carriage");
     expect(heldChip(part as never).glyph).toBe("car-hit");
     const onDaisy = intentOf({ name: "Snap", text: "", parts: [{ ...part, flags: undefined }] } as never, false)!.chips[0]!;
     expect(onDaisy.glyph).toBe("hit");
@@ -317,7 +310,6 @@ describe("a foe that came in this turn", () => {
     const [name, foe] = Object.entries(game.content.enemies)[0]!;
     const e = { uid: 1, enemy: name, name: foe.name, hp: 10, maxHp: 10, block: 0, statuses: {}, justIn: true, intent: { action: (foe.pattern.actions[0] as { id: unknown }).id, name: "Snap", text: "Snap: 8 damage.", parts: [{ part: "hit", how: "bite", hits: 1, perHit: 8, byThen: [] }] } } as unknown as EnemyView;
     const plate = enemyPlate(e, null, false);
-    expect(plate.tip).toContain("It came in this turn and does nothing yet. Next turn: Snap");
     expect(plate.intent!.chips[0]!.tip).toBe("Next turn. Snap: 8 damage.");
     expect(enemyPlate({ ...e, justIn: false }, null, false).intent!.chips[0]!.tip).toBe("Snap: 8 damage.");
   });

@@ -37,5 +37,9 @@ export function foeWordOf(ev: string): { readonly word: FoeWord; readonly car: F
 /** What a foe has of its own. */
 export const traitsOf = (data: FoeData): FoeTrait[] => (Object.keys(table().traits) as FoeTrait[]).filter((t) => data[t] !== undefined);
 
-/** The rules of a foe's own, a sentence or two each: its badges' words, and its wiki page's. */
+/** The rules of a foe's own, a sentence or two each: its badges' words. */
 export const foeTraitsSay = (data: FoeData, nameOf: (foe: string) => string): string[] => traitsOf(data).map((t) => table().traits[t].says(data, nameOf));
+
+/** The same as its wiki page has them, each with the rest of its rule. */
+export const foeTraitsTell = (data: FoeData, nameOf: (foe: string) => string): string[] =>
+  traitsOf(data).map((t) => [table().traits[t].says(data, nameOf), ...(table().traits[t].more === undefined ? [] : [table().traits[t].more])].join(" "));

@@ -820,7 +820,7 @@ export const PROOFS: Proofs = {
       expect(start.run.hp - take(take(start, "play:1").state, "endTurn:").state.run.hp).toBe(SNAP - BRACE);
       const later = await signsOf(hit);
       expect([later.beside(1), later.beside(2)]).toEqual([[grows], [grows]]);
-      expect([later.next(1), later.next(2)]).toEqual([[{ glyph: "car-hit", n: NIP }, grows], [grows]]);
+      expect([later.next(1), later.next(2)]).toEqual([[{ glyph: "hit", n: NIP }, grows], [grows]]);
       expect(hit.run.hp - take(hit, "endTurn:").state.run.hp).toBe(NIP);
     },
   },
@@ -831,7 +831,7 @@ export const PROOFS: Proofs = {
   },
   "intent-arrow": {
     says: "fact",
-    shows: `With no carriage the page draws an arrow on a carriage with ${MAN_FRONT} over the Committee Man. With a Brace coupled a Heeler has that arrow alone, and ${NIP} stands on the Brace. The Committee Man's hit takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
+    shows: `With no carriage the page draws the arrow of a hit on you with ${MAN_FRONT} over the Committee Man. With a Brace coupled a Heeler has the arrow on a carriage alone, and the same arrow with ${NIP} stands on the Brace. The Committee Man's hit takes ${MAN_FRONT} of the Block that keeps the front carriage on. With less Block it is destroyed. The second Heeler's arrow is on no carriage, and lands on you past one.`,
     plays: [COW_BETTER, COW].map((up): Play => ({
       setup: fightOf("a2_committee", COMMITTEE, [c("Head", "headbutt"), c("Cow", "cowcatcher", up === COW_BETTER), ...spare(8)]),
       script: [play("Cow"), now(block(up)), end("{Head}@1"), after(hp(HP - MAN_YOU + Math.max(0, up - MAN_FRONT)), block(0)), now(car(1, up >= MAN_FRONT ? "headbutt" : null))],
@@ -839,14 +839,14 @@ export const PROOFS: Proofs = {
     run: async () => {
       const aims = (signs: readonly Sign[]): readonly Sign[] => signs.filter((x) => x.glyph !== "grit");
       const men = await signsOf(buildExampleState(game, fightOf("a2_committee", COMMITTEE, spare(10))));
-      expect([aims(men.next(1)), aims(men.next(2))]).toEqual([[{ glyph: "car-hit", n: MAN_FRONT }], [{ glyph: "hit", n: MAN_YOU }]]);
+      expect([aims(men.next(1)), aims(men.next(2))]).toEqual([[{ glyph: "hit", n: MAN_FRONT }], [{ glyph: "hit", n: MAN_YOU }]]);
       const heelers = buildExampleState(game, fightOf("a1_heelers", HEELERS, spare(10)));
       expect(aims((await signsOf(heelers)).next(2))).toEqual([{ glyph: "hit", n: SNAP }]);
       // The Brace laid gives its Block first, and the first Heeler goes for its carriage next.
       const bitten = take(heelers, "endTurn:1@1").state;
       expect(bitten.run.hp).toBe(HP - (SNAP - BRACE_CAR));
       const nips = await signsOf(bitten);
-      expect([aims(nips.next(1)), nips.struck(1)]).toEqual([[{ glyph: "car-hit", n: null }], [{ glyph: "hit", n: NIP }]]);
+      expect([aims(nips.next(1)), nips.struck(1)]).toEqual([[{ glyph: "car-hit", n: null }], [{ glyph: "car-hit", n: NIP }]]);
     },
   },
   "intent-none": {
@@ -1066,7 +1066,7 @@ export const PROOFS: Proofs = {
       const now2 = await signsOf(second);
       expect(fists(now2.beside(1))).toEqual([1]);
       const own = FOES.heeler.cycle[0]!.does.flatMap((d) => ("hit" in d ? [d.hit] : []))[0]!;
-      expect(now2.next(1).filter((x) => x.glyph !== "grit")).toEqual([{ glyph: "car-hit", n: own + 1 }]);
+      expect(now2.next(1).filter((x) => x.glyph !== "grit")).toEqual([{ glyph: "hit", n: own + 1 }]);
       expect(second.run.hp - take(second, "endTurn:").state.run.hp).toBe(own + 1 + blow("heeler", 2, 1));
     },
   },
@@ -1174,7 +1174,7 @@ export const PROOFS: Proofs = {
   },
   "town-crane": {
     says: "fact",
-    shows: `Over the Town the page draws the crane with the health of the model it builds, which it pays out of its own, beside its two hits: ${SHELL} on you and ${SHELL} on your back carriage. With two models standing it draws the hits alone, and builds none.`,
+    shows: `Over the Town the page draws the crane with the health of the model it builds, which it pays out of its own, beside its two hits: ${SHELL} on you, and the ${SHELL} for your back carriage on you too while there is none. With two models standing it draws the hits alone, and builds none.`,
     plays: [
       {
         // With no carriage to hit, both shells land on you.
@@ -1198,7 +1198,7 @@ export const PROOFS: Proofs = {
       const health = (x: typeof s): number => (x.screen.screen === "encounter" ? x.screen.enc.enemies[0]!.hp : 0);
       for (const model of [first, first + more, null]) {
         const signs = await signsOf(s);
-        expect(signs.next(1)).toEqual([...(model === null ? [] : [{ glyph: "build", n: model }]), { glyph: "hit", n: SHELL }, { glyph: "car-hit", n: SHELL }]);
+        expect(signs.next(1)).toEqual([...(model === null ? [] : [{ glyph: "build", n: model }]), { glyph: "hit", n: SHELL }, { glyph: "hit", n: SHELL }]);
         if (model === null) break;
         const then = take(s, "endTurn:").state;
         expect(health(s) - health(then)).toBe(model);

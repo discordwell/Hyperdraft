@@ -39,6 +39,9 @@ export function Clopper(props: { readonly w: number; readonly balance?: number; 
 /** The small card before her money in a bar: how wide it is, for a phone's bar reckons its room by it (phone/fight.tsx). */
 export const PURSE_SIGN = { w: 29, h: 18 } as const;
 
+/** What her money is for, on a page between fights. */
+export const SPENT_LINE = "Spent at the shop.";
+
 /** Her money in a bar, on a page between fights and in a fight: the number the engine's (`money`), or what of it is shown so far (`shows`). `over`: in a bar that stands over the page's own, which is the one read. */
 export function Purse(props: { readonly money: number; readonly shows?: number; readonly line: string; readonly over?: boolean }) {
   const { money } = props;

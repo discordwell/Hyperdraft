@@ -100,7 +100,7 @@ describe("the carriage that will be hit says so itself", () => {
     const act = said.acts.find((a) => a.hits.some((h) => h.struck !== null))!;
     for (const { form, box } of boxes) {
       const p = page(s, box);
-      expect(p.struck, form).toEqual({ "2": [`hit ${act.hits[0]!.amount}`] });
+      expect(p.struck, form).toEqual({ "2": [`car-hit ${act.hits[0]!.amount}`] });
       expect(p.torn, form).toEqual([uidOn(s, 2)]);
       // Once on the page: over the foe stands for whom it goes, with no number.
       expect(p.means[`e${act.foe}`], form).toContain("car-hit");
@@ -115,7 +115,7 @@ describe("the carriage that will be hit says so itself", () => {
     const s = at(edit(three, (es) => void (es.enc.player.block = 12), game));
     const p = page(s);
     const end = client.engine.observe(s).fight!.end!;
-    expect(p.struck).toEqual(Object.fromEntries(end.acts.map((a, i) => [String(i + 1), [`hit ${a.hits[0]!.amount}`]])));
+    expect(p.struck).toEqual(Object.fromEntries(end.acts.map((a, i) => [String(i + 1), [`car-hit ${a.hits[0]!.amount}`]])));
     expect(p.torn).toEqual([uidOn(s, 2), uidOn(s, 3)]);
     const cars = trainOf(press(s, "endTurn:").inner)!.cars;
     expect(Object.keys(cars)).toEqual(["1"]);
@@ -125,7 +125,7 @@ describe("the carriage that will be hit says so itself", () => {
     const s = at(started("a2_committee", ["brace", "brace", "headbutt", "headbutt", "headbutt"]));
     const [man] = Object.keys(page(s).means);
     expect(page(s).struck).toEqual({});
-    expect(page(s).means[man!]![0]).toMatch(/^car-hit \d+$/);
+    expect(page(s).means[man!]![0]).toMatch(/^hit \d+$/);
     const lay = (x: LtState, n: number): LtState => press(x, legal(x).find((k) => k.startsWith("lay:") && k.endsWith(`@${n}`))!);
     const [third, front] = [lay(s, 3), lay(lay(s, 3), 2)];
     expect(Object.keys(page(third).struck)).toEqual(["3"]);
@@ -159,7 +159,7 @@ describe("the skull and the blow", () => {
     const p = page(s);
     expect(p.skulls).toEqual([]);
     expect(p.means[id]![0]).toBe("car-hit");
-    expect(p.means[id]!.at(-1)).toBe("falls");
+    expect(p.means[id]!.at(-1)).toBe("then-falls");
     // And so it goes: the carriage is lost, and the foe falls in the pass after.
     const after = press(s, "endTurn:");
     expect(trainOf(after.inner) === null || trainOf(after.inner)!.cars["3" as never] === undefined).toBe(true);
