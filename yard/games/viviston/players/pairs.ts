@@ -51,6 +51,8 @@ export type How = "alone" | "patient" | "helped" | "line" | "all" | "real" | "ha
 export type Fought = {
   readonly how: How; readonly group: string; readonly seed: number; readonly a: string; readonly b: string;
   readonly won: boolean; readonly lost: boolean; readonly turns: number; readonly blood: number; readonly sore: number; readonly same: number; readonly acts: number; readonly did?: readonly string[];
+  /** The share of a turn's acts that were done one, two or three turns before as well, whichever is the most: a round of so many turns (`long`). */
+  readonly round: number; readonly long: number;
   /** Which of the lines it was. */
   readonly by?: number;
 };
@@ -208,7 +210,8 @@ const wishes = (...of: readonly ((s: State) => string | undefined)[]): Line => (
   }
   return out;
 };
-export type Line = (s: State) => readonly string[];
+/** `rests`: a turn on which no hand at all is to act. */
+export type Line = ((s: State) => readonly string[]) & { readonly rests?: (s: State) => boolean };
 type Aim = "ship" | "container" | "wound" | "middle";
 /** One hand goes on a ship, a container or the largest wound and stays. */
 const takes = (half: string, aim: Aim) => (s: State): string | undefined => {
@@ -224,6 +227,16 @@ const takes = (half: string, aim: Aim) => (s: State): string | undefined => {
 const stands = (half: string) => (s: State): string | undefined => {
   const a = mineOf(s, half), on = a?.on ?? null, [worst] = struck(s);
   return on === null || worst === undefined || (on[0] !== "c" && on[0] !== "f") ? undefined : `put:${on}:${worst[0]}`;
+};
+/** What it holds goes before a rib that will be struck and has nothing before it, the worst blow first. */
+const walls = (half: string) => (s: State): string | undefined => {
+  const on = mineOf(s, half)?.on ?? null, f = new Fight(k, s), bare = struck(s).find(([rib]) => f.front(rib) === undefined);
+  return on === null || bare === undefined ? undefined : `put:${on}:${bare[0]}`;
+};
+/** It throws what it holds at the ship that hits hardest. */
+const throwsIt = (half: string) => (s: State): string | undefined => {
+  const on = mineOf(s, half)?.on ?? null, to = s.foes.filter((f) => !KINDS[f.kind]?.meek && f.id !== on).sort((p, q) => q.most - p.most)[0]?.id;
+  return on === null || on[0] === "w" || to === undefined ? undefined : `throw:${on}:${to}`;
 };
 /** A hand that holds goes straight over to something else: that is one act. */
 const goesTo = (half: string, aim: "ship" | "container" | "other") => (s: State): string | undefined => {
@@ -248,6 +261,12 @@ export function linesOf(a: string, b: string): Line[] {
   if (all.length > 1) out.push((s) => (s.arms.some((x) => x.uid?.startsWith("try") === true && x.on !== null) ? [] : wishes(...all.map((h) => (t: State) => (t.arms.some((x) => x.uid?.startsWith("try") === true && x.on !== null) ? undefined : takes(h, "ship")(t))))(s)), wishes(...all.map((h) => takes(h, "ship"))));
   for (const [p, q] of [[a, b], [b, a]] as const) {
     if (!isPart(q)) continue;
+    // Containers left standing, one after another; and containers thrown, one after another. The other half, if it is a hand, keeps to the ship or helps with the wall.
+    const wall = [walls(q), drops(q), takes(q, "container"), walls(q), drops(q), takes(q, "container"), walls(q)], cast = [throwsIt(q), takes(q, "container"), throwsIt(q), takes(q, "container")];
+    for (const does of [wall, cast]) {
+      out.push(wishes(intoPlace(q), ...does));
+      if (isPart(p)) out.push(wishes(...does, takes(p, "ship"), stands(p)), wishes(...does, takes(p, "container"), walls(p)), wishes(takes(p, "container"), ...does, grips(p, q)));
+    }
     for (const aim of ["ship", "container", "wound", "middle"] as const) {
       const holds = [intoPlace(q), takes(q, aim), ...(aim === "wound" || aim === "middle" ? [] : [stands(q)])];
       out.push(wishes(...holds), wishes(...holds, drops(q)));
@@ -276,7 +295,11 @@ export function linesOf(a: string, b: string): Line[] {
     if (isPart(q)) for (const hand of ["*greatArm", `*${book.starter[0]}`]) out.push(wishes(intoPlace(hand), takes(hand, "ship"), grips(q, hand)), wishes(at, takes(hand, "ship"), grips(q, hand)), wishes(at, takes(hand, "ship"), grips(q, hand), drops(q), grips(q, hand)));
   }
   // Ifeoma keeps the ships still on a turn without an act, never two running: so act on every other one.
-  if (a === "ifeoma" || b === "ifeoma") for (const line of out.slice()) for (const odd of [0, 1]) out.push((s) => (s.turn % 2 === odd ? line(s) : []));
+  if (a === "ifeoma" || b === "ifeoma") for (const line of out.slice()) {
+    for (const odd of [0, 1]) out.push(Object.assign((s: State) => (s.turn % 2 === odd ? line(s) : []), { rests: (s: State) => s.turn % 2 !== odd }));
+    // Or whenever the two have nothing to do, if she may.
+    out.push(Object.assign((s: State) => line(s), { rests: (s: State) => s.didLast.some((d) => d.verb !== "drop") && line(s).every((key) => key.startsWith("put")) && !s.foes.every((f) => new Fight(k, s).caught(f)) }));
+  }
   return out;
 }
 
@@ -293,6 +316,7 @@ export function fight(how: How, group: string, seed: number, a: string, b: strin
   const next = how === "all" || how === "real" || how === "habit" ? player(k, PLAYERS.QUICK, seed) : null;
   const d = loose(seed * 77 + 5);
   let sore = 0, turns = 0, same = 0, acts = 0, said = new Set<string>();
+  const each: ReadonlySet<string>[] = [], rounds = [0, 0, 0];
   const did: string[] = [];
   const most = endless ? LONG : 40;
   while (s.over === null && s.turn <= most) {
@@ -304,11 +328,13 @@ export function fight(how: How, group: string, seed: number, a: string, b: strin
       s = step(k, s, key, true).state;
     };
     if (how === "habit" || how === "random" || how === "idle") {
-      for (const key of line?.(s) ?? []) if (s.over === null && can(k, s, key)) press(key);
+      const quiet = line?.rests?.(s) === true;
+      if (!quiet) for (const key of line?.(s) ?? []) if (s.over === null && can(k, s, key)) press(key);
       // Bernadette's ship is left to the one hand that holds it: a second hand there would lose it.
       const hers = (to: string): boolean => { const f = s.foes.find((x) => x.id === to), by = s.arms.filter((x) => heldBy(x).includes(to)); return f !== undefined && by.length === 1 && f.memo["lifted"] === by[0]?.id; };
       const spared = (key: string): boolean => { const [verb = "", who = "", to = ""] = key.split(":"), mine = ours(s); return ((verb === "grab" || verb === "move" || verb === "pass") && s.people.some((p) => p.id === "bernadette") && hers(to)) || mine.has(who) || s.arms.some((x) => mine.has(x.id) && heldBy(x).includes(who) && key.startsWith("throw")); };
-      if (next) for (let key = next(s); key !== "end"; key = next(s)) { if (!spared(key)) press(key); }
+      if (quiet) { /* Nobody acts. */ }
+      else if (next) for (let key = next(s); key !== "end"; key = next(s)) { if (!spared(key)) press(key); }
       else if (how === "random") for (let i = 0; i < 4 && s.over === null; i++) {
         const all = door.legal(s).map((x) => x.key).filter((key) => key !== "end" && !/^(put|sit|drop)/.test(key) && !spared(key));
         if (all.length === 0) break;
@@ -327,6 +353,11 @@ export function fight(how: How, group: string, seed: number, a: string, b: strin
       same += all.size === 0 ? 1 : [...now].filter((x) => said.has(x)).length / all.size;
       acts += now.size;
     }
+    if (turn > COME) for (const p of [1, 2, 3]) {
+      const was = each.at(-p) ?? new Set<string>(), all = new Set([...now, ...was]);
+      rounds[p - 1] = (rounds[p - 1] as number) + (all.size === 0 ? 1 : [...now].filter((x) => was.has(x)).length / all.size);
+    }
+    each.push(now);
     said = now;
     if (endless && s.over === null) {
       s = thicken(s);
@@ -340,7 +371,7 @@ export function fight(how: How, group: string, seed: number, a: string, b: strin
   const left = endless && s.over === "lost" ? LONG - COME - turns : 0;
   return {
     how, group, seed, a, b, won: s.over === "won", lost: s.over === "lost", turns: Math.min(s.turn, most), blood: s.blood,
-    sore: turns + left === 0 ? 0 : (sore + left * 15) / (turns + left), same: turns === 0 ? 0 : same / turns, acts: turns === 0 ? 0 : acts / turns, ...(tell ? { did } : {}),
+    sore: turns + left === 0 ? 0 : (sore + left * 15) / (turns + left), same: turns === 0 ? 0 : same / turns, round: turns === 0 ? 0 : Math.max(...rounds) / turns, long: rounds.indexOf(Math.max(...rounds)) + 1, acts: turns === 0 ? 0 : acts / turns, ...(tell ? { did } : {}),
   };
 }
 
