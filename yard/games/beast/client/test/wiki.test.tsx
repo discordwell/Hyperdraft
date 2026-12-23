@@ -69,8 +69,7 @@ describe("the beast's terms where its pages draw them", () => {
     expect(client.words.terms).toBe(terms);
   });
 
-  // The desk's hand shows each card's words; a phone's hand shows names, and its read band draws the same words through
-  // the same RulesText (phone/play.tsx `ReadBand`).
+  // The desk's hand shows each card's words; a phone's hand shows names, and a card picked there stands large with them.
   it("marks terms on the fight page", () => {
     const s = moths();
     for (const [size, form] of [[{ w: 1440, h: 900 }, undefined]] as const) {

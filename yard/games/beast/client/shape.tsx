@@ -301,9 +301,9 @@ export type BeastObs = Observation & {
  * what a Hard fight or an act's boss paid on top (core's tier pay, the pack's `economy.gold`; LN540), the number its
  * close drew, and the tier's range it drew from (`lo` to `hi`, one number where the tier is flat); absent after a plain
  * fight. `extra`: every other coin the fight brought, by the name of what brought it (a trophy, the room's bonus, the
- * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `short`: a word for it where a phone has no room; `glyph`: its mark there, beside others.
+ * dares won), less than none for pay given back for the bonus; absent for none. `rungs`: the pay is a one-hand room's, by its signs, and no cell's. `glyph`: its mark on a phone.
  */
-export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly short?: string; readonly glyph: GlyphName }[] };
+export type Paid = { readonly rungs?: true; readonly pay: number; readonly cells: readonly { readonly heads: number; readonly pays: number }[]; readonly mixed: boolean; readonly tier?: { readonly n: number; readonly of: "elite" | "boss"; readonly lo: number; readonly hi: number }; readonly extra?: readonly { readonly name: string; readonly n: number; readonly glyph: GlyphName }[] };
 
 // ---- what the views hold (slice.tsx) ----------------------------------------------------------------------------------
 

@@ -955,6 +955,10 @@ describe("Ruth's page, which makes more than one card better", () => {
     const choice = PAGES.get("choice")!;
     const b = /<button[^>]*data-control="choose-study"[^>]*>[\s\S]*?<\/button>/.exec(renderPage(choice))?.[0] ?? "";
     expect(html2text(b)).toContain(`>${studyLabel(all)}<`);
+    // As asked, 2026-12-23: a mark and its number stand on the page, and the sentence is behind the pointer.
+    expect(b).toContain(`data-betters="${all}"`);
+    expect(b.replace(/<[^>]*>/g, " ")).not.toContain(w.tip.line);
+    expect(b).toContain(w.tip.line);
 
     const state = PAGES.get("study")!;
     const first = renderPage(state);

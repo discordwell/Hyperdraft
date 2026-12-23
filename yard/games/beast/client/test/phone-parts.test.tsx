@@ -15,7 +15,8 @@ import { doorShut } from "../history.tsx";
 import client from "../index.tsx";
 import { pastPlanRows, tally } from "../phone/history.tsx";
 import { chipRows, lineChips } from "../phone/marks.tsx";
-import { columnRows, discardWords } from "../phone/play.tsx";
+import { signAt } from "../phone/parts.tsx";
+import { discardWords, unsigned } from "../phone/play.tsx";
 import { groundPress, holdPress, holdReads } from "../phone/press.ts";
 import { script } from "./scripted.ts";
 
@@ -181,11 +182,22 @@ describe("a thing's chips on a phone", () => {
     expect(after(chair, null)).toBeUndefined();
   });
 
-  it("lists in a column what is drawn in it, then each chip drawn elsewhere, once each and never its own words", () => {
+  it("tells with a thing itself only the chips that no sign in its column says, once each and never its own words", () => {
     const own = { title: "Office Chair", line: "Fright 2 of 8." };
     const hidden = { title: "Hidden", line: "Its next move is hidden." };
     const push = { title: "Push: 3", line: "It pushes the bars with 3." };
-    expect(columnRows(own, [hidden, own], [push, hidden, push])).toEqual([hidden, push]);
+    expect(unsigned(own, [hidden], [push, hidden, own, push])).toEqual([push]);
+  });
+
+  // As asked (2026-12-23): a finger held on a sign explains that sign. Regression (played by finger that day): whichever
+  // sign was held, the thing's column told them all, 160 words over the whole height of the phone.
+  it("reads the one sign under a finger, a finger's width round a small one, and none beside them", () => {
+    const sign = (title: string, x: number, y: number, w: number, h: number) => ({ row: { title, line: "" }, at: { x, y, w, h } });
+    const line = sign("Fright", 100, 300, 80, 44), push = sign("Push", 150, 310, 28, 20), over = sign("Block", 104, 270, 24, 18);
+    const at = (x: number, y: number) => signAt([line, push, over], { x, y })?.title ?? null;
+    expect([at(110, 320), at(160, 320), at(116, 279)]).toEqual(["Fright", "Push", "Block"]);
+    expect([at(96, 279), at(116, 262)]).toEqual(["Block", "Block"]);
+    expect([at(140, 200), at(90, 200)]).toEqual([null, null]);
   });
 });
 
