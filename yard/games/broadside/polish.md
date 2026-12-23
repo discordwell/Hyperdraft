@@ -41,7 +41,7 @@ In hand since 23 December, 09:55: seventeen moments, taken from film of the host
 8. (up, 10:44) Pointing is answered.
 9. (up, 10:05) The lesson's seams.
 10. (up, 10:36) Your ship on the title.
-11. **The map lives** (run): rocks turn, engines breathe, signals pulse; her engines swell on the way and she arrives with a low knock.
+11. (up, 11:54) **The map lives** (run): rocks turn, engines breathe, signals pulse; her engines swell on the way and she arrives with a low knock.
 12. (up, 10:44) The first hand is dealt.
 13. (up, 11:38) **She is hit, she dies** (look): the number stands at the hole, she rolls two degrees and back; with the last mark her engines go out and she drifts.
 14. **Places one sees** (run): what an event tells of is drawn there; the Foundry's parts hang in a frame.
