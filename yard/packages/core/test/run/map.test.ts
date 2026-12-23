@@ -354,6 +354,14 @@ describe("the stops that wait (MapRules.waits)", () => {
     for (const kind of [LAST_STOP, "rest", "fight", "shop", "elite"]) expect(waitsAt(game, on("s0"), stop(kind)), kind).toBe(true);
     for (const kind of [LAST_STOP, "fight"]) expect(waitsAt(game, on(null), stop(kind)), `${kind}, the act's first`).toBe(false);
   });
+
+  it("waits at the first stop of every act but the run's first where the game says acts", () => {
+    const game = mapGame({ ...RULES, waits: ["acts"] });
+    const on = (act: 1 | 2, at: string | null) => ({ ...run(20), act, map: { ...mapOf(game, 1), at } }) as unknown as ReturnType<typeof run>;
+    expect(waitsAt(game, on(2, null), stop("fight"))).toBe(true);
+    expect(waitsAt(game, on(1, null), stop("fight")), "the run's first").toBe(false);
+    expect(waitsAt(game, on(2, "s0"), stop("fight")), "a stop after the first").toBe(false);
+  });
 });
 
 // delve ADDENDUM-12 part 1 (2026-12-19; LN541): the last act's boss wins the run and pays nothing (rule 102), so its stop
