@@ -2,8 +2,8 @@
 // Why each thing is there: ../../reasons.md. The numbers are Hard's; `REGULAR` says what is kinder there.
 
 /** Sections of her hull, the same in all three acts. */
-export const HULL = { hard: 12, regular: 16 }
-export const REGULAR = { mended: 2, captain: 4 }
+export const HULL = { hard: 12, regular: 24 }
+export const REGULAR = { mended: 2, captain: 6 }
 
 /** A chart: `abreast` lanes, `rows` stops and then the end. `first` and `last`: what stands in the first and the last row; `holds`: what the rows between hold, in every run the same.
  *  Two kinds of fight (../duel.md): `captains`: how many matches any way through it passes, the least and the most, and `from` which stop on; `fights`: the short ones against small foes, the most on any way. With the ends that makes ten to fourteen captains in a run. */
