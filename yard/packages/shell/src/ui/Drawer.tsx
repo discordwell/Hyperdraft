@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import { useForm } from "../app/box.ts";
+import type { Size } from "../game.ts";
 import { useStore } from "../app/context.tsx";
 import { TipButton } from "./Button.tsx";
 import { closes } from "./click.ts";
@@ -25,6 +26,11 @@ export const CLOSE_TIP = { title: "Close", line: "Back to the game." } as const;
  */
 export const drawerWidth = (phone: boolean): string => (phone ? "max(360px, 64%)" : "min(384px, 34vw)");
 
+/** How much of the desk's box a wide drawer takes across, and what of it is not its body's: its padding, its edge, and over the body its head. */
+const WIDE = { across: 0.84, sides: 2 * 12 + 4, head: 2 * 12 + 48 } as const;
+/** The room a wide drawer's body has on a desk's box, for a view that lays itself out in it. */
+export const wideDrawer = (box: Size): Size => ({ w: Math.floor(box.w * WIDE.across) - WIDE.sides, h: box.h - WIDE.head });
+
 function CloseButton() {
   const store = useStore();
   return (
@@ -35,7 +41,7 @@ function CloseButton() {
 }
 
 /** `rules` false: the drawer holds its own Rules control (the settings), so its head draws none. */
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; readonly children: ReactNode }) {
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly rules?: boolean; /** On a desk, as wide as `wideDrawer` says. */ readonly wide?: boolean; readonly children: ReactNode }) {
   const store = useStore();
   const phone = useForm() === "phone";
   const ref = useRef<HTMLDivElement>(null);
@@ -55,7 +61,7 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
       data-region={`drawer-${props.kind}`}
       className="ink"
       data-sheet={phone ? "" : undefined}
-      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: drawerWidth(phone), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
+      style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: props.wide === true && !phone ? `${100 * WIDE.across}%` : drawerWidth(phone), zIndex: "var(--z-dialog)", borderLeft: "var(--stroke) solid var(--paper)", padding: phone ? "8px 12px 0" : 12, display: "flex", flexDirection: "column", ...(phone ? { boxShadow: "-8px 0 24px var(--shadow)" } : {}) }}
     >
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flex: "none", ...(phone ? { flexWrap: "nowrap" } : {}) }}>
         <h2 style={phone ? { fontSize: "var(--fs-lg)" } : undefined}>{props.title}</h2>
