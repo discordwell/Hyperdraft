@@ -3,26 +3,26 @@ import type { Spot } from '../client/fight/arms-types.ts';
 import type { Hull, Hulls } from '../client/fight/hulls-types.ts';
 import { clamp, hash, picture } from './art.ts';
 
-/** A ship as it is painted, in dots of its picture: its middle, the tip of its bow, where the lower jaw turns, and where its fire comes out. */
-type Ship = { readonly body: string; readonly jaw: string; readonly w: number; readonly mid: readonly [number, number]; readonly bow: readonly [number, number]; readonly hinge: readonly [number, number]; readonly fires: readonly (readonly [number, number])[] };
+/** A ship as it is painted, in dots of its picture, in three pieces that lie on one another: the hull, the upper jaw, the lower one. Its middle, the tip of its bow, where the jaws turn, and where its fire comes out. */
+type Ship = { readonly body: string; readonly beak: string; readonly jaw: string; readonly w: number; readonly mid: readonly [number, number]; readonly bow: readonly [number, number]; readonly hinge: readonly [number, number]; readonly fires: readonly (readonly [number, number])[] };
 const SHIPS: readonly Ship[] = [
-  { body: 'corvette-1', jaw: 'jaw-1', w: 1111, mid: [580, 128], bow: [6, 134], hinge: [474, 120], fires: [[1104, 136], [1104, 176]] },
-  { body: 'corvette-2', jaw: 'jaw-2', w: 946, mid: [500, 128], bow: [6, 134], hinge: [474, 120], fires: [[940, 132], [940, 171]] },
-  { body: 'corvette-3', jaw: 'jaw-3', w: 946, mid: [500, 128], bow: [6, 134], hinge: [474, 120], fires: [[940, 132], [940, 171]] },
+  { body: 'ship-1', beak: 'beak-1', jaw: 'jaw-1', w: 1185, mid: [594, 112], bow: [7, 121], hinge: [356, 122], fires: [[1173, 80], [1173, 125]] },
+  { body: 'ship-2', beak: 'beak-2', jaw: 'jaw-2', w: 1185, mid: [594, 129], bow: [9, 134], hinge: [348, 136], fires: [[1171, 102], [1171, 154]] },
+  { body: 'ship-3', beak: 'beak-3', jaw: 'jaw-3', w: 1185, mid: [594, 113], bow: [15, 119], hinge: [484, 122], fires: [[1168, 77], [1168, 135]] },
 ];
 const KINDS: ReadonlySet<string> = new Set(['picket', 'greaser', 'bailiff', 'tagalong', 'bumboat', 'wrecker', 'limpet', 'fireship', 'clerk', 'ram', 'lighter', 'seenAndNotHeard', 'handsToYourself', 'usualChannels']);
 /** How long the longest of them is, bow to stern, for half the room it has: far off, and in her hand, where it is as long as her arm. */
-const FAR = 4.3, HELD = 6.0;
+const FAR = 4.7, HELD = 6.4;
 /** How the bow hangs by itself, how far the jaw opens. */
-const TURN = -0.24, WIDE = 0.30;
+const TURN = -0.24, WIDE = 0.17;
 
 export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<Hulls> {
-  const names = ['crush', 'corvette-broken', 'fire', ...SHIPS.flatMap((s) => [s.body, s.jaw])], got = await Promise.all(names.map(picture)), art = new Map(names.map((n, i) => [n, got[i]!])), g = over.getContext('2d')!;
+  const names = ['burst', 'corvette-broken', 'fire', ...SHIPS.flatMap((s) => [s.body, s.beak, s.jaw])], got = await Promise.all(names.map(picture)), art = new Map(names.map((n, i) => [n, got[i]!])), g = over.getContext('2d')!;
   const seen = new Map<string, Hull>(), which = new Map<string, number>(), near = new Map<string, number>(), jaws = new Map<string, number>(); let d = 1, shown = false, last = 0;
   const mine = (q: Hull): boolean => KINDS.has(q.kind) && q.ghost !== true;
   // No two beside one another are the same.
   const ship = (q: Hull): Ship => { let n = which.get(q.id); if (n === undefined) which.set(q.id, (n = which.size)); return SHIPS[n % SHIPS.length]!; };
-  const size = (q: Hull): number => (q.r * (FAR + (HELD - FAR) * (near.get(q.id) ?? 0))) / 1111, turned = (q: Hull): number => TURN - 0.06 * (near.get(q.id) ?? 0) + q.lean * 0.6;
+  const size = (q: Hull): number => (q.r * (FAR + (HELD - FAR) * (near.get(q.id) ?? 0))) / 1185, turned = (q: Hull): number => TURN - 0.06 * (near.get(q.id) ?? 0) + q.lean * 0.6;
   const put = (q: Hull, [x, y]: readonly [number, number]): Spot => { const s = ship(q), k = size(q), a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return { x: q.at.x + a * c - b * z, y: q.at.y + a * z + b * c }; };
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art.get(name)!, x, y);
 
@@ -35,11 +35,12 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
     g.filter = q.lit > 0.02 || q.shake > 0.02 ? `brightness(${(1 + 0.18 * q.lit + 0.45 * q.shake).toFixed(2)})` : 'none';
     // In a hand it breaks its back: bow and stern hang down on both sides of it.
     const all = (): void => {
-      if (open > 0.02) { g.save(); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(s.hinge[0], s.hinge[1] - 16); g.lineTo(60, 128); g.lineTo(s.hinge[0] - 60, s.hinge[1] + 60 * open); g.closePath(); g.fill(); g.restore(); }
-      part(s.body); g.save(); g.translate(...s.hinge); g.rotate(-WIDE * open); g.translate(-s.hinge[0], -s.hinge[1]); part(s.jaw); g.restore();
+      // Dark between the jaws, and both of them open.
+      if (open > 0.02) { const [x, y] = s.hinge, far = x - 60, c = Math.cos(WIDE * open), z = Math.sin(WIDE * open); g.fillStyle = '#17070f'; g.beginPath(); g.moveTo(x, y - 26); g.lineTo(x - far * 0.55 * c, y - far * 0.55 * z); g.lineTo(x - far * 0.30, y); g.lineTo(x - far * 0.55 * c, y + far * 0.55 * z); g.lineTo(x, y + 26); g.closePath(); g.fill(); }
+      part(s.body); for (const [name, way] of [[s.beak, 1], [s.jaw, -1]] as const) { g.save(); g.translate(...s.hinge); g.rotate(way * WIDE * open); g.translate(-s.hinge[0], -s.hinge[1]); part(name); g.restore(); }
     };
-    if (buckled < 0.01) all(); else for (const side of [-1, 1]) { g.save(); g.translate(s.mid[0], s.mid[1] + 100); g.rotate(-side * buckled * -1); g.translate(-s.mid[0], -s.mid[1] - 100); g.beginPath(); g.rect(side < 0 ? -200 : s.mid[0] - 1, -300, side < 0 ? s.mid[0] + 202 : 2000, 900); g.clip(); all(); g.restore(); }
-    if (hold > 0.05) { g.globalAlpha = q.alpha * clamp(hold * 1.6); part('crush', s.mid[0] - 96, 2); }
+    if (buckled < 0.01) all(); else for (const side of [-1, 1]) { g.save(); g.translate(s.mid[0], s.mid[1] + 60); g.rotate(side * buckled); g.translate(-s.mid[0], -s.mid[1] - 60); g.beginPath(); g.rect(side < 0 ? -200 : s.mid[0] - 1, -300, side < 0 ? s.mid[0] + 202 : 2000, 900); g.clip(); all(); g.restore(); }
+    if (hold > 0.05) { g.globalAlpha = q.alpha * clamp(hold * 1.6); g.translate(s.mid[0], s.mid[1]); g.scale(0.72, 0.86); part('burst', -655, -112); }
     g.filter = 'none';
   }
   return {
