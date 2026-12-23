@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 import type { CardFace, Skin, SkinSet, SlotAt } from "../../../packages/shell/src/game.ts";
-import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import { marks, pearlCount, type Mark } from "../skin/marks.ts";
 import { p, water } from "../skin/palette.ts";
+import { FACE, PAPER } from "../skin/type.ts";
 import { BodyNumbers } from "./body.tsx";
 import { cardOfFace, coloursOf, headOfFace, pipsOf } from "./cards.tsx";
+import { loadType } from "./faces.ts";
 import "./letters.ts";
+import { RULES_SHEET } from "./rules.ts";
 
 export const DRAW = {
   ...p, ground: p.deep, wall: p.ink, line: p.glow, hero: p.pink, enemy: p.hunt,
@@ -30,7 +32,7 @@ const COST_MARK = 12;
 /** A colour's mark, larger than the pearl beside a number: small, nobody could say what it was (three first looks, 2026-12-23). */
 const COLOUR_MARK = 18;
 
-function cost(face: CardFace, at?: SlotAt) {
+export function costMarks(face: CardFace, at?: SlotAt) {
   const head = headOfFace(face), phone = onPhone(at);
   if (!head?.cost || head.kind === "source") return null;
   const { generic, pips } = head.cost;
@@ -65,7 +67,7 @@ function cost(face: CardFace, at?: SlotAt) {
 
 const digitsOf = (b: { readonly power: number; readonly toughness: number }): number => String(b.power).length + String(b.toughness).length;
 /** A follower's power and toughness on its card, as dark as its cost and at the card's other end: a phone's cards and a desk's have them alike. */
-function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
+export function bodyTag(body: Exclude<NonNullable<ReturnType<typeof headOfFace>>["body"], undefined | null>, style: CSSProperties) {
   const { power, toughness, powerIs = "printed", toughnessIs = "printed" } = body;
   const tone = (is: typeof powerIs): CSSProperties => ({ color: is === "more" ? p.leaf : is === "less" ? p.pink : p.paper });
   return <span data-body={`${power}/${toughness}`} className="display" aria-label={`${power} power, ${toughness} toughness`} style={{ background: p.ink, color: p.paper, fontWeight: 800, lineHeight: 1, letterSpacing: 0, fontVariantNumeric: "tabular-nums", ...style }}>
@@ -114,12 +116,16 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
 }
 
 /**
+ * No line ends on one word by itself where the browser can help it ("A foe that hits it takes / 1.", the lead, 2026-12-23).
  * What a tooltip says of itself stands at 16 px too on a desk, where the shell keeps it a step under its words. And one long
  * word on a row of its own in a hand of eleven ("Siphonophore+"), too wide at the shell's last step (ui/card/name.ts `own`),
  * stands whole, a step smaller and its letters closer.
  */
 const SHEET = `
-[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-xs) !important; }
+[data-form] { text-wrap-style: pretty; }
+[data-form] :is(.card-text, [data-words="rules"]) { text-wrap-style: balance; }
+[data-form] :is(input, select, textarea) { font-family: inherit; }
+[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-sm) !important; }
 [data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
 `;
 
@@ -144,8 +150,8 @@ const mat: Skin = {
     frame: { page: p.deep, line: p.glow, mark: p.light, trough: p.ink, caption: panel },
   },
   fonts: {
-    faces: { display: 'system-ui, sans-serif', body: 'system-ui, sans-serif', mono: 'Menlo, Consolas, monospace' },
-    load: (fonts) => loadFaces(fonts, []),
+    faces: { display: FACE, body: FACE, card: PAPER, mono: FACE },
+    load: loadType,
   },
   game: {
     wall: p.scale, floor: water.blue.ground, sky: water.blue.high, block: p.lilac,
@@ -156,8 +162,8 @@ const mat: Skin = {
     hers: DRAW.hero, hunt: DRAW.enemy,
   },
   // The rarity's pearls stand in the top right corner, 9 px wide, a follower's numbers beside them: the name keeps clear of them by that and no more.
-  card: { cost, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
-  sheet: SHEET,
+  card: { cost: costMarks, rarity, rarityRoom: (face) => { const body = onPhone() ? null : headOfFace(face)?.body; return body ? bodyRoom(digitsOf(body)) : PEARL_ROOM; }, band, frame: "game" },
+  sheet: SHEET + RULES_SHEET,
 };
 
 export const skins: SkinSet = { skins: [mat], pick: () => mat };

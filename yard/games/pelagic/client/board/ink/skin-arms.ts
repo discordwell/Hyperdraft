@@ -49,6 +49,12 @@ export function slotsAt(n: number, m: Measure): readonly Slot[] {
   });
 }
 
+/** The water those places take up together, with the ends of the arms that hold them. */
+export function slotsBox(n: number, m: Measure): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
+  const all = slotsAt(n, m);
+  return { l: Math.min(...all.map((s) => s.x - s.w / 2)), t: Math.min(...all.map((s) => s.y - s.h / 2)), r: Math.max(...all.map((s) => s.x + s.w / 2)), b: Math.max(...all.map((s) => s.y + s.h / 2)) + 14 };
+}
+
 const cubic = (a: Pt, b: Pt, c: Pt, d: Pt, t: number): Pt => {
   const u = 1 - t;
   return { x: u * u * u * a.x + 3 * u * u * t * b.x + 3 * u * t * t * c.x + t * t * t * d.x, y: u * u * u * a.y + 3 * u * u * t * b.y + 3 * u * t * t * c.y + t * t * t * d.y };

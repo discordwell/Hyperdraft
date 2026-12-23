@@ -60,14 +60,14 @@ const about = (p: Point, size: number): Rect => ({ x: p.x - size / 2, y: p.y - s
 /** Where a stone lies in the sand under its place. */
 const sandUnder = (r: Rect): Rect => ({ x: r.x + r.w * 0.36, y: r.y + r.h * 1.02, w: r.w * 0.28, h: r.h * 0.28 });
 
-/** The choice of her stones' colours, and the stones as they go to `holes`, their places among her sources. `pool`: where her sources and her mana stand. */
-export function Stones(props: { readonly m: Model; readonly fall: FallView; readonly stage: Rect; readonly board: Board; readonly u: Measure; readonly holes: readonly Rect[]; readonly pool: Rect; readonly onDone: (key: ActionKey) => void }) {
+/** The choice of her stones' colours, and the stones as they go to `holes`, their places among her sources. `pool`: where her sources and her mana stand. `asked`: another question is open (Fishing Float's cards as a fight opens), and hers waits for its answer: the two lay over each other, and a stone taken before a card was lost and never asked for again (a player's whole run, 2026-12-23). */
+export function Stones(props: { readonly m: Model; readonly fall: FallView; readonly stage: Rect; readonly board: Board; readonly u: Measure; readonly holes: readonly Rect[]; readonly pool: Rect; readonly asked: boolean; readonly onDone: (key: ActionKey) => void }) {
   const { m, fall, stage, board, u, holes, pool } = props;
   const { n } = fall.stones;
   const phone = u.phone;
   // While a boss is still on its way in there is only that to see.
   const looming = useSyncExternalStore(live.subscribe, live.looming, live.looming);
-  const waits = fall.stones.wait && !board.playing && looming !== "dark";
+  const waits = fall.stones.wait && !props.asked && !board.playing && looming !== "dark";
   const pace = paceOf(m.shell.settings);
   const { size, gap, lift } = OFFERED[phone ? "phone" : "desk"];
   const row = n > 0 ? offerPlaces(stage, board, u, { w: size, h: size }, COLOURS.length, gap, stage.x + u.bed.r * u.k + (phone ? 8 : 16)).map((r) => ({ ...r, y: r.y - lift })) : [];
@@ -86,6 +86,13 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
     // Asked again (UNDO), she begins again.
     if (waits) setSet([]);
   }
+  // All chosen and still waiting: the page did not take the press (one just after a step, say), so she is asked again.
+  const refused = waits && set.length === n;
+  useEffect(() => {
+    if (!refused) return;
+    const t = setTimeout(() => setSet([]), 200);
+    return () => clearTimeout(t);
+  }, [refused]);
   const sent = (f: Omit<Flight, "id">): void => {
     if (pace > 0) {
       const id = ids.current++;
@@ -203,7 +210,7 @@ function Offered(props: { readonly colour: Colour; readonly at: Rect; readonly n
   }, [again]);
   return (
     <span data-stone-offered={colour} onPointerDown={props.onDown} onPointerEnter={() => props.onNear(true)} onPointerLeave={() => props.onNear(false)} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, zIndex: "calc(var(--z-live) + 1)", touchAction: "none", opacity: away ? 0 : 1 }}>
-      <UiButton control={`stone:${colour}`} label={`${word} for the next stone`} tip={tip} onClick={() => props.onPress(designRect(mover.current))} style={{ ...ROUND, borderRadius: 18, width: "100%", height: "100%", cursor: "grab" }}>
+      <UiButton control={`stone:${colour}`} label={`${word} for the next stone`} tip={tip} onClick={() => props.onPress(designRect(mover.current))} style={{ ...ROUND, borderRadius: "50%", width: "100%", height: "100%", cursor: "grab" }}>
         <span ref={mover} style={{ display: "inline-flex" }}>
           <span style={{ display: "inline-flex", filter: `drop-shadow(0 0 9px var(--game-${colour}))`, ...(pace > 0 ? { animation: `pg-stone-stands ${3 + nth * 0.45}s ease-in-out infinite` } : {}) }}>
             <Stone colour={colour} size={at.w} />
@@ -218,7 +225,7 @@ function Offered(props: { readonly colour: Colour; readonly at: Rect; readonly n
 function TakeBack(props: { readonly colour: Colour; readonly nth: number; readonly at: Rect; readonly onPress: () => void }) {
   const { at } = props;
   const s = Math.max(44, at.w);
-  return <UiButton control={`stone-${props.nth - 1}`} label={`Stone ${props.nth}, ${COLOUR_WORD[props.colour]}. Press to empty it.`} onClick={props.onPress} style={{ ...ROUND, position: "absolute", left: at.x + at.w / 2 - s / 2, top: at.y + at.h / 2 - s / 2, width: s, height: s, borderRadius: 12, zIndex: 4, cursor: "pointer" }}>{null}</UiButton>;
+  return <UiButton control={`stone-${props.nth - 1}`} label={`Stone ${props.nth}, ${COLOUR_WORD[props.colour]}. Press to empty it.`} onClick={props.onPress} style={{ ...ROUND, position: "absolute", left: at.x + at.w / 2 - s / 2, top: at.y + at.h / 2 - s / 2, width: s, height: s, borderRadius: "50%", zIndex: 4, cursor: "pointer" }}>{null}</UiButton>;
 }
 
 /** A stone under way. */

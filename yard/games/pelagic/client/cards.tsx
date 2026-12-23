@@ -71,7 +71,8 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
   return {
     uid,
     title: c.name,
-    text: c.text,
+    // Its count is one word to a line's end: "(0 / now)".
+    text: c.text.replace(/(\(\d+) now\)/, "$1\u00a0now)"),
     kind: head === null ? c.type : KIND_WORD[head.kind],
     rarity: c.rarity,
     art: ART.card(c.card),

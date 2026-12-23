@@ -240,13 +240,12 @@ export const act1Leads: readonly LeadStory[] = [
 // coffee pot; Augie asleep on the cot under the map, his shoes on; Sorkin's long glass counter, the back room's curtain
 // nailed shut once the run has read his tickets.
 export const act1DaysOff: readonly DayOffStory[] = [
-  { act: 1, kind: "rest", picture: "dayoff/cot", speaker: "augie", knows: [], line: [] },
-  { act: 1, kind: "study", picture: "dayoff/desk", speaker: "augie", knows: [], line: [] },
+  { act: 1, kind: "rest", picture: "dayoff/cot", speaker: "augie", line: [] },
+  { act: 1, kind: "study", picture: "dayoff/desk", speaker: "augie", line: [] },
   {
-    act: 1, kind: "fence", picture: "dayoff/counter", pictureWhen: [{ when: [on(SORKIN_TICKETS)], then: "dayoff/counter.nailed" }], speaker: "bust/sorkin", knows: ["pawn", "street"],
+    act: 1, kind: "fence", picture: "dayoff/counter", pictureWhen: [{ when: [on(SORKIN_TICKETS)], then: "dayoff/counter.nailed" }], speaker: "bust/sorkin",
     line: [],
     lineWhen: [{ when: [on(SORKIN_TICKETS)], then: [] }],
-    hands: {},
   },
 ];
 

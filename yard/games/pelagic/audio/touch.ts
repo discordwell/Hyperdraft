@@ -22,6 +22,8 @@ export type Held = {
   readonly fish: number | null;
   /** How many cards are in Maren's arms. */
   readonly arms: number;
+  /** The word the seahorse has stirred for. */
+  readonly asks: string | null;
   /** The turn the orders are for, or null where none are given; and each follower's order. */
   readonly turn: number | null;
   readonly orders: ReadonlyMap<number, string>;
@@ -37,7 +39,7 @@ const GOES: ReadonlySet<string | undefined> = new Set(["home", "down", "arms", "
 const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^endTurn:/, ask("ui.end")],
   [/^(start|again)$/, ask("ui.start")],
-  [/^undo$/, ask("ui.undo")],
+  [/^undo$|^shelf:/, ask("ui.undo")],
   [/^(play|ink|ink-up|order):|^aim|^follower:/, null],
   [/^(rules|plan)$/, ask("ui.open")],
   [/^(back|drawer-close|intro-skip|spend:back|skipCard|leaveRelic)$/, ask("ui.press", { rate: 0.86 })],
@@ -129,6 +131,7 @@ export function changed(from: Held, to: Held): Ask | null {
   if (from.turn !== null && from.turn === to.turn && [...to.orders].some(([f, o]) => from.orders.has(f) && from.orders.get(f) !== o)) return ask("ui.put");
   // A card sent to the other row of the deck's page. One that goes home for a card just taken has its cue.
   if (to.drawer !== null && to.home !== from.home) return ask("ui.put");
+  if (to.asks !== null && to.asks !== from.asks) return ask("place.bubbles", { rate: 1.25 });
   if (to.arms > from.arms) return ask("ui.put", { rate: 1.12 });
   return null;
 }
@@ -144,7 +147,9 @@ export function hand(now: () => number): { readonly touch: (what: Touch, on: Tou
       case "over":
         return carried || now() < quietUntil ? null : ask("ui.over", { rate: sizeOf(on) * WANDER[overs++ % WANDER.length]! });
       case "down":
-        return null;
+        // A button gives under the finger, softly and lower than it answers as it is let go (the lead, 2026-12-23). What is
+        // taken up from here, or tells what it does by itself, does not.
+        return on.kind !== "control" || on.id.startsWith("stone:") || PRESSES.some(([id, a]) => a === null && id.test(on.id)) ? null : ask("ui.press", { rate: 0.7 * sizeOf(on), gain: -9 });
       case "press":
         carried = false;
         if (on.kind === "card") return GOES.has(on.zone) ? null : ask("ui.lift");

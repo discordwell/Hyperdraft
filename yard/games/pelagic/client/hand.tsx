@@ -25,11 +25,12 @@ import { boxesOf } from "./board/pins.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
 import { restOf } from "./board/stand.ts";
 import { faceInHand } from "./cards.tsx";
+import { PHONE_LINE_W } from "./frame.ts";
 import { packOf } from "./gestures.tsx";
 import { inkPlaces } from "./ink.tsx";
 import { meant } from "./meant.ts";
 import type { Plays } from "./play.ts";
-import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./play.ts";
+import { armsOut, colourAt, giveInk, inkOf, keyNow, namesOf, playsOf, takesPlace } from "./play.ts";
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
 import type { HandCard } from "./table.tsx";
@@ -49,7 +50,7 @@ export function useCardHeld(m: Model): CardHeld | null {
     if (now === null || t === null || fall === undefined || view === undefined) return null;
     const plays = playsOf(view, (key) => m.legal.some((l) => l.key === key) || ahead(t, { t: "key", key }) !== null, now.marked);
     const colour = colourAt(now.over);
-    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) === 1 ? inkKey(giveInk(view, m.local.arms, colour)) : null;
+    const key = colour === undefined ? keyNow(plays, now) : armsOut(fall, m.local.arms.length) > 0 ? inkOf(fall, giveInk(view, m.local.arms, colour)) : null;
     return { now, view, plays, key };
   })();
   const key = held?.key ?? null;
@@ -99,7 +100,7 @@ export function cardsOf(o: { readonly terms: CompiledTerms | null; readonly row:
     if (t === null || view === null) return { ...card, over: () => <Shade /> };
     const mine = held?.now.uid === h.uid ? held : null;
     // Ink, and the pool for a source, are places of the card once it is held: at rest it has its plain play alone, which Enter makes.
-    const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : COLOURS.map(DROP.pearl);
+    const ink = !inks || (mine === null && h.playable) ? [] : mine === null || view.clouds.length > 0 ? [DROP.maren] : [DROP.maren, ...COLOURS.map(DROP.pearl)];
     if (!h.playable) {
       // None on a Silt she can ink with, which is there for that alone, nor on one the card that is up can name.
       const plain = (ink.length > 0 && view.kind === null) || (held !== null && [...held.plays.at.keys(), ...(held.plays.any?.of ?? [])].includes(DROP.card(h.uid)));
@@ -128,8 +129,11 @@ export type Laid = { readonly uid: number; readonly name: string; readonly rect:
 /** Everything a card may be let go on but the water itself, the last over the first. `planning`: she plans her turn, so Maren may take ink. */
 export function placesOf(o: { readonly board: Board; readonly u: Measure; readonly stage: Rect; readonly fall: FallView; readonly held: CardHeld | null; readonly given: number; readonly planning: boolean; readonly pool: Rect; readonly sources: readonly Laid[]; readonly spent: readonly Laid[] }): readonly Place[] {
   const { board: b, u, stage, fall, held } = o;
-  const boxes = boxesOf(b, u, restOf(b, u, live.spots, live.scene?.hand?.id ?? null));
   const view = held?.view ?? null;
+  // One whose place the card would take is let go on where it stands, not at the heap's edge, where it is seen to go.
+  const yields = new Set(view === null ? [] : takesPlace(view));
+  const stands: Board = yields.size === 0 ? b : { ...b, fish: b.fish.map((f) => (f.dies === "now" && f.room ? { ...f, dies: null, room: false } : f)) };
+  const boxes = boxesOf(stands, u, restOf(stands, u, live.spots, live.scene?.hand?.id ?? null));
   const full = new Set(view?.full.map(DROP.follower));
   const swims = (name: string, says: string, figs: readonly FigureId[]): readonly Place[] => {
     const all = figs.flatMap((f) => boxes.get(f) ?? []);
@@ -143,7 +147,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
       name: drop,
       says: colour === null ? "Maren" : `Maren, as ${COLOUR_WORD[colour]}`,
       rect: { x: stage.x + rect.x * u.k, y: stage.y + rect.y * u.k, w: rect.w * u.k, h: rect.h * u.k },
-      line: `Give ${view?.name ?? "it"} to Maren as ink. ${does(colour === null ? (view?.clouds ?? []) : [colour])}`,
+      line: `Give ${view?.name ?? "it"} to Maren as ink. ${colour === null && view?.clouds.length === 0 ? "Pick what it does." : does(colour === null ? (view?.clouds ?? []) : [colour])}`,
       exact: true,
       ...(out > 0 ? {} : { shut: fall.ink.done ? "She has inked this turn" : `This ink takes ${fall.ink.takes} cards` }),
     };
@@ -157,7 +161,7 @@ export function placesOf(o: { readonly board: Board; readonly u: Measure; readon
     ...(b.hunter === null ? [] : swims(DROP.foe(b.hunter.uid), b.hunter.name, [b.hunter.fig])),
     ...b.kin.flatMap((x) => swims(DROP.foe(x.uid), x.name, [x.fig])),
     // A guest's back is its host's too, but for a card that names the guest itself.
-    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)])),
+    ...b.fish.flatMap((f) => swims(DROP.follower(f.id), f.name, [f.fig, ...f.riders.filter((g) => !g.pale && !named.has(g.id)).map((g) => g.fig)]).map((p) => (yields.has(f.id) ? { ...p, exact: true, line: `It takes the place of ${f.name}, who sinks.` } : p))),
     ...b.fish.flatMap((f) => f.riders.filter((g) => named.has(g.id)).flatMap((g) => swims(DROP.follower(g.id), g.name, [g.fig]))),
     ...ways.map((w): Place => ({ name: DROP.way(w), says: w, rect: wayAt[w], line: w === "whole" ? "It comes whole." : `It comes as a 1/1 for ${view?.young?.cost ?? 0} mana, and is whole once it has eaten ${view?.young?.food ?? 0} food.` })),
     { name: DROP.pool, says: "your sources", rect: o.pool, exact: true },
@@ -188,6 +192,8 @@ export const ringOf = (card: CardHeld | null) => (place: string, lit: boolean): 
   if (place === DROP.stage) return { borderStyle: "none", borderRadius: 0, ...(colourAt(card?.now.over ?? null) === undefined ? EDGE : { background: "none", boxShadow: "none" }) };
   if (colourAt(place) !== undefined || place.startsWith("way:")) return { borderStyle: "none", background: "none" };
   if (place === DROP.pool) return { borderStyle: "dashed", borderColor: "var(--game-glow)", borderRadius: 14, background: "none" };
+  // Whose place it may take: not what the card is for, so the ring of it is a thin one, and stands only as it is chosen.
+  if (!lit && card !== null && takesPlace(card.view).some((id) => DROP.follower(id) === place)) return { borderWidth: 2, borderStyle: "dashed", borderColor: PLATE.open, borderRadius: "46%", background: "none", boxShadow: "none", opacity: 0.6, animation: `${RING_COMES} var(--pg-ring) ease-out` };
   return { borderWidth: lit ? 5 : 3, borderStyle: "solid", borderColor: lit ? PLATE.marked : PLATE.open, boxShadow: (lit ? PLATE.landing : PLATE.aimed).boxShadow, borderRadius: place.startsWith("card:") ? 11 : "46%", background: "none", animation: `${RING_COMES} var(--pg-ring) ease-out` };
 };
 
@@ -234,7 +240,12 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   // Of a card that goes on creatures alone, no press by the edge of a ring opens the words of the creature under it.
   const under = table ? ['[data-region="water"] *'] : namesOf(view).map((name) => `[data-figure-of="${name}"]`);
   const through = under.length === 0 ? "" : `${under.join(", ")} { pointer-events: none !important; }`;
-  return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
+  // Where it would come young, what of its card does not count yet is grey: its words, its grown numbers and their price
+  // (the lead, 2026-12-23, of a stranger who played a young Wreckfish for the food its words give: "Let the card, as it is
+  // dragged as a small one, show that").
+  const of = `:is([data-drag-ghost="${view.card}"], [data-hand-card="${view.card}"])`;
+  const small = props.card.key?.endsWith(">young") !== true ? "" : `${of} .card-text, ${of} .card-text :not([data-term="young"]) { color: var(--not-yet) !important; border-color: transparent !important; } ${of} [data-body], ${of} [data-cost] > span:not([data-cost-young]) { opacity: 0.3; } ${of} { --not-yet: color-mix(in srgb, var(--on-card) 30%, transparent); } ${of} [data-cost-young] > span:first-child { visibility: hidden; }`;
+  return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
 /** The narrowest card in whose top a price of two and a follower's numbers stand side by side. */
@@ -262,8 +273,8 @@ ${prices}`}</style>
   );
 }
 
-/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, and for a second price beside its numbers. */
-const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
+/** The narrowest card of a phone's hand whose name stands on one line, the narrowest with room for a price of three rows, for a second price beside its numbers, and for two colours beside them (nine cards), and the narrowest that has it with smaller marks (ten). */
+const [ONE_LINE, THREE_ROWS, TWO_PRICES, TWO_COLOURS, TWO_SMALL] = [100, 80, 70, 60, 53];
 /**
  * A phone's prices where more than five cards make each narrower: a name of two lines came up under them, and two colours'
  * marks ran into a follower's numbers (test/faces.browser.ts --phone, 2026-12-23). The marks are smaller there, and a second
@@ -274,13 +285,15 @@ const [ONE_LINE, THREE_ROWS, TWO_PRICES] = [100, 80, 70];
  */
 export function PhoneFaces(props: { readonly w: number }) {
   if (props.w >= ONE_LINE) return null;
+  const [mark, body] = props.w >= TWO_COLOURS ? [14, ""] : props.w >= TWO_SMALL ? [12.5, "padding: 2px 2px 2px 3px !important;"] : [props.w < 47 ? 9 : 10.5, "padding: 2px 1px 2px 2px !important; font-size: 11px !important;"];
   const closer = (step: number, by: number): string => `[data-hand-card] [data-fit-name='${step}'] { align-self: flex-start; width: ${by * 100}%; transform: scaleX(${1 / by}); transform-origin: left; }`;
   return (
     <style>{`[data-hand-card] [data-cost], [data-hand-card] [data-cost] > span:first-child { gap: 0 !important; }
-[data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: 14px; height: 14px; }
+[data-hand-card] [data-cost] svg:not([data-glyph="generic"]) { width: ${mark}px; height: ${mark}px; }
+[data-hand-card] [data-body] { ${body} }
 [data-hand-card] [data-cost-young] { gap: 2px !important; padding-right: 0 !important; }
 ${closer(4, 1.18)}
-${closer(5, 1.4)}
+${closer(5, props.w < TWO_SMALL ? 1.7 : 1.4)}
 ${props.w < THREE_ROWS ? `[data-hand-card] ${props.w < TWO_PRICES ? "" : "[data-rows='3'] "}[data-cost-young] { display: none !important; }` : ""}`}</style>
   );
 }
@@ -315,7 +328,7 @@ export function phonePeek(l: Pick<FightLayout, "stage" | "hand">): { readonly w:
 
 /** Where it stands, by whom its card may go to: they wait for the next tap. Over her fish at the left; for a card that names one of hers, or rides one, over the hunt; for one that may do both, between the two. */
 export function phonePeekX(l: Pick<FightLayout, "stage">, w: number, view: Pick<HandView, "aims" | "aboard" | "full"> | null): number {
-  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length === 0) return 4;
+  if (view === null || view.aims.followers.length + view.aboard.length + view.full.length === 0) return PHONE_LINE_W + 4;
   return Math.round(l.stage.x + (l.stage.w - w) * (view.aims.foes.length > 0 ? 0.4 : 1)) - 4;
 }
 
@@ -330,8 +343,9 @@ export function PhoneLook(props: { readonly card: OneCard; readonly view: HandVi
   return (
     <div data-peek="" aria-hidden="true" onClick={close} style={{ position: "absolute", left: phonePeekX(l, w, props.view), top: l.bandTop - h - 4, width: w, height: h, zIndex: "calc(var(--z-live) + 2)", pointerEvents: "auto", filter: "drop-shadow(0 6px 10px var(--ink))" }}>
       <Card face={{ ...card.face, uid: -1 }} w={w} h={h} zone="peek" playable={props.playable} kindWord={false} textLeast={HAND_WORDS} wordsFirst />
+      {/* Over the card, not on it: there it lay on the card's own words. */}
       {card.why !== undefined && (
-        <span data-words="why" className="display" style={{ position: "absolute", left: 6, right: 6, bottom: 34, padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
+        <span data-words="why" className="display" style={{ position: "absolute", left: 0, right: 0, bottom: "calc(100% + 4px)", padding: "5px 4px", borderRadius: 7, background: DOOM, color: "var(--paper)", border: `1.5px solid ${LOSS}`, fontSize: 13, fontWeight: 750, lineHeight: 1.1, textAlign: "center", textTransform: "none", letterSpacing: 0 }}>
           {card.why}
         </span>
       )}

@@ -23,7 +23,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "gulp-and-eat", q: "Can a follower gulp and eat in the same turn?", a: "No. It gulps when it strikes and eats when it is told to eat, and it cannot do both in a turn.", also: ["Is Gulp synergistic with eat?", "If I have Gulp 2 and there are 4 food, can I eat all of it?", "Can a follower with Gulp 2 eat four food in one turn?", "Does Gulp add to eating?"] },
     { id: "gulp-waiting", q: "Does a follower with Gulp eat while it guards or waits?", a: "No. Its Gulp works only as it strikes. The Gizzard Stone makes it work for one that guards or eats too.", also: ["Does waiting trigger Gulp?", "Does guarding trigger Gulp?"] },
     { id: "gulp-before-damage", q: "Does what it gulps count for the same strike?", a: "Yes. It eats first, so it strikes with what it has just grown.", also: ["Does Gulp happen before damage?", "Is the bonus from Gulp in time for the strike?"] },
-    { id: "gulp-order", q: "Several strikers gulp and there is not food for all. Who gets it?", a: "The one that joined first. Strikers gulp in the order they joined, after everything told to eat has eaten." },
+    { id: "gulp-order", q: "Several strikers gulp and there is not food for all. Who gets it?", a: "The one you sent first. Strikers gulp in the order you sent them, after everything told to eat has eaten." },
   ],
   "t:eat": [
     { id: "eat-and-guard", q: "Can a follower eat and guard in the same round?", a: "No. Eating taps it, and a tapped follower cannot guard.", also: ["Can I eat and then block?"] },
@@ -72,9 +72,9 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "new-guards", q: "Can a follower guard on the turn it joins?", a: "Yes. A new follower cannot strike, eat, Act or rise, but it can guard.", also: ["Do followers have summoning sickness?"] },
   ],
   "t:through": [
-    { id: "through-small-guard", q: "Does a small guard stop any of a strike with Through?", a: "Yes. It takes off what its toughness stands for and 1 more, and each further guard takes off a little more than the one before.", also: ["Is it worth guarding with a fry?"] },
+    { id: "through-small-guard", q: "Does a small guard stop any of a strike with Through?", a: "Yes. It takes off its toughness and 1 more, the second guard its toughness and 2 more, the third 3 more.", also: ["Is it worth guarding with a fry?"] },
     { id: "no-through", q: "How much of a strike without Through does one guard stop?", a: "All of it, whatever the guard's size." },
-    { id: "through-sum", q: "How much of a strike with Through goes on past a guard?", a: "What the guard's toughness did not take, less 1. A guard with 1 toughness takes 2 off the strike.", also: ["How do I work out Through?"] },
+    { id: "through-sum", q: "How much of a strike with Through goes on past a guard?", a: "The strike less the guard's toughness and 1 more. A guard with 1 toughness takes 2 off it.", also: ["How do I work out Through?"] },
   ],
   "t:shoal": [
     { id: "shoal-any", q: "Does Shoal count only other followers with Shoal?", a: "No. It counts every other follower of yours that strikes this turn, with Shoal or without.", also: ["Do non-Shoal strikers count for Shoal?"] },
@@ -135,8 +135,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:beckon": [{ id: "beckon-guarded", q: "How do I keep a Beckon from taking my smallest follower?", a: "Have it strike or eat, for then it is tapped, or have a smaller follower stand on your floor, such as a fry. The strike pulls the smallest of those not tapped." }],
   "t:stages": [
     { id: "first-turn-safe", q: "Can anything hurt me on turn 1?", a: "No. The hunter circles: it Grows 1, and nothing strikes and nothing eats.", also: ["Does the hunter attack on the first turn?"] },
-    { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. From the turn on its plate the hunter strikes harder every turn until one of you is gone." },
-    { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it, and its plate shows which.", also: ["When does the frenzy start?"] },
+    { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. Once the beads under its health are full it strikes harder every turn, until one of you is gone." },
+    { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it. The beads under its health show which: one bead is one turn.", also: ["When does the frenzy start?"] },
   ],
   // ---- cards
   "t:source": [

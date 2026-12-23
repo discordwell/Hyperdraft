@@ -37,6 +37,8 @@ const act1: Found = {
   dips_on_the_trolley_act1: { spot_the_dips: "The dips learned at Cable Street School." },
   the_eleventh_day_of_the_dance: { number_thirty_ones_locker: "Dot's good shoes, and a railroad map." },
   two_undertakers: { who_he_was: "Emil Benes, docker. He owed the Ragman." },
+  // Whichever horse comes home first: the lead asks what car it was, and he pays with that.
+  the_tin_derby: Object.fromEntries(["the_favorite", "aunt_clara", "second_mortgage", "honest_mistake", "gone_sunday"].map((h) => [h, "A gray Packard came for Dot."])),
   three_minutes_with_victor: { under_his_straw: "Dot's blanket. Nobody looks behind a bear." },
   the_ice_house: { which_block_hes_in: "A man in ice, chalked. No boots." },
   cuffed_to_the_witness: { down_the_back_stairs: "Sid will swear the Hill buys debtors.", where_he_threw_the_key: "Sid says Dot read her own page." },
@@ -78,6 +80,7 @@ const act2: Found = {
   going_up: { what_fitch_is_carrying: "Coyle's gunmen, paid a week ahead." },
   one_of_each: { strike_the_dead: "The landlady's husband voted four times." },
   the_other_detective: { the_bellhops_story: "A miner took papers into Room 512.", the_register: "Room 511: Harlan Dunne. Hale pays.", the_connecting_door: "Dunne took the miner's papers next door." },
+  the_judges_private_bottle: { get_it_signed: "The judge's name, to open Number Nine." },
   on_the_book: { the_big_book: "A dead man's card, still open." },
   the_powder_shed: { the_companys_seal: "The company stole its own powder." },
   soldier_dace: { the_water_bottle: "Salt water, from the company doctor." },

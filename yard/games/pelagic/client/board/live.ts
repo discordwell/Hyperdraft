@@ -8,6 +8,7 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { Colour } from "../../mechanics/types.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
+import { givenBy } from "./blows.ts";
 import type { Board } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
@@ -62,9 +63,12 @@ export function risesSaid(turn: string): void {
 /** Why a hand was refused, said where it was, and gone again in a moment. `on`: whose units `x` and `y` are, the water's or the page's. */
 export type Word = { readonly id: number; readonly text: string; readonly on: "water" | "page"; readonly x: number; readonly y: number };
 const WORD_MS = 2400;
+/** How long a fish is held where it may not go before it is said why. */
+const HELD_MS = 260;
 
 /** What a fish let go where it may not act is told. */
 export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>> = {
+  never: "It eats nothing",
   new: "New this turn: it can guard or wait",
   last: "It leaves before the hunt strikes",
   empty: "Nothing to eat yet: what dies leaves food",
@@ -228,11 +232,16 @@ class Live {
   }
 
   /** Says a few words at a place for a moment: why a card or a fish was refused (Pelagic's screen, 2026-12-22: both went back without one). */
-  say(text: string, on: Word["on"], p: Pt): void {
+  say(text: string, on: Word["on"], p: Pt, stays = false): void {
     const id = ++this.words;
     this.word = { id, text, on, x: p.x, y: p.y };
     this.told();
-    setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
+    if (!stays) setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
+  }
+  /** Says why she may not let go what she holds where it is: `stays` for as long as it is held there. */
+  private refuses(s: Scene, h: Hand, stays: boolean): void {
+    if (h.refused === null) return;
+    this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 }, stays);
   }
   said = (): Word | null => this.word;
   /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */
@@ -403,7 +412,7 @@ class Live {
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
     // They give to a blow as the picture does.
-    const { give } = s.blows;
+    const give = givenBy(s.blows);
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
       if (p === undefined) continue;
@@ -459,6 +468,7 @@ class Live {
     const was = h.order;
     const did = h.does;
     const there = placeAt(s, h, f, was, finger);
+    const why = h.refused;
     h.refused = refusedAt(s, h, f, finger);
     // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
     const now = h.refused === null ? there : { order: h.told, side: h.side, does: null };
@@ -468,11 +478,22 @@ class Live {
       h.side = now.side;
     }
     if (h.refused !== null) {
-      if (h.no === 0) {
+      // From one place it may not go straight into another, each with its own reason: a new one led over the seabed down to the
+      // hand said nothing there (a stranger, 2026-12-23: "she stays, no message").
+      const other = why !== null && why !== h.refused;
+      if (other) this.hush();
+      if (h.no === 0 || other) {
         h.no = 1;
         carries(s, h);
+        // Held there it is said before it is let go, and not to one only on its way across (a stranger's whole run,
+        // 2026-12-23, of a new fish and of a ghost led to the food: "goes back; no word").
+        const { refused } = h;
+        setTimeout(() => s.hand === h && h.refused === refused && this.refuses(s, h, true), HELD_MS);
       }
-    } else h.no = 0;
+    } else if (h.no === 1) {
+      h.no = 0;
+      this.hush();
+    }
     if (h.does !== did || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
     this.draw();
   }
@@ -502,11 +523,12 @@ class Live {
     if (s === null || h === null) return null;
     s.hand = null;
     tips.quiet(false);
+    if (back && h.no === 1) this.hush();
     const a = s.actor(`f${h.id}`);
     if (!back) {
       if (h.refused !== null) {
         carries(s, h);
-        this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
+        this.refuses(s, h, false);
       }
       // One that strikes and is given a guard beside it strikes from where it was.
       if (h.does === null && !(h.order.kind === "g" && this.put(h.id, h.order).kind === "s")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));

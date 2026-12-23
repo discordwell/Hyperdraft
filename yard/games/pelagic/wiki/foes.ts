@@ -47,7 +47,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a2-seal": "A big grey seal that dives to a kilometre and sleeps on the way down. It has a black bladder on its nose, and blows it up when it is woken.",
   "a2-oarfish": "A silver ribbon of a fish, longer than a boat, with a red crest. Whoever sees one at the top of the water says it was a sea serpent.",
   "a2-cookies": "Small sharks with a green light under them, who take one round bite out of whatever is bigger and are gone.",
-  "a2-blackfish": "A short-finned pilot whale. It runs down squid at the bottom of its breath, faster than anything else down there, and not for long.",
+  "a2-blackfish": "A black whale with a round head, which whalers called the blackfish. It runs down squid at the bottom of its breath, faster than anything else down there, and not for long.",
   "a2-fangtooth": "A small fish. For its size nothing in the sea has bigger teeth.",
   "a2-red": "It hunts by a red light that hardly anything down here can see. If you can see it, it has already seen you.",
   "a2-giant": "A giant squid. Her eye is as big as a dinner plate, the biggest of any animal's, and picks out a glow a long way off.",

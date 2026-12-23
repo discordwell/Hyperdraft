@@ -48,6 +48,14 @@ describe("the sign of who is next in", () => {
     expect(line(s)).toMatchObject({ next: [], nextHits: null });
   });
 
+  it("says who comes after them, lot by lot, and no lot twice", () => {
+    let s = fightOf(game, fight("a2-road"), DECK, { difficulty: "hard", act: 2 });
+    expect([line(s).next.map((x) => x.n), line(s).nextThen.map((lot) => lot.map((x) => x.n))]).toEqual([[4], [[1, 1]]]);
+    const after = line(s).nextThen[0]!;
+    s = clears(s);
+    expect([line(s).next, line(s).nextThen]).toEqual([after, []]);
+  });
+
   it("counts what an Oathless hits harder for the debts she owes", () => {
     const owing = (n: number) => fightOf(game, fight("a3-oath"), DECK, { difficulty: "hard", act: 3, debt: (r) => ({ ...r, owed: Array.from({ length: n }, (_, i) => ({ id: i + 1, god: "flip" as const, act: 3 as const })) as typeof r.owed }) });
     expect(line(owing(2)).nextHits).toBe(line(owing(0)).nextHits! + 6);

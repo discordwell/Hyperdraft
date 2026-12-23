@@ -30,7 +30,7 @@ export const ONES = [
   // What a card does, on its way and where it lands (client/works.ts)
   "works.dart", "works.arm", "works.jet", "works.boil", "works.quake", "works.ink", "works.snap", "works.slap", "works.hiss",
   // The round
-  "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.heavy", "guard.dies", "maren.light", "maren.heavy", "heal",
+  "block", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy", "guard.holds", "guard.heavy", "guard.dies", "maren.light", "maren.heavy", "blow.deep", "heal",
   // The hunt
   "hunt.winds", "hunt.comes", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
@@ -78,7 +78,7 @@ export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | LoomSound | Ga
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** What a fight is made of: drawn right after the touches, so none of it is missing from a first turn. */
-export const BLOWS = ["hunt.winds", "hunt.comes", "maren.light", "maren.heavy", "guard.holds", "guard.heavy", "guard.dies", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy"] as const satisfies readonly One[];
+export const BLOWS = ["hunt.winds", "hunt.comes", "maren.light", "maren.heavy", "blow.deep", "guard.holds", "guard.heavy", "guard.dies", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy"] as const satisfies readonly One[];
 /** Every sound, what the first turns need first, and what is heard as a page with a boss on it opens: the shell draws the takes in this order, for some seconds after the first press. */
 export const SOUNDS: readonly PelagicSound[] = [...new Set<PelagicSound>([...HANDS, ...BLOWS, "boss.hush", "boss.nears", ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...LOOMS, ...rungs(RUNGS.slice(3)), ...GATHERS, ...MURMURS])];
 

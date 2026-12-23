@@ -9,7 +9,7 @@
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
 import { figureOf } from "../../skin/roster.ts";
 import { bedIn } from "../../skin/shore.ts";
-import { OUT_OF, readComes, refOf } from "../beats.tsx";
+import { OUT_OF, heftOf, readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG, readKept } from "../shape.tsx";
 import { GIVEN } from "../works.ts";
@@ -20,7 +20,8 @@ import { SINKS, comingOf } from "../looms.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import { sameHunt } from "./board.ts";
 import type { BossNow } from "./boss.ts";
-import { windMs } from "../blow.ts";
+import type { Heft } from "../blow.ts";
+import { heft, windMs } from "../blow.ts";
 import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import { newArms, stepArms } from "./arms.ts";
 import type { BlowsNow } from "./blows.ts";
@@ -51,6 +52,7 @@ import { behindLights, farOff, glareAt, jets, jetted, lampAt, newSparks, rests, 
 import { RUN, homeward, metIn, planKey, runOf, scoreOf, swellsOf } from "./rehearse.ts";
 import type { Over } from "./numbers.ts";
 import { STANDS, makeRoom, writtenNow } from "./numbers.ts";
+import { overHer } from "./pins.ts";
 import { WATER, armOf, heapAt, late, quick } from "./skin-paint.ts";
 import type { Size } from "./size.ts";
 import type { LaneWay, Spots } from "./stand.ts";
@@ -188,13 +190,13 @@ export type StopNow = Moving & { open: number; fish: number; way: Way | null; re
 /** A mote of what happens. */
 export type Bit = { readonly kind: "spark" | "bubble" | "ring" | "mend"; x: number; y: number; vx: number; vy: number; readonly r: number; readonly life: number; age: number; readonly col?: string };
 /** A number that flies: what a blow takes, or what is gained. `count`: a long chain's, which goes on adding up. */
-export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** What is written over it, which it does not go up behind. */ readonly under?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
+export type Drop = { x: number; y: number; s: string; readonly good: boolean; age: number; readonly count?: string; /** It is what a guard stopped, and none of it a loss. */ readonly held?: true; /** How hard the blow was that took it, 0 to 1. */ readonly hard?: number; /** What is written over it, which it does not go up behind. */ readonly under?: number; /** Where it makes room for those after it (numbers.ts). */ to?: Pt; /** It beat the hunter. */ last?: true };
 
 /** What a chain's numbers are numbers of. */
 export type Tally = "grow" | "hit" | "hurt" | "food";
 /** Something thrown across the water; a cloud of the ink's going out; what it left on a foe. */
 export type Shot = { readonly from: Pt; readonly to: Pt; readonly at: number; readonly secs: number; readonly w: number; readonly hers: boolean };
-export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into. */ readonly into: (Pt & { readonly who: FigureId | null }) | null };
+export type CloudNow = { readonly at: number; readonly colour: Colour; readonly seed: number; /** Where what Drift gives draws together, and the ghost it draws together into; `room`: one the full floor has no place for. */ readonly into: (Pt & { readonly who: FigureId | null; readonly room?: boolean }) | null };
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
 /** Something of the hunter's own that comes and goes, by what it is on: a line from its tail to one of hers, the foam in a place its ring has closed. */
@@ -232,6 +234,8 @@ export class Scene {
   may: (fish: number, order: OrderChoice) => boolean = () => false;
   /** Everything stands still but by its own tweens: motion off, or a frozen page. */
   calm = false;
+  /** How much of what is no blow's own the picture has with it (MOTION): all of it, or less. */
+  lively = 1;
   clock = 0;
   /** From when on Maren is where she stays in this hunt: she comes down into it first (`dive`). */
   arrives = 0;
@@ -605,7 +609,8 @@ export class Scene {
     });
     const here = new Set<FigureId>(["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...hersOn(b), ...b.kin.map((k) => k.fig)]);
     if (telling) this.told = true;
-    else if (!b.playing) for (const id of [...this.actors.keys()]) if (!here.has(id)) this.actors.delete(id);
+    // One that sank last of all ends its fall, as in `tidy` (2026-12-23: a ghost with no place was gone in the middle of its sinking).
+    else if (!b.playing) for (const [id, a] of [...this.actors]) if (!here.has(id) && (fresh || this.calm || a.gone || !this.past.dead.has(id))) this.actors.delete(id);
     // One that died and stands again, after an UNDO, is itself again.
     if (!telling && !b.playing) for (const id of here) if (this.past.dead.delete(id)) Object.assign(this.actors.get(id) ?? {}, { play: null, tween: null });
     // The food as it lies.
@@ -890,7 +895,7 @@ export class Scene {
         const a = this.actor(b.who);
         if (a === undefined) return;
         // Her arm is on it, and is drawn back once it has been felt; an arm still out for another waits there for its own.
-        this.hit(a, b.blocked ? 0 : b.amount, a.id === FIG.hero ? undefined : this.actor(FIG.hero), secs);
+        this.hit(a, heft(b.blocked ? 0 : b.amount), a.id === FIG.hero ? undefined : this.actor(FIG.hero), secs);
         return;
       }
       case "defeat":
@@ -939,7 +944,8 @@ export class Scene {
     const a = this.actor(b.who);
     if (a === undefined) return;
     const at = b.to === undefined ? undefined : this.actor(b.to);
-    const n = b.n ?? 0;
+    const blow = heftOf(b);
+    const { n } = blow;
     const { m } = this;
     switch (b.move) {
       case "eat": {
@@ -1001,7 +1007,7 @@ export class Scene {
       case "land": {
         if (at === undefined) return;
         // What the kin it met gives back.
-        if (a.side === "hunt") return lands(this, at, undefined, { x: at.x + at.w * 0.4, y: at.y, dx: -1, dy: 0 }, n, secs);
+        if (a.side === "hunt") return lands(this, at, undefined, { x: at.x + at.w * 0.4, y: at.y, dx: -1, dy: 0 }, blow, secs);
         const id = ofFish(b.who)!;
         if (at.id !== this.board.hunter?.fig) {
           const kin = ofFoe(at.id)!;
@@ -1015,7 +1021,7 @@ export class Scene {
           const past = (this.fish(id)?.past ?? 0) > 0;
           if (past) this.sent.set(id, { at: this.clock, secs: Math.max(0.05, secs) });
           const H = this.board.hunter === null ? undefined : this.actor(this.board.hunter.fig);
-          lands(this, at, a, { ...M, dx: 1, dy: 0 }, n, secs, past && H !== undefined ? (left) => dashes(this, a, this.runWay(a, H), left) : undefined);
+          lands(this, at, a, { ...M, dx: 1, dy: 0 }, blow, secs, past && H !== undefined ? (left) => dashes(this, a, this.runWay(a, H), left) : undefined);
         } else {
           this.past.met.add(-id);
           const end = { ...this.runEnd(id, at), dx: Math.cos(a.rot), dy: Math.sin(a.rot) };
@@ -1027,7 +1033,7 @@ export class Scene {
           }
           // One whose strike it answers is held there till its teeth have shut.
           const caught = this.sparks.bites.has(id) && n > 0 ? { strike: 0.6, x: a.x, y: a.y, w: 40 } : null;
-          if (n > 0) lands(this, at, a, end, n, secs, caught === null ? undefined : () => (a.play = caught));
+          if (n > 0) lands(this, at, a, end, blow, secs, caught === null ? undefined : () => (a.play = caught));
           else glances(this, a, end, secs);
         }
         return;
@@ -1074,7 +1080,8 @@ export class Scene {
       case "room": {
         // The floor is full: this one makes room, pushed aside to the heap's edge, where it goes down.
         a.play = { dead: 0.7, tense: 0, doze: 0 };
-        this.glide(a, { ...edgeAt(m, this.roomed++ % 3), rot: -0.3 }, Math.max(0.16, secs), (t) => 1 - (1 - t) ** 2);
+        a.away = false;
+        this.glide(a, { ...edgeAt(m, this.roomed++ % 3), rot: -0.3 }, Math.min(0.3, Math.max(0.16, secs)), (t) => 1 - (1 - t) ** 2);
         return;
       }
       case "leave": {
@@ -1136,15 +1143,15 @@ export class Scene {
         const go = this.calm ? 0 : secs * (n > 0 ? 0.5 : 0.7);
         if (!this.calm) a.swell = 0.2;
         this.after(this.calm ? 0 : (n > 0 ? secs * 0.7 : secs) - go, () => this.shoot(a, at, go, 14 + n * 2.4));
-        if (n > 0) this.after(this.calm ? 0 : secs * 0.7, () => this.hit(at, n, a, secs * 0.3));
+        if (n > 0) this.after(this.calm ? 0 : secs * 0.7, () => this.hit(at, blow, a, secs * 0.3));
         return;
       }
       case "bolted":
-        if (at !== undefined) this.hit(at, n, a, secs);
+        if (at !== undefined) this.hit(at, blow, a, secs);
         return;
       case "scald":
         this.scalds(a);
-        this.hit(a, n, undefined, secs);
+        this.hit(a, blow, undefined, secs);
         return;
       case "hurt": {
         const fish = ofFish(b.who);
@@ -1210,7 +1217,8 @@ export class Scene {
         // What Drift gives draws together where its ghost will be.
         const drawn = this.clouds.map((c) => c.into?.who);
         const ghost = colour !== "drift" ? undefined : [...this.actors.values()].find((q) => q.out && inInk(q) && !drawn.includes(q.id));
-        const into = ghost === undefined ? { x: m.maren.x + 90, y: m.maren.y + 50, who: null } : { x: ghost.goal.x, y: ghost.goal.y, who: ghost.id };
+        // One the floor has no place for is seen to come: at her side, where it goes down (a stranger's whole run, 2026-12-23: the ink was given, and no ghost was seen).
+        const into = n > 0 ? { ...edgeAt(m, this.roomed % 3), who: null, room: true } : ghost === undefined ? { x: m.maren.x + 90, y: m.maren.y + 50, who: null } : { x: ghost.goal.x, y: ghost.goal.y, who: ghost.id };
         this.clouds.push({ at: this.clock, colour, seed: this.made++, into: colour === "drift" ? into : null });
         // The flash runs off one that has no eyes for it.
         if (colour === "glow") for (const k of this.board.kin) if (k.blind && !this.past.dead.has(k.fig)) this.glows.push({ who: k.fig, kind: "off", at: this.clock + 0.14 });
@@ -1233,7 +1241,7 @@ export class Scene {
         return;
       case "wind": {
         // What it does first is told with it, and it draws back as that is done (beats.tsx `winds`).
-        const waits = this.calm ? 0 : secs * Math.max(0, 1 - windMs(n, this.blows.row === a.id ? "next" : "first") / Math.max(1, b.ms));
+        const waits = this.calm ? 0 : secs * Math.max(0, 1 - windMs(blow.w, this.blows.row === a.id ? "next" : "first") / Math.max(1, b.ms));
         if (waits > 0.05) return this.after(waits, () => this.play({ ...b, ms: 0 }, secs - waits));
         // It goes home first if it has been away defending, draws back, then the blow runs down its lane.
         const uid = ofFoe(b.who)!;
@@ -1269,21 +1277,21 @@ export class Scene {
           this.boss.hold.squeezed = this.clock;
           const q = ringAt(this, a, MIDDLE);
           if (n > 0) this.bleeds(a);
-          return lands(this, a, at, { x: q.x, y: q.y, dx: 0, dy: -1 }, n, secs);
+          return lands(this, a, at, { x: q.x, y: q.y, dx: 0, dy: -1 }, blow, secs);
         }
         if (b.who === FIG.hero) {
           if (n > 0) this.bleeds(a);
-          lands(this, a, at, l, n, secs);
+          lands(this, a, at, l, blow, secs);
         } else {
-          const blow = (): void => lands(this, a, at, l, n, secs);
+          const strikes = (): void => lands(this, a, at, l, blow, secs);
           // One a dark strike turns out to pull in front of her (its Beckon could not be read) is dragged there as it is hit.
           const id = ofFish(b.who);
           const fish = id === null ? undefined : this.fish(id);
           if (fish !== undefined && l !== undefined && l.way.lane.bites === null && postOf(this.board, fish) === null && !this.calm) {
             const to = guardSpot(l.way, 0, 1, m);
             this.glide(a, { x: to.x, y: to.y, rot: to.rot }, Math.min(0.15, secs * 0.6), quick);
-            this.after(Math.min(0.15, secs * 0.6), blow);
-          } else blow();
+            this.after(Math.min(0.15, secs * 0.6), strikes);
+          } else strikes();
         }
         return;
       }
@@ -1292,7 +1300,7 @@ export class Scene {
         return;
       case "back": {
         if (at === undefined) return;
-        lands(this, at, a, { ...frontOf(this, at), dx: 1, dy: 0 }, n, secs);
+        lands(this, at, a, { ...frontOf(this, at), dx: 1, dy: 0 }, blow, secs);
         return;
       }
       case "miss": {
@@ -2175,6 +2183,11 @@ export class Scene {
       }
       // A ghost is what the ink has drawn together into, where that is.
       if (this.clouds.some((c) => c.into?.who === id)) Object.assign(a, { x: a.goal.x, y: a.goal.y, s: 0.5, fade: 0.4, v: {} });
+      const brief = !inInk(a) ? undefined : this.clouds.findLast((c) => c.into?.room === true)?.into;
+      if (brief != null) {
+        Object.assign(a, { x: brief.x, y: brief.y, s: 0.5, fade: 0.4, v: {}, away: false });
+        Object.assign(a.goal, { x: brief.x, y: brief.y });
+      }
       if (from !== undefined && from.id !== FIG.hero) from.swell = -0.12;
     }
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
@@ -2230,13 +2243,13 @@ export class Scene {
   }
 
   /** A blow of a card's, a creature's or the ink's on a foe or on one of hers. */
-  private hit(a: Actor, n: number, by: Pt | undefined, secs: number): void {
-    if (n > 0) this.bleeds(a);
+  private hit(a: Actor, blow: Heft, by: Pt | undefined, secs: number): void {
+    if (blow.n > 0) this.bleeds(a);
     const from = by ?? { x: a.x - a.f * 100, y: a.y - 40 };
     const q = bodyOf(this, a, 0.5);
     const d = Math.hypot(q.x - from.x, q.y - from.y) || 1;
     const [dx, dy] = [(q.x - from.x) / d, (q.y - from.y) / d];
-    lands(this, a, undefined, { x: q.x - dx * a.w * 0.24, y: q.y - dy * Math.min(a.h, a.w) * 0.24, dx, dy }, n, secs);
+    lands(this, a, undefined, { x: q.x - dx * a.w * 0.24, y: q.y - dy * Math.min(a.h, a.w) * 0.24, dx, dy }, blow, secs);
   }
 
   /** Something thrown across the water: a short current, as a strike is a long one. */
@@ -2472,7 +2485,8 @@ export class Scene {
     }
     a.play = { dead: 1, fade: 1, tense: 0, reach: 0, hit: 0 };
     this.fizz(a.x, a.y, 6);
-    this.glide(a, { x: lerp(a.x, this.m.food.x, 0.2), y: this.m.food.y - 34, rot: a.rot + (a.side === "hers" ? -0.3 : -0.6) }, 0.5, (t) => t ** 1.6);
+    // One that made room lies by the heap already, and is still seen to go down.
+    this.glide(a, { x: lerp(a.x, this.m.food.x, 0.2), y: Math.min(this.m.H - 8, Math.max(this.m.food.y - 34, a.y + 40)), rot: a.rot + (a.side === "hers" ? -0.3 : -0.6) }, 0.5, (t) => t ** 1.6);
     this.after(this.calm ? 0 : 0.5, () => {
       a.gone = true;
       this.fizz(a.x, a.y, 9);
@@ -2539,7 +2553,7 @@ export class Scene {
     }
     const pack = b.fish.filter((f) => sameKind(f.order, "s"));
     const crowd = crowded(pack.filter((f) => f.id !== hand?.id).length);
-    const packed = attackers(pack, this.spots, m, hand?.id ?? null, holders(b));
+    const packed = attackers(pack, this.spots, m, hand?.id ?? null, holders(b), b.maren.arms);
     const yOf = (fish: number): number => (hand?.id === fish ? hand.y : (packed.get(fish)?.y ?? this.actor(FIG.follower(fish))?.y ?? 0));
     const line = this.lineup.filter((k) => holdOf.has(k));
     for (const k of holdOf.keys()) if (!line.includes(k)) {
@@ -2625,7 +2639,7 @@ export class Scene {
           const s = guardSpot(l.way, post.j, post.n, m);
           // One that he will eat stops nothing: it hangs there, and what it stood against goes by.
           const comes = (l.way.lane.comes || l.way.lane.hidden) && f.eaten === null;
-          Object.assign(g, { x: s.x, y: s.y, rot: comes ? s.rot : 0, z: 3, s: 1.05, tense: comes ? 1 : 0, beside: this.lanes.size > 1 || post.n > 1 });
+          Object.assign(g, { x: s.x, y: s.y, rot: comes ? s.rot : 0, z: 3, s: 1.05, tense: comes ? 1 : 0, beside: (this.lanes.size > 1 || post.n > 1) && !overHer(b, m, f, s) });
           // It leans into the strike it stands against. In front of one that never comes it has nothing to do: it hangs there and sleeps.
           if (comes && !this.calm) g.x += 3 * Math.sin(this.clock * 2.6 + c.seed);
           if (!comes && !b.playing && f.eaten === null) {

@@ -228,19 +228,26 @@ describe("a sound a cue table asks for", () => {
     expect(swing!.at).toBeLessThan(blow!.at);
   });
 
-  it("rings out when the next action overtakes its replay, for a game that asks so, and is cut for one that does not", async () => {
+  it("rings out when the next action overtakes its replay, whole for a game that asks so, and one that has yet to begin is not heard", async () => {
     for (const ringOn of [false, true]) {
-      const world = new RecordingWorld();
-      const p = page(table({ mix: { ringOn } }), struck, world);
+      const late: CueTable<TinyShape> = { ...struck, beats: (cue, at) => struck.beats(cue, at).flatMap((b): Beat[] => (b.beat === "sound" ? [b, { beat: "sound", sound: "page", after: 300 }] : [b])) };
+      const p = page(table({ mix: { ringOn } }), late);
       p.press();
       await flush();
-      let cut = 0;
-      const skip = p.player.skip.bind(p.player);
-      p.player.skip = () => (cut++, skip());
       p.store.newRun("regular");
       expect(p.store.press(p.hit())).toBeNull();
+      for (let i = 0; i < 100 && takes(p.world, SOUNDS.page).length === 0; i++) {
+        p.world.now += 0.01;
+        p.clock.advance(10);
+        await flush();
+      }
+      p.world.now += 0.1;
       p.store.settleNow();
-      expect(cut).toBe(ringOn ? 0 : 1);
+      const [[blow], [behind]] = [takes(p.world, SOUNDS.blow), takes(p.world, SOUNDS.page)];
+      expect(blow!.at).toBeLessThan(p.world.now);
+      // It dies away as a struck thing does, over a second and more, or is let ring whole.
+      expect(ringOn ? blow!.cut : blow!.cut!.at - blow!.cut!.from > 1).toBe(ringOn ? null : true);
+      expect(behind!.cut!.at).toBeLessThan(behind!.at);
     }
   });
 });
@@ -530,7 +537,7 @@ describe("the beds a page plays", () => {
       still();
       await flush();
       expect(drawn).toEqual(early ? [BEDS.sea, BEDS.music] : []);
-      expect([p.world.takes.length, p.world.contexts, p.world.started.length]).toEqual([early ? 1 : 0, 0, 0]);
+      expect([p.world.takes.length, p.world.contexts, p.world.started.length], "and every sound").toEqual([early ? 3 : 0, 0, 0]);
       p.press();
       await flush();
       expect(drawn).toEqual([BEDS.sea, BEDS.music]);
@@ -538,14 +545,54 @@ describe("the beds a page plays", () => {
     }
   });
 
-  it("have their tail laid over their start", () => {
-    const buffer = (channels: number, length: number, sampleRate: number, fill = 0) => {
-      const data = Array.from({ length: channels }, () => new Float32Array(length).fill(fill));
-      return { numberOfChannels: channels, length, sampleRate, getChannelData: (c: number) => data[c]! } as unknown as AudioBuffer;
-    };
-    const folded = foldTail(buffer(2, 14, 1, 1), 10, (c, l, r) => buffer(c, l, r));
-    expect(folded.length).toBe(10);
-    expect([...folded.getChannelData(1)]).toEqual([2, 2, 2, 2, 1, 1, 1, 1, 1, 1]);
+  // Regression (Last Train, 2026-12-23): with a loop under its title the first press was heard 430 to 840 ms late.
+  it("are drawn once each of the interface's sounds can be heard, before the first press and after it", async () => {
+    for (const early of [true, false]) {
+      const order: string[] = [];
+      class Slow extends RecordingWorld {
+        override take(sound: AudioSound, variant: number, rate: number) {
+          order.push(sound.bus);
+          return super.take(sound, variant, rate);
+        }
+        override loop(bed: DrawnBed, rate: number) {
+          order.push("loop");
+          return super.loop(bed, rate);
+        }
+      }
+      const ui = (): AudioSound => ({ ...tone(), bus: "ui", variants: 2 });
+      const p = page(table({ sounds: { ...SOUNDS, tick: ui(), knock: ui() }, bed: () => "sea", early }), tiny.cues, new Slow());
+      if (!early) p.press();
+      await flush();
+      expect(order.slice(0, 3), String(early)).toEqual(["ui", "ui", "loop"]);
+    }
+  });
+
+  it("stand as loud beside each other as the table says", async () => {
+    const p = page(table({ beds: { ...BEDS, calm: { ...BEDS.calm, level: -6 } }, bed: (kind) => (kind === "title" ? "sea" : "calm") }));
+    p.press();
+    await flush();
+    p.world.now = 2;
+    const sea = p.world.bedLevel(BEDS.sea, 2);
+    p.store.newRun("regular");
+    await flush();
+    const calm = (p.store.game.audio as GameAudio<TinyShape>).beds["calm"] as DrawnBed;
+    expect(p.world.bedLevel(calm, 4) / sea).toBeCloseTo(0.5, 2);
+  });
+
+  it("have their tail laid over their start, in the buffer they were drawn in, and go round without it", async () => {
+    const data = [new Float32Array(14).fill(1), new Float32Array(14).fill(1)];
+    const drawn = { numberOfChannels: 2, length: 14, sampleRate: 1, getChannelData: (c: number) => data[c]! } as unknown as AudioBuffer;
+    expect(foldTail(drawn, 10)).toBe(drawn);
+    expect([...data[1]!.subarray(0, 10)]).toEqual([2, 2, 2, 2, 1, 1, 1, 1, 1, 1]);
+    class Long extends RecordingWorld {
+      override loop(bed: DrawnBed, rate: number) {
+        return super.loop({ ...bed, seconds: bed.seconds + 4 }, rate);
+      }
+    }
+    const p = page(table({ bed: () => "sea" }), tiny.cues, new Long());
+    p.press();
+    await flush();
+    expect(p.world.started.map((s) => s.round)).toEqual([BEDS.sea.seconds]);
   });
 });
 

@@ -1,9 +1,9 @@
 // The gods' offer between fights (synthesis 2.7; promises 24, 33): two blessings she does not hold at each act's stash, each
 // Rest and the pump room; take any, two an act and eight a run; Walk on; moving on refuses. Unit `debt-hub`.
 //
-// - **Where** (`offerPlace`): an act's stash, its first fight's stop once it is won (in Act 1 its reward is the run's first
-//   selection, and the offer stands beside the three parts: promise 33; in Acts 2 and 3 it stands on the map); every Rest; the pump room, Act 4's Rest. Never
-//   at another stop, and never at the boss.
+// - **Where** (`offerPlace`): an act's stash, on the map after its first fight is won, and in Act 1 after its second, so that
+//   the run's first map asks one thing of her (promise 33); every Rest; the pump room, Act 4's Rest. Never at another stop,
+//   and never at the boss.
 // - **What is shown** (`shownAt`): `shown` of the twelve she does not hold, any god's in any act (LN632) and each from the
 //   first act it is shown in (`BlessingDef.from`), drawn by
 //   the act's map, the act and the stop, and at the pump room by the fights she has won too, since Act 4's map is one
@@ -24,6 +24,7 @@
 
 import type { Game, HubActs, HubAt, HubOffer, MapState, MapStop, RngKey, RunState, Seed, Sim } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP, caseAt, emitMech, mapRulesOf, raiseMostHealth, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
+import { FIRST_OFFER_SCENE } from "../../content/keys.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, Offer, OfferPlace } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
 import { godsMayShow } from "../line/boards.ts";
@@ -45,8 +46,11 @@ const own = (game: Game, run: RunState, r: DebtRun | null): DebtRun => r ?? debt
 
 // ---- where -----------------------------------------------------------------------------------------------------------
 
+/** How many fights of an act are won when the gods come with its first offer. */
+const wonFirst = (act: number): number => (act === 1 ? 2 : 1);
+
 /**
- * The offer place a stop of this act's map is, or null: an act's stash once its first fight is won, a Rest, or the pump room.
+ * The offer place a stop of this act's map is, or null: an act's stash (the fight that is its `wonFirst`), a Rest, or the pump room.
  * Every act's, since 2026-12-23: a fresh player out to take every gift walked past the Rests of Act 2, was offered none in
  * it and kept looking for Velvet.
  */
@@ -55,9 +59,12 @@ function placeOf(game: Game, run: RunState, map: MapState, stop: MapStop): Offer
   if (rules === null || stop.kind === LAST_STOP) return null;
   const d = rules.kinds[stop.kind]?.does;
   if (d?.does === "rest" || (d?.does === "either" && d.of.includes("rest"))) return { at: Number(run.act) >= PUMP_ACT ? "pump" : "rest", stop: stop.id };
-  const kase = caseAt(map, stop);
-  if (Number(run.act) < PUMP_ACT && stop.row === 0 && kase !== null && run.closed.includes(kase)) return { at: "stash", stop: stop.id };
-  return null;
+  if (Number(run.act) >= PUMP_ACT) return null;
+  const won = map.taken.filter((id) => {
+    const kase = caseAt(map, map.stops.find((x) => x.id === id)!);
+    return kase !== null && run.closed.includes(kase);
+  });
+  return won[wonFirst(Number(run.act)) - 1] === stop.id ? { at: "stash", stop: stop.id } : null;
 }
 
 /** Where the offer stands now, or null (`placeOf`). */
@@ -68,12 +75,9 @@ export function offerPlace(game: Game, run: RunState): OfferPlace | null {
   return here === null ? null : placeOf(game, run, map, here);
 }
 
-/**
- * Whether the offer at a place stands on this screen: a Rest's and the pump room's on the board; the stash's beside the
- * run's first selection (its reward screen, `opening`) and on the board after it, never on another reward screen.
- */
+/** Whether the offer at a place stands on this screen: a Rest's and the pump room's on their own, the stash's on the map alone. */
 export function standsOn(place: OfferPlace, at: HubAt | undefined): boolean {
-  return place.at !== "stash" || at === undefined || at.screen === "board" || at.opening;
+  return place.at !== "stash" || at === undefined || at.screen === "board";
 }
 
 // ---- what is shown ---------------------------------------------------------------------------------------------------------
@@ -143,8 +147,8 @@ export function answerLeft(r: DebtRun, act: number): DebtRun {
 
 /**
  * The run's debt state as a fight closes, with every offer she passed since her last fight answered once (LN322,
- * LN594): as it stood where she took an act there, or with nothing taken where she moved on without one (Act 1's stash
- * and a Rest after it both lie between its first fight and the next). `run.close` calls it, so a refusal by moving on
+ * LN594): as it stood where she took an act there, or with nothing taken where she moved on without one (an act's stash
+ * and a Rest after it both lie between two fights). `run.close` calls it, so a refusal by moving on
  * is counted as Walk on is.
  */
 export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
@@ -177,7 +181,7 @@ export function answerPassed(game: Game, run: RunState, r: DebtRun): DebtRun {
 // ---- the menu --------------------------------------------------------------------------------------------------------------
 
 /** What a blessing costs as the offer says it: a debt to its god, with the feat that pays it and who comes until then (price.ts). */
-const priceOf = (game: Game, run: RunState, r: DebtRun, id: BlessingId): string => priceWords(debtPrice(game, blessingDef(id).god, Number(run.act), r.blessings.length, r.seen), r.owed.length);
+const priceOf = (game: Game, run: RunState, r: DebtRun, id: BlessingId): string => priceWords(debtPrice(game, blessingDef(id).god, Number(run.act), r.blessings.length, r.seen));
 
 /** One listed act with what the run policy reads of it (`leave.worth`), in health a fight. */
 type Listed = { readonly offer: HubOffer; readonly worth: number };
@@ -246,6 +250,15 @@ export const debtHub: HubActs<DebtRun> = {
       return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
     return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);
+  },
+  opens: (game, run, r) => {
+    const place = offerPlace(game, run);
+    if (place === null || Number(run.act) !== 1 || listed(game, run, r).length === 0) return [];
+    // A Rest's offer opens as she comes to it, a stash's on the map, the day after its fight.
+    const map = run.map!;
+    const opensNow = run.day === stopAt(map)!.row + (place.at === "stash" ? 2 : 1);
+    const first = map.taken.slice(0, -1).every((id) => placeOf(game, run, map, map.stops.find((s) => s.id === id)!) === null);
+    return opensNow && first ? [FIRST_OFFER_SCENE] : [];
   },
   leave: {
     worth: (game, payload) => WORTH.get(game)?.get(payload) ?? 0,

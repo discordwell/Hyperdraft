@@ -4,7 +4,7 @@
 // One measure for the stage that draws it and the page that stands its numbers on it. Pure.
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
-import { LINE_W } from "../frame.ts";
+import { lineW } from "../frame.ts";
 
 export type Pt = { readonly x: number; readonly y: number };
 export const TAU = Math.PI * 2;
@@ -36,7 +36,7 @@ export type Measure = {
   readonly wait: Pt & { readonly rx: number; readonly ry: number };
   /** How wide each of the two columns behind Maren is, where her six have their places. */
   readonly col: number;
-  /** Where the first of them begins: past the sounding line, which hangs in this water on a desk (client/line.tsx). */
+  /** Where the first of them begins: past the sounding line, which hangs in this water (client/line.tsx). */
   readonly left: number;
   /** Over the hand, across: where the empty place at its end is, for the follower held over it to rise into (water.tsx has it from the hand's own layout); null while none is held that may. */
   readonly slot: number | null;
@@ -56,7 +56,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   // Behind Maren are two columns, each as wide as the widest line of numbers: her six each keep a place there, with room
   // over each for the two guests it may carry. She stands past them, and the attack zone and the seabed begin past them.
   const col = phone ? 170 : 138;
-  const left = phone ? 0 : LINE_W / k;
+  const left = lineW(phone) / k;
   const wide = left + 2 * col;
   const front = W - 498;
   const hunter = { x: W - 236, y: y(158) };
@@ -75,7 +75,8 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
     wait: { x: left + col, y: (TOP + foot) / 2, rx: col - 3, ry: (foot - TOP) / 2 },
     front,
-    meet: lerp(zone.r, hunter.x - 190, 0.6),
+    // On a phone nearer to hers: the number of the hunter's own strike is written large there and lies right behind it.
+    meet: lerp(zone.r, hunter.x - 190, phone ? 0.15 : 0.6),
     slot: null,
   };
 }
@@ -102,7 +103,7 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   return { w: base + more, h: Math.round(size * 1.5), more };
 }
 
-/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
+/** The row of its hunt's turns: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
 export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
   const size = letter(m, 16, 11.5);
   const wide = size * 11.7;

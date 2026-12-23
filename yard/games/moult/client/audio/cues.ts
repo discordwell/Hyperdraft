@@ -306,7 +306,7 @@ function pearls(delta: number, won: boolean): Ask[] {
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
 /** The knife through a card (pages/cut.ts), and the leaf that falls. */
-const cutOff = (after: number): Ask[] => [{ sound: "card.cut", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
+const DROPS: Ask = { sound: "card.drop", after: CUTS.cut + 40, gain: 5 }, cutOff = (after: number): Ask[] => [{ sound: "card.cut", after }, { ...DROPS, after: after + DROPS.after! }];
 /**
  * An answer at an event is seen being paid (pages/trade.ts), and each thing of it is heard as it is there: `into` ms into its
  * sound. What falls and is gone is heard as it falls.
@@ -413,7 +413,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     // One out of a fight's litter is heard as it comes to its place on the page after it (pages/goes.tsx `useJars`).
     case "favor": return e.how === "owed" && at.level !== "off" && fightOf(at.before) !== null && at.obs?.screen.view === "reward" ? [] : e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
     case "cardUpgraded": return [{ sound: "card.better" }];
-    case "cardRemoved": return at.before?.screen.view === "fence" ? cutOff(0) : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
+    case "cardRemoved": return at.before?.screen.view === "fence" ? [{ sound: "pen.strikes" }, DROPS] : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
     case "gold": return overHim(at) ? [] : pearls(e.delta, inside(within, "encounterEnd") !== null);
     case "mech": return own(e, within, at);

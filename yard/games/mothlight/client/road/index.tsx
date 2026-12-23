@@ -36,7 +36,7 @@ export function RoadPage(props: Props) {
   const off = (what: string) => model.legal.find(l => l.action.t === "offDuty" && l.action.what === what)?.key ?? null;
   if (off("rest") !== null || off("study") !== null) return <Cove box={box} act={o.run.act} rest={off("rest")} study={off("study")} bed={bedShown(model.legal, o.run, o.screen.restHeals)} hp={o.run.hp} most={o.run.maxHp} heals={o.screen.restHeals} upgrades={game.content.economy.studyUpgrades} />;
   if (o.run.map === undefined) return null;
-  return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? moves(props) ? null : model.got : `+${model.rest.heal} health`} />;
+  return <Chart key={o.run.act} box={box} map={o.run.map} road={o.road} lantern={o.lantern} act={o.run.act} open={stopsOpen(model.legal)} moving={moves(props)} note={model.rest === null ? moves(props) && o.run.map.at !== null ? null : model.got : `+${model.rest.heal} health`} />;
 }
 
 /** The chart held open over a fight or another page. */

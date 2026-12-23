@@ -469,6 +469,22 @@ describe("--habits full: a run", () => {
     }
   });
 
+  // Pelagic, 23 December 2026: its cards got other words and no other rules, and the twenty starts of the player with
+  // habits went another way from Act 1 on, 3 won where 9 were.
+  it("decides the same where a card or a trophy is told in other words", () => {
+    const bot = player(eitherRest, "--bot greedy --habits full");
+    const other = player(eitherRest, "--bot greedy --habits full");
+    const again = <T extends { readonly text: string }>(things: readonly T[]): T[] => things.map((t) => ({ ...t, text: `In other words: ${t.text}` }));
+    let checked = 0;
+    play(eitherRest, bot, 6, (s, key) => {
+      if (s.screen.screen === "encounter") return;
+      const obs = observe(eitherRest, s);
+      expect(other.decide({ ...obs, run: { ...obs.run, deck: again(obs.run.deck), relics: again(obs.run.relics) } }, publicModel(eitherRest, s)).key).toBe(key);
+      checked++;
+    });
+    expect(checked).toBeGreaterThan(60);
+  });
+
   it("decides the same on states that differ only in what a player cannot see", () => {
     const bot = player(eitherRest, "--bot greedy --habits full");
     const other = player(eitherRest, "--bot greedy --habits full");

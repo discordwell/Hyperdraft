@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { build } from "vite";
 import type { Manifest } from "../../core/node/manifest.ts";
 import type { Asked, EarlyPage, EarlyTitles, Grid, Kept, Row } from "../src/app/early.ts";
-import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
+import { ANSWERS, EARLY, KEPT_PRESS, LATER, SHEET, STILL, askedName, drawingMark, keptName, numberMark, rounded } from "../src/app/early.ts";
 import type { Face } from "../src/app/early-draw.tsx";
 import type { GameClient, GameShape } from "../src/game.ts";
 import type { Form } from "../src/layout/screens.ts";
@@ -209,6 +209,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
 const EARLY_CSS = `[${EARLY}] button { opacity: 0.5; cursor: progress; }
 [${EARLY}] :is([${ANSWERS}], [${KEPT_PRESS}]) { opacity: 1; }
 [${EARLY}] [${ANSWERS}] { cursor: pointer; }
+[${STILL}] [data-breathes] { animation: none !important; }
 [${EARLY}] :is([data-region="streak"], [data-region="last-runs"], [data-region="replaces-save"], [data-region="goes-on"]) { visibility: hidden; }
 [${EARLY}]:has([data-control="rules"]:not([data-region="page-rules"] *)) [data-region="page-rules"] [data-control="rules"] { display: none; }
 @media (pointer: coarse) { [${EARLY}] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; } }`;

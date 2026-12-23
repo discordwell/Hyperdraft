@@ -30,7 +30,7 @@ export type Does =
   /** The foe, or every foe, bleeds at once. */
   | "bleed" | "bleedAll"
   /** Every mark on you to the foe, or to every foe; the foe's marks to every other; Bleeding for the damage this card did. */
-  | "give" | "giveAll" | "spread" | "sting"
+  | "giveAll" | "spread" | "sting"
   /** Your next n cards happen twice; what is set for next turn happens now; this card comes back to the hand. */
   | "twice" | "spring" | "back"
   /** The rules' own steps, which no card says. */

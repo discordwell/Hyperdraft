@@ -93,7 +93,8 @@ export type Keepsake = { readonly rule: readonly string[]; readonly text: string
 
 export type Way = { readonly way: "whole" } | { readonly way: "young" } | { readonly way: "guest"; readonly host: number };
 export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
-export type How = { readonly way: Way; readonly things: readonly Thing[] };
+/** `place`: the follower whose place it takes on a full floor; without one the smallest goes. */
+export type How = { readonly way: Way; readonly things: readonly Thing[]; readonly place?: number };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
   | { readonly act: "rise"; readonly follower: number }
@@ -157,7 +158,7 @@ export type Follower = {
   /** Its card's key, or "fry", "pup", "ghost", or a kit piece's key. A copy has the key of what it copies, a kin that joined her the enemy's id ("kin_squid_1"). */
   readonly key: string;
   readonly tier: number;
-  /** The order it joined in: every "in the order they joined" and every tie reads it. */
+  /** The order it joined in: every "in the order they joined" and every tie reads it. Those that eat or strike do so in the order they were told to (`inPlace`). */
   readonly joined: number;
   /** Its body without growth: printed, a 1/1 while young, what the card that made it said for a pup or a kin. */
   power: number;
@@ -273,15 +274,25 @@ export type KinBlock = { readonly kin: number; readonly striker: number; readonl
 /** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
 
+/** Whether two of hers do one thing one after another, so that who was told first is heard: both strike, both eat, or both guard against one strike. */
+const inTurn = (a: Order, b: Order): boolean => (a.kind === b.kind && (a.kind === "s" || a.kind === "e")) || (a.guards !== undefined && a.guards === b.guards);
+
 /**
- * Orders in the one order they are written in: by follower, but the guards of one strike, in the places they have so,
- * stand in the order given. In that order the strike meets them.
- * Regression (three runs by hand, 2026-12-23): they met it as they had joined, whichever she put first.
+ * Orders in the one order they are written in: by follower, but those that do one thing one after another stand in the
+ * order they were told to. In that order they eat, strike and meet a strike.
+ * Regression (three runs by hand, 2026-12-23): guards met a strike as they had joined, whichever she put first. Then the
+ * first stranger's run, 2026-12-23: five guesses at who strikes first, all wrong; it was the order they had joined.
  */
 export function inPlace(orders: readonly Order[]): readonly Order[] {
-  const guards = new Map<StrikeRef, Order[]>();
-  for (const o of orders) if (o.guards !== undefined) guards.set(o.guards, [...(guards.get(o.guards) ?? []), o]);
-  return [...orders].sort((a, b) => a.follower - b.follower).map((o) => (o.guards === undefined ? o : guards.get(o.guards)!.shift()!));
+  const left = [...orders];
+  const out: Order[] = [];
+  while (left.length > 0) {
+    const free = left.filter((o, i) => !left.slice(0, i).some((x) => inTurn(x, o)));
+    const next = free.reduce((a, b) => (b.follower < a.follower ? b : a));
+    out.push(next);
+    left.splice(left.indexOf(next), 1);
+  }
+  return out;
 }
 
 /** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), then the cards given up. */
@@ -585,7 +596,7 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 /** `colour`: of a cloud, told once for each colour a card gives the ink. `was` also on a join: the size of what joined. */
 /** `strike`, of a `guard`, a `missed` and a `reaches`: which of the strikes shown it is of, and how hard that comes before any guard. */
 /** `past`, of a `strike`: it is what a blow on the kin that blocks it carried past (Through), and no strike of its own. So each `blow`, and each `strike` without it, is where one strike of hers lands. */
-export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
+export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number; /** What of it comes to the guard that meets it here. */ readonly left?: number }; readonly past?: true; /** The keepsake of hers that had a hand in the number, and how much of it. */ readonly keepsake?: { readonly key: string; readonly n?: number } };
 /**
  * What `given` gives. A follower: strikes once more, or twice in her next turn, can strike or act and still guard, Rise, toughness this turn. She: a source more to lay,
  * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
@@ -632,6 +643,8 @@ export type FallTuning = {
   readonly draw: { readonly perTurn: number; readonly sources: readonly [number, number] };
   /** How many sources a deck holds, and how many cards beside them make it a bigger one, which holds more. */
   readonly sources: { readonly few: number; readonly more: number; readonly from: number };
+  /** How many sources she may lay on turn 1, and on each later turn. */
+  readonly lays: { readonly first: number; readonly later: number };
   readonly eat: number;
   /** The most food one that sinks leaves. */
   readonly deathMost: number;

@@ -16,7 +16,7 @@ import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { boxesOf } from "../board/pins.ts";
-import { Scene } from "../board/scene.ts";
+import { Scene, inInk } from "../board/scene.ts";
 import { restOf } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import type { FallView, Model, PgState, Shape } from "../shape.tsx";
@@ -174,6 +174,20 @@ describe("her ink", () => {
     }, undefined, { x: 380, y: 190 })!;
     expect([seen[0], seen.at(-1)]).toEqual([false, true]);
     expect(s.actor(ghost)!.gone).toBe(false);
+  });
+  // Regression (a stranger's whole run, 2026-12-23): on a full floor of larger ones the ink was given and no ghost was seen:
+  // it was made behind Maren and was gone in the middle of its sinking.
+  it("of Drift on a full floor is seen to come, at her side, and to sink", () => {
+    const t = played({ hand: ["source-drift"], floor: ["grouper", "grouper", "grouper", "grouper", "grouper", "grouper"] }, inkKey([{ card: 1 }]));
+    const seen: { readonly x: number; readonly y: number; readonly dead: number; readonly away: boolean }[] = [];
+    tell(t, 1, (x) => {
+      const a = [...x.actors.values()].find(inInk);
+      if (a !== undefined && !a.gone && a.fade > 0.6) seen.push({ x: a.x, y: a.y, dead: a.dead, away: a.away });
+    });
+    expect(seen.length * 16).toBeGreaterThan(500);
+    expect(seen.every((a) => !a.away)).toBe(true);
+    expect(seen.filter((a) => a.dead > 0.4).length * 16).toBeGreaterThan(250);
+    expect(seen.at(-1)!.y).toBeGreaterThan(seen[0]!.y);
   });
 });
 

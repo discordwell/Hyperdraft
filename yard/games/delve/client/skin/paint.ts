@@ -17,6 +17,15 @@ export function buried(r: Raster, rows: number): Raster {
   return top;
 }
 
+/** A canvas to paint on. A worker (still-worker.ts) has no page to make one: there it is one of the worker's own, which is drawn on and copied from alike. */
+export function blank(w: number, h: number): HTMLCanvasElement {
+  if (typeof document === "undefined") return new OffscreenCanvas(w, h) as unknown as HTMLCanvasElement;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+
 // The title and reward use these surfaces directly. The fight uploads
 // each distinct surface to the GPU once per sheet.
 const surfaces = new WeakMap<Raster, Map<Lighting, HTMLCanvasElement>>();
@@ -31,9 +40,7 @@ export function surface(r: Raster, light: Lighting = 0) {
 }
 /** The same painted anew and not kept; `foot`: over so many rows at its foot it thins out to nothing. */
 export function picture(r: Raster, light: Lighting = 0, foot = 0) {
-  const canvas = document.createElement("canvas");
-  canvas.width = r.w;
-  canvas.height = r.h;
+  const canvas = blank(r.w, r.h);
   // Kept in the page's own memory: it is copied from there, to the stage's sheet and into the cards' pictures (still.ts),
   // and one that lies with the graphics process is waited for while that draws the stage.
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;

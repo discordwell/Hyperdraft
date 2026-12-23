@@ -140,6 +140,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
       return comers.some((x) => e.unit.unit === "enemy" && x.enemy === e.unit.uid) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
       if (e.cause === "bleeding" && e.delta < 0) return [{ beat: "own", move: say.bleeds(-e.delta), who: whoOf(e.unit), ms: at.level === "off" ? 0 : TOLL_MS }];
+      // The next coast's light heals: that is told on its chart (slice.tsx `gotBy`), and the card just taken goes at the press (filmed 2026-12-23: it stood for 400 ms).
+      if ((at.obs?.run.act ?? 0) > (at.before?.run.act ?? Infinity)) return [];
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       return comers[0] === e ? comeBeats(comers, cue, at) : [];

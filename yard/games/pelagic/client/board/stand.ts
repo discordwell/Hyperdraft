@@ -8,6 +8,7 @@ import type { StrikeRef } from "../shape.tsx";
 import type { Board, Fish, Hunter, Kin, Lane, Ghost } from "./board.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TOP, along, clamp, inZone, lerp, letter, ruleLetter, lifeBox, lifeLeft, reachX, stagesAt, swimway } from "./measure.ts";
+import { slotsBox } from "./ink/skin-arms.ts";
 import { plateOf } from "./own.ts";
 import { placeOn, small } from "./saddle.ts";
 import type { Size } from "./size.ts";
@@ -256,6 +257,9 @@ export function rises(f: Pick<Fish, "art" | "riders" | "view" | "ate">, m: Pick<
 /** From how many attackers on they stand in ranks: past this a free crowd's lines run through one another. */
 export const CROWD = 4;
 
+/** How much lower than the one before it each of a few stands, at the least, so that who strikes first is seen. */
+const LOWER = 44;
+
 /** The kin that holds each fish, by the fish. */
 export const holders = (b: Pick<Board, "kin">): ReadonlyMap<number, Kin> => new Map(b.kin.flatMap((k) => (k.holds === null ? [] : [[k.holds.fish, k] as const])));
 
@@ -266,18 +270,20 @@ const ARM = 26;
 
 /**
  * Where the attackers stand (the owner, 2026-12-21: "Move the attacker around in the attack zone and the interception line
- * stays"). A few stand where they were let go and make room for each other, the newest staying put. A crowd falls into
- * ranks of two, in the order they were put from the top, and the kin that holds one comes right up to it (`beside`): so
+ * stays"). A few stand where they were let go, each lower than those sent before it: from the top they stand as they will
+ * strike, and who stands already stays put (the first stranger's five guesses at that order, 2026-12-23). A crowd falls into
+ * ranks of two, in that order from the top, and the kin that holds one comes right up to it (`beside`): so
  * each pair is one thing to look at, with an arm between them as long as a hand, and only those that strike the hunter
  * send a current across the water (Pelagic's screen, 2026-12-22: six attackers against four defenders were a knot of long
- * lines, and nobody could say who held whom).
+ * lines, and nobody could say who held whom). A few stand clear of the `arms` places over her head that a card for the ink
+ * is let go on (a stranger's play, 2026-12-23: a Herring Ball lay on them, or its numbers did).
  */
-export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held: number | null, by: ReadonlyMap<number, Kin>): ReadonlyMap<number, Pt> {
+export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held: number | null, by: ReadonlyMap<number, Kin>, arms = 0): ReadonlyMap<number, Pt> {
   const out = new Map<number, Pt>();
   const spot = (f: Fish, i: number): Spot => spots.get(f.id) ?? { x: 0.34 + 0.4 * ((i * 0.618) % 1), y: (i + 0.5) / pack.length, side: 1, at: 0 };
-  const free = pack.filter((f) => f.id !== held);
+  const free = pack.filter((f) => f.id !== held).sort((a, b) => a.nth - b.nth);
   if (free.length >= CROWD) {
-    const list = free.map((f, i) => ({ f, y: spot(f, i).y, x: spot(f, i).x })).sort((a, b) => a.y - b.y || a.x - b.x);
+    const list = free.map((f, i) => ({ f, x: spot(f, i).x }));
     const ranks = Math.ceil(list.length / 2);
     // The first rank's guests keep their heads in the water.
     const top = Math.max(m.zone.t + 46, ...list.slice(0, 2).map(({ f }) => rises(f, m) + (fishSize(f).h * fishScale(f)) / 2 + 8));
@@ -287,14 +293,14 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
       // One that is held stands to the left with its kin at its side, so a free one beside it has clear water before it.
       const two = list.slice(r * 2, r * 2 + 2).sort((a, b) => Number(by.has(b.f.id)) - Number(by.has(a.f.id)) || a.x - b.x);
       const y = top + r * pitch;
-      const bothFree = two.length === 2 && !by.has(two[0]!.f.id);
+      const first = list[r * 2]!.f.id;
       let left = m.zone.l + plateW(m) * 0.7;
       two.forEach(({ f }, i) => {
         const w = wide(f);
         const k = by.get(f.id);
         const x = left + w / 2;
-        // Two free ones in a rank stand a little over and under, so each one's current is seen to be its own.
-        out.set(f.id, { x: i === 0 ? x : Math.min(Math.max(x, m.zone.r - w / 2 - 60), m.zone.r + 60), y: y + (bothFree ? (i === 0 ? -17 : 17) : 0) });
+        // Two in a rank stand a little over and under, the first to strike over, so each one's current is seen to be its own.
+        out.set(f.id, { x: i === 0 ? x : Math.min(Math.max(x, m.zone.r - w / 2 - 60), m.zone.r + 60), y: y + (two.length < 2 ? 0 : f.id === first ? -17 : 17) });
         left = x + w / 2 + (k === undefined ? 40 : ARM + kinSize(k).w + plateW(m)) + plateW(m);
       });
     }
@@ -306,21 +312,28 @@ export function attackers(pack: readonly Fish[], spots: Spots, m: Measure, held:
     const half = (fishSize(f).h * fishScale(f)) / 2;
     const rise = rises(f, m);
     const p = inZone(m, spot(f, i));
-    return { f, firm: spot(f, i).at, w: fishSize(f).w * fishScale(f) + 12, up: half + rise, down: half + under, x: p.x, y: Math.max(p.y, half + rise + 4) };
-  }).sort((a, b) => b.firm - a.firm);
+    // Whoever strikes after it finds room under it.
+    return { f, w: fishSize(f).w * fishScale(f) + 12, up: half + rise, down: half + under, x: p.x, y: Math.max(Math.min(p.y, m.zone.b - 40 - (free.length - 1 - i) * LOWER), half + rise + 4) };
+  });
   type Body = (typeof at)[number];
   const kept = (q: Body, x: number, y: number): Pt => ({ x: clamp(x, m.zone.l + 74, m.zone.r - 60), y: clamp(y, Math.max(m.zone.t + 42, q.up + 4), m.zone.b - 40) });
   /** How far apart, up and down, two stand that only touch: `q` over `p` (-1) or under it. */
   const apart = (p: Body, q: Body, side: number): number => (side < 0 ? p.up + q.down : p.down + q.up);
   // How much of one lies over the other, and level with it, where the current of the one behind runs under the one before.
   const over = (p: Body, q: Body, c: Pt): number => Math.max(0, (p.w + q.w) / 2 - Math.abs(c.x - p.x)) * Math.max(0, apart(p, q, c.y - p.y) - Math.abs(c.y - p.y)) + 1.2 * Math.max(0, 40 - Math.abs(c.y - p.y));
-  // Each in turn takes the nearest place clear of those put there after it.
-  for (let i = 1; i < at.length; i++) {
+  const ink = arms === 0 ? null : slotsBox(arms, m);
+  /** How much of the ink's places it would cover, its numbers and all. */
+  const inks = (q: Body, c: Pt): number => (ink === null ? 0 : Math.max(0, Math.min(ink.r, c.x + q.w / 2) - Math.max(ink.l, c.x - q.w / 2)) * Math.max(0, Math.min(ink.b, c.y + q.down) - Math.max(ink.t, c.y - q.up)));
+  /** How much too high it would be to be seen to strike after all of these. */
+  const early = (set: readonly Body[], c: Pt): number => set.reduce((n, p) => n + Math.max(0, p.y + LOWER - 2 - c.y), 0);
+  // Each in turn takes the nearest place lower than those sent before it, clear of them and of the ink's.
+  for (let i = 0; i < at.length; i++) {
     const q = at[i]!;
     const set = at.slice(0, i);
-    const bad = (c: Pt): number => set.reduce((n, p) => n + over(p, q, c), 0);
-    if (set.every((p) => over(p, q, q) < 60)) continue;
-    const tries = set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + s * apart(p, q, s)), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, apart(p, q, t)].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))]));
+    const bad = (c: Pt): number => set.reduce((n, p) => n + over(p, q, c), 0) + inks(q, c) + 60 * early(set, c);
+    if (inks(q, q) < 60 && early(set, q) === 0 && set.every((p) => over(p, q, q) < 60)) continue;
+    const beyond = ink === null ? [] : [q.y, ...set.flatMap((p) => [-1, 1].map((s) => p.y + s * apart(p, q, s)))].map((y) => kept(q, ink.r + q.w / 2, y)).concat(kept(q, q.x, ink.t - q.down));
+    const tries = beyond.concat(set.flatMap((p) => [-1, 1].flatMap((s) => [kept(q, p.x + (s * (p.w + q.w)) / 2, q.y), kept(q, q.x, p.y + s * apart(p, q, s)), kept(q, q.x, p.y + LOWER), ...set.map((o) => kept(q, p.x + (s * (p.w + q.w)) / 2, o.y)), ...[-1, 1].flatMap((t) => [42, apart(p, q, t)].map((up) => kept(q, p.x + (s * (p.w + q.w)) / 2, p.y + t * up)))])));
     const best = tries.map((c) => ({ c, d: bad(c) * 3 + Math.hypot(c.x - q.x, c.y - q.y) })).sort((a, b) => a.d - b.d)[0]!;
     Object.assign(q, best.c);
   }
@@ -545,7 +558,7 @@ export function restOf(b: Board, m: Measure, spots: Spots, held: number | null =
   const ways = laneWays(b, hs, m);
   const pack = b.fish.filter((f) => f.order.kind === "s");
   const by = holders(b);
-  const packed = attackers(pack, spots, m, held, by);
+  const packed = attackers(pack, spots, m, held, by, b.maren.arms);
   const table = atTable(b.fish, spots, m);
   const figures = new Map<FigureId, Pt & Size>();
   figures.set("hero", { ...m.maren, ...MAREN() });

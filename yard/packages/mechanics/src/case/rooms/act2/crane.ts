@@ -28,7 +28,7 @@ export const craneRule: RoomRule = {
   },
   stepFilled: (es, s) => swings(es, s),
   foes: {
-    traits: (es, s, foe) => (under(es, s) === foe ? [{ id: "under_the_hook", name: "Under the hook", n: hits(es), says: `As your turn ends a crate comes down on him: ${hits(es)} damage. Fill a step, and the hook swings to the next one.` }] : []),
+    traits: (es, s, foe) => (under(es, s) === foe ? [{ id: "under_the_hook", name: "Under the hook", n: hits(es), says: `As your turn ends a crate comes down on him: ${hits(es)} damage. Fill a step, and the hook goes on to the next, or to you after the last.` }] : []),
   },
   observe: (es, s) => {
     const on = under(es, s);

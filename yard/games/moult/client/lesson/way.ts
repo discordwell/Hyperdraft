@@ -25,9 +25,11 @@ export function leave(store: Page): void {
 }
 
 /** Nobody on this browser has a run behind them, this one has not taken a step, and the lesson was never met. A page that is driven (`?hooks=1`) goes on to the road. */
-export function isDue(store: Page): boolean {
+export const isDue = (store: Page): boolean => !store.getSnapshot().shell.intro && isNext(store);
+/** As it is due, or will be once the opening is over. */
+export function isNext(store: Page): boolean {
   const { shell, obs } = store.getSnapshot(), map = (obs as Observation | null)?.run.map;
-  return shell.mode === "run" && !shell.intro && map !== undefined && map.at === null && isKept(store)
+  return shell.mode === "run" && map !== undefined && map.at === null && isKept(store)
     && store.past.last.length === 0 && readGuide(store.deviceStore(), store.game.ns) === null && !("__yard" in globalThis);
 }
 /** It comes by itself: once. */

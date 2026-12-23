@@ -44,7 +44,7 @@ export type Own = {
 export function shortRule(own: Own): string | null {
   switch (own.word) {
     case "carries": return own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now";
-    case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
+    case "sword": return own.turned ? "His sword is broken" : "A guard that lives gets his sword";
     case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
     case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
     case "blood": return own.turned ? "He cannot stop bleeding" : "His pack bites whoever bled";

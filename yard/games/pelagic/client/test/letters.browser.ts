@@ -59,7 +59,7 @@ const PAGES: Readonly<Record<string, Page>> = {
   math: { state: () => hunt(5), then: press('[data-control="math"]') },
   look: { state: () => { const w = new Water({ hunt: "a1-first-stragglers", floor: FLOOR, hand: ["goatfish", ...HAND.slice(0, 5)], food: 2 }); w.cast("goatfish"); return w.state; } },
   "a card pointed at": { state: () => hunt(7), then: over("[data-hand-card]") },
-  "the hunter pointed at": { state: () => hunt(5), then: over('[data-region="stages"]') },
+  "the hunter pointed at": { state: () => hunt(5), then: over('[data-region="turns"]') },
   "the pool pointed at": { state: () => hunt(5), then: over('[data-value-of="manaNow"]') },
   "a pile": { state: () => hunt(5, { spent: ["krill", "nip"] }), then: press('[data-control^="pile-"]:not([disabled])') },
   reward: { state: () => wonAt(FIRST) },
@@ -117,7 +117,8 @@ const letters = (): Promise<readonly Letter[]> =>
         if (m != null) k = Math.hypot(m.a, m.b);
       } else {
         for (let e: HTMLElement | null = el; e !== null; e = e.parentElement) if (e.offsetWidth > 20) {
-          k = e.getBoundingClientRect().width / e.offsetWidth;
+          // A long name is drawn narrower and as tall as any (hand.tsx `closer`).
+          k = Math.max(e.getBoundingClientRect().width / e.offsetWidth, e.getBoundingClientRect().height / e.offsetHeight);
           break;
         }
       }

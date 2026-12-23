@@ -117,7 +117,7 @@ async function changeDeck(): Promise<void> {
   await drag(out, "home");
   if ((await mine()) !== was) fault("a refused card moved");
   const atHome = (): Promise<boolean> => page.evaluate(() => document.activeElement?.closest('[data-row="home"]') != null);
-  for (let i = 0; i < 4 && !(await atHome()); i++) await page.keyboard.press("ArrowUp");
+  for (let i = 0; i < 9 && !(await atHome()); i++) await page.keyboard.press("ArrowLeft");
   await see("deck-arrows");
   await page.keyboard.press("Enter");
   await took(setting("down", back), "keys down");

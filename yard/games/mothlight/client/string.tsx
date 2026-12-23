@@ -111,7 +111,8 @@ function Relics({ o, line, hooks, next, flares, pace, phone }: { readonly o: Mot
   const held = o.run.relics, come = useLanded("relics", held.length);
   const tip = useTip(listed(held.length === 1 ? "Your relic" : `Your ${held.length} relics`, "", held.map((r) => ({ art: `relic/${r.relic}`, name: r.name, line: r.text }))));
   const lamps = held.map((relic, i) => ({ relic, at: hooks[i]!, size: line.lamp, flares: flares[relic.relic] ?? 0, comes: i >= come, pace }));
-  const bulb = <i className="string-bulb" data-hook="next" aria-hidden="true" style={{ left: next.x - line.lamp / 2, top: next.y, width: line.lamp, height: line.lamp }} />;
+  // What is on its way comes to where its picture will hang, not to the bulb that marks the place.
+  const bulb = <><i className="string-bulb" aria-hidden="true" style={{ left: next.x - line.lamp / 2, top: next.y, width: line.lamp, height: line.lamp }} /><i data-hook="next" aria-hidden="true" style={{ position: "absolute", left: next.x - line.lamp / 2, top: next.y + next.thread + line.lamp * (LAMP_H - 1), width: line.lamp, height: line.lamp }} /></>;
   if (held.length === 0) return bulb;
   if (!phone) return <>{bulb}<span data-region="relics" className="string-row">{lamps.map((l) => <Lamp key={l.relic.relic} {...l} />)}</span></>;
   // The press is a thumb's, however few hang there.

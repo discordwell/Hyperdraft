@@ -61,11 +61,12 @@ export function undoFace(key: string, name: string): { readonly who: string; rea
   if (/^mech:fall:stones:/.test(key)) return { who: "Stones", did: null };
   if (/^mech:fall:act:/.test(key)) return { who: said.split(" acts")[0]!, did: "act" };
   if (/^mech:fall:rise:/.test(key)) return { who: said.split(" rises")[0]!, did: "rise" };
-  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|on|with)\b.*$/, ""), did: null };
+  return { who: said.replace(/^Play /, "").replace(/ (?:young|aboard|in the place|on|with)\b.*$/, ""), did: null };
 }
 
 /** The arrow of UNDO's mark: back and round. */
-function Arrow(props: { readonly size: number }) {
+/** The mark of a step taken back, here and where a thing bought or taken is put back (stops.tsx `Hung`, stays.tsx). */
+export function Arrow(props: { readonly size: number }) {
   return (
     <svg width={props.size} height={props.size} viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "none" }}>
       <path d="M9 5L4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" style={{ fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round", strokeLinejoin: "round" }} />

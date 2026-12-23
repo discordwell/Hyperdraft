@@ -40,7 +40,7 @@ import { INTRO } from "./intro.ts";
 import { hadTheGuide } from "./lesson/had.ts";
 import { cues } from "./later.tsx";
 import { lesson } from "./lesson/waters.ts";
-import { runSaid } from "./run-said.ts";
+import { goesOn, runSaid } from "./run-said.ts";
 import type { Shape } from "./shape.tsx";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
@@ -84,6 +84,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   fillsWindow: true,
   turn,
   runSaid,
+  goesOn,
   wiki: { cardFace: (card) => printedFaceOf(card, 0) },
   upgradesOf,
   // A look at her deck is drawn in the water by the game's own page (looking.tsx).

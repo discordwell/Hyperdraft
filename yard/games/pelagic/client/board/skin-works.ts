@@ -179,7 +179,7 @@ function stream(g: G, s: Scene, w: Work, L: Look): void {
   const { u, t } = passed(s, w);
   if (u <= 0) return;
   const from = siphon(M);
-  const k = force(w.n ?? 4);
+  const k = force(w.blow?.n ?? 4);
   const to = { x: w.into.x + w.into.dx * 18, y: w.into.y + w.into.dy * 18 };
   const dx = to.x - from.x;
   const way = swimway(from, { x: from.x + dx * 0.35, y: from.y + (to.y - from.y) * 0.2 }, { x: to.x - dx * 0.3, y: lerp(from.y, to.y, 0.86) }, to);
@@ -193,7 +193,7 @@ function stream(g: G, s: Scene, w: Work, L: Look): void {
 /** A column up from the bed under whoever it is for. */
 function column(g: G, s: Scene, w: Work, L: Look): void {
   const { g: gathers, u, t } = passed(s, w);
-  const k = force(w.n ?? 3);
+  const k = force(w.blow?.n ?? 3);
   const from = Math.min(s.m.food.y + 26, w.into.y + 360);
   // Whoever lies on the bed itself is under it: it comes up out of there, through it.
   const lies = w.into.y > from - 150;
@@ -233,7 +233,7 @@ function vented(g: G, s: Scene, w: Work): void {
   const food = w.food.slice(0, JETS);
   const n = food.length;
   const fades = 1 - smooth(0.14, 0.34, t);
-  const wide = (20 + 50 * force(w.n ?? 3 * w.food.length)) / Math.sqrt(n);
+  const wide = (20 + 50 * force(w.blow?.n ?? 3 * w.food.length)) / Math.sqrt(n);
   const to = { x: w.into.x + w.into.dx * 14, y: w.into.y + w.into.dy * 14 };
   for (const [i, p] of food.entries()) {
     const lag = n > 1 ? (BEHIND * i) / (n - 1) : 0;
@@ -453,7 +453,7 @@ export function paintWorksOver(g: G, s: Scene, act: Act): void {
     else if (w.how === "ink") {
       stream(g, s, w, INKY);
       const { t } = passed(s, w);
-      if (w.landed !== null) inkCloud(g, w.into.x + 20 * t, w.into.y - 26 * Math.max(0, t), (52 + 110 * force(w.n ?? 4)) * late(clamp((s.clock - w.landed) / 0.3)), s.clock, 1 - smooth(0.4, 0.9, t), w.id);
+      if (w.landed !== null) inkCloud(g, w.into.x + 20 * t, w.into.y - 26 * Math.max(0, t), (52 + 110 * force(w.blow?.n ?? 4)) * late(clamp((s.clock - w.landed) / 0.3)), s.clock, 1 - smooth(0.4, 0.9, t), w.id);
     }
   }
 }

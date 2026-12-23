@@ -22,6 +22,11 @@ export function bump(at: Element | null, pace: number): void {
 /** Where the next relic will hang, and the last one that does. */
 export const HOOK = '[data-region="run-bar"] [data-hook="next"]';
 export const lastRelic = (): Element | null => document.querySelector('[data-region="run-bar"] [data-region="relics"]')?.lastElementChild ?? null;
+/** How small a thing `wide` px across on the screen has to be to have the size of the lamp `at`; null where that is none. */
+export function asLamp(at: Element | null, wide: number): number | null {
+  const lamp = at?.closest(".held-relic, [data-hook]"), w = (lamp?.querySelector(".lamp-picture") ?? lamp)?.getBoundingClientRect().width ?? 0;
+  return w > 0 && wide > 0 ? w / wide : null;
+}
 
 /** What of `pressed` goes, once its action is done: the card on it, or the relic. */
 const thingOf = (pressed: Element): HTMLElement | null => {
@@ -56,7 +61,8 @@ export function takeAway(pressed: Element, page: HTMLElement, pace: number, over
   home.append(held);
   const to = at === null ? { x: from.x, y: from.y - 40 } : middle(at, home), sewn = over?.sews === true && sew(held, pace).length > 0;
   const sum = card ? "deck" : "relics", lands = sewn ? () => {} : holds(sum, saidOf(sum));
-  const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : 0.1, sewn ? TURNS.sews * pace : 0);
+  const lamp = card || burns ? null : asLamp(at, r.width);
+  const way = fly(held, to.x - from.x, to.y - from.y, GOES_MS * pace, burns ? 0.3 : lamp ?? 0.1, sewn ? TURNS.sews * pace : 0, lamp !== null);
   void way.finished.then(() => { held.remove(); lands(); if (!burns) bump(card ? at : lastRelic() ?? at, pace); else if (at !== null) flare(at.isConnected ? at : document.querySelector(FIRE), pace); }, () => { held.remove(); lands(); });
 }
 

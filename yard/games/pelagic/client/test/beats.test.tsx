@@ -18,6 +18,7 @@ import { frames, proposedKey } from "../facts.tsx";
 import { isHunter } from "../foes.ts";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
+import { toldBy } from "../told.ts";
 import { COMES, readDoing } from "../works.ts";
 import { busyTurn, holding } from "./held.ts";
 
@@ -209,6 +210,30 @@ describe("a turn's end", () => {
     expect(heavy).toBeGreaterThan(0);
   });
 
+  // Regression (the film of 2026-12-23, "a guard that holds looks wounded"): one that lived through it had the star and the pink
+  // number of one that did not, and its plate said what it had lost only with what was told next, half a second later.
+  it("tells of a guard that lives what it stopped and of one that dies what it lost, and has it on its plate as the blow lands", () => {
+    let [stood, sank] = [0, 0];
+    for (const st of ends) {
+      const met = st.laid.flatMap((c, i) => (c.cue.t === "event" && c.cue.event.e === "mech" && c.cue.event.ev === "guard" ? [{ i, e: c.cue.event, struck: c.beats.find((b) => b.beat === "own" && b.move === "struck") }] : []));
+      for (const { i, e, struck } of met) {
+        const id = e.about!.block as number;
+        const { left } = (e.about!.own as { strike: { left: number } }).strike;
+        // By this strike: before anybody draws back again, and in its hunter's act. A Sting may sink it as her turn starts.
+        const next = st.laid.findIndex((c, j) => j > i && c.cue.t !== "event" || j > i && c.beats.some((b) => b.beat === "own" && b.move === "wind"));
+        const dies = st.laid.slice(i, next < 0 ? undefined : next + 1).some((c) => c.cue.t === "event" && c.cue.event.e === "mech" && (c.cue.event.ev === "sink" || c.cue.event.ev === "swallowed") && c.cue.event.about?.block === id);
+        if (dies) sank++;
+        else stood++;
+        expect(struck, `${st.key}: ${id}`).toMatchObject({ n: e.n, ...(dies ? {} : { held: left }) });
+        if (dies) expect(struck).not.toHaveProperty("held");
+        const now = toldBy(e.about)!.stand.followers[id]!;
+        expect(now.damage + (now.holes ?? 0), `${st.key}: ${id}`).toBeGreaterThanOrEqual(e.n);
+      }
+    }
+    expect(stood, "guards that stood").toBeGreaterThan(0);
+    expect(sank, "guards that sank").toBeGreaterThan(0);
+  });
+
   it("raises the health of one that feeds on hers as it has each of them down, and not before", () => {
     let fed = 0;
     for (const st of ends) {
@@ -303,9 +328,11 @@ describe("a look nobody is asked about (a practised Whisk eats as the turn ends)
     // He looks as he joins, too, and that one she is asked about.
     const joined = stepLaid(held, `play:${uid}`);
     const played = stepLaid(joined.state, engine.legal(joined.after).find((l) => l.key.startsWith("scryPlace:"))!.key).state;
-    const inner = structuredClone(played.inner) as unknown as { screen: { enc: { mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
-    const { fall } = inner.screen.enc.mech;
+    const inner = structuredClone(played.inner) as unknown as { screen: { enc: { piles: { unseen: number[]; discard: number[] }; mech: { fall: { fall: number; followers: { id: number; card: number; isNew: boolean }[] } } } } };
+    const { piles, mech: { fall } } = inner.screen.enc;
     fall.fall = 9;
+    // Two cards for him to look at, however far down the deck the fight has come.
+    piles.unseen.push(...piles.discard.splice(0));
     // He has been out there since the turn before, so he may eat.
     const whisk = fall.followers.find((f) => f.card === uid)!;
     whisk.isNew = false;

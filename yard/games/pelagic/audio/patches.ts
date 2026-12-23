@@ -476,6 +476,8 @@ const ONE: { readonly [K in One]: Patch } = {
   // Maren herself: soft, close, and wrong in the ear after.
   "maren.light": fx(460, 1, (s) => { s.boom(0, 100, 0.22, 1); s.burst({ at: 0, dur: 0.12, type: "lowpass", freq: 700, attack: 0.002, peak: 0.8 }); for (const f of [466, 494]) s.tone({ type: "sine", freq: f, to: f * 0.9, at: 0.01, dur: 0.24, peak: 0.3, attack: 0.006 }); }),
   "maren.heavy": fx(1150, 4, (s) => { s.press(0.01, 0.75, 0.7); s.boom(0, 64, 0.55, 1.1); s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 520, attack: 0.002, peak: 1 }); for (const f of [466, 494, 622]) s.tone({ type: "sine", freq: f, to: f * 0.82, at: 0.02, dur: 0.8, peak: 0.26, attack: 0.02 }); heart(s, 0.5, 0.4); }, 2, 0.5, 0.7),
+  // Under any blow that takes a quarter of whoever it lands on, and longer than it: all the water that it moved goes by, and comes to rest.
+  "blow.deep": fx(2100, 1, (s) => { s.press(0.02, 1.5, 0.9); s.boom(0.015, 48, 1.25, 1, 0.1); s.rush(0.03, 1.7, 480, 95, 1, 0.1, 0.7); s.bubbles(0.5, 1.1, 11, 170, 620, 0.35); }, 2, 0.8, 1.1),
   heal: fx(900, -12, (s) => { for (const [i, st] of [0, 7, 12].entries()) s.chain(s.osc("triangle", up(D4, st), i * 0.1, 0.6), s.swell(i * 0.1, 0.18, 0.08, 0.32, 0.5)); s.bubbles(0.05, 0.5, 6, 500, 1500, 0.25); }, 2),
   // ---- the hunt
   // It draws back: the water goes toward it.

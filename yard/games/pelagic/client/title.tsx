@@ -58,9 +58,18 @@ body { background: none; }
 [data-title-words="phone"] [data-region="title"] > :last-child > button { padding-inline: 4px; font-size: 16px; }
 [data-title-words="phone"] [data-region="title"] > :last-child > button:is([data-move-on], [data-control="lesson"]) { grid-column: 1 / -1; font-size: 18px; }
 [data-title-words="phone"] [data-region="goes-on"] { font-size: 14px; }
+[data-title-words] :is([data-region="last-runs"], [data-region="past"]:not(:has([data-region="streak"]))) { display: none !important; }
+[data-region="runs-told"] { margin: 10px auto 0; display: grid; grid-template-columns: auto auto; gap: 2px 12px; font-size: 18px; line-height: 1.3; text-align: left; text-shadow: 0 1px 6px ${p.ink}; }
+[data-region="runs-told"] dt { grid-column: 1 / -1; text-align: center; font-size: 16px; opacity: .85; }
+[data-region="runs-told"] dd { margin: 0; display: contents; }
+[data-region="runs-told"] b { text-align: right; font-variant-numeric: tabular-nums; }
+/* It takes no part in how wide the buttons over it are: a long name pushed them past the page's edge. */
+[data-title-words="phone"] [data-region="runs-told"] { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; font-size: 15px; line-height: 1.2; white-space: nowrap; }
+[data-title-words="phone"] [data-region="runs-told"] dt { font-size: 15px; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 280px; flex-wrap: nowrap; }
 [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) > button { flex: 1; }
 [data-title-words="desk"] [aria-label="Difficulty"] { margin-top: 86px; }
+[data-title-words="phone"] [data-region="new-run"] > :is([aria-label="Difficulty"], [data-tip-clear]) { width: 330px; }
 [data-title-words="phone"] [data-region="new-run"] p { text-align: left !important; }
 [data-title-words] button:where(:not([data-selected])) { background: color-mix(in srgb, var(--ink) 86%, transparent); }
 [data-title-words] [data-control="story"] { position: absolute; left: 0; right: 0; top: calc(100% + 18px); width: fit-content; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: none; background: none; color: var(--paper); text-shadow: 0 1px 6px ${p.ink}; }
@@ -68,6 +77,8 @@ body { background: none; }
 [data-bubble] { position: relative; flex: none; box-sizing: border-box; overflow: hidden; border: 3px solid ${p.foam}; border-radius: 50%; outline: 3px solid var(--ink); background: color-mix(in srgb, ${p.glass} 30%, transparent); transition: scale 150ms cubic-bezier(.3,1.5,.5,1); }
 [data-bubble]::after { content: ""; position: absolute; left: 14%; top: 12%; width: 26%; height: 15%; border-radius: 50%; background: #fff; opacity: .75; rotate: -38deg; }
 [data-control="story"]:is(:hover, :focus-visible) [data-bubble] { scale: 1.08; }
+/* It is in RULES, where one who looks for it finds it. On the title nobody knew what it was (a stranger, 2026-12-23). */
+[data-region="page-rules"] [data-control="plan"] { display: none; }
 body:has([data-region="new-run"] [data-control="story"]) [data-region="page-rules"] [data-control="story"] { display: none; }
 [data-title-words] :is([data-control="continue"]:not([data-control="new-run"] ~ *), [data-control="new-run"]:not([data-control="continue"] ~ *), [data-control="start"]) { background: var(--hot); color: var(--on-hot); border-color: var(--hot); }
 `;
@@ -114,13 +125,34 @@ export function Title(props: ViewProps<Shape>) {
       <style>{DRESS}</style>
       {browser && <Maren key={String(still)} still={still} box={box} ink={ink} at={pointed} />}
       <div data-title-words={box.form ?? "desk"} onPointerOver={onControl} onPointerLeave={gone} onFocus={onControl} onBlur={gone} onClick={onPick} style={{ position: "absolute", top: 0, bottom: 0, ...place.words, ...DRAWN_NAME }}>
-        {screen === "newRun" ? <Begin /> : <ShellTitle />}
+        {screen === "newRun" ? <Begin /> : <ShellTitle more={<LastRuns phone={box.form === "phone"} />} />}
       </div>
     </>
   );
 }
 
 const HARD = "difficulty-hard";
+
+/** How many of the last runs are told, and what the ones that nothing ended are said to have come to. */
+const TOLD = { desk: 3, phone: 1 } as const;
+/**
+ * What the last runs came to, the newest first: how deep, and who ended it. The shell's marks for them, a lone cross under
+ * NEW RUN, said it only to one who pointed at them (the owner's Mac, 2026-12-23), and are not drawn here.
+ */
+function LastRuns({ phone }: { readonly phone: boolean }) {
+  const runs = useStore().past.last.filter((r) => r.where !== null).slice(0, TOLD[phone ? "phone" : "desk"]);
+  if (runs.length === 0) return null;
+  return (
+    <dl data-region="runs-told">
+      <dt>{runs.length === 1 ? "Last run" : "Last runs"}</dt>
+      {runs.map((r, i) => (
+        <dd key={i}>
+          <b>{r.where!.replace(/^(at|in) /, "")}</b> {r.won ? "won" : r.left === true ? "given up" : (r.by ?? "lost")}
+        </dd>
+      ))}
+    </dl>
+  );
+}
 
 /** How she is drawn, and three with it: asked for as soon as the page stands, before what the game's other pages need (deep.ts), which waits for it. */
 const HER = later(() => import("../skin/title.ts"));

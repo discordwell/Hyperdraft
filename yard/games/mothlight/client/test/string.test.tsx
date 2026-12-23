@@ -113,6 +113,29 @@ it("opens no drawer that is not there, and the chart over a fight, with the way 
   expect(over()).toBe("chart");
 });
 
+// Seen 2026-12-23: a press on a pile's number opened a page of the rules, and its cards could be looked at nowhere.
+it("shows a pile's cards at a press on its number, and never the order they are drawn in", () => {
+  const state = frame("fight-deal"), turned = structuredClone(state);
+  if (state.screen.screen !== "encounter" || turned.screen.screen !== "encounter") throw new Error("no fight");
+  const { unseen, window, discard, exhausted } = state.screen.enc.piles, desk = BOXES["a desk"];
+  turned.screen.enc.piles.unseen.reverse();
+  const sheet = (of: GameState, open: string, box: DesignBox): string => {
+    const { store } = table(of), Sheet = client.views.drawers[open]!;
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Sheet, { model: store.getSnapshot().model, box, send: () => {} })));
+  };
+  const cards = (html: string): number => [...html.matchAll(/data-copies="(\d+)"/g)].reduce((n, m) => n + Number(m[1]), 0);
+  expect(unseen.length).toBeGreaterThan(3);
+  const page = table(state).draw(desk);
+  for (const [open, n] of [["draw", unseen.length + window.length], ["discard", discard.length], ["burned", exhausted.length]] as const) {
+    expect(page).toContain(`data-control="pile-${open}"`);
+    expect(cards(sheet(state, open, desk)), open).toBe(n);
+  }
+  expect(cards(sheet(state, "piles", BOXES["a phone"]))).toBe(unseen.length + window.length + discard.length + exhausted.length);
+  const names = (html: string): readonly string[] => [...html.matchAll(/data-title="[^"]*"|data-card="[^"]*"|<h3[^>]*>[^<]*/g)].map((m) => m[0]);
+  expect(names(sheet(turned, "draw", desk))).toEqual(names(sheet(state, "draw", desk)));
+  expect(sheet(state, "draw", desk)).toContain("Not in the order you draw them.");
+});
+
 describe("what a fight tells the line", () => {
   /** What the line has been told by the time an answer has played. */
   const after = (state: GameState, ...keys: string[]) => {

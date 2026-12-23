@@ -48,6 +48,7 @@ import { ART, CONTROL, DRAWER } from "./shape.tsx";
 import { CHALK } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { Broadcast } from "./skin/site.tsx";
+import { Breathes } from "./title-breath.tsx";
 import { STANDS_PX, phoneTitleLayout } from "./phone/pages.tsx";
 import { FOOT, TAP } from "./phone/rect.tsx";
 
@@ -105,10 +106,19 @@ const { deep: DARK, light: LAMP } = DEEP_CELLS;
 export const NAME: CSSProperties = { margin: 0, fontWeight: 900, lineHeight: 0.94, letterSpacing: "0.01em", textShadow: `0 0.035em 0 ${DARK}, 0 0.07em 0.09em #01040acc, 0 0 0.5em ${LAMP}40` };
 /** The most a letter of the name takes across, of its size, in the widest fallback face. */
 const LETTER = 0.72;
+/**
+ * How far the hall and him in it lie left of the middle, in heights of the window: it keeps its size by that height, so in
+ * a window little wider than tall his open hand was cut off by the right edge. Regression (seen at 1024 by 768, 2026-12-23).
+ * `needs`: how far that hand reaches from the hall's middle; `most`: further than this his raised one would lie on the words.
+ */
+const ASIDE = { needs: 0.8, most: 0.15 } as const;
+export const asideAt = (w: number, h: number): number => Math.max(0, Math.min(ASIDE.most * h, ASIDE.needs * h - w / 2));
+/** The same as the left edge of the picture, which goes as far past the window as its middle lies left, twice; in CSS, for its bends (`columnW`). */
+const aside = (h: number): string => `calc(-2 * clamp(0px, ${Math.round(ASIDE.needs * h)}px - 50%, ${Math.round(ASIDE.most * h)}px))`;
 /** The hall's near end, where no lamp reaches: his words stand in it. On a phone they fill the page's left half. */
 const dusk = (phone: boolean): CSSProperties => ({ position: "absolute", inset: 0, pointerEvents: "none", background: `radial-gradient(ellipse ${phone ? "84% 150%" : "66% 96%"} at 0% 100%, #030a14f7 0%, #030a14e8 48%, #030a148c 74%, #030a1400 100%)` });
 /** His line across the wall under it, as his hand slopes. */
-const CHALKED: CSSProperties = { fontSize: 32, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 };
+const CHALKED = { fontSize: 32, fontWeight: 700, lineHeight: 1, transform: "rotate(-3deg)", transformOrigin: "0 100%", marginTop: 18 } as const;
 /** The two difficulties side by side, as wide as one another. */
 const ACROSS = (): CSSProperties => ({ flex: "1 1 0", maxWidth: 240 });
 /** The controls stand at the foot of the words' column, and the name at its head. */
@@ -193,6 +203,7 @@ export function Cover(props: ViewProps<Shape>) {
   const store = useStore();
   const snap = useSnap();
   const asks = snap.shell.screen === "newRun";
+  const moves = levelOf(snap.shell.settings.motion) !== "off";
   // The page opened at the last fight's own address lays out three decks for it in the title's place (gate.ts).
   const [atGate, setAtGate] = useState(gateAsked);
   const words = store.game.words;
@@ -227,7 +238,8 @@ export function Cover(props: ViewProps<Shape>) {
       : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
   // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
   const longest = Math.max(...words.title.split(" ").map((x) => x.length));
-  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, (W / 2 - H * 0.13 - edge) / (longest * LETTER)));
+  const aroundHim = W / 2 - H * 0.13 - asideAt(W, H) / 2 - edge;
+  const titleSize = phone?.titlePx ?? Math.floor(Math.min(H * 0.115, aroundHim / (longest * LETTER)));
   // As high on the one page as on the other, so the name stands still as NEW RUN is pressed.
   const high = Math.round(titleSize * 1.88) + (finished ? 325 : 290);
   const others: CSSProperties = phone === null ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(150px, auto))", gap: 10 } : { display: "grid", gridTemplateColumns: `repeat(${phone.cols}, minmax(0, 1fr))`, gap: 8, flex: 1, minWidth: 0 };
@@ -252,17 +264,20 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
-  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor((W / 2 - H * 0.13 - edge) / (GATE_WORDS.title.length * LETTER))}px)`;
+  const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor(aroundHim / (GATE_WORDS.title.length * LETTER))}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         {/* What the 3D title draws, as a picture, until it does, where it can't, and in the page before the script. As one
             saw it (2026-12-23): a drawing of him, another of him in another hall, and then the one that moves. */}
+        <div style={{ position: "absolute", inset: 0, left: aside(H) }}>
         <Art artKey={ART.title} w={W} h={H} fit="cover" />
+        <Breathes w={W} h={H} moves={moves} />
         {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes
             open it frozen) the 3D title kept moving on the browser's own frames, so two photographs of one cover
             differed and the contrast read off it was another page's. It stands still there, as at motion off. */}
-        <Broadcast still={store.clock.frozen() || levelOf(snap.shell.settings.motion) === "off"} onHeard={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "blow" ? "horn" : "knocks" } })} />
+        <Broadcast still={store.clock.frozen() || !moves} onHeard={(what) => store.send({ kind: "local", msg: { t: "heard", what: what === "blow" ? "horn" : "knocks" } })} />
+        </div>
         <div style={dusk(phone !== null)} />
       </div>
       {asks ? (
@@ -274,7 +289,7 @@ export function Cover(props: ViewProps<Shape>) {
           <h1 className="display" style={{ ...NAME, fontSize: titleSize }}>
             {words.title}
           </h1>
-          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? CHALKED : { fontSize: 14 }) }}>
+          <p className="display" data-cover-line="" style={{ margin: 0, color: CHALK, ...(phone === null ? { ...CHALKED, fontSize: Math.min(CHALKED.fontSize, Math.round(titleSize * 0.6)) } : { fontSize: 14 }) }}>
             {COVER_LINE}
           </p>
           {words.hook !== null && (

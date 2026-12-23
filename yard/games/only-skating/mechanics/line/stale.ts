@@ -9,7 +9,7 @@
 // that lands the line in the middle of a turn does not start the lap over.
 
 import type { CardUid, Effect, EncSim, Op } from "../../../../packages/core/src/index.ts";
-import type { ActKey, Bar, BarRead, ByTier, CardLine, Clause, LineCard, LineState, LineTuning } from "../types.ts";
+import type { ActKey, Bar, BarRead, ByTier, CardLine, Clause, LineCard, LineState, LineTuning, LineView } from "../types.ts";
 import { CARD_ACTS, KINDS, LINE, emptyBar } from "../types.ts";
 import { clausesOf } from "./effects.ts";
 import { shareWord } from "./say.ts";
@@ -44,10 +44,13 @@ export const neverStale = (es: EncSim, uid: CardUid): boolean => clausesOf(es, u
 /** How much of itself a card counts for if she plays it now. */
 export const shareNext = (es: EncSim, s: LineState, uid: CardUid): number => shareAfter(es, uid, doneBefore(es, s, uid));
 
-/** How much of itself each card of her hand would count for now, by uid, where that is less than the whole. */
-export function wornNow(es: EncSim, s: LineState): Readonly<Record<string, number>> {
-  const shares = es.enc.piles.hand.map((h): [string, number] => [String(h.uid), shareNext(es, s, h.uid)]);
-  return Object.fromEntries(shares.filter(([, share]) => share < 1));
+/** How much of itself each card of her hand would count for now, by uid, where that is less than the whole; and which of those she did before this turn alone. */
+export function wornNow(es: EncSim, s: LineState): Pick<LineView, "worn" | "wornBefore"> {
+  const used = es.enc.piles.hand.map((h) => ({ uid: h.uid, share: shareNext(es, s, h.uid) })).filter((h) => h.share < 1);
+  return {
+    worn: Object.fromEntries(used.map((h) => [String(h.uid), h.share])),
+    wornBefore: used.filter((h) => (s.done?.turn[keyOf(es, h.uid)] ?? 0) === 0).map((h) => String(h.uid)),
+  };
 }
 
 /** How much of itself the card being played counts for. */

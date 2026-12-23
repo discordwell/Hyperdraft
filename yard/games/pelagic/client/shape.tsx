@@ -20,7 +20,9 @@
 // adds them beside this stage (LN381): a test that names a card, a foe or a number reads it from the pack.
 
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
+import { asked } from "./asked.ts";
 import type { Brought } from "./brought.ts";
+import type { Stir } from "./stirs.ts";
 import type { Told as ToldSoFar } from "./told.ts";
 import type { Turned } from "./turned.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
@@ -103,6 +105,8 @@ export type PgState = {
   readonly spending: boolean;
   readonly named?: readonly number[];
   readonly stands?: true;
+  /** What was done between two hunts since the last step that is for good, oldest first: all of it can be taken back. */
+  readonly undoable?: readonly ActionKey[];
 };
 
 /** An action: the pack's own (by the pack's key), or one of the client's own keys. */
@@ -184,6 +188,8 @@ export type After = {
   readonly hp: number;
   /** The fall as the hunt's turn ends. */
   readonly fall: number;
+  /** Whether each of the fight's deeds is done by then. */
+  readonly deeds: readonly boolean[];
   /** Each strike at Maren in the hunt's turn, in the order they come. */
   readonly hunt: readonly HuntStrike[];
   /**
@@ -340,6 +346,8 @@ export type PgObs = Observation & {
   readonly beatBy: string | null;
   /** How many hunts of this run she has won. */
   readonly hunts: number;
+  /** `PgState.undoable`: a thing bought or a card taken by one of these can be put back (shelf.ts). */
+  readonly undoable: readonly ActionKey[];
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does; and the fight's numbers as the last event told left them (told.ts); and the cards a look nobody was asked about has turned up (turned.ts). */
@@ -382,6 +390,10 @@ export type Local = {
   readonly slept?: boolean;
   /** What the newest step brought her between two hunts, seen home once (homing.tsx). */
   readonly brought?: Brought | null;
+  /** The words the seahorse has stirred for on this device (stirs.ts), the one RULES opens at now, and the one still to be seen in the step that is told. */
+  readonly asked: readonly string[];
+  readonly asks: string | null;
+  readonly stirs: Stir | null;
 };
 
 /** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -402,7 +414,9 @@ export type Msg =
   | { readonly t: "arms"; readonly arms: readonly InkCard[] }
   /** The picture of the act that begins, put over the page, or gone on from. */
   | { readonly t: "scene"; readonly act: ActBegun | null }
-  | { readonly t: "removal"; readonly open: boolean };
+  | { readonly t: "removal"; readonly open: boolean }
+  /** RULES is open at the word the seahorse stirred for. */
+  | { readonly t: "heard" };
 
 /** What the views draw from (Slice.model). `obs` is the newest; `shown` the page presented now (a step's first, until a cut). */
 export type Model = {
@@ -506,7 +520,10 @@ export const ART = {
   /** Maren's model: the art table's `hero` (her finals are `char.maren.<pose>`). */
   hero: "maren",
   /** A card's picture: `card/<card id>`. */
-  card: (card: string) => `card/${card}`,
+  card: (card: string) => {
+    asked.add(card);
+    return `card/${card}`;
+  },
   /** A hunter's figure, by its id in the content: `enemy/<enemy id>`. */
   foe: (enemy: string) => `enemy/${enemy}`,
   /** A follower's figure, by its card: `crew/<card id>`. */
@@ -700,9 +717,8 @@ export type FightLayout = {
   readonly undo: Rect;
   readonly endTurn: Rect;
   readonly verdict: Rect | null;
-  /** The toggle of the numbers' working, in the water's corner. */
-  /** Null on a phone, whose bar holds it (fight.tsx). */
-  readonly math: Rect | null;
+  /** The toggle of the numbers' working: in the water's corner, on a phone between where hers strike and the hunter. */
+  readonly math: Rect;
 };
 
 // ---- what each file exports (the table every unit codes against) -----------------------------------------------------

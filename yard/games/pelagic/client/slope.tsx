@@ -16,7 +16,7 @@ import { mapRows } from "./grid.tsx";
 import { type Beater, Fell, type Own, lowEnough } from "./hers.tsx";
 import { DRAWINGS, type Drawings } from "./later.tsx";
 import { SeaKey, SeaMap, currentsOf, livesOf, thread } from "./map.tsx";
-import { type Point, along, bent, chartOf, highOf } from "./map-lie.ts";
+import { type Point, along, bent, chartOf, highOf, waitsAt } from "./map-lie.ts";
 import { usePlacesReady } from "./place.tsx";
 import { fewByFew, inTurn, picturesIn } from "./ready.ts";
 import { HIGH, WHALE_LIES } from "../skin/foot-at.ts";
@@ -45,7 +45,7 @@ const KEY_H = 56;
 /** How far round her the dark is thinner there. */
 const SEEN = { desk: 600, phone: 320 } as const;
 /** How wide Maren is on the slope. */
-const HER_W = { desk: 118, phone: 84 } as const;
+export const HER_W = { desk: 118, phone: 84 } as const;
 
 const at = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -93,15 +93,15 @@ const Water = memo(function Water(props: { readonly act: number; readonly foot: 
 });
 
 /** Maren, `w` across, as she hangs in the water. */
-const Maren = memo(function Maren(props: { readonly act: number; readonly w: number; readonly lost: number }) {
+export const Maren = memo(function Maren(props: { readonly act: number; readonly w: number; readonly lost: number }) {
   const { it } = useLater(DRAWINGS);
   if (it === null) return null;
   const k = props.w / it.HER.w;
   return <div style={{ position: "absolute", left: 0, top: 0, width: it.HER.w, height: it.HER.h, transformOrigin: "0 0", transform: `scale(${k})` }} dangerouslySetInnerHTML={{ __html: it.herAlive(DEPTH_OF_ACT[props.act]!, props.lost) }} />;
 });
 
-/** A run that ended there: who beat her, her gang, and the places on the page that are something else's. */
-type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[] };
+/** A run that ended there: who beat her, her gang, the places on the page that are something else's, and what a press on her or on one of hers does. */
+type Ended = { readonly by: Beater | null; readonly gang: readonly Own[]; readonly keep: readonly Rect[]; readonly onOpen: () => void };
 
 /**
  * How deep the dead whale has sunk, of the slope's height, with her at `row` (-1 before the first): always deeper than she
@@ -214,10 +214,9 @@ export function Slope(props: { readonly map: MapFacts; readonly open: Readonly<R
   const frozen = typeof document !== "undefined" && document.documentElement.dataset["frozen"] !== undefined;
   const alive = props.level !== "off" && !frozen && it !== null;
   const hers = scrolls ? HER_W.phone : HER_W.desk;
-  // Before the act's first stop she hangs between the first two open to her, or beside the only one.
-  const [a, b] = next.map(chart.at).sort((p, q) => p.x - q.x);
   const stop = map.at === null ? null : chart.at(map.at);
-  const her = stop !== null ? (ended === undefined ? stop : { x: stop.x, y: Math.max(stop.y, lowEnough(scrolls ? "phone" : "desk")) }) : a === undefined ? null : { x: b === undefined ? a.x - 1.4 * hers : (a.x + b.x) / 2, y: Math.max(hers * 0.45, a.y - 6) };
+  const waits = useMemo(() => (map.at === null && next.length > 0 ? waitsAt(map, chart, next, hers) : null), [map, chart, hers]);
+  const her = stop === null ? waits : ended === undefined ? stop : { x: stop.x, y: Math.max(stop.y, lowEnough(scrolls ? "phone" : "desk")) };
   // Her health hangs under her, but over her where a stop open to her lies close beneath: it hid that one and its way.
   const closeUnder = her !== null && her.y > 90 && next.some((id) => { const p = chart.at(id); return Math.abs(p.x - her.x) < 95 && p.y > her.y && p.y - her.y < 96; });
   const to = pointed === null ? null : chart.at(pointed);
@@ -311,7 +310,7 @@ export function NarrowSlope(props: { readonly map: MapFacts; readonly act: numbe
   const { map, act, w } = props, h = highOf("drawer"), chart = useMemo(() => chartOf(map, act, { w, h }, "drawer"), [map, act, w, h]);
   const { it } = useLater(DRAWINGS), her = map.at === null ? null : chart.at(map.at), hers = 62;
   return (
-    <div style={{ position: "relative", width: w, height: h, overflow: "hidden", borderRadius: "var(--radius)" }}>
+    <div style={{ position: "relative", marginInline: "auto", width: w, height: h, overflow: "hidden", borderRadius: "var(--radius)" }}>
       <Art artKey={ART.slope(act, props.foot)} w={w} h={h} />
       <div aria-hidden="true" style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: 0.26 }} />
       <SeaMap map={map} act={act} chart={chart} open={{}} next={map.next ?? []} alive={props.alive && it !== null} her={her} />

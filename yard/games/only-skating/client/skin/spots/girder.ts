@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { box, cord, egg, loft, plate, rod } from '../materials.ts';
 import { P } from '../palette.ts';
-import type { SpotSet } from '../spot.ts';
+import { GOES_ON, type SpotSet } from '../spot.ts';
 import { bank, below, halo, push, sheet, type Clock, type Group } from '../front-parts.ts';
 
 const set: SpotSet = {
@@ -23,7 +23,7 @@ const set: SpotSet = {
       for (let c = -l/2+26; c<l/2-10; c += 58) { box(g, P.scrap, c, -h/2, -12, 9, h-24, 22); for (const q of [-24, -h+22]) egg(g, P.rubbed, c+22, q-4, -14, 5, 5, 4); }
     };
     const knee = [x(.357), top] as const, foot = [x(.432), walk] as const;
-    beam(deck, [x(-.06), top], knee, 78); beam(deck, foot, [x(1.06), walk], 78);
+    beam(deck, [x(-.06), top], knee, 78); beam(deck, foot, [x(GOES_ON.to), walk], 78);
     beam(deck, [knee[0]-2, top], [foot[0]+2, walk], 70);
     // Where it bent: plates bolted over it by somebody who wanted to get home.
     for (const [c, h, t] of [[knee[0], top, -.42], [foot[0], walk, -.42]] as const) { const g = new T.Group(); g.position.set(c, h-42, -4); g.rotation.z = t; deck.add(g); box(g, P.steel, 0, -6, 0, 88, 46, 12, 3); for (const a of [-32, 0, 32]) for (const b of [-20, 8]) egg(g, P.nickel, a, b, 8, 5); }

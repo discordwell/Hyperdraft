@@ -1,5 +1,0 @@
-{
-  "painted": ["idle", "attack", "hit"],
-  "roles": { "boss": ["contact"] },
-  "pieces": { "bellows": ["char.cart_{id}.idle"] }
-}

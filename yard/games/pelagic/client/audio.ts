@@ -42,6 +42,7 @@ export function heldOf({ obs, local, shell }: Model): Held {
     list: local.removal,
     fish: local.pick,
     arms: local.arms.length,
+    asks: local.asks,
     turn: draft === null || obs?.screen.view !== "encounter" ? null : obs.screen.turn,
     // Each follower's, the ones that wait too: the draft names only those told to do something.
     orders: new Map(

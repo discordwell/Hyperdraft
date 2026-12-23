@@ -13,7 +13,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import { levelTake, meter, RATE } from "../../../../packages/shell/src/audio/level.ts";
 import { MIX } from "../../../../packages/shell/src/audio/pick.ts";
-import { foldTail } from "../../../../packages/shell/src/audio/player.ts";
+import { foldTail, roundOf } from "../../../../packages/shell/src/audio/player.ts";
 import type { AudioSound } from "../../../../packages/shell/src/game.ts";
 import { picture, spectrum } from "./picture.ts";
 import { BEDS, SOUNDS } from "./table.ts";
@@ -106,8 +106,10 @@ export async function loop(id: string): Promise<AudioBuffer> {
   const rate = b.rate ?? RATE;
   const ctx = new OfflineAudioContext(2, Math.ceil((b.seconds + (b.tail ?? 0)) * rate), rate);
   await b.draw(ctx as unknown as BaseAudioContext);
-  const drawn = (await ctx.startRendering()) as unknown as AudioBuffer;
-  return foldTail(drawn, b.seconds, (c, l, r) => new OfflineAudioContext(c, l, r).createBuffer(c, l, r) as unknown as AudioBuffer);
+  const drawn = foldTail((await ctx.startRendering()) as unknown as AudioBuffer, b.seconds), n = roundOf(drawn, b.seconds);
+  const round = ctx.createBuffer(2, n, rate);
+  for (const c of [0, 1]) round.copyToChannel(drawn.getChannelData(c).slice(0, n), c);
+  return round as unknown as AudioBuffer;
 }
 
 async function main(): Promise<void> {

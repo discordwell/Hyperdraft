@@ -178,6 +178,18 @@ describe("a touch", () => {
     for (const id of ["play:14:e1", "aim", "aim-stage", "ink:pearl:glow", "order:3:s"]) expect(does("press", on(id)), id).toBeNull();
   });
 
+  // The lead, 2026-12-23: a press was heard only as it was let go.
+  test("gives as a button goes down, softly and lower than it answers, and never where a thing is taken up or tells itself", () => {
+    const h = hand(() => 0);
+    for (const id of ["endTurn:3:s", "undo", "rules", "settings", "travel:1a", "start"]) {
+      const [down, up] = [h.touch("down", on(id))!, h.touch("press", on(id))!];
+      expect(down.sound, id).toBe("ui.press");
+      expect(down.gain!, id).toBeLessThan((up.gain ?? 0) - 5);
+      expect(down.rate!, id).toBeLessThan(up.rate ?? 1);
+    }
+    for (const t of [card, on("follower:3"), on("stone:glow"), on("play:14:e1"), on("order:3:s")]) expect(h.touch("down", t), t.id).toBeNull();
+  });
+
   test("of the pointer is not heard with a card in the air, until it is played or put back", () => {
     const h = handled();
     const passes = () => ((h.at.ms += 1000), h.does("over", over) !== null);
@@ -224,7 +236,7 @@ describe("the page", () => {
     expect(turned("title", "run")?.sound).toBe("ui.slope");
   });
 
-  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
+  const HELD: Held = { drawer: null, list: false, fish: null, arms: 0, asks: null, turn: 2, orders: new Map([[3, "w>"], [5, "w>"]]), home: "11 12", undo: 1 };
   const change = (more: Partial<Held>, was: Partial<Held> = {}) => changed({ ...HELD, ...was }, { ...HELD, ...more })?.sound ?? null;
 
   test("a drawer opens and closes, and the shop's list", () => {

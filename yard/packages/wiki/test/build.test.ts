@@ -72,7 +72,7 @@ describe("on-fill check", () => {
 
   it("fails one that words it apart from the screen, as the wiki once did", () => {
     expect(checkOnFill(model, withPage(html.replace(/(<span class="on-fill">).*?(<!--\/on-fill--><\/span>)/s, "$1When it fills: Every Debtor flees$2"))).details).toEqual([
-      "The Ragman's Loft, step “Read out their debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.”",
+      "The Ragman's Loft, step “Read out their debts”: its page says “When it fills: Every Debtor flees”, the screen “When it fills, every Debtor flees and the Ragman fights another way.”",
     ]);
   });
 

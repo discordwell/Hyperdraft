@@ -1,17 +1,20 @@
-// The gang's page in a fight: the cards still to draw and the cards spent, a row each, in the deck's page's own layout
-// (deck.tsx). Regression (the lead's play, 2026-12-22): a press on the spent pile opened its rules, and no page of a fight
-// said which cards lay in it or were still to come.
+// The gang's page in a fight: the cards still to draw and the cards spent, in the two places of the deck's page (gathered.tsx),
+// here in the water of the hunt. Nobody moves; one pointed at shows its card. Regression (the lead's play, 2026-12-22): a
+// press on the spent pile opened its rules, and no page of a fight said which cards lay in it or were still to come.
 
+import type { ReactNode } from "react";
 import type { CardView } from "../../../packages/core/src/index.ts";
 import type { ViewProps } from "../../../packages/shell/src/game.ts";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { faceOf } from "./cards.tsx";
-import { DECK_WORDS, Ground, Sources, behind, deckLayout, inOrder, useDeckCss } from "./deck.tsx";
-import { readable } from "./letters.ts";
-import type { PgObs, Shape } from "./shape.tsx";
+import { Sources, inOrder } from "./deck.tsx";
+import type { Side } from "./gathered.tsx";
+import { Gathered, called, gatheredLay, kindsIn } from "./gathered.tsx";
 import { useCardTip } from "./meant.ts";
-import { pageObs } from "./shape.tsx";
+import { paceOf } from "./pace.ts";
+import type { PgObs, Shape } from "./shape.tsx";
+import { pageObs, placeOf } from "./shape.tsx";
 
 type Kind = "draw" | "spent";
 export const PILE_WORDS: Readonly<Record<Kind, { readonly head: string; readonly none: string }>> = {
@@ -29,56 +32,39 @@ export function pilesOf(o: PgObs): Readonly<Record<Kind, readonly CardView[]>> {
 }
 
 export function Piles(props: ViewProps<Shape>) {
-  useDeckCss();
-  const o = pageObs(props.model);
+  const { box, model } = props;
+  const o = pageObs(model);
   if (o === null) return null;
-  const phone = props.box.form === "phone";
+  const phone = box.form === "phone";
   const follows = new Set((o.deck?.cards ?? []).flatMap((c) => (c.stands === "follows" ? [c.uid] : [])));
   const plain = (c: CardView): boolean => follows.has(c.uid as number);
   const piles = pilesOf(o);
-  const l = deckLayout(props.box, [...piles.draw, ...piles.spent].filter((c) => !plain(c)).length, 0);
-  return (
-    <div data-region="gang-drawer" className="col" style={{ gap: l.gap }}>
-      {(["draw", "spent"] as const).map((kind) => {
-        const [all, cards] = [piles[kind], piles[kind].filter((c) => !plain(c))];
-        const sources = all.length - cards.length;
-        return (
-          <section key={kind} style={{ display: "flex", flexDirection: "column", flex: "none" }}>
-            <header className="row" style={{ height: l.head, gap: phone ? 10 : 16, alignItems: "center", flexWrap: "nowrap", whiteSpace: "nowrap", fontSize: phone ? "var(--fs-sm)" : "var(--fs-md)" }}>
-              <h3 style={{ fontSize: phone ? "var(--fs-md)" : "var(--fs-lg)" }}>{PILE_WORDS[kind].head}</h3>
-              <span>{DECK_WORDS.cards(all.length)}</span>
-              <span style={{ flex: 1 }} />
-              {sources > 0 && <Sources plain={all.filter(plain).map((c) => ({ uid: c.uid as number, card: c.card as string }))} line={sources === 1 ? "1 source" : `${sources} sources`} why={PILE_WORDS[kind].head} phone={phone} />}
-            </header>
-            <Ground {...behind.down(o)} {...(kind === "draw" ? { shade: behind.home(o).shade } : {})} w={props.box.size.w - 24}>
-              <div
-                data-row={kind}
-                data-zone={`pile-${kind}`}
-                className="row"
-                style={{ gap: l.gap, padding: l.pad, minHeight: l.card.h + 2 * l.pad, position: "relative", flex: "1 1 auto", minWidth: 0, ...(l.strip ? { flexWrap: "nowrap", overflowX: "auto", overflowY: "hidden", scrollbarWidth: "none" } : { flexWrap: "wrap", alignContent: "flex-start" }) }}
-              >
-                {cards.map((c) => (
-                  <Lying key={c.uid} c={c} w={l.card.w} h={l.card.h} phone={phone} zone={`pile-${kind}`} />
-                ))}
-                {all.length === 0 && <span style={{ alignSelf: "center", margin: "0 auto", opacity: 0.85 }}>{PILE_WORDS[kind].none}</span>}
-              </div>
-            </Ground>
-          </section>
-        );
-      })}
-    </div>
-  );
+  const kinds = { draw: kindsIn(piles.draw.filter((c) => !plain(c))), spent: kindsIn(piles.spent.filter((c) => !plain(c))) };
+  const side = (kind: Kind): Side => {
+    const sources = piles[kind].filter(plain);
+    const marks = sources.length > 0 && <Sources plain={sources.map((c) => ({ uid: c.uid as number, card: c.card as string }))} line={sources.length === 1 ? "1 source" : `${sources.length} sources`} why={PILE_WORDS[kind].head} phone={phone} />;
+    return {
+      name: kind,
+      zone: `pile-${kind}`,
+      kinds: kinds[kind],
+      head: PILE_WORDS[kind].head,
+      count: piles[kind].length,
+      ...(phone ? { beside: marks } : {}),
+      under: phone ? null : marks,
+      none: piles[kind].length === 0 ? PILE_WORDS[kind].none : null,
+      swims: kind === "draw",
+    };
+  };
+  return <Gathered box={box} act={o.run.act} lay={gatheredLay(box)} pace={paceOf(model.shell.settings)} art={placeOf(o)} shade={0.42} left={side("draw")} right={side("spent")} press={(c, _side, figure) => <Lying c={c} phone={phone}>{figure}</Lying>} under={() => null} />;
 }
 
-/** One card of a pile, read there: a phone's face is too small to read, and a hold shows its words. */
-function Lying(props: { readonly c: CardView; readonly w: number; readonly h: number; readonly phone: boolean; readonly zone: string }) {
-  const { c, w, h, phone } = props;
-  const tip = useCardTip(c, { small: phone });
+/** One of a pile, read there: a phone's shows its card as it is held. */
+function Lying(props: { readonly c: CardView; readonly phone: boolean; readonly children: ReactNode }) {
+  const { c, phone } = props;
+  const tip = useCardTip(c, phone ? { extra: { key: `${c.uid}`, node: <Card face={faceOf(c, c.uid as number)} w={150} h={209} zone="gathered" tips={false} kindWord={false} wordsFirst /> } } : { hovers: false });
   return (
-    <span data-deck-card={c.uid} style={{ width: w, touchAction: phone ? "pan-x" : undefined }}>
-      <UiButton tip={tip} label={c.name} onClick={() => undefined}>
-        <Card face={faceOf(c, c.uid as number)} w={w} h={h} zone={props.zone} tips={!phone} kindWord={false} brief={phone ? true : "cut"} {...readable(phone, w)} />
-      </UiButton>
+    <span data-deck-card={c.uid}>
+      <UiButton tip={tip} label={called(c)} onClick={() => undefined}>{props.children}</UiButton>
     </span>
   );
 }
