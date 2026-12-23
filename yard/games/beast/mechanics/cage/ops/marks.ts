@@ -82,6 +82,9 @@ function addJittery(m: MarksState, port: CagePort, uid: number, n: number): void
   port.emit("marks:jittery", now, uid);
 }
 
+/** A trophy gives a thing n Jittery (cage/plain.ts). */
+export const giveJittery = (s: CageState, port: CagePort, uid: number, n: number): void => addJittery(marksOf(s), port, uid, n);
+
 /**
  * A word's act. Only a word that writes this family's state makes it (`marksOf`): one that reads it, or finds nothing
  * to do, leaves the fight's state as it was, so the dry run that refuses a used-up card that would do nothing
