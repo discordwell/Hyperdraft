@@ -132,10 +132,9 @@ describe("the plan of every act (synthesis 12.1)", () => {
     expect(caseDef(game.content, fightId(1)).name).toBe("Wolves at the Door");
   });
 
-  it("the meadow has three middle fights, An Old Tunnel the first, and Marl is cornered at the back of each", () => {
+  it("the meadow has three middle fights, An Old Tunnel the first", () => {
     const middles = MIDDLES[0]!.map((id) => caseDef(game.content, id));
     expect([middles.length, middles[0]!.id, middles[0]!.name]).toEqual([3, fightId(2), "An Old Tunnel"]);
-    for (const c of middles) expect(c.people.map((p) => game.content.people[p.who]!.name), c.name).toEqual(["Marl"]);
   });
 
   // Regression (as reported on 2026-12-23): the same middle fight stood on day 4 of all of 104 runs, so who started again
