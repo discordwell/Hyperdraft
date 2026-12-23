@@ -119,14 +119,17 @@ export function berthSetBy(a: Action | null, after: Shape["obs"]): BerthSet | nu
 }
 
 /**
- * The foes a step both brought in and felled (the first pass of a train with cards on its Berths can fell one before the
- * player's first turn): the page's observation never holds them, and they are drawn from this while the step plays out.
- * Regression (found in a played run, 2026-12-21): a Coyote felled by the opening pass was never drawn, so the fight
- * waited for him with an empty board.
+ * The foes a step brought in whom the page's observation does not hold while the step plays out: one felled in it too
+ * (the first pass of a train with cards on its Berths can fell one before the player's first turn), and any who came on
+ * in the middle of a fight, whose page stands on the observation before. They are drawn from this.
+ * Regressions: a Coyote felled by the opening pass was never drawn, so the fight waited for him with an empty board
+ * (found in a played run, 2026-12-21); the Devil was thrown from his horse and there was nobody on the ground for two
+ * seconds, until the step had played out (a film, 2026-12-23).
  */
 export function briefBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEvent>): readonly EnemyView[] {
   if (after.inner.screen.view !== "encounter") return [];
-  const known = new Set([before, after].flatMap((o) => (o.inner.screen.view === "encounter" ? o.inner.screen.enemies.map((e) => e.uid) : [])));
+  const held = before.inner.screen.view === "encounter" ? before.inner.screen : after.inner.screen;
+  const known = new Set(held.enemies.map((e) => e.uid));
   return events(shown).flatMap((e): EnemyView[] => {
     if (e.e !== "arrived") return [];
     const { enemy: uid, def, hp } = e as Extract<GameEvent, { e: "arrived" }>;

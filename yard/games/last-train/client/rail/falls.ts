@@ -164,7 +164,7 @@ const TOWN: Way = {
 
 /** The Devil's horse, that rears where it stands. Its rider is on it until he is thrown (`THROWN`). */
 const HORSE: Way = {
-  art: "enemy/devil_rider",
+  art: "enemy/devil",
   pose: "hit",
   lies: 0,
   parts: [

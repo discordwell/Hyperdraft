@@ -95,6 +95,22 @@ describe("an act's boss goes", () => {
   });
 });
 
+describe("the Devil thrown from his horse", () => {
+  // Regression (a film, 2026-12-23): the page stands on the fight as it was while a step plays, and nobody was on the ground for two seconds.
+  it("is on the stage the moment his horse is gone, a step's end or not", async () => {
+    const f = fought("a3_devil", { foeHp: 3 });
+    const box = boxFor({ w: 1728, h: 934 }, "desk", true);
+    if (!box.ok) throw new Error("no box");
+    const drawn = (): readonly string[] => (client.views.stage(f.model(), box.box)?.figures ?? []).map((x) => x.art).filter((a) => a.startsWith("enemy/"));
+    f.press("play:");
+    await f.until(() => (f.model().view?.inner.encounter?.enemies ?? []).some((e) => (e.uid as number) > 1 && e.hp > 3));
+    expect(f.model().shell.busy).toBe(true);
+    expect(drawn()).toContain(ART.foe("devil_aboard"));
+    await f.until(() => !f.model().shell.busy);
+    expect(drawn()).toEqual([ART.foe("devil_aboard")]);
+  });
+});
+
 describe("words go with who said them", () => {
   it("the Devil's last ones with his fall", async () => {
     const f = fought("a3_devil", { foeHp: 3 });

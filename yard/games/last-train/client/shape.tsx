@@ -255,7 +255,7 @@ export type Local = {
   readonly picked?: number;
   /** The foes felled this fight whose places the layout keeps, so the rest stand still (absent for none). */
   readonly fallen?: readonly Fallen[];
-  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  /** The foes the last step brought in whom the page's observation does not hold as it plays out (slice.tsx `briefBy`). */
   readonly brief?: readonly EnemyView[];
   /** The cards made in this fight by uid (slice.tsx `madeBy`): the deck holds none of them (absent for none). */
   readonly made?: Made;
@@ -382,7 +382,7 @@ export type Model = {
   readonly berthed?: BerthSet;
   readonly picked?: number;
   readonly fallen?: readonly Fallen[];
-  /** The foes the last step both brought in and felled (slice.tsx `briefBy`), drawn while it plays out. */
+  /** The foes the last step brought in whom the page's observation does not hold as it plays out (slice.tsx `briefBy`). */
   readonly brief?: readonly EnemyView[];
   readonly made?: Made;
   readonly removing?: true | "sell";

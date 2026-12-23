@@ -92,8 +92,11 @@ export function weightOf(def: string): Weight {
   return role === "boss" ? "boss" : role === "elite" ? "heavy" : "medium";
 }
 
-/** The encounter's foes with those the step playing out brought in and felled (`Model.brief`), in the order they came. */
-export const foesOf = (enc: EncounterView, brief: readonly EnemyView[] | undefined): readonly EnemyView[] => (brief === undefined ? enc.enemies : [...enc.enemies, ...brief].sort((a, b) => (a.uid as number) - (b.uid as number)));
+/** The encounter's foes with those the last step brought in whom it does not hold (`Model.brief`), in the order they came. */
+export const foesOf = (enc: EncounterView, brief: readonly EnemyView[] = []): readonly EnemyView[] => {
+  const more = brief.filter((b) => !enc.enemies.some((e) => e.uid === b.uid));
+  return more.length === 0 ? enc.enemies : [...enc.enemies, ...more].sort((a, b) => (a.uid as number) - (b.uid as number));
+};
 
 /** The foes the page draws: the encounter's, those the replay still shows standing, in board order. */
 export function standingFoes(m: Pick<Model, "obs" | "shown" | "view"> & Partial<Pick<Model, "brief">>): readonly EnemyView[] {
