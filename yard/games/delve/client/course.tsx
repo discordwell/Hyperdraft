@@ -532,7 +532,7 @@ export function stoppedOn(o: DelveObs, uid: number): "hit" | "all" | null {
 
 /** The stroke through what of a laid card a foe keeps from happening: its hit's sign and number on the desk, its picture on a phone, whose blocks hold no words. */
 const STOPPED_CSS = `[data-stopped="hit"] [data-glyph-group]:has([data-glyph="hit"]), [data-stopped="all"] [data-glyph-group], [data-laid-tile][data-stopped] { position: relative; }
-[data-stopped="hit"] [data-glyph-group]:has([data-glyph="hit"])::after, [data-stopped="all"] [data-glyph-group]::after { content: ""; position: absolute; left: -4%; right: -4%; top: 50%; height: 0.17em; margin-top: -0.08em; border-radius: 1em; background: ${INK.rose}; box-shadow: 0 0 0 1.5px ${INK.key}; transform: rotate(-14deg); }
+[data-stopped="hit"] [data-glyph-group]:has([data-glyph="hit"])::after, [data-stopped="all"] [data-glyph-group]::after { content: ""; position: absolute; left: -4%; right: -4%; top: 50%; height: 0.12em; margin-top: -0.06em; border-radius: 1em; background: ${INK.rose}; box-shadow: 0 0 0 1px ${INK.key}; transform: rotate(-14deg); }
 [data-laid-tile][data-stopped]::after { content: ""; position: absolute; left: -15%; right: -15%; top: 50%; height: 4px; margin-top: -2px; background: ${INK.rose}; box-shadow: 0 0 0 1.5px ${INK.key}; transform: rotate(-38deg); }`;
 
 /** A card as the row on this page works it: its tier, its hits, the Guard it gives and its counts as the forecast's Work fires it. */
