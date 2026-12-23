@@ -14,7 +14,7 @@ import { bailiffsStanding, lineOf } from "../state.ts";
 import type { DebtState, DebtTuning, DebtView, Kind } from "../types.ts";
 import { DEBT, DEBT_EV, KINDS, dueFlag, emptyBar } from "../types.ts";
 import { awayWords } from "./away.ts";
-import { bailiffName, sendOff, yoursHits } from "./bailiff.ts";
+import { bailiffName, sendOff, waitsFor, yoursHits } from "./bailiff.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { openDebt } from "./fight.ts";
 import { moreEach } from "./price.ts";
@@ -70,6 +70,10 @@ export function debtObserve(es: EncSim, s: DebtState): Json {
     letGo: s.letGo.length,
     yours: yoursNow(es),
     seen: [...s.seen],
+    waits: es.enc.enemies.flatMap((e) => {
+      const n = e.hp > 0 ? waitsFor(es, e) : 0;
+      return n > 0 ? [{ uid: e.uid as number, turn: Math.max(1, es.enc.turn) + n, n }] : [];
+    }),
     // The state keeps which debts went this fight (`said`), not the step: the owner's line stays up for the fight it was said in.
     line: s.said.length > 0 ? OWNER_LINE : null,
   };
@@ -203,7 +207,7 @@ export function debtRules(t: DebtTuning = DEBT_TUNING): readonly MechRule[] {
     { id: "debt.debt", text: "A blessing works from the moment you take it, and it's yours for good. It is a debt to its god too, a crack in your board." },
     {
       id: "debt.bailiff",
-      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. On a fight's first turn he only shows you his hit. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands. Knock him out and he's gone for that fight.`,
+      text: `Until you pay a debt, its god's Bailiff is after you in every fight. Owe more than one and up to ${each(t.bailiff.door)} of them stand there as a fight starts in Acts 1 to 4, oldest debt first. One more walks in each turn. They take turns: nobody hits on a fight's first turn, then one a turn, of those at the door the one who hits hardest first. In Acts 1 to 4 he has ${each(t.bailiff.hp)} health and hits for ${each(t.bailiff.hit)}, and ${moreEach(t)} for each blessing you held when you took his. His hit doubles each turn he stands, his turn or not. Knock him out and he's gone for that fight, and his turn goes by.`,
     },
     {
       id: "debt.pay",
