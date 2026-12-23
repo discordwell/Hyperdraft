@@ -242,6 +242,9 @@ function LockedUp(props: { readonly place: string; readonly x: number; readonly 
 
 const STYLES = `@keyframes beast-cell-falls { from { transform: translateY(-110%); } to { transform: none; } } [data-tape-hall] > div { animation: none !important; }`;
 
+/** What the tape moves is a layer of its own from the start, painted under the copy of the blow while the picture stands, and not as it begins to run. */
+const TO_MOVE = `[data-region="stage"] { will-change: transform; }`;
+
 /** The shell's own stage on the page: what of it there is to move with the tape. */
 const stageOn = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="stage"]');
 
@@ -399,7 +402,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   );
   return (
     <div data-region="scene" data-tape={tape.at} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", boxSizing: "border-box" }}>
-      <style>{tape.at === "back" && speed !== null ? STYLES + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES}</style>
+      <style>{tape.at === "back" && speed !== null ? STYLES + TO_MOVE + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES + TO_MOVE}</style>
       {/* The room's floor goes on under the words to the window's foot, as it does under the hand in a fight. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: top + h - MELTS, bottom: 0, zIndex: 1, background: `linear-gradient(transparent, ${floor.near} ${MELTS}px, ${floor.far})` }} />
       <div data-region="scene-picture" style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.h, overflow: "hidden" }}>
@@ -424,7 +427,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
             )}
           </div>
           {halted && hero !== null && <LockedUp place={scene.backdrop} x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
-          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0 }} />}
+          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0, willChange: "opacity" }} />}
           {!halted && (box.form === "phone" || tape.at === "back") && <Sign on={tape.at} at={box.form === "phone" ? { left: 14, top: 14 } : { left: 24, top: HEAD }} />}
           {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>
