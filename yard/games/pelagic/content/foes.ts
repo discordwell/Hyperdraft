@@ -75,6 +75,8 @@ type KinSpec = {
   readonly bodies: readonly [Body, Body, Body];
   /** What it does, round and round, from the first turn it may. It strikes for its power. */
   readonly moves: readonly [KinMove, ...KinMove[]];
+  /** Another round for one act's body of it. */
+  readonly movesIn?: Partial<Readonly<Record<ActNumber, readonly [KinMove, ...KinMove[]]>>>;
   readonly threads?: number;
   readonly shell?: number;
   readonly how?: ActionDef["how"];
@@ -82,7 +84,8 @@ type KinSpec = {
 type Body = readonly [power: number, toughness: number];
 
 export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
-  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], how: "reach" },
+  // Those of Act 2 race her for the food, so they go for it as often as there is some.
+  "kin-squid": { name: "Squid", family: "flashes", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "wait", { eat: 2 }], movesIn: { 2: [{ eat: 2 }, "strike"] }, how: "reach" },
   // What it hits, or what hits it, is Stung 2.
   "kin-thread": { name: "Thread", family: "threads", bodies: [[1, 3], [2, 3], [3, 4]], moves: ["wait", "strike"], threads: FALL_TUNING.threads, how: "reach" },
   "kin-light": { name: "Little Light", family: "lure", bodies: [[1, 2], [2, 3], [3, 3]], moves: ["strike", "wait"] },
@@ -93,12 +96,12 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-isopod": { name: "Isopod", family: "legs", bodies: [[1, 4], [2, 5], [2, 6]], moves: ["wait", "strike"], shell: 1 },
   // It strikes every turn, so it never blocks.
   "kin-gannet": { name: "Gannet", family: "teeth", bodies: [[3, 1], [3, 2], [4, 2]], moves: ["strike", "strike"] },
-  // It strikes every turn, so it never blocks, and the smallest guard is worth one of them.
-  "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[2, 1], [3, 1], [4, 1]], moves: ["strike", "strike"] },
+  // It strikes every turn, so it never blocks, and the smallest guard is worth one of them. What it bites off is gone for the fight.
+  "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 1], [3, 1]], moves: ["strike", "strike"] },
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
-  "kin-barrel": { name: "Barrel", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
+  "kin-barrel": { name: "Pram", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
   // Left alone it is soon the worst of them; on the turn it Grows it does nothing else, and the turn after that it may block.
   "kin-waver": { name: "Waver", family: "legs", bodies: [[1, 2], [1, 3], [1, 4]], moves: [{ grow: 2 }, "strike"] },
   // It never strikes, so it can block every turn.
@@ -209,24 +212,26 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a2-first-teeth": { name: "Daggertooth", health: 58,
     turns: [[grow(1)], [light(5), light(2)], [heavy(11, "gape"), light(2)], [light(6), light(2)], [heavy(12, "gape"), light(2)]],
     frenzy: [[light(6), heavy(11, "gape")]] },
-  // An answer to a pack that eats what you drop.
+  // Use your food in your own turn, or drop none: what lies there as it ends is theirs before it is yours.
   "a2-first-cold": { name: "Cold Squid", health: 51, how: "reach",
-    turns: [[grow(1)], [light(4), light(3)], [heavy(9), light(2)], [light(5), light(3)], [heavy(10), light(2)]],
-    frenzy: [[light(4), light(2), heavy(8)]] },
+    own: { word: "races", says: "Its Squids eat before your followers do." },
+    turns: [[grow(1)], [light(4), light(2)], [heavy(8), light(2)], [light(5), light(2)], [heavy(9), light(2)]],
+    frenzy: [[light(4), light(2), heavy(7)]] },
   // When to wake it: her floor grows while it sleeps, and so does the light round it. (Nothing grows on turn 1.)
   "a2-seal": { name: "Hooded Seal", health: 68,
-    own: { word: "sleeps", until: 5, turns: 4, says: "It sleeps until something hurts it, or until turn 5." },
+    own: { word: "sleeps", from: 3, until: 5, turns: 4, says: "It sleeps until turn 5, or a hit of 3 or more." },
     turns: [rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep"), rested("Sleep")],
-    awake: [[heavy(13), light(6)], [light(8), light(6), light(4)], [heavy(14), light(6)], [light(9), light(7), light(4)]],
-    frenzy: [[light(8), heavy(12), light(4)]] },
+    awake: [[heavy(16), light(8)], [light(10), light(8), light(5)], [heavy(17), light(8)], [light(11), light(9), light(5)]],
+    frenzy: [[light(10), heavy(15), light(5)]] },
   // Many hits, of any size: nine of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 36,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
-    turns: [[grow(1)], [light(6), light(4)], [heavy(11), light(4)], [light(7), light(5)], [heavy(12), light(5)]],
-    frenzy: [[light(8), heavy(11)]] },
-  // Three at once on turn 3 and three on turn 5, each gone if the smallest guard hits it: a floor of her own by then, and one kept for the second time.
+    turns: [[grow(1)], [light(6), light(3)], [heavy(10), light(4)], [light(7), light(4)], [heavy(11), light(4)], [light(7), light(5)]],
+    frenzy: [[light(7), heavy(10)]] },
+  // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", health: 50,
-    turns: [[grow(1)], [light(5)], [light(4)], [heavy(9), light(3)], [light(5), light(3)]],
+    own: { word: "bites", says: "Cookiecutters bite your biggest, not you, and the holes never close." },
+    turns: [[grow(1)], [light(6)], [light(5)], [heavy(9), light(3)], [light(6), light(3)]],
     frenzy: [[light(6), heavy(9)]] },
   // Whether to pay now or later: it strikes hardest first. Its frenzy is the same run again, once it has its breath back. (Nothing grows on turn 1.)
   "a2-blackfish": { name: "Blackfish", health: 54,
@@ -247,12 +252,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[light(4), light(4), light(3), light(3)]] },
   // Who is to be the biggest when it comes: it takes one and guards with it are gone, and three big ones send it away.
   "a2-swallower": { name: "Swallower", health: 80,
-    own: { word: "holds", at: 15, says: "It swallows your biggest, and floats away once it holds 15 toughness." },
+    own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },
     turns: [[grow(1)], [light(6), light(4)], [swallow, heavy(11), light(4)], [light(7), light(5)], [swallow, heavy(12), light(5)], [light(8), heavy(9)]],
     frenzy: [[swallow, light(8), heavy(10)]] },
   // Guards that live: each that dies comes back on the wrong side.
   "a2-phronima": { name: "Pram Bug", health: 68,
-    own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "What it sinks joins it as a 3/3 Barrel." },
+    own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "What it sinks joins it as a 3/3 Pram." },
     turns: [[grow(1)], [light(4), light(2)], [heavy(9), light(2)], [light(5), light(2)], [heavy(10), light(2)], [light(5), heavy(7)]],
     frenzy: [[light(5), heavy(9)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
@@ -425,10 +430,13 @@ function kinAction(m: KinMove, power: number, how: ActionDef["how"] = "bite"): A
   return { id: actionId("eat"), name: "Eat", effect: [{ op: "mech", id: FALL, ev: "eat", n: m.eat }] };
 }
 
+/** A kin's round in an act. */
+export const kinMoves = (kin: Kin, act: ActNumber): readonly [KinMove, ...KinMove[]] => KIN_SPECS[kin].movesIn?.[act] ?? KIN_SPECS[kin].moves;
+
 function kinFoe(kin: Kin, act: ActNumber): EnemyDef {
   const k = KIN_SPECS[kin];
   const [power, toughness] = k.bodies[act - 1]!;
-  const [first, ...more] = k.moves.map((m) => kinAction(m, power, k.how));
+  const [first, ...more] = kinMoves(kin, act).map((m) => kinAction(m, power, k.how));
   const others = [...more, WAIT].filter((a, i, all) => a.id !== first!.id && all.findIndex((b) => b.id === a.id) === i);
   const data: FallFoe = { role: "kin", family: k.family, power, ...(k.threads === undefined ? {} : { threads: k.threads }), ...(k.shell === undefined ? {} : { shell: k.shell }) };
   return {

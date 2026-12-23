@@ -129,7 +129,7 @@ export class Actor implements Moving {
 }
 
 export type Rope = Moving & { readonly kin: number; fish: number; t: number; on: boolean; wave: number; phase: number; taut: number; ring: number; snap: number; bend: number; at: number; back: boolean; from: Pt | null; tip: Pt | null; w: number };
-export type LaneNow = Moving & { way: LaneWay; open: number; stop: number; past: number; surge: number; live: boolean; guarded: boolean };
+export type LaneNow = Moving & { way: LaneWay; open: number; stop: number; past: number; surge: number; live: boolean; guarded: boolean; /** How far its way to whom it bites is drawn, from where a guard would stand; and who that is. */ nip: number; prey: number | null };
 export type RunNow = Moving & { open: number; bend: number; n: number; free: boolean; /** It goes into the mud and finds nobody there. */ lost: boolean; way: Way | null; end: Pt | null; from: number | null };
 export type Place = Moving & { key: string; order: OrderChoice["kind"] | "rise"; cx: number; cy: number; rx: number; ry: number; square: number; ok: boolean; over: boolean; lit: number; on: number };
 /** Food. `of`: whose mouth it is meant for; `hop`: when it sets out for it; `by`: who has it now and swallows it. */
@@ -937,7 +937,8 @@ export class Scene {
           a.play = { strike: 1, coil: 0 };
           if (l === undefined) return;
           const land = clamp(l.stop, 60, l.way.way.len);
-          const end = along(l.way.way, land);
+          const prey = l.way.lane.bites === null ? undefined : this.actor(FIG.follower(l.way.lane.bites));
+          const end = prey === undefined ? along(l.way.way, land) : { x: prey.x + prey.w * 0.3, y: prey.y, dx: prey.x - a.x, dy: prey.y - a.y };
           const t0 = this.clock;
           const run = secs * (far ? 0.38 : 0.5);
           l.surge = 0;
@@ -974,7 +975,7 @@ export class Scene {
           l.surge = -1;
         }
         // A small shark leaves its mark: a clean round hole, on whoever lives to wear it.
-        if (at !== undefined && bites(at) && n > 0) this.after(this.calm ? 0 : 0.12, () => this.holes.set(a.id, (this.holes.get(a.id) ?? 0) + 1));
+        if (at !== undefined && bites(at) && n > 0) this.after(this.calm ? 0 : 0.12, () => this.holes.set(a.id, (this.holes.get(a.id) ?? 0) + (b.who === FIG.hero ? 1 : n)));
         if (b.who === FIG.hero) {
           const end = l === undefined ? { x: m.maren.x + 120, y: m.maren.y } : along(l.way.way, l.way.way.len);
           if (n > 0) this.wound(a, end.x + 26, end.y - 22, n, true);
@@ -989,7 +990,7 @@ export class Scene {
           // One a dark strike turns out to pull in front of her (its Beckon could not be read) is dragged there as it is hit.
           const id = ofFish(b.who);
           const fish = id === null ? undefined : this.fish(id);
-          if (fish !== undefined && l !== undefined && postOf(this.board, fish) === null && !this.calm) {
+          if (fish !== undefined && l !== undefined && l.way.lane.bites === null && postOf(this.board, fish) === null && !this.calm) {
             const to = guardSpot(l.way, 0, 1, m);
             this.glide(a, { x: to.x, y: to.y, rot: to.rot }, Math.min(0.15, secs * 0.6), quick);
             this.after(Math.min(0.15, secs * 0.6), blow);
@@ -1686,11 +1687,13 @@ export class Scene {
     }
     this.ring6 = ringOf(b, this.spots, this.shut);
     this.mount();
+    // The holes in hers are the toughness bitten out of each, whenever the page is opened.
+    if (!b.playing) for (const f of b.fish) this.holes.set(f.fig, f.view.holes);
     const at = homes(b, m);
     const ways = laneWays(b, at, m);
     for (const [ref, way] of ways) {
       const was = this.lanes.get(ref);
-      if (was === undefined) this.lanes.set(ref, { v: {}, way, open: 0, stop: way.way.len, past: 0, surge: -1, live: false, guarded: false });
+      if (was === undefined) this.lanes.set(ref, { v: {}, way, open: 0, stop: way.way.len, past: 0, surge: -1, live: false, guarded: false, nip: 0, prey: null });
       else was.way = way;
     }
     for (const [ref, l] of this.lanes) if (!ways.has(ref) && (l.open < 0.03 || this.calm)) this.lanes.delete(ref);
@@ -2277,7 +2280,11 @@ export class Scene {
       const guards = b.fish.filter((f) => f.eaten === null && postOf(b, f)?.ref === ref && hand?.id !== f.id).map((f) => ({ f, j: postOf(b, f)!.j })).sort((x, y) => x.j - y.j);
       const inHand = hand !== null && sameKind(hand.order, "g") && hand.order.guards === ref;
       const first = guards.length === 0 && !inHand ? undefined : this.nearest(l, [...guards.map((g) => g.f.fig), ...(inHand ? [FIG.follower(hand.id)] : [])]);
-      const to = first === undefined ? way.len : clamp(reachX(way, first.x + first.w * 0.46), 40, way.len);
+      // One that leaves Maren alone turns off to whom it bites from where a guard would have stopped it.
+      const nips = first === undefined && lane.bites !== null;
+      if (nips) l.prey = lane.bites;
+      follow(l, "nip", nips && l.live ? 1 : 0, 9, dt);
+      const to = nips ? guardSpot(l.way, 0, 1, m).s : first === undefined ? way.len : clamp(reachX(way, first.x + first.w * 0.46), 40, way.len);
       follow(l, "stop", to, 16, dt);
       l.guarded = first !== undefined;
       // Through: what is left of it runs on past them.
@@ -2387,7 +2394,9 @@ export class Scene {
     const stay = Math.max(0, loose.length - claims.length);
     const pull = hand !== null && this.may(hand.id, { kind: "e" }) ? hand : null;
     this.mood.heap = stay;
-    const atMouth = (e: Actor): Pt => (e.side === "hers" ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e));
+    // A squid holds its food in its arms, out before its eyes: two pearls on the head of one that hung there were its eyes (2026-12-23).
+    const armed = (e: Actor): boolean => e.id !== b.hunter?.fig && /squid/.test(e.art);
+    const atMouth = (e: Actor): Pt => (e.side === "hers" || armed(e) ? { x: e.x + e.f * e.w * 0.4 * Math.cos(e.rot), y: e.y + e.f * e.w * 0.4 * Math.sin(e.rot) } : e.id === b.hunter?.fig ? { x: e.x + e.f * e.w * 0.45, y: e.y + e.h * 0.2 } : this.mouth(e));
     for (const p of this.pearls) if (p.by !== null && !p.gone) {
       const e = this.actor(p.by);
       if (e === undefined) continue;

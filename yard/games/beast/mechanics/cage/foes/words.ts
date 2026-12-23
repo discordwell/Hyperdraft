@@ -66,10 +66,18 @@ export const isFull = (x: { readonly foe?: { readonly memory?: number }; readonl
 const memoryText = (x: Asking): readonly string[] =>
   x.foe?.memory === undefined || x.inCage ? [] : [isFull(x) ? "Its memory is full, so your next card frightens it three times over." : `Its memory holds ${x.foe.memory} of ${MEMORY} cards now.`];
 
-type Asking = { readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number }; readonly worn?: true; readonly inCage: boolean };
+/**
+ * Said first of a thing that asks nothing in this room, though it does wherever else he meets it. The coordinator's
+ * words, 2026-12-22, as one line. Regression (a player, the same day): the Office Chair of Room for One More looked as it
+ * does in any fight, and they planned their hand on its rolling the Fright on, which it does not do there.
+ */
+export const PLAIN = "In here only its nerve and its push count.";
+
+type Asking = { readonly plain?: true; readonly foe?: { readonly says: string; readonly misses?: true; readonly memory?: number }; readonly worn?: true; readonly inCage: boolean };
 
 /** What a thing asks of him, a sentence each, as its hover and the text game say it: its rule, what that does to his next card, and that it is worn out. */
 export const asksText = (x: Asking): readonly string[] => [
+  ...(x.plain === true ? [PLAIN] : []),
   ...(x.foe === undefined ? [] : [x.foe.says, ...(x.foe.misses === true ? [MISSES] : []), ...memoryText(x)]),
   ...(x.worn === true ? [WORN] : []),
 ];

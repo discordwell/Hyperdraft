@@ -215,7 +215,8 @@ export function fallCanPlay(es: EncSim, s: FallState, uid: CardUid, _face: CardF
   const { ask } = face;
   if (ask === undefined || leastOf(card.data, ask) === 0) return null;
   const there = ask.most === 1 ? each(es, s, ask, { uid }).length : sets(es, s, ask, { uid }, ask.least).length;
-  return there > 0 ? null : `there is not ${WANTS[ask.of]}`;
+  // "A card" would be a lie over a spent pile of tricks and sources.
+  return there > 0 ? null : `there is not ${ask.of === "spent" && ask.that?.includes("follower(") === true ? "a follower in your spent pile" : WANTS[ask.of]}`;
 }
 
 export const fallPlays: Plays<FallState> = {
