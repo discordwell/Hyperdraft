@@ -39,6 +39,7 @@ import { countsOf } from "./ui/count.ts";
 import { watchNumbers } from "./ui/numbers.ts";
 import { watchPressed } from "./ui/pressed.ts";
 import { OVER_FINGER, refusals, watchRefused } from "./ui/refused.ts";
+import { withPageFaces } from "./ui/fonts.ts";
 import { focusQuietly, tips } from "./ui/Tip.tsx";
 import { PANEL } from "./wiki/Layer.tsx";
 import { wantPages } from "./wiki/pages.ts";
@@ -187,7 +188,7 @@ if (start !== null) store.openStart(start);
 
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
-const ready = store.skin.fonts.load(document.fonts);
+const ready = store.skin.fonts.load(withPageFaces(document.fonts));
 // Before the sound, which follows the page as the turn draws it.
 const atOnce = installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
