@@ -76,7 +76,7 @@ import { PayFlight, PaysHere, SpotMoves, SpotThing, guardOf, wakes, wouldDo } fr
 import { PlaceSign, sentenceEnd, sentenceFoot, signFoot } from "./spot-sign.tsx";
 import { NARROW, TOP_LINE, marginOf } from "./margins.ts";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
-import { FightKerb } from "./kerb-fight.tsx";
+import { FightKerb, besideHealth } from "./kerb-fight.tsx";
 import { kerbFalls } from "./kerb.tsx";
 import { BlowMarks, FourLit, LandingCount, chestIn } from "./sum.tsx";
 import { KIND_NAME, LINE_UID, LandComes, LandMark, Line, NextIn, SkateMark, Sticker, asksFirst, bibleWord, blockThen, isFlat, landRect, landingAt, landings, lineFace, nextAt, offSign, runsOnTo, skateEnd, speaksOfGrip, written } from "./line.tsx";
@@ -828,7 +828,7 @@ export function Fight(props: Props) {
                 <FallsMark falls={fallsWith(would, uid)} size={24} />
               </span>
             )}
-            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={healthRect(f.plate, f.feet.x)} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
+            <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} then={runs.get(uid)} plate={aimed} name={name(uid)} rect={healthRect(f.plate, f.feet.x, besideHealth(aimed))} high={l.kerb.stone} low={low} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
             {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landRect(f.plate)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
             {end === undefined && (comes !== null ? <LandComes then={comes} rect={landRect(f.plate)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} /> : none !== null && plate.hp > 0 && m.shell.replayKind !== "other" && <NoLanding why={none} rect={landRect(f.plate)} />)}

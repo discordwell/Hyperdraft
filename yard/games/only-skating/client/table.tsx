@@ -487,9 +487,19 @@ export const layoutOf: LayoutOf = (box: DesignBox, foes, place = "holy-ground") 
   } satisfies FightLayout;
 };
 
-/** Where in a foe's part of the stone his health stands on a desk: about his own middle `x`, as wide as the part leaves it there and no narrower than it holds. */
-export function healthRect(plate: Rect, x: number): Rect {
-  const least = Math.min(plate.w, PLATE_HOLDS), mid = Math.max(plate.x + least / 2, Math.min(x, plate.x + plate.w - least / 2));
+/** How far off a foe's middle his health may stand for the room his marks want: less than half its number's own width. */
+const OFF_MIDDLE = 28;
+/** Three figures of health and what is round them, before his marks. */
+const FIGURES_W = 75;
+/**
+ * Where in a foe's part of the stone his health stands on a desk: about his own middle `x`, as wide as the part leaves it
+ * there, no narrower than it holds, and with room for what stands beside it (`marks` px) where a small step gives it that:
+ * the first of three Bailiffs stood so near the end of the stone that is hers that his marks were drawn at two thirds of
+ * the others' (2026-12-23).
+ */
+export function healthRect(plate: Rect, x: number, marks = 0): Rect {
+  const wants = marks === 0 ? 0 : Math.min(FIGURES_W + marks, 2 * (Math.min(x - plate.x, plate.x + plate.w - x) + OFF_MIDDLE));
+  const least = Math.min(plate.w, Math.max(PLATE_HOLDS, wants)), mid = Math.max(plate.x + least / 2, Math.min(x, plate.x + plate.w - least / 2));
   const w = 2 * Math.min(mid - plate.x, plate.x + plate.w - mid);
   return { ...plate, x: mid - w / 2, w };
 }
