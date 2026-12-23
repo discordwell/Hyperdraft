@@ -63,8 +63,7 @@ function posed(drawn: Cast, goes: NonNullable<ReturnType<typeof embodied>>, gods
     return { skin, all: Array.from({ length: Math.ceil(count/EVERY) }, (_, i) => ({ i: i*EVERY, part: partOf(holderOf(skin, i*EVERY)) })) };
   });
   const cornersOf = (part?: string): readonly T.Vector3[] => held.flatMap(({ skin, all }) => all.filter(c => part === undefined ? shown(c.part) : c.part === part).map(({ i }) => cornerOf(skin, i, new T.Vector3())));
-  let left: readonly string[] | null = null;
-  const shown = (part: string): boolean => { const joint = root.getObjectByName(part); return left === null ? joint === undefined || joint.visible : left.includes(part); };
+  const shown = (part: string): boolean => { const joint = root.getObjectByName(part); return joint === undefined || joint.visible; };
   const middle = (of: readonly T.Vector3[]) => new T.Box3().setFromPoints([...of]).getCenter(new T.Vector3());
 
   /** Where a drawn joint would be on the body that is seen, by its bone, and how it would be turned from how it is. */
@@ -125,12 +124,24 @@ function posed(drawn: Cast, goes: NonNullable<ReturnType<typeof embodied>>, gods
       if (places.has(part)) { hung = [...hung, { part, on }]; sitter.settle(); }
       return on;
     },
-    only(parts) { left = parts; sitter.settle(); },
+    only(parts) { for (const skin of skins) skin.geometry = cut(skin, skin.geometry as T.BufferGeometry, parts); },
     corners: cornersOf,
   };
   SEATED.set(root.getObjectByName('stance')!, { sitter, part: undefined });
   for (const part of places.keys()) SEATED.set(root.getObjectByName(part)!, { sitter, part });
   return sitter;
+}
+
+/** The faces of a body whose corners are all held by those parts. */
+function cut(skin: T.SkinnedMesh, whole: T.BufferGeometry, parts: readonly string[]): T.BufferGeometry {
+  const { index } = whole, left = Array.from({ length: whole.getAttribute('position').count }, (_, i) => parts.includes(partOf(holderOf(skin, i)))), faces: number[] = [];
+  for (let i = 0; i < (index?.count ?? left.length); i += 3) {
+    const face = [i, i+1, i+2].map(k => index?.getX(k) ?? k);
+    if (face.every(k => left[k])) faces.push(...face);
+  }
+  const piece = new T.BufferGeometry();
+  for (const [name, all] of Object.entries(whole.attributes)) piece.setAttribute(name, all);
+  return piece.setIndex(faces);
 }
 
 /** Her board by itself, in the axes and the measure of the drawn one (props.ts `board`): as she has it on the stage. Null where only the drawn one is here. */
