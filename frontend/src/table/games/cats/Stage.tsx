@@ -131,7 +131,7 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   // Who ran off is out in the garden.
   zone('gone').forEach((c, i) => {
     const card = find(c.id), u = at.foe.u * 0.9, right = i % 2 === 0, step2 = Math.floor(i / 2) * 60 * at.k * at.s;
-    const x = right ? at.win.x + at.win.w - 34 * at.k * at.s - step2 : at.win.x + 40 * at.k * at.s + step2, y = at.hedge.y + at.hedge.h + 26 * at.k * at.s;
+    const x = right ? at.win.x + at.win.w - 84 * at.k * at.s - step2 : at.win.x + 84 * at.k * at.s + step2, y = at.hedge.y + at.hedge.h + 26 * at.k * at.s;
     const [bx, by, w, h] = bodyOf(card?.key ?? 'tabitha', 'loaf', u * at.s, right);
     out.push({ id: c.id, ghost: c.ghost, card, where: 'gone', who: 'foe', x, y, u, flip: right, pose: 'loaf', mood: 'back', z: Z.gone, box: { x: x + bx, y: y + by, w, h } });
   });
