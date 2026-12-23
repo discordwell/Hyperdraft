@@ -24,9 +24,9 @@ const ORDINARY = [
   ["A Dry Fountain", "King's Miner"], ["The King's Gate", "King's Miner"],
 ] as const;
 const ALL = [...ROOMS, ...ORDINARY];
-/** The middle fights of Act 2: the two who come, front first. */
+/** The middle fights of Act 2: who comes, front first. */
 const MIDDLE_ROOMS: readonly (readonly [string, readonly string[]])[] = [
-  ["A Lamp on the Stair", ["Ravine Climber", "Ravine Climber"]],
+  ["A Lamp on the Stair", ["Ravine Climber"]],
   ["The Flooded Stair", ["Lake Eel", "Crawler"]],
   ["Shell and Climber", ["Ravine Climber", "Hod-carrier"]],
 ];
@@ -41,8 +41,7 @@ const fightOf = (s: GameState) => {
 };
 /** Who stands there of the room's own waves: who a foe calls or her noise wakes is none of them. */
 const ownOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => /^[sw]\d/.test(e.origin)) : []);
-/** Who is told to come, one name for each of two alike. */
-const coming = (s: GameState) => (fightOf(s)!.scene.tell?.arrivals ?? []).flatMap((a) => Array.from({ length: a.count }, () => a.name));
+const coming = (s: GameState) => (fightOf(s)!.scene.tell?.arrivals ?? []).map((a) => a.name);
 
 /** The state after a Work of her whole hand, each foe standing at 1 health as it fires. */
 function felled(s: GameState): GameState {

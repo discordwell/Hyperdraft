@@ -100,9 +100,10 @@ export const FIGHTS_TWO: readonly ActTwoFight[] = [
   // 2026-12-22 (the first turn), as asked: "turn one asks one question ... the spear comes on turn two and is seen being
   // lowered on turn one; what comes on turn one with nothing laid is 20 at most on Hard." The Watch's Strike beside the
   // Crawler's Bite was 38, and the players' boards lost most of the room's whole cost there.
-  // On Hard two climbers come out of the ravine on turn two, and each that no card has hit grabs her past her walls
-  // (2026-12-23: the lightest room of thirty whole runs, 7 health in 26 meetings, asked for at about 15).
-  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["climber", "climber"], sends: "crawler", over: "last" },
+  // On Hard a climber comes out of the ravine on turn two, and grabs her past her walls in a turn no card has hit it
+  // (2026-12-23: the lightest room of thirty whole runs, 7 health in 26 meetings, asked for at about 15). Two of them took
+  // 36 in eight fights of those runs' decks, most of it at once on turn two, and she lost two of the eight.
+  { key: "a2.mid", id: own("lamp"), slot: "midpoint", foes: ["watch", "crawler"], turnOne: { 0: { opensWith: [actionId("watch_4")] } }, then: ["crawler"], after: true, hard: ["climber"], sends: "crawler", over: "last" },
   // How long her row runs unbroken: the eel's Shock grows with every block of it, and the hod-carrier behind her gap drops a
   // stone on each block she leaves. The eel coils on turn one. On Hard a second eel runs the same stretch, under a crawler.
   { key: "a2.mid.pack", id: own("mid_pack"), slot: "midpoint", foes: ["hod", "eel"], turnOne: { 1: { opensOn: actionId("eel_2") } }, hard: ["eel", "crawler"], sends: "eel" },
