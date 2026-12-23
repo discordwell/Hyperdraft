@@ -70,8 +70,9 @@ const artFiles = namesIn(artDir).filter((f) => /\.(webp|png)$/.test(f));
 const drawn = testDir("yard-beast-art-");
 for (const f of artFiles) writeFileSync(join(drawn, f), f.endsWith(".png") ? PNG : WEBP);
 afterAll(() => rmSync(drawn, { recursive: true, force: true }));
-// Few seeds: these tests read the pages, not the behaviour sentences' odds.
-const result = buildWiki({ ...beast, finals: finalsIn(drawn), pointers: ["card.left_out", "bg.left_out"] }, { seeds: 4 });
+// Few seeds: these tests read the pages, not the behaviour sentences' odds. A frame stands for each card's shot: all 127 take a minute to draw.
+const stood: pictures.Draw = (key) => (pictures.cardIn(key) === null ? null : '<svg viewBox="0 0 5 3"/>');
+const result = buildWiki({ ...beast, draw: stood, drawSmall: () => null, finals: finalsIn(drawn), pointers: ["card.left_out", "bg.left_out"] }, { seeds: 4 });
 const html = (path: string): string => {
   const h = result.files.get(path);
   if (h === undefined) throw new Error(`no page ${path}`);
@@ -408,9 +409,17 @@ describe("the site's frame", () => {
 
   it("fills a picture from the art run's finals and carries the file (looker-screen 1)", () => {
     expect(result.art.size).toBeGreaterThan(0);
-    expect(html("cards/beast-prize.html")).toMatch(/<img src="\.\.\/art\/card\.the_prize\.webp" data-art="card\/the_prize"/);
     for (const [path, h] of cases) expect(h, path).toMatch(/<div class="place"><span class="pic[^"]*"><img src="\.\.\/art\/bg\.[a-z_]+\.[a-z_]+\.png" data-art="bg\//);
-    for (const [path, h] of pages) for (const m of h.matchAll(/<img src="(?:\.\.\/)*(art\/[^"]+)"/g)) expect(result.art.has(m[1]!), path).toBe(true);
+    for (const [path, h] of pages) for (const m of h.matchAll(/<img src="(?:\.\.\/)*(art\/[^"]+)"/g)) expect(result.art.has(m[1]!) || result.files.has(m[1]!), path).toBe(true);
+  });
+
+  // 2026-12-23: the wiki showed three cards by paintings the game no longer has, and the other 124 by an empty frame.
+  it("shows each card by the shot the game shows it by", () => {
+    for (const id of Object.keys(game.content.cards)) expect(html(`cards/${slugOf(id)}.html`), id).toContain(`<img src="../art/card.${id}.svg" data-art="card/${id}"`);
+    const [prize, last] = ["beast_prize", "beast_last_to_leave"].map((id) => beast.draw!(`card/${id}`, { w: 480, h: 288 }));
+    expect(prize).toMatch(/^<svg [^>]*viewBox="0 0 210 126"><image width="210" height="126" href="data:image\/png;base64,/);
+    expect(last).not.toBe(prize);
+    expect(beast.draw!("bg/cells/hall", { w: 4, h: 3 })).toBeNull();
   });
 
   it("grows the galleries on a wide screen, and sets an enemy tile's chips at its foot (W1 r2, looker-screen 12, 13)", () => {

@@ -108,6 +108,12 @@ export type PackWikiData = {
    * Absent, the art run's finals fill what they can, and a glyph has the drawing `glyphs` gives it.
    */
   readonly drawn?: "client" | "glyphs";
+  /**
+   * The module that draws the game's cards for this wiki, by its path from the repo's root, where a player's browser draws
+   * them and its client cannot do so in Node: it exports `cardPicture`, as the shell's `WikiParts` has it. Its pictures
+   * stand on the cards the art run has no final of, beside its other finals (2026-12-23).
+   */
+  readonly cardPictures?: string;
   /** Pictures the game keeps in files of its own, by the key a page names: each a path from the repo's root. They stand before what `drawn` draws. */
   readonly files?: Readonly<Record<string, string>>;
   /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */

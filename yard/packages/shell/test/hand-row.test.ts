@@ -196,8 +196,9 @@ describe("a raised card", () => {
     const row = [0, 1, 2, 3].map((i) => ({ x: i * 100, w: 100 }));
     const { x, w, by } = goAside(row, 1, 220, within(400));
     // Larger than in the row, and no more than that.
-    expect([Math.round(x), w]).toEqual([93, 120]);
-    expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 213, 307]);
+    expect([Math.round(x), w]).toEqual([90, 120]);
+    // The last one lies under nobody, so it cannot show less: it stands whole at the row's end.
+    expect(row.map((s, i) => Math.round(s.x + by[i]!))).toEqual([0, 100, 210, 300]);
   });
 });
 
@@ -305,6 +306,31 @@ describe("the card under the pointer while cards come and go", () => {
             });
           }
         });
+  });
+
+  // Told by a lead (2026-12-23): where the last one had come narrower, the card pointed at reached 26 px out past it once the
+  // pointer had gone on to its neighbour, and past the row's end.
+  it("has none out past a last one that stands narrower, and each comes up as large as it would whole", () => {
+    let narrow = 0;
+    for (const room of [660, ...ROOMS])
+      for (const n of [5, 6, 8, 9, 11]) {
+        const was = lay(room, uids(n));
+        each(was.uids, (_, at) => {
+          for (const x of points(was, at)) {
+            const now = kept(was, room, uids(n + 1), x), end = now.spots.at(-1)!;
+            if (end.full !== undefined) narrow++;
+            const says = `one to ${n} in ${room}: on ${at} at ${Math.round(x)}`;
+            each(now.spots, (s, i) => {
+              expect(s.x + s.w, says).toBeLessThanOrEqual(end.x + end.w);
+              expect(s.full ?? s.w, says).toBe(was.spots[0]!.w);
+              const { w, by } = goAside(now.spots, i, RAISED.w, within(room));
+              expect(w, `${says}, ${i} up`).toBeGreaterThanOrEqual(1.2 * was.spots[0]!.w);
+              each(now.spots, (o, k) => k > i && expect(o.x + by[k]! + o.w, `${says}, ${i} up`).toBeLessThanOrEqual(room + 0.5));
+            });
+          }
+        });
+      }
+    expect(narrow).toBeGreaterThan(100);
   });
 
   it("is laid as wide as the others again, that card, once the pointer has gone, and as wide as the row has room for when the next one comes", () => {
