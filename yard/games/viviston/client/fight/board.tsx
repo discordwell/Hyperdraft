@@ -1,11 +1,13 @@
 // The fight on the page: the board over her, in the window's own pixels.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { namespaceOf } from "../../../../packages/shell/src/game.ts";
+import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Fought } from "../engine.ts";
 import type { BoardProps } from "../fight.tsx";
 import { boxPart } from "../her.ts";
 import { SLOTS } from "../racks.ts";
-import { bear, her, placeOf } from "../her-layer.tsx";
+import { bear, her, isOnHerWay, placeOf } from "../her-layer.tsx";
 import { painted } from "../art.ts";
 import { body } from "../ship.ts";
 import { sound } from "../sound/mouth.ts";
@@ -20,6 +22,7 @@ import type { Goes, Living, Shown } from "./stage.ts";
 import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+const quick = (): boolean => readSettings(localStorage, namespaceOf("viviston")).speed !== "normal";
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
 export type Rest = { readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
@@ -36,9 +39,9 @@ export function Board(p: BoardProps & Rest) {
   const { box } = p, bar = barOf(box) * box.scale + box.offset.y, phone = isPhone(box);
   useLayoutEffect(() => {
     const it = mount(p.under(), at.current as HTMLElement, {
-      rules, calm: calm(), say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
+      rules, calm: calm(), brief: quick, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
-        place: placeOf, coming: () => her()?.coming() ?? false, under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, tell: (what) => void her()?.tell(what),
+        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: body.arms, tell: (what) => void her()?.tell(what),
         boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });
@@ -72,4 +75,4 @@ export function Board(p: BoardProps & Rest) {
   return <div ref={at} className="hff-at" />;
 }
 export const useLifted = (): readonly [readonly string[], (parts: readonly string[]) => void] => useState<readonly string[]>([]);
-export const ms = (step: Fought): number => lasts(step.events as readonly Ev[]);
+export const ms = (step: Fought): number => lasts(step.events as readonly Ev[], quick());

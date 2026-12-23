@@ -203,14 +203,14 @@ export const FLESH = {
       const close = b.gain(0, out), off = b.gain(0, inside(b, 1, out)), throat = b.gain(1, close);
       // As with anything that goes away: what comes straight from it is half as much at each doubling, the echo of it stays a while.
       line(close.gain, [[0, 1], [0.7, 0.9], [1.4, 0.5], [2.4, 0.26], [3.6, 0.13], [5, 0.05], [6.1, 0]]);
-      line(off.gain, [[0, 0.25], [1.2, 0.5], [3, 0.42], [4.6, 0.2], [6.1, 0]]);
+      line(off.gain, [[0, 0.2], [0.7, 0.26], [1.4, 0.2], [2.4, 0.13], [3.6, 0.075], [5, 0.03], [6.1, 0]]);
       throat.connect(off);
       moan(b, [[0, 55], [6.1, 55]], [[0, 0], [0.35, 0.8], [6.1, 0.8]], [[140, 1.6, 0.6], [330, 2.2, 1], [700, 3, 0.4]], throat, 0.012);
     },
   },
   /** A hand that was let go over nothing is back: skin on skin, low and short. */
   skin: {
-    bus: "effects", takes: 3, ms: 260, level: -15,
+    bus: "effects", takes: 3, ms: 260, level: -11,
     draw: (b, take, out) => {
       thud(b, 0.004, 122 - take * 9, 66, 0.12, 0.7, out);
       gust(b, [[0, 0], [0.02, 0.4], [0.14, 0]], "lowpass", 420 + take * 50, 0.7, out);
