@@ -716,7 +716,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
     return [...act, hold(HOLD.foe, at), ...stampOn(thingFigure("thing" in sign.on ? sign.on.thing : sign.foe), SIGN_GLYPH[sign.kind], at)];
   },
   // He leans on the door himself: a hit on him for its price, which Block does not stop (2.6). The door shuts after it.
-  held: (e, cue, at) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }, ...fallsBeats(cue, at)] : []),
+  held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
   // He slams the door, by the card that does it or by his own act; the cell sits down in its cages on the caged events
   // after it (`cellBeats`), as the door lands.
   shut: (_e, cue, at) => (cue.within.some((b) => b.block === "play") || at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: DOOR, as: "attack", ms: ACT_MS }, { beat: "sound", sound: "beast.leaps" }, hold(ACT_LEAD, at)]),
@@ -966,11 +966,11 @@ const artSlug = (card: string): string => card;
 /** How long after the blow that ends the run he goes over (it is seen on him first), and how long after it he is on the floor. */
 const FALLS_AFTER = 140, FLOOR_AFTER = FALLS_AFTER + LANDS * FALLS_MS;
 
-/** Whether the blow a cue tells takes his last health: his next health in its block, before another blow on him. */
+/** Whether the hit a cue tells takes his last health: his next health in its block, before another hit on him. (The price of a held door never does: rules.ts `holdRefused`.) */
 function lastBlow(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const mine = (x: BeastEvent): boolean => (x.e === "hp" && x.unit.unit === "player") || (x.e === "hit" && x.target.unit === "player");
-  const next = list.slice(i + 1).find(mine) ?? (cue.event.e === "hit" ? undefined : list.slice(0, i).findLast(mine));
+  const next = list.slice(i + 1).find(mine);
   return next?.e === "hp" && next.after <= 0;
 }
 
