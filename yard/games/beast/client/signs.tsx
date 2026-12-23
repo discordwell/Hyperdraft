@@ -21,7 +21,7 @@ import { FOE_LEAD } from "./skin/foe-acts.ts";
 import { tipOf } from "./who.ts";
 
 /** A thing on the stage: its line's numbers, what the card held would make of it, its figure's box and the foot of its intent; `dial`, the setting a machine stands on, null with its move lost (`dialOf`). */
-export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined };
+export type Signed = { readonly x: CageThing; readonly after: ThingAfter | null; readonly box: Rect; readonly head: { readonly x: number; readonly y: number }; readonly dial?: string | null | undefined; /** Its move hits him as he ends the turn. */ readonly strikes?: boolean };
 export type SignsProps = {
   readonly things: readonly Signed[];
   readonly cage: Rect;
@@ -290,7 +290,8 @@ function HisDoor(props: { readonly t: Signed; readonly does: ReturnType<typeof d
   // The gate stands open in the last fifth of the cage's box (art.tsx `openCage`).
   const gate = { x: cage.x + cage.w - 3 * u, y: cage.y + cage.h * 0.36 };
   const post = cage.x + cage.w * 0.79;
-  const fist = { x: t.box.x + t.box.w * 0.39, y: t.box.y + t.box.h * 0.42 };
+  // With his net back for a blow (skin/foe-acts.ts `cocks`), his hands are a head further off.
+  const fist = t.strikes === true ? { x: t.box.x + t.box.w * 0.69, y: t.box.y + t.box.h * 0.5 } : { x: t.box.x + t.box.w * 0.42, y: t.box.y + t.box.h * 0.42 };
   const pole = `M${fist.x + 16 * u} ${fist.y + 3 * u}L${gate.x + 13 * u} ${gate.y - 9 * u}`;
   const hook = `M${gate.x + 13 * u} ${gate.y - 9 * u}C${gate.x + 4 * u} ${gate.y - 26 * u} ${gate.x - 17 * u} ${gate.y - 16 * u} ${gate.x - 13 * u} ${gate.y + 5 * u}`;
   const foot = cage.y + cage.h - 10 * u;
