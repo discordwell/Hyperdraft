@@ -389,9 +389,10 @@ describe("the replay of their turn", () => {
       const { room, low } = besideBoard(box.size.w, layoutFor(box, encounterOf(o)!).foes, line.spot.trick, 50);
       return nextShort(line, room, low);
     };
-    // One man on the Ledges has room for his name on the narrow page too; the Lost's two, with the 12 coin they take, have not. Nor
+    // One man on the Ledges has room for his name on the narrow page too, and so have the two More Attendants, whose own body stands slimmer
+    // than the drawn one did (measured on the page); the Lost's two, with the 12 coin they take, have not. Nor
     // have the last two here, whose names lay 2 px over the sign once a desk's small letters had grown (2026-12-23, measured on the page).
-    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", true], ["a3-lost", true], ["a3-ledges", false], ["a3-first-brooms", true], ["a3-bids", true]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
+    for (const [key, narrow] of [["a3-hook", true], ["a3-seen", false], ["a3-lost", true], ["a3-ledges", false], ["a3-first-brooms", true], ["a3-bids", true]] as const) expect([key, shortAt(key, { ...boxOf(1728, 934), size: { w: 1728, h: 934 } }), shortAt(key, box1024)]).toEqual([key, false, narrow]);
   });
 
   // The Flyover's far man could not be told from the two on this side (2026-12-23, the same player).
