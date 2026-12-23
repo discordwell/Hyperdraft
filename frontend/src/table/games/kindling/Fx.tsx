@@ -25,10 +25,7 @@ interface Stood extends Point {
 const SPARK = [COLOURS.sun, COLOURS.ember, '#fff3b0'];
 const BLANK = '#fbf1d9';
 const between = (lo: number, x: number, hi: number) => Math.max(lo, Math.min(hi, x));
-/** Runs an animation that is this game's own, so that `alone` leaves it. */
-const run = (el: Element | null | undefined, frames: Keyframe[], how: KeyframeAnimationOptions) => el?.animate(frames, { id: 'kin', ...how });
-/** What the frame has just set going on a thing that has its own way here is taken off it again. */
-const alone = (el: HTMLElement | null) => queueMicrotask(() => el?.getAnimations().forEach((a) => a.id !== 'kin' && !(a instanceof CSSAnimation) && a.cancel()));
+const run = (el: Element | null | undefined, frames: Keyframe[], how: KeyframeAnimationOptions) => el?.animate(frames, how);
 
 export function Fx() {
   const play = usePlay<KinBoard>();
@@ -207,7 +204,6 @@ function show(beat: Beat, s: Stage) {
       return <Light key={i} of={l} from={from} to={cup || { x: base.x, y: base.y + base.h / 2 }} i={i} unit={unit} delay={delay} />;
     });
   };
-  s.all('.t-thing[data-own-way]').forEach(alone);
 
   switch (b.kind) {
     case 'lay':
