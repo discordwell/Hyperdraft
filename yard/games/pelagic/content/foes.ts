@@ -226,7 +226,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Many hits, of any size: nine of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 36,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
-    turns: [[grow(1)], [light(5), light(3)], [heavy(9), light(3)], [light(6), light(3)], [heavy(10), light(3)]],
+    turns: [[grow(1)], [light(5), light(3)], [heavy(9), light(3)], [light(6), light(3)], [heavy(10), light(3)], [light(6), light(4)]],
     frenzy: [[light(6), heavy(9)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", health: 50,
