@@ -20,6 +20,7 @@ import { PICTURES } from "../stage/pictures.ts";
 import { BAR_H } from "../table.tsx";
 import { Bar } from "./bar.tsx";
 import type { Stands } from "./figures.tsx";
+import type { Room } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
 import { useCoins, useGoes } from "./goes.tsx";
 import { moreOf } from "./more.ts";
@@ -67,13 +68,13 @@ export const hugged = (room: Rect, shape: number, edge: number): Rect => {
 /** Motion is off: what would move is at once as it ends. */
 export const useStill = (): boolean => levelOf(useSnap().shell.settings.motion) === "off";
 
-type Over = (room: { readonly w: number; readonly h: number }) => ReactNode;
+type Over = (room: Room) => ReactNode;
 type Shows = { readonly picture?: string | undefined; readonly figures?: readonly Stands[]; readonly field: FieldOf; /** What they stand on, where a painter has made it. */ readonly ground?: string | null };
 /**
  * A picture in its frame: a painted one, or whoever is there, on a field; what is not painted yet as its bare drawing on
  * the vellum, in the same border. `k`: how large the frame is painted.
  */
-export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean; /** What happens over it, in the room it has. */ readonly over?: Over; /** What stands there in place of a painted picture's own sheet, `w` px wide. */ readonly acted?: ((url: string, w: number) => ReactNode) | undefined; /** She who stands there draws breath. */ readonly breathes?: boolean }) {
+export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean; /** What happens over it, in the room it has. */ readonly over?: Over; /** What stands there in place of a painted picture's own sheet, `w` px wide. */ readonly acted?: ((url: string, w: number) => ReactNode) | undefined; /** How they stand in the room there is, where it is not side by side. */ readonly stand?: (of: readonly Stands[], room: Room) => ReactNode }) {
   const { picture, figures = [], k, field, ground = null } = props;
   const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.some((f) => f.drawn) ? figures.flatMap((f) => (f.drawn ? [f] : f.pen === undefined ? [] : [{ ...f, url: f.pen }])) : [], drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
@@ -83,7 +84,7 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} small={k < 0.6} />}
       {url !== undefined && !drawn && props.acted !== undefined ? props.acted(url, at.w - 2 * (24 * k - 1)) : url !== undefined ? <img className="m-picture" data-of={picture} src={url} alt="" draggable={false} /> : drawn ? null : floor === undefined ? <div className="b-floor" data-field={field} /> : <img className="b-ground" src={floor} alt="" draggable={false} />}
-      {url === undefined && <div className="m-there"><Figures of={there} room={{ w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear }} breathes={props.breathes === true} /></div>}
+      {url === undefined && <div className="m-there">{(props.stand ?? ((of, room) => <Figures of={of} room={room} />))(there, { w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear })}</div>}
       {props.over?.({ w: at.w - 2 * (24 * k - 1), h: at.h - 2 * (24 * k - 1) })}
       <Border k={k} of={field} />
     </div>

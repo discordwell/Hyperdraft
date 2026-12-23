@@ -39,7 +39,7 @@ export function bookCss(b: Book): string {
     ...(Object.keys(behind) as Rarity[]).map((r) => `.card.card.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background: ${at(b.vellum)}; }`),
   ]).join("\n");
 
-  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-end-deck, .m-out, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
+  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
   const SLIP = ".m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
   /** The one way on of a page. */
   const MAIN = ".m-way.m-main, .m-told nav > button:last-child, .m-spread > .m-more, .m-take.m-take:not(:disabled)";

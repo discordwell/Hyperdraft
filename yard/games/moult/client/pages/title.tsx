@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { RecordNotice, difficultyLine } from "../../../../packages/shell/src/app/NewRun.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
-import type { Difficulty } from "../../../../packages/shell/src/game.ts";
+import type { Difficulty, Rect } from "../../../../packages/shell/src/game.ts";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { GivesUp, LastRuns, StreakLine } from "../../../../packages/shell/src/ui/Past.tsx";
 import { RULES_TIP, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
@@ -14,20 +14,25 @@ import { SaveRefused } from "../../../../packages/shell/src/ui/SaveRefused.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
 import type { Props } from "./page.tsx";
-import { painted } from "./figures.tsx";
+import { Figures, painted } from "./figures.tsx";
 import { Picture, onPhone, sized, unitOf } from "./page.tsx";
+
+/** Where the great picture stands on the first page and on the last. */
+export function frontAt(box: Props["box"]): Rect {
+  const phone = onPhone(box), u = phone ? 1 : unitOf(box), x = phone ? 0.52 * box.size.w : 850 * u, edge = (phone ? 8 : 26) * u;
+  return { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge };
+}
 
 /** The name has climbed out of itself since the game was opened. */
 let climbed = false;
 
 function Front(props: { readonly box: Props["box"]; readonly region: string; readonly children: ReactNode }) {
   const { title } = useStore().game.words, { box } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box);
-  const x = phone ? 0.52 * box.size.w : 850 * u, edge = (phone ? 8 : 26) * u, at = { x, y: edge, w: box.size.w - x - edge, h: box.size.h - 2 * edge };
   const [climbs] = useState(!climbed);
   useEffect(() => { climbed = true; }, []);
   return (
     <div className="m-page m-front" data-form={props.box.form} data-region={props.region} style={sized(props.box)}>
-      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={at} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} breathes />
+      <Picture figures={painted("her", "hero/idle")} field="gold" ground="ground/hanger-wood" at={frontAt(box)} k={phone ? 0.5 : 1} clear={(phone ? 24 : 120) * u} stand={(of, room) => <Figures of={of} room={room} breathes />} />
       <h1 className="m-name" aria-label={title}>
         <span className="m-name-cast" aria-hidden="true">{title}</span>
         <span className="m-name-new" data-climbs={climbs ? "" : undefined} aria-hidden="true">{title}</span>

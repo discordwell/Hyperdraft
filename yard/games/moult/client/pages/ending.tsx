@@ -16,7 +16,7 @@ import { groundOf } from "../stage/scene.ts";
 import { faceOf } from "../table.tsx";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
-import { beast, painted } from "./figures.tsx";
+import { Before, Figures, beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
 import { useTipOn } from "./meaning.tsx";
@@ -24,6 +24,7 @@ import type { Props } from "./page.tsx";
 import { Picture, onPhone, pageObs, sized, unitOf } from "./page.tsx";
 import type { Shown } from "./scene.tsx";
 import { Scene, tells } from "./scene.tsx";
+import { frontAt } from "./title.tsx";
 
 /** The engine's panels as the scene page draws them. */
 export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })).filter(tells);
@@ -45,28 +46,33 @@ export function Ending(props: Props) {
   const deck = o?.run.deck ?? [];
   const relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
+  const figures = standing(won, last?.by?.foe ?? null, tally?.cast ?? null), piles = pilesOf(deck);
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
-      <Picture figures={standing(won, last?.by?.foe ?? null, tally?.cast ?? null)} field={fieldOf(ground)} ground={ground} at={phone ? { x: 8, y: 6, w: 410, h: 180 } : { x: 26 * u, y: 22 * u, w: 1016 * u, h: 500 * u }} k={phone ? 0.4 : 0.8} clear={(phone ? 8 : 40) * (phone ? 1 : u)} />
-      <section className="m-end-how">
-        <h1>{won ? "Won" : "Dead"}</h1>
-        <p className="m-where">{lineOf(won, last, o === null ? "" : howFar(o, { one: "stop", many: "stops" }))}</p>
-        <EndLine />
-      </section>
-      {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} />}
-      <nav className="m-foot">
-        <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
-        <ChooseButton send={props.send} className="m-way" />
-        <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
-      </nav>
-      <section className="m-end-deck">
-        <h2>{deck.length} cards</h2>
-        {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
-        <ul>{pilesOf(deck).map(({ card, n }) => <Named key={`${card.card} ${card.tier}`} card={card} n={n} />)}</ul>
-      </section>
+      <Picture figures={figures} field={fieldOf(ground)} ground={ground} at={frontAt(props.box)} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * (phone ? 1 : u)} stand={(of, room) => (of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={won ? 1 : 0} room={room} /> : <Figures of={of} room={room} />)} />
+      <div className="m-end-side">
+        <section className="m-end-how">
+          <h1>{won ? "Won" : "Dead"}</h1>
+          <p className="m-where">{lineOf(won, last, o === null ? "" : howFar(o, { one: "stop", many: "stops" }))}</p>
+          <EndLine />
+        </section>
+        {tally !== null && <Numbers tally={tally} feats={featsOf(props.model)} />}
+        <section className="m-end-deck" data-many={piles.length > ONE_ROW ? "" : undefined}>
+          <h2>{deck.length} cards</h2>
+          {relics.length > 0 && <div className="m-kept">{relics.map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>}
+          <ul>{piles.map(({ card, n }) => <Named key={`${card.card} ${card.tier}`} card={card} n={n} />)}</ul>
+        </section>
+        <nav className="m-foot">
+          <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
+          <ChooseButton send={props.send} className="m-way" />
+          <button type="button" data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</button>
+        </nav>
+      </div>
     </div>
   );
 }
+/** So many different cards stand in one column. */
+const ONE_ROW = 7;
 
 /** What happened, in one line: who, with what, on which turn, and how far along the road. */
 export function lineOf(won: boolean, last: Last | null, far: string): string {
@@ -78,9 +84,12 @@ export function lineOf(won: boolean, last: Last | null, far: string): string {
   return by.move === null ? `${by.name}. You died on turn ${turn}, ${far}.` : `${by.name}: ${by.move}. You died on turn ${turn}, ${far}.`;
 }
 
-/** She as the run left her: on her hands and knees before what killed her, or on her feet with the cast she had last. */
-const standing = (won: boolean, foe: string | null, cast: Tally["cast"]): readonly Stands[] =>
-  won ? [...(cast === null ? [] : painted("cast", cast === "stands" ? "cast/stand" : "cast/fallen")), ...painted("her", "hero/idle")] : [...painted("her", "hero/beaten"), ...(foe === null ? [] : [beast(foe)])];
+/** Whoever is in front, and who is behind: she on the ground and what killed her over her, or she on her feet and the cast she had last. */
+function standing(won: boolean, foe: string | null, cast: Tally["cast"]): readonly Stands[] {
+  if (won) return [...painted("her", "hero/idle"), ...(cast === null ? [] : painted("cast", cast === "stands" ? "cast/stand" : "cast/fallen"))];
+  const down = ["hero/soft-down", "hero/soft-hurt"].map((key) => painted("her", key)).find((of) => of.length > 0) ?? [];
+  return [...down, ...(foe === null ? [] : [beast(foe)])];
+}
 
 /** What the run comes to, side by side; the hardest blow last and largest, with the one there is to beat. */
 function Numbers(props: { readonly tally: Tally; readonly feats: ReturnType<typeof featsOf> }) {
@@ -118,10 +127,10 @@ function pilesOf(deck: readonly Card[]): readonly { readonly card: Card; readonl
   return [...piles.values()].sort((a, b) => kind(a.card) - kind(b.card) || (a.card.cost ?? 9) - (b.card.cost ?? 9) || a.card.name.localeCompare(b.card.name));
 }
 
-/** One of her cards by its name, its cost in the initial of its kind. */
+/** One of her cards: its painting, its cost in the initial of its kind, its name. */
 function Named({ card, n }: { readonly card: Card; readonly n: number }) {
   const face = faceOf(card), tip = useTipOn({ title: face.title, line: face.text }, face.text);
-  return <li {...tip} data-kind={face.kind}><i>{card.cost ?? ""}</i><span>{face.title}{face.upgraded ? "+" : ""}</span>{n > 1 && <b>×{n}</b>}</li>;
+  return <li {...tip} data-kind={face.kind}><Art artKey={`card/${card.card}`} w={96} h={64} style={{ width: "auto", height: "100%", aspectRatio: "3 / 2" }} /><i>{card.cost ?? ""}</i><span>{face.title}{face.upgraded ? "+" : ""}</span>{n > 1 && <b>×{n}</b>}</li>;
 }
 
 function Kept(props: { readonly id: string; readonly name: string; readonly says: string }) {
