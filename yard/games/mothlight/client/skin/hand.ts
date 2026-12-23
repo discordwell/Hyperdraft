@@ -2,7 +2,7 @@
 // with a wet foot, one that cannot has sunk into it, its paper gone to night. Everything that moves here moves by
 // translate, rotate, scale and opacity alone: the sea is redrawn under it in every frame.
 
-import { SINKS } from "../afloat.tsx";
+import { SINKS, WET } from "../afloat.tsx";
 import { HAND_LAY } from "../table.tsx";
 
 const LAMP = "255, 207, 120", HEART = "255, 246, 220", MOON = "214, 236, 246", NIGHT = "7, 13, 34";
@@ -16,6 +16,7 @@ const UP = `:is(${F}:not([data-won]) [data-hand-card]:is(:hover, [data-up], :has
 const LINE = HAND_LAY.h - 8;
 const at = (px: number): string => `calc(${LINE + px}px - var(--under))`;
 const THROUGH = `linear-gradient(to bottom, #000 ${at(-1)}, rgba(0, 0, 0, 0.36) ${at(2)}, rgba(0, 0, 0, 0.13) ${at(34)}, rgba(0, 0, 0, 0.05) ${at(80)})`;
+const PHONE_THROUGH = "linear-gradient(to bottom, #000 calc(var(--foot) - var(--under) - 1px), rgba(0, 0, 0, 0.36) calc(var(--foot) - var(--under) + 1px), rgba(0, 0, 0, 0.12) calc(var(--foot) - var(--under) + 14px))";
 /** Each card's own time on the swell, and where in it the card is. */
 const SWELL = [[5.3, 0.4], [6.7, 3.1], [4.6, 1.9], [6.1, 5.2], [5.0, 2.6], [6.9, 0.9], [4.8, 3.9], [5.8, 1.3], [6.4, 4.4], [5.1, 0.1], [6.2, 2.2]];
 
@@ -36,7 +37,8 @@ ${F} > [data-shade] { position: absolute; left: 0; right: 0; bottom: 0; backgrou
 .water-line [data-dark] .lip-2 { fill: rgba(${MOON}, 0.16); }
 .water-line [data-off] { opacity: 0; }
 @starting-style { :is(.card-light, .water-line > i) { opacity: 0; } }
-.wick-reach { height: 24px; opacity: 0; transition: opacity 320ms ease-out; background: radial-gradient(closest-side, rgba(${HEART}, 0.95), rgba(${LAMP}, 0.5) 45%, rgba(${LAMP}, 0)) 0 0 / 124px 9px repeat-x, radial-gradient(closest-side, rgba(${LAMP}, 0.7), rgba(${LAMP}, 0)) 48px 13px / 92px 8px repeat-x; }
+.wick-reach { position: absolute; left: 0; opacity: 0; transition: opacity 320ms ease-out; }
+.wick-reach path { fill: rgb(${HEART}); }
 .wick-reach[data-on] { opacity: 1; }
 
 /* The water stands before the cards: what of one is under its line is seen through it. The mask goes with the card, and so its line goes the other way. */
@@ -65,7 +67,7 @@ ${CARD} .card::before { z-index: -1; box-shadow: -5px 2px 30px 3px rgba(${LAMP},
 ${CARD} .card::after { background: linear-gradient(104deg, rgba(${LAMP}, 0.36), rgba(${LAMP}, 0.1) 34%, rgba(${LAMP}, 0) 58%, rgba(${NIGHT}, 0.1)); }
 ${CARD} .card, ${CARD} .card :is(path, .card-cost, .card-kind) { transition: color 200ms ease-out var(--late, 0ms), fill 200ms ease-out var(--late, 0ms), stroke 200ms ease-out var(--late, 0ms), background-color 200ms ease-out var(--late, 0ms); }
 ${CARD} .card-window { transition: opacity 200ms ease-out var(--late, 0ms); }
-${DARK} .card { --card: #1b2d4e; --on-card: #d3e4ee; --card-frame: #46658a; --kind: #46658a; --rarity-starter: #46658a; --rarity-common: #46658a; --rarity-special: #46658a; --rarity-uncommon: #3f78a8; --rarity-rare: #96783f; }
+:is(${DARK}, .ph-slot[data-dark]) :is(.card, .ph-rest) { --card: #1b2d4e; --on-card: #d3e4ee; --card-frame: #46658a; --kind: #46658a; --rarity-starter: #46658a; --rarity-common: #46658a; --rarity-special: #46658a; --rarity-uncommon: #3f78a8; --rarity-rare: #96783f; }
 ${DARK} .card::before, ${DARK} .card::after { opacity: 0; }
 ${DARK} .card-window { opacity: 0.4; }
 ${DARK} .card-cost[data-playable="false"] { background: #0e1b36; color: #e8f3f9; border: 1.5px solid #7090ae; }
@@ -75,7 +77,7 @@ ${UP}${"[data-cant]"} .card-window { opacity: 0.8; }
 ${CARD} .card-cost { position: relative; z-index: 1; }
 
 /* No word of the hand under 16 px on a page 1728 wide. */
-${CARD} .card-kind { font-size: 16px; line-height: 1.1; }
+${CARD} .card-kind { font-size: 16px; line-height: 18px; height: 18px; }
 /* The narrow face says its name over its picture: over the water, when the card has sunk. */
 ${CARD} [data-card-spine] [data-card-name] { order: -1; margin-top: 25px; }
 
@@ -116,12 +118,31 @@ ${F} .turn-ends [data-region="turn-wick"] { font: 500 16px/1.2 var(--font-body);
 ${F} .turn-ends [data-region="turn-wick"][data-lit] { color: rgb(${LAMP}); }
 ${F} .turn-ends [data-region="turn-wick"][data-out] { color: #ffab98; }
 ${F} .turn-ends:hover:not(:disabled) .board { filter: brightness(1.22); }
-${F} [data-control="end-turn"][data-lit] { border: 0; background: none; box-shadow: none; }
-${F} [data-control="end-turn"][data-would] { border: 0; outline: 3px solid var(--focus); outline-offset: -4px; }
 ${F} [data-control="undo"] { font-size: 16px !important; min-height: 46px; }
 
-:is([data-region="fight"][data-still]) :is([data-hand-card] > *, .card, .card *, .card-light, .water-line > i, .water-line path, .wick-reach, .dish *, .end-board *), :is([data-region="fight"][data-still]) .card:is(::before, ::after) { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) { [data-hand-card] > *, .dish *, .dish-halo { animation: none !important; } }
+/* A phone's hand: the same water, its cards closer to it. A sunk one keeps all it says over the line; its picture gives way. */
+.ph-slot > .ph-rides { position: absolute; inset: 0; translate: 0 0; -webkit-mask: ${PHONE_THROUGH}; mask: ${PHONE_THROUGH}; -webkit-mask-clip: no-clip; mask-clip: no-clip; transition: translate 200ms cubic-bezier(0.45, 0, 0.4, 1) var(--late, 0ms), --under 200ms cubic-bezier(0.45, 0, 0.4, 1) var(--late, 0ms); animation: hand-rides var(--swell, 5s) ease-in-out var(--from, 0s) infinite; }
+${SWELL.map(([t, at], i) => `.ph-slot:nth-child(${i + 1}) { --swell: ${t}s; --from: -${at}s; }`).join("\n")}
+@keyframes hand-rides { 0%, 100% { transform: translateY(0.5px) rotate(-0.3deg); } 50% { transform: translateY(-1.5px) rotate(0.3deg); } }
+.ph-slot[data-dark] > .ph-rides { translate: 0 ${SINKS.phone}px; --under: ${SINKS.phone}px; }
+.ph-slot[data-lifted] > .ph-rides { translate: 0 0; animation: none; -webkit-mask: none; mask: none; }
+.ph-slot > .ph-rides .ph-rest { padding-bottom: ${WET + 2}px; }
+.ph-slot[data-dark]:not([data-lifted]) .ph-rest { bottom: ${SINKS.phone}px; }
+.ph-slot[data-dark] .ph-art { opacity: 0.45; }
+.ph-slot[data-dark] .ph-marks svg { color: inherit !important; }
+.ph-slot[data-dark] .ph-cost { background: #0e1b36; color: #e8f3f9; box-shadow: 0 0 0 1.5px #7090ae; }
+.ph-slot .card::before, .ph-slot .card::after { content: ""; position: absolute; inset: 0; border-radius: 7px; pointer-events: none; transition: opacity 200ms ease-out var(--late, 0ms); }
+.ph-slot .card::before { z-index: -1; box-shadow: -2px 1px 14px 2px rgba(${LAMP}, 0.4), 0 0 5px rgba(${HEART}, 0.5); }
+.ph-slot .card::after { background: linear-gradient(104deg, rgba(${LAMP}, 0.34), rgba(${LAMP}, 0.1) 34%, rgba(${LAMP}, 0) 58%); }
+.ph-slot[data-dark] .card:is(.card, .card)::before, .ph-slot[data-dark] .card::after { opacity: 0; }
+.ph .water-line { z-index: 14; }
+.ph-end { isolation: isolate; }
+.ph-end .end-board { inset: -6px -7px -1px -9px; }
+.ph-end .end-board .lamp { left: 9px; top: 21%; width: auto; height: 60%; }
+.ph-end .end-board .lamp-glow { left: -30px; top: -14px; width: 92px; height: 92px; }
+
+:is([data-region="fight"][data-still]) :is([data-hand-card] > *, .ph-rides, .card, .card *, .card-light, .water-line > i, .water-line path, .wick-reach, .dish *, .end-board *), :is([data-region="fight"][data-still]) .card:is(::before, ::after) { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) { [data-hand-card] > *, .ph-rides, .dish *, .dish-halo { animation: none !important; } }
 `;
 
 let installed = false;

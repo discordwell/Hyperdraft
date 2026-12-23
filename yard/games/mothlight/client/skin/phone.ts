@@ -22,7 +22,7 @@ const OVER = (color: string) => `box-shadow: 0 0 0 ${PAST}px ${color};`;
 const CSS = `
 .ph { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ph button { text-transform: none; }
-.ph-shade { position: absolute; left: ${-PAST}px; right: ${-PAST}px; bottom: ${-PAST}px; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.62) 30px, rgba(${NIGHT}, 0.86) 150px); }
+.ph-shade { position: absolute; left: ${-PAST}px; right: ${-PAST}px; bottom: ${-PAST}px; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.5) 34px, rgba(${NIGHT}, 0.62) 90px, rgba(4, 8, 22, 0.88) 150px); }
 
 /* The strip */
 .ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
@@ -96,10 +96,6 @@ const CSS = `
 .ph[data-dragging] [data-outcome] { z-index: calc(var(--z-flight) + 1) !important; }
 
 /* Under the left thumb */
-.ph-energy { display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; font-size: 32px; line-height: 1; background: rgba(${NIGHT}, 0.6); color: var(--paper); }
-.ph-energy svg { color: #8fd8ea; }
-.ph-energy[data-lit] { color: rgb(${LAMP}); box-shadow: 0 0 0 1.5px rgba(${LAMP}, 0.7), 0 0 18px rgba(${LAMP}, 0.35); }
-.ph-energy[data-lit] svg { color: rgb(${LAMP}); }
 .ph-piles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; row-gap: 2px; font-size: 14px; line-height: 18px; color: var(--line); }
 .ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
 /* What is still to draw stands over what is spent, however many each is: no number changes its place. */
@@ -111,7 +107,8 @@ const CSS = `
 .ph-stake { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; font-size: ${SMALL}; line-height: 1.15; white-space: nowrap; color: var(--line); }
 .ph-stake > span:last-child { max-width: calc(100% - 6px); white-space: normal; text-align: right; }
 .ph-stake > [data-now] { color: rgb(${LAMP}); }
-.ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
+.ph .ph-end { min-width: 0; min-height: 0; padding: 0 3px 9px 25px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; border-radius: 8px; background: none; border: 0; color: #fff6dc; line-height: 1.1; }
+.ph .ph-end:not(:has(.end-board)) { padding: 2px 4px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); }
 .ph-end b { font-weight: 400; font-size: 19px; }
 .ph-end span { font-size: 14px; }
 .ph-end small { font: 500 ${SMALL} var(--font-body); white-space: nowrap; color: var(--line); }

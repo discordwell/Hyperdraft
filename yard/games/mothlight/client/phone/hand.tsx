@@ -1,7 +1,7 @@
 // A card of the hand on a phone. At rest it is its picture, its numbers and its name, which ten cards side by side have
 // room for; its whole rule is on the large card a tap brings (held.tsx).
 
-import type { PointerEvent } from "react";
+import type { CSSProperties, PointerEvent } from "react";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
@@ -13,6 +13,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { WET } from "../afloat.tsx";
 import { Lock } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
 import { faceOf } from "../table.tsx";
@@ -128,12 +129,14 @@ export function HandCardButton(props: {
   const { card, slot: r } = props;
   // However long it is held, the face opens no words of its own: let go, the card is lifted, and the large one says them all.
   return (
-    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
-      <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
-        <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
-      </UiButton>
-      <Rest card={card} width={r.inSight} live={props.live} />
-      <Lock on={props.lock} size={30} seen={r.inSight} />
+    <div className="ph-slot" onPointerDown={(e) => tips.touchCancel(e)} data-tip-through="" data-flies="" data-lifted={props.lifted ? "" : undefined} data-float={card.uid} data-dark={props.live ? undefined : ""} style={{ left: r.x, top: r.y, width: r.w, height: r.h, zIndex: props.z }}>
+      <div className="ph-rides" style={{ "--foot": `${r.h - WET}px` } as CSSProperties}>
+        <UiButton control="aim" label={card.name} selected={props.lifted} onClick={props.onPick} attrs={{ "data-fan": "hand" }} style={{ position: "absolute", inset: 0, padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0 }}>
+          <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
+        </UiButton>
+        <Rest card={card} width={r.inSight} live={props.live} />
+        <Lock on={props.lock} size={30} seen={r.inSight} />
+      </div>
     </div>
   );
 }

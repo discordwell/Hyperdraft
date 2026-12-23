@@ -5,7 +5,6 @@
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
-import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { designRect } from "../../../packages/shell/src/ui/drag.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { PlayedCard, Stand } from "./flight.tsx";
@@ -20,11 +19,13 @@ export type Afloat = { readonly uid: number; readonly lit: boolean };
 
 /** How far a card that cannot be paid for has sunk, in the design's px. */
 export const SINKS = { desk: 82, phone: 18 } as const;
+/** How far a phone's cards stand in the water. */
+export const WET = 10;
 /** From one card's going to the next's. */
 const APART = 60;
 
 /** Where the cards stand once the dark ones have sunk: a play is sent from there. */
-export const sunkTo = (spots: readonly HandSpot[], cards: readonly Afloat[], by: number): readonly HandSpot[] => spots.map((s, i) => (cards[i]?.lit === false ? { ...s, y: s.y + by } : s));
+export const sunkTo = <S extends Rect>(spots: readonly S[], cards: readonly Afloat[], by: number): readonly S[] => spots.map((s, i) => (cards[i]?.lit === false ? { ...s, y: s.y + by } : s));
 
 /**
  * When each card that turns goes, in ms: the light leaves the farthest from the lantern first, and comes back to the
@@ -74,7 +75,14 @@ export function NearWater({ cards, spots, row, top, line, lamp, page, reach, u =
       <svg width={page.w} height={page.h - top} viewBox={`0 ${top} ${page.w} ${page.h - top}`} style={{ position: "absolute", left: 0, top }}>
         {lights.map(({ d, by }, i) => <path key={i} d={d} className="lamp-light" style={{ opacity: by }} />)}
       </svg>
-      {reach !== null && <i className="wick-reach" data-on={reach.on ? "" : undefined} style={{ left: reach.from, width: reach.to - reach.from, top: line + 10 * u }} />}
+      {reach !== null && (
+        <svg className="wick-reach" data-on={reach.on ? "" : undefined} width={page.w} height={page.h - line} viewBox={`0 ${line} ${page.w} ${page.h - line}`} style={{ top: line }}>
+          {Array.from({ length: 34 }, (_, i) => {
+            const t = (i + wave(i + 90) * 0.9) / 34, low = wave(i + 40);
+            return <path key={i} d={stroke(reach.from + (reach.to - reach.from) * t, line + (9 + low * 20) * u, (60 + wave(i + 12) * 120) * u, (3 + low * 2.4) * u)} opacity={0.5 + 0.45 * Math.abs(2 * t - 1) ** 1.5} />;
+          })}
+        </svg>
+      )}
       {cards.map((c, i) => {
         const s = spots[i];
         if (s === undefined) return null;
@@ -158,7 +166,7 @@ export function Dish(props: { readonly n: number | null; readonly at: Rect; read
         const size = TALL * u;
         return <span key={i} className="dish-flame" data-asked={i >= seats.length - asks ? "" : undefined} style={{ left: foot.x - size * 0.3, top: foot.y - size, width: size * 0.6, height: size, translate: `${x * u}px ${y * u}px`, "--tall": last && seats.length === 1 ? 1.22 : t, "--i": i, "--t": `${(1.7 + wave(i + 3) * 1.1).toFixed(2)}s` } as Vars}><img src={flameUrl(last)} alt="" draggable={false} /></span>;
       })}
-      <span className="display" data-value-of="energy" style={{ top: at.h - (DISH.h - 74) * k, fontSize: 54 * u }}>{n ?? ""}</span>
+      <span className="display" data-value-of="energy" style={{ top: at.h - (DISH.h - 74) * k, fontSize: Math.max(32, 54 * u) }}>{n ?? ""}</span>
       {sparks.map((s) => <Flying key={s.n} {...s} pace={pace} onOver={() => set((all) => all.filter((x) => x.n !== s.n))} />)}
     </div>
   );

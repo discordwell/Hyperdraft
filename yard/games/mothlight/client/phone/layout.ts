@@ -6,9 +6,10 @@ import type { DesignBox, FigureId, Rect } from "../../../../packages/shell/src/g
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { handRow } from "../../../../packages/shell/src/ui/hand.ts";
 import type { Layout, Placed } from "../table.tsx";
+import { WET } from "../afloat.tsx";
 import { HERO, barOf, enemyId } from "../table.tsx";
 
-const EDGE = 10, FOOT = 6, GAP = 8;
+const EDGE = 10, FOOT = 5, GAP = 8;
 /** Between Undo and End turn, which it can't take back: more than a thumb reaching for Undo is off by. */
 const APART = 14;
 
@@ -34,7 +35,7 @@ export const LIFT = 6;
 export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFight {
   const { w: W, h: H } = box.size;
   const TAP = tapOf(box), STRIP = TAP;
-  const card = { h: Math.round(Math.min(120, Math.max(92, H * 0.28))), w: 0 };
+  const card = { h: Math.round(Math.min(120, Math.max(92, H * 0.3))), w: 0 };
   card.w = Math.round(Math.min(card.h * 0.8, W < 800 ? 80 : 96));
   const top = H - FOOT - card.h;
   const bandTop = top - LIFT;
@@ -66,7 +67,7 @@ export function phoneFight(box: DesignBox, enemies: readonly number[]): PhoneFig
     window: { x: 0, y: 0, w: W, h: H },
     stage: { x: 0, y: STRIP, w: W, h: bandTop - STRIP },
     bandTop,
-    line: H - 16,
+    line: H - FOOT - WET,
     hand,
     slots: (count) => handRow(count, hand.w, card, 6, 0, { wholeLeast: 74 }),
     figures,

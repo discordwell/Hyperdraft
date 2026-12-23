@@ -342,9 +342,8 @@ ${PANEL_CSS}
 .turn-ends:hover:not(:disabled) { border-color: rgb(${LAMP}); }
 .turn-ends:disabled { border-style: solid; }
 [data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, opacity 200ms, translate 80ms; }
-[data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
-[data-control="end-turn"][data-would] { border: 2px solid var(--focus); }
+[data-control="end-turn"][data-would] { outline: 3px solid var(--focus); outline-offset: -3px; }
 /* A button gives under the finger. */
 :is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):active:not(:disabled) { translate: 0 2px; }
 [data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
