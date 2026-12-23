@@ -61,10 +61,11 @@ function heldOf(play: P, m: Metrics): Held | null {
 }
 
 /** What the boats would be if you let go now: by the numbers the board came with, and past them by the server's preview. It holds
- * until the hit, and a torpedo that a move has answered does only what that move was to do. */
-function forecast(play: P, held: Held | null): Map<string, number> {
-  const { board, aim, preview } = play, shot = preview && !(preview.board as DepthsBoard).shot ? null : board.shot;
-  const comes = shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined;
+ * until the hit. A torpedo does only what the move that answers it leaves of it: the one under the pointer, or the guard that has set out. */
+function forecast(play: P, held: Held | null, beat: DepthsBeat | null): Map<string, number> {
+  const { board, aim, preview } = play, answered = !!preview && preview.move.kind !== 'fire' && !(preview.board as DepthsBoard).shot;
+  const shot = answered ? null : board.shot, guard = shot && beat?.kind === 'guard' && beat.from !== shot.to ? shot.guards[beat.from!] ?? { hull_left: {} } : null;
+  const comes = guard ?? (shot ? (held && aim === 'place:shot' && shot.guards[held.id]) || shot : held?.target ? held.card.aims?.[held.target] : undefined);
   const then = new Map(Object.entries(comes?.hull_left ?? {}));
   if (preview) {
     for (const id of [...board.you.boats, ...board.foe.boats]) {
@@ -279,7 +280,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
     if (last) stage.current?.foresee([...last.foe.boats, ...last.you.hand].flatMap((id) => (last.cards[id]?.kind === 'boat' ? [hullOf(last.cards[id])] : [])));
   }, [last]);
 
-  const then = forecast(play, held);
+  const then = forecast(play, held, beat);
   const may = risks(board, held, mark, shot, aim);
   const lie = useSpread(play, stage, boats, m, focus);
   /** Where what is held would come to: whoever listens there finds it at once. */
