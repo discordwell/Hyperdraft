@@ -65,7 +65,7 @@ export class Crew {
   /** The same hand as it works: its arm comes up from behind her back then, also where at rest it hangs under her. */
   private ready(i: number): Rest | null {
     const rest = this.rest(i), root = rest !== null && rest.out.y > 0 && ROOTED ? her()?.place(`arm:${i}/${this.many}`) ?? null : null; if (rest === null || root === null) return rest;
-    const at = restOf('back', i, this.many, false); return { ...rest, root: { x: root.x, y: root.y }, out: { x: 0, y: -1 }, palm: { x: root.x + at.x * this.long, y: root.y + at.y * this.long } };
+    const at = restOf('back', this.many); return { ...rest, root: { x: root.x, y: root.y }, out: { x: 0, y: -1 }, palm: { x: root.x + at.x * this.long, y: root.y + at.y * this.long } };
   }
   private get row(): Row { return { many: this.many, mid: this.mid, long: this.long, cranes: true }; }
   /** The free arm that does this best: near to all of these places, and grown out of her well beside those that are in her, or it would have to bend back on itself. */

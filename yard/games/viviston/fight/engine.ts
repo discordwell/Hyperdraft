@@ -4,6 +4,7 @@
 // Values inside a hand, a thing or a foe (`also`, `acts`, `memo`, ...) and cards that lie are replaced, never changed, so
 // that a copy of the state is one level deep.
 
+import { STACKING, TURNS, bayAt } from "../rules/cubicles.ts";
 import { harderAt } from "../rules/siege.ts";
 import type { Json, Use, Way } from "../rules/types.ts";
 import type { Act, Arm, Broken, C, Card, Did, Face, Foe, FoeHooks, FoeKind, Hand, Hit, Hooks, Let, Memo, Now, Numbers, Part, Put, Rule, SeenFoe, SeenThing, State, Stir, Thing, ThingKind, Throw, Why, Wound } from "./types.ts";
@@ -33,10 +34,14 @@ export const RULES = {
   /** So many times over counts the first hand on a boss that we know to be thin. */
   thin: 2,
 } as const;
-/** Ribs in the order in which containers are laid on them. */
-export const STACKING = [0, 1, 3, 4, 2] as const;
-/** The same while only so many bays, from her bow on, hold cargo: the others have become machines, and nothing is stacked in them (asked for so, 2026-12-23). */
-export const stacking = (bays: number = STACKING.length): readonly number[] => STACKING.filter((b) => b < Math.max(1, bays));
+/** Her cubicles that hold cargo, four to a bay: in a fight that an older build saved, all of those in the bays it had left. */
+export const cubiclesIn = (s: Pick<State, "cubicles" | "bays">): readonly number[] => s.cubicles ?? TURNS.filter((n) => bayAt(n) < Math.max(1, s.bays ?? STACKING.length));
+/** The cubicle of everything that stands in her. What an older build saved, and what there was none for, gets one that is empty in its bay; none: there is none. */
+export function racksIn(s: Pick<State, "cubicles" | "bays"> & { readonly things: readonly Thing[] }): ReadonlyMap<string, number> {
+  const mine = s.things.filter((x) => x.home !== null), has = new Map(mine.flatMap((x) => (x.rack === undefined ? [] : [[x.id, x.rack] as const]))), had = new Set(has.values());
+  for (const x of mine) if (!has.has(x.id)) { const n = cubiclesIn(s).find((q) => bayAt(q) === x.home && !had.has(q)); if (n !== undefined) { has.set(x.id, n); had.add(n); } }
+  return has;
+}
 
 type Any = Hooks<any, any, any>;
 export type Def = { readonly id: string; readonly n: Numbers; readonly on: Any; readonly grip: number; readonly places: number; readonly brief: boolean; readonly now: Part["now"]; readonly alone: readonly Def[] };
@@ -448,6 +453,7 @@ export class Fight implements C {
   bleeding(): number {
     return this.s.wounds.reduce((n, _, r) => n + this.bleedOf(r), 0);
   }
+  /** The last that was put into its bay. */
   private top(x: Thing): boolean {
     let last = x;
     for (const y of this.s.things) if (y.home === x.home) last = y;
@@ -528,9 +534,9 @@ export class Fight implements C {
     x.land = null;
     x.stands = false;
     if (x.home !== null) {
-      const home = x.home;
+      const { home } = x, rack = racksIn(this.s).get(id);
       x.home = null;
-      x.memo = { ...x.memo, stack: home };
+      if (rack !== undefined) x.rack = rack;
       x.rib = this.shield(id, home);
     }
     if (x.rib !== null && !this.mayStand(id, x.rib)) x.rib = null;
@@ -1362,12 +1368,14 @@ export class Fight implements C {
     for (const a of this.holders(x.id)) this.release(a, [x.id], "made");
     this.going = going;
     if (!s.things.includes(x)) return;
-    const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0);
-    const from = x.memo["stack"];
-    const open = stacking(s.bays), home = typeof from === "number" ? from : x.rib !== null && open.includes(x.rib) ? x.rib : open.reduce((p, r) => (tall(r) < tall(p) ? r : p));
+    const tall = (r: number): number => s.things.reduce((n, t) => n + (t.home === r ? 1 : 0), 0), all = cubiclesIn(s), full = new Set(racksIn(s).values()), theirs = new Set(s.things.flatMap((t) => (t !== x && t.home === null && t.rack !== undefined ? [t.rack] : [])));
+    // Its own; else one that is nobody's, at the bay it stood before or where the fewest stand; else one whose own is away.
+    const empty = all.filter((n) => !full.has(n)), open = empty.some((n) => !theirs.has(n)) ? empty.filter((n) => !theirs.has(n)) : empty, least = (ns: readonly number[]): number | undefined => ns.reduce<number | undefined>((p, n) => (p !== undefined && tall(bayAt(p)) <= tall(bayAt(n)) ? p : n), undefined);
+    const rack = x.rack !== undefined && empty.includes(x.rack) ? x.rack : (open.find((n) => bayAt(n) === x.rib) ?? least(open)), home = bayAt(rack ?? (least(all) as number));
     s.things.splice(s.things.indexOf(x), 1);
     s.things.push(x);
     x.home = home;
+    if (rack === undefined) delete x.rack; else x.rack = rack;
     x.rib = x.left = x.land = null;
     x.stands = false;
     this.ev.push({ t: "stow", id: x.id, rib: home });
@@ -1516,7 +1524,6 @@ export class Fight implements C {
     const f = this.foe(id);
     const x = f ? undefined : this.thing(id);
     const b = id.charCodeAt(0) === 97 ? this.hand(id) : undefined;
-    if (x && x.home !== null && !this.top(x)) return false;
     if (b && this.hangs(b, a)) return false;
     let ok = f !== undefined || x !== undefined || id.charCodeAt(0) === 119 || (b !== undefined && b.on !== null);
     for (const d of this.defs(a)) {
@@ -1653,8 +1660,8 @@ export class Fight implements C {
     return this.defs(a).some((d) => d.on.strike !== undefined);
   }
 
-  /** Every key that can be done now, `end` last. */
-  keys(): string[] {
+  /** Every key that can be done now, `end` last. One container in her is like another beside it: only the last of each bay is named, but `every` names them all, for a hand that is brought to one (asked for so, 2026-12-23). */
+  keys(every = false): string[] {
     const { s } = this;
     const out: string[] = [];
     if (s.over !== null) return out;
@@ -1668,7 +1675,7 @@ export class Fight implements C {
       if (many) {
         const to = (id: string): void => { if (this.canHold(a, id)) add(`grab:${a.id}:${id}`); else if (then !== undefined && this.canMove(a, id, then)) add(`move:${a.id}:${id}`); };
         for (const f of s.foes) to(f.id);
-        for (const x of s.things) to(x.id);
+        for (const x of s.things) if (every || x.home === null || this.top(x)) to(x.id);
         for (let r = 0; r < RULES.ribs; r++) if ((s.wounds[r] as Wound).n > 0) to(`w${r}`);
         for (const b of s.arms) if (b !== a) to(b.id);
         if (this.defs(a).some((d) => d.on.canGrab !== undefined) || this.crew.some((m) => m.d.on.canGrab !== undefined)) {
@@ -2321,18 +2328,18 @@ export type Laid = {
   readonly city: number;
   readonly hits: number;
   readonly hulls?: number;
-  readonly bays?: number;
+  readonly cubicles?: readonly number[];
   readonly begins: readonly string[];
   readonly carry: State["carry"];
 };
 /** The state before anything has happened. */
 export function lay(o: Laid): State {
-  const open = stacking(o.bays);
+  const all = cubiclesIn(o);
   return {
     group: o.group, act: o.act, rank: o.rank, dice: Math.imul(o.seed, 2654435761) >>> 0, turn: 1, blood: o.blood, max: o.max, next: 1, arms: [],
     deck: o.deck.map((c, i): Card => ({ id: `a${i}`, uid: c.uid, card: c.id, way: c.way, plus: 0, learned: NONE, ever: NOTHING })), gone: [], foes: [],
-    things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: open[i % open.length] as number, left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
-    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), ...(o.bays === undefined ? {} : { bays: o.bays }), begins: o.begins, now: quiet(), last: quiet(),
+    things: Array.from({ length: o.containers }, (_, i): Thing => ({ id: `c${i}`, kind: "crate", n: RULES.crate, of: null, rib: null, home: bayAt(all[i % all.length] as number), ...(i < all.length ? { rack: all[i] as number } : {}), left: null, land: null, stands: false, held: 0, aim: null, bag: NONE, by: null, air: 0, words: null, card: null, plan: NONE, memo: NOTHING })),
+    wounds: Array.from({ length: RULES.ribs }, (): Wound => ({ n: 0, was: 0, by: null })), places: o.places, people: o.people, lights: o.lights, city: o.city, dark: 0, more: 0, moreBy: "", rest: false, hits: o.hits, ...(o.hulls === undefined ? {} : { hulls: o.hulls }), cubicles: all, begins: o.begins, now: quiet(), last: quiet(),
     did: NONE, didLast: NONE, letBy: NONE, later: NONE, lure: null, began: o.blood, used: NONE, earned: NONE, notes: NOTHING, carry: o.carry, over: null,
   };
 }
@@ -2357,7 +2364,7 @@ export function forecast(k: Known, s: State): Stepped {
   }
   return { state: f.s, events: f.ev, showed: f.showed };
 }
-export const keys = (k: Known, s: State): string[] => new Fight(k, s).keys();
+export const keys = (k: Known, s: State, every = false): string[] => new Fight(k, s).keys(every);
 export const can = (k: Known, s: State, key: string): boolean => new Fight(k, s).can(key);
 export function guess(k: Known, s: State, seed: number): State {
   const f = new Fight(k, copy(s));

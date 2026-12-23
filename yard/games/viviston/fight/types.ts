@@ -66,8 +66,10 @@ export type Thing = {
   of: string | null;
   /** The rib it stands in front of. */
   rib: number | null;
-  /** The rib whose stack it lies in, on her back. */
+  /** The rib beside whose bay it stands in her. */
   home: number | null;
+  /** The cubicle that is its own there, by its number, and stays its own while it is away: another only takes it when no other is empty (asked for so, 2026-12-23). None: there was none for it, or an older build saved this fight. */
+  rack?: number;
   /** Ends of turns until it is gone, once nobody holds it. */
   left: number | null;
   /** It is in the air and comes down at the end of the turn: on a rib, or on a foe. */
@@ -186,7 +188,9 @@ export type State = {
   readonly hits: number;
   /** Foes' hull, as a share of what their records say. A fight saved before 23 December 2026 has none: 1. */
   readonly hulls?: number;
-  /** How many of her bays, from the bow on, hold cargo. Left out: all five. */
+  /** Her cubicles that hold cargo, by their number (`cargoIn`): the first of these was the place of her first container as the fight began, and so on. */
+  readonly cubicles?: readonly number[];
+  /** A fight saved before 23 December 2026, 20:30 has this instead: how many of her bays, from the bow on, hold cargo. */
   readonly bays?: number;
   readonly begins: readonly string[];
   now: Now;

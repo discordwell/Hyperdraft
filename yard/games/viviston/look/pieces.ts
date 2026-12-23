@@ -1,6 +1,6 @@
 // What a part leaves of itself on her strip, its foot in her hide like a tooth in a gum, and what a bay becomes when three of them stand beside it (asked for so, 2026-12-23). In dots of her picture.
 import { has, hash, url } from './art.ts';
-import type { Bay, Room } from './bays.ts';
+import type { Room } from './bays.ts';
 import { looseOf } from './parts.ts';
 import type { Hide } from './stow.ts';
 
@@ -78,8 +78,9 @@ export function piece(g: CanvasRenderingContext2D, { at: { x, y, wide, high }, p
 export type Machine = { readonly above: string; readonly below: string; readonly mirrored: boolean };
 /** Each people has two. The first bay of theirs from her tail on has the first and the next the second; a third one has the first again, mirrored (asked for so, 2026-12-23). `nth`: how many bays of theirs come before it. */
 export const machineIn = (whose: People, nth: number): Machine => { const name = `machine-${whose}-${(nth % 2) + 1}`; return { above: `${name}-above`, below: `${name}-below`, mirrored: nth % 4 > 1 }; };
-/** Each is the whole opening of its storey, from wall to wall and from floor to ceiling, and goes on so many dots behind her walls. */
-const ROUND = 3;
-export function painted(g: CanvasRenderingContext2D, { storeys: [low, high] }: Bay, [above, below]: readonly [HTMLImageElement, HTMLImageElement], mirrored: boolean): void {
-  for (const [{ x, y, wide, high: h }, im] of [[high, above], [low, below]] as const) { g.save(); g.translate(x, y); if (mirrored) g.scale(-1, 1); g.drawImage(im, -wide / 2 - ROUND, -h / 2 - ROUND, wide + 2 * ROUND, h + 2 * ROUND); g.restore(); }
+/** It goes on so many dots behind her walls, and is no more than so much higher for its width than it is painted. */
+const ROUND = 3, TALL = 1.12;
+/** In one half of a bay: over her strip it stands on the floor, and under that it is fast to the ceiling. */
+export function painted(g: CanvasRenderingContext2D, { x, y, wide, high }: Room, im: HTMLImageElement, { low, mirrored }: { readonly low: boolean; readonly mirrored: boolean }): void {
+  const w = wide + 2 * ROUND, h = Math.min(high + 2 * ROUND, ((TALL * im.naturalHeight) / im.naturalWidth) * w); g.save(); g.translate(x, low ? y - high / 2 - ROUND : y + high / 2 + ROUND - h); if (mirrored) g.scale(-1, 1); g.drawImage(im, -w / 2, 0, w, h); g.restore();
 }
