@@ -1,14 +1,17 @@
 // The search for turns without end (src/loops.ts), with the limit on cards a turn lifted: a turn counts if it goes on at
 // no cost and adds something each time round, and it is shrunk to the pieces that make it.
 
-import { describe, expect, it } from "vitest";
-import { loopOf } from "@yard/core";
+import { afterAll, describe, expect, it } from "vitest";
+import { compareRiskWrites, loopOf } from "@yard/core";
 import type { CardId, Game } from "@yard/core";
 import { noir as harrow } from "@yard/content-noir";
 import { probe1 } from "../../content-probe/src/index.ts";
 import { LoopFinder, applyOverrides, manifestOf } from "../src/index.ts";
 import { endlessLines } from "../src/loops-run.ts";
 import { noir } from "./fixtures/first-game.ts";
+
+// The finder turns this check off to play faster, for everything run in the same process after it.
+afterAll(() => compareRiskWrites(true));
 
 /**
  * The game as it was before the loop ruling: neither card Exhausts, and Black
