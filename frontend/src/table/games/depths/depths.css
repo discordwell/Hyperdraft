@@ -104,7 +104,11 @@
 .dp .dp-order[data-acting] { scale: 1.12; }
 .dp-flag { display: flex; align-items: center; gap: 8px; font: 400 19px/1 var(--dp-face); text-transform: uppercase; text-shadow: 0 1px 5px #06202a; }
 .dp-flag i { font-style: normal; }
-@media (prefers-reduced-motion: no-preference) { .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); }
+  .dp-boat[data-side=foe][data-seen=hull] .dp-tags { animation: dp-read .2s .38s backwards; } /* first the boat comes out of the dark, then its numbers */
+}
+@keyframes dp-read { from { opacity: 0; } }
 @keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
 .dp-foe { --s: 32px; position: absolute; z-index: 9; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; }
 .dp-foe > span { display: inline-flex; align-items: center; }
@@ -282,8 +286,10 @@
   .dp-way .dp-eye { height: 24px; }
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
+  .dp:has(.dp-hand .t-hand-card:is([data-raised], [data-held=tap])) .dp-hint { bottom: 292px; } /* over the card that stands up */
   .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
+  .t-table[data-game=depths] .t-banner { padding-top: 24vh; } /* in the open water under the boats */
   .t-table[data-game=depths] .t-banner span { font-size: 48px; }
   .dp-depth-name { font-size: 16px; }
   .dp-step { width: 56px; height: 56px; margin: -28px 0 0 -28px; }

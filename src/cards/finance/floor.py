@@ -96,9 +96,8 @@ def _groundhog(f, me, aims):
 
 
 def _tomorrow(f, seat):
-    held = f.copy()
-    held.tape[f.day + 1] = f.tape[f.day]
-    return f"Rate {held.rate(seat, f.day + 1)} tomorrow", f"leave the Rate at {f.rate(seat, f.day + 1)}"
+    """The Rates as the weather cards show them, before a Dove or the like makes them another for one side."""
+    return f"Rate {f.tape[f.day]} tomorrow", f"leave the Rate at {f.tape[f.day + 1]}"
 
 
 _trader("Groundhog", 2, 2, 2, 1, "When it comes, you may make tomorrow's Rate the same as today's.", play=_groundhog,

@@ -44,7 +44,7 @@ const notes = (s: Synth, list: readonly (readonly [f: number, at: number, dur: n
 function bird(s: Synth, at: number): void {
   const f = s.between(2300, 3300);
   const many = Math.floor(s.between(2, 5));
-  for (let i = 0; i < many; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.12), to: f * s.between(0.85, 1.25), at: at + i * s.between(0.1, 0.16), dur: 0.07, attack: 0.012, peak: s.between(0.05, 0.1) });
+  for (let i = 0; i < many; i++) s.tone({ type: 'sine', freq: f * s.between(0.9, 1.12), to: f * s.between(0.85, 1.25), at: at + i * s.between(0.1, 0.16), dur: 0.07, attack: 0.012, peak: s.between(0.08, 0.17) });
 }
 
 const water = (s: Synth, peak: number) => s.air({ type: 'bandpass', freq: 1500, q: 0.45, peak, sways: { times: 5, by: 0.12, moves: 0.06 } });
@@ -168,18 +168,18 @@ export default {
   rooms: {
     /** Wind in leaves, the water that falls in the middle of the land, a bird now and then; somebody at a tree, and a stone that rolls. */
     day: {
-      seconds: 37, tail: 3, level: -18,
+      seconds: 37, tail: 3, level: -20,
       draw(s) {
         s.air({ type: 'lowpass', freq: 480, peak: 0.193, sways: { times: 3, by: 0.35, moves: 0.3 } });
         s.from(0.1, () => water(s, 0.056));
         s.strew(7, (at) => s.from(s.between(-0.8, 0.8), () => bird(s, at)));
-        s.through([s.filter('lowpass', 1100)], () => s.from(-0.75, () => { for (const at of [12.2, 13.1, 14.05]) wood(s, at, 215, 0.22); }));
-        s.from(0.8, () => { for (let i = 0, at = 27; i < 5; i++, at += 0.34 - i * 0.05) stone(s, at, 0.14 - i * 0.02, 0); });
+        s.through([s.filter('lowpass', 1100)], () => s.from(-0.75, () => { for (const at of [2.4, 3.3, 4.25, 18.1, 19]) wood(s, at, s.vary(215, 0.03), 0.6); }));
+        s.from(0.8, () => { for (let i = 0, at = 27; i < 5; i++, at += 0.34 - i * 0.05) stone(s, at, 0.28 - i * 0.04, 0); });
       },
     },
     /** The same water, a lower wind, crickets on both sides, something that calls from far. */
     night: {
-      seconds: 39, tail: 3, level: -20,
+      seconds: 39, tail: 3, level: -22,
       draw(s) {
         s.air({ type: 'lowpass', freq: 300, peak: 0.24, sways: { times: 2, by: 0.35, moves: 0.25 } });
         s.from(0.1, () => water(s, 0.04));
@@ -189,7 +189,7 @@ export default {
     },
     /** Torches after dark. */
     fire: {
-      seconds: 34, tail: 2, level: -23,
+      seconds: 34, tail: 2, level: -25,
       draw(s) {
         s.air({ type: 'bandpass', freq: 380, q: 0.6, peak: 0.14, sways: { times: 11, by: 0.35 } });
         s.strew(3, (at) => s.from(s.between(-0.5, 0.5), () => flame(s, at, 0.5, 0.25))); // a draught
@@ -198,7 +198,7 @@ export default {
     },
     /** Somebody is near the end: a low note that comes and goes, and the ground answers. */
     tight: {
-      seconds: 41, tail: 3, level: -24,
+      seconds: 41, tail: 3, level: -26,
       draw(s) {
         s.air({ type: 'bandpass', freq: 210, q: 1.2, peak: 0.5, sways: { times: 5, by: 0.6, moves: 0.3 } });
         s.strew(3, (at, i) => drone(s, at, [110, 98, 82.4][i], 5, 0.32));
