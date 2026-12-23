@@ -1,7 +1,7 @@
 /** The small scenes of the room, each with its sound: a fight on the sill, a cat that comes down somewhere. The page calls them; what they draw is in `act.ts`. */
 import { say } from '../../audio';
 import { still } from '../../kit/motion';
-import { burst, flash, lands, moves, shakes, type Shape } from './act';
+import { asItMoves, burst, flash, lands, moves, shakes, type Shape } from './act';
 import type { Bout } from './fight';
 import type { Layout } from './layout';
 import { coatOf } from './paint/coats';
@@ -20,14 +20,15 @@ const furOf = (key: string): string[] => {
   return [coat, coat, stripe ?? coat, bib ?? coat];
 };
 
-/** Everything of a fight but the two cats themselves: light, fur, the room that gives, and what is heard, all on its contacts. */
-export function fightScene(room: Element | null, bout: Bout, at: Layout, { best, other, winner, hard }: { best: CatCard; other: CatCard; winner: Who; hard: number }): void {
+/** Everything of a fight but the two cats themselves: light, fur, the room that gives, and what is heard, all on its contacts; `decided` is called when the last hit lands. What comes back calls off what has not been heard. */
+export function fightScene(room: Element | null, bout: Bout, at: Layout, { best, other, winner, hard, decided: isDecided }: { best: CatCard; other: CatCard; winner: Who; hard: number; decided: () => void }): () => void {
   const loser: Who = winner === 'you' ? 'foe' : 'you', layer = layerOf(room), px = at.k * at.s, breed: Breed = best.breed;
   const from = at.stand[winner], to = at.stand[loser], way = Math.sign(to.x - from.x), mid = breed === 'scrappy' ? (from.x + to.x) / 2 : to.x, chest = to.y - 62 * at.standU * at.s;
   const pan = panOf(mid, at), theirs = winner === 'foe';
   const on = still() ? 0 : 0.001; // where nothing moves nothing is waited for
-  say('crouch', { pan: panOf(from.x, at), theirs });
-  say(breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard });
+  const heard: Parameters<typeof say>[] = [];
+  heard.push(['crouch', { pan: panOf(from.x, at), theirs }]);
+  heard.push([breed === 'sneaky' ? 'slink' : 'swipe', { after: Math.max(0, bout.hits[0] * on - (breed === 'sneaky' ? 0.48 : 0.11)), pan, theirs, gain: -4 + 4 * hard }]);
   bout.hits.forEach((ms, i) => {
     const last = i === bout.hits.length - 1, much = last ? hard : 0.2 + 0.2 * hard;
     flash(layerOf(room, true), mid - way * 20 * px, chest, (230 + 260 * much) * px, bout.hold * 3, ms - 12);
@@ -36,16 +37,26 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     if (last && hard > 0.3) burst(layer, { ...flies, shape: 'spark', n: Math.round(2 + 6 * hard), ink: ['#fff6d8', '#ffd978'], wide: 170, far: (110 + 130 * hard) * px, sinks: 10 * px, size: 0.55 * Math.max(0.6, px), ms: 420 });
     if (last && hard > 0.2) burst(layer, { x: to.x, y: to.y - 6 * px, way: -90, wide: 170, shape: 'puff', n: Math.round(2 + 4 * hard), ink: ['#fbf4e2', '#e6d6ba'], far: 80 * px, sinks: -12 * px, size: 0.8 * Math.max(0.6, px), ms: 620, after: ms + bout.hold + 250 });
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
-    say(breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -7 + 7 * hard : -9, pan, theirs });
-    if (last && hard > 0.78) say('slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs });
+    heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -7 + 7 * hard : -9, pan, theirs }]);
+    if (last && hard > 0.78) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
   });
   const decided = bout.hits[bout.hits.length - 1];
-  say(hard > 0.7 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard });
-  if (loser === 'you' && hard > 0.4) say('hurt', { after: decided * on, gain: -6 + 5 * hard });
+  heard.push([hard > 0.7 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard }]);
+  if (loser === 'you' && hard > 0.4) heard.push(['hurt', { after: decided * on, gain: -6 + 5 * hard }]);
   const curtain = room?.querySelectorAll('.cats-curtain')[loser === 'foe' ? 0 : 1];
   moves(curtain, [0, 1, -0.6, 0.35, -0.18, 0].map((n) => ({ transform: `rotate(${(-way * n * (0.5 + 2.3 * hard)).toFixed(2)}deg)` })), 1100, { delay: decided + bout.hold, easing: 'ease-in-out' });
   // Behind the hedge they duck when one of theirs is thrown, and look out further when it is one of yours.
   room?.querySelectorAll('.cats-ears').forEach((ears, i) => moves(ears, [{ transform: 'none' }, { transform: `translateY(${loser === 'foe' ? 34 * hard : -16}%)`, offset: 0.2 }, { transform: `translateY(${loser === 'foe' ? 26 * hard : -12}%)`, offset: 0.7 }, { transform: 'none' }], 700, { delay: decided + 60 + i * 25, easing: 'ease-out' }));
+  let off = false, timer = 0;
+  asItMoves(layer, () => {
+    if (off) return;
+    for (const cue of heard) say(...cue);
+    timer = window.setTimeout(isDecided, decided * on * 1000);
+  });
+  return () => {
+    off = true;
+    clearTimeout(timer);
+  };
 }
 
 interface Down { x: number; y: number; who: Who; where: 'hand' | 'sill' | 'house' | 'ears' | 'gone'; place?: PlaceName; card: CatCard | undefined }
@@ -88,15 +99,25 @@ export function downScene(thing: HTMLElement, { x, y, who, where, place, card }:
   }
 }
 
-/** Out of the basket, in a bow, onto the blanket. */
+/** The blanket is off, and there it sits. */
+export function unveilScene(act: Element | null, { x, who, card }: { x: number; who: Who; card: CatCard | undefined }, at: Layout): void {
+  say('whisk', { pan: panOf(x, at), theirs: who === 'foe' });
+  lands(act, heavyOf(card) * 0.6);
+}
+
+const APART = 95; // ms from one cat out of the basket to the next
+let free = 0; // when the next may come
+/** Out of the basket, in a bow, onto the blanket; one after another. */
 export function outOfBasket(thing: HTMLElement, at: Layout): Animation | null {
   const x = at.basket.x - (thing.offsetLeft + thing.offsetWidth / 2), y = at.basket.y - at.basket.w * 0.4 - (thing.offsetTop + thing.offsetHeight * 0.7), high = 90 * at.k * at.s, steps = 8;
   const basket = thing.closest('.cats')?.querySelector('.cats-basket');
-  moves(basket, [0, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 240);
+  const now = performance.now(), delay = Math.max(0, free - now);
+  free = now + delay + APART;
+  moves(basket, [0, -5, 4, -2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 240, { delay });
   return moves(thing, Array.from({ length: steps + 1 }, (_, i) => {
     const t = i / steps, left = 1 - t;
-    return { translate: `${(x * left).toFixed(1)}px ${(y * left - high * 4 * t * left).toFixed(1)}px`, scale: String(0.55 + 0.45 * Math.min(1, t * 1.8)), zIndex: 36 };
-  }), 330 + Math.abs(x) * 0.12, { easing: 'cubic-bezier(.35,.1,.6,1)' });
+    return { translate: `${(x * left).toFixed(1)}px ${(y * left - high * 4 * t * left).toFixed(1)}px`, scale: String(0.55 + 0.45 * Math.min(1, t * 1.8)), opacity: i ? 1 : 0, zIndex: 36 };
+  }), 330 + Math.abs(x) * 0.12, { delay, fill: 'backwards', easing: 'cubic-bezier(.35,.1,.6,1)' });
 }
 
 /** Whose turn it is stirs: your cats bob up one after another, or the ears behind the hedge do. */
@@ -108,4 +129,47 @@ export function turnScene(room: Element | null, yours: boolean): void {
   }
   const hand = [...(room?.querySelectorAll<HTMLElement>('.cats-thing[data-where=hand]') ?? [])].sort((a, b) => a.offsetLeft - b.offsetLeft);
   hand.forEach((cat, i) => moves(cat.querySelector('.cats-act'), [{ transform: 'none' }, { transform: 'scale(1.05, .92)', offset: 0.2, easing: 'ease-out' }, { transform: 'translateY(-11%) translateY(-10px) scale(.97, 1.05)', offset: 0.55, easing: 'ease-in' }, { transform: 'scale(1.06, .93)', offset: 0.82 }, { transform: 'none' }], 380, { delay: i * 45 }));
+}
+
+const homes = (room: Element | null, home: string) => [...(room?.querySelectorAll<HTMLElement>(`.cats-thing[data-home^="${home}"]`) ?? [])];
+const actOf = (thing: Element) => thing.querySelector('.cats-act');
+
+/** A cat is held over a place of yours: who is there already looks up, and the bowl is touched. */
+export function overScene(room: Element | null, place: PlaceName): void {
+  homes(room, `you.${place}`).forEach((cat, i) => {
+    moves(actOf(cat), [{ transform: 'none' }, { transform: 'translateY(-3px) scale(.98, 1.05)', offset: 0.4 }, { transform: 'none' }], 260, { delay: i * 35, easing: 'ease-out' });
+    moves(cat.querySelector('.cats-nod'), [{ transform: 'none' }, { transform: 'translateY(-4px) rotate(-6deg)', offset: 0.3 }, { transform: 'translateY(-4px) rotate(-6deg)', offset: 0.7 }, { transform: 'none' }], 620, { delay: i * 35, easing: 'ease-in-out' });
+  });
+  if (place === 'bowl') moves(room?.querySelector('.cats-bowl[data-who=you]'), [0, 3, -2.4, 1.2, 0].map((n) => ({ transform: `rotate(${n}deg)` })), 300);
+}
+
+/** Everybody at that bowl heaves, three times, and then it comes. As long as the voices `sick` and `splat`. */
+export function sickScene(room: Element | null, who: Who, at: Layout): void {
+  const { bowl } = at[who], px = at.k * at.s * (who === 'foe' ? 0.6 : 1), layer = layerOf(room), heave = (deep: number): Keyframe[] => [{ transform: `translateY(-2%) scale(${1 - deep * 0.5}, ${1 + deep})` }, { transform: `scale(${1 + deep}, ${1 - deep})` }];
+  homes(room, `${who}.bowl`).forEach((cat, i) => moves(actOf(cat), [
+    { transform: 'none' }, ...[0.07, 0.1, 0.15].flatMap((deep, n) => heave(deep).map((k, j) => ({ ...k, offset: (n * 250 + (j ? 190 : 80)) / 1300 }))),
+    { transform: 'translateY(4%) scale(1.22, .7)', offset: 760 / 1300, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: 'scale(.97, 1.04)', offset: 980 / 1300 }, { transform: 'none' },
+  ], 1300, { delay: i * 18 }));
+  for (const [shape, n, size, ink] of [['crumb', 12, 0.34, ['#8fae3c', '#6f8f35', '#b8cf6a']], ['puff', 5, 0.9, ['#a9c257', '#8fae3c']]] as const) {
+    burst(layer, { shape, n, size: size * Math.max(0.5, px), ink, x: bowl.x, y: bowl.y - 60 * px, way: -90, wide: 150, far: 170 * px, sinks: shape === 'crumb' ? 130 * px : -30 * px, ms: 820, after: 720 });
+  }
+  shakes(room, 5 * Math.max(0.6, px), 1, 730);
+}
+
+/** They are well again: up, and a breath of relief. */
+export function wellScene(room: Element | null, who: Who): void {
+  homes(room, `${who}.bowl`).forEach((cat, i) => moves(actOf(cat), [{ transform: 'none' }, { transform: 'scale(1.08, .86)', offset: 0.25 }, { transform: 'translateY(-14%) scale(.96, 1.08)', offset: 0.55 }, { transform: 'scale(1.05, .92)', offset: 0.82 }, { transform: 'none' }], 460, { delay: i * 60, easing: 'ease-out' }));
+}
+
+/** The match is over: in the house that won they jump, on every place, and the points with them; in the other they lie low. The light goes out there (`cats-out`). */
+export function endScene(room: Element | null, winner: Who, at: Layout): void {
+  const loser: Who = winner === 'you' ? 'foe' : 'you', px = at.k * at.s * (winner === 'foe' ? 0.6 : 1), { you, foe } = at, house = winner === 'you' ? you : foe;
+  const jumps = [...homes(room, `${winner}.`)].sort((a, b) => a.offsetLeft - b.offsetLeft), gap = Math.min(70, 520 / Math.max(1, jumps.length));
+  const hop = (high: number): Keyframe[] => [{ transform: 'none' }, { transform: 'scale(1.09, .84)', offset: 0.18, easing: 'ease-out' }, { transform: `translateY(${-high}px) scale(.96, 1.07)`, offset: 0.5, easing: 'ease-in' }, { transform: 'scale(1.1, .84)', offset: 0.78, easing: 'ease-out' }, { transform: 'none' }];
+  jumps.forEach((cat, i) => moves(actOf(cat), hop(46 * px), 430, { delay: 200 + i * gap, iterations: 2 }));
+  homes(room, `${loser}.`).forEach((cat, i) => moves(actOf(cat), [{ transform: 'none' }, { transform: 'scale(1.05, .86)', offset: 0.3 }, { transform: 'scale(1.03, .92)' }], 700, { delay: 100 + i * 20, easing: 'ease-out', fill: 'forwards' }));
+  moves(room?.querySelector(`.cats-score[data-who=${winner}]`), [{ scale: '1' }, { scale: '1.4', rotate: '-4deg', offset: 0.3 }, { scale: '1.22', rotate: '3deg', offset: 0.55 }, { scale: '1.28' }], 620, { delay: 260, easing: 'ease-out', fill: 'forwards' });
+  for (const [i, x] of [house.couch.x + house.couch.w / 2, house.bowl.x, (house.couch.x + house.bowl.x) / 2].entries()) {
+    burst(layerOf(room), { shape: 'heart', n: 5, ink: ['#e04b72', '#f08ab0', '#ffd978'], x, y: house.couch.y - 40 * px, way: -90, wide: 110, far: 190 * px, sinks: -50 * px, size: 0.75 * Math.max(0.55, px), ms: 1300, after: 320 + i * 170 });
+  }
 }

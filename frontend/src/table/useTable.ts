@@ -6,6 +6,7 @@
  * once the board has caught up.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { brought } from './ahead';
 import { TableError, table } from './api';
 import { cardOf, type Held } from './beats';
 import { markRead, wasRead } from './memory';
@@ -115,6 +116,11 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
     // A match opened just now plays from the deal; one come back to is shown as it stands.
     if (opening && held.current.some((s) => s.by === (answer.watch ? 'foe' : 'you'))) setShown(held.current.length - 1);
   }, []);
+
+  useLayoutEffect(() => { // what came with the press that opened it stands with the first picture of the page
+    const page = brought<B>(id);
+    if (page) take(page);
+  }, [id, take]);
 
   const failed = useCallback((e: unknown) => {
     if (e instanceof TableError && (e.status === 404 || e.status === 410)) setGone(e);

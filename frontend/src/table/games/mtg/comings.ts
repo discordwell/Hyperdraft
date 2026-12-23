@@ -42,7 +42,7 @@ const shuttle = (x: number, y: number, w: number, h: number, colours: readonly s
 const stop = (el: HTMLElement) => el.getAnimations().forEach((a) => a.constructor === Animation && a.cancel());
 
 export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | null>): void {
-  const { table: { step, lookingBack }, board, el, card } = usePlay<MagicBoard>();
+  const { table: { step, lookingBack, over }, board, el, card } = usePlay<MagicBoard>();
   const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; active: string } | null>(null);
 
   useLayoutEffect(() => {
@@ -103,6 +103,24 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     // One board, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board]);
+
+  // The match is over: the loser's half runs off the loom (`Bare`), and its threads fly where the weft is just coming out.
+  const ended = useRef(over !== null);
+  useEffect(() => {
+    if (!over || ended.current) return;
+    ended.current = true;
+    if (over.won === null) return;
+    const home = own.current?.getBoundingClientRect(), who = over.won ? 'foe' : 'you', edge = own.current?.parentElement?.querySelector<HTMLElement>(`.ty-bare[data-who=${who}]`), far = edge?.offsetHeight ?? 0;
+    for (const [after, gain] of [[0.25, 0], [0.6, 2], [0.98, 3]] as const) say('unravel', { after, gain });
+    if (!home || !far || still()) return;
+    const dyes = (who === 'foe' ? ['#5a4668', '#7d3f58', '#dcb25c', '#f3e8cc'] : ['#e8655f', '#2c6b3f', '#dcb25c', '#f3e8cc']);
+    for (let i = 0; i < 26; i++) {
+      const t = i / 26, part = t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) ** 2, y = who === 'foe' ? part * far : home.height - part * far;
+      bits.current?.add(burst(wool, { x: home.width * Math.random(), y, dx: Math.random() - 0.5, dy: who === 'foe' ? 0.6 : -0.6, wide: 1.2, n: 5, speed: 420, colours: dyes, after: 220 + t * 1250, size: 1.1, falls: 700, lives: 760 }));
+    }
+    // Once, as it ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [over]);
 
   // Nobody waits for the air: it goes through while the person thinks.
   useEffect(() => {
