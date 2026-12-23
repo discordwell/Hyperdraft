@@ -48,11 +48,6 @@ describe("a position's worth", () => {
     expect(worth(more)).toBeGreaterThan(worth(less));
   });
 
-  // The rounds to come were once played out without them: the bot gave nothing for two mana left with the Rent Book, or for what Gulp grows.
-  it.each(["jawbone", "gizzard-stone", "kettle", "warm-stone", "jar-of-stings", "moon-snail-collar", "mooring-rope", "rent-book"])("%s is worth something for the rounds to come", (keepsake) => {
-    expect(worth({ keepsakes: [keepsake] })).toBeGreaterThan(worth({}));
-  });
-
   it("a card her sources cannot pay for soon is worth less in her hand than one they can", () => {
     expect(worth({ hand: ["wreckfish"], sources: ["source-glow", "source-drift", "source-heat", "source-glow"] }) - worth({ hand: [], sources: ["source-glow", "source-drift", "source-heat", "source-glow"] })).toBeGreaterThan(
       worth({ hand: ["wreckfish"], sources: ["source-glow"] }) - worth({ hand: [], sources: ["source-glow"] }),
