@@ -62,6 +62,12 @@ describe("a card reward", () => {
     });
   }
 
+  it("is passed where the pass pays more than the card is worth", { timeout: 120_000 }, () => {
+    const pays = (gold: number): Game => shelfGame(SIZE, { deck: plain, passPays: { health: 0, gold } });
+    expect(run(pays(1), 1, [[AXE]]).answers).toEqual([`takeCard:${AXE}`]);
+    expect(run(pays(1_000), 1, [[AXE]]).answers).toEqual(["skipCard"]);
+  });
+
   it("takes a card that pays only beside another where the deck holds the other, and passes it where not", { timeout: 120_000 }, () => {
     const holds = (card: CardId): Game => shelfGame(null, { deck: [...plain, card] });
     for (const n of [1, 2]) {
