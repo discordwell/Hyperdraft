@@ -12,8 +12,10 @@ const LAMP = "255, 207, 120";
 const MOON = "214, 236, 246";
 /** The deck's sheet and the piles' of a fight. */
 export const SHEET = `:is(${["deck", "draw", "discard", "burned", "piles"].map((of) => `[data-region="drawer-${of}"]`).join(", ")})`;
+/** Where no place beside the list shows the card and its upgrade already (pages/beside.tsx). */
+const BARE = "body:not(:has(.beside))";
 /** What a right click holds open on a page or in a sheet, where a card has an upgrade to show. */
-const PAIR = `body:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
+const PAIR = `${BARE}:has(.shore, .road-pick, ${SHEET}) .tip[data-pinned]:has([data-upgrade])`;
 const u = (n: number, least?: number): string => (least === undefined ? `calc(${n} * var(--u))` : `max(${least}px, calc(${n} * var(--u)))`);
 const fireInks = Object.entries(fires).map(([name, f]) => `[data-fire="${name}"] { --fire: ${f.light}; --heart: ${f.heart}; }`).join("\n");
 
@@ -23,7 +25,7 @@ body h1, body h2, body h3, body .display, body button { text-transform: none; le
 body .card { font-family: var(--font-body); font-weight: 500; letter-spacing: 0; }
 body .card .display { letter-spacing: 0; }
 body .card-text { text-wrap: pretty; box-sizing: border-box; padding: 0 3px 3px; }
-body .card-kind { font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
+body .card-kind { word-spacing: 0.08em; font-family: var(--font-body); font-weight: 700; font-size: 16px; height: 19px; line-height: 18px; letter-spacing: 0.01em; padding: 0 8px; background: var(--kind, var(--card)); color: var(--card); }
 body .card-kind::first-letter { text-transform: uppercase; }
 /* A page of a few large cards draws them larger as a whole. */
 body .deal-card .card-kind { font-size: 10.5px; height: 13px; line-height: 13px; padding: 0 7px; }
@@ -33,18 +35,20 @@ body .card-window { border-radius: 4px !important; border-color: var(--kind, var
 body .tip { padding: 10px 14px !important; --fs-sm: 16px; --fs-xs: 14px; }
 body .tip .display:not(.card *) { text-transform: none !important; letter-spacing: 0 !important; font-size: 21px !important; line-height: 1.2 !important; }
 body .tip [data-upgrades] > .small { text-transform: none !important; letter-spacing: 0 !important; font-size: 15px !important; font-weight: 700; }
-body .tip:has([data-upgrade]) [data-explain-words] { display: none; }
+${BARE} .tip:has([data-upgrade]) [data-explain-words], body:has(.beside) .tip [data-upgrades] { display: none; }
 /* A right click on a page of cards: the card and what it becomes stand side by side, and the rest of the page goes dark. */
 ${PAIR} { background: none; border-color: transparent !important; box-shadow: none !important; outline: none !important; overflow: visible !important; padding: 0 !important; }
 ${PAIR} :is([data-tip-head] .display, [data-held-mark]) { display: none !important; }
 ${PAIR} [data-explain-card], ${PAIR} [data-upgrades] { margin: 0 !important; }
 ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; font-family: var(--font-display); font-weight: 400 !important; font-size: 23px !important; line-height: 1.2; color: rgb(${LAMP}); text-shadow: 0 0 12px rgb(${NIGHT}), 0 0 4px rgb(${NIGHT}); }
-${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
+${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; font-size: 15px; }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
-.gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
-.gem svg { display: block; overflow: visible; }
+${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+/* A card's rarity: its frame's colour, and a word before its kind where a card is read whole. It was a diamond or a star in the foot of the frame: "small signs without words" (a stranger, 2026-12-23). */
+.card[data-rarity="uncommon"] .card-kind::before { content: "Uncommon "; }
+.card[data-rarity="rare"] .card-kind::before { content: "Rare "; }
+[data-zone="hand"] .card-kind::before { content: none !important; }
 .card { --kind: #44607c; isolation: isolate; }
 .card[data-card-kind="attack" i] { --kind: #a8404a; }
 .card[data-card-kind="skill" i] { --kind: #1f7183; }
@@ -102,11 +106,7 @@ ${fireInks}
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
-.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms, opacity 140ms; }
-.shore button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 ${u(34)} rgba(${LAMP}, 0.32); }
-.shore button.go:hover { background: #ffe0a4; }
-.shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
-.shore button.quiet:hover { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
+.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 18)}; line-height: 1; }
 
 ${cornerStyle}
 /* The lantern, and whatever else stands at the side */
@@ -132,12 +132,13 @@ ${cornerStyle}
 @keyframes moth-flap { from { transform: scaleX(1); } to { transform: scaleX(0.35); } }
 
 /* What a fight paid */
-.paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
-.paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
+.paid { display: flex; flex-direction: column; gap: ${u(12)}; align-items: center; }
+.paid-row { display: flex; flex-direction: column; align-items: center; gap: ${u(8, 4)}; font-family: var(--font-display); font-size: ${u(26, 17)}; line-height: 1; white-space: nowrap; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
 .paid-row i[data-counted] { display: flex; align-items: center; width: auto; }
 .paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
-.paid-row i[data-counted] b + b { margin-left: ${u(-8, -4)}; }
+/* The more there are the closer they lie: a boss's five ran the sum off the page (a stranger, 2026-12-23). */
+.paid-row i[data-counted] b + b { margin-left: calc(${u(-4, -2)} * clamp(2, var(--of) * 2 - 4, 8)); }
 .paid-row i[data-counted] b:nth-child(even) { translate: 0 ${u(9, 4)}; }
 
 /* Things to choose, standing on the quay with their words under them */
@@ -164,24 +165,30 @@ ${cornerStyle}
 
 /* Cards to choose: the cards are the page */
 .deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
-.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
+.deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px 30px; -webkit-mask: linear-gradient(#000 calc(100% - 30px), transparent); mask: linear-gradient(#000 calc(100% - 30px), transparent); scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
 .deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: filter 180ms; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled:not([data-chosen]) .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
   .shore button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: translateY(${u(-10)}); filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.55)); z-index: 1; }
+  /* In a list the place beside it is what rises. */
+  .shore [data-listed] button.deal-card:not(:disabled):is(.shore:not([data-unmoved]) *:hover, :has([data-held-card])) { transform: none; filter: drop-shadow(0 0 ${u(9)} rgb(${LAMP})); }
 }
-/* A card to be made better: the card as it is comes out from under it, what will change struck out, and the rest stand back. */
-.shore-study .deal > * { position: relative; transition: filter 180ms; }
-.shore-study .deal > [data-over] { z-index: 2; }
-.shore-study:not([data-unmoved]) .deal:has(> [data-over]) > :not([data-over]) { filter: brightness(0.5) saturate(0.8); }
-.was-card { position: absolute; top: 7%; right: calc(100% + ${u(12, 8)}); pointer-events: none; filter: drop-shadow(0 ${u(8)} ${u(14)} rgba(${NIGHT}, 0.7)) brightness(0.88) saturate(0.7); animation: was-comes calc(240ms * var(--pace, 1)) cubic-bezier(0.2, 0.8, 0.3, 1) both; }
-.was-card[data-side="right"] { right: auto; left: calc(100% + ${u(12, 8)}); --from: -45%; }
-.shore[data-unmoved] .was-card { visibility: hidden; }
-.was-card > .deal-face { transform-origin: 0 0; }
-.was-card .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
-@keyframes was-comes { from { opacity: 0; translate: var(--from, 45%) 0; } }
+/* Beside a list, in one place always: the card pointed at, large, and what it becomes (pages/beside.tsx). */
+.shore-main:has(> .beside) { flex-direction: row; }
+.shore-main > .beside + .deal { flex: 0 1 auto; width: auto; }
+[data-listed] .card * { pointer-events: none; }
+.beside { flex: none; pointer-events: none; }
+.beside-shown { display: flex; align-items: center; justify-content: center; gap: var(--apart); position: relative; }
+.beside[data-stacked] .beside-shown { flex-direction: column; }
+.beside-card { position: relative; flex: none; border-radius: ${u(14)}; filter: drop-shadow(0 ${u(12)} ${u(20)} rgba(${NIGHT}, 0.7)); }
+.beside-card + .beside-card { filter: drop-shadow(0 0 ${u(26)} rgba(${LAMP}, 0.42)); }
+/* The way from the one to the other. */
+.beside-card + .beside-card::before { content: ""; position: absolute; left: calc(var(--apart) / -2 - 7px); top: 50%; width: 11px; height: 11px; margin-top: -8px; border: solid rgb(${LAMP}); border-width: 3px 3px 0 0; rotate: 45deg; }
+.beside[data-stacked] .beside-card + .beside-card::before { left: 50%; top: calc(var(--apart) / -2 - 9px); margin: 0 0 0 -7px; rotate: 135deg; }
+.beside [data-struck] .card-new { background: none; box-shadow: none; color: #8c2f3a; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.beside-drawer { position: absolute; top: 74px; bottom: 74px; display: flex; align-items: center; pointer-events: none; }
 /* The thread that sews it (sewn.ts). */
 .seam { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; z-index: 2; }
 .seam path { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
@@ -198,12 +205,10 @@ ${cornerStyle}
 .setting-out { display: flex; align-items: flex-end; justify-content: center; gap: ${u(90, 20)}; width: 100%; }
 .setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
 .ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
-.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms, opacity 140ms; line-height: 1.3; }
+.shore button.way { text-align: left; padding: ${u(20, 9)} ${u(32, 22)} ${u(21, 10)}; display: flex; flex-direction: column; gap: ${u(4)}; line-height: 1.3; }
 .way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
 .way span { font-family: var(--font-body); font-weight: 500; font-size: ${u(19, 12.5)}; }
-.shore button.way[data-on] { border-color: rgb(${LAMP}); background: rgba(${LAMP}, 0.1); color: var(--paper); }
 .shore button.way[data-on] b { color: rgb(${LAMP}); }
-.shore button.way:not([data-on]):hover { border-color: rgba(${MOON}, 0.6); }
 .ways[data-small] { flex-direction: row; flex-wrap: wrap; margin-top: ${u(16)}; }
 .ways[data-small] .way { padding: ${u(8)} ${u(16)}; }
 .ways[data-small] .way span { display: none; }
@@ -249,9 +254,9 @@ ${cornerStyle}
 .story-row { width: min(92%, ${u(760, 520)}); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
 .story-row > :first-child { justify-self: start; }
 .story-row > :last-child { justify-self: end; }
-.story button { text-transform: lowercase; border-radius: 999px; padding: 0 26px; min-height: 50px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); font-size: 21px; }
+.story button { text-transform: lowercase; padding: 0 28px; min-height: 50px; font-size: 21px; }
 .story button::first-letter { text-transform: uppercase; }
-.story button[data-control="intro-continue"] { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
+.story-row [data-control="rules"] { align-self: center !important; width: 50px; min-width: 50px; height: 50px; padding: 0 !important; }
 .story[data-still] * { animation: none !important; }
 @keyframes story-in { from { opacity: 0; } }
 @keyframes story-nears { from { scale: 1.05; } }
@@ -288,6 +293,12 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 @keyframes lock-shut { from { opacity: 0; transform: translateY(-14px) scale(1.5); } }
 @keyframes lock-clear { from { background: rgba(46, 54, 80, 0.66); } }
 @keyframes lock-fall { 0% { opacity: 1; transform: none; } 14% { transform: translateY(-5px) scale(1.12); } 34% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(74px) rotate(24deg); } }
+@keyframes sign-deed {
+  28% { translate: 0 -10px; scale: 1.34; opacity: 1; filter: brightness(1.7); animation-timing-function: ease-in-out; }
+  44% { translate: 0 -10px; scale: 1.34; opacity: 1; filter: brightness(1.7); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6); }
+  78% { translate: 0 86px; scale: 0.62; opacity: 0.85; filter: brightness(2.2); }
+  100% { translate: 0 100px; scale: 0.4; opacity: 0; }
+}
 @keyframes lock-bow { from { transform: none; } }
 
 /* A page comes piece by piece: its line, what it offers one after another, then the ways on. \`--n\` is a thing's place in the row, \`--pace\` the speed asked for (0.5 is fast). */
@@ -337,8 +348,6 @@ ${SHEET}[data-sheet] { padding: 6px 12px 0 !important; }
 /* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
 [data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
 ${SWELL_CSS}
-/* A button gives under the finger. */
-:is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }

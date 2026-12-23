@@ -5,6 +5,8 @@
 // - `comesBack`: and each shape one of those bosses rises as. The boss's own page says that it comes back from the start,
 //   as its plate does; a shape's page, with its health and moves, opens once it has stood in front of the player.
 // - `differ`: the front page's word on what this game does that others do not.
+// - `drawn`, `files`: its cards, keepsakes and waters are drawn in code (client/art.tsx); its foes stand in files of their own.
+// - `look`: the game's own inks and letters (look.ts).
 // - `own.caseParts`: who comes into a fight once its first foes have fallen (foes.ts).
 // - `own.enemyParts`: the moves of a foe whose next one hangs on what you do, by its rule (foes.ts).
 
@@ -13,6 +15,14 @@ import { game } from "../content/index.ts";
 import { WICK_TUNING, darkRule, flameOf } from "../mechanics/wick.ts";
 import type { Trait } from "../mechanics/foes.ts";
 import { caseParts, enemyParts } from "./foes.ts";
+import { FRONT, LOOK } from "./look.ts";
+
+const PICTURES = "yard/games/mothlight/client/pictures";
+/** Each foe as it stands in the fights, lit, from the file the last page shows it by (export-panels.mjs draws them), and the opening's first picture. */
+const files: Readonly<Record<string, string>> = {
+  [FRONT]: `${PICTURES}/harbour.webp`,
+  ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `${PICTURES}/cast/foe-${id}.webp`])),
+};
 
 const comesBack: ComesBack = Object.fromEntries(
   Object.values(game.content.enemies).flatMap((foe) =>
@@ -60,4 +70,4 @@ const differ: PackWikiData["differ"] = {
   ],
 };
 
-export const wikiData: PackWikiData = { foldsFrom: 2, comesBack, differ, own: { enemyParts, caseParts } };
+export const wikiData: PackWikiData = { drawn: "client", files, look: LOOK, foldsFrom: 2, comesBack, differ, own: { enemyParts, caseParts } };

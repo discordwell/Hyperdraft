@@ -246,12 +246,12 @@ it("lays the place the dark has taken over the last card, as each card lies over
   expect(Number(/data-region="lost-to-dark"[^>]*z-index:(\d+)/.exec(html)?.[1])).toBe(Math.max(...layers) + 1);
 });
 
-// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Choose your lantern", the first words of a run.
+// Regression (750 by 340, 2026-12-23): the middle lantern stood over "Take one with you", the first words of a run.
 it("heads the lanterns in the strip on a phone too low to stand them under it", () => {
   const first = client.engine.newRun({ seed: 3, difficulty: "regular", variant: null }, client.engine.profiles.fresh);
   for (const [w, h] of [[750, 340], ...PHONES] as const) {
     const html = drawn(first, phoneBox(w, h));
-    expect.soft(html, `${w} by ${h}`).toContain("Choose your lantern");
+    expect.soft(html, `${w} by ${h}`).toContain("Take one with you");
     expect.soft(html.includes('data-strip=""'), `${w} by ${h}`).toBe(h < 390);
   }
 });

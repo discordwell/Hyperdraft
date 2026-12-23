@@ -57,6 +57,18 @@ describe("the crowd on the page", () => {
     }
   });
 
+  // Regression (2026-12-23, a player's film): RIDE ON was there to press while they asked, and their turn played behind the question.
+  it("keeps the turn from ending while they ask, and says so at the button", () => {
+    for (const size of SIZES) {
+      const button = (s: GameState): string => /<button[^>]*data-control="end-turn"[^>]*>/.exec(page(s, size))![0];
+      expect(button(asked), `${size}`).toMatch(/disabled/);
+      expect(button(asked)).not.toContain("data-action-key");
+      expect(page(asked, size)).toContain("Answer them first");
+      expect(button(called("flip"))).toContain('data-action-key="endTurn:ride"');
+      expect(page(called("flip"), size)).not.toContain("Answer them first");
+    }
+  });
+
   it("holds up the kind she called from then on, counting that kind and no other", () => {
     for (const size of SIZES) {
       expect(sign(page(called("flip"), size))).toEqual(["flip", "0"]);

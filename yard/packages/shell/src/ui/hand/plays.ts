@@ -209,6 +209,9 @@ export function dropCard(card: Playable, spots: readonly Spot[], over: string | 
   return pressSpot(card, spot, held.marked);
 }
 
+/** Whether a card let go on the open table has to be told where: it stays up, for it has several places and none of them is there. */
+export const asksWhich = (spots: readonly Spot[], over: string | null, then: Then): boolean => then.t === "up" && over !== null && spots.length > 1 && !spots.some((s) => s.id === over);
+
 /** What Enter does with the card up: plays it where it has one place or something marked; else null, and its places are next. */
 export function enterCard(card: Playable, spots: readonly Spot[], marked: readonly string[]): Then | null {
   if (card.any !== undefined) {

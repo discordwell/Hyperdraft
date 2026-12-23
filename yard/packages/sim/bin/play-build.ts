@@ -31,7 +31,7 @@
 //                      each card offered, or none (src/trial-draft.ts), or deck: by trials too, and a deck that is chosen
 //                      from a collection made better by them between fights (src/deck-trials.ts). --draft own: strongest by its own choice, whatever
 //                      was measured
-//   --opens CARD       takes that card at the run's first choice wherever it is laid out there, whatever the player would
+//   --opens THING      takes that card or relic at the run's first choice wherever it is laid out there, whatever the player would
 //                      (src/opening.ts), and plays on as it is: what an opening is worth to one that passes it over
 //   --seeds POOL       dev or confirm; --from K starts K seeds in (default 0); --runs N (default 20)
 //   --acts             each row says, turn by turn, what there was to do, what was done and what the foes did, and every
@@ -40,7 +40,8 @@
 //   --again FILE       the runs of rows made with --acts gone through again by their own actions: no player thinks, so
 //                      it takes a second a run, and a newer --acts reads them anew
 //   --again ROWS --given FILE   fights of those runs begun anew by the player, each as it came to be and with each thing of
-//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards". --tiers
+//                      FILE given (src/given.ts): [{"id": "Mailbag", "relics": ["mailbag"], "acts": [2, 3]}], or "cards"; or
+//                      {"id": "Rookery", "room": "moth_3_rookery", "acts": [3]}: that fight in its place. --tiers
 //                      elite,boss says which kinds of fight (the default), --each N how many of every act and kind (8)
 //   --positions FILE   in place of whole runs, fights set up by hand (src/position.ts), each with the shuffles of N seeds,
 //                      by the player and by the line that goes with it: whether it finds what is there to be done

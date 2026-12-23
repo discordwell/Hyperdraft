@@ -79,7 +79,7 @@ async function draw(a: Ask) {
   page.insertAdjacentHTML('beforeend', `<div style="position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;background:linear-gradient(to top,#071529a0,transparent 12%),radial-gradient(ellipse at center,transparent 57%,#01071666)"></div>`);
   const plate = (b: { x: number; y: number; w: number; h: number }) => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="4" fill="#171b25e8" stroke="#67646a"/>`;
   const sign = (p: { x: number; y: number }) => `<rect x="${p.x-23}" y="${p.y-26}" width="46" height="26" rx="4" fill="#171b25" stroke="#434d61"/><text x="${p.x}" y="${p.y-7}" text-anchor="middle" fill="#fff" font-family="sans-serif" font-size="18">6</text>`;
-  if (!a.bare) page.insertAdjacentHTML('beforeend', `<svg style="position:absolute;inset:0" width="${box.size.w}" height="${box.size.h}"><rect y="${l.bandTop}" width="${box.size.w}" height="${box.size.h-l.bandTop}" fill="#171b25"/>${[l.hero.plate, ...l.foes.map((f) => f.plate), l.line].map(plate).join('')}${l.foes.map((f) => sign(f.intent)).join('')}${marks.join('')}</svg>`);
+  if (!a.bare) page.insertAdjacentHTML('beforeend', `<svg style="position:absolute;inset:0" width="${box.size.w}" height="${box.size.h}"><rect y="${l.kerb.y}" width="${box.size.w}" height="${box.size.h-l.kerb.y}" fill="#171b25"/>${[l.hero.plate, ...l.foes.map((f) => f.plate), l.line].map(plate).join('')}${l.foes.map((f) => sign(f.intent)).join('')}${marks.join('')}</svg>`);
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   const share = (n: number, of: number) => Math.round(1000*n/of)/1000;
   const stand = l.foes.map((f) => ({ feet: share(f.feet.x-r.x, r.w), number: share(f.intent.y-r.y, r.h) }));

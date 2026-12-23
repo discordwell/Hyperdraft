@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { Action, ActionKey, GameState, Mechanic } from "@yard/core";
 import { actionKey, deckCards, legalActions, observe, playActionsOf, step } from "@yard/core";
 import type { Bot, BotSpec, Plan } from "../src/index.ts";
-import { T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, longestTurn, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, probeDefaults, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
+import { LoopFinder, T2_DEFAULTS, Waiter, decisionKind, greedyPolicy, lethalOnTheLast, listsMoves, makeBot, newStats, optionsOf, planWords, playMeasuredRun, playWaitFight, playsOf, rand, sameMove, searchTurn, simIn, triedLines, turnMoves } from "../src/index.ts";
 import { RunRecord } from "../src/kit-record.ts";
 import { CALL, GUARD, JAB, ONE, PASSED, SWING, TWO, smithy, smithyGame, smithyTurn } from "./ways-game.ts";
 
@@ -60,15 +60,16 @@ describe("the players on a game whose module lists moves of its own", () => {
     expect(whole.home).toBeUndefined();
   });
 
-  it("the waiter waits with acts and ways too, and the loop probe ends its turns", () => {
+  it("the waiter waits with acts and ways too, and the search for turns without end plays its cards", () => {
     const start = smithyTurn(game, [SWING, CALL, GUARD, JAB], { rest: [GUARD, SWING, CALL, GUARD, GUARD, SWING], edit: foe(30) });
     for (const mode of ["search", "safe"] as const) {
       const waiter = new Waiter(game, makeBot(game, { bot: "greedy" }), 2, mode, { ...T2_DEFAULTS, maxSteps: 600 });
       expect(playWaitFight(game, start, waiter, 30).turns).toBeGreaterThan(2);
       expect([...waiter.line.keys()].join(", ")).toMatch(/Guard|Call|forge|end the turn/);
     }
-    const probe = longestTurn(game, { cards: [{ card: CALL, upgraded: true }, { card: JAB, upgraded: false }], relics: [] }, { ...probeDefaults(game), caseId: ONE, tries: 2 });
-    expect(probe.plays).toBe(2);
+    const finder = new LoopFinder(game, ONE);
+    finder.measure(1);
+    expect([finder.moved, finder.feeds.has(`${CALL}+`)]).toEqual([true, true]);
   });
 });
 

@@ -45,9 +45,13 @@ export const LEAD_PIPE = relic("lead_pipe", "Lead Pipe", "uncommon", [
   { on: "enemyDefeated", when: null, effect: [{ op: "gainGrit", n: 2 }] },
 ]);
 
-export const PRIZE_BELT = relic("prize_belt", "Prize Belt", "rare", [
-  { on: "enemyDefeated", when: null, effect: [draw(1), { op: "if", cond: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, then: spendOneMore, else: [] }] },
-]);
+/** In its own words, the engine's sentence for the stop at 3 being as long again as the rest. */
+export const PRIZE_BELT: RelicDef = {
+  ...relic("prize_belt", "Prize Belt", "rare", [
+    { on: "enemyDefeated", when: null, effect: [draw(1), { op: "if", cond: { cond: "compare", of: { count: "spendLimit" }, atMost: 2 }, then: spendOneMore, else: [] }] },
+  ]),
+  says: "When an enemy falls or flees on your turn, draw 1 card, and you may spend 1 more, up to 3.",
+};
 
 export const FIGHT_CARD = relic("fight_card", "Fight Card", "common", [
   { on: "enemyDefeated", when: null, effect: [apply("exposed", 2, allEnemies)] },

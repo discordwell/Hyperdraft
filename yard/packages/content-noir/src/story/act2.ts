@@ -192,12 +192,11 @@ export const act2Leads: readonly LeadStory[] = [
 export const act2DaysOff: readonly DayOffStory[] = [
   // Pictures with no words (seams.pictures.md, Act 2's office): Doc at six sewing Augie's arm; Dot across the desk with
   // the colliery's safety reports; Rosa behind her bar at the Gilded Bell, pouring.
-  { act: 2, kind: "rest", picture: "dayoff/rest.a2", speaker: "augie", knows: [], line: [] },
-  { act: 2, kind: "study", picture: "dayoff/study.a2", speaker: "augie", knows: [], line: [] },
+  { act: 2, kind: "rest", picture: "dayoff/rest.a2", speaker: "augie", line: [] },
+  { act: 2, kind: "study", picture: "dayoff/study.a2", speaker: "augie", line: [] },
   {
-    act: 2, kind: "fence", picture: "dayoff/shop.a2", speaker: "bust/rosa", knows: ["lantern", "precinct", "docks", "street"],
+    act: 2, kind: "fence", picture: "dayoff/shop.a2", speaker: "bust/rosa",
     line: [],
-    hands: {},
   },
 ];
 

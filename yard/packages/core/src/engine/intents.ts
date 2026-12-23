@@ -150,12 +150,12 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * "turn+1 or turn+2" is tossed (rule 178), so the tell of a wave due next turn
  * shows with it (rule 179).
  */
-export function showIntents(es: EncSim, turn: number): void {
+export function showIntents(es: EncSim, turn: number, atIt: ReadonlySet<string> = new Set()): void {
   // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move,
-  // but for one who is at something already (PatternDef.atIt).
+  // but for one who is at something already (PatternDef.atIt, or `atIt` here: EnemySlot.hardAtIt, by its origin).
   const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
-    if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true) {
+    if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true && !atIt.has(e.origin)) {
       e.justIn = true;
       showEnemyIntent(es, e.uid, turn + 1);
       continue;

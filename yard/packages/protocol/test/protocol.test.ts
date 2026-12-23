@@ -149,7 +149,7 @@ describe("the text screen", () => {
   const lines = text.split("\n");
 
   it("starts with the run line", () => {
-    expect(lines[0]).toBe("Act 1, day 1 (regular). HP 68/70, gold 99, deck 4");
+    expect(lines[0]).toBe("Act 1, day 1 (regular). HP 68/70, money 99, deck 4");
   });
 
   it("marks the current step and shows progress on the case track", () => {
@@ -216,7 +216,7 @@ describe("the text screen", () => {
     });
     expect(elite.split("\n").slice(1)).toEqual(["Choose a relic:", "  Matchbook: Text.", "  Umbrella: Rain.", "Actions:", "  1. take Matchbook", "  2. take Umbrella"]);
     const over = renderObservation({ ...NOIR_VOCABULARY, run: base.run, screen: { view: "over", result: "won", ending: [] }, legal: [] });
-    expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, gold 99, deck 4", "The run is won."]);
+    expect(over.split("\n")).toEqual(["Act 1, day 1 (regular). HP 68/70, money 99, deck 4", "The run is won."]);
   });
 });
 
@@ -232,7 +232,7 @@ describe("the Ashworth Study screen", () => {
 
   it("prints the optional step's reward and the rival's result beside the case, each flag with what it records (rule 103)", () => {
     // The flags' meanings in the words table's words (2026-12-09).
-    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives 10 gold and sets *cufflink* (You took a cufflink off Mr. Ashworth's desk).");
+    expect(lines).toContain("  [now]  Optional: Pocket the cufflink: 1 of key, 0 of 1. Reward: gives $10 and sets *cufflink* (You took a cufflink off Mr. Ashworth's desk).");
     // The Rewrite by its step's name (Words.rewriteBy, 4d item 3).
     expect(lines).toContain('  Rival: The butler burns the letter: "The locked cabinet" now asks 4 of book, and set *letter_burned* (The butler burned the letter). Meter 0 of 2');
   });

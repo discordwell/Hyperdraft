@@ -27,8 +27,9 @@ import { turnOf } from "../turn.tsx";
 const inFight = (s: GameState): boolean => s.screen.screen === "encounter";
 const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer }) as unknown as Store<GameShape>;
 /** What the button of this landing says it takes: a number, or null where some of it is hidden. */
+const foot = (e: End, hp: number): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide: 148 })));
 function drawn(e: End, hp: number): number | null {
-  const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(LandHarm, { end: e, hp, phone: false, wide: 148 })));
+  const html = foot(e, hp);
   const said = /data-land-takes="([^"]*)"/.exec(html)?.[1];
   if (said === "none" || said === undefined) return 0;
   if (!/^\d+$/.test(said)) return null;
@@ -87,6 +88,25 @@ describe("a landing's button", () => {
     const e = lands(s).find((x) => x.wins)!;
     expect(e.after?.takes).toBe(0);
     expect(endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(7);
+  });
+
+  // Regression (2026-12-23, a stranger on Hard): the room's sign said 6, the landing took 24, and nothing said that the other
+  // 18 were their hits (his who stepped in, as the rule then was).
+  it("says the room's price and their hits apart in The Play, Again", () => {
+    const s = edit(game, lineFor(unhurt(fightOf(game, fight("a3-rewrite"), DECK, { difficulty: "hard", act: 3, hp: 60 } as never)), 40), (es) => void (lineIn(game, es.state).grip = 3));
+    const e = lands(s)[0]!;
+    const two = /data-land-two="(\d+)\+(\d+)"/.exec(foot(e, s.run.hp))!.slice(1).map(Number);
+    expect([two[0], two[1]! > 0, two[0]! + two[1]!]).toEqual([3, true, e.after!.takes]);
+    expect(s.run.hp - endTurn(game, s, e.key.replace("endTurn:", "")).state.run.hp).toBe(e.after!.takes);
+    // Of one thing alone there is nothing to tell apart.
+    const loose = edit(game, s, (es) => void (lineIn(game, es.state).grip = 0));
+    expect(foot(lands(loose)[0]!, s.run.hp)).not.toContain("data-land-two");
+  });
+
+  it("says 0 where her turn goes on, as everywhere", () => {
+    const s = lineFor(fightOf(game, fight("a1-first-boots"), DECK, { difficulty: "hard", act: 1, hp: 60, parts: ["double_set"] } as never), 5);
+    const e = lands(s)[0]!;
+    expect([e.goesOn, e.after?.takes, foot(e, 60).includes(">0<")]).toEqual([true, 0, true]);
   });
 
   // Regression (2026-12-23, a fresh player on Hard): ALL DOWN with no heart on it, and 39 health became 33.
