@@ -141,6 +141,7 @@ export const slice: Slice<Shape> = {
     legal: i.legal,
     aim: i.local.aim,
     over: i.local.over ?? null,
+    heard: i.local.heard ?? null,
     rest: i.local.rest,
     scene: i.local.scene,
     told: i.local.told,
@@ -159,6 +160,8 @@ export const slice: Slice<Shape> = {
         return { ...local, aim: msg.card };
       case "drop":
         return { ...local, aim: null };
+      case "heard":
+        return { ...local, heard: { n: (local.heard?.n ?? 0) + 1, what: msg.what, ...(msg.step === undefined ? {} : { step: msg.step }) } };
       case "over":
         return { ...local, over: msg.on };
       case "rested":

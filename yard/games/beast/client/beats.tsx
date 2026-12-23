@@ -643,7 +643,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
   // He slams the door, by the card that does it or by his own act; the cell sits down in its cages on the caged events
   // after it (`cellBeats`), as the door lands.
-  shut: (_e, cue, at) => (cue.within.some((b) => b.block === "play") || at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: DOOR, as: "attack", ms: ACT_MS }, hold(ACT_LEAD, at)]),
+  shut: (_e, cue, at) => (cue.within.some((b) => b.block === "play") || at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: DOOR, as: "attack", ms: ACT_MS }, { beat: "sound", sound: "beast.leaps" }, hold(ACT_LEAD, at)]),
   // A Hundred Days shuts its one by itself: a beat, then its cell on the caged event after.
   locked: (_e, _cue, at) => [hold(HOLD.door, at)],
   burst: (_e, cue, at) => burstBeats(cue, at),
