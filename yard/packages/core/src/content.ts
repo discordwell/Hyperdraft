@@ -304,7 +304,12 @@ export type EnemyDef = {
    * Beaten, he lies still for your next `after` turns, then stands with this share of his full health, until his part in
    * the case is done (engine/down.ts). Absent: beaten is beaten.
    */
-  readonly getsUp?: { readonly after: number; readonly healthBps: Bps };
+  readonly getsUp?: {
+    readonly after: number;
+    readonly healthBps: Bps;
+    /** On Hard, he is up with your next turn whatever `after` says, for as long as one of these stands (`stands`), or none of them does. */
+    readonly soon?: { readonly who: EnemyId; readonly stands: boolean };
+  };
   /** One of several who are the same man: health any of them loses, and a status any of them gets, all of his kind here lose and get. */
   readonly shares?: true;
   /** Not yours to hit: no card aims at him, and a hit or a status on every enemy passes him by. A trait of his says why. */

@@ -131,7 +131,7 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
   const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
-  const turns = props.swap === null ? d.up - m.pv.turn : 1;
+  const turns = props.swap === null ? (who?.up ?? d.up) - m.pv.turn : 1;
   const hp = props.swap ?? who?.hp;
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
   const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });

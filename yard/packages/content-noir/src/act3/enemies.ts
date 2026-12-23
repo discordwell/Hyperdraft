@@ -8,7 +8,7 @@ import type { ActionDef, EnemyDef, PatternDef } from "@yard/core";
 import { enemyId, stepKey } from "@yard/core";
 import { CHALKED_PALM } from "../cards/junk.ts";
 import { LETTER_BURNED, LETTER_FOUND } from "../act1/flags.ts";
-import { HESITATES, action, advance, allEnemies, also, apply, asksMore, atIt, attack, cycle, gainBlock, onceFilled, onTheCase, player, self, summon, takesOff, throughBlock } from "../dsl.ts";
+import { HESITATES, action, advance, allEnemies, also, apply, asksMore, atIt, attack, cycle, fill, gainBlock, onceFilled, onTheCase, player, self, summon, takesOff, throughBlock } from "../dsl.ts";
 
 export const LAMPLIGHTER = enemyId("lamplighter");
 export const MASKED_GUEST = enemyId("masked_guest");
@@ -125,8 +125,8 @@ export const DOWNBEAT_ALONE = action("downbeat_alone", "Nobody Sings", [apply("g
 /** Story v2 C9: Graves's knife, twice in his cycle. */
 const ringForHelp = action("ring_for_help", "Ring for Help", [summon(GUEST_FROM_BELOW, 1, 1)]);
 const enterIt = action("enter_it_in_the_book", "Enter It in the Book", [attack(12), throughBlock({ op: "addJunk", card: CHALKED_PALM, to: "drawTop" }), apply("grit", 1, self)], "club");
-/** On Hard he has the book open as you walk in (cases.ts everyDeath), and strikes at what he finds. */
-export const FINDS_YOUR_PAGE = onTheCase("lips", action("finds_your_page", "Finds Your Page", [apply("exposed", 2, player)]));
+/** On Hard he has the October book open as you walk in (cases.ts everyDeath): let him read you your page and you see the others, and it takes up your time. */
+export const FINDS_YOUR_PAGE = onTheCase("lips", action("finds_your_page", "Finds Your Page", [fill(2), { op: "nextEnergy", n: -1 }]));
 const carvingKnife = action("carving_knife", "Carving Knife", [attack(18)], "knife");
 
 /** The new man at Tuesday's fire (act2/enemies.ts `act2OnTheCase` says what he is for): every question to the old man, he answers. Once Tuesday has talked he goes back into the dark, as they all do when a step fills. */

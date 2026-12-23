@@ -73,6 +73,15 @@ export function layDown(es: EncSim, e: EnemyState): number {
   return up;
 }
 
+/** Whether somebody or something here has him up with your next turn, whatever his own time is (content `EnemyDef.getsUp.soon`). */
+export function upSoon(es: EncSim, enemy: EnemyId): boolean {
+  const soon = getsUpOf(es, enemy)?.soon;
+  return soon !== undefined && es.run.difficulty === "hard" && es.enc.enemies.some((e) => e.enemy === soon.who) === soon.stands;
+}
+
+/** The turn one of those lying stands on, as things are now. */
+export const upOf = (es: EncSim, d: DownState): number => (upSoon(es, d.enemy.enemy) ? Math.min(d.up, es.enc.turn + 1) : d.up);
+
 /** Those lying now. */
 export const lying = (es: EncSim): readonly DownState[] => es.enc.down ?? [];
 
@@ -110,7 +119,7 @@ export function lyingLeave(es: EncSim, on: "anyStepFilled"): void {
 
 /** At the end of the enemy turn: whoever's turn is the next one stands, at his old place in the row (uids rise as people arrive). */
 export function standUp(es: EncSim): void {
-  for (const d of [...lying(es)]) if (d.up <= es.enc.turn + 1 && es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
+  for (const d of lying(es).filter((x) => upOf(es, x) <= es.enc.turn + 1)) if (es.enc.outcome === null) stand(es, d, standingHealth(es, d.enemy));
 }
 
 /** One of those lying stands, with this much health. */

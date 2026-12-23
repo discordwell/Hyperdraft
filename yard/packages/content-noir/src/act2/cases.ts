@@ -86,7 +86,7 @@ export const steward: CaseDef = {
   beats: [
     together(
       step("the_site_office", "The site office", [symbols(2, "key")], { at: 0.12, pose: "key", subject: { thing: "the office door", at: { x: 0.21, lift: 0.42 } }, onFill: [call], hardOnFill: [] }),
-      step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call], hardOnFill: [fleeAll(SANDHOG), call, call] }),
+      step("the_men_who_wont_say_his_name", "The men who won't say his name", [symbols(3, "lips")], { at: 0.3, pose: "lips", onFill: [fleeAll(SANDHOG), call], hardOnFill: [fleeAll(SANDHOG), { op: "call", waves: 2 }] }),
     ),
     together(step("the_survey", "The survey", [symbols(4, "lens", "book")], { at: 0.36, pose: "book", subject: { thing: "the surveyor's telescope", at: { x: 0.49, lift: 0.42 } } })),
   ],

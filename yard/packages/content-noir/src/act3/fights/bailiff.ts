@@ -5,7 +5,7 @@ import type { EnemyDef, EnemyId, EnemySlot } from "@yard/core";
 import { caseId, enemyId, leadId, stepKey } from "@yard/core";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, fleeAll, heHesitates, onHard, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
+import { action, also, always, attack, cycle, defeat, fleeAll, heHesitates, onHard, onTheCase, says, step, stoppedBy, symbols, together, wave } from "../../dsl.ts";
 
 const CASE = caseId("the_bailiff_calls");
 const LOTT = enemyId("ezra_lott");
@@ -24,12 +24,16 @@ const tagsAndHits = ({ base, per }: { readonly base: number; readonly per: numbe
 const tags = stoppedBy({ gold: 30, more: 15 }, onHard(tagsAndHits(ON_HARD), action("ties_a_tag_on_it", "Ties a Tag on It", tagsAndHits(WITH_TAGS), "club")));
 const empty = action("nothing_to_tag", "Has Nothing in Writing", [attack(HITS)], "club");
 
+/** What a Mover hits for. On Hard each comes for a thing of yours first: the Habit you took up last, and he has it until he's down or sent home. */
+const CARRIES = 11;
+const carries = onTheCase("boot", action("carries_one_out", "Carries One Out", [attack(CARRIES), { op: "mech", id: "case", ev: "habit", n: 1 }], "fist"));
+
 const people: readonly EnemyDef[] = [
   {
     id: LOTT, name: "Ezra Lott", named: true, acts: [3], role: "elite", hp: 130, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
     pattern: cycle([], [tags], [{ when: { swap: "stepFilled", step: WRIT }, from: tags, to: empty }]),
   },
-  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: always("lifts_with_his_knees", "Carries You Out", [attack(11)], "fist") },
+  { id: MOVER, name: "Mover", acts: [3], role: "minion", hp: 46, triggers: [], pattern: also(always("lifts_with_his_knees", "Carries You Out", [attack(CARRIES)], "fist"), carries) },
 ];
 
 export const bailiff: Fight = {
@@ -40,7 +44,7 @@ export const bailiff: Fight = {
     opening: null,
     people: [],
     enemies: [slot(LOTT)],
-    waves: [wave([slot(MOVER)], 3), wave([slot(MOVER)], 5)],
+    waves: [wave([{ ...slot(MOVER), hardAtIt: carries.id }], 3), wave([{ ...slot(MOVER), hardAtIt: carries.id }], 5)],
     scene: { name: "The Landing on Cable Street", pattern: null },
     beats: [
       together(

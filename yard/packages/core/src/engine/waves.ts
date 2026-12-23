@@ -122,10 +122,17 @@ export function grownHealth(base: number, bps: Bps, times: number): number {
   return Math.max(1, hp);
 }
 
-/** Rules 138 and 176: a step's call brings the first wave still to come in now; nothing when none is left. */
-export function callWave(es: EncSim): void {
-  const next = es.enc.waves.findIndex((w) => w.came === 0);
-  if (next !== -1) bringIn(es, next, "called");
+/** The waves a call brings in now (ops.ts CallOp): the first still to come, or the first `waves` of them that bring somebody. */
+export function calledWaves(es: EncSim, waves?: number): number[] {
+  const coming = es.enc.waves.flatMap((w, i) => (w.came === 0 ? [i] : []));
+  if (waves === undefined) return coming.slice(0, 1);
+  const last = coming.filter((i) => waveSlotsAt(es, i).length > 0)[waves - 1];
+  return last === undefined ? coming : coming.filter((i) => i <= last);
+}
+
+/** Rules 138 and 176: a step's call brings the first wave still to come in now, or so many; nothing when none is left. */
+export function callWave(es: EncSim, waves?: number): void {
+  for (const i of calledWaves(es, waves)) bringIn(es, i, "called");
 }
 
 /** A call with `upTo` (ops.ts CallOp): the waves still to come, one after another, until `n` enemies stand or none is left. */

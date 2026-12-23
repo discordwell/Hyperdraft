@@ -30,8 +30,9 @@ const nails = onTheCase("key", action("nails_it_shut", "Nails It Shut", [asksMor
 const nailsAgain = onTheCase("key", action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
 
 const people: readonly EnemyDef[] = [
+  // On Hard his sons have him on his feet again at once, while there is one of them: read the register and they go home.
   {
-    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
+    id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000, soon: { who: BEARER, stands: true } }, triggers: [],
     pattern: atIt(cycle([nails], [measure, measure, nailsAgain], [onceFilled(BOX, nailsAgain, measure)])),
   },
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Takes Hold", [attack(8)], "fist") },
