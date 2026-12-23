@@ -370,6 +370,8 @@ export function Ink(props: Props) {
       </div>}
       {/* How many cards it has of how many it takes, once that is more than one: before anything is given too. */}
       {props.planning && !done && takes > 1 && <InkCount has={has} takes={takes} asleep={few} u={u} stage={stage} />}
+      {/* A card in her arm costs nothing and joins nobody: its price and its numbers lay there under what it does in the ink, "2" and "3/4" side by side. */}
+      {arms.length > 0 && <style>{`[data-in-arm] :is([data-cost], [data-body], [data-pearls]) { display: none !important; }`}</style>}
       {props.planning && arms.map((c, i) => {
         const s = armSlot(takes, u, i);
         const face = props.faceOf(c.card);
