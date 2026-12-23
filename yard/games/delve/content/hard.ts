@@ -101,7 +101,7 @@ const GROWS: Partial<Record<FoeKey, Growth>> = {
   bearer: { health: 1.6, hits: 0.7 },
   hallminer: { health: 1.9 },
   // 2026-12-23: 2.2 until the strongest test player had felled him in 5 turns 29 times of 29, for 8 health each.
-  stowe: { health: 3.2 },
+  stowe: { health: 3 },
 };
 
 function grown(ops: readonly Op[], g: Growth, gain: MoveGain): Op[] {
