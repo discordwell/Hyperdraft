@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
-import { RATE, encodeWav } from "../../../packages/client/tools/audio/loudness.ts";
+import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
 import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import { loadClientWith } from "../../../packages/shell/node/load.ts";
 import { heard, over, picture } from "./ears.ts";
@@ -28,8 +28,8 @@ if (out === undefined) throw new Error("--out <dir>: where the files go");
 const dir = resolve(out);
 mkdirSync(dir, { recursive: true });
 
-function ffmpeg(args: readonly string[]): { readonly out: Buffer; readonly said: string } {
-  const r = spawnSync("ffmpeg", ["-nostdin", "-y", ...args], { maxBuffer: 1 << 30 });
+function ffmpeg(args: readonly string[], input?: Buffer): { readonly out: Buffer; readonly said: string } {
+  const r = spawnSync("ffmpeg", ["-nostdin", "-y", ...args], { ...(input === undefined ? {} : { input }), maxBuffer: 1 << 30 });
   if (r.status !== 0) throw new Error(`ffmpeg ${args.join(" ")}: ${r.stderr}`);
   return { out: r.stdout, said: String(r.stderr) };
 }
@@ -46,10 +46,11 @@ const speed = process.argv.includes("--fast") ? "fast" : "normal", only = flag("
 const all = (music: number, effects: number): Promise<readonly Turn[]> => other.turns(client, OfflineAudioContext, track, { music, effects, speed }, only);
 const mono = (t: Turn): Float32Array => Float32Array.from(t.channels[0]!, (v, i) => (v + t.channels[1]![i]!) / 2);
 
-/** Writes it down as a file and a picture, and says what it measures. */
-function write(name: string, x: Float32Array): string {
-  const wav = join(dir, `${name}.wav`);
-  writeFileSync(wav, encodeWav(x));
+/** Writes it down as a file and a picture, and says what it measures: both its channels, for one alone reads 3 LU too low. */
+function write(name: string, t: Turn): string {
+  const wav = join(dir, `${name}.wav`), x = mono(t), both = new Float32Array(x.length * 2);
+  t.channels.forEach((c, i) => c.forEach((v, k) => (both[k * 2 + i] = v)));
+  ffmpeg(["-v", "error", "-f", "f32le", "-ar", String(RATE), "-ac", "2", "-i", "pipe:0", wav], Buffer.from(both.buffer));
   // Four seconds to a row, for a whole turn is long.
   const rows = Array.from({ length: Math.ceil(x.length / RATE / 4) }, (_, i) => {
     const row = join(dir, `${name}.${i}.ppm`), part = new Float32Array(4 * RATE);
@@ -71,8 +72,8 @@ for (const id of Object.keys(SOUNDS)) peaks.set(id, heard(await take(id, 0)).at 
 const [whole, effects, music] = [await all(1, 1), await all(0, 1), await all(1, 0)];
 for (const [i, t] of whole.entries()) {
   const fx = mono(effects[i]!), under = mono(music[i]!);
-  console.log(write(t.name, mono(t)));
-  if (process.argv.includes("--stems")) console.log(`${write(`${t.name}.effects`, fx)}\n${write(`${t.name}.music`, under)}`);
+  console.log(write(t.name, t));
+  if (process.argv.includes("--stems")) console.log(`${write(`${t.name}.effects`, effects[i]!)}\n${write(`${t.name}.music`, music[i]!)}`);
   // Each sound, and how far it stands over the music and the air where it stands furthest over them, in a tenth of a second about its loudest.
   const rows = [
     ...t.started.map((s) => {

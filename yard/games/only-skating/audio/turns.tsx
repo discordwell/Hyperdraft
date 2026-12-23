@@ -10,6 +10,7 @@ import { foldTail } from "../../../packages/shell/src/audio/player.ts";
 import { Store } from "../../../packages/shell/src/app/store.ts";
 import type { ActionKey, AudioSound, GameAudio, GameClient } from "../../../packages/shell/src/game.ts";
 import { ManualClock } from "../../../packages/shell/src/stage/clock.ts";
+import { stepOutMs } from "../../../packages/shell/src/stage/weight.ts";
 import { createReplayer } from "../../../packages/shell/src/stage/timeline.ts";
 import { game } from "../content/index.ts";
 import type { CardKey } from "../content/keys.ts";
@@ -120,6 +121,8 @@ async function played(client: GameClient<Shape>, Ctx: Offline, track: readonly F
   const clock = new ManualClock();
   const store = new Store<Shape>({ game: client, clock, storage: null, strict: false, randomSeed: () => 1, replayer: createReplayer });
   store.setSettings({ sound: true, ...set });
+  // The stage would measure how far each has to come; there is none here (heard.ts `onHisWay`).
+  store.replayer.setReach((who) => stepOutMs("medium", 290 + 270 * (Number(/\d+$/.exec(who)?.[0] ?? 1) - 1)));
   store.loadFixture(opened(script) as Shape["state"]);
   store.settleNow();
   const ctx = new Ctx(2, seconds * RATE, RATE);
