@@ -27,7 +27,7 @@ export const focusOf = (card: Card): string => (card.kind === 'boss' || card.kin
 export function Numbers({ card }: { card: Card }): ReactNode {
   if (card.kind === 'monster') return <><Mark is="heat" n={card.need} /><Mark is="lock" n={card.worth} /></>;
   if (card.door) return <><Mark is={card.door} n={card.strength} />{!!card.bite && <Mark is={card.door === 'shot' ? 'burn' : 'heat'} n={card.bite} />}</>;
-  if (card.kind === 'crew') return <span className="scp-mark">{(card.breaks ?? []).map((b) => <Sign key={b} is={b} />)}{card.power}</span>;
+  if (card.breaks?.length) return <span className="scp-mark">{card.breaks.map((b) => <Sign key={b} is={b} />)}{card.power}</span>;
   return null;
 }
 
@@ -52,7 +52,7 @@ export function Face({ card, size, short }: FaceProps<Card> & { short?: boolean 
       {card.kind !== 'monster' && card.kind !== 'trap' && card.kind !== 'boss' && !card.shut && <span className="scp-card-cost" aria-label={`Costs ${card.cost}`}>{card.cost}</span>}
       <div className="scp-card-foot">
         <b>{card.name}</b>
-        <span className="scp-card-n"><Numbers card={card} /><Uses of={card.name} /></span>
+        <span className="scp-card-n"><Numbers card={card} /><Uses of={card} /></span>
       </div>
     </div></div>
   );

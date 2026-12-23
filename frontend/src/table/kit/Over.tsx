@@ -217,6 +217,15 @@ function roomFor(box: HTMLElement, height: number): Box {
   return { left: 8, top: strip + 6, width: window.innerWidth - 16, height: Math.max(height, foot - strip - 14) };
 }
 
+/** Where something will stand, measured while it is still on its way there. */
+function atRest<T>(it: HTMLElement, measure: () => T): T {
+  const comes = (it.getAnimations?.() ?? []).map((a) => ({ a, at: a.currentTime }));
+  for (const { a } of comes) a.currentTime = 1e5;
+  const is = measure();
+  for (const { a, at } of comes) a.currentTime = at;
+  return is;
+}
+
 /** What is seen of what is held up: its face, and its words, which may be wider than it is, or hang out of its face, or a game hides them. */
 const partsOf = (box: HTMLElement | null): DOMRect[] => [...(box?.children ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
 
@@ -398,16 +407,32 @@ function place(box: HTMLElement, at: DOMRect | undefined) {
 
 /** A few words where they are needed: why a thing cannot be used, or that a card did not work. */
 export function Notes() {
-  const { notes, el, pointer, looking, hold, table } = usePlay();
-  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id) === notes.words; // it stands on what is read already, and is stressed there
+  const { game, notes, note, el, keys, pointer, looking, hold, table } = usePlay();
+  const said = !!notes && !hold && !!looking && notes.at === thing(looking.id) && refusalOf(table.moves, looking.id, game.refusal) === notes.words; // it stands on what is read already, and is stressed there
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current;
     if (!box || !notes) return;
     const p = pointer.current;
-    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : notes.at ? el(notes.at)?.getBoundingClientRect() : undefined;
+    const about = notes.at && notes.at !== POINTER ? el(notes.at) : null;
+    // A card of the hand that a finger has let go is still up over the table: it is said where it goes back to.
+    const at = notes.at === POINTER ? new DOMRect(p.x, p.y - 12, 0, 0) : !about ? undefined : p.touch ? atRest(about, () => about.getBoundingClientRect()) : about.getBoundingClientRect();
     place(box, at);
-  }, [notes, el, pointer]);
+    // On a phone the rows stand close: over one of yours it would lie on one of theirs. Under it, it lies on nobody.
+    if (!p.touch || !at || !notes.at?.startsWith('thing:') || about?.closest('[data-hand]')) return;
+    const others = keys().filter((key) => key.startsWith('thing:') && key !== notes.at).flatMap((key) => el(key)?.getBoundingClientRect() ?? []);
+    const over = covered(box.getBoundingClientRect(), others), top = box.style.top;
+    if (!over) return;
+    box.style.top = `${at.bottom + 10}px`;
+    if (covered(box.getBoundingClientRect(), others) >= over) box.style.top = top;
+  }, [notes, el, keys, pointer]);
+  // It goes with the next touch, wherever that is.
+  useEffect(() => {
+    if (!notes) return;
+    const touched = (e: PointerEvent) => e.pointerType !== 'mouse' && note(null);
+    window.addEventListener('pointerdown', touched, true);
+    return () => window.removeEventListener('pointerdown', touched, true);
+  }, [notes, note]);
   return (
     <div role="status" aria-live="polite">
       {notes && !said && <div ref={own} key={notes.n} className="t-note">{notes.words}</div>}

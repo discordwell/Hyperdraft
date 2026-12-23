@@ -169,7 +169,8 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'moves': {
       if (!now) return null;
       const depth = raw.depth as number;
-      return { kind, to: id, set: then?.depth === depth ? turnsUp(id) : { [`${id}.depth`]: depth } };
+      const all = step.beats.filter((b) => b.kind === 'moves'), last = all[all.length - 1] === (raw as unknown as Beat);
+      return { kind, to: id, ...(all.length > 1 ? { lasts: last ? UNDER : TOGETHER } : {}), set: then?.depth === depth ? turnsUp(id) : { [`${id}.depth`]: depth } };
     }
     case 'enter': {
       if (!then || typeof then.depth !== 'number') return null;
@@ -183,6 +184,10 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       return null;
   }
 }
+
+/** Boats that one order sends down follow each other like this; what comes of it begins when the last is well on her way. */
+const TOGETHER = 0.22;
+const UNDER = 1.6;
 
 const VERBS: Record<string, string> = { Launch: 'launches', Play: 'plays', Look: 'looks', End: 'ends', Let: 'lets' };
 /** A step from its verb on, made of the table's own label. */

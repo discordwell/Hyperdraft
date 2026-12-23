@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import type { DoorKind } from './types';
 
-const SIGNS = {
+export const SIGNS = {
   coin: <><circle cx="12" cy="12" r="9.3" /><rect x="8.6" y="8.6" width="6.8" height="6.8" /></>,
   wall: <path d="M3 4H21V20H3ZM3 9.4H21M3 14.7H21M9 4V9.4M15 4V9.4M12 9.4V14.7M9 14.7V20M15 14.7V20" />,
   shot: <><circle cx="12" cy="12" r="6.6" /><path d="M12 1.5V8.5M12 15.5V22.5M1.5 12H8.5M15.5 12H22.5" /></>,
