@@ -88,6 +88,15 @@ const voices: Record<string, Voice> = {
   block: { ms: 230, level: -10, variants: 2, draw: (s) => { squeak(s, 0, 0.1, 240, 330, 0.6); thud(s, 0.06, 110, 0.1, 0.7); } },
   // One steps forward to attack: the drum of the parade, a stroke for each.
   drum: { ms: 300, level: -9, ...often, draw: (s) => { for (const [at, k] of [[0, 0.45], [0.075, 1]]) { s.tone({ type: 'sine', freq: s.vary(172, 0.03), to: 92, at, dur: 0.15, hold: 0.02, peak: k, attack: 0.002 }); s.burst({ at, dur: 0.02, type: 'bandpass', freq: 1500, q: 0.8, peak: k * 0.6 }); s.grains({ at: at + 0.004, span: 0.11, count: 16, dur: [0.004, 0.012], freq: [1700, 4600], q: 1, db: [-24 + 20 * Math.log10(k), -11 + 20 * Math.log10(k)] }); } } },
+  // They make up their minds: the crowd draws in its breath, the drum gets faster, and the rubber tighter with it.
+  hush: { ms: 1050, level: -15, draw: (s) => { for (let i = 0; i < 9; i++) { const at = s.between(0, 0.22); s.burst({ at, dur: s.between(0.55, 0.8), type: 'bandpass', freq: s.between(620, 1100), to: s.between(1600, 2900), q: 1.5, attack: 0.5, peak: 0.42 }); } people(s, 0.05, 0.7, 4, 0.22, OH, 1.12); } },
+  ...Object.fromEntries([1, 2, 3, 4].map((k): [string, Voice] => [`tense${k}`, { ms: 230, level: -9, variants: 2, draw: (s) => {
+    const f = 118 * 1.09 ** k;
+    s.tone({ type: 'sine', freq: s.vary(f * 1.7, 0.02), to: f * 0.8, at: 0, dur: 0.17, hold: 0.02, peak: 1, attack: 0.002 });
+    s.tone({ type: 'triangle', freq: f * 3.1, to: f * 2, at: 0, dur: 0.09, peak: 0.4, attack: 0.002 });
+    s.burst({ at: 0, dur: 0.018, type: 'bandpass', freq: 1300, q: 0.8, peak: 0.45 });
+    squeak(s, 0.05, 0.12, 210 * 1.24 ** k, 262 * 1.24 ** k, 0.12 + 0.07 * k);
+  } }])),
   blocked: { ms: 340, level: -6, variants: 2, draw: (s) => { bonk(s, 0, 190, 0.18, 1); thud(s, 0, 110, 0.12, 0.6); squeak(s, 0.02, 0.18, 700, 420, 0.5); } },
   fall: { ms: 480, level: -2, variants: 3, draw: (s) => { s.through([s.filter('lowpass', 8000)], () => s.burst({ at: 0, dur: 0.07, type: 'highpass', freq: 500, attack: 0.0005, peak: 1.4 })); s.burst({ at: 0, dur: 0.035, type: 'bandpass', freq: s.vary(1700, 0.15), q: 0.6, attack: 0.0005, peak: 1.3 }); s.tone({ type: 'sine', freq: 330, to: 92, at: 0, dur: 0.2, peak: 1.2, attack: 0.0008 }); s.burst({ at: 0.004, dur: 0.2, type: 'lowpass', freq: 620, to: 180, attack: 0.004, peak: 1.3 }); echo(s, 0, 1); for (const at of [0.06, 0.12, 0.21]) flap(s, at + s.between(0, 0.02), 0.16, 1500); } },
   // The day.
@@ -176,13 +185,13 @@ export default {
   voices,
   rooms: { street, rain, storm },
   room: (at) => (at.page === 'match' ? weather(rateOf(at.board)) : at.page === 'end' && at.won === false ? ['street', 'rain'] : ['street']),
-  hears({ is, step, beat, before, after, usual }) {
+  hears({ is, step, beat, before, after, usual, theirs }) {
     const card = step.source ? (after.cards[step.source] ?? before.cards[step.source]) as Card | undefined : undefined;
     if (is === 'move') {
       if (step.kind === 'end') return step.by === 'you' ? null : undefined; // it rang as it was pressed
       if (step.kind === 'play' && card) return PLAYED[card.face_down ? 'hidden' : card.kind] ?? (step.by === 'you' ? null : [{ voice: 'play' }, { voice: 'line', after: 0.28, gain: -4 }]); // it hangs on its string
       if (!step.source && usual.some((cue) => cue.voice === 'play')) return [{ voice: 'envelope' }];
-      if (step.kind === 'block') return [{ voice: 'block' }];
+      if (step.kind === 'block') return theirs ? [{ voice: 'swish', gain: -4 }, { voice: 'block', after: 0.21, gain: 3 }] : [{ voice: 'block' }]; // it swings in, and is there
       if (step.kind === 'send') return [{ voice: 'drum' }];
       if (step.kind === 'back') return [{ voice: 'back' }];
       if (step.kind === 'borrow' || step.kind === 'repay') return step.by !== 'you' || performance.now() - pumped.at < 1500 ? null : [{ voice: step.kind === 'borrow' ? 'pump2' : 'vent' }]; // at the pump every stroke was heard; theirs is heard as the air goes in
