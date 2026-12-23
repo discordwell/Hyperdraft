@@ -18,7 +18,7 @@ import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.t
 import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
-import { biteAt, goesFor, noseOf } from "./gloves.ts";
+import { biteAt, bloodOf, feeds, goesFor, noseOf } from "./gloves.ts";
 import type { Does, Refusal } from "./hold.ts";
 import type { Measure, Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, inZone, lerp, reachX, smooth, swimway } from "./measure.ts";
@@ -1948,6 +1948,8 @@ export class Scene {
     this.past.dead.add(a.id);
     this.past.attack = true;
     this.past.hunt = true;
+    // A card's bite can fell it before it has struck: then no strike comes any more, its kin's neither.
+    for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
     if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
     a.play = { hit: 1, dead: 0.5, tense: 0 };
@@ -1956,9 +1958,12 @@ export class Scene {
     this.burst(a.x, a.y, WATER.theirs, 26, 420);
     this.after(this.calm ? 0 : 0.3, () => {
       a.play = { dead: 1, hit: 0, tense: 0, reach: 0 };
-      this.glide(a, { x: a.x - 30, y: this.m.food.y - a.h * 0.3, rot: -1.15 }, 1.25, (t) => t ** 1.7);
+      const down = { x: a.x - 30, y: this.m.food.y - a.h * 0.3 };
+      const own = !this.calm && bloodOf(this.board) !== null;
+      if (own) this.eaten(a, down, 1.25);
+      this.glide(a, { ...down, rot: -1.15 }, 1.25, (t) => t ** 1.7);
       for (let i = 0; i < 7; i++) this.after(i * 0.15, () => this.fizz(a.x, a.y, 9));
-      for (const k of this.board.kin) if (!this.past.dead.has(k.fig)) this.after(0.1 + 0.05 * this.rand(), () => this.die(k.fig, true));
+      if (!own) for (const k of this.board.kin) if (!this.past.dead.has(k.fig)) this.after(0.1 + 0.05 * this.rand(), () => this.die(k.fig, true));
       // Her own are glad of it.
       for (const f of this.board.fish) {
         const c = this.actor(f.fig);
@@ -1969,6 +1974,21 @@ export class Scene {
       a.gone = true;
       this.fizz(a.x, a.y, 22);
     });
+  }
+
+  /** Gloves bleeds as he goes down, and those of his pack that are here go for him, not for the open water. */
+  private eaten(a: Actor, to: Pt, secs: number): void {
+    const { pack } = this.boss;
+    const here = this.board.kin.map((k) => this.actor(k.fig)).filter((q): q is Actor => q !== undefined && !q.gone && !this.past.dead.has(q.id));
+    pack.fell = this.clock;
+    for (const [n, q] of here.entries()) {
+      this.past.dead.add(q.id);
+      pack.fed.add(q.id);
+      for (const b of feeds(a, to, secs, n)) this.after(b.at, () => {
+        q.play = { strike: 1, dead: 0, sleep: 0, tense: 0, reach: 0, hit: 0, coil: 0, f: b.f };
+        this.glide(q, { x: b.x, y: b.y, rot: b.rot }, b.secs, quick);
+      });
+    }
   }
 
   /** Maren falls: her arms go slack, she pales and goes down, and her light with her. */
