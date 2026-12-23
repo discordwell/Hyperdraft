@@ -191,7 +191,7 @@ describe("the fight on a phone", () => {
       const box = phoneBox(w, h);
       for (const foes of [[{ uid: 1, enemy: "velvet" }, { uid: 2, enemy: "rails_bailiff" }, { uid: 3, enemy: "rails_bailiff" }, { uid: 4, enemy: "bailiff_flip" }], [{ uid: 1, enemy: "pay_wagon" }, { uid: 2, enemy: "bailiff_spin" }]]) {
         const l = phoneLayoutOf(box, foes, foes[0]!.enemy === "velvet" ? "last-park" : "holy-ground");
-        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+        for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `e${f.uid} at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
       }
     }
   });
@@ -203,7 +203,7 @@ describe("the fight on a phone", () => {
     for (const [w, h] of PHONE_GRID) {
       const l = phoneLayoutOf(phoneBox(w, h), [{ uid: 1, enemy: "receiver" }], "last-park");
       expect(l.hero.height * DRAWN_SHARE, `Scuff beside the Receiver at ${w}x${h}`).toBeGreaterThanOrEqual(h / 14);
-      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(PHONE.bar);
+      for (const f of l.foes) expect(f.intent.y - CHIP_ABOVE, `the Receiver's intent at ${w}x${h}`).toBeGreaterThanOrEqual(l.stage.y);
     }
   });
 
@@ -219,8 +219,8 @@ describe("the fight on a phone", () => {
       const at = skateAt(l);
       // "Skate with her" with its glyph is about 205 px wide (measured in the build at 844 by 390).
       expect(at.x + 205, `${w}x${h}`).toBeLessThanOrEqual(Math.min(...l.foes.map((f) => f.plate.x)));
-      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(l.line.y + l.line.h);
-      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.hero.plate.y);
+      expect(at.y, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+      expect(at.y + PHONE.tap, `${w}x${h}`).toBeLessThanOrEqual(l.line.y);
     }
   });
 
@@ -252,15 +252,16 @@ describe("the scripted frames", () => {
 
 // The layout a scripted Last Park fight stands on a phone, for the rings over its plates (finding 1).
 describe("a landing's ring on a phone", () => {
-  it("stands over its plate, the Ultimate's word inside the ring, never over the plate", () => {
+  it("stands over its plate, the Ultimate's word on the ring's top edge, never over the plate", () => {
     const s = frame("last");
     const html = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
     const rings = tagsWith(html, "data-land");
     expect(rings.length).toBeGreaterThan(0);
     for (const r of rings) {
-      // A ring draws its Ultimate's word in its own flow, never hung under it.
+      // A ring's words hang over its top edge, as on a desk, and never under it. (In its own flow the word pushed what the
+      // landing costs out under the plate: a stranger on a phone, 2026-12-23.)
       const inner = html.slice(r.at, html.indexOf("</button>", r.at));
-      expect(inner).not.toMatch(/data-words="line"[^>]*position:absolute/);
+      expect(inner).not.toMatch(/data-words="line"[^>]*position:absolute;(?!bottom:calc\(100%)/);
     }
     // Skate with her stands beside Scuff, where the layout puts it, never past the window's edge beside Velvet's ring.
     const l = phoneLayoutFor(storeOf(s).getSnapshot().model, phoneBox(844, 390))!;

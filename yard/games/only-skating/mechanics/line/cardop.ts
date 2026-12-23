@@ -244,9 +244,12 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
 /** What Razor Tail takes off a card's cost now: something off each on a fight's first turn (a plain one costs nothing under it, `lineCosts`). */
 const razorOff = (es: EncSim, card: CardUid): number => (es.enc.turn === 1 && holds(es, "razor_tail") && !plainCard(es, card) ? lineTuning(es.game).parts.razorOff : 0);
 
-/** How much less a card in hand costs now: what its own words say (`cheaper`), what Razor Tail takes off, and all of it for the turn's first grind trick under Wax. */
+/** What is off a card in hand whichever card of the turn it is: what its own words say (`cheaper`), and what Razor Tail takes off. */
+const alwaysOff = (es: EncSim, s: LineState, card: CardUid): number => heldNow(es, s, card, "cheaper") + razorOff(es, card);
+
+/** How much less a card in hand costs now: what is always off it, and all of it for the turn's first grind trick under Wax. */
 export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
-  const own = heldNow(es, s, card, "cheaper") + razorOff(es, card);
+  const own = alwaysOff(es, s, card);
   const at = dataOf(es, card);
   const free = at !== null && firstGrind(es, s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
   return free ? Math.max(0, lineCosts(es, s, card, face)) : own;
@@ -263,7 +266,7 @@ export function onceOff(es: EncSim, s: LineState): LineView["once"] {
     if (h.free === true || face === null || face.keywords.includes("unplayable")) continue;
     const costs = lineCosts(es, s, h.uid, face);
     const free = waxed && lineCostLess(es, s, h.uid, face) >= costs && costs > 0;
-    const alone = Math.max(0, costs - heldNow(es, s, h.uid, "cheaper"));
+    const alone = Math.max(0, costs - alwaysOff(es, s, h.uid));
     if (alone > 0 && (free || first > 0)) full[String(h.uid)] = alone;
     grind ||= free && alone > 0;
   }

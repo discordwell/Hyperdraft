@@ -16,12 +16,12 @@ import { landingOf } from "./landing.ts";
 import { grabber } from "./ride.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, placeCostsHer, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { bad, goes, holdsMark, isHard, justIn, kindOf, mark, moved, onlyCome, paysDebts, placeCostsHer, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
 
 /** The Flyover's gap: from one lip to the other, by what a line lands for. */
 const GAP = { hard: [90, 120], regular: [60, 80] } as const;
 const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP.regular);
-/** How far a line goes by itself. What a part or a blessing adds to every landing is no part of it: a good one would put the far lip behind her for good. */
+/** How far a line goes: its points times the multiplier that stands on it, whatever put that up. What a part or a blessing adds to every landing after that is no part of it: a good one would put the far lip behind her for good. */
 const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
 /** The same of the line as it stands. */
 const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
@@ -104,6 +104,8 @@ const onlyHis = (at: SpotAt, uid: number): boolean => at.now.on[0] !== undefined
 const lastLot = ({ es }: SpotAt): boolean => es.enc.waves.every((w) => w.came > 0);
 const endsOnHis = (h: boolean): string => `End on his trick: he can't hit, and the third time he's out. Else ${letter(h)} health.`;
 const LETTERS = 3;
+/** The coin he leaves on his way out where she owes nothing. */
+const HE_LEAVES = 40;
 
 /** A Greedygut who has hold of her: the health a landing costs her with him on her jacket, and what the next one hits for as he steps in and takes hold. */
 const held = (hard: boolean): number => (hard ? 5 : 3);
@@ -200,7 +202,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     rule: (h) => `Without a licence each landing here costs you ${fine(h)} health, unless it wins the fight. Land on a Privateer and don't fell him, and you have his: that landing costs nothing, nor does any after it. For the rest of this act no Privateer charges you for riding, and each new one you meet gives you 15 coin.`,
     name: "Take his licence",
     thing: "stamp",
-    pays: [{ pays: "here", says: "15 coin from each new Privateer, and no more charges" }],
+    pays: [{ pays: "here", says: "15 coin from each new Privateer, and no more charges", later: true }],
     allFight: true,
     does: ({ es }, end) => (end.t === "land" && kindOf(es, "privateer").includes(end.foe) && !end.landing.fells.includes(end.foe) ? { n: 1, foe: end.foe, says: "You have his licence." } : null),
     did: ({ s }) => mark(s, "licence"),
@@ -257,6 +259,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       return him === null || s.ridden === 0 ? null : { ...as, amount: as.amount - Math.round((comesTo(es, him, as.amount) * Math.min(LINKS, s.ridden)) / LINKS) };
     },
     at: ({ s }) => Math.min(1, s.ridden / LINKS),
+    rests: () => 0,
     note: ({ s }) => (s.ridden === 0 ? null : `${numberWord(s.ridden)} up`),
     worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
   },
@@ -275,10 +278,11 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   "a2-debt": {
     says: endsOnHis,
     now: (at) => ({ says: lastLot(at) && front(at) !== null ? `Only a landing that ends on his trick reaches him. Else ${letter(isHard(at.es))} health.` : endsOnHis(isHard(at.es)) }),
-    rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves 40 coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
+    rule: (h) => `The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. End your turn on anything else and it costs you ${letter(h)} health, unless it wins the fight. The third time you match him he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves ${HE_LEAVES} coin. The one who comes last goes down to nothing else: no landing reaches him but one that ends on his trick.`,
     name: "Same as his",
     thing: "letters",
-    pays: [{ pays: "here", says: "your oldest debt goes with him, or 40 coin" }],
+    pays: [{ pays: "here", says: `your oldest debt goes with him, or ${HE_LEAVES} coin` }],
+    paysNow: ({ es }) => paysDebts(es, 1, HE_LEAVES).pays,
     allFight: true,
     drawn: (at) => {
       const { es, now } = at;
@@ -295,8 +299,8 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
       if (end.t !== "ride" && end.landing.fells.includes(him)) return null;
       const n = now.n + 1;
       if (n < LETTERS) return { n, step: true, foe: him, says: `Same as his: he does nothing, and that's ${numberWord(n)} of three.` };
-      const owes = debtsOwed(es)[0] !== undefined;
-      return { n, foe: him, name: "He's out", says: owes ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays: owes ? [] : [{ pays: "coin", n: 40 }] };
+      const { debts, pays } = paysDebts(es, 1, HE_LEAVES);
+      return { n, foe: him, name: "He's out", says: debts > 0 ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays };
     },
     did: ({ es, now }, _, did) => {
       now.n = did.n;
@@ -437,7 +441,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
   },
   "a2-gap": {
     says: (h) => `The far one's across a gap. Land for ${gap(h)[0]} to ${gap(h)[1]}: ${drop(h)} health, no more come.`,
-    rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing isn't counted.`,
+    rule: (h) => `The last of the three stands on the far side: no landing reaches him while another of them is up. Land a line worth ${gap(h)[0]} to ${gap(h)[1]}, its points times its multiplier, before the next two come, and you are over: it's a long way down and costs you ${drop(h)} health, but there are 30 coin there, he can be reached, and those two stay on their side. More is too far. What your parts and blessings add to the landing after that isn't counted.`,
     name: "Over the gap",
     thing: "gap",
     alone: true,
@@ -458,7 +462,7 @@ export const SPOTS2: Readonly<Record<string, SpotRow>> = {
     chalked: ({ es }) => gap(isHard(es)),
     note: (at) => {
       const far = farNow(at);
-      return far === 0 ? null : far > gap(isHard(at.es))[1] ? `${far} now: too far` : `${far} now`;
+      return far === 0 ? null : far > gap(isHard(at.es))[1] ? bad(`${far} now: too far`) : `${far} now`;
     },
     at: (at) => {
       const [far, [, to]] = [farNow(at), gap(isHard(at.es))];

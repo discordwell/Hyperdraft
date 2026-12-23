@@ -179,7 +179,6 @@ Only the radio has to wait for its hook. Everything else can begin without.
 - The bar's names on the page (`run-bar`, `parts`, the deck's and the coin's): what flies to the deck and the purse finds them by these.
 - NOW on the parts, tooltips on everything, the terms that open the wiki.
 - `turns.ts` keeps the bar still while a page turns under it: it cuts off the top now, and has to cut off the foot.
-- `BAR_H` stands in two files (`bar.tsx`, `table.tsx`) and is the page's top in fourteen places. The first step makes it the page's foot.
 - No figure is drawn or changed. Each stands in its place on the stage.
 - **One hand.** The drawing here is flat and only shows place and order. Kerb, tail, radio, plinth and plate are modelled and lit like the parts and printed
   by the same studio (`skin/partkit.ts`, which already has her board from below; `drawCutout`; `skin/render/parts.ts`). Numbers and words lie on them as live
@@ -215,11 +214,26 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - **Gone round:** the shell draws the settings' and the rules' buttons itself. The sheet lays the radio's picture over the one and puts both in their
   place. When yardkit's SettingsButton and RulesButton take a drawing, those lines of `sheet.ts` go. The nuts are
   a sign alone: the word stays coin until he has heard it (step 7).
-- **Next is step 2.** The fight still has its strip, plates and line (`table.tsx` `rooms`, `layoutOf`; `phone/table.ts` `laidOut`). The stage goes to the top
-  (`BAR_H` 0) and keeps its height; line on the iron, `Hers` with Block and her marks in its `under`, each foe's plate on the stone. Then `RunBar`,
-  `PhoneBar` and `BAR_H` go. Wide pages hold it as drawn. At 1024 wide the foes' part begins at 450 px and five plates need 700, so her half, 565 px at
-  its least, does not fit beside them: there coin, deck, map, `?` and radio go to the iron's right end with the parts, and the line gets about 500 px.
-- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb.
+- **Step 2 is built** (2026-12-23): the kerb in the fight. The stage starts at the page's top and keeps its height; the strip, the plates and the line's
+  own row are gone. `client/kerb-fight.tsx` (`FightKerb`: the iron, her half, `StonePlate` for each foe), `client/table.tsx` (`KERB`, `THEIRS`, `layoutOf`)
+  and `client/phone/table.ts` (`KERB`, `phoneKerb`, `foesPart`) say where everything lies.
+- **Otherwise than drawn in the fight,** each because the page asked for it:
+  - Her half ends at 0.48 of the width, not in the middle, so that the first of three foes has his health under his feet; under 1190 px at 0.44, and in
+    the Last Park where its first perch stands. Whoever falls or comes in, it stays.
+  - Where her half is too narrow for one row (1024 wide, and the Last Park on every page), coin, deck, map, `?` and radio stand in a second row under her
+    plasters, and what she owes and her blessings go up on the iron, before her parts.
+  - A foe's health is his number and his bar; how much he had is in his tooltip. The bar says it already, and the number can be large.
+  - What the multiplier is made of stands over the iron, above the multiplier (it lay behind the hand's tallest card), and what the next debt asks one row
+    higher.
+  - The crowd's sign and her board's stand on the iron after the counts, and her parts lie over each other where these leave them little room.
+  - On a phone the place's rule hangs at the top left over Scuff, up to the foes' part; so does a choice the hand has to answer. Her Block stands after
+    her plasters, the marks on her over the iron. The closing-in hit is always there, of the kinds those above nought and those a debt asks for.
+  - By the last boss the place's words hang beside him: over him they hid what he is about to do.
+  - The multiplier grows and shines with its worth, from the size of the points after it at ×1 to the height of the iron from ×8 on (`timesLook` in
+    `client/line.tsx`), so that a line worth landing is seen without reading it.
+  - A phone's card held up ends under the iron, so that what it makes of the line can be read over it.
+- **Stills:** `frame/built-kerb.jpg` is the reward with the kerb, `frame/built-fight.jpg` a fight of Act 1, `frame/built-fight-act-3.jpg` one of Act 3 with
+  seven tricks in the line and seven parts.
 
 ### Where the stickers stand (steps 3 to 5)
 
@@ -236,6 +250,7 @@ Together 4.3 h for one. Steps 1 and 2 share files and belong to one builder. A s
 - A card's words are as large as leave it its picture, 20 px down to 14 (`hand-face.tsx`), and one that had to go under 16 grows under the
   pointer. A term is as large as the words round it: in small capitals it stood at 12. The signs on the picture stand only on a card that lays
   more than one trick. A card of two kinds is cut half and half.
+- The reward's wall runs across the whole page over the kerb, so the place behind it is not seen: cut off on both sides, it stood between two dark strips.
 - The fight's coin stands large between two stickers, since there is no headline to carry it. With a boss down, or something paid beside the coin, it is a row
   over the cards, and her board gives way: smaller, and on a small page not there at all.
 - On her board the last card she took lies on the tail when nothing is offered; the dashed place is only there while a card is.
@@ -267,5 +282,5 @@ street, nose to tail. It came by itself to the tail as the way on, to the radio 
 - **"Nuts"** is a joke in every sentence that pays with it. His ear decides. If not, coin stays, with the nut as its sign.
 - **Cream under the words** makes the hand the brightest thing on a dark page. If it outshines the stage, the cream goes two steps darker, not back to slate.
 - **The phone's fight is full.** The same fresh eyes said of the first drawing that not everything on it can be read. The counts are fewer and larger since.
-  What stays small there is the place's rule and what a foe is about to do; step 2 looks at both on a phone's screen.
+  What stays small there is the place's rule (13 px).
 - **"Health" could be called skin.** One of the boards already says "No skin left". It would touch every card that heals; it waits for his word.

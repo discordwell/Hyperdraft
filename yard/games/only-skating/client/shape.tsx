@@ -210,10 +210,17 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
  * the foe it was done to or who went by it, and when, on which replay's clock. `thing`: what moves whole, by its name on
  * the stage (spots.ts `moves`). `to`: the row's own thing has only moved, so far along, and nothing is paid yet.
  */
-export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count: a new best's number, or for a thing that only moves how much of it there is now. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; readonly replay: number; readonly at: number };
+export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count: a new best's number, or for a thing that only moves how much of it there is now. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; /** Where the trick leaves its thing, 0 to 1. */ readonly rests?: number; /** The fight ends on it: what isn't in her purse yet is seen paid on the page after. */ readonly over?: true; readonly replay: number; readonly at: number };
+
+/**
+ * What a fight's place has paid her for its trick: the place by its name, each thing it paid, all the coin in one, and
+ * the parts that were on her board as the fight closed. `here`: which of them the page that stands is there for (the
+ * rare cards, the card to fix), or null; `cards`: how many pages of cards the fight has offered before this one.
+ */
+export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly parts: readonly string[]; readonly here: number | null; readonly cards: number };
 
 /** A foe taking a card of her next hand, as it happens (slice.tsx `onCue`; lifted.tsx): who, and when, on which replay's clock. */
-export type Lifted = { readonly foe: number; readonly replay: number; readonly at: number };
+export type Lifted = { readonly foe: number; /** How many go at once. */ readonly n: number; readonly replay: number; readonly at: number };
 
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
@@ -234,7 +241,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the fight's trick pays at a later stop, in words, on each of its reward pages. */ readonly later?: string | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly later?: string | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; /** A boss comes in, in the step replayed: when that began. */ readonly comes?: Pick<Landed, "replay" | "at"> | null; /** The fight ends in the step replayed, as his last blow or hers lands: what she plays with leaves the page. */ readonly ends?: "won" | "lost" | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; /** A card taken off her next hand, in the step replayed. */ readonly lifted?: Lifted | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly beaten?: Beaten | null; /** What the place of the fight has paid so far, and on each of its pages after it. */ readonly place?: PlacePaid | null; /** All as the page the last step was taken on said them, until it goes. */ readonly was?: { readonly won: number | null; readonly beaten: Beaten | null; readonly place?: PlacePaid | null }; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is true of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -265,8 +272,8 @@ export type Model = {
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   readonly beaten?: Beaten | null;
-  /** What its trick pays at a later stop, in words. */
-  readonly later?: string | null;
+  /** What its place paid for the trick. */
+  readonly place?: PlacePaid | null;
   readonly ending?: EndingKey | null;
   readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
@@ -275,6 +282,8 @@ export type Model = {
   readonly pops?: readonly PartPop[];
   /** The run's biggest landing, and the boss who stood as it was lost (end.tsx). */
   readonly best?: Best | null;
+  /** The stops of this act where the place's own trick came off. */
+  readonly came?: readonly string[];
   readonly left?: Left | null;
   /** What is said of a run just lost (hindsight.ts). */
   readonly hindsight?: string | null;
@@ -693,7 +702,7 @@ export type UpgradesOf = (card: CardFaceView) => readonly CardFaceView[];
 // gestures.tsx  `gestures: Gestures<Shape>`, the gesture table in its header
 // turn.tsx      also `upgradesOf: UpgradesOf` and `upgradeFaces`, the shell's `GameClient.upgradesOf` (T7 r5)
 // grid.tsx      `layerOf`, `mapGlyphs`, `stopsOpen` and the zine page's marks
-// bar.tsx       `RunBar` (RunBarProps): health, coin, parts, the gods' eight places and the debts, deck, map, on every page of a run
+// kerb-bar.tsx  `KerbBar`: health, coin, deck, parts, the gods' marks and the debts, map, on every page of a run; kerb-fight.tsx `FightKerb` in a fight
 // offer.tsx     `Offer` (OfferProps): the gods' blessings and Walk on, wherever `screen.hub` holds them
 // views.tsx     `viewsOf(dress)`, `route`; each view picks `PHONE_PAGES`' page on a phone box
 // behind.ts     what a route left behind, on the map's stops
@@ -731,11 +740,13 @@ export type FightLayout = {
   /** The stage's rect, the figures' band within it and the bottom band's top (`StageScene.bandTop`). */
   readonly stage: Rect;
   readonly bandTop: number;
-  /** Scuff: her feet, idle height, plate. */
+  /** The kerb the stage stands behind, from page's edge to page's edge: its iron, which the line runs along, over its stone. */
+  readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
+  /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, plate, its intent's anchor and its landing mark's. */
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's. */
   readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point }[];
-  /** The line under her feet: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
+  /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
   readonly hand: Rect;
@@ -749,9 +760,6 @@ export type FightLayout = {
 export type LayoutOf = (box: DesignBox, foes: readonly LaidFoe[], place?: FightPlace) => FightLayout;
 /** A foe as a layout stands it; `chips`: how many stand on its plate, which a phone's is made wide enough for; `apart`: he stands well clear of the one before him (table.tsx `roomOf`). */
 export type LaidFoe = { readonly uid: number; readonly enemy: string; readonly chips?: number; readonly apart?: true };
-
-/** The run bar's place on a page (bar.tsx). */
-export type RunBarProps = { readonly model: Model; readonly send: Send<Shape>; readonly rect: Rect };
 
 /** The gods' offer on a page (offer.tsx): the acts legal now, each its own control in its own place, Walk on apart. */
 export type OfferProps = { readonly offer: readonly HubView[]; readonly gods: Gods; readonly act: number; /** The tricks of each kind her deck holds. */ readonly deck: Readonly<Record<Kind, number>>; readonly rect: Rect };

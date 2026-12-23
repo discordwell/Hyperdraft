@@ -8,7 +8,8 @@ import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { LEVEL } from "../content/level.ts";
 import { debtsOwed } from "../mechanics/state.ts";
-import type { Kind } from "../mechanics/types.ts";
+import type { Kind, SpotDone } from "../mechanics/types.ts";
+import { LINE_EV } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { fight } from "../content/keys.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -234,6 +235,24 @@ describe("The Bailiffs", () => {
     const { state, events } = endTurn(game, s, `land:${grind}`);
     expect([debtsOwed(read(game, state)), paid(events)]).toEqual([[], 0]);
   });
+  // Regression (2026-12-23, a fresh player): the board offered somebody without a debt to let her oldest go.
+  it("offers what felling one pays her: the coin, and her oldest debt only where she owes one", () => {
+    const owing = spotFight("a3-early", { debt: (r) => ({ ...r, owed: [{ id: 1, god: "spin", blessing: "edge", act: 1, from: "stash" }] }) });
+    expect(viewOf(S).spot.trick!.pays).toEqual([{ pays: "coin", n: 25 }]);
+    expect(viewOf(owing).spot.trick!.pays).toEqual([{ pays: "here", says: "your oldest debt let go" }]);
+  });
+});
+
+describe("First Night", () => {
+  // Regression (2026-12-23, a fresh player): two stars earned, and five lit.
+  it("leaves as many stars lit as the landing earned", () => {
+    const S = unhurt(spotFight("a3-review"));
+    const s = lineFor(S, 600);
+    expect(landing(s, uids(s)[0]!).landing.trick?.n).toBe(2);
+    const { state, events } = endTurn(game, s, `land:${uids(s)[0]!}`);
+    const done = flat(events as unknown as LogEntry[]).find((e) => e.e === "mech" && e.ev === LINE_EV.spotDone) as unknown as { about: { own: SpotDone } };
+    expect([done.about.own.rests, viewOf(state).spot.trick!.things["stars"]]).toEqual([2 / 5, 2 / 5]);
+  });
 });
 
 describe("The Play, Again", () => {
@@ -268,6 +287,15 @@ describe("A Long Way for a Bag", () => {
       expect(over(state)).toBe(true);
       expect(paid(events)).toBeGreaterThanOrEqual(30);
     }
+  });
+  // The class of the sign that went dark at The Play, Again while its price was still taken.
+  it("goes on saying what each to come takes until nobody is", () => {
+    const land = (s: GameState) => endTurn(game, lineFor(s, 9000), `land:${uids(s)[0]!}`).state;
+    const sign = (s: GameState) => [viewOf(s).spot.trick!.still, viewOf(s).spot.trick!.says];
+    const two = land(lineFor(S, 0));
+    expect(sign(two)).toEqual([true, "Each to come takes 10 coin."]);
+    expect(two.run.gold - land(two).run.gold).toBe(20);
+    expect(sign(land(two))[0]).toBe(false);
   });
   it("is shut once the next two have come", () => {
     const s = endTurn(game, lineFor(S, 900), `land:${uids(S)[0]!}`).state;

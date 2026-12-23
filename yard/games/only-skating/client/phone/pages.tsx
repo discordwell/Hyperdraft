@@ -237,6 +237,24 @@ export function zineSize(map: MapFacts, room: { readonly w: number; readonly h: 
 const ZINE_MOST = { w: 1400, h: 640 } as const;
 
 /**
+ * Where a page of `size` is scrolled to in a `box` smaller than it: the middle of the ways `open` and of where she stands,
+ * so they're in sight together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and
+ * her stop were out of the box at 750 by 340). Where the box can't hold them all the ways come before her stop, and the
+ * highest of them is whole: the box says that it holds more below (`ScrollMore`), and says nothing of what is above it.
+ */
+export function zineScroll(map: MapFacts, open: readonly string[], size: { readonly w: number; readonly h: number }, box: { readonly w: number; readonly h: number }): { readonly x: number; readonly y: number } {
+  const g = zineGeometry(map, size.w, size.h, game, true);
+  const spots = (ids: readonly string[]) => ids.map((id) => g.at(id));
+  const span = (ps: readonly { readonly y: number }[]) => Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y)) + g.stop * 1.2;
+  const all = [...open, ...(map.at == null ? [] : [map.at])];
+  const ps = spots(open.length > 0 && span(spots(all)) > box.h ? open : all);
+  if (ps.length === 0) return { x: 0, y: 0 };
+  const mid = (of: "x" | "y"): number => (Math.min(...ps.map((p) => p[of])) + Math.max(...ps.map((p) => p[of]))) / 2;
+  const heads = map.stops.filter((s) => open.includes(s.id)).map((s) => g.at(s.id).y - g.sizeOf(s, true) / 2 - PHONE.gap);
+  return { x: Math.max(0, Math.min(size.w - box.w, mid("x") - box.w / 2)), y: Math.max(0, Math.min(mid("y") - box.h / 2, ...heads)) };
+}
+
+/**
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
@@ -246,9 +264,6 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
   // The key stands under the page's box, whole and in the window, never along the page's foot (grid.tsx `MapKey`).
   const room = { w: props.room.w, h: Math.max(PHONE.tap, props.room.h - KEY_APART_H) };
   const size = zineSize(map, room);
-  // Brought to the middle of every stop open now and where she stands, so the ways on and her own stop are in sight
-  // together (T7 r6, looker-screen 1: brought to the first way open alone, three of four ways open and her stop were out
-  // of the box at 750 by 340).
   const focus = [...Object.keys(props.open), ...(map.at === null || map.at === undefined ? [] : [map.at])];
   const focusKey = focus.join(" ");
   const [right, setRight] = useState(false);
@@ -270,16 +285,9 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
     if (el === null) return;
     if (placed.current !== at && focus.length > 0) {
       placed.current = at;
-      const g = zineGeometry(map, size.w, size.h, game, true);
-      // Where the box cannot hold them all, the ways on come before where she stands: a way down the hole in the street is
-      // at the page's foot, and one of the street's ways may be at its head.
-      const spots = (ids: readonly string[]) => ids.map((id) => g.at(id));
-      const span = (ps: readonly { readonly y: number }[]) => Math.max(...ps.map((p) => p.y)) - Math.min(...ps.map((p) => p.y)) + g.stop * 1.2;
-      const ways = Object.keys(props.open);
-      const ps = ways.length > 0 && span(spots(focus)) > el.clientHeight ? spots(ways) : spots(focus);
-      const mid = { x: (Math.min(...ps.map((p) => p.x)) + Math.max(...ps.map((p) => p.x))) / 2, y: (Math.min(...ps.map((p) => p.y)) + Math.max(...ps.map((p) => p.y))) / 2 };
-      el.scrollLeft = Math.max(0, Math.min(size.w - room.w, mid.x - room.w / 2));
-      el.scrollTop = Math.max(0, mid.y - el.clientHeight / 2);
+      const to = zineScroll(map, Object.keys(props.open), size, { w: room.w, h: el.clientHeight });
+      el.scrollLeft = to.x;
+      el.scrollTop = to.y;
     }
     setRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 2);
   });
@@ -328,7 +336,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" map={false}>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run)} bound={offTo(m.shown, m.obs)} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run, m.came)} bound={offTo(m.shown, m.obs)} />
           <div style={{ position: "absolute", left: 6, top: 4 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>
@@ -344,7 +352,7 @@ function PhoneMapDrawer(props: Props) {
   const map = layerOf(props.model).map;
   if (o === null || map === undefined) return null;
   const sheet = Math.max(360, Math.round(props.box.size.w * 0.64));
-  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run)} />;
+  return <ZineBox map={map} open={{}} room={{ w: sheet - 2 * PHONE.edge - 4, h: props.box.size.h - 72 }} act={o.run.act} reads={readsOf(o.run, props.model.came)} />;
 }
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------
@@ -442,12 +450,12 @@ function PhoneReward(props: Props) {
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
   const notes = noted === 0 ? 0 : 28 + PHONE.gap, least = (n > 0 ? WALLED.least : WALLED.parts) + PHONE.gap;
   // The coin stands beside her board where there is room, else in a row over what is offered.
-  const beside = won && m.beaten == null && m.later == null && r.w - boardIn(r.w, r.h - notes - least) >= 2 * WALLED.beside && boardIn(r.w, r.h - notes - least) > 0;
+  const beside = won && m.beaten == null && m.place == null && r.w - boardIn(r.w, r.h - notes - least) >= 2 * WALLED.beside && boardIn(r.w, r.h - notes - least) > 0;
   const top = (won && !beside ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + notes;
   const board = boardIn(r.w, r.h - top - least), high = r.h - top - (board === 0 ? 0 : Math.round(board * BOARD_HIGH) + PHONE.gap);
   const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((r.w - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
   const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((r.w - n * size.w) / Math.max(1, n - 1)));
-  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} later={m.later ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
+  const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} paid={m.place ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
   const partsW = Math.min(r.w, relics.length * PRIZE_W);
   const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
   if (choice?.choice === "thing")
@@ -458,7 +466,7 @@ function PhoneReward(props: Props) {
       </>
     );
   return (
-    <Page {...props} region="reward" way={ways} behind={<><PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="reward" /><Wall w={r.w + 2 * PHONE.edge} h={props.box.size.h - PHONE_KERB_H} top={0} holds={n > 0 ? n * size.w + (n - 1) * between : partsW} /></>}>
+    <Page {...props} region="reward" way={ways} behind={<Wall w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} />}>
       {!beside && coin}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
@@ -526,7 +534,7 @@ function PhoneFix(props: Props) {
       find={(name) => fixCloser(m, name)}
       page={(look) => (
         <Page {...props} region="study" way={back && finish !== undefined ? <Tail><ActionButton actionKey={finish.key} moveOn="back">Back</ActionButton></Tail> : <Actions legal={legal} except={isWork} moveOn={(l) => (l.action.t === "finishStudy" ? "done" : undefined)} />} align={cards.length <= 3 ? "safe center" : "flex-start"} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="study" />}>
-          {study !== null && <WorkAsked study={study} phone />}
+          {study !== null && <WorkAsked study={study} paid={props.model.place ?? null} phone />}
           {o !== null && <FixNotes o={o} phone />}
           <Offered zone={ZONE.fix} size={size} take={LOOK_TAP} onLook={look} cards={cards.map((c) => ({ face: c, key: fixKey(m, c.uid), uid: c.uid, at: fixName(c.uid, workOf(study!)) }))} />
         </Page>

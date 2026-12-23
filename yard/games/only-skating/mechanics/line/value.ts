@@ -41,7 +41,7 @@ import { PART_ROWS, partKey } from "./parts.ts";
 import { partsAfter, receiverOf, velvetOf } from "./park.ts";
 import { landable, thingInReach } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
-import { spotWorth } from "./spots.ts";
+import { spotBrings, spotWorth } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 
 /** The leaf's price of a point of a foe's health (packages/sim/src/eval.ts `EVAL_WEIGHTS.enemyHp`). */
@@ -240,8 +240,8 @@ export function lineValue(es: EncSim, s: LineState, runWorth?: number): number {
   v += callWorth(es, s, handFresh);
   // A landing on her at 1 brings it out, and reads as no loss: without this a player who can live there rides for ever.
   v -= FOE_HP * inVelvet(es);
-  // The same of one that falls and gets back up.
-  v -= FOE_HP * toRise(es, s);
+  // The same of one that falls and gets back up, and of whoever the place has still to bring in: Suet's next pot comes with a man.
+  v -= FOE_HP * (toRise(es, s) + spotBrings(es, s));
   return Number.isFinite(v) ? v : 0;
 }
 

@@ -266,4 +266,15 @@ describe("the test player in a fight with more in it than one landing", () => {
     for (let i = 0; i < 9 && read(game, s).enc.turn === 1; i++) s = act(game, s, player.decide(observe(game, s), publicModel(game, s)).key as string).state;
     expect(boss(s, "lord").hp).toBe(LORD.floor[1]);
   });
+
+  // 2026-12-23: tipping a pot read as the health of the Greedygut who brings the next one, so the test player rode on beside a
+  // pot it could tip, from 43 health to 5.
+  it("owes whoever brings Suet's next pot from the first turn, so tipping one costs it nothing", () => {
+    const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
+    const hung = fightOf(game, fight("a2-boss") as string, [...STARTER], { difficulty: "hard", act: 2 });
+    const over = lined(endTurn(game, lined(hung, 1000, 5000), "thing").state, 0);
+    const came = foes(over).filter((e) => e.enemy === foe("brute"));
+    expect(came).toHaveLength(1);
+    expect(worth(over) - worth(lined(hung, 0))).toBeCloseTo(FOE_HP * came[0]!.hp, 6);
+  });
 });
