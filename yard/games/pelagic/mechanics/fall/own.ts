@@ -177,19 +177,15 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   keeps: {
     keeps: ({ s, own }) => holdsNow(s) < own.most,
     // Nothing to hurt out of it while it holds nobody.
-    count: ({ s, own }) => (holdsNow(s) === 0 ? null : { n: s.flags[LOOSE] ?? 0, of: own.each, what: "damage" }),
-    now: ({ s, own }) => (holdsNow(s) >= own.most ? "It is full. The biggest comes out first." : holdsNow(s) > 1 ? "The biggest comes out first." : null),
+    count: ({ s, own }) => (holdsNow(s) === 0 ? null : { n: Math.min(own.each, s.flags[LOOSE] ?? 0), of: own.each, what: "damage" }),
+    now: ({ s, own }) => ((s.flags[LOOSE] ?? 0) >= own.each ? "The next one comes out when your floor has room." : holdsNow(s) >= own.most ? "It is full. The biggest comes out first." : holdsNow(s) > 1 ? "The biggest comes out first." : null),
     figure: ({ s }) => holdsNow(s),
     hurt: ({ es, s, e, own }, lost) => {
       if (holdsNow(s) === 0) return;
       s.flags[LOOSE] = (s.flags[LOOSE] ?? 0) + lost;
-      // One that is freed may hurt it as it joins.
-      while (holdsNow(s) > 0 && (s.flags[LOOSE] ?? 0) >= own.each && es.enc.outcome === null) {
-        s.flags[LOOSE]! -= own.each;
-        frees(es, s, { e: e.uid });
-      }
-      if (holdsNow(s) === 0) delete s.flags[LOOSE];
+      letsLoose({ es, s, e, own });
     },
+    starts: (at) => letsLoose(at),
   },
   sleeps: {
     now: ({ es, s }) => (awake(es, s) ? "It is awake." : "It is asleep."),
@@ -288,6 +284,18 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
 };
+/**
+ * It lets one go for each "each" of damage it has taken, while her floor has room: one that came out onto a full floor would
+ * sink another of hers. The rest wait inside.
+ */
+function letsLoose({ es, s, e, own }: At<Extract<OwnRule, { readonly word: "keeps" }>>): void {
+  // One that is freed may hurt it as it joins.
+  while (holdsNow(s) > 0 && (s.flags[LOOSE] ?? 0) >= own.each && s.followers.length < floorNow(es, s) && es.enc.outcome === null) {
+    s.flags[LOOSE]! -= own.each;
+    frees(es, s, { e: e.uid });
+  }
+  if (holdsNow(s) === 0) delete s.flags[LOOSE];
+}
 /** The flag that keeps which follower has his sword, by its id; one that leaves and joins again has it still (join.ts). */
 export const HOLDER = "own.holder";
 /** The flags that keep how many kin he ate as he fell, their power for the turn he fell in, and what his meals have added to his strikes now. */
