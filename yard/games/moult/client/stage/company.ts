@@ -2042,6 +2042,8 @@ export class Company {
     for (const id of this.order) {
       const a = this.actors.get(id);
       if (a === undefined || a.slid.t >= 1e15 || t >= a.slid.t + SLIDES_MS || t < a.slid.t) continue;
+      // Off the page he takes nothing along: Loy's health stood there with nobody over it, and was seen to run down to that of the shell he was getting into.
+      if (a.doing?.is === "enter" && t < a.doing.t) continue;
       const left = 1 - ease.both(part(t, a.slid.t, a.slid.t + SLIDES_MS));
       if (left > 0) out.set(id, { x: a.slid.from * left, y: (a.slid.up ?? 0) * left, left });
     }

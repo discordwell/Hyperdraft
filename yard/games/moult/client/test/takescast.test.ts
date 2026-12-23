@@ -63,6 +63,15 @@ describe("his health, as he gets into another shell", () => {
     expect(on(0, gets.at)).toEqual(new Set([was]));
     expect(on(gets.at, Infinity)).toEqual(new Set([30]));
   });
+  it("is not written there while he is away, though he comes back to another place", () => {
+    const c = new Company(), to = (x: number) => ({ then: numbered("loy_cast"), thenAt: x, thenOn: 560, thenTall: 400 }), on = (t: number) => [c.present(t).includes("enemy:1"), c.away(t).has("enemy:1")];
+    const scene = at({ stand: 84 }), figures = scene.figures.map((f) => (f.id === "enemy:1" ? { ...f, mood: to(1200) } : f));
+    c.place({ ...scene, figures }, 0, false);
+    c.at(900);
+    c.beat({ beat: "own", move: "puts:loy_cast", who: "enemy:1", to: CAST, ms: 860 } as unknown as Beat, 1000, 860);
+    c.place({ ...scene, figures }, 1010, true);
+    expect([1020, 1200, 1400, 1700].map(on)).toEqual([[false, false], [false, false], [false, false], [true, false]]);
+  });
   it("goes by the new one's whole from then on, her next turn too", () => {
     const ran = meantAfter(STAND, { beat: "own", move: "puts:loy_cast", who: "enemy:1", ms: 860 } as never, false);
     expect(ran.into).toEqual(["enemy:1"]);
