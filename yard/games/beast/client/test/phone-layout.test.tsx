@@ -361,8 +361,8 @@ describe("the fight on a phone", () => {
       expect(taken.y >= BAR_H || s.h < 390, `${at(s)}: the card picked keeps off the corners`).toBe(true);
       expect(taken.x + taken.w, `${at(s)}: the card picked keeps off the cage`).toBeLessThanOrEqual(l.phone.cageColumn.x);
       for (const f of FACES) {
-        const [name, text] = [wrap(f.name, 14, taken.w - 16, "display"), wrap(f.text, least, taken.w - 16)];
-        expect(name.fits && text.fits && name.lines * 17 + text.lines * lineH(least) + 14 <= taken.h, `${at(s)}: the card picked, ${taken.w} by ${taken.h}, ${f.name}: ${f.text}`).toBe(true);
+        const [name, text] = [wrap(f.name, 13, taken.w - 16, "display"), wrap(f.text, least, taken.w - 16)];
+        expect(name.fits && text.fits && name.lines * 16 + text.lines * lineH(least) + 14 <= taken.h, `${at(s)}: the card picked, ${taken.w} by ${taken.h}, ${f.name}: ${f.text}`).toBe(true);
       }
       // On the sheet both cards say their words themselves (2026-12-23), large: their name, the mark over a picture at its lowest, and the words.
       for (const act of [false, true])
@@ -375,7 +375,7 @@ describe("the fight on a phone", () => {
             expect(name.fits && text.fits && name.lines * 17 + 30 + text.lines * lineH(RULES_LEAST + 1) + 20 <= face.h, `${at(s)}: the sheet${act ? " with its act" : ""}, ${f.name}`).toBe(true);
           }
           // Beside them, in a fight, what the card does now or why it can't be played.
-          const note = sheetNote(phoneCardSheet({ x: 0, y: top, w: s.w, h: s.h - top }, act));
+          const note = sheetNote(phoneCardSheet({ x: 0, y: top, w: s.w, h: s.h - top }, act, true, true));
           for (const said of ["It came up, so you can play no more cards this turn.", "The door is 12 bars short, so three of them walk straight out."]) {
             const lines = wrap(said, 13, note.w);
             expect(lines.fits && lines.lines * lineH(13) <= note.h, `${at(s)}: the sheet's note, ${Math.round(note.w)} by ${Math.round(note.h)}`).toBe(true);

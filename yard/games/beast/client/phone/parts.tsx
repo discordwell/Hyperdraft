@@ -111,7 +111,7 @@ export function PhoneSheet(props: { readonly room: Rect; readonly card: CardFace
   const closeTip = useTip(SHEET_CLOSE);
   const face = faceOf(props.card, props.uid, props.o);
   const raised = raisedOf(props.card, props.uid, props.o);
-  const s = phoneCardSheet(props.room, props.act !== undefined, raised !== null);
+  const s = phoneCardSheet(props.room, props.act !== undefined, raised !== null, typeof props.note === "string");
   const rel = (r: Rect): CSSProperties => ({ position: "absolute", left: r.x - s.box.x, top: r.y - s.box.y, width: r.w, height: r.h });
   return (
     <div

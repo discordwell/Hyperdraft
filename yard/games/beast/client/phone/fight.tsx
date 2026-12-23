@@ -481,6 +481,8 @@ export const READ_FACE_MOST = { w: 152, h: 212 } as const;
 export const SHEET_PAD = 5;
 /** The sheet's own action (TAKE, BUY, MAKE BETTER): its words at 14 px in the display face, over what the card does to the bag at 12 (bag.tsx `bagStep`). */
 export const ACT_W = 180;
+/** The least width of what a sheet says beside its cards in a fight (`sheetNote`). */
+const NOTE_W = 96;
 /** Between the card as it is and the card made better, where the arrow stands. */
 export const SHEET_BETWEEN = 36;
 
@@ -518,13 +520,14 @@ export type CardSheet = {
  * drawer): the card as large as the room lets it be and, where it has one (`pair`), the card made better as large beside
  * it; at the right the close mark, where a right thumb reaches, the way to the wiki and the page's action. The card says
  * its words itself: they stood once more between the two, and both cards stood small for it (as asked, 2026-12-23).
+ * `note`: it says something beside them.
  */
-export function phoneCardSheet(room: Rect, act = false, pair = true): CardSheet {
+export function phoneCardSheet(room: Rect, act = false, pair = true, note = false): CardSheet {
   const top = room.y + TAG_ABOVE + 2, end = room.y + room.h - SHEET_PAD - 2, right = room.x + room.w - SIDE;
   const close: Rect = { x: right - TAP, y: room.y + SHEET_PAD, w: TAP, h: TAP };
   const page: Rect = { ...close, y: close.y + TAP + GAP };
   const a: Rect | null = act ? { x: right - ACT_W, y: end - TAP, w: ACT_W, h: TAP } : null;
-  const left = room.x + SIDE, across = (a ?? close).x - 2 * GAP - left;
+  const left = room.x + SIDE, across = right - (act ? ACT_W : note ? NOTE_W : TAP) - 2 * GAP - left;
   const w = Math.floor(Math.min((across - SHEET_BETWEEN) / 2, (end - top) / 1.4)), h = Math.round(w * 1.4);
   const both = pair ? 2 * w + SHEET_BETWEEN : w;
   const face: Rect = { x: left + Math.round((across - both) / 2), y: top + Math.round((end - top - h) / 2), w, h };
