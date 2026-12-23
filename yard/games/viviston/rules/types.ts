@@ -129,7 +129,11 @@ export type Group = {
   readonly late?: number;
   /** Foe ids. */
   readonly foes: readonly string[];
+  /** One of them is not there as the fight begins: it comes in with this turn (asked for so, 2026-12-23: not all of them at once, in about every third fight). */
+  readonly arrives?: Arrives;
 };
+/** `foe`: its place among the foes of the group. `turn`: the turn it is there for the first time. */
+export type Arrives = { readonly foe: number; readonly turn: number };
 
 export type Choice<U extends Use = Use> = { readonly id: string; readonly price: readonly U[]; readonly gain: readonly U[] };
 
