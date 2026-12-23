@@ -20,7 +20,7 @@ import { Words } from "../shared/ui/Words.tsx";
 import { useVeil } from "./veil.ts";
 import { dragOf, pressCard, startPress } from "./drag.ts";
 import { guideMarks } from "./guide.ts";
-import { pullsOf } from "./Hand.tsx";
+import { Cuffs, pullsOf } from "./Hand.tsx";
 import { cannotPlay, slotKey } from "./HandCard.tsx";
 import type { HandTag } from "./Holds.tsx";
 import { HandTagWords, handTags } from "./Holds.tsx";
@@ -56,6 +56,8 @@ export function PhoneHand(props: { readonly m: EncounterModel }) {
         if (r === undefined) return null;
         return <PhoneTab key={h.uid} m={m} slot={h} index={i} rect={r} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
+      {/* On the tabs' foot, clear of their names and symbols, and under a raised card. */}
+      <Cuffs m={m} rectOf={(_, i) => m.layout.handCards[i]} side={20} hangs={0.8} />
       {selected >= 0 && m.layout.handCards[selected] !== undefined && <RaisedFace m={m} slot={m.hand[selected]!} index={selected} tab={m.layout.handCards[selected]!} spendable={spendable.has(m.hand[selected]!.uid)} />}
     </>
   );

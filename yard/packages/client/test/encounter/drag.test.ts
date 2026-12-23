@@ -47,6 +47,19 @@ describe("dragging a card", () => {
     expect(enc(store).block).toBe(5);
   });
 
+  it("says why a card was refused until the next one is taken up", () => {
+    const { store } = s1();
+    const [duck, jab] = [uidOf(store, "Duck"), uidOf(store, "Jab")];
+    store.select(duck);
+    store.refuse("You cannot play this now.");
+    expect(store.getSnapshot().status).toBe("You cannot play this now.");
+    store.select(jab);
+    expect(store.getSnapshot().status).toBeNull();
+    store.refuse("You cannot play this now.");
+    store.carries();
+    expect(store.getSnapshot().status).toBeNull();
+  });
+
   // Regression (a player, 2026-12-23): in the Wake a Jab let go on the place that asks for lips was played at the mourner, for 6.
   it("sends a card home from a place it does not fit, a mourner's or a step's", () => {
     const { store } = testStore();

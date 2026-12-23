@@ -29,10 +29,10 @@ const INTO = 24;
 
 /**
  * A fight to be heard and what is done in it: `hit` plays the first card that strikes, or the first that can be played, `spend` ends the turn with as
- * much spent as can be, `end` with nothing. `pages`: then what comes after it is gone through as a player does, each page
+ * much spent as can be, `end` with nothing, and `no` carries a card he is refused. `pages`: then what comes after it is gone through as a player does, each page
  * looked at for a while: the reward, the close, the way home, the office and the map.
  */
-export type Part = { readonly fight: string; readonly how?: FirstTurn; readonly act: readonly ("hit" | "spend" | "end")[]; readonly pages?: true };
+export type Part = { readonly fight: string; readonly how?: FirstTurn; readonly act: readonly ("hit" | "spend" | "end" | "no")[]; readonly pages?: true };
 export type Script = { readonly name: string; readonly parts: readonly Part[]; /** How long it may take, s. */ readonly seconds?: number };
 
 const CLOSED: Part = { fight: "ninth_street_shakedown", how: { oneBlow: true }, act: ["hit"] };
@@ -41,6 +41,7 @@ const BOSS = "the_ledger_cage";
 export const SCRIPTS: readonly Script[] = [
   { name: "a-first-fight", parts: [{ fight: "shell_game_act1", act: ["hit", "spend", "hit", "hit", "end", "hit", "spend"] }] },
   { name: "a-case-closed", parts: [CLOSED] },
+  { name: "a-refusal", parts: [{ fight: "shell_game_act1", act: ["hit", "no", "no"] }] },
   { name: "a-hard-night", parts: [{ fight: "the_paddy_wagon_act3", act: ["hit", "hit", "spend", "hit", "end"] }] },
   { name: "at-the-dance", parts: [{ fight: "the_eleventh_day_of_the_dance", act: ["spend", "hit", "end"] }] },
   {
@@ -248,7 +249,7 @@ export async function played(script: Script, set: Played = {}): Promise<Turn> {
           sound("over");
           await run(110);
         }
-        if (what === "hit") {
+        if (what === "hit" || what === "no") {
           sound("lift");
           await run(120);
           sound("carry");
@@ -258,6 +259,11 @@ export async function played(script: Script, set: Played = {}): Promise<Turn> {
         } else if (what === "spend") for (const more of ["lift", "clip", "lift", "clip"] as const) {
           sound(more);
           await run(210);
+        }
+        if (what === "no") {
+          store.refuse("You cannot play this now.");
+          await run(1200);
+          continue;
         }
         if (what !== "hit") sound("press");
         pressed.push({ at: clock.now() / 1000, key });
