@@ -10,8 +10,8 @@ const FEET = [312, 950] as const, HOLLOW = [[352, 692], [420, 688], [560, 684], 
 const TAG = { hole: [42, 42], k: 0.42 } as const;
 export const sister: Call = {
   pictures: () => ['whole-surgeon', 'hold-palm', 'hand-point', 'arm-long', 'hire-tag'],
-  desk: { mid: [1080, 435], unit: 1, her: standsOf, words: 460, answers: { look: { at: [1370, 262, 282], thing: [1010, 60, 170, 290, 0] }, wilf: { at: [540, 104, 330], thing: [450, 290, 330, 210, 0] }, own: { at: [1370, 104, 282], thing: [850, 250, 190, 140, 0] } } },
-  phone: { mid: [520, 196], unit: 0.44, her: standsOf, words: 200, answers: { look: { at: [640, 126, 190], thing: [492, 40, 70, 110, 0] }, wilf: { at: [236, 44, 170], thing: [270, 136, 130, 80, 0] }, own: { at: [640, 44, 190], thing: [418, 122, 92, 56, 0] } } },
+  desk: { mid: [1080, 435], unit: 1, her: standsOf, words: 460, answers: { look: { at: [1372, 190, 280], thing: [1010, 60, 170, 290, 0] }, wilf: { at: [54, 262, 372], thing: [450, 290, 330, 210, 0] }, own: { at: [530, 104, 320], thing: [850, 250, 190, 140, 0], right: true } } },
+  phone: { mid: [520, 196], unit: 0.44, her: standsOf, words: 200, answers: { look: { at: [642, 110, 186], thing: [492, 40, 70, 110, 0] }, wilf: { at: [14, 134, 196], thing: [270, 136, 130, 80, 0] }, own: { at: [214, 44, 206], thing: [418, 122, 92, 56, 0], right: true } } },
   at(room, t, moved) {
     const { unit, now } = room, she = person('whole-surgeon', FEET, room, t, true), hollow = she.on(...IN), hers = she.on(...HERS), gives = moved?.id === 'wilf' ? moved : null;
     // The arm is held out, not very far.

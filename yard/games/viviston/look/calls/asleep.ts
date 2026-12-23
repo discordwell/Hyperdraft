@@ -13,7 +13,7 @@ export const asleep: Call = {
   // He breathes, once her hand has lain on him for a while.
   hears: [{ at: 2280, say: () => sound.sleeper() }],
   desk: { mid: [1204, 176], unit: 1, answers: { blanket: { at: [1296, 256, 352], thing: [790, 96, 850, 130, -3.2] }, gun: { at: [600, 262, 462], thing: [590, 206, 250, 50, -3.2] } } },
-  phone: { mid: [620, 86], unit: 0.44, answers: { blanket: { at: [662, 116, 176], thing: [440, 52, 380, 62, -3.2] }, gun: { at: [352, 122, 210], thing: [340, 92, 120, 32, -3.2] } } },
+  phone: { mid: [620, 86], unit: 0.44, answers: { blanket: { at: [662, 116, 176], thing: [440, 52, 380, 62, -3.2] }, gun: { at: [288, 122, 212], thing: [340, 92, 120, 32, -3.2] } } },
   at({ mid, unit, now }, t, moved) {
     // What is done to him rocks him a little, and he lies still again.
     const pulled = moved?.id === 'gun' ? moved : null, rocks = moved === null ? 0 : moved.done > 0 ? rings(1, 900, moved.done, 1.4) : pulled !== null ? 0.35 * Math.sin(now * 3.1) * pulled.go : 0;

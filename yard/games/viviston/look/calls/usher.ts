@@ -11,8 +11,8 @@ const TOW = { k: 0.46, mid: [700, 460], boat: [21, 390, 271, 206], hammer: [514,
 const FEET = [388, 950] as const;
 export const usher: Call = {
   pictures: () => ['whole-usher', 'hold-palm', 'hold-long', 'hold-up-front', 'usher-boat', 'usher-hammer'],
-  desk: { mid: [740, 435], side: [1290, 190], unit: 1, her: standsOf, words: 520, answers: { tea: { at: [54, 262, 380], thing: [590, 70, 300, 370, 0] }, tow: { at: [930, 286, 280], thing: [972, 150, 140, 110, 0] }, gun: { at: [1250, 322, 380], thing: [1200, 80, 410, 220, 0] } } },
-  phone: { mid: [390, 196], side: [650, 84], unit: 0.44, her: standsOf, words: 280, answers: { tea: { at: [14, 100, 220], thing: [326, 40, 128, 160, 0] }, tow: { at: [478, 126, 130], thing: [506, 60, 70, 60, 0] }, gun: { at: [626, 138, 200], thing: [606, 32, 190, 104, 0] } } },
+  desk: { mid: [740, 435], side: [1290, 190], unit: 1, her: standsOf, words: 520, answers: { tea: { at: [96, 262, 360], thing: [590, 70, 300, 370, 0], right: true }, tow: { at: [930, 286, 280], thing: [972, 150, 140, 110, 0] }, gun: { at: [1250, 322, 380], thing: [1200, 80, 410, 220, 0] } } },
+  phone: { mid: [390, 196], side: [650, 84], unit: 0.44, her: standsOf, words: 280, answers: { tea: { at: [40, 122, 224], thing: [326, 40, 128, 160, 0], right: true }, tow: { at: [478, 116, 146], thing: [506, 60, 70, 60, 0] }, gun: { at: [636, 134, 200], thing: [606, 32, 190, 104, 0] } } },
   at(room, t, moved) {
     const { side, unit, now } = room, he = person('whole-usher', FEET, room, t), k = TOW.k * unit, q = comes(0, AT.there + 100, t), at = { x: side.x + 460 * (1 - q) * unit, y: side.y + (4 * Math.sin(now * 0.5) - 40 * (1 - q)) * unit }, turn = 0.02 * Math.sin(now * 0.37), on = placed(at, turn, k, TOW.mid);
     const boat = on(...TOW.holds), hammer = on(...TOW.takes), tows = moved?.id === 'tow' ? moved : null, takes = moved?.id === 'gun' ? moved : null, pulls = tows === null ? { x: 0, y: 0 } : { x: tows.at.x - boat.x, y: tows.at.y - boat.y };
