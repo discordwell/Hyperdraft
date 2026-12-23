@@ -26,7 +26,7 @@ export const OYSTER_CSS = `
 @keyframes m-lands { from { translate: 0 7px; } to { translate: none; } }
 .m-oyster { overflow: hidden; }
 .m-oyster > span { position: absolute; bottom: 0; left: 50%; translate: -50% 0; aspect-ratio: 1; }
-.m-oyster img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.m-oyster img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .m-oyster img:nth-child(1) { animation: m-was ${FALLS_MS}ms both; clip-path: ${cut(SHEET)}; }
 .m-oyster img:nth-child(2) { animation: m-was ${FALLS_MS}ms both, m-lid ${FALLS_MS}ms cubic-bezier(.5, 0, .9, .6) both; clip-path: ${cut(0)}; transform-origin: ${pct(HINGE[0])} ${pct(HINGE[1])}; }
 .m-beside:has(.m-oyster) > .m-picture { visibility: hidden; } .m-beside:has(.m-oyster:not([data-opens])) > .m-picture { animation: m-was 1ms ${FALLS_MS}ms reverse both, m-lands .14s ${FALLS_MS}ms ease-out backwards; }

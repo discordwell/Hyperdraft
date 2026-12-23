@@ -4,7 +4,7 @@ The plan of the round that began on 2026-12-22. It sets the direction and the se
 
 **The aim.** A run you want to start again the moment the last one ends. It is there when: under a third of ordinary fights end on turn 1; switching the flame off changes how many runs are won; two runs in a row feel different; it plays on a phone.
 
-**The one idea.** Light held back. You keep one energy and the wick catches; you win with one left and the lantern stays lit; a lit lantern shows you more of the road; let it go out and its lights heal you; from the second act on the dark feeds the foes; the three beacons are dark until you light them. Every part should pull on this thread before it invents another.
+**The one idea.** Light held back. You keep one energy and the wick lights; you win with one left and the lantern stays lit; a lit lantern shows you more of the road; let it go out and its lights heal you; from the second act on the dark feeds the foes; the three beacons are dark until you light them. Every part should pull on this thread before it invents another.
 
 **What stays.** The 3D sea and its creatures. Numbers on cards that change as you play. The one short rule at the start, with its reminder by the button. Undo. Act 1's difficulty.
 
@@ -47,7 +47,7 @@ The wick and the lantern want many cards and relics that touch them: some that r
 
 **A middling card has to cost something.** It does when it takes the place of a better one in the hand. A deck that draws itself whole every turn pays nothing for it, so drawing and energy are bought with something: a card burned, a turn's wait, the streak, health. A thin deck and a thick one are both ways to win, and each feels its size.
 
-Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Six starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start". Each is good by itself in most decks: what it does with one kind of card comes on top of that. A pair that breaks the game stays as strong as it is and is met far apart: the first act gives one rare card or relic to a run. It also offers no second half of a pair named in `HALVES` (`content/deck-kinds.ts`): before that, somebody who looked for one could hold both halves by the sixth card page in about one run of three.
+Relics: 27 in the branch `yard-moth-pool` to take from (leave its cards). Five starting lanterns, three offered a run, each asking for a different deck. Relics change what is worth playing; none is only "+N at the start". Each is good by itself in most decks: what it does with one kind of card comes on top of that. A pair that breaks the game stays as strong as it is and is met far apart: the first act gives one rare card or relic to a run. It also offers no second half of a pair named in `HALVES` (`content/deck-kinds.ts`): before that, somebody who looked for one could hold both halves by the sixth card page in about one run of three.
 
 `yard/tools/pool/check_pool.py` reads the pool and says where it is flat.
 
@@ -59,7 +59,7 @@ The bosses of Acts 2 and 3 have to stand up to a finished deck: one that wins tu
 
 ## The look and the sound
 
-- Light and dark carry the state of the game: Pip's light grows with Flame, the wick catches at one energy, the lit streak warms the water, a boss in Act 3 takes the light away.
+- Light and dark carry the state of the game: Pip's light grows with Flame, the wick lights at one energy, the lit streak warms the water, a boss in Act 3 takes the light away.
 - Every card strikes in its own way; at least every plan has its own family of blows, and each rare its own.
 - Every page stands on the shore, not in a box on an empty screen. Every card and every relic has a picture of its own.
 - The sea is heard in every scene, music under the boss, a sound for the wick catching that you come to want.

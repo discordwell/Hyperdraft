@@ -35,5 +35,5 @@ describe("the first-time player lays the hand as it was dealt", () => {
         state = r.state;
       }
       expect(works).toBe(6);
-    }, 60_000);
+    });
 });

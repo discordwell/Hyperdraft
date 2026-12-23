@@ -349,7 +349,7 @@ describe("the Ragman and his Debtors (story sections 5 and 10)", () => {
       return o.screen.beats[0]!.steps[0]!.onFill;
     };
     let s = begin(THE_LEDGER_CAGE, { hp: 200 });
-    expect(onFill(s)).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     for (let t = 1; t <= 3; t++) s = endTurn(s);
     // Turn 4 shows Call in a Debt, his last hiding action: the swap still changes it.
     expect(onFill(s)).toBe("When it fills, every Debtor flees and the Ragman's Call Another Debtor becomes Two Hooks.");
@@ -487,7 +487,7 @@ describe("the spine's steps as the player reads them (story section 5)", () => {
     // Encounter v2 6.6 (batch B2): the desk sergeant is the opening line, and the spotting is Augie's.
     ["Night Court", NIGHT_COURT, ["June's story: 4 of lens or lips", "Out before the lawyer: 3 of boot or book"]],
     ["Fulton Street at Dawn", FULTON_STREET_AT_DAWN, ["Spot her scarf: 2 of lens or lips", "Corner him: 2 of boot or key", "What Dot took: 2 of lips or book"]],
-    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a bull: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 5 of lips or key"]],
+    ["The Jungle Under the Viaduct", THE_JUNGLE_UNDER_THE_VIADUCT, ["Not a cop: 2 of lips", "Dot's bedroll: 2 of lens or book + Out past the bulls: 5 of lips or key"]],
     // Encounter v2 6.6, staged by hand (batch B3): the vault is a heist, the tickets bring him down; on the roofs the climb
     // is his opening line. Each ends with him.
     // tune-fights (2026-12-06): each case's step beside his Defeat grew, so the case moves while he swings.

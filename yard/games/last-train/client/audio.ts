@@ -37,8 +37,8 @@ function eventSound(e: LtEvent): Sound | null {
   if (landed(e)) return "ash.cinder";
   // A fight won is heard as its last foe falls (beats.tsx).
   if (e.e === "encounterEnded") return null;
-  // A run lost is a train that stops; one won has the Devil's fall, and then its music (beds.ts).
-  if (e.e === "runEnded") return (e as { readonly result?: string }).result === "won" ? null : "train.dies";
+  // A run lost is a train that stops (beats.tsx); one won has the Devil's fall, and then its music (beds.ts).
+  if (e.e === "runEnded") return null;
   return sharedEvent(e);
 }
 
@@ -111,6 +111,8 @@ hearsThePage();
  * yard is; a chart with the track on it is no louder than the fight it leads to.
  */
 const GAIN = { master: 5.8, music: -8 } as const;
+/** How far wheels and music stand down for a train that is lost, dB: out of hearing. */
+const HUSHED = 60;
 
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
@@ -120,6 +122,8 @@ export const audio: GameAudio<Shape> = {
   at: bedAt,
   bed: (page, at) => here(bedsUnder(page, at)),
   soon: (page, at) => here(bedsAhead(page, at)),
+  // From her last blow on there is nothing under what is heard of her, until the last page is there and the wind with it.
+  hush: (page, _, m) => (page === "fight" && m?.view != null && m.view.inner.hp <= 0 ? HUSHED : 0),
   event: eventSound,
   beat: beatSound,
   bedHand,

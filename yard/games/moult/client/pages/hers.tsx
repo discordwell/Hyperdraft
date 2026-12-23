@@ -5,6 +5,7 @@
 import type { ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
 import { faceOf } from "../table.tsx";
@@ -12,7 +13,6 @@ import type { Owned } from "./deck.tsx";
 import { likeness, pilesOf } from "./deck.tsx";
 import { Initial, Penwork, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
-import { useTipOn } from "./meaning.tsx";
 import { pictureOf } from "./page.tsx";
 import { saidAt } from "./said.tsx";
 import { WRITES } from "./times.ts";
@@ -35,9 +35,9 @@ export function linesOf(deck: readonly Owned[], could: Owned | null): readonly L
   });
 }
 
-/** `writes`: she has taken it, and the page is held for the pen. What is said of `could` lies on this list, at its line (`useSaidHere`). `narrow`, on a phone: it is all the width there is for that, and `says`: that is being said, and its line goes to the head of the list. */
-export function Hers(props: { readonly deck: readonly Owned[]; readonly could: Owned | null; readonly writes: boolean; readonly laid: Laid; readonly h: number; readonly k: number; readonly narrow: boolean; readonly says: boolean }): ReactNode {
-  const pace = usePace(), { deck, could, writes, narrow, laid: { pitch, rows, fill, cols, colW, gap }, h, k } = props;
+/** `writes`: she has taken it, and the page is held for the pen. `onNear`: one of hers is pointed at. `narrow`, on a phone: a press on the list opens her deck, where every card is whole; and what is said of `could` lies here, under its line (`useSaidHere`), all the width there is. `says`: that is being said. Its line then goes to the head of the list, and those after it make room. */
+export function Hers(props: { readonly deck: readonly Owned[]; readonly could: Owned | null; readonly writes: boolean; readonly laid: Laid; readonly h: number; readonly k: number; readonly narrow: boolean; readonly says: boolean; readonly onNear: (face: CardFace) => void }): ReactNode {
+  const pace = usePace(), store = useStore(), { deck, could, writes, narrow, laid: { pitch, rows, fill, cols, colW, gap }, h, k } = props;
   const lines = linesOf(deck, could), list = useRef<HTMLDivElement>(null), col = (i: number): number => Math.min(cols - 1, Math.floor(i / fill));
   const before = useRef<ReadonlyMap<string, number>>(new Map()), was = before.current;
   useEffect(() => { before.current = new Map(lines.map((l, i) => [l.key, col(i)])); });
@@ -56,20 +56,20 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
     const goes = el.firstElementChild!.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: GOES_MS * pace, easing: "cubic-bezier(.3, .1, .3, 1)" });
     return () => goes.cancel();
   }, [open, cut, says]);
-  const wide = cols * colW + (cols - 1) * gap, said = narrow ? colW + MARGIN * k : Math.max(colW, Math.min(wide, 340 * k));
-  useSaidHere(list, open < 0 ? null : { x: narrow ? -MARGIN * k : Math.min(col(open) * (colW + gap), wide - said), row: narrow ? Math.min(open, 1) : open - col(open) * fill, w: said, pitch, e: narrow ? 15 : Math.max(15, 22 * k) });
+  const wide = cols * colW + (cols - 1) * gap;
+  useSaidHere(list, open < 0 || !narrow ? null : { x: -MARGIN * k, row: Math.min(open, 1), w: colW + MARGIN * k, pitch, e: 15 });
   useWrites(list, writes, k);
   const her = pictureOf("page/her");
   return (
-    <section className="m-hers" data-region="hers" data-tip-clear={narrow ? undefined : ""} aria-label={`Your deck, ${deck.length} cards`} style={{ height: h, ["--pitch" as string]: `${pitch}px`, ["--letters" as string]: `${props.laid.letters}px` }}>
+    <section className="m-hers" data-region="hers" aria-label={`Your deck, ${deck.length} cards`} style={{ height: h, ["--pitch" as string]: `${pitch}px`, ["--letters" as string]: `${props.laid.letters}px` }}>
       <span className="m-hers-initial"><img src={her} alt="" draggable={false} /></span>
       <span className="m-hers-bar"><Penwork h={h - 84 * k} k={1.35 * k} colour={MANNER.book.initial.skill} /></span>
-      <div ref={list} className="m-lines" data-cut={cut || narrow ? "" : undefined} style={{ width: wide, height: rows * pitch }}>
+      <div ref={list} className="m-lines" data-cut={cut || narrow ? "" : undefined} data-says={says ? "" : undefined} onClick={narrow ? () => store.openDrawer("deck") : undefined} style={{ width: wide, height: rows * pitch }}>
         <ul style={{ height: tall * pitch }}>
           {Array.from({ length: cols }, (_, c) => <li key={c} className="m-ruled" aria-hidden="true" style={{ left: c * (colW + gap), width: colW }} />)}
           {lines.map((l, i) => {
             const c = col(i);
-            return <OneLine key={l.key} line={l} jumps={was.has(l.key) && was.get(l.key) !== c} writes={writes} k={k} laid={props.laid} style={{ width: colW, transform: `translate(${c * (colW + gap)}px, ${(i - c * fill) * pitch}px)` }} />;
+            return <OneLine key={l.key} line={l} onNear={narrow ? null : () => props.onNear(l.face)} jumps={was.has(l.key) && was.get(l.key) !== c} writes={writes} k={k} laid={props.laid} style={{ width: colW, transform: `translate(${c * (colW + gap)}px, ${(i - c * fill) * pitch}px)` }} />;
           })}
         </ul>
       </div>
@@ -84,7 +84,7 @@ function useSaidHere(list: RefObject<HTMLElement | null>, of: { readonly x: numb
     if (of === null || app == null) return;
     let x = of.x, y = of.row * of.pitch;
     for (let el = list.current; el !== null && el !== app; el = el.offsetParent as HTMLElement | null) { x += el.offsetLeft; y += el.offsetTop; }
-    saidAt(app, { x, y, w: of.w, h: of.pitch }, of.e);
+    saidAt(app, { x, y, w: of.w, h: of.pitch, e: of.e });
   });
 }
 
@@ -96,12 +96,12 @@ const widthOf = (name: string): number => [...name].reduce((n, c) => n + (/[MWmw
 const smaller = (name: string, many: boolean, { colW, pitch, letters }: Laid): number => Math.min(1, (colW - BESIDE * pitch) / ((widthOf(name) + (many ? MANY : 0)) * letters));
 
 /** One of her lines. What is only open is in lead, and has no paint on it yet; the ink over it is there once the pen writes. */
-function OneLine(props: { readonly line: Line; /** It stands in another column than before: it does not fly there. */ readonly jumps: boolean; readonly writes: boolean; readonly k: number; readonly laid: Laid; readonly style: React.CSSProperties }): ReactNode {
-  const { line: { face, n, opens }, writes, k } = props, tip = useTipOn({ title: nameOf(face), line: face.text }, face.text);
+function OneLine(props: { readonly line: Line; /** It stands in another column than before: it does not fly there. */ readonly jumps: boolean; readonly writes: boolean; readonly k: number; readonly laid: Laid; readonly onNear: (() => void) | null; readonly style: React.CSSProperties }): ReactNode {
+  const { line: { face, n, opens }, writes, k } = props;
   const small = smaller(nameOf(face), n > 1, props.laid), many = (x: number): ReactNode => x > 1 && <b>×{x}</b>;
   const own = (x: number, count: ReactNode = many(x)): ReactNode => <><Initial cost={face.cost} /><span style={{ fontSize: `${small}em` }}>{nameOf(face)}</span>{count}</>;
   return (
-    <li {...(opens === null ? tip : {})} className="m-line" data-kind={face.kind} data-opens={opens ?? undefined} data-jumps={props.jumps ? "" : undefined} data-writes={writes ? "" : undefined} style={props.style}>
+    <li onPointerEnter={props.onNear ?? undefined} className="m-line" data-kind={face.kind} data-opens={opens ?? undefined} data-jumps={props.jumps ? "" : undefined} data-writes={writes ? "" : undefined} style={props.style}>
       {opens === null ? own(n) : opens === "count" ? own(n, <b><s>{many(n - 1)}</s><em className="m-lead">×{n}</em><em className="m-ink">×{n}</em></b>) : <><span className="m-lead">{own(1)}</span><span className="m-ink">{own(1)}</span></>}
       {opens !== null && writes && <span className="m-pen" dangerouslySetInnerHTML={{ __html: tool(QUILL, 0.5 * k) }} />}
     </li>
@@ -152,7 +152,7 @@ export const HERS_CSS = `
 .m-line[data-jumps] { transition: none; animation: m-is-there .13s ease-out; }
 .m-line .m-initial { flex: none; width: calc(.74 * var(--pitch)); height: calc(.74 * var(--pitch)); margin: 0 calc(.24 * var(--pitch)) 0 calc(.08 * var(--pitch)); }
 .m-line b { margin-left: auto; font-family: var(--font-display); font-weight: 600; } .m-line s { text-decoration: none; }
-.m-line[data-opens] { z-index: 1; }
+.m-line[data-opens] { z-index: 1; } .m-lines[data-says] [data-opens] ~ .m-line { visibility: hidden; }
 .m-lead, .m-ink { position: absolute; inset: 0; display: flex; align-items: center; }
 .m-lead { color: ${LEAD}; } .m-lead .m-initial { background: none; color: inherit; box-shadow: inset 0 0 0 1.4px ${LEAD}; }
 .m-line:not([data-writes]) .m-ink { visibility: hidden; }

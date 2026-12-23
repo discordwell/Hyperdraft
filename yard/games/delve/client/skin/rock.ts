@@ -51,6 +51,7 @@ const rocks = cached(6, key => {
     }
   }
   under(r, deep, g.strata[1]![0], pale);
+  root(fill, Math.round(w*.87), deep-47);
   arch(fill, way, pale);
   if (pit !== null) hollow(fill, pit, g.lip, stone, pale);
   return r;
@@ -75,6 +76,20 @@ function under(r: Raster, from: number, ink: string, pale: string) {
 }
 
 type Fill = (x: number, y: number, w: number, h: number, ink: string) => void;
+
+/** One old root comes out of the ground and hangs over its cut edge, so the row of equal steps is broken once (2026-12-23, asked for). */
+function root(fill: Fill, x: number, y: number) {
+  const arms = [[[-19, 2], [-11, -1], [-3, 0], [2, 5], [3, 13], [0, 20], [2, 27], [1, 31]], [[2, 9], [8, 13], [10, 19], [9, 23]], [[-10, 0], [-13, 5], [-13, 9]]] as const;
+  for (const pass of [0, 1, 2]) arms.forEach((arm, n) => arm.slice(1).forEach(([bx, by], i) => {
+    const [ax, ay] = arm[i]!, steps = Math.max(Math.abs(bx-ax), Math.abs(by-ay));
+    for (let k = 0; k <= steps; k++) {
+      const u = (i+k/steps)/(arm.length-1), out = n === 0 && i === 0 ? k+1 : 9, thick = Math.max(1, Math.min(out, Math.round((n === 0 ? 5 : 3)*(1-.7*u)))), at = x+Math.round(ax+(bx-ax)*k/steps), down = y+Math.round(ay+(by-ay)*k/steps);
+      if (pass === 0) fill(at+1, down+1, thick+1, thick, tone(I.bark, -7));
+      else if (pass === 1) fill(at, down, thick, thick, tone(I.oak, (k>>1)%3 === 0 ? -2 : -1));
+      else fill(at, down, 1, 1, tone(I.oak, 3));
+    }
+  }));
+}
 
 function arch(fill: Fill, { x, y, w, h }: Cells, pale: string) {
   const mid = x+w/2, round = (half: number, high: number, ink: string) => {

@@ -54,6 +54,9 @@ it("keeps its ladder: a burst cage and the doors, the heaviest scare, every scar
   }
   over("a plain blow on him", "a lunge for it", 1);
   over("a forfeit on him", "dare.snaps", 1.5);
+  // What he does into the lens for having won is under the win itself, and his video's pause and SKIP are under a plain blow.
+  for (const id of ["won.rail", "won.jabs", "won.wipes", "won.lands"] as const) over("fight.won", id, 1.5);
+  for (const id of ["turn.stops", "tape.skips"] as const) for (const plain of ["a plain scare", "a plain blow on him"] as const) over(plain, id, 1.5);
   // Who has no way of coming in of its own is no louder than those who have (it stood 4.5 dB over a moth).
   for (const id of SOUNDS.filter((x) => x.startsWith("enters."))) over(id, "thing.arrive", -4);
   expect(wrong).toEqual([]);

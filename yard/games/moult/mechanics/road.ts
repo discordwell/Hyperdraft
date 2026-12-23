@@ -160,7 +160,7 @@ export function tell(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, c
   const goes = (glyph: "card" | "remove", id: string, text: string): Told => ({ glyph, n: null, text, done: `${Upper(oneOf(game, run, id))} is gone from your deck`, card: { id: cardId(id), tier: copyOf(run, id)?.tier ?? 0 } });
   if ("curse" in x) return joins(cardId(x.curse), 0, `${nameOf(game, x.curse)} joins your deck`);
   if ("card" in x) return cost ? goes("card", x.card, `Give up ${oneOf(game, run, x.card)}`) : joins(cardId(x.card), 0, `Get ${nameOf(game, x.card)}`);
-  if ("without" in x) return goes("remove", x.without, `${Upper(oneOf(game, run, x.without))} goes from your deck`);
+  if ("without" in x) return goes("remove", x.without, `${Upper(oneOf(game, run, x.without))} leaves your deck`);
   const nothing = (glyph: Told["glyph"], text = "Nothing"): Told => ({ glyph, n: null, text, done: text });
   if ("draft" in x) {
     const id = drafted(game, run, stop, x.draft);

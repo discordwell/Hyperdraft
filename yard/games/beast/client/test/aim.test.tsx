@@ -315,6 +315,28 @@ describe("a card that takes a thing, with one thing standing (LN503)", () => {
     expect(empty(card)).toBe(false);
   });
 
+  // On a phone the finger that drags it lies on the plate that says what it does (Act 1 by finger, 2026-12-23).
+  it("says over the finger what it does to the thing it is held on, on a phone", () => {
+    const s = oneThing();
+    const [moth] = thingsOf(s, "moth");
+    const card = cardIn(s, "surprise");
+    const t = table(s, boxAt(844, 390, "phone"));
+    const says = (over: string | null): string | undefined => {
+      drags.set({ uid: card, from: "hand", x: 500, y: 200, grab: { x: 0, y: 0 }, w: 84, h: 119, over });
+      try {
+        return /data-ghost-says=""[^>]*>(.*?)<\/span><\/span>/.exec(t.draw().replace(/<!-- -->/g, ""))?.[1]?.replace(/<[^>]*>/g, "");
+      } finally {
+        drags.set(null);
+      }
+    };
+    const { fright, nerve } = t.model().obs!.turn!.cage.things.find((x) => x.uid === moth)!;
+    const then = t.model().obs!.turn!.previews[playOn(card, moth!) as string]!.things[String(moth)]!.fright;
+    expect(then).toBeGreaterThan(fright);
+    expect(says(DROP.thing(moth!))).toBe(`→${then}/${nerve}`);
+    expect(says(DROP.stage)).toBeUndefined();
+    expect(says(null)).toBeUndefined();
+  });
+
   it("dropped anywhere on the stage, away from the thing, is played on it", () => {
     const s = oneThing();
     const [moth] = thingsOf(s, "moth");
@@ -488,8 +510,8 @@ describe("a click or a tap never spends a card", () => {
     const page = t.draw();
     const slot = pathTo(page, handCard(card))!;
     const from = page.indexOf(slot[slot.length - 1]!);
-    expect(page.indexOf('data-narrow-loud=""', from), "its Loud stands over the picture").toBeGreaterThan(from);
-    const path = pathTo(page.slice(0, from).replace(/data-narrow-loud=""/g, "") + page.slice(from), '[data-narrow-loud=""]')!;
+    expect(page.indexOf('class="card-over"', from), "its Loud stands over the picture").toBeGreaterThan(from);
+    const path = pathTo(page.slice(0, from).replace(/ data-loud="\d+"/g, "") + page.slice(from), '[data-loud="1"]')!;
     const win = new EventTarget();
     vi.stubGlobal("window", win);
     vi.stubGlobal("document", Object.assign(new EventTarget(), { querySelector: () => null, querySelectorAll: () => [] }));

@@ -35,7 +35,7 @@ import { useTaught } from "../taught.tsx";
 import { Line, Pencil, Ring, Track, mix, n1 } from "./draw.tsx";
 import { landInks } from "./skin.ts";
 import type { Laid, Place, Pt, StopState, Stood, Turn, Way, Ways } from "./layout.ts";
-import { RUN, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOut, onFrom, ownWays, plotted, ranMs, settled, standing, takenOf, waysAhead, waysTo, wentTo } from "./layout.ts";
+import { RUN, SLOWS, YARD, alongWay, chartKey, clamp, hash, joined, keyTo, layOut, onFrom, ownWays, plotted, ranMs, runsAt, settled, standing, takenOf, waysAhead, waysTo, wentTo } from "./layout.ts";
 import { Land } from "./land.tsx";
 import { Engine, StopPicture } from "./pictures.tsx";
 import { askedBox, boardBox, plateOf, pressBox, slipOf, titleOf } from "./press.ts";
@@ -60,6 +60,8 @@ export type SheetProps = {
   readonly said: (id: string, state: StopState, plan: { readonly marked: boolean; readonly leaves: number; readonly taught: boolean }) => StopSaid;
   /** The stop she runs to while the step that takes her there plays; null at rest. */
   readonly runTo: string | null;
+  /** Whether the page she runs to still waits for its picture: she slows and rolls on until it is here. */
+  readonly late?: (() => boolean) | undefined;
   /** What the stop she stands at offers, on a board beside her, and the board's size. */
   readonly board: { readonly node: ReactNode; readonly w: number; readonly h: number } | null;
   /** What she owes, at the sheet's foot under whoever waits, where no stop can be. */
@@ -129,7 +131,7 @@ export function Sheet(props: SheetProps) {
   const [over, rest] = useRested();
   /** The stop a finger marked last. */
   const [asked, ask] = useState<string | null>(null);
-  const ms = useRun(runTo !== null);
+  const { ms, late } = useRun(runTo !== null, props.late);
   const box = useRef<HTMLDivElement>(null);
   useArrows(box, map, laid, stood, runTo === null);
 
@@ -200,14 +202,14 @@ export function Sheet(props: SheetProps) {
         {layer("ties")}
         {layer("rails")}
         {traced.length > 0 && <Traced ways={traced} u={u} land={land} />}
-        {runTo !== null && ms > 0 && <RoadBehind laid={laid} stood={stood} to={runTo} ms={ms} land={land} />}
+        {runTo !== null && ms > 0 && <RoadBehind laid={laid} stood={stood} to={runTo} ms={runsAt(ms, late)} land={land} />}
         <Plan map={map} laid={laid} stood={seen} marks={marked.filter((id) => seen.of[id] !== "shut")} />
         {stops.map((s) => {
           const state = stood.of[s.id]!;
           if (state === "here") return null;
           const p = at[s.id]!;
           return (
-            <g key={s.id} transform={`translate(${n1(p.x)} ${n1(p.y)})`} className={over === s.id && runTo === null ? "lt-up" : undefined} opacity={s.id === runTo ? 1 - clamp((ms - 560) / 200, 0, 1) : out(s.id)}>
+            <g key={s.id} transform={`translate(${n1(p.x)} ${n1(p.y)})`} className={over === s.id && runTo === null ? "lt-up" : undefined} opacity={s.id === runTo ? 1 - clamp((runsAt(ms, late) - 560) / 200, 0, 1) : out(s.id)}>
               <Changing to={seen.of[s.id] === "shut" ? "shut" : state}>
                 {(shown) => <StopPicture kind={s.kind} foes={props.foesOf(s.id)} state={shown} u={u} land={land} ground={ground(p.y)} />}
               </Changing>
@@ -224,7 +226,7 @@ export function Sheet(props: SheetProps) {
             <Engine u={u * 1.05} />
           </g>
         ) : (
-          <Running laid={laid} stood={stood} to={runTo!} ms={ms} />
+          <Running laid={laid} stood={stood} to={runTo!} ms={ms} late={late} />
         )}
         <text {...{ [TIP_SPARE]: "stop" }} className="display" textAnchor="end" x={n1(title.x)} y={n1(title.y)} fontSize={n1(title.px)} style={{ fontWeight: 700, letterSpacing: ".06em" }} fill={INK.bone} stroke={land.sky[0]} strokeWidth={phone ? 3 : 6} paintOrder="stroke" strokeLinejoin="round">
           {props.name}
@@ -570,12 +572,13 @@ const gone = (ms: number): number => {
 };
 
 /** Her engine on its way and its smoke. She backs a hair before she starts and rocks as she stops. */
-function Running(props: { readonly laid: Laid; readonly stood: Stood; readonly to: string; readonly ms: number }) {
-  const { laid, stood, to, ms } = props;
+function Running(props: { readonly laid: Laid; readonly stood: Stood; readonly to: string; readonly ms: number; readonly late: number | null }) {
+  const { laid, stood, to, ms, late } = props;
   const { u } = laid;
   const on = useMemo(() => alongWay(runWay(laid, stood, to)), [laid, stood, to]);
-  const p = on(gone(ms));
-  const rock = ms < RUN.go ? -3 * u * Math.sin((ms / RUN.go) * Math.PI) : ms > RUN.end ? 3 * u * Math.sin(((ms - RUN.end) / (RUN.all - RUN.end)) * Math.PI) : 0;
+  const at = runsAt(ms, late);
+  const p = on(gone(at));
+  const rock = ms < RUN.go ? -3 * u * Math.sin((ms / RUN.go) * Math.PI) : at > RUN.end ? 3 * u * Math.sin(((at - RUN.end) / (RUN.all - RUN.end)) * Math.PI) : 0;
   const back = rock - 12 * u;
   // She heads left: her lean is how far the way turns from that.
   const lean = clamp((Math.atan2(-Math.sin(p.turn), -Math.cos(p.turn)) * 180) / Math.PI, -38, 38);
@@ -583,7 +586,7 @@ function Running(props: { readonly laid: Laid; readonly stood: Stood; readonly t
   for (let m: number = RUN.go; m < ms; m += 85) {
     const a = (ms - m) / 520;
     if (a >= 1) continue;
-    const q = on(gone(m));
+    const q = on(gone(runsAt(m, late)));
     puffs.push(<circle key={m} cx={n1(q.x - 14 * u + a * 16 * u)} cy={n1(q.y - 66 * u - a * 20 * u)} r={n1((7 + 15 * a) * u)} fill={INK.white} opacity={n1((1 - a) * 9) / 10} />);
   }
   return (
@@ -615,19 +618,33 @@ function RoadBehind(props: { readonly laid: Laid; readonly stood: Stood; readonl
   );
 }
 
-/** How long the step that takes her on has played, in ms at Normal, while it does (a skip hurries it). */
-function useRun(on: boolean): number {
+/**
+ * How long the step that takes her on has played, in ms at Normal, while it does (a skip hurries it), and from when on she
+ * goes slowly (`runsAt`), for the page she runs to waits for its picture; null where it does not. The step's own clock
+ * stands as it waits, and hers goes on. With nothing moving she is there at once.
+ */
+function useRun(on: boolean, isLate: (() => boolean) | undefined): { readonly ms: number; readonly late: number | null } {
   const store = useStore();
-  const [ms, set] = useState(0);
+  const [run, set] = useState<{ readonly ms: number; readonly late: number | null }>({ ms: 0, late: null });
+  const asks = useRef(isLate);
+  asks.current = isLate;
   useEffect(() => {
-    if (!on) return set(0);
+    if (!on) return set({ ms: 0, late: null });
+    let ms = 0;
+    let late: number | null = null;
+    let was = performance.now();
     let frame = requestAnimationFrame(function tick() {
-      set(ranMs(store.replayer.progress()));
+      const now = performance.now();
+      const p = store.replayer.progress();
+      ms = p !== null ? Math.max(ms, ranMs(p)) : ms === 0 ? RUN.all : ms + now - was;
+      was = now;
+      if (late === null && ms >= SLOWS && ms < RUN.end && asks.current?.() === true) late = ms;
+      set({ ms, late });
       frame = requestAnimationFrame(tick);
     });
     return () => cancelAnimationFrame(frame);
   }, [on, store]);
-  return ms;
+  return run;
 }
 
 // ---- the arrow keys ----------------------------------------------------------------------------------------------

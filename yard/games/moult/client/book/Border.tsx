@@ -7,7 +7,7 @@ import { INK } from "../inks.ts";
 import type { FieldOf } from "./Field.tsx";
 import { useLight } from "./light.ts";
 import { MANNER } from "./manner.ts";
-import { BORDER } from "./sheet.ts";
+import { BORDER } from "./on.ts";
 
 /** From the outside in: how thick, and in what. The last line lies over the picture's edge. */
 const LINES = [["ink", 1.6], ["gold", 3.2], ["ink", 1.2], ["bar", 13.2], ["ink", 1.2], ["gold", 3.6], ["ink", 2]] as const;

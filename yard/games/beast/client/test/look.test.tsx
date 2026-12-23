@@ -26,7 +26,7 @@ import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { PIECES } from "../../content/fights.ts";
 import { PREFIX, THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, art, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
+import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, artWith, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
@@ -54,6 +54,8 @@ function fileOf(url: string): string {
 const FINAL_DIR = join(import.meta.dirname, "../../../../../art-runs/yard-beast/final/gloss");
 const KEPT = readdirSync(FINAL_DIR).filter((f) => /\.(png|webp)$/i.test(f)).map((f) => f.replace(/\.[^.]+$/, ""));
 
+/** The game's pictures as they are put together: a page of the story painted whole (whole.test.tsx) is nothing drawn here. */
+const art = artWith({});
 const STAND_IN_BOX = { w: 240, h: 480 } as const;
 const THINGS = THING_KEYS.map((k) => `beast_${k}`);
 const ROLES: readonly FallenRole[] = ["dclass", "scientist", "soldier"];
@@ -769,15 +771,17 @@ describe("the skin", () => {
   });
 
   it("draws a card's Loud number as a speaker and the number, and its rarity as a tag with one, two or three holes", () => {
-    const face = (cost: number | null, rarity: "starter" | "common" | "uncommon" | "rare" | "special") => ({ uid: 1, title: "Surprise!", text: "", kind: "Scare", rarity, art: null, glyph: null, cost, upgraded: false });
+    const face = (loud: number | null, rarity: "starter" | "common" | "uncommon" | "rare" | "special") => ({ uid: 1, title: "Surprise!", text: "", kind: "Scare", rarity, art: null, glyph: null, cost: null, loud, upgraded: false });
     const slot = (node: unknown): string => renderToStaticMarkup(createElement("div", null, node as never));
-    const loud = slot(gloss.card!.cost!(face(3, "starter")));
+    const loud = slot(gloss.card!.over!(face(3, "starter"), 33));
     expect(loud).toContain('aria-label="Loud 3"');
     expect(loud).toContain(">3</span>");
-    const quiet = slot(gloss.card!.cost!(face(0, "starter")));
+    const quiet = slot(gloss.card!.over!(face(0, "starter"), 33));
     expect(quiet).toContain('aria-label="Quiet"');
     expect(quiet).not.toMatch(/>0</);
-    expect(slot(gloss.card!.cost!(face(null, "starter")))).toBe("<div></div>");
+    expect(slot(gloss.card!.over!(face(null, "starter"), 33))).toBe("<div></div>");
+    // A picture its words left too low for the mark wears none of it, never a cut one.
+    expect(slot(gloss.card!.over!(face(3, "starter"), 20))).toBe("<div></div>");
     // Every face hangs its tag, a starter's and a card's never offered too (G2 r2 p0, the first-timer 9, 2026-12-17).
     for (const r of ["starter", "common", "uncommon", "rare", "special"] as const) {
       const tag = slot(gloss.card!.rarity!(face(1, r)));

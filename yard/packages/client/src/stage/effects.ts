@@ -143,6 +143,9 @@ export class FxLayer {
   private readonly struck = new WeakMap<Fx, { readonly x: number; readonly y: number }>();
 
   constructor() {
+    // A mark of many points is drawn with a program of its own, which the browser would build while the first blow of a
+    // fight stands still for it: up to 650 ms. In the batch it is drawn with what has drawn the place.
+    this.lines.context.batchMode = this.curtain.context.batchMode = "batch";
     this.root.addChild(this.puffs, this.lines, this.stamps, this.curtain);
   }
 

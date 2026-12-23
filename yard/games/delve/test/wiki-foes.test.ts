@@ -78,7 +78,7 @@ describe("what a fight's page of cards names", () => {
       for (const [n, cards] of naming) if (page.some((o) => cards.has(o.card))) met.set(n, met.get(n)! + 1);
     }
     for (const n of NAMES) expect(Math.abs(met.get(n)! / RUNS - pageNames(tier, n, game.content.economy.offerSize!)), n).toBeLessThan(0.02);
-  }, 120_000);
+  });
 });
 
 describe("the page of a foe that asks something of its own in one room", () => {

@@ -57,10 +57,12 @@ export const SOUNDS = [
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
   "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "bar.peels", "bar.snaps", "locker.shuts", "plan.walks", "plan.lands",
+  // A fight won, into the lens (client/last-door.ts `WON_SOUND`), and what stands over his video's last picture: he goes past it
+  "won.rail", "won.jabs", "won.wipes", "won.lands", "tape.skips",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
-  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact", "tape.long", "tape.short",
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "turn.stops", "lamps.out", "lamps.contact", "tape.long", "tape.short",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
@@ -422,7 +424,8 @@ export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
 export function touchSound(what: Touch, kind: Touched["kind"], id = ""): BeastSound | null {
   if (what === "refused") return NO_SOUND[refusedBy(kind, id)];
   if (what === "over") return kind === "card" ? "card.over" : "ui.over";
-  if (kind === "control") return what === "press" ? "ui.press" : null;
+  // SKIP over a won fight's picture is a video's: the tape is wound past it (2026-12-23).
+  if (kind === "control") return what === "press" ? (/^(skipCard|leaveRelic)$/.test(id) ? "tape.skips" : "ui.press") : null;
   return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
 
@@ -435,6 +438,8 @@ export const TURN_SOUND: Readonly<Record<Exclude<Move, "leaf">, SoundAsk & { rea
   back: { sound: "turn.swing", rate: 0.92 },
   shutter: { sound: "turn.shutter" },
   lights: { sound: "turn.lights" },
+  // The video is paused (as asked, 2026-12-23: "the hall's hum is cut off as a paused video is"; client/audio.ts `hush`).
+  freezes: { sound: "turn.stops" },
   opens: { sound: "turn.opens" },
   falls: { sound: "turn.falls" },
   shuts: { sound: "turn.shuts" },

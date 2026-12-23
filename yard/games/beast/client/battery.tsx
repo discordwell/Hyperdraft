@@ -1,0 +1,96 @@
+// His health as the battery of his camera, at the picture's top right on every page (asked for so, 2026-12-23: "the
+// battery as his health has to be read as health by somebody who does not think of cameras (the number in it, and it
+// drains where a blow lands)"). It is the shell's own plate, so its numbers, his Block and what the turn takes are the
+// same; its bar is ten a cell. As a blow lands on him the cells go out one by one from the right, and what fills him up
+// lights them from the left. Near death the last of them breathe slowly: no heart, no red edge, no alarm.
+
+import type { CSSProperties } from "react";
+import { useRef } from "react";
+import { useSnap } from "../../../packages/shell/src/app/context.tsx";
+import type { PlateModel, Rect } from "../../../packages/shell/src/game.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import type { FillAt } from "../../../packages/shell/src/ui/plate/Fill.tsx";
+import { fillTo } from "../../../packages/shell/src/ui/plate/Fill.tsx";
+import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
+import { HpNumbers } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { useMoves } from "./door.tsx";
+import { isAfraid, lowPlate } from "./low-health.tsx";
+import { PALETTE } from "./skin.tsx";
+
+/** The health in one cell. */
+export const CELL = 10;
+/** From one cell to the next, and how long one takes, in ms at Normal; all of them within `most`. */
+const GOES = { next: 60, ms: 90, most: 420 } as const;
+
+/** When each cell of the battery changes as his health goes from `was` to `now`, in ms: from the right as it falls, from the left as it rises. Pure. */
+export function cellsAt(was: number, now: number, cells: number): readonly number[] {
+  const low = Math.floor(Math.min(was, now) / CELL), high = Math.ceil(Math.max(was, now) / CELL) - 1;
+  const next = Math.min(GOES.next, GOES.most / Math.max(1, high - low));
+  return Array.from({ length: cells }, (_, i) => (was === now || i < low || i > high ? 0 : (now < was ? high - i : i - low) * next));
+}
+
+const BREATHES = "@keyframes beast-cells-breathe { 50% { opacity: .5; } } @media (prefers-reduced-motion: reduce) { [data-cells] * { animation: none !important; } }";
+
+/** The cells: what he has is lit, and of it what the turn takes is hatched, as on any plate's bar. */
+function Cells(props: { readonly hp: number; readonly max: number; readonly after: number | undefined; readonly u: number; readonly label: string }) {
+  const max = Math.max(1, props.max), hp = Math.max(0, Math.min(props.hp, max)), sure = Math.max(0, Math.min(props.after ?? hp, hp));
+  const moves = useMoves();
+  const pace = speedFactor[useSnap().shell.settings.speed];
+  const at = useRef<{ readonly fill: FillAt; readonly was: number } | null>(null);
+  const fill = fillTo(at.current?.fill ?? null, hp, sure);
+  if (fill !== at.current?.fill) at.current = { fill, was: fill.runs === null ? hp : (at.current?.fill.share ?? hp) };
+  const count = Math.ceil(max / CELL), delays = cellsAt(fill.runs === null ? hp : at.current!.was, hp, count);
+  const part = (i: number, of: number): number => Math.max(0, Math.min(1, (of - i * CELL) / Math.min(CELL, max - i * CELL)));
+  const breathes = moves && isAfraid(hp, max);
+  const lit = (i: number, of: number, look: CSSProperties): CSSProperties => ({ position: "absolute", left: 0, top: 0, bottom: 0, width: `${100 * part(i, of)}%`, transition: moves && fill.runs !== null ? `width ${GOES.ms * pace}ms linear ${delays[i]! * pace}ms` : "none", ...look });
+  return (
+    <span role="img" aria-label={props.label} data-hp-bar="hero" data-cells={count} {...(breathes ? { "data-breathes": "" } : {})} style={{ flex: 1, minWidth: 36, height: 13 * props.u, display: "flex", gap: 2, padding: 1.5, boxSizing: "border-box", borderRadius: 3, background: "var(--plate-frame)" }}>
+      <style>{BREATHES}</style>
+      {sure < hp && <span data-hp-lost={hp - sure} hidden />}
+      {Array.from({ length: count }, (_, i) => (
+        <span key={i} style={{ position: "relative", flex: Math.min(CELL, max - i * CELL), overflow: "hidden", borderRadius: 1, background: "var(--hp-trough)" }}>
+          <span style={{ position: "absolute", inset: 0, ...(breathes ? { animation: "beast-cells-breathe 3.2s ease-in-out infinite" } : {}) }}>
+            <span style={lit(i, hp, { opacity: 0.6, background: "repeating-linear-gradient(-55deg, var(--hp-hero) 0 3px, transparent 3px 6px)" })} />
+            <span style={lit(i, sure, { background: "var(--hp-hero)" })} />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** The battery's body at `rect`, its nub out to the right of it. */
+export function Battery(props: { readonly plate: PlateModel; readonly rect: Rect; readonly u?: number }) {
+  const { rect, plate } = props;
+  const u = props.u ?? 1.12, sign = Math.round(22 * (u / 1.12));
+  const health = `health ${plate.hp} of ${plate.maxHp}`;
+  return (
+    <>
+      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + rect.w - 2, top: rect.y + rect.h / 2 - 10, width: 11, height: 20, borderRadius: "0 5px 5px 0", background: PALETTE.paper, border: `2px solid ${PALETTE.ink}`, borderLeft: "none", boxSizing: "border-box", zIndex: "var(--z-live)" }} />
+      <Plate
+        plate={{
+          ...plate,
+          statuses: [],
+          instead: {
+            said: health,
+            drawn: (
+              <>
+                <HpNumbers figure={plate.figure} hp={plate.hp} max={plate.maxHp} u={u} />
+                <Cells hp={plate.hp} max={plate.maxHp} after={plate.after?.hp ?? undefined} u={u} label={`You: ${health}`} />
+              </>
+            ),
+          },
+        }}
+        name="You"
+        rect={rect}
+        u={u}
+        emptyRow={false}
+        style={{ ...lowPlate(plate.hp, plate.maxHp), boxSizing: "border-box", borderRadius: 8, alignItems: "center", padding: `2px 9px 2px ${12 + sign}px` }}
+      />
+      <span aria-hidden="true" style={{ position: "absolute", left: rect.x + 9, top: rect.y + rect.h / 2 - sign / 2, color: PALETTE.green, zIndex: "var(--z-live)", pointerEvents: "none", lineHeight: 0 }}>
+        <Glyph name="health" size={sign} />
+      </span>
+    </>
+  );
+}

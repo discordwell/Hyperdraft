@@ -27,8 +27,11 @@ import { SELL_OPEN } from "../shop.tsx";
 import { BILL } from "../road.tsx";
 import type { Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
-import { STOP_LOW, askedMark, givenLaid, givenMarks, linesAt, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
-import { shownOf } from "../staged.tsx";
+import { oneOn } from "../chart.tsx";
+import { postLay } from "../milepost.tsx";
+import { CARRIAGES, LIP } from "../wreck.tsx";
+import { STOP_LOW, askedMark, givenLaid, givenMarks, leftAfter, linesAt, stopStaging, wayKey, waysOf, whichWords } from "../stop.tsx";
+import { aspectDrawn, shownOf } from "../staged.tsx";
 import { PHONES, attr, drawnAt, esc, redraw, redrawOver, tagsWith } from "./page-at.tsx";
 
 afterEach(() => setInputKind("mouse", undefined));
@@ -394,6 +397,68 @@ describe("which one", () => {
         expect(tagsWith(open, { "data-control": TAKE_OUT.pick(Number(l.key.split("/")[1])) }).length, l.key).toBe(1);
         expect(controls(open, l.key)).toBe(0);
       }
+    }
+  });
+});
+
+describe("what lies ahead of a price in health", () => {
+  const takes = (s: GameState): boolean => asks(s).ways.some((w) => /^\d+ health/.test(w.asks));
+  // A price paid in health is weighed against the next stop (2026-12-23), which stood on no page that took one.
+  it("stands on every page that takes health, one board for each way on, and on no other", () => {
+    let seen = 0;
+    for (const [name, s] of stops(PLAY))
+      for (const [form, size] of BOXES) {
+        const { markup, model } = at(s, form, size);
+        const boards = tagsWith(markup, { "data-next": null });
+        const next = oneOn(pageObs(model)!.inner);
+        const where = `${name} on ${form} ${size.w}`;
+        expect(next.length, where).toBeGreaterThan(0);
+        expect(boards.length, where).toBe(takes(s) ? next.length : 0);
+        if (!takes(s)) continue;
+        seen++;
+        const post = markup.slice(markup.indexOf('data-region="milepost"'));
+        for (const n of next) expect(post, where).toContain(`${esc(n.name)}</span>`);
+        expect(tagsWith(markup, { "data-region": "milepost" })[0], where).not.toContain("data-action-key");
+      }
+    expect(seen).toBeGreaterThan(5);
+  });
+
+  it("the price says what it leaves her", () => {
+    const s = standing("find", { ...PLAY, act: 1 });
+    const { hp } = observe(game, s).run;
+    for (const [form, size] of BOXES) expect(told(at(s, form, size).markup), form).toContain(`−8, ${hp - 8} left`);
+    expect(leftAfter("8 health", 17)).toBe(", 9 left");
+    for (const [asked, hp] of [["12 health for good", 40], ["30 money", 40], ["8 health", 8]] as const) expect(leftAfter(asked, hp), asked).toBe("");
+  });
+
+  it("lies in boards that are read, one over the next, clear of her train, down to the line", () => {
+    const next = ["fight", "hard", "water"].map((kind, i) => ({ id: String(i), kind, foes: null, name: "Water tower" }));
+    for (const [foot, phone, tall] of [[340, false, 40], [118, true, 20]] as const) for (const n of [1, 2, 3]) {
+      const p = postLay(next.slice(0, n), foot, phone);
+      expect(p.px).toBeGreaterThanOrEqual(phone ? 11 : 16);
+      expect(p.board, `${n}`).toBeGreaterThanOrEqual(tall);
+      expect(p.top + n * p.board).toBeLessThanOrEqual(foot);
+      expect(p.right).toBeLessThan(phone ? 200 : 300);
+    }
+  });
+});
+
+describe("a Wreck", () => {
+  // Regression (a player's look, 2026-12-23): three clean carriages hung at an angle over flat grass looked like a page that had failed to load.
+  it("lies in a torn bank by a broken line, a lantern burning, her own train whole beside it", () => {
+    for (const act of [1, 2, 3] as const) for (const [form, size] of BOXES) {
+      const { markup } = at(standing("find", { ...PLAY, act }), form, size);
+      expect(tagsWith(markup, { "data-region": "wreck" }), `${act} ${form}`).toHaveLength(1);
+      const wreck = markup.slice(markup.indexOf('data-region="wreck"'));
+      for (const c of CARRIAGES) expect(drawn(wreck, c.art), c.art).toBe(1);
+      for (const part of ["lamp", "flange"]) expect(tagsWith(wreck, { "data-wreck": part }).length, part).toBeGreaterThan(0);
+      expect(drawn(markup.slice(0, markup.indexOf('data-region="wreck"')), "engine")).toBe(1);
+    }
+    // Each goes into the ground: its lowest part is under the bank's edge.
+    for (const c of CARRIAGES) {
+      const turned = (c.lean * Math.PI) / 180;
+      const down = (Math.abs(Math.sin(turned)) * c.h * aspectDrawn(c.art) + Math.abs(Math.cos(turned)) * c.h) / 2;
+      expect(c.y + down, c.art).toBeGreaterThan(Math.max(...LIP.filter(([x]) => Math.abs(x - c.x) < 200).map(([, y]) => y)));
     }
   });
 });

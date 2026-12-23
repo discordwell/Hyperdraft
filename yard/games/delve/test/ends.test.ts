@@ -111,7 +111,7 @@ describe("LN55: every fight ends", () => {
     // Laying nothing where all of a blow meets the walls, light arrivals fall to the standing spikes and heavy ones outgrow
     // the walls' mend: both ends happen.
     expect(new Set(byNothing)).toEqual(new Set(["victory", "loss"]));
-  }, 120_000);
+  });
 
   /** What each Fold mended in each of the board's first two Works at level 10, laying nothing, on `g`'s rules. */
   function mendsByWork(g: Game): string[] {

@@ -20,7 +20,8 @@ import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape } from "./shape.tsx";
 import { ART, ZONE, atStation, cardKind, faceOf, inPictures, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
-import { berthOfCard } from "./bench.tsx";
+import { Behind, HowMany } from "./ticket.tsx";
+import { berthOfCard, kindsOf } from "./bench.tsx";
 import { DRAWER_GAP, drawerFace } from "./faces.ts";
 import { BERTH_FOOT, BerthMark, BillOn } from "./marks.tsx";
 import { castName } from "./said.ts";
@@ -28,7 +29,8 @@ import { startPage } from "./start.tsx";
 import type { Staging } from "./staged.tsx";
 import type { StoryPicture } from "./scenes.tsx";
 import { WholeScene } from "./scenes.tsx";
-import { Front, painted } from "./staged.tsx";
+import { opensOn, whenHere } from "./arrive.ts";
+import { Front, filesIn, painted } from "./staged.tsx";
 import { collecting, stopOf, stopPicture } from "./stop.tsx";
 import { phoneDrawerFace } from "./phone/pages.tsx";
 
@@ -144,7 +146,7 @@ export function picturedOf(panel: string, lines: readonly Said[]): StoryPicture 
 const COLLECTS = "scene/a3-open";
 /** A picture's lines, each by who says it. */
 const saidOn = (p: EndingPanel): readonly Said[] => p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }));
-const stagedAs = (s: Staging, lines: readonly Said[]): StoryPicture => ({ picture: s.picture, lines, front: <Front s={s} />, ...(s.low === undefined ? {} : { low: s.low }) });
+const stagedAs = (s: Staging, lines: readonly Said[]): StoryPicture => ({ picture: s.picture, lines, front: <Front s={s} />, files: filesIn(s), ...(s.low === undefined ? {} : { low: s.low }) });
 
 /** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
 const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
@@ -172,19 +174,23 @@ export function trainBuilt(m: Model): readonly string[] {
 
 /** Every card of the deck, two a row, each large enough to keep its picture beside its words (faces.ts). */
 export function DeckDrawer(props: Props) {
-  const o = props.model.obs?.inner;
+  const o = pageObs(props.model);
   const phone = props.box.form === "phone" ? phoneDrawerFace(props.box.size) : null;
   const face = phone ?? drawerFace(props.box);
+  const by = phone === null ? { x: 5, y: 8 } : { x: 3, y: 5 };
+  const stacks = o === null ? [] : kindsOf(o, keptDeck(o.inner.run.deck).map((c) => c.uid as unknown as number));
   return (
-    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, gap: phone === null ? DRAWER_GAP : 6, marginTop: 8 }}>
-      {keptDeck(o?.run.deck ?? []).map((c) => {
-        const berth = berthOfCard(pageObs(props.model), c.uid as unknown as number);
-        const billed = pageObs(props.model)?.billed?.includes(c.uid as unknown as number) === true;
-        const card = <Card key={c.uid} face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />;
-        return berth === undefined && !billed ? card : (
-          <span key={c.uid} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
-            {card}
-            {billed && <BillOn h={face.h} />}
+    <div data-zone={ZONE.deck} style={{ display: "grid", gridTemplateColumns: `repeat(${phone?.cols ?? 2}, ${face.w}px)`, columnGap: phone === null ? DRAWER_GAP : 6, rowGap: (phone === null ? DRAWER_GAP : 6) + by.y, marginTop: 8 + by.y }}>
+      {stacks.map((copies) => {
+        const c = o!.inner.run.deck.find((x) => (x.uid as unknown as number) === copies[0])!;
+        const berth = berthOfCard(o, copies[0]!);
+        return (
+          <span key={c.uid} data-stack={copies.length} style={{ position: "relative", display: "block", marginBottom: berth === undefined ? 0 : BERTH_FOOT }}>
+            {copies.length > 1 && <Behind w={face.w} h={face.h} by={by} phone={phone !== null} />}
+            <HowMany.Provider value={copies.length}>
+              <Card face={faceOf(c)} w={face.w} h={face.h} zone={ZONE.deck} kindWord={false} tips />
+            </HowMany.Provider>
+            {o!.billed?.includes(copies[0]!) === true && <BillOn h={face.h} />}
             {berth !== undefined && <BerthMark flatcar={berth} name={c.name} />}
           </span>
         );
@@ -267,12 +273,14 @@ export function seamPictures(o: LtObs | null): readonly StoryPicture[] {
  */
 export const picturesOver = (m: Model): readonly StoryPicture[] => (m.before !== undefined && pageObs(m) === m.before ? [] : seamPictures(pageObs(m)));
 
-/** The seam's picture drawn now, over the page under the bar; CONTINUE goes on, and after the last the page is the player's. */
+/** The seam's picture drawn now, over the page under the bar; CONTINUE goes on once what comes is here (arrive.ts), and after the last the page is the player's. */
 export function SeamOver(props: Props) {
   const m = props.model;
   const pictures = picturesOver(m);
   if (pictures.length === 0) return null;
-  return <WholeScene model={m} box={props.box} pictures={pictures} n={Math.min(m.seamAt, pictures.length - 1)} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+  const n = Math.min(m.seamAt, pictures.length - 1);
+  const o = pageObs(m);
+  return <WholeScene model={m} box={props.box} pictures={pictures} n={n} onGo={() => whenHere(o === null ? [] : opensOn(o, n + 1), () => props.send({ kind: "local", msg: { t: "seam" } }))} />;
 }
 
 /**

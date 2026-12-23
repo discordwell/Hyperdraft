@@ -1,4 +1,4 @@
-// A card taken out of the deck is a leaf cut out of a book: the knife goes down beside its fold, the leaf comes away and
+// A card an event takes out of the deck is a leaf cut out of a book: the knife goes down beside its fold, the leaf comes away and
 // falls out of the page, and a narrow stub is left where it was bound.
 
 import { lift } from "./goes.tsx";
@@ -10,13 +10,13 @@ const LINE = [0.085, 0.07, 0.08, 0.066, 0.076] as const;
 const line = LINE.map((x, i) => `${100 * x}% ${(100 * i) / (LINE.length - 1)}%`);
 const STUB = `polygon(0% 0%, ${line.join(", ")}, 0% 100%)`, LEAF = `polygon(100% 0%, ${line.join(", ")}, 100% 100%)`;
 
-/** Cuts `card` out of `page`, which it is positioned in. `under`: what is left lying in its place. */
-export function cutsOut(page: HTMLElement, card: HTMLElement, pace: number, under: "nothing" | "card"): () => void {
+/** Cuts `card` out of `page`, which it is positioned in. */
+export function cutsOut(page: HTMLElement, card: HTMLElement, pace: number): () => void {
   const stub = lift(page, card, card).copy, leaf = lift(page, card, card).copy, w = leaf.offsetWidth, h = leaf.offsetHeight, falls = page.offsetHeight - leaf.offsetTop + 0.2 * h;
   stub.style.clipPath = STUB;
   leaf.style.clipPath = LEAF;
   leaf.style.transformOrigin = "8% 100%";
-  if (under === "nothing") card.style.visibility = "hidden";
+  card.style.visibility = "hidden";
   leaf.insertAdjacentHTML("beforebegin", tool(KNIFE, w / 310));
   const knife = leaf.previousElementSibling as SVGElement;
   Object.assign(knife.style, { left: leaf.style.left, top: leaf.style.top, zIndex: "4" });

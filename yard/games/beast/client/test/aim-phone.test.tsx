@@ -20,6 +20,7 @@ import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { KINDS, kindId } from "../../mechanics/cage/cards.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
+import { pushInLine } from "../phone/play.tsx";
 import type { BeastState, Shape } from "../shape.tsx";
 import { thingFigure } from "../shape.tsx";
 
@@ -68,3 +69,10 @@ it("shows on each thing it can go to the Fright a tap there leaves on it, and ri
     }
   expect(shown).toBeGreaterThan(40);
 }, 540_000);
+
+// Regression (Act 1 by finger, 2026-12-23): SCP-096's "→28" ran under its push, 13, in its line of 98.
+it("keeps a thing's push out of its line where the numbers of the card held take its room", () => {
+  const x = { fright: 19, nerve: 34, push: 13 };
+  expect([pushInLine(98, x, null), pushInLine(98, x, 28), pushInLine(150, x, 28)]).toEqual([true, false, true]);
+  expect(pushInLine(98, { fright: 1, nerve: 8, push: 4 }, 7)).toBe(true);
+});

@@ -6,7 +6,7 @@
 
 import { Graphics } from "pixi.js";
 import type { Container } from "pixi.js";
-import { PLATES, platesFor } from "../blow.ts";
+import { PLATES, PLATE_SITS_MS, platesFor } from "../blow.ts";
 import { DRAW } from "../skin.tsx";
 import type { Marks, Point } from "./marks.ts";
 import { Pen } from "./marks.ts";
@@ -21,7 +21,7 @@ const AT: readonly Point[] = Array.from({ length: PLATES }, (_, i) => ({ x: 1070
 /** How each hangs: none quite true. */
 const HANGS = [0.014, -0.02, 0.01, -0.012, 0.022, -0.008] as const;
 /** How far over its place a plate comes from, how long it falls, and how long after the one before it. */
-const FALLS = { from: 260, ms: 130, apart: 45 } as const;
+const FALLS = { from: 260, ms: PLATE_SITS_MS, apart: 45 } as const;
 /** It hangs still once it has fallen this many times as long as its fall. */
 const RESTS = 2.4;
 /** How long a plate takes to come to rest after a blow. */

@@ -26,8 +26,8 @@ export const FLOOR_CSS = `
 .b-floor { top: auto !important; height: 74px; border-top: 2px solid ${INK.iron}; }
 .b-floor[data-field="dark"] { height: 100px; border-radius: 50% 50% 0 0 / 30px 30px 0 0; }
 ${(Object.keys(FLOORS) as FieldOf[]).map((f) => { const [laid, w, h] = FLOORS[f]; return `.b-floor[data-field="${f}"] { background: ${laid} 50% 0 / ${w}px ${h}px; } .b-miniature[data-small] > .b-floor[data-field="${f}"] { background-size: ${w * 0.5}px ${h * 0.5}px; height: ${f === "dark" ? 52 : 40}px; }`; }).join("\n")}
-.b-doors { inset: var(--in) var(--in) calc(var(--in) + 74px) !important; }
-.b-miniature[data-small] > .b-doors { bottom: calc(var(--in) + 40px) !important; }
+.b-doors { inset: var(--in) var(--in) calc(var(--in) + 74px + var(--foot, 0px)) !important; }
+.b-miniature[data-small] > .b-doors { bottom: calc(var(--in) + 40px + var(--foot, 0px)) !important; }
 .b-doors > svg { position: absolute; bottom: 0; height: 80%; translate: -50% 0; }
 `;
 

@@ -6,6 +6,7 @@
 import { writeFileSync } from "node:fs";
 import { afterEach, describe, expect, it } from "vitest";
 import { readManifest } from "../../packages/core/node/manifest.ts";
+import type { Carried } from "../../loops/carried.ts";
 import type { PageRun } from "../../loops/page-run.ts";
 import type { Touched } from "../../loops/touch-lines.ts";
 import type { FirstPages } from "../run/first-pages.ts";
@@ -18,7 +19,7 @@ const timed = (over: Partial<Timed> = {}): Timed => ({ code: 0, out: "", err: ""
 const outOf = (args: readonly string[]): string => args[args.indexOf("--out") + 1]!;
 const json = (args: readonly string[], v: unknown, code = 0): Timed => (writeFileSync(outOf(args), JSON.stringify(v)), timed({ code }));
 
-type Part = "types" | "walk" | "build" | "pages" | "run" | "touch" | "sound";
+type Part = "types" | "walk" | "carry" | "build" | "pages" | "run" | "touch" | "sound";
 type Script = Partial<Record<Part, (args: readonly string[], nth: number) => Timed>>;
 
 let calls: string[] = [];
@@ -27,6 +28,7 @@ afterEach(() => void (calls = []));
 const good: Required<Script> = {
   types: () => timed(),
   walk: (a) => json(a, { said: "60 of 60 runs to an end at real health", findings: [] }),
+  carry: (a) => json(a, { said: "80 stops of 2 runs carried into the next build, each as it was", differs: [] } satisfies Carried),
   build: () => timed(),
   pages: (a) => json(a, { pages: 10, kinds: 3, failed: [], threw: null, advice: [] } satisfies FirstPages),
   run: (a) => json(a, { game: "stub", seed: 1, said: "a run played in a browser: won in 9 actions", finding: null, logged: [], notes: [] } satisfies PageRun),
@@ -56,8 +58,15 @@ describe("whether a game can be played through", () => {
   it("is yes when every part comes back clean, each asked once", async () => {
     const p = await ask({});
     expect(p).toMatchObject({ game: "stub", commit: "abc", findings: [], advice: [], machine: null });
-    expect(p.said).toBe("60 of 60 runs to an end at real health; its client builds; a run played in a browser: won in 9 actions; 3 of 3 cards used once");
-    expect([...calls].sort()).toEqual(["build", "pages", "run", "touch", "types", "types", "walk"]);
+    expect(p.said).toBe("60 of 60 runs to an end at real health; its client builds; 80 stops of 2 runs carried into the next build, each as it was; a run played in a browser: won in 9 actions; 3 of 3 cards used once");
+    expect([...calls].sort()).toEqual(["build", "carry", "pages", "run", "touch", "types", "types", "walk"]);
+  });
+
+  it("says what the next build would change of a run that waits, and holds nothing for it", async () => {
+    const differs = [{ path: "run.gold", was: "6", is: "1", run: "seed 1", stop: "act 1 shop", stops: 39 }];
+    const p = await ask({ carry: (a) => json(a, { said: "80 stops of 2 runs carried into the next build", differs } satisfies Carried, 1) });
+    expect(p).toMatchObject({ findings: [], machine: null, advice: [{ message: expect.stringContaining("run.gold: 6 came back as 1 (seed 1, act 1 shop; 39 stops)") }] });
+    expect((await ask({ carry: () => timed({ code: 1, err: "boom" }) }))).toMatchObject({ findings: [], machine: null, advice: [{ message: expect.stringContaining("was not tried: boom") }] });
   });
 
   it("says how the build sounds where asked, and holds nothing for it", async () => {
@@ -184,7 +193,7 @@ ReferenceError: window is not defined
     const p = await ask({ walk: (a) => ((walked = a), good.walk(a, 1)) }, [], own);
     expect(p.findings).toEqual([]);
     expect(walked[0]).toBe("loops/own-walk.ts");
-    expect([...calls].sort()).toEqual(["build", "run", "types", "types", "walk"]);
+    expect([...calls].sort()).toEqual(["build", "carry", "run", "types", "types", "walk"]);
   });
 
   it("names no folder of this machine", async () => {

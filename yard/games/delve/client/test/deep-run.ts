@@ -34,16 +34,16 @@ export function onward(o: DelveObs): string {
 /** The turns a fight is fought at its foes' own health; from the next on, the first hit fells each. */
 const FOUGHT = 5;
 
-/** `s` with Wren's health topped up, and past a fight's first turns each foe down to its last point. */
-function eased(s: GameState): GameState {
+/** `s` with Wren's health topped up, and past a fight's first `fought` turns each foe down to its last point. */
+export function eased(s: GameState, fought = FOUGHT): GameState {
   const run = { ...s.run, hp: 999, maxHp: 999 };
-  if (s.screen.screen !== "encounter" || s.screen.enc.turn <= FOUGHT) return { ...s, run };
+  if (s.screen.screen !== "encounter" || s.screen.enc.turn <= fought) return { ...s, run };
   const enc = { ...s.screen.enc, enemies: s.screen.enc.enemies.map((e) => ({ ...e, hp: Math.min(e.hp, 1) })) };
   return { ...s, run, screen: { ...s.screen, enc } };
 }
 
 /** The hand laid left to right, each card on the first block that keeps the row one the pack takes. */
-function rowOf(s: GameState, o: DelveObs): string {
+export function rowOf(s: GameState, o: DelveObs): string {
   if (o.inner.screen.view !== "encounter") throw new Error("no fight");
   const len = (o.inner.screen.mech?.["course"] as { readonly len: number }).len;
   const said = (row: readonly { readonly uid: number; readonly at: number }[]) => row.map((l) => `${l.uid}@${l.at}`).join(",");
