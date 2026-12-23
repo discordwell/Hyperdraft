@@ -111,8 +111,8 @@ class Mind:
         """The lines worth playing for the rest of this turn, best first: by where they end, and at the levels that play
         on, by how that goes. A win that is sure stands alone."""
         level = self.level
-        if level.sure or level.wins:
-            win = W.winning(f, self.seat, level.sure or level.wins, clock)
+        if level.sure:
+            win = W.winning(f, self.seat, level.sure, clock)
             if win is not None:
                 return [S.Line(tuple(win), f, WON, sure=True)]
         deals = level.worlds if f.seats[1 - self.seat].hidden else 1
