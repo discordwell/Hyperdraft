@@ -86,8 +86,12 @@ const LINE_TO = 0.7;
 const EDGE = 16;
 const GAP = 12;
 const PLATE_W = 210;
-/** A foe's part of the stone in a crowd, while there is room for every one: three figures of health, and a bar as long as the next one's. */
-const PLATE_HOLDS = 158;
+/**
+ * The least a foe's part of the stone is wide where a crowd stands close: three figures of health and a landing's sign in
+ * three rows (line.tsx `LAND_SIGN`). At 158 the parts of three men before the Pay Wagon spread so far that the third man's
+ * sign stood under the Wagon and read as its own (2026-12-23).
+ */
+const PLATE_HOLDS = 118;
 /**
  * The stone is hers up to here and theirs from here on, as a share of the width: the same all through a fight, whoever
  * falls or comes in. On a page too narrow for both, five of them stand beside each other first; where a place stands one
@@ -896,18 +900,7 @@ export const collectsFor = (god: Kind): string => `This Bailiff collects your de
 /** Whether foe `uid` has a second part to come, so its empty bar is not its end. */
 export const risesAgain = (mech: FightMech | null, uid: number): boolean => mech?.line.management.getsUp.some((x) => x.uid === uid) ?? false;
 
-/**
- * The tricks a debt still asks for, by the sign and how many: of one kind, of each kind it is short of, or of any other
- * kind where she may choose. On him who collects it, whose chip's words say the rest.
- */
-export function asksFor(v: Pick<LineView, "bar" | "missing">): readonly { readonly glyph: GlyphName; readonly n: number }[] {
-  const wanted = KINDS.filter((k) => v.missing[k] > 0);
-  const free = KINDS.filter((k) => v.bar[k] === 0).length;
-  if (wanted.length > 0 && free > wanted.length && wanted.every((k) => v.missing[k] === 1 && v.bar[k] === 0)) return [{ glyph: "otherkind", n: wanted.length }];
-  return wanted.map((k) => ({ glyph: kindGlyph(k), n: v.missing[k] }));
-}
-
-/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, a trick of her line in its frame, a Bailiff's god's mark (not on a phone: `foePlate`), and what the debt he collects still asks. */
+/** What a foe holds of hers, as chips under its plate: a trick seized from her discard pile, a trick of her line in its frame, and a Bailiff's god's mark (not on a phone: `foePlate`). */
 function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | null, phone = false): StatusChip[] {
   const framed = (mech?.line.cards ?? []).filter((c) => c.framed === (e.uid as number));
   const held = seized.filter((x) => x.by === (e.uid as number));
@@ -925,8 +918,6 @@ function holdsChips(e: EnemyView, seized: readonly Seized[], mech: FightMech | n
     ...(lifted === 0 ? [] : [{ glyph: "shorthanded", n: lifted, tip: `Took ${lifted === 1 ? "a card" : `${lifted} cards`} of this turn's hand.` }]),
     ...(framed.length === 0 ? [] : [{ glyph: "framed", n: framed.length, tip: `Has ${framed.map((c) => `${c.name} (${c.points})`).join(", ")} in a frame. Land on it, or beat it, and ${framed.length === 1 ? "it counts" : "they count"}.` }]),
     ...(god === null ? [] : [{ glyph: godGlyph(god), n: 1, shown: "none" as const, tip: collectsFor(god) }]),
-    // What the debt he collects still asks of the line she has.
-    ...(mech === null || mech.line.asks !== (e.uid as number) || mech.line.counter === null ? [] : asksFor(mech.line).map(({ glyph, n }) => ({ glyph, n, title: "The debt he collects", tip: `${mech.line.counter!}.` }))),
   ];
 }
 
@@ -1028,6 +1019,7 @@ const STANDS: Readonly<Record<string, IntentChip["glyph"]>> = {
   across: "roped",
   behind_pots: "roped",
   his_only: "roped",
+  behind_sword: "roped",
   wet: "wet",
   says_hurt: "letter",
   at_front: "first",
@@ -1107,7 +1099,7 @@ export function foePlate(e: EnemyView, enc: EncounterView, v: View | null, mech:
   const traits = traitWords(e);
   // A debt's Bailiff says what sends him off: the feat that pays the debt he stands for.
   const god = bailiffGod(e.enemy as string);
-  const due = god === null ? undefined : gods.owed.find((d) => d.god === god && d.bailiff === "standing");
+  const due = god === null ? undefined : gods.owed.find((d) => d.stands === (e.uid as number));
   return {
     figure: FIG.foe(e.uid as number),
     hp,

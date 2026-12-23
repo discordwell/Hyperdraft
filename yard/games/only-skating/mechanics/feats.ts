@@ -41,8 +41,7 @@ export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly d
 /**
  * What a landing on that bar lets go, and what one more would take. `letGo`: each debt let go with the feat that let it
  * go, the most disjoint feats allow, in the order of `SettleIn.debts`. `seen`: the feats this landing adds to those seen
- * (Act 1). `refused`: feats on what the landing leaves of the bar that would have let an owed debt go had the gods not
- * seen them ("we've seen that"); empty when nothing owed is left. `missing`: the fewest symbols, by kind, that would let
+ * (Act 1). `missing`: the fewest symbols, by kind, that would let
  * one more debt go (all zero when none is owed or none can); `short` their sum. `kind`: the one kind every way of
  * `short` more symbols that lets one more debt go is made of, while `short` is within the counter's reach; null when
  * two ways differ (a grind or a flip would do) or a way mixes kinds, so the counter names a kind only when no other
@@ -51,12 +50,9 @@ export type SettleIn = { readonly bar: BarRead; readonly act: number; readonly d
 export type Settlement = {
   readonly letGo: readonly { readonly debt: number; readonly feat: FeatFound }[];
   readonly seen: readonly Seen[];
-  readonly refused: readonly FeatFound[];
   readonly missing: Bar;
   readonly short: number;
   readonly kind: Kind | null;
-  /** The debt that is short of them, by id; null where nothing is. */
-  readonly asks: number | null;
 };
 
 /**
@@ -114,17 +110,17 @@ export function seenOf(f: FeatFound): Seen | null {
 
 /**
  * One way to pay a debt to a god in an act, as the offer and the debt's own words say it: the feat, the symbols it names
- * by kind, how many more it takes from other kinds, one each (a Hat Trick's two), and whether the gods have seen it, so
- * it pays nothing.
+ * by kind, and how many more it takes from other kinds, one each (a Hat Trick's two).
  */
-export type Way = { readonly feat: Feat; readonly needs: BarRead; readonly others: number; readonly seen: boolean };
+export type Way = { readonly feat: Feat; readonly needs: BarRead; readonly others: number };
 
-/** The ways a debt to this god is paid in an act, led by his own kind, from the same forms `settle` packs. */
+/** The ways a debt to this god is still paid in an act, led by his own kind, from the same forms `settle` packs: one the gods have `seen` pay is not among them. */
 export function waysToPay(god: Kind, act: number, seen: readonly Seen[] = []): readonly Way[] {
-  return featsOf(act).map((feat) => {
+  return featsOf(act).flatMap((feat) => {
     const his = FORMS[feat].filter((f) => takes(f, god));
+    if (his.every((f) => seen.includes(seenOf(f)!))) return [];
     const needs = usesOf((k) => Math.min(...his.map((f) => f.uses[k])));
-    return { feat, needs, others: barSize(his[0]!.uses) - barSize(needs), seen: his.every((f) => seen.includes(seenOf(f)!)) };
+    return [{ feat, needs, others: barSize(his[0]!.uses) - barSize(needs) }];
   });
 }
 
@@ -258,20 +254,13 @@ export function settle(i: SettleIn): Settlement {
       if (s !== null && !i.seen.includes(s) && !seen.includes(s)) seen.push(s);
     }
 
-  // What the gods refuse: the most feats the rest of the bar holds for the debts still owed, the seen rule set aside.
-  // The settlement filled every place it could, so each of these is a feat they have seen.
-  const left = paid === null ? { ...i.bar } : less(i.bar, paid.need);
-  const owedStill = i.debts.filter((_, at) => !(paid?.at ?? []).includes(at));
-  const refused = !i.seenRule || owedStill.length === 0 ? [] : (packMost(left, owedStill.map((d) => placeOf(forms.filter((f) => takes(f, d.god))))) ?? { feats: [] }).feats.filter(sees);
-
   const first = i.first ?? 0;
   const next = letGo.length < places.length ? pack(i.bar, places, letGo.length + 1, false, first) : null;
   const missing = next === null ? emptyBar() : { ...usesOf((k) => yetOf(i.bar[k], next.need[k], first)) };
   const short = next === null ? 0 : next.short;
   const one = kindsOn(missing);
   const kind = short > 0 && short <= COUNTER_REACH && one.length === 1 && onlyKind(i.bar, places, letGo.length + 1, short, one[0]!, first) ? one[0]! : null;
-  const asks = short === 0 ? null : (i.debts[next!.at.find((at) => !(paid?.at ?? []).includes(at)) ?? next!.at[0]!]?.id ?? null);
-  return { letGo, seen, refused, missing, short, kind, asks };
+  return { letGo, seen, missing, short, kind };
 }
 
 // ---- the counter's words -------------------------------------------------------------------------------------------
@@ -306,11 +295,48 @@ const wayWords = (w: Way, god: Kind): string => {
   return w.feat === "fourByFour" ? `${w.needs[god]} ${more} and one of each other kind` : `${w.needs[god]} of every kind`;
 };
 
-/** What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds." */
+/** What a debt to this god asks in an act, as a person says it: "Land 4 flips in one line, or a flip and two other kinds." The ways that still pay, and no word of one that has paid. */
 export function askWords(god: Kind, act: number, seen: readonly Seen[] = []): string {
-  const ways = waysToPay(god, act, seen);
-  const open = ways.filter((w) => !w.seen);
-  if (open.length === 0) return `Nothing you land in Act ${act} pays it: the gods have seen it all.`;
-  const [first, ...rest] = open.map((w) => wayWords(w, god));
-  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.${open.length < ways.length ? " They've seen the other one." : ""}`;
+  const [first, ...rest] = waysToPay(god, act, seen).map((w) => wayWords(w, god));
+  // No run comes to it: an act's two debts have two ways each, and share one.
+  if (first === undefined) return `Nothing you land in Act ${act} pays it.`;
+  return `Land ${first} in one line${rest.map((x) => `, or ${x}`).join("")}.`;
+}
+
+// ---- what each debt asks, as pictures ---------------------------------------------------------------------------------
+
+/** One trick a feat asks for: its kind (null: any kind that is not in it yet), and whether the line has it. */
+export type AskTrick = { readonly kind: Kind | null; readonly has: boolean };
+/** A feat a debt asks for, trick by trick, his own kind first. `pays`: a landing now pays him with it. `spent`: it has paid another in this fight, or the landing now pays another with it, so it pays him nothing. */
+export type AskWay = { readonly feat: Feat; readonly tricks: readonly AskTrick[]; readonly pays: boolean; readonly spent: boolean };
+/** What one debt asks, over the line as it lies. */
+export type Asked = { readonly debt: number; readonly god: Kind; readonly ways: readonly AskWay[] };
+
+/** The tricks a way asks for, his own kind first, each had while `bar` has one for it. */
+function tricksOf(way: Way, god: Kind, bar: BarRead): readonly AskTrick[] {
+  const named = [god, ...KINDS.filter((k) => k !== god)].flatMap((k) => Array.from({ length: way.needs[k] }, (_, i): AskTrick => ({ kind: k, has: i < bar[k] })));
+  const other = KINDS.filter((k) => k !== god && way.needs[k] === 0 && bar[k] > 0);
+  return [...named, ...Array.from({ length: way.others }, (_, i): AskTrick => ({ kind: other[i] ?? null, has: other[i] !== undefined }))];
+}
+
+/**
+ * What each debt asks as its Bailiff wears it, from the settlement a landing would make now: the one it pays has all of a
+ * feat, and each of the others what is left of the line for him alone. A feat spent before this fight (`before`) is not among them any more.
+ */
+export function asked(i: SettleIn, before: readonly Seen[] = i.seen): readonly Asked[] {
+  const s = settle(i);
+  const paid = new Map(s.letGo.map((x) => [x.debt, x.feat]));
+  const left = [...paid.values()].reduce<BarRead>((bar, f) => less(bar, f.uses), i.bar);
+  const spent: readonly Seen[] = i.seenRule ? [...i.seen, ...s.seen] : [];
+  return i.debts.map(({ id, god }) => {
+    const by = paid.get(id);
+    return {
+      debt: id,
+      god,
+      ways: waysToPay(god, i.act, i.seenRule ? before : []).map((w): AskWay => {
+        const pays = by?.feat === w.feat;
+        return { feat: w.feat, tricks: tricksOf(w, god, pays ? by.uses : left), pays, spent: !pays && FORMS[w.feat].filter((f) => takes(f, god)).every((f) => spent.includes(seenOf(f)!)) };
+      }),
+    };
+  });
 }

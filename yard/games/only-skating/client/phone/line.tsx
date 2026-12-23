@@ -151,7 +151,7 @@ type Sum = ReturnType<typeof sumOf>;
  * The line at `rect` on a phone: a press on it and a drag onto a foe lands it there; a drop anywhere else springs back;
  * with nothing open to land it on, it is not lifted. `cards` are the line's cards, named in the points' words.
  */
-export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** A card in her hand speaks of Grip. */ readonly gripSaid: boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null }) {
+export function PhoneLine(props: { readonly line: LineView; readonly cards: readonly LineChip[]; readonly turn: LineTurn | null; readonly rect: Rect; readonly dealt: boolean; readonly land: (key: ActionKey) => void; readonly blocked: () => boolean; /** A card in her hand speaks of Grip. */ readonly gripSaid: boolean; /** The card that goes on next: it flies to the points. */ readonly gets?: Gets | null; /** What it would be with the card looked at. */ readonly then?: Numbers["line"] | null; /** What the debts ask whose Bailiffs are not on the stage (asks.tsx). */ readonly asks?: ReactNode }) {
   const v = props.line;
   const then = props.then ?? null;
   const ends = landings(props.turn);
@@ -163,7 +163,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const changes = props.dealt && then !== null && (["points", "times", "plain"] as const).some((p) => then[p] !== sum[p]);
   const steps: CSSProperties = changes ? { opacity: 0 } : {};
   const named = props.cards.map((c) => `${c.name} ${addsWords(c)}${c.stale === undefined ? "" : " (stale)"}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
-  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}${v.points.plain > 0 ? `, and ${v.points.plain} damage from plain cards on top` : ""}. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null || v.asks !== null ? "" : ` ${v.counter}`}`;
+  const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}${v.points.plain > 0 ? `, and ${v.points.plain} damage from plain cards on top` : ""}. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold
   // on the row opened a cell's words and never "Your line" (T7 r5, the verifier's finding 1: a hold on the line opened
   // Grind's). Its term's page is the popout's way on (LN496).
@@ -255,6 +255,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
       {grip && <Cell glyph="grip" n={v.grip} then={then?.grip} valueOf={VALUE.grip} term={TERM.grip} title="Grip" line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hands tricks give it." />}
       {/* What hangs over her and the sand stand on her plate on a phone (table.tsx `phoneLineChips`): the row stays one
           row (T7 r6, looker-screen 2). */}
+      <span style={{ position: "absolute", left: 4, bottom: "100%", display: "flex", gap: 8, pointerEvents: "none" }}>{props.asks}</span>
     </div>
   );
 }

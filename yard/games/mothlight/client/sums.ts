@@ -1,7 +1,8 @@
-// The sums of the run bar: the deck, the purse, the health, the relics. What is given flies to its sum, and the sum
-// counts it as it lands: the deck said one more before the card had left its place (filmed 2026-12-23).
+// The sums of a run, in Pip's boat and on the string of lights: the deck, the purse, the health, the relics. What is
+// given flies to its sum, and the sum counts it as it lands: the deck said one more before the card had left its place
+// (filmed 2026-12-23).
 //
-//   n={useLanded("deck", o.owned.length)}   // what the bar says of a sum the run has `n` of
+//   n={useLanded("deck", o.owned.length)}   // what is said of a sum the run has `n` of
 //   const lands = holds("deck", was);       // something is on its way: the sum stays at `was` …
 //   lands(2); lands();                      // … two of it are there; and now all of it
 

@@ -25,8 +25,7 @@ import client from "../index.tsx";
 import { PhoneFight, nameInSight, phoneLayoutFor, skateAt, tapPick } from "../phone/fight.tsx";
 import { CARD_W_LEAST, INTENT_ROOM, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
 import type { Shape } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, FIG, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
-import { asksFor } from "../table.tsx";
+import { CONTROL, DRAWN_SHARE, FORMS_LAID, KINDS, mechOf, pageObs } from "../shape.tsx";
 import { handUid, lay } from "./pack.tsx";
 
 function phoneBox(w: number, h: number): DesignBox {
@@ -89,22 +88,16 @@ const lineOf = (state: GameState) => {
 // ---- the verifier's finding 7: removing the counter passed every client test (LN615) -----------------------------------
 
 describe("the counter of the next debt (LN615)", () => {
-  it("draws how many more to land for the next debt on him who collects it, on a desk and on a phone", () => {
+  it("draws what each debt asks on a desk and on a phone", () => {
     const s = frame("line-counter");
     const line = lineOf(s);
     expect(line.counter, "the frame's line counts toward a debt").not.toBeNull();
-    expect(line.asks, "the Bailiff who collects it stands here").not.toBeNull();
-    const asked = asksFor(line);
-    expect(asked.length).toBeGreaterThan(0);
-    for (const html of [fightMarkup(s, Fight, desk).html, fightMarkup(s, PhoneFight, phoneBox(844, 390)).html]) {
-      const chips = tagsWith(html, "data-status-of").filter((t) => t.value === FIG.foe(line.asks!));
-      for (const { glyph, n } of asked) {
-        const chip = chips.find((t) => t.tag.includes(`data-status="${glyph}"`));
-        expect(chip, glyph).toBeDefined();
-        expect(textAt(html, chip!.at, "span")).toBe(String(n));
-        expect(chip!.tag).toContain(line.counter!);
-      }
-    }
+    const d = fightMarkup(s, Fight, desk).html;
+    const owed = mechOf(pageObs(storeOf(s).getSnapshot().model))!.debt.owed;
+    const feats = owed.flatMap((o) => (o.ways.some((w) => w.pays) ? o.ways.filter((w) => w.pays) : o.ways)).map((w) => w.feat).sort();
+    expect(feats.length).toBeGreaterThan(0);
+    const p = fightMarkup(s, PhoneFight, phoneBox(844, 390)).html;
+    for (const [html, where] of [[d, "desk"], [p, "phone"]] as const) expect(tagsWith(html, "data-ask").map((t) => t.value).sort(), where).toEqual(feats);
   });
 });
 

@@ -9,7 +9,8 @@ import { gameForRun } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { game } from "../../content/index.ts";
-import { cardData } from "../../mechanics/course/data.ts";
+import { cardData, cardWidth } from "../../mechanics/course/data.ts";
+import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { HERO } from "../shape.tsx";
@@ -20,7 +21,7 @@ import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
 import { AFTER_OVER } from "../fight.tsx";
 import { bufferSize } from "../skin/theatre.tsx";
 import { STAGE_CAPS, stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
-import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, TAB_FACE, TAB_NAME_PX, phoneCardSheet, tabNameW, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, tabLines, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_PAD } from "../phone/fight.tsx";
+import { FOE_PLATE_LEAST, HERO_SHARE, READ_FACE_LEAST, SHEET_FACE_LEAST, capsW, nameLines, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneHitRoom, phoneRefusal, sheetHolds, AWAY_OVER, INTENT_PRESS_TOP, TAB_BORDER, TAB_GAP, TAB_PAD_Y } from "../phone/fight.tsx";
 import { heldX } from "../phone/hand.tsx";
 import { EVENTS } from "../../content/events.ts";
 import { DRAWER_TAB, MAP_STOP, SHELF_CUT, phoneEventLayout, phoneBar, phoneDrawerLayout, phoneFightPage, phoneNightLayout, phonePopout, phoneRestLayout, phoneRewardLayout, phoneRunLayout, phoneTitleLayout, phoneTraderLayout, sheetParts } from "../phone/pages.tsx";
@@ -42,6 +43,8 @@ const played = gameForRun(game, {});
 const CARDS = Object.values(played.content.cards);
 /** Every card's name, longest first: the hand's worst. */
 const NAMES = [...new Set(CARDS.map((c) => c.name))].sort((a, b) => b.length - a.length || (a < b ? -1 : 1));
+/** How many blocks a card of this name takes. */
+const wideOf = (name: string): number => ((c) => cardWidth(c, cardData(played, c.id)!, courseTuning(played)))(CARDS.find((c) => c.name === name)!);
 
 /**
  * The longest words a raised card's sheet says, at any tier: what a laid card's words say (table.tsx `faceOf`), the
@@ -133,7 +136,7 @@ describe("the fight on a phone", () => {
             for (const len of [4, 5, 6, 7, 8, 10, 12]) {
               const foes = Array.from({ length: k }, (_, i) => i + 1);
               const l = phoneFightLayout({ size: s }, foes, told, len, 0, { tall: foes.map(() => tallOf("delve_wolf")) }, Math.max(k, 4), k, names);
-              keep(phoneFightPage(l, { bar: BAR, hand: NAMES.slice(0, 7), raised: false }), `${k} foes, ${told} told, ${len} blocks, Names ${names}`);
+              keep(phoneFightPage(l, { bar: BAR, hand: NAMES.slice(0, 7), takes: NAMES.slice(0, 7).map(wideOf), raised: false }), `${k} foes, ${told} told, ${len} blocks, Names ${names}`);
               // Each foe's plate holds "999/999" and its Guard; the figures stand under the bar; told arrivals in the rim.
               for (const f of l.figures.slice(1)) expect(f.plate.w, `${at(s)} ${k} foes`).toBeGreaterThanOrEqual(FOE_PLATE_LEAST);
               for (const f of [...l.figures, ...l.told]) expect(f.feet.y - f.height, `${at(s)} ${f.id}'s head`).toBeGreaterThanOrEqual(BAR_H);
@@ -181,7 +184,7 @@ describe("the fight on a phone", () => {
     for (const s of SIZES)
       for (const names of [false, true]) {
         const l = phoneFightLayout({ size: s }, [1, 2, 3], 1, 6, 0, {}, 4, 3, names);
-        const page = phoneFightPage(l, { bar: BAR, hand: NAMES.slice(0, 7), raised: true });
+        const page = phoneFightPage(l, { bar: BAR, hand: NAMES.slice(0, 7), takes: NAMES.slice(0, 7).map(wideOf), raised: true });
         keep(page, `a raised card, Names ${names}`);
         const sheet = phoneCardSheet(l.phone.sheet);
         for (const live of [l.phone.courseView, l.work, l.hand, l.undo, l.phone.piles]) expect(meets(sheet.box, live), `${at(s)} the sheet over ${JSON.stringify(live)}`).toBe(false);
@@ -247,55 +250,51 @@ describe("the card under a finger", () => {
 });
 
 describe("the hand on a phone", () => {
-  const check = (s: Size, n: number) => {
-    const l = phoneFightLayout({ size: s }, [1, 2], 0, 6, 0);
-    const hand = NAMES.slice(0, n);
-    const tabs = phoneHandSlots(l, hand);
+  const check = (s: Size, hand: readonly string[]) => {
+    const l = phoneFightLayout({ size: s }, [1, 2], 0, 6, 0), takes = hand.map(wideOf);
+    const tabs = phoneHandSlots(l, hand, takes);
     tabs.slots.forEach((r, i) => {
-      expect(r.w, `${at(s)} ${n} cards, tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);
-      const words = wrap(hand[i]!, tabs.px, tabNameW(r.w), TAB_FACE);
-      expect(words.fits && words.lines <= tabs.lines, `${at(s)} ${n} cards: "${hand[i]}" whole in ${r.w} px`).toBe(true);
+      expect(r.w, `${at(s)} ${hand.length} cards, tab ${i + 1}`).toBeGreaterThanOrEqual(TAP);
+      expect(nameLines(hand[i]!, r.w - 2 * (tabs.pad + TAB_BORDER), tabs.px), `${at(s)} ${hand.length} cards: "${hand[i]}" whole in ${r.w} px`).toBeLessThanOrEqual(tabs.lines);
       if (i > 0) expect(r.x).toBeGreaterThanOrEqual(tabs.slots[i - 1]!.x + tabs.slots[i - 1]!.w);
     });
-    // Its lines at the height they are drawn at stand inside the tab's padding and border (delve-merge: three of 12 px at
-    // 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
-    expect(tabs.lines * tabs.lh).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD + TAB_BORDER));
+    // Its lines at the height they are drawn at, and its sign under them, stand inside the tab's padding and border
+    // (delve-merge: three of 12 px at 11 px capitals where two of 15 do not let six of the pool's longest names stand in sight).
+    expect(tabs.lines * tabs.lh + tabs.sign).toBeLessThanOrEqual(l.hand.h - 2 * (TAB_PAD_Y + TAB_BORDER));
     expect(tabs.px).toBeGreaterThanOrEqual(TEXT_LEAST);
     return tabs;
   };
+  /** The longest names of the cards one block wide: a full hand's worst. */
+  const ONES = NAMES.filter((x) => wideOf(x) === 1);
 
-  it("holds every name whole on its tab, a finger wide, for every hand from 0 to 14 of the pool's longest names", () => {
-    for (const s of SIZES) for (let n = 0; n <= 14; n++) check(s, n);
+  it("holds every name whole on its tab, a finger wide a block, for every hand from 0 to 14 of the pool's longest names", () => {
+    for (const s of SIZES) for (const names of [NAMES, ONES]) for (let n = 0; n <= 14; n++) check(s, names.slice(0, n));
+  });
+
+  // As asked, 2026-12-23: a card as wide as the blocks it takes, on a phone too.
+  it("draws each tab as wide as the blocks its card takes, one, two or three", () => {
+    for (const s of SIZES) {
+      const { slots } = phoneHandSlots(phoneFightLayout({ size: s }, [1], 0, 6, 0), ["Pick", "Pick", "Pick"], [1, 2, 3]);
+      const one = slots[0]!.w + TAB_GAP;
+      for (const [i, r] of slots.entries()) expect(Math.abs(r.w + TAB_GAP - (i + 1) * one), at(s)).toBeLessThanOrEqual(i + 1);
+    }
   });
 
   // verify-r1: measured in the body face, the seven fitted, and drawn in the display face's capitals the names were cut
   // mid-letter ("LAMPSTOI", "CHISEI"); measured as drawn, a dealt hand stands in sight and more scroll.
-  it("shows a dealt hand of the pool's longest names whole in sight at 12 px at every size, six from 746 px, seven from 844", () => {
-    for (const s of SIZES) {
-      const five = check(s, 5);
-      expect(five.scrolls, `${at(s)} five`).toBe(false);
-      // delve-merge (2026-12-20): five of the lane's longest names (Stand Behind the Stones, Prospector's Lamp, Keld's
-      // Commission) need 575 px at 12 px; the shell's smallest box (712 by 300) has 544, so they stand at 11 there, the
-      // text floor. Every phone of the kit's grid (746 wide and up) keeps them at 12.
-      if (s.w >= 746) expect(five.px, `${at(s)} five`).toBe(TAB_NAME_PX);
-      // Six from 746 px wide and seven from 844 on a phone 340 tall and more, whose tab holds three tight lines; a tab 44
-      // tall (300) holds two, and as many of the lane's longest names scroll there (delve-merge, 2026-12-20).
-      if (s.w >= 746 && s.h >= 340) expect(check(s, 6).scrolls, `${at(s)} six`).toBe(false);
-      if (s.w >= 844 && s.h >= 340) expect(check(s, 7).scrolls, `${at(s)} seven`).toBe(false);
+  it("shows a dealt hand of nine blocks whole in sight with every card's sign, on a phone 340 tall and more", () => {
+    for (const s of SIZES.filter((x) => x.w >= 746 && x.h >= 340)) {
+      for (let from = 0; from + 9 <= ONES.length; from += 9) {
+        const tabs = check(s, ONES.slice(from, from + 9));
+        expect(tabs.scrolls, `${at(s)} from ${ONES[from]}`).toBe(false);
+        expect(tabs.sign, `${at(s)} from ${ONES[from]}`).toBeGreaterThanOrEqual(s.h >= 390 ? TEXT_LEAST : 0);
+      }
     }
   });
 
-  it("gives every name its capitals' width: no word of the pool is wider than its tab drawn at 0.75 of its size a letter", () => {
+  it("gives every name its capitals' width: no measure of a word is under what the browser drew", () => {
     // The widest capitals drawn (verify-r1, Chromium): "THROUGH" at 0.75 em a letter; the body face's 0.56 cut it.
-    for (const s of SIZES)
-      for (const n of [5, 8, 11]) {
-        const hand = NAMES.slice(0, n);
-        const tabs = phoneHandSlots(phoneFightLayout({ size: s }, [1, 2], 0, 6, 0), hand);
-        tabs.slots.forEach((r, i) => {
-          const longest = Math.max(...hand[i]!.split(/\s+/).map((w) => w.length));
-          expect(longest * 0.75 * tabs.px, `${at(s)} ${n} cards: "${hand[i]}"`).toBeLessThanOrEqual(tabNameW(r.w));
-        });
-      }
+    expect(capsW("Through", 12)).toBeGreaterThanOrEqual(7 * 0.75 * 12);
   });
 });
 
@@ -331,17 +330,17 @@ describe("the pages on a phone", () => {
 
   it("keeps the reward whole for every offer, the cards at the read face's least, three in a row unscrolled", () => {
     for (const s of SIZES)
-      for (const kind of ["fight", "prize", "opening"] as const)
+      for (const kind of ["fight", "opening"] as const)
         for (const next of [false, true])
-          for (const leftover of [0, 1]) {
+          for (const [leftover, waits] of [[0, false], [1, false], [0, true], [1, true]] as const) {
             for (let cards = 1; cards <= 4; cards++) {
-              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards, relics: 0, gains: kind === "fight" ? 5 : 0, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${kind}, ${cards} cards, next ${next}`);
               expect(r.face.w).toBeGreaterThanOrEqual(READ_FACE_LEAST);
               if (cards <= 3) expect(r.cardsScroll, `${at(s)} ${cards} cards`).toBe(false);
             }
             for (let relics = 1; relics <= 3; relics++) {
-              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight", next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
+              const r = phoneRewardLayout(s, { kind, cards: 0, relics, gains: 5, digOn: kind === "fight" && !waits, waits: kind === "fight" && waits, next, skip: true, tiles: 10, leftover, relicChars: RELIC_CHARS, openingChars: OPENING_CHARS });
               keep(r, `the reward, ${relics} keepsakes`);
               // A boss's three keepsakes stand whole, words and all, on every phone: the longest's words broken at spaces.
               expect(r.relicsScroll, `${at(s)} ${relics} keepsakes, next ${next}`).toBe(false);

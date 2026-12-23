@@ -43,7 +43,7 @@ import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
 import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, kindGlyph, mechOf, VALUE } from "../shape.tsx";
 import { KERB } from "../kerb.tsx";
-import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
+import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
 import { rowOf } from "../../mechanics/line/spots.ts";
@@ -511,16 +511,6 @@ describe("the line's terms", () => {
       const at = m.indexOf(tagsWith(m, "data-bar-kind").find((x) => x.value === k)!.tag);
       expect(m.slice(at, m.indexOf(">+", at)).split(`data-glyph="${kindGlyph(k)}"`).length - 1, k).toBe(Math.min(4, bar[k]));
     }
-  });
-
-  it("names the feat the counter counts toward by the act", () => {
-    const bar = { spin: 3, grind: 0, hands: 0, flip: 0 };
-    const none = { spin: 0, grind: 0, hands: 0, flip: 0 };
-    expect(featTerm({ bar, missing: { ...none, spin: 1 } }, 1, false)).toBe(TERM.ultimate);
-    expect(featTerm({ bar: { spin: 1, grind: 1, hands: 0, flip: 0 }, missing: { ...none, flip: 1 } }, 1, false)).toBe(TERM.hatTrick);
-    expect(featTerm({ bar, missing: none }, 2, false)).toBe(TERM.fourByFour);
-    expect(featTerm({ bar, missing: none }, 3, false)).toBe(TERM.groove);
-    expect(featTerm({ bar, missing: none }, 3, true)).toBe(TERM.eightByFour);
   });
 });
 

@@ -102,7 +102,8 @@ export function CardSigns(props: { readonly pinned: string; readonly h: number }
             ? all.map((k, i) => <Glyph key={i} name={kindGlyph(k)} size={px} />)
             : each.map((k) => (
                 <span key={k} style={{ display: "inline-flex", alignItems: "center" }}>
-                  <Glyph name={kindGlyph(k)} size={px} />×{all.filter((x) => x === k).length}
+                  <Glyph name={kindGlyph(k)} size={px} />
+                  {all.length > each.length && `×${all.filter((x) => x === k).length}`}
                 </span>
               ))}
         </span>

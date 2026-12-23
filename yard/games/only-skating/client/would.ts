@@ -58,6 +58,8 @@ export type Numbers = {
   /** What each card of the hand costs, by uid. */
   readonly costs: Readonly<Record<string, Maybe<number | null>>>;
   readonly line: { readonly points: N; readonly times: N; readonly plain: N; readonly parts: Maybe<readonly TimesPart[]>; readonly bar: Readonly<Record<Kind, N>>; readonly grip: N; readonly held: N; readonly sand: N };
+  /** What each debt asks, by its id: each feat's tricks as they would be had, and whether the landing pays with it. */
+  readonly debts: Readonly<Record<string, Maybe<readonly Maybe<{ readonly feat: string; readonly tricks: readonly { readonly kind: Kind | null | typeof UNSURE; readonly has: Maybe<boolean> }[]; readonly pays: Maybe<boolean>; readonly spent: Maybe<boolean> }>[]>>>;
   readonly spot: { readonly state: string; readonly does: Maybe<boolean>; readonly asks: readonly Maybe<boolean>[]; readonly note: string | null; readonly noteBad: Maybe<boolean> } | null;
   /** Those who stand against her, by uid: the health each has, and whether a landing on him puts him down for good. */
   readonly foes: Readonly<Record<string, Maybe<{ readonly hp: N; readonly goesDown: Maybe<boolean> }>>>;
@@ -83,6 +85,7 @@ export function numbersOf(o: SkateObs): Numbers | null {
     draw: o.screen.unseenCount,
     costs: Object.fromEntries(o.screen.hand.map((c) => [c.uid, c.cost])),
     line: { ...sumOf(v), parts: v.times.parts, bar: { ...v.bar }, grip: v.grip, held: v.held, sand: v.marks.sand },
+    debts: Object.fromEntries(mech.debt.owed.map((d) => [d.id, d.ways])),
     spot: trick === null ? null : { state: trick.state, does: wouldDo(o.turn, trick), asks: trick.asks.map((a) => a.has), note: trick.note, noteBad: trick.noteBad },
     foes: Object.fromEntries(o.screen.enemies.map((e) => [e.uid, { hp: e.hp, goesDown: ends.some(([, x]) => x.foe === (e.uid as number) && x.down === true) }])),
     ends: Object.fromEntries(ends),
@@ -296,7 +299,7 @@ export function costWith(w: Would | null, uid: number): number | null {
 }
 
 /**
- * What a landing on this foe would come to once the card is played, where the line is empty and none stands at his feet
+ * What a landing on this foe would come to once the card is played, where the line is empty and none stands under his health
  * yet; null where there is none then either, or nothing of it can be known.
  */
 export function landsWith(w: Would | null, key: string): EndNumbers | null {

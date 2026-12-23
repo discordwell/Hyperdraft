@@ -14,6 +14,8 @@ import { BEDS as PINNED } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
 import { closing } from "./script-shots.ts";
 import { unlit } from "./all-along.ts";
+import { inQuiet } from "./quiet.ts";
+import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -68,7 +70,7 @@ export function bedAt(o: BeastObs): BedAt {
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
-const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", ...SCRIPT_SOUND };
+const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", ...SCRIPT_SOUND };
 
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
@@ -132,7 +134,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => {
-      const sound = touchSound(what, on.kind);
+      if (what === "refused" && on.kind === "card" && stoodUp(on.id)) return asked(touchSound("back", on.kind, on.id));
+      // What is refused is seen as it is heard, and one No is over before the next is told.
+      if (what === "refused" && !refuse(refusedBy(on.kind, on.id), performance.now())) return null;
+      const sound = touchSound(what, on.kind, on.id);
       if (what !== "over" || sound === null) return asked(sound);
       const now = performance.now();
       if (now - ticked < TICKS) return null;
@@ -164,10 +169,11 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     },
     // The room is still at the close of the last room's script: the beds are gone, in dB no one hears. And it is quiet from
     // the door that wins a fight until the page that pays, so the slam and the prices are heard alone (asked for so, 2026-12-23);
-    // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts).
+    // a boss's last door ends the fight's music (last-door.ts). The hum of the lamps stops with them (all-along.ts), and before
+    // the other bosses there is his tape alone (quiet.ts).
     hush: (page, _obs, m) => {
       if (m === null) return 0;
-      if (closing(m) !== null || (page === "fight" && unlit(m))) return 80;
+      if (closing(m) !== null || (page === "fight" && (unlit(m) || inQuiet(m)))) return 80;
       return page === "fight" && lastShut(m) ? (lastDoor(m.won?.shown) === "boss" ? 80 : 20) : 0;
     },
     model: (from, to) => {

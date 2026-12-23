@@ -22,8 +22,8 @@ const most = plan.acts.map((a) => a.ways.find((w) => w.name === "Most hard fight
 /** The plan as the page shows it before he opens a drawer; the cards and what they say stand apart. */
 const open = JSON.stringify({ ...plan, things: [], acts: plan.acts.map(({ hidden: _h, ...a }) => a), stops: plan.stops.map(({ hidden: _h, ...s }) => s) });
 
-/** A minute or two on a machine that does nothing else, and over five on a full one. */
-const FULL = 900_000;
+/** A minute or two on a machine that does nothing else, and past a quarter of an hour on a full one (Delve!'s twin took 1,015 s, 2026-12-23). */
+const FULL = 1_800_000;
 
 describe("the plan of a run", () => {
   it("can be drawn, and leaves out no card and no trophy", () => {
