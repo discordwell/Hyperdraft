@@ -29,13 +29,13 @@ import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, stopsOpen, zineGeometry } from "../grid.tsx";
 import { EndingPage } from "../end.tsx";
-import { GodsAnswer, Offer, WalkOn, blessingCloser, deckTricks, godsAnswer, godsLine, offerParts } from "../offer.tsx";
+import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.tsx";
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
 import { PAGE_CARD, PageCard, cardMost, pickSize } from "../pick.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
 import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
-import { FightWon, PlaceBehind, ToldLine, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
+import { FightWon, PlaceBehind, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
 import { FitStrip, fitsOf } from "../fit.tsx";
@@ -63,12 +63,8 @@ const roomOf = (props: Props): { readonly w: number; readonly h: number } => ({ 
 /** Whether a legal action is one of the gods' offer's acts, which the offer's column draws. */
 const isOffer = (l: Legal<Shape>): boolean => readHub(l.key as string) !== null;
 
-/** Whether the gods' offer stands on the page, or their answer to the step just taken on it. */
-function offerStands(o: SkateObs | null, m: Props["model"]): boolean {
-  if (o === null) return false;
-  const answer = m.answer ?? null;
-  return offerOf(o).length > 0 || (answer !== null && godsAnswer(o.run.act, answer) !== null);
-}
+/** Whether the gods' offer stands on the page. */
+const offerStands = (o: SkateObs | null): boolean => o !== null && offerOf(o).length > 0;
 
 /** The width of the gods' offer's column on a page where it stands. */
 const offerW = (props: Props): number => Math.round(Math.max(OFFER_LEAST, props.box.size.w * OFFER_SHARE));
@@ -80,7 +76,7 @@ const offerW = (props: Props): number => Math.round(Math.max(OFFER_LEAST, props.
 function Page(props: Props & { readonly region: string; readonly map?: boolean; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, held at the column's foot out of the list that scrolls, so it is in sight on every phone. */ readonly foot?: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.model);
-  const offer = offerStands(o, props.model);
+  const offer = offerStands(o);
   const side = offer ? offerW(props) : 0;
   return (
     <>
@@ -110,26 +106,24 @@ function Rested(props: { readonly heal: number }) {
 }
 
 /**
- * The gods' offer in its column at the page's right (offer.tsx `Offer`, laid in a column at this width): their line over
- * the blessings, each its own control, Walk on apart; once taken or walked past, their answer alone.
+ * The gods' offer in its column at the page's right (offer.tsx `Offer`, laid in a column at this width): the blessings,
+ * each its own control, Walk on apart.
  */
 function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }) {
   const list = useRef<HTMLDivElement>(null);
   const o = props.o;
-  const answer = props.model.answer ?? null;
-  const said = answer === null ? null : godsAnswer(o.run.act, answer);
   const offer = offerOf(o);
   const w = props.w - 2 * PHONE.edge;
   const h = props.box.size.h - PHONE.bar - 2 * PHONE.edge;
   // Walk on stands at the column's foot, out of the list that scrolls, so it is in sight on every phone (T7 r6,
   // looker-screen 3: it stood below the fold on every page that offered it, under the gods' line and one gift).
-  const walk = offer.length === 0 ? null : offerParts(offer).walk;
+  const walk = offerParts(offer).walk;
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const column = (look: (key: string) => void) => (
     <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)", ...(atPump(o) ? { background: OVER_PEOPLE } : {}) }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
-        {offer.length === 0 ? said === null ? null : <GodsAnswer rect={rect} line={said} /> : <Offer {...gifts} say={said ?? godsLine(o.run.act)} walkApart onLook={look} />}
+        <Offer {...gifts} walkApart onLook={look} />
       </div>
       <ScrollMore list={list} name="offer-column" />
       {walk !== null && (
@@ -214,7 +208,7 @@ function fewCards(room: { readonly w: number; readonly h: number }, n: number, u
 /** The room a page's own column has: the box less the bar, its edges, and the offer's column where it stands. */
 function columnRoom(props: Props): { readonly w: number; readonly h: number } {
   const r = roomOf(props);
-  return offerStands(pageObs(props.model), props.model) ? { w: r.w - offerW(props), h: r.h } : r;
+  return offerStands(pageObs(props.model)) ? { w: r.w - offerW(props), h: r.h } : r;
 }
 
 // ---- the run on the zine's page ---------------------------------------------------------------------------------------------
@@ -442,9 +436,8 @@ function PhoneReward(props: Props) {
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = !home && m.won != null;
-  // Her closing line under it, where the fight has one (`ToldLine`; T7 r6, first-timer 2).
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
-  const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap + (m.told != null ? 30 + PHONE.gap : 0) : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
+  const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
   // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
   const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
   const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
@@ -457,7 +450,6 @@ function PhoneReward(props: Props) {
   return (
     <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
-      {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {choice?.choice === "thing" && (

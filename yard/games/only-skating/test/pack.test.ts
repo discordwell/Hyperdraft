@@ -124,7 +124,7 @@ describe("the probe pack", () => {
   });
 
   it("opens on three parts of the pack's own drawn at random, one taken (LN545), on the zine's page", () => {
-    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3 });
+    expect(c.firstChoice).toEqual({ at: "firstFight", relics: FIRST_PARTS, drawRelics: 3, scene: "a1-home" });
     expect(FIRST_PARTS.length).toBeGreaterThan(3);
     for (const r of FIRST_PARTS) expect(c.relics[r]?.rarity).not.toBe("boss");
     expect(c.map).toBe(MAP);

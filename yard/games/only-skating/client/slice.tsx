@@ -21,10 +21,10 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
-import type { Answer, Beaten, EndingKey, Fallen, Local, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
+import type { Beaten, EndingKey, Fallen, Local, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
 
-const NONE: Local = { aim: null, rest: null, scene: 0, said: null, answer: null, seam: null };
+const NONE: Local = { aim: null, rest: null, scene: 0, said: null, seam: null };
 
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
 
@@ -147,26 +147,6 @@ export function firedAt(d: Pick<Delivered<GameEvent>, "cue">, fired: Fired | nul
   return uid === undefined ? fired : { uid: uid as number, n: (fired?.n ?? 0) + 1 };
 }
 
-/**
- * What she says as a fight she won closes (the case's `told`, core rewards.ts: logged as its rewards open), said on the
- * fight's reward pages as its coin is (`wonOf`), and gone with it. T7 r6 (first-timer 2): "Get your own!" lived only in
- * the screen reader's region.
- */
-export function toldOf(step: { readonly before: Pick<SkateObsLike, "screen">; readonly after: Pick<SkateObsLike, "screen">; readonly shown: Log<GameEvent> }, local: Pick<Local, "told">): string | null {
-  if (step.before.screen.view === "encounter" && step.after.screen.view === "reward") return flat(step.shown).find((e): e is Of<"told"> => e.e === "told")?.says ?? null;
-  if (paysFight(step.before.screen) && paysFight(step.after.screen)) return local.told ?? null;
-  return null;
-}
-
-/** The gods' answer to a step on their offer: a blessing taken (by its god), or walked on; null for any other step. */
-export function answerOf(action: Action, key: string): Answer | null {
-  if (action.t !== "mech") return null;
-  const h = readHub(key);
-  if (h === null) return null;
-  if (h.t === "walk") return { t: "refused" };
-  return { t: "taken", god: blessingDef(h.id).god };
-}
-
 /** Escape (`Slice.cancel`): the pick goes, or nothing is held. */
 export const cancel = (l: Local): Local | null => (l.aim === null ? null : { ...l, aim: null });
 
@@ -267,20 +247,22 @@ export function bibleScene(key: string): readonly SeamPicture[] {
   const scene = story.scenes.find((x) => x.key === key);
   if (scene === undefined) return [];
   const all = [...(scene.opening === undefined ? [] : [scene.opening]), ...(scene.lines ?? []), ...(scene.close === undefined ? [] : [scene.close])];
-  const pictures: { n: number; lines: { by: string | null; text: string }[] }[] = [{ n: 1, lines: [] }];
+  const pictures: { n: number; shown?: true; lines: { by: string | null; text: string }[] }[] = [{ n: 1, lines: [] }];
   for (const l of all) {
     const n = pictureNo(l.when);
     if (n !== null && n > pictures.at(-1)!.n) pictures.push({ n, lines: [] });
-    if (l.text === "") continue;
+    if (l.text === "") {
+      pictures.at(-1)!.shown = true;
+      continue;
+    }
     const by = l.by === "narrator" ? null : l.by === "player" ? HERO_NAME : (story.cast.find((c) => c.id === l.by)?.name ?? null);
     pictures.at(-1)!.lines.push({ by: by === null ? null : `${by.charAt(0).toUpperCase()}${by.slice(1)}`, text: l.text });
   }
   const out: SeamPicture[] = [];
   for (const p of pictures) {
     const picture = scenePictureKey(key, p.n);
-    // A later picture the bible gives no words is drawn with none; a scene with no words at all plays nothing, as before.
     if (p.lines.length === 0) {
-      if (p.n > 1) out.push({ picture, lines: [] });
+      if (p.shown === true) out.push({ picture, lines: [] });
       continue;
     }
     for (let i = 0; i < p.lines.length; i += 2) out.push({ picture, lines: p.lines.slice(i, i + 2) });
@@ -298,7 +280,7 @@ const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" &&
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, nibs: i.local.nibs ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, hindsight: i.local.hindsight ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -329,7 +311,7 @@ export const slice: Slice<Shape> = {
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
     const left = leftOf(step);
     const road = roadAfter(step, local.road ?? NEW_ROAD);
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string), seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, nibs: hindsight(step, left, road) };
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, hindsight: hindsight(step, left, road) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
@@ -350,11 +332,11 @@ export const slice: Slice<Shape> = {
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.nibs == null ? {} : { nibs: local.nibs }) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.hindsight == null ? {} : { hindsight: local.hindsight }) }),
     read: (raw) => {
       const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
       const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
-      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), nibs: typeof kept(raw, "nibs") === "string" ? (kept(raw, "nibs") as string) : null };
+      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), hindsight: typeof kept(raw, "hindsight") === "string" ? (kept(raw, "hindsight") as string) : null };
     },
   },
 };

@@ -42,7 +42,6 @@ import { lineChips } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client, { termsOf } from "../index.tsx";
 import { LAND_TO_END, Sticker, afterLine, chipsIn, countsW, offWords } from "../line.tsx";
-import { godsAnswer } from "../offer.tsx";
 import type { End, Model, Shape } from "../shape.tsx";
 import { ART, FIG, mechOf } from "../shape.tsx";
 import { healedBefore, saidAt, seamFromContent, seamOf, slice } from "../slice.tsx";
@@ -251,18 +250,6 @@ describe("the pages between fights", () => {
     const onMap = new Set(tagsWith(run.slice(0, at), "data-glyph").map((t) => t.value).filter((g) => g.startsWith("face-")));
     expect(key.length).toBeGreaterThan(1);
     for (const f of key) expect(onMap.has(f), f).toBe(true);
-  });
-
-  // Rules 13, first-timer 9: Walk on closed the band, so the gods' refusal was never drawn, and a gift taken made the
-  // page's parts jump down.
-  it("draw the gods' answer in the band once their offer is closed", () => {
-    const store = storeOf(frame("run"));
-    const m = store.getSnapshot().model;
-    const refused = godsAnswer(1, { t: "refused" })!;
-    expect(refused).not.toBeNull();
-    const draw = (model: Model) => words(wrap(store, createElement(client.views.run, { model, send: () => undefined, box: box1024 })));
-    expect(draw({ ...m, answer: { t: "refused" } })).toContain(refused);
-    expect(draw(m)).not.toContain(refused);
   });
 });
 

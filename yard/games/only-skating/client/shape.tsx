@@ -181,9 +181,6 @@ export type Landed = { readonly foe: number | null; readonly replay: number; rea
 /** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
 export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
 
-/** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
-export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
-
 /** One picture of a scene played over the page (the shell's `ScenePicture`): its art key, and its lines by who says them. */
 export type SeamPicture = { readonly picture: string | null; readonly lines: readonly { readonly by: string | null; readonly text: string }[] };
 
@@ -194,7 +191,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * `aim`: a card picked up by a click, waiting for its foe (Pressure Flip, Carve). `rest`: a Rest just taken, what it
  * healed, shown on its own page until the next step. `scene`: the pictures of the scenes the run plays now that the
  * player has gone on from (views.tsx `over`). `said`: the gods' moment said over the stage now, until the light moves
- * on or the page cuts. `answer`: the gods' answer to the step just taken on their offer, until the next step. `seam`:
+ * on or the page cuts. `seam`:
  * the pictures of the seam between two acts the step just played (slice.tsx `seamOf`), until the player has gone on
  * from the last: core keeps a seam in the step's log alone. `won`: the coin the fight the step won paid, said on its
  * reward pages (a hard fight's part and then its card) until a step leaves them. `turned`: the Bailiffs who have come
@@ -204,7 +201,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what Nibs says of a run just lost (hindsight.ts). */ readonly road?: Road; readonly nibs?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what is said of a run just lost (hindsight.ts). */ readonly road?: Road; readonly hindsight?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -230,14 +227,11 @@ export type Model = {
   readonly said?: Said | null;
   readonly landed?: Landed | null;
   readonly fallen?: Fallen | null;
-  readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
   /** The Bailiffs who have come over to her in the step replayed (`Local.turned`). */
   readonly turned?: readonly Turned[];
   readonly beaten?: Beaten | null;
-  /** What she says as a fight she won closes (the case's `told`), on its reward pages as the coin is. */
-  readonly told?: string | null;
   readonly ending?: EndingKey | null;
   readonly greeted?: boolean;
   /** The card that did something last in the step replayed (`Local.fired`). */
@@ -247,8 +241,8 @@ export type Model = {
   /** The run's biggest landing, and the boss who stood as it was lost (end.tsx). */
   readonly best?: Best | null;
   readonly left?: Left | null;
-  /** What Nibs says of it (hindsight.ts). */
-  readonly nibs?: string | null;
+  /** What is said of a run just lost (hindsight.ts). */
+  readonly hindsight?: string | null;
   readonly shell: ShellState;
 };
 
@@ -408,8 +402,6 @@ export const ART = {
   plate: (act: number, caseId = ""): string => PLATE[placeOfFight(act, caseId)],
   /** The stash under the rail, Act 1's home. */
   home: PLATE.home,
-  /** The zine's page an act is travelled on (RunMap's backdrop), drawn in code. */
-  map: (act: number): string => `map/act${act}`,
 } as const;
 
 /**
