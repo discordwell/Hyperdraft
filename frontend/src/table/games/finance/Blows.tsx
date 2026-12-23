@@ -42,7 +42,7 @@ export function outOfCard(draw: string, pile?: HTMLElement | null): DOMRect | un
 
 /** An order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. */
 export function Throws() {
-  const { table: { beat, beats, coming }, el } = usePlay<FinanceBoard>();
+  const { table: { beat, beats, coming }, board, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   const now = beat?.kind === 'throw' && !still() ? beat : null;
   const draw = String(now?.thrown ?? ''), at = list(now?.at).slice(0, 8);
@@ -63,6 +63,24 @@ export function Throws() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now]);
+  // One that hurts by what is written on it lets fly at them: quills, crumbs, scraps of itself.
+  useLayoutEffect(() => {
+    const from = beat?.kind === 'hurt' && !still() ? el(`thing:${String(beat.source)}`) : null, box = document.querySelector<HTMLElement>('.fi-coins'), its = board.cards[String(beat?.source)]?.draw;
+    if (!from || !box || !its) return;
+    const base = box.getBoundingClientRect(), size = 26 * (box.offsetWidth < 700 ? 0.6 : base.width / 1728);
+    const at = (r: DOMRect, k: number) => `${r.left + r.width / 2 - base.left + (k - 2) * size * 0.8}px ${r.top + r.height * 0.4 - base.top + ((k * 2) % 5 - 2) * size * 0.6}px`;
+    for (const target of list(beat?.targets)) {
+      const to = el(`thing:${target}`)?.getBoundingClientRect();
+      if (to?.width) for (let k = 0; k < 5; k++) {
+        const bit = document.createElement('i');
+        bit.className = 'fi-bit';
+        bit.dataset.kind = 'rubber';
+        Object.assign(bit.style, { width: `${size}px`, height: `${size * 0.5}px`, backgroundImage: `url(${picture(`${its}.0`)})`, backgroundPosition: `${30 + k * 10}% 40%`, backgroundSize: `${size * 5}px auto` });
+        fly(box, bit, [{ translate: at(from.getBoundingClientRect(), k), scale: '.5', rotate: '0deg' }, { translate: at(to, 4 - k), scale: '1', rotate: '260deg', opacity: 1, offset: 0.8 }, { translate: at(to, 4 - k), scale: '.4', rotate: '300deg', opacity: 0 }], { duration: 230, delay: k * 22, easing: 'cubic-bezier(.5,0,.9,.7)' });
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat]);
   const s = sprite(draw);
   return (
     <>
@@ -228,20 +246,30 @@ export function Blows() {
     by.getAnimations?.().forEach((one) => one.id === 'blow' && one.cancel());
     const a = by.getBoundingClientRect(), b = at.getBoundingClientRect(), base = street.getBoundingClientRect(), off = { x: way.left - a.left, y: way.top - a.top };
     const middle = { x: b.left + b.width / 2, y: b.top + (side ? b.height * 0.62 : Math.min(b.height * 0.45, 140)) };
-    const x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45;
-    const goes = by.animate(path(drew, x, y, blow).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
+    let x = middle.x - a.left - a.width / 2, y = middle.y - a.top - a.height * 0.45, lean = Math.sign(x || 1);
+    if (!side && street.dataset.phone === undefined) {
+      // Two who fight stand side by side, not one over the other: both and their numbers are seen.
+      const half = [by, at].reduce((sum, it) => sum + (it.querySelector('.fi-drawn') ?? it).getBoundingClientRect().width / 2, 0) * 0.72, reach = x;
+      if (Math.abs(x) < 40) lean = middle.x < base.left + base.width / 2 ? -1 : 1; // straight at it: from the middle of the street
+      const beside = () => (reach - lean * half) / 0.88;
+      const out = a.left + beside() < base.left || a.right + beside() > base.right;
+      if (out) lean = -lean;
+      [x, y] = [beside(), y / 0.88];
+      middle.x -= lean * b.width * 0.24;
+    }
+    const goes = by.animate(path(drew, x, y, blow, lean).map((f, i) => ({ ...f, zIndex: 40, ...(!i && { translate: `${off.x}px ${off.y}px` }) })), { duration: ms });
     goes.id = 'blow';
     by.dataset.ownWay = ''; // the frame would slide it home over its own blow
     goes.onfinish = () => delete by.dataset.ownWay;
     void goes.ready.then(sounds, () => {});
     if (side) swings(at, x, dealt, lands, holds);
     else {
-      const { frames, ms: gone } = gives(x, y, dealt, blow);
+      const { frames, ms: gone } = gives(street.dataset.phone === undefined ? lean * Math.abs(y) * 2 : x, y, dealt, blow);
       at.animate(frames, { duration: gone, delay: lands });
       if (back) by.querySelector('.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.7)', offset: 0.2 }, { filter: 'brightness(1)' }], { duration: 220, delay: lands });
     }
     at.querySelector(side ? '.fi-cloth' : '.fi-air')?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.9) saturate(.6)', offset: 0.12 }, { filter: 'brightness(1.6) saturate(.7)', offset: 0.4 }, { filter: 'brightness(1)' }], { duration: 190, delay: lands });
-    const spot = { x: middle.x - base.left, y: middle.y - base.top }, far = Math.hypot(x, y) || 1, away = { ...spot, dx: x / far, dy: y / far - 0.7, wait: holds };
+    const spot = { x: middle.x - base.left, y: middle.y - base.top }, far = Math.hypot(x, y) || 1, away = { ...spot, dx: side ? x / far : lean * 0.7, dy: y / far - 0.7, wait: holds };
     const u = parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1;
     if (side) {
       spray(box, 'coin', { ...away, dx: -x / far, n: Math.min(14, 1 + dealt), size: 21 * u, speed: 430 * u, spread: 1, ms: 900 });
