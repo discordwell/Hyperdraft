@@ -98,9 +98,12 @@ export function expose(renderer: T.WebGLRenderer, s: Stage, mask = false, cutout
     renderer.render(actors, eye); actors.overrideMaterial.dispose();
   } else {
     const film = direct ? null : new T.WebGLRenderTarget(w, h, { samples: 4 });
-    const lamps = inTheLight(renderer, actors, { rim: 0xff4f9e, turn: eye.quaternion });
+    // Bodies out of files stand in a lamp's light, behind (the first picture of the run) as before.
+    const rim = 0xff4f9e, far = inTheLight(renderer, sky, { rim, turn: sea.quaternion });
     renderer.setRenderTarget(film); renderer.clear();
-    renderer.render(sky, sea);
+    renderer.render(sky, sea); far.destroy();
+    const lamps = inTheLight(renderer, actors, { rim, turn: eye.quaternion });
+    renderer.setRenderTarget(film);
     renderer.clearDepth(); renderer.render(actors, eye); lamps.destroy();
     if (film) {
       renderer.setRenderTarget(null);

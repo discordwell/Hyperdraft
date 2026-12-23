@@ -62,9 +62,9 @@ function stash(s:Stage) {
   hover(velvet,y+.008,.063);
   wallShadow(s,velvet,3.42,.674,-3.13,1.32,.19);
   poolOfLight(p,P.violet,1.83,y+.13,-1.92,3.16,.68,.61);
-  const wheels=stand(s,'wheels',-2.3,-1.32,1,2.26);
+  const wheels=stand(s,'wheels',-2.42,-1.32,1,2.26);
   joint(wheels,'crown').rotation.x=-.13;
-  const scuff=stand(s,'hero',-.43,-1.45,2,1.98,'idle',.07);
+  const scuff=stand(s,'hero',-.86,-1.45,2,1.98,'idle',.07);
   joint(scuff,'crown').rotation.x=-.27;
 }
 
@@ -109,17 +109,15 @@ function lift(s:Stage) {
     ring(p,P.brass,x,y,z,.18,.04);
     egg(p,P.iron,x,y,z,.084);
   }
-  const gallery=ledge(p,2.54,1.45,-3.2,4.03,.215);
+  const gallery=ledge(p,2.54,.96,-2.6,4.03,.215);
   rail(gallery,[-2, .25,.06],[2,.25,.06],.25,.016,16);
-  player(s,'lord',1.42,1.46,-2.92,.807,'idle');
-  poolOfLight(p,P.fill,1.41,1.96,-3.6,3.17,1.82,.47);
+  player(s,'lord',1.62,.97,-2.3,1.16,'idle');
+  poolOfLight(p,P.fill,1.61,1.86,-3.6,3.17,1.82,.47);
   rope(p,.05,-.218,.15,2.98,.72,2);
-  const a=stand(s,'attendant',-.61,-.213,.13,1.55,'idle',.18);
-  reach(a,1,[23,53,15],[41,41,9]);
-  const scuff=player(s,'hero',-3.12,-.45,.9,1.92,'pop',-.34,true);
-  scuff.rotation.z=.095;
-  joint(scuff,'crown').rotation.y=.96;
-  poolOfLight(p,P.blush,-2.79,.51,-1.8,3.6,2.72,.41);
+  stand(s,'attendant',-.1,-.213,.13,1.5,'idle',.18);
+  const scuff=player(s,'hero',-2.06,-.44,.9,1.86,'pop',.16);
+  scuff.rotation.z=.06;
+  poolOfLight(p,P.blush,-2.1,.51,-1.8,3.6,2.72,.41);
   poolOfLight(p,P.fill,.28,-1.04,-2.1,6.99,.71,.33);
 }
 
@@ -176,15 +174,15 @@ function gate(s:Stage) {
   grimshaw(s,-.21,1.1,.63,1.13);
   poolOfLight(p,P.blush,-.47,1.87,-1.68,2.04,1.41,.36);
   contact(s,-.36,-1.16,-.42,4.6);
-  const v=stand(s,'velvet',1.86,-1.12,.61,1.37,'roll',2.83,true);
-  hover(v,-1.12,.033);
-  poolOfLight(p,P.violet,1.84,-1.01,.54,1.63,.37,.4);
+  const v=stand(s,'velvet',1.36,-1.02,.61,1.5,'roll',2.83,true);
+  hover(v,-1.02,.033);
+  poolOfLight(p,P.violet,1.34,-.91,.54,1.63,.37,.4);
   for(let i=0;i<11;i++) {
     const troop=player(s,'levy',-4.07+i*.81,-1.97,1.96,1.06,'idle',2.94+.08*Math.sin(i*4),false,i);
     joint(troop,'weapon').rotation.z=.31;
   }
   player(s,'wheels',-2.13,-2.61,3.5,2.25,'idle',2.91,true);
-  player(s,'hero',2.66,-2.53,3.46,2.06,'idle',3.22);
+  player(s,'hero',2.5,-2.5,3.3,1.9,'idle',.12,true);
 }
 
 function through(s:Stage) {
@@ -212,15 +210,15 @@ function through(s:Stage) {
       poolOfLight(p,P.steel,x-.023*j*j,-.31+j*.115,-4.83,.29+j*.086,.52,.26);
   }
   const wagon=payWagon(p);
-  wagon.position.set(-2.27,-.38,-.33);
+  wagon.position.set(-1.9,-.38,-.33);
   wagon.rotation.set(0,.28,1.43);
   wagon.scale.setScalar(.0109);
-  grimshaw(s,-3.21,.63,1.04,1.27,true);
-  const w=stand(s,'wheels',1.46,-1.17,.18,1.52,'idle',3.3);
+  grimshaw(s,-2.72,.63,1.04,1.27,true);
+  const w=stand(s,'wheels',1.16,-1.17,.18,1.52,'idle',3.3);
   w.scale.x*=.94;
-  stand(s,'hero',.09,-.96,-.72,1.24,'roll',3.45);
-  stand(s,'sergeant',3.53,-1.45,1.4,1.92,'march',-.14);
-  for(let i=0;i<3;i++) emptySack(p,2.84+i*.26,-1.42-.17*i,1.72,1.17);
+  stand(s,'hero',-.2,-.96,-.72,1.24,'roll',3.45);
+  stand(s,'sergeant',2.55,-1.45,1.4,1.92,'march',-.14);
+  for(let i=0;i<3;i++) emptySack(p,3.24+i*.26,-1.42-.17*i,1.72,1.17);
   for(let i=0;i<4;i++) player(s,'levy',-4.1+i*.65,-2.56,2.66,1.33,'march',2.75,false,i);
   poolOfLight(p,P.ion,.24,.22,-4,4.74,2.83,.239);
 }

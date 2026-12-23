@@ -119,26 +119,26 @@ export function down(s:Stage) {
   joint(w,'cart').visible=false;
   joint(w,'crown').rotation.x=.36;
   reach(w,-1,[-17,52,0],[-9,35,9]);
-  const scuff=player(s,'hero',-.5,-.124,0,2.79,'land',-.13,false);
+  const scuff=player(s,'hero',-.5,-.524,0,2.79,'land',-.13,false);
   joint(scuff,'board').visible=false;
   bendLeg(scuff,-1,[-7,5,14],[-10,11,-7]).rotation.x=1.24;
   bendLeg(scuff,1,[9,5,8],[7,10,-14]).rotation.x=1.27;
   joint(scuff,'crown').rotation.set(.47,.12,.32);
-  reach(scuff,1,[21,44,7],[24,33,15]);
+  reach(scuff,1,[21,40,8],[24,25,16]);
   joint(scuff,'fist1').rotation.z=-.36;
   reach(scuff,-1,[-13,36,18],[3,25,24]);
   joint(scuff,'fist-1').rotation.z=.79;
-  contact(s,-.84,-.193,-1,2.43);
+  contact(s,-.84,-.593,-1,2.43);
 
-  const v=player(s,'velvet',.91,-2.143,1.4,4.12,'idle');
+  const v=player(s,'velvet',.91,-2.6,1.4,4.12,'idle');
   const head=joint(v,'crown');
   whiten(head);
   head.rotation.set(-.16,-.63,.09);
   v.rotation.set(-.83,0,Math.PI/2);
   reach(v,-1,[-15,61,4],[-8,48,14]);
   joint(v,'fist-1').rotation.z=.49;
-  reach(v,1,[14,61,4],[11,66,20]);
-  joint(v,'fist1').rotation.z=2.47;
+  // Scuff has her by this hand.
+  embrace(v,1,[.24,-.5,1.1],[.42,.02,.85],-.2);
   bendLeg(v,-1,[-9,34,1],[-13,12,0]).rotation.y=-.48;
   bendLeg(v,1,[6,34,9],[7,14,0]).rotation.y=.41;
   const board=joint(v,'board');
@@ -156,8 +156,10 @@ export function down(s:Stage) {
     poolOfLight(s.actors,0x090916,x,y,2.36,.41,.057,1,true);
   }
   poolOfLight(s.actors,P.violet,deck.position.x,y+.1,1.8,3.52,.45,.31);
-  poolOfLight(s.actors,0x18142a,.92,-.33,-1.76,5.58,1.36,.86,true);
-  wallShadow(s,v,.921,-.139,-1.54,1,0,false,.61);
+  poolOfLight(s.actors,0x18142a,.92,-.79,-1.76,5.58,1.36,.86,true);
+  wallShadow(s,v,.921,-.6,-1.54,1,0,false,.61);
+  // The floor is dark under the whole length of her: she lies on it.
+  contact(s,1.1,-.86,-.4,3.6);
   for(const a of [w,scuff,v]) underSheet(a);
 }
 
@@ -380,11 +382,12 @@ export function kiss(s:Stage) {
   light.scale.y=.08;
   light.position.z=-.54;
   light.position.y=-.45;
-  profile(other,-1.46,-.245,.06);
-  embrace(scuff,1,[-.46,-1.7,-.62],[.91,-.68,-.36],1.34);
+  profile(other,-1.2,-.245,.06);
+  // Her arms go round Velvet: one hand at the back of her head, one at her waist. They are long arms, so they are told short ways.
+  embrace(scuff,1,[-.2,-1,-.62],[-.2,-.6,-.6],.4);
   embrace(v,-1,[.15,-1.63,-.71],[-1.06,-.38,-.63],-1.83);
-  embrace(scuff,-1,[-.76,-1.56,1.19],[.63,-.81,1.13],.92);
-  embrace(v,1,[1.32,-1.06,1.68],[-.43,.2,.92],-2.47);
+  embrace(scuff,-1,[-.9,-1.6,.4],[-.3,-1.3,.2],.3);
+  embrace(v,1,[1.1,-1.3,1.5],[-.62,-.34,.96],-2.1);
   joint(scuff,'fist-1').rotateY(.72);
   for(const a of [scuff,v]) a.position.x+=.32;
 }
