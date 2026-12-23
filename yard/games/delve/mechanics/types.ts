@@ -468,6 +468,8 @@ export type CourseCaseData = {
   readonly litWhen?: string;
   /** 2026-12-22: where the fight's Crawlers start, if not over block 4 and block 2: over the last block (course/foes/crawler.ts). */
   readonly over?: "last";
+  /** 2026-12-23: no hole is behind Wren here, so nothing comes from behind her, though the act's other fights have one (course/behind.ts). */
+  readonly noHole?: true;
   /** What a kind of foe asks in this fight in place of its kind's own question, by their keys (course/foes): `{ pebble: "veined" }`. */
   readonly asks?: Readonly<Record<string, string>>;
 };
