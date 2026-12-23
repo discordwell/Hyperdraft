@@ -114,7 +114,7 @@ const choir = {
   barnacle: foe(2, "crab", "Barnacle", "regular", 72, [{ is: "crust", n: 6 }], ["Pincer", hit(12)], ["Tuck in", block(8), hit(7)], ["Scuttle", hit(7, 2)]),
   chime: foe(2, "jelly", "Blue Chime", "regular", 58, [{ is: "rings", n: 2 }], ["Peal", hit(7), shield(11)], ["Sting", on("bleeding"), hit(7)]),
   gull: foe(2, "gull", "Choir Gull", "regular", 112, [{ is: "answers" }],
-    { after: ["Updraft", flame(3), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
+    { after: ["Updraft", flame(2), block(8)], attack: ["Dive", hit(18)] }, { after: ["Screech", on("exposed"), hit(6)], attack: ["Dive", hit(18)] }),
   acolyte: foe(2, "wax", "Wax Acolyte", "regular", 84, [{ is: "fears" }], ["Snuff", hit(16)], ["Drip", hit(7, 2)]),
   leech: foe(2, "leech", "Font Leech", "regular", 92, [{ is: "drinks", n: 4 }], ["Sip", hit(8)], ["Gulp", block(6), hit(6)]),
   beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
