@@ -9,3 +9,10 @@ cats: turn3 (11), turn4 (11), turn5 (12), turn6 (12), turn6-played (13), turn7 (
 every game has a picture
 yugioh: turn7 (8), turn7-played (8)
 every game has a picture
+kindling: turn3 (9), turn4 (10), turn4-played (9), turn5 (10), turn6 (14), turn6-played (12), turn7 (12), turn8 (12)
+every game has a picture
+minecraft: turn3 (21), turn3-played (21)
+every game has a picture
+depths: turn3 (14), turn3-played (14), turn4 (17), turn4-played (17), turn5 (19), turn6 (19), turn7 (20), turn7-played (20)
+finance: turn3 (8), turn3-played (8), turn4 (12), turn4-played (14), turn5 (13), turn5-played (13), turn6 (16), turn6-played (17), turn7 (15), turn7-played (15)
+hearthstone: turn3 (15), turn3-played (13), turn4 (16), turn4-played (16), turn5 (17), turn5-played (17), turn6 (23), turn6-played (24), turn7 (25), turn7-played (25)

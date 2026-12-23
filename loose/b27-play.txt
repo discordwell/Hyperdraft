@@ -1,0 +1,12 @@
+clankers phone: "moves": 20, "over": null, "pressed": 42, "previews": 18, "preview_ms": { "median": 74, "worst": 96 }, "wrong": {}}
+pokemon desk: "moves": 26, "over": null, "pressed": 64, "previews": 26, "preview_ms": { "median": 77, "worst": 142 }, "wrong": {}}
+minecraft desk: "moves": 14, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 11, "broke": false }, "pressed": 32, "previews": 24, "preview_ms": { "median": 72, "worst": 106 }, "wrong": {}}
+yugioh phone: "moves": 22, "over": null, "pressed": 46, "previews": 26, "preview_ms": { "median": 70, "worst": 83 }, "wrong": {}}
+draft desk: "moves": 20, "over": null, "pressed": 21, "previews": 14, "preview_ms": { "median": 68, "worst": 79 }, "wrong": {}}
+hearthstone desk: "moves": 23, "over": { "won": false, "cause": "the hero fell", "turns": 10, "broke": false }, "pressed": 54, "previews": 21, "preview_ms": { "median": 71, "worst": 75 }, "wrong": {}}
+finance desk: "moves": 20, "over": null, "pressed": 32, "previews": 16, "preview_ms": { "median": 86, "worst": 104 }, "wrong": {}}
+cats phone: "moves": 11, "over": { "won": false, "cause": "22 points to 14", "turns": 10, "broke": false }, "pressed": 26, "previews": 18, "preview_ms": { "median": 72, "worst": 129 }, "wrong": {}}
+scp phone: "moves": 18, "over": null, "pressed": 34, "previews": 34, "preview_ms": { "median": 68, "worst": 86 }, "wrong": { "off the side: Cell 1 .t-place 169..485": 1, "off the side: 2Marshal Rane Cross4 .t-thing -23..96": 1, "off the side: 1The Cold TrailTake all the heat off a l .t-thing 287..404": 1, "off the side: 2Chief Sato3 .t-thing 363..483": 2, "off the side: End turnHeat makes a lie burn more .t-button 365..488": 2, "off the side: 0 .t-pile 407..469": 1, "off the side: 1The Door That Opens SidewaysBreak in pa .t-thing -23..96": 1, "off the side: 1 .t-pile 413..476": 1, "off the side: Cell 1 .
+kindling desk: "moves": 11, "over": { "won": false, "cause": "The last candle went out: Downy fell", "turns": 11, "broke": false }, "pressed": 62, "previews": 14, "preview_ms": { "median": 91, "worst": 121 }, "wrong": {}}
+depths phone: "moves": 18, "over": null, "pressed": 54, "previews": 26, "preview_ms": { "median": 70, "worst": 85 }, "wrong": {}}
+mtg desk: "moves": 20, "over": null, "pressed": 25, "previews": 15, "preview_ms": { "median": 112, "worst": 151 }, "wrong": {}}

@@ -1,0 +1,11 @@
+✓ built in 19.46s
+draft: door, 80 KB and 26 KB
+kindling: turn4-played, 106 KB and 27 KB
+hearthstone: turn6-played, 113 KB and 29 KB
+minecraft: turn5, 102 KB and 29 KB
+cats: turn8, 98 KB and 28 KB
+scp: back1, 88 KB and 25 KB
+clankers: turn5, 112 KB and 27 KB
+finance: turn4, 96 KB and 26 KB
+depths: turn6, 59 KB and 16 KB
+old beside new: /tmp/tmp.43NI5vuNzb/sheet.png

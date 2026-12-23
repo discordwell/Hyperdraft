@@ -1,0 +1,8 @@
+✓ built in 11.78s
+cats: turn8, 106 KB and 28 KB
+clankers: turn5, 96 KB and 29 KB
+minecraft: turn5, 98 KB and 29 KB
+depths: turn4, 81 KB and 22 KB
+yugioh: turn5, 97 KB and 27 KB
+mtg: turn6, 107 KB and 28 KB
+old beside new: /tmp/tmp.T4YR0NXWwh/sheet.png

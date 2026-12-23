@@ -1,2 +1,14 @@
 no card games at http://127.0.0.1:8131
 every game has a picture
+beast: Error: page.evaluate: Target page, context or browser has been closed
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserContext.close: Protocol error (Target.disposeBrowserContext): Failed to find context with id 0AFA09FA69C7B2A5F5BF7E6F36673939
+    at async file://~/lab/front/s/scripts/shelf/shoot.mjs:108:5 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.1

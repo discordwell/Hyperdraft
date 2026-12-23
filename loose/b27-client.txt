@@ -1,0 +1,8 @@
+type check: exit 0
+ Test Files  66 passed (66)
+      Tests  674 passed | 1 skipped (675)
+   Duration  79.26s (transform 16.77s, setup 11.33s, collect 23.06s, tests 137.86s, environment 25.77s, prepare 8.05s)
+ Test Files  65 passed (65)
+      Tests  508 passed (508)
+   Duration  53.97s (transform 49.51s, setup 35.25s, collect 75.45s, tests 114.87s, environment 70.66s, prepare 20.36s)
+whole output: /tmp/client-tests-jNtRlN

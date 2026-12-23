@@ -1,0 +1,2 @@
+four-dollars: Error: 61 of its pictures are not in its build, assets/art/B/card.cheap_shot-5f329472.webp first
+beast: encounter-beast_eyes-scare-light, 113 KB and 47 KB

@@ -1,0 +1,18 @@
+✓ built in 12.40s
+strategy-doc bootstrap: seeded=9 skipped=0 (preserved existing)
+auto-repair cadence loop starting (interval=300s, max wall=18000s, artifact ttl=604800s)
+spectator supervisor starting (cooldown=30.0s)
+StreamableHTTP session manager started
+left running on worker1, log /tmp/far-check-shelf.log there
+every game has a picture
+every game has a picture
+every game has a picture
+minecraft: Error: the match ended before a turn worth a picture
+every game has a picture
+hearthstone: turn6 (23), turn6-played (24), turn7 (25), turn7-played (25)
+minecraft: turn4 (21), turn4-played (21), turn5 (22), turn5-played (22)
+every game has a picture
+every game has a picture
+scp: turn2 (15), turn2-played (15), turn3 (16), back1 (16), back2 (15), turn3-played (12)
+yugioh: turn3 (8), turn3-played (7), turn5 (10), turn8 (4), turn8-played (4)
+mtg: turn6 (17), turn6-played (17), turn6-played (17), turn8 (18), turn8-played (18), turn10 (20), turn10-played (20)

@@ -1,2 +1,3 @@
 no card games at http://127.0.0.1:8131
 every game has a picture
+delve: Error: page.evaluate: Target page, context or browser has been closed
