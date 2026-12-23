@@ -34,6 +34,8 @@ ${PANEL} [data-scroll-more] { background: none !important; border-top: 1px solid
 :root:not([data-input="keys"]) ${PANEL}:focus-visible, :root:not([data-input="keys"]) ${PRESS}:focus-visible { outline: none; box-shadow: none; }
 [data-region="guide"] { background: rgba(${NIGHT}, 0.92); color: #f4ecd2; border: 1.5px solid rgb(${LAMP}) !important; border-radius: 14px !important; box-shadow: 0 0 26px rgba(${LAMP}, 0.28) !important; padding: 9px 12px 9px 16px !important; max-width: 340px !important; animation: guide-comes 260ms ease-out; }
 [data-form="desk"] [data-region="guide"] > span { font-size: 19px !important; }
+/* What it says of the energy stays between the energy and a hand of five, turn after turn. */
+[data-form="desk"] [data-guide-step="save"] { max-width: 262px !important; text-wrap: balance; }
 /* On a phone its words stand over its Skip, narrow enough for the water between Pip and the first of two foes. */
 [data-form="phone"] [data-region="guide"] { flex-direction: column; gap: 5px !important; width: 134px; padding: 9px 9px 8px !important; text-align: center; text-wrap: balance; }
 [data-form="phone"] [data-guide-skip] { position: relative; min-height: 34px !important; }
