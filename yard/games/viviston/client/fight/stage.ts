@@ -688,7 +688,7 @@ export class Stage {
       const tops = [...this.called.map((q) => ({ x: q.x, half: q.half, y: q.y - q.r })), ...v.arms.flatMap((a) => { const slot = a.on !== null || benched(a) ? undefined : this.home.get(`slot${a.id}`), back = slot === undefined ? null : this.o.her.under(slot.x); return slot === undefined || back === null ? [] : [{ x: slot.x - 0.36 * STOOD * this.k, half: 0.6 * STOOD * this.k, y: back.y - (TALL + BENT) * this.k }]; })];
       for (const f of off) {
         if ((f.rib !== null && moved(f)) || this.great(f)) continue;
-        const p = at.get(f.id) as Spot, r = this.bulk(f), bow = this.keel(f), words = rules.caught(v, f) ? -Infinity : p.y + r + (this.lowName() + 14) * this.z;
+        const p = at.get(f.id) as Spot, r = this.bulk(f), bow = this.keel(f), words = rules.caught(v, f) ? -Infinity : p.y + r + this.wordsEnd(v, f);
         const short = tops.map((q) => { const dx = q.x - p.x, hull = Math.abs(dx) > Math.abs(bow.x) + q.half ? -Infinity : p.y + Math.max(...[-1, 1].map((e) => Math.max(-1, Math.min(1, (dx + e * q.half) / bow.x)) * bow.y)) + 0.4 * r; return Math.max(hull, Math.abs(dx) < q.half + 62 * this.z ? words : -Infinity) - q.y + 8 * this.z; });
         at.set(f.id, { x: p.x, y: p.y - Math.max(0, Math.min(Math.max(...short, 0), p.y - this.bar - r - 29 * this.z)) });
       }
@@ -1576,7 +1576,7 @@ export class Stage {
   private calling(v: Fight): void {
     const { z } = this;
     this.called = !this.trial ? [] : v.arms.flatMap((a) => { const slot = this.home.get(`slot${a.id}`); if (slot === undefined || a.on !== null || this.grab?.id === a.id || benched(a) || !this.isNamed(a)) return []; const { x, y, more, name } = this.label(a, slot); return [{ id: a.id, x, y: y - more / 2, half: this.widest(name) / 2, r: more / 2 + 0.6 * name.px }]; });
-    const words = [...this.called, ...(this.trial ? v.foes : []).flatMap((f) => { if ((this.inRow(f) && !v.arms.some((a) => a.stuck === f.id)) || this.o.rules.pull(v, f) === null) return []; const c = this.catchAt(f); return [{ id: f.id, /* it begins at the right of the ship's number, and so reaches further to the right */ x: c.x + 45 * z, y: c.y, half: 90 * z, r: 14 * z }]; })];
+    const words = [...this.called, /* nor on the number of one that rests under it (asked for so, 2026-12-23) */ ...(this.trial ? v.arms : []).flatMap((a) => { const q = a.on !== null || this.grab?.id === a.id ? undefined : this.onWrist(a) ?? this.pos.get(a.id), px = 0.6 * this.figure(this.palm(a.id)); return q === undefined ? [] : [{ x: q.x, y: q.y, half: px, r: px }]; }), ...(this.trial ? v.foes : []).flatMap((f) => { if ((this.inRow(f) && !v.arms.some((a) => a.stuck === f.id)) || this.o.rules.pull(v, f) === null) return []; const c = this.catchAt(f); return [{ id: f.id, /* it begins at the right of the ship's number, and so reaches further to the right */ x: c.x + 45 * z, y: c.y, half: 90 * z, r: 14 * z }]; })];
     this.lifted = new Map(v.foes.map((f) => { const p = this.p(f.id), low = p.y + this.radius(f.id) + (this.o.rules.reach(v, f) === null ? this.lowName() : 51) * z + 0.7 * fine(this.phone, z); return [f.id, Math.max(0, ...words.flatMap((q) => (Math.abs(q.x - p.x) < q.half + 62 * z && q.y > p.y && !("id" in q && q.id === f.id) ? [low - (q.y - q.r)] : [])))]; }));
   }
   /** All words that stand on the board, as marks. */
@@ -1584,6 +1584,8 @@ export class Stage {
   /** The names under ships, as marks. */
   /** How far under its ring the name of a ship stands: on trial on the ring itself, for under it her arms stand with theirs (asked for so, 2026-12-23). */
   private lowName(): number { return this.trial ? 4 : 31; }
+  /** How far under its ring the last word on a ship ends: its name, or that no hand gets there. */
+  private wordsEnd(v: Fight, f: Foe): number { return ((this.o.rules.reach(v, f) === null ? this.lowName() : 51) + 14) * this.z; }
   private titles(foes: readonly Foe[]): Mark[] { const { z } = this; return foes.filter((f) => !DRAWN.has(f.kind)).flatMap((f) => { const p = this.p(f.id), far = this.o.rules.reach(this.view as Fight, f) !== null; return [-34, 0, 34].flatMap((q) => [this.lowName(), ...(far ? [this.phone ? -(2 * this.radius(f.id)) / z - 15 : 51] : [])].map((y) => ({ x: p.x + q * z, y: p.y - (this.lifted.get(f.id) ?? 0) + this.radius(f.id) + y * z, r: 14 * z }))); }).concat(foes.filter((f) => f.kind === "station" || f.kind === "everythingInItsPlace").flatMap((f) => { const p = this.p(f.id), wide = f.kind === "station" ? 48 : 66; return [-1, -0.33, 0.33, 1].map((q) => ({ x: p.x + q * wide * z, y: p.y + (f.kind === "station" ? this.radius(f.id) + 31 * z : 96 * z), r: 14 * z })); }), foes.filter((f) => f.kind === "cable").flatMap((f) => { const p = this.p(f.id); return [-110, -66, -22, 22, 66, 110].map((q) => ({ x: p.x + q * z, y: p.y - this.radius(f.id) - 30 * z, r: 24 * z })); })); }
   /** What is hers by now, at the top left, and the small window on the city at the top right, as marks. */
   private corners(v: Fight): Mark[] {
@@ -1649,8 +1651,8 @@ export class Stage {
     const p = this.p(f.id), y = p.y + this.radius(f.id) + 18 * this.z, z = this.z, v = this.view as Fight;
     const sent = this.sent.get(f.id)?.turn === v.turn ? 12 * z : 0, [half, low] = this.o.rules.reach(v, f) === null ? [62, 40] : [108, 60], near = (at: Spot): boolean => Math.abs(at.x - p.x) < half * z + 3 * sent && at.y - y - sent > -40 * z - sent && at.y - y - sent < low * z + sent;
     // Nor under the name of the free hand that is pointed at (asked for so, 2026-12-23).
-    const told = this.trial ? v.arms.find((q) => q.on === null && this.isPointedAt(q)) : undefined, over = told === undefined || !this.home.has(`slot${told.id}`) ? null : this.label(told), at = p.y + this.radius(f.id) + this.lowName() * z;
-    if (over !== null && Math.abs(over.x - p.x) < 160 * z && at > over.top - 16 * z && at < over.y + 20 * z) return true;
+    const told = this.trial ? v.arms.find((q) => q.on === null && this.isPointedAt(q)) : undefined, over = told === undefined || !this.home.has(`slot${told.id}`) ? null : this.label(told), at = p.y + this.radius(f.id);
+    if (over !== null && Math.abs(over.x - p.x) < 160 * z && [at + this.lowName() * z, /* the longer line stands lower */ at + this.wordsEnd(v, f) - 14 * z].some((q) => q > over.top - 16 * z && q < over.y + 20 * z)) return true;
     return [...v.arms, ...v.things].some((q) => near(this.p(q.id))) || v.foes.some((q) => q !== f && !this.felled.has(q.id) && (near(this.mark(q)) || near(this.catchAt(q)))) || [...this.incoming.values()].some(near);
   }
   /** Where a note of this size stands beside something without lying on it, and on as little else that is read as can be: its corner. `close`: it is a card, and belongs to that alone. */
