@@ -57,11 +57,11 @@ export function Minion({ id, ghost, who, size }: { id: string; ghost: boolean; w
       {(jewels.length > 0 || life) && (
         <span className="hs-jewels">
           {jewels.map((w) => <i key={w} data-jewel={w} title={w}><Mark sign={JEWELS[w]} /></i>)}
-          {life && <i data-jewel={life}><Mark sign={life === 'dies' ? 'skull' : 'bell'} /></i>}
+          {life && <i data-jewel={life}><Mark sign={life === 'dies' ? 'broken' : 'bell'} /></i>}
         </span>
       )}
       <Gem kind="attack" of={`${id}.attack`} className="hs-attack" label="Attack" printed={card.printed_attack} floats={false} falls={fate === 'dies'} />
-      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} floats={false} falls={fate === 'dies'} printed={card.max_health === card.printed_health ? undefined : card.printed_health} />
+      <Gem kind="health" of={`${id}.health`} className="hs-health" label="Health" most={card.max_health} floats={false} falls={fate === 'dies'} printed={card.printed_health} whole={card.max_health} />
     </Thing>
   );
 }
@@ -132,8 +132,8 @@ export function Hero({ who, side, layout }: { who: Who; side: Side; layout: Layo
         {side.weapon && weapon && (
           <Thing id={side.weapon} className="hs-weapon" data-lit={who === 'foe' || can(side.hero) ? '' : undefined}>
             <Pane art={weapon.art} shape="plate" edge={edgeOf(who)} />
-            <Gem kind="attack" of={`${side.weapon}.attack`} className="hs-attack" label="Attack" floats={false} />
-            <Gem kind="health" of={`${side.weapon}.health`} className="hs-health" label="Uses" good="up" floats={false} />
+            <Gem kind="attack" of={`${side.weapon}.attack`} className="hs-attack" label="Attack" floats={false} printed={weapon.printed_attack} />
+            <Gem kind="uses" of={`${side.weapon}.health`} className="hs-health" label="Uses" good="up" floats={false} />
           </Thing>
         )}
         {coming && comes && <Thing id={coming} ghost className="hs-weapon" data-lit=""><Pane art={comes.art} shape="plate" edge={edgeOf(who)} /></Thing>}
@@ -156,7 +156,11 @@ export function Piles({ who, side, layout }: { who: Who; side: Side; layout: Lay
       {side.next_turn_draw_hurts > 0 && <Gem kind="health" n={-side.next_turn_draw_hurts} className="hs-burnt" label="The next turn’s draw hurts" />}
     </span>
   );
-  const grave = <Pile of={`${who}.graveyard`} label={`${name} graveyard`} className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>;
+  const grave = (
+    <span className="hs-gone" aria-label={`${name} graveyard: ${side.graveyard.length}`} data-say="Dead minions, played spells and melted stones lie here.">
+      <Pile of={`${who}.graveyard`} label={`${name} graveyard`} className="hs-grave">{side.graveyard.length ? undefined : <Back edge={edge} />}</Pile>
+    </span>
+  );
   return (
     <div className="hs-piles" data-who={who} style={at(layout.piles[who])}>
       {deck}
