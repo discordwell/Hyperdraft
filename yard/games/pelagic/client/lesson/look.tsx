@@ -58,7 +58,7 @@ ${leaves ? '[data-region="water"] > * { opacity: 0 !important; transition: opaci
 
 /** Where what is moved is on the page. */
 const TAKES = (take: Move["take"]): string => (take === "card" ? '[data-hand-card]:not([data-cant])' : `[data-figure-of="${FIG.follower(take.follower)}"]`);
-const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"]' };
+const TO: Readonly<Record<Move["to"], string>> = { strike: '[data-drop="place:s"]', guard: '[data-drop^="place:g"]', food: '[data-drop="place:e"]', water: '[data-region="water"]', maren: '[data-region="ink"] > span' };
 const ENDS = '[data-control="end-turn"]';
 
 /**

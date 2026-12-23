@@ -66,7 +66,7 @@ describe("the first lesson", () => {
         if (played(w, now)) {
           const { good } = told(w, now);
           expect(now.obs.run.hp > 0, done.join()).toBe(good);
-          const orders = (w.then.length === 0 ? s : was).draft.orders.map((o) => `${o.follower}:${o.kind}`).sort();
+          const orders = (w.then.length === 0 ? s : was).draft!.orders.map((o) => `${o.follower}:${o.kind}`).sort();
           seen.add(good !== true ? "wrong" : [...(done.some((k) => k.includes(":ink:")) ? ["ink"] : []), ...orders].join(" "));
           return;
         }
