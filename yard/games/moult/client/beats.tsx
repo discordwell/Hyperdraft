@@ -17,7 +17,7 @@ import { lead } from "./stage/blows.ts";
 import { LAST, MOULT, cardBlow, cardWord, moveBlow, moveWord } from "./stage/told.ts";
 import type { Move } from "./stage/told.ts";
 import { viewOf } from "../mechanics/moult.ts";
-import { CAST, OVER } from "./stage/company.ts";
+import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
@@ -59,7 +59,19 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 type Hit = Extract<GameEvent, { readonly e: "hit" }>;
 const hitsIn = (b: Block<GameEvent>): Hit[] => flat(b).filter((e): e is Hit => e.e === "hit");
 const reached = (e: Hit): number => e.amount - (e.taken ?? 0) - e.absorbed;
-
+/** How many of a card's hits land one on another from this one on: until somebody else is hit, or something breaks in. */
+function inARow(b: Block<GameEvent>, from: Hit): number {
+  const all = hitsIn(b), i = all.indexOf(from), other = all.slice(i).findIndex((h) => h.target.unit !== "enemy" || from.target.unit !== "enemy" || h.target.uid !== from.target.uid);
+  return other < 0 ? all.length - i : other;
+}
+/** Something strikes her between two hits of her card: she has gone home by then, and draws back again for the rest of it. */
+function resumes(e: Hit, within: Within, at: At): readonly Beat[] {
+  const play = within.find((b) => b.block === "play"), card = play === undefined ? null : playedCard(play, at);
+  if (play === undefined || card === null || e.target.unit !== "player" || at.level === "off") return [];
+  const all = hitsIn(play), i = all.indexOf(e), next = all[i + 1];
+  if (next?.target.unit !== "enemy" || !all.slice(0, i).some((h) => h.target.unit === "enemy")) return [];
+  return [own(`again:${card}`, HERO, STAGGERS_MS + lead(cardBlow(card)), { to: whoOf(next.target), n: inARow(play, next) })];
+}
 /**
  * The card a play block plays: the card that leaves the hand in it, faced from the step's first observation (a jar from
  * her rack), else the run's deck. Null where neither names it.
@@ -185,12 +197,13 @@ function goesOn(e: GameEvent, within: Within): boolean {
 function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   switch (e.e) {
     case "hit": {
+      const again = resumes(e, within, at);
       // All of it taken by Shell and a module's share is a blocked hit (core's `absorbed` is at most the amount).
       const through = reached(e), blow = blowOf(within, at), force = blow?.force ?? 0, on = e.target.unit === "enemy" && goesOn(e, within);
       // What her cast had all of is said there.
-      if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return [];
+      if (e.target.unit === "player" && through <= 0 && (e.taken ?? 0) >= e.amount && within.some((b) => flat(b).some((x) => x.e === "mech" && x.ev === "castHit" && (x.about as { readonly foe?: number } | undefined)?.foe === undefined))) return again;
       const hit: Beat = { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: on || force < 0.35 ? null : force >= 0.7 ? "heavy" : "medium", ...(!on && force >= 0.75 ? { force: (force - 0.7) * 1.6 } : {}) };
-      if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit];
+      if (e.target.unit !== "enemy" || at.level === "off" || on || !kills(e, e.target.uid, within)) return [hit, ...again];
       const held = LAST[risesIn(e.target.uid, e, within) !== null ? "heavy" : weightAt(enemyId(e.target.uid), at) ?? "medium"] ?? 0;
       return held === 0 ? [hit] : [hit, own("last", enemyId(e.target.uid), held + 200, { n: held })];
     }
@@ -255,12 +268,12 @@ export const cues: CueTable<Shape> = {
       // Whom it is done to, where nobody is hit: who eats what she throws, and who is shut in.
       const given = first === undefined ? flat(b).flatMap((x) => (x.e === "mech" && (x.ev === "busy" || x.ev === "shutIn") ? [(x.about as { readonly foe?: number } | undefined)?.foe] : []))[0] : undefined;
       const to = first !== undefined ? whoOf(first.target) : given === undefined ? undefined : enemyId(given);
-      return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, to === undefined ? {} : { to })];
+      return [own(cardWord(card), HERO, still ? 0 : blow.mark === "none" || first !== undefined ? lead(blow) : 0, { ...(to === undefined ? {} : { to }), ...(first === undefined ? {} : { n: inARow(b, first) }) })];
     }
     if (b.block === "enemyAct") {
       const m = moveIn(b, cue.within, at);
       if (m === null) return [];
-      return [{ beat: "turn", who: enemyId(m.uid) }, own(moveWord(m.move), enemyId(m.uid), still ? 0 : lead(moveBlow(m.move)), { to: HERO })];
+      return [{ beat: "turn", who: enemyId(m.uid) }, own(moveWord(m.move), enemyId(m.uid), still ? 0 : lead(moveBlow(m.move)), { to: HERO, n: m.move.hits })];
     }
     return [];
   },
