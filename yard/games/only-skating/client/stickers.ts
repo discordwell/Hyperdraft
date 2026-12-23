@@ -104,8 +104,9 @@ ${CARD} .card-window img { width: 100% !important; height: 100% !important; obje
 ${CARD} .card-bar { order: 1; position: relative; padding: 0.8cqw 3cqw !important; gap: 3.4cqw !important; border-radius: 0 !important; background: var(--game-ink); color: var(--game-bone); }
 ${CARD} .card-text { order: 2; padding: 1.5cqw 4.5cqw 2cqw !important; margin: 0 !important; }
 ${CARD} .card-text > div { text-wrap: balance; font-size: calc(1em * var(--words-grow, 1)); }
-/* A term is as large as the words round it. */
-${CARD} .card-text .kw { font-variant-caps: normal; letter-spacing: normal; border-bottom: 1.5px dotted var(--card-frame); }
+/* A term is as large as the words round it, on a card and on a strip of tape. */
+[data-words="rules"] .kw { font-variant-caps: normal; letter-spacing: normal; }
+${CARD} .card-text .kw { border-bottom: 1.5px dotted var(--card-frame); }
 /* The cost is a wheel. */
 ${CARD} .card-cost { border: none; color: var(--game-ink); background: ${STICKER.wheel}; }
 ${CARD} .card-cost[data-playable="false"] { filter: none; color: var(--game-ink); background: ${STICKER.wheelOff}; }

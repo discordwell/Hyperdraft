@@ -210,7 +210,9 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly nth: numbe
       <div {...lit} data-offer={ART.part(p.relic)} style={{ flex: "1 1 0", minWidth: 0, display: "flex" }}>
         <ActionButton actionKey={k} tip={said} moveOn="relic" style={{ ...style, gap: 0, padding: 0 }}>
           <span aria-hidden="true" style={{ display: "flex", flexDirection: "column", alignItems: "center", rotate: `${on ? 0 : HANGS[props.nth % HANGS.length]}deg`, transformOrigin: `50% ${HUNG.bolt / 2}px`, transition: "rotate 120ms ease-out" }}>
-            <Art artKey="thing/bolt" w={HUNG.bolt} h={HUNG.bolt} fit="contain" style={{ position: "relative", zIndex: 1, marginBottom: -HUNG.over }} />
+            <span style={{ position: "relative", zIndex: 1, width: HUNG.bolt, height: HUNG.bolt, marginBottom: -HUNG.over }}>
+              <Art artKey="thing/bolt" w={HUNG.bolt} h={HUNG.bolt} fit="contain" />
+            </span>
             <span style={{ ...picStyle(on, HUNG.px), borderRadius: 14, border: "5px solid var(--game-ink)", boxSizing: "border-box", boxShadow: "0 8px 14px var(--shadow)" }}>
               <Art artKey={ART.part(p.relic)} w={HUNG.px - 10} h={HUNG.px - 10} fit="contain" />
             </span>
