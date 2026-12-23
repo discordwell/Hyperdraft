@@ -88,6 +88,12 @@ export const play = (game: Game, s: GameState, uid: number, at: number | null = 
 /** Ends the turn on a payload: `land:<foe uid>`, `skate:<foe uid>`, or `ride` (an empty line stays on as `ride`, the line's `none`). */
 export const endTurn = (game: Game, s: GameState, payload = "ride") => act(game, s, `endTurn:${payload}`);
 
+/** The first landing her line may make, left to right: on a foe, or on what stands in the row (the pots) where a place has the last of them out of reach. */
+export function firstLanding(game: Game, s: GameState): string {
+  const on = read(game, s).enc.enemies.map((e) => `land:${e.uid as number}`).find((p) => legalAction(game, s, `endTurn:${p}`) !== null);
+  return on ?? "thing";
+}
+
 /** The uids of the hand's cards of a key, in hand order. */
 export function inHand(game: Game, s: GameState, key: string): number[] {
   const es = read(game, s);
@@ -102,13 +108,4 @@ export function flat(entries: readonly LogEntry[]): GameEvent[] {
 /** The modules' events of a step, in order, as `{ by, ev, n }`. */
 export function mechEvents(events: readonly EventBlock[]): { readonly by: string; readonly ev: string; readonly n: number }[] {
   return flat(events as unknown as LogEntry[]).flatMap((e) => (e.e === "mech" ? [{ by: e.by, ev: e.ev, n: e.n }] : []));
-}
-
-/** What each hit of the Bailiffs on her side was for, in order: a hit follows its Bailiff's `helps`. */
-export function yoursDealt(events: readonly GameEvent[]): number[] {
-  return events.flatMap((e, i) => {
-    if (e.e !== "mech" || e.by !== DEBT || e.ev !== DEBT_EV.helps) return [];
-    const hit = events.slice(i + 1).find((x) => x.e === "hit");
-    return hit?.e === "hit" ? [hit.amount] : [];
-  });
 }

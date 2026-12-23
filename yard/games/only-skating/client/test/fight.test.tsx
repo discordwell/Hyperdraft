@@ -21,7 +21,6 @@ import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { yoursFigures } from "../yours.tsx";
 import { fixCards } from "../views.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
@@ -159,14 +158,6 @@ describe("the fight's layout", () => {
       for (const f of alone) expect(f.feet, f.id).toEqual(all.find((x) => x.id === f.id)!.feet);
     }
   });
-  // Regression (2026-12-23, a run with five debts paid, at 1728 by 934): the fifth Bailiff on her side stood off the screen.
-  it("stands every Bailiff on her side on the stage whole, however many she has: eight gifts are the most", () => {
-    const eight = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, god: "flip" as const }));
-    for (const { name, box } of boxes)
-      for (let n = 1; n <= eight.length; n++)
-        for (const f of yoursFigures(eight.slice(0, n), layoutOf(box, three), (id) => id)) expect(f.feet.x - 0.3 * f.height, `${f.id} of ${n} at ${name}`).toBeGreaterThanOrEqual(0);
-  });
-
   for (const { name, box } of boxes) {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;

@@ -8,6 +8,7 @@
 
 import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
+import { DARK_WATER } from "./ends.ts";
 import type { Shape } from "./shape.tsx";
 import { wonSheet, wonTurn } from "./turns-won.ts";
 
@@ -85,6 +86,7 @@ const SHEET = [
   each("out", ':has([data-region="slept"]) [data-region="run"]', "animation:none"),
   "@keyframes pelagic-out-of-dark{0%,42%{opacity:0}}",
   "@keyframes pelagic-to-dark{58%,to{opacity:0}}",
+  each("fades", " body", `background:${DARK_WATER}`),
   each("fades", OLD, "animation:pelagic-to-dark var(--turn-ms) ease-in-out both"),
   each("fades", ' [data-region="ending"]>*', "animation:pelagic-out-of-dark var(--turn-ms) ease-in-out both"),
   ...wonSheet(each),

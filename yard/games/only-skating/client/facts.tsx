@@ -147,6 +147,7 @@ export const facts: FactsTable<Shape> = {
       if (m.whistled) marks["whistled"] = 1;
       if (m.marked) marks["marked"] = 1;
       if (m.heckled) marks["heckled"] = 1;
+      if (m.lifted.length > 0) marks["shorthanded"] = m.lifted.length;
       for (const c of managementChips(mech.line.management)) marks[c.glyph] = c.n;
     }
     if (o.gods.owed.length > 0) marks["debt"] = o.gods.owed.length;
@@ -154,6 +155,8 @@ export const facts: FactsTable<Shape> = {
       const out: Record<string, number> = {};
       const seized = o.seized.filter((x) => x.by === uid).length;
       if (seized > 0) out["seized"] = seized;
+      const lifted = mech?.line.marks.lifted.filter((by) => by === uid).length ?? 0;
+      if (lifted > 0) out["shorthanded"] = lifted;
       const framed = (mech?.line.cards ?? []).filter((c) => c.framed === uid).length;
       if (framed > 0) out["framed"] = framed;
       const god = bailiffGod(enemy);

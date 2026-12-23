@@ -182,6 +182,25 @@ describe("a landing", () => {
     expect(next!.at - felling!.at).toBeLessThan(600);
   });
 
+  it("that ends the fight slows everything until he lies, is quiet a moment, and turns the page with nothing of its own added", () => {
+    const won = (level: MotionLevel) => take(edit(game, lineOfThree(level).state, (es) => {
+      es.enc.enemies.splice(1);
+      es.enc.enemies[0]!.hp = 1;
+    }), "endTurn:land:1", level).laid;
+    const laid = won("light"), at = (kind: Beat["beat"], from = 0) => laid.find((c) => c.at >= from && c.beats.some((b) => b.beat === kind))!;
+    const hit = at("hit"), cut = at("cut");
+    expect(beatsOf([hit], "pace").map((b) => b.rate < 1 && b.press === "ends")).toEqual([true]);
+    const quiet = at("hold", hit.at + 1);
+    expect(beatsOf([quiet], "pace").map((b) => b.rate)).toEqual([1]);
+    expect(beatsOf([quiet], "hold")).toEqual([{ beat: "hold", ms: 300, press: "ends" }]);
+    expect(cut.at).toBe(quiet.at + 300);
+    expect(only(beatsOf(laid, "attack"), "attacks").past).toBe(true);
+    // One that leaves somebody standing does none of it, and neither does a page with motion off.
+    const goesOn = take(lineOfThree().state, "endTurn:land:1").laid;
+    expect(beatsOf(goesOn, "pace")).toEqual([]);
+    expect(beatsOf(won("off"), "pace")).toEqual([]);
+  });
+
   // Regression (2026-12-22): a landing of 122 on a foe with 52 health left said 52 over him, the engine's hit being only as
   // big as it takes to fell him; the number is what she landed.
   it("says the whole of what it brings over the foe it fells, and over the next what the first left of it", () => {
@@ -314,6 +333,17 @@ describe("a ride and their turn", () => {
     expect(blow.beats.slice(1)).toEqual([{ beat: "status", who: FIG.foe(1), glyph: "gold", delta: expect.any(Number) }]);
   });
 
+  it("knocks her down for good on the blow that ends her, and the page waits until she has been seen to lie there", () => {
+    const { laid } = take(edit(game, boots(), (es) => {
+      es.run.hp = 3;
+    }), "endTurn:ride");
+    const blow = laid.findLast((c) => c.beats.some((b) => b.beat === "hit"))!;
+    expect(posesOf(blow).map((b) => [b.who, b.pose])).toEqual([[FIG.hero, "falls"]]);
+    const cut = laid.find((c) => c.beats.some((b) => b.beat === "cut"))!;
+    expect(cut.at - blow.at).toBeGreaterThanOrEqual(1200);
+    expect(cut.at - blow.at).toBeLessThanOrEqual(1500);
+  });
+
   it("stamps a Grip spent covering their turn", () => {
     const one = edit(game, plays(boots(), ["ollie", "brace", "brace", "brace", "boneless"], ["ollie"]).state, (es) => {
       lineIn(game, es.state).grip = 1;
@@ -373,9 +403,8 @@ describe("the gods' moments", () => {
     return cues.beats({ t: "event", event, within: [] }, { before: o, obs: o, view: playerView(boots()), level } as never);
   };
 
-  it("hold for a Bailiff come in and for one gone over to her, and stamp a debt opened", () => {
+  it("hold for a Bailiff come in, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
-    expect(debtCue(DEBT_EV.turned)).toEqual([{ beat: "arrive", who: FIG.yours(1), from: "right" }, { beat: "hold", ms: HOLD.turned }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
     expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
   });

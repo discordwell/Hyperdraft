@@ -162,7 +162,15 @@ button {
   background: var(--btn); color: var(--on-btn); border: var(--stroke-hair) solid var(--btn-frame); border-radius: var(--radius);
 }
 ${skin.fonts.faces.card === undefined ? "" : `.card-text { font-family: ${skin.fonts.faces.card}; letter-spacing: normal; }\n`}${TOUCH_CSS}
-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
+/* Where the keys stand is ringed while the keys are what he plays with, in the skin's own ink: the browser's ring is never seen, on a control or on a thing with a tooltip (app/input.ts). A field that is typed in has its ring whoever put him there. */
+:where(:focus-visible) { outline: none; }
+:where(:root[data-input="keys"] :focus-visible), :where(input, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+:where(:root[data-input="keys"]) button:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 1px var(--ink); }
+/* A control pressed goes down under the finger on that frame and comes back up in its own time; one that takes no press gives to both sides, once (ui/refused.ts). What holds a card, and what answers a hand in its own way (\`data-own-touch\`), is left alone, and a game's own rule stands over these. */
+:where(button:not([data-own-touch], [data-hand-card] *, :has([data-card]))) { transition: translate 120ms ease-out, filter 120ms ease-out; }
+:where(button:not(:disabled, [data-own-touch], [data-hand-card] *, :has([data-card]))):active { translate: 0 2px; filter: brightness(0.85); transition-duration: 0s; }
+@keyframes yard-refused { 25% { translate: -3px 0; } 75% { translate: 3px 0; } }
+[data-refused] { animation: yard-refused 120ms linear; }
 button:disabled { cursor: default; background: var(--btn); color: var(--on-btn); border-style: dashed; opacity: 1; }
 button:disabled:not(:has([data-card])) { opacity: 0.45; }
 [inert] button:not(:has([data-card])) { opacity: 0.45; cursor: default; }
@@ -228,7 +236,7 @@ ${KEYCAP_CSS}
 @media (prefers-reduced-motion: reduce) { * { transition-duration: 0ms !important; animation-duration: 0ms !important; } }
 /* A frozen page (?hooks=1&frozen=1, the graphics loop's photographs): every transition and animation at its end. */
 html[data-frozen] *, html[data-frozen] *::before, html[data-frozen] *::after { transition-duration: 0ms !important; transition-delay: 0ms !important; animation-duration: 0ms !important; animation-delay: 0ms !important; }
-`;
+${skin.sheet ?? ""}`;
 }
 
 /** The stylesheet's id: a built page has its first skin's in it already (node/early.ts), for the title that stands before the script. */

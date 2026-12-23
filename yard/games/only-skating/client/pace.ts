@@ -40,9 +40,12 @@ export const CURVE = { ride: "cubic-bezier(.15,.75,.3,1)", fall: "cubic-bezier(.
 
 const cssName = (key: string): string => `--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
 
+/** What a time is multiplied by at these settings: 1 at Normal, a half at Fast, 0 with nothing moving. */
+export const paceOf = (s: Pick<Settings, "speed" | "motion">): number => (levelOf(s.motion) === "off" ? 0 : speedFactor[s.speed]);
+
 /** The style variables at these settings: `--grab`, `--let-go`, `--way` and the rest in ms, `--ride-ease` and `--fall-ease` the curves. */
 export function paceVars(settings: Pick<Settings, "speed" | "motion">): Readonly<Record<string, string>> {
-  const k = levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed];
+  const k = paceOf(settings);
   return { ...Object.fromEntries(Object.entries(PACE).map(([key, ms]) => [cssName(key), `${ms * k}ms`])), "--ride-ease": CURVE.ride, "--fall-ease": CURVE.fall };
 }
 

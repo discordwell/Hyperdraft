@@ -8,15 +8,15 @@ import type { Game } from "../../../../packages/core/src/index.ts";
 import type { Way } from "../feats.ts";
 import { KIND_WORD, askWords, waysToPay } from "../feats.ts";
 import type { DebtTuning, Kind, Seen } from "../types.ts";
-import { bailiffFor, perTrick } from "./bailiff.ts";
+import { bailiffFor } from "./bailiff.ts";
 import { MANNER } from "./manner.ts";
 
 /** A debt's price in the act it is taken in. */
-export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number }; /** What he hits for, on her side, for each trick of his god's kind she has landed. */ readonly yours: number };
+export type DebtPrice = { readonly god: Kind; readonly act: number; readonly ways: readonly Way[]; readonly asks: string; readonly bailiff: { readonly hp: number; readonly hit: number } };
 
 /** The price of one more debt to `god` in `act`, for a skater holding `held` blessings whose feats the gods have `seen`. */
 export function debtPrice(game: Game, god: Kind, act: number, held: number, seen: readonly Seen[]): DebtPrice {
-  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held), yours: perTrick(game, act) };
+  return { god, act, ways: waysToPay(god, act, seen), asks: askWords(god, act, seen), bailiff: bailiffFor(game, god, act, held) };
 }
 
 /** How much more a Bailiff hits for with each blessing she held as she took his: "as much again", or a share of it. */
@@ -35,7 +35,7 @@ const onceWords = (ways: readonly Way[]): string => (ways.some((w) => w.feat ===
 /** What his Bailiff does that his numbers do not show: how his hit grows, and his manner (the Carver's is the size of his hit). */
 export const hisWords = (god: Kind): string => (god === "spin" ? "His hit is half as hard again as another god's, and doubles every turn." : `His hit doubles every turn. ${MANNER[god]}`);
 
-/** The price as words: what pays it (and that it pays one debt, for whoever `owes` one already), who comes until then and in what manner, and that he is hers from then on. */
+/** The price as words: what pays it (and that it pays one debt, for whoever `owes` one already), who comes until then and in what manner. */
 export function priceWords(p: DebtPrice, owes = 0): string {
-  return `${p.asks}${owes === 0 ? "" : onceWords(p.ways)} Until then his Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p.god)} Then he fights for you: ${p.yours} for each ${KIND_WORD[p.god][0]} you've landed.`;
+  return `${p.asks}${owes === 0 ? "" : onceWords(p.ways)} Until then his Bailiff is in every fight: ${p.bailiff.hp} health, a hit of ${p.bailiff.hit}. ${hisWords(p.god)}`;
 }
