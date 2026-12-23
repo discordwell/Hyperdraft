@@ -1,5 +1,5 @@
-import type { Pt } from "../ink.ts";
-import { box, ellipse, flat, n, poly, stroke } from "../ink.ts";
+import type { Pt } from "../lines.ts";
+import { box, ellipse, flat, n, poly, stroke } from "../lines.ts";
 
 // Act 1's close with The Grey Man in the cage (2026-12-22). The painting (`panel.act1_close`, 1672 by 941) was made when
 // the first boss was the Counting Man, a pale giant in ink-blue, and no picture can be painted now. So only what shows
@@ -54,14 +54,14 @@ function cellBehind(): string {
   return out;
 }
 
-const line = (d: string, w = 3): string => stroke(d, INK, w);
-const inked = (d: string, fill: string, w = 3): string => flat(d, fill) + line(d, w);
-
 /**
- * The Grey Man (grey_man.ts) in the painting's hand, his feet at 0,0 and 275 tall: a thin man in a grey suit, a hand in
- * his pocket, his face a smudge dragged off the side of his head.
+ * The Grey Man (grey_man.ts) in the paintings' hand, his feet at 0,0 and 275 tall: a thin man in a grey suit, a hand in
+ * his pocket, his face a smudge dragged off the side of his head. `pen` is how much heavier his outline is drawn, for a
+ * picture that shows him smaller.
  */
-function greyMan(): string {
+export function greyMan(pen = 1): string {
+  const line = (d: string, w = 3): string => stroke(d, INK, w * pen);
+  const inked = (d: string, fill: string, w = 3): string => flat(d, fill) + line(d, w);
   // A band of him dragged sideways: thin where it starts, widest near the edge of his head, thin again where it ends.
   const drag = (y: number, from: number, to: number, half: number): string => {
     const wide = from + (to - from) * 0.42;
@@ -84,6 +84,9 @@ function greyMan(): string {
   const lost = flat(drag(-248, -16, 34, 3.2), SMUDGE) + flat(drag(-229, -12, 40, 2.8), SMUDGE);
   return shoes + legs + right + left + jacket + shirt + lapels + front + neck + behind + face + dragged + lost;
 }
+
+/** Him by himself, his feet in the middle of the box, 284 high. */
+export const GREY_MAN_DRAWN = { box: "-80 -280 160 284", body: greyMan() } as const;
 
 /** Where he stands on the cell's floor, in the painting's measure. */
 const AT = { x: 464, y: 692 } as const;

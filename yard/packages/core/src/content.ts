@@ -980,7 +980,7 @@ export type FenceDef = {
    */
   readonly counter?: number;
   /** "none": this shop takes no card out of the deck. Absent: one a visit, for `Economy.removal`'s price. */
-  readonly removal?: "none";
+  readonly removal?: "none" | "one";
   /**
    * How many of the first shelf's `cards` are drawn from the cards sold only at the shop (`CardDef.shopOnly`), its last
    * slots (ask only-skating T3-coin-shop, LN538); absent, none.
@@ -1011,6 +1011,9 @@ export type FenceDef = {
    */
   readonly trade?: { readonly starter: number };
 };
+
+/** A deck cut down as the run goes (`Content.carves`): how many cards it starts with, and how many of them a card reward shows. */
+export type Carves = { readonly starts: number; readonly shows: number };
 
 /** What passing a card pays (`Economy.passPays`): health, never past the most she can have, and money. */
 export type PassPay = { readonly health: number; readonly gold: number };
@@ -1049,6 +1052,8 @@ export type Economy = {
   readonly cardPrice: ByRarity<number>; // 50, 75, 150 (rule 127)
   readonly relicPrice: ByRarity<number>; // 150, 250, 300
   readonly removal: { readonly base: number; readonly step: number }; // 75, 25
+  /** "stays": no card of the deck is ever taken out or doubled, by a shop, a boss, a stash or anybody. Absent: "changes". */
+  readonly deck?: "changes" | "stays";
   readonly fence: FenceDef; // 6, 3, 1 (rule 126)
   readonly offerOdds: { readonly normal: ByRarity<Bps>; readonly elite: ByRarity<Bps> }; // rule 123
   readonly rarePity: { readonly start: Bps; readonly perCommon: Bps }; // -500, +100 (rule 124)
@@ -1757,6 +1762,12 @@ export type Content = {
   /** The cards and relics a run under this deal is never offered (deals.ts `DealFile.leaves`): no reward, shop shelf, first choice or prize shows them. */
   readonly notOffered?: readonly string[];
   /**
+   * A run under this deal is carved, not built (deals.ts `DealFile.carves`): it starts with `starts` different cards of the
+   * pool, dealt by the seed, in place of the first deck, and a card reward shows `shows` of its own cards, of which one
+   * stays and the rest go. Such a reward cannot be passed. What a shop, a stop or a caller gives is given as ever.
+   */
+  readonly carves?: Carves;
+  /**
    * A day of the lead board with one way on and nothing else of the day's own to do (a forced day's one route, rules 120
    * and 132; one lead and no day off; walkBeat alone). `on`: the run goes straight on to that way's fight as the step
    * before it ends, as it goes to a boss, so no page offers one choice (WORDS.md rule 8; ask delve T7-forced-day). The
@@ -1825,6 +1836,12 @@ export type FirstChoice = {
    * A3-nan-draw: the opening lists ten trophies and offers three, so no run counts on one). Absent: every relic listed.
    */
   readonly drawRelics?: number;
+  /**
+   * With `drawRelics`: some of `relics`, one of which is drawn first and the others from all that are left, so at least
+   * one is in every offer (the Beast, 2026-12-22: one opening in six held nothing that did a thing for the first deck).
+   * Absent: all are drawn alike.
+   */
+  readonly sureRelics?: readonly RelicId[];
 };
 
 /** Builds a content table from a list, failing on a repeated id. Content packages use it at load. */

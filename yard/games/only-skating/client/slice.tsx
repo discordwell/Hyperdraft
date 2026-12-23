@@ -19,6 +19,7 @@ import { blessingDef } from "../mechanics/debt/blessings.ts";
 import { FOE_EV } from "../mechanics/line/foes.ts";
 import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
+import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
 import type { Answer, Beaten, EndingKey, Fallen, Local, Said, SeamPicture, Shape, SkateObs, Turned } from "./shape.tsx";
 import { ART, FIG, placeOfFight, readHub } from "./shape.tsx";
@@ -293,10 +294,11 @@ const HERO_NAME = game.words?.hero ?? "Scuff";
 type SkateObsLike = { readonly screen: { readonly view: string; readonly opening?: true; readonly choice?: { readonly choice: string } }; readonly run: { readonly gold: number; readonly maxHp: number } };
 
 const NO_POPS: readonly PartPop[] = [];
+const kept = (raw: unknown, key: string): unknown => (typeof raw === "object" && raw !== null ? (raw as Readonly<Record<string, unknown>>)[key] : undefined);
 
 export const slice: Slice<Shape> = {
   init: () => NONE,
-  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, shell: i.shell }),
+  model: (i) => ({ obs: i.obs, shown: i.shown, view: i.view, legal: i.legal, aim: i.local.aim, rest: i.local.rest, scene: i.local.scene, said: i.local.said, landed: i.local.landed ?? null, fallen: i.local.fallen ?? null, answer: i.local.answer, seam: i.local.seam ?? null, won: i.local.won ?? null, turned: i.local.turned ?? NONE_TURNED, beaten: i.local.beaten ?? null, told: i.local.told ?? null, ending: i.local.ending ?? null, fired: i.local.fired ?? null, pops: i.local.pops ?? NO_POPS, greeted: i.local.greeted ?? false, best: i.local.best ?? null, left: i.local.left ?? null, nibs: i.local.nibs ?? null, shell: i.shell }),
   update: (local, msg) => {
     switch (msg.t) {
       case "aim":
@@ -325,7 +327,9 @@ export const slice: Slice<Shape> = {
     // A rest taken: a day off's, or a stop's whose step went straight on into what came next.
     const healed = step.action.t === "offDuty" && step.action.what === "rest" ? step.after.run.hp - step.before.run.hp : step.before.screen.view === "encounter" ? null : healedBefore(step.shown);
     // The scenes a step comes to are the step's own: none of their pictures has been gone on from yet.
-    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string), seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left: leftOf(step) };
+    const left = leftOf(step);
+    const road = roadAfter(step, local.road ?? NEW_ROAD);
+    return { aim: null, rest: healed === null ? null : { heal: healed }, scene: 0, said: null, answer: answerOf(step.action, step.key as string), seam: seamOf(step.shown), won: wonOf(step, local), beaten: beatenOf(step, local), told: toldOf(step, local), ending: endingOf(step), best: bestOf(step, local.best ?? null), left, road, nibs: hindsight(step, left, road) };
   },
   onCue: (d, local) => {
     // The golden hand has the stage to itself: what is said over it, and the landing's sum, step aside until it is gone.
@@ -346,11 +350,11 @@ export const slice: Slice<Shape> = {
   // A seam not yet gone through: core keeps it in the step's log alone, so a reload on it would lose it.
   // The story's ending a Last Park win plays: the step chose it, and the over view does not say which (`endingOf`).
   kept: {
-    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }) }),
+    write: (local) => ({ seam: local.seam ?? null, ...(local.ending == null ? {} : { ending: local.ending }), ...(local.best == null ? {} : { best: local.best }), ...(local.left == null ? {} : { left: local.left }), ...(local.road === undefined ? {} : { road: local.road }), ...(local.nibs == null ? {} : { nibs: local.nibs }) }),
     read: (raw) => {
       const seam = typeof raw === "object" && raw !== null ? seamRead((raw as { readonly seam?: unknown }).seam) : null;
       const e = typeof raw === "object" && raw !== null ? (raw as { readonly ending?: unknown }).ending : null;
-      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw) };
+      return { ...NONE, seam, ending: e === "a4-free" || e === "a4-down" ? e : null, best: bestRead(raw), left: leftRead(raw), road: roadRead(kept(raw, "road")), nibs: typeof kept(raw, "nibs") === "string" ? (kept(raw, "nibs") as string) : null };
     },
   },
 };

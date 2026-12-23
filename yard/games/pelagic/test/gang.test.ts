@@ -116,6 +116,16 @@ describe("an Unknown", () => {
     expect(keys(atUnknown("a1-lanterns", { gold: price - 1 }))).toEqual([way("a1-lanterns", 1), way("a1-lanterns", 2)]);
   });
 
+  it("where every way has a price she can swim on, and pays and gets nothing", () => {
+    const s = atUnknown("a1-hatchets");
+    const past = `mech:${FALL}:way:a1-hatchets:past`;
+    expect(keys(s)).toEqual([way("a1-hatchets", 0), way("a1-hatchets", 1), way("a1-hatchets", 2), past]);
+    const after = take(s, past);
+    expect([after.run.hp, after.run.gold, deckCards(after.run).length]).toEqual([s.run.hp, s.run.gold, deckCards(s.run).length]);
+    dayEnded(after);
+    expect(keys(atUnknown("a1-net"))).toEqual([way("a1-net", 0), way("a1-net", 1)]);
+  });
+
   it("gives a card only for a card given up or at the shop's price", () => {
     for (const [piece, ways] of Object.entries(UNKNOWN_WAYS))
       for (const w of ways) {
@@ -188,7 +198,7 @@ describe("an Unknown", () => {
   it("takes no card out of a deck whose cards can stay at home", () => {
     const g = collecting(true);
     const s = atUnknown("a1-hatchets", {}, g);
-    expect(keys(s, g).filter((k) => k.startsWith(`mech:${FALL}:way:`))).toEqual([way("a1-hatchets", 0), way("a1-hatchets", 2)]);
+    expect(keys(s, g).filter((k) => k.startsWith(`mech:${FALL}:way:`))).toEqual([way("a1-hatchets", 0), way("a1-hatchets", 2), `mech:${FALL}:way:a1-hatchets:past`]);
   });
 });
 

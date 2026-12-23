@@ -25,6 +25,7 @@ import type { Game, HubActs, HubAt, HubOffer, MapState, MapStop, RngKey, RunStat
 import { LAST_STOP, caseAt, emitMech, mapRulesOf, raiseMostHealth, seed, shuffled, stopAt } from "../../../../packages/core/src/index.ts";
 import type { Blessing, BlessingId, Debt, DebtRun, Offer, OfferPlace } from "../types.ts";
 import { DEBT, DEBT_EV } from "../types.ts";
+import { godsMayShow } from "../line/boards.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
 import { said, toldAs } from "./observe.ts";
 import { debtPrice, priceWords } from "./price.ts";
@@ -94,7 +95,7 @@ export function shownAt(game: Game, run: RunState, r: DebtRun, place: OfferPlace
   const held = new Set(r.blessings.map((b) => b.id));
   const ids = blessingsOf(t).map((b) => b.id);
   return shuffled(godsSeed(run.map, run, place), godsKey(run, place), ids)
-    .filter((id) => !held.has(id))
+    .filter((id) => !held.has(id) && godsMayShow(game, id))
     .slice(0, t.shown);
 }
 

@@ -38,7 +38,7 @@ const CORE = [
   ...["won", "lost"].map((result) => ev({ e: "runEnded", result })),
   ...[-20, 20].map((delta) => ev({ e: "gold", delta })),
 ];
-const BEATS = ["hunt", "wind"].map((move) => ({ beat: "own", move }) as unknown as Beat);
+const BEATS = ["hunt", "wind", "rake"].map((move) => ({ beat: "own", move }) as unknown as Beat);
 
 const isCue = (c: Cue | null): boolean => c === null || (isLadder(c) ? RUNGS.every((r) => SOUND_TABLE[rungOf(c, r)] !== undefined) : SOUND_TABLE[c] !== undefined);
 

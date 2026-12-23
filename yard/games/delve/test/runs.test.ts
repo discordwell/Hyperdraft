@@ -78,8 +78,9 @@ describe("a whole run, played", () => {
   it("the smith's forge works two edges at most (mason-blow's smith); the cairn road's and the mason's forge raises a wall first", () => {
     const smith = runsOf().get("edge")!;
     const edges = ["pick", "mattock", "chisel", "sledge"];
-    // What the forge itself raised: a stop on the way may raise a third, as it does in this run's second act.
-    const worked = new Set(smith.raised.map((c) => c.split("@")[0]!).filter((c) => edges.includes(c)));
+    // What the forge itself raised past the starter's tier: a stop on the way may raise a third, as it does in this run's
+    // second act, and the forge then raises that one again.
+    const worked = new Set(smith.raised.filter((c) => c.endsWith("@2")).map((c) => c.split("@")[0]!).filter((c) => edges.includes(c)));
     expect(worked.size).toBeGreaterThan(0);
     expect(worked.size).toBeLessThanOrEqual(2);
     expect(runsOf().get("cairn")!.raised[0]).toBe("wall@2");
@@ -337,7 +338,7 @@ describe("LN100: the strong player's first Work of a run on Hard, the search gro
   // seeds where it does, found again 2026-12-22, when its lift began to climb: none for the first card to its right, a
   // tier for the second, two for the third. The A3 r1 fixer (2026-12-12):
   // the example is of the search's growth order, so its pack leaves out the noise's price at the leaf. With it, since the
-  // leaf prices the noise heard toward the next mark (mechanics/noise `towardNext`), a Lampstone takes block 1 on these
+  // leaf prices the noise heard toward the mark that wakes (mechanics/noise `towardWaking`), a Lampstone takes block 1 on these
   // seeds, the wolves shying from it: Read the Grain's lift of the Pick on the face digs one ore more, one noise more.
   const GRAIN_SEEDS = [1000003, 1000014, 1000033, 1000042];
   const GRAIN_PACK: Game = (() => {

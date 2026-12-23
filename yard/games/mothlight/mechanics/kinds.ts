@@ -47,10 +47,13 @@ export type CountOf =
   | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
-  /** The Bleeding of all foes; whole twelves of Block; the Flame that came; which of the turn's draws the card just drawn was; a Firefly's extra damage. */
-  | "allBleeding" | "twelves" | "came" | "drew" | "brighter"
-  /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played. */
-  | "free" | "lastPlays" | "cocoon";
+  /** The Bleeding of all foes; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
+  | "allBleeding" | "came" | "drew" | "brighter"
+  /** Cards played that cost nothing this turn; cards played last turn; 1 for a Cocoon just played, for a Firefly just burned; the cards this play burned, Fireflies left out. */
+  | "free" | "lastPlays" | "cocoon" | "firefly" | "burntCards";
+
+/** Where an ambush's own Flame says it comes from. */
+export const AMBUSH = "Ambush";
 
 /** What a Power or a relic can answer. A card's catches, marks and burns are answered once its own words are done. `empty`: energy came to 0. */
 export type Happened = "catch" | "empty" | "burned" | "marked" | "flame" | "block" | "cardBlock" | "played" | "free" | "drew" | "dusk";

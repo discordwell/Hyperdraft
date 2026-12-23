@@ -39,6 +39,8 @@ export type Tried = {
   readonly points: number;
   readonly interval: readonly [number, number];
   readonly p: number;
+  /** Those of the pairs that were played after the trial was won, alone: a trial picked for having been won looks better than it is, and these were not picked. */
+  readonly again?: { readonly pairs: number; readonly own: number; readonly with: number };
   /** For a route, the file of the numbers it was played by, in players/; one that was not taken up need not be kept. */
   readonly numbers?: string;
 };
