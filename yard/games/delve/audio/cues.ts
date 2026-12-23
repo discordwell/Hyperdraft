@@ -7,7 +7,7 @@
 // over `DelveSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
+import type { Beat, PageKind, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
@@ -31,6 +31,8 @@ export const SOUNDS = [
   "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
+  // The stall by the road (2026-12-23): what a hand does there
+  "stall.lift",
   // The interface
   "ui.full",
 ] as const;
@@ -323,3 +325,11 @@ export const PAGE_BEDS: Readonly<Partial<Record<PageKind, BedId>>> = {
   rest: bedFor("rest", { act: null, boss: false }),
   ending: bedFor("ending", { act: null, boss: false }),
 };
+
+/** What stands on a stall's cart and can be taken: a card by the zone it lies in, a keepsake by its action. */
+const isWare = (on: Touched): boolean => (on.kind === "card" ? on.zone === "shop" : on.id.startsWith("buyRelic:"));
+
+/** The sound of the player's own hand on the page (the shell's `GameAudio.touch`): a ware the pointer comes to is lifted off its shelf (client/stall-moves.tsx). */
+export function touchSound(what: Touch, on: Touched): DelveSound | null {
+  return what === "over" && isWare(on) ? "stall.lift" : null;
+}

@@ -7,13 +7,13 @@
 // none. The rules are audio/cues.ts's, given as they are.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { AudioBed, AudioSound, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { bedAt } from "../../../harness/scaffold/client/audio.ts";
 import { game } from "../content/index.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { DelveSound } from "../audio/cues.ts";
-import { SOUNDS, beatSound, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { SOUNDS, beatSound, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
 
@@ -57,6 +57,8 @@ export function eventSound(e: DelveEvent): DelveSound | null {
   return null;
 }
 
+const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? null : { sound });
+
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);
   return {
@@ -64,6 +66,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: beatSound,
+    touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
     bed: (page, where) => {
       const id = bedFor(page, where);

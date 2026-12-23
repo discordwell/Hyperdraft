@@ -67,6 +67,7 @@ import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised,
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
 import { WaitsAhead } from "./waits.tsx";
+import { comesUp } from "./stall-moves.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
@@ -1371,7 +1372,7 @@ export function CardForGold(props: { readonly face: CardFaceView; readonly uid: 
     <span className="col" data-ware={props.face.card} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
       <Peekable change={stock === "sold" ? undefined : { adds: [props.face.card] }} card={props.face} uid={props.uid} o={props.o} w={size.w} h={size.h} face={layout}>
         <ActionButton actionKey={props.k} tip={tip} style={bare}>
-          <span style={{ position: "relative", display: "block" }}>
+          <span {...comesUp()} style={{ position: "relative", display: "block" }}>
             <span style={{ display: "block", opacity: STOCK_INK[stock] }}>
               <SmallCard layout={layout} size={size}>
                 <Card face={faceFor(f.face, names)} w={layout.w} h={layout.h} zone={props.zone} tips kindWord={false} />
@@ -1475,7 +1476,7 @@ export function KeepsakeWare(props: { readonly relic: KeepsakeForSale; readonly 
   return (
     <span className="col" data-keepsake-ware={r.relic} data-stock={stock === "open" ? undefined : stock} style={{ alignItems: "center", gap: 4 }}>
       <ActionButton actionKey={props.k} tip={tip} style={{ ...bare, ...ink.button }}>
-        <span className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
+        <span {...comesUp()} className="col" style={{ position: "relative", width: w, height: h, alignItems: "center", justifyContent: "flex-end", gap: 8 }}>
           <span className="display" style={{ fontSize: w < 110 ? "var(--fs-sm)" : "var(--fs-md)", letterSpacing: 0, lineHeight: 1.15, textAlign: "center", ...ON_TAG, padding: "2px 6px", ...ink.words }}>
             {r.name}
           </span>

@@ -16,7 +16,7 @@ import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.t
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
-import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, soundOf } from "./cues.ts";
+import { CUES, PAGE_BEDS, SOUNDS, beatSound, bedFor, fireSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -159,7 +159,7 @@ describe("the cue table", () => {
     }
   });
 
-  test("every patch is played by some event or beat: none is left over", () => {
+  test("every patch is played by some event or beat, or a hand at the stall: none is left over", () => {
     const played = new Set<DelveSound>();
     for (const e of EVENTS) {
       const s = soundOf(e);
@@ -169,6 +169,7 @@ describe("the cue table", () => {
       const s = beatSound(b);
       if (s !== null) played.add(s);
     }
+    played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
     expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
   });
 

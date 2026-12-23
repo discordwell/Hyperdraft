@@ -391,6 +391,13 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     grit(s, 0.3, 0.6, 30, 200, 1500, [-20, -8], 0.8);
   }, 1),
 
+  // ---- The stall by the road
+  // A ware comes up off its board: the wood lets it go, and a breath of air under it. It is heard at every ware the pointer passes, so it is quiet.
+  "stall.lift": fx(130, -15, (s) => {
+    knock(s, 0, 340, 0.035, 0.7);
+    swish(s, 0.008, 0.1, 700, 1900, 0.5);
+  }),
+
   // ---- The interface
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {

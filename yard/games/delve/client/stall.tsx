@@ -46,6 +46,7 @@ import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
+import { WaresComeUp, comesUp } from "./stall-moves.tsx";
 import type { DelveObs, Msg, Shape, TradePick } from "./shape.tsx";
 import { CRUSHER_ART, CRUSHER_SPENT_ART, DROP, VALUE, ZONE } from "./shape.tsx";
 import { ROWS } from "./skin/digs.ts";
@@ -445,7 +446,8 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
   const f = faceOf(shown, uid, props.o);
   const tip = useSaid({ title: f.said.title, line: `${tradeLine(c.slot, props.s.starter)} ${f.said.line}` });
   const costs = lit.key === null || lit.gold === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: lit.gold, on: [lit.key] });
-  const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h, ...lightOf(props.picked ? "lit" : lit.as, over || props.picked) };
+  const style: CSSProperties = { position: "relative", display: "block", width: size.w, height: size.h };
+  const light = lightOf(props.picked ? "lit" : lit.as, over || props.picked);
   const clear = props.clear === true ? { "data-tip-clear": "" } : {};
   const face = (
     <span style={{ display: "block", opacity: c.slot.sold ? STOCK_INK.sold : 1 }}>
@@ -458,13 +460,15 @@ export function TradeWare(props: { readonly c: OnSale<FenceView["cards"][number]
     <span className="col" style={{ alignItems: "center", gap: 4, width: size.w }} data-trade={c.slot.card.card} data-stock={c.slot.sold ? "sold" : undefined} data-lit={lit.as} onPointerEnter={() => props.ask(c.slot.sold ? null : c.slot.card.card)} onPointerLeave={() => props.ask(null)}>
       <Peekable change={c.slot.sold ? undefined : { adds: [shown.card], drops: held === null ? [] : [held.uid] }} card={shown} uid={uid} o={props.o} w={size.w} h={size.h} face={layout}>
         {c.slot.sold ? (
-          <span {...tip} {...clear} role="img" aria-label={f.said.title} style={style}>
+          <span {...tip} {...clear} role="img" aria-label={f.said.title} style={{ ...style, ...light }}>
             {face}
             <SoldMark glyph="deck" />
           </span>
         ) : (
           <UiButton control={TRADE.hers(c.slot.card.card)} label={f.said.title} tip={tip} selected={props.picked} onClick={props.press} attrs={{ "data-drop": target, ...clear }} style={{ ...CARD_BUTTON, ...style }}>
-            {face}
+            <span {...comesUp(over)} style={{ display: "block" }}>
+              <span style={{ display: "block", ...light }}>{face}</span>
+            </span>
           </UiButton>
         )}
       </Peekable>
@@ -733,6 +737,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-end", isolation: "isolate", userSelect: "none" }}>
       <style>{SHAKE_CSS}</style>
+      <WaresComeUp />
       <RoadsideStall place={placeOfAct(o.run.act)} cart={l.cart} />
       <div {...shut} style={{ position: "absolute", inset: 0 }}>
         <div data-zone="shop" {...OFFERS}>
