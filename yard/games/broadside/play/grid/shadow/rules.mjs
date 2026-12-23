@@ -64,6 +64,7 @@ export function start(seed, lineup, difficulty = 'hard', deck = 'first') {
   const has = typeof deck === 'string' ? { deck: DECKS[deck] } : deck, lights = has.of ?? HULL[difficulty], foes = [...FOES_OF[lineup], ...(has.next?.includes('tailed') ? [TAIL] : [])]
   const s = newFight(seed, foes, { deck: has.deck.filter((id) => CARDS[id]), parts: has.parts ?? [], lights, left: has.lights ?? lights, taken: (has.taken ?? []).filter((id) => CARDS[id]), ground: GROUND_OF[lineup], captain: CAPTAIN_OF[lineup] && { ...captainOf(lineup, has.left), ...(difficulty === 'regular' && { far: 1, orders: 2 }) } }) // on Regular he looks no further than his own next move, and gives two orders a turn
   if (has.sits) s.sits = has.sits
+  if (s.captain && difficulty === 'regular') s.captain.easy = 1 // there the page may say unasked that he can be sunk this turn: see().him.easy
   s.fresh = has.deck.length <= DECKS.first.length + 1 ? 1 : 0; return s // her first two fights: what everybody knows by the third is said there and no more (the lead, 2026-12-23)
 }
 export const over = (s) => s.over
@@ -305,7 +306,7 @@ const lies = (s, a) => ({ x: a.after.him.x + a.dx, y: a.after.him.y + a.dy, face
 /** Him, as anybody sees him who sits across from him: his hand and his sealed swing are not in here. */
 function himOf(s, a) {
   const t = turned(s), { captain: c } = s, at = lies(s, a), ways = over(s) ? [] : cone(s, at), hidden = sealed(s), spent = s.him.crew - s.him.orders - (hidden ? 1 : 0)
-  return { ...greatOf(t, a, s), cone: ways, also: over(s) ? [] : also(s, at), sealed: ways.length > 1, name: c.name, great: c.great /* which ship he has: ../her/captains.js */, temper: c.temper, cards: t.hand.length || (s.him.held ?? 0), deck: c.deck.slice(), piles: { draw: t.deck.length, spent: t.pile.length }, spent, crew: s.him.crew, gone: t.gone.slice(), out: [out(t), mayOut(t)] }
+  return { ...greatOf(t, a, s), cone: ways, also: over(s) ? [] : also(s, at), sealed: ways.length > 1, name: c.name, easy: !!c.easy, great: c.great /* which ship he has: ../her/captains.js */, temper: c.temper, cards: t.hand.length || (s.him.held ?? 0), deck: c.deck.slice(), piles: { draw: t.deck.length, spent: t.pile.length }, spent, crew: s.him.crew, gone: t.gone.slice(), out: [out(t), mayOut(t)] }
 }
 const ramOf = (a) => { const e = a.events.find((q) => q.t === 'ram'); return e ? { by: e.by, side: e.side, to: e.dmg, cost: e.cost } : null }
 export function see(s) {
@@ -371,4 +372,30 @@ export function brings(s) {
     const can = free.filter(({ p, to }) => !where.includes(partOf(s.him, p.x, p.y)) && where.some((w) => nearest(p, (x, y) => partOf(s.him, x, y) === w, to))).map(({ p, n }) => ({ id: sid(p), card: p.card, n })), n = fired ? fired[side].reached - now[side].reached : 0; if (n > 0) can.push({ id: 'fire', card: 'gun', n })
     const all = can.reduce((q, c) => q + c.n, now[side].reached); return [side, { armor: now[side].armor, now: now[side].reached, can, all, through: Math.max(0, all - now[side].armor) }]
   }))
+}
+/** The turn as it would end from here, she taken to come through it: what each thing that hits her takes of her, by its id, and what of his is gone. */
+const ended = (s) => { const { events } = step(afloat(s), 'end'), hurt = new Map(), gone = new Set(); for (const e of events) { if (e.t === 'hit' && e.to === 'me' && (e.dmg || e.lost)) hurt.set(e.by, (hurt.get(e.by) ?? 0) + e.dmg + (e.lost ? 0.5 : 0)); if (e.t === 'gone' && e.why !== 'left') gone.add(e.id) } return { hurt, gone } }
+/** Every single thing one can do now with a ship that is out, with a card, or with both at once when the ship goes out in the same moment: [{ keys, ship, card, bay, state }]. */
+function doings(s) {
+  const out = []; for (const k of legal(s)) {
+    if (k.kind === 'send') out.push({ keys: [k.key], ship: k.ship, state: step(s, k.key).state })
+    else if (k.key === 'fire') out.push({ keys: [k.key], state: step(s, k.key).state })
+    else if (k.kind === 'card') { const had = new Set(s.ships.map(sid)), bay = Number(k.key.split(':')[2]), what = { card: k.card, ...(bay >= 0 && { bay }) }, state = step(s, k.key).state, p = state.ships.find((q) => !had.has(sid(q)) && q.bay === null && !q.sent)
+      out.push({ keys: [k.key], ...what, state }); if (p) for (const q of legal(state)) if (q.ship === sid(p)) out.push({ keys: [k.key, q.key], ...what, state: step(state, q.key).state }) }
+  } return out
+}
+/** What of his is on its way to her, and what of hers can still stop it, asked by whoever points at it: [{ id, hurts, by: [{ keys, ship, card, bay, left }] }], the one that hurts most first. left: the hull it still takes then. hurts: the hull it takes when this turn ends, 0 for a torpedo that has yet to come. (The owner's second run on Hard, 2026-12-23: Fighters that could take the torpedo out were in hand, and nothing on the board said so.) */
+export function stops(s) {
+  if (over(s) || s.waits) return []
+  const now = ended(s), come = new Set([...now.hurt.keys()].filter((id) => /^[sf]\d/.test(id))); for (const q of s.torps) if (!q.mine && !now.gone.has(sid(q))) come.add(sid(q)); if (!come.size) return []
+  const all = [...come].map((id) => ({ id, hurts: Math.floor(now.hurt.get(id) ?? 0), by: [] }))
+  for (const { state, ...d } of doings(s)) { const then = ended(state); for (const q of all) if (now.hurt.has(q.id) ? (then.hurt.get(q.id) ?? 0) < now.hurt.get(q.id) : then.gone.has(q.id)) if (!q.by.some((r) => r.ship === d.ship && r.card === d.card && r.bay === d.bay)) q.by.push({ ...d, left: Math.floor(then.hurt.get(q.id) ?? 0) }) }
+  for (const q of all) q.by.sort((a, b) => a.left - b.left)
+  return all.sort((a, b) => b.hurts - a.hurts)
+}
+/** Where this End turn is the end of her: every single thing after which she lives, or [] when there is none. */
+export function saves(s) {
+  if (over(s) || s.waits || step(s, 'end').state.over !== 'lost') return []
+  const lives = (q) => step(q, 'end').state.over !== 'lost', had = doings(s), rest = legal(s).filter((k) => !['send', 'card', 'end'].includes(k.kind) && k.key !== 'end' && k.key !== 'fire').map((k) => ({ keys: [k.key], state: step(s, k.key).state }))
+  return [...had, ...rest].filter((d) => lives(d.state)).map(({ state, ...d }) => d)
 }

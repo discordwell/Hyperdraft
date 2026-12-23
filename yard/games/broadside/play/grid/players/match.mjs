@@ -53,6 +53,7 @@ export function worth(M, s, T) {
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = (s.lights - (s.worn ?? 0) * T.plate) * T.care - (h.lights - (h.worn ?? 0) * T.plate) * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, s, M.torps(s, 1), h), b = arriving(M, s, M.torps(s, 0), s); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
+  if (T.home) for (let b = 0; b < 6; b++) { if (s.bays[b]?.what === 'out') v += shipWorth(M, s.bays[b].card) * T.ships * T.home; if (h.bays[b]?.what === 'out') v -= shipWorth(M, h.bays[b].card) * T.hunt * T.home } // as many as may be are out: it waits in its bay and goes when one is lost
   if (T.home) for (const c of s.hand) if (/\.h\d/.test(c.uid)) v += shipWorth(M, c.id) * T.ships * T.home // who came home lies in the hand, whole and with fuel
   for (let b = 0; b < 6; b++) { v += M.brings(s, b) * T.guns * 0.35; v -= M.brings(h, b) * 0.35 } // a gun that is loaded waits for its turn, on whichever side it lies; an empty one is an order away from it
   for (let b = 0; b < 6; b++) { if (s.guns[b]) v += M.gunOf(s.guns[b]) * T.guns * 0.2; if (h.guns[b]) v -= M.gunOf(h.guns[b]) * 0.2 }
