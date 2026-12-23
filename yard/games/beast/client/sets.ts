@@ -6,8 +6,9 @@
 // A room is measured in the picture's height, from the eye: X right, Y down, Z away, the picture's own plane at Z = 1.
 
 import type { Size } from "../../../packages/shell/src/game.ts";
-import type { Pt } from "./ink.ts";
-import { box, chalk, ellipse, eye, flat, inked, n, poly, stroke } from "./ink.ts";
+import { chalk, eye, inked } from "./ink.ts";
+import type { Pt } from "./lines.ts";
+import { box, ellipse, flat, n, poly, stroke } from "./lines.ts";
 import { PALETTE } from "./skin.tsx";
 
 /**

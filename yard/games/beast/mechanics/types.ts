@@ -178,7 +178,7 @@ export type StepJudge =
 export const STEP_JUDGES: readonly StepJudge["judge"][] = ["first", "last", "clean", "one-cell", "or-prize"];
 
 /**
- * What a step pays (B5.14-optional-list; synthesis 12): a little healing, a little prize money, one more card to pick, or a
+ * What a step pays (B5.14-optional-list; synthesis 12): a little healing, a little prize money, a second card of those the fight gives, or a
  * tip, which names one Fight on the plan ahead before it is entered, and pays one more card where no such room is left.
  */
 export type StepPay = "heal" | "gold" | "card" | "tip";
@@ -684,6 +684,8 @@ export type CageState = {
   brought?: { readonly came: readonly string[]; readonly cells: number; readonly bars: number }[];
   /** Under Same Again Porridge: the starters still to be made better as he plays them, one for each card gone (cage/deals.ts). */
   better?: number;
+  /** Under Shush Storage: who sleeps in the cage all fight beside the intern, by enemy id, and whether a loud card has woken them this turn (cage/deals.ts). */
+  stored?: { readonly who: readonly string[]; awake: boolean };
   /** The pool's families' state (`FamStates`), each made fresh where it is missing. */
   fam?: Partial<FamStates>;
 };
@@ -715,6 +717,8 @@ export type CageRun = {
   away?: CardUid[];
   /** Under Same Again Porridge: the starters still to be made better by the cards gone (cage/deals.ts). Absent: none. */
   better?: number;
+  /** Under Shush Storage: the things shut in in the last fight, by enemy id (cage/deals.ts). */
+  last?: readonly string[];
 };
 export type PaidExtra = { readonly from: "trophy" | "step" | "rung"; readonly n: number };
 
@@ -894,7 +898,8 @@ export type CageEvent =
   // (`n` how much harder it makes his hits).
   | "keyHung" | "keyTurned"
   // The deals' (cage/deals.ts): what he has played is back in his hand (`n` cards), and a found card is out of the deck.
-  | "back" | "gone"
+  // And a loud card has woken the ones asleep in the cage (`n` of them).
+  | "back" | "gone" | "woken"
   // What a thing does by a rule of its own, whole in the event's `about.own` (`FoeSign`; `CagePort.sign` emits it).
   | "sign"
   // A3 r1 contract: a family's own event, "<family>:<name>" ("dread:ticked"), worded by its family's `line`.
@@ -907,7 +912,7 @@ export const CAGE_EVENTS: readonly CageEvent[] = [
   "taken", "paid", "paidMixed", "paidRungs", "idle",
   "tinHype", "ringHype", "pleaserHype", "bullhorn", "indoor", "confetti", "popper",
   "earplugs", "wildHype", "megaphoneHit", "spareKey", "step", "watched", "faced", "fell",
-  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "sign",
+  "unlocked", "entered", "script", "derealized", "field", "breaks", "swung", "allOne", "keyHung", "keyTurned", "back", "gone", "woken", "sign",
 ];
 
 /**
@@ -941,6 +946,8 @@ export type FoeState = {
   lostBy?: "watched" | "fell";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
+  /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
+  memory?: number;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */
@@ -982,6 +989,7 @@ export const ACT_KINDS = [
   "tomorrow",
   "swells",
   "copies",
+  "overflows",
   "refines",
   "doubles",
   "wrecks",
@@ -1174,7 +1182,7 @@ export type TrophyKey = BuiltTrophyKey | PoolTrophyKey;
 /** Every trophy key the modules may read: a key the run holds no relic of reads as not held. */
 export const TROPHY_KEYS: readonly TrophyKey[] = [...BUILT_TROPHY_KEYS, ...POOL_TROPHY_KEYS];
 /** The trophies the dare reads; every other is the cage's (Crowd Pleaser's Hype is the cage's to give, 13.3). Prize Budget's forfeit is the dare's. */
-export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "double", "prize_budget"];
+export const DARE_TROPHIES: readonly TrophyKey[] = ["stunt_mat", "prize_budget"];
 
 /** The content's tuning with the modules' numbers under `mech` (core's `Tuning` has no `mech` field). */
 export type BeastTuning = Tuning & { readonly mech: { readonly cage: CageTuning; readonly dare: DareTuning } };

@@ -89,9 +89,13 @@ const KEEPSAKES: Readonly<Record<string, readonly Test[]>> = {
   ambergris: [[{ floor: ["big^1", "big^2", "wee"], deck: TWO }, (w) => w.end([["big", "s"], ["big", "s"]]), { hand: [...TWO].sort() }]],
   "twin-pearl": [[{ hand: ["plain", "big", "big"] }, (w) => w.cast("plain").cast("big").cast("big"), { floor: ["plain 2/2", "big 5/5", "big 5/5", "big 5/5"] }]],
   "bill-chip": [[{ floor: ["big", "plain"] }, (w) => w.end([["big", "s"], ["plain", "s"]]), { dealt: 5 + 2 + 2 }]],
-  "torn-sail": [[{ floor: ["big", "plain"], hand: ["drown", "drown"], deck: ["nip", "scraps"] }, (w) => w.cast("drown", { name: ["big"] }).cast("drown", { name: ["plain"] }).end().cast("big"), { hand: ["nip", "scraps"], paid: 4, floor: ["big 5/5"] }]],
-  "scrap-of-glims-light": [[{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }]],
-  "glims-rod": [[{ floor: ["big", "wee"], kin: ["kin-isopod-1"] }, (w) => w.end([["big", "s"], ["wee", "s"]]), { dealt: 5 }]],
+  "torn-sail": [[{ floor: ["big", "plain"], hand: ["drown", "drown"], deck: ["nip", "scraps"] }, (w) => w.cast("drown", { name: ["big"] }).cast("drown", { name: ["plain"] }).end().cast("big"), { hand: ["nip", "scraps"], paid: 0, floor: ["big 5/5"] }]],
+  "scrap-of-glims-light": [
+    [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).cast("dim", { at: H1 }), { floor: [`${S1} 2/2`], kin: [`${H1} 2/2`] }],
+    [{ hand: ["dim", "dim"], kin: [S1, H1] }, (w) => w.cast("dim", { at: S1 }).end().cast("dim", { at: H1 }), { kin: [] }],
+    [{ hand: ["dim", "dim"] }, (w) => w.cast("dim", { at: "hunter" }).cast("dim", { at: "hunter" }), { floor: ["fry 1/1"] }],
+  ],
+  "glims-rod": [[{ floor: ["big"], kin: ["kin-isopod-1"] }, (w) => w.end().end([["big", "s"]]), { dealt: 5 }]],
 };
 
 describe("each keepsake does what its sentence says beside cards of any kind", () => {

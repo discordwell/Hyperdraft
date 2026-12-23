@@ -171,9 +171,11 @@ function chipsOf(p: PartView, i: IntentView): IntentChip[] {
       if (p.ev === "grow") return [{ glyph: "grow", n: p.n, times: 1, tip: said(p.text) }];
       // A kin that waits has her followers' own mark for a wait (one mark a thing, LN2088), its line the term's.
       if (p.ev === "wait") return [{ glyph: "wait", n: null, times: 1, tip: termShort(TERM.waitIntent) }];
+      if (p.ev === "air") return [{ glyph: "air", n: null, times: 1, tip: said(p.text) }];
       // A hunter's quiet turn, by its own word ("Dive"): the mark is a wait's, for nothing comes of either.
       if (p.ev === "rest") return [{ glyph: "wait", n: null, times: 1, tip: said(p.text) }];
-      if (p.ev === "tail") return [{ glyph: "tail", n: p.n, times: 1, tip: said(p.text) }];
+      if (p.ev === "swallow") return [{ glyph: "swallow", n: null, times: 1, tip: said(p.text) }];
+      if (p.ev === "tail") return [{ glyph: "tail", n: null, times: 1, tip: said(p.text) }];
       return [{ glyph: "hidden", n: null, times: 1, tip: said(p.text) }];
     case "arrives":
     case "call":
@@ -200,7 +202,7 @@ export function foeIntent(e: EnemyView): Intent | null {
 /** What the water draws of a hunter's move beside its strike, which is its lane: an Eat, a Grow, a Call, a Wait. A kin's is where it stands. */
 export function besideLanes(e: EnemyView): readonly IntentChip[] {
   const i = isHunter(e) ? foeIntent(e) : null;
-  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "tail", "call", "wait", "hidden"].includes(c.glyph));
+  return i === null || i.unread ? [] : i.chips.filter((c) => ["eat", "grow", "tail", "swallow", "air", "call", "wait", "hidden"].includes(c.glyph));
 }
 
 // ---- the hand ---------------------------------------------------------------------------------------------------------

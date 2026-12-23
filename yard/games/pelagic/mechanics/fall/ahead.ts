@@ -14,10 +14,11 @@
 import type { Action, EncSim, EnemyUid, EventLog, Game, GameState, UnseenKind } from "../../../../packages/core/src/index.ts";
 import { SCREEN_SEED, cannotPlay, cloneState, createLog, drive, encSim, endTurnThroughEnemyTurn, mechAct, mechHidesIntent, placeScried, playCard, redrawOtherwise, redrawPiles, scryAnswerProblem, scryMenu, settle, showEnemyIntent, startPlayerTurn, waysUnseen } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
-import type { Ahead, FallEv, FallState, Playing, StingAhead, Told, ToldOf } from "../types.ts";
+import type { Ahead, FallEv, FallState, Playing, Told, ToldOf } from "../types.ts";
 import { FALL, FALL_EV } from "../types.ts";
 import { cardOf, faceAt, wholeCost } from "./data.ts";
 import { allMine } from "./floor.ts";
+import { ownWaits } from "./own.ts";
 import { fallEndTurn } from "./payload.ts";
 import { fallActs, fallPlays } from "./play.ts";
 
@@ -70,19 +71,24 @@ const hearing = (on: (t: Told) => void, unseen: () => void = () => {}): EventLog
   take: () => [],
 });
 
-/** What her own followers' Sting takes as her next turn starts, the turn's start run on a copy of its own. */
-function stingsAfter(game: Game, after: GameState): readonly StingAhead[] {
+/** What her next turn does to her as it starts, the turn's start run on a copy of its own: what her own followers' Sting takes, and the place the hunter's ring does. */
+function startsAfter(game: Game, after: GameState): Pick<Playing<GameState>, "stings" | "ring"> {
   const then = cloneState(after);
   const told: Told[] = [];
   const es = encSim({ game, state: then, log: hearing((t) => told.push(t)) });
   const s = fallOf(es);
-  if (s === null || es.enc.outcome !== null || !allMine(s).some((f) => f.stung > 0)) return [];
+  if (s === null || es.enc.outcome !== null || (!allMine(s).some((f) => f.stung > 0) && !ownWaits(es, s, "starts"))) return { stings: [], ring: null };
   // A foe whose move was masked shows any, so the turn can start; the Sting comes before all of them.
   for (const e of es.enc.enemies) if (e.intent === null) showEnemyIntent(es, e.uid, es.enc.turn);
   startPlayerTurn(es);
-  const of = (t: Told): number | null => (t.who !== undefined && "f" in t.who && t.cause.by === "rule" && t.cause.key === "sting" ? t.who.f : null);
+  const fish = (t: Told): number | null => (t.who !== undefined && "f" in t.who ? t.who.f : null);
+  const of = (t: Told): number | null => (t.cause.by === "rule" && t.cause.key === "sting" ? fish(t) : null);
   const sunk = new Set(told.filter((t) => t.ev === FALL_EV.sink).map(of));
-  return told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t)));
+  const at = told.findIndex((t) => t.ev === FALL_EV.ring);
+  return {
+    stings: told.filter((t) => t.ev === FALL_EV.stung).flatMap((t) => ((f) => (f === null ? [] : [{ follower: f, n: t.n, sinks: sunk.has(f) }]))(of(t))),
+    ring: at < 0 ? null : { places: told[at]!.n, sinks: told.slice(at).flatMap((t) => (t.ev === FALL_EV.room ? (fish(t) ?? []) : [])) },
+  };
 }
 
 /** How many other cards are tried on top at most: with the first, an answer in a few thousandths of a second on a full floor. */
@@ -126,7 +132,7 @@ export function ahead(game: Game, state: GameState, action: Action, unread: read
       hunt = told.length;
     });
     for (let looks = way === null ? [] : scryMenu(es.enc); looks.length > 0; looks = scryMenu(es.enc)) placeScried(es, looks[way! % looks.length]!);
-    return { told, after: copy, hunt, stings: ends ? stingsAfter(game, copy) : [] };
+    return { told, after: copy, hunt, ...(ends ? startsAfter(game, copy) : { stings: [], ring: null }) };
   };
 
   const first = playing((copy) => redrawPiles(copy, SCREEN_SEED), null);

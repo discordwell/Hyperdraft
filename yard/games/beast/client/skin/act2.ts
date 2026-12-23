@@ -552,8 +552,9 @@ function copier(kit: Kit) {
   });
 }
 
-// Wrong Copy — a lopsided toner-grey mop, mismatched eyes, an upside-down toothy grin and two same-sided hands.
-// Lists out of time, waves the low hand clumsily left, folds and flattens down into its shoes.
+// Wrong Copy — him in toner grey, his mop and his build and his hand held out as he holds it, with two hands of the same side.
+// His face did not come out (2026-12-22, the coordinator: "A THING is never the joke"): it is a blank with his eyes dragged
+// across it and his grin printed twice, one half slipped. It stands as he stands and does not move but to breathe.
 function wrongCopy(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.3);
@@ -583,17 +584,26 @@ function wrongCopy(kit: Kit) {
   for (let i = -3; i <= 3; i++) {
     head.tuft(i % 2 ? shadow : toner, i * 6.5, 16 - i ** 2 * .58, 15 - i ** 2 * .59, 6.3, 13, PI - .56);
   }
-  for (let i = 0; i < 3; i++) head.ball(i === 1 ? light : shadow, 19 + i * 2, 10, 13 - i, 2.3, 12 - 2 * i, 3.6, -.49);
-  const skew = joint(head, 0, 7, 21);
-  skew.rotation.z = .29;
-  kit.eyes(skew, 0, 0, 8, 4.35);
-  head.cord(dark, 6.25, [-17, -13, 15], [-10, -8, 18], [0, -5.7, 19], [10, -8, 18], [17, -13, 15]);
-  for (const side of sides) head.ball(dark, side * 17, -13, 15, 6.25);
-  for (let i = -3; i <= 3; i++) {
-    const drop = .8 * i ** 2, depth = 25.5 - .38 * i ** 2;
-    head.box(paper, i * 5.4, -3.45 - drop, depth, 5.15, 4.65, 3, -.24 * i);
-    head.box(light, i * 4.57, -8.25 - drop, depth - .55, 4.28, 3.5, 3, -.24 * i);
+  const face = joint(head, 0, -2, 7);
+  face.ball(light, 0, 0, 0, 23, 17.5, 17.5);
+  // A line of toner lying on the face, thin as print.
+  const printed = (color: number, x: number, y: number, wide: number, tall: number, over = .3) => {
+    const line = new THREE.PlaneGeometry(wide, tall, 10, 2), at = line.getAttribute('position');
+    for (let i = 0; i < at.count; i++) at.setZ(i, 17.5 * Math.sqrt(Math.max(.03, 1 - ((x + at.getX(i)) / 23) ** 2 - ((y + at.getY(i)) / 17.5) ** 2)) + over);
+    line.computeVertexNormals();
+    face.shape(color, line, x, y, 0);
+  };
+  // Each eye is a disc drawn out to the right in rows, some further than others.
+  for (const side of sides) [3, 7.5, 5, 9, 4.2, 6.6].forEach((drawn, j) => {
+    const round = 7.4 * Math.sqrt(1 - ((j - 2.5) / 3.4) ** 2), wide = round + drawn;
+    printed(j % 2 ? shadow : dark, side * 8 - 2 + drawn / 2, 8.4 - j * 1.45, wide, 1.05);
+  });
+  for (const [half, slip] of [[0, -1], [1, 6]] as const) {
+    printed(shadow, slip, -5.6 - half * 4.3, 28 - half * 3, 3.9);
+    for (let i = -3; i <= 3; i++) printed(light, slip + i * (3.8 - half * .4), -5.6 - half * 4.3, 3.3, 3.1, .55);
   }
+  printed(toner, 0, .2, 40, .5);
+  printed(toner, 2, -14, 24, .6);
 
   for (const side of sides) {
     const low = side < 0;
@@ -607,19 +617,19 @@ function wrongCopy(kit: Kit) {
     const palm = kit.hand(elbow, [0, 22, 2], 1.04, toner, -1);
     palm.ball(light, 0, 1, 4, 6, 6.5, 2);
     move((time, attack, hit) => {
-      const wobble = sin(time * (low ? 2.9 : 1.8) + side);
+      const wobble = .14 * sin(time * 1.1);
       // Before a blow both its arms are straight up.
       const up = kit.stands('cocks', time);
       arm.rotation.z = .1 * wobble * (1 - up) - side * .32 * hit + (low ? -.12 : -.2) * attack + side * .95 * up;
-      elbow.rotation.z = (low ? 1.92 + .14 * wobble - 1.1 * attack : -.45 + .24 * wobble - .95 * attack) * (1 - up) - side * .75 * up;
-      palm.rotation.z = (low ? .49 + .17 * wobble - 1.44 * attack : .79 + .2 * wobble) * (1 - up);
+      elbow.rotation.z = (low ? 1.92 + .14 * wobble - 1.1 * attack : -2.62 + .1 * wobble + 1.3 * attack) * (1 - up) - side * .75 * up;
+      palm.rotation.z = (low ? .49 + .17 * wobble - 1.44 * attack : .2) * (1 - up);
       palm.rotation.x = low ? .43 * attack : .3;
     });
   }
-  // The house eyes and nails carry their own inks. Convert those swatches once after the kit merges the pieces.
-  let printed = false;
+  // The kit's nails carry their own inks. Convert those swatches once after the kit merges the pieces.
+  let grey = false;
   move((time, attack, hit) => {
-    if (!printed) {
+    if (!grey) {
       print.traverse(part => {
         if (!(part instanceof THREE.Mesh)) return;
         const colors = part.geometry.getAttribute('color'), surface = part.geometry.getAttribute('coat');
@@ -633,13 +643,14 @@ function wrongCopy(kit: Kit) {
           surface.setXY(i, 0, .07);
         }
       });
-      printed = true;
+      grey = true;
     }
     print.scale.set(1 + .065 * hit, 1 - .26 * hit, 1 - .37 * hit);
-    suit.rotation.z = .04 + .085 * sin(time * 2.1) + .22 * attack - .17 * hit;
-    suit.position.x = 2.4 * cos(time * 1.53) - 5 * attack + 4 * hit;
-    head.rotation.set(.05 * cos(time * 3) + .34 * hit, -.1, .16 + .08 * cos(time * 1.4) - .21 * attack - .35 * hit);
-    head.position.y = 30 + 1.3 * sin(time * 2.83) - 6 * hit;
+    suit.scale.y = 1 + .012 * sin(time * 1.1);
+    suit.rotation.z = .22 * attack - .17 * hit;
+    suit.position.x = -5 * attack + 4 * hit;
+    head.rotation.set(.34 * hit, -.12, .03 - .16 * attack - .35 * hit);
+    head.position.y = 30 - 6 * hit;
   });
 }
 
@@ -723,147 +734,13 @@ function labRat(kit: Kit) {
   });
 }
 
-const mint = 0xa9eddd, seafoam = 0x6acbbb;
-
-// Lab Four's pear-shaped hide, broad at the base. The same eyes and raised inner brows survive the growth spurt.
-function labFourBody(kit: Kit, parent: Piece, grown: boolean) {
-  const hide = kit.joint(parent, 0, 56);
-  const width = grown ? 57 : 35, depth = grown ? 39 : 30;
-  const bean = new THREE.SphereGeometry(1, 36, 24);
-  const p = bean.getAttribute('position');
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i);
-    p.setXYZ(i, p.getX(i) * width * (1 - .14 * y) + 3 * y * y, 43 * y, p.getZ(i) * depth * (1 - .08 * y));
-  }
-  bean.computeVertexNormals();
-  hide.shape(grown ? seafoam : mint, bean, 0, 0, 0);
-  hide.ball(grown ? mint : 0xdaf9ed, 0, -16, depth * .54, width * .69, 23.5, depth * .49);
-  const gaze = kit.joint(hide);
-  const spread = grown ? 16 : 14, up = grown ? 15 : 11, front = grown ? 34 : 26;
-  kit.eyes(gaze, up, front, spread, 11.4, false, grown ? seafoam : mint);
-  for (const side of sides) {
-    const brow = grown ? 25.8 : 20.8;
-    hide.cord(teal, 1.9, [side * (spread - 7), up + 17, brow - 1.8],
-      [side * spread, up + 14, brow], [side * (spread + 7), up + 10.5, grown ? 26.5 : 16.4]);
-    hide.ball(0x45ae9f, side * 24, up - 11, grown ? 35 : 22, 2.6, 1.95, 2.6);
-  }
-  return { hide, gaze };
-}
-
-// The same little paper label at both scales. Only the length of string around the ankle grows.
-function labFourFeet(kit: Kit, parent: Piece, grown: boolean) {
-  const radius = grown ? 13.5 : 8, reach = grown ? 32 : 18;
-  for (const side of sides) {
-    for (const end of sides) {
-      const x = side * reach - end * (grown ? 3.3 : 2.4), z = end * (grown ? 23 : 15);
-      const leg = kit.joint(parent, x, 19, z);
-      leg.ball(grown ? seafoam : mint, 0, -1, 0, radius, 15, radius);
-      leg.ball(teal, 0, -13, 1, radius * 1.12, 6, radius * 1.19);
-      if (side > 0 && end > 0) {
-        const knot: Point = [radius + (grown ? 2 : 7), grown ? -6 : -2, radius + 1];
-        leg.ring(rubber, 0, -7, 0, radius * .97, grown ? .68 : .97, PI / 2);
-        leg.cord(rubber, grown ? .62 : .89, [0, -7, radius], [radius * .7, -8, radius + 1], knot);
-        const tag = kit.joint(leg, ...knot);
-        tag.scale.setScalar(grown ? .38 : 1);
-        tag.box(cream, 7, 0, 0, 20, 12, 1.8);
-        tag.ring(steel, .4, 0, 1, 1.7, .58);
-        tag.ball(rubber, .4, 0, 1.4, 1.25);
-        kit.move((time, attack, hit) => {
-          tag.rotation.z = -.32 + .1 * sin(time * 5) + .7 * attack - .42 * hit;
-        });
-      }
-      kit.move((time, attack, hit) => {
-        const shuffle = grown ? 0 : sin(time * 8.8) * side * end;
-        const lift = grown ? (side < 0 ? 10 * attack : 0) : 2.9 * Math.max(0, shuffle);
-        leg.position.set(x + 2 * shuffle - (grown ? 5 : 0) * attack, 19 + lift, z);
-        leg.rotation.z = side * (.12 + .31 * attack + .14 * hit) + .11 * shuffle;
-      });
-    }
-  }
-}
-
-// Lab Specimen — upright mint bean with huge frightened eyes, four little teal feet and a trailing cream label.
-// Trembles and shuffles away, hops in for one panicked snap, squashes low and rebounds backwards.
-function specimen(kit: Kit) {
-  kit.turn(.37);
-  const stance = kit.joint(kit.body, 0, -50);
-  labFourFeet(kit, stance, false);
-  const { hide, gaze } = labFourBody(kit, stance, false);
-  const mouth = kit.joint(hide, 0, -8, 30.7);
-  mouth.ball(ink, 0, 0, 0, 5.1, 2.9, 1.8);
-  mouth.cord(ink, 1.25, [-6, -2.4, 0], [-3, .4, .8], [3, .4, .8], [6, -2.4, 0]);
-  kit.move((time, attack, hit) => {
-    const low = kit.stands('crouches', time);
-    const tremble = sin(time * 32), retreat = (.5 + .5 * sin(time * 3.4)) * (1 - low);
-    const dart = Math.tanh(4 * sin(time * 4.3)) * (1 - attack);
-    const snap = 6.75 * attack ** 2 * (1 - attack);
-    stance.position.set(4 * retreat - 19 * attack + 13 * hit, -50 + 16 * attack + 8 * hit, 0);
-    stance.scale.set(1 + .28 * hit, 1 - .53 * hit + .07 * snap, 1 + .16 * hit);
-    hide.position.x = 1.2 * tremble + 2 * retreat - 5 * attack;
-    hide.rotation.z = -.12 + .023 * tremble + .36 * attack - .1 * hit - .2 * low;
-    gaze.rotation.y = -.06 + .095 * dart * (1 - low) - .14 * attack;
-    gaze.position.y = .74 * sin(time * 17) + 1.8 * snap;
-    mouth.scale.set(1 + .5 * attack + 1.3 * low, 1 + 2.28 * snap - .46 * attack + 2.6 * low, 1);
-  });
-}
-
-// The One from the Vents — a mottled mint bean grown broad, blunt cream teeth, tiny ankle tag and a bent steel grille.
-// Heaves and swells, rears and lunges with its mouth open, wobbles back as the grille rattles.
-function vents(kit: Kit) {
-  kit.turn(.38);
-  const stance = kit.joint(kit.body, 0, -50);
-  labFourFeet(kit, stance, true);
-  const { hide, gaze } = labFourBody(kit, stance, true);
-  // Lay irregular patches flush with the curved flanks, leaving the pale belly clear.
-  for (const [angle, y, radius] of [
-    [-1.18, 9, 6], [-1.34, -1, 3.6], [-.93, 17, 3.1], [-.63, 34, 5],
-    [.54, 36, 4], [.97, 24, 7], [1.19, 14, 4], [.84, 11, 3], [1.32, -9, 9], [1.05, -18, 4.8],
-  ] as const) {
-    const h = y / 43, r = Math.sqrt(1 - h * h);
-    const x = 57 * (1 - .14 * h) * r * sin(angle) + 3 * h * h, z = 39 * (1 - .08 * h) * r * cos(angle);
-    const patch = new THREE.SphereGeometry(1, 14, 8).scale(radius, radius * .82, 1.6);
-    patch.rotateX(-Math.asin(h)).rotateY(Math.atan(.68 * Math.tan(angle)));
-    hide.shape(radius > 5 ? 0x249b90 : teal, patch, x, y, z);
-  }
-  const mouth = kit.joint(hide, 0, -2, 0);
-  mouth.ball(ink, 0, -8, 33, 39, 10, 12);
-  mouth.ball(rubber, 0, -14, 39.5, 21, 3.3, 3.8);
-  for (let i = -4; i <= 4; i++) {
-    hide.box(cream, i * 8, -5.8 - .22 * i ** 2, 44 - .27 * i ** 2, 7.45, 7.7, 4.2, -.066 * i);
-  }
-
-  const grille = kit.joint(hide, 36, 17, -23);
-  // One corner is still hooked on. All the crossbars buckle at the same crease.
-  for (const x of [-9, 45]) {
-    grille.box(steel, x, -8, 0, 5.6, 59, 6);
-    for (const y of [-34, 18]) grille.ball(iron, x, y, 3.1, 1.85);
-  }
-  for (let row = -4; row <= 4; row++) {
-    const y = -8 + row * 6.75, rim = Math.abs(row) === 4;
-    grille.cord(rim ? steel : 0x87a6bb, rim ? 3.1 : 1.9, [-9, y, 0], [6, y + 1, 3],
-      [17, y + 4, 9], [26, y + 2, 5], [45, y, 0]);
-  }
-  kit.move((time, attack, hit) => {
-    // Before a bite it is down on its feet with its mouth open.
-    const low = kit.stands('crouches', time);
-    const swell = sin(time * 1.43), wobble = hit * sin(time * 18);
-    stance.position.set(-11 * attack + 9 * hit, -50 + 3 * attack + 5 * hit, 0);
-    stance.scale.set(1 + .028 * swell + .054 * wobble, 1 + .18 * attack - .07 * hit, 1);
-    hide.scale.set(1 + .025 * swell, 1 + .045 * swell - .046 * wobble, 1 + .05 * swell);
-    hide.position.set(-7 * attack + 3 * wobble, 56 + 1.9 * swell + 4 * attack - 9 * low, 0);
-    hide.rotation.z = .025 * cos(time * 1.43) + .18 * attack - .15 * hit + .06 * wobble;
-    gaze.position.y = 1.6 * attack;
-    mouth.scale.y = 1 + .08 * swell + .79 * attack - .34 * hit + 1.1 * low;
-    grille.rotation.set(.08, .18, -.33 + .041 * swell - .21 * attack + .23 * hit * sin(time * 35));
-  });
-}
-
-// Head of the Table — broad flat grey face on a strained navy jacket, emerald tie, steel gavel and thick minutes.
-// Taps the gavel in its palm and shuffles the minutes, hammers down to the left, rocks back as the buttons give.
+// Head of the Table — a broad grey slab where a head should be, on a strained navy jacket, emerald tie, steel gavel and
+// thick minutes. It had a frown and brows (2026-12-22): now there is one seam across the slab, and nothing else.
+// Sits quite still with its slab to him; the top of it lifts off the seam as it hammers down to the left.
 function headOfTable(kit: Kit) {
   const { body, joint, move } = kit;
   kit.turn(.29);
-  const grey = 0xc9d2d5, crease = 0x84959f, worsted = 0x192f50, tie = 0x00835c;
+  const grey = 0xb4bec3, gap = coat(0x060b13, 0, 0), worsted = 0x192f50, tie = 0x00835c;
   for (const side of sides) {
     body.box(worsted, side * 18, -33, 0, 29, 22, 31);
     body.box(ink, side * 19, -47, 4, 32, 5, 39);
@@ -872,15 +749,12 @@ function headOfTable(kit: Kit) {
   const chair = joint(body);
   chair.ball(worsted, 0, -10, 0, 41, 24, 27);
   chair.box(white, 0, -12, 21, 31, 36, 11);
-  // The jowls sit right on the shoulders, with no neck between them.
-  chair.box(grey, 0, 27, 1, 84, 45, 48);
-  chair.ball(grey, 0, 11, 9, 35, 10, 17);
-  const stare = joint(chair, 0, 31.5, 24.7);
-  kit.eyes(stare, 0, 0, 16, 4.35, false, 0xaebbc1);
-  chair.box(ink, 0, 19.7, 25, 57, 1.75, 2.3);
+  // The slab sits right on the shoulders, with no neck between them, in two halves with the seam between.
+  chair.box(grey, 0, 12, 1, 84, 15, 48);
+  chair.box(gap, 0, 19.6, 0, 80, 3.4, 45);
+  const top = joint(chair, 0, 20.2, -22);
+  top.box(grey, 0, 15.2, 23, 84, 30, 48);
   for (const side of sides) {
-    chair.ball(crease, side * 16, 35.2, 25.7, 8.5, 1.6, 2.4, side * .09);
-    chair.cord(crease, .74, [side * 29, 21, 24.5], [side * 28, 19.5, 25], [side * 29, 17.3, 24.4]);
     chair.ball(night, side * 35, -2, 0, 15, 13, 17);
     const panel = joint(chair, side * 15, 3, 22);
     panel.box(night, side * 1.3, -16, 0, 33, 34, 11);
@@ -927,18 +801,17 @@ function headOfTable(kit: Kit) {
     const up = kit.stands('order', time) * (1 - attack);
     // Before a blow it is back over his shoulder.
     const back = kit.stands('cocks', time) * (1 - up);
-    const breath = sin(time * 2.2), tap = (.5 + .5 * cos(time * 7)) ** 2 * (1 - up) * (1 - back);
+    const breath = sin(time * 1.1);
     chair.position.set(-6 * attack + 6 * hit, .7 * breath - 1.6 * attack, 0);
     chair.rotation.z = .135 * attack - .105 * hit;
-    stare.scale.y = .73 - .11 * attack;
-    fist.position.set(-48 - 10 * attack - 7 * up - 4 * back, -6 + 1.5 * tap - 14.5 * attack + 7 * hit + (50 + 1.4 * sin(time * 2.4)) * up + 36 * back, 27 + 5 * attack - 9 * up - 6 * back);
+    top.rotation.x = -.2 * attack - .07 * Math.max(up, back) - .03 * hit;
+    fist.position.set(-48 - 10 * attack - 7 * up - 4 * back, -6 - 14.5 * attack + 7 * hit + (50 + 1.4 * sin(time * 2.4)) * up + 36 * back, 27 + 5 * attack - 9 * up - 6 * back);
     fist.rotation.z = .08 + .83 * attack - .26 * hit - 1.05 * back;
-    gavel.rotation.z = .31 + .17 * tap * (1 - attack) + .14 * attack - .16 * up;
-    gavel.position.y = 3.8 * tap * (1 - attack);
+    gavel.rotation.z = .31 + .14 * attack - .16 * up;
     minutes.position.set(49 + 3 * attack, -6 + breath + 2 * attack, 25);
     minutes.rotation.z = -.24 + .06 * breath - .37 * attack - .29 * hit;
-    loose.position.y = 1.3 * sin(time * 6.8) + 2 * hit;
-    loose.rotation.z = .08 * cos(time * 6.8) - .14 * hit;
+    loose.position.y = 2 * hit;
+    loose.rotation.z = -.14 * hit;
   });
   for (const side of sides) {
     const arm = span(kit, chair, [side * 35, 0, 1], side < 0 ? fist : minutes, [side * 3, -4, 0], 26);
@@ -1056,8 +929,6 @@ export const ACT_TWO_FIGURES: Readonly<Record<string, Build>> = {
   a2_copier: copier,
   a2_copy: wrongCopy,
   a2_lab_rat: labRat,
-  a2_specimen: specimen,
-  a2_vents: vents,
   a2_head: headOfTable,
   a2_choir: choir,
 };

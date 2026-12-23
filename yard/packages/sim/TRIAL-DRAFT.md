@@ -18,6 +18,8 @@ At each card reward the player fights the same fights with its deck as it stands
 
 A hundred and fifty seeds that no setting was chosen on (confirm 400 on), Hard, the same seeds for every row of a game. The player is `strongest --bot t2 --max-steps 5000`, the strongest without its look ahead between fights; the full one was not tried. In brackets the 95% interval, in 100.
 
+**Two of the three builds were changed before the test.** It was planned on the hosted builds of Last Train, Only Skating and Pelagic. Before any of its seeds was played, Delve! took Only Skating's place and a harder build of Pelagic the hosted one's (6ba2c6e96), because the own choice had won every one of the few runs tried on those two (5 of 5 and 6 of 6). So nothing is known of trials on a build the player already wins.
+
 | Won | Delve! 2a30fb78f | Last Train 22f16ea82 | Pelagic a4530e9e2 | all |
 | --- | --- | --- | --- | --- |
 | by trials | 34 of 60 (44 to 68) | 34 of 60 (44 to 68) | 12 of 30 (25 to 58) | 80 of 150 |
@@ -27,7 +29,9 @@ A hundred and fifty seeds that no setting was chosen on (confirm 400 on), Hard, 
 | cards taken by trials, own | 435 of 654, 566 of 596 | 892 of 1161, 998 of 1016 | 419 of 577, 215 of 559 | |
 | processor time by trials, own = 1 | 3.8 | 4.1 | 2.5 | |
 
-Seed by seed, 48 were won only by trials and 15 only by the own choice (exact paired p below 0.0001). That is one game with a plain gain, one with a large one, and **one with none**: on Pelagic trials won 5 seeds that the own choice lost and lost 9 that it won, which thirty seeds cannot tell from no difference. There the player's own order passes three rewards in five by itself, and choosing at random does badly. On Last Train the own choice takes a card nearly every time, and won fewer runs than a card at random (only own 2 seeds, only random 12, p 0.01).
+**Delve!'s gain, best read over 120 seeds: 68 won by trials, 51 by the own choice**, 14 points of a hundred more (95% interval 5 to 24); 27 seeds were won only by trials, 10 only by the own choice (p 0.008). The table's sixty gave 34 against 21. A second sixty, played after the test on seeds no setting was chosen on either (dev 700 to 759), gave 34 against 30, which alone could be luck.
+
+In the test, seed by seed, 48 were won only by trials and 15 only by the own choice (exact paired p below 0.0001). That is one game with a plain gain, one with a large one, and **one with none**: on Pelagic trials won 5 seeds that the own choice lost and lost 9 that it won, which thirty seeds cannot tell from no difference. There the player's own order passes three rewards in five by itself, and choosing at random does badly. On Last Train the own choice takes a card nearly every time, and won fewer runs than a card at random (only own 2 seeds, only random 12, p 0.01).
 
 - **Told** is the same player told what each card is worth by the runs of `find-cards.ts`, a table made once for a build. It costs a run nothing, so try it first: on Last Train it did as well as trials. On Delve! its table held a pass better than nearly every card, and trials won twice as many.
 - What a choice costs: 9 to 14 trial fights, 5 to 12 processor seconds on a busy machine, about two thirds of a run's time. A run by trials also goes on longer, because it is lost later.

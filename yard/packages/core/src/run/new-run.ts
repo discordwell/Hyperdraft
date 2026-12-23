@@ -14,7 +14,7 @@ import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import type { MetCases } from "./deal.ts";
 import { dealFor, metIn } from "./deal.ts";
-import { drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
+import { cardsToCarve, drawStartRelics, foundTier, openDraft, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
 import type { DealBook } from "../deals.ts";
 import { NO_DEALS, bookAfterRun, dealsOf } from "../deals.ts";
@@ -128,7 +128,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   // A deal may start the run in a later act, with its own gold and the deck still to be drafted (content `DealRules` opens).
   const opens = dealRule(game, "opens");
   const deck = setup.deck ?? [
-    ...(opens === undefined ? content.starterDeck : []).map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
+    ...(opens !== undefined ? [] : content.carves === undefined ? content.starterDeck : cardsToCarve(game, setup.seed)).map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];

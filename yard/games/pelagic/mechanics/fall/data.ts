@@ -66,6 +66,11 @@ const cases = keptBy((game, key): FallCase => {
 /** A case's `mech.fall`; `{}` for one that carries none. */
 export const caseOf = (game: Game, c: CaseId): FallCase => cases(game, game.content.cases, c);
 
+/** The kin a fight brings as that turn of hers starts. */
+export const comesOn = (c: FallCase, turn: number): readonly string[] => [...(c.arrivals?.[String(turn)] ?? []), ...(c.every !== undefined && turn >= c.every.from ? [c.every.kin] : [])];
+/** Whether a fight brings any after that turn. */
+export const moreCome = (c: FallCase, turn: number): boolean => c.every !== undefined || Object.keys(c.arrivals ?? {}).some((t) => Number(t) > turn);
+
 const keepsakes = keptBy((game, key): Keepsake | null => {
   const data = game.content.relics[key as RelicId]?.mech;
   const own = isRecord(data) ? data[FALL] : undefined;
@@ -293,6 +298,8 @@ function caseFaults(j: Json, path: string): MechFault[] {
   const arrivals = j["arrivals"];
   if (arrivals !== undefined && (!isRecord(arrivals) || !Object.entries(arrivals).every(([t, who]) => /^[1-9]\d*$/.test(t) && Array.isArray(who) && who.every((w) => typeof w === "string"))))
     out.push(fault(`${path}.arrivals`, "arrivals name the kin that come, by turn"));
+  const every = j["every"];
+  if (every !== undefined && (!isRecord(every) || !isWhole(every["from"]) || typeof every["kin"] !== "string")) out.push(fault(`${path}.every`, "one that comes every turn has its turn to begin, and is named"));
   return out;
 }
 
