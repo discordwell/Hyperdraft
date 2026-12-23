@@ -13,6 +13,7 @@ it("finds the numbers a play made better, and counts to them", () => {
   const rises = risesIn(was, now)!;
   expect(rises).toEqual([{ at: 0, from: 6, to: 16 }]);
   expect([0, 0.5, 1].map((f) => countedTo(now, rises, f))).toEqual([was, was.replace("6", "11"), now]);
+  expect(risesIn("Deal 4 damage, 4 more for each card", "Deal 8 damage: 4, 4 more for each card")).toEqual([{ at: 0, from: 4, to: 8 }]);
   // One that fell, other words, or no change is nothing to show; a cost is better lower.
   expect([risesIn(now, was), risesIn("Deal 6 damage.", "Gain 16 Block."), risesIn(was, was), risesIn("4", "3")]).toEqual([null, null, null, null]);
   expect(risesIn("4", "3", true)).toEqual([{ at: 0, from: 4, to: 3 }]);

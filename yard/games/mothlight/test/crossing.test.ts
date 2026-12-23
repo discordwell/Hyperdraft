@@ -130,7 +130,7 @@ it("counts the cards chosen for Moult before resolving, including Soot, and allo
   expect(page(play(one, "endTurn:")).energy).toBe(4);
   const two = play(pending, "chooseCard:2", "chooseCard:3", "doneChoosing");
   expect(page(two)).toMatchObject({ block: bare + 2 * each, exhausted: [{ name: "Soot" }, { name: "First Light" }] });
-  expect(says(two, "Live Ember")).toBe(`Deal ${nums("ember")[0]! + 2 * nums("ember")[1]!} damage, ${nums("ember")[1]} more for each card you burn.`);
+  expect(says(two, "Live Ember")).toBe(`Deal ${nums("ember")[0]! + 2 * nums("ember")[1]!} damage: ${nums("ember")[0]}, ${nums("ember")[1]} more for each card burned this fight.`);
   expect(page(play(two, "endTurn:")).energy).toBe(4);
 });
 

@@ -1,7 +1,8 @@
 // A card's words. Each side of a card is a sentence with places in it, and each place is filled from the card's own
-// data, so a number is written once. In the hand a place says what it comes to now, and what that hangs on: "10 damage, 3
-// less for each energy you spend first". Regression (a stranger, 2026-12-23): it said the number alone, "Order is the whole
-// puzzle, and why the number moves stands only in the box I get by pointing."
+// data, so a number is written once. In the hand the sentence is the same, and what it comes to now stands before it: "10
+// damage: 4, 3 more for each energy left". Two strangers, 2026-12-23: with the number alone, "why the number moves stands
+// only in the box I get by pointing"; with a reason that was worded by how the count stood ("1 less for each energy you
+// spend first", then "3 more for each energy left") "I thought the lit wick had made it another card, and read it three times."
 //
 //   $0      what the first thing the card does comes to: "4 damage, 3 more for each energy left"
 //   #0      its number alone; @0 when a line comes: "Next turn", "Each of your next 2 turns"
@@ -86,33 +87,21 @@ function each(of: Count): string {
   if (of.count === "statusStacks") return of.status === "grit" ? "Flame you have" : "Bleeding on the foe";
   return of.count;
 }
-/** What moves a count from where it stands in the hand: up for each of these, or `down`. The others say what they are made of. */
-const MOVES: Readonly<Record<string, { readonly each: string; readonly down?: true }>> = {
-  energy: { each: "energy you spend first", down: true }, spent: { each: "energy you spend first", down: true },
-  hand: { each: "card you play first", down: true }, pile: { each: "card you draw", down: true },
-  playedThisTurn: { each: "card you play first" }, exhausted: { each: "card you burn" }, ashes: { each: "card you burn" },
-  caught: { each: "time you come to 1 energy" }, lines: { each: "thing you set for next turn" }, stayed: { each: "turn it stays" },
-  dropped: { each: "Block you gain first" }, bleeding: { each: "Bleeding you apply first" }, grit: { each: "Flame you gain first" },
-};
-const moves = (of: Count) => MOVES[of.count === "mech" ? of.of : of.count === "statusStacks" ? of.status : of.count];
-
-/** Why an amount in the hand is `n`, after it: ", 4 more for each card you play first", ": 11 plus your Block". `at`: what another amount would come to. */
-function because(a: Amount, n: number, at: (a: Amount) => number | null): string {
-  if (typeof a === "number") return "";
-  const { base, per, of } = a, bare = at(base) ?? base;
-  if (of.count === "mech" && of.of === "brighter") return "";
-  if (of.count === "mech" && of.of === "doubled") return ", doubled for each turn it stays";
-  const same = per === 1 ? equal(of) : null;
-  if (same !== null) return bare === 0 ? `: ${same}` : base === 0 ? `: ${same} plus ${bare}` : `: ${bare} plus ${same}`;
-  if (of.count === "mech" && of.of === "keeper") return `: ${bare}, 4 for each light in your lantern and 1 for each Flame`;
-  const way = moves(of);
-  if (way === undefined) return base === 0 ? `${n === per ? "" : `, ${per}`} for each ${each(of)}` : `: ${bare}, and ${per} for each ${each(of)}`;
-  if (way.down === true && n <= bare) return `, ${per} more for each ${each(of)}`;
-  const next = at({ ...a, base: base + (way.down === true ? -per : per) }), step = next === null ? 0 : Math.abs(next - n);
-  return `, ${step || per} ${way.down === true ? "less" : "more"} for each ${way.each}`;
+/** What a moving amount follows, after what it comes to now: ": 4, 3 more for each energy left". The words and numbers of the printed card, whatever else is on it. */
+function from(a: Amount, n: number, again = ""): string {
+  if (typeof a === "number" || (a.of.count === "mech" && a.of.of === "brighter")) return "";
+  const { base, per, of } = a, same = per === 1 ? equal(of) : null;
+  if (same !== null) return base === 0 ? `: ${same}` : `: ${base} plus ${same}`;
+  if (base === 0 && n === per && of.count !== "mech") return ` for each ${each(of)}`;
+  if (base === 0) return `: ${of.count === "mech" && of.of === "doubled" ? `${per}${more(a, again)}` : `${per} for each ${each(of)}`}`;
+  return n === base ? more(a, again) : `: ${base}${more(a, again)}`;
 }
-/** Why it lands as often as it does: ", once more for each card you play first". */
-const often = (a: Amount): string => (typeof a === "number" ? "" : moves(a.of) === undefined ? `, once for each ${each(a.of)}` : `, once ${moves(a.of)!.down === true ? "less" : "more"} for each ${moves(a.of)!.each}`);
+/** What it grows by, after what it starts from: ", 3 more for each energy left". */
+function more({ per, of }: Exclude<Amount, number>, again: string): string {
+  if (of.count === "mech" && of.of === "doubled") return ", doubled for each turn it stayed";
+  if (of.count === "mech" && of.of === "keeper") return ", 4 more for each light in your lantern and 1 for each Flame";
+  return `, ${per} more${again} for each ${each(of)}`;
+}
 
 function equal(of: Count): string | null {
   if (of.count === "block") return "your Block";
@@ -131,21 +120,19 @@ function amount(a: Amount, noun: Noun, whom = "", again = ""): string {
   if (typeof a === "number") return `${number(a, noun)}${whom}`;
   const { base, per, of } = a;
   const word = noun(2).replace(/^2 /, "");
-  if (of.count === "mech") {
-    if (of.of === "doubled") return `${number(per, noun)}${whom}, doubled for each turn it stayed`;
-    if (of.of === "keeper") return `${number(base, noun)}, 4 more for each light in your lantern and 1 for each Flame`;
-    if (of.of === "brighter") return `${number(base, noun)}${whom}`;
-  }
+  if (of.count === "mech" && of.of === "brighter") return `${number(base, noun)}${whom}`;
+  if (of.count === "mech" && of.of === "doubled") return `${number(per, noun)}${whom}${more(a, again)}`;
   const same = per === 1 ? equal(of) : null;
   if (same !== null) return base === 0 ? `${word} equal to ${same}${whom}` : `${number(base, noun)}${whom} plus ${same}`;
-  return base === 0 ? `${number(per, noun)}${whom} for each ${each(of)}` : `${number(base, noun)}${whom}, ${per} more${again} for each ${each(of)}`;
+  return base === 0 ? `${number(per, noun)}${whom} for each ${each(of)}` : `${number(base, noun)}${whom}${more(a, again)}`;
 }
-/** How often a blow lands: " twice", ", once for each card you played this turn". */
+/** How often a blow lands: " twice", ", once for each card you play first"; in the hand " 3 times: once for each card you play first". */
 function times(a: Amount, now: Now | null): string {
-  const n = typeof a === "number" ? a : (now === null ? null : read(a, now));
-  if (n !== null && (n > 0 || typeof a === "number")) return n === 1 ? "" : n === 2 ? " twice" : ` ${n} times`;
-  const { base, of } = a as Exclude<Amount, number>;
-  return base === 0 ? `, once for each ${each(of)}` : `, and again for each ${each(of)}`;
+  const n = typeof a === "number" ? a : now === null ? null : read(a, now), often = n === 1 ? "" : n === 2 ? " twice" : ` ${n} times`;
+  if (typeof a === "number") return often;
+  const why = a.base === 0 ? `once for each ${each(a.of)}` : `and again for each ${each(a.of)}`;
+  if (n === null || n <= 1) return `, ${why}`;
+  return now!.later === true ? often : `${often}: ${a.base === 0 ? why : `once, ${why}`}`;
 }
 
 /** Whether an amount is the same whichever foe the card goes to. */
@@ -190,12 +177,16 @@ function damage(op: Extract<Op, { op: "damage" }>, now: Now | null): string {
   const a = op.amount;
   // One that reaches every foe is never aimed, so nothing later says what a shell or a mark makes of it: Sootfall said 21 and took 11 (a guest, 2026-12-23).
   const apiece = op.target.sel === "allEnemies" && now.known ? [...new Set(now.es.enc.enemies.filter((e) => !outOfReach(now.es, e.uid)).map((e) => lands(now, evalAmount(now.es, a, { ...now.ctx, target: e.uid }), e.uid)))] : [];
-  const lots = read(op.times, now), whys = (n: number, foe: Now["ctx"]["target"]) =>
-    `${times(op.times, now)}${now.later === true ? "" : `${because(a, n, (x) => read(x, now, (y) => lands(now, y, foe), true))}${lots === null || lots === 0 ? "" : often(op.times)}`}`;
+  const lots = times(op.times, now);
+  const whys = (n: number): string => {
+    const why = now.later === true ? "" : from(a, n);
+    // "5 damage: its Bleeding, twice: once for each kind of mark on it"
+    return typeof op.times === "number" || why === "" ? `${lots}${why}` : `${why}${lots.replace(/^ /, ", ")}`;
+  };
   const alone = now.es.enc.enemies.length === 1 ? now.es.enc.enemies[0]!.uid : null;
-  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, a, alone)}${whom}${whys(apiece[0]!, alone)}`;
-  if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!, null)}`;
-  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n, now.ctx.target ?? alone)}`;
+  if (apiece.length === 1 && (apiece[0]! > 0 || typeof a === "number")) return `${apiece[0]!} damage${halved(now, a, alone)}${whom}${whys(apiece[0]!)}`;
+  if (apiece.length > 1) return `${apiece.slice(0, -1).join(", ")} or ${apiece.at(-1)!} damage${whom}${whys(apiece.at(-1)!)}`;
+  if (n !== null && (n > 0 || typeof a === "number")) return `${n} damage${halved(now, a, now.ctx.target ?? alone)}${whom}${whys(n)}`;
   return amount(typeof a === "number" ? lands(now, a, null) : a.base === 0 ? a : { ...a, base: lands(now, a.base, null) }, word, whom) + times(op.times, now);
 }
 
@@ -223,7 +214,8 @@ function phrase(op: Op, now: Now | null, bare: boolean): string {
   const n = typeof a === "number" ? a : now === null ? null : read(a, now);
   if (bare) return String(n ?? a);
   // Where a count comes to nothing yet, the card says what it counts.
-  return n === null || (n === 0 && typeof a !== "number") ? amount(a, noun, whom, op.op === "applyStatus" ? noun(2).slice(1) : "") : `${number(n, noun)}${whom}${now === null || now.later === true ? "" : because(a, n, (x) => read(x, now))}`;
+  const again = op.op === "applyStatus" ? noun(2).slice(1) : "";
+  return n === null || (n === 0 && typeof a !== "number") ? amount(a, noun, whom, again) : `${number(n, noun)}${whom}${now === null || now.later === true ? "" : from(a, n, again)}`;
 }
 
 /** A line of the Next turn list: when it comes, and what it does. */
