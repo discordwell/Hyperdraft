@@ -135,7 +135,7 @@ type HunterSpec = {
 };
 
 /** The Phantom Jelly's four arms, in the order they come down. */
-const RIBBONS: Turn = [heavy(7), light(5, "beckon"), light(7), heavy(10, "gape")];
+const RIBBONS: Turn = [heavy(7), light(4, "beckon"), light(6), heavy(9, "gape")];
 
 /** Each fight's hunter. Above each, what it asks of her deck. */
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
@@ -271,27 +271,27 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
-    turns: [[grow(1)], [light(7), light(3)], [eat(2), heavy(12), light(4)], [light(8), light(4)], [heavy(13, "through"), light(3)]],
-    frenzy: [[light(7), heavy(11), light(3)]], grows: 2 },
+    turns: [[grow(1)], [light(6), light(3)], [eat(2), heavy(12), light(3)], [light(7), light(3)], [heavy(11, "through"), light(2)]],
+    frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
   // One big hit, not many small ones.
   "a3-first-shells": { name: "Giant Isopod", health: 82,
-    turns: [[grow(1)], [heavy(11), light(3)], [light(7), light(4)], [heavy(13), light(3)], [light(7), heavy(7), light(3)]],
-    frenzy: [[light(7), heavy(9), light(3)]], grows: 2 },
+    turns: [[grow(1)], [heavy(11), light(3)], [light(7), light(3)], [heavy(12), light(3)], [light(6), heavy(7), light(2)]],
+    frenzy: [[light(6), heavy(8), light(2)]], grows: 2 },
   // An answer to a pack from the first turn.
   "a3-first-frozen": { name: "Frozen Squid", health: 80, how: "reach",
-    turns: [[grow(1)], [light(7), light(3)], [heavy(13), light(4)], [light(7), heavy(8), light(2)], [heavy(13), light(4)]],
-    frenzy: [[light(7), heavy(11), light(3)]], grows: 2 },
+    turns: [[grow(1)], [light(7), light(2)], [heavy(13), light(3)], [light(7), heavy(8), light(2)], [heavy(13), light(3)]],
+    frenzy: [[light(6), heavy(10), light(2)]], grows: 2 },
   // Eat, to guard yourself: a heap of food is a danger for once.
   "a3-rattails": { name: "Rattails", health: 88,
     own: { word: "smells", says: "Its strikes are 1 stronger for each food in the fall." },
-    turns: [[grow(1)], [light(3), light(2), stir(2)], [heavy(6), light(2), stir(2)], [light(4), light(3), stir(2)], [heavy(8), light(3), stir(2)]],
+    turns: [[grow(1)], [light(5), light(3), stir(2)], [heavy(8), light(4), stir(2)], [light(6), light(4), stir(2)], [heavy(10), light(4), stir(2)]],
     // Two strikes and not three: each food is on every one of them.
-    frenzy: [[light(6), heavy(9), stir(2)]], grows: 2 },
+    frenzy: [[light(7), heavy(10), stir(2)]], grows: 2 },
   // Guards that bite, each for what it is worth: your strikers stir up mud. Tricks, Vent and Sting find it.
   "a3-lizardfish": { name: "Deep-Sea Lizardfish", health: 60,
     own: { word: "buried", says: "Your strikers cannot find it, but your guards hit it back." },
-    turns: [[grow(1)], [light(8), light(4)], [heavy(13), light(6)], [light(10), light(7), light(4)], [heavy(14), light(8)]],
-    frenzy: [[light(10), light(7), heavy(13)]], grows: 2 },
+    turns: [[grow(1)], [light(9), light(4)], [heavy(14), light(7)], [light(10), light(7), light(5)], [heavy(15), light(9)]],
+    frenzy: [[light(10), light(8), heavy(13)]], grows: 2 },
   // The kin first, and at once, while a small guard can still bite them.
   "a3-wavers": { name: "Hairy Crab", health: 84,
     own: { word: "told", says: "Its Wavers strike every turn, and then grow 1." },
@@ -322,12 +322,12 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 160,
     own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
-    turns: [[grow(1)], [light(8), light(5)], [heavy(15), light(6)], [light(9), light(6), light(4)], [heavy(16), light(7), light(4)]],
+    turns: [[grow(1)], [light(7), light(4)], [heavy(14), light(5)], [light(7), light(5), light(3)], [heavy(15), light(5), light(3)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(14), light(9), light(6), light(4)], [heavy(18), light(11), light(8), light(5), air]] },
+    frenzy: [[heavy(13), light(7), light(5), light(3)], [heavy(17), light(9), light(6), light(4), air]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
-  "a3-phantom": { name: "Phantom Jelly", health: 92, how: "reach",
+  "a3-phantom": { name: "Phantom Jelly", health: 88, how: "reach",
     own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
     turns: [[grow(1)], RIBBONS.slice(0, 1) as unknown as Turn, RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
