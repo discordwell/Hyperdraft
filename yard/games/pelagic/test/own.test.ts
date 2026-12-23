@@ -824,7 +824,7 @@ describe("Carmine", () => {
   it("risen he loses no more than 45 in a turn, whatever hurts him, says how much it is, and jets off; the body before it goes down however hard it is struck", () => {
     const w = alone(new Water({ hunt: "boss-3", floor: ["sperm-whale^100", "krill", "krill", "krill", "krill", "krill"], hand: ["nip"], sources: ["source-glow", "source-drift", "source-heat"], health: 100 }));
     const all = (): string => w.s.followers.map((f) => `${f.id}:s`).join(",");
-    expect([own(w).count, own(w).later]).toEqual([null, expect.stringContaining("He takes 45 damage a turn at most, then jets away.")]);
+    expect([own(w).count, own(w).later]).toEqual([null, expect.stringContaining("Then each turn he strikes three times, eats two and one for each he ate, and takes 45 at most.")]);
     w.take({ t: "endTurn", payload: all() });
     const { hp, maxHp } = w.es.enc.enemies[0]!;
     expect([hp, own(w).count]).toEqual([maxHp, { n: 0, of: 45, what: "damage" }]);
