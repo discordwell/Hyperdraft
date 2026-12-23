@@ -12,7 +12,7 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { copyOf, still, within } from '../../kit/motion';
 import { bake, baked } from './bake';
-import { BLOW, BORN, CAST, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, lookOf, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, lookOf, type Doing } from './doing';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -431,6 +431,44 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
         if (THROWS.has(look2)) drawn(look2, b.at, a.at, id, back, true, C + 60);
       } else if (a.gone) falls(id, a, { x: -way.x, y: -way.y }, 0, C + 30, thrown ? undefined : { x: way.x * runs, y: way.y * runs });
     }
+  }
+
+  // ---- those that have become stronger: gold runs round them, and they swell with it
+  for (const [id, { by: more, at }] of d.grown) {
+    const b = body(id), e = b && !b.gone ? b.e : null, starts = Math.max(0, at - GROWS * slow), hard = Math.min(10, more), small = l.phone ? 0.7 : 1;
+    if (!b || !e) continue;
+    const foot = { x: b.at.x, y: b.at.y + b.h * 0.48 };
+    sheet.add(
+      acts.gilds({ x: b.at.x - b.w / 2, y: b.at.y - b.h / 2, w: b.w, h: b.h }, pane, t0 + starts, at - starts, hard / 5),
+      acts.embers(foot, 5 + hard * 2, pane * small, t0 + starts, { up: 300 + hard * 24, wide: 0.7, from: b.w * 0.42 / (pane * small), ms: 760 }),
+      acts.glow(b.at, (90 + hard * 14) * pane, '#ffcf6a', t0 + at - 20, 340, 0.5 + hard * 0.05),
+    );
+    go(e, [{ transform: 'none', easing: 'ease-in' }, { transform: `translateY(${-(2 + hard) * pane}px) scale(${1.03 + hard * 0.014})`, offset: 0.52, easing: 'cubic-bezier(.3,.6,.4,1)' }, { transform: `translateY(${hard * 0.2 * pane}px) scale(.99)`, offset: 0.8 }, { transform: 'none' }], { duration: (at - starts) * 1.9, delay: starts, composite: 'add' });
+    go(e.querySelector('.hs-glass'), [{ filter: 'brightness(1.8)' }, { filter: 'brightness(1)' }], { duration: 320, delay: at });
+    const attack = (b: Hearthstone) => { const c = b.cards[id]; return known(c) ? c.attack ?? 0 : 0; };
+    says(e, '.hs-attack', Math.max(0, attack(board) - attack(before)), at); // the frame says the health
+    for (const gem of ['.hs-attack', '.hs-health']) go(e.querySelector(`${gem} .hs-numeral`), [{ scale: '1' }, { scale: String(1.3 + hard * 0.05), offset: 0.2 }, { scale: '.95', offset: 0.65 }, { scale: '1' }], { duration: 340, delay: at });
+  }
+  // ---- a weapon comes into the hero's hand, plates close over them, and what freezes is white for a moment
+  for (const who of ['you', 'foe'] as const) {
+    const [was, now] = [before[who], board[who]], wait = d.kind === 'power' || source?.kind === 'spell' ? 100 : 0, small = l.phone ? 0.6 : 1;
+    if (now.weapon && now.weapon !== was.weapon) {
+      const e = el(`thing:${now.weapon}`), at = middle(e), side = at && at.x > innerWidth / 2 ? 1 : -1;
+      const from = came(e) ?? { x: side * -60 * u, y: -90 * u, grown: 1.5 };
+      go(e, [{ transform: `translate(${from.x}px, ${from.y}px) rotate(${side * -70}deg) scale(${from.grown})`, opacity: 0, easing: 'cubic-bezier(.5,0,.8,.6)' }, { opacity: 1, offset: 0.3 }, { transform: 'scale(1.06)', offset: ARMED / 240 }, { transform: 'none' }], { duration: 240, delay: wait, fill: 'backwards' });
+      if (at) sheet.add(acts.glow(at, 90 * u * small, '#ffe3a0', t0 + wait + ARMED, 380), acts.splinters(at, { n: 10, colours: ['#fff6d6', '#cfd6e0', '#ffd98a'], u: u * small, speed: 320, size: 3.4 }, t0 + wait + ARMED, 420));
+    }
+    if (now.armor > was.armor) {
+      const hero = el(`thing:${now.hero}`), at = middle(hero?.querySelector('.hs-armor') ?? null), late = d.kind === 'power' ? 90 : 0;
+      go(hero?.querySelector('.hs-armor'), [{ scale: '1.7' }, { scale: '.92', offset: 0.5 }, { scale: '1' }], { duration: 260, delay: late });
+      if (at) sheet.add(acts.glow(at, 100 * u * small, '#cfe0f4', t0 + late, 360), acts.splinters(at, { n: 9, colours: ['#e6edf5', '#9fb0c4', '#ffffff'], u: u * small, speed: 280, size: 3.6 }, t0 + late, 400));
+    }
+  }
+  for (const id of standing(board)) {
+    const was = before.cards[id], is = board.cards[id], at = known(was) && known(is) && is.frozen && !was.frozen ? spot(id) : undefined, late = (d.hits.get(id)?.at ?? 100) + 40;
+    if (!at) continue;
+    sheet.add(acts.glow(at, 150 * pane, '#cfeaff', t0 + late, 460), acts.splinters(at, { n: 14, colours: ['#ffffff', '#d8f0ff', '#9fd0f5'], u: pane, speed: 300, size: 4, falls: 200 }, t0 + late, 560));
+    go(el(`thing:${id}`), [{ transform: 'none' }, ...[1, -1, 0.7, -0.5].map((k) => ({ transform: `translateX(${k * 3 * pane}px)` })), { transform: 'none' }], { duration: 220, delay: late, composite: 'add' });
   }
 
   // ---- all else that is struck or healed is so from afar
