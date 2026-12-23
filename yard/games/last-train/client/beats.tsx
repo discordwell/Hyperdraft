@@ -39,7 +39,7 @@ import type { Sound } from "./audio.ts";
 import { GOES, gaveBy } from "./going.ts";
 import type { LtEvent, Shape } from "./shape.tsx";
 import { RUN } from "./sheet/layout.ts";
-import { weightOf, sizeOf } from "./blow.ts";
+import { DROPS_MS, weightOf, sizeOf } from "./blow.ts";
 import { BLOCK, FIG, WIDE_STOP_MS, ZONE, cardKind, isTakes, troubleOf } from "./shape.tsx";
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
@@ -274,9 +274,9 @@ const KNOCKS_MS = 70;
 const HOLLOW = { from: 185, each: 58, within: 200 } as const;
 /** Nothing answers a pull before the arm has landed. It goes by the page's own clock, so the wait is as long at Fast. */
 const waits = (ms: number): Beat => ({ beat: "hold", ms, real: true });
-/** When a card on its way to its carriage starts to couple, so that the clank, the last of the sound, meets it there; and when that clank is over. */
-const COUPLES_MS = 70;
-const COUPLED_MS = 210;
+/** When a carriage that couples clanks: as it is down on its flatcar (rail/lost.ts); and when the next thing may be heard. */
+const COUPLES_MS = DROPS_MS;
+const COUPLED_MS = 230;
 /** How long after the stop the whistle is let in: the stop rings alone first. */
 const WHISTLE_AFTER_MS = 200;
 /** Fire taking hold, `nth` of a run of them a little higher than the one before, and each after the first further under it: a train catching is one breath. The music stays down while the lever's fire goes along it. */
