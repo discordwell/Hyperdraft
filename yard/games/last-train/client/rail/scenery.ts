@@ -131,7 +131,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const arrival = new Arrival(atlas);
   const drives = new Drives(marks);
   const signs = new Signs();
-  back.addChild(land.back, light.root, under.root, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
+  back.addChild(land.back, light.root, under.root, falls.back, gear.back, smoke.back, wide.back, fires.back, cows.back, pass.back, lost.back);
   front.addChild(falls.front, pass.front, fires.front, cows.front, wide.front, lost.front, marks.root, land.front, smoke.front, arrival.front, signs.root, unload.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the plates on it, the flames on it, who rides it, what it holds. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly plates: Container; readonly flames: Container; readonly herd: Container; readonly load: Container }>();
