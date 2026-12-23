@@ -8,7 +8,7 @@ import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import type { Blow } from "../shared/timeline/blows.ts";
 import { goesOn } from "../shared/timeline/blows.ts";
-import { HAND_OUT_EVERY } from "../shared/timeline/durations.ts";
+import { HAND_OUT_EVERY, STAMP } from "../shared/timeline/durations.ts";
 import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
 import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
@@ -218,7 +218,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   floor: () => one("case.floor", { note: 0 }),
   symbolsLost: () => one("case.lost"),
   held: (e) => (e.added > 0 ? one("case.held") : none),
-  stepFilled: (e, c) => one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
+  // On the frame the stamp is down (encounter/fx/fx.ts `stampOf`).
+  stepFilled: (e, c) => one("case.stamp", { note: 0, db: e.optional ? -3 : 0, delay: STAMP + 120 * c.nth, duck: { db: -7, holdMs: 220 } }),
   rewritten: () => one("case.typewriter"),
   // One scratch per box, 200 ms apart.
   meter: (e) => Array.from({ length: Math.min(Math.abs(e.delta), 6) }, (_, i) => ({ id: "pen.scratch" as const, delay: 200 * i })),

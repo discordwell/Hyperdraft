@@ -1,0 +1,85 @@
+// The words the cue table (beats.tsx) and the theatre (company.ts) share: the names of the moves that only this game's
+// stage knows (game.ts Beat "own"), and how a card's or a beast's blow is found.
+
+import type { ActionCardDef, CardDef } from "../../../../packages/core/src/index.ts";
+import { opsIn } from "../../../../packages/core/src/index.ts";
+import { game } from "../../content/index.ts";
+import type { Does } from "./blows.ts";
+import { blowOf } from "./blows.ts";
+import type { Blow } from "./blows.ts";
+import { moveOf } from "./beasts.ts";
+
+/** What a card's words do, once for each. */
+const known = new Map<string, Blow>();
+/** The blow a card is played with. */
+export function cardBlow(card: string): Blow {
+  const had = known.get(card);
+  if (had !== undefined) return had;
+  const def = (game.content.cards as Readonly<Record<string, CardDef | undefined>>)[card];
+  const ops = def === undefined || def.type === "junk" || def.type === "habit" ? [] : opsIn((def as ActionCardDef).base.effect);
+  let hits = 0, most = 0, everyone = false, shell = 0;
+  for (const op of ops) {
+    if (op.op === "damage") {
+      const n = typeof op.amount === "number" ? op.amount : op.amount.base;
+      const times = typeof op.times === "number" ? op.times : 1;
+      hits += times;
+      most = Math.max(most, n);
+      everyone ||= op.target.sel === "allEnemies";
+    } else if (op.op === "block") shell += 1;
+  }
+  const does: Does = { hits, most, cost: def === undefined || def.type === "junk" ? 0 : ((def as ActionCardDef).base.cost ?? 0), everyone, shell };
+  const blow = blowOf(card, does);
+  known.set(card, blow);
+  return blow;
+}
+
+/** A beast's move as one word, and read back: `hits` it lands, the greatest of them, and whether any of it reaches her. */
+export type Move = { readonly foe: string; readonly move: string; readonly hits: number; readonly most: number; readonly through: boolean };
+export const moveWord = (m: Move): string => `act:${m.foe}/${m.move}/${m.hits}/${m.most}/${m.through ? 1 : 0}`;
+export function readMove(word: string): Move | null {
+  if (!word.startsWith("act:")) return null;
+  const [foe = "", move = "", hits = "0", most = "0", through = "0"] = word.slice(4).split("/");
+  return { foe, move, hits: Number(hits), most: Number(most), through: through === "1" };
+}
+export const moveBlow = (m: Move): Blow => moveOf(m.foe, m.move, m.hits, m.most);
+export const cardWord = (card: string): string => `blow:${card}`;
+
+/** A fight opens, ms at normal speed from the first frame of its page: the leaf before it is all but over, and they set out, she from the left and they from the right, and stand there; each step she takes sets down at its share of the way. */
+export const COMES = { from: 240, ms: 450, steps: 3 } as const;
+/** Her turn begins, and the Shell she put on since the last one hardens, ms at normal speed: its blue from below upward, its gold after it. */
+export const HARDENS = { ms: 350, blue: 270, gold: 90 } as const;
+/** The moult, ms at normal speed, the first of a fight and every one after it: her figure and its sounds are one timing. */
+export const MOULT = {
+  first: { splits: 380, out: 700, round: 1240, home: 1600, holds: 1300 },
+  again: { splits: 120, out: 230, round: 430, home: 610, holds: 430 },
+} as const;
+export type Moulting = (typeof MOULT)["first" | "again"];
+/** How long both stand locked on the blow one falls to, ms at normal speed: a boss, one that breaks and gets up as another, anybody else. And then it falls. */
+export const LAST = { boss: 420, breaks: 200, else: 110 } as const;
+/** The blow that ends her, ms at normal speed: everything holds on it, she is on her knees, she is down her whole length, and so long she lies there before the leaf goes; her head is `long` from where she stood, a share of her height. A press goes on at once. */
+export const HERS = { holds: 400, knees: 230, down: 560, lies: 800, long: 0.84 } as const;
+/** The least a hit has of the replay (packages/shell stage/timing.ts), and so how long before its own cue one has begun to fall. */
+const HIT_MS = 296;
+/** How long after a hit's own cue both are caught still on it. */
+export const CATCH_MS = 24;
+export const early = (weight: string | undefined): number => Math.max(0, HIT_MS - CATCH_MS - (weight === "boss" ? LAST.boss : LAST.else));
+/** How long she stands there after the last of them is down, before the page goes on: by who it was. A press goes on at once. */
+export const QUIET: Readonly<Record<string, number>> = { boss: 1200, heavy: 600, medium: 320 };
+/** How much bigger than her first shell she is after so many moults: an eighth at the first, a little more with each. */
+export const grown = (moults: number): number => (moults <= 0 ? 1 : Math.min(1.27, 1.16 + 0.028 * (moults - 1)));
+
+/** Words for what a figure stands in, carried to the stage as numbers (game.ts `StageFigure.mood`). */
+const words: string[] = [""];
+export function numbered(word: string): number {
+  const at = words.indexOf(word);
+  return at >= 0 ? at : words.push(word) - 1;
+}
+export const wordAt = (n: number | undefined): string => words[n ?? 0] ?? "";
+
+/**
+ * Her cast, from her own place, shares of her height. Shed, it stays on its feet and she puts it behind her (`lies`), a
+ * step before her place herself (`ahead`). Stood up by a card it is before her (`stands`), and she a step back (`back`).
+ */
+export const CAST_AT = { lies: -0.61, ahead: 0.29, stands: 0.3, back: 0.2 } as const;
+/** After she is home the shed shell lands behind her. */
+export const LANDS_MS = 60;

@@ -98,8 +98,8 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
   // Capped (resolution.ts): the art holds no more, and a bigger buffer made a drag of a big window slow.
   const resolution = stageResolution(globalThis.devicePixelRatio || 1, props.scale, props.form ?? "desk");
   // The newest size and scene, for a stage that finishes starting after them.
-  const latest = useRef({ w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" });
-  latest.current = { w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
+  const latest = useRef({ x: props.rect.x, y: props.rect.y, w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" });
+  latest.current = { x: props.rect.x, y: props.rect.y, w: props.rect.w, h: props.rect.h, resolution, scene: props.scene, form: props.form ?? "desk" };
 
   // Where the stage's code has not come yet, the painting stands under the canvas first, and the code is asked for after
   // it: together they halve the line between them.
@@ -126,9 +126,9 @@ export function StageCanvas(props: { readonly rect: Rect; readonly scale: number
         return;
       }
       app.current = a;
-      // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them
-      // (stage/reach.ts).
-      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid) });
+      // How long each enemy steps out to strike and Augie dashes to his, so the store times an act and a play by them,
+      // and where his hand is (stage/reach.ts).
+      stageReach(store).set({ step: (uid) => a.stepOut(uid), dash: (uid) => a.dash(uid), hand: () => ((p) => (p === null ? null : { x: latest.current.x + p.x, y: latest.current.y + p.y }))(a.hand()) });
       if (hooked()) hooks.__yardStage = { session, probe: () => a.probe(), ready: () => a.ready(), draw: () => a.draw1(), covers: (pts) => a.covers(pts) };
       const l = latest.current;
       a.layout(l.w, l.h, l.resolution, l.scene);
