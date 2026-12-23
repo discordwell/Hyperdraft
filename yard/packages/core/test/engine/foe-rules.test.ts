@@ -65,6 +65,13 @@ describe("a module's rules for its foes", () => {
     expect(heard).toEqual([["low"]]);
   });
 
+  it("leaves the 0 out where a module's words give a hit its size and there is no fight to count it in", () => {
+    module.hitWords = (_game, flag) => (flag === "thrown" ? "as much as you wear" : null);
+    const { game } = fight({});
+    const says = (flags: readonly string[]) => actionText({ game, combat: null }, { ...actionDef(enemyDef(game.content, E.dummy).pattern, A.jab), name: "Throws you", effect: [{ op: "attack", amount: 0, times: 1, flags }] }, "enemy");
+    expect([says(["thrown"]), says([])]).toEqual(["Throws you: damage (as much as you wear)", "Throws you 0"]);
+  });
+
   it("acts before its move, in its place, and after it; a foe that hesitates does none of it", () => {
     const did: string[] = [];
     const rules = (instead: boolean): FoeRules => ({ acts: () => (did.push("acts"), instead), acted: () => void did.push("acted") });

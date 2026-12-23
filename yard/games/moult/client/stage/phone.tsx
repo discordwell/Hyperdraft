@@ -30,7 +30,7 @@ import { reachOf, tallOf } from "./outline.ts";
 import { backBy, fromAbove, risesOf } from "./reach.ts";
 import { SUIT, inSuit, lordAt, onKnees } from "./suit.ts";
 import { AGAIN, AT_A_FOE } from "./Rack.tsx";
-import { CAST_AT } from "./told.ts";
+import { CAST_AT, inPit, pitOf } from "./told.ts";
 
 type Foe = { readonly uid: number; readonly enemy: string };
 
@@ -140,8 +140,9 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (!outside(e)) placed.set(e.uid, lordAt(`e${e.uid}`, e.enemy, placed.get(suit.uid)!, onKnees(foes), true));
   // The shell she sheds stands whole behind her, in the picture; its number is over its collar.
-  const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98));
-  const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, p.stands - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
+  const steps = pitOf(foes), slope = steps === null ? { up: 0, on: 0 } : inPit(steps, true);
+  const heroX = Math.round(Math.max(p.hero.x + p.hero.w * (p.upright ? 0.46 : 0.54), p.hero.x + she * 0.98) + slope.on * she), heroY = Math.round(p.stands - slope.up * she);
+  const cast = (from: number): Rect => ({ x: Math.round(heroX + from * she - 40), y: Math.round(Math.max(p.hero.y + 2, heroY - she * 0.921 * 1.14 - 28)), w: 80, h: 24 });
   return {
     bar: { x: 0, y: 0, w: W, h: PHONE.bar },
     window: { x: 0, y: PHONE.bar, w: W, h: H - PHONE.bar },
@@ -149,8 +150,9 @@ export function phoneLayout(box: DesignBox, foes: readonly EnemyView[], began: r
     bandTop: p.hand.y - 3,
     hand: p.hand,
     ground: p.field,
+    floor: p.stands,
     figures: [
-      { id: "player", feet: { x: heroX, y: p.stands }, height: she, before: she * 0.4, behind: she * 0.4, plate: p.health, intent: { x: heroX, y: p.stands - she } },
+      { id: "player", feet: { x: heroX, y: heroY }, height: she, before: she * 0.4, behind: she * 0.4, plate: p.health, intent: { x: heroX, y: heroY - she } },
       ...foes.map((e) => placed.get(e.uid as unknown as number)!),
     ],
     shell: p.shell,

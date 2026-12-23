@@ -56,7 +56,7 @@ export const relics: readonly RelicDef[] = [
   relic("cover", "Oilcloth Cover", "uncommon", `You walk into each fight with the Shell you had left from the last, on top of the usual ${TUNING.wears}.`, [thing("cover")], { emptiedBy: ["grease", "cuirass"] }),
   relic("sinkers", "Lead Sinkers", "uncommon", `While you wear ${HEAVY} Shell or more, your hits deal 4 more damage.`, [thing("sinkers", 4)], { emptiedBy: ["grease"] }),
   relic("grindstone", "Knife-grinder's Wheel", "uncommon", "When you upgrade at a rest, upgrade 2 cards.", [change("studyUpgrades", { delta: 1 })], { emptiedBy: ["bolt"] }),
-  relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
+  relic("cord", "Trophy Cord", "uncommon", "For each hard fight you win from now on, your first moult in a fight gives 2 more Might, if any of the Shell is still on from last turn.", [thing("trophy", 2), on("moulted", [thingDoes("trophies")])], { emptiedBy: ["grease"] }),
   relic("gaff", "Gaff", "uncommon", "Your first attack each fight costs nothing. Attacks that cost nothing deal 4 more damage.", [thing("gaff", 4)]),
   // The lead's words (2026-12-23).
   relic("irons", "Climbing Irons", "uncommon", "On the road you can go to any stop in the next row. Where no road leads you there, the climb costs 5 health.", [change("anyStop", { delta: 1 }), thing("climb", 5)]),
@@ -70,7 +70,7 @@ export const relics: readonly RelicDef[] = [
   relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "fare"] }),
   // The words of Silk and Grease are the lead's (2026-12-23).
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the first hit on you this turn misses.", [on("dusk", [when(isSoft, thingDoes("duck", 1))], atLeast(left, 1))]),
-  relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
+  relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. What that adds gives no Might on turn 1. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn, for every 10 Shell in it, gain 1 energy and draw a card.", [on("dusk", [thingDoes("kettle", 10)])], { emptiedBy: ["grease", "lodger"] }),
   relic("broom", "Broom Handle", "rare", "When you shed 20 Shell or more, the cast stands up in front of you with all of it. You cannot attack past it this turn.", [on("moulted", [thingDoes("broom", 20)])], { emptiedBy: ["grease"] }),
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),

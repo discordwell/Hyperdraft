@@ -5,7 +5,7 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, EnemyUid, FavorId, Game, HubActs, HubOffer, Json, MapStop, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, useFavor,
+  RACK, activeTriggers, addBlock, applyStatus, cardDef, changeStacks, caseDef, dealHit, deckCards, defOf, drawFrom, economyValue, emitMech, faceOf, favorOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, playCost, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard, touchable, useFavor,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -100,7 +100,11 @@ export type ThingDoes =
   /** The health the first hit to hurt her took, kept to be healed (Moss Bandage). Her second moult of a fight grows n limbs more (Withy Splint). */
   | "dress" | "splint"
   /** The next n hits on her miss, until the foes' turn is over (Oiled Silk). */
-  | "duck";
+  | "duck"
+  /** Before a blow that goes on, how many hits it has; after it, n damage to whoever stands for each that found its foe fallen (Two Collars, And the One Behind Him). */
+  | "aims" | "goesOn"
+  /** n damage to Loy as he falls out of the shell this card has just broken (Two Collars). */
+  | "goesAfter";
 
 /** Nothing hits her until her next turn; the health the first hit to hurt her took. */
 export type ThingCount = "shut" | "wound";
@@ -124,6 +128,8 @@ type Kept = {
   dealt: readonly RelicId[];
   /** The Hinge has kept a hit off her, which it does in one turn of a fight. Of the hits that will miss her (`slip`), how many are gone as the foes' turn ends. */
   held: boolean; brief: number;
+  /** Of a blow that goes on when its foe has fallen: how many hits it has, and how many have landed. */
+  due: number; struck: number;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
   free: readonly CardUid[];
   /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Blister Powder). */
@@ -174,7 +180,7 @@ const held = (game: Game, run: Pick<RunState, "relics">, of: ThingRule): number 
 const holds = (game: Game, r: RelicId, of: ThingRule): boolean => game.content.relics[r]?.passives.statics.some((s) => s.mod === "mech" && s.id === MOULT && s.of === of) === true;
 
 /** The Might that health lost since the last moult will be worth in the next one, on top of its Shell. */
-const apronMight = (es: EncSim, s: Fought, shed: number, old?: number): number => mightOf(es, s, shed + s.things.lost, TUNING.per, old) - mightOf(es, s, shed, TUNING.per, old);
+const apronMight = (es: EncSim, s: Fought, shed: number, beside?: number): number => mightOf(es, s, shed + s.things.lost, TUNING.per, beside) - mightOf(es, s, shed, TUNING.per, beside);
 
 /** The Might of the hard fights won with the cord on. */
 const trophyMight = (es: EncSim): number => (has(es, "broken") ? 0 : (((es.run.mech?.[MOULT] ?? {}) as Carried).trophies ?? 0) * sum(es, "trophy"));
@@ -244,15 +250,22 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   const lookOver = (es: EncSim, s: Fought): void => void (s.things.free = es.enc.piles.hand.filter((h) => h.free === true).map((h) => h.uid));
 
   const DOES: { readonly [K in ThingDoes]: (es: EncSim, s: Fought, n: number, ctx: EffectCtx) => void } = {
+    aims: (_es, s, n) => void Object.assign(s.things, { due: n, struck: 0 }),
+    goesOn(es, s, n, ctx) {
+      for (let left = s.things.due - s.things.struck; left > 0; left--) {
+        const next = touchable(es).find((e) => e.hp > 0);
+        if (next !== undefined) dealHit(es, ctx.source, PLAYER, { unit: "enemy", uid: next.uid }, n, ctx.source.src === "card" && ctx.source.attack);
+      }
+    },
+    goesAfter: (es, s, n) => void (s.broke !== undefined && dealHit(es, SELF.source, PLAYER, { unit: "enemy", uid: s.broke.foe }, n, false)),
     apron: (_es, s, n) => void (s.things.lost += n),
     apronPays(es, s, _n, ctx) {
-      // The moult has counted itself by now, so a first moult that gives no Might gives none for this either.
-      const might = apronMight(es, { ...s, moults: s.moults - 1 }, s.shedLast, s.oldShed);
+      const might = apronMight(es, s, s.shedLast, s.oldShed);
       s.things.lost = 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     trophies(es, s, _n, ctx) {
-      const might = s.moults === 1 ? trophyMight(es) : 0;
+      const might = s.moults === 1 && s.oldShed > 0 ? trophyMight(es) : 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
     broom(es, s, n, ctx) {
@@ -399,7 +412,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: false, brief: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, dealt: [], held: false, brief: 0, due: 0, struck: 0, free: [], wet: 0, lent: 0, behind: 0, pegged: false, led: false, wound: 0, alone: null };
       s.slip += sum(es, "lure");
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "jaws"));
       s.grown += sum(es, "bud");
@@ -443,7 +456,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
         const cover = run !== undefined && fight === undefined && held(game, run, "cover") > 0 && (c.wore ?? 0) > 0;
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight, if any of the Shell is still on from last turn` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
@@ -464,6 +477,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const mine = DOES[ev as ThingDoes];
         if (mine !== undefined) mine(es, at, n, ctx);
         else if ((ev === "moult" || ev === "moultAt") && bareMoult(es)) unshod(es, () => does(es, at, ev, n, ctx));
+        else if (ev === "pierce" && has(es, "couple") && !touchable(es).some((e) => e.uid === ctx.target)) inner.ownOp!.apply(es, s, ev, n, { ...ctx, target: touchable(es)[0]?.uid ?? null });
         else inner.ownOp!.apply(es, s, ev, n, ctx);
         if (ev === "react") lookOver(es, at);
         return true;
@@ -528,7 +542,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (defOf(es.game, es.run, card).type === "attack") at.things.led = true;
       let played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
       if (heavy(es, card) !== null) played = twiceOver(es, played);
-      return has(es, "trap") && at.moultsNow === 0 && defOf(es.game, es.run, card).type === "attack" ? twiceOver(es, played, true) : played;
+      if (has(es, "trap") && at.moultsNow === 0 && defOf(es.game, es.run, card).type === "attack") played = twiceOver(es, played, true);
+      return has(es, "couple") || effect.some((op) => op.op === "mech" && op.ev === ("spill" satisfies Does)) ? onward(played) : played;
     },
     hitBonus(es, s, foe, source) {
       let n = inner.hitBonus?.(es, s, foe, source) ?? 0;
@@ -538,16 +553,25 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (of(s).price === 0) n += sum(es, "gaff");
       return n;
     },
+    foeFell(es, s, foe) {
+      inner.foeFell?.(es, s, foe);
+      // A shell broken round Loy is a kill: what is left of the blow finds him as he falls out of it.
+      const { broke } = of(s);
+      if (broke !== undefined && has(es, "couple")) broke.on = true;
+    },
     foeHit(es, s, hit) {
       of(s).things.wall = es.enc.enemies.find((e) => e.uid === hit.foe)?.block ?? 0;
       return inner.foeHit?.(es, s, hit) ?? hit.amount;
     },
     afterFoeHit(es, s, hit) {
       inner.afterFoeHit?.(es, s, hit);
+      // One that has fallen and got up again out of reach is not whom the card was aimed at.
+      if (hit.source.src === "card" && touchable(es).some((e) => e.uid === hit.foe)) of(s).things.struck += 1;
       const over = hit.amount - of(s).things.wall - hit.lost;
       if (over > 0 && hit.source.src === "card" && has(es, "couple") && es.enc.enemies.find((e) => e.uid === hit.foe)?.hp === 0) {
         const other = es.enc.enemies.find((e) => e.uid !== hit.foe && e.hp > 0);
         if (other !== undefined) pushEffect(es, [{ op: "damage", amount: over, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: other.uid } }, null);
+        else pushEffect(es, [thingDoes("goesAfter", over)], SELF, null);
       }
       const per = sum(es, "rasp");
       if (per === 0 || hit.lost <= 0 || hit.source.src !== "card" || defOf(es.game, es.run, hit.source.card).type !== "attack") return;
@@ -632,6 +656,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const wore = has(es, "cover") ? (carried(es.run.mech?.[MOULT] ?? null).wore ?? 0) : 0;
         const more = Math.max(has(es, "full") ? at.holds - block : 0, wore);
         if (more > 0) addBlock(es, PLAYER, more, SELF.source);
+        if (has(es, "full")) at.idle = Math.max(0, es.enc.player.block - block - wore);
         if (!has(es, "left")) return;
         DOES.hush(es, at, 1, SELF);
         does(es, at, "react", 1);
@@ -661,7 +686,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const at = of(s);
       const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
       const shell = es.enc.player.block;
-      const might = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 ? trophyMight(es) : 0);
+      const might = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 && view.old > 0 ? trophyMight(es) : 0);
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
@@ -687,6 +712,13 @@ const noShell = (effect: Effect, by: keyof typeof NONE = "rasp"): Effect =>
     // What comes on a later turn comes with the Camp Bed too.
     if (op.op === "repeat" || (op.op === "delay" && by === "rasp")) { const so = { ...op, effect: noShell(op.effect, by) }; return so.effect.length > 0 ? [so] : []; }
     return [op];
+  });
+/** A card's blows with what is left of their hits going on to whoever stands, once the foe it was aimed at has fallen: with the Two Collars, and of And the One Behind Him. Of every other card they are lost. */
+const onward = (effect: Effect): Effect =>
+  effect.flatMap((op): readonly Op[] => {
+    if (op.op === "damage" && op.target.sel === "chosen") return [thingDoes("aims", op.times), op, thingDoes("goesOn", op.amount)];
+    if (op.op === "if") return [{ ...op, then: onward(op.then), else: onward(op.else) }];
+    return op.op === "repeat" ? [{ ...op, effect: onward(op.effect) }] : [op];
   });
 /** The moult's own ways to put Shell on her that come to nothing: with the Rasp, with the Camp Bed, and with that after a moult. */
 const WEARS = ["buckram", "overfill", "wear", "wearKeep"] satisfies Does[], AFTER = ["eyes", "eyesHalf"] satisfies Does[];

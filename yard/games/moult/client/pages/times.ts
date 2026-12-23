@@ -23,3 +23,5 @@ export const UPGRADE_MS = UPGRADES.scrape + UPGRADES.write + UPGRADES.gild + UPG
 export const PASSES = { ms: 420, same: 130 } as const;
 /** An oyster's page has come: it lies there shut, is pulled at after so long, gives after so long, and springs open; then what was in it comes out, one after another. The sound of it (audio/things.ts `oyster.opens`) lets go as it gives. */
 export const OPENS = { pulled: 300, gives: 680, springs: 260, comes: 240, apart: 60 } as const;
+/** On the last page of a run that is won: the leaf is off the numbers after so long, each counts for so long, one after another, and the last one lands. */
+export const COUNTS = { after: 560, each: 250, lands: 180 } as const;

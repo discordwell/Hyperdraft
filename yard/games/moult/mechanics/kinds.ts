@@ -168,8 +168,8 @@ export type Happened =
 export type Rule =
   /** n more moults of her own each turn; they cost no energy; n Might for every 5 Shell in place of 1; she keeps n Shell. */
   | "moults" | "freeMoult" | "rate" | "keeps"
-  /** Her shell holds n more from the start of a fight. Her first moult of a fight gives no Might. */
-  | "holds" | "borrowed"
+  /** Her shell holds n more from the start of a fight. */
+  | "holds"
   /** While she is Soft her attacks cost n less; the first of them each turn costs nothing; every hit on her does n more. */
   | "softCheap" | "softFree" | "softHurt"
   /** The first card after a moult costs nothing. */
