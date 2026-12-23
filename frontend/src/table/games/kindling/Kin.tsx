@@ -64,7 +64,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const doing = play.ways ? null : play.aim === mouth ? 'feed' : takes && play.aim === thing(id) ? 'play' : null;
   if (eats && doing !== 'feed') cups.push(...(play.card(play.hold?.source ?? '')?.gives ?? []).map((of) => ({ of, state: 'asked' as const })));
   const health = known(c.health) ?? 0;
-  const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
+  const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0) || (!ghost && c.kind === 'creature' && known(c.health) === 0); // it is torn from when the blow lands until it burns
   const left = falls ? 0 : known(then?.health) ?? health;
   const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
   const struck = play.preview?.move.kind === 'attack' && left < health;
