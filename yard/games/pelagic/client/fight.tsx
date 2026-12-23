@@ -474,8 +474,8 @@ function Hunt(props: Props) {
       />
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}
-      {/* What the turn will draw past the hand's limit, those that go marked: the newest, but for what she picked. */}
-      {unseen > 0 && unseenAt !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length} face={faceOf(o.run.deck[0]!, -1)} x={unseenAt.x} room={unseenAt.w} hand={l.hand} card={{ w: unseenAt.w * BACK, h: unseenAt.h * BACK }} />}
+      {/* What the turn will draw past the hand's limit, marked as many as go where she picks no more than she must. */}
+      {unseen > 0 && unseenAt !== undefined && <Backs n={unseen} going={t!.spend!.extra - t!.spend!.marked.length - t!.spend!.short} face={faceOf(o.run.deck[0]!, -1)} x={unseenAt.x} room={unseenAt.w} hand={l.hand} card={{ w: unseenAt.w * BACK, h: unseenAt.h * BACK }} />}
       <Said l={l} k={u.k} phone={phone} width={box.size.w} />
     </div>
   );
