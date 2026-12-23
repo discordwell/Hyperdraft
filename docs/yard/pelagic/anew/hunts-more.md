@@ -28,7 +28,7 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 3, plain | They Can Smell It | Rattails | Its strikes are 1 stronger for each food in the fall. | eat to guard yourself | G |
 | 3, plain | Something in the Mud | Deep-Sea Lizardfish | Your strikers cannot find it, but your guards hit it back. | attack by guarding | C |
 | 3, plain | They're Not Waving | Hairy Crab | Each Waver that stands takes 2 off every hit on it. | the kin first, before one blow at the crab | M |
-| 3, plain | It's Carrying Something | Carrier Crab | Its Sponge blocks your biggest striker that cannot sink it. | many of one size, or one past 9; and be ready for the turn it has none | J |
+| 3, plain | It's Carrying Something | Carrier Crab | It holds its Sponge out before your biggest striker, whoever that is. | whom to spend on it, and be ready for the turn it has none | J |
 | 3, hard | Eleven Arms | Brisinga | It strikes once more for each of yours that strikes. | send only who is worth an arm | A |
 | 3, hard | One Breath | Goosebeak | After turn 7 it must go up for air, and you win. | last seven turns | B |
 | 3, hard | Four Ribbons | Phantom Jelly | Each turn one more of its four arms comes down. | which body for which arm | none |
@@ -40,7 +40,7 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 2. **Act 2.** Word C, what a hit does to it: the Oarfish (a cap) and the Hooded Seal (it wakes, and A picks the form). B again after a swallow: the Swallower, by toughness held. Word D, one of hers joins its side: the Pram Bug.
 3. **Act 3.** A again, by her strikers: the Brisinga, which needs the shown strikes to read her orders. B again, by the turn: the Goosebeak. C the other way round: the Lizardfish. Word G, strikes made stronger by a count: the Rattails, put on as growth and taken off again.
 
-Since then, H and I: what a kin's strike does that nobody met (the Cookiecutters), and kin that eat before hers do (the Cold Squid). And J: a kin that comes back once it is gone (the Carrier Crab). K, L, S and T are Act 2's of 23 December: a cut for whoever strikes it (the Daggertooth), only so much a turn (the Long Arms), kin that hide it (the Loosejaw), and strikes made stronger by how many of hers there are (the Fangtooth). M, N and O: kin that take from every hit (the Hairy Crab), health back for what it sinks (The One That Hasn't Eaten), and a shell that shuts on the turn after a hit (the Giant Isopod). P, Q and R: a body that only the big reach (Long Legs), guards that stay tapped (the Frozen Squid), and strikers at half their power until they eat (the Hagfish Knot).
+Since then, H and I: what a kin's strike does that nobody met (the Cookiecutters), and kin that eat before hers do (the Cold Squid). And J: a kin that comes back once it is gone (the Carrier Crab). K, L, S and T are Act 2's of 23 December: a cut for whoever strikes it (the Daggertooth), only so much a turn (the Long Arms), kin that hide it (the Loosejaw), and strikes made stronger by how many of hers there are (the Fangtooth). M, N and O: kin that take from every hit (the Hairy Crab), health back for what it sinks (The One That Hasn't Eaten), and a shell that shuts on the turn after a hit (the Giant Isopod). P, Q and R: a body that only the strong reach, higher each turn (Long Legs), guards that stay tapped (the Frozen Squid), and strikers at half their power until they eat (the Hagfish Knot).
 
 Free of the engine: Gannets, Snake Mackerel, Blackfish, Hairy Crab, Phantom Jelly. The two that have a quiet turn wait for step 0.
 
@@ -350,7 +350,7 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 
 ## Act 3, the Bottom
 
-**As built** (2026-12-22, `content/foes.ts`, which is what holds). The numbers below are the designers' first; they were written again after the seven were played by hand and by the bot. What changed beside the numbers: every hunter Grows 1 on turn 1, and only the Goosebeak has no turn after its frenzy, which is its turns 6 and 7. The Rattails read the food once her eaters have eaten and what her turn's end drops has fallen, and never strike for 1, since Regular could not make that softer. A Waver has 4 toughness, not 3, so that one card of Heat ink no longer sinks a pair of them: two cards do, or a guard with the bite for it. A kin that Grows grows in power and toughness both, as every body does, so a Waver left alone is 3/6 and then 5/8. The Hairy Crab itself strikes once on turns 2 and 4, so that the Wavers are what hurts. Each of the Brisinga's arms strikes for 4. The Carrier's sentence says whom its Sponge blocks: "Its Sponge blocks your biggest striker that cannot sink it." On the turn the Goosebeak goes up it strikes first, and the forecast says what lands beside "you win".
+**As built** (2026-12-22, `content/foes.ts`, which is what holds). The numbers below are the designers' first; they were written again after the seven were played by hand and by the bot. What changed beside the numbers: every hunter Grows 1 on turn 1, and only the Goosebeak has no turn after its frenzy, which is its turns 6 and 7. The Rattails read the food once her eaters have eaten and what her turn's end drops has fallen, and never strike for 1, since Regular could not make that softer. A Waver has 4 toughness, not 3, so that one card of Heat ink no longer sinks a pair of them: two cards do, or a guard with the bite for it. A kin that Grows grows in power and toughness both, as every body does, so a Waver left alone is 3/6 and then 5/8. The Hairy Crab itself strikes once on turns 2 and 4, so that the Wavers are what hurts. Each of the Brisinga's arms strikes for 4. On the turn the Goosebeak goes up it strikes first, and the forecast says what lands beside "you win".
 
 **Mended on 2026-12-23, after a player who had not seen the design played all of them by hand.** Every hunt of the act strikes harder: against the decks of whole runs a plain one cost about 4 and a hard one 3, and most were over on turn 5 before their rule had been felt twice. No hunter has more health for it, and Long Legs, the Unfed, the Carrier and the Phantom have a little less than they had.
 
@@ -362,11 +362,11 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 **Mended again on 2026-12-23, after four careful players each won a whole run on Hard.** With a floor of five or six ready on turn 2 the act's hunts were dead on turn 3 or 4, whatever their sentence said. Each now asks something of a full floor on turn 2 and on turn 3, and only then has health for it.
 
 - **They're Not Waving.** "Each Waver that stands takes 2 off every hit on it." (Word M, `wards`.) Two Wavers are there from the start and one more comes every turn, 2/5 each, and they strike and grow as before. Six bodies of 3 do 6 to the crab past two Wavers, and nothing past three. So the first turn goes to the Wavers, and what hits every kin at once is worth more here than anywhere.
-- **The One That Hasn't Eaten.** "Each of yours it sinks gives it 8 health back." (Word N, `feeds`.) Its first strike of every turn Gapes, so nothing small stands in front of it for nothing. Which guard to give up was never a question before: here it is worth more to take 7 than to lose a 1/1. What sinks by itself, or in its strike back at a striker, feeds it nothing.
+- **The One That Hasn't Eaten.** "Each of yours it sinks gives it 8 health." (Word N, `feeds`. At full health it gets them on top.) Its first strike of every turn Gapes, so nothing small stands in front of it for nothing. Which guard to give up was never a question before: here it is worth more to take 7 than to lose a 1/1. What sinks by itself, or in its strike back at a striker, feeds it nothing.
 - **Shell and Legs** (Giant Isopod, an old hunt that had no sentence). "Strike it, and nothing hurts it in your next turn." (Word O, `curls`.) A Vent, a trick and Sting do not curl it up, and do nothing to it either while it is curled. So she holds back until one turn can carry everything, and stands guard with everybody on the turn after.
-- **Long Legs** (an old hunt). "Nobody with less than 4 power can reach it." (Word P, `tall`, in place of a sentence about its Isopods; none come any more.) A sea spider's body hangs between eight legs ten times as long, and what is small swims under it. A floor of six small ones on turn 3 does nothing, so somebody has to eat first, and she picks who. The rest have a use, since four strikes come. A Vent, a trick and Sting reach it as ever.
+- **Long Legs** (an old hunt). "It stands taller each turn, and only strong strikes reach it." (Word P, `tall`, in place of a sentence about its Isopods; none come any more.) A sea spider's body hangs between eight legs ten times as long, and what is small swims under it. A strike of 3 reaches it on turn 2, 4 on turn 3, 5 on turn 4, and the plate says this turn's and the next one's. It is the strike that counts, with Shoal and all else that is on it. The rest have a use, since four strikes come. A Vent, a trick and Sting reach it as ever.
 - **Frozen Squid** (an old hunt that had no sentence). "Whoever guards against it stays tapped in your next turn." (Word Q, `hooks`.) The hooks on a colossal squid's arms turn in their sockets and do not let go. A thick guard is what any other hunt wants there; here it pays with its next turn, and a thin one that sinks pays nothing.
-- **Hagfish** (an old hunt that had no sentence). "Its slime halves your strikers' power until they eat." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
+- **Hagfish** (an old hunt that had no sentence). "Whoever strikes it comes back slimed: half power until they eat." (Word R, `slimes`.) A shark that bites a hagfish lets go with its mouth full. So hers strike one turn and eat the next, not all of them on the same turn, and Gulp washes it off by itself. The slime is on the follower's own number, on guard too.
 - **The Carrier.** Its Sponge has no eyes, and nothing Dazzles it (`blind`, a kin's own). Glim's Rod used to put it off its one task on every turn.
 - **Four Ribbons.** The first arm is down on turn 1, though it does nothing yet, so two strike on turn 2, three on turn 3 and all four from turn 4, and it has 150 health. The hunt was over with two of them still rolled up.
 - **Eleven Arms.** It strikes harder by itself, 10 and 7 on turn 2 and 16 and 9 on turn 3, so that sending nobody is no answer either. An arm is 3 and not 4: at 4 a floor of small ones lost whatever it did.
@@ -374,6 +374,14 @@ A giant squid that is touched does not stay to fight. It empties its whole mantl
 - **The Rattails and the Lizardfish** keep their rules, with more health, and the first strike of the Rattails is 1 harder on turns 2 to 4.
 
 What the crab's plate said when the Sponge was gone, what the Rattails had "Grown", and why a kin let her strikers by are mended with them.
+
+**Mended a third time on 2026-12-23, after two hand players played all twelve.** No health and no strike changed; what was flat was a rule.
+
+- **The Carrier.** Its Sponge stood aside for whoever could sink it, so a big one never met it and the rest hardly noticed. Now the crab holds it out before her biggest striker whoever that is, also where nothing can block her strikers (Sea Glass). It costs her best strike on turn 2, or a small body beside bigger ones that stay home, and the turn after it has none.
+- **Long Legs.** A bar of 4 power that never moved was passed on turn 3 and forgotten, and a deck of small ones never passed it (48 health in the planner's hands). Now the bar rises by one a turn from 3 on turn 2, the strike counts and not the bare power, and it stands higher in the water each turn. The small deck pays 27, in a race it can win.
+- **The One That Hasn't Eaten** eats at full health too: the first ones it sank gave it nothing, and the sentence was not true.
+- **The Wavers** take nothing off Sting, as no shell does. **The Lizardfish** is found by whatever strikes it in its own turn, as the Alarm Jelly's friend does.
+- **Said better.** The forecast names whom a Beckon pulls in its way and off which strike; nothing "hits for 7" after it is defeated; a count of one is "1 follower"; the Rattails' plate gives the food there is now and what there will be as it strikes.
 
 ### They Can Smell It (`a3-rattails`, plain)
 
@@ -426,18 +434,18 @@ These crabs grow their own food: bacteria, on the hairs of their arms. They wave
 
 ### It's Carrying Something (`a3-carrier`, plain)
 
-**Carrier Crab**, health 90, family legs. **Its Sponge blocks your biggest striker that cannot sink it.**
+**Carrier Crab**, health 90, family legs. **It holds its Sponge out before your biggest striker, whoever that is.**
 
 A carrier crab holds a live sponge or a coral over itself with its hind legs wherever it goes. One was filmed on the floor of the Mediterranean fending off a sixgill shark with its sponge.
 
 - **Kin.** One Sponge on turn 1. New kind, Sponge: 0/9, family legs, its round is wait, wait: it never strikes and can block every turn.
 - **Turns.** grow(1) / heavy(10), light(5) / light(7), light(5) / heavy(13), light(5) / light(8), heavy(9), light(4)
 - **Frenzy.** From turn 6: light(7), heavy(11), light(4); grows 2.
-- **What it asks.** She sends many of one size, or grows one past the sponge. Turn 3: Coelacanth 7/6, Bosun 4/5 and Rockfish 3/3 strike for 14 and the sponge takes the 7, so 7 lands. If the Coelacanth eats instead, only 3 lands now; but at 9/8 it strikes hard enough to sink the sponge, which does not step in front of that and takes Bosun's 4: on turn 4, 12 of 16 lands. A Nip first and then a 7 sinks it too.
-- **Who shines.** Lifts Shoal, which loses one small strike a turn, strikers that cannot be blocked, and any trick that takes a kin away: on her side the Sponge is the best wall of the act. The Big One thinks, until it has 9 power.
+- **What it asks.** She sends many of one size, or one great one to break the sponge. Turn 3: Coelacanth 7/6, Bosun 4/5 and Rockfish 3/3 strike for 14 and the sponge takes the 7, so 7 lands. If the Coelacanth eats instead, only 3 lands now; but at 9/8 it sinks the sponge on turn 4, and on turn 5 there is none and everything lands. A Nip first and then a 7 sinks it too.
+- **Who shines.** Lifts Shoal, which loses one small strike a turn, strikers with Through, and any trick that takes a kin away: on her side the Sponge is the best wall of the act. The Big One thinks. That nothing can block her strikers is no help here.
 - **What is seen.** The crab holds a great sponge over itself, and as soon as followers are told to strike it swings it round in front of the biggest of them. Change the orders and the sponge moves.
 - **Figure.** The hunter: a tall thin-legged red crab, small body high up, long front claws, and the last pair of legs bent up over its back like hooks. The kin, Sponge: a big pale yellow lump full of holes, as wide as the crab's body, that stands over and before the crab as if held by those hooks. idle: the crab rocks, the sponge with it. When the Sponge blocks, it tips forward in front of the crab; the crab's strike comes out from under it. hit, for the Sponge: it dents and fills out again.
-- **Engine.** Nothing: the sponge is a kin of 0 power that always waits, and today's rule for blocking does the rest (it steps in front of the biggest striker that it lives through). In content: the new kin.
+- **Engine.** Word J, `carries`: the Sponge blocks out of turn and by no choice of its own (`holdsOut` in `mechanics/fall/own.ts`). In content: the new kin.
 - **In the tries.** Cost 7.2, 5.8 turns.
 
 ### Eleven Arms (`a3-brisinga`, hard)
