@@ -4,7 +4,7 @@
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Board, Fish } from "./board.ts";
 import type { Measure, Pt } from "./measure.ts";
-import { along, clamp, lerp, letter, lifeBox } from "./measure.ts";
+import { along, clamp, lerp, letter, lifeBox, smooth } from "./measure.ts";
 import type { Rest } from "./stand.ts";
 import { placeOn } from "./saddle.ts";
 import type { Tip } from "./cast.ts";
@@ -32,7 +32,7 @@ function plateOf(c: Body, hers: boolean, m: Measure): Pin {
   return { x: lerp(c.x + (hers ? 0 : 6), side, b), y: Math.min(lerp(c.y + under, c.y, b), m.H - size * 0.73 - 3), fade: c.fade, z: c.up > 0.5 ? 1 : 0 };
 }
 
-function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt): ReadonlyMap<string, Pin> {
+function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (host: Fish, i: number) => Pt | null, run: (id: number, plates: readonly Pt[]) => Pt | null, tip: (h: Body) => Pt, belly: (h: Body) => Tip, lamp: (h: Body) => Pt): ReadonlyMap<string, Pin> {
   const out = new Map<string, Pin>();
   const each = (fig: FigureId, hers: boolean): void => {
     const c = body(fig);
@@ -82,8 +82,9 @@ function pins(b: Board, m: Measure, body: (id: FigureId) => Body | null, seat: (
       out.set("tip", { x: q.x + 34, y: Math.max(20, q.y - 6), fade: c.fade });
     }
   }
+  const blocking = b.kin.flatMap((k) => (k.holds === null ? [] : (out.get(`plate:${k.fig}`) ?? [])));
   for (const f of b.fish) {
-    const p = f.strike === null ? null : run(f.id);
+    const p = f.strike === null ? null : run(f.id, blocking);
     if (p !== null) out.set(`run:${f.id}`, p);
   }
   return out;
@@ -106,12 +107,16 @@ export function livePins(s: Scene): ReadonlyMap<string, Pin> {
       const a = s.actor(g.fig);
       return a === undefined ? null : { x: a.x, y: a.y, fade: a.gone ? 0 : clamp(a.fade) };
     },
-    (id) => {
+    (id, plates) => {
       const r = s.runs.get(id);
       if (r !== undefined && r.way !== null && r.free) {
         // Of one that loses some of itself on its way, before the first that takes from it.
-        const q = along(r.way, r.steps.length > 0 ? r.steps[0]!.s - 74 : r.way.len - 62);
-        return { x: q.x, y: q.y };
+        const at = r.steps.length > 0 ? r.steps[0]!.s - 74 : r.way.len - 62;
+        const q = along(r.way, at);
+        // And before the numbers of whoever blocks close over that way, as on a phone.
+        const h = plateH(s.m);
+        const back = plates.reduce((most, p) => (Math.abs(q.x - p.x) >= h * 2.3 ? most : Math.max(most, (q.x - p.x + h * 2.3) * (1 - smooth(h, h * 1.4, Math.abs(q.y - p.y))))), 0);
+        return back === 0 ? { x: q.x, y: q.y } : along(r.way, at - back);
       }
       const rope = [...s.ropes.values()].find((x) => x.fish === id && x.on);
       const k = rope === undefined ? undefined : s.actor(`e${rope.kin}`);

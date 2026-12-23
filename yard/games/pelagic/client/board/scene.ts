@@ -1513,8 +1513,10 @@ export class Scene {
         const k = this.actor(FIG.foe(q.kin));
         if (k !== undefined && !this.calm) k.shake = 0.5;
         this.burst(p.x, p.y, WATER.flash, 7, 200);
-        // The claws stand close: each number is a step under the one before it, so that they are read one by one.
-        this.drops.push({ x: p.x, y: p.y - 62 + 34 * i, s: `−${off}`, good: false, age: 0 });
+        // The claws stand close: each number is a step under the one before it, so that they are read one by one; on a
+        // phone, with no room for steps over them, side by side.
+        const apart = this.m.phone ? Math.max(0, 36 / this.m.k - 45) * (i - (run.steps.length - 1) / 2) : 0;
+        this.drops.push({ x: p.x + apart, y: p.y - 62 + (this.m.phone ? 0 : 34 * i), s: `−${off}`, good: false, age: 0 });
       });
     }
   }
