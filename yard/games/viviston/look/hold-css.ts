@@ -5,7 +5,7 @@ const T = (ink: string, share: number): string => `color-mix(in srgb, var(--game
 export const HELD_CSS = `
 .hf-hold-layer { position: absolute; inset: 0; }
 .hf-hold-seen { position: absolute; left: 0; top: 0; filter: drop-shadow(0 6px 7px ${T("abyss", 60)}); transition: opacity .2s; } .hf-hold-seen > * { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
-.hf-hold-seen[data-find$=":wreck"] > * { scale: 1.24; } .hf-hold-hand > img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; } .hf-hold-hand[data-off] { filter: brightness(.6) saturate(.7); } .hf-hold-hand { transition: filter .2s; }
+.hf-hold-seen > * { scale: var(--more, 1); } .hf-hold-hand > img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; } .hf-hold-hand[data-off] { filter: brightness(.6) saturate(.7); } .hf-hold-hand[data-quiet] { filter: brightness(.8) saturate(.85); } .hf-hold-hand { transition: filter .2s; }
 .hf-hold { position: absolute; inset: calc(-1 * var(--bar)) 0 0 0; }
 .hf-hold .hf-wreck { display: contents; }
 .hf-hold .hf-thing-at { position: absolute; touch-action: none; }
