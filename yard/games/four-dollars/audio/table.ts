@@ -12,13 +12,18 @@ import { skin } from "../../../packages/client/src/shared/theme/skin.ts";
 import { MIX, PATCHES, take } from "../../../packages/client/tools/audio/draw.ts";
 import { CACHE_DIR, MUSIC_DIR } from "../../../packages/client/tools/audio/paths.ts";
 
+/** A shot is drawn over the bus's peak, and nothing over a shot. */
+const TOP = Math.max(...Object.values(PATCHES).map((p) => p.level));
+
 export const audio: AudioTable = {
   cues: Object.fromEntries(Object.entries(soundCues).map(([kind, pick]) => [kind, pick === "silent" ? "silent" : "picked"])),
-  sounds: Object.fromEntries(Object.entries(PATCHES).map(([id, p]) => [id, { bus: busOf(id as SoundId), variants: p.variants, level: p.level }])),
+  sounds: Object.fromEntries(Object.entries(PATCHES).map(([id, p]) => [id, { bus: busOf(id as SoundId), variants: p.variants, level: p.level - TOP }])),
   beds: AUDIO_MANIFEST.map((f) => ({ id: f.id, file: f.file, title: f.title, author: f.author, licence: f.licence, evidence: f.evidence, source: f.source, sha256: f.sha256, bus: f.bus, seconds: f.seconds })),
   targets: {
-    busPeak: { effects: MIX.peak, ui: MIX.peak },
+    busPeak: { effects: MIX.peak + TOP, ui: MIX.peak + TOP },
     momentaryUnderPeak: MIX.underPeak,
+    // Paper and cloth swell; what is struck is there at once (packages/client/test/audio/files.test.ts).
+    leadMs: 22,
     bedLufs: { music: skin.audio.musicLufs, ambience: skin.audio.ambienceLufs },
     truePeak: skin.audio.truePeak,
   },
