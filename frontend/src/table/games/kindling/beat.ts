@@ -140,7 +140,7 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
       const blow = all.slice(0, at).reverse().find((x) => x.kind === 'attack'); // a card or a fire hurts from nowhere
-      return { ...raw, kind: 'hurt', force: weight(b.n ?? 0, step), struck: blow?.on === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.some((x, i) => i > at && x.kind === 'fall' && x.id === id), set };
+      return { ...raw, kind: 'hurt', force: weight(b.n ?? 0, step), struck: blow?.on === id, striker: blow?.id, more: !!blow && after?.kind === 'hurt' && after.id === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.some((x, i) => i > at && x.kind === 'fall' && x.id === id), set };
     }
     case 'heal':
       if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));

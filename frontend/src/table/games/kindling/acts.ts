@@ -47,6 +47,16 @@ export function strikes(motion: Motion, dx: number, dy: number, h: number, d: nu
   ] };
 }
 
+/** It has just struck and will again after `next` ms: a step back, and in once more. */
+export function strikesAgain(motion: Motion, dx: number, dy: number, h: number, d: number, next: number, f: number): { frames: Keyframe[]; ms: number } {
+  const { hit } = swingOf(motion, dx, dy, h, d);
+  const ms = next + held(f) + BACK;
+  const at = (t: number, transform: string, easing = 'linear'): Keyframe => ({ transform, easing, offset: Math.min(1, t / ms) });
+  return { ms, frames: [
+    at(0, hit), at(held(f), hit, 'cubic-bezier(.2,.7,.4,1)'), at(next * 0.62, pose(dx * 0.12, 0, -10 * d, 0.98, 1.02), 'cubic-bezier(.6,0,.9,.6)'), at(next, hit), at(next + held(f), hit, 'cubic-bezier(.25,.8,.35,1)'), at(ms, REST),
+  ] };
+}
+
 /** How whoever is hit lies in the air. */
 export const thrown = (d: number, h: number, f: number) => pose(d * h * (0.05 + 0.13 * f), -h * 0.02 * f, d * (4 + 10 * f), 1 - 0.05 * f, 1 - 0.03 * f);
 

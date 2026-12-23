@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { Painting, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import type { Beat, Who } from '../../types';
-import { EATS, STANDS_UP, force, givesWay, strikes, thrown } from './acts';
+import { EATS, STANDS_UP, force, givesWay, strikes, strikesAgain, thrown } from './acts';
 import { BLOWS, PLAIN } from './blows';
 import { measure, paper, shadow, smoke, turned } from './figures';
 import { COLOURS, StateSign } from './signs';
@@ -46,7 +46,7 @@ export function Fx() {
     const unit = (parseFloat(getComputedStyle(layer).getPropertyValue('--u')) || 1) * (base.width < base.height ? 0.46 : 1); // on a phone all is smaller
     const rect = (key: string): Point | null => place(el(key), base);
     show(beat, {
-      rect, unit, board, step: coming?.kind, lands: landing(beatMs), quick: between(0.5, beatMs / (390 * (beat.lasts ?? 1)), 1),
+      rect, unit, board, step: coming?.kind, ms: beatMs, lands: landing(beatMs), quick: between(0.5, beatMs / (390 * (beat.lasts ?? 1)), 1),
       thing: (id) => (id ? stands(el(`thing:${id}`), base) ?? stood.current.get(id) ?? null : null),
       was: (id) => (id ? stood.current.get(id) ?? null : null),
       el: (id) => el(`thing:${id}`),
@@ -75,8 +75,8 @@ export function Fx() {
       }
       for (const id of [board[w].front, ...board[w].bench]) {
         for (const { form } of (id && board.cards[id]?.can_become) || []) {
-          const at = place(el(`${w === 'you' ? 'place' : 'theirs'}:form_${form}`)?.querySelector('.kin-eyes img') ?? null, base);
-          if (at) stood.current.set(`form_${form}`, at);
+          const wall = place(el(`${w === 'you' ? 'place' : 'theirs'}:form_${form}`), base);
+          if (wall) stood.current.set(`form_${form}`, whoCasts(form, wall, turned(form, w === 'you' ? 1 : -1)));
         }
       }
     }
@@ -89,6 +89,16 @@ export function Fx() {
 function place(el: Element | null | undefined, base: DOMRect): Point | null {
   const r = el?.getBoundingClientRect();
   return r?.width ? { x: r.left - base.left + r.width / 2, y: r.top - base.top + r.height / 2, w: r.width, h: r.height } : null;
+}
+
+/** The figure inside a shadow of its own that is so large on the wall. Reckoned, as its picture may not have come yet. */
+function whoCasts(form: string, wall: Point, mirror: boolean): Point {
+  const m = measure(form);
+  const cast = m.shadow ?? { x: 0, y: 0, w: 1, h: 1, r: m.r };
+  const drawn = cast.h / (1 - 2 * m.pad);
+  const h = wall.h * drawn, w = h * m.r;
+  const left = (cast.x - (m.pad * drawn) / cast.r) * wall.w;
+  return { x: wall.x + (mirror ? -1 : 1) * (left + w / 2 - wall.w / 2), y: wall.y - wall.h / 2 + (cast.y - m.pad * drawn) * wall.h + h / 2, w, h };
 }
 
 /** A creature by its feet and its own size, which no movement changes; anything else as it is seen. */
@@ -117,6 +127,8 @@ interface Stage {
   unit: number;
   /** The kind of the move this belongs to. */
   step?: string;
+  /** How long this beat has, in ms. */
+  ms: number;
   /** When a blow lands, in ms. */
   lands: number;
   /** 1, or less where the match is told faster. */
@@ -176,7 +188,7 @@ function Ash({ of, at, form, mirror, burns, lies }: { of: HTMLElement; at: Point
 
 function show(beat: Beat, s: Stage) {
   if (still()) return;
-  const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; last?: boolean; comes?: boolean };
+  const b = beat as Beat & { id?: string; to?: string; on?: string | null; n?: number; left?: number; lights?: Lit[]; who?: Who; side?: Who; name?: string; form?: string; from?: string; by?: string; force?: number; struck?: boolean; how?: string; striker?: string; more?: boolean; last?: boolean; comes?: boolean };
   const { board, unit, quick } = s;
   const cardOf = (id?: string): Card | undefined => (id ? board.cards[id] : undefined);
   const sideOf = (id?: string): Who => (id && (board.you.front === id || board.you.bench.includes(id)) ? 'you' : 'foe');
@@ -249,6 +261,11 @@ function show(beat: Beat, s: Stage) {
       const h = Math.min(at.h, 360 * unit);
       const moved = givesWay(b.struck ? d : 0, h, b.struck ? f : 0.2, !!b.last);
       run(bodyOf(el), moved.frames, { duration: moved.ms, fill: b.last ? 'forwards' : 'none' });
+      const from = b.more && b.striker ? s.thing(b.striker) : null;
+      if (from && b.striker) {
+        const once = strikesAgain((BLOWS[b.how ?? ''] ?? PLAIN)[0], at.x - from.x, at.y + at.h / 2 - (from.y + from.h / 2), Math.min(from.h, 360 * unit), d, s.ms, f);
+        run(bodyOf(s.el(b.striker)), once.frames, { duration: once.ms });
+      }
       const hit = { x: at.x - (b.struck ? d * at.w * 0.14 : 0), y: at.y - h * 0.04 };
       const light = COLOURS[cardOf(b.id)?.gives?.[0] ?? 'any'];
       const n = Math.round(4 + 12 * f) + (b.last ? 4 : 0);

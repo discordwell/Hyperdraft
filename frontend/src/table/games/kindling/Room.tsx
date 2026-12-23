@@ -1,5 +1,5 @@
 /** The room at night: the wall and the cloth, lit by the candles that still burn, and the picture of the place on the wall. */
-import type { CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Painting, Place, Thing, usePlay } from '../../kit';
 import type { Who } from '../../types';
 import deskDusk from './room/desk.dusk.webp';
@@ -19,11 +19,22 @@ const glow = (candles: number) => (candles > 0 ? 0.14 + (0.86 * Math.min(candles
 export function Room({ board }: { board: KinBoard }) {
   const plan = usePlan();
   const [dusk, mine, theirs] = roomFor(plan.wide);
+  // It comes out of the dark once its light can be drawn, and not in one blink.
+  const own = useRef<HTMLDivElement>(null);
+  const [lit, setLit] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const all = [...(own.current?.querySelectorAll('img') ?? [])];
+    const light = () => live && setLit(true);
+    void Promise.all(all.map((i) => i.decode?.().catch(() => {}))).then(light);
+    const anyway = setTimeout(light, 900);
+    return () => { live = false; clearTimeout(anyway); };
+  }, []);
   return (
-    <div className="kin-walls" aria-hidden>
+    <div ref={own} className="kin-walls" aria-hidden>
       <img src={dusk} alt="" draggable={false} />
-      <div className="kin-glow"><img src={mine} alt="" draggable={false} style={{ opacity: glow(board.you.candles) }} /></div>
-      <div className="kin-glow" data-who="foe"><img src={theirs} alt="" draggable={false} style={{ opacity: glow(board.foe.candles) }} /></div>
+      <div className="kin-glow"><img src={mine} alt="" draggable={false} style={{ opacity: lit ? glow(board.you.candles) : 0 }} /></div>
+      <div className="kin-glow" data-who="foe"><img src={theirs} alt="" draggable={false} style={{ opacity: lit ? glow(board.foe.candles) : 0 }} /></div>
     </div>
   );
 }
