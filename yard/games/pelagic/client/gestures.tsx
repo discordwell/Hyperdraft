@@ -131,7 +131,7 @@ export const gestures: Gestures<Shape> = (l, obs): Gesture => {
   if (mine?.act === "act") return actGesture(obs, key, mine);
   if (mine?.act === "rise") return carried(mine.follower, DROP.rise);
   if (mine?.act === "stones") return inTurn(mine.colours.map((c): Gesture => ({ kind: "click", at: sel.control(`stone:${c}`) })));
-  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: sel.control(`ink:${c.colour === undefined ? DROP.maren : DROP.pearl(c.colour)}`) }]));
+  if (mine?.act === "ink") return inTurn(mine.cards.flatMap((c): Gesture[] => [{ kind: "click", at: sel.card(c.card) }, { kind: "click", at: sel.control(c.colour === undefined ? `ink:${DROP.maren}` : `ink-up:${DROP.pearl(c.colour)}`) }]));
   const a = packOf(l);
   if (a?.t === "play") return playGesture(obs, key, a.card as number, a.target as number | null);
   if (a?.t === "endTurn") return { kind: "click", at: sel.control(CONTROL.endTurn) };

@@ -494,7 +494,8 @@ const act2: Scene[] = [
   // `strings`, each with what it is known for as its rule in the fight (content/act2/things.ts): SCP-914's dial, SCP-049's
   // cure, SCP-106's rot. They replace The Copier, Every Warning and The Burn Team (A4 r1). SCP-914 stands before the
   // middle room and the other two after it: LN730, "maybe like 1-2 steps before", so its own row is the bible's 4, which
-  // lets its stop stand one or two rows before the middle room's 6. The copies keep LN17's like joke.
+  // lets its stop stand one or two rows before the middle room's 6. The copy only says his words back to
+  // him (2026-12-22, the coordinator: "the jokes are the people's and never the monsters'"); LN17's like joke is his alone.
   // A4 r3 (the integrator, 2026-12-21): the room titles "The Clockworks" and "The Old Man" were the two entries' own wiki
   // titles, which the research's titles list keeps out of the game's names (research/titles/scp-entries.json); the
   // credits below still quote them.
@@ -502,7 +503,7 @@ const act2: Scene[] = [
     host("Somebody's left SCP-914 running. It's a machine the size of a room, with a dial that goes from Rough to Very Fine, and wrong copies of me are walking out of it."),
     host("It's stuck on Rough, in a cage. The last wrong me is in a cell, sulking."),
     { meets: meet(["double", "player"]),
-      lines: [say("double", "Subscribe and like!"), host("That's not how it goes."), say("double", "Oh no. It's the real one.")] }),
+      lines: [say("double", "Everybody back in. Right."), host("That's not how it goes."), say("double", "That's not how it goes.")] }),
   elite("a2-surgery", 2, 7, "The Plague Doctor",
     host("SCP-049's set up in the infirmary. He says the office staff had the Pestilence, and the ones he's cured are up and walking about."),
     host("He's in a cell, washing his hands. His patients are in the one next door, lying very still."),

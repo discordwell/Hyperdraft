@@ -771,6 +771,12 @@ export type Mechanic<S extends Json = Json, R extends Json = Json> = {
    * absent, as it is printed. The text game and the wiki say it where they say a foe's health. Absent: health.
    */
   readonly foeBody?: (game: Game, enemy: EnemyId, now?: { readonly es: EncSim; readonly uid: EnemyUid }) => string | null;
+  /**
+   * A foe's shown move in the game's words as things stand now, where the module works out a strike by rules core does not
+   * know (Pelagic: a Dazzled strike is halved, and a hunter that eats its fill and leaves strikes first). Core reads each
+   * number on a copy as the foe comes to it, and would say one the module's own screen does not. Null, or absent: core's words.
+   */
+  readonly intentText?: (es: EncSim, s: S, enemy: EnemyUid) => string | null;
   /** The move a kind of foe's own rule puts in the place of its order's, and when; null for a kind that makes its order's alone. */
   readonly foePuts?: (game: Game, enemy: EnemyId) => FoePut | null;
   /** The defining module's only. */
@@ -1732,6 +1738,16 @@ export function mechHidesIntent(es: EncSim, enemy: EnemyUid): boolean {
     if (hides !== undefined && guarded(es, m, "intentHidden", () => hides(es, mechState(es, m), enemy))) return true;
   }
   return false;
+}
+
+/** A foe's shown move from the first module that words it (Mechanic.intentText), or null: core's words. */
+export function mechIntentText(es: EncSim, enemy: EnemyUid): string | null {
+  for (const m of modulesOf(es.game)) {
+    const says = m.intentText;
+    const text = says === undefined ? null : guarded(es, m, "intentText", () => says(es, mechState(es, m), enemy));
+    if (text !== null) return text;
+  }
+  return null;
 }
 
 /** Asks each module that has the rule `k` for its foes, in a fight whose modules have their state. */
