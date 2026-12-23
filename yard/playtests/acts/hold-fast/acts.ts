@@ -18,7 +18,7 @@ if (what === undefined || what.startsWith("--")) {
   console.error("node acts.ts COMMIT|YARD [--minutes 10] [--workers 2] [--before COMMIT|YARD] [--out DIR]");
   process.exit(2);
 }
-const began = Date.now(), yard = lay(what), name = basename(dirname(yard)) || basename(yard), workers = Number(flag("workers", "2")), all = Number(flag("minutes", "10")) * 60;
+const began = Date.now(), yard = lay(what), name = basename(yard) === "yard" ? basename(dirname(yard)) : basename(yard), workers = Number(flag("workers", "2")), all = Number(flag("minutes", "10")) * 60;
 const dir = flag("out", join(tmpdir(), `acts-hold-fast-${name}`)), rows = join(dir, "rows"), file = join(dir, "tables.txt"), before = flag("before", "");
 mkdirSync(rows, { recursive: true });
 writeFileSync(file, "");
