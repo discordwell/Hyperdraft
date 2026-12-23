@@ -212,7 +212,7 @@ function pack(hall: Hall, attack: Attack, rest: readonly string[], theirs: numbe
   line?.spots.forEach((spot, id) => spots.set(id, spot));
   const { phone } = hall, back = phone ? hall.wall + 8 : 372;
   const wall = ranks(hall, by, rest.length, phone ? { lo: 6, hi: 128, low: back, top: hall.wall - 34, roof: hall.wall - 74, tall: 74, over: 2.3 }
-    : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112 });
+    : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112, over: 1.9 });
   nearest(rest, wall, home).forEach((spot, id) => spots.set(id, spot));
   const roof = back + (wall.length ? (phone ? 14 : 22) : phone ? 16 : -136);
   const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
@@ -311,7 +311,7 @@ function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<strin
   const all = [...places].flatMap(([id, spot]) => {
     const card = board.cards[id];
     if (!card) return [];
-    const figure = sizeOf(card, spot).w / 2, reach = Math.min(hall.w / 2, Math.max((spot.spread + 1.13) * spot.r, hall.phone ? Math.min(figure + 1, hall.w / 2 - Math.abs(spot.x - hall.w / 2) + 5) : 0));
+    const figure = sizeOf(card, spot).w / 2, reach = Math.min(hall.w / 2, Math.max((spot.spread + 1.13) * spot.r, hall.phone ? Math.min(figure + 1, hall.w / 2 - Math.abs(spot.x - hall.w / 2) + Math.min(5, spot.r / 2)) : 0));
     const x = Math.max(reach, Math.min(hall.w - reach, spot.x)), wide = Math.min(spot.wide, 2 * (Math.min(x, hall.w - x) - (hall.phone ? 1 : 4))), { w, h } = sizeOf(card, { h: spot.h, wide }); // it steps in a little, and what still sticks out is drawn smaller
     return [{ id, w, h, spot: { ...spot, x, wide } }];
   });
