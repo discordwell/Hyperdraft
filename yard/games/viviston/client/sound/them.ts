@@ -96,6 +96,17 @@ const MELK = {
       strike(b, 0.55, 0.5, { freq: 104 + take * 11, ratios: PLATE, ring: 0.4, secs: 0.5, hard: 0.22 }, g);
     },
   },
+  /** Something heavy hits it, out there: iron takes it, rings, and drops a bolt or two. The blow is at the very beginning. */
+  "dent.melk": {
+    bus: "effects", takes: 1, ms: 800, level: 0,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.25, out);
+      thud(b, 0, 132, 40, 0.34, 1, g);
+      strike(b, 0.004, 0.75, { freq: 88, ratios: PLATE, ring: 0.5, secs: 0.7, hard: 0.26 }, g);
+      grind(b, [[0.03, 104], [0.2, 74], [0.36, 58]], [[0.03, 0], [0.06, 0.7], [0.2, 0.35], [0.36, 0]], g);
+      bolts(b, 0.12, 0.62, 3, 0.3, g);
+    },
+  },
   /** Held fast: the engine knocks harder, runs away with itself, chokes, and stops. */
   "caught.melk": {
     bus: "effects", takes: 1, ms: 2700, level: -3,
@@ -204,6 +215,18 @@ const BITAXI = {
       for (const [at, f] of [[0.42, 340], [0.5, 262], [0.56, 208]] as const) tock(b, at + take * 0.02, f, 0.8, g);
     },
   },
+  /** Something heavy hits it: a hollow spar knocks, sings on, and small things fall about inside. */
+  "dent.bitaxi": {
+    bus: "effects", takes: 1, ms: 800, level: 0,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.25, out);
+      thud(b, 0, 126, 46, 0.26, 0.9, g);
+      tock(b, 0.004, 236, 1, g); tock(b, 0.05, 172, 0.5, g);
+      skin(b, 0.01, 118, 0.9, g);
+      sings(b, [[0.02, 1080], [0.5, 900]], [[0.02, 0], [0.05, 0.26], [0.5, 0]], g);
+      grains(b, 0.08, 0.5, 9, 420, 1400, 0.5, g, 1, 0.018);
+    },
+  },
   /** Held fast: skin beats against her palm, quick, slower, and then only now and then; and the singing goes out. */
   "caught.bitaxi": {
     bus: "effects", takes: 1, ms: 2600, level: -6.5,
@@ -280,6 +303,16 @@ const COURT = {
       stretch(b, 0.1, 0.5, [[0, 300], [0.5, 372 + take * 24]], [[0, 50], [0.4, 140], [0.5, 30]], 0.4, g);
       tone(b, 0.1, 0.72, 0.55, out);
       shutters(b, 0.5, 0.8, out);
+    },
+  },
+  /** Something heavy hits it: one low blow, one shutter that jumps, and its tone for a moment. */
+  "dent.court": {
+    bus: "effects", takes: 1, ms: 800, level: -1,
+    draw: (b, _take, out) => {
+      const g = near(b, 0.25, out);
+      thud(b, 0, 118, 42, 0.36, 1, g);
+      shutters(b, 0.012, 0.8, out); shutters(b, 0.13, 0.35, out);
+      tone(b, 0.02, 0.6, 0.5, out);
     },
   },
   /** Held fast: the tone, and her tendon that shakes against it; the shutters close; and the tone has stopped. */
@@ -365,4 +398,4 @@ export const THEM = {
       tone(b, 3.21, 5.2, 0.8, out);
     },
   },
-} as const satisfies Record<string, Drawn> & Record<`${"comes" | "grip" | "squeeze" | "caught" | "hull"}.${People}`, Drawn>;
+} as const satisfies Record<string, Drawn> & Record<`${"comes" | "grip" | "squeeze" | "dent" | "caught" | "hull"}.${People}`, Drawn>;
