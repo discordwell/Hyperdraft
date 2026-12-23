@@ -301,7 +301,7 @@ const oftens = (es: EncSim): number[] => [...rules(es, "often"), ...inHandSides(
  *  price a turn need not end: Already Split beside Stomach Stone (2026-12-23, test/endless.test.ts). */
 const ownMoults = (es: EncSim, s: Fight): number => Math.max(0, 1 + sum(es, "moults") - s.own);
 export const moultCost = (es: EncSim): number => (holdsRule(es, "freeMoult") || oftens(es).length > 0 ? 0 : Math.max(TUNING.cost, ...rules(es, "dear")));
-const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? 0 : Math.min(...oftens(es)));
+const moultHealth = (es: EncSim, s: Fight): number => (ownMoults(es, s) > 0 ? sum(es, "strained") : Math.min(...oftens(es)));
 
 /** The card that asks it: the one in her hand, or the one in play. */
 function splitter(es: EncSim): EffectSource {
@@ -945,10 +945,10 @@ const mechanic: Mechanic<Fight & Json> = {
     problem: (es, s, payload) => (payload === PAYLOAD ? whyNotMoult(es, s) : "There is no such thing to do."),
     name: (es, s) => `moult: ${es.enc.player.block} Shell for ${mightOf(es, s, es.enc.player.block)} Might`,
     apply(es, s) {
-      const health = moultHealth(es, s);
+      const health = moultHealth(es, s), by = ownMoults(es, s) > 0 ? SELF.source : splitter(es);
       s.own += 1;
       changeEnergy(es, -moultCost(es));
-      if (health > 0) loseHp(es, PLAYER, health, splitter(es));
+      if (health > 0) loseHp(es, PLAYER, health, by);
       if (es.enc.outcome === null) moult(es, s);
     },
     play: true,
