@@ -120,8 +120,33 @@ const BLOWS: Record<Exclude<Look, 'heals'>, (s: Synth) => void> = {
 /** Under a high roof, so that a blow does not stop dead. */
 const blows = Object.fromEntries(Object.entries(BLOWS).map(([look, draw]) => [look, v(look === 'Dragon' ? 760 : 560, -3, (s) => s.hall(0.45, 1700, -14, () => draw(s)), 2)]));
 
+/** They are drawn in this order: what is heard first and most often comes first. */
 const voices: Record<string, Voice> = {
-  ...blows,
+  dealt: v(150, -12, (s) => { // a card of the first hand touches; what is heard first is drawn first
+    pane(s, 0, s.vary(600, 0.09), 0.85);
+    slap(s, 0, 180, 0.5);
+    knock(s, 0.07, 1500, 0.12, 0.012);
+  }),
+  burn: v(1150, -5, (s) => { // it is swallowed at 0.17
+    paper(s, 0, 0.16, 800, 2100, 0.35);
+    flame(s, 0.15, 0.85, 104, 1.2);
+    thud(s, 0.17, 112, 0.16, 0.5);
+    embers(s, 0.18, 0.75, 26, 0.6);
+    shatter(s, 0.2, 0.24, 6, 1900, 0.16); // it cracks as it melts
+  }),
+  burnCold: v(900, -8, (s) => { // theirs, which is blue
+    flame(s, 0, 0.6, 128, 0.9);
+    embers(s, 0.02, 0.5, 18, 0.55);
+    sings(s, 0, note('A4'), 0.6, 0.22);
+    shatter(s, 0.03, 0.2, 5, 2400, 0.14);
+  }, 2),
+  stone: v(440, -7, (s) => { // it drops into its bed, and hisses
+    struck(s, { at: 0, f: s.vary(300, 0.04), ring: 0.08, peak: 1, modes: MODES.casting, dull: 1.4 });
+    thud(s, 0, 150, 0.07, 0.6);
+    glass(s, 0.004, s.vary(note('E5'), 0.01), 0.36, 0.6);
+    s.burst({ at: 0.01, dur: 0.5, type: 'highpass', freq: 4200, to: 2600, q: 0.6, attack: 0.012, peak: 0.28 });
+    embers(s, 0.01, 0.3, 8, 0.35);
+  }),
   // ---- under your hands
   press: v(110, -13, (s) => { // the latch of a window
     struck(s, { at: 0, f: s.vary(560, 0.03), ring: 0.05, peak: 0.6, modes: MODES.casting, dull: 1.3 });
@@ -211,27 +236,7 @@ const voices: Record<string, Voice> = {
     scrape(s, 0, 0.17, 1300, 3400, 0.4);
     struck(s, { at: 0.15, f: s.vary(980, 0.03), ring: 0.24, peak: 0.6, modes: MODES.steel });
   }, 2),
-  // ---- the fire
-  burn: v(1150, -5, (s) => { // it is swallowed at 0.17
-    paper(s, 0, 0.16, 800, 2100, 0.35);
-    flame(s, 0.15, 0.85, 104, 1.2);
-    thud(s, 0.17, 112, 0.16, 0.5);
-    embers(s, 0.18, 0.75, 26, 0.6);
-    shatter(s, 0.2, 0.24, 6, 1900, 0.16); // it cracks as it melts
-  }),
-  burnCold: v(900, -8, (s) => { // theirs, which is blue
-    flame(s, 0, 0.6, 128, 0.9);
-    embers(s, 0.02, 0.5, 18, 0.55);
-    sings(s, 0, note('A4'), 0.6, 0.22);
-    shatter(s, 0.03, 0.2, 5, 2400, 0.14);
-  }, 2),
-  stone: v(440, -7, (s) => { // it drops into its bed, and hisses
-    struck(s, { at: 0, f: s.vary(300, 0.04), ring: 0.08, peak: 1, modes: MODES.casting, dull: 1.4 });
-    thud(s, 0, 150, 0.07, 0.6);
-    glass(s, 0.004, s.vary(note('E5'), 0.01), 0.36, 0.6);
-    s.burst({ at: 0.01, dur: 0.5, type: 'highpass', freq: 4200, to: 2600, q: 0.6, attack: 0.012, peak: 0.28 });
-    embers(s, 0.01, 0.3, 8, 0.35);
-  }),
+  // ---- the fire (what goes into it and comes out stands above)
   take: v(360, -8, (s) => { // out of its bed again
     scrape(s, 0, 0.08, 700, 1300, 0.3);
     glass(s, 0.07, s.vary(note('A5'), 0.01), 0.3, 0.7);
@@ -277,6 +282,7 @@ const voices: Record<string, Voice> = {
     s.chain(s.osc('triangle', note('E4'), 0, 0.26, note('E5')), s.swell(0, 0.2, 0.01, 0.05, 0.25));
     swish(s, 0, 0.22, 900, 3000, 0.5);
   }),
+  ...blows,
   graze: v(200, -9, (s) => {
     pane(s, 0, 760, 0.8);
     thud(s, 0, 180, 0.06, 0.4);
@@ -370,12 +376,8 @@ const voices: Record<string, Voice> = {
     glass(s, 0, s.vary(1480, 0.13), 0.15, 0.6);
     embers(s, 0, 0.05, 3, 0.4);
   }),
-  deal: v(900, -9, (s) => {
-    for (let i = 0; i < 4; i++) {
-      paper(s, i * 0.15, 0.08, 2300, 1100, 0.4);
-      pane(s, i * 0.15 + 0.06, s.vary(620, 0.08), 0.8);
-      slap(s, i * 0.15 + 0.06, 180, 0.5);
-    }
+  deal: v(500, -20, (s) => { // the first hand: the chains it hangs on run, then each touches for itself
+    for (let i = 0; i < 11; i++) knock(s, i * 0.038 + s.between(0, 0.012), 1900, 0.5 - i * 0.03, 0.01);
   }, 1),
   begin: v(2200, -5, (s) => s.hall(1.6, 1300, -11, () => { // a bell in the tower, and the fire is lit
     bell(s, 0, note('D4'), 2.2, 0.9, 5);
