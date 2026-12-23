@@ -566,8 +566,9 @@ describe("the shop buys one card back", () => {
   it("at half its price, one a visit, and buying it ends no visit", () => {
     const s = standing("shop", { act: 1, money: 0, cards: ["dead_mans_switch", "cowhand"] });
     const sells = (x: GameState): string[] => legalKeys(x).filter((k) => k.startsWith("mech:train:road:sell/"));
-    // One of each name: the rare one, Cowhand, and those she started with.
-    expect(sells(s)).toHaveLength(new Set(names(s)).size);
+    // The rare one and Cowhand. A card she started with is not hers to sell, so not hers to buy: it paid 25 beside a removal at 75.
+    expect(sells(s)).toEqual(["Dead Man's Switch", "Cowhand"].map((n) => `mech:train:road:sell/${uidOf(s, n)}`));
+    expect(sells(standing("shop", { act: 1, money: 0, cards: [] }))).toEqual([]);
     const sold = take(s, `mech:train:road:sell/${uidOf(s, "Dead Man's Switch")}`);
     expect(changed(s, sold.state)).toEqual({ money: Math.floor(game.content.economy.cardPrice.rare / 2), cards: -1 });
     expect([sold.state.screen.screen, sells(sold.state)]).toEqual(["fence", []]);

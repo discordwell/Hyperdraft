@@ -3,9 +3,11 @@
 
 import { describe, expect, it } from "vitest";
 import type { Action, GameState } from "../../../packages/core/src/index.ts";
-import { cloneState, dayScenes, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { cloneState, dayScenes, deckCards, encSim, createLog, initialRun, legalActions, makeMap, mapView, newRun, observe, seed, step, stopAt } from "../../../packages/core/src/index.ts";
 import { BOT_DEFAULTS, LOOKAHEAD_DEFAULTS, LookaheadBot, publicModel, rand, runChoice, runKind } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
+import type { CardKey } from "../content/keys.ts";
+import { card } from "../content/keys.ts";
 import { EVENTS, EVENT_KEYS } from "../content/events/index.ts";
 import { MOST_DEALS } from "../content/events/offers.ts";
 import { BILLED } from "../content/flags.ts";
@@ -13,6 +15,7 @@ import { game } from "../content/index.ts";
 import { STOP_SCENES } from "../content/seams.ts";
 import { dealt, rowOfScene } from "../mechanics/road/chart.ts";
 import { stopNow } from "../mechanics/road/index.ts";
+import { moneyWorth, shopsAhead } from "../mechanics/road/worth.ts";
 import { runTrain } from "./helpers/chart-walk.ts";
 import { standing } from "./helpers/road-stops.ts";
 
@@ -107,8 +110,44 @@ describe("the sim's players answer every stop by what each choice is worth to th
     }
   });
 
+  // Money was priced by the fights left alone, so the last auction read as the best place of all to sell: the player went on to
+  // the Devil with two cards of thirty (players, 2026-12-23).
+  it("with no shop ahead money is worth nothing: at the last auction she sells only what the deck is better without, and rolls on", () => {
+    let walked = 0;
+    for (let n = 1; n <= 12; n++) {
+      let s = standing("unknown", { act: 3, seed: n, difficulty: "hard", stands: "a3-auction", cards: ["full_freight", "rivet_gun", "cowhand", "cowcatcher", "steam_hammer"], fittings: ["cab_lantern"] });
+      // The auction as it stands on the last row before the end, with nothing after it but the Devil and his water.
+      const map = s.run.map!;
+      const last = map.stops.filter((x) => x.kind === "unknown").at(-1)!;
+      s.run.day += last.row - stopAt(map)!.row;
+      (map as { at: string }).at = last.id;
+      if (shopsAhead(s.run) > 0) continue;
+      expect(moneyWorth(s.run, 200)).toBe(0);
+      const before = deckCards(s.run).length;
+      let steps = 0;
+      while (stopNow(game, s.run) !== null) {
+        const key = takes(s);
+        const way = stopNow(game, s.run)!.ways.find((w) => w.payload === `road:${key}`)!;
+        expect(key).not.toBe("back");
+        if (key.startsWith("it/")) expect(way.worth, way.name).toBeGreaterThan(0);
+        s = act(s, runChoice(game, observe(game, s))[0]!.legal.action);
+        expect(++steps).toBeLessThan(before);
+      }
+      expect(deckCards(s.run).map((c) => c.card)).toEqual(expect.arrayContaining(["full_freight", "rivet_gun", "cowhand"].map((k) => card(k as CardKey))));
+      walked++;
+    }
+    expect(walked).toBeGreaterThan(3);
+  });
+
+  it("money is worth what it still buys: less with a full purse than with an empty one, and less with fewer shops ahead", () => {
+    const at = (act: 1 | 2 | 3, money: number): number => moneyWorth(standing("unknown", { act, money, stands: act === 1 ? "a1-form" : act === 2 ? "deal" : "a3-auction" }).run, 50);
+    expect(at(1, 0)).toBeGreaterThan(0);
+    expect(at(1, 5000)).toBe(0);
+    expect(shopsAhead(standing("shop", { act: 3 }).run)).toBeGreaterThanOrEqual(1);
+  });
+
   it("at the shop she sells a card the deck is better without, once, and goes on to buy", () => {
-    const shop = standing("shop", { act: 1 });
+    const shop = standing("shop", { act: 1, cards: ["ram", "steam_hammer", "cowhand", "coal_shovel"] });
     expect(takes(shop)).toMatch(/^sell\//);
     expect(runKind(observe(game, shop))).toBe("fence");
     const sold = act(shop, runChoice(game, observe(game, shop))[0]!.legal.action);

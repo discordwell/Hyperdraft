@@ -35,6 +35,7 @@ import { BAR_H, BERTH_SET_H, BerthDone, BerthRow, CLOSE_ROW, INK, LAMP, REWARD_A
 import { backdropOf } from "./scene.tsx";
 import type { LtObs, Model, Shape, Won } from "./shape.tsx";
 import { BERTH } from "../content/keys.ts";
+import { SHE_BUYS } from "../mechanics/road/shop.ts";
 import { ACT_CARD, ART, CONTROL, ZONE, berthOfPayload, cardKind, faceOf, keptDeck, pageObs } from "./shape.tsx";
 import { art, hasOwnCar } from "./art.tsx";
 import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, drawerFace } from "./faces.ts";
@@ -586,7 +587,7 @@ export function Shop(props: Props) {
       {/* A card taken off Daisy's hands: one control with its price (LN539), which opens her deck. */}
       <div className="row" style={{ height: REMOVE_H, justifyContent: "center", gap: 16, flexWrap: "nowrap", flex: "none" }}>
         {removal !== null ? <RemoveCard price={removal.price} on={removal.keys} onOpen={() => props.send(OPEN_REMOVAL)} /> : s.removalUsed ? <Done title="Card removed" line="She takes one off your hands a visit." /> : <RemovalDim price={s.removalPrice} gold={o.run.gold} />}
-        {sells.length > 0 ? <SellCard onOpen={() => props.send(OPEN_SALE)} /> : <Done title="Card sold" line={SELL_LINE} />}
+        {sells.length > 0 ? <SellCard onOpen={() => props.send(OPEN_SALE)} /> : <Done title={holdsHers(o.run.deck) ? "Card sold" : "No card to sell"} line={SELL_LINE} />}
       </div>
       {pitch && (
         <div data-region="shop-pitch" aria-hidden="true" style={{ position: "relative", alignSelf: "stretch", flex: "1 1 0", minHeight: 0, marginTop: 2, marginBottom: -12, marginLeft: -16 - (props.box.bleed?.left ?? 0), marginRight: -16 - (props.box.bleed?.right ?? 0), borderTop: "var(--stroke-hair) solid var(--line)" }}>
@@ -769,7 +770,9 @@ export function sellsOf(m: Model): readonly Given[] {
   });
 }
 /** Said on the control that opens the deck to sell from, not again on each card. */
-const SELL_LINE = "She buys one card from you at each shop.";
+const SELL_LINE = SHE_BUYS;
+/** Whether the deck holds a card she would buy: with none on offer then, she has bought one here. */
+const holdsHers = (deck: readonly { readonly rarity: string }[]): boolean => deck.some((c) => c.rarity !== "starter" && c.rarity !== "special");
 
 /** The one control of what she buys back, beside the removal's: a press opens Daisy's deck, each card with what she pays for it. */
 export function SellCard(props: { readonly onOpen: () => void; readonly style?: CSSProperties }) {

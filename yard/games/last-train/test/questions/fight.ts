@@ -1302,7 +1302,7 @@ export const PROOFS: Proofs = {
   },
   "shop-remove": {
     says: "fact",
-    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. It buys one card a visit for half its price.",
+    shows: "The shop takes one card for its price and no second one that visit. The next visit costs more. It buys one card a visit for half its price, but none you started with.",
     run: () => {
       const { base, step } = eco.removal;
       const won = afterFight(HP, { gold: 1000 });
@@ -1313,10 +1313,12 @@ export const PROOFS: Proofs = {
       const again = stopAt(take(once, "leaveFence").state, "shop");
       const twice = take(again, "removeCard:2").state;
       expect([twice.run.deck[2 as CardUid], again.run.gold - twice.run.gold]).toEqual([undefined, base + step]);
-      const sold = take(shop, `mech:${TRAIN}:road:sell/1`).state;
-      expect([sold.run.deck[1 as CardUid], sold.run.gold - shop.run.gold]).toEqual([undefined, Math.floor(eco.cardPrice.common / 2)]);
+      const held = Object.values(shop.run.deck).find((c) => c !== undefined && game.content.cards[c.card]!.rarity === "common")!.uid;
+      const sold = take(shop, `mech:${TRAIN}:road:sell/${held}`).state;
+      expect([sold.run.deck[held], sold.run.gold - shop.run.gold]).toEqual([undefined, Math.floor(eco.cardPrice.common / 2)]);
+      expect(legal(shop, `mech:${TRAIN}:road:sell/1`)).toBe(false);
       const buys = (at: GameState) => legalActions(game, at).filter((l) => l.key.startsWith(`mech:${TRAIN}:road:sell/`)).length;
-      expect([buys(shop) > 1, buys(sold)]).toEqual([true, 0]);
+      expect([buys(shop) > 0, buys(sold)]).toEqual([true, 0]);
     },
   },
   "hard-what": {

@@ -86,7 +86,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     can: (at, s) => at.run.gold >= s.n,
     asks: (at, s) => (s.all === true ? (at.stop === null ? `all your money, ${s.n} at the least` : `all your money, ${at.run.gold}`) : `${s.n} ${money(at.game)}`),
     does: (sim, r, s) => earn(sim, r, -(s.all === true ? sim.state.run.gold : s.n)),
-    worth: (at, s) => -once(at.run, moneyWorth(s.all === true ? at.run.gold : s.n)),
+    worth: (at, s) => moneyWorth(at.run, -(s.all === true ? at.run.gold : s.n)),
   },
   heal: {
     gives: (_at, s) => (s.n === "full" ? "Heal to full." : `Heal ${s.n}.`),
@@ -94,7 +94,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
     worth: (at, s) => once(at.run, Math.min(at.run.maxHp - at.run.hp, s.n === "full" ? at.run.maxHp : s.n)),
   },
   grow: { gives: (_at, s) => `${s.n} more health for good.`, does: (sim, r, s) => (changeMost(sim, s.n), r), worth: (at, s) => once(at.run, s.n * 1.3) },
-  money: { gives: (at, s) => `Get ${s.n} ${money(at.game)}.`, does: (sim, r, s) => earn(sim, r, s.n), worth: (at, s) => once(at.run, moneyWorth(s.n)) },
+  money: { gives: (at, s) => `Get ${s.n} ${money(at.game)}.`, does: (sim, r, s) => earn(sim, r, s.n), worth: (at, s) => moneyWorth(at.run, s.n) },
   carriage: {
     gives: (at, s) => {
       const { cap, pickUpAtCap } = trainTuning(at.game);
@@ -157,7 +157,7 @@ export const STEPS: { readonly [K in StepKind]: StepRow<K> } = {
   tab: {
     gives: (at, s) => `You owe ${s.n} ${money(at.game)}, and what you earn pays it first. If you still owe any at the end of the act, its last Water is a fight with ${theFight(at.game, CAST_FIGHTS.repossession)} men instead.`,
     does: (_sim, r, s) => onRoad(r, { tab: (roadOf(r).tab ?? 0) + s.n }),
-    worth: (at, s) => -once(at.run, moneyWorth(s.n)),
+    worth: (at, s) => moneyWorth(at.run, -s.n),
   },
   fight: {
     gives: (at, s) => `Fight ${theFight(at.game, CAST_FIGHTS[s.who])} here and now. Win, and ${inside(s.won.map((w) => givesOf(at, w)).join(" "))}`,

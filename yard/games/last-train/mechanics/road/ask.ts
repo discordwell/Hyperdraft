@@ -78,7 +78,7 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
         const on = nextBilled(game, run, r, 1, uid);
         if (on.length === 0) return [];
         const pays = 2 * cardPrice(game, run, uid);
-        return [{ it: String(uid), name: `Leave ${label}`, price: `a bill of sale on ${namesOf(game, run, on)}`, gives: `Get ${pays} ${money(game)}. ${billWords(game, run, on)}`, worth: once(run, moneyWorth(pays)) + leaves(game, run, uid) + billWorth(game, run, on), bill: billOn(game, run, on) }];
+        return [{ it: String(uid), name: `Leave ${label}`, price: `a bill of sale on ${namesOf(game, run, on)}`, gives: `Get ${pays} ${money(game)}. ${billWords(game, run, on)}`, worth: moneyWorth(run, pays) + leaves(game, run, uid) + billWorth(game, run, on), bill: billOn(game, run, on) }];
       }),
     does: (sim, r, it) => {
       const pays = 2 * cardPrice(sim.game, sim.state.run, Number(it) as CardUid);
@@ -100,8 +100,8 @@ export const ASK_ROWS: Readonly<Record<RoadAsk["of"], AskRow>> = {
   sell: {
     says: () => "She buys any fitting for its full price, and any card for half.",
     choices: ({ game, run }) => [
-      ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: once(run, moneyWorth(fittingPrice(game, id))) - fits(game, run, id as RelicId) })),
-      ...listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: once(run, moneyWorth(halfPrice(game, run, uid))) + leaves(game, run, uid) })),
+      ...fittings(run).map((id) => ({ it: id, name: `Sell ${fittingName(game, id)}`, price: "", gives: `Get ${fittingPrice(game, id)} ${money(game)}.`, worth: moneyWorth(run, fittingPrice(game, id)) - fits(game, run, id as RelicId) })),
+      ...listed(game, run).map(({ uid, label }) => ({ it: String(uid), name: `Sell ${label}`, price: "", gives: `Get ${halfPrice(game, run, uid)} ${money(game)}.`, worth: moneyWorth(run, halfPrice(game, run, uid)) + leaves(game, run, uid) })),
     ],
     does: (sim, r, it) => {
       const pays = isFitting(it) ? fittingPrice(sim.game, it) : halfPrice(sim.game, sim.state.run, Number(it) as CardUid);

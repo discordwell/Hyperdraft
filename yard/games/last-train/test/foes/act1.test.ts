@@ -31,11 +31,11 @@ describe("Act 1's foes", () => {
     gandy_dancer: { at: "ahead", hard: ["27", "drag 1, hit 5", "hit 9", "every foe +1, with no press, block 5"], regular: ["23", "drag 1, hit 4", "hit 8", "every foe +1, with no press, block 5"] },
     rodeo_clown: { at: "alongside", hard: ["15", "block 6", "hit 4"], regular: ["13", "block 6", "hit 3"] },
     bronc_rider: { at: "alongside", hard: ["42", "hit 12, +2", "car:hardest 10, +1"], regular: ["36", "hit 11, +2", "car:hardest 9, +1"] },
-    brand_inspector: { at: "aboard", hard: ["125", "board:front, +1", "again", "hit 19, +1", "car:mine 15, +1", "board:front, +1"], regular: ["106", "board:front, +1", "again", "hit 18, +1", "car:mine 14, +1", "board:front, +1"] },
-    ramrod: { at: "alongside", hard: ["100", "block 8, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["85", "block 8, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
-    milk_train: { at: "ahead", hard: ["115", "drag 1, hit 8", "hit 9, block 6", "hit 25, +1"], regular: ["98", "drag 1, hit 7", "hit 8, block 6", "hit 24, +1"] },
-    hangman: { at: "alongside", hard: ["125", "hit 10, +1", "block 9, hit 9, +1", "hit 15, +1"], regular: ["106", "hit 9, +1", "block 9, hit 8, +1", "hit 14, +1"] },
-    hook_car: { at: "alongside", hard: ["44", "hook", "hit 6"], regular: ["37", "hook", "hit 5"] },
+    brand_inspector: { at: "aboard", hard: ["100", "board:front, +1", "again", "hit 19, +1", "car:mine 15, +1", "board:front, +1"], regular: ["85", "board:front, +1", "again", "hit 18, +1", "car:mine 14, +1", "board:front, +1"] },
+    ramrod: { at: "alongside", hard: ["80", "block 5, hit 11, +1", "car:front 12, car:rear 12, +1", "call 12, hit 7, +1"], regular: ["68", "block 5, hit 10, +1", "car:front 11, car:rear 11, +1", "call 11, hit 6, +1"] },
+    milk_train: { at: "ahead", hard: ["108", "drag 1, hit 6", "hit 7, block 6", "hit 25, +1"], regular: ["92", "drag 1, hit 5", "hit 6, block 6", "hit 24, +1"] },
+    hangman: { at: "alongside", hard: ["92", "hit 9, +1", "block 8, hit 8, +1", "hit 14, +1"], regular: ["78", "hit 8, +1", "block 8, hit 7, +1", "hit 13, +1"] },
+    hook_car: { at: "alongside", hard: ["32", "hook", "hit 6"], regular: ["27", "hook", "hit 5"] },
   });
 
   it("starts the two dogs a move apart; one Rustler climbs on at once, and the other hits first and climbs on a turn later", () => {
@@ -55,7 +55,7 @@ describe("Act 1's foes", () => {
   });
 
   it("puts nothing on top of the boss's own health on Hard", () => {
-    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[125, 44], [106, 37]]);
+    expect([shown(opened("a1_hangman", "hard")).map((x) => x[0]), shown(opened("a1_hangman", "regular")).map((x) => x[0])]).toEqual([[92, 32], [78, 27]]);
   });
 
   // Each fight for 9 turns under trains of every length, by the seed: none, one that grows by a card a turn, one laid full

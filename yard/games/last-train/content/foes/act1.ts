@@ -2,9 +2,10 @@
 //
 // Each was drawn before its fight could be played, and its "Drawn at" gives those numbers: its health, then its hits in the
 // order of its moves. The rows are what players who search their turn were measured at (players/act-fights.ts, on the
-// builds of an act this far in): a plain fight 4 to 6 turns and 8 to 14 health, a hard one 6 to 8 and 18 to 28, the boss 7
-// to 10 and 20 to 35. Nearly every move makes its foe stronger, so that sitting a fight out behind Block loses it
-// (test/waiting.test.ts).
+// builds of an act this far in): a plain fight 4 to 6 turns and 8 to 14 health, a hard one 5 to 7 and 16 to 20, the boss 7
+// and 30. The hard ones and the boss cost half as much again and took 8 turns until 2026-12-23: a run lost in Act 1 was lost
+// there, slowly, behind a train still small (players, whole runs on Hard). Nearly every move makes its foe stronger, so that
+// sitting a fight out behind Block loses it (test/waiting.test.ts).
 
 import type { FoeRow, FoeRows } from "./rows.ts";
 import { block, drag, everyFoe, hit, move, onCar, word } from "./rows.ts";
@@ -85,28 +86,29 @@ export const ACT1_FOES = {
   // He climbs back onto the front carriage each time round, so what stands there matters all fight. Drawn at 100, climbing on
   // once; 13, 15.
   brand_inspector: {
-    name: "The Brand Inspector", role: "elite", hp: 125, data: { at: "aboard" },
+    name: "The Brand Inspector", role: "elite", hp: 100, data: { at: "aboard" },
     first: SPOT_CHECK,
     cycle: [move("Hot Iron", "flame", [hit(19)], 1), move("Brand the Carriage", "flame", [onCar(15, "car:mine")], 1), SPOT_CHECK],
   },
-  // One Fence Rider beside him at a time: with one there his whistle is a hit. Drawn at 86; 8, 11 on each end, 14 and 6.
+  // One Fence Rider beside him at a time: with one there his whistle is a hit. The one he calls falls to a hit or two: with a
+  // whole Rider's health each, they were most of the fight. Drawn at 86; 8, 11 on each end, 14 and 6.
   ramrod: {
-    name: "The Ramrod", role: "elite", hp: 100, data: { at: "alongside", calls: { foe: "fence_rider", hp: 18 } },
-    cycle: [move("Sit Up Straight", "club", [block(8), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
+    name: "The Ramrod", role: "elite", hp: 80, data: { at: "alongside", calls: { foe: "fence_rider", hp: 12 } },
+    cycle: [move("Sit Up Straight", "club", [block(5), hit(11)], 1), move("Both Ends of the Rod", "reach", [onCar(12, "car:front"), onCar(12, "car:rear")], 1), move("Whistle Up a Hand", "reach", [word("call", 12), hit(7)], 1)],
   },
-  // Its big one comes every third turn, to the timetable. Drawn at 96; 6, 8, 22.
+  // Its big one comes every third turn, to the timetable, and is most of what it does: under 108 health it falls before the second
+  // one, and there is nothing to hold Block for (test/foes/act1.test.ts). Drawn at 96; 6, 8, 22.
   milk_train: {
-    name: "The Milk Train", role: "elite", hp: 115, data: { at: "ahead" },
-    cycle: [move("Clear the Crossing", "club", [drag(1), hit(8)]), move("Skim", "club", [hit(9), block(6)]), move("Express Delivery", "water", [hit(25)], 1)],
+    name: "The Milk Train", role: "elite", hp: 108, data: { at: "ahead" },
+    cycle: [move("Clear the Crossing", "club", [drag(1), hit(6)]), move("Skim", "club", [hit(7), block(6)]), move("Express Delivery", "water", [hit(25)], 1)],
   },
-  // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card). Drawn at 140; it stood at
-  // 110 while there were 41 cards, and this is the middle.
+  // It hits harder for each card its hook holds, through the train (`hangmanStep` Strength a card). Drawn at 140.
   hangman: {
-    name: "The Hangman Express", role: "boss", hp: 125, data: { at: "alongside", role: "hangman" },
-    cycle: [move("Full Steam", "club", [hit(10)], 1), move("Stoke Up", "club", [block(9), hit(9)], 1), move("Side Rod", "club", [hit(15)], 1)],
+    name: "The Hangman Express", role: "boss", hp: 92, data: { at: "alongside", role: "hangman" },
+    cycle: [move("Full Steam", "club", [hit(9)], 1), move("Stoke Up", "club", [block(8), hit(8)], 1), move("Side Rod", "club", [hit(14)], 1)],
   },
   hook_car: {
-    name: "Hook Car", role: "boss", hp: 44, data: { at: "alongside", role: "hook" },
+    name: "Hook Car", role: "boss", hp: 32, data: { at: "alongside", role: "hook" },
     cycle: [move("Hook the Back Carriage", null, [word("hook")]), move("Swing at the Cab", "hook", [hit(6)])],
   },
 } as const satisfies FoeRows;
