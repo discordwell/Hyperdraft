@@ -118,6 +118,11 @@ test('in quiet water a card is refitted, hull is mended, a jam is cleared, and t
   const s = { ...to(D, 'quiet', 2), hull: 5 }, t = press(D, s, `refit:${a}`), v = D.see(t); assert.equal(n(v.then, a), n(s, a) - 1); assert.equal(n(v.then, b), n(s, b) + 1); assert.equal(v.watches.left, QUIET.watches - QUIET.refit.watches); assert.equal(n(D.see(press(D, t, 'not:0')).then, a), n(s, a))
   assert.equal(D.see(press(D, s, 'mend')).then.hull, 5 + QUIET.mend.hull); const j = { ...s, deck: [...s.deck, 'jammed'] }; assert.equal(n(D.see(press(D, j, 'clear')).then, 'jammed'), 0); assert.deepEqual([...has(D, { ...s, hull: s.of }, 'mend'), ...has(D, s, 'clear')], [])
 })
+test('at the last of her hull there is a way back that costs something: a ship broken up, or plates for steel; and no watch goes into what turning her will cost', () => {
+  const s = { ...to(R, 'quiet', 2), hull: 2 }, ship = s.deck.find(R.isShip), { then } = R.see(press(R, s, `strip:${ship}`)); assert.equal(then.hull, 2 + QUIET.strip.hull); assert.equal(then.deck.length, s.deck.length - 1); assert.deepEqual(has(R, { ...s, hull: s.of }, 'strip:'), [])
+  const y = { ...to(R, 'yard', 2), hull: 2, steel: 2 * YARD.plates.price }, twice = press(R, y, 'plates:more', 'plates:more'), t = R.see(twice).then; assert.deepEqual([t.hull, t.steel], [2 + 2 * YARD.plates.hull, 0]); assert.deepEqual(has(R, twice, 'plates:'), ['plates:less'])
+  for (let seed = 1; seed < 60; seed++) { const q = to(R, 'quiet', seed), other = has(R, q, 'next:')[0]; if (!other || q.hull < q.of) continue; assert.deepEqual(has(R, press(R, q, other), 'mend'), []); return }
+})
 test('a wreck: a look further in is paid with hull at once, and never with the last of it', () => {
   const s = { ...to(R, 'wreck'), hull: WRECK.looks[1] + 1 }, t = press(R, s, 'further'); assert.equal(t.hull, s.hull); const u = press(R, t, 'look'); assert.equal(u.hull, 1); assert.equal(u.here.shown, 2); assert.deepEqual(has(R, { ...s, hull: WRECK.looks[1] }, 'further'), [])
 })
@@ -129,6 +134,13 @@ test('every choice of a signal costs and gives what the table says', () => {
     const { then } = R.see(t); assert.equal(then.hull, 5 - (costs.hull ?? 0) + (gives.hull ?? 0)); assert.equal(then.steel, 90 - (costs.steel ?? 0) + (gives.steel ?? 0)); assert.equal(then.deck.length, s.deck.length + (gives.card ? 1 : 0) + (costs.jammed ?? 0) - (gives.strike ?? 0)); assert.equal(then.parts.length, s.parts.length + (gives.part ?? 0)); assert.equal(then.next.length, costs.next ? 1 : 0)
   }
   assert.ok(seen >= 20)
+})
+test('a harder start that is owed already cannot be promised a second time', () => {
+  const s = { ...to(R, 'signal', 2), here: { signal: 'convoy', card: null, part: null } }; assert.ok(has(R, s, 'pick:all').length); assert.deepEqual(has(R, { ...s, next: ['tailed'] }, 'pick:'), ['pick:one'])
+})
+test('what is for a later act is met in none before it', () => {
+  const T = full.ROAD, late = Object.fromEntries([...Object.keys(T.cards).filter((_, i) => i % 3 === 0), Object.keys(R.PARTS)[0]].map((id) => [id, 2])), D = road({ ...full, ROAD: { ...T, from: late } })
+  for (let seed = 1; seed <= 40; seed++) goes(D, D.start(seed), (v) => v.act === 1, dice(seed, 'from'), (s) => { if (s.act) return; const h = s.here ?? {}; for (const id of [...(h.offer ?? []).map(D.plain), h.part]) assert.notEqual(late[id], 2, `${id} in act 1`) })
 })
 test('behind the end of an act the next chart lies open: she is whole again, one old card of each kind lies there, and two stops are ordered', () => {
   for (const act of [0, 1]) {
