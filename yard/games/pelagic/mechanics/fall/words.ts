@@ -127,7 +127,7 @@ export const fallTierWord = (tier: number): string | null => (tier <= 0 ? null :
 // ---- lines that stand in more than one place --------------------------------------------------------------------------------
 
 /** What the deck's pile says of the draw to come. */
-export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWord(t.draw.perTurn)}, and you never start one without a source, or without a card to play, while one is still here.`;
+export const deckSaid = (t: FallTuning): string => `Each turn brings ${numberWord(t.draw.perTurn)}, with a source and a card to play while any are here.`;
 
 /**
  * When a foe shows an Eat, and what comes of one with the food gone (the owner, 2026-12-22: "explain how the mechanic
