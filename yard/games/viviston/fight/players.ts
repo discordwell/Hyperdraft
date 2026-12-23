@@ -158,7 +158,7 @@ function moves(k: Known, s: State): readonly (readonly string[])[] {
   }
   // Ribs that something will come to, with nothing before them, the worst first.
   const comes = [0, 0, 0, 0, 0];
-  for (const x of s.foes) if (!f.caught(x)) for (const act of x.acts) if (typeof act.rib === "number" && act.n !== undefined && (act.in ?? 0) <= 0) comes[act.rib] = (comes[act.rib] ?? 0) + act.n;
+  for (const x of s.foes) for (const act of x.acts) if ((act.always === true || !f.caught(x)) && typeof act.rib === "number" && act.n !== undefined && (act.in ?? 0) <= 0) comes[act.rib] = (comes[act.rib] ?? 0) + act.n;
   for (const x of s.things) if (typeof x.land === "number") comes[x.land] = (comes[x.land] ?? 0) + x.n;
   const bare = comes.flatMap((n, r) => (n > 0 && f.front(r) === undefined ? [r] : [])).sort((p, q) => (comes[q] ?? 0) - (comes[p] ?? 0));
   const out: string[][] = [];

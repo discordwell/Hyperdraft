@@ -191,30 +191,30 @@ Body, then rule, then cost. Where a change is worn for looks, it says so: a lot 
 | Pim de Graaf | threw cargo from hull to hull | With a skin sealed against vacuum she works outside among our hands, and keeps cargo moving: taken and thrown in one go, and never kept. |
 | Ulla Brandt | moored ships with her own arms | Ships were moored to her tentacles; where a hand of ours slips off she leaves one of them on the ship as a line, and it holds until that ship is gone. |
 | Keep Dry | carried containers, two at a time | Two pairs of shoulders: he hands up two containers tied as one, and what breaks one breaks both. |
-| The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits, and the siege knows it; she needs one of our hands to give it. |
-| Miss Lunt | read ships' moves by their sound | Her ears hear an engine being made ready a turn before it moves; to listen she lays a line on the largest hull, which feels it and pulls harder. |
+| The Sixtieth | told Bitaxi ships when to strike | She gave the sign on which a Bitaxi line strikes or waits. Every ship in the siege has learnt it, and obeys it once; after that it asks who gives it. |
+| Miss Lunt | read ships' moves by their sound | Her ears hear where a hull is thin. She tells the first hand that takes hold of it, and it digs in there; the next finds that place taken. |
 | Bashir Noor | carried light into dark quarters | His light glands shine brighter the darker it is, and light is what wakes our folded arms. |
 | Colin | grew green skin for burns wards | His green skin feeds on light and spreads over a wound, a little faster each turn; it goes where the most blood is, not where he likes. |
 | Esperanza Quiroga | midwife, who delivered arms as well | With her two small hands she delivers a second arm out of one that is growing, and the second needs a rack. |
-| Bernadette Sloan | rigger, lifted whole ships by herself | A rigger of sixty tentacles can stop any one ship by herself, once, and then has to rest, and we lift for her. |
+| Bernadette Sloan | rigger, lifted whole ships by herself | A rigger of sixty tentacles lifts a whole ship by herself, with one of our hands to guide it. A second hand only gets in her way. |
 | Doctor Weight | the surgeon who grew us | She grew us, so she alone can open a finished arm and build in the other way, too; it is two days' work more. |
 | Low Fever | Court officer who runs too warm | His heat goes into the first tired hand, which is fresh by the next turn; that keeps its shoulder, so one hand fewer comes. |
 | Wilf Okafor | left us and came back | A single small body on a line can go after what we throw and bring back what is left, which is half. |
-| Maud | hired out arms, let none idle | She hired out arms and lets none stand idle. |
+| Maud | hired out arms, let none idle | She hired out arms and lets none stand idle: what has nothing to hold must strike before it goes. |
 | Ferenc Szabo | cooked wrecks for food and iron | With hands that feel no fire he renders a hot wreck, and gets the metal and the food out of it, and half of the food burns. |
 | Graham Petty | assessed wounds for insurers | He certifies each large wound and the insurer pays. The wolf's fur is fashion. |
 | Luis Marte | wrestler, got up after every fall | He knows how to let go before something tears, so a hand that slips is not hurt, and learns. His mask is his trade's. |
-| Agnieszka Dudek | night nurse, treated the worst first | Her eyes see in the dark inside us which vessel feeds the worst wound, and she ties off the others from there; without a hand on it she has to leave them. |
+| Agnieszka Dudek | night nurse, treated the worst first | Her eyes see in the dark inside us. Where a hand presses on a wound she finds the vessel and ties it off; where none does, she cannot get at it. |
 | The Abernathys | family of six, salvaged drifting cargo | Six people with one mind, on lines, fetch in what drifts; they are small, and what they bring from a wreck fills one container. |
 | Ngaire Tautari | netted loose cargo into one bundle | With seven fingers a hand she nets two loads into one; the net crushes the smaller wreck. |
-| Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes, and with a cargo mark on it a dock takes scrap iron for freight. |
-| Great-Aunt Ifeoma | retired admiral, wakes in an emergency | She commanded the fleet these ships remember; when it is bad enough she speaks to them, and to our hands. Her skin is fashion. |
+| Lucian Abbey | forged cargo marks on scrap iron | His fingertips are brushes. He paints our mark on the hull while a hand holds it still; ships fire by the mark, and its own guns do, too, until the paint has burnt off. |
+| Great-Aunt Ifeoma | retired admiral, wakes in an emergency | She commanded the fleet these ships remember. When all of us keep still she can be heard, and they wait for her order; the next turn they have seen that none came. Her skin is fashion. |
 | Samira Haddad | barkeeper, found hands for a cut | She always finds one more pair of hands, and takes the smallest thing as her cut. The feathers are fashion. |
 | Fourth Gate | a living gate at the Court | He was a living gate and lies across the middle rib, so the first blow stops in him, and nothing else fits there. |
 | Sunny Ramaswamy | bookmaker, pays when fights go badly | She takes bets on us: a bad fight pays, and one without a scratch she wins. The antlers are fashion. |
 | Jun-ho Baek | circus catcher, never missed a throw | With four hands he catches whatever is loose, with the scrap round it, and puts it into the nearest empty hand without asking. |
 | Wiebke Harms | butcher, split every wreck in two | Her nail is a boning knife, and a wreck that is held on two sides she cuts into two, each half as heavy. |
-| Little Norm | shoved ships about in dry dock | He shoves one ship into the other, and both have to right themselves. |
+| Little Norm | shoved ships about in dry dock | He is the largest terrato there is. When something hits a ship he puts his shoulder to it from behind and shoves it into our hands. |
 | Doreen Akintola, Nasrin Vahidi | | They have no rule and do not come aboard yet. |
 
 ## The ships
