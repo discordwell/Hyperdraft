@@ -15,8 +15,8 @@ export const WITH_GUARDS = "_g";
 export type KingRule =
   | { readonly is: "squirts" }
   | { readonly is: "drinks"; readonly might: number }
-  /** The move it looks in. */
-  | { readonly is: "courses"; readonly on: string; readonly under: number }
+  /** The move it looks in, the Shell it does not see her under, and the least single hit that turns its head. */
+  | { readonly is: "courses"; readonly on: string; readonly under: number; readonly least: number }
   /** The move it stands shut in, the blow that comes after it, and the least single hit that shuts it. */
   | { readonly is: "doors"; readonly on: string; readonly then: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
@@ -46,7 +46,7 @@ export type KingRule =
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
 /** A Courser that looks and sees her with too little on, or did. */
-const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (shows(a.e) === r.on && a.es.enc.player.block < r.under);
+const seesYou = (a: At, r: { readonly on: string; readonly under: number }): boolean => a.mine.in || (shows(a.e) === r.on && !a.mine.flat && a.es.enc.player.block < r.under);
 const others = (a: At, of: string): EnemyState[] => a.es.enc.enemies.filter((e) => e.uid !== a.e.uid && (e.enemy as string) === of);
 
 /** She breaks one, and it tears the other in two: once the turn is over it holds two whole ones again. */
@@ -142,9 +142,16 @@ export const KING: Table<KingRule> = {
     sips: ({ mine }, r) => (mine.in ? 0 : r.might),
     marks: ({ mine }, r) => [mine.in ? { id: "dry", name: "Hit", says: "It takes none of the Might if you moult this turn." } : { id: "thirsty", name: "Not hit yet", says: `If you moult now, it takes ${r.might} of the Might.` }],
   },
-  // in: it saw her Soft.
+  // in: it saw her Soft; flat: a hit has turned its head this turn.
+  // 2026-12-23: 15 Shell was the one answer to its look, and it ended more runs than any other room of the act. A hard hit is the second.
   courses: {
-    words: { name: "Has to stop to see", says: (r) => `It stops to look. If you end that turn with less than ${r.under} Shell on, its next run does double.` },
+    words: { name: "Has to stop to see", says: (r) => `It stops to look. If you end that turn with less than ${r.under} Shell on, its next run does double. One hit of ${r.least} or more turns its head.` },
+    turn: (a) => void (a.mine.flat = false),
+    blow(a, r, hit) {
+      if (hit.foe !== a.e.uid || hit.amount < r.least || a.mine.flat || shows(a.e) !== r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
+      a.mine.flat = true;
+      say(a, "looksAway", 1, "Looks away.");
+    },
     size: (a, r, move, n) => (move !== r.on && seesYou(a, r) ? 2 * n : n),
     dusk(a, r) {
       if (shows(a.e) !== r.on || !seesYou(a, r)) return;
@@ -156,7 +163,7 @@ export const KING: Table<KingRule> = {
       const next = a.order(1), { n, times } = a.hitsNext();
       return [
         ...(seesYou(a, r) ? [{ id: "sees", name: "Sees you", says: "Its run does double." }] : []),
-        { id: "next", name: "Next turn", says: next === r.on ? "It stops to look." : `Runs you down ${n}, ${times} times.` },
+        next === r.on ? { id: "next", name: "Looks next turn", says: "It stops to look." } : { id: "next", name: "Runs next turn", says: `Runs you down ${n}, ${times} times.` },
       ];
     },
   },

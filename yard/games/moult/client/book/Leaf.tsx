@@ -10,6 +10,7 @@ import { floorOf } from "../stage/told.ts";
 import { Border } from "./Border.tsx";
 import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
+import { GROUND } from "../stage/ground.ts";
 import { Field } from "./Field.tsx";
 import type { FieldOf } from "./Field.tsx";
 import type { Free } from "./Falls.tsx";
@@ -34,16 +35,17 @@ export const fieldOf = (ground: string | null): FieldOf => (ground === null ? "g
 
 /** The lines ruled for the words, px of the page: one every so many, and where the first of them stands under figures whose feet are at `feet`. */
 export const RULED = { every: LINE, thick: 1, colour: INK.line, alpha: 0.26 } as const;
-export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 16 + RULED.every;
+export const ruledAt = (feet: number): number => feet + LEAF.under + BORDER + 6;
 
-export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small, again and again, every second time the other way round, so that it goes on where two meet. */ readonly along?: boolean; /** Where nobody stands on it: something falls there now and then. */ readonly free?: Free; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
+export function Miniature(props: { readonly ground: string | null; readonly field: FieldOf; readonly x: number; readonly y: number; readonly w: number; readonly h: number; /** How large its border is painted. */ readonly k?: number; /** A frieze: its ground is painted small, again and again, every second time the other way round, so that it goes on where two meet. */ readonly along?: boolean; /** Where nobody stands on it: something falls there now and then. */ readonly free?: Free; /** Of a fight: how high the plain ground at its foot is, and how far down the painting goes under it. */ readonly foot?: { readonly h: number; readonly lap: number }; /** What lies on the field, behind the ground. */ readonly children?: ReactNode }) {
   const url = props.ground === null ? undefined : GROUNDS[props.ground];
   return (
-    <div className="b-miniature" data-small={(props.k ?? 1) < 0.6 ? "" : undefined} style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${inside(props.k).toFixed(1)}px` } as CSSProperties) }}>
+    <div className="b-miniature" data-small={(props.k ?? 1) < 0.6 ? "" : undefined} style={{ left: props.x, top: props.y, width: props.w, height: props.h, ...(props.k === undefined || props.k === 1 ? {} : { "--in": `${inside(props.k).toFixed(1)}px` } as CSSProperties), ...(props.foot === undefined ? {} : { "--foot": `${props.foot.h - props.foot.lap}px` } as CSSProperties) }}>
       <Field of={props.field} />
       {props.children}
       {url === undefined ? <>{props.along !== true && <Behind field={props.field} />}<div className="b-floor" data-field={props.field} /></> : props.along === true ? <div className="b-ground b-along">{[0, 1, 2, 3].map((i) => <img key={i} src={url} alt="" draggable={false} />)}</div> : <Painting className="b-ground" url={url} lies={ON_FOOT} />}
       {props.free !== undefined && props.ground !== null && <Falls ground={props.ground} free={props.free} />}
+      {props.foot !== undefined && <div className="b-feet" style={{ height: props.foot.h, background: GROUND }} />}
       <Border k={props.k ?? 1} of={props.field} />
     </div>
   );
@@ -66,7 +68,7 @@ function freeOf(figures: StageProps["scene"]["figures"], left: number, w: number
 function Leaf(props: StageProps) {
   const { rect, figures, backdrop, mood } = props.scene, feet = floorOf(figures) ?? rect.h * 0.62;
   const on = onLeaf(rect.w), phone = on === LEAF_PHONE, foot = feet + on.under + BORDER * on.k;
-  const field = fieldOf(backdrop), edge = inside(on.k), shown = { x: on.left + edge, y: on.top + edge, w: rect.w - on.left - on.right - 2 * edge, h: foot - on.top - 2 * edge };
+  const field = fieldOf(backdrop), edge = inside(on.k), shown = { x: on.left + edge, y: on.top + edge, w: rect.w - on.left - on.right - 2 * edge, h: foot - (on.under - on.painted) - on.top - 2 * edge };
   return (
     <div className="b-leaf" aria-hidden="true" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
       {!phone && <>
@@ -74,7 +76,7 @@ function Leaf(props: StageProps) {
         <div className="b-pricks" style={{ left: 7, top: foot + 24, bottom: 12 }} />
         <div className="b-pricks" style={{ right: 7, top: foot + 24, bottom: 12 }} />
       </>}
-      <Miniature ground={backdrop} field={field} x={on.left} y={on.top} w={rect.w - on.left - on.right} h={foot - on.top} k={on.k} free={freeOf(figures, on.left + BORDER * on.k, rect.w - on.left - on.right - 2 * BORDER * on.k)}>
+      <Miniature ground={backdrop} field={field} x={on.left} y={on.top} w={rect.w - on.left - on.right} h={foot - on.top} k={on.k} foot={{ h: on.under - 1 + BORDER * on.k - edge, lap: on.painted - 1 + BORDER * on.k - edge }} free={freeOf(figures, on.left + BORDER * on.k, rect.w - on.left - on.right - 2 * BORDER * on.k)}>
         <Wear of={field} health={mood?.["health"] ?? 1} w={shown.w} h={shown.h} spared={sparedBy(figures, shown, phone)} scale={props.scale} phone={phone} clock={props.clock} still={() => levelOf(props.motion()) === "off"} />
       </Miniature>
     </div>

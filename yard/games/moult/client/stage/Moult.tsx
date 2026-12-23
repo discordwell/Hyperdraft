@@ -95,12 +95,16 @@ export function MoultControl(props: { readonly view: MoultView; readonly enc: En
 }
 
 /** Her four limbs: those she has painted, those she has lost pale. */
+/** What the limbs have of the width of her Shell, beside their word. */
+const LIMBS_W = 144;
 function Limbs(props: { readonly v: MoultView }) {
-  // Eight have the width of her Shell; with more they get smaller, and stay in their row.
-  const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(208 / (limbs + lost)) - 4);
+  // Five stand as large as they are; with more they get smaller, and stay in their row.
+  const { limbs, lost, fewer } = props.v, wide = Math.min(22, Math.floor(LIMBS_W / (limbs + lost)) - 4);
   const tip = useTip({ title: `Limbs ${limbs} of ${limbs + lost}`, line: `${said("moult.limb")}${fewer > 0 ? ` You draw ${fewer} fewer now.` : ""}` });
   return (
-    <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "inline-flex", gap: 4 }}>
+    <span {...tip} data-limbs={limbs} role="img" aria-label={`Limbs ${limbs} of ${limbs + lost}`} style={{ display: "flex", alignItems: "center", gap: 4 }}>
+      {/* As Shell has its word (the lead: "Limbs", in the same line at the same size, 2026-12-23). */}
+      <span style={{ marginRight: "auto", fontSize: "var(--fs-lg)", lineHeight: 1 }}>Limbs</span>
       {Array.from({ length: limbs + lost }, (_, i) => (
         <svg key={i} width={wide} height={wide} viewBox="0 0 24 24" aria-hidden="true" opacity={i < limbs ? 1 : 0.5} dangerouslySetInnerHTML={{ __html: paintOf(i < limbs ? "limb" : "shamClaw") }} />
       ))}
