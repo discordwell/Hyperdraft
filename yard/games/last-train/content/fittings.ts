@@ -30,7 +30,7 @@ export const FITTINGS = {
   spark_arrestor: {
     name: "Spark Arrestor", rarity: "common",
     rules: [{ do: "on", hears: "played", first: 1, then: [{ do: "hit", n: 3 }] }, { do: "while", what: "fewerCinders", n: 1 }],
-    says: "The first card you play each turn also deals {hit} damage. A Highball throws {fewerCinders} fewer Cinder.",
+    says: "The first card you play each turn also deals {hit} damage. A Highball drops {fewerCinders} fewer Cinder.",
   },
   asbestos_gloves: {
     name: "Asbestos Gloves", rarity: "common",
@@ -64,7 +64,8 @@ export const FITTINGS = {
     rules: [{ do: "while", what: "highballCost", n: 0 }, { do: "on", hears: "pass", nth: [2], then: [{ do: "rattle", n: 1, to: "all" }] }],
     says: "A Highball costs no energy. The {on.nth|nth} pass each turn Rattles every foe for {rattle} turn.",
   },
-  ash_pan: { name: "Ash Pan", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
+  // Its picture is a pan heaped with hot ash. Its first name, Ash Pan, is what every train has now (mechanics/ash/pan.ts).
+  ash_pan: { name: "Brazier", rarity: "uncommon", rules: [{ do: "on", hears: "turnStart", every: 3, inFight: true, then: [{ do: "flag", n: 1, to: "all" }] }, { do: "while", what: "cinderHeat", n: 2 }] },
   calf_bell: { name: "Calf Bell", rarity: "uncommon", rules: [{ do: "while", what: "twice", who: "rear" }] },
   steam_dome: {
     name: "Steam Dome", rarity: "uncommon",

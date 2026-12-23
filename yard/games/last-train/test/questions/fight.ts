@@ -22,17 +22,17 @@ import { ashTuning } from "../../mechanics/ash/tuning.ts";
 import { KINDS } from "../../mechanics/train/cards.ts";
 import { trainTuning } from "../../mechanics/train/tuning.ts";
 import { terms } from "../../wiki/terms.ts";
-import type { TrainRun } from "../../mechanics/types.ts";
+import type { AshState, TrainRun } from "../../mechanics/types.ts";
 import { QUESTIONS } from "../../wiki/questions.ts";
-import { TRAIN } from "../../mechanics/types.ts";
+import { ASH, TRAIN } from "../../mechanics/types.ts";
 import { beatBoss, fightTrain, firstFight, take, toNextAct, winFight } from "../helpers/chart-walk.ts";
 import type { Play, Proofs } from "../helpers/proof.ts";
 import { DROVE, ONE, actOf, c, can, canLayNow, car, couples, end, events, fightOf, fires, forecast, healthOf, heat, layNow, many, now, play, seen, townAfter } from "../helpers/proof.ts";
 import type { Sign } from "../helpers/signs.ts";
 import { closedAndOpened, signsOf } from "../helpers/signs.ts";
 import {
-  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
-  sits, spare, strength, strikes, turn,
+  BLAST, HP, KILLER, STRIKE, after, aim, ashEvents, blast, block, blow, boarded, bolted, canPlay, cinders, cindersAre, climbs, deadOn, ended, enemyBlock, energy, fling, foeHp, foesAre, hand, hp, inDeck, kill, loose, pile,
+  panIs, sits, spare, strength, strikes, turn,
 } from "./moves.ts";
 
 const t = trainTuning(game);
@@ -56,6 +56,8 @@ const BRACE = actOf("brace", "played", "block").n;
 const BRACE_CAR = actOf("brace", "coupled", "block").n;
 const COW = actOf("cowcatcher", "played", "block").n;
 const COW_BETTER = actOf("cowcatcher", "played", "block", 1).n;
+/** What a Cinder deals with Slingshot coupled. */
+const SLUNG = (actOf("slingshot", "coupled", "while") as { readonly n: number }).n;
 /** A Switchback's Block. */
 const SWITCHBACK = actOf("switchback", "played", "block").n;
 const SHOVEL_BETTER = actOf("coal_shovel", "played", "heat", 1).n;
@@ -71,7 +73,7 @@ const RAKE = actOf("clinkers_rake", "played", "hit").n;
 const CUT_ENERGY = actOf("cut_loose", "played", "energy").n;
 const RIVET = actOf("rivet_gun", "coupled", "hit").n;
 const POWDER = actOf("powder_car", "played", "hit").n;
-/** The Heat Ash Pan makes from each coupled Cinder. */
+/** The Heat Brazier makes from each coupled Cinder. */
 const PAN = FITTINGS.ash_pan.rules[1].n;
 /** What Swing Coupling deals for each card coupled. */
 const SWING = FITTINGS.swing_coupling.rules[0].then[0].n;
@@ -162,6 +164,7 @@ function stopAt(s: GameState, kind: StopKind): GameState {
   return state;
 }
 const legal = (s: GameState, key: string): boolean => legalAction(game, s, key as never) !== null;
+const inPan = (s: GameState): number => (s.screen.screen === "encounter" ? (s.screen.enc.mech![ASH] as unknown as AshState).pan : 0);
 const cardsOf = (s: GameState, key: string): CardUid[] => deckCards(s.run).filter((x) => x.card === key).map((x) => x.uid);
 
 export const PROOFS: Proofs = {
@@ -239,7 +242,7 @@ export const PROOFS: Proofs = {
   },
   "cinder-draw": {
     says: "yes",
-    shows: "Two carriages activate in a Highball. Turn 3 draws its Cinder and four cards, where it drew five with no Highball.",
+    shows: "Two carriages activate in a Highball. Its Cinder is in the ash pan and turn 3 draws the five cards it draws with no Highball. Where turn 3's draw shuffles, the Cinder drawn is one of its five.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(13)]),
@@ -247,26 +250,59 @@ export const PROOFS: Proofs = {
           end("{Head1}@1,{Head2}@2"),
           now(pile("draw", "Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
           end(":hb"),
-          now(ashEvents("thrown:1", "landed:1"), cindersAre(1), pile("draw", "Spare13"), canPlay("Spare9", true), canPlay("Spare10", true), canPlay("Spare11", true), canPlay("Spare12", true)),
+          now(ashEvents("dropped:1"), panIs(1), cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13")),
         ],
       },
       {
         setup: fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(13)]),
         script: [end("{Head1}@1,{Head2}@2"), end(), now(cindersAre(0), pile("draw"), hand("Spare9", "Spare10", "Spare11", "Spare12", "Spare13"))],
       },
+      {
+        setup: { ...fightOf("a2_model", ONE, [c("Head1", "headbutt"), c("Head2", "headbutt"), ...spare(8)]), shuffles: [["Head1", "Head2", ...spare(8).map((d) => d.label)], ["#11", ...spare(8).map((d) => d.label)]] },
+        script: [end("{Head1}@1,{Head2}@2"), end(":hb"), now(ashEvents("dropped:1", "tipped:1"), panIs(0), cindersAre(1), hand("#11", "Spare1", "Spare2", "Spare3", "Spare4"))],
+      },
+    ],
+  },
+  "pan-back": {
+    says: "fact",
+    shows: "A Highball's Cinder stays in the ash pan while the draw pile lasts, turn after turn, and goes in with the discard pile as that is shuffled.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(19)]),
+        script: [end("{Head}@1:hb"), now(ashEvents("dropped:1"), panIs(1)), end(), now(ashEvents(), panIs(1)), end(), now(ashEvents(), panIs(1)), end(), now(ashEvents("tipped:1"), panIs(0))],
+      },
+    ],
+  },
+  "pan-burn": {
+    says: "no",
+    shows: "With a Cinder in the ash pan and none in hand, the turn ends and only Model One's hits cost health.",
+    plays: [{ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(19)]), script: [end("{Head}@1:hb"), now(panIs(1), hp(HP - CLUB[0])), end(), now(ashEvents(), panIs(1), hp(HP - CLUB[0] - CLUB[1]))] }],
+  },
+  "pan-use": {
+    says: "yes",
+    shows: "Clinker's Rake with a Cinder in the hand and one in the ash pan burns the one in the hand, and a second Rake the one in the pan. With Slingshot coupled a Cinder is thrown out of the pan at Model One for its damage and no energy.",
+    plays: [
+      {
+        setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Rake1", "clinkers_rake"), c("Rake2", "clinkers_rake"), ...cinders(1), ...spare(12, 5)]),
+        script: [end("{Head}@1:hb"), now(panIs(1), cindersAre(1)), play("Rake1", "One"), now(panIs(1), cindersAre(0)), play("Rake2", "One"), now(panIs(0), cindersAre(0))],
+      },
+      {
+        setup: fightOf("a2_model", ONE, [c("Sling", "slingshot"), ...spare(19)]),
+        script: [end("{Sling}@1:hb"), now(panIs(1), energy(eco.energy), foeHp("One", healthOf("model_one"))), fling(1), now(panIs(0), energy(eco.energy), foeHp("One", healthOf("model_one") - SLUNG))],
+      },
     ],
   },
   "cinder-why": {
     says: "fact",
-    shows: `A Highball with a carriage throws one, and so does Wide open. Open Her Up played throws them as its Highball does, and Blowdown played throws ${BLOWS}. As carriages, each of the two throws one as it couples and one in the pass. The cards that throw any, played or laid, are those the answer names, and no foe in any fight throws one.`,
+    shows: `A Highball with a carriage drops one, and so does Wide open. Open Her Up played drops them as its Highball does, and Blowdown played drops ${BLOWS}. As carriages, each of the two drops one as it couples and one in the pass. The cards that give any, played or laid, are those the answer names, and no foe in any fight gives one.`,
     plays: [
-      ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("thrown:1", "landed:1"), cindersAre(1))] })),
-      { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), end(), now(ashEvents("thrown:1", "landed:1"), cindersAre(1))] },
-      { setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(14)]), script: [play("Blow"), end(), now(ashEvents(`thrown:${BLOWS}`, `landed:${BLOWS}`), cindersAre(BLOWS))] },
+      ...([":hb", ":wo"] as const).map((lever): Play => ({ setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), now(cindersAre(0)), end(lever), now(ashEvents("dropped:1"), panIs(1))] })),
+      { setup: fightOf("a2_model", ONE, [c("Head", "headbutt"), ...spare(4), c("Open", "open_her_up"), ...spare(9, 5)]), script: [end("{Head}@1"), play("Open"), now(ashEvents("dropped:1"), panIs(1))] },
+      { setup: fightOf("a2_model", ONE, [c("Blow", "blowdown"), ...spare(14)]), script: [play("Blow"), now(ashEvents(`dropped:${BLOWS}`), panIs(BLOWS))] },
       ...(["open_her_up", "blowdown"] as const).map((k): Play => ({
-        // The one thrown as it couples lands on turn 2's draw and burns as that turn ends. The one thrown in the pass lands on turn 3's.
+        // One as it couples and one in the pass, then one in the next pass.
         setup: fightOf("a2_model", ONE, [c("Card", k), ...spare(14)]),
-        script: [end("{Card}@1"), now(ashEvents("thrown:1", "landed:1")), end(), now(ashEvents("burned:1/#16", "thrown:1", "landed:1"))],
+        script: [end("{Card}@1"), now(ashEvents("dropped:1", "dropped:1")), end(), now(ashEvents("dropped:1"), panIs(3))],
       })),
     ],
     run: () => {
@@ -275,7 +311,7 @@ export const PROOFS: Proofs = {
         const dealt = buildExampleState(game, fightOf("a2_model", ONE, [c("Card", key), ...spare(14)]));
         const played = observe(game, dealt).legal.find((l) => /^play:1(:|$)/.test(l.key))?.key;
         const mid = played === undefined ? null : take(dealt, played).state;
-        for (const s of [take(dealt, "endTurn:1@1").state, ...(mid === null ? [] : [mid, take(mid, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0) throws.add(key);
+        for (const s of [take(dealt, "endTurn:1@1").state, ...(mid === null ? [] : [mid, take(mid, "endTurn:").state])]) if (cardsOf(s, CINDER).length > 0 || inPan(s) > 0) throws.add(key);
       }
       const { a } = QUESTIONS["t:cinder"]!.find((q) => q.id === "cinder-why")!;
       expect([...throws].sort()).toEqual((Object.keys(KINDS) as CardKey[]).filter((k) => a.includes(KINDS[k].name)).sort());
@@ -283,14 +319,14 @@ export const PROOFS: Proofs = {
         let s = buildExampleState(game, fightOf(room as FightKey, Object.fromEntries(foes.map((_, i) => [`Foe${i + 1}`, i + 1])), spare(15)));
         for (let turn = 1; turn <= 6 && s.screen.screen === "encounter"; turn++) {
           s = take(s, turn === 1 ? "endTurn:1@1,2@2,3@3" : "endTurn:").state;
-          expect(cardsOf(s, CINDER), room).toEqual([]);
+          expect([cardsOf(s, CINDER), inPan(s)], room).toEqual([[], 0]);
         }
       }
     },
   },
   "cinder-gone": {
     says: "no",
-    shows: "A Highball throws a Cinder into the fight's deck. The fight won, the deck is the ten cards it was.",
+    shows: "A Highball's Cinder is shuffled into the fight's deck. The fight won, the deck is the ten cards it was.",
     run: () => {
       const deck = [c("Head1", "headbutt"), c("Head2", "headbutt"), ...many("More", "headbutt", 3), ...spare(5)];
       let s = buildExampleState(game, fightOf("a2_model", ONE, deck));
@@ -314,19 +350,19 @@ export const PROOFS: Proofs = {
   },
   "cinder-hopper": {
     says: "yes",
-    shows: "Ash Hopper laid with two Cinders in hand burns both as it couples, one drawn next turn in the pass, and one drawn after the pass in a Highball. No health goes to a burn.",
+    shows: "Ash Hopper laid with two Cinders in hand burns both as it couples, one drawn next turn in the pass, and one drawn after the pass in a Highball. The one that Highball drops burns out of the ash pan in the next pass. No health goes to a burn.",
     plays: [
       {
         setup: fightOf("a2_model", ONE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(2), ...cinders(1, 3), c("Mail", "mail_car"), ...spare(3, 3), ...cinders(1, 4), ...spare(8, 6)]),
         script: [
           end("{Hopper}@1"),
           // The first two as it couples, and the third, drawn as turn 2 starts.
-          now(ashEvents(), hp(HP - CLUB[0]), cindersAre(1), foeHp("One", healthOf("model_one") - 3 * HOPPER)),
-          // Mail Car draws the fourth, and the Highball burns it; the one the Highball threw is drawn and burns in the next pass. Your health is short only of Model One's hits.
+          now(ashEvents(), hp(HP - CLUB[0]), cindersAre(0), foeHp("One", healthOf("model_one") - 3 * HOPPER)),
+          // Mail Car draws the fourth, and the Highball burns it; the one the Highball drops burns in the next pass, out of the pan. Your health is short only of Model One's hits.
           play("Mail"),
           now(cindersAre(1)),
           end(":hb"),
-          now(ashEvents("thrown:1", "landed:1"), foeHp("One", healthOf("model_one") - 5 * HOPPER), hp(HP - CLUB[0] - CLUB[1]), cindersAre(0)),
+          now(ashEvents("dropped:1", "out:1/#20"), panIs(0), foeHp("One", healthOf("model_one") - 5 * HOPPER), hp(HP - CLUB[0] - CLUB[1]), cindersAre(0)),
         ],
       },
     ],
@@ -341,7 +377,7 @@ export const PROOFS: Proofs = {
   },
   "ash-good": {
     says: "yes",
-    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two to hit for ${RAKE} and draws a card. With Ash Pan two Cinders riding make ${2 * PAN} Heat in each pass, and none without it.`,
+    shows: `Ash Hopper played hits for ${HOPPER_PLAYED} for each of two Cinders. Clinker's Rake burns one of two to hit for ${RAKE} and draws a card. With Brazier two Cinders riding make ${2 * PAN} Heat in each pass, and none without it.`,
     plays: [
       {
         setup: fightOf("a3_drovers", DROVE, [c("Hopper", "ash_hopper"), ...cinders(2), ...spare(7)]),
@@ -378,7 +414,7 @@ export const PROOFS: Proofs = {
   },
   "ash-pan-drag": {
     says: "yes",
-    shows: `Ash Pan's ${PAN} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
+    shows: `Brazier's ${PAN} Heat comes in the pass from a Cinder the Rail Gang's Drag holds, and from one a Rustler stands on.`,
     plays: [
       { setup: fightOf("a2_gang", GANG, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "drag"), seen("heat", PAN))] },
       { setup: fightOf("a1_rustlers", RUSTLERS, [...cinders(1), ...spare(9)], bolted("ash_pan")), script: [end("{Ash1}@1"), now(sits(1, "boarder"), seen("heat", PAN))] },

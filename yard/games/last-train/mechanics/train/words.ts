@@ -68,13 +68,14 @@ function burnWith(game: Game, relics: readonly string[]): number {
 }
 
 /**
- * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). `burn`: what
+ * The Cinder's words, at the game's numbers (3.6; the ash's `burn` and fork F2's arm, the train's lay floor). What it does
+ * held is the owner's own sentence (2026-12-23): "if you still hold it when your turn ends, it burns you for 2 and is gone". `burn`: what
  * it burns her for, less where a fitting she has softens it. `played`: the damage it deals where something lets it be
  * played now, or null. Regression (a player's look, 2026-12-22): the face named the Gloves in a fight that has none, in so
  * many words that its picture was a strip.
  */
 export function cinderWords(t: TrainTuning = TRAIN_TUNING, a: AshTuning = ASH_TUNING, burn: number = a.burn, played: number | null = null): string {
-  const held = a.cinders === "burn" ? `In your hand as your turn ends, it burns you for ${burn}.` : "In your hand as your turn ends, it goes to your discard pile and stays.";
+  const held = `If you still hold it when your turn ends, it burns you for ${burn} and ${a.cinders === "burn" ? "is gone" : "goes to your discard pile"}.`;
   return `${played === null ? "Can't be played." : `Play: Deal ${played} damage, and it's gone.`} ${held} Lay it for ${t.layFloor} as a dead carriage.`;
 }
 

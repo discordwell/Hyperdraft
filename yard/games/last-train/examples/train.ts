@@ -612,13 +612,14 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
     title: "The Rail Gang, played card for card: Coal Shovel and Steam Hammer coupled on turn 1, Salvage Crew on turn 2, and two Highballs fell the Gang on turn 4 with Daisy at 51",
     teaches: [],
     // content/keys.ts `EXAMPLE`: the Rail Gang, Daisy at 80, four carriages, the starter and the owner's three. The
-    // two shuffles are test/example.test.ts's, so each hand is section 9's.
+    // shuffles are test/example.test.ts's, so each hand is section 9's.
     setup: fightOf("a2_gang", { Gang: 1 }, [...many("Head", "headbutt", 5), ...many("Brace", "brace", 5), c("Shovel", "coal_shovel"), c("Hammer", "steam_hammer"), c("Crew", "salvage_crew")], {
       hp: EXAMPLE.hp,
       mech: flatcars(EXAMPLE.flatcars),
       shuffles: [
         ["Shovel", "Hammer", "Head1", "Brace1", "Brace2", "Crew", "Head2", "Head3", "Head4", "Brace3", "Head5", "Brace4", "Brace5"],
         ["Head1", "Head2", "Brace1", "Brace2", "Head3", "Head4", "Brace3"],
+        ["#14", "#15", "Head5", "Brace4", "Brace5", "Head1", "Head2"],
       ],
     }),
     script: [
@@ -632,7 +633,7 @@ export const TRAIN_EXAMPLES: readonly ModuleExample[] = [
       play("Head3", "Gang"),
       end("{Crew}@4"),
       { expect: [{ check: "enemyHp", enemy: "Gang", is: 72 }, { check: "hp", is: 62 }, seen("heat", 5), seen("drag", 1), { check: "pile", pile: "exhausted", is: ["Shovel", "Hammer", "Crew"] }] },
-      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders.
+      // Turn 3: two Headbutts, then a Highball: the whole train past the Drag, the Crew's card kept for turn 4, and two Cinders in the ash pan. Turn 4's sixth card shuffles them in.
       play("Head5", "Gang"),
       play("Head1", "Gang"),
       end(":hb"),

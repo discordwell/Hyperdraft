@@ -99,8 +99,7 @@ export const PROOFS: Proofs = {
           end(":wo"),
           now(events("wide:2", lit("Head1", 1, 2), lit("Head2", 2, 2), ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "highball:2", ...twice("Head1", 1, BUTT), ...twice("Head2", 2, BUTT), "run:2")),
           end(),
-          // The Highball's Cinder burns in the hand.
-          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "burned:1/#21", "held:1", "run:0"), car(1, null), car(2, null)),
+          now(events(burnsUp("Head1", 1), burnsUp("Head2", 2), "run:0"), car(1, null), car(2, null)),
         ],
       },
       { setup: town([c("Head", "headbutt"), ...spare(14)]), script: [end("{Head}@1"), play("Spare5"), now(energy(2), can(":hb", true), can(":wo", false)), play("Spare6"), now(energy(t.highball), can(":hb", true), can(":wo", false))] },
@@ -117,8 +116,8 @@ export const PROOFS: Proofs = {
           end(":wo"),
           now(car(1, "brace"), car(2, "brace"), foeHp("One", healthOf("model_one"))),
           end(),
-          // The turn's hand but for the Cinder, which burned, follows them.
-          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(4, 9)))),
+          // The turn's hand follows them.
+          after(foeHp("One", healthOf("model_one") - 2 * t.burnUp), pile("discard", ...labels(spare(8)), "Rail1", "Rail2", ...labels(spare(5, 9)))),
           now(car(1, null), car(2, null)),
         ],
       },
@@ -136,10 +135,10 @@ export const PROOFS: Proofs = {
   },
   "wide-cinders": {
     says: "no",
-    shows: "Three carriages throw two Cinders in a Highball and two in Wide open, where each activates twice.",
+    shows: "Three carriages drop two Cinders in a Highball and two in Wide open, where each activates twice.",
     plays: [":hb", ":wo"].map((lever): Play => ({
       setup: town([...many("Rail", "brace", 3), ...spare(12)]),
-      script: [end("{Rail1}@1,{Rail2}@2,{Rail3}@3"), end(lever), now(ashEvents("thrown:2", "landed:2"))],
+      script: [end("{Rail1}@1,{Rail2}@2,{Rail3}@3"), end(lever), now(ashEvents("dropped:2"))],
     })),
   },
   "wide-empty": {
@@ -365,7 +364,7 @@ export const PROOFS: Proofs = {
           play("Oil"),
           end(),
           end("{Late}@2:hb"),
-          now(events(couples("Late", 2), ...fires("Late", 2, [], BUTT), ...twice("Head", 1, BUTT), ...fires("Late", 2, [], BUTT), burnsUp("Head", 1), "burned:1/Ash1", "held:1", "highball:2", ...fires("Late", 2, [], BUTT), "run:1")),
+          now(events(couples("Late", 2), ...fires("Late", 2, [], BUTT), ...twice("Head", 1, BUTT), ...fires("Late", 2, [], BUTT), "highball:2", burnsUp("Head", 1), "burned:1/Ash1", "held:1", ...fires("Late", 2, [], BUTT), "run:1")),
         ],
       },
     ],

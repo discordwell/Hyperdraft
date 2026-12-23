@@ -363,7 +363,7 @@ describe("the ash's one count", () => {
 // ---- what a player sees -------------------------------------------------------------------------------------------------
 
 describe("the ash's words", () => {
-  const view = (v: Partial<AshView>): Json => ({ pan: 0, tips: false, owed: 0, burn: T.burn, ...v }) as unknown as Json;
+  const view = (v: Partial<AshView>): Json => ({ pan: 0, held: 0, tips: false, owed: 0, burn: T.burn, ...v }) as unknown as Json;
 
   it("the pan's number and when it comes back; with nothing in it, nothing", () => {
     expect(ashNarrate(view({ pan: 3 }))).toEqual(["Your ash pan: 3 Cinders. They come back when you shuffle."]);
@@ -373,9 +373,9 @@ describe("the ash's words", () => {
 
   it("observe reads the fight: the pan tips once the next draw takes more than the draw pile holds", () => {
     const two = whistle(fight(), "hb:5").state;
-    expect(ash.observe!(read(two), ashIn(two)), "five drawn of ten: the next draw finds none").toEqual({ pan: 3, tips: true, owed: 0, burn: T.burn });
+    expect(ash.observe!(read(two), ashIn(two)), "five drawn of ten: the next draw finds none").toEqual({ pan: 3, held: 0, tips: true, owed: 0, burn: T.burn });
     const first = edit(fight(), (es) => dropCinders(es, 2));
-    expect(ash.observe!(read(first), ashIn(first)), "five are left for the next draw").toEqual({ pan: 2, tips: false, owed: 0, burn: T.burn });
+    expect(ash.observe!(read(first), ashIn(first)), "five are left for the next draw").toEqual({ pan: 2, held: 0, tips: false, owed: 0, burn: T.burn });
   });
 
   it("its lines for its events, told in the log", () => {

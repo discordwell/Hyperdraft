@@ -137,10 +137,10 @@ function cinderFaults(game: Game): MechFault[] {
 // ---- what a player sees ----------------------------------------------------------------------------------------------
 
 /**
- * `observe`'s view: the Cinders in the ash pan, whether the coming turn's draw will bring them back as things stand
- * (`tips`), the Cinders owed to the next draw (the arm `lands: "top"`), and the health each one held burns for.
+ * `observe`'s view: the Cinders in the ash pan and those in the hand, whether the coming turn's draw will bring the pan's
+ * back as things stand (`tips`), the Cinders owed to the next draw (the arm `lands: "top"`), and the health each one held burns for.
  */
-export type AshView = { readonly pan: number; readonly tips: boolean; readonly owed: number; readonly burn: number };
+export type AshView = { readonly pan: number; readonly held: number; readonly tips: boolean; readonly owed: number; readonly burn: number };
 
 const cinders = (n: number): string => `${n} ${n === 1 ? "Cinder" : "Cinders"}`;
 
@@ -212,7 +212,7 @@ export const ash: Mechanic<AshState> = {
   value: (es, s) => ashValue(es, s),
   counts: ASH_COUNTS,
   observe: (es, s) => {
-    const view: AshView = { pan: s.pan, tips: s.pan > 0 && drawsPast(es) > 0, owed: s.owed, burn: burnOf(es) };
+    const view: AshView = { pan: s.pan, held: es.enc.piles.hand.filter((h) => isCinder(es, h.uid)).length, tips: s.pan > 0 && drawsPast(es) > 0, owed: s.owed, burn: burnOf(es) };
     return view as unknown as Json;
   },
   narrate: (view) => ashNarrate(view),

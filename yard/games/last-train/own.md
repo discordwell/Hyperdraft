@@ -91,7 +91,7 @@ So where his first message says Cow Hell, the last of these holds: Hell is the o
 **Its one tension, in a sentence a player would say:** "I could burn the whole train to finish this now, but look at what I've built."
 
 A card on a carriage works by itself every turn, so the train is worth more the longer it stands. Wide Open sets it alight: every carriage
-works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the next hand. Every card, foe, fitting
+works twice this turn and twice the next, and then it is gone. A Highball is the small one, one more run of the train for Cinders in the ash pan. Every card, foe, fitting
 and stop pushes on when to spend the train, or belongs to another game.
 
 **What only this game does:** a card is used in one of two ways, played or coupled to the train, and the cards coupled work by themselves, front to back, every turn. The turn ends by a lever: END TURN, a Highball that runs the train once more, or Wide Open, which sets it alight and leaves her with none. The page is a train in a running land. Going into it now, not all of it up yet: health, deck and money stand on the cars they belong to, with no strip on top; a card is a ticket, torn at its holes when it is coupled; a reward comes on a flatcar and the lever is the way on; a boss is heard as a second set of wheels, falls into step beside her, and has his name turned up on a station board; near death her own cow bell is heard; a card is made better by turning its bolts; a lost run is its ticket, punched at every stop and torn where she fell. It counts in Heat, in Cinders and in small sums of money by five.

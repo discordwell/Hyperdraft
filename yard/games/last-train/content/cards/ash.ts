@@ -1,4 +1,4 @@
-// Ash: Highballs, and the Cinders they throw.
+// Ash: Highballs, and the Cinders they drop into the ash pan (mechanics/ash/pan.ts).
 
 import type { CardRows } from "../../mechanics/train/cards.ts";
 

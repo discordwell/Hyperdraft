@@ -487,7 +487,7 @@ describe("what a fitting makes of the pass", () => {
     expect([fired(events), said.cars.map((c) => c.deals.map((d) => d.n))]).toEqual([[1, 2], [[2], [4]]]);
   });
 
-  it("a Highball makes one more pass, throws the Cinders of one, and holds Drag off for both", () => {
+  it("a Highball makes one more pass, drops the Cinders of one, and holds Drag off for both", () => {
     const game = gameWith({}, bolts({ do: "while", what: "morePasses", n: 1 }));
     const plain = gameWith({}, bolts());
     const thrown = (g: Game) => {

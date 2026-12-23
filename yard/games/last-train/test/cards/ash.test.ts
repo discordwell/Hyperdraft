@@ -17,7 +17,7 @@ describe("the Ash cards", () => {
     ash_blanket: { says: "Play: Gain # Block, plus # for each Cinder you have. Couple: Gain # Block. Whenever a Cinder burns, gain # Block.", grows: [SCALE_COUNTS.cinders] },
     open_her_up: {
       says: "Play: Highball now. Couple: Activate the carriage behind and drop # Cinder into your ash pan.",
-      plus: "Play: Highball now. It throws no Cinders. Couple: Activate the carriage behind twice and drop # Cinder into your ash pan.",
+      plus: "Play: Highball now. It drops no Cinders. Couple: Activate the carriage behind twice and drop # Cinder into your ash pan.",
     },
     ash_hopper: {
       says: "Play: Burn every Cinder you have. Deal # damage for each; without one, deal #. Couple: Burn every Cinder you have. Deal # damage for each.",
