@@ -67,4 +67,5 @@ and `yard/design/broadside/grid/lesson/` makes the refresher's positions. Use th
 what that README asks for, `start` and `see` in its form, in place of the list above. For another kind of fight, copy the shape of
 `minds.mjs`: a plan is the keys before 'end', every player weighs the same plans, and only what it looks at afterwards differs.
 
-Then the link goes to the owner. A judge reads it after that.
+The link goes to the owner as soon as the fight can be played to its end. Meanwhile a stranger plays it, with no word from you, and tells its rules back: what they
+can't say, the lesson and the page don't show yet, and that is the next version.

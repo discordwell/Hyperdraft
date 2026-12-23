@@ -472,7 +472,8 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   // The kind it is a trick of here: a plain card is one of the spot's under Locals Only.
   const kind = d === null ? null : isPlain(d, h.tier) ? (locals ? (mech.line.spot.kinds[0] ?? null) : null) : d.kind;
   if (d !== null && (kind !== null || !isPlain(d, h.tier))) {
-    if (m.sign !== null && kind === m.sign.kind) return { glyph: `no-${m.sign.kind}`, says: `\u2212${m.sign.hits}` };
+    const ban = m.bans.find((b) => b.kind === kind);
+    if (ban !== undefined) return { glyph: `no-${ban.kind}`, says: `\u2212${ban.hits}` };
     if (m.hush?.next === true) return { glyph: "hush", says: "0" };
     if (m.long?.left === 0) return { glyph: "long", says: `\u2212${m.long.hits}` };
     if (mech.line.board?.on === "no" && kind !== null && kind === mech.line.board.refused) return { glyph: `no-${kind}`, says: "0" };

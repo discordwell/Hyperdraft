@@ -51,15 +51,16 @@ function wagonRig(step: Step) {
   hull.position.y = -.5;
   hull.scale.setScalar(1/198);
   const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull);
+  const rests = restsOn(hull);
   let dead = false;
   const put = (t: number, kick: number, h: number, over: number) => {
     // A blow rocks it on its track and no more: it is as heavy as what is in it.
     const lean = h*-.085+.044*kick;
     const down = tips(over), z = lean*(1-Math.min(1,over*4))-down;
     hull.rotation.set(0, .38-kick*.24, z);
-    // It goes over on the edge of its track, which slides out from under it: it comes down where it stood, inside the gate.
-    hull.position.y = -.5 + EDGE*Math.abs(Math.sin(z))/198;
-    hull.position.x = .03*h*(1-over) - 52*Math.sin(down)/198;
+    // It goes over on whatever of it is lowest, and its track slides out from under it: it comes down where it stood, inside the gate.
+    hull.position.y = -.5 + rests(-z)/198;
+    hull.position.x = .03*h*(1-over) - 104*Math.sin(down)/198;
     cannon.position.x = kick*31;
     cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
     chest.show(t, over);
@@ -77,8 +78,20 @@ function wagonRig(step: Step) {
 }
 /** When it goes, and when it is down, of its end: the two knocks of `boss.falls` (audio/patches.ts; beats.tsx `END`). */
 const GOES = .4, LIES = .686;
-/** Half the width it goes over on. */
-const EDGE = 93;
+/** How far a thing leaned over to its right has to be lifted for the lowest of it to lie on the ground it stood on, by the angle in radians. */
+function restsOn(hull: T.Group): (angle: number) => number {
+  const STEPS = 48, most = Math.PI/2, low = new Array<number>(STEPS+1).fill(0), at = new T.Vector3(), into = new T.Matrix4();
+  hull.updateMatrixWorld(true); const back = hull.matrixWorld.clone().invert();
+  hull.traverse((o) => {
+    const p = (o as T.Mesh).geometry?.getAttribute('position');
+    if (p === undefined) return;
+    into.multiplyMatrices(back, o.matrixWorld);
+    for (let i = 0; i<p.count; i++) { at.fromBufferAttribute(p as T.BufferAttribute, i).applyMatrix4(into); for (let k = 0; k<=STEPS; k++) { const a = most*k/STEPS; low[k] = Math.max(low[k]!, at.x*Math.sin(a)-at.y*Math.cos(a)); } }
+  });
+  // It stands in the ground by this much already.
+  const stood = low[0]!;
+  return (angle) => { const k = Math.min(STEPS, Math.abs(angle)/most*STEPS), i = Math.floor(k); return low[i]!+(low[Math.min(STEPS, i+1)]!-low[i]!)*(k-i)-stood; };
+}
 /** How far over it is, in radians, at `u` of its end: it hangs where the blow left it, goes, knocks, and gives a little once. */
 const tips = (u: number): number => {
   const all = 1.46;

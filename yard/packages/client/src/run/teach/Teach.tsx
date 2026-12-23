@@ -48,11 +48,11 @@ const PANEL_W = 380;
 export function panelRect(m: Pick<EncounterModel, "layout">, closed: boolean): Rect {
   const l = m.layout;
   if (closed) {
-    const { file, stamp } = closedAt(l.backdrop);
-    const y = file.y + file.h + stamp.letters * 0.2;
+    const { file, stamp } = closedAt(l.backdrop, true);
+    const y = file.y + file.h + stamp.letters * 0.35;
     const w = l.phone === true ? l.backdrop.w * 0.5 : PANEL_W * l.u;
     // On a desk off the middle, where a foe who is left stands.
-    return { x: stamp.x - (l.phone === true ? w / 2 : w), y, w, h: l.bottom.y + l.bottom.h - y - 8 };
+    return { x: l.phone === true ? file.x : l.backdrop.w / 2 - w, y, w, h: l.bottom.y + l.bottom.h - y - 8 };
   }
   if (l.phone === true) {
     // The room between Augie and the first of the foes, under the band and the sign at the door.

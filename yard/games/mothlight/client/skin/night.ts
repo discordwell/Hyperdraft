@@ -281,6 +281,8 @@ function makePictures(band: boolean) {
   return { clouds: cloudMap(random), ripples: rippleMap(random), stars: starMap(random), face: moonMap(random), fog: fogMap(random), dot: dot(), band: bandMap(random, band) };
 }
 
+/** Draws a scene as its camera sees it, or has it compiled (show.ts). */
+export type Render = (scene: THREE.Scene, camera: THREE.Camera) => void;
 export type NightWorld = ReturnType<typeof makeNight>;
 
 /** `beacons`: how many burn already, far off. The others of the three stand out there with no light in them. */
@@ -549,14 +551,14 @@ export function makeNight(act: number, beacons: number) {
   }
 
   /** The shore's picture upside down in the water; `also` draws what stands before it in the same picture. */
-  function reflect(renderer: THREE.WebGLRenderer, ground: number, also: () => void) {
+  function reflect(renderer: THREE.WebGLRenderer, ground: number, render: Render, also: () => void) {
     const shown = [sky, sea, ...banks.map((b) => b.mesh), ...[...elsewhere.values()].map((p) => p.back)].map((m) => [m, m.visible] as const);
     for (const [m] of shown) m.visible = false;
     land.scale.y = -1;
     renderer.setRenderTarget(mirror);
     renderer.setClearColor(0x000000, 0);
     renderer.clear();
-    renderer.render(scene, camera);
+    render(scene, camera);
     renderer.clearDepth();
     also();
     renderer.setRenderTarget(null);
@@ -578,7 +580,7 @@ export function makeNight(act: number, beacons: number) {
     /** Where the moon is on the glass, across. */
     moonAt: () => moonNow.x,
     place: () => here,
-    draw: (renderer: THREE.WebGLRenderer) => renderer.render(scene, camera),
+    draw: (render: Render) => render(scene, camera),
     destroy: () => mirror.dispose(),
   };
 }

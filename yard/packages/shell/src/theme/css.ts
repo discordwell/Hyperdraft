@@ -226,7 +226,7 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
   [data-hand-card]:hover > button::after { content: ""; position: absolute; inset: 100% 0 -8px; }
 }
 /* The first lesson's box (lesson/lesson.tsx) stands where the run's bar does, and what it waits for is marked. A game's own rule stands over these. */
-:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; user-select: none; }
+:where([data-region="lesson"]) { position: absolute; z-index: calc(var(--z-flight) + 5); top: 0; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 0 20px; padding: 2px 4px 2px 16px; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hard); font-size: var(--fs-lg); line-height: 1.25; text-transform: none; }
 :where([data-region="lesson"]) > :where(p) { margin: 0; text-wrap: balance; }
 :where([data-region="lesson"]) > :where(span) { flex: none; display: flex; align-items: baseline; gap: 8px; }
 :where([data-region="lesson"] small) { font-size: var(--fs-sm); }
