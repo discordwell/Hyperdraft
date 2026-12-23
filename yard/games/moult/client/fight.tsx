@@ -65,14 +65,14 @@ function foeRect(f: Placed): Rect {
 
 /** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`), and a row's height with its gap. */
 const markWide = (c: PlateModel["statuses"][number]): number => 33 + (c.shown === "none" ? 0 : 1 + 10.5 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
-/** Where a plate stands: a second row of marks lifts it, so that its foot is never on the hand. */
-function plateRect(r: Rect, marks: PlateModel["statuses"]): Rect {
+/** Where a plate stands: a second row of marks lifts it, and so does a foe's Shell, which is taller than its numbers: its foot is never on the hand. */
+function plateRect(r: Rect, { statuses: marks, block }: PlateModel): Rect {
   let rows = 1, at = 0;
   for (const w of marks.map(markWide)) {
     if (at > 0 && at + w > r.w - 9) { rows += 1; at = 0; }
     at += w + 4;
   }
-  return { ...r, y: r.y - ROW * (rows - 1) };
+  return { ...r, y: r.y - ROW * (rows - 1) - (block > 0 ? 6 : 0) };
 }
 
 /** All of a beast, from over its head to its feet: its words open beside it, never on it. */
@@ -410,7 +410,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
-      <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine.statuses)} clear />
+      <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
       {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} />}
       {enemies.map((e) => {
@@ -436,7 +436,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               {across !== null && <span style={{ position: "absolute", ...(besides(f) ? { left: "calc(100% + 10px)", bottom: 0 } : { left: "50%", bottom: "calc(100% + 6px)", translate: "-50% 0" }), whiteSpace: "nowrap" }}><OtherBlow intent={across} soft={!bare} /></span>}
             </div>
             {left !== undefined && left > 0 && <OnBack n={left} f={f} />}
-            <Plate plate={plate} name={e.name} rect={phone ? f.plate : plateRect(f.plate, plate.statuses)} clear />
+            <Plate plate={plate} name={e.name} rect={phone ? f.plate : plateRect(f.plate, plate)} clear />
             {heldWays.map((w) => {
               const after = tries?.[w.key as string]?.[e.uid];
               const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;
