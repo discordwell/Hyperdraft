@@ -14,12 +14,14 @@ import type { CourseKeepsake } from "../../mechanics/course/keepsakes.ts";
 import { KEEPSAKE_WORDS, keepsakeId } from "../../mechanics/course/keepsakes.ts";
 import { NOISE_KEEPSAKES } from "../../mechanics/noise/keepsakes.ts";
 import { KEEPSAKE_POOL } from "../pool/skeleton.ts";
+import type { KeepsakeSkeleton } from "../pool/skeleton.ts";
 import { CORE_PASSIVES } from "./core.ts";
 
 /** A keepsake as the pack holds it: its skeleton's name and rarity, core's passives where it has any, and its words. */
 function keepsake(key: CourseKeepsake): RelicDef {
   const k = KEEPSAKE_POOL[key];
-  return { id: relicId(keepsakeId(key)), name: k.name, rarity: k.rarity, passives: CORE_PASSIVES[key] ?? { triggers: [], statics: [] }, says: KEEPSAKE_WORDS[key] };
+  const { acts } = k as KeepsakeSkeleton;
+  return { id: relicId(keepsakeId(key)), name: k.name, rarity: k.rarity, passives: CORE_PASSIVES[key] ?? { triggers: [], statics: [] }, says: KEEPSAKE_WORDS[key], ...(acts === undefined ? {} : { acts }) };
 }
 
 /**

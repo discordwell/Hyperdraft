@@ -11,6 +11,8 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
+import { DEALS } from "../../deals/index.ts";
+import { lostInAct3 } from "../facts.tsx";
 import client from "../index.tsx";
 import { INK } from "../skin.tsx";
 import { mineStyle } from "../skin/theatre.tsx";
@@ -40,6 +42,8 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     expect(said).toContain("Rubble");
     // Act one is on Hard as Regular has it (content/hard.ts), so the line may not say otherwise.
     expect(said).toContain("Foes hit harder from Act two on.");
+    // As asked, 2026-12-23, word for word (content/second.ts).
+    expect(said).toContain("In Acts 2 and 3 more come in on turn two, and the wall behind you opens.");
   });
 
   // Regression (a fresh player, 2026-12-22): six unknown marks in a panel, each "Not met yet", were the widest thing on the page.
@@ -82,5 +86,30 @@ describe("the difficulty page (ADDENDUM 10 item 6b)", () => {
     const over = [...new Set(fills)].filter((ink) => ink !== INK.coal.toUpperCase());
     expect(over.length).toBeGreaterThan(3);
     for (const ink of over) expect(nearBlack(ink) || redOrOrange(ink), ink).toBe(false);
+  });
+});
+
+// The coordinator, 2026-12-23: a run lost in Act 3 on Hard lays out one wager, beside the way to the next run with none.
+describe("the ending of a run lost in Act 3", () => {
+  const lost = lostInAct3();
+  const drawn = (difficulty: "regular" | "hard", w: number, h: number): string => {
+    const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+    store.loadFixture({ ...lost, inner: { ...lost.inner, run: { ...lost.inner.run, difficulty } } });
+    store.settleNow();
+    store.openDeals("lost");
+    const b = boxFor({ w, h });
+    if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
+    return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+  };
+  const wagers = (m: string): string[] => [...m.matchAll(/data-control="(deal-[^"]*)"/g)].map((x) => x[1]!);
+
+  it("lays the first wager after the ways on, which say what they said", () => {
+    for (const [w, h] of SIZES) {
+      const m = drawn("hard", w, h);
+      expect(wagers(m)).toEqual([`deal-${Object.keys(DEALS)[0]!}`]);
+      expect(m.indexOf('data-control="again"')).toBeLessThan(m.indexOf('data-control="deal-'));
+      expect(m).toContain("Choose how hard");
+    }
+    expect(wagers(drawn("regular", 1440, 900))).toEqual([]);
   });
 });

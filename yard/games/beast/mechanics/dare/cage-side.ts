@@ -11,6 +11,7 @@
 
 import type { Game } from "../../../../packages/core/src/index.ts";
 import type { Family, TrophyRule } from "../cage/ops/family.ts";
+import { plainSaid } from "../cage/plain.ts";
 import { BAR, FOE_HP } from "../cage/value.ts";
 import { dareTuning } from "./tuning.ts";
 
@@ -36,12 +37,12 @@ const cardsWord = (n: number): string => (n === 1 ? "a card" : `${n} cards`);
 /** The two trophies whose cage half this family builds: their words from the numbers the points act on, and their worth a fight. */
 const TROPHY_RULES: Readonly<Record<"poker_chip" | "prize_budget", TrophyRule>> = {
   poker_chip: {
-    text: () => `Each dare you take puts up ${CHIP_BARS} bars.`,
+    text: () => `${plainSaid("poker_chip")} Each dare you take puts up ${CHIP_BARS} bars.`,
     worth: () => CHIP_BARS * BAR * DARES_A_FIGHT,
   },
   // Its price is the dare's (index.ts `forfeitFor` adds it, `dareRelicWorth` prices it); its words are one trophy's.
   prize_budget: {
-    text: (game: Game) => `Each prize that takes a move draws you ${cardsWord(BUDGET_DRAWS)}. Price: every dare you take forfeits ${dareTuning(game).budgetPrice} more health.`,
+    text: (game: Game) => `${plainSaid("prize_budget")} Each prize that takes a move draws ${cardsWord(BUDGET_DRAWS)}. Price: each dare forfeits ${dareTuning(game).budgetPrice} more health.`,
     worth: () => BUDGET_DRAWS * SURPRISE * FOE_HP * PRIZES_A_FIGHT,
   },
 };

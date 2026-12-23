@@ -19,7 +19,7 @@ import { LONGER, goesOf, heardAs, heardOfHers, lesson } from "./ends.ts";
 import { isBoss, isHunter, weightOf } from "./foes.ts";
 import { comingOf, loomsMs } from "./looms.ts";
 import type { Turn } from "./blow.ts";
-import { RUSH, closing, feltMs, heardComing, heardGoing, heardLanding, rowOf, throughMs, windMs } from "./blow.ts";
+import { RUSH, closing, feltMs, heardComing, heardGoing, heardLanding, heardOnHer, rowOf, throughMs, windMs } from "./blow.ts";
 import { blowOf, clashes } from "./strikes.ts";
 import { turnedIn } from "./turned.ts";
 import type { Works } from "./works.ts";
@@ -518,6 +518,12 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     throws.push({ how: how === "hurls" && ball === undefined ? "arm" : how, who: ball === undefined ? FIG.hero : FIG.follower(ball as number), to: [whoOf(x.target)], on: [i] });
   });
 
+  // What the others of the hunt did before it, this turn; and how many blows of theirs she has felt.
+  const siblings = within.at(-1)?.children ?? [];
+  const earlier = act ? siblings.slice(0, siblings.indexOf(b)).flatMap((c) => (isBlock(c) && c.block === "enemyAct" ? c.children : [])) : [];
+  const onHer = (x: (typeof kids)[number]): boolean => !isBlock(x) && x.e === "hit" && x.target.unit === "player" && through(x) > 0;
+  const soFar = earlier.filter(onHer).length;
+
   const turned = turnedIn(kids.map((x) => (isBlock(x) ? null : x)));
   const beatsAt = (i: number): readonly Beat[] => {
     // They come, stand to be seen, and go (looking.tsx); a cue with no beat starts with the one before it.
@@ -531,7 +537,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         const n = through(e);
         // One of his own pack bites the hunter: that says it, with whose teeth they are.
         if (act && e.target.unit === "enemy" && (e.target.uid as number) === hunterOf(at) && kids.slice(i + 1).some((x) => isEv(x, FALL_EV.blood))) return [];
-        if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? struck(lv, FIG.hero, actor, n, null) : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
+        if (e.target.unit === "player") return act ? (n > 0 && actor !== null ? [...struck(lv, FIG.hero, actor, n, null), { beat: "sound", ...heardOnHer(n, soFar + kids.slice(0, i).filter(onHer).length), instead: true }] : []) : [{ beat: "hit", who: FIG.hero, amount: n > 0 ? n : e.amount, blocked: n <= 0 && e.amount > 0, by: null }];
         if (hot(i) && !inked(i)) return [own(lv, "vented", whoOf(e.target), { n })];
         // A guard's own blow, back at whoever it stands against: it gets there first, and what it takes falls with the next event.
         if (bitesBack(i)) return [own(lv, "turns", by, { to: whoOf(e.target) })];
@@ -827,8 +833,7 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
   const before = (i: number): boolean => [...plan.keys()].some((j) => j < i);
   // One that goes for nobody does not draw back at all.
   // Another of them has struck before it: they come close on one another, and it sets out as that one goes home.
-  const siblings = within.at(-1)?.children ?? [];
-  const after = act && siblings.slice(0, siblings.indexOf(b)).some((c) => isBlock(c) && c.block === "enemyAct" && c.children.some((x) => !isBlock(x) && x.e === "hit"));
+  const after = earlier.some((x) => !isBlock(x) && x.e === "hit");
   if (act && actor !== null) theirs.filter((s) => !isEv(kids[s.first], FALL_EV.circles)).forEach((s, i) => {
     const on = i === 0 && !before(s.first) ? -1 : s.first - 1;
     // What it does before it, told with it, has its time first (it swallows).
