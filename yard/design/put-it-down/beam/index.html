@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Beam</title>
+<style>
+:root{--ink:#26262b;--paper:#e8e3d8;--him:#1f7f86;--her:#b23c6e;--red:#c8322b}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:600 15px/1.2 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:absolute;left:0;top:0;width:100%;display:block}
+#hand{position:absolute;left:0;right:0;bottom:0;height:var(--handH);display:flex;justify-content:center;align-items:flex-end;gap:10px;padding:0 190px 12px 190px;pointer-events:none}
+.card{pointer-events:auto;position:relative;width:148px;height:176px;border-radius:12px;background:#fffdf8;border:2px solid #cfc8b8;box-shadow:0 3px 8px #0002;padding:12px 12px 8px;cursor:grab;display:flex;flex-direction:column;transition:transform .12s;flex:0 1 148px;min-width:0}
+.card.on{transform:translateY(-14px);border-color:var(--ink)}
+.card.no{opacity:.45;cursor:default}
+.card.drag{position:fixed;z-index:9;transition:none;pointer-events:none;opacity:.9}
+.card .bar{position:absolute;left:0;top:0;bottom:0;width:8px;border-radius:10px 0 0 10px;background:var(--him)}
+.card.w1 .bar{left:auto;right:0;border-radius:0 10px 10px 0;background:var(--her)}
+.card.w2 .bar{width:100%;bottom:auto;height:8px;border-radius:10px 10px 0 0;background:linear-gradient(90deg,var(--him) 50%,var(--her) 50%)}
+.card .cost{display:flex;gap:4px;height:14px;margin-bottom:6px}
+.card.w1 .cost{justify-content:flex-end}
+.dot{width:13px;height:13px;border-radius:50%;background:var(--him)}.dot.h{background:var(--her)}
+.card b{font-size:18px;line-height:1.1}
+.card.w1{text-align:right}
+.card p{margin:8px 0 0;font-weight:500;font-size:14px;line-height:1.25;color:#444}
+.card .k{position:absolute;bottom:5px;left:14px;font-size:11px;color:#999}
+.card.w1 .k{left:auto;right:14px}
+.card .stay{position:absolute;bottom:5px;right:12px;font-size:11px;color:#8a6a1c}
+.card.w1 .stay{right:auto;left:12px}
+#btns{position:absolute;right:18px;bottom:14px;display:flex;flex-direction:column;gap:10px;width:154px}
+button{font:700 16px system-ui,sans-serif;border:0;border-radius:10px;padding:0 14px;height:52px;background:#fffdf8;color:var(--ink);box-shadow:0 2px 6px #0002;cursor:pointer}
+button:disabled{opacity:.35}
+#end{background:var(--ink);color:#fff;height:66px}#end.bad{background:var(--red)}
+#menu{position:absolute;right:14px;top:12px;display:flex;gap:8px;align-items:center}
+#menu select,#menu button{height:34px;font:600 14px system-ui;border-radius:8px;border:0;background:#fffdf8;padding:0 8px;color:var(--ink)}
+#stays{position:absolute;left:16px;top:12px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+#stays span{background:#f7e9bf;border-radius:8px;padding:6px 10px;font-size:13px}
+#tip{position:absolute;pointer-events:none;background:#26262bee;color:#fff;border-radius:8px;padding:8px 11px;font-size:14px;max-width:260px;display:none;z-index:8;line-height:1.35}
+#over,#teach{position:absolute;left:50%;top:16%;transform:translateX(-50%);background:#fffdf8;border-radius:14px;padding:18px 24px;box-shadow:0 8px 30px #0003;text-align:center;font-size:20px;z-index:7;max-width:min(680px,90vw)}
+#teach{top:58px;padding:12px 18px;font-size:18px;display:flex;gap:16px;align-items:center;text-align:left}
+#over button{background:var(--ink);color:#fff;margin:12px 6px 0}
+#teach button{height:34px;font-size:13px;box-shadow:none;background:#ece6d8}
+[hidden]{display:none!important}
+@media (max-height:500px){
+ #hand{gap:5px;padding:0 100px 5px 8px;justify-content:flex-start}
+ .card{width:104px;height:104px;padding:7px 9px 4px 14px;border-radius:9px;flex-basis:104px}.card.w1{padding:7px 14px 4px 9px}
+ .card b{font-size:13px}.card p{font-size:11px;margin-top:3px;line-height:1.15}.card .cost{height:10px;margin-bottom:2px}.dot{width:9px;height:9px}.card .k{display:none}.card .stay{bottom:2px;font-size:9px}
+ .card.on{transform:translateY(-6px)}
+ #btns{right:8px;bottom:5px;width:86px;gap:5px}button{height:42px;font-size:13px;padding:0 6px}#end{height:56px}
+ #menu{right:8px;top:5px}#menu select,#menu button{height:26px;font-size:12px}#stays{left:8px;top:5px}#stays span{font-size:11px;padding:4px 7px}
+ #teach{top:36px;font-size:14px;padding:7px 12px}#teach button{height:28px}#over{font-size:16px;padding:12px 18px}
+}
+</style></head><body>
+<svg id="stage" xmlns="http://www.w3.org/2000/svg"></svg>
+<div id="stays"></div>
+<div id="menu"><select id="fight"><option value="first">First</option><option value="hard">Hard</option><option value="boss">Boss</option></select><select id="deck"><option value="plain">Plain deck</option><option value="swing">To and fro</option><option value="boxes">Boxes</option><option value="music">Music</option></select><button id="seed">New</button><button id="learn">Learn</button></div>
+<div id="hand"></div>
+<div id="btns"><button id="undo">UNDO</button><button id="end">END TURN</button></div>
+<div id="tip"></div><div id="teach" hidden></div><div id="over" hidden></div>
+<script type="module">
+// The piano as a beam, seen from the side: nine places, 0 beside the man (below), 8 beside the woman (above).
+// h[0] is how high he holds his end, h[1] hers. An end that touches the floor is put down, and the fight is lost.
+// Plain JSON in, plain JSON out; step() never changes its input.
+const PLACES = 9, MID = 4, TOP = 7, START = 4
+const STRENGTH = [4, 3]
+const other = (e) => 1 - e
+const endPlace = (e) => (e ? PLACES - 1 : 0)
+const halfOf = (p) => (p < MID ? 0 : p > MID ? 1 : -1)
+
+const KINDS = {
+  sitter: { name: 'Sitter', wants: 'wants to sit down', weight: 2, grip: 2, pat: 16 },
+  piler: { name: 'Piler', wants: 'wants a shelf', weight: 2, grip: 2, pat: 14 },
+  listener: { name: 'Listener', wants: 'wants to hear it', weight: 2, grip: 3, pat: 15 },
+  child: { name: 'Child', wants: 'wants to jump on it', weight: 1, grip: 1, pat: 9 },
+  keeper: { name: 'Keeper', wants: 'wants it on his planks', weight: 3, grip: 3, pat: 26 },
+  box: { name: 'Box', weight: 1, grip: 1, pat: 0 },
+}
+
+// who pays: cost [his, hers]. `aim` asks for somebody on the piano. `stays`: it holds for the whole fight.
+const CARDS = {
+  heave: { name: 'Heave', cost: [2, 0], text: 'His end up 3' },
+  give: { name: 'Give way', cost: [0, 0], who: 0, text: 'His end down 2' },
+  shove: { name: 'Shove', cost: [1, 0], text: 'The one nearest him goes 4 places up' },
+  brace: { name: 'Brace', cost: [1, 0], text: 'He holds 4 more this turn' },
+  hoist: { name: 'Hoist', cost: [0, 1], text: 'Her end up 2' },
+  dip: { name: 'Dip', cost: [0, 0], who: 1, text: 'Her end down 1. Draw 1' },
+  startle: { name: 'Startle', cost: [0, 1], aim: true, text: 'One lets go: slides at any slope' },
+  stop: { name: 'Foot in', cost: [0, 1], text: 'Nothing falls off her end this turn' },
+  shoulder: { name: 'Shoulder in', cost: [1, 0], text: 'Nothing falls off his end this turn' },
+  seesaw: { name: 'Seesaw', cost: [1, 1], text: 'The two ends change heights' },
+  rhythm: { name: 'Swing', cost: [0, 1], stays: true, text: 'Each time it tips over: draw 1, he gets 1 strength' },
+  wax: { name: 'Wax', cost: [0, 2], stays: true, text: 'Every slide counts 2 further' },
+  crate: { name: 'Toolbox', cost: [0, 0], who: 0, text: 'Put a box on at his end' },
+  round: { name: 'Round again', cost: [1, 0], stays: true, text: 'A box that falls off gets on again at the other end' },
+  slam: { name: 'Slam', cost: [2, 0], text: 'Both ends down 1. All on it lose 3 for each box on it' },
+  play: { name: 'Play', cost: [0, 1], text: 'All on it lose 2, or 5 while it is level' },
+  level: { name: 'Level', cost: [0, 1], text: 'Both ends go to the height between' },
+  straps: { name: 'Straps', cost: [1, 0], stays: true, text: 'Both hold 1 more, every turn' },
+  tune: { name: 'Tune', cost: [0, 1], stays: true, text: 'Each turn that ends level: all on it lose 3, then 1 more each time' },
+}
+for (const c of Object.values(CARDS)) c.who ??= c.cost[0] && c.cost[1] ? 2 : c.cost[0] ? 0 : 1
+
+const DECKS = {
+  plain: ['heave', 'heave', 'give', 'shove', 'brace', 'hoist', 'hoist', 'dip', 'startle', 'stop'],
+  swing: ['heave', 'give', 'shove', 'hoist', 'hoist', 'dip', 'stop', 'shoulder', 'seesaw', 'seesaw', 'rhythm', 'wax'],
+  boxes: ['heave', 'give', 'brace', 'hoist', 'hoist', 'dip', 'stop', 'crate', 'crate', 'round', 'slam', 'straps'],
+  music: ['heave', 'brace', 'brace', 'hoist', 'hoist', 'dip', 'startle', 'level', 'play', 'play', 'straps', 'tune'],
+}
+const FIGHTS = {
+  first: [['sitter', 0, 14], ['piler', 1, 12]],
+  hard: [['sitter', 1], ['listener', 0], ['piler', 0]],
+  boss: [['keeper', 0], ['child', 1], ['piler', 1, 16]],
+}
+
+// ---- small helpers on a state that is ours to change
+function clone(s) {
+  const t = { ...s, h: [s.h[0], s.h[1]], floor: [s.floor[0], s.floor[1]], str: [s.str[0], s.str[1]], hold: [s.hold[0], s.hold[1]], stop: [s.stop[0], s.stop[1]], stay: { ...s.stay }, hand: s.hand.slice(), draw: s.draw.slice(), discard: s.discard.slice(), who: new Array(s.who.length) }
+  for (let i = 0; i < s.who.length; i++) { const w = s.who[i]; t.who[i] = { ...w, plan: w.plan && { ...w.plan } } }
+  return t
+}
+function rand(s, n) { let x = (s.rng = (s.rng + 0x6d2b79f5) | 0); x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) % n }
+function shuffle(s, a) { for (let i = a.length - 1; i > 0; i--) { const j = rand(s, i + 1); [a[i], a[j]] = [a[j], a[i]] } return a }
+const slope = (s) => s.h[1] - s.h[0]              // above 0: it slopes down to him
+const at = (s, p) => s.who.find((w) => w.place === p)
+const people = (s) => s.who.filter((w) => w.kind !== 'box')
+
+function firstFree(s, end, from = 0) {
+  for (let i = from; i < PLACES; i++) { const p = end ? PLACES - 1 - i : i; if (!at(s, p)) return p }
+  return -1
+}
+function lose(s, w, n, ev, why) {
+  if (w.kind === 'box' || n <= 0 || w.pat <= 0) return
+  w.pat = Math.max(0, w.pat - n)
+  ev.push({ t: 'lose', id: w.id, n, why, left: w.pat })
+}
+function gone(s, ev) {
+  for (const w of s.who) if (w.kind !== 'box' && w.pat <= 0) ev.push({ t: 'gone', id: w.id })
+  s.who = s.who.filter((w) => w.kind === 'box' || w.pat > 0)
+}
+function draw(s, n, ev) {
+  for (let i = 0; i < n && s.hand.length < 9; i++) {
+    if (!s.draw.length) { if (!s.discard.length) return; s.draw = shuffle(s, s.discard); s.discard = [] }
+    s.hand.push(s.draw.pop()); ev.push({ t: 'draw' })
+  }
+}
+function putOn(s, w, p) { w.place = p; w.side = -1 }
+function newBox(s) { const w = { id: s.next++, kind: 'box', place: -1, side: -1, weight: 1, grip: 1, pat: 0, max: 0, plan: null }; s.who.push(w); return w }
+
+// One runs `dir` (-1 to him, +1 to her) until something stops him. Whoever is run into loses as much as he came far,
+// the runner too, and the one who was hit lets go.
+function run(s, w, dir, most, ev, loose) {
+  const from = w.place; let n = 0
+  const end = dir < 0 ? 0 : 1
+  while (n < most) {
+    const p = w.place + dir
+    if (p < 0 || p >= PLACES) {
+      if (s.stop[end]) { const far = n ? n + s.stay.wax * 2 : 0; ev.push({ t: 'slide', id: w.id, from, to: w.place, stop: true }); lose(s, w, far, ev, 'stop'); return }
+      n++; const far = n + s.stay.wax * 2
+      ev.push({ t: 'slide', id: w.id, from, to: p, off: end }); w.place = -1; w.side = end
+      for (const x of s.who) if (x !== w && x.side === end && x.place < 0 && x.kind !== 'box') { lose(s, x, far, ev, 'under'); if (x.kind === 'keeper' && s.floor[end] > 0) { s.floor[end]--; ev.push({ t: 'plank', end, n: -1 }) } if (x.kind === 'piler') x.round = true }
+      if (w.kind === 'box') { s.who = s.who.filter((x) => x !== w); if (s.stay.round) s.back.push(other(end)) } else { lose(s, w, far, ev, 'fall'); w.plan = { do: 'up' }; w.weight = KINDS[w.kind].weight }
+      return
+    }
+    const b = at(s, p)
+    if (b) {
+      ev.push({ t: 'slide', id: w.id, from, to: w.place, hit: n ? b.id : undefined })
+      if (n) { const far = n + s.stay.wax * 2; lose(s, b, far, ev, 'hit'); lose(s, w, far, ev, 'hit'); loose.add(b.id) }
+      return
+    }
+    w.place = p; n++
+  }
+  if (n) ev.push({ t: 'slide', id: w.id, from, to: w.place })
+}
+// Everything that cannot hold on at this slope goes, the lowest first, until nothing moves any more.
+function slide(s, ev, loose = new Set()) {
+  const k = slope(s); if (!k) return
+  const dir = k > 0 ? -1 : 1, steep = Math.abs(k)
+  for (let again = true, guard = 0; again && guard < 60; guard++) {
+    again = false
+    const row = s.who.filter((w) => w.place >= 0).sort((a, b) => (a.place - b.place) * -dir)
+    for (const w of row) {
+      if (w.grip > steep && !loose.has(w.id) && !w.loose) continue
+      const p = w.place + dir, b = p >= 0 && p < PLACES && at(s, p)
+      if (b || ((p < 0 || p >= PLACES) && s.stop[dir < 0 ? 0 : 1])) continue
+      const had = loose.size
+      run(s, w, dir, 99, ev, loose); again = true
+      if (loose.size !== had) break
+    }
+  }
+}
+function tip(s, end, by, ev, before = slope(s)) {
+  const h = Math.max(s.floor[end] + 1, Math.min(TOP, s.h[end] + by))
+  if (h !== s.h[end]) { ev.push({ t: 'tip', end, from: s.h[end], to: h }); s.h[end] = h }
+  tipped(s, before, ev)
+}
+function tipped(s, before, ev) {
+  const now = slope(s)
+  if (now && s.lean && Math.sign(now) !== s.lean && s.stay.rhythm) { draw(s, s.stay.rhythm, ev); s.str[0] += s.stay.rhythm; ev.push({ t: 'swing' }) }
+  if (now) s.lean = Math.sign(now)
+  slide(s, ev); gone(s, ev); done(s, ev)
+}
+function done(s, ev) { if (!s.end && !people(s).length) { s.end = 'won'; ev.push({ t: 'won' }) } }
+
+// ---- what the people of the floor mean to do: shown before the player moves
+function plan(s) {
+  const k = slope(s), low = k > 0 ? 0 : k < 0 ? 1 : -1, steep = Math.abs(k)
+  for (const w of s.who) {
+    if (w.kind === 'box') continue
+    const on = w.place >= 0
+    if (w.kind === 'piler') {
+      if (w.round) { w.round = false; w.plan = { do: 'box', end: other(w.side) } } else w.plan = { do: 'box', end: w.side }
+      w.plan.deep = rand(s, 3)
+    } else if (w.kind === 'keeper') {
+      w.n = (w.n ?? 0) + 1
+      w.plan = w.n % 3 === 0 ? { do: 'round', end: other(w.side) } : { do: 'plank', end: w.side }
+    } else if (!on) {
+      w.plan = steep >= w.grip && low === w.side ? { do: 'pull', end: w.side } : { do: 'on', end: w.side }
+    } else if (w.kind === 'sitter') w.plan = { do: 'settle' }
+    else if (w.kind === 'listener') w.plan = { do: 'walk', end: k ? other(low) : w.place > MID ? 0 : 1 }
+    else if (w.kind === 'child') { w.n = (w.n ?? 0) + 1; w.plan = w.n % 2 ? { do: 'jump' } : { do: 'run', end: w.place > MID ? 0 : 1 } }
+  }
+}
+function act(s, w, ev, load) {
+  const p = w.plan; if (!p) return
+  if (p.do === 'on') { const q = firstFree(s, p.end); if (q >= 0) { putOn(s, w, q); ev.push({ t: 'on', id: w.id, place: q }) } }
+  else if (p.do === 'pull') { load[p.end] += 3; ev.push({ t: 'pull', id: w.id, end: p.end }) }
+  else if (p.do === 'box') { w.side = p.end; const q = firstFree(s, p.end, p.deep); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', id: w.id, box: b.id, place: q, end: p.end }) } }
+  else if (p.do === 'settle' && w.weight < 4) { w.weight++; ev.push({ t: 'settle', id: w.id, weight: w.weight }) }
+  else if (p.do === 'walk' || p.do === 'run') {
+    const dir = p.end ? 1 : -1; let q = w.place; const most = p.do === 'run' ? 8 : 3
+    for (let i = 0; i < most; i++) { const r = q + dir; if (r < 0 || r >= PLACES || at(s, r)) break; q = r }
+    ev.push({ t: 'walk', id: w.id, from: w.place, to: q }); w.place = q
+  } else if (p.do === 'jump') { const e = halfOf(w.place); if (e >= 0) load[e] += 3; ev.push({ t: 'jump', id: w.id, end: e }) }
+  else if (p.do === 'plank') { s.floor[p.end]++; ev.push({ t: 'plank', id: w.id, end: p.end, n: 1 }) }
+  else if (p.do === 'round') { w.side = p.end; ev.push({ t: 'round', id: w.id, end: p.end }) }
+}
+function loadOf(s) { const l = [0, 0]; for (const w of s.who) if (w.place >= 0) { const e = halfOf(w.place); if (e >= 0) l[e] += w.weight } return l }
+
+function endTurn(s, ev) {
+  const load = [0, 0]
+  for (const w of s.who.slice()) { ev.push({ t: 'turn', id: w.id }); act(s, w, ev, load) }
+  const l = loadOf(s)
+  for (const e of [0, 1]) {
+    const heavy = l[e] + load[e], held = s.str[e] + s.hold[e] + s.stay.straps, d = Math.max(0, heavy - held)
+    ev.push({ t: 'weigh', end: e, heavy, held, d })
+    if (d || s.h[e] <= s.floor[e]) { const to = Math.max(s.floor[e], s.h[e] - d); ev.push({ t: 'tip', end: e, from: s.h[e], to, sink: true }); s.h[e] = to }
+  }
+  if (s.h[0] <= s.floor[0] || s.h[1] <= s.floor[1]) { s.end = 'lost'; ev.push({ t: 'lost', end: s.h[0] <= s.floor[0] ? 0 : 1 }); return }
+  slide(s, ev); gone(s, ev)
+  if (s.stay.tune && slope(s) === 0) { ev.push({ t: 'music' }); for (const w of s.who) if (w.place >= 0) lose(s, w, s.stay.tune * 3 + s.played, ev, 'music'); s.played++; gone(s, ev) }
+  done(s, ev); if (s.end) return
+  for (const e of s.back.splice(0)) { const q = firstFree(s, e); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', box: b.id, place: q, end: e }) } }
+  for (const w of s.who) w.loose = false
+  s.turn++; s.str = STRENGTH.slice(); s.hold = [0, 0]; s.stop = [false, false]
+  s.discard.push(...s.hand); s.hand = []; draw(s, 5, ev); plan(s)
+}
+
+const DO = {
+  heave: (s, ev) => tip(s, 0, 3, ev), give: (s, ev) => tip(s, 0, -2, ev), hoist: (s, ev) => tip(s, 1, 2, ev),
+  dip: (s, ev) => { tip(s, 1, -1, ev); draw(s, 1, ev) },
+  shove: (s, ev) => { const w = s.who.filter((x) => x.place >= 0).sort((a, b) => a.place - b.place)[0]; if (!w) return; const loose = new Set(); run(s, w, 1, 4, ev, loose); slide(s, ev, loose); gone(s, ev); done(s, ev) },
+  brace: (s) => { s.hold[0] += 4 }, stop: (s) => { s.stop[1] = true }, shoulder: (s) => { s.stop[0] = true },
+  startle: (s, ev, w) => { w.loose = true; ev.push({ t: 'loose', id: w.id }); slide(s, ev); gone(s, ev); done(s, ev) },
+  seesaw: (s, ev) => { const [a, b] = s.h, k = slope(s); const na = Math.max(s.floor[0] + 1, b), nb = Math.max(s.floor[1] + 1, a); ev.push({ t: 'tip', end: 0, from: a, to: na }, { t: 'tip', end: 1, from: b, to: nb }); s.h = [na, nb]; tipped(s, k, ev) },
+  level: (s, ev) => { const k = slope(s), m = Math.max(Math.ceil((s.h[0] + s.h[1]) / 2), s.floor[0] + 1, s.floor[1] + 1); ev.push({ t: 'tip', end: 0, from: s.h[0], to: m }, { t: 'tip', end: 1, from: s.h[1], to: m }); s.h = [m, m]; tipped(s, k, ev) },
+  crate: (s, ev) => { const q = firstFree(s, 0); if (q >= 0) { const b = newBox(s); b.place = q; ev.push({ t: 'box', box: b.id, place: q, end: 0 }); slide(s, ev); gone(s, ev); done(s, ev) } },
+  slam: (s, ev) => { const n = s.who.filter((w) => w.kind === 'box' && w.place >= 0).length; const k = slope(s); for (const e of [0, 1]) { const to = Math.max(s.floor[e] + 1, s.h[e] - 1); ev.push({ t: 'tip', end: e, from: s.h[e], to }); s.h[e] = to } ev.push({ t: 'slam' }); for (const w of s.who) if (w.place >= 0) lose(s, w, 3 * n, ev, 'slam'); gone(s, ev); tipped(s, k, ev) },
+  play: (s, ev) => { const n = slope(s) === 0 ? 5 : 2; ev.push({ t: 'music' }); for (const w of s.who) if (w.place >= 0) lose(s, w, n, ev, 'music'); gone(s, ev); done(s, ev) },
+}
+
+// ---- what the page and the players use
+function start({ seed = 1, fight = 'first', deck = 'plain', health = START } = {}) {
+  const s = { seed, fight, deck, rng: (seed * 2654435761) | 0, turn: 1, h: [health, health], floor: [0, 0], str: STRENGTH.slice(), hold: [0, 0], stop: [false, false], lean: 0, played: 0, back: [], stay: { wax: 0, straps: 0, rhythm: 0, tune: 0, round: 0 }, who: [], hand: [], draw: [], discard: [], next: 1, end: null }
+  for (const [kind, side, pat] of FIGHTS[fight]) { const k = KINDS[kind]; s.who.push({ id: s.next++, kind, place: -1, side, weight: k.weight, grip: k.grip, pat: pat ?? k.pat, max: pat ?? k.pat, plan: null, loose: false }) }
+  s.draw = shuffle(s, DECKS[deck].map((c, i) => c + ':' + i)); draw(s, 5, []); plan(s)
+  return s
+}
+const cardOf = (c) => CARDS[c.slice(0, c.indexOf(':'))]
+const idOf = (c) => c.slice(0, c.indexOf(':'))
+function legal(s) {
+  if (s.end) return []
+  const out = []
+  for (const e of [0, 1]) if (s.str[e] > 0) {
+    if (s.h[e] < TOP) out.push({ key: (e ? 'w' : 'm') + '+', kind: 'lift', text: (e ? 'Her' : 'His') + ' end up 1' })
+    if (s.h[e] - 1 > s.floor[e]) out.push({ key: (e ? 'w' : 'm') + '-', kind: 'lower', text: (e ? 'Her' : 'His') + ' end down 1' })
+  }
+  for (const c of s.hand) {
+    const k = cardOf(c); if (k.cost[0] > s.str[0] || k.cost[1] > s.str[1]) continue
+    if (k.aim) { for (const w of s.who) if (w.place >= 0 && w.kind !== 'box') out.push({ key: c + '@' + w.id, kind: 'card', card: c, aim: w.id, text: k.text }) } else out.push({ key: c, kind: 'card', card: c, text: k.text })
+  }
+  out.push({ key: 'end', kind: 'end', text: 'End turn' })
+  return out
+}
+function step(state, key) {
+  const s = clone(state), ev = []; s.back = state.back.slice()
+  if (s.end) return { state: s, events: ev }
+  if (key === 'end') { endTurn(s, ev); return { state: s, events: ev } }
+  if (key.length === 2) {
+    const e = key[0] === 'w' ? 1 : 0, by = key[1] === '+' ? 1 : -1
+    if (s.str[e] < 1) throw new Error('not legal: ' + key)
+    s.str[e]--; tip(s, e, by, ev); return { state: s, events: ev }
+  }
+  const [c, aim] = key.split('@'), i = s.hand.indexOf(c), k = i >= 0 && cardOf(c)
+  if (!k || k.cost[0] > s.str[0] || k.cost[1] > s.str[1]) throw new Error('not legal: ' + key)
+  s.str[0] -= k.cost[0]; s.str[1] -= k.cost[1]; s.hand.splice(i, 1)
+  ev.push({ t: 'card', card: c })
+  const name = idOf(c)
+  if (k.stays) s.stay[name === 'straps' ? 'straps' : name]++; else s.discard.push(c)
+  if (DO[name]) DO[name](s, ev, aim && s.who.find((w) => w.id === +aim))
+  return { state: s, events: ev }
+}
+const forecast = (s) => step(s, 'end')
+const over = (s) => s.end
+
+const $ = (id) => document.getElementById(id), svg = $('stage')
+const HUE = { sitter: '#3b6fd0', piler: '#e0832a', listener: '#3a9a60', child: '#dcb400', keeper: '#8a3fa8', box: '#a27c52' }
+const HIM = '#1f7f86', HER = '#b23c6e', RED = '#c8322b', INK = '#26262b'
+let S, past = [], view, G, busy = false, fast = 1, hover = null, drag = null, picked = null, pops = [], lesson = null, look = null, ghostAll = false
+
+// ---- the shape of the picture for this window
+function measure() {
+  const W = innerWidth, H = innerHeight, small = H < 500
+  document.documentElement.style.setProperty('--handH', (small ? 112 : 200) + 'px')
+  const sh = H - (small ? 112 : 200), foot = small ? 32 : 62
+  const L = W * 0.27, R = W * 0.73, u = small ? 21 : Math.min(50, W / 34)
+  G = { W, H, small, sh, floorY: sh - foot, L, R, step: (R - L) / PLACES, notch: small ? Math.min(19, (sh - foot - 100) / TOP) : Math.min(50, (sh - foot - 200) / TOP), u, thick: small ? 17 : 38 }
+  svg.setAttribute('viewBox', `0 0 ${W} ${sh}`); svg.setAttribute('height', sh); svg.setAttribute('width', W)
+}
+const endX = (e) => (e ? G.R : G.L)
+const yOf = (h) => G.floorY - h * G.notch              // the underside of an end held h high
+const angle = (h) => Math.atan2(yOf(h[1]) - yOf(h[0]), G.R - G.L)
+function onBeam(h, p) {                                  // the top of the beam at place p (may be a fraction)
+  const t = (p + 0.5) / PLACES, a = angle(h)
+  return [G.L + t * (G.R - G.L) + Math.sin(a) * G.thick, yOf(h[0]) + t * (yOf(h[1]) - yOf(h[0])) - Math.cos(a) * G.thick]
+}
+const ground = (e, slot) => [e ? G.R + G.u * (3 + slot * 2.2) : G.L - G.u * (3 + slot * 2.2), G.floorY]
+
+function viewOf(s) {
+  const v = { h: s.h.slice(), floor: s.floor.slice(), who: {} }, n = [0, 0]
+  for (const w of s.who) v.who[w.id] = { id: w.id, kind: w.kind, place: w.place, side: w.side, slot: w.place < 0 ? n[w.side]++ : 0, pat: w.pat, max: w.max, weight: w.weight, grip: w.grip, loose: w.loose, a: 1 }
+  return v
+}
+const spot = (v, w) => (w.xy ? w.xy : w.place >= -0.5 ? onBeam(v.h, w.place) : ground(w.side, w.slot))
+
+// ---- drawing
+const esc = (s) => String(s).replace(/</g, '&lt;')
+const text = (x, y, s, size, fill = INK, more = '') => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" fill="${fill}" text-anchor="middle" font-weight="700" ${more}>${esc(s)}</text>`
+function body(kind, u, weight = 2) {                     // stands on 0,0; looks to the left
+  const c = HUE[kind], d = `fill="${c}"`, eye = (x, y) => `<circle cx="${x * u}" cy="${y * u}" r="${u * 0.09}" fill="#fff"/>`
+  if (kind === 'box') return `<rect x="${-0.55 * u}" y="${-1.05 * u}" width="${1.1 * u}" height="${1.05 * u}" rx="3" ${d}/><path d="M${-0.55 * u} ${-0.7 * u}H${0.55 * u}M0 ${-1.05 * u}V${-0.7 * u}" stroke="#0004" stroke-width="2"/>`
+  if (kind === 'sitter') { const f = 0.62 + weight * 0.09; return `<ellipse cx="0" cy="${-f * u}" rx="${f * 1.05 * u}" ry="${f * u}" ${d}/><circle cx="${-0.1 * u}" cy="${-(f * 2 + 0.22) * u}" r="${0.36 * u}" ${d}/>${eye(-0.28, -(f * 2 + 0.28))}` }
+  if (kind === 'piler') return `<rect x="${-0.6 * u}" y="${-1.6 * u}" width="${1.2 * u}" height="${1.6 * u}" rx="4" ${d}/><rect x="${-0.36 * u}" y="${-2.25 * u}" width="${0.72 * u}" height="${0.6 * u}" rx="4" ${d}/>${eye(-0.2, -1.98)}`
+  if (kind === 'listener') return `<path d="M0 ${-2.1 * u}L${0.62 * u} 0H${-0.62 * u}Z" ${d}/><circle cx="0" cy="${-2.2 * u}" r="${0.34 * u}" ${d}/><path d="M${0.12 * u} ${-2.75 * u}a${0.28 * u} ${0.32 * u} 0 1 1 ${0.05 * u} ${0.62 * u}" fill="none" stroke="${c}" stroke-width="${0.15 * u}"/>${eye(-0.16, -2.26)}`
+  if (kind === 'child') return `<path d="M${-0.36 * u} 0L0 ${-1.05 * u}L${0.36 * u} 0Z" ${d}/><circle cx="0" cy="${-1.2 * u}" r="${0.32 * u}" ${d}/>${eye(-0.15, -1.24)}`
+  return `<path d="M${-0.75 * u} 0L${-1 * u} ${-2 * u}H${1 * u}L${0.75 * u} 0Z" ${d}/><rect x="${-0.4 * u}" y="${-2.7 * u}" width="${0.8 * u}" height="${0.62 * u}" rx="3" ${d}/><rect x="${-0.6 * u}" y="${-2.82 * u}" width="${1.2 * u}" height="${0.17 * u}" ${d}/>${eye(-0.2, -2.4)}`
+}
+const TALL = { sitter: 2.3, piler: 2.3, listener: 2.9, child: 1.6, keeper: 2.9, box: 1.1 }
+function piano(h, ghost) {
+  const a = angle(h) * 180 / Math.PI, len = Math.hypot(G.R - G.L, yOf(h[1]) - yOf(h[0])), t = G.thick
+  if (ghost) return `<g transform="translate(${G.L} ${yOf(h[0])}) rotate(${a})"><rect x="0" y="${-t}" width="${len}" height="${t}" rx="5" fill="${ghost}" fill-opacity=".10" stroke="${ghost}" stroke-width="2.5" stroke-dasharray="9 7"/></g>`
+  let k = ''; const n = PLACES * 7, w = len / n
+  for (let i = 0; i < n; i++) if (![2, 6].includes(i % 7)) k += `<rect x="${(i + 0.68) * w}" y="${-t * 0.62}" width="${w * 0.64}" height="${t * 0.3}" fill="#1c1c20"/>`
+  let places = ''; for (let i = 1; i < PLACES; i++) places += `<path d="M${len * i / PLACES} ${-t}v${t * 0.3}" stroke="#777" stroke-width="2"/>`
+  const mid = len * (MID + 0.5) / PLACES
+  return `<g transform="translate(${G.L} ${yOf(h[0])}) rotate(${a})"><path d="M${mid - G.u} 0l${-0.3 * G.u} ${0.5 * G.u}M${mid + G.u} 0l${0.3 * G.u} ${0.5 * G.u}" stroke="#1c1c20" stroke-width="${t * 0.16}"/><rect x="-6" y="${-t}" width="${len + 12}" height="${t}" rx="6" fill="#1c1c20"/><rect x="0" y="${-t * 0.64}" width="${len}" height="${t * 0.52}" fill="#f7f4ec"/>${k}${places}<rect x="${mid - 0.5 * len / PLACES}" y="${-t}" width="${len / PLACES}" height="4" fill="#b9b09a"/></g>`
+}
+function mover(e, h) {
+  const u = G.u, x = endX(e) + (e ? 1 : -1) * u * 0.95, hy = yOf(h) - G.thick * 0.4, hx = endX(e), c = e ? HER : HIM
+  const wide = e ? 0.42 : 0.62, sh = G.floorY - (e ? 1.95 : 1.8) * u - Math.min(1, h / 5) * 0.75 * u, hip = G.floorY - 1.0 * u, out = e ? 1 : -1
+  return `<path d="M${x - wide * 0.5 * u} ${hip}L${x - 0.42 * u} ${G.floorY}M${x + wide * 0.5 * u} ${hip}L${x + 0.42 * u} ${G.floorY}" stroke="${c}" stroke-width="${0.3 * u}" stroke-linecap="round"/><path d="M${x - wide * u} ${sh}H${x + wide * u}L${x + wide * 0.72 * u} ${hip + 0.1 * u}H${x - wide * 0.72 * u}Z" fill="${c}" stroke="${c}" stroke-width="${0.2 * u}" stroke-linejoin="round"/><circle cx="${x + out * 0.06 * u}" cy="${sh - 0.55 * u}" r="${0.4 * u}" fill="${c}"/>${e ? `<circle cx="${x + 0.42 * u}" cy="${sh - 0.75 * u}" r="${0.2 * u}" fill="${c}"/>` : `<rect x="${x - 0.45 * u}" y="${sh - 0.98 * u}" width="${0.95 * u}" height="${0.2 * u}" rx="3" fill="${c}"/>`}<path d="M${x - out * wide * 0.8 * u} ${sh + 0.15 * u}L${hx + out * 2} ${hy}" stroke="${c}" stroke-width="${0.28 * u}" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="${0.3 * u}" fill="${c}" stroke="#fff" stroke-width="2"/>`
+}
+function ruler(e, v, after) {                           // how far from the floor, and how far after this turn
+  const x = endX(e) + (e ? 1 : -1) * G.u * 1.95, now = v.h[e], fl = v.floor[e], sz = G.small ? 15 : 28; let o = ''
+  for (let i = 1; i <= TOP; i++) o += `<path d="M${x - 5} ${yOf(i)}h10" stroke="#a79f8d" stroke-width="${2}"/>`
+  o += `<path d="M${x} ${yOf(fl)}V${yOf(now)}" stroke="${now - fl <= 1 ? RED : '#6d675a'}" stroke-width="5" stroke-linecap="round"/>`
+  const y = yOf(Math.max(now, 1)) - (G.small ? 5 : 10), left = Math.round(now - fl)
+  o += text(x, y, left, sz, left <= 1 ? RED : INK)
+  if (after != null && after !== left) o += text(x + (e ? 1 : -1) * sz * 1.35, y, (after > left ? '↑' : '↓') + after, sz, after <= 1 ? RED : '#6d675a')
+  return o
+}
+function planks(v) {
+  let o = ''; for (const e of [0, 1]) for (let i = 0; i < Math.ceil(v.floor[e]); i++) o += `<rect x="${endX(e) + (e ? -1 : 0) * G.step * 1.1}" y="${yOf(i + 1) + 1}" width="${G.step * 1.1}" height="${G.notch - 2}" rx="3" fill="#b9935f" stroke="#7c5f38"/>`
+  return o
+}
+// Weights on one row, the arms that hold them on the row beneath: what has no arm under it sinks the end.
+function arms(e, s, end) {
+  const g = end?.find((x) => x.t === 'weigh' && x.end === e), c = G.small ? 11 : 20, y = G.floorY + (G.small ? 5 : 10), have = s.str[e] + s.hold[e] + s.stay.straps, n = Math.max(g?.heavy ?? 0, have, STRENGTH[e]), x0 = endX(e) - n * c / 2 + (e ? 1 : -1) * G.u * 0.6; let o = ''
+  for (let i = 0; i < (g?.heavy ?? 0); i++) o += `<rect x="${x0 + i * c + 1.5}" y="${y}" width="${c - 3}" height="${c - 3}" rx="2" fill="${i < have ? '#6d675a' : RED}"/>`
+  for (let i = 0; i < Math.max(have, STRENGTH[e]); i++) o += `<circle cx="${x0 + i * c + c / 2}" cy="${y + c * 1.5}" r="${c / 2 - 2}" fill="${i < have ? (e ? HER : HIM) : 'none'}" stroke="${e ? HER : HIM}" stroke-width="2" ${i < have ? '' : 'opacity=".35"'}/>`
+  return o
+}
+function wedge(x, y, n, u) { let o = ''; for (let i = 0; i < n; i++) o += `<path d="M${x + (i - n / 2) * u * 0.42} ${y}h${u * 0.34}v${-u * 0.3}z" fill="#8a8272"/>`; return o }
+function piece(v, w, lost, more) {
+  const u = G.u, [x, y] = spot(v, w), a = w.place >= -0.5 && !w.xy ? angle(v.h) * 180 / Math.PI : (w.rot ?? 0), flip = (w.place < 0 ? w.side === 0 : false) ? -1 : 1
+  let o = `<g opacity="${w.a}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(${flip} 1)">${body(w.kind, u, w.weight)}${w.loose ? `<circle cx="0" cy="${-u}" r="${u * 1.25}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="4 5"/>` : ''}</g>`
+  if (w.kind !== 'box' && more) {
+    const bw = u * 1.7, by = y - TALL[w.kind] * u - (w.kind === 'sitter' ? (w.weight - 2) * 0.2 * u : 0) - u * 0.55, left = Math.max(0, w.pat - (lost ?? 0)), sz = G.small ? 11 : 17
+    o += `<g opacity="${w.a}"><rect x="${x - bw / 2}" y="${by}" width="${bw}" height="${u * 0.2}" rx="3" fill="#fff"/><rect x="${x - bw / 2}" y="${by}" width="${bw * w.pat / w.max}" height="${u * 0.2}" rx="3" fill="${RED}" opacity=".45"/><rect x="${x - bw / 2}" y="${by}" width="${bw * left / w.max}" height="${u * 0.2}" rx="3" fill="${HUE[w.kind]}"/>${text(x, by - 4, lost ? `${w.pat} → ${left}` : w.pat, sz, lost ? (left ? RED : '#2a7a3a') : INK)}${lost && !left ? `<path d="M${x - u * 0.6} ${y - u * 1.6}l${u * 1.2} ${u * 1.2}m0 ${-u * 1.2}l${-u * 1.2} ${u * 1.2}" stroke="#fff" stroke-width="4"/>` : ''}</g>`
+  }
+  return o
+}
+const arrow = (x1, y1, x2, y2, c, w = 3, bend = 0) => { const mx = (x1 + x2) / 2, my = (y1 + y2) / 2 - bend, a = Math.atan2(y2 - my, x2 - mx), r = 4 + w * 2.2; return `<path d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="M${x2} ${y2}l${-r * Math.cos(a - 0.5)} ${-r * Math.sin(a - 0.5)}M${x2} ${y2}l${-r * Math.cos(a + 0.5)} ${-r * Math.sin(a + 0.5)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>` }
+function means(s, v) {                                  // what each of them is about to do
+  let o = ''; const taken = new Set(s.who.filter((w) => w.place >= 0).map((w) => w.place)), u = G.u
+  const free = (e, from = 0) => { for (let i = from; i < PLACES; i++) { const p = e ? PLACES - 1 - i : i; if (!taken.has(p)) { taken.add(p); return p } } return 0 }
+  for (const w of s.who) {
+    const p = w.plan, me = v.who[w.id]; if (!p || !me) continue
+    const [x, y] = spot(v, me), c = HUE[w.kind], up = TALL[w.kind] * u
+    const shade = (q, kind) => { const [a, b] = onBeam(v.h, q); return `<g opacity=".32" transform="translate(${a} ${b}) rotate(${angle(v.h) * 180 / Math.PI})">${body(kind, u, w.weight)}</g>` + arrow(x, y - up * 0.6, a, b - u * 1.3, c, G.small ? 2 : 3, u * 2.2) }
+    if (p.do === 'on') o += shade(free(p.end), w.kind)
+    else if (p.do === 'box') o += shade(free(p.end, p.deep), 'box')
+    else if (p.do === 'pull') { const ex = endX(p.end) + (p.end ? -1 : 1) * u * 0.5; o += arrow(x, y - up * 0.6, ex, yOf(v.h[p.end]) - 2, c, 3, -u) + arrow(ex, yOf(v.h[p.end]) + 4, ex, yOf(v.h[p.end]) + u * 1.1, c, G.small ? 4 : 7) }
+    else if (p.do === 'settle' && w.weight < 4) o += arrow(x, y - u * 1.4, x, y - u * 0.35, '#fff', G.small ? 3 : 5)
+    else if (p.do === 'jump') o += arrow(x, y - up - u * 1.1, x, y - up - u * 0.1, c, G.small ? 4 : 7)
+    else if (p.do === 'walk' || p.do === 'run') { const d = p.end ? 1 : -1; let q = w.place; for (let i = 0; i < (p.do === 'run' ? 8 : 3); i++) { if (q + d < 0 || q + d >= PLACES || s.who.some((z) => z.place === q + d)) break; q += d } if (q !== w.place) { const [a, b] = onBeam(v.h, q); o += arrow(x + d * u * 0.6, y - u * 0.6, a, b - u * 0.6, c, G.small ? 2 : 4, u * 0.7) } }
+    else if (p.do === 'plank') { const e = p.end, px = endX(e) + (e ? -1 : 0) * G.step * 1.1; o += `<rect x="${px}" y="${yOf(v.floor[e] + 1) + 1}" width="${G.step * 1.1}" height="${G.notch - 2}" rx="3" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-width="2" stroke-dasharray="6 5"/>` + arrow(x, y - up * 0.5, px + G.step * 0.55, yOf(v.floor[e] + 0.5), c, G.small ? 2 : 3, u) }
+    else if (p.do === 'round') o += arrow(x, y - u * 0.4, ground(p.end, 0)[0], G.floorY - u * 0.4, c, G.small ? 2 : 3, -u * 0.4)
+  }
+  return o
+}
+function trails(events, h, v) {                        // how far each will slide: a line with a mark for each place
+  let o = ''; const u = G.u
+  for (const e of events) if (e.t === 'slide' && (e.from !== e.to)) {
+    const w = v.who[e.id]; if (!w) continue
+    const c = HUE[w.kind], lift = u * (0.35 + (e.id % 3) * 0.28), a = onBeam(h, e.from), end = e.off != null ? e.off : -1, b = onBeam(h, Math.max(-0.6, Math.min(PLACES - 0.4, e.to)))
+    o += `<path d="M${a[0]} ${a[1] - lift}L${b[0]} ${b[1] - lift}" stroke="${c}" stroke-width="${G.small ? 4 : 7}" stroke-linecap="round" opacity=".75"/>`
+    const d = Math.sign(e.to - e.from); for (let p = e.from + d; p !== e.to + (end < 0 ? d : 0); p += d) { const q = onBeam(h, p); o += `<circle cx="${q[0]}" cy="${q[1] - lift}" r="${G.small ? 3 : 5}" fill="#fff" stroke="${c}" stroke-width="2"/>` }
+    if (end >= 0) o += arrow(b[0], b[1] - lift, ground(end, 0)[0], G.floorY - u * 0.4, c, G.small ? 3 : 5, u * 1.4)
+  }
+  return o
+}
+const losses = (ev) => { const m = {}; for (const e of ev) if (e.t === 'lose') m[e.id] = (m[e.id] ?? 0) + e.n; return m }
+
+function paint() {
+  const v = view, u = G.u; let o = ''
+  // the stair: down on his side, up on hers
+  const st = (n, dir) => { let d = ''; for (let i = 0; i < n; i++) d += dir < 0 ? `h${-u * 1.1}v${u * 0.5}` : `h${u * 1.1}v${-u * 0.5}`; return d }
+  const wl = G.L - u * 7.6, wr = G.R + u * 7.6
+  o += `<path d="M${wr} ${G.floorY}${st(12, 1)}V${G.sh}H${wr}Z" fill="#cdc5b4"/><path d="M${wl} ${G.floorY}${st(12, -1)}V${G.sh}H${wr}V${G.floorY}Z" fill="#cdc5b4"/><path d="M${G.L - u} ${G.floorY}H${G.R + u}" stroke="${RED}" stroke-width="4" opacity=".55"/>`
+  const quiet = !busy, base = S
+  let shown = null, evs = null
+  if (quiet && !S.end) {
+    if (drag?.end != null && drag.n) { const r = many(S, drag.keys); shown = r.state; evs = r.events } else if (hover) { try { const r = step(S, hover); shown = r.state; evs = r.events } catch { hover = null } }
+  }
+  const s = shown ?? base, f = quiet && !s.end ? step(s, 'end') : null, now = evs ? losses(evs) : {}, then = f ? losses(f.events) : {}
+  o += planks(v) + piano(v.h)
+  if (shown && !drag && (shown.h[0] !== v.h[0] || shown.h[1] !== v.h[1])) o += piano(shown.h, INK)
+  if (f) { const g = [f.state.h[0], f.state.h[1]]; if (g[0] !== s.h[0] || g[1] !== s.h[1]) o += piano(g, f.state.end === 'lost' ? RED : '#8a6a1c') }
+  o += mover(0, v.h[0]) + mover(1, v.h[1])
+  for (const w of Object.values(v.who)) if (w.kind === 'box') o += piece(v, w)
+  if (quiet && !S.end && !evs && !ghostAll) o += means(S, v)
+  for (const w of Object.values(v.who)) if (w.kind !== 'box') o += piece(v, w, quiet ? (evs ? now[w.id] : ghostAll ? then[w.id] : 0) : 0, true)
+  if (evs) o += trails(evs, shown.h, v)
+  if (ghostAll && f) o += trails(f.events, f.state.h, v)
+  for (const e of [0, 1]) { o += ruler(e, v, f ? Math.max(0, f.state.h[e] - f.state.floor[e]) : null) + arms(e, s, f?.events); if (quiet && !S.end) o += handle(e) }
+  for (const p of pops) o += text(p.x, p.y - p.t * u * 1.4, p.s, (G.small ? 18 : 34) * (1.2 - p.t * 0.3), p.c, `opacity="${1 - p.t * p.t}" stroke="#fff" stroke-width="4" paint-order="stroke"`)
+  svg.innerHTML = o
+  $('end').classList.toggle('bad', !!f && f.state.end === 'lost'); $('undo').disabled = busy || !past.length; $('end').disabled = !!S.end
+}
+function handle(e) { const x = endX(e), y = yOf(view.h[e]) - G.thick * 0.4, on = look === 'end' + e || drag?.end === e, r = G.u * (on ? 1.05 : 0.85), up = S.str[e] > 0 && S.h[e] < TOP, dn = S.str[e] > 0 && S.h[e] - 1 > S.floor[e]; const t = (d) => `<path d="M${x - r * 0.42} ${y + d * r * 1.05}h${r * 0.84}l${-r * 0.42} ${d * r * 0.5}z" fill="${e ? HER : HIM}" opacity="${on ? 1 : 0.6}"/>`; return (up ? t(-1) : '') + (dn ? t(1) : '') }
+
+function hand() {
+  const can = new Set(legal(S).filter((m) => m.card).map((m) => m.card)), el = $('hand'); el.innerHTML = ''
+  S.hand.forEach((c, i) => {
+    const k = cardOf(c), d = document.createElement('div')
+    d.className = `card w${k.who} ${can.has(c) ? '' : 'no'} ${picked === c || drag?.card === c ? 'on' : ''}`; d.dataset.c = c
+    d.innerHTML = `<i class="bar"></i><div class="cost">${'<i class="dot"></i>'.repeat(k.cost[0])}${'<i class="dot h"></i>'.repeat(k.cost[1])}</div><b>${k.name}</b><p>${k.text}</p><span class="k">${i + 1}</span>${k.stays ? '<span class="stay">stays</span>' : ''}`
+    el.append(d)
+  })
+  $('stays').innerHTML = Object.entries(S.stay).filter(([, n]) => n).map(([k, n]) => `<span title="${CARDS[k].text}">${CARDS[k].name}${n > 1 ? ' ×' + n : ''}</span>`).join('') + (S.stop[0] ? '<span>Shoulder in: his end is shut</span>' : '') + (S.stop[1] ? '<span>Foot in: her end is shut</span>' : '')
+}
+function show() { hand(); paint() }
+
+// ---- motion: each event of the rules moves the picture, in order
+const ease = (t) => t * t * (3 - 2 * t)
+function tween(ms, f) { return new Promise((ok) => { let t = 0, last = performance.now(); const go = (now) => { t += Math.min(60, now - last) * fast / ms; last = now; const k = Math.min(1, t); f(k); paint(); k < 1 ? requestAnimationFrame(go) : ok() }; requestAnimationFrame(go) }) }
+function pop(id, s, c) { const w = view.who[id]; if (!w) return; const [x, y] = spot(view, w); const p = { x: x + (pops.length % 3 - 1) * G.u * 0.5, y: y - G.u * 1.9, s, c, t: 0 }; pops.push(p); const go = () => { p.t += 0.022 * fast; if (p.t >= 1) pops = pops.filter((q) => q !== p); else requestAnimationFrame(go); if (!busy) paint() }; requestAnimationFrame(go) }
+function reslot() { const n = [0, 0]; for (const w of Object.values(view.who)) if (w.place < 0) w.slot = n[w.side]++ }
+async function play(events) {
+  busy = true
+  for (let i = 0; i < events.length; i++) {
+    const e = events[i], w = e.id != null ? view.who[e.id] : null
+    if (e.t === 'tip') { const two = events[i + 1]?.t === 'tip' && events[i + 1].end !== e.end ? events[++i] : null, a = view.h[e.end], b = two && view.h[two.end]; await tween(e.sink ? 420 : 200, (t) => { t = e.sink ? t * t : ease(t); view.h[e.end] = a + (e.to - a) * t; if (two) view.h[two.end] = b + (two.to - b) * t }) }
+    else if (e.t === 'slide' && w) {
+      const n = Math.abs(e.to - e.from), off = e.off != null
+      if (n) await tween(120 + 62 * n, (t) => { w.place = Math.max(-0.45, Math.min(PLACES - 0.55, e.from + (e.to - e.from) * t * t)) })
+      if (off) { const a = spot(view, w); w.place = -1; w.side = e.off; w.slot = 0; const n2 = Object.values(view.who).filter((x) => x !== w && x.place < 0 && x.side === e.off).length; if (w.kind !== 'box') w.slot = n2; const b = ground(e.off, w.slot); await tween(260, (t) => { w.xy = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t * t - Math.sin(t * Math.PI) * G.u]; w.rot = (e.off ? 1 : -1) * 360 * t; if (w.kind === 'box') w.a = 1 - t * t }); w.xy = null; w.rot = 0; if (w.kind === 'box') { delete view.who[e.id] } else { w.weight = KINDS[w.kind].weight; reslot() } }
+    } else if (e.t === 'lose' && w) { w.pat = e.left; pop(e.id, '−' + e.n, RED); await tween(70, () => {}) }
+    else if (e.t === 'gone' && w) { await tween(380, (t) => { w.a = 1 - t }); delete view.who[e.id]; reslot() }
+    else if (e.t === 'on' && w) { const a = spot(view, w), b = onBeam(view.h, e.place); await tween(330, (t) => { w.xy = [a[0] + (b[0] - a[0]) * ease(t), a[1] + (b[1] - a[1]) * ease(t) - Math.sin(t * Math.PI) * G.u * 2] }); w.xy = null; w.place = e.place; reslot() }
+    else if (e.t === 'box') { const by = w ? spot(view, w) : [endX(e.end), 0], b = onBeam(view.h, e.place); if (w && w.side !== e.end) { w.side = e.end; reslot() } const n = view.who[e.box] = { id: e.box, kind: 'box', place: e.place, side: -1, slot: 0, weight: 1, grip: 1, a: 1 }; await tween(300, (t) => { n.xy = [by[0] + (b[0] - by[0]) * ease(t), by[1] + (b[1] - by[1]) * ease(t) - Math.sin(t * Math.PI) * G.u * 2.4] }); n.xy = null }
+    else if (e.t === 'walk' && w) { if (e.from !== e.to) await tween(110 + 70 * Math.abs(e.to - e.from), (t) => { w.place = e.from + (e.to - e.from) * ease(t) }) }
+    else if (e.t === 'settle' && w) await tween(180, (t) => { w.weight = e.weight - 1 + t })
+    else if (e.t === 'jump' && w) { const p = spot(view, w); await tween(320, (t) => { w.xy = [p[0], p[1] - Math.sin(t * Math.PI) * G.u * 1.6] }); w.xy = null }
+    else if (e.t === 'pull' && w) { const p = spot(view, w), x = endX(e.end); await tween(300, (t) => { w.xy = [p[0] + (x - p[0]) * 0.45 * Math.sin(t * Math.PI), p[1]] }); w.xy = null }
+    else if (e.t === 'plank') { const a = view.floor[e.end]; await tween(220, (t) => { view.floor[e.end] = a + e.n * t }) }
+    else if (e.t === 'round' && w) { const a = spot(view, w); w.side = e.end; reslot(); const b = ground(e.end, w.slot); await tween(420, (t) => { w.xy = [a[0] + (b[0] - a[0]) * ease(t), a[1]] }); w.xy = null }
+    else if (e.t === 'loose' && w) { w.loose = true; await tween(120, () => {}) }
+    else if (e.t === 'music') await tween(200, () => {})
+    else if (e.t === 'slam') await tween(120, () => {})
+  }
+  busy = false; fast = 1; view = viewOf(S); show(); if (S.end && !lesson) finish()
+}
+const many = (s, keys) => { let st = s; const events = []; for (const k of keys) { if (st.end) break; const r = step(st, k); st = r.state; events.push(...r.events) } return { state: st, events } }
+async function go(keys) {
+  if (busy || S.end) return
+  const before = S; let r; try { r = many(S, [].concat(keys)) } catch { return show() }
+  hover = null; picked = null; ghostAll = false; tipOff()
+  S = r.state
+  if (keys === 'end' || r.events.some((e) => e.t === 'draw')) past = []; else past.push(before)
+  hand(); await play(r.events)
+  if (lesson) lesson.after(before, [].concat(keys), r.events)
+}
+function undo() { if (busy || !past.length) return; S = past.pop(); view = viewOf(S); hover = null; $('over').hidden = true; show() }
+function finish() { const o = $('over'); o.hidden = false; o.innerHTML = S.end === 'won' ? `Nobody here wants it put down any more.<br>Up they go, after ${S.turn} turn${S.turn > 1 ? 's' : ''}.<br><button data-a="next">New deal</button>` : `An end touched the floor. It stays here.<br><button data-a="again">Same again</button><button data-a="next">New deal</button>`; o.onclick = (e) => { const a = e.target.dataset?.a; if (a) begin(a === 'again' ? S.seed : undefined) } }
+
+let opt = { fight: 'first', deck: 'plain' }
+function begin(seed = 1 + Math.floor(Math.random() * 99999)) { lesson = null; $('teach').hidden = true; $('over').hidden = true; S = start({ seed, ...opt }); past = []; view = viewOf(S); hover = picked = drag = null; show() }
+
+// ---- hands on it
+const tipEl = $('tip')
+function tipOn(x, y, html) { tipEl.innerHTML = html; tipEl.style.display = 'block'; const r = tipEl.getBoundingClientRect(); tipEl.style.left = Math.max(6, Math.min(innerWidth - r.width - 6, x + 16)) + 'px'; tipEl.style.top = Math.max(6, y - r.height - 14) + 'px' }
+function tipOff() { tipEl.style.display = 'none' }
+function endAt(x, y) { for (const e of [0, 1]) if (Math.abs(x - endX(e)) < G.u * 1.7 && Math.abs(y - yOf(view.h[e]) + G.thick * 0.4) < G.u * 1.9) return e; return null }
+function whoAt(x, y) { let best = null, d = 1e9; for (const w of Object.values(view.who)) { const [a, b] = spot(view, w), dy = y - b, dx = Math.abs(x - a); if (dx < G.u * 0.95 && dy < 8 && dy > -(TALL[w.kind] + 0.8) * G.u && dx < d) { d = dx; best = w } } return best }
+const PLAN = { on: 'Gets on at this end.', settle: 'Makes himself heavier.', box: 'Puts a box on, there.', walk: 'Goes to the higher end.', run: 'Runs to the other end.', jump: 'Jumps: that end gets 3 heavier.', pull: 'Pulls at that end: 3 heavier.', plank: 'Lays a plank under that end.', round: 'Goes round to the other end.', up: 'Gets up. Does nothing this turn.' }
+function about(w) { const p = S.who.find((x) => x.id === w.id), g = ['', 'Slides at any slope', 'Slides at slope 2', 'Slides at slope 3'][w.grip]; return w.kind === 'box' ? `<b>Box</b><br>${g}. Weighs 1.` : `<b>${KINDS[w.kind].name}</b> ${KINDS[w.kind].wants}.<br>${w.place < 0 ? '' : g + '. Weighs ' + p.weight + '.<br>'}${PLAN[p.plan?.do] ?? ''}${w.kind === 'piler' ? '<br>Only what falls off at her end reaches her.' : ''}${w.kind === 'keeper' ? '<br>Only what falls off at his end reaches him, and it takes a plank away.' : ''}` }
+function notches(e, dy) {
+  const n = Math.round(-dy / G.notch), key = (e ? 'w' : 'm') + (n > 0 ? '+' : '-'), keys = []; let s = S
+  for (let i = 0; i < Math.abs(n); i++) { if (!legal(s).some((m) => m.key === key)) break; keys.push(key); s = step(s, key).state }
+  return { keys, n: keys.length, h: S.h[e] + (n > 0 ? 1 : -1) * keys.length }
+}
+addEventListener('pointerdown', (ev) => {
+  if (ev.target.closest('button,select,#over,#teach')) return
+  if (busy) { fast = 7; return }
+  if (S.end) return
+  const x = ev.clientX, y = ev.clientY, card = ev.target.closest('.card')
+  if (card) { const c = card.dataset.c; if (card.classList.contains('no')) { card.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'none' }], 160); return } const r = card.getBoundingClientRect(); drag = { card: c, x, y, dx: x - r.left, dy: y - r.top, el: card, moved: false }; if (!cardOf(c).aim) hover = c; paint(); return }
+  const e = endAt(x, y)
+  const w = whoAt(x, y)
+  if (picked && w && w.kind !== 'box' && w.place >= 0) return go(picked + '@' + w.id)
+  if (e != null && !(w && ev.pointerType === 'mouse' && false)) { drag = { end: e, y, n: 0, keys: [] }; paint(); return }
+  if (picked) { picked = null; show() }
+  if (w) tipOn(x, y, about(w)); else tipOff()
+})
+addEventListener('pointermove', (ev) => {
+  if (busy || S.end) return
+  const x = ev.clientX, y = ev.clientY
+  if (drag?.end != null) { const r = notches(drag.end, y - drag.y); if (r.n !== drag.n || r.h !== drag.h) { Object.assign(drag, r); view = viewOf(S); view.h[drag.end] = r.h; paint() } return }
+  if (drag?.card) {
+    if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) > 9) { drag.moved = true; const r = drag.el.getBoundingClientRect(); drag.el.style.width = r.width + 'px'; drag.el.classList.add('drag') }
+    if (drag.moved) { drag.el.style.left = x - drag.dx + 'px'; drag.el.style.top = y - drag.dy + 'px'; const k = cardOf(drag.card), up = y < G.sh + 10; let h = null; if (k.aim) { const w = whoAt(x, y); if (w && w.kind !== 'box' && w.place >= 0) h = drag.card + '@' + w.id } else if (up) h = drag.card; if (h !== hover) { hover = h; paint() } }
+    return
+  }
+  if (ev.pointerType !== 'mouse') return
+  const card = ev.target.closest?.('.card'), was = hover, wasG = ghostAll, wl = look; hover = null; look = null; ghostAll = ev.target.id === 'end'
+  if (card && !card.classList.contains('no')) { if (!cardOf(card.dataset.c).aim) hover = card.dataset.c; for (const c of document.querySelectorAll('.card')) c.classList.toggle('on', c === card || c.dataset.c === picked) } else for (const c of document.querySelectorAll('.card')) c.classList.toggle('on', c.dataset.c === picked)
+  if (!card && ev.target.closest?.('#stage')) {
+    const e = endAt(x, y), w = whoAt(x, y)
+    if (picked && w && w.kind !== 'box' && w.place >= 0) hover = picked + '@' + w.id
+    else if (e != null) look = 'end' + e
+    if (w) tipOn(x, y, about(w)); else if (e != null) tipOn(x, y, `Drag ${e ? 'her' : 'his'} end up or down.<br>1 strength a step.`); else tipOff()
+    document.body.style.cursor = e != null ? 'ns-resize' : ''
+  } else tipOff()
+  if (was !== hover || wasG !== ghostAll || wl !== look) paint()
+})
+addEventListener('pointerup', (ev) => {
+  if (!drag) return
+  const d = drag; drag = null
+  if (d.end != null) { if (d.n) go(d.keys); else { view = viewOf(S); show() } return }
+  const h = hover; hover = null
+  if (d.moved) { if (h) go(h); else show(); return }
+  if (cardOf(d.card).aim) { picked = picked === d.card ? null : d.card; const one = S.who.filter((w) => w.place >= 0 && w.kind !== 'box'); if (!one.length) picked = null; show() } else go(d.card)
+})
+addEventListener('pointercancel', () => { drag = null; hover = null; view = viewOf(S); show() })
+$('end').onclick = () => { if (busy) { fast = 7; return } go('end') }
+$('undo').onclick = undo
+$('seed').onclick = () => begin(); $('fight').onchange = (e) => { opt.fight = e.target.value; begin() }; $('deck').onchange = (e) => { opt.deck = e.target.value; begin() }
+addEventListener('keydown', (ev) => {
+  const k = ev.key.toLowerCase(); if (ev.target.tagName === 'SELECT') return
+  if (busy) { fast = 7; return }
+  if (k === 'e' || k === 'enter' || k === ' ') { ev.preventDefault(); go('end') } else if (k === 'z' || k === 'u') undo()
+  else if ('1' <= k && k <= '9') { const c = S.hand[+k - 1]; if (c) { if (cardOf(c).aim) { const t = legal(S).filter((m) => m.card === c); if (t.length === 1) go(t[0].key); else if (t.length) { picked = c; show() } } else if (legal(S).some((m) => m.key === c)) go(c) } }
+  else { const m = { q: 'm+', a: 'm-', o: 'w+', l: 'w-' }[k]; if (m && legal(S).some((x) => x.key === m)) go(m) }
+})
+addEventListener('resize', () => { measure(); show() })
+
+measure(); begin(+(new URLSearchParams(location.search).get('seed')) || undefined)
+window.toy = { get S() { return S }, set(o, seed) { Object.assign(opt, o); $('fight').value = opt.fight; $('deck').value = opt.deck; begin(seed) }, geo: () => G, end: endX, y: yOf, onBeam, get view() { return view } }
+
+</script></body></html>
