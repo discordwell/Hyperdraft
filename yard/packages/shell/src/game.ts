@@ -879,7 +879,7 @@ export type StageFigure = {
   /** Where its feet stand and its idle height, in design px inside the stage's rect. */
   readonly feet: Point;
   readonly height: number;
-  /** How wide it is drawn, for one much longer than it is tall (a car): the brackets round it hold all of it. Absent: a man's width. */
+  /** How wide it is drawn, for one much longer than it is tall (a car). Absent: a man's width. */
   readonly width?: number;
   readonly weight: Weight;
   /**
@@ -954,11 +954,6 @@ export type StageScene = {
   readonly acting: FigureId | null;
   /** Where the bottom band (a hand, a bench) starts: the shade under it rises from here; null for none. */
   readonly bandTop: number | null;
-  /**
-   * The figures a foe's intent names (the carriage it means to hit; ask last-train T6-train-stage): the shell draws
-   * brackets round each where it stands, on every stage and its fallback (stage/marks.tsx). Absent: none.
-   */
-  readonly marked?: readonly FigureId[];
   /**
    * How the fight stands, as numbers under the game's own names, for a stage of the game's own (`Theatre`) that shows it
    * in the picture: its light, its weather. The shell's stage reads none of them.
