@@ -313,11 +313,14 @@ describe("beast's cue table on the cage", () => {
     const { laid } = lost("lively");
     const fall = all(laid, "pose").filter(({ b }) => b.pose === FALLS), blow = all(laid, "hit").filter(({ b }) => b.who === HERO).at(-1)!, cut = all(laid, "cut")[0]!;
     expect(fall.length).toBe(1);
-    expect(fall[0]!.c.at).toBeGreaterThan(blow.c.at);
-    const down = fall[0]!.c.at + LANDS * FALLS_MS;
+    const from = fall[0]!.c.at + (fall[0]!.b.after ?? 0), down = from + LANDS * FALLS_MS;
+    expect(from).toBeGreaterThan(blow.c.at);
+    // His health is gone with the blow, not after his fall.
+    expect(laid.find((c) => { const e = eventOf(c); return e?.e === "hp" && e.unit.unit === "player"; })!.at).toBe(blow.c.at);
     expect(cut.c.at - down).toBeGreaterThan(400);
+    expect(cut.c.at - down).toBeLessThan(1200);
     // He is still down as the page turns.
-    expect(cut.c.at + cut.c.dur).toBeLessThan(fall[0]!.c.at + FALLS_MS);
+    expect(cut.c.at + cut.c.dur).toBeLessThan(from + FALLS_MS);
     expect(all(lost("off").laid, "pose").filter(({ b }) => b.pose === FALLS)).toEqual([]);
     const hurt = new Fight(foeFight(["bear"], [], { hp: 60 }).s).act("press", null, "lively");
     expect(all(hurt.laid, "hit").some(({ b }) => b.who === HERO)).toBe(true);
