@@ -136,3 +136,30 @@ describe("a blow that comes later is the number on the card", () => {
     }
   });
 });
+
+// Let Them Do It paid three times its words with the Camp Bed, which speaks of a moult and of nothing else (a run by hand,
+// 2026-12-23). Can't Keep a Thing On did not see the Shell of three cards that give it in a way of their own.
+describe("a word means what it says and no more", () => {
+  const might = (state: GameState): number => encOf(state).player.statuses.grit;
+  const done = (state: GameState, what: string): GameState => {
+    Object.assign(encOf(state).player, { energy: 9 });
+    const went = step(game, state, legalActions(game, state).find(({ action }) => action.t === what || (action.t === "play" && cardOf(state, action.card) === what))!.action);
+    if (!went.ok) throw new Error(what);
+    return went.state;
+  };
+  it("the Camp Bed makes more of a moult, not of other Might for Shell", () => {
+    const [plain, abed] = [[], ["bed"]].map((relics) => {
+      const at = (hand: string): GameState => { const s = begin("a1_stag", hand, relics, []); Object.assign(encOf(s).player, { block: 30 }); return s; };
+      return { moult: might(done(at("cut"), "mech")), broken: might(done(done(at("letthem cut"), "letthem"), "endTurn")), half: might(done(at("half cut"), "half")) };
+    });
+    expect(plain!.broken).toBeGreaterThan(0);
+    expect(abed).toEqual({ ...plain!, moult: 3 * plain!.moult });
+  });
+  it.each(["buckram", "takedoor", "climb"])("Can't Keep a Thing On sees the Shell of %s, plain and upgraded", (id) => {
+    for (const card of [id, `${id}+`]) {
+      const state = done(begin("t_idle", `cant ${card} cut`, [], []), "cant");
+      (encOf(state).mech!["moult"] as { cast: number }).cast = 12;
+      expect((encOf(done(state, card)).mech!["moult"] as { moults: number }).moults, card).toBe(1);
+    }
+  });
+});

@@ -59,7 +59,7 @@ export type ThingRule =
   | "frail"
   /** A turn in which she plays no card, nothing can hit her (Number Nine's Hinge). */
   | "hinge"
-  /** 1 Shell for every n damage she does to a foe's health; her cards give none (Wallfish Rasp). */
+  /** 1 Shell for every n damage her attacks do to a foe's health; her cards give none (Wallfish Rasp). */
   | "rasp"
   /** She walks in n limbs short (The Hornet's Jaws). */
   | "jaws"
@@ -553,7 +553,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (other !== undefined) pushEffect(es, [{ op: "damage", amount: over, times: 1, target: { sel: "subject" } }], { ...SELF, subject: { subj: "enemy", uid: other.uid } }, null);
       }
       const per = sum(es, "rasp");
-      if (per === 0 || hit.lost <= 0 || hit.source.src === "enemy") return;
+      if (per === 0 || hit.lost <= 0 || hit.source.src !== "card" || defOf(es.game, es.run, hit.source.card).type !== "attack") return;
       const { things } = of(s);
       things.rasp += hit.lost;
       const shell = Math.floor(things.rasp / per);

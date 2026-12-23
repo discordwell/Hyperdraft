@@ -116,4 +116,14 @@ describe("a turn has an end or a price", () => {
     expect(draws.length).toBeGreaterThan(5);
     expect(draws.flatMap((p, k) => draws.slice(k).flatMap((q) => endless([p, q], 4, 20, 0) ?? []))).toEqual([]);
   }, 600_000);
+  // Each hit gave Shell, each Shell hit everybody, and nothing held the Shell down: one Cut did 367 to Number Nine (a run
+  // by hand, 2026-12-23).
+  it.each([["Rivets Going", false], ["Rivets Going+", true]] as const)("Shell for a hit, and a hit for Shell, go round once: %s", (_name, up) => {
+    const start = begin([{ is: "card", id: "rivets", up }, { is: "card", id: "bigger", up }, { is: "relic", id: "rasp" }], 4)!;
+    const cut = legalActions(game, start).find(({ action: a }) => a.t === "play" && start.run.deck[a.card]!.card === "cut")!;
+    const done = step(game, start, cut.action);
+    if (!done.ok) throw new Error("no Cut");
+    const lost = encOf(done.state)!.enemies.map((e) => 99_999 - e.hp);
+    expect({ lost, shell: encOf(done.state)!.player.block - encOf(start)!.player.block }).toEqual({ lost: [9, ...lost.slice(1).map(() => 3)], shell: 3 });
+  });
 });

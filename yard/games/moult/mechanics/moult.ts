@@ -141,12 +141,12 @@ function answer(es: EncSim, s: Fight): void {
 
 // ---- the moult ------------------------------------------------------------------------------------------------------
 
-/** The Might that `n` Shell shed is worth, at 1 for every `per`. */
-const worth = (es: EncSim, n: number, per: number = TUNING.per): number => Math.floor(n / per) * Math.max(1, ...rules(es, "rate"));
+/** The Might that `n` Shell is worth, at 1 for every `per`. */
+const worth = (n: number, per: number = TUNING.per): number => Math.floor(n / per);
 /** The Might a moult of `n` Shell gives now. */
 export function mightOf(es: EncSim, s: Fight, n: number, per: number = TUNING.per): number {
   if (holdsRule(es, "broken") || (s.moults === 0 && holdsRule(es, "borrowed"))) return 0;
-  return worth(es, n, Math.min(per, s.tightPer ?? per));
+  return worth(n, Math.min(per, s.tightPer ?? per)) * Math.max(1, ...rules(es, "rate"));
 }
 const inHandSides = (es: EncSim): Side[] => es.enc.piles.hand.map((h) => sideOf(es, h.uid));
 
@@ -379,7 +379,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   },
   shedHalf(es, s, n) {
     const shed = loseBlock(es, PLAYER, Math.floor(es.enc.player.block / 2));
-    const might = worth(es, shed, n);
+    const might = worth(shed, n);
     s.shedNow += shed;
     s.shedFight += shed;
     if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
@@ -396,7 +396,7 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   stripAll: (es, s) => void (s.dropped += loseBlock(es, PLAYER, es.enc.player.block)),
   hang(es, s) { s.hung += loseBlock(es, PLAYER, es.enc.player.block); },
   dropCast: (es, s) => layCast(es, s, s.dropped),
-  buckram: (es, _s, n) => addBlock(es, PLAYER, soft(es) ? 9 : n, SELF.source),
+  buckram: (es, _s, n, ctx) => addBlock(es, PLAYER, soft(es) ? 9 : n, ctx.source),
   slip: (_es, s, n) => void (s.slip += n),
   elbow: (_es, s, n, ctx) => void s.elbows.push({ n, each: false, card: cardOf(ctx)!, done: [] }),
   elbowEach: (_es, s, n, ctx) => void s.elbows.push({ n, each: true, card: cardOf(ctx)!, done: [] }),
@@ -447,8 +447,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     emitMech(es, MOULT, "ate", ate, () => "You eat it.");
     later(es, s, "ate", ate);
   },
-  wear: (es, s) => addBlock(es, PLAYER, castGone(es, s), SELF.source),
-  wearKeep: (es, s) => addBlock(es, PLAYER, castOf(s), SELF.source),
+  wear: (es, s, _n, ctx) => addBlock(es, PLAYER, castGone(es, s), ctx.source),
+  wearKeep: (es, s, _n, ctx) => addBlock(es, PLAYER, castOf(s), ctx.source),
   chip(es, s, n) {
     if (castOf(s) <= n) castGone(es, s);
     else if (s.cast > 0) s.cast -= n;
@@ -486,10 +486,10 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
   },
   better: (_es, s, n) => void (s.better += n),
   betterAll: (_es, s) => void (s.better = ANY),
-  overfill(es, s, n) {
+  overfill(es, s, n, ctx) {
     if (holdsRule(es, "noShell")) return;
     s.pastFull = true;
-    addBlock(es, PLAYER, n, SELF.source);
+    addBlock(es, PLAYER, n, ctx.source);
     s.pastFull = false;
   },
   sprout: (_es, s, n) => void (s.sprouts += n),
@@ -626,8 +626,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   wornThrees: (es) => Math.floor(es.enc.player.block / 3),
   health: (es) => es.run.hp,
   mightAtThree: (es, s) => (whyStuck(es, s) === null ? mightOf(es, s, es.enc.player.block, 3) : 0),
-  halfAtFive: (es) => worth(es, Math.floor(es.enc.player.block / 2)),
-  halfAtThree: (es) => worth(es, Math.floor(es.enc.player.block / 2), 3),
+  halfAtFive: (es) => worth(Math.floor(es.enc.player.block / 2)),
+  halfAtThree: (es) => worth(Math.floor(es.enc.player.block / 2), 3),
   came: (_es, s) => s.now?.n ?? 0,
 };
 
@@ -704,7 +704,7 @@ function paid(es: EncSim, s: Fight, card: CardUid, cost: number): void {
   if (took === 0 || !holdsRule(es, "paysShed")) return;
   s.shedNow += took;
   s.shedFight += took;
-  const might = worth(es, took);
+  const might = worth(took);
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
 }
 /** The fight with a card's Shell already taken, for the words of a card that is paid for so. */
@@ -951,7 +951,7 @@ const mechanic: Mechanic<Fight & Json> = {
     const per = Math.min(...rules(es, "breaks"));
     if (absorbed > 0 && Number.isFinite(per)) {
       s.brokenBy += absorbed;
-      const might = worth(es, s.brokenBy, per);
+      const might = worth(s.brokenBy, per);
       s.brokenBy %= per;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
     }
