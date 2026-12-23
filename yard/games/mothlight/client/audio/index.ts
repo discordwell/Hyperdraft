@@ -7,10 +7,10 @@ import { weightOf } from "../table.tsx";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
-/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down. */
+/** How far on a fight with a keeper is: 1 with more than half its health, 2 from there down; of two, both together. */
 function keeperPart(obs: MothObs): number | null {
-  const keeper = obs.screen.view === "encounter" ? obs.screen.enemies.find((e) => weightOf(e.enemy) === "boss") : undefined;
-  return keeper === undefined ? null : keeper.hp * 2 > keeper.maxHp ? 1 : 2;
+  const keepers = obs.screen.view === "encounter" ? obs.screen.enemies.filter((e) => weightOf(e.enemy) === "boss") : [];
+  return keepers.length === 0 ? null : keepers.reduce((n, e) => n + e.hp * 2 - e.maxHp, 0) > 0 ? 1 : 2;
 }
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);

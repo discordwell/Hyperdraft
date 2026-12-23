@@ -13,26 +13,12 @@ import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { stepsInWords } from "../mechanics/noise/waits.ts";
 import { figureAspect, look } from "./art.tsx";
 import { useLively } from "./lively.ts";
+import { FoeHead } from "./heads.tsx";
 import type { AtBoss, AtNext } from "./shape.tsx";
 
 /** He who waits, in words: with whom, the turn he comes in, and how heavy. */
 export function waitWords({ boss, who }: AtBoss): { readonly title: string; readonly line: string } {
   return { title: `${who.name} waits with ${boss}`, line: `It steps in front of him ${stepsInWords(noiseTuning(game))}. It has ${who.hp} health${who.rise > 0 ? `, each hit ${who.rise} harder` : ""}.` };
-}
-
-/** The boss's own head and shoulders, `h` square: the upper part of his figure. */
-export function BossHead(props: { readonly foe: string; readonly h: number }) {
-  const { h } = props;
-  const art = look.figureArt(props.foe);
-  const tall = Math.round(h * 1.6);
-  const w = Math.round(tall * figureAspect(art));
-  return (
-    <span aria-hidden="true" data-boss-head={props.foe} style={{ position: "relative", display: "inline-block", width: h, height: h, overflow: "hidden", flex: "none" }}>
-      <span style={{ position: "absolute", left: Math.round((h - w) / 2), top: 0 }}>
-        <Art artKey={art} w={w} h={tall} fit="contain" />
-      </span>
-    </span>
-  );
 }
 
 /** He who waits in the next fight, in words. */
@@ -208,7 +194,7 @@ export function WaitsAhead(props: { readonly at: AtBoss; readonly h: number }) {
   const g = useGrowing(at.grew, at.who);
   return (
     <span data-waits-ahead="" style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-      <BossHead foe={at.foe} h={h} />
+      <FoeHead foe={at.foe} h={h} />
       <GrowingFigure g={g} h={h}>
         <WaitMark at={{ ...at, who: g.who ?? at.who }} h={h} />
       </GrowingFigure>
