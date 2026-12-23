@@ -35,7 +35,7 @@ const CSS = `
 .hf-ask > div { display: flex; gap: 8px; align-items: center; }
 .hf-ask button { border: 0; cursor: pointer; min-height: 40px; padding: 4px 18px 6px; border-radius: 22px 18px 24px 17px; font: 700 18px/1 "Averia Serif", serif; color: #1c1710; background: rgba(28,23,16,.14); text-transform: none; letter-spacing: 0; }
 .hf-ask button[data-is="on"] { background: var(--game-wine); color: var(--game-chalk); } .hf-ask button[data-is="skip"] { background: none; font-weight: 400; padding-inline: 10px; }
-.hf-ask[data-form="phone"] { top: 5px; gap: 0 12px; padding: 5px 8px 6px 13px; font-size: 15px; } .hf-ask[data-form="phone"] p { line-height: 1.1; } .hf-ask[data-form="phone"] h2 { font-size: 17px; } .hf-ask[data-form="phone"] small { font-size: 12px; } .hf-ask[data-form="phone"] button { min-height: 36px; font-size: 15px; padding: 2px 13px 4px; }
+.hf-ask[data-form="phone"] { top: 5px; min-height: 54px; gap: 0 12px; padding: 4px 8px 4px 13px; font-size: 15px; } .hf-ask[data-form="phone"] p { line-height: 1.1; } .hf-ask[data-form="phone"] h2 { font-size: 17px; } .hf-ask[data-form="phone"] small { font-size: 12px; } .hf-ask[data-form="phone"] button { min-height: 44px; font-size: 15px; padding: 2px 13px 4px; }
 `;
 
 /** Whether the lesson lies on the page now. A run that a test plays, or a state that one opens, never has it by itself. */
