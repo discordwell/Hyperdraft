@@ -189,7 +189,7 @@ function opText(op: CourseOp, tier: number, t: CourseTuning, say: Say): string {
       const on = more === 0 ? "" : `, and ${more} more each turn`;
       // Pass It Down (deals.ts `passedDown`): the next card alone, by the edges it counts as.
       if (op.at === "next") return `if the next card is a tool, it gains ${levels(step(1))}${same ? "" : " per tool it counts as"}${on}`;
-      const counted = t.temperBar === "every" ? "tool" : t.temperBar === "place" ? "tool as hard as the seam" : `tool of ${TIER_NAMES[say.starter + 1] ?? "a metal past the starter's"} or better`;
+      const counted = t.temperBar === "every" ? "tool" : t.temperBar === "place" ? "tool as hard as the seam" : `tool of ${levelName(say.starter + 1)} or higher`;
       const where = say.beside ? ["you lay", "laid"] : ["to its right", "there"];
       // A4 r2 (2026-12-18; LN456): flat steps add the same for each edge, so the card says that one number.
       const per = same ? "" : t.temperShape === "flat" ? ` per ${counted} ${where[1]}` : ` with one ${counted} ${where[1]}, ${step(2)} with two`;

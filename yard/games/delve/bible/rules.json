@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: a level at stone or under, 2 at bluesilver, 4 at lake-iron, 8 at roots-metal. Each Work it has stood adds more: a level at stone or under, 3 at bluesilver, 6 at lake-iron, 12 at roots-metal. So at bluesilver it gives 2, then 5, then 8. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings only in a Work it lifts a tool.",
+      "text": "Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own level: 1 at level 1 or under, 2 at level 2, 4 at level 3, 8 at level 4. Each Work it has stood adds more: 1 at level 1 or under, 3 at level 2, 6 at level 3, 12 at level 4. So at level 2 it gives 2, then 5, then 8. One laid on the last block to dig is lifted too. Every Temper standing lifts, and their lifts add up. It rings only in a Work it lifts a tool.",
       "kind": "exact",
       "examples": [
         "temper-row",

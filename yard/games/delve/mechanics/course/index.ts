@@ -519,7 +519,7 @@ function temperRule(t: CourseTuning): string {
   const lifts = (k: number, set = false): number => temperTiers(t, k, set, 0, STARTER_TIER);
   const steps = `${levels(lifts(1))} with one tool, ${lifts(2)} with two, ${lifts(3)} with three${temperMore(t, 1, STARTER_TIER) === 0 ? "" : `, and ${temperMore(t, 1, STARTER_TIER)} more for each Work it has stood`}`;
   // A4 r2 (2026-12-18; LN445, LN449, LN456): Temper counts the edges themselves; no card marks one, so the rule names no
-  // mark. Under a bar other than "every" it says which metals count (ops/edges.ts `edgeBarWords`).
+  // mark. Under a bar other than "every" it says which levels count (ops/edges.ts `edgeBarWords`).
   const bar = edgeBarWords(t, STARTER_TIER);
   const counted = `${bar === null ? "" : `${bar}. `}One laid on the last block to dig counts.`;
   const end = `${temperCopiesWords(t)} ${t.temperRings ? "It rings only in a Work it lifts a tool." : "It rings as it is laid."}`;
@@ -528,12 +528,12 @@ function temperRule(t: CourseTuning): string {
     return `Temper keeps its block for the Work it is laid, then stands beside the blocks. As each later Work starts, every tool laid gains levels by the tools laid: ${steps}. ${counted} ${set} ${end}`;
   }
   const set = t.temperSet === "fewer" ? ` In the Work it is laid it lifts them one step fewer: ${lifts(2, true)} for two, ${lifts(3, true)} for three.` : t.temperSet === "waits" ? " In the Work it is laid it lifts nothing." : "";
-  // 2026-12-23 (`temperShape` "same", `temperGrows`): one step by its own metal in the Work it is laid, and what each Work after adds, by its metal too.
+  // 2026-12-23 (`temperShape` "same", `temperGrows`): one step by its own level in the Work it is laid, and what each Work after adds, by its level too.
   if (t.temperShape === "same") {
-    const metals = (at: (own: Tier) => number): string => [STARTER_TIER, 2, 3, 4].map((own, i) => `${i === 0 ? levels(at(own)) : at(own)} at ${tierName(own)}${i === 0 ? " or under" : ""}`).join(", ");
+    const metals = (at: (own: Tier) => number): string => [STARTER_TIER, 2, 3, 4].map((own, i) => `${at(own)} at ${levelName(own)}${i === 0 ? " or under" : ""}`).join(", ");
     const more = (own: Tier): number => temperMore(t, 1, own);
-    const later = more(STARTER_TIER) === 0 ? "" : ` Each Work it has stood adds more: ${metals(more)}. So at ${tierName(2)} it gives ${[0, 1, 2].map((stood) => temperTiers(t, 1, false, stood, 2)).join(", then ")}.`;
-    return `Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own metal: ${metals((own) => temperStep(t, 1, own))}.${later} One laid on the last block to dig is lifted too.${set} ${end}`;
+    const later = more(STARTER_TIER) === 0 ? "" : ` Each Work it has stood adds more: ${metals(more)}. So at ${levelName(2)} it gives ${[0, 1, 2].map((stood) => temperTiers(t, 1, false, stood, 2)).join(", then ")}.`;
+    return `Temper stands on its block for the fight. Every tool to its right gains levels by Temper's own level: ${metals((own) => temperStep(t, 1, own))}.${later} One laid on the last block to dig is lifted too.${set} ${end}`;
   }
   // A4 r2 (LN456): flat steps say the one number for each tool, then the steps.
   const by = t.temperShape === "flat" ? `${levels(temperStep(t, 1, STARTER_TIER))} for each tool there` : "levels by the tools there";
