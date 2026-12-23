@@ -313,7 +313,7 @@ const over = (s) => s.end
 const $ = (id) => document.getElementById(id), svg = $('stage')
 const HUE = { sitter: '#3b6fd0', piler: '#e0832a', listener: '#3a9a60', child: '#dcb400', keeper: '#8a3fa8', box: '#a27c52' }
 const HIM = '#1f7f86', HER = '#b23c6e', RED = '#c8322b', INK = '#26262b'
-let S, past = [], view, G, busy = false, fast = 1, hover = null, drag = null, picked = null, pops = [], lesson = null, look = null, ghostAll = false
+let S, past = [], view, G, busy = false, fast = 1, hover = null, drag = null, picked = null, pops = [], lesson = null, look = null, ghostAll = false, back = false
 
 // ---- the shape of the picture for this window
 function measure() {
@@ -500,7 +500,7 @@ async function play(events) {
     else if (e.t === 'music') await tween(200, () => {})
     else if (e.t === 'slam') await tween(120, () => {})
   }
-  busy = false; fast = 1; view = viewOf(S); show(); if (S.end && !lesson) finish()
+  busy = false; fast = 1; view = viewOf(S); show(); if (back) { back = false; if (past.length) return undo() } if (S.end && !lesson) finish()
 }
 const many = (s, keys) => { let st = s; const events = []; for (const k of keys) { if (st.end) break; const r = step(st, k); st = r.state; events.push(...r.events) } return { state: st, events } }
 async function go(keys) {
@@ -579,7 +579,7 @@ $('undo').onclick = undo
 $('seed').onclick = () => begin(); $('fight').onchange = (e) => { opt.fight = e.target.value; begin() }; $('deck').onchange = (e) => { opt.deck = e.target.value; begin() }
 addEventListener('keydown', (ev) => {
   const k = ev.key.toLowerCase(); if (ev.target.tagName === 'SELECT') return
-  if (busy) { fast = 7; return }
+  if (busy) { fast = 7; back = k === 'z' || k === 'u'; return }
   if (k === 'e' || k === 'enter' || k === ' ') { ev.preventDefault(); go('end') } else if (k === 'z' || k === 'u') undo()
   else if ('1' <= k && k <= '9') { const c = S.hand[+k - 1]; if (c) { if (cardOf(c).aim) { const t = legal(S).filter((m) => m.card === c); if (t.length === 1) go(t[0].key); else if (t.length) { picked = c; show() } } else if (legal(S).some((m) => m.key === c)) go(c) } }
   else { const m = { q: 'm+', a: 'm-', o: 'w+', l: 'w-' }[k]; if (m && legal(S).some((x) => x.key === m)) go(m) }
