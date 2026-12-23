@@ -11,8 +11,10 @@ import type { People } from "../peoples.ts";
 import { OPENS, SHUTS } from "../../look/doors.ts";
 import { bolts, engine, flurry, grind, near, shutters, sings, skin, tock, tone } from "./them.ts";
 
+/** The doors are said so many ms ahead of what is drawn here. The player drops a sound that is ready 80 ms too late, and so these have 150, and each strike is still where the picture has it (asked for so, 2026-12-23). */
+export const AHEAD = 70;
 /** The blast doors are ten leaves. When the nth comes to rest, from 0 on, is told where they are drawn. */
-const LEAVES = 10, lands = (way: typeof SHUTS | typeof OPENS, n: number): number => way.runs + way.each * n;
+const LEAVES = 10, lands = (way: typeof SHUTS | typeof OPENS, n: number): number => way.runs + way.each * n - AHEAD / 1000;
 /** A leaf of steel as thick as a hand and as wide as a street falls shut: its edge meets the one before it, and then all of its weight lies. It is bedded in her hide, so it is dull, and she has it in her back. */
 function falls(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
   slab(b, at - 0.014, low * 2.3, 0.22 * loud, out, 0.03);
