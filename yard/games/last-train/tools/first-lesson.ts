@@ -175,6 +175,8 @@ for (let n = 0; n < 60; n++) {
 const last = await seen();
 await shot("last");
 say(`  the steps: ${told.join(", ")}; ${last.fight ? `turn ${last.turn}` : "the fight is over"}`);
+const heard = await page.evaluate(() => (window as unknown as { __yard: { audio(): { log: readonly { sound: string; outcome: string }[] } | null } }).__yard.audio()?.log.filter((x) => x.sound.startsWith("lesson.")).map((x) => `${x.sound} ${x.outcome}`) ?? []);
+say(`  heard: ${[...new Set(heard)].map((x) => `${x} ${heard.filter((y) => y === x).length} times`).join(", ")}`);
 if (!told.includes("end") && !o.else && o.skip === undefined) faults.push("the lever's step never stood");
 for (const f of [...new Set(faults)]) say(`  FAULT ${f}`);
 await context.close();
