@@ -66,6 +66,7 @@ is counted in leaves: one a day, torn off each morning, and after a loss they li
 - The row begins at the block, not in the middle: block (x 14), then the cards from x 272, 206 apart, 198 by 241, then the file's two places, then UNDO and END TURN. One reads the turn from left to right: from the block, through the hand, into the file or onto a man.
 - **Whatever has a symbol for the open step stands 50 px higher (y 634, the others 684), and that symbol is yellow on its foot.** What serves nothing lies low. Nobody has to be told. The order of the cards never changes, and all have one size.
 - With two steps open, both count. A card whose symbol no longer fits sinks as the step closes, 90 ms, paper that slides.
+- Counted over all 291 beats that ask for symbols, five cards dealt from the starting deck: with one step open (227 beats) 2.4 of five stand on average, and in one deal of twenty none does. With two or more open (64 beats) about four stand; there the one that lies low is the news. The rule is the same everywhere, so it is always true.
 - The place where symbols are handed in is a piece of the file, manila, 240 by 150, with two paper clips. **The case's band is the file's front:** manila instead of the navy tray, the tiles as they are.
 - The cards done with lie loose beside the block, the count on the top one; when there are none, nothing lies there.
 
@@ -132,10 +133,10 @@ One line does not fit cents: the landlady's "A month of suppers, paid ahead" for
 ## What the builder must know
 
 - **The money's name has a door:** `Words.money` in `core/src/text/words.ts` ("absent: gold"), one line for this game. The sums on screen need one function beside it (under 100 "99¢", else "$1.15"), used by leaf, prices, chips, receipts, tooltips and wiki. Some of this game's lines have "gold" typed into them; those are changed by hand.
-- **The letters have no ¢ yet:** `client/tools/faces.py`, LETTERS, U+00A2, then run it.
+- **The cut letters have no ¢ yet;** the three whole files do. `client/tools/faces.py`, LETTERS, U+00A2, then run it.
 - **What flies knows its places by name.** `data-gold`, `data-deck` and `data-hp` move to the leaf and the block, so the coins, the cards and the first-time notes find them. The run bar is named in 24 files; most of them only leave 37 px for it.
 - **The file comes to the middle and is stamped by `ClosedStamp` and `layout/closed.ts`.** The reward begins with exactly that file in that place, then the left side turns over. Nothing of what flies, turns or sounds today is made again.
-- **What serves an open step** is what the band and the clip ask already when they show where a symbol goes. The hand asks the same function; it must not reckon for itself.
+- **What serves an open step** is known already: `stepTakes` in `encounter/optional.ts`, for each key of `openKeys` in `encounter/beats.ts`. It knows wild symbols and dead cards too. The hand asks these two; it must not reckon for itself.
 - **The leaves after a loss** are the account the statement page draws today (`run/account.ts`: day, case, `hpOut`). Nothing new is written down in a run.
 - **Cheap to draw:** leaf, block, file and tag are pictures with their shadow painted in, not filters. Nothing moves while nobody acts.
 - With motion off everything is a cut, as today.
@@ -146,20 +147,23 @@ One line does not fit cents: the landlady's "A month of suppers, paid ahead" for
 
 | | what | builder's time, looking and landing included |
 |---|---|---|
-| 1 | Money in cents, everywhere, with the ¢ | 40 min |
-| 2 | The leaf, the block and the tabs instead of the bar, on all pages; the wall calendar and the desk at home; the slip at his feet | 90 min |
-| 3 | The reward: the file opens; the tag | 45 min |
-| 4 | After a loss: one page | 45 min |
-| 5 | The hand: what serves the step stands up; the band and the place for symbols in manila | 45 min |
-| 6 | The settings page | 30 min |
+| 1 | Money in cents, everywhere, with the ¢ | 15 min |
+| 2 | The leaf, the block and the tabs instead of the bar, on all pages; the wall calendar and the desk at home; the slip at his feet | 40 min |
+| 3 | The reward: the file opens; the tag | 20 min |
+| 4 | After a loss: one page | 20 min |
+| 5 | The hand: what serves the step stands up; the band and the place for symbols in manila | 15 min |
+| 6 | The settings page | 10 min |
 
-About five hours for one builder. 1 and 6 depend on nothing. 3, 4 and 5 want 2 first, then three can go side by side.
+About two hours for one builder agent, one after another. It is an estimate: the last batch of about this many lines on this game
+(eleven moments, 1,350 new lines) took 66 minutes with looking and landing. This one gets nearly twice that, because 2 moves something
+on every page and each page is looked at in two sizes.
+1 and 6 depend on nothing. 3, 4 and 5 want 2 first, then three can go side by side: then it is about an hour by the clock.
 Each lands by itself, and the game is whole after each.
 
 ## Where it may fail
 
 - **At home the health hangs on the wall and not in the corner.** It is the brightest paper there and was read in a blurred grey picture, but a newcomer looks into the corner first. If he misses it, the leaf hangs in the corner at home too, and the wall keeps only the day.
-- **With two steps open, or many books and lenses, nearly the whole hand stands up,** and then it says little. Count it in real turns before it is polished: if more than four of five stand in half of the turns, only the yellow symbol stays.
+- **With two or more steps open, four or five of five cards stand in about seven deals of ten** (counted from the starting deck, before anything is played or drawn). It stays true, but it says less. If it looks like noise on the page, only the yellow symbol stays in those beats, which are about one in five.
 - **A raised card comes to 14 px under his health slip.** The one under the pointer must grow downwards from its head there, not upwards.
 - **Twelve cents for a case may be read as a joke.** It is a cheap detective and a poor city. If the owner does not like it, one word makes them dollars, with the same amounts.
 - **The file covers two thirds of the painted room** on the reward page. The room has been looked at all through the fight, and this is where he reads cards.
