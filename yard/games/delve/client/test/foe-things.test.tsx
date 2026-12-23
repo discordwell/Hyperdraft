@@ -465,7 +465,7 @@ describe("what a foe holds or does on the stage", () => {
 // 2026-12-23, as asked: "the man standing on her block (what lies there plainly stilled, and said before the press: which blocks each notch of this Work will cost her)", and of one who stepped down, "he no longer stands in front: say which it is on his figure."
 describe("a Hall Miner on her course", () => {
   const RANK = [{ key: "hallminer", move: "Strike" }, { key: "hallminer", move: "Close Ranks" }], OUT = { size: { w: 1280, h: 800 }, form: "desk" } as const;
-  /** A row whose first card, a Chisel, takes the King past both his notches at one blow. */
+  /** A row whose first card, a Chisel, takes the King past two of his notches at one blow. */
   function row(): DelveState {
     const lay = (king: { readonly hp: number; readonly maxHp: number }): DelveState => {
       const f = foeFight([...RANK, { key: "stowe" }], ["chisel", null, "pick", "pick", "pick", "pick"], { hard: true, lit: true, len: 6, before: (es) => void Object.assign(es.enc.enemies.at(-1)!, king) });
@@ -478,7 +478,7 @@ describe("a Hall Miner on her course", () => {
       return s;
     };
     const f = foeFight([...RANK, { key: "stowe" }], ["chisel"], { hard: true, lit: true, len: 6 });
-    const strikes = asShown(f).hits[0]![1], part = Math.floor((strikes - 1) / (KING.parts - 2));
+    const strikes = asShown(f).hits[0]![1], part = strikes - 1;
     return lay({ hp: part * (KING.parts - 1) + 1, maxHp: part * KING.parts });
   }
 

@@ -65,7 +65,7 @@ function call(x: FoeCtx): EnemyUid | null {
 /**
  * He calls one in and sends him onto her course, or with his cap standing, of those who stand in front of him the last a
  * hit comes to (2026-12-23, as asked: "at the cap of three a man already standing steps down onto the course, so three
- * notches at once cost the last three blocks that have not fired"; he has two since). In the line he keeps his place.
+ * notches at once cost the last three blocks that have not fired"). In the line he keeps his place.
  */
 function send(x: FoeCtx, by?: number): void {
   const man = call(x) ?? rank(x).findLast((e) => x.c.foes?.[e.uid]?.at === undefined)?.uid ?? null, at = stepsTo(x.c);
@@ -77,7 +77,7 @@ function send(x: FoeCtx, by?: number): void {
 
 /**
  * For each notch his health has come past since this was last asked a Hall Miner steps in, and his men close ranks: Guard
- * for him until his turn, so a row that takes both notches in one Work has more to come through than one that takes one a
+ * for him until his turn, so a row that takes two notches in one Work has more to come through than one that takes one a
  * turn. What he mends back is ahead of him again. A fight saved before he had notches starts from the health it has.
  */
 function stepsIn(x: FoeCtx, by?: number): void {
@@ -149,7 +149,7 @@ export const stowe: Foe = {
     "He holds what he took until his next turn. Then the Hall Miner nearest you with empty arms carries them off. If there is none, he lets go: the card is in your hand as your next turn starts, and the block at the right end of the course.",
     "If nothing did harm he takes the standing thing furthest right. With nothing standing he takes nothing. What lies beside the course and what fires from your hand he passes over.",
     "A card that was used up has left the fight, so he takes its block alone. A wide card loses one block. The course never goes below three blocks: at three he takes the card and leaves the block.",
-    `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to fire. Nothing there fires or digs until he is felled. Both notches in one Work take two blocks. So what must land goes first.`,
+    `His health bar has ${KING.parts - 1} notches. Each time he comes down past one, in the middle of your Work too, a Hall Miner steps onto the block furthest right that has yet to fire. Nothing there fires or digs until he is felled. Two notches in one Work take two blocks. So what must land goes first.`,
     `He calls a new man for each. When ${KING.rankCap} stand, one of those in front of him steps down instead. Once the whole course has fired, the man takes the last block, for your next Work.`,
     `His men close ranks at each notch too: ${KING.closes[0]} Guard for the King on Regular and ${KING.closes[1]} on Hard, until his turn.`,
     MENDS_SAID,
