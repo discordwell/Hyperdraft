@@ -109,7 +109,7 @@ describe("the Lamp-eater eats her newest light and grabs her", () => {
   });
 
   it("a Dry Fountain, the design's first turn, with two lights lit before it: the pick is lifted to 24, the Miner falls, and the eater, at 59, eats the Lampstone and grabs for 14", () => {
-    const f = foeFight([{ key: "household", full: 100 }, { ...EATER, full: 155 }], [{ kind: "lightroom", tier: 2 }, "lamp", { kind: "ineyes", tier: 3 }, null, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
+    const f = foeFight([{ key: "household", full: 100 }, { ...EATER, full: 155 }], [{ kind: "lightroom", tier: 2 }, "lamp", null, { kind: "ineyes", tier: 3 }, { kind: "swing", tier: 2 }, { kind: "hail", tier: 2 }], {
       hard: true,
       before: (_es, c) => void c.built.push(...[9001, 9002].map((uid) => ({ uid, card: kindId("lamp"), tier: 1 as const, at: -1, width: 0 as const, health: 0, flat: false, n: 0 }))),
     });

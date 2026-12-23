@@ -6,7 +6,7 @@
 // words and its events' words (words.ts), and rime as an enemy's word. Owned by the T4 unit "course"; where the
 // document's words leave a case open it follows docs/yard/delve/mechanic/synthesis/sim.ts.
 
-import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RunState } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EnemyUid, FoeRules, Game, HitAnswer, IncomingHit, Json, LandedOnYou, Mechanic, MechRule, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardOnScreen, changeStacks, emitMech, gainedOnTheWay, hesitate, runEffect, runStatics, starterTier, statusTableOf, toDiscard } from "../../../../packages/core/src/index.ts";
 import type { Built, CourseCardData, CourseRun, CourseState, CourseTuning, FeedKind, Place, WallStruck } from "../types.ts";
 import { COURSE, FROM_HAND, placeIndex } from "../types.ts";
@@ -19,7 +19,7 @@ import { courseHub } from "./events.ts";
 import { SWING_NOISE } from "../../content/digs.ts";
 import { KIT } from "../../content/kit.ts";
 import { forgePrice, freeOf, oreOf, plainPay, plainPayWords, plainPays, withFree } from "./forge.ts";
-import { atPoint, faceTiers, keptRow, startReads, withHeld } from "./keepsakes.ts";
+import { atPoint, faceTiers, keepsakeId, keptRow, startReads, withHeld } from "./keepsakes.ts";
 import { KINDS } from "./kinds.ts";
 import { keepsakeSuits, offersKeepsake } from "./offers.ts";
 import { isLight, isLit, isOtherWall, isWall, lightsLit, lightsOf, onCourse } from "./ops/counts.ts";
@@ -235,6 +235,9 @@ function afterHit(es: EncSim, s: Json, hit: LandedOnYou): void {
 /** The tiers above its metal a thing that adds to every dig stands at, for the view (tiers.ts `liftAfter`). */
 const standsAt = (d: CourseCardData, b: Built): { readonly lift?: number } => (b.lift === undefined || !ridesDigs(d) ? {} : { lift: b.lift });
 
+/** The tiers a Keld's Mark has given the edges, for the view: on its stone, and beside the course (2026-12-23). */
+const edgesUpBy = (d: CourseCardData, b: Built): { readonly edgesUp?: number } => (d.ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {});
+
 /** The cards a Counting Stones counts to before one fires more, for the view: its number is how many it has counted. */
 function countsTo(d: CourseCardData): { readonly of?: number } {
   const op = d.ops.find((o) => o.op === "countLaid");
@@ -423,7 +426,7 @@ function observe(es: EncSim, s: Json): Json {
   };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,
-    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...(r.data(b.card).ops.some((o) => o.op === "edgesKeep") ? { edgesUp: b.n } : {}), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
+    stands: b === null ? null : { uid: b.uid, name: name(b.card), tier: b.tier, health: b.health, flat: b.flat, n: b.n, wall: r.data(b.card).wall !== undefined, spike: r.data(b.card).kind === "spike", grows: grows(b), ...(b.lamp === true ? { lamp: true as const } : {}), ...(b.dark === true ? { dark: true as const } : {}), ...(b.under === true ? { under: trodden(c, b.at, b.width) ? "man" as const : "shield" as const } : {}), ...edgesUpBy(r.data(b.card), b), ...countsTo(r.data(b.card)), ...standsAt(r.data(b.card), b) },
     free: free[i] ?? false,
     ...(b !== null || free[i] === true ? { rime: false } : holder(i) === null ? { rime: true } : { rime: false, shut: holder(i)! }),
     face: face === i,
@@ -437,7 +440,7 @@ function observe(es: EncSim, s: Json): Json {
     // What stands beside the course (standing.ts `goesBeside`), in the course's order (T4 round 4; LN87).
     beside: c.built.filter((b) => b.at < 0).map((b) => {
       const d = r.data(b.card);
-      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...standsAt(d, b) };
+      return { uid: b.uid, name: name(b.card), n: b.n, grows: grows(b), ...(d.ops.some((op) => op.op === "light" && op.fallen === true) ? { lights: lightsOf(c, d, b.tier) } : {}), ...edgesUpBy(d, b), ...standsAt(d, b) };
     }),
     seam: { ...c.seam },
     dug: c.dug,
@@ -509,10 +512,11 @@ function observe(es: EncSim, s: Json): Json {
 const listOf = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
 /**
- * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase.
+ * A card's name as a rule names one of it: "a Lampstone", "an Ore Cart", but "Light the Room", whose name is a phrase, and
+ * "Keld's Mark", which is his.
  * ADDENDUM-12 (2026-12-19; LN494): the rule said "a Ore Cart".
  */
-const aName = (name: string): string => (/ the /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
+const aName = (name: string): string => (/ the |^Keld's /.test(name) ? name : /^[AEIOU]/.test(name) ? `an ${name}` : `a ${name}`);
 
 const upFirst = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 
@@ -777,7 +781,7 @@ export const course: Mechanic = {
       shy(es, c, r.t);
       ravenous(es, c, r.t);
       // Keepsake point `stay` (Salt Pouch), then what the foes' turn is measured from (Crust of Bread).
-      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }));
+      stayFirst(c, port, new Set(laid.map((l) => l.uid)), atPoint("stay", { es, c, n: 0 }), keepsakeId("saltpouch") as RelicId);
       stay(c, port, handWaits(es, c, laid));
       foesTurnStarts(c, es.run.hp, es.enc.player.block);
       foesCount(es, c, laid, end.heard, port.foesAsk?.tally ?? [], cracked);

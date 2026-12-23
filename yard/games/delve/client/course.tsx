@@ -383,6 +383,9 @@ const comesBack = (name: string, w: WallAfter): Counted | null => (w.back > 0 ? 
 /** Drawn as Rebuild's own face draws it: from the discard pile to the hand. */
 const BackChip = (props: { readonly said: Counted }) => <Chip glyph="discard" lead={<><span aria-hidden="true">→</span><Glyph name="card" size={14} /></>} dashed u={0.7} tip={props.said} />;
 
+/** The tiers Keld's Mark has given the edges, on its stone and beside the course. */
+const edgesUpLine = (n: number): string => (n === 0 ? "It has given your edges no tier yet." : `It has given your edges ${n === 1 ? "a tier" : `${n} tiers`}, kept for the rest of this fight.`);
+
 /** The words of what stands on a block, chip by chip (`Built`), and on a phone, as the block's list (`builtListed`). */
 export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>, wall: WallAfter | null, won: boolean, past: string | null = null): BuiltSaid {
   const after = wall?.health ?? null;
@@ -399,7 +402,7 @@ export function builtSaid(s: NonNullable<CourseView["blocks"][number]["stands"]>
     // A flat wall the Work stands again: the health it stands with (T7 r3 fixer, 2026-12-09, looker-rules 6: the Fold stood with 13 and hit for 13, and nothing showed it before Work).
     flatAfter: s.wall && s.flat && after !== null ? { title: AFTER_WALL, line: `${s.name} stands again with ${after} health.${then}`, n: after } : null,
     // 2026-12-22: the tiers Keld's Mark has given the edges, on its stone.
-    edges: s.edgesUp === undefined ? null : { title: `${s.name}: ${s.edgesUp === 1 ? "1 tier" : `${s.edgesUp} tiers`}`, line: s.edgesUp === 0 ? "It has given your edges no tier yet." : `It has given your edges ${s.edgesUp === 1 ? "a tier" : `${s.edgesUp} tiers`}, kept for the rest of this fight.`, n: s.edgesUp },
+    edges: s.edgesUp === undefined ? null : { title: `${s.name}: ${s.edgesUp === 1 ? "1 tier" : `${s.edgesUp} tiers`}`, line: edgesUpLine(s.edgesUp), n: s.edgesUp },
     // A spike's own number only where it grows (Light the Room, Struck Lode): the Fold and Temper read a count instead,
     // drawn over the block, and a number that never moves said it grows (ask T5-fold-chip).
     spike: s.spike && s.grows > 0 ? { title: `${s.name}: ${s.n}`, line: spikeLine(s.grows), n: s.n } : null,
@@ -840,7 +843,7 @@ function RowMarks(props: { readonly at: number; readonly len: number; readonly l
  * lifts the cards laid by the lights lit (A4 r2, LN442); Temper raises the edges laid, by its count this Work (asks
  * T4-beside, T5-beside-marks: every thing there said it "still lights every foe", Temper too).
  */
-export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does">>, count: Said | null): TipWords {
+export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partial<Pick<BesideShown, "does" | "edgesUp">>, count: Said | null): TipWords {
   switch (b.look) {
     case "lamp":
       // 2026-12-22: Glowworm Jar's number is the lights it is.
@@ -853,7 +856,7 @@ export function besideWords(b: Pick<BesideShown, "name" | "look" | "n"> & Partia
       return { title: count?.title ?? b.name, line: `It stands beside the course, and as each Work starts it raises the edges you lay.${count === null ? "" : ` ${count.line}`}` };
     default:
       // 2026-12-22 (Fault Line, Ore Cart): it said each "fires as each Work starts", and neither does.
-      return { title: b.name, line: `It stands beside the course for the rest of the fight. ${b.does ?? ""}`.trim() };
+      return { title: b.name, line: `It stands beside the course for the rest of the fight. ${b.does ?? ""}${b.edgesUp === undefined ? "" : ` ${edgesUpLine(b.edgesUp)}`}`.trim() };
   }
 }
 
