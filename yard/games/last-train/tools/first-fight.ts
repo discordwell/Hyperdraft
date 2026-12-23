@@ -64,6 +64,17 @@ const at = (selector: string): Promise<Point | null> =>
     }
     return null;
   }, selector);
+/** The same once it has stood still over three drawn frames: on a slow machine a hand is still closing up long after a card has left it. */
+async function atRest(selector: string): Promise<Point | null> {
+  let last = await at(selector);
+  for (let same = 0, looks = 0; last !== null && same < 3 && looks < 60; looks++) {
+    await page.evaluate(() => new Promise((drawn) => requestAnimationFrame(drawn)));
+    const now = await at(selector);
+    same = now !== null && now.x === last.x && now.y === last.y ? same + 1 : 0;
+    last = now;
+  }
+  return last;
+}
 const press = async (selector: string): Promise<boolean> => {
   const p = await at(selector);
   if (p !== null) await hand.press(p);
@@ -122,7 +133,7 @@ async function kept(turn: number): Promise<void> {
 /** Drags the first card of a name to a place; whether it left the hand. */
 async function play(card: string, drop: string, picture?: string): Promise<boolean> {
   const before = (await names(HELD, "aria-label")).length;
-  const from = await at(`${HELD}[aria-label^="${card}"]`);
+  const from = await atRest(`${HELD}[aria-label^="${card}"]`);
   const to = await at(`[data-drop="${drop}"]`);
   if (from === null || to === null) return false;
   await hand.drag(from, to, picture === undefined ? undefined : async () => (await rest(250), shot(picture)));

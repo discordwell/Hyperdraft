@@ -2,10 +2,14 @@
 // one after another down the line; the slack between them runs back at a jolt; a car that fires kicks; a highball pulls
 // each car in its turn; and a foe keeps up beside the train on its own legs or wheels. A few px about each one's place:
 // a drop place and a card's chip never move.
+//
+// A blow goes by the stage's time, as everything that lands with it does: the vehicle struck is thrown on the frame it
+// lands and held there, and the couplings knock down the train after it, one by one.
 
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { Carry } from "../../../../packages/shell/src/stage/scenery.ts";
 import FOES from "./foes.json" with { type: "json" };
+import { DROPS_MS } from "../blow.ts";
 import type { Travel } from "./travel.ts";
 
 const DEG = Math.PI / 180;
@@ -59,6 +63,21 @@ type Kick = { readonly at: number; readonly size: number };
 type Boarder = { readonly id: FigureId; readonly rides?: FigureId | undefined; readonly feet: { readonly x: number; readonly y: number } };
 const LANDS = 10;
 const SWAYS = 12;
+/** A blow on vehicle `from`: px it is pushed, right, and radians it is turned, at scale 1, held for `hold` ms. */
+type Shock = { readonly at: number; readonly from: number; readonly push: number; readonly turn: number; readonly hold: number };
+
+/** How long after the vehicle before it each next one is reached by a blow, and how much of it. */
+const KNOCKS = { ms: 46, share: 0.8 } as const;
+const SHOCK_MS = 1400;
+/** A blow's throw, `u` ms after it reached: at its most at once, trembling while it is held, then back and past and still. */
+const thrown = (u: number, hold: number): number => {
+  if (u < 0) return 0;
+  if (u < hold) return 1 - 0.14 * (Math.floor(u / 28) % 2);
+  const s = (u - hold) / 1000;
+  return Math.exp(-6.5 * s) * Math.cos(s * 15);
+};
+/** One that comes down onto its flatcar hangs this long first; it bounces for so long, a share of the height it came from. */
+const FALLS = { hangs: 40, bounce: 150, high: 0.07 } as const;
 
 /** A blow down the line: a shove that comes back, dying away, over `u` seconds. */
 const shove = (u: number): number => (u < 0 ? 0 : Math.exp(-6.5 * u) * Math.sin(u * 15));
@@ -75,6 +94,13 @@ export class Ride {
   private ground: ReadonlySet<FigureId> = new Set();
   private readonly coming = new Set<FigureId>();
   private nextJolt = 2600;
+  /** The stage's time this frame, which blows go by. */
+  private now = 0;
+  private shocks: Shock[] = [];
+  /** The carriages coming down onto their flatcars: when each set off, and from how high. */
+  private readonly falling = new Map<FigureId, { readonly at: number; readonly high: number }>();
+  /** The flatcars that take a weight: when, and how far down. */
+  private readonly dips = new Map<FigureId, Kick>();
 
   constructor(travel: Travel) {
     this.travel = travel;
@@ -107,7 +133,37 @@ export class Ride {
     this.landed.set(f.rides, this.travel.clock);
   }
 
-  step(): void {
+  /** Vehicle `from` is struck at `at`, `push` px right and `turn` radians at scale 1, and the train behind and before it feels it. */
+  strike(at: number, from: number, push: number, turn: number, hold: number): void {
+    this.shocks.push({ at, from, push, turn, hold });
+  }
+
+  /** A carriage comes down onto its flatcar from `high` px over it, setting off at `at`; the train takes up the slack as it lands. */
+  drops(who: FigureId, index: number, at: number, high: number): void {
+    this.falling.set(who, { at, high });
+    this.strike(at + DROPS_MS, index, 0, 0.7 * DEG, 0);
+    this.strike(at + DROPS_MS, index - 1, -5, 0, 0);
+  }
+
+  /** A flatcar takes a card's weight. */
+  dip(who: FigureId, index: number, at: number, size: number): void {
+    this.dips.set(who, { at, size });
+    this.strike(at, index, 0, 0.5 * DEG, 0);
+  }
+
+  /** Every blow is over. */
+  still(): void {
+    this.shocks = [];
+    this.falling.clear();
+    this.dips.clear();
+  }
+
+  /** `now`: the stage's time. */
+  step(now = this.travel.clock): void {
+    this.now = now;
+    if (this.shocks.length > 0) this.shocks = this.shocks.filter((s) => now - s.at < SHOCK_MS);
+    for (const [who, f] of this.falling) if (now - f.at > DROPS_MS + 2 * FALLS.bounce) this.falling.delete(who);
+    for (const [who, d] of this.dips) if (now - d.at > 700) this.dips.delete(who);
     const t = this.travel.clock;
     if (t >= this.nextJolt) {
       // Now and then the couplings knock on their own, front to back.
@@ -146,7 +202,29 @@ export class Ride {
     // `shove` is at its most, 0.56, 77 ms in.
     const since = this.landed.get(who);
     const down = since === undefined ? 0 : (LANDS / 0.56) * shove((clock - since) / 1000);
-    return { dx: dx * scale, dy: dy * scale + down, turn, breathes: false, value: 1 };
+    for (const s of this.shocks) {
+      const n = Math.abs(index - s.from);
+      const v = thrown(this.now - s.at - n * KNOCKS.ms, n === 0 ? s.hold : 0) * KNOCKS.share ** n;
+      dx += s.push * v;
+      turn += s.turn * v * (n === 0 ? 1 : 0.3);
+      if (n === 0 && v > 0) dy -= 0.12 * Math.abs(s.push) * v;
+    }
+    const dips = this.dips.get(who);
+    if (dips !== undefined && this.now >= dips.at) {
+      const s = (this.now - dips.at) / 1000;
+      dy += dips.size * Math.exp(-8 * s) * Math.cos(26 * s);
+    }
+    return { dx: dx * scale, dy: dy * scale + down + this.over(who), turn, breathes: false, value: 1 };
+  }
+
+  /** Px (up: less than 0) a carriage is still over its flatcar. */
+  private over(who: FigureId): number {
+    const f = this.falling.get(who);
+    if (f === undefined) return 0;
+    const u = Math.max(0, this.now - f.at);
+    if (u < DROPS_MS) return -f.high * (1 - Math.max(0, (u - FALLS.hangs) / (DROPS_MS - FALLS.hangs)) ** 2);
+    const b = (u - DROPS_MS) / FALLS.bounce;
+    return -f.high * FALLS.high * Math.abs(Math.sin(b * Math.PI)) * (b < 1 ? 1 : b < 2 ? 0.35 : 0);
   }
 
   /** A foe keeping up, by its gait; null for one the shell moves as it is. */
