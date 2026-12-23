@@ -67,7 +67,11 @@ let last = { began: 0, ms: 0 };
 
 /** The moments are over: what still holds its last place lets go of it. */
 export function settle(): void {
-  for (const a of running) if (a.playState === "finished") a.cancel();
+  for (const a of running) {
+    if (a.playState === "finished") a.cancel();
+    // One that is still under way when the page is ready again (a press cut the turn short) lets go as it ends.
+    else a.onfinish = () => a.cancel();
+  }
 }
 
 export type Playing = { readonly root: HTMLElement; readonly air: HTMLElement; readonly l: Lay; readonly was: Fight; /** How high the ends were drawn till now. */ readonly drawn: Two; readonly shown: Shown; /** 1 at Normal, less where all goes faster. */ readonly pace: number; readonly glides: boolean };
@@ -116,8 +120,9 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
     if (b === undefined || n <= 0) continue;
     const from = glides ? onFrame(moves.falls.get(uid) ?? 0) : 0;
     const p = moves.body(b, glides ? from : shown.ms);
-    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - 44}px`;
     const size = Math.min(76, 38 + 1.1 * n);
+    // What fell off him just before goes up, clear of this one and the sum under it.
+    for (const older of air.querySelectorAll<HTMLElement>(`[data-fell="${uid}"]`)) older.style.marginTop = `${Number.parseFloat(older.style.marginTop || "0") - size - 26}px`;
     const el = document.createElement("span");
     el.className = "display";
     el.dataset["fell"] = uid;
