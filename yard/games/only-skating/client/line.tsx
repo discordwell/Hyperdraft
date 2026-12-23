@@ -899,11 +899,28 @@ export function LandMark(all: LandProps) {
   return <LandFace {...all} {...(props.end === end ? {} : { end: props.end, foeHp: props.foeHp, then: undefined })} fell={props.end === end ? fell : fells(props.end)} mark={box} />;
 }
 
+/** How much higher a landing's button is for the row that says what the Receiver takes, in px. */
+const COLLECTS_H = { desk: 21, phone: 15 } as const;
+/** Under what a landing costs her: the Block it leaves her that the Receiver takes, and what its next turn hits for then, in the signs that stand over its head. */
+function LandCollects(props: { readonly of: NonNullable<End["collects"]>; readonly phone: boolean; readonly style?: CSSProperties }) {
+  const { of, phone } = props;
+  const glyph = phone ? 11 : 15;
+  return (
+    <span className="display" data-land-collects={of.n} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: phone ? 2 : 4, boxSizing: "border-box", alignSelf: "stretch", margin: phone ? "0 3px" : "0 5px", padding: phone ? "0 2px" : "1px 4px", borderRadius: phone ? 5 : 6, fontSize: phone ? 11 : 15, lineHeight: 1, background: "var(--game-iron)", color: "var(--paper)", ...props.style }}>
+      <Glyph name="collect" size={glyph} />
+      {figure(of.n)}
+      {of.blow !== null && <Glyph name="grows" size={glyph} style={{ marginLeft: phone ? 2 : 6 }} />}
+      {of.blow !== null && `${of.blow.times === 1 ? "" : `${of.blow.times}×`}${of.blow.n}`}
+    </span>
+  );
+}
+
 type LandProps = { readonly end: End; readonly then?: EndNumbers | null | undefined; readonly rect: Rect; readonly foeHp: number; readonly name: (uid: number) => string; readonly hp?: number | null; readonly ringed?: boolean; readonly ready?: boolean; readonly phone?: boolean; /** Its place among them, the nearest foe first. */ readonly nth?: number };
 function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { readonly current: HTMLSpanElement | null } }) {
   const e = props.end;
   const deals = e.deals ?? 0;
   const took = tookWords(e.took, props.name);
+  const more = e.collects === undefined ? 0 : props.phone === true ? COLLECTS_H.phone : COLLECTS_H.desk;
   const ult = e.ultimates.length === 0 ? "" : ` ${ultimateWords(e.ultimates)}: ${e.ultimates.length === 1 ? `an ${ULTIMATE}` : `${e.ultimates.length} ${ULTIMATE}s`}.`;
   const tip = useTip({ title: `Land on ${props.name(e.foe ?? 0)}: ${whole(deals)} damage`, line: `${e.words}${ult}${took === "" ? "" : ` ${took}.`}${e.goesOn === true ? "" : ` ${afterLine(e, props.hp ?? null)}`}` });
   // Its foe first: a mark never stands at an empty spot (ui/presence.ts). It goes along with it, as its plate and its intent do.
@@ -942,7 +959,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
       tip={tip}
       // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
       attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), [ATTR.goesWith]: FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
-      style={{ ...at(props.rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
+      style={{ ...at({ ...props.rect, y: props.rect.y - more, h: props.rect.h + more }), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.fell ? { outline: `${phone ? 2 : 3}px solid ${lit ? "var(--ink)" : "var(--hot)"}`, outlineOffset: phone ? 0 : -1 } : {}), ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {props.ready === true && <style>{PULSE}</style>}
       <span ref={props.mark} hidden />
@@ -977,6 +994,7 @@ function LandFace(props: LandProps & { readonly fell: boolean; readonly mark: { 
         )}
       </span>
       <LandHarm end={e} hp={props.hp ?? null} phone={phone} wide={props.rect.w} then={then} />
+      {e.collects !== undefined && <LandCollects of={e.collects} phone={phone} style={gone} />}
       {(e.letsGo > 0 || (then !== null && then.letsGo !== 0 && then.letsGo !== UNSURE)) && (
         <span aria-hidden="true" {...(e.letsGo > 0 ? { "data-lets-go": "" } : { "data-would-let-go": "" })} style={{ position: "absolute", right: -crack / 2, top: -crack / 2, display: "inline-flex", ...(e.letsGo > 0 ? {} : wouldCome()), color: "var(--game-uv)", ...(then?.letsGo === 0 ? { opacity: 0.35 } : {}) }}>
           <Glyph name="debt" size={crack} />
