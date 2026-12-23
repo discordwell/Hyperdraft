@@ -5,6 +5,7 @@
 
 import type { Act } from "../../skin/palette.ts";
 import { p as C, hers } from "../../skin/palette.ts";
+import { FACE } from "../../skin/type.ts";
 import { LIFE_BAR } from "../frame.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
@@ -928,7 +929,7 @@ export function loss(g: G, x: number, y: number, says: string, px: number, col: 
   g.globalAlpha *= 1 - smooth(0.68, 1, t);
   g.translate(x, y);
   g.scale(k, k);
-  g.font = `800 ${px}px ui-rounded, system-ui, sans-serif`;
+  g.font = `800 ${px}px ${FACE}`;
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.lineJoin = "round";
