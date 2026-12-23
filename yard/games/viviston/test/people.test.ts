@@ -149,12 +149,18 @@ describe("keepDry", () => {
     const adrift = s.things.find((x) => x.left !== null)?.id;
     expect(inHand(press(s, `grab:a0:${adrift}`), "a0")?.n).toBe(7);
   });
-  it("counts both at the end, and loses both at once", () => {
+  // 2026-12-23: with both lost he saved her nothing in seven hundred fights.
+  it("counts both at the end, and has one of them on her back again when they break", () => {
     const s = press(board({ ...o, foes: [WON], crates: 5, on: { a1: "f1" } }), "grab:a0:c4");
     expect(paid(end(s)).containers).toBe(5);
-    const thrown = press(end(press(board({ ...o, crates: 5 }), "grab:a0:c4")), "end");
-    const pair = held(thrown, "a0");
-    expect(paid(press(thrown, `throw:${pair}:f1`)).containers).toBe(3);
+    const ready = press(end(press(board({ ...o, crates: 5 }), "grab:a0:c4")), "end");
+    const thrown = press(ready, `throw:${held(ready, "a0")}:f1`);
+    expect([ask(ready).back().length, ask(thrown).back().map((x) => x.n), thrown.things.filter((x) => x.left !== null).length]).toEqual([3, [7, 7, 7, 7], 0]);
+    expect(paid(thrown).containers).toBe(4);
+  });
+  it("gives none back for a container that was alone", () => {
+    const ready = press(end(press(board({ ...o, crates: 1 }), "grab:a0:c0")), "end");
+    expect(paid(press(ready, `throw:${held(ready, "a0")}:f1`)).containers).toBe(0);
   });
 });
 
