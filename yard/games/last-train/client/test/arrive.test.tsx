@@ -21,6 +21,7 @@ import { ART } from "../shape.tsx";
 import { RUN, SLOWS, runsAt } from "../sheet/layout.ts";
 import { ridersAt } from "../stop.tsx";
 import { encounterOf } from "../table.tsx";
+import { redraw } from "./page-at.tsx";
 
 /** A page's clock that a test moves, going by itself for all the page knows. */
 class Ticking extends ManualClock {
@@ -186,6 +187,17 @@ describe("a page the chart leads to", () => {
     lands(picture);
     await p.go(100);
     expect(p.page()).toBe("run:stop");
+  });
+});
+
+describe("a run gone on with at a stop", () => {
+  it("opens under a closed iris until the stop's picture is here, and with none where it is", () => {
+    const { s, key } = beforeA("unknown");
+    const { store } = pageAt(take(s, key).state);
+    const drawn = (): string => redraw(store, { w: 1728, h: 934 }, "desk").markup;
+    expect(drawn()).toContain('data-iris="shut"');
+    for (const url of opensOn(store.getSnapshot().obs!)) hasLanded(url);
+    expect(drawn()).not.toContain("data-iris");
   });
 });
 

@@ -1,6 +1,7 @@
 // The land going by. All distances are measured back from the train's way.
 import { Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
+import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
 import { BAND } from "../layout.tsx";
@@ -610,6 +611,7 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
   let wanted: Act | null = null;
   let loaded = false;
   let pending: Promise<void>[] = [];
+  let asks = 0;
   /** Gives up what is asked for again. */
   let stops: readonly (() => void)[] = [];
   const land: Land = {
@@ -628,14 +630,19 @@ export function makeLand(_art: ArtTable, aloft: Container): Land {
       const files = landFiles(act);
       if (files === null) return pending = [];
       const images: Images = {};
-      const loads = Object.entries(files).map(([key, url]) => {
+      const ask = ++asks;
+      // Each in its turn (next.ts). Regression (a film at 80 KB a second, 2026-12-23): 600 KB of it, asked for at once as
+      // the line under a chart began to move, came with the painting of the stop she had gone to and made it wait.
+      const loads = Object.entries(files).map(async ([key, url]) => {
+        await new Promise<void>((go) => void inTurn(url, go));
+        if (ask !== asks) return null;
         const img = new Image();
         images[key] = img;
         img.src = url;
         return img.decode().then(() => null, () => url);
       });
       pending = [Promise.all(loads).then((all) => {
-        if (act !== wanted || showing?.act === act) return;
+        if (ask !== asks || act !== wanted || showing?.act === act) return;
         const refused = all.filter((url) => url !== null);
         if (refused.length > 0) {
           pending = [];

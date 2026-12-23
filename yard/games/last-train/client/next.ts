@@ -1,11 +1,11 @@
 // The pictures the player meets next, nearest first (the shell's `GameClient.nextPictures`: fetched behind the page,
 // one at a time, so a page does not open on empty frames on a slow line; ADDENDUM of 2026-12-22): the opening's until it
 // is behind the player (telling.ts), and the cab a run begins in with the cards Buck may hold out there; then an act's
-// line, the train and its wheels. In a run: what is drawn over the page and the page under it; then what each stop open from where
-// she stands opens on, and what the story puts on the way there (arrive.ts), asked for as soon as it can be reached; the
-// cards of the deck, each with its car; the rest of the act's stops and its story; the cards and fittings a win or the
-// shop may offer; the act's other foes, its boss last; and at the end every other picture of the game. In a fight its own
-// foes and the deck come before the stops after it.
+// line, the train and its wheels, and the first fight's foes. In a run: what is drawn over the page and the page under it;
+// then what each stop open from where she stands opens on, and what the story puts on the way there (arrive.ts), asked for
+// as soon as it can be reached; the land behind the train; the cards of the deck, each with its car; the rest of the act's
+// stops and its story; the cards and fittings a win or the shop may offer; the act's other foes, its boss last; and at the
+// end every other picture of the game. In a fight its own foes and the deck come before the stops after it.
 
 import { filesOf } from "../../../packages/shell/src/art/resolve.ts";
 import { story } from "../bible/story.ts";
@@ -14,7 +14,7 @@ import { fight } from "../content/keys.ts";
 import { SCENES } from "../content/map.ts";
 import { STARTS } from "../content/starts.ts";
 import { BUCKS_CARDS } from "../mechanics/train/runstate.ts";
-import { ALL_LAND, lineOf, mayStand, opensOn, scenePicture, stopOpens } from "./arrive.ts";
+import { ALL_LAND, landOf, lineOf, mayStand, opensOn, scenePicture, stopOpens } from "./arrive.ts";
 import { FINAL_NAMES, art, figureUrl, finalUrl, stage } from "./art.tsx";
 import { INTRO } from "./intro.ts";
 import { seamPictures } from "./pages.tsx";
@@ -89,7 +89,8 @@ export function nextPictures(o: LtObs | null): readonly Picture[] {
     ...now,
     ...lineOf(act),
     ...(met === null ? [] : [...met.map(ART.foe).flatMap(poses), ...move, ...ours]),
-    ...(way === null ? [] : way.near),
+    ...(way === null ? first.map((foe) => figureUrl(ART.foe(foe), "idle")) : way.near),
+    ...landOf(act),
     ...move,
     ...fights,
     ...ours,

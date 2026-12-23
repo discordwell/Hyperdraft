@@ -36,13 +36,16 @@ type MapStop = NonNullable<LtObs["inner"]["run"]["map"]>["stops"][number];
 // The land and the wheels, which the train's motion draws itself (rail/land.ts, rail/gear.ts) from files of their own.
 const LAND = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/land/*.webp", { eager: true, query: "?url", import: "default" });
 const GEAR = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/gear/*.webp", { eager: true, query: "?url", import: "default" });
+const WHEELS = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/running.webp") ? [url] : []));
 /** Every act's land. */
 export const ALL_LAND: readonly string[] = Object.values(LAND);
 
 const idle = (key: string): Picture => figureUrl(key, "idle");
 
-/** An act's line with the run's train on it: its place, its land (each file is named `<act>-<part>`), the train and its wheels. */
-export const lineOf = (act: number): readonly Picture[] => [art.picture(backdropOf(act)), ...Object.entries(LAND).flatMap(([file, url]) => (file.includes(`/land/${act}-`) ? [url] : [])), ...[ART.hero, ART.engine, ART.empty, ART.caboose].map(idle), ...Object.values(GEAR)];
+/** An act's line with the run's train on it: its place, the train and its wheels. */
+export const lineOf = (act: number): readonly Picture[] => [art.picture(backdropOf(act)), ...[ART.hero, ART.engine, ART.empty, ART.caboose].map(idle), ...WHEELS];
+/** What a page stands without: the land that passes behind it (each file is named `<act>-<part>`), over the place's own picture, and the rest of what runs, the horses' legs. */
+export const landOf = (act: number): readonly Picture[] => [...Object.entries(LAND).flatMap(([file, url]) => (file.includes(`/land/${act}-`) ? [url] : [])), ...Object.values(GEAR)];
 
 /** Buck's cab with everyone in it. */
 const cab = (): readonly Picture[] => [art.picture(CAB), ...IN_CAB.map(idle)];

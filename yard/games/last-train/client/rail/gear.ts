@@ -1,6 +1,7 @@
 // Running gear in the painting's own pixels. The tyre keeps its highlight while the web turns.
 import { Container, ImageSource, Rectangle, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
+import { inTurn } from "../../../../packages/shell/src/art/coming.ts";
 import { drawnPose, figureSheet, paintedId } from "../art.tsx";
 import { Handcars } from "./handcar.ts";
 import { horse } from "./horse.ts";
@@ -269,8 +270,8 @@ function rider(id: string, sheet: Texture, group: Container): Run {
   };
 }
 
-/** A sheet's picture, once it is in: one the line refused is asked for again, and until it comes the painted figures stand alone. */
-function sheetOf(name: string, then: (source: ImageSource) => void): () => void {
+/** A sheet's picture, once it is in: one the line refused is asked for again, and until it comes the painted figures stand alone. `later`: a page does not wait for it, so it comes in its turn (next.ts). */
+function sheetOf(name: string, then: (source: ImageSource) => void, later = false): () => void {
   const url = fileOf(name);
   if (url === undefined) return () => {};
   let source: ImageSource | null = null;
@@ -290,7 +291,8 @@ function sheetOf(name: string, then: (source: ImageSource) => void): () => void 
     };
     image.src = url;
   };
-  get();
+  if (later) stop = inTurn(url, get);
+  else get();
   return () => {
     stop();
     source?.destroy();
@@ -315,7 +317,7 @@ export function makeGear(): Gear {
     }),
     sheetOf("horses", (source) => {
       horses = new Texture({ source });
-    }),
+    }, true),
   ];
   const rigs = new WeakMap<Container, { art: string; run: Run | null }>();
   return {

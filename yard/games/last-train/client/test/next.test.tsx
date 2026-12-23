@@ -32,6 +32,8 @@ describe("the pictures that come next", () => {
     const starter = game.content.starterDeck.map((c) => at(list, art.picture(`card/${String(c)}`)));
     const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("heeler"), "idle")].map((u) => at(list, u));
     expect(Math.max(...scene)).toBeLessThan(Math.min(...starter));
+    // The land is drawn over the place's own picture, which stands without it: the foes have nothing but themselves.
+    expect(Math.max(...scene)).toBeLessThan(list.findIndex((u) => u?.includes("/land/")));
     const offer = at(list, art.picture("card/coal_shovel"));
     expect(Math.max(...starter)).toBeLessThan(offer);
     expect(offer).toBeLessThan(at(list, figureUrl(ART.foe("hangman"), "idle")));
