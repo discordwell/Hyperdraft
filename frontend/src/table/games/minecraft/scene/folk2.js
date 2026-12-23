@@ -152,10 +152,10 @@ figure('Zombie', () => human('Zombie', { size: { hw: 7, hh: 6, hd: 6, bw: 7, bh:
 figure('Zombie Child', () => human('Zombie Child', { size: { hw: 7, hh: 6, hd: 6, bw: 4, bh: 3, bd: 3, lh: 2, lw: 2, ld: 2, aw: 1, ad: 2 }, skin: some([0x9db292, 0x8fa585], 0), shirt: 0xe0c48a, legs: 0x57483f,
   head(v, x, y, z, s) { v.box(x - 1, y + 3, z - 1, s.hw + 2, 4, 5, some([0xc2574a, 0xb24a3f], 0), CLOTH); v.box(x, y + 6, z, s.hw, 1, s.hd, 0xc2574a, CLOTH); v.box(x + 5, y + 7, z - 1, 2, 2, 2, 0xf2ead8); face(v, x, y, z, s, ['.......', '.......', '.......', '.y...y.', '.......', '..kwk..'], { k: 0x2b2a26, y: [0xffe06a, EYE], w: 0xf0ead8 }); } }));
 /** The night itself, on two long legs: stars go round in it, and two slits look out. */
-figure('Enderman', () => { const N = some([0x2b2a5e, 0x24234f, 0x343370], 0), stars = (v) => v.paint(0, 0, 0, v.w, v.h, v.d, (x, y, z) => (hash(x, y, z, 31) > .955 ? 0xe9ecff : null), EYE, 0);
+figure('Enderman', () => { const N = some([0x2b2a5e, 0x24234f, 0x343370], 0), stars = (v) => v.paint(0, 0, 0, v.w, v.h, v.d, (x, y, z) => (hash(x, y, z, 31) > .955 ? 0xe9ecff : null), GEM, 0);
   const f = human('Enderman', { size: { hw: 5, hh: 9, hd: 5, bw: 6, bh: 8, bd: 4, lh: 9, lw: 2, ld: 2, aw: 1, ad: 2 }, longArm: 6, skin: N, shirt: N, legs: N, sleeve: N, hand: 0xb9c4ff,
     body(v, x, y, z, s) { v.box(x - 1, 5, z - 1, s.bw + 2, 3, s.bd + 2, (a, b, c) => (b === 5 && hash(a, c, 4) > .5 ? null : 0x3d3b82), CLOTH); stars(v); },
-    head(v, x, y, z, s) { v.box(x + 1, y + 9, z - 1, 3, 2, 4, N); v.box(x + 1, y + 10, z - 3, 2, 2, 3, N); stars(v); v.paint(x, y, z + s.hd - 1, 5, 9, 1, N); for (const a of [1, 3]) v.paint(x + a, y + 3, z + s.hd - 1, 1, 4, 1, 0xd9e2ff, EYE, 0); } });
+    head(v, x, y, z, s) { v.box(x + 1, y + 9, z - 1, 3, 2, 4, N); v.box(x + 1, y + 10, z - 3, 2, 2, 3, N); stars(v); v.paint(x, y, z + s.hd - 1, 5, 9, 1, N); for (const a of [1, 3]) v.paint(x + a, y + 3, z + s.hd - 1, 1, 4, 1, 0xc05cff, EYE, 0); } });
   return f; });
 /** A suit of plates with a stove where the heart would be. */
 figure('Iron Golem', () => {
@@ -190,7 +190,7 @@ figure('Elder Guardian', () => {
 /** It cannot see and does not need to: a bear of stone, crystals grown through its back. */
 figure('Warden', () => human('Warden', {
   size: { hw: 11, hh: 8, hd: 8, bw: 13, bh: 9, bd: 7, lh: 4, lw: 5, ld: 5, aw: 5, ad: 5 }, longArm: 3, skin: some([0x5b6478, 0x4f586c, 0x687287]), shirt: some([0x5b6478, 0x4a5366, 0x646e83]), legs: 0x434b5d, hand: 0xd8d2c4, boots: 0x3a4152,
-  body(v, x, y, z, s) { v.paint(x + 3, 0, z + s.bd - 1, 7, 7, 1, 0x7d879a); },
+  body(v, x, y, z, s) { v.paint(x + 3, 0, z + s.bd - 1, 7, 7, 1, 0x7d879a); v.paint(x + 5, 1, z + s.bd - 1, 3, 4, 1, (a, b) => ((a - x === 6) || b === 2 || b === 3 ? 0x3fe6dc : 0x2a5f6e), EYE, 0); },
   arm(v) { v.box(0, v.h - 3, 1, 5, 3, 4, 0x727c91); v.paint(0, 0, 0, 5, 1, 5, 0xe9e2d2); },
   back: (() => { const v = new Vox(13, 13, 6); for (const [a, b, c, h] of [[1, 2, 2, 6], [4, 1, 1, 10], [7, 2, 2, 8], [10, 1, 1, 6], [6, 0, 0, 5], [3, 0, 3, 5]]) v.box(a, b, c, 2, h, 2, (x, y) => (y > b + h - 3 ? 0xf0d9ff : 0xa06be0), GEM); return [v, [-6.5, -6, -4]]; })(),
   head(v, x, y, z, s) { const Z = z + s.hd; v.box(x + 2, y, Z, 7, 4, 3, 0x7d879a); v.box(x + 4, y + 3, Z + 3, 3, 1, 1, 0x232836); v.box(x + 2, y, Z + 2, 7, 1, 1, 0x232836); for (const a of [2, 5, 8]) v.paint(x + a, y + 1, Z + 2, 1, 1, 1, 0xf6efdd); for (const a of [x, x + 8]) v.box(a, y + 7, z + 2, 3, 3, 2, 0x4f586c); v.paint(x + 1, y + 5, Z - 1, 3, 1, 1, 0x3a4152); v.paint(x + 7, y + 5, Z - 1, 3, 1, 1, 0x3a4152); v.box(x + 5, y + 7, z + 1, 1, 4, 1, 0xc79bff, GEM); v.box(x + 4, y + 7, z + 4, 1, 3, 1, 0xa06be0, GEM); },
