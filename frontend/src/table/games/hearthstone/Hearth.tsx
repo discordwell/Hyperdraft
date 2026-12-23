@@ -115,19 +115,21 @@ export function Kiln({ side, layout }: { side: Side; layout: Layout }) {
   }, [side.hearth.length]);
   const roars = flares || (aim === 'place:hearth' && open('place:hearth')), sinks = !roars && typeof after === 'number' && after < 1;
   const tell = () => !hold && note([takes ? TERMS.Burn : mine && side.tended ? 'One card a turn goes in or out. This turn it has.' : null, TERMS.Stone].filter(Boolean).join('\n'), 'place:hearth');
+  const finger = useRef(0), TOLD = -1; // held, it says it too, and not again when let go
   const mouth = (h * 0.44 + (40 * w) / 300) / h;
   return (
     <Place
       name="hearth" exact asks className="hs-kiln" style={at(layout.kiln)} label="The kiln: burn a card here"
       data-fire={roars ? 'roars' : takes && !sinks ? 'burns' : 'glows'} data-calls={hold && open('place:hearth') ? '' : undefined}
-      onClick={tell} onPointerEnter={(e) => e.pointerType === 'mouse' && tell()} onPointerLeave={(e) => e.pointerType === 'mouse' && !hold && note(null)}
+      onClick={() => (finger.current === TOLD ? undefined : tell())} onPointerEnter={(e) => e.pointerType === 'mouse' && tell()}
+      onPointerDown={(e) => { finger.current = e.pointerType === 'mouse' ? 0 : window.setTimeout(() => { finger.current = TOLD; tell(); }, 380); }}
+      onPointerLeave={(e) => (e.pointerType === 'mouse' ? !hold && note(null) : finger.current !== TOLD && clearTimeout(finger.current))}
     >
       <span className="hs-mouth" style={{ left: '24%', width: '52%', top: `${100 - mouth * 100}%`, height: '46%' }}><Fire /></span>
       <Picture of={got?.on} className="hs-kiln-brick" />
       {mine && (
-        <span className="hs-pips" data-can={takes ? '' : undefined} aria-label={`${left} to burn`}>
+        <span className="hs-pips" aria-label={`${left} to burn`}>
           {Array.from({ length: Math.max(1, left) }, (_, i) => <i key={i} data-on={i < left ? '' : undefined} data-goes={typeof after === 'number' && i >= after && i < left ? '' : undefined}><Mark sign="flame" /></i>)}
-          {takes && !layout.phone && <b>{asked ? 'Burn a card' : left > 1 ? 'Burn cards' : side.stones && !side.tended ? 'Burn 1 or take 1 back' : 'Burn a card'}</b>}
         </span>
       )}
     </Place>

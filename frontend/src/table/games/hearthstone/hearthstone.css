@@ -264,9 +264,6 @@
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
 .hs-kiln[data-fire=roars] { filter: brightness(1.18); }
 .hs-pips { position: absolute; left: 50%; bottom: 4%; display: flex; gap: calc(8 * var(--u)); translate: -50% 0; font-size: calc(26 * var(--u)); }
-.hs-pips[data-can] { align-items: center; padding: calc(5 * var(--u)) calc(18 * var(--u)) calc(5 * var(--u)) calc(8 * var(--u)); background: var(--stone); border-radius: 3px; box-shadow: var(--hewn); white-space: nowrap; }
-.hs-pips b { font: 700 calc(25 * var(--u)) / 1 var(--t-display); color: var(--carved); text-shadow: var(--cut); }
-.hs[data-phone] .hs-pips[data-can] { padding: 0; background: none; box-shadow: none; }
 .hs-pips i { display: grid; place-items: center; width: 1.5em; height: 1.5em; border-radius: 50%; background: #3a2b2a; color: #7b6660; box-shadow: 0 0 0 calc(2 * var(--u)) #1f1716; }
 .hs-pips i[data-on] { background: #ffd873; color: #b3300c; }
 .hs-pips i[data-goes] { animation: hs-goes .4s infinite alternate; }
@@ -387,7 +384,7 @@ body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-play-stat
 .hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 .hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 @keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
-@media (prefers-reduced-motion: reduce) { .hs-up-glass .hs-on, .hs-stone[data-pays]::before { animation: none !important; } .hs-up-light { display: none; } .hs-up-fire { animation: none; transform: scale(1, .46); }  .hs-down { animation-name: hs-lowered-still; } body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hs-up-glass .hs-on, .hs-stone[data-pays]::before, .hs-power[data-again]::before { animation: none !important; } .hs-up-light { display: none; } .hs-up-fire { animation: none; transform: scale(1, .46); }  .hs-down { animation-name: hs-lowered-still; } body:has(.t-covered) .hs-down, .hs[data-arriving] .hs-down { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
 
 /* ---- phone */
 @media (max-width: 700px) {
