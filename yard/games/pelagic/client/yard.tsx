@@ -53,8 +53,8 @@ const DRAWN = 1.25;
 /** The room between the two of a phone's pair, as a share of their height. */
 const PHONE_HOOP = 0.16;
 const CARD_SHAPE = 152 / 212;
-/** The room of one on the stones at the least and the most; how high a row of them is, and one of them, in up to two rows and in more. */
-const PLACE = { least: 106, most: 150, few: { row: 132, figure: 64 }, many: { row: 108, figure: 48 } } as const;
+/** The room of one on the stones at the least and the most; how high a row of them is, and one of them, in one row, in two and in more. */
+const PLACE = { least: 106, most: 176, one: { row: 154, figure: 86 }, two: { row: 132, figure: 64 }, many: { row: 108, figure: 48 } } as const;
 /** The two cards at the largest and the least, the hoop between them as a share of their height, and the water under them. */
 const PAIR = { most: 410, least: 268, hoop: 0.36, under: 22 } as const;
 /** How long a pointer rests on one before it comes up, once one is up: the way from it to its cards leads over others. */
@@ -67,7 +67,7 @@ export type YardLay = { readonly across: number; readonly every: number; readonl
 export function yardLay(n: number, w: number, h: number): YardLay {
   const rows = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / PLACE.least))));
   const across = Math.ceil(n / rows);
-  const lies = rows > 2 ? PLACE.many : PLACE.few;
+  const lies = rows > 2 ? PLACE.many : rows > 1 ? PLACE.two : PLACE.one;
   return { across, every: Math.min(PLACE.most, Math.floor(w / across)), high: Math.round(Math.max(PAIR.least, Math.min(PAIR.most, h - rows * lies.row - PAIR.under))), ...lies };
 }
 
@@ -209,7 +209,7 @@ function Stones({ all, zone, act, room, settings }: Lies & { readonly settings: 
               onClickCapture={(e) => { if (finger.current) e.stopPropagation(); finger.current = false; }}
             >
               <ActionButton actionKey={x.k} tip={null}>
-                <span data-lifts="" style={{ height: lay.figure }}><Figure card={x.was.card} w={Math.min(lay.every - 14, 118)} h={lay.figure} /></span>
+                <span data-lifts="" style={{ height: lay.figure }}><Figure card={x.was.card} w={Math.min(lay.every - 14, lay.figure * 1.8)} h={lay.figure} /></span>
                 <span className="yard-name">{DECK_WORDS.kind(x.was.name, x.n)}</span>
               </ActionButton>
             </span>

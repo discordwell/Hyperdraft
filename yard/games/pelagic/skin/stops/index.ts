@@ -70,6 +70,6 @@ export function stonesArt(act: number, n: number, every: number, row = 0): strin
   const depth = acts[act-1] ?? 'blue', out = every/4, w = n*every+2*out
   // Laid flat: they are lain on.
   const one = (x: number, size: number, y: number, seed: number) => `<g transform="translate(${x} ${y}) scale(1 .6)">${stones([[0,0],[1,0]],1,size,[lies[depth][seed%3]!],seed)}</g>`
-  const all = () => Array.from({ length: n+1 },(_,i) => one(out+i*every,Math.min(66,every*.48),34,3+i+17*row)).join('') + Array.from({ length: n },(_,i) => one(out+(i+.5)*every,Math.min(98,every*.76),30,20+i+31*row)).join('')
+  const all = () => Array.from({ length: n+1 },(_,i) => one(out+i*every,Math.min(78,every*.48),34,3+i+17*row)).join('') + Array.from({ length: n },(_,i) => one(out+(i+.5)*every,Math.min(122,every*.76),30,20+i+31*row)).join('')
   return image(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${STONES_HIGH}" width="${w}" height="${STONES_HIGH}">${coats(inked(depth,all))}</svg>`)
 }
