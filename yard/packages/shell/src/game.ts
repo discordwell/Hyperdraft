@@ -698,8 +698,11 @@ export type Beat =
    * A fall that comes straight after the blow it is from begins with that blow, a moment after its pause (stage/timeline.ts
    * `withItsBlow`), and is heard there; what its event changes on the page keeps its time. `late`: it waits for its own
    * cue. `after` is the replay's word for one that goes with the blow in its cue: how long after it, ms.
+   *
+   * `own`, with `down`: a stage that has a move of the figure's named `defeat` shows that instead of turning it over, `ms`
+   * long; at each of its `knocks` it comes down, and the picture feels it.
    */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number }
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number; readonly own?: { readonly ms: number; readonly knocks: readonly number[] } }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that

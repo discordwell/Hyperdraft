@@ -51,7 +51,7 @@ import type { GlyphName, Shape } from "./shape.tsx";
 import { FIG, SEVEN_TWENTY, ZONE, cardSlug, mechOf } from "./shape.tsx";
 import { cardLanding, forceOf, landedIn, landedOn, landingAt, landingOn, playbackOf } from "./playback.ts";
 import { DIE, RISE, isBelow } from "./skin/below/names.ts";
-import { FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
+import { BOSS_GOES, FIVE_OVER, SLAM_LANDS, inLine, slam, trickFor } from "./skin/plays.ts";
 import { PACE } from "./pace.ts";
 import { weightOf as sceneWeight } from "./table.tsx";
 import { isWays, waysBeats } from "./ways.ts";
@@ -218,7 +218,8 @@ function felled(uid: number, cue: EventCue, at: At): readonly Beat[] {
   const own = endOf(uid, cue, at);
   if (own.length > 0 || !fells(uid, cue) || goesOver(uid, cue)) return own;
   const weight = weightOf(FIG.foe(uid as never), at);
-  return weight === "boss" ? [] : [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }, ...(lastBlow(uid, cue, at) ? [LAST] : [])];
+  if (weight === "boss" && at.level !== "off") return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight, own: { ms: BOSS_GOES.ms, knocks: BOSS_GOES.knocks } }, lastBlow(uid, cue, at) ? BOSS_LAST : { beat: "hold", ms: BOSS_GOES.ms, press: "ends" }];
+  return [{ beat: "defeat", who: FIG.foe(uid as never), how: "down", weight }, ...(lastBlow(uid, cue, at) ? [LAST] : [])];
 }
 
 /** Whether the blow of this event on foe `uid` is the last of the fight: he goes with it, nobody goes after him, and the step leaves no fight behind. */
@@ -238,11 +239,13 @@ function endsHer(cue: EventCue, at: At): boolean {
 
 /** From the last blow on everything goes slower until he lies; a press goes on to the page. */
 const LAST = { beat: "pace", rate: 0.6, press: "ends" } as const satisfies Beat;
+/** The page stands until a boss who was the last of them has been seen to go. */
+const BOSS_LAST = { beat: "hold", ms: BOSS_GOES.ms, press: "ends" } as const satisfies Beat;
 /** The quiet once he lies, back at the replay's own pace. */
 const LIES_THERE: readonly Beat[] = [{ beat: "pace", rate: 1 }, { beat: "hold", ms: PACE.quiet, press: "ends" }];
 
 /** How a cue ends the fight on the page, or null for one that does not: the last of them goes, or she does. */
-export const endingIn = (beats: readonly Beat[]): "won" | "lost" | null => (beats.some((b) => b.beat === "pace" && b.rate === LAST.rate) ? "won" : beats.some((b) => b.beat === "pose" && b.pose === FALLS_POSE) ? "lost" : null);
+export const endingIn = (beats: readonly Beat[]): "won" | "lost" | null => (beats.includes(BOSS_LAST) || beats.some((b) => b.beat === "pace" && b.rate === LAST.rate) ? "won" : beats.some((b) => b.beat === "pose" && b.pose === FALLS_POSE) ? "lost" : null);
 
 /** Whether nothing more reaches foe `uid` between this event and its defeat. */
 function fells(uid: number, cue: EventCue): boolean {
@@ -428,7 +431,8 @@ function lastCardSlug(at: At): string | null {
  * a card's own `landed` in the middle of a turn; `entries`, what the log says of it: the
  * line again, trick by trick (playback.ts), then up for a breath and the blow, one attack at every foe its hits reach, named foe first: a 720
  * where the bar holds its spins. A press while the line plays goes straight to the blow. With no landing shown to play
- * back, her pose is the 720 or the line's last card.
+ * back, her pose is the 720 or the line's last card. Its way down ends in its first blow and she is held as long as each
+ * holds: a landing on nobody has only its own time.
  */
 function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed: Mech, at: At): readonly Beat[] {
   const hits = entries.filter((x): x is Of<"hit"> & { readonly target: Extract<UnitRef, { readonly unit: "enemy" }> } => !isBlock(x) && isFoeHit(x)).map((e) => FIG.foe(e.target.uid));
@@ -438,7 +442,7 @@ function landingBeats(entries: readonly (GameEvent | Block<GameEvent>)[], landed
     const p = playbackOf(landing, at.level);
     return [
       ...p.steps.map((s): Beat => ({ beat: "pose", who: HERO, pose: inLine(cardSlug(s.key)), as: AS.trick, after: s.at, ms: Math.round(s.ms * 1.2) })),
-      { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.counted, ms: Math.round((p.hit - p.counted) / SLAM_LANDS) },
+      { beat: "pose", who: HERO, pose: slam(landing.seven20, p.force), as: AS.trick, after: p.counted, ...(hits.length > 0 ? {} : { ms: Math.round((p.hit - p.counted) / SLAM_LANDS) }) },
       { beat: "hold", ms: p.hit, press: "ends" },
       ...blow,
     ];

@@ -1150,7 +1150,8 @@ export class Director {
       case "defeat": {
         // One that goes with the blow in this cue falls by that blow's moment, a ripple's own.
         const at = b.after === undefined ? t : (this.rigs.get(b.who)?.took?.t ?? t);
-        this.defeat(b.who, b.how, at);
+        const goes = b.own === undefined ? null : this.ownGoing(b.who, b.own, at, dur);
+        if (goes === null) this.defeat(b.who, b.how, at);
         this.jolt(b.who, at, b.force ?? 0);
         return;
       }
@@ -2445,6 +2446,29 @@ export class Director {
     this.dust(r, down, 1.4);
     const px = CLASS[r.weight].punch;
     this.punch(down, r.side === 1 ? -1 : 1, px * 0.4, px);
+  }
+
+  /**
+   * One with a move of its own for going down (game.ts Beat "defeat" `own`) goes by that, from where the blow has it, its
+   * light going as it comes to lie; `dur` its cue's, `ms` at the pace of which the move runs. Null where the stage has none.
+   */
+  private ownGoing(who: FigureId, own: { readonly ms: number; readonly knocks: readonly number[] }, t: number, dur: number): Rig | null {
+    const r = this.rigs.get(who);
+    if (r === undefined || r.leaveAt !== null || this.reduced || (this.env.plays?.(who, "defeat") ?? false) === false) return null;
+    const k = Math.min(1, dur / own.ms), held = t + (r.took !== null && Math.abs(r.took.t - t) < 1 ? r.took.hs : 0);
+    if (this.light === who) this.light = null;
+    this.act(who, "defeat", t, own.ms * k, [], []);
+    r.lowUntil = Number.POSITIVE_INFINITY;
+    for (const c of [r.knock, r.lunge]) c.set(held, c.at(held));
+    r.walk = null;
+    const first = t + (own.knocks[0] ?? 0) * k, last = t + (own.knocks.at(-1) ?? own.ms) * k;
+    r.pool.to(first, last - first + beat.lightOff, 0, ease.in);
+    r.value.to(first, last - first + beat.lightOff, r.bright * LIES.light, ease.inOut);
+    for (const at of own.knocks) {
+      this.dust(r, t + at * k, 1.4);
+      this.punch(t + at * k, 1, 2, 8);
+    }
+    return r;
   }
 
   /** One that fell gets up where it lies: what its fall did to it runs back, whatever of its going is left, and it stands lit. */

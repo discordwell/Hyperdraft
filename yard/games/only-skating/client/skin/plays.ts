@@ -3,6 +3,9 @@ import { SLAM_LANDS, ownShape, slamOf, trickOf, type Trick } from './tricks.ts';
 
 export { SLAM_LANDS };
 
+/** A boss stands in the angle of the blow, sinks by two knocks and lies: when each is, and how long until the page goes on, ms at Normal. */
+export const BOSS_GOES = { knocks: [700, 1100], ms: 1500 } as const;
+
 /** What is left of the golden hand's moment, run off (theatre.tsx). */
 export const FIVE_OVER = 'five_over';
 
