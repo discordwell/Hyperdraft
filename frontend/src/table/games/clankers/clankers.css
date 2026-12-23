@@ -84,7 +84,11 @@
 .clk-lock { position: absolute; width: 1em; left: -.5em; bottom: .9em; }
 .clk-dear { position: absolute !important; font-size: .78em; left: -1.2em; top: -3.6em; }
 
-.clk-robot[data-tired] .clk-whole { filter: brightness(.7) saturate(.6); }
+.clk-robot[data-tired] .clk-whole { filter: brightness(.84) saturate(.42); transform: scaleY(.95); } /* tired, and not burnt: it sits down, and its colour goes */
+/* It is over, and the current of this side is off. */
+.clk-robot[data-dead] .clk-fig { rotate: calc(var(--way) * -4deg); scale: 1.02 .84; }
+.clk-robot[data-dead] .clk-whole { filter: brightness(.48) saturate(.35); animation: none !important; }
+.clk-robot[data-dead] .clk-marks { opacity: 0; }
 .clk-robot[data-can=spot] .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); }
 .clk-robot[data-aimed] .clk-whole, .clk-robot[data-held] .clk-whole { filter: drop-shadow(2.5px 0 0 #fffdf4) drop-shadow(-2.5px 0 0 #fffdf4) drop-shadow(0 2.5px 0 #fffdf4) drop-shadow(0 -2.5px 0 #fffdf4) drop-shadow(0 0 10px rgb(255 253 244 / .7)); }
 .clk-robot[data-can] { cursor: pointer; }
@@ -92,7 +96,8 @@
 @media (hover: hover) { .clk-robot[data-can=use]:hover .clk-whole { filter: drop-shadow(1.5px 0 0 #fffdf4) drop-shadow(-1.5px 0 0 #fffdf4) drop-shadow(0 1.5px 0 #fffdf4) drop-shadow(0 -1.5px 0 #fffdf4); } .clk-robot[data-can=use]:hover .clk-saw { animation-duration: 2s; } }
 .clk-robot:is([data-held=tap], [data-held=click]) .clk-fig { transform: translateX(calc(var(--way) * 12px * var(--s))); transition: transform .16s; }
 .clk-robot[data-held=drag] { opacity: .45; }
-.clk .clk-robot[data-ghost] { opacity: .62; }
+.clk .clk-robot[data-ghost] { opacity: .8; }
+.clk-robot[data-ghost] .clk-whole { opacity: .42; } /* the robot is the one that hangs on the crane; here is its place */
 .clk-robot[data-ghost] .clk-whole { filter: brightness(1.5) saturate(.35) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); }
 .clk-robot[data-gone]:not([data-acting]) .clk-body { filter: saturate(.3) brightness(1.15); }
 
@@ -102,7 +107,7 @@
 .clk-robot[data-goes=hand] .clk-marks { opacity: 0; }
 .clk-marks { transition: opacity .1s; }
 /* At rest whoever is awake stands on its springs, each in its own time. */
-.clk-whole { transform-origin: 50% 97%; }
+.clk-whole { transform-origin: 50% 97%; transition: transform .25s; }
 @media (prefers-reduced-motion: no-preference) { .clk-robot:not([data-tired], [data-hangs], [data-ghost], [data-held], [data-goes], [data-hit]) .clk-whole { animation: clk-idles 1.8s step-end calc(var(--row) * -.37s) infinite alternate; } }
 @keyframes clk-idles { 0% { scale: 1 1; } 10% { scale: 1 1.0004; } 20% { scale: 1 1.0015; } 30% { scale: 1 1.0032; } 40% { scale: 1 1.0054; } 50% { scale: 1 1.0076; } 60% { scale: 1 1.0097; } 70% { scale: 1 1.0115; } 80% { scale: 1 1.0126; } 90% { scale: 1 1.0130; } } /* ten pictures, no more: it goes a hair's breadth, and all the time */
 /* While you hold a card, whoever cannot take it steps back. */
@@ -144,11 +149,24 @@
 .clk-smoke i { position: absolute; left: calc(8% + var(--n) * 26%); top: -8%; width: 52%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(48 40 46 / .85), rgb(66 58 62 / .5) 50%, transparent); opacity: 0; animation: clk-smoke 3.4s calc(var(--n) * -1.13s) infinite; pointer-events: none; }
 .clk-core { --lean: -1; }
 .clk-core[data-side=you] { --lean: 1; }
-.clk-core[data-worn='2'] .clk-ai { rotate: calc(var(--lean) * 2.5deg); }
-.clk-core[data-worn='3'] .clk-ai { rotate: calc(var(--lean) * 6deg); translate: 0 3%; }
-.clk-core[data-worn='4'] .clk-ai { rotate: calc(var(--lean) * 17deg); translate: 0 12%; filter: brightness(.55) saturate(.4); transition-timing-function: cubic-bezier(.5, 0, .9, .4); }
+.clk-ai { --worn: 0deg; rotate: calc(var(--lean) * (var(--worn) + var(--press, 0) * 11deg)); }
+.clk-ai[data-pressed] { transition-duration: .16s; } /* blow after blow bends it further back */
+.clk-core[data-worn='2'] .clk-ai { --worn: 2.5deg; }
+.clk-core[data-worn='3'] .clk-ai { --worn: 6deg; translate: 0 3%; }
+.clk-core[data-worn='4'] .clk-ai { --worn: 17deg; translate: 0 12%; filter: brightness(.55) saturate(.4); transition-timing-function: cubic-bezier(.5, 0, .9, .4); }
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
+/* What it has lost comes off beside the number, on the side of the hall, and the frame's own word for it over the number is not said. */
+.clk-lost { position: absolute; width: 3.2em; height: 1.8em; left: 1.15em; top: -.9em; overflow: visible; animation: clk-lost 1s both; }
+.clk-core[data-side=you] .clk-lost { left: -4.35em; }
+.clk-lost:not([data-first]) { animation-name: clk-lost-more; }
+@keyframes clk-lost { 0% { opacity: 0; scale: .5; } 9% { opacity: 1; scale: 1.35; } 24% { scale: 1; } 72% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 .5em; } }
+@keyframes clk-lost-more { 0% { scale: 1.4; } 16% { scale: 1; } 72% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 .5em; } }
+@media (prefers-reduced-motion: no-preference) { .t-table[data-game=clankers] .t-float[data-of$='.workshop'][data-way=bad] { display: none; } }
+/* On a robot it stands over the number, on its legs. */
+.t-table[data-game=clankers] .t-float:is([data-of$='.body'], [data-of$='.power']) { margin-top: clamp(-42px, -2.6vw, -24px); }
+/* They set out: what each of them is worth in a crowd stands on it; it does not rain numbers. */
+.t-table:has(.clk[data-sets]) .t-float[data-of$='.power'] { visibility: hidden; animation-duration: 1ms !important; animation-delay: 0s !important; }
 .clk-if { position: absolute; bottom: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
 .clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
@@ -268,6 +286,11 @@
 
 /* Their card is held up against the wall over your half: what it does over theirs is seen beside it. */
 @media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: calc(50vw + 84px); top: 52px; width: 212px; translate: none; } }
+/* On a phone it is small and stands against the wall of your half, beside their crane, so that what comes down, whoever it is for and your bench are seen. */
+@media (max-width: 700px) {
+  .t-table[data-game=clankers] .t-announce-card { left: auto; right: 10px; top: 50px; width: 118px; translate: none; }
+  .t-table[data-game=clankers] .t-announce-card .t-announce-words { margin: 6px 0 0 -72px; padding: 7px 10px 8px; font-size: 14px; line-height: 1.25; }
+}
 
 /* ---- the introduction and the door */
 .clk-screen { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; }
@@ -305,7 +328,7 @@
 @keyframes clk-1-star { 0%, 55% { opacity: 0; scale: .2; } 58% { opacity: 1; scale: 1; } 64% { opacity: 1; scale: 1.05; } 70%, 100% { opacity: 0; scale: 1.1; } }
 @keyframes clk-2-me { 0%, 14%, 100% { translate: var(--home, 0) 0; } 22% { translate: calc(var(--home, 0px) + 8cqh) 0; } 28%, 34% { translate: calc(var(--home, 0px) - 34cqh) 0; } 46% { translate: var(--home, 0) 0; } }
 .clk-2-me:has(> .clk-sign) { --home: -50%; }
-@keyframes clk-2-tired { 0%, 46%, 98%, 100% { filter: none; } 52%, 92% { filter: brightness(.7) saturate(.6); } } /* who has attacked rests */
+@keyframes clk-2-tired { 0%, 46%, 98%, 100% { filter: none; } 52%, 92% { filter: brightness(.84) saturate(.42); } } /* who has attacked rests */
 @keyframes clk-2-bot { 0%, 30% { opacity: 1; } 34%, 92% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes clk-2-saw { 0%, 29% { opacity: 0; translate: -16cqh -40cqh; } 32% { opacity: 1; translate: -16cqh -44cqh; rotate: 40deg; } 44%, 94% { opacity: 1; translate: 0 0; rotate: 0deg; } 100% { opacity: 0; } }
 @keyframes clk-2-star { 0%, 27% { opacity: 0; scale: .2; } 30% { opacity: 1; scale: 1.1; } 37% { opacity: 1; scale: 1.15; } 44%, 100% { opacity: 0; scale: 1.2; } }
