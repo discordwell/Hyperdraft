@@ -4,6 +4,7 @@
 // One measure for the stage that draws it and the page that stands its numbers on it. Pure.
 
 import type { Rect } from "../../../../packages/shell/src/game.ts";
+import { LINE_W } from "../frame.ts";
 
 export type Pt = { readonly x: number; readonly y: number };
 export const TAU = Math.PI * 2;
@@ -35,6 +36,8 @@ export type Measure = {
   readonly wait: Pt & { readonly rx: number; readonly ry: number };
   /** How wide each of the two columns behind Maren is, where her six have their places. */
   readonly col: number;
+  /** Where the first of them begins: past the sounding line, which hangs in this water on a desk (client/line.tsx). */
+  readonly left: number;
   /** Over the hand, across: where the empty place at its end is, for the follower held over it to rise into (water.tsx has it from the hand's own layout); null while none is held that may. */
   readonly slot: number | null;
   /** Where the kin that will strike stand, at the front of their side. */
@@ -53,7 +56,8 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   // Behind Maren are two columns, each as wide as the widest line of numbers: her six each keep a place there, with room
   // over each for the two guests it may carry. She stands past them, and the attack zone and the seabed begin past them.
   const col = phone ? 170 : 138;
-  const wide = 2 * col;
+  const left = phone ? 0 : LINE_W / k;
+  const wide = left + 2 * col;
   const front = W - 498;
   const hunter = { x: W - 236, y: y(158) };
   const l = wide + 10;
@@ -61,7 +65,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
   const life = Math.max(320 * k, letterOf(k, 27, 15) * 9.4) / 2 / k;
   const foot = H - 4;
   return {
-    k, W, H, phone, y, col,
+    k, W, H, phone, y, col, left,
     maren: { x: wide + 134, y: y(396) },
     marenBar: { x: wide + 8 + life, y: y(534) },
     hunter,
@@ -69,7 +73,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     zone: { ...zone, cx: (zone.l + zone.r) / 2, cy: (zone.t + zone.b) / 2 },
     food: { x: Math.max(614, wide + (phone ? 390 : 408)), y: y(650) - (phone ? 14 : 0) },
     bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
-    wait: { x: wide / 2, y: (TOP + foot) / 2, rx: wide / 2 - 3, ry: (foot - TOP) / 2 },
+    wait: { x: left + col, y: (TOP + foot) / 2, rx: col - 3, ry: (foot - TOP) / 2 },
     front,
     meet: lerp(zone.r, hunter.x - 190, 0.6),
     slot: null,

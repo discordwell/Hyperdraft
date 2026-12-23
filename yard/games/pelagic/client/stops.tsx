@@ -34,6 +34,7 @@ import { RunBar, barHeight } from "./bar.tsx";
 import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
+import { LINE_W } from "./frame.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { Place } from "./place.tsx";
@@ -99,6 +100,8 @@ export type StopLayout = {
   /** The foot, with the controls that move the run on; null on a page with none. */
   readonly foot: Rect | null;
   readonly pad: number;
+  /** The body's edge at each side beside that: on a desk the sounding line hangs down the left one, and what the page offers stays in its middle. */
+  readonly side: number;
   readonly gap: number;
   /** The title row's height. */
   readonly head: number;
@@ -137,7 +140,7 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
   const room = body.h - 2 * pad - head - gap;
   const card = sized(Math.max(0, Math.min(CARD.h, room)));
   const small = phone ? sized(Math.min(SMALL.h, card.h * 0.75)) : SMALL;
-  return { body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, gap, head, card, small, tap };
+  return { body, foot: foot ? { x: top.x, y: body.y + body.h, w: top.w, h: footH } : null, pad, side: phone ? 0 : LINE_W, gap, head, card, small, tap };
 }
 
 /**
@@ -148,7 +151,7 @@ export function stopLayout(box: DesignBox, o: Observation | null, foot: boolean)
  */
 export function facesFor(box: DesignBox, l: StopLayout, n: number, opts: { readonly under?: number; readonly each?: number; readonly pair?: boolean } = {}): Size {
   if (box.form === "phone") return l.card;
-  const w = l.body.w - 2 * l.pad;
+  const w = l.body.w - 2 * (l.pad + l.side);
   const h = l.body.h - 2 * l.pad - l.head - l.gap - (opts.under ?? 0);
   for (let face = LARGE_H; face >= CARD.h; face -= 4) {
     const size = sized(face);
@@ -222,7 +225,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       )}
       <RunBar m={props.m} box={props.box} send={props.send} />
       <div data-region={props.region} className="col" style={{ ...at(met?.words ?? l.body), gap: 0, ...(met?.over === true ? { justifyContent: "center" } : {}) }}>
-        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad }}>
+        <div ref={list} data-scroll={props.region} className={met?.over === true ? "plate col" : "col"} style={{ flex: met?.over === true ? "0 1 auto" : "1 1 auto", minHeight: 0, overflowX: "hidden", overflowY: "auto", overscrollBehavior: "contain", padding: l.pad, ...(met === undefined || met.dim === true ? { paddingInline: l.pad + l.side } : {}) }}>
           {/* Centred where it is short, from its top where it scrolls. */}
           <div className="col" style={{ marginBlock: "auto", alignItems: "center", gap: l.gap, width: "100%" }}>
             {props.head}
