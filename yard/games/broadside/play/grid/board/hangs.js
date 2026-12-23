@@ -12,7 +12,7 @@ export function hung(lots, { W, H, k, phone, at = null, low = false, less = 0, p
   const m = Object.fromEntries(Object.entries(phone ? PHONE : DESK).map(([n, q]) => [n, n === 'aft' ? { x: q.x * k, y: q.y * k, w: q.w * k, step: q.step * k } : q * k])), cols = [], spans = [], size = 1 - less / m.thing; m.thing -= less; if (low) { m.beam -= m.low; m.top -= m.low }
   const row = (which) => {
     const all = which.flatMap((l) => lots[l]), thin = all.filter(Boolean).length, free = W - 2 * m.edge - (all.length - which.length) * m.gap - (which.length - 1) * m.apart, wide = Math.min(m.wide, (free - thin * m.slim) / Math.max(1, all.length - thin)), long = (all.length - thin) * wide + thin * m.slim + W - 2 * m.edge - free; let x = (W - long) / 2
-    for (const l of which) { const from = x; cols[l] = lots[l].map((slim) => { const q = { x, w: slim ? m.slim : wide }; x += q.w + m.gap; return q }); spans[l] = [from, x - m.gap]; x += m.apart - m.gap }
+    for (const l of which) { const from = x; cols[l] = lots[l].map((slim) => { const q = { x, w: slim ? m.slim : wide }; x += q.w + m.gap; return q }); spans[l] = lots[l].length ? [from, x - m.gap] : [3 * m.edge, W - 3 * m.edge] /* nothing hangs there now */; x += m.apart - m.gap }
   }
   if (at === null) row(lots.map((_, l) => l)); else for (const l of lots.keys()) { row([l]); for (const q of cols[l]) q.x += (l - at) * W; spans[l] = spans[l].map((x) => x + (l - at) * W) }
   const here = at === null ? spans : [spans[at]], long = (n) => n * m.won + (n - 1) * m.gap, claws = phone || !prizes ? 0 : [prizes, 1].find((n) => n && m.side + long(n) + 1.5 * m.gap <= here[0][0]) ?? 0, won = Array.from({ length: claws }, (_, i) => { const x = m.side + i * (m.won + m.gap); return { x, w: m.won, back: [x, m.top, m.won, m.head + m.thing] } }), ends = [(won[0]?.x ?? here[0][0]) - m.foot, here.at(-1)[1] + m.foot]
@@ -25,7 +25,7 @@ export const said = (w, more = '') => ({ name: w.name, cost: w.cost == null ? ''
 export const plate = ({ name, cost = '', tone, line, all = '', foot = '', more = '' }) => `<header><span>${esc(name)}</span>${cost}</header><i></i><p${all ? ` class="line"` : ''}>${line}</p>${all ? `<p class="whole">${esc(all)}</p>` : ''}${foot || more ? `<footer>${foot ? `<span>${foot}</span>` : ''}${more}</footer>` : '<footer></footer>'}`
 /** The whole row, as wide and as high as it is told; every plate is as high as the one that says most. what: [{ key, slim, on, may, tone, html, cls }] in the order of `cols`. */
 export function plates(box, what, press) {
-  const px = (q) => `${q.toFixed(1)}px`, show = box.cols.flat().map((q, i) => ({ ...q, ...what[i], i })).filter((q) => q.x > -1 && q.x < box.W), track = show.flatMap((q, i) => [...(i ? [px(q.x - show[i - 1].x - show[i - 1].w)] : []), px(q.w)]).join(' ')
+  const px = (q) => `${q.toFixed(1)}px`, show = box.cols.flat().map((q, i) => ({ ...q, ...what[i], i })).filter((q) => q.x > -1 && q.x < box.W); if (!show.length) return ''; const track = show.flatMap((q, i) => [...(i ? [px(q.x - show[i - 1].x - show[i - 1].w)] : []), px(q.w)]).join(' ')
   return `<div class="rack" style="left:${px(show[0].x)};top:${px(box.top)};grid-template-columns:${track};--head:${px(box.head)};--thing:${px(box.thing)}">${show.map((q, n) => press(q, `style="grid-column:${2 * n + 1};${q.tone ? `--tone:${q.tone}` : ''}" data-i="${q.i}"`)).join('')}</div>`
 }
 
