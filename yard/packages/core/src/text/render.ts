@@ -654,7 +654,7 @@ function economyText(tc: TextCtx, mod: Extract<StaticMod, { mod: "economy" }>): 
     case "anyStop":
       return "On the map, you can go to any stop on the next row.";
     case "goldTimes":
-      return `Fights pay ${mod.set ?? 1 + delta} times the ${moneyWord(w)}.`;
+      return `Fights pay ${(mod.set ?? 1 + delta) * 2 === 1 ? "half" : `${mod.set ?? 1 + delta} times`} the ${moneyWord(w)}.`;
     case "leadLifespan":
       return `Leads stay open ${plural(Math.abs(delta), "day", "days")} ${delta < 0 ? "shorter" : "longer"}.`;
     case "offDutyPerAct":

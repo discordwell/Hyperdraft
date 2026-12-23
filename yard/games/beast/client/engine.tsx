@@ -138,7 +138,7 @@ function wonLastOf(state: GameState, o: Observation): string | null {
 }
 
 /**
- * What the fight just won paid for its cells, on the reward pages after it (not Nan's opening, which follows the first
+ * What the fight just won paid for its cells, on the reward pages after it (not the opening's, which follows the first
  * fight's own): the cells the run's close added, at the end of his block on the run's row he stands on (a won fight adds
  * at least one, and the run's rows only climb), each paid as the cage pays it (value.ts `cellPay`). Absent where none
  * paid. Regression (G2 r2 p0, the looker-rules 1 and the first-timer 8, 2026-12-17): the pay and its reason were told
@@ -179,6 +179,13 @@ function paidOf(state: GameState, o: Observation): Paid | undefined {
     return signs === 0 && extra.length === 0 ? undefined : { rungs: true, pay: signs, cells: [], mixed: false, ...(extra.length === 0 ? {} : { extra }) };
   }
   return pay === 0 && tier === undefined && extra.length === 0 ? undefined : { pay, cells: shut, mixed: shut.some((c) => c.pays > c.heads * c.heads), ...(tier === undefined ? {} : { tier }), ...(extra.length === 0 ? {} : { extra }) };
+}
+
+/** The bonus taken in place of the prize money of the fight just won (`BeastObs.bonusTaken`): the pay the block notes as given back for it (steps.ts). */
+function bonusTakenOf(state: GameState, o: Observation): BeastObs["bonusTaken"] {
+  if (wonLastOf(state, o) === null) return undefined;
+  const back = (state.run.mech?.[CAGE] as unknown as CageRun | undefined)?.extra?.find((x) => x.from === "step" && x.n < 0);
+  return back === undefined ? undefined : { name: stepOf(played(state), state.run.lastEncounter!.case)?.name ?? "Bonus", gave: -back.n };
 }
 
 /** The fallen on this fight's floor (LN203 to LN208: dress, read by no rule), from the run's seed, the act, the plan's row and the case; none off a fight. */
@@ -236,7 +243,7 @@ export const engine: Engine<Shape> = {
     const block = blockOf(state);
     const dares = state.run.mech?.[DARE] as unknown as DareRun | undefined;
     const owed = (dares?.owed ?? []).slice();
-    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)) };
+    const page: BeastObs = { ...o, turn: turnFrom(g, state, o), block, inCells: inCellsOf(state, o, block), wonLast: wonLastOf(state, o), owed, ...(dares?.ahead === undefined ? {} : { ahead: dares.ahead }), fallen: fallenOf(state), cellHeads: cellHeadsOf(state), ...(cageIn(state) === null ? {} : { hype: cageIn(state)!.hype }), ...((p) => (p === undefined ? {} : { paid: p }))(paidOf(state, o)), ...((b) => (b === undefined ? {} : { bonusTaken: b }))(bonusTakenOf(state, o)) };
     seen.set(page, state);
     return page;
   },

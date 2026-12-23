@@ -151,8 +151,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     shows: "10 Fright on the Night Guard leaves 4 of its 14 nerve, and 4 more break it. The example's 34 is the nerve a thing of the pack starts with, and its push is its own.",
     plays: [
       {
-        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise", "surprise"), ...some(2, "Hello", "hello"), ...some(2, "Duck", "duck")]),
-        script: [play("Surprise", "G1"), play("Hello1"), now(...thing(0, { fright: 10, push: 5, inCage: false }), { check: "enemyHp", enemy: "G1", is: 4 }), play("Hello2"), now(...thing(0, { fright: 14, panic: 0, push: 5, inCage: true }))],
+        setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Bars", "put_up_bars"), card("Surprise", "surprise"), ...some(2, "Hello", "hello"), card("Duck", "duck")]),
+        script: [play("Bars"), play("Surprise", "G1"), play("Hello1"), now(...thing(0, { fright: 10, push: 5, inCage: false }), { check: "enemyHp", enemy: "G1", is: 4 }), play("Hello2"), now(board("G2"), seen("bars", 0))],
       },
       { setup: fight(room("room_096"), { Big: 1, G: 2 }, some(5, "Duck", "duck")), script: [now(...thing(0, { fright: 0, push: 13 }), { check: "enemyHp", enemy: "Big", is: 34 })] },
     ],
@@ -216,16 +216,16 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "hits-count": {
     says: "fact",
-    shows: "Over Your Shoulder on a Jittery SCP-096 lands its Jittery twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a filmed one, his Hype and On Camera's Hype land twice.",
+    shows: "Over Your Shoulder on a Jittery Thing in the Wall lands its Jittery twice and its Loud 1 once, and Got You Again counts the five aims before it. Under Megaphone on a filmed one, his Hype and On Camera's Hype land twice.",
     plays: [
       {
-        setup: fight(pieceCaseId({ key: "room_096" }), { Y: 1, G: 2 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
+        setup: fight(pieceCaseId({ key: "padded" }), { Y: 1 }, [card("Peek", "peekaboo"), card("Shoulder", "over_shoulder"), card("Again", "got_you"), card("Duck", "duck"), card("Bars", "put_up_bars")]),
         script: [
           play("Peek", "Y"),
           now(...thing(0, { fright: 6 })),
-          // Twice: its 3 Jittery and 4; then Loud 1, on it and on the guard.
+          // Twice: its 3 Jittery and 4; then Loud 1.
           play("Shoulder", "Y"),
-          now(...thing(0, { fright: 6 + 2 * (3 + 4) + 1 }), ...thing(1, { fright: 1 })),
+          now(...thing(0, { fright: 6 + 2 * (3 + 4) + 1 })),
           // Its 3 Jittery, 4, and 4 for each of the five times before it; then Loud 1.
           play("Again", "Y"),
           now(...thing(0, { fright: 21 + 3 + 4 + 4 * 5 + 1 })),
@@ -260,7 +260,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
     plays: [
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), ...some(4, "Duck", "duck"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), ...some(3, "Bars", "put_up_bars")]),
-        script: [play("Surprise1", "G1"), end(), now({ check: "turn", is: 2 }, ...thing(0, { fright: 6 }), ...thing(1, { fright: 1 })), play("Surprise2", "G1"), now(...thing(0, { inCage: false })), play("Surprise3", "G1"), now(...thing(0, { fright: 18, inCage: true }))],
+        script: [play("Surprise1", "G1"), end(), now({ check: "turn", is: 2 }, ...thing(0, { fright: 6 }), ...thing(1, { fright: 1 })), play("Bars1"), play("Bars2"), play("Surprise2", "G1"), now(...thing(0, { inCage: false })), play("Surprise3", "G1"), now(board("G2"), seen("bars", 0))],
       },
       { setup: fight(room("a2_clockworks"), { Clock: 1, Copy: 2 }, [card("Surprise", "surprise"), ...some(30, "Duck", "duck")]), script: [play("Surprise", "Clock"), end(), ...[5, 10, 15, 20].flatMap((n) => [play(`Duck${n}`), play(`Duck${n + 1}`), play(`Duck${n + 2}`), end()]), now(...thing(0, { fright: 6 }), intent("Clock", "1:1: mends 6")), end(), now(...thing(0, { fright: 0 }))] },
     ],
@@ -325,9 +325,9 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "bars-stay": {
     says: "fact",
-    shows: "6 bars over an empty cage stand on the next turn, and a Night Guard then cuts 2 as the other runs in. A door takes all 18 of its bars, and what a burst lets out breaks 6 with its hit for 6.",
+    shows: "6 bars over an empty cage stand on the next turn. A door takes all 18 of its bars, and what a burst lets out breaks 6 with its hit for 6.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Bars1", "put_up_bars"), ...some(4, "Quiet", "wait_for_it"), ...some(3, "Surprise", "surprise"), ...some(2, "Duck", "duck")]), script: [play("Bars1"), now(seen("bars", 6)), end(), now({ check: "turn", is: 2 }, seen("bars", 6)), play("Surprise1", "G1"), play("Surprise2", "G1"), now(seen("bars", 6)), play("Surprise3", "G1"), now(...thing(0, { inCage: true }), seen("bars", 6 - 2))] },
+      { setup: TENANT([card("Bars1", "put_up_bars"), ...some(9, "Quiet", "wait_for_it")]), script: [play("Bars1"), now(seen("bars", 6)), end(), now({ check: "turn", is: 2 }, seen("bars", 6))] },
       { setup: LAB([...some(2, "Surprise", "surprise"), ...some(3, "Bars", "put_up_bars")]), script: [play("Surprise1", "S1"), play("Surprise2", "S1"), play("Bars1"), play("Bars2"), play("Bars3"), now(seen("bars", 18), seen("push", 6)), end(), now(board("S2", "S3", "S4"), seen("bars", 0))] },
       { setup: TENANT([...some(2, "Surprise", "surprise"), card("Bars1", "put_up_bars"), ...some(7, "Quiet", "wait_for_it")]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), play("Bars1"), end(), now(seen("bars", 0), hp(70))] },
     ],
@@ -359,9 +359,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   },
   "block-bars": {
     says: "no",
-    shows: "With 5 Block up, a Night Guard still cuts 2 bars as the other runs in. Behind 7 Block a moth that got out still breaks 6 bars.",
+    shows: "Behind 7 Block a moth that got out still breaks 6 bars.",
     plays: [
-      { setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Duck", "duck"), card("Bars1", "put_up_bars"), ...some(3, "Surprise", "surprise")]), script: [play("Duck"), play("Bars1"), play("Surprise1", "G1"), play("Surprise2", "G1"), now({ check: "block", is: 5 }, seen("bars", 6)), play("Surprise3", "G1"), now({ check: "block", is: 5 }, seen("bars", 4))] },
       { setup: TENANT([...some(2, "Surprise", "surprise"), card("Bars1", "put_up_bars"), ...some(7, "Cover", "take_cover")]), script: [play("Surprise1", "Moth"), play("Surprise2", "Moth"), play("Bars1"), play("Cover1"), now({ check: "block", is: 7 }), end(), now(seen("bars", 0), hp(70))] },
     ],
   },
@@ -440,7 +439,7 @@ const PROOFS: Readonly<Record<string, Proof>> = {
       },
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, [card("Surprise1", "surprise"), card("Surprise2", "surprise"), card("Surprise3", "surprise"), card("Bars1", "put_up_bars"), card("Bars2", "put_up_bars"), ...some(5, "Quiet", "wait_for_it")]),
-        script: [now({ check: "incoming", is: 0 }), play("Surprise1", "G2"), play("Surprise2", "G2"), play("Surprise3", "G2"), play("Bars1"), play("Bars2"), end(), now(board("G1"), hp(70), { check: "incoming", is: 15 })],
+        script: [now({ check: "incoming", is: 0 }), play("Bars1"), play("Bars2"), play("Surprise1", "G2"), play("Surprise2", "G2"), play("Surprise3", "G2"), end(), now(board("G1"), hp(70), { check: "incoming", is: 15 })],
       },
       {
         setup: fight(fightId("guards"), { G1: 1, G2: 2 }, some(10, "Duck", "duck")),
@@ -698,8 +697,8 @@ const PROOFS: Readonly<Record<string, Proof>> = {
   ...Object.fromEntries(
     (
       [
-        ["velvet_rope", "Plus One, Knitted for You or Name Tags, "],
-        ["collector_shelf", "Plus One, Knitted for You or Name Tags, "],
+        ["velvet_rope", "Plus One, Under Observation or Name Tags, "],
+        ["collector_shelf", "Plus One, Under Observation or Name Tags, "],
         ["seekers_lamp", "Peekaboo or Musical Chairs, "],
         ["night_vision", "a card or a trophy that makes things Creeped Out, "],
         ["gaffer", "a card that is used up or uses up others, "],

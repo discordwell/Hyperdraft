@@ -12,7 +12,7 @@
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
 // card is heard twice. Its Fright lands before the run-in, so a thing it fills runs in with that card (promise 3).
 //
-// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Jumble Sale's
+// `drawByGiven n` (as many cards as the card gave away, and n more) and `loudByGiven n` (Loud n for each) are Down the Chute's
 // (2026-12-22): he chooses how many, and so how loud.
 //
 // A give-away never takes a kept card where the cage does it (`useUpHand`, Empty the Warehouse; synthesis 9.7, LN153);
@@ -283,7 +283,7 @@ const USED_FIGHT = (1 - FIGHT.built) * USED.plain + FIGHT.built * USED.builtTurn
 const USED_AFTER = 1 + FIGHT.built * USED.builtTurn * (FIGHT.turns - 1);
 /** The hand Empty the Warehouse uses up before its reader reads: five cards less itself and those played before it. */
 const HAND_GIVEN = 2;
-/** The cards Jumble Sale trades for new ones. */
+/** The cards Down the Chute trades for new ones. */
 const GIVEN_SWAPPED = 2;
 
 function worth(ev: PoolCardEv, n: number, k: CardFight): number {

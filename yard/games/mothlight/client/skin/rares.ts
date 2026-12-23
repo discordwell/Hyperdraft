@@ -111,7 +111,7 @@ export const OWNS: Readonly<Record<string, Own>> = {
     },
     again: { come: rise, land: () => {} },
   },
-  // Sea Wall: slabs out of the deep; when the turn ends they go out over everything before them.
+  // Sea Wall: slabs out of the deep; when a turn starts, what the foes have left of them goes out over everything before it.
   moth_wall: {
     gift(c, ms) {
       const p = ms / 900, x = c.pip.x + c.pip.size * 0.62, g = c.spots.ground;

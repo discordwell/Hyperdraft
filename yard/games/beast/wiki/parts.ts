@@ -37,7 +37,7 @@ function roomOf(game: Game, c: CaseDef): string[] {
 }
 
 /** What a step pays, as its line on the fight's screen says it, before the fight (a tip's card where none is left is said too). */
-function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
+export function stepPays(game: Game, pays: "heal" | "gold" | "card" | "tip"): string {
   if (pays === "tip") return "a tip: the map names the Fight nearest ahead, or a second card from the same choice where no Fight is left ahead";
   return paysWords(game, { maxHp: game.content.economy.maxHp } as RunState, pays);
 }
@@ -72,7 +72,7 @@ export function oneHandPays(game: Game, caseId: string): string | null {
   const pays = ({ pays }: Rung): string => (pays.pays === "trophy" ? (pays.of === 1 ? "a trophy" : `a choice of ${numberWord(pays.of)} trophies`) : pays.pays === "page" ? "one card of yours made better" : rungPays(pays));
   const asks = rungs.map((r) => `${typeof r.at === "number" ? numberWord(r.at) : typeof r.at === "string" ? thingSaid(game, r.at) : r.at.push} for ${pays(r)}`);
   const how = rungs.some((r) => typeof r.at === "object") ? "Shut the door on a push of" : inside === 0 ? "Shut in" : `Counting the ${numberWord(inside)} in your cage already, shut in`;
-  return `${how} ${and(asks)}. You get each one you reach, and no other prize money or cards.`;
+  return `${how} ${and(asks)}. You get each one you reach, and no other prize money or cards but what a dare wins.`;
 }
 
 /** What a thing's first move that hits is for: what it hits him for where it wakes in a room one hand long (content's rooms open it there). */
@@ -190,7 +190,7 @@ export function mapStops(game: Game): OwnStop[] {
         : d.does === "prize"
           ? `It holds no fight: it offers a choice of ${d.relics ?? 0} trophies, and you take one or leave both.`
           : d.does === "fence"
-            ? `Nan's lift brings trays, two things on each, sold together at one price. She also takes a card out of your deck for prize money.`
+            ? "It sells trays, two things on each, sold together at one price. It also takes one card a visit out of your deck, for prize money."
             : `It gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`;
     const said = k.hidden === true ? `${k.word} stops` : k.word.endsWith("s") ? k.word : `${k.word}s`;
     out.push({ id: k.word.toLowerCase().replace(/[^a-z]+/g, "-"), name: k.word, line, said: [said] });
@@ -203,7 +203,7 @@ const mostOneHand = (game: Game): boolean =>
   Object.values(game.content.map?.some ?? {}).some((s) => s.apart === true && s.rooms.flat().some((c) => caseDataOf(game, c).oneHand !== undefined));
 
 /** What the Unknown stops hold, as the map lays them: its own line, the manual's map part and the run's plan say it. */
-export const ONE_HAND_ROOMS = "Most are one hand long, and pay what their own signs say, with no other prize money or cards. The rest are fights, and never two in a row.";
+export const ONE_HAND_ROOMS = "Most are one hand long, and pay what their own signs say, with no other prize money or cards but what a dare wins. The rest are fights, and never two in a row.";
 
 /**
  * Each kind of thing whose own rule is another on Hard (mechanics/cage/foes `says`), by the act it is met in, with what it
@@ -238,17 +238,17 @@ function plannedStops(game: Game): string[] {
   ];
 }
 
-/** The run between fights, as the manual tells it: the map's stops and what each gives, Nan's opening, and the starter deck. */
+/** The run between fights, as the manual tells it: the map's stops and what each gives, the opening's three, and the starter deck. */
 export function runParts(game: Game): OwnPart[] {
   const eco = game.content.economy;
   const kinds = Object.values(game.content.map?.kinds ?? {});
   const store = kinds.find((k) => k.does.does === "prize");
   const storeSays = store !== undefined && store.does.does === "prize" ? `A ${store.word} stop holds no fight: it offers a choice of ${store.does.relics ?? 0} trophies, and you take one or leave both.` : null;
   const first = game.content.firstChoice;
-  const nanHas = first?.relics?.length ?? 0;
+  const lie = first?.relics?.length ?? 0;
   const sure = (first?.sureRelics ?? []).map((id) => game.content.relics[id]!.name);
   const always = sure.length === 0 ? "" : ` At least one of them is ${orList(sure)}, which help any deck.`;
-  const nan = first === undefined || nanHas === 0 ? null : `After your first fight, Nan offers ${first.drawRelics ?? nanHas} of her ${nanHas} trophies, drawn at random.${always} Take one, or leave them.`;
+  const lockers = first === undefined || lie === 0 ? null : `After your first fight, three lockers of a low-security storeroom stand open, with ${first.drawRelics ?? lie} of ${lie} trophies in them, drawn at random.${always} Take one, or leave them.`;
   const starter = game.content.starterDeck;
   const counts = new Map<string, number>();
   for (const id of starter) counts.set(id, (counts.get(id) ?? 0) + 1);
@@ -264,8 +264,8 @@ export function runParts(game: Game): OwnPart[] {
         ...(storeSays === null ? [] : [storeSays]),
         `A Rest stop gives one of two: rest, and heal ${pct(eco.restHeal)} of your maximum health, rounded down, no more than you are missing; or Read, and make ${eco.studyUpgrades} of your cards better.`,
         ...plannedStops(game),
-        `At a Shop stop Nan's lift brings ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only she sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; her own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. She takes a card out of your deck for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card she has taken before.`,
-        ...(nan === null ? [] : [nan]),
+        `A Shop stop has ${eco.fence.relics + (eco.fence.secondShelf?.cards ?? 0)} trays with two things on each, and you buy a tray whole or not at all. ${eco.fence.relics} hold a trophy and a card, and ${eco.fence.secondShelf?.cards ?? 0} hold a card only the Shop sells and another card. A tray costs what the dearer of its two things costs, and one tray is at half price. A common card costs ${eco.cardPrice.common} prize money, an uncommon ${eco.cardPrice.uncommon} and a rare ${eco.cardPrice.rare}; its own cards cost ${pct(eco.fence.secondShelf?.price?.markup ?? 0)} more. A common trophy costs ${eco.relicPrice.common}, an uncommon ${eco.relicPrice.uncommon} and a rare ${eco.relicPrice.rare}. It takes one card a visit out of your deck, for ${eco.removal.base} prize money, and ${eco.removal.step} more for each card taken out before.`,
+        ...(lockers === null ? [] : [lockers]),
         `Between the acts you heal ${pct(eco.bossHealMissing.regular)} of the health you are missing (on Hard ${pct(eco.bossHealMissing.hard)}).`,
       ],
     },
@@ -274,7 +274,7 @@ export function runParts(game: Game): OwnPart[] {
       lines: [
         `You start with ${starter.length} cards: ${and(named)}.${junk === undefined ? "" : ` On Hard the deck also holds ${junk}.`}`,
         `These are starter cards. No fight, Stores or Shop offers a starter card: they offer ${and(rarities)} cards. Read makes a starter card better as it does any other.`,
-        "Nan takes a starter card out of your deck as she takes any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
+        "The Shop takes a starter card out of your deck as it does any other, but never the last Put Up Bars, Duck or Hello, Everybody!.",
       ],
     },
     {
@@ -283,7 +283,7 @@ export function runParts(game: Game): OwnPart[] {
       // looker-rules F9: by the thing's own role, so a moth beside a Hard fight's thing or a boss keeps its nerve.
       lines: [
         `On Hard, a thing whose role is Hard fight or Boss has ${pct(eco.hard.eliteBossHp)} of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.`,
-        ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which Nan never takes out.`]),
+        ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which the Shop never takes out.`]),
         `Between the acts you heal ${pct(eco.bossHealMissing.hard)} of the health you are missing, not ${pct(eco.bossHealMissing.regular)}.`,
       ],
     },

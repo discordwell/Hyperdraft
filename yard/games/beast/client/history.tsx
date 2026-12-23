@@ -257,7 +257,7 @@ export const doorShut = (s: MapStopFacts, plan: KeptPlan, result: PastVideo["res
 /** A room's tooltip on a past plan: its kind, and what became of it. */
 export function pastRoomLine(s: MapStopFacts, shut: boolean, endedHere: boolean): string {
   const named = s.name === undefined ? "" : /[.!?]$/.test(s.name) ? s.name : `${s.name}.`;
-  const what = endedHere ? "The video ends here." : shut ? "He went through and shut the door." : s.been === "passed" ? "Walked past." : "Not reached.";
+  const what = endedHere ? "The video ends here." : shut ? "He went through." : s.been === "passed" ? "Walked past." : "Not reached.";
   const left = s.left === undefined ? "" : "What was in it got out.";
   return [named, what, left].filter((x) => x !== "").join(" ");
 }

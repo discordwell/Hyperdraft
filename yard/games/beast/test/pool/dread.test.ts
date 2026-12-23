@@ -419,7 +419,7 @@ describe("P-dread: its trophies", () => {
     expect([r.fright(1), r.fright(2)]).toEqual([DREAD_TROPHY.doll, DREAD_TROPHY.doll]);
   });
 
-  it("Bedtime Story: each give of Creeped Out gives 1 more", () => {
+  it("Incident Report: each give of Creeped Out gives 1 more", () => {
     const r = room(["bedtime"]);
     playKind(r, "under_bed", 1);
     playKind(r, "cold_spot", null);

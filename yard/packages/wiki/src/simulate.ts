@@ -25,14 +25,16 @@ const SIM_HP = 999;
 /**
  * One look at a pattern position: the action it showed, the action the
  * pattern itself gives there before rule 139's swaps (the opener, the cycle,
- * or the engine's pick), and the steps filled at that moment.
+ * or the engine's pick), and the steps filled at that moment. `ruled`: the game's own rule chose it over the pattern's.
  */
-export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string> };
+export type Sighting = { readonly at: number; readonly action: ActionId; readonly base: ActionId | null; readonly filled: ReadonlySet<string>; readonly ruled?: true };
 
 /** One enemy's or one Scene's pattern as one fight showed it. */
 export type Track = {
   /** The action first shown at each pattern position. */
   readonly actions: Map<number, ActionId>;
+  /** The moves its slot had it make before its order (core `EnemySlot.opensWith`), in order, by how many were still to come: no place of the order is theirs. */
+  readonly opened?: Map<number, ActionId>;
   /**
    * The positions where a move the game's own rule chose stood in the pattern's place (core `FoeRules.move`): the order
    * runs on under it, and the foe's page says the rule beside its order (2026-12-22, Delve!'s Hall Miner with full arms).
@@ -116,6 +118,9 @@ function baseAction(pattern: PatternDef, cursor: PatternCursor): ActionId | null
   return then.kind === "cycle" ? then.order[(at - pattern.opener.length) % then.order.length]! : cursor.lastPick;
 }
 
+/** Whether it still makes a move its slot has it open with, or shows none yet: `taken` counts none of those, so it stands where the slot put it. */
+const beforeOrder = (cursor: PatternCursor): boolean => cursor.taken <= (cursor.from ?? 0);
+
 function filledSteps(enc: EncounterState): ReadonlySet<string> {
   const filled = new Set<string>(progressSteps(enc.progress).filter((s) => s.filled).map((s) => s.key));
   if (enc.progress.optional?.filled === true) filled.add(enc.progress.optional.def.key);
@@ -128,22 +133,29 @@ function see(fight: Fight, state: GameState, enc: EncounterState, actor: IntentA
   if (actor.actor === "enemy" && e === undefined) return;
   const { cursor, intent } = e ?? enc.scene;
   const pattern = e === undefined ? (fight.content.cases[enc.caseId]?.scene.pattern ?? null) : fight.content.enemies[e.enemy]!.pattern;
-  if (intent === null || pattern === null || cursor.taken === 0) return;
+  if (intent === null || pattern === null) return;
   let track = fight.scene;
   if (e !== undefined) {
-    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), ruled: new Set<number>(), acted: [], shown: [], flags: fight.flags, pieces: fight.pieces } };
+    const live = fight.enemies.get(e.uid) ?? { enemy: e.enemy, track: { actions: new Map(), opened: new Map(), ruled: new Set<number>(), acted: [], shown: [], flags: fight.flags, pieces: fight.pieces } };
     fight.enemies.set(e.uid, live);
     track = live.track;
   }
+  if (beforeOrder(cursor)) {
+    const left = cursor.first?.length ?? 0;
+    if (track.opened?.has(left) === false) track.opened.set(left, intent.action);
+    return;
+  }
   const at = cursor.taken - 1;
   const base = baseAction(pattern, cursor);
+  const last = track.shown[track.shown.length - 1];
+  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
+  const fresh = last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size;
+  const ruled = fresh && e !== undefined && base !== null && base !== intent.action && mechFoeMove(encSim({ game: fight.game, state, log: createLog(false) }), e.uid, base) === intent.action;
   if (!track.actions.has(at)) {
     track.actions.set(at, intent.action);
-    if (e !== undefined && base !== null && base !== intent.action && mechFoeMove(encSim({ game: fight.game, state, log: createLog(false) }), e.uid, base) === intent.action) track.ruled?.add(at);
+    if (ruled) track.ruled?.add(at);
   }
-  // Steps only ever fill, so a look that changes nothing about the position adds nothing.
-  const last = track.shown[track.shown.length - 1];
-  if (last === undefined || last.at !== at || last.action !== intent.action || last.filled.size !== filled.size) track.shown.push({ at, action: intent.action, base, filled });
+  if (fresh) track.shown.push({ at, action: intent.action, base, filled, ...(ruled ? { ruled } : {}) });
 }
 
 /** Records what every actor shows after a step. */
@@ -173,7 +185,7 @@ function recordActing(fight: Fight, game: Game, state: GameState, action: Extrac
     const e = at.enc.enemies.find((x) => x.uid === uid);
     const nameOf = (id: ActionId): string => fight.content.enemies[fight.enemies.get(uid)!.enemy]!.pattern.actions.find((m) => m.id === id)!.name;
     const says = track === undefined ? undefined : mechFoePuts(game, fight.enemies.get(uid)!.enemy)?.says;
-    if (track?.acted === undefined || says === undefined) return;
+    if (track?.acted === undefined || says === undefined || (e !== undefined && beforeOrder(e.cursor))) return;
     if (moment === "runs") held.set(uid, fight.readings[says]?.({ enc: at.enc, uid, made: track.acted.filter((a) => a.made || a.holds === "made").map((a) => nameOf(a.action)) }) ?? null);
     else if (moment !== "comes" && e?.intent != null) track.acted.push({ action: e.intent.action, base: baseAction(fight.content.enemies[e.enemy]!.pattern, e.cursor), made: moment === "ran", holds: held.get(uid) ?? null });
   });
@@ -281,6 +293,19 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
         });
       return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} differ` };
     }
+    case "opensWith": {
+      let seen = 0;
+      let bad = 0;
+      for (const t of tracks) {
+        const opened = [...(t.opened?.values() ?? [])];
+        if (opened.length === 0) continue;
+        const on = Math.min(...t.actions.keys());
+        seen++;
+        // A fight that ends sooner shows the start of an opening.
+        if (!claim.openings.some((o) => opened.every((got, i) => setByFight.includes(got) || (o.moves[i] !== undefined && is(got, o.moves[i]))) && (on === Infinity || on === o.from))) bad++;
+      }
+      return { claim, ok: seen > 0 && bad === 0, seen, measured: null, detail: seen === 0 ? "never seen" : `${bad} of ${seen} differ` };
+    }
     case "cycle": {
       let seen = 0;
       let bad = 0;
@@ -321,7 +346,8 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
-          if (s.base === null) continue;
+          // A move the game's own rule shows says nothing of the swap: at Lot Thirty-One they swing once their three bids are made.
+          if (s.base === null || s.ruled === true) continue;
           const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : w.when.swap === "piece" ? t.pieces.has(w.when.kind) : s.filled.has(w.when.step));
           const steps = claim.order.filter((w) => w.when.swap === "stepFilled" && live(w));
           const flagged = claim.order.filter((w) => w.when.swap !== "stepFilled" && live(w));

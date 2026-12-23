@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseId, GameState, LegalAction, RunState } from "../../../packages/core/src/index.ts";
-import { caseId, cloneState, createLog, encSim, finishEncounter, legalActions, mapView, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { caseId, cloneState, createLog, deckCards, encSim, finishEncounter, legalActions, mapView, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { renderObservation } from "../../../packages/protocol/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
@@ -196,6 +196,21 @@ describe("a step taken in place of the prize money", () => {
     expect(mapView(game, r.state.run)!.stops.find((x) => x.id === ahead.id)!.name).toBe(game.content.cases[told!]!.name);
     // Offered once: taken, it is gone from the page.
     expect(legalActions(game, r.state).some((l) => l.action.t === "mech")).toBe(false);
+  });
+
+  // Regression (read in the code, 2026-12-23): taking it kept the cells and the money alone. Under Same Again Porridge the
+  // cards already gone made no starter better in the next fight, under Enormous Trousers every card played came back, and
+  // a Mixed Bag picked off the same page counted the fight's cells again by itself.
+  it("taking it leaves all the fight carries on to the next one as it was", () => {
+    const state = won();
+    const carried = { away: [deckCards(state.run)[0]!.uid], better: 2, mixed: false };
+    Object.assign(state.run.mech![CAGE] as object, carried);
+    const before = blockOf(state.run) as { readonly cells?: unknown };
+    const offer = legalActions(game, state).find((l) => l.action.t === "mech")!;
+    const r = step(game, state, offer.action);
+    if (!r.ok) throw new Error("refused");
+    expect(blockOf(r.state.run)).toMatchObject({ ...carried, cells: before.cells });
+    expect(blockOf(r.state.run).owed).toBeUndefined();
   });
 
   it("is weighed by the players against the prize money it gives back", () => {

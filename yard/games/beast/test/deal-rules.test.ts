@@ -54,7 +54,7 @@ describe.each(DEALT)("%s", (deal) => {
   });
 });
 
-// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Turn It Up+ and Jumble Sale+
+// Regression (the coordinator's read of the deals, 2026-12-22): Encore+ under Earmuffs, and Turn It Up+ and Down the Chute+
 // under Trousers, did what their plain faces do. A card the deal leaves out is offered nowhere, so it is not counted.
 it.each(DEALT)("every card %s offers is better upgraded", (deal) => {
   const { dealt } = runOf(deal);
@@ -176,7 +176,7 @@ describe("Back-to-Front Earmuffs", () => {
     }
   });
 
-  // Encore's better face and Jumble Sale are as loud as a count of theirs makes them (2026-12-22): loud cards both.
+  // Encore's better face and Down the Chute are as loud as a count of theirs makes them (2026-12-22): loud cards both.
   it("a card made loud by its own count is quiet, and makes no noise when it is played", () => {
     expect(words(dealt, "encore", 1)).toBe("Draw a card. Quiet.");
     for (const tier of [0, 1]) expect(words(dealt, "jumble_sale", tier)).toMatch(/ Draw as many(, \+1)?\. Quiet\.$/);
@@ -410,7 +410,7 @@ describe("Shush Storage", () => {
   });
 
   it("a whisper leaves them asleep, Loud 2 wakes them for the turn, and next turn they sleep again", () => {
-    const s = edit(holding(after(4, "guards"), ["surprise", "hello"], 1), (_es, c) => void (c.bars = 60), dealt);
+    const s = edit(holding(after(4, "wheels"), ["surprise", "hello"], 1), (_es, c) => void (c.bars = 60), dealt);
     const whisper = playOne(dealt, s, "surprise", 1).state;
     expect(cage(whisper).stored).toMatchObject({ heads: 5, push: 0 });
     const loud = playOne(dealt, whisper, "hello");

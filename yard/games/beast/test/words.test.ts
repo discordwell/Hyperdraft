@@ -328,7 +328,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     expect(text("cage.short")).toContain("at half its nerve");
     expect(text("cage.big-noise")).toContain(`Loud ${CAGE_TUNING.bigLoud} or more`);
     expect(text("cage.cornered")).toContain("half again as hard");
-    expect(text("cage.kept")).toContain("the last Put Up Bars, Duck or Hello, Everybody!");
+    expect(text("cage.kept")).toContain("its last Put Up Bars, its last Duck and its last Hello, Everybody!");
     expect(text("cage.door")).toContain("The cell takes every bar");
   });
 
@@ -465,6 +465,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     fromBox: () => {},
     showMove: () => {},
     showAgain: () => {},
+    calls: (_round, pool) => pool[0]!,
     cardName: () => "",
     hand: () => [],
     take: () => {},

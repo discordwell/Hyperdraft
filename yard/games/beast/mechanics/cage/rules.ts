@@ -540,7 +540,7 @@ export const wornOut = (s: CageState, uid: number): boolean => (s.gotOut?.[key(u
  * Cornered as it was. Its marks stay, Creeped Out halved. It has got out for a step that asks that nothing does; it is no
  * burst for a card that counts them. One worn out stays in. Returns whether it got out.
  */
-function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind }): boolean {
+function getOut(s: CageState, port: CagePort, ctx: RuleCtx, uid: number, by: { readonly foe: number; readonly kind: OutKind; readonly n?: number }): boolean {
   const th = viewOf(port, uid);
   if (th === undefined || !inCage(s, uid) || wornOut(s, uid)) return false;
   (s.gotOut ??= {})[key(uid)] = (s.gotOut?.[key(uid)] ?? 0) + 1;
@@ -980,7 +980,7 @@ export function applyCardEv(s: CageState, port: CagePort, ev: CageCardEv, n: num
     case "loud": {
       // A3 r1: the families' `beforeLoud` (Creeped Out's tick with his first card), then the cage's own, then `played`.
       const card = port.card();
-      // The card's own count may make it louder than it is printed (Encore, Jumble Sale: `loudAs`).
+      // The card's own count may make it louder than it is printed (Encore, Down the Chute: `loudAs`).
       const own = Math.max(n, s.loudAs ?? 0);
       delete s.loudAs;
       if (acts("beforeLoud")) at.beforeLoud({ ...pointCtx(s, port, ctx), card });

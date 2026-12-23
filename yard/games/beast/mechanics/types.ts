@@ -372,7 +372,7 @@ export const BUILT_CARD_EVS: readonly BuiltCardEv[] = [
  *   0; refused when the price would end the run, or on an empty cage).
  * - giveaway: the cards used up this fight (core's used-up pile), read by `scareByUsed` (n on it for each),
  *   `barsByUsed`, `hypeByUsed`, `scareLooseByUsed`, `blockByUsed`; `drawByGiven` (a card for each its card gave away, and
- *   n more) and `loudByGiven` (Loud n for each), Jumble Sale's of 2026-12-22; `giveAll` (use up the hand); `giveaway` (power: each card used up
+ *   n more) and `loudByGiven` (Loud n for each), Down the Chute's of 2026-12-22; `giveAll` (use up the hand); `giveaway` (power: each card used up
  *   frightens every loose thing n).
  * - clean (2026-12-22): the clean break, a thing brought exactly to its nerve. What holds for the whole of its card, from
  *   Megaphone's Fright to its run-in (`CardInfo.words`): `stopAtNerve` (no Fright takes a loose thing past its nerve),
@@ -568,7 +568,7 @@ export type CageState = {
    * (`CalmPay`), paid as the card is done (rules.ts `payCalm`). Absent between cards.
    */
   calming?: { taken: number; pays: { ev: CalmPay; n: number }[] };
-  /** The Loud the card being played has by its own count (Encore, Jumble Sale), where it is over its printed one. Absent between cards. */
+  /** The Loud the card being played has by its own count (Encore, Down the Chute), where it is over its printed one. Absent between cards. */
   loudAs?: number;
   /** The highest Loud number printed on a card played this turn (Encore reads it). Absent: none yet. */
   loudest?: number;
@@ -847,6 +847,8 @@ export type CagePort = {
   readonly askHand: (ev: PoolCardEv, n: number) => void;
   /** A thing shows another of its moves, by name, and makes that one at its turn (core `showMove`). */
   readonly showMove: (uid: number, move: string) => void;
+  /** One of `pool`, at random on a stream of its own (core `rngKeys.calls`): what a thing calls for in the `round` of its asking. */
+  readonly calls: <T>(round: number, pool: readonly T[]) => T;
   /** A card's name, by its uid. */
   readonly cardName: (card: number) => string;
   /** The cards of his hand, in its order. */
@@ -930,6 +932,9 @@ export type IdleWhy = (typeof IDLE_WHY)[number];
  * What a thing on the board that asks a question of its own holds in the fight, one shape for all of them, and what every
  * screen sees of it (`CageThing.foe`, all but `own`).
  */
+/** SCP-049's slip: the signs his cards are to fit, first to last, and how many of them are filled. */
+export type Slip = { readonly signs: readonly ("quiet" | "loud")[]; readonly filled: number };
+
 export type FoeState = {
   /** Its key: whose question it is. */
   readonly ask: string;
@@ -943,12 +948,14 @@ export type FoeState = {
   card?: number;
   /** The push it has gathered in this fight, more than its own number; gone once it gets out (rules.ts `pushOf`). */
   gathered?: number;
-  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), or it fell off whoever ran in, and that move is gone (scp_035.ts). */
-  lostBy?: "watched" | "fell";
+  /** How its own rule has taken the move it shows: he looks at it, and it has it back once he looks away (cage/foes/scp_173.ts), it fell off whoever ran in, and that move is gone (scp_035.ts), or he writes a full slip down, and it is gone too (scp_049.ts). */
+  lostBy?: "watched" | "fell" | "writes";
   /** The steps it has come nearer to him in this fight, for where it stands. */
   steps?: number;
   /** The cards in its memory, of the three it holds (cage/foes/scp_079.ts). */
   memory?: number;
+  /** The slip he holds out (cage/foes/scp_049.ts). */
+  slip?: Slip;
   /** Its rule is done for this fight, and its hover says so (cage/foes `spent`). */
   spent?: true;
   /** What it alone reads, never shown. */
@@ -961,13 +968,14 @@ export const OUT_KINDS = [
   "stepsOver",
   "pulled",
   "stepsOut",
+  "walksOut",
 ] as const;
 export type OutKind = (typeof OUT_KINDS)[number];
 
 /** What else a thing does by a rule of its own, one a line; its words are in cage/foes/words.ts. */
 export const ACT_KINDS = [
   "follows",
-  "cutsBars",
+  "shutsDoor",
   "noBars",
   "walksIn",
   "rams",
@@ -993,6 +1001,9 @@ export const ACT_KINDS = [
   "overflows",
   "comesUp",
   "caught",
+  "ticks",
+  "blots",
+  "fills",
   "refines",
   "doubles",
   "wrecks",

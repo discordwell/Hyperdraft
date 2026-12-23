@@ -224,7 +224,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  describe("Plus One and Knitted for You", () => {
+  describe("Plus One and Under Observation", () => {
     /** The better face on the Eyes, with `others` guests in the room beside it. */
     const on = (k: KindKey, tier: Tier, others: number) => {
       const { s, uids: [u] } = table("mixed", [[k, tier]], (es, c) => {
@@ -251,7 +251,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
         expect(frightOf(after, thingAt(s, 0))).toBe(5 + 4 * (1 + others) + 1);
       }
     });
-    it("Knitted for You's gives Creeped Out for every guest", () => {
+    it("Under Observation's gives Creeped Out for every guest", () => {
       const got = [0, 1, 2].map((others) => {
         const { s, after } = on("knitted", 1, others);
         return creepOf(cageIn(after), thingAt(s, 0));
@@ -284,7 +284,7 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     }
   });
 
-  it("The Dinner Gong: half their nerve, or a third with the better one", () => {
+  it("Fire Drill: half their nerve, or a third with the better one", () => {
     // The room takes 3 first, then all at half of 29, 14 and 8 (15, 7, 4) or a third of them (10, 5, 3) run in; Loud 4 after.
     const fright = [8, 3, 0];
     for (const [tier, at] of [[0, []], [1, [0, 1, 2]]] as const) {

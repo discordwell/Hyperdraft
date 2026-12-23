@@ -16,7 +16,7 @@
 //   holds; the target keeps its own (a reader leaves its count standing; the fixer's F2). A3 r2 (judge-bold B16): each
 //   thing it so brings to its nerve passes its own Fright on to the loose thing to its right in turn, down the row, until
 //   the row ends or a link falls short of its nerve. `passBoth` goes both ways.
-// - The Dinner Gong (`runAll`): every loose thing at n percent of its nerve or more is frightened to its nerve and runs in
+// - Fire Drill (`runAll`): every loose thing at n percent of its nerve or more is frightened to its nerve and runs in
 //   now, with Everybody Back In's chain after it.
 // - Conga Line (`scareRun`, `scareRunUp`): n on every loose thing, and again while that runs one in.
 // - Trophies: Velvet Rope (a guest pushes half), Name Tags (each thing that runs in after another in a turn is a guest;
@@ -302,7 +302,7 @@ function share(pct: number, noun: string, whole: string): string {
   }
 }
 
-/** Dinner Gong's act, said of `who`. */
+/** Fire Drill's act, said of `who`. */
 const runsAt = (who: string, k: number): string => `${who} at ${share(k, "its nerve", "its nerve")} or more runs in`;
 
 /** "second", "third": the play a card is used up on. */
@@ -586,7 +586,7 @@ export const crowd: Family = {
     creepByGuests: "Special Guests",
     scareByShut: "heads in the cage",
   } satisfies Partial<Record<PoolCardEv, ScalesCount>>,
-  // Dinner Gong's floor of Fright, and the loose things it has just named.
+  // Fire Drill's floor of Fright, and the loose things it has just named.
   joins: (ev, k, _q, last) => (ev === "runAll" && last.ev === "scareLoose" ? `${last.text}. ${runsAt("Each", k)}` : null),
   line,
   counts,
