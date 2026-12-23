@@ -48,6 +48,7 @@ ${BARE}:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held
 /* A card's rarity: its frame's colour, and a word before its kind where a card is read whole. It was a diamond or a star in the foot of the frame: "small signs without words" (a stranger, 2026-12-23). */
 .card[data-rarity="uncommon"] .card-kind::before { content: "Uncommon "; }
 .card[data-rarity="rare"] .card-kind::before { content: "Rare "; }
+[data-zone="hand"] .card-kind::before { content: none !important; }
 .card { --kind: #44607c; isolation: isolate; }
 .card[data-card-kind="attack" i] { --kind: #a8404a; }
 .card[data-card-kind="skill" i] { --kind: #1f7183; }

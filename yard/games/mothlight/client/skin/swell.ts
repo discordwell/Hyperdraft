@@ -157,6 +157,11 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 3px; }
 
+/* A figure's health and its marks lie on the water, each on a ground no larger than itself, as on a phone: the panel under them was a dark box, half of it empty (filmed 2026-12-23). */
+.plate { background: none; border-color: transparent; box-shadow: none; }
+.plate [data-value-of$=".hp"] { text-shadow: none; }
+.plate [data-hp-bar] { border: none !important; border-radius: 7px !important; height: 14px !important; box-shadow: 0 0 0 3px rgba(${NIGHT}, 0.72); background: rgba(${NIGHT}, 0.72) !important; }
+.plate span:has(> [data-value-of]).display { background: rgba(${NIGHT}, 0.72) !important; padding: 3px 7px !important; border-radius: 9px !important; }
 /* What stands over the board, on the open water. 1 energy is what the game turns on, so its sign is the largest word there after the board's own. */
 .on-one { display: grid; justify-items: start; min-width: 158px; gap: 1px; font: 600 17px/1.24 var(--font-body); white-space: nowrap; color: var(--paper); cursor: default; }
 .on-one b { display: flex; align-items: center; gap: 6px; margin-left: -2px; font-weight: 400; font-size: 23px; line-height: 1.15; color: rgb(${LAMP}); }
