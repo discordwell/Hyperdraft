@@ -69,7 +69,7 @@ export const RUN_EXAMPLES: readonly ModuleExample[] = [
     // roots-metal Pick that digs the seam's 6 lake-iron ore, and a roots-metal Sledge fells the three Crawlers. Then the
     // stone Heirloom rises to lake-iron for one raise's price, 4 of the 6.
     id: "forge-step",
-    title: "Keld's Heirloom rises two levels for one raise's price, no higher than the ore raises to: level 1 to level 3 for 4 lake-iron ore",
+    title: "Keld's Heirloom rises two levels for one raise's price: level 1 to level 3 for 4 lake-iron ore",
     teaches: [],
     setup: fight(10, [card("Muffle", "muffle"), card("PickA", "pick", 4), ...cards("Brace", "brace", 5), card("Sledge", "sledge", 4), card("Heirloom", "heirloom"), ...cards("Brace", "brace", 5, 6)], {
       act: 2,
