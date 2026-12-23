@@ -164,7 +164,7 @@ function beside(stage: Stage, lie: Map<string, Box>, m: Metrics, a: XY, b: XY, a
   });
   taken.push({ ...a, w: s * 1.7, h: s * 1.7 }); // the torpedo itself
   const spots = along.flatMap((t) => [[0, -0.8], [0, 0.9], [0, -1.7], [0, 1.8], [-2.2, 0], [2.2, 0]].map(([x, y]) => ({
-    x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.water - s, m.hand - box.h / 2),
+    x: clamp(mix(a.x, b.x, t) + x * s, box.w / 2 + 4, m.W - box.w / 2 - 4), y: clamp(mix(a.y, b.y, t) + y * s, m.phone ? m.water + box.h * 0.4 : m.water - s, m.hand - box.h / 2), // on a phone the sky is full of what they have
   })));
   const cost = (p: XY, i: number) => taken.reduce((n, o) => n + covers({ ...p, ...box }, o), 0) + i * s * 1.5 - (i === was.current ? s * s * 0.3 : 0); // it stays where it is while that is nearly as good
   was.current = spots.reduce((best, p, i) => (cost(p, i) < cost(spots[best], best) ? i : best), 0);
@@ -326,7 +326,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
           <Place key={d} name={`depth_${d}`} exact className="dp-depth" label={DEPTH_NAMES[d]} style={{ top, height: end - top, width: mine ? m.middle : m.W }}>
             <span className="dp-open" style={{ width: m.W }} />
             <span className="dp-depth-name" style={{ top: (d ? m.band[d] : m.water + 26) - top, left: m.lead + (m.phone ? 18 : 34) }}>{DEPTH_NAMES[d]}</span>
-            {steps && <span className="dp-step" data-down={d > berth.depth ? '' : undefined} style={{ left: berth.x, top: (d ? m.band[d] : m.water + 26) - top }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg></span>}
+            {steps && <span className="dp-step" data-down={d > berth.depth ? '' : undefined} style={{ left: Math.max(berth.x, m.lead + (m.phone ? 116 : 160)), top: (d ? m.band[d] : m.water + 26) - top }}><svg viewBox="0 0 30 20" aria-hidden><path d="M3 16L15 4L27 16" /></svg></span>}
           </Place>
         );
       })}

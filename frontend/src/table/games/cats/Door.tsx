@@ -1,5 +1,6 @@
 /** Pictures outside a match: the door, a deck's head, and the two of the introduction. */
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { say } from '../../audio';
 import type { Deck } from '../../types';
 import { FIRST, LATER, bake } from './bake';
 import { catsAhead, makeAhead } from './Board';
@@ -178,6 +179,7 @@ const decks = () => (told ??= fetch('/api/wiki/cats').then((r) => r.json() as Pr
 export function DoorPicture({ you, foe }: { you: string; foe: string }) {
   const [at] = useState(() => { const { w, h } = windowBox(); return layoutOf(w, h); });
   useEffect(() => {
+    for (const head of Object.keys(FOND)) void bake(catJob(head, 'sit', LARGE), LATER); // whoever is picked next is there at once
     makeAhead();
     introAhead();
   }, []);
@@ -201,12 +203,20 @@ const FOND: Record<string, [sign: Sign, x: number, y: number, u: number] | undef
   karen: ['couch', 75, 128, 1.16], reginald: ['sunbeam', 112, 44, 0.62], mayhem3: ['bowl', 118, 136, 0.56], gary: ['blanket', 26, 138, 0.62], greg: ['yarn-off', 122, 126, 0.42], zoomies: ['clock', 122, 118, 0.56],
 };
 
+/** How large the cat of the chosen deck is. */
+const LARGE = 1.37;
+
 export function DeckFace({ deck }: { deck: Deck }) {
   const box = useRef<HTMLDivElement>(null), [tall, setTall] = useState(false); // the one that is chosen has a picture higher than it is wide: a larger cat
   useLayoutEffect(() => setTall(!!box.current && box.current.clientHeight > box.current.clientWidth * 1.2), []);
-  const head = deck.art?.split(':')[1] ?? 'karen', fond = FOND[head], behind = head === 'karen' || head === 'reginald', z = tall ? 1.34 : 1, high = tall ? 210 : 150, floor = high - (tall ? 24 : 16);
+  const head = deck.art?.split(':')[1] ?? 'karen', chosen = useRef(head);
+  useEffect(() => { // another cat hops into the large picture, and says so
+    if (tall && chosen.current !== head) say('lift', { after: 0.09 });
+    chosen.current = head;
+  }, [head, tall]);
+  const fond = FOND[head], behind = head === 'karen' || head === 'reginald', z = tall ? LARGE / 1.02 : 1, high = tall ? 210 : 150, floor = high - (tall ? 24 : 16);
   const thing = fond && <Drawing name={fond[0]} n={fond[0] === 'clock' ? 3 : undefined} u={fond[3] * z} style={{ left: 75 + (fond[1] - 75) * (tall ? 1.14 : 1), top: floor + (fond[2] - 134) * z }} />;
-  return <div ref={box} className="cats-portrait"><Scene w={150} h={high} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={1.02 * z} first style={{ left: 72, top: floor }} />{!behind && thing}</Scene></div>;
+  return <div ref={box} className="cats-portrait"><Scene key={head} w={150} h={high} className="cats-deck" of={head}>{behind && thing}<Cat k={head} pose="sit" u={1.02 * z} first style={{ left: 72, top: floor }} />{!behind && thing}</Scene></div>;
 }
 
 /** A cat's picture in the wiki, painted once it comes into sight. Where there is little room, only the face. */

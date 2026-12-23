@@ -1,14 +1,14 @@
 {
- "commit": "01d9659bc32c7be33ac41481241cd40f689255ad",
+ "commit": "758d83b23403c2589c241d8e100b1812010a92fb",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T11:39:16Z",
+ "moved": "2026-12-23T12:51:32Z",
  "news": {
-  "said": "polish: a boss's door shuts like one",
-  "at": "2026-12-23T11:39:16Z"
+  "said": "A held card shows itself",
+  "at": "2026-12-23T12:51:32Z"
  }
 }
