@@ -303,6 +303,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hero = placed(HERO);
   // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
   const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null } : null;
+  const mine: PlateModel = { ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) };
+  /** What is coming would kill her: every hit's label says so. */
+  const deadly = mine.soon !== undefined && mine.soon.loses >= hp;
   const keyFor = (uid: number): ActionKey | null => m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === uid)?.key ?? null;
   const marked = choice === null ? [] : picks.marked.filter((u) => keyFor(u) !== null);
   // While the moult is pointed at each card says what it would say after it, what changes marked.
@@ -360,7 +363,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // Every card in the row can be read as it stands, and one drawn large would hide which are marked.
   const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
-    <div ref={aims.page} data-region="fight" data-won={won ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div ref={aims.page} data-region="fight" data-deadly={deadly ? "" : undefined} data-won={won ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
       <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
@@ -380,7 +383,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         variant={o.run.tuning?.name ?? null}
       />
       <InPlay faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={box.form === "phone"} zone="inPlay" style={{ position: "absolute", left: l.stage.x + 16, top: l.stage.y + 16, maxWidth: l.stage.w / 2 }} />
-      {((mine: PlateModel) => <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine.statuses)} clear />)({ ...heroPlate(o, then ?? enc, then === null ? v : null, hp, choice === null && end !== null), ...(shell === null ? {} : { block: 0 }) })}
+      <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine.statuses)} clear />
       {shell !== null && <Shelled view={shell} enc={enc} then={climb} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} />}
       {enemies.map((e) => {

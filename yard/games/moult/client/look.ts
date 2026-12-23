@@ -2,9 +2,12 @@
 // parts and fits its words; here its frame is taken away and a plate put under it, a white sheet with one lame of its
 // kind's colour laid over the top, ribbed once, twice or three times by its rarity, on one hard shadow.
 
+import { MANNER } from "./book/manner.ts";
+import { bookCss } from "./book/sheet.ts";
 import { DRAWN } from "./glyphs.tsx";
 import { AIM, AIMS } from "./pages/aims.ts";
 import { PAGES_CSS } from "./pages/style.ts";
+import { SIGN_CSS } from "./signs/signs.ts";
 import { FACES_CSS, INK } from "./skin.tsx";
 
 const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
@@ -120,7 +123,7 @@ button[data-selected="true"] { background: var(--game-lobster); color: var(--gam
 `;
 
 /** The whole of it, for a page's own `<style>` or the document's. */
-export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}\n${PAGES_CSS}`;
+export const LOOK = `${FACES_CSS}\n${PAGE}\n${CARD}\n${PAGES_CSS}${MANNER.book === null ? "" : `\n${bookCss(MANNER.book)}\n${SIGN_CSS}`}`;
 
 /** Puts it in the document once, after the skin's sheet. */
 export function installLook(doc: Document | undefined = globalThis.document): void {

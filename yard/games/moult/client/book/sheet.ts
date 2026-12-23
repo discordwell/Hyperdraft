@@ -1,0 +1,124 @@
+// The page as a leaf of the book. It is laid after the page's own rules (look.ts), which say where things stand; this says
+// what they are made of, all of it from the manner's row (manner.ts): vellum, ink, four pigments and gold.
+
+import { INK } from "../inks.ts";
+import type { Book, Laid } from "./manner.ts";
+
+type Kind = keyof Book["initial"];
+type Rarity = "starter" | "common" | "uncommon" | "rare" | "special";
+
+const url = (svg: string): string => `url("data:image/svg+xml,${svg.replace(/"/g, "'").replace(/[%#<>{}]/g, (c) => `%${c.charCodeAt(0).toString(16).padStart(2, "0")}`)}")`;
+const at = (l: Laid): string => `url("${l.url}") 0 0 / ${l.px}px`;
+
+/** How wide the painted border of a miniature is, px. */
+export const BORDER = 26;
+
+/** A frame of lines one inside the other, from the outside in, as a border-image: it takes no room, and its lines are as thick on every size. */
+function frame(lines: readonly (readonly [colour: string, px: number])[], out = 0): string {
+  const all = lines.reduce((n, l) => n + l[1], 0), side = Math.ceil(all) * 2 + 8, cut = Math.ceil(all);
+  let x = 0;
+  const rects = lines.map(([colour, px]) => { const r = `<rect x="${x + px / 2}" y="${x + px / 2}" width="${side - 2 * x - px}" height="${side - 2 * x - px}" fill="none" stroke="${colour}" stroke-width="${px}"/>`; x += px; return colour === "none" ? "" : r; }).join("");
+  return `${url(`<svg xmlns="http://www.w3.org/2000/svg" width="${side}" height="${side}" viewBox="0 0 ${side} ${side}">${rects}</svg>`)} ${cut} / ${cut}px / ${out}px stretch`;
+}
+
+export function bookCss(b: Book): string {
+  const { lit, gold, low } = b.fillet, ink = INK.iron;
+  const line = frame([[ink, 1.6]]), leaf = frame([[ink, 2]]);
+  const filleted = frame([[ink, 1.6], [gold, 3], [ink, 1]]);
+  /** A flat painted panel: its fillet is drawn in vellum, and turns to gold under the pointer. */
+  const panel = frame([[ink, 1.8], ["none", 2.6], [INK.flake, 1.2]]), panelOver = frame([[ink, 1.8], ["none", 1.6], [lit, 2.4]]);
+
+  const behind: Readonly<Record<Rarity, (k: Kind) => string>> = {
+    starter: () => "transparent", common: (k) => b.behind[k], special: (k) => b.behind[k], uncommon: (k) => b.behind[k], rare: () => at(b.gold),
+  };
+  const kinds = (Object.keys(b.initial) as Kind[]).flatMap((k) => [
+    `.card[data-card-kind="${k}"] .card-cost { background: ${b.initial[k]} !important; }`,
+    ...(Object.keys(behind) as Rarity[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"] .card-window { background: ${behind[r](k)} !important; }`),
+    ...(Object.keys(behind) as Rarity[]).map((r) => `.card.card.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background: ${at(b.vellum)}; }`),
+  ]).join("\n");
+
+  const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-end-deck, .m-out, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"], .m-page:has(> .m-ground[data-quiet])';
+  const SLIP = ".m-page:has(> .m-ground) .m-head, .m-page:has(> .m-ground) .m-paid, .m-tile, .m-tile:hover, .m-plate, .m-choice, .m-choice:hover, .m-done, .m-shop > .m-head, .m-end-how, .m-numbers, button.m-tile.m-tile:disabled";
+  return `
+${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
+.b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
+.b-ruled { position: absolute; background: repeating-linear-gradient(180deg, transparent 0 25px, ${INK.line} 25px 26px); opacity: .26; }
+.b-ruled::before, .b-ruled::after { content: ""; position: absolute; top: -400px; bottom: -40px; width: 5px; border: solid ${INK.line}; border-width: 0 1px; }
+.b-ruled::before { left: 0; } .b-ruled::after { right: 0; }
+.b-pricks { position: absolute; width: 3px; background: radial-gradient(circle at 50% 50%, ${ink} 0 1.1px, transparent 1.5px) 0 0 / 3px 26px; opacity: .6; }
+.b-miniature { position: absolute; }
+.b-miniature > * { position: absolute; inset: ${BORDER - 2}px; }
+.b-field[data-field="gold"] { background: ${at(b.sheets)}, ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
+/* What they stand on where no ground is painted yet. */
+.b-floor { top: auto !important; height: 74px; border-top: 2px solid ${ink}; }
+${(["gold", "blue", "dark"] as const).map((f) => { const [under, sprig] = { gold: ["#7f8347", "#4f5a2a"], blue: [b.initial.junk, gold], dark: ["#54484a", low] }[f] as [string, string]; return `.b-floor[data-field="${f}"] { background: ${url(`<svg xmlns="http://www.w3.org/2000/svg" width="92" height="56" viewBox="0 0 92 56"><g fill="none" stroke="${sprig}" stroke-width="2.6" stroke-linecap="round"><path id="a" d="M23 24V8M23 24C21 18 17 15 13 15M23 24C25 18 29 15 33 15M19 25h8"/><path d="M69 52V36M69 52C67 46 63 43 59 43M69 52C71 46 75 43 79 43M65 53h8"/></g></svg>`)} 0 6px / 92px 56px, ${under}; }`; }).join("\n")}
+.b-ground { width: calc(100% - ${2 * BORDER - 4}px); height: calc(100% - ${2 * BORDER - 4}px); object-fit: cover; object-position: 50% 100%; }
+.b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
+
+${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
+button { border-radius: 0; box-shadow: none !important; }
+button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
+button[data-control="undo"] { background: ${b.initial.junk}; }
+button[data-control="end-turn"]:hover:not(:disabled), button[data-control="moult"]:hover:not(:disabled), button[data-control="undo"]:hover:not(:disabled) { border-image: ${panelOver}; }
+button[data-control="end-turn"]::first-letter, button[data-control="undo"] > span::first-letter { text-transform: uppercase; }
+button[data-control="undo"] > span { display: block; }
+button[data-control="moult"]:disabled { background: none; color: ${ink}; border-image: ${line}; opacity: 1; }
+button[data-control="moult"] { text-transform: none; }
+
+.tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none; border-image: ${line}; }
+.keycap { border-radius: 0; background: ${INK.hollow}; color: ${ink}; box-shadow: none; }
+
+/* The head of the leaf. */
+[data-region="run-bar"] { background: ${INK.flake} ${at(b.vellum)} !important; border: none !important; }
+[data-region="run-bar"] button, [data-region="run-bar"] .m-opens { background: none !important; }
+[data-region="run-bar"] button:hover, .m-opens[aria-pressed="true"] { box-shadow: inset 0 -3px 0 ${gold} !important; }
+[data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
+
+/* A card is a small leaf: its cost a painted initial, its miniature in a frame, and as much gold as it is rare. */
+.card.card.card { --head: none; --from: 0px; }
+.card.card.card::before, .card.card.card > div::before { display: none; }
+.card.card::after { border-image: ${leaf}; box-shadow: none; }
+.card.card[data-selected="true"]::after { border-image: ${frame([[ink, 1.8], [lit, 1.4], [gold, 4], [ink, 1.6]], 5)}; }
+.card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 0 3px 1px !important; gap: 7px !important; color: ${ink}; }
+.card .card-bar .display, .card .card-bar[style*="wrap"] > .display:not(.card-cost) { font-weight: 700; color: ${ink}; }
+.card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
+.card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
+.card.card.card .card-cost[data-playable="false"] { opacity: 1; background: ${INK.line} !important; }
+.card.card.card.card > div > .card-window { overflow: hidden !important; max-height: min(var(--row, 999px), 64cqw); color: ${ink} !important; }
+/* Its frame is drawn over the picture. */
+[data-region="rack"] > span { opacity: .42 !important; }
+.card.card .card-window::after { content: ""; position: absolute; inset: 0; border-image: ${frame([[ink, 1.6]])}; pointer-events: none; }
+.card.card[data-rarity="uncommon"] .card-window::after, .card.card[data-rarity="rare"] .card-window::after { border-image: ${filleted}; }
+.card.card.card.card > div > .card-window > [data-art] { inset: 0; left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; mix-blend-mode: multiply; }
+.card.card .card-window > [data-art-status="drawn"] { mix-blend-mode: normal; }
+.card.card .card-window > svg, .card.card .card-window > [data-glyph] { filter: none; }
+.card.card .card-text { font-weight: 500; margin-bottom: 2px; }
+${kinds}
+
+/* Captions: a figure's numbers are written under its miniature, on the vellum. */
+.plate { background: none; border: none; border-radius: 0; }
+[data-plate-of] .display { background: none !important; }
+[data-plate-of] .display span { opacity: 1 !important; }
+[data-hp-bar] { border: 1.6px solid ${ink} !important; border-radius: 0 !important; background: ${INK.hollow} !important; }
+[data-hp-bar="hero"] > span:first-child { background: ${b.initial.skill} !important; }
+[data-hp-bar="enemy"] > span:first-child { background: ${INK.chafer} !important; }
+[data-hp-bar="boss"] > span:first-child { background: ${b.initial.junk} !important; }
+[data-hp-soon] { background: repeating-linear-gradient(135deg, ${b.initial.attack} 0 3px, ${INK.hollow} 3px 6px) !important; }
+[data-status] > .display { background: none !important; border-color: transparent !important; padding-left: 0 !important; }
+
+/* She would not live through it: the label itself is red. */
+[data-deadly] [data-intent-of] [data-chip-glyph="hit"] > .display { background: ${b.initial.attack} !important; color: ${INK.flake} !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [INK.flake, 1.4]])} !important; }
+[data-deadly] [data-intent-of] [data-chip-glyph="hit"] .display > :first-child { background: ${INK.flake}; }
+/* Energy and the two piles, in one row under her Shell. */
+[data-region="band"] > .col.plate { flex-direction: row; align-items: center; padding: 0 !important; }
+/* What a foe means to do: a small painted panel over its head. A blow is red. */
+[data-intent-of] [data-chip-glyph] > .display { background: ${INK.flake} ${at(b.vellum)} !important; border-color: transparent !important; border-radius: 0 !important; border-image: ${line} !important; padding: 3px 8px !important; font-size: 25px !important; }
+[data-intent-of] [data-chip-glyph="hit"] > .display { color: ${b.initial.attack} !important; font-weight: 700 !important; border-image: ${frame([[ink, 1.8], ["none", 1.6], [b.initial.attack, 1.6]])} !important; }
+[data-intent-of] [data-chip-glyph] svg { width: 26px; height: 26px; }
+
+.m-doing.m-doing { box-shadow: none !important; border-image: ${panel}; }
+.m-doing.m-doing:hover:not(:disabled) { border-image: ${panelOver}; }
+button.m-doing.m-doing.m-doing:disabled { background: none !important; border-image: ${line}; }
+`;
+}

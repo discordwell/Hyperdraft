@@ -14,7 +14,9 @@ import { cardFace } from "./pack.tsx";
 import { DRAW } from "./skin.tsx";
 import { PLATES } from "./pages/pictures.ts";
 import { PICTURES } from "./stage/pictures.ts";
-import { Theatre } from "./stage/Theatre.tsx";
+import { Stage } from "./book/Leaf.tsx";
+import { MANNER } from "./book/manner.ts";
+import { emblemOf, jarOf, tagOf } from "./signs/things.ts";
 
 const svg = (w: number, h: number, body: string, box = `0 0 ${w} ${h}`): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="xMidYMax meet">${body}</svg>`;
 
@@ -43,6 +45,7 @@ const ON_CARD = { attack: INK.hornDark, skill: INK.lobster, habit: INK.verdigris
 /** A card until it is painted (`card/<id>`): what it does, as its glyph, on the white its picture will have, over one hard shadow. */
 function emblem(key: string): Drawn {
   const face = cardFace(key.slice(5));
+  if (MANNER.id === "book") return emblemOf(face?.glyph ?? "act");
   const drawn = glyphs[face?.glyph ?? "act"]?.svg ?? "";
   return (size) => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(size.w)}" height="${Math.round(size.h)}" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet"><g transform="translate(80 29) scale(2.35)" color="${INK.cast}">${drawn}</g><g transform="translate(72 24) scale(2.35)" color="${ON_CARD[(face?.kind ?? "skill") as keyof typeof ON_CARD]}">${drawn}</g></svg>`;
 }
@@ -71,7 +74,8 @@ const TAGS = [DRAW.hero, DRAW.enemy, DRAW.green, INK.hornDark] as const;
 function tag(key: string): Drawn {
   const relic = game.content.relics[relicId(key.slice(6))], says = relic === undefined ? "" : relicText({ game, combat: null }, relic);
   const h = hashId(key), turn = pick(h, 1, -9, 9), ink = TAGS[h % TAGS.length]!;
-  const mark = glyphs[ABOUT.find(([is]) => is.test(says))?.[1] ?? "relic"]?.svg ?? "";
+  const about = ABOUT.find(([is]) => is.test(says))?.[1] ?? "relic", mark = glyphs[about]?.svg ?? "";
+  if (MANNER.id === "book") return tagOf(about, turn);
   return (size) => svg(size.w, size.h, `<g transform="rotate(${turn} 50 50)"><path d="M50 18C36 0 68 -2 52 15" fill="none" stroke="${DRAW.ink}" stroke-width="4"/><path d="M30 18H70L80 30V92H20V30Z" fill="${DRAW.cast}" transform="translate(6 5)"/><path d="M30 18H70L80 30V92H20V30Z" fill="${ink}"/><circle cx="50" cy="27" r="4" fill="${DRAW.paper}"/><g transform="translate(26 36) scale(2)" color="${DRAW.paper}">${mark}</g></g>`, "0 0 100 100");
 }
 
@@ -97,7 +101,7 @@ export const art: ArtTable = {
 
 /** What the stage draws. Its figures, how they are hit and how they fall are the theatre's own (stage/Theatre.tsx). */
 export const stage: StageTable = {
-  renderer: Theatre,
+  renderer: Stage,
   drawsFlat: true,
   poses: () => ["idle"],
   looks: () => ({ hit: "own", defeat: "stays" }),
