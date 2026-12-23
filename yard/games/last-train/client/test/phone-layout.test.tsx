@@ -24,9 +24,9 @@ import type { FoePlace, LayoutInput } from "../shape.tsx";
 import { ART, DROP } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
 import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
-import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
+import { BAR_PARTS, INTENT, LEVER_K, PLACE, PLATE_H, captionNeed, phoneCaptionRoom, TAB_H, TAB_SIGN, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, nameRoom, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, sheetHolds, sheetRoom, signRoom, stageHigh, wordsBy } from "../phone/fight.tsx";
 import { givesOf } from "../gives.ts";
-import { standsIn } from "../ticket.tsx";
+import { firstWide, standsIn } from "../ticket.tsx";
 import { phoneHookRect } from "../fight.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { rowFit } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
@@ -408,6 +408,21 @@ describe("the hand on a phone", () => {
       expect(t.lines * t.px + TAB_SIGN.h).toBeLessThanOrEqual(l.phone.tabs.h);
       for (const [gives, slot] of [[headbutt!, t.slots[0]!], [brace!, t.slots[1]!]] as const) expect(standsIn(gives, nameRoom(slot.w, false), TAB_SIGN.px), `${size.w}x${size.h}`).toEqual(gives);
     }
+  });
+
+  // Regression (a stranger's look, 2026-12-23): on a full hand's tab Cow Tipping's "damage = Block" broke off at "=".
+  it("has room on a full hand's tab for the first sign of what each card gives played", () => {
+    const cards = Object.values(game.content.cards).flatMap((d) => (d.type === "junk" ? [] : [0, 1].map((tier) => viewAt(d, tier))));
+    const none: string[] = [];
+    for (const size of PHONE_SIZES) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      for (const c of cards) {
+        const [plays] = givesOf(c.text);
+        const t = phoneHandTabs(l.phone.tabs, [c.name, ...longest.slice(0, 9)], [firstWide(plays, TAB_SIGN.least)]);
+        if (plays.signs.length > 0 && standsIn(plays, signRoom(t.slots[0]!.w, t.over), TAB_SIGN.least).signs.length === 0) none.push(`${c.name}${c.upgraded ? "+" : ""}, ${size.w}x${size.h}`);
+      }
+    }
+    expect(none).toEqual([]);
   });
 
   // Regression (last-train-phone verify r1, handrow.mjs): the hand's row started after the gauge and stopped short of what

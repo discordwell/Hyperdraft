@@ -526,7 +526,7 @@ export const VALUE = {
  */
 export const GLYPHS = [
   // the run bar and the piles
-  "health", "gold", "deck", "relic", "energy", "draw", "discard",
+  "health", "gold", "deck", "relic", "energy", "draw", "discard", "hand",
   // the train's counts and acts
   "heat", "drag", "cinder", "cows", "flatcar", "couple", "whistle", "highball", "fire",
   // intents and statuses
