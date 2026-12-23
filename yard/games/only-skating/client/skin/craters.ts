@@ -232,7 +232,7 @@ export function fire(s:Stage) {
   poolOfLight(coals,P.wick,0,.36,.05,1.86,1.77,.61);
   poolOfLight(coals,P.wick,0,.31,.04,1.39,.42,.66);
   sandbags(p,-3.44,-1.29,1.85,4,6);
-  const scuff=player(s,'hero',-3.22,-2.61,3.23,2.99,'land',2.89,true);
+  const scuff=player(s,'hero',-2.98,-2.5,3.23,2.99,'land',2.89,true);
   joint(scuff,'crown').rotation.x=-.32;
   reach(scuff,1,[25,36,4],[21,25,14]);
 }

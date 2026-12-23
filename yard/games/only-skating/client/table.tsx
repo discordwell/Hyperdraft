@@ -192,7 +192,23 @@ export function placeIn(enc: Pick<EncounterView, "case">, act?: number): FightPl
 /** A drawing's reach either side of its feet, as shares of its height (spans.ts, measured as the stage measures it). */
 type Reach = Pick<Span, "left" | "right">;
 const WIDEST: Reach = { left: 0.5, right: 0.5 };
-export const spanOf = (art: string): Reach => whoseBody(art)?.reach ?? SPANS[figureId(art) ?? ""] ?? WIDEST;
+/**
+ * Who keeps more ground in a fight than his picture takes. The places' marks lie where these leave them free: closer
+ * together, one of them stands on a mark (test/vigil.test.tsx).
+ */
+const SOLDIER: Reach = { left: 0.543, right: 0.27 };
+const KEEPS: Readonly<Record<string, Reach>> = {
+  brute: { left: 0.834, right: 0.563 },
+  trooper: SOLDIER,
+  unpaid: SOLDIER,
+  front_trooper: SOLDIER,
+  sergeant: { left: 0.415, right: 0.304 },
+  deep_trooper: { left: 0.236, right: 0.48 },
+};
+export function spanOf(art: string): Reach {
+  const id = figureId(art) ?? "";
+  return whoseBody(art)?.reach ?? KEEPS[id] ?? SPANS[id] ?? WIDEST;
+}
 /** How high a foe stands as a share of its drawn height, what is over its head with it: its intent's row stands on that. One whose body is out of a file is as high as that is (bodies.ts `topOf`), in the height a figure is built in. */
 export function crestOf(enemy: string): number {
   const top = topOf(look.figureArt(enemy));
