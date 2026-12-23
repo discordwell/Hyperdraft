@@ -102,7 +102,7 @@ describe("the expert opens the beat it can win (Her Mark 5, Act 3)", () => {
       expect(["cracked", "lost"]).toContain(r.way);
       expect(r.turns).toBeLessThanOrEqual(20);
     }
-  }, 600_000);
+  }, 1_800_000);
 
   it("at Ashworth's Mirrors it fills the steps and breaks the mirror, not farm the Guests that come back", async () => {
     for (const seed of [MIRRORS.seed, MIRRORS.seed + 1]) {

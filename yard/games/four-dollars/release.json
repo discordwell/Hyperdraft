@@ -1,14 +1,14 @@
 {
- "commit": "528b4ca999c2cef99c3522c167917615591f3242",
+ "commit": "3e338e7b0e74500c59d2d96cde079136238bddd1",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T04:05:44Z",
+ "moved": "2026-12-23T07:34:25Z",
  "news": {
-  "said": "Hard is harder from Act 2 on",
-  "at": "2026-12-23T04:05:44Z"
+  "said": "Every relic is good by itself",
+  "at": "2026-12-23T07:34:25Z"
  }
 }

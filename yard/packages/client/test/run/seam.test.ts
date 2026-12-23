@@ -1,13 +1,13 @@
 // The seam between acts on the client (rule 186; story-v3 BUILD 5, K1 and K2): from the boss's last reward choice, the
-// boss's close, the closing cutscene, the heal, the act card, the opening cutscene, then the next act's cold open, its
-// name over the fight's first frame (BUILD-WORDS W3: no office on an act's day 1, no call, no case card). Every picture a
-// cutscene names is in the catalog; the notebook plays them again; a save on a later act's day 1 opens on the fight.
+// boss's close, the closing cutscene, the heal, the act card, the opening cutscene, then the next act's office with day
+// 1's leads (rule 107). Every picture a cutscene names is in the catalog; the notebook plays them again; a save on a
+// later act's day 1 opens on the office.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { GameState } from "@yard/core";
-import { legalActions, observe, step } from "@yard/core";
+import type { Action, GameState } from "@yard/core";
+import { legalActions, nobodyCalls, observe, step } from "@yard/core";
 import { narrate } from "@yard/protocol";
 import { BALL_EXHIBITS, LAPEL_LAMP, noir } from "@yard/content-noir";
 import { relicId } from "@yard/core";
@@ -16,18 +16,23 @@ import { Store } from "../../src/shared/app/store.ts";
 import { scenesOf } from "../../src/shared/app/seam.ts";
 import { catalogRow } from "../../src/shared/assets/resolve.ts";
 import { SET_WORDS } from "../../src/run/set-words.ts";
-import { CutscenePlayer, panelBox } from "../../src/run/Seam.tsx";
+import { CutscenePlayer } from "../../src/run/Seam.tsx";
 import { sceneLabel } from "../../src/run/hub/Office.tsx";
 import { saveSession, seamState } from "../../src/shared/hooks/fixtures.ts";
 import { memoryStore, envelopeOf, writeSave } from "../../src/shared/session/save.ts";
 import { NEW_CLIENT_PROFILE } from "../../src/shared/session/profile.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
-import { assets, frameAt, render, tagsWith } from "../encounter/helpers.ts";
+import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
 const plain = (markup: string): string => markup.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
 /** The act before `act` at its boss's reward screen, day 12: the boss relic, then the rare card (the seam fixture). */
-const bossReward = (hp = 30, act: 2 | 3 = 2): GameState => seamState(noir, act, hp);
+/** With nobody at the office on the first morning, who would be answered before a lead is followed. */
+const bossReward = (hp = 30, act: 2 | 3 = 2): GameState => {
+  const s = structuredClone(seamState(noir, act, hp));
+  nobodyCalls(noir, s.run);
+  return s;
+};
 
 function storeAt(state: GameState): { readonly store: Store; readonly clock: ManualClock } {
   const clock = new ManualClock();
@@ -37,7 +42,7 @@ function storeAt(state: GameState): { readonly store: Store; readonly clock: Man
   return { store, clock };
 }
 
-/** The state after the boss's reward is answered as answerReward answers it: Act 2's day 1, its cold open. */
+/** The state after the boss's reward is answered as answerReward answers it: Act 2's day 1. */
 function actTwo(): GameState {
   let s = bossReward();
   while (s.screen.screen === "reward") {
@@ -61,6 +66,17 @@ function answerReward(store: Store): void {
     const skip = o.legal.find((l) => l.action.t === "skipCard");
     expect(store.press((relic ?? skip)!.key)).toBeNull();
   }
+}
+
+/** The lead the Ball is on, which Act 3's board opens with (rule 107). */
+const followTheBall = <L extends { readonly action: Action }>(legal: readonly L[]): L | undefined => legal.find((l) => l.action.t === "follow" && l.action.lead === noir.content.acts[2]!.opensOn?.[0]);
+
+/** Act 2's boss just beaten, in a run dealt the Ball as the case Act 3 opens on (it is one of three), with nobody in the office that morning. */
+function beforeTheBall(): GameState {
+  const s = bossReward(40, 3);
+  nobodyCalls(noir, s.run);
+  const deal = s.run.deal!;
+  return { ...s, run: { ...s.run, deal: { ...deal, places: { ...deal.places, 3: { ...deal.places[3], openings: noir.content.acts[2]!.opensOn!.slice(0, 2) } } } } };
 }
 
 /** The seam's beats as a player pressing through sees them, each picture of a cutscene its own beat. */
@@ -92,52 +108,35 @@ describe("the seam's pictures", () => {
     }
     expect(Object.keys(SET_WORDS)).toEqual(expect.arrayContaining(["panel/a1.pages", "panel/a3.carbon"]));
   });
-
-  it("lays a painting out 16:9 with room for its lines at 1024 and 1440", () => {
-    for (const [w, h] of [
-      [1024, 768],
-      [1440, 900],
-    ] as const) {
-      const box = panelBox(frameAt(w, h));
-      expect(Math.round((box.w / box.h) * 900)).toBe(1600);
-      expect(h - box.h).toBeGreaterThanOrEqual(190);
-    }
-  });
 });
 
-describe("from Act 1's boss's last reward to Act 2's cold open (rule 186)", () => {
-  // BUILD-WORDS W3: the opening's last picture goes straight to the cold open's fight, its name over the first frame;
-  // there is no office on day 1 (WORDS rule 8: its one choice was the cold open) and no call.
-  it("plays the close, the closing, the heal, the act card and the opening, then the cold open's fight with its name", async () => {
+describe("from Act 1's boss's last reward to Act 2's day 1 (rule 186)", () => {
+  // The owner, 2026-12-06 (BRIEF 5.14): "Right now it thrusts you after each act straight into a battle".
+  it("plays the close, the closing, the heal, the act card and the opening, then the office with three leads to choose from", async () => {
     await assets();
     const { store } = storeAt(bossReward());
     answerReward(store);
     const s = store.getSnapshot();
     expect(s.obs!.run).toMatchObject({ act: 2, day: 1 });
-    expect(s.obs!.screen.view).toBe("encounter");
-    expect(s.screen).toBe("board");
-    expect(s.caseName).toBeNull();
+    expect(s.obs!.screen.view).toBe("board");
     const beats = pressThrough(store);
     expect(beats).toEqual(["close", "1-closing:0", "1-closing:1", "1-closing:2", "1-closing:3", "heal", "act", "2-opening:0", "2-opening:1", "2-opening:2"]);
-    const fight = store.getSnapshot();
-    expect(fight.seam).toBeNull();
-    expect(fight.screen).toBe("encounter");
-    const coldOpen = (fight.obs!.screen as { case: { name: string } }).case.name;
-    expect(fight.caseName?.name).toBe(coldOpen);
+    const office = store.getSnapshot();
+    expect([office.seam, office.screen, office.caseName]).toEqual([null, "board", null]);
+    expect(office.obs!.legal.filter((l) => l.action.t === "follow").length).toBeGreaterThanOrEqual(3);
     const markup = render(store);
-    expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(1);
-    expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(0);
-    expect(tagsWith(markup, { "data-case-name": coldOpen.replace(/'/g, "&#x27;") })).toHaveLength(1);
-    // No call in the office's telling on day 1, and nothing on a page.
-    expect(fight.told?.office).toEqual([]);
+    expect(tagsWith(markup, { "data-region": "office" })).toHaveLength(1);
+    expect(tagsWith(markup, { "data-region": "encounter" })).toHaveLength(0);
   });
 
   it("shows the heal as the HP bar from what the boss left to all of it, and the act card with its number and no name", () => {
     const { store } = storeAt(bossReward(30));
+    // What the boss left and the case's close gave back (rule 96), before the act's last answer; all that is missing between the acts.
+    const { hp, maxHp } = store.getSnapshot().obs!.run;
+    expect(hp).toBeLessThan(maxHp);
     answerReward(store);
     const plan = store.getSnapshot().seam!.plan;
-    // 30 + 5 as the case closed (rule 96); all of the 35 missing between the acts (Regular).
-    expect(plan.heal).toEqual({ from: 35, to: 70, max: 70 });
+    expect(plan.heal).toEqual({ from: hp, to: maxHp, max: maxHp });
     expect(plan.act).toBe(2);
     expect(plan.closing?.panels.map((p) => p.panel)).toEqual(["panel.a1.book", "panel.a1.pages", "panel.a1.lighter", "panel.a1.hill"]);
     expect(plan.opening?.panels.map((p) => p.panel)).toEqual(["panel.a2.home", "panel.a2.office", "panel.a2.pithead"]);
@@ -159,25 +158,25 @@ describe("from Act 1's boss's last reward to Act 2's cold open (rule 186)", () =
     expect(store.getSnapshot().seam?.phase).toBe("heal");
   });
 
-  it("ends the seam on the fight when an action is sent through the page's hooks during it", () => {
+  it("ends the seam when an action is sent through the page's hooks during it", () => {
     const { store } = storeAt(bossReward());
     answerReward(store);
-    const end = store.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn");
-    expect(end).toBeDefined();
-    expect(store.press(end!.key)).toBeNull();
+    const follow = store.getSnapshot().obs!.legal.find((l) => l.action.t === "follow");
+    expect(follow).toBeDefined();
+    expect(store.press(follow!.key)).toBeNull();
     expect(store.getSnapshot().seam).toBeNull();
   });
 });
 
-describe("from Act 2's boss to Act 3's cold open", () => {
-  it("plays Act 2's closing with the Ledger, the heal, ACT THREE and Act 3's opening with the clerk, then the Ball", () => {
-    const { store } = storeAt(bossReward(40, 3));
+describe("from Act 2's boss to Act 3's day 1", () => {
+  it("plays Act 2's closing with the Ledger, the heal, ACT THREE and Act 3's opening with the clerk, then the office with the Ball among its leads", () => {
+    const { store } = storeAt(beforeTheBall());
     answerReward(store);
     expect(store.getSnapshot().obs!.run).toMatchObject({ act: 3, day: 1 });
     expect(store.getSnapshot().seam?.plan).toMatchObject({ act: 3, heal: { from: 45, to: 70 } });
     expect(pressThrough(store)).toEqual(["close", "2-closing:0", "2-closing:1", "2-closing:2", "heal", "act", "3-opening:0", "3-opening:1", "3-opening:2", "3-opening:3"]);
     expect(store.getSnapshot().seam).toBeNull();
-    expect(store.getSnapshot().caseName?.name).toBe((store.getSnapshot().obs!.screen as { case: { name: string } }).case.name);
+    expect(followTheBall(store.getSnapshot().obs!.legal)).toBeDefined();
   });
 });
 
@@ -185,8 +184,9 @@ describe("from Act 2's boss to Act 3's cold open", () => {
 // first frame. Its start played under the cutscenes, so the fight opened on its second beat, the eulogy said under the
 // seam and Ashworth never seen at the lectern.
 describe("the Ball when its start serves the papers", () => {
+  // Its start's own fills play when the lead is followed.
   it("opens on Ashworth at the lectern with his eulogy, held to be read, then his thanks and the dark room", () => {
-    const state = bossReward(40, 3);
+    const state = beforeTheBall();
     state.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
     state.run.relics.push(relicId("float"));
     const clock = new ManualClock();
@@ -194,17 +194,18 @@ describe("the Ball when its start serves the papers", () => {
     store.setSettings({ speed: "instant" });
     store.load(saveSession(noir, state));
     answerReward(store);
+    pressThrough(store);
+    store.setSettings({ speed: "normal" });
+    clock.advance(1000);
+    expect(store.press(followTheBall(store.getSnapshot().obs!.legal)!.key)).toBeNull();
+    for (let i = 0; i < 40 && store.getSnapshot().screen !== "encounter"; i++) clock.advance(50);
     expect(store.getSnapshot().obs!.screen).toMatchObject({ view: "encounter", case: { name: "The Civic Improvement Ball" } });
     // The papers served by the start, as the engine played it.
     expect(store.getSnapshot().obs!.screen).toMatchObject({ stage: { line: { says: "Thank you, Mr. Sloane. I'll read every word." } } });
-    store.setSettings({ speed: "normal" });
-    pressThrough(store);
     const first = store.getSnapshot();
-    expect(first.seam).toBeNull();
     expect(first.stage?.place.plate).toBe("bg/case/the_civic_improvement_ball");
     expect(first.stage?.people.map((p) => p.who)).toContain("ashworth");
     expect(first.stage?.line?.says).toBe("Ambrose Hale gave his whole life to this city.");
-    expect(first.caseName?.name).toBe("The Civic Improvement Ball");
     // Nine words at a reader's pace before anything takes the line's place.
     clock.advance(2000);
     expect(store.getSnapshot().stage?.line?.says).toBe("Ambrose Hale gave his whole life to this city.");
@@ -220,13 +221,13 @@ describe("the Ball when its start serves the papers", () => {
   // The 4d look, smaller things: the log called him "Ashworth" for the eulogy (his id: the start's fill had taken him
   // off the stage it named speakers from) and "Alderman Ashworth" for the thanks.
   it("logs the eulogy and the thanks under the one name the stage gives him", () => {
-    let s = bossReward(40, 3);
+    let s = beforeTheBall();
     s.run.flags.push(LAPEL_LAMP, ...BALL_EXHIBITS.slice(0, 3));
     s.run.relics.push(relicId("float"));
     let lines: string[] = [];
-    while (s.screen.screen === "reward") {
+    while (s.screen.screen !== "encounter") {
       const legal = legalActions(noir, s);
-      const a = (legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard"))!.action;
+      const a = (legal.find((l) => l.action.t === "takeRelic") ?? legal.find((l) => l.action.t === "skipCard") ?? followTheBall(legal))!.action;
       const r = step(noir, s, a);
       if (!r.ok) throw new Error("reward");
       lines = narrate(r.events, observe(noir, s), observe(noir, r.state));
@@ -255,7 +256,7 @@ describe("the notebook's Scenes and a save on day 1", () => {
     expect(store.getSnapshot().seam).toBeNull();
   });
 
-  it("opens a run saved on Act 2's day 1, before its first action or after it, on the fight; before it, with its name", () => {
+  it("opens a run saved on Act 2's day 1 on its office, the seam not played again", () => {
     const { store } = storeAt(bossReward());
     answerReward(store);
     const state = actTwo();
@@ -266,22 +267,16 @@ describe("the notebook's Scenes and a save on day 1", () => {
     const resumed = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
     expect(resumed.continueRun()).toBe(true);
     expect(resumed.getSnapshot().seam).toBeNull();
-    expect(resumed.getSnapshot().screen).toBe("encounter");
-    expect(resumed.getSnapshot().caseName).not.toBeNull();
-    // An action taken in Act 2: the save opens on the fight.
-    const end = resumed.getSnapshot().obs!.legal.find((l) => l.action.t === "endTurn")!;
-    resumed.setSettings({ speed: "instant" });
-    expect(resumed.press(end.key)).toBeNull();
-    const again = new Store({ game: noir, clock: new ManualClock(), storage: slot, strict: true, randomSeed: () => 1 });
-    expect(again.continueRun()).toBe(true);
-    expect(again.getSnapshot().seam).toBeNull();
-    expect(again.getSnapshot().caseName).toBeNull();
+    expect(resumed.getSnapshot().screen).toBe("board");
+    expect(resumed.getSnapshot().caseName).toBeNull();
   });
 
-  it("tells nothing for an act's day 1 from a save with no journal (a frame's): no call, no office", () => {
+  it("tells an act's day 1 the same from a save with no journal (a frame's) as the step that began it told", () => {
+    const { store: played } = storeAt(bossReward());
+    answerReward(played);
     const store = new Store({ game: noir, clock: new ManualClock(), storage: null, strict: true, randomSeed: () => 1 });
     store.load(saveSession(noir, actTwo()));
-    expect(store.getSnapshot().told).toBeNull();
+    expect(store.getSnapshot().told?.office).toEqual(played.getSnapshot().told?.office);
   });
 
   // Regression (Her Mark 4a, the integrator): the act card a seam's act beat put up stood over every save loaded after it
@@ -328,20 +323,20 @@ describe("the cutscene player", () => {
     const { store } = storeAt(bossReward());
     const run = { ...bossReward().run, act: 3 as const };
     const opening = scenesOf(noir, run).find((c) => c.id === "3-opening")!;
-    const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, frame: frameAt(1024, 768), next: () => {} }))));
+    const draw = (at: number) => plain(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at }, next: () => {} }))));
     // The words table's seams (2026-12-09): Dot's one line on panel 2; panel 3 is a picture (its clerk's words cut).
     // Beside her face, as the intro's lines stand (the words build's lookers, 2026-12-09: quoted with her name, no face).
     expect(draw(1)).toContain("We can sue the Ashworth Trust over Ma's paper. You're the witness.");
     expect(draw(1)).not.toContain("DOT PRUITT");
-    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })))).toContain('data-speech="Dot Pruitt"');
+    expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, next: () => {} })))).toContain('data-speech="Dot Pruitt"');
     expect(draw(2)).not.toContain("THE CLERK");
-    const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, frame: frameAt(1024, 768), next: () => {} })));
+    const carbon = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...opening, at: 1 }, next: () => {} })));
     expect(tagsWith(carbon, { "data-set-words": "panel/a3.carbon" })).toHaveLength(1);
     expect(plain(carbon)).toContain("PAY TO THE ASHWORTH TRUST");
     // The Ledger in Act 2's closing: its masthead, STORY's headline and the smaller line under it (Her Mark 4b, W11: the
     // words table's new:act2-close-panel-3:below, which the words build left unset), set on the painting's bands.
     const closing = scenesOf(noir, { ...run }).find((c) => c.id === "2-closing")!;
-    const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...closing, at: 2 }, frame: frameAt(1024, 768), next: () => {} })));
+    const ledger = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store }, createElement(CutscenePlayer, { scene: { ...closing, at: 2 }, next: () => {} })));
     expect(plain(ledger)).toContain("THE HARROW LEDGER MAYOR LOST IN MINE FLOOD GORSKI ELECTED ASHWORTH TRUST SAYS MINERS STILL OWE");
     expect(tagsWith(ledger, { "data-set-words": "panel/ledger@2-closing" })).toHaveLength(1);
     expect(tagsWith(ledger, { "data-ledger": "below" })).toHaveLength(1);

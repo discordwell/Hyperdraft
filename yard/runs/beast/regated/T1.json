@@ -1,8 +1,0 @@
-[
-  {
-    "round": 3,
-    "why": "The stage end's one fault was pnpm game past its budget while the machine's swap was full (39 of 40 GB, a system process holding 48 GB) and the load average read 126; the bench reads processor speed and did not see it. The research's own gate passed. No fix round: the work was not at fault.",
-    "at": "2026-12-12T21:11:27.400Z",
-    "trunk": "109023112c6c1f916f7061dcd4b7539d432ba8ec"
-  }
-]

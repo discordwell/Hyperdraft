@@ -428,7 +428,7 @@ def main(argv: list[str]) -> int:
     p.add_argument("--of", help="fill: the one work every title of a catalogue's pages is of")
     p.add_argument("--take", help="fill --of: table (a table's column) or items (each list item's name)")
     p.add_argument("--column", type=int, help="fill --of --take table: the column, from 1 (the first by default)")
-    args = p.parse_args(argv)
+    args = p.parse_intermixed_args(argv)
     if args.command == "fill":
         return fill_command(args)
     got = load(args.dir)

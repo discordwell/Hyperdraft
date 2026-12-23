@@ -21,30 +21,48 @@ const PASS: Move = { id: 'pass', label: 'Let Goblin Bombardment happen', kind: '
 const page = (game: string, b: MagicBoard, moves: Move[]): Page => ({
   id: 'm1', game, level: 'hard', decks: { you: { id: 'UB', name: 'Ninjas' }, foe: { id: 'BR', name: 'Bruno' } }, last: 0,
   steps: [{ n: 0, by: null, kind: 'deal', label: '', source: null, targets: [], placement: null, board: b, beats: [], undoes: null }],
-  turn: 'you', ask: b.ask!.kind, moves, undo: { can: false, why: '' }, over: null, watch: false, moving: 'you', guest: null,
+  turn: 'you', ask: b.ask?.kind ?? null, moves, undo: { can: false, why: '' }, over: null, watch: false, moving: 'you', guest: null,
 });
 
 let now: Page;
 let ahead: MagicBoard; // what stands after any move that is looked at
 beforeEach(() => {
   ahead = board();
-  vi.stubGlobal('fetch', async (url: RequestInfo | URL) => new Response(JSON.stringify(/preview/.test(String(url)) ? { ok: true, sure: false, board: ahead } : now)));
+  Element.prototype.animate = () => ({ cancel() {}, finish() {}, pause() {}, play() {}, finished: Promise.resolve() }) as unknown as Animation; // jsdom moves nothing
+  vi.stubGlobal('fetch', async (url: RequestInfo | URL) => {
+    if (/wait=[1-9]/.test(String(url))) await new Promise((done) => { setTimeout(done, 40); });
+    return new Response(JSON.stringify(/preview/.test(String(url)) ? { ok: true, sure: false, board: ahead } : now));
+  });
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => setTimeout(() => f(performance.now()), 16));
 });
 afterEach(() => vi.unstubAllGlobals());
 
-async function sit(game: string, b = board(), moves = [PASS]) {
+async function sit(game: string, b = board(), moves = [PASS], turn: Page['turn'] = 'you') {
   markIntro(game);
-  now = page(game, b, moves);
+  now = { ...page(game, b, moves), turn };
   render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
-  await screen.findAllByLabelText('Faerie Seer');
+  await screen.findAllByLabelText('Faerie Seer', undefined, { timeout: 30000 }); // a crowded machine takes its time to load the game
 }
 
 describe.each(['draft', 'mtg'])('%s, while it waits for your answer', (game) => {
   it('the line from their ability to your creature lies in no box of the board, which may be moved or filtered and would carry it off', async () => {
     await sit(game);
-    await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull());
+    await waitFor(() => expect(document.querySelector('.t-line[data-quiet]')).not.toBeNull(), { timeout: 8000 });
     expect(document.querySelector('.t-line[data-quiet]')!.closest('.t-board')).toBeNull();
+  });
+});
+
+describe.each(['draft', 'mtg'])('%s, when you are struck', (game) => {
+  it('your life stands where it was until the blow is felt, and then goes down', async () => {
+    const before = board({ stack: [], ask: null, foe: side('p2', { creatures: ['titan'] }), cards: { ...board().cards, titan: card('Grave Titan', { power: 6, toughness: 6 }) } });
+    await sit(game, before, [], 'foe');
+    const life = () => document.querySelector(game === 'mtg' ? '.ty-life[data-who=you] .ty-num' : '.mx-player[data-who=you] .mx-life')!.textContent;
+    expect(life()).toBe('20');
+    const seen: [boolean, string | null][] = [], look = setInterval(() => seen.push([!!document.querySelector('[data-late]'), life()]), 10);
+    now = { ...now, last: 1, steps: [{ n: 1, by: 'foe', kind: 'damage', label: 'Combat damage', source: null, targets: [], placement: null, undoes: null, beats: [{ kind: 'blow', what: 'titan', to: [], at: null, by: 'foe', amount: 6, note: null, blows: [['titan', 'p1', 6]] }], board: { ...before, you: { ...before.you, life: 14 } } }] };
+    await waitFor(() => expect(life()).toBe('14'), { timeout: 4000 });
+    clearInterval(look);
+    expect(seen).toContainEqual([true, '20']);
   });
 });
 

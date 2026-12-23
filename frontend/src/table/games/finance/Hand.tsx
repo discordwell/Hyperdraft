@@ -1,4 +1,5 @@
 /** Your hand: balloons that wait on the ledge, each tied to its price. The opening hand is shown as whole cards. */
+import { useState } from 'react';
 import { Hand as Fan, MoveButton, Stat, Thing, usePlay } from '../../kit';
 import { sprite } from './art';
 import { Face } from './Face';
@@ -28,16 +29,17 @@ export function Hand() {
   return <Fan className="fi-hand" fan={0}>{(c) => <Waiting id={c.id} />}</Fan>;
 }
 
-/** The first cards: touch the ones to swap. */
+/** The first cards, dealt one after another: touch the ones to swap. Kept, each goes down to the ledge from where it lay. */
 export function Opening() {
-  const { board, table } = usePlay<FinanceBoard>();
+  const { board, table, bind } = usePlay<FinanceBoard>();
+  const [lie, setLie] = useState(false), last = board.you.hand[board.you.hand.length - 1];
   return (
-    <div className="fi-opening" style={{ '--n': board.you.hand.length } as React.CSSProperties}>
+    <div className="fi-opening" data-dealing={!lie && table.yours ? '' : undefined} style={{ '--n': board.you.hand.length } as React.CSSProperties}>
       <h2>{table.yours ? 'Touch the cards you want to swap' : 'They look at their cards'}</h2>
       <div>
-        {board.you.hand.map((id) => {
+        {board.you.hand.map((id, i) => {
           const move = table.moves.find((m) => m.kind === 'swap' && m.source === id);
-          const face = <span data-look={id}><Face id={id} card={board.cards[id]} size="large" /></span>;
+          const face = <span ref={bind(`thing:${id}`)} className="fi-dealt" style={{ '--nth': i } as React.CSSProperties} data-look={id} onAnimationEnd={id === last ? () => setLie(true) : undefined}><Face id={id} card={board.cards[id]} size="large" /></span>;
           return move
             ? <MoveButton key={id} move={move} className={board.swapping.includes(id) ? 'fi-first fi-swapped' : 'fi-first'}><span className="fi-unseen">{move.label}</span>{face}</MoveButton>
             : <span key={id} className="fi-first">{face}</span>;

@@ -15,16 +15,16 @@ import { TROPHIES } from "../../content/pool/skeleton.ts";
 import { PREFIX, kindId } from "../../mechanics/cage/cards.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { cage } from "../../mechanics/cage/index.ts";
-import { at, trophyRule } from "../../mechanics/cage/ops/index.ts";
+import { at, famOf, trophyRule } from "../../mechanics/cage/ops/index.ts";
 import { marksOf } from "../../mechanics/cage/ops/marks.ts";
-import { STATUS_LIST, applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
+import { applyCardEv, endOfTurn, hypeRead, pushOf, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageTuning } from "../../mechanics/cage/tuning.ts";
 import { cageLine } from "../../mechanics/cage/words.ts";
 import { cageRelicWorth } from "../../mechanics/cage/value.ts";
 import type { Cell, TrophyKey } from "../../mechanics/types.ts";
 import { CAGE, TROPHY_KEYS } from "../../mechanics/types.ts";
 import { STARTER_DECK, cageIn, edit, endTurn, fightOf, putIn, read } from "../helpers/cage-fixture.ts";
-import { ctxOf, fakeRoom } from "../helpers/fake-room.ts";
+import { ctxOf, fakeRoom, playKind } from "../helpers/fake-room.ts";
 import type { RoomOpts, ThingSpec } from "../helpers/fake-room.ts";
 import { cardFaults, plays, relicsMissing, says, trophyRuleFaults, trophiesOf, wordsOf } from "./kit.ts";
 
@@ -55,7 +55,7 @@ describe("P-trophies", () => {
 
 const SKELETON_KEYS = Object.keys(TROPHIES) as (keyof typeof TROPHIES)[];
 const relicOf = (k: TrophyKey) => game.content.relics[trophyId(k)];
-/** The twenty-one trophies on the cage's shared counts (A3 r2 adds Feedback Loop): the skeleton gives them to P-trophies, and core's passives act none of them. */
+/** The twenty-two trophies on the cage's shared counts (A3 r2 adds Feedback Loop, 2026-12-22 The Padded Cage and Double or Nothing): the skeleton gives them to P-trophies, and core's passives act none of them. */
 const SHARED = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] === undefined);
 const CORE = trophiesOf("P-trophies").filter((k) => TROPHY_PASSIVES[k] !== undefined);
 
@@ -63,7 +63,7 @@ describe("P-trophies: the relics", () => {
   it("holds every trophy key once, and only those (types.ts TROPHY_KEYS, the skeleton's)", () => {
     expect(RELICS.map((r) => r.id)).toEqual(TROPHY_KEYS.map(trophyId));
     expect([...TROPHY_KEYS].sort()).toEqual([...SKELETON_KEYS].sort());
-    expect(SHARED).toHaveLength(21);
+    expect(SHARED).toHaveLength(22);
     expect([...CORE].sort()).toEqual(["clipboard", "reading_glasses", "snack_bag", "sticky_note"]);
   });
 
@@ -111,7 +111,7 @@ const room = (held: readonly TrophyKey[], specs: readonly ThingSpec[] = [MOTH, M
 const cell = (heads: number, hundred = false): Cell => ({ heads, kinds: Array.from({ length: heads }, () => "moth"), classes: [], row: 0, hundred });
 /** A fight's start as the cage runs it: the families' `init` with the block, then the first turn's start. */
 function start(r: ReturnType<typeof room>, block: readonly Cell[] = []): void {
-  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block });
+  at.init({ s: r.s, port: r.port, ctx: r.ctx, kit: null as never, block, ahead: 0 });
   turnStartRules(r.s, r.port, r.ctx, 1);
 }
 const told = (r: ReturnType<typeof room>, k: TrophyKey): number[] => r.said(`trophies:${k}`).map((e) => e.n);
@@ -133,12 +133,15 @@ describe("P-trophies: the rules, played on a fake room", () => {
   });
 
   // A3 r2 (judge-sameness 5, LN171): Block, not bars, so the tally has a job no bar card already does.
-  it("The Tally Wall: its Block for each cell of the block A Hundred Days shut, and none for another cell", () => {
+  it("The Tally Wall: its Block for every five things shut in this run, whatever cells they stand in", () => {
     const r = room(["tally_wall"]);
-    start(r, [cell(1, true), cell(3), cell(1, true)]);
+    start(r, [...Array.from({ length: 11 }, () => cell(1)), cell(1, true)]);
     expect([r.hero.block, r.s.bars]).toEqual([2 * TROPHY_NUMBERS.tally_wall.block, 0]);
+    const few = room(["tally_wall"]);
+    start(few, [cell(1, true), cell(1), cell(1), cell(1)]);
+    expect(few.hero.block).toBe(0);
     const none = room([]);
-    start(none, [cell(1, true)]);
+    start(none, Array.from({ length: 12 }, () => cell(1)));
     expect(none.hero.block).toBe(0);
   });
 
@@ -152,13 +155,14 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(small.s.hype).toBe(2 * TROPHY_NUMBERS.studio_audience.hype);
   });
 
-  it("Night-Vision Camera: every hider shows its intent from the first turn, and one that comes in later from its first turn", () => {
-    const r = room(["night_vision"], [{ ...MOTH, hides: true }, MOTH]);
-    start(r);
-    expect(r.s.found).toEqual([1]);
-    const without = room([], [{ ...MOTH, hides: true }]);
-    start(without);
-    expect(without.s.found).toEqual([]);
+  // 2026-12-22 (the trophies round): it showed the intents of things that hide, the same small help to every deck.
+  it("Night-Vision Camera: what runs in puts up a bar for each Creeped Out on it, and a thing with none puts up none", () => {
+    const r = room(["night_vision"], [MOTH, MOTH, { ...MOTH, nerve: 30 }]);
+    famOf(r.s, "dread").creep = { "1": { "-": 6 }, "3": { "-": 4 } };
+    applyCardEv(r.s, r.port, "scareLoose", MOTH.nerve, null, r.ctx);
+    applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
+    expect(r.s.inCage).toEqual([1, 2]);
+    expect([r.s.bars, r.said("trophies:night_vision")]).toEqual([6, [{ ev: "trophies:night_vision", n: 6, foe: 1 }]]);
   });
 
   it("Echo Chamber: half the big noise of a turn, rounded down, starts the next turn's", () => {
@@ -186,6 +190,40 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars);
     applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
     expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars);
+  });
+
+  // 2026-12-22: the Loud as it lands, so what lifts a card's Loud lifts its Block.
+  it("The Padded Cage: a card of the big noise's size gives its Loud in Block, The Bullhorn's 2 more with it; a smaller one gives none", () => {
+    for (const [held, loud] of [[["padded"], 4], [["padded", "bullhorn"], 6]] as const) {
+      const r = room(held);
+      applyCardEv(r.s, r.port, "loud", 4, null, r.ctx);
+      expect([held, r.hero.block, told(r, "padded")]).toEqual([held, loud, [loud]]);
+    }
+    const r = room(["padded"]);
+    applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
+    expect([r.hero.block, told(r, "padded")]).toEqual([0, []]);
+  });
+
+  // 2026-12-22: the gain that brings him to 10 is plain, and every one after it counts twice until he spends under it.
+  it("Double or Nothing: with 10 Hype or more, what he gains counts twice; the gain that gets him there does not", () => {
+    const r = room(["double"], [MOTH], { s: { hype: 6 } });
+    const gain = (n: number): number => {
+      const before = r.s.hype;
+      applyCardEv(r.s, r.port, "hype", n, null, r.ctx);
+      return r.s.hype - before;
+    };
+    expect([gain(4), gain(4), gain(1)]).toEqual([4, 8, 2]);
+    expect(told(r, "double")).toEqual([4, 1]);
+    r.s.hype = TROPHY_NUMBERS.double.at - 1;
+    expect(gain(3)).toBe(3);
+  });
+
+  it("Double or Nothing: a gain a trophy gives counts twice too, and The Front Row reads the whole of it", () => {
+    const r = room(["double", "foam_finger"], [{ ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }], { s: { hype: 20 } });
+    applyCardEv(r.s, r.port, "hypeBlock", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "scareLoose", 1, null, r.ctx);
+    applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
+    expect([r.s.hype, r.hero.block]).toEqual([20 + 2 * TROPHY_NUMBERS.foam_finger.hype, 2 * TROPHY_NUMBERS.foam_finger.hype]);
   });
 
   it("Second Camera: a card reads twice his Hype, spending reads what he has, and every aimed card is Loud 1 more", () => {
@@ -218,19 +256,36 @@ describe("P-trophies: the rules, played on a fake room", () => {
     applyCardEv(r.s, r.port, "aimed", 0, 2, r.ctx);
     expect(r.fright(2)).toBe(2 * TROPHY_NUMBERS.seekers_lamp.times);
     const [one, , three] = r.port.things();
-    expect(pushOf(r.s, one!, r.ctx)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
-    expect(pushOf(r.s, three!, r.ctx)).toBe(MOTH.push);
+    expect(pushOf(r.s, r.port, r.ctx, one!)).toBe(MOTH.push + TROPHY_NUMBERS.seekers_lamp.push);
+    expect(pushOf(r.s, r.port, r.ctx, three!)).toBe(MOTH.push);
+  });
+
+  // 2026-12-22: only what a card counts grows: a door's heads, a cell's and what they pay stay as they are.
+  it("Clicker: a card that counts heads in the cage counts 2 more, on an empty cage too; the cage's own heads stay as they are", () => {
+    const blockOf = (inside: readonly number[], held: readonly TrophyKey[]) => {
+      const r = room(held, [MOTH, MOTH], { inside });
+      applyCardEv(r.s, r.port, "blockByHeads", 3, null, r.ctx);
+      return [r.hero.block, told(r, "clicker"), r.said("idle").length];
+    };
+    expect([blockOf([1], []), blockOf([1], ["clicker"])]).toEqual([[3, [], 0], [9, [2], 0]]);
+    expect([blockOf([], []), blockOf([], ["clicker"])]).toEqual([[0, [], 1], [6, [2], 0]]);
+    const draws = room(["clicker"], [MOTH], { inside: [1] });
+    applyCardEv(draws.s, draws.port, "drawByHeads", 1, null, draws.ctx);
+    expect(draws.hero.hand).toBe(3);
+    const shut = room(["clicker"], [MOTH], { inside: [1], s: { bars: 20 } });
+    endOfTurn(shut.s, shut.port, "press", shut.ctx);
+    expect(shut.s.cells.map((c) => c.heads)).toEqual([1]);
   });
 
   // A3 r2 (judge-sameness 1.4): Foam Finger pays for the run-in after another this turn, not for every run-in (The
   // Crowd Goes Wild's count); the first of a turn pays nothing, and a new turn starts the count again.
-  it("Clicker and Foam Finger: each thing that runs in gives Block, and each after another this turn gives Hype", () => {
-    const r = room(["clicker", "foam_finger"], [{ ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }]);
+  it("Foam Finger: each thing that runs in after another this turn gives Hype", () => {
+    const r = room(["foam_finger"], [{ ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }, { ...MOTH, fright: 7 }]);
     turnStartRules(r.s, r.port, r.ctx, 2);
     applyCardEv(r.s, r.port, "scareLoose", 1, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 0, null, r.ctx);
     expect(r.s.inCage).toEqual([1, 2, 3]);
-    expect([r.hero.block, r.s.hype]).toEqual([3 * TROPHY_NUMBERS.clicker.block, 2 * TROPHY_NUMBERS.foam_finger.hype]);
+    expect(r.s.hype).toBe(2 * TROPHY_NUMBERS.foam_finger.hype);
     const lone = room(["foam_finger"], [{ ...MOTH, fright: 7 }, MOTH]);
     turnStartRules(lone.s, lone.port, lone.ctx, 2);
     applyCardEv(lone.s, lone.port, "scare", 1, 1, lone.ctx);
@@ -278,11 +333,21 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(says).toMatch(/but for what Echo Chamber and Feedback Loop carry over\.$/);
   });
 
-  it("Hard Hat and Folding Chairs: a door gives Block, and leaves 2 bars standing for each head it shuts on", () => {
-    const r = room(["hard_hat", "folding_chairs"], [MOTH, MOTH], { inside: [1, 2], s: { bars: 8 } });
+  // 2026-12-22: the bars as the turn ends, before the door takes them; with nothing in the cage they stay for the next turn.
+  it("Hard Hat: as a turn ends, 1 Block for every 10 bars up, whether a door takes them or no one is in", () => {
+    const blockOf = (bars: number, inside: readonly number[]): readonly (number | readonly number[])[] => {
+      const r = room(["hard_hat"], [MOTH, MOTH], { inside, s: { bars } });
+      endOfTurn(r.s, r.port, "press", r.ctx);
+      return [r.hero.block, told(r, "hard_hat")];
+    };
+    expect([blockOf(9, []), blockOf(10, []), blockOf(39, []), blockOf(39, [1])]).toEqual([[0, []], [1, [1]], [3, [3]], [3, [3]]]);
+  });
+
+  it("Folding Chairs: a door leaves 2 bars standing for each head it shuts on", () => {
+    const r = room(["folding_chairs"], [MOTH, MOTH], { inside: [1, 2], s: { bars: 8 } });
     endOfTurn(r.s, r.port, "press", r.ctx);
     expect(r.caged).toEqual([[1, 2]]);
-    expect([r.hero.block, r.s.bars]).toEqual([TROPHY_NUMBERS.hard_hat.block, 2 * TROPHY_NUMBERS.folding_chairs.bars]);
+    expect(r.s.bars).toBe(2 * TROPHY_NUMBERS.folding_chairs.bars);
   });
 
   it("Turnstile: a door shut in the middle of a turn draws 2 cards; a door at the turn's end none", () => {
@@ -301,24 +366,12 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(r.s.hype).toBe(2 * TROPHY_NUMBERS.catch_release.hype);
   });
 
-  it("Laugh Track: a calm gives 1 Hype for every 2 panic it takes off, rounded down", () => {
+  it("Laugh Track: a calm gives 1 Hype for each point of panic it takes off, Duck's for the half it takes", () => {
     const r = room(["laugh_track"], [{ ...MOTH, fright: 13 }], { inside: [1] });
+    playKind(r, "duck");
+    expect([r.s.panic, r.s.hype]).toEqual([{ "1": 2 }, 3]);
     applyCardEv(r.s, r.port, "calm", 0, null, r.ctx);
-    expect(r.s.hype).toBe(2);
-  });
-
-  it("Gaffer Tape: a thing's cut takes half the bars it would, rounded down", () => {
-    const r = room(["gaffer"]);
-    expect(at.cut({ s: r.s, ctx: r.ctx }, 5)).toBe(2);
-    expect(at.cut({ s: r.s, ctx: ctxOf() }, 5)).toBe(5);
-    // In the engine: the fixture's Night Guard cuts 2 bars on its second move, and under Gaffer Tape 1.
-    const barsAfterCut = (held: readonly TrophyKey[]): number => {
-      let s = edit(fightOf("guard", STARTER_DECK, { trophies: held }), (_, c) => void (c.bars = 10));
-      s = endTurn(s, "press").state;
-      s = endTurn(s, "press").state;
-      return cageIn(s).bars;
-    };
-    expect([barsAfterCut([]), barsAfterCut(["gaffer"])]).toEqual([8, 9]);
+    expect([r.s.panic, r.s.hype]).toEqual([{}, 5]);
   });
 
   it("Late Checkout: a held door costs 2 health more, and gives Block equal to the health it cost", () => {
@@ -352,14 +405,14 @@ describe("P-trophies: words from data, and worth", () => {
     }
   });
 
-  it("says a share as the cage says it, and the big card's Loud and the card A Hundred Days from the game's own data", () => {
+  it("says a share as the cage says it, and the big card's Loud and The Tally Wall's numbers from the game's own data", () => {
     const word = (k: TrophyKey): string => trophyRule(k)!.text(game);
-    expect(word("gaffer")).toContain("half the bars");
     expect(word("echo_chamber")).toMatch(/^Half the big noise/);
     expect(word("whistle")).toContain(`Loud ${cageTuning(game).bigLoud} or more`);
-    expect(word("tally_wall")).toContain(game.content.cards[kindId("hundred_days" as KindKey)]?.name ?? "A Hundred Days");
-    // Prop Box says the list the cage counts (rules.ts STATUS_LIST, TT-0.4), so a mark the list gains is in its words.
-    expect(word("prop_box")).toContain(`for each of these on it: ${STATUS_LIST.map((m) => m.name).slice(0, -1).join(", ")}`);
+    expect(word("padded")).toBe(`Each Loud of ${cageTuning(game).bigLoud} or more gives as much Block.`);
+    expect(word("double")).toBe("At 10 Hype or more, you gain twice as much Hype.");
+    expect(word("tally_wall")).toContain(`${TROPHY_NUMBERS.tally_wall.block} Block for every ${TROPHY_NUMBERS.tally_wall.every} things you have shut in this run`);
+    expect(word("prop_box")).toContain("for each kind of mark on it");
     // A3 r2 (judge-true-text, minor): Read is a choice at a Rest stop; the map has no Read stop.
     expect(word("reading_glasses")).toBe(`Choosing Read at a Rest stop makes ${game.content.economy.studyUpgrades + 1} cards better, not ${game.content.economy.studyUpgrades}.`);
     expect(word("snack_bag")).toBe("After each fight you win, heal 4 health.");
@@ -368,10 +421,13 @@ describe("P-trophies: words from data, and worth", () => {
   });
 
   it("tells each act in a line that names the trophy", () => {
+    expect(cageLine("trophies:clicker", 2)).toBe("Clicker: this card counts 2 more heads.");
     expect(cageLine("trophies:hard_hat", 4)).toBe("Hard Hat: you gain 4 Block.");
     expect(cageLine("trophies:whistle", 3)).toBe("Whistle: you put up 3 bars.");
+    expect(cageLine("trophies:double", 4)).toBe("Double or Nothing: 4 Hype more.");
     expect(cageLine("trophies:prop_box", 6, ["Hall Moth"])).toBe("Prop Box: Hall Moth takes 6 Fright more.");
     expect(cageLine("trophies:turnstile", 2)).toBe("Turnstile: you draw 2 cards.");
+    expect(cageLine("trophies:night_vision", 6, ["Hall Moth"])).toBe("Night-Vision Camera: Hall Moth puts up 6 bars.");
   });
 
   it("states a worth a fight for each trophy the cage reads, and none for the four core's passives act, which the run policy weighs", () => {

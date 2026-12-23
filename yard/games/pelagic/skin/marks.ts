@@ -1,0 +1,116 @@
+import { p } from './palette.ts'
+
+const fill = (d: string, ink = 'currentColor') =>
+  `<path fill="${ink}" fill-rule="evenodd" d="${d}"/>`
+const line = (d: string, weight = 2.8, ink = 'currentColor') =>
+  `<path fill="none" stroke="${ink}" stroke-width="${weight}" ` +
+  `stroke-linecap="round" stroke-linejoin="round" d="${d}"/>`
+
+function bead(x: number, y: number, r: number) {
+  return `M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 -${2*r} 0Z`
+}
+
+// A dark patch with short, straight sides keeps the three colours legible even on paper.
+const ground = fill('M6 0H18Q24 0 24 6V18Q24 24 18 24H6Q0 24 0 18V6Q0 0 6 0', p.ink)
+const glow = line(bead(12, 12, 8.5), 2.6, p.leaf) + fill(bead(12, 12, 4.5), p.leaf)
+const drift = line('M9 3L6 8M19 4L16 10M12 13L9 19', 2, p.drift) +
+  fill(bead(6, 8, 2.5) + bead(16, 10, 3.5) + bead(9, 19, 2) + bead(18, 18, 1.5), p.drift)
+const heat = fill('M2 21Q7 17 8 13H16Q17 17 22 21Z', p.heat) +
+  line('M4 5Q8 3 12 5T20 5M6 9Q9 8 12 9T18 9', 2.5, p.heat)
+
+const pearl = fill(bead(12, 12, 9.5) + 'M6 12Q6 6 13 6Q8 9 9 12Z')
+const claw = fill('M1 21Q5 5 22 2Q13 9 10 21L7 16ZM13 22Q16 13 23 10L20 21Z')
+const guard = fill('M12 1L22 6Q22 18 12 23Q2 18 2 6ZM12 5L6 8Q6 15 12 19Z')
+const cloud = fill('M1 19Q6 19 6 14A5 5 0 0 1 8 5A6 6 0 0 1 19 8C26 10 22 20 16 18Q13 21 10 18Q6 22 1 19')
+const fish = fill('M2 6L8 10Q16 2 23 12Q16 22 8 14L2 18Z' + bead(17, 11, 1.5))
+// Tapped, for a creature of either side: its light low, never a turned card or an arrow, which are Magic's tap symbol
+// (docs/yard/pelagic/style/packet-lime-mat.md, owned-11). The figure on the stage leans over.
+const low = fill('M2 13Q12 20 22 13Q20 22 12 22Q4 22 2 13Z' + bead(12, 10, 3))
+const fight = fill('M1 8Q12 8 11 16Q2 18 1 8ZM23 8Q12 8 13 16Q22 18 23 8Z' +
+  bead(7, 13, 1.5) + bead(17, 13, 1.5))
+// What cannot be known is a question, not a crossed eye: that is one that will die (Pelagic's screen, 2026-12-22: "90 → 90"
+// with a small crossed eye read as nothing happens).
+const hidden = line('M6 8.5C6 .5 18.5 .5 18.5 8Q18.5 12 12.2 15', 4.2) + fill(bead(12, 21.2, 2.7))
+// The hunter's stages are one fin in the water, by what it does: it goes round, it comes straight, it comes from everywhere.
+const fin = (x: number, foot: number, k: number) =>
+  `M${x-6*k} ${foot}Q${x-2.5*k} ${foot-4*k} ${x-1.5*k} ${foot-11*k}Q${x+6*k} ${foot-9*k} ${x+7*k} ${foot}Z`
+const tendril = line('M2 19C20 22 26 4 15 4C7 4 8 13 13 11', 3.6)
+
+export const marks = {
+  glow: ground + glow,
+  drift: ground + drift,
+  heat: ground + heat,
+  generic: pearl,
+  // A card's rarity is a star, never the cost's pearl (LN2088: one mark a thing; the slice's p1 fixer, 2026-12-20).
+  rarity: fill('M12 1L15 9L23 12L15 15L12 23L9 15L1 12L9 9Z'),
+  source: line('M3 7Q12 11 21 7L19 19Q12 23 5 19Z') + fill(bead(12, 4, 2.5)),
+  health: fill('M12 22C-9 7 6 -2 12 6C18 -2 33 7 12 22'),
+  catch: fish,
+  keepsake: line('M10 3H16M10 3V9L5 13V21H21V13L16 9V3M10 16H16'),
+  depth: line('M2 5Q7 2 12 5T22 5M4 10L12 15L20 10M6 17L12 21L18 17'),
+  gang: fill('M7 2H17V19H7ZM10 5V16H14V5ZM5 6L0 9L5 22L9 21H5ZM19 6L24 9L19 22L15 21H19Z'),
+  map: line('M3 6L9 3L15 6L21 3V18L15 21L9 18L3 21ZM9 3V18M15 6V21', 2.4),
+  strike: claw,
+  guard,
+  toughness: fill('M2 11Q1 5 6 5Q12 -2 18 5Q23 5 22 11L15 21H9ZM7 9L11 18L10 8ZM17 9L13 18L14 8Z'),
+  eat: fill('M1 16Q3 3 22 3L16 8L8 12L18 17L23 15Q20 24 3 20Z' +
+    bead(7,9,1.5) + bead(19,11,2.6)),
+  // What a follower does by itself, at once: a bolt, and the bubbles it stirs. No ring round it: a sign in a disc is Magic's.
+  act: fill('M13 1L3.5 13.5H10L7.5 23L18.5 9H12Z' + bead(20, 16.5, 2.4) + bead(16, 21, 1.5)),
+  // It goes back to her hand: the card with the fish in it.
+  rise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M12 5Q16.4 9.5 13.4 14L16 18H8L10.6 14Q7.6 9.5 12 5Z'),
+  // A card made better: the card, and the plus its face carries after.
+  practise: line('M7 2H17Q19 2 19 4V20Q19 22 17 22H7Q5 22 5 20V4Q5 2 7 2Z', 2.4) + fill('M10.6 7H13.4V10.6H17V13.4H13.4V17H10.6V13.4H7V10.6H10.6Z'),
+  // A wait is a closed eye (synthesis 3.1), not the pause bars it was (the slice's p1 fixer, 2026-12-20).
+  wait: line('M2 11Q12 20 22 11', 3.2) + line('M6 15L4 19M12 17V21M18 15L20 19', 2.4),
+  fall: fill(bead(13, 4, 2) + bead(6, 10, 3) + bead(17, 13, 3.5)) + line('M3 18Q11 23 21 19'),
+  ink: cloud,
+  // A follower that dies if the turn ends now: it sinks to the floor (the preview, synthesis 3.2 step 5).
+  dies: line('M12 2V14M6 9L12 15L18 9M3 20Q7 17 12 20T21 20', 2.8),
+  call: fill('M2 2L8 7Q17 6 17 15Q9 17 6 10L1 11L4 7Z' + bead(20,20,3)) +
+    line('M14 3L19 7',2.5),
+  grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
+  through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
+  tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
+  // Up to the top of the water, and the bubbles it lets go on the way.
+  air: line('M2 4.6Q7 1 12 4.6T22 4.6', 2.6) + line('M12 22V11M7 15L12 10L17 15', 3) + fill(bead(19.4, 12.6, 2.1) + bead(4.6, 18, 1.7) + bead(18.6, 20, 1.3)),
+  // A wide mouth, and the fish that goes in.
+  swallow: fill('M14 2Q2 2 1.5 12Q2 22 14 22Q19 21.6 22 18.6L10.5 12L22 5.4Q19 2.4 14 2Z') + fill('M14.6 12Q17 9 20 12Q17 15 14.6 12ZM19.4 12L23.4 9.2V14.8Z'),
+  beckon: tendril,
+  gape: fill('M2 3H22L18 12L15 6L12 10L9 6L6 12ZM2 21H22L18 13L14 18L12 14L9 18L6 13Z'),
+  hidden,
+  new: line('M3 16Q12 26 21 16M12 3V10M3 6L6 10M21 6L18 10'),
+  tapped: low,
+  grown: line('M2 5L7 9Q15 1 22 12Q15 23 7 15L2 19Z',2.6) +
+    fill('M8 12Q13 7 17 12Q13 17 8 12'),
+  dazzled: line('M12 2V7M12 17V22M2 12H7M17 12H22M5 5L7 7M19 19L17 17M19 5L17 7M5 19L7 17'),
+  // A stinger, hooked, and the drop at its point.
+  stung: fill('M11 7C10 1 20 -1 22 6C23.6 12.6 17 18 7.4 15.6C13 14.6 16.6 12 15.6 9.4C14.8 7.4 12.6 7.4 11 7Z') + fill('M4.6 14.5Q8.2 19 6.8 21.4A2.8 2.8 0 0 1 2.2 21.2Q1.2 19 4.6 14.5Z'),
+  circles: fill(fin(12, 15, 1)) + line('M7 12.4C1 13.6 0 17 4.5 19.2Q12 22.4 19.5 19.2C24 17 23 13.6 18.6 12.6', 2.4),
+  hunts: fill(fin(14, 16, 1.25)) + line('M1 20.5H23M1 14H5M2.5 8.5H7', 2.4),
+  frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
+  // An open eye, where a wait's is shut.
+  wakes: line('M1.6 13Q12 1.6 22.4 13Q12 22.6 1.6 13Z', 2.6) + fill(bead(12, 12.4, 4.2)) + line('M5 6L3 3M12 4V1M19 6L21 3', 2.2),
+  // Broadbill's sword, broken off, and the lamp over Auntie Glim's jaws.
+  sword: fill('M23 1L8.6 18.6L10.6 21.6L6.8 20.4L5.4 23L4 19.6L1 18.4L3.8 16.8L3 13.2L6 15.4Z'),
+  lamp: line('M1.6 21Q2 4 12.4 5.4', 2.6) + fill(bead(15.4, 9.6, 4.8)) + line('M15.4 1.4V3M22.8 9.6H21.6M20.6 4.4L19.8 5.2M20.6 14.8L19.8 14', 2),
+  // A mana stone, cut and not strung: it lies on the sea bed and gives the colour she chose.
+  stones: line('M2.5 14L7.5 5.5L16.5 4.5L21.5 12.5L17.5 20H6.5Z', 2.6) + line('M7.5 5.5L11 12L21 12.5M11 12L6.5 20', 1.8),
+  'stop-fight': fight,
+  'stop-hard': fight + line('M4 5Q12 -1 20 5M4 19Q12 25 20 19'),
+  'stop-unknown': line('M6 8C6 0 19 1 18 8Q18 11 12 14', 3.4) + fill(bead(12, 20, 2.3)),
+  'stop-shop': fill('M2 9Q19 -5 22 10Q23 18 15 19L11 22V15Q19 9 3 14Z' + bead(8, 10, 1.7)) +
+    line('M4 10L2 4M12 6L8 2M5 17L3 20', 2.2),
+  'stop-rest': fill('M1 19L4 8L12 2L20 8L23 19H18Q12 6 6 19Z' + bead(12, 18, 2.6)),
+  'stop-treasure': line('M3 13Q12 25 21 13L18 20H6Z') + fill(bead(12, 8, 5)),
+  'stop-last': fill('M1 13L7 10L13 3L14 9L18 11L23 6L21 13L23 20L17 16L12 17L11 21L8 16Z'),
+  left: line('M20 3V21M14 6L5 12L14 18'),
+  waits: line('M3 18V6M21 18V6') + fill(bead(9, 12, 2) + bead(15, 12, 2)),
+}
+export type Mark = keyof typeof marks
+export const pearlCount = (rarity: string) =>
+  rarity === 'rare' || rarity === 'special' ? 3 : rarity === 'uncommon' ? 2 : 1
+
+export function stamp(id: Mark, x: number, y: number, size: number, ink = p.paper) {
+  return `<g color="${ink}" transform="translate(${x-size/2} ${y-size/2}) scale(${Math.round(size/24*1000)/1000})">${marks[id]}</g>`
+}

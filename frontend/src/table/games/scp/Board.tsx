@@ -1,15 +1,18 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
+import { usePaintings } from './ahead';
 import { Corridor, HallLight } from './Corridor';
+import { warmGreat } from './curtain';
 import { Face } from './Face';
 import { House, HouseLight } from './House';
 import { Filters, Sign } from './marks';
 import { Near } from './Near';
 import { site, type Site } from './plan';
-import { Reveal, Spread, usePaintings } from './Reveal';
+import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
-import { placeNumber, type Run, type Scp } from './types';
+import { known, placeNumber, type Run, type Scp } from './types';
 import { useLeaving } from './useLeaving';
 import type { Shown } from './words';
 
@@ -48,13 +51,33 @@ function Asks() {
   return null;
 }
 
+/** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
+function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
+  const now = useRef(board);
+  now.current = board;
+  useEffect(() => {
+    const el = own.current;
+    const lands = ({ detail: { id, x } }: HTMLElementEventMap['t-lands']) => {
+      const card = now.current.cards[id], cell = now.current.cells.some((c) => c.card === id);
+      const voice = cell ? 'curtain' : !known(card) ? null : card.kind === 'door' ? 'door-set' : card.kind === 'crew' ? 'splash' : null;
+      if (voice) say(voice, { pan: (x / window.innerWidth - 0.5) * 0.8 });
+    };
+    el?.addEventListener('t-lands', lands);
+    return () => el?.removeEventListener('t-lands', lands);
+  }, [own]);
+}
+
 export function Table({ board, table }: BoardProps<Scp>) {
   const [own, s] = useSite();
   const [flame, setFlame] = useState<{ x: number; y: number } | null>(null);
   const beat = table.beat, reveal = beat?.kind === 'reveal' ? (beat as Shown) : null;
-  const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 260);
+  const scene = useLeaving<Run>(board.run, 320), veil = useLeaving(reveal, 470);
   const run = scene.shown;
   usePaintings(table.steps);
+  const hangs = run && !run.office ? board.cells[placeNumber(run.place) - 1]?.heat : undefined, at = run ? placeNumber(run.place) + 1 : 0;
+  useEffect(() => { // the great curtain is painted while they are still at the doors
+    if (hangs !== undefined) warmGreat(s, greatPower(hangs), at);
+  }, [hangs, at, s]);
   useLayoutEffect(() => {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
@@ -64,6 +87,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const p = placeNumber(run.place), r = s.phone ? s.house.halls[p] : s.house.shafts[p];
     return { transformOrigin: `${s.x + ((r[0] + r[2]) / 2) * s.u}px ${s.y + ((r[1] + r[3]) / 2) * s.u}px` };
   }, [run, s]);
+  useLandings(own, board);
   const onFlame = useCallback((at: { x: number; y: number } | null) => setFlame(at), []);
   const inside = scene.shown !== null && !scene.gone;
   return (
@@ -79,7 +103,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
       <HallLight run={run} s={s} on={inside} />
       {run && <Corridor run={run} s={s} gone={scene.gone} />}
       {(beat?.kind === 'burn' || beat?.kind === 'show') && <Spread cards={(beat.cards as string[]) ?? []} burning={beat.kind === 'burn'} />}
-      {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} />}
+      {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}
       <Asks />
       <Says board={board} />
     </div>

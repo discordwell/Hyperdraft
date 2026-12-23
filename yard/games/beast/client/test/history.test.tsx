@@ -80,9 +80,10 @@ describe("a run's end", () => {
     const h = historyAfter(NO_HISTORY, { before, after: o, ended: "won" }, []);
     expect(h.videos).toHaveLength(1);
     const v = h.videos[0]!;
-    expect(v).toMatchObject({ n: 1, result: "won", difficulty: "regular", seed: SEED_UNREAD, caged: ["beast_moth", "beast_counting"] });
-    expect(v.plans.map((p) => p.act)).toEqual([1]);
-    expect(h.book).toEqual(["beast_moth", "beast_counting"]);
+    expect(v).toMatchObject({ n: 1, result: "won", difficulty: "regular", seed: SEED_UNREAD, caged: ["beast_moth", "beast_scp_173"] });
+    // The won run ended at the front gate, in Act 3 (facts.ts `endingWon`): its own plan is Act 3's.
+    expect(v.plans.map((p) => p.act)).toEqual([3]);
+    expect(h.book).toEqual(["beast_moth", "beast_scp_173"]);
     // A step that ends nothing adds no video, and leaves a history with nothing new as it was.
     expect(historyAfter(h, { before: o, after: o, ended: null }, [])).toBe(h);
   });
@@ -136,7 +137,7 @@ describe("a run's end", () => {
     const act1 = keepPlan(engine.observe(lost))!;
     const h = historyOf([lost, { state: won, plans: [act1] }]);
     expect(h.videos.map((v) => [v.n, v.result, v.seed])).toEqual([[1, "lost", lost.run.seed], [2, "won", won.run.seed]]);
-    expect(h.book).toEqual(["beast_moth", "beast_counting"]);
+    expect(h.book).toEqual(["beast_moth", "beast_scp_173"]);
     expect(() => historyOf([engine.newRun({ seed: 1, difficulty: "regular", variant: null }, engine.profiles.fresh)])).toThrow(/has not ended/);
   });
 });
@@ -211,6 +212,17 @@ describe("the drawers", () => {
     expect(html).not.toMatch(MAP_AHEAD);
   });
 
+  it("name the sponsor a video was shot under, after a reload too, and none on a video with none", () => {
+    const deal = engine.deals!.list[0]!;
+    const kept = (o: BeastObs) => readHistory(JSON.parse(JSON.stringify(writeHistory(historyAfter(NO_HISTORY, ending(o, "lost"), [])))));
+    const said = (h: History, video: number | null = null) => drawn(Videos, h, video).replaceAll("&#x27;", "'");
+    const under = kept(engine.observe(endingLost(deal.tuning)));
+    expect(said(under)).toContain(`with ${deal.name}.`);
+    expect(said(under, 0)).toContain(`${deal.name}: ${deal.face}`);
+    expect(said(kept(lostObs()))).not.toContain(" with ");
+    expect(said(kept(lostObs()), 0)).not.toContain("data-run-deal");
+  });
+
   it("open a video as its plans, with his route and the doors he shut, and no stop or path attribute", () => {
     const html = drawn(Videos, h(), 1);
     expect(html).toContain('data-past-video="2"');
@@ -222,15 +234,16 @@ describe("the drawers", () => {
     expect(html).not.toMatch(MAP_AHEAD);
     for (const b of html.match(/<button[^>]*>/g) ?? []) expect(b).toMatch(/data-tip="[^"]+"/);
     // What it caught: each kind's picture, named in its tooltip.
-    expect(html).toContain('data-tip="The Counting Man"');
+    expect(html).toContain('data-tip="SCP-173"');
   });
 
-  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on the pack's one act,
-  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1".
-  it("number a video's sheets by the acts its run had", () => {
+  // Regression (G2 r1 integrator, 2026-12-17): a video that reached a later act drew its sheets on a game of one act,
+  // so the three-act video's Act 1 sheet read "SHEET 1 OF 1". A4: every run's game has three acts, so a run lost in Act
+  // 1 reads its sheet as the first of three, as its run page did.
+  it("number a video's sheets by the game's three acts", () => {
     const sheet = (html: string) => decodeURIComponent(/src="data:image\/svg\+xml;charset=utf-8,([^"]+)"/.exec(html)?.[1] ?? "");
     expect(sheet(drawn(Videos, h(), 1))).toContain("SHEET 1 OF 3");
-    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 1");
+    expect(sheet(drawn(Videos, h(), 0))).toContain("SHEET 1 OF 3");
   });
 
   it("give a lost video of one act no sheet tabs: a page of one plan offers no choice", () => {
@@ -241,19 +254,19 @@ describe("the drawers", () => {
 
   it("give the book a page for each kind shut in, in the order first caught, its moves behind a hover", () => {
     const html = drawn(Book, h());
-    expect([...html.matchAll(/data-book-page="([^"]+)"/g)].map((m) => m[1])).toEqual(["beast_moth", "beast_counting"]);
-    const counting = game.content.enemies["beast_counting" as keyof typeof game.content.enemies]!;
-    for (const m of movesOf(counting)) expect(html).toContain(`data-tip="${m.name}"`);
-    expect(html).toContain('data-book-class="keter"');
+    expect([...html.matchAll(/data-book-page="([^"]+)"/g)].map((m) => m[1])).toEqual(["beast_moth", "beast_scp_173"]);
+    const statue = game.content.enemies["beast_scp_173" as keyof typeof game.content.enemies]!;
+    for (const m of movesOf(statue)) expect(html).toContain(`data-tip="${m.name}"`);
+    expect(html).toContain('data-book-class="euclid"');
     expect(html).not.toMatch(MAP_AHEAD);
   });
 
-  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): the book gave the Night Guard's Cut the Bars as "It hits for
-  // 9." and left out the two bars it cuts, which the fight's intent says.
-  it("say every move's work in the book as the fight's intent says it, the bars a guard cuts with its hit", () => {
+  // Regression (G2 r2 p0, the looker-rules 2, 2026-12-17): the book gave a move that cuts the bars as "It hits for 9." and
+  // left out the bars it cuts, which the fight's intent says.
+  it("say every move's work in the book as the fight's intent says it, the bars a move cuts with its hit", () => {
+    const old = game.content.enemies["beast_a2_scp_106" as keyof typeof game.content.enemies]!;
+    expect(moveLine(movesOf(old).find((m) => m.name === "Out of the Wall")!)).toBe("It hits for 7, and cuts 2 bars off the cage.");
     const guard = game.content.enemies["beast_guard" as keyof typeof game.content.enemies]!;
-    const cut = movesOf(guard).find((m) => m.name === "Cut the Bars")!;
-    expect(moveLine(cut)).toBe("It hits for 9, and cuts 2 bars off the cage.");
     expect(moveLine(movesOf(guard).find((m) => m.name === "Baton")!)).toBe("It hits for 6.");
     expect(moveLine({ name: "Call", hit: 0, times: 0, does: ["calls one more in"] })).toBe("It calls one more in.");
   });

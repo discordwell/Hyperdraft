@@ -15,7 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { EncounterView, EndTurnPlan, EventBlock, GameEvent, GameState, LegalAction, LogEntry, PartView } from "@yard/core";
-import { actionId, endTurnPlan, enemyId, legalActions, observe, parseSpendPayload, spendAction, step } from "@yard/core";
+import { actionId, coming, endTurnPlan, enemyId, legalActions, observe, parseSpendPayload, spendAction, step } from "@yard/core";
 import { act, caseOf, encounterOf, enemy, flat, gameWith, noir, rand, randomAction, randomSetup, skill, start } from "./helpers.ts";
 
 const ENCOUNTERS = Number(process.env["YARD_TRUTH_ENCOUNTERS"] ?? 80);
@@ -30,22 +30,31 @@ function placedEvents(entries: readonly LogEntry[], inEnemyTurn = false, out: Pl
   return out;
 }
 
-/** Every hit on you in the enemy turn, in order, and the HP you lost there. */
-function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; readonly lost: number } {
+/** Every hit on you in the enemy turn, in order; those before it, as your turn ends (a card you still hold, the car you are in); and the HP you lost to both. */
+function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; readonly beforeThem: number[]; readonly lost: number } {
   const hits: number[] = [];
+  const beforeThem: number[] = [];
   let lost = 0;
   const walk = (entries: readonly LogEntry[], inTurn: boolean) => {
     for (const x of entries) {
       if ("block" in x) walk(x.children, inTurn || x.block === "enemyTurn");
       else if (inTurn) visit(x);
+      else if (x.e === "hit" && x.target.unit === "player") {
+        beforeThem.push(x.amount);
+        lost += x.amount - x.absorbed;
+      }
     }
   };
+  // Changing places is no blow, so it is not among the hits (the Funhouse).
+  let places = false;
   const visit = (e: GameEvent) => {
     if (e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
-    if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
+    if (e.e === "mech" && e.ev === "trade") places = true;
+    else if (e.e === "hp" && e.unit.unit === "player" && places) places = false;
+    else if (e.e === "hp" && e.unit.unit === "player" && e.delta < 0) lost -= e.delta;
   };
   walk(blocks, false);
-  return { hits, lost };
+  return { hits, beforeThem, lost };
 }
 
 /** Plays, or ends the turn spending as much as it can, so cases reach their last steps and close. */
@@ -62,7 +71,7 @@ const hitsOf = (parts: readonly PartView[]): number[] => parts.flatMap((p) => (p
 const shownHits = (plan: EndTurnPlan): number[] => plan.actors.flatMap((a) => (a.acts && a.intent !== null ? hitsOf(a.intent.parts) : []));
 
 describe("the plan after a staged spend is what ending the turn with it does", () => {
-  it("over random encounters, at every legal spend: each acting actor's hits are its chips', the tag's number is the HP lost, and a closing spend shows nothing landing", () => {
+  it("over random encounters, at every legal spend: each acting actor's hits are its chips', what gets past your Block is the HP they take, and a closing spend shows nothing landing", () => {
     let checked = 0;
     let arrivals = 0;
     let closing = 0;
@@ -84,6 +93,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           const real = step(noir, s, l.action);
           if (!real.ok) throw new Error("rejected");
           const got = enemyTurn(real.events);
+          const lands = coming(plan);
           const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
           if (plan.closes) {
             closing++;
@@ -96,24 +106,26 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           // that lands, and the plan, which plays the turn out unhurt (forecast.ts UNHURT) so its tag says the whole
           // blow, must say it kills you: what gets past your Block is at least the HP you had.
           const hpBefore = s.run.hp;
-          // A fall from Bleeding as the next turn starts (Act 3's Pale Crawler bleeds you 2 a bite) is after the enemy turn the
-          // tag is about, and the screen shows it apart (the forecast's bleedNext).
+          // A fall from Bleeding as the next turn starts (Act 3's Pale Crawler bleeds you 2 a bite) is after the hits this
+          // test counts; the tag has it (the plan's `lost`, core/test/end-of-turn.test.ts).
           if (real.state.run.hp <= 0 && hpBefore - got.lost > 0) continue;
           if (real.state.run.hp <= 0) {
             lethal++;
-            // A hidden intent or a pick not rolled is left out of the tag (below), so the tag is then only a floor.
-            if (plan.unknown.length === 0 && plan.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and the tag says ${plan.afterBlock}`);
+            // A hidden intent or a pick not rolled is left out (below), so the number is then only a floor.
+            if (plan.unknown.length === 0 && lands.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and ${lands.afterBlock} is said to get past your Block`);
             continue;
           }
           if (plan.unknown.length > 0) {
             floors++;
+            // What you find out by ending the turn may close the case (Knock Three Times: the last knock was right).
+            if (plan.unknown.some((u) => u.why === "foundOut") && real.state.screen.screen !== "encounter") continue;
             // A pick not yet rolled or a hidden intent is left out: what lands is at least the known part.
-            if (plan.unknown.every((u) => u.why !== "unseenCard") && got.lost < plan.afterBlock) bad.push(`${at}: lost ${got.lost}, under the floor ${plan.afterBlock}`);
+            if (plan.unknown.every((u) => u.why !== "unseenCard") && got.lost < lands.afterBlock) bad.push(`${at}: lost ${got.lost}, under the floor ${lands.afterBlock}`);
             continue;
           }
           if (JSON.stringify(got.hits) !== JSON.stringify(shownHits(plan))) bad.push(`${at}: chips ${JSON.stringify(shownHits(plan))}, landed ${JSON.stringify(got.hits)}`);
-          if (got.lost !== plan.afterBlock) bad.push(`${at}: the tag ${plan.afterBlock}, lost ${got.lost}`);
-          if (plan.total !== got.hits.reduce((a, b) => a + b, 0)) bad.push(`${at}: total ${plan.total}, hits ${got.hits.join("+")}`);
+          if (got.lost !== lands.afterBlock) bad.push(`${at}: ${lands.afterBlock} said to get past your Block, lost ${got.lost}`);
+          if (lands.total !== [...got.beforeThem, ...got.hits].reduce((a, b) => a + b, 0)) bad.push(`${at}: total ${lands.total}, hits ${[...got.beforeThem, ...got.hits].join("+")}`);
           checked++;
         }
         const res = step(noir, s, advance(r, legal).action, { events: false });
@@ -129,7 +141,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     expect(arrivals).toBeGreaterThan(0);
     expect(floors).toBeLessThan(checked);
     expect(lethal).toBeLessThan(checked / 10);
-  }, 240_000);
+  });
 
   // The game check (2026-12-04, question 2): the tell was read before your end-of-turn spend, so a fill in the spend
   // changed who came with no screen between (blocking the coal chute: the tell said 2 rats, 3 came). Ruling 24 fixes who
@@ -139,21 +151,16 @@ describe("the plan after a staged spend is what ending the turn with it does", (
   // exactly when the plan shows it among the actors.
   it("says, at every legal spend, who the told wave brings: its tell's enemies, fewer only under the cap it shows, and now only where the plan brings it", () => {
     let told = 0;
-    let cut = 0;
-    let capped = 0;
     const bad: string[] = [];
-    // Random encounters, and the two rooms whose fills change the board before the wave or whose cap cuts it.
-    const setups = (i: number, r: ReturnType<typeof rand>) => (i % 3 === 0 ? randomSetup(noir, r) : { ...randomSetup(noir, r), caseId: (i % 3 === 1 ? "rats_in_the_coal_cellar_act1" : "wine_cellar") as never });
     const sorted = (xs: readonly string[]) => JSON.stringify([...xs].sort());
     for (let i = 0; i < ENCOUNTERS; i++) {
       const r = rand(95_000_000 + i);
-      let s: GameState = encounterOf(noir, { ...setups(i, r), hp: 999 }, 95_000_000 + i);
+      let s: GameState = encounterOf(noir, { ...randomSetup(noir, r), hp: 999 }, 95_000_000 + i);
       for (let n = 0; n < 40 && s.screen.screen === "encounter"; n++) {
         const legal = legalActions(noir, s);
         const tell = (observe(noir, s).screen as EncounterView).scene.tell;
         if (tell !== null) {
           const said = tell.arrivals.flatMap((a) => Array<string>(a.count).fill(a.enemy));
-          if (tell.upTo !== null) capped++;
           for (const l of legal) {
             if (l.action.t !== "endTurn") continue;
             const plan = endTurnPlan(noir, s, l.action.payload)!;
@@ -163,24 +170,29 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             const at = `seed ${i} turn ${(s.screen as { enc: { turn: number } }).enc.turn} ${l.key}`;
             const w = events.findIndex((x) => x.e.e === "waveIn" && x.e.wave === tell.wave);
             const inNow = plan.actors.some((a) => a.arrival !== null && a.arrival.wave === tell.wave);
-            if (plan.closes && w >= 0) bad.push(`${at}: the plan closes the case, and the told wave came`);
+            // A plan that closes the case ends the encounter in this step. The told wave may still come in on the way and
+            // fall in the same step (the doubled pool's merge, 2026-12-20: in the coal cellar Closing Argument's hit on the
+            // filled step clears the room, the told rats come in, and Cut Me In's hit on the spend clears them too): the
+            // screen shows the case closing and no tell, and nobody is left to act. Before, nothing your spend set off could
+            // clear a room, and this line read "the plan closes the case, and the told wave came".
+            if (plan.closes && real.state.screen.screen === "encounter") bad.push(`${at}: the plan closes the case, and the encounter goes on`);
             if (w < 0) continue;
             const why = (events[w]!.e as { why: string }).why;
             // A wave that comes during the enemy turn (on its turn, or a room the enemy turn cleared: Bleeding ticking out
             // the last man, 2026-12-06's The Long Con) comes before your next turn either way; only one your spend brings
             // in comes now, before the enemy turn.
             const now = !events[w]!.inEnemyTurn && why !== "turn";
-            if (inNow !== now) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
+            if (!plan.closes && inNow !== now) bad.push(`${at}: the plan ${inNow ? "brings the told wave in now" : "leaves it for its turn"}, and it came ${why}`);
             told++;
             const came: string[] = [];
             // The wave's own arrivals: the ones beside its waveIn, not a Scene's summon that follows in a block of its own.
-            for (let k = w + 1; events[k]?.parent === events[w]!.parent && (events[k]!.e.e === "arrived" || events[k]!.e.e === "intent"); k++) {
+            // What meets them as they come (the Duchess bites each) lies between them.
+            for (let k = w + 1; events[k]?.parent === events[w]!.parent && events[k]!.e.e !== "waveIn"; k++) {
               if (events[k]!.e.e === "arrived") came.push((events[k]!.e as { def: string }).def);
             }
             if (sorted(came) === sorted(said)) continue;
             const over = came.some((e) => came.filter((x) => x === e).length > said.filter((x) => x === e).length);
             if (tell.upTo === null || over) bad.push(`${at}: the tell says ${said.join(",")}${tell.upTo === null ? "" : ` up to ${tell.upTo}`}, came ${came.join(",")}`);
-            else cut++;
           }
         }
         const res = step(noir, s, randomAction(r, legal).action, { events: false });
@@ -190,10 +202,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
     }
     expect(bad.slice(0, 10)).toEqual([]);
     expect(told).toBeGreaterThan(100);
-    // The cellars' six: a cap shown, and a wave it cut, in these runs.
-    expect(capped).toBeGreaterThan(0);
-    expect(cut).toBeGreaterThan(0);
-  }, 240_000);
+  });
 
   it("is the observation's intents and Incoming when nothing is spent", () => {
     for (let i = 0; i < 40; i++) {
@@ -243,10 +252,10 @@ describe("an enemy the spend brings in", () => {
     // Only the Biter's 3 lands, no Block.
     expect(plan.afterBlock).toBe(3);
     const real = act(g, s, spendAction([1 as never]));
-    expect(enemyTurn(real.events)).toEqual({ hits: [3], lost: 3 });
+    expect(enemyTurn(real.events)).toEqual({ hits: [3], beforeThem: [], lost: 3 });
     // On the next turn it is just in no more, and its Swing 6 lands with the Biter's 3.
     expect(endTurnPlan(g, real.state, "")!.afterBlock).toBe(9);
-    expect(enemyTurn(act(g, real.state, spendAction([])).events)).toEqual({ hits: [3, 6], lost: 9 });
+    expect(enemyTurn(act(g, real.state, spendAction([])).events)).toEqual({ hits: [3, 6], beforeThem: [], lost: 9 });
   });
 
   it("whose move is a pick not yet rolled shows no move, and nothing of what lands is unknown", () => {

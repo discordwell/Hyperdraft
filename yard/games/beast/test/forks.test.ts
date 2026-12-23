@@ -14,8 +14,8 @@ import { cage } from "../mechanics/cage/index.ts";
 import { STARTER as STARTER_KINDS, kindId } from "../mechanics/cage/cards.ts";
 import type { CageState } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { parseSpec } from "../../../harness/cmd/job.ts";
-import { forksJob } from "../../../harness/jobs/T5.job.ts";
+import { parseSpec } from "../../../packages/sim/src/forks-file.ts";
+import { forksJob } from "../../../packages/sim/src/forks-file.ts";
 import { FIGHT_KEYS, FIGHT_TIERS, fightId, thingId } from "../content/keys.ts";
 import { KINDS, STARTER } from "../mechanics/cage/cards.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
@@ -367,8 +367,8 @@ describe("an arm's sets, applied as content paths on the pack", () => {
     const g = sized(pack, { act: 2 });
     const of = (game: Game, k: Parameters<typeof thingId>[0]) => game.content.enemies[thingId(k)]!;
     expect([of(g, "moth").hp, (of(g, "moth").mech!["cage"] as ThingData).push]).toEqual([roundBps(of(pack, "moth").hp, 15_000), roundBps((of(pack, "moth").mech!["cage"] as ThingData).push, 15_000)]);
-    expect(of(g, "counting").hp).toBe(roundBps(of(pack, "counting").hp, 15_000));
-    expect((of(g, "counting").mech!["cage"] as ThingData).counts).toBe(2 * ((of(pack, "counting").mech!["cage"] as ThingData).counts ?? 0));
+    expect(of(g, "grey").hp).toBe(roundBps(of(pack, "grey").hp, 15_000));
+    expect((of(g, "grey").mech!["cage"] as ThingData).counts).toBe(2 * ((of(pack, "grey").mech!["cage"] as ThingData).counts ?? 0));
   });
 });
 
@@ -413,7 +413,7 @@ describe("each arm reaches the cage in play, through its port", () => {
 
   it("fork gate: Act 2's boss counts 2 a move as decided and 1 under the count-one arm; Act 1's counts 1", async () => {
     const pack = await loadPack();
-    const after = (g: Game) => counted(g, endTurn(g, start(g, "boss")), "counting");
+    const after = (g: Game) => counted(g, endTurn(g, start(g, "boss")), "grey");
     const gate = fork("gate");
     const sizes = (a: string) => gate.arms.find((x) => x.name === a)!.sizes ?? {};
     expect([after(pack), after(sized(pack, { act: 2, boss: sizes("as-decided") })), after(sized(pack, { act: 2, boss: sizes("count-one") }))]).toEqual([1, 2, 1]);

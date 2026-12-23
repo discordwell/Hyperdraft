@@ -2,11 +2,13 @@
  *  and what still stood there falls to pieces, the nearest first. What is left stays so for as long as the board does. */
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
 import { usePlay } from '../../kit';
+import { say } from '../../audio';
 import { still } from '../../kit/motion';
+import { jolt } from './grit';
 import type { Step } from '../../types';
 import type { Court, Point } from './layout';
 import { fall } from './Shards';
-import { useCourt } from './Slab';
+import { panOf, useCourt } from './Slab';
 import type { DuelBoard, Side } from './types';
 
 const FIRST = 300, ALL_WITHIN = 900, TOLD = 2000;
@@ -71,9 +73,13 @@ export function Ruin() {
     const loose = (el: HTMLElement) => cords(el).forEach((c) => { c.style.opacity = '0'; });
     const each = Math.min(150, ALL_WITHIN / Math.max(1, blocks.length));
     const timers = shown ? blocks.map(({ el }, i) => setTimeout(() => {
+      const r = el.getBoundingClientRect();
+      say('fall', { gain: -5, pan: panOf(court, r.left + r.width / 2 - base.left) });
       loose(el);
       fall(el);
+      jolt([0, 1], 3);
     }, FIRST + i * each)) : [];
+    if (stood.current) say('quake');
     if (!shown) for (const { el } of blocks) {
       loose(el);
       el.style.visibility = 'hidden';

@@ -7,9 +7,10 @@ import type { StatusId, StatusKey, StatusStacks, StatusTable, Statuses } from ".
 import { statusKit, statusTableOf } from "../statuses.ts";
 import type { UnitRef } from "../events.ts";
 import { enemyByUid } from "./lookup.ts";
-import { fireHook, hasStatic } from "./triggers.ts";
-import { loseHp } from "./damage.ts";
+import { fireHook, hasStatic, staticsOf } from "./triggers.ts";
+import { loseHp, twinsOf } from "./damage.ts";
 import { idiv } from "../math.ts";
+import { runStatusApplied } from "../mechanic.ts";
 
 /** The unit's statuses (player or enemy): every status of the game's table, whatever its type names (statuses.ts). */
 export function statusesOf(es: EncSim, unit: UnitRef): Statuses {
@@ -45,6 +46,11 @@ export function changeStacks(es: EncSim, unit: UnitRef, status: StatusKey, delta
 export function applyStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks: number, ctx: EffectCtx): void {
   // Rule 70: nothing happens to an enemy that is gone; applying nothing is not an application.
   if (stacks <= 0 || isGone(es, unit) || es.enc.outcome !== null) return;
+  putStatus(es, unit, status, stacks, ctx);
+  for (const twin of twinsOf(es, unit)) putStatus(es, twin, status, stacks, ctx);
+}
+
+function putStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks: number, ctx: EffectCtx): void {
   const def = statusKit(statusTableOf(es.game)).byId.get(status);
   if (def === undefined) throw new Error(`status ${status} is not one the game states`);
   const had = (statusesOf(es, unit) as StatusStacks)[status] ?? 0;
@@ -56,6 +62,7 @@ export function applyStatus(es: EncSim, unit: UnitRef, status: StatusKey, stacks
   }
   const subject: Subject = unit.unit === "player" ? { subj: "player" } : { subj: "enemy", uid: unit.uid };
   fireHook(es, { on: "statusApplied", subject, status: status as StatusId, by: ctx.source });
+  runStatusApplied(es, { unit, status: status as StatusId, n: ((statusesOf(es, unit) as StatusStacks)[status] ?? 0) - had, by: ctx.source });
 }
 
 /** The duration probes (Tuning.exposedExtra, shakenExtra): stacks added to a takes-more or deals-less status applied to an enemy; 0 as the rules stand. */
@@ -73,6 +80,10 @@ function youApply(ctx: EffectCtx): boolean {
   return src === "card" || src === "habit" || src === "relic";
 }
 
+/** Whether statuses on that side fall by themselves no more (static `statusesStay`). */
+const statusesStay = (es: EncSim, side: "player" | "enemies"): boolean =>
+  staticsOf(es, "statusesStay").some((mod) => side === "enemies" || mod.side === undefined);
+
 /**
  * Rule 76: each status that ticks at the side's end loses 1 stack for the player, or for every enemy (not under an
  * `enemyStatusesStay` static, V34b), except that an enemy keeps a status that spares a fresh application the first
@@ -81,10 +92,11 @@ function youApply(ctx: EffectCtx): boolean {
 export function decayStatuses(es: EncSim, side: "player" | "enemies"): void {
   const ticking = statusKit(statusTableOf(es.game)).sideEnd;
   if (side === "player") {
+    if (statusesStay(es, side)) return;
     for (const d of ticking) changeStacks(es, { unit: "player" }, d.id, -1);
     return;
   }
-  const stay = hasStatic(es, "enemyStatusesStay");
+  const stay = statusesStay(es, side) || hasStatic(es, "enemyStatusesStay");
   for (const e of es.enc.enemies) {
     const fresh = e.exposedFresh;
     e.exposedFresh = false;
@@ -159,14 +171,14 @@ export function bleed(es: EncSim, unit: UnitRef): void {
     tick(es, unit, id, n);
     // A unit that died of it is gone, and an ended encounter changes nothing more (rule 39).
     if (isGone(es, unit) || es.enc.outcome !== null) return;
-    if (kit.afterHurt.has(id)) changeStacks(es, unit, id, -1);
+    if (kit.afterHurt.has(id) && !statusesStay(es, unit.unit === "player" ? "player" : "enemies")) changeStacks(es, unit, id, -1);
   }
 }
 
 /** How many different statuses have at least one stack (Every Angle). */
-export function differentStatuses(s: StatusStacks): number {
+export function differentStatuses(s: StatusStacks, among?: readonly StatusId[]): number {
   let n = 0;
-  for (const id in s) if ((s[id] ?? 0) > 0) n++;
+  for (const id of among ?? Object.keys(s)) if ((s[id as StatusId] ?? 0) > 0) n++;
   return n;
 }
 

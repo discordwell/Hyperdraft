@@ -1,7 +1,6 @@
-// The generated sweep of this client's pages (harness/checks/page/sweep.tsx; WHY.md asks 7 and 8), with no code of the
+// The generated sweep of this client's pages (packages/shell/node/sweep.tsx), with no code of the
 // game's own: every card kind of the pack, drawn in hand, laid or played, and offered. Here, as a unit test, in the
-// pack's first place at the narrow size; the gate's page checks read every place at every size
-// (`pnpm yard check --check page.says-true --game <id>`).
+// pack's first place at the narrow size.
 //
 // - Every card renders: no page throws, draws nothing or leaves the card out.
 // - The page keeps no copy of an engine rule: each claim it draws (a cost mark, a forecast's words, a word on what stays
@@ -11,7 +10,7 @@
 //   node_modules/.bin/vitest run --config <the client's folder>/vitest.config.ts test/pages.test.tsx
 
 import { describe, expect, it } from "vitest";
-import { atLine, sweep } from "../../../../harness/checks/page/sweep.tsx";
+import { atLine, sweep } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import client from "../index.tsx";
 

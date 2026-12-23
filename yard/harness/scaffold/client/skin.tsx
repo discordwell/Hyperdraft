@@ -1,6 +1,6 @@
 // The template's one skin (packages/shell/src/game.ts `Skin`): a plain look for a game that has none yet, flat inks on
 // a dark ground. Every colour of the client lives here (the colour lint, packages/shell/test/theme.test.ts); the
-// stand-in drawings take theirs from these tokens too (art.tsx). A game's T7 replaces it with its style's.
+// stand-in drawings take theirs from these tokens too (art.tsx). A game replaces it with its own.
 
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
@@ -22,6 +22,9 @@ const INK = {
   depth: "#363c47",
 } as const;
 
+/** The letters of the words, on a page and on a card. */
+const BODY = 'Georgia, "Times New Roman", serif';
+
 export const plain: Skin = {
   id: "plain",
   title: "Plain",
@@ -38,11 +41,12 @@ export const plain: Skin = {
     tip: { fill: INK.paper, text: INK.ink },
     chip: { fill: INK.night, text: INK.paper, frame: INK.mist },
     plate: { fill: INK.night, text: INK.paper, frame: INK.stone, trough: INK.slate, back: INK.night, health: { hero: INK.sea, enemy: INK.red, boss: INK.violet } },
-    card: { fill: INK.paper, text: INK.ink, frame: INK.night, back: { fill: INK.red, text: INK.paper }, rarity: { starter: INK.night, common: INK.night, uncommon: INK.steel, rare: INK.gold, special: INK.night } },
+    card: { fill: INK.paper, text: INK.ink, frame: INK.night, back: { fill: INK.dusk, text: INK.paper }, rarity: { starter: INK.night, common: INK.night, uncommon: INK.steel, rare: INK.gold, special: INK.night } },
     stage: { keyline: INK.night, flash: INK.paper, pool: INK.amber, dark: INK.night, rim: INK.mist, shade: INK.night },
   },
   fonts: {
-    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: 'Georgia, "Times New Roman", serif', mono: 'Menlo, Consolas, monospace' },
+    // `card`: a card's rules are in the body's letters in a button too, or a reward prints them otherwise than the deck's list.
+    faces: { display: '"Arial Narrow", "Helvetica Neue", Arial, sans-serif', body: BODY, card: BODY, mono: 'Menlo, Consolas, monospace' },
     load: (fonts) => loadFaces(fonts, []),
   },
   // The run layer's grid (grid.tsx): ground not dug, ground deeper down, a cell dug out, and the row being dug.

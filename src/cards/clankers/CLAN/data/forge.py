@@ -129,7 +129,7 @@ CARDS = (
             on={"welded_here": _grow}),
     chassis("Ironclad Foreman", 4, 2, 8, 2, "The first part you weld each turn costs 2 less.",
             on={"prices": _first_weld}),
-    chassis("Foundryman", 4, 2, 8, 3, "What comes off your robots in their turn is melted: it does not fall into the yard, and "
+    chassis("Foundryman", 3, 2, 7, 3, "What comes off your robots in their turn is melted: it does not fall into the yard, and "
             "is 1 more compute next turn.", on={"melts": True}),
     chassis("Heavy Assembly", 5, 3, 11, 5, "When you build it, it may take over every part of one robot of yours, and "
             "then attack at once.", on={"build": lambda s, i, r, p: C.ask(s, i, "take over", "Heavy Assembly", r.id)}),

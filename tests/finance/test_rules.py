@@ -9,7 +9,9 @@ from src.ai.finance.port import PORT, SEATS
 from src.cards.finance.floor import DECKS, deck
 from src.engine import finance_core as C
 from src.engine.finance_core import CARDS
-from src.table.game import table_game
+from src.table import store
+from src.table.game import Setup, table_game
+from src.table.match import Match
 from tests.finance.table import at, attack, capital, do, hand, size, table
 
 
@@ -319,3 +321,26 @@ def test_the_bot_keeps_a_second_card_that_would_do_nothing_beside_the_first():
                 a = bot.decide(g, PORT.decision(g), PORT)
                 assert a.kind != "play", (level, seed)
                 assert PORT.apply(g, a).ok
+
+
+@pytest.mark.parametrize("begun", [False, True])
+def test_a_match_begun_with_one_cash_on_the_first_turn_goes_on_as_it_began(begun, tmp_path, monkeypatch):
+    """The first turn had 1 Cash until 2026-12-23. ``begun``: you have had yours, and the other side has not."""
+    seed = next(n for n in range(99) if C.new_floor(n, (deck("Bull Run"), deck("Vulture Fund"))).first == 0)
+    with monkeypatch.context() as before:
+        before.setattr(C, "FIRST_CASH", 1)
+        match = Match("0" * 16, Setup("finance", ("Bull Run", "Vulture Fund"), 0, "regular", seed))
+        for kind in ("keep", "end") if begun else ():
+            while match.foe_step():
+                pass
+            assert match.act(next(a.id for a in match.legal() if a.kind == kind)) is None
+        store.save(match, tmp_path)
+    again, _ = store.load(match.id, tmp_path)
+    f, given = again.game.copied(), []
+    f.quiet = True
+    while f.phase == "deal":
+        do(f, "keep")
+    while len(given) < 8:
+        given.append(f.seats[f.active].cash)
+        do(f, "end")
+    assert given == ([1, 2, 2, 3, 3, 4, 4, 5] if begun else [1, 1, 2, 2, 3, 3, 4, 4])
