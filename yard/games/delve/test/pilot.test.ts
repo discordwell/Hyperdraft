@@ -350,7 +350,7 @@ describe("a card laid to fell a foe a light stands against", () => {
   for (const pilot of PILOTS)
     it(`plainly right: ${pilot.name} lays the Chisel that fells the wolf at 5 (it laid ${saved.made})`, () => {
       expect(kinds(rowOf(pilot.bot(), saved.state))).toContain("chisel");
-    }, 60_000);
+    });
 });
 
 // ---- a card that lifts what follows moved past one card to lift the next (row.ts `swapped`) ----------------------------
@@ -365,7 +365,7 @@ describe("a Chisel laid where it lifts the card worth lifting", () => {
   for (const pilot of PILOTS)
     it(`plainly wrong: ${pilot.name} does not lay ${saved.made}`, () => {
       expect(rowOf(pilot.bot(), saved.state).join(", ")).not.toBe(saved.made);
-    }, 60_000);
+    });
 });
 
 // ---- a card taken between fights (the run policy; LN164) --------------------------------------------------------------

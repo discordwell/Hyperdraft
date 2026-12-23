@@ -1,18 +1,26 @@
 // A card as every page of Delve draws it: the shell's card, with the still of its own act in its window (skin/stills.ts).
-// Until the still is there the window shows the ground it will stand on, and the still fades in over it; its sign stands
-// there only where nothing can draw one.
+// Until the still is there the window shows the ground it will stand on with the card's sign large on it, and the still
+// fades in over both; the sign stands on the card's own face only where nothing can draw a still.
 
-import type { ComponentProps, ReactNode } from "react";
+import type { CSSProperties, ComponentProps, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useDesignBox } from "../../../packages/shell/src/app/box.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Card as ShellCard } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { tone } from "./skin.tsx";
+import { glyphs } from "./glyphs.tsx";
+import type { GlyphName } from "./shape.tsx";
+import { INK, tone } from "./skin.tsx";
 import { BEHIND, UNDER, jobOf, type Job } from "./skin/still.ts";
+import { cached } from "./skin/voxels.ts";
 import { askStill, onStill, stillComes, stillKey, stillOf, stillSize } from "./skin/stills.ts";
 
-/** The most a page of offered cards waits for their pictures, and what a picture that came late fades in over, in ms (2026-12-22, as asked: "the page waits for it at most 300 ms and fades it in, and the flat sign is never seen first"). */
-export const WAITS = 300, FADES = 160;
+/**
+ * The most a page of offered cards waits for their pictures, in ms (2026-12-22, as asked: "the page waits for it at most
+ * 300 ms and fades it in"), and what a picture that came late fades in over (2026-12-23, as asked: "its window must look
+ * meant and not empty: the ground with the card's own sign large in it, and the picture comes in within 120 ms once it is
+ * there, never with a jump of the card's height").
+ */
+export const WAITS = 300, FADES = 120;
 
 /** On what holds cards offered: they come once every one of them has its picture, or after `WAITS`. */
 export const OFFERS = { "data-offers": "" } as const;
@@ -26,11 +34,14 @@ const under = ([sky, low, far, floor]: (typeof BEHIND)[Job]): string => `linear-
  */
 export const STILL_CSS = `[data-art^="card/"] { image-rendering: pixelated; object-position: 50% ${100 * (1 - UNDER)}%; }
 .card-window > [data-art^="card/"] { position: absolute; inset: 0; }
-${(Object.keys(BEHIND) as Job[]).map((job) => `[data-still-job="${job}"] .card-window, .still[data-still-job="${job}"] { background: ${under(BEHIND[job])}; }`).join("\n")}
+${(Object.keys(BEHIND) as Job[]).map((job) => `[data-still-job="${job}"] .card-window, .still[data-still-job="${job}"] { background: var(--still-sign, none) 50% 50% / auto 72% no-repeat, ${under(BEHIND[job])}; }`).join("\n")}
 @keyframes still-in { from { opacity: 0; } }
 @keyframes still-wait { from, to { opacity: 0; } }
 [data-still="in"] [data-art^="card/"] { animation: still-in ${FADES}ms ease-out; }
 [data-offers]:has([data-still="coming"]) { animation: still-wait ${WAITS}ms; }`;
+
+/** A card's sign as its window wears it over that ground (`STILL_CSS`), by its glyph's name. */
+const signOf = cached(80, (glyph) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="${INK.paper}">${glyphs[glyph as GlyphName].svg}</svg>`)}")`);
 
 /** The least a window is cut to by its card's words and still holds a picture, in px. */
 const LEAST = 14;
@@ -39,14 +50,15 @@ const LEAST = 14;
 type Pictured = { readonly art: string | null; readonly attrs: Readonly<Record<string, string>> };
 
 /** The screen's own pixels to one of the page's. */
-export const usePixels = (): number => (useDesignBox()?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
+export const usePixels = (): number => pixelsOf(useDesignBox());
+export const pixelsOf = (box: { readonly scale: number } | null): number => (box?.scale ?? 1) * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1);
 
 /** `card`'s picture for a window `w` by `h` of the page's px, null before it is laid out: the last one made of the card at another size until its own is there. `ahead`: cards to draw at this size once there is time. */
 function useStill(card: string | undefined, at: { readonly w: number; readonly h: number } | null, ahead?: string): Pictured {
   const px = usePixels(), low = at !== null && at.h < LEAST;
   const size = at === null || low ? null : stillSize(at.w * px, at.h * px);
   const key = size === null || card === undefined ? null : stillKey(card, size);
-  const art = key ?? `card/${card ?? ""}`, read = () => (stillOf(art) !== null ? "there" : card !== undefined && stillComes(card) ? "coming" : "none");
+  const art = key ?? `card/${card ?? ""}`, read = () => stillOf(art) ?? (card !== undefined && stillComes(card) ? "coming" : "none");
   const now = useSyncExternalStore(onStill, read, read);
   const came = useRef<{ readonly card: string | undefined; readonly late: boolean } | null>(null);
   if (came.current?.card !== card) came.current = { card, late: now === "coming" };
@@ -58,18 +70,18 @@ function useStill(card: string | undefined, at: { readonly w: number; readonly h
   }, [size, ahead]);
   return {
     art: low || now === "none" ? null : art,
-    attrs: low || now === "none" || card === undefined || !came.current!.late ? {} : { "data-still": now === "there" ? "in" : "coming", "data-still-job": jobOf(card) },
+    attrs: low || now === "none" || card === undefined || !came.current!.late ? {} : { "data-still": now === "coming" ? "coming" : "in", "data-still-job": jobOf(card) },
   };
 }
 
 /**
- * Has the pictures of `cards` drawn at about the size they will be asked for, once there is time. Regression (a hand by finger, 2026-12-23):
+ * Has the pictures of `cards` drawn at about the size they will be asked for, before any card he does not hold. Regression (a hand by finger, 2026-12-23):
  * a phone's tabs show no picture, so the first press on a card showed its face with an empty window.
  */
 export function useStillsAhead(cards: readonly string[], w: number, h: number): void {
   const px = usePixels(), all = cards.join(" ");
   useEffect(() => {
-    if (all !== "") for (const id of new Set(all.split(" "))) if (stillOf(`card/${id}`) === null) askStill(stillKey(id, stillSize(w * px, h * px)), "later");
+    if (all !== "") for (const id of new Set(all.split(" "))) if (stillOf(`card/${id}`) === null) askStill(stillKey(id, stillSize(w * px, h * px)), "next");
   }, [all, w, h, px]);
 }
 
@@ -89,7 +101,7 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
   }, []);
   const { art, attrs } = useStill(card.face.id, size, ahead);
   return (
-    <span ref={at} {...attrs} style={{ display: "contents" }}>
+    <span ref={at} {...attrs} style={{ display: "contents", ...("data-still" in attrs && card.face.glyph !== null ? { "--still-sign": signOf(card.face.glyph) } : {}) } as CSSProperties}>
       <ShellCard {...card} face={{ ...card.face, art }} />
     </span>
   );
@@ -99,8 +111,9 @@ export function Card(props: ComponentProps<typeof ShellCard> & { readonly ahead?
 export function Still(props: { readonly card: string; readonly w: number; readonly h: number; readonly sign: ReactNode }) {
   const { art, attrs } = useStill(props.card, props);
   return art === null ? props.sign : (
-    <span className="still" {...attrs} style={{ display: "block", width: props.w, height: props.h }}>
-      <Art artKey={art} w={props.w} h={props.h} fit="cover" />
+    <span className="still" {...attrs} style={{ display: "grid", placeItems: "center", width: props.w, height: props.h }}>
+      {"data-still" in attrs && <span style={{ gridArea: "1/1" }}>{props.sign}</span>}
+      <Art artKey={art} w={props.w} h={props.h} fit="cover" style={{ gridArea: "1/1", position: "relative" }} />
     </span>
   );
 }

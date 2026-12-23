@@ -32,9 +32,10 @@ import type { CourseTurn, DelveEvent, DelveObs, DelveState, Model, NoiseView, Sh
 import { CONTROL, DROP, HERO, KEY, foeFigure } from "../shape.tsx";
 import { TOLD_CHIP_H as PHONE_TOLD_H, TOLD_LINE_H } from "../phone/fight.tsx";
 import { pinnedOf } from "../skin.tsx";
-import { COURSE_SPAN, HAND_LEAST, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf } from "../table.tsx";
+import { COURSE_SPAN, HAND_STRIP, HAND_WIDEST, HIT_REACH, handFull, LINE_GAP, LINE_U, chipNamePx, headOf, NIGHT_ROW, NOTHING_LINE, TOLD_CHIP_H, besideSlots, chipHeight, hpRowWidth, plateScale, cellAt, chipItem, chipWidth, faceFor, faceLine, markItem, marksByBlock, opLine, windowGlyph, fightLayout, fireMarks, fireWords, foePlate, handSlots, heroPlate, intentOf, layFor, nextInDark, darkNextLine, UNREAD_LINE, layoutOfModel, lightFired, lineScale, lookOfData, marksOf, reachingMoves, rowShown, sceneOf, standing, statusChips, statusLine, tallOf, waitingOf, HAND_LEAST } from "../table.tsx";
 import { engine } from "../engine.tsx";
 import type { Refusal } from "../fight.tsx";
+import type { LineSign } from "../fight.tsx";
 import { AWAY_LINE, LINE_LEAST, READ_SCALE, afterLine, foeLineHeld, nextLine, awayWords, dropper, figureBox, foeLineItems, foeWords, handCardBox, lineRoom, openingBox, openingRoom, openingShares, openingSky, refuser, waitingWords, watchAway } from "../fight.tsx";
 import type { DragState } from "../../../../packages/shell/src/ui/drag.ts";
 import { DragStore } from "../../../../packages/shell/src/ui/drag.ts";
@@ -845,8 +846,10 @@ describe("Names on a foe's plate", () => {
           const line = statusLine(plate);
           const next = o.turn?.after.foes.find((x) => x.uid === (e.uid as unknown as number)) ?? null;
           const after = next === null ? null : { hp: next.hp, block: next.block, down: next.down, lost: next.lost, hit: next.hit, back: next.back };
-          const items = foeLineItems(statusChips(e.statuses), marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place, null, false, { moves: reachingMoves(o.inner, e.enemy), held: false }), after, true);
-          const u = lineScale(items, line, true);
+          const marks = marksOf(course?.foes.find((x) => x.uid === (e.uid as unknown as number)), place, null, false, { moves: reachingMoves(o.inner, e.enemy), held: false });
+          const held = foeLineHeld([...statusChips(e.statuses).map((chip) => ({ chip })), ...marks.map((mark) => ({ mark }))], after, line, true);
+          const items = foeLineItems(held, true);
+          const { u } = held;
           // Laid left to right in rows, each row a chip and a name under it: the rows stand inside the line.
           const widths = items.map((f) => f(u));
           let rows = 1;
@@ -857,7 +860,7 @@ describe("Names on a foe's plate", () => {
               used = w;
             } else used += (used > 0 ? LINE_GAP : 0) + w;
           }
-          const row = chipHeight(u) + Math.max(11, 11 * u);
+          const row = chipHeight(u) + chipNamePx(u);
           expect(Math.max(...widths), `${id} ${e.name} at ${u}`).toBeLessThanOrEqual(line.w);
           expect(rows * row + (rows - 1) * LINE_GAP, `${id} ${e.name} at ${u}: ${rows} rows`).toBeLessThanOrEqual(line.h);
           expect(line.y + line.h, `${id} ${e.name}`).toBeLessThanOrEqual(plate.y + plate.h);
@@ -914,6 +917,24 @@ describe("a foe's marks, intent and statuses", () => {
     const front = marksOf({ uid: 1, name: "Starving Wolf", front: true, lit: true, night: true, snaps: 0 }, "fell");
     expect(front.map((k) => k.glyph)).toEqual(["front", "lit", "night"]);
     expect(front[0]!.tip.title).toBe("The front foe");
+  });
+
+  // 2026-12-23, as asked: "Above a head only what the foe is about to do (its blow and number, or its one sign)".
+  it("wears its blow over its head, or its one sign, and leaves the rest of its move for its feet", () => {
+    const chip = (glyph: string, n: number | null = null) => ({ glyph, n, times: 1, tip: `${glyph}.` });
+    const at = (...chips: ReturnType<typeof chip>[]) => {
+      const { over, rest } = headOf({ chips, unread: false });
+      return [over!.chips.map((c) => c.glyph), rest.map((k) => k.glyph), rest.filter((k) => k.now === true).map((k) => k.glyph)];
+    };
+    expect(at(chip("hit", 14), chip("reach"), chip("guard", 8), chip("rise", 2))).toEqual([["hit"], ["reach", "guard", "rise"], ["reach"]]);
+    // From the front and from behind her: two numbers of one blow. Told by the order alone: that it hits, and how hard cannot be seen.
+    expect(at(chip("hit", 9), chip("behind", 5))).toEqual([["hit", "behind"], [], []]);
+    expect(at(chip("hit"), chip("unread"))).toEqual([["hit", "unread"], [], []]);
+    expect(at(chip("guard", 8), chip("rise", 2))).toEqual([["guard"], ["rise"], []]);
+    // One just in waits, and what it does after that changes nothing yet.
+    expect(at(chip("waits"), chip("hit", 14), chip("reach"))).toEqual([["waits"], ["hit", "reach"], []]);
+    expect(headOf({ chips: [], unread: true })).toEqual({ over: { chips: [], unread: true }, rest: [] });
+    expect(headOf(null)).toEqual({ over: null, rest: [] });
   });
 
   // T7 r1 p1 fixer, 2026-12-09 (looker-rules 2, looker-first-timer F4): a wolf that shied from a light read "Turned to
@@ -1457,31 +1478,42 @@ describe("a foe's crowded line", () => {
     const at = html.indexOf(`data-marks-of="${foeFigure(STONE.foes[0]!)}"`);
     return { html, line: html.slice(at, html.indexOf("</div>", at)) };
   };
-  const held = (mm: readonly Mark[], over: object, w: number) =>
-    foeLineHeld([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], mm, { hp: 36, block: 0, down: false, lost: false, hit: null, back: [], ...over }, { w, h: 32 }, false);
-  const signs = (["front", "lit", "night", "stuck"] as const).map((glyph): Mark => ({ glyph, n: glyph === "stuck" ? 1 : null, tip: { title: glyph, line: "" } }));
+  const mark = (glyph: Mark["glyph"], n: number | null = null, now = true): LineSign => ({ mark: { glyph, n, now, tip: { title: glyph, line: "" } } });
+  const status = (glyph: string, n: number): LineSign => ({ chip: { glyph, n, tip: "" } });
+  const glyphOf = (x: LineSign): string => ("mark" in x ? x.mark.glyph : "chip" in x ? x.chip.glyph : "sign");
+  const left = { hp: 36, block: 0, down: false, lost: false, hit: null, back: [] };
 
-  it("draws every sign while they are read at their size, and leaves those with no number to the hover when they are not", () => {
-    expect(foeLineHeld([], signs, null, { w: 208, h: 32 }, false)).toEqual({ shown: signs, folded: [], u: 0.8 });
-    const all = lineScale(foeLineItems([{ glyph: "cracks", n: 2, tip: "" }, { glyph: "rise", n: 4, tip: "" }], signs, { hp: 36, block: 0, down: false, lost: false, hit: [{ n: 6, times: 1, glyph: "hit" } as never], back: [] }, false), { w: 208, h: 32 }, false, READ);
-    const now = held(signs, { hit: [{ n: 6, times: 1, glyph: "hit" }] }, 208);
-    expect(all).toBeLessThan(READ_SCALE);
-    expect(now.u).toBeGreaterThan(all);
-    expect(now.u).toBeGreaterThanOrEqual(READ_SCALE);
-    expect(now.folded.map((k) => k.glyph)).not.toContain("stuck");
-    expect([...now.shown, ...now.folded].map((k) => k.glyph).sort()).toEqual(signs.map((k) => k.glyph).sort());
+  // 2026-12-23, as asked: "under its feet health and at most the marks that change something this turn; everything else opens
+  // with a press or the pointer on the foe".
+  it("draws the signs that change something this turn and counts the rest, however much room there is", () => {
+    const held = foeLineHeld([status("rise", 4), status("cracks", 2), mark("front", null, false), mark("lit", null, false), mark("stuck", 1)], null, { w: 900, h: 32 }, false);
+    expect(held.shown.map(glyphOf)).toEqual(["cracks", "stuck"]);
+    expect(held.folded.map(glyphOf)).toEqual(["rise", "front", "lit"]);
+    expect(held.u).toBe(LINE_U);
+  });
+
+  it("leaves more of them to the count where they would not be read at their size, and never what the row leaves of it", () => {
+    const signs = [status("cracks", 12), status("ravenous", 3), mark("snap", 6), mark("reach"), mark("closing", 3), mark("stuck", 2)];
+    for (const [w, phone] of [[208, false], [150, false], [94, true], [74, true]] as const) {
+      const held = foeLineHeld(signs, { ...left, bite: 12, hit: [{ n: 6, times: 2, glyph: "hit" } as never] }, { w, h: phone ? 22 : 32 }, false, () => true, phone);
+      expect(held.u, `${w} wide`).toBeGreaterThanOrEqual(phone ? LINE_U : READ_SCALE);
+      expect(held.after!.hp).toBe(36);
+      expect(held.folded.length, `${w} wide`).toBeGreaterThan(0);
+      expect([...held.shown, ...held.folded].map(glyphOf).sort()).toEqual(signs.map(glyphOf).sort());
+      const row = foeLineItems(held, false, () => true, phone).map((f) => f(held.u, phone ? 0 : READ));
+      expect(row.reduce((a, x) => a + x + LINE_GAP, -LINE_GAP), `${w} wide`).toBeLessThanOrEqual(w);
+    }
   });
 
   // Regression (a fresh player, 2026-12-22): the Mason's Rise, his Cracks and "→ 545, 16, −144" stood on his plate at half
   // the size of the others'.
-  it("reads a boss's line at its size at 1728 by 934, his Rise, his Cracks and what the row leaves of him", () => {
+  it("reads a boss's line at its size at 1728 by 934, his Cracks and what the row leaves of him", () => {
     const b = boxFor({ w: 1728, h: 934 });
     if (!b.ok) throw new Error("no box");
     const plate = fightLayout(b.box, [1, 2], 0, 5, 8, { heavy: [false, true] }, 2).figures[2]!.plate;
-    const marks = (["front", "stuck", "reach"] as const).map((glyph): Mark => ({ glyph, n: glyph === "stuck" ? 8 : null, tip: { title: glyph, line: "" } }));
-    const line = foeLineHeld([{ glyph: "rise", n: 3, tip: "" }, { glyph: "cracks", n: 144, tip: "" }], marks, { hp: 545, block: 16, down: false, lost: false, hit: null, back: [], bite: 144 }, statusLine(plate), false);
+    const line = foeLineHeld([status("rise", 3), status("cracks", 144), mark("front", null, false), mark("stuck", 8), mark("reach")], { hp: 545, block: 16, down: false, lost: false, hit: null, back: [], bite: 144 }, statusLine(plate), false);
     expect(line.u).toBeGreaterThanOrEqual(READ_SCALE);
-    expect(line.shown.map((k) => k.glyph)).toContain("stuck");
+    expect(line.shown.map(glyphOf)).toContain("stuck");
   });
 
   it("keeps its numbers and what the row laid makes of it, says how many signs it leaves out, and lists them in its hover and in the figure's", () => {

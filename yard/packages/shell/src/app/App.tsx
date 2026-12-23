@@ -411,6 +411,7 @@ export function App() {
   const bleeds = store.game.stage.bleeds === true;
   const { w: windowW } = useViewport();
   const f = useMemo(() => (fits === null || !bleeds ? fits : withBleed(fits, windowW)), [fits, bleeds, windowW]);
+  store.box = f;
   // Keys go nowhere while the window asks: the page under the ask is out of sight.
   const asking = useRef(false);
   asking.current = ask !== null;
