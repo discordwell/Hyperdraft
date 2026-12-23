@@ -14,7 +14,7 @@
 // `BeastSound`. This file is pure: the client imports it, and the report reads it through table.ts.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { Beat, BedAt, PageKind, SoundAsk } from "../../../packages/shell/src/game.ts";
+import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
@@ -25,7 +25,7 @@ import type { BedId } from "./beds.ts";
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
 export const SOUNDS = [
   // The hand
-  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent",
+  "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
   "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
@@ -44,7 +44,7 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // The interface
-  "ui.full", "ui.dud",
+  "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
 export type BeastSound = (typeof SOUNDS)[number];
 
@@ -307,6 +307,16 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
  */
 export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
   return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
+}
+
+/**
+ * The player's own hand on a page (packages/shell/src/game.ts `GameAudio.touch`; 2026-12-23): a card up off the table and
+ * back in its place, a control pressed, and one that takes no press now. What a press then does has its own cues.
+ */
+export function touchSound(what: Touch, kind: Touched["kind"]): BeastSound | null {
+  if (what === "over") return null;
+  if (kind === "control") return what === "press" ? "ui.press" : what === "refused" ? "ui.shut" : null;
+  return what === "lift" ? "card.lift" : what === "press" ? "ui.press" : "card.back";
 }
 
 // ---- the beds ------------------------------------------------------------------------------------------------------

@@ -7,6 +7,7 @@ import { beadle } from "./foes/beadle.ts";
 import { greatBell } from "./foes/bell.ts";
 import { bellows } from "./foes/bellows.ts";
 import { bollard } from "./foes/bollard.ts";
+import { catfish } from "./foes/catfish.ts";
 import { chorister } from "./foes/chorister.ts";
 import { clam } from "./foes/clam.ts";
 import { deadLight, deadLightLit, keeper } from "./foes/deadlight.ts";
@@ -42,7 +43,7 @@ type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly
 const BODIES: Readonly<Record<string, Made>> = {
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
-  wright: { build: shipwright, inside: true },
+  wright: { build: shipwright, inside: true }, catfish: { build: catfish, inside: true },
   wax: { build: acolyte, inside: true }, leech, beadle: { build: beadle, inside: true }, stone: { build: gargoyle, inside: true },
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, verger: { build: verger, inside: true }, bell: { build: greatBell, inside: true },

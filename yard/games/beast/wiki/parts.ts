@@ -5,7 +5,7 @@
 // Every figure is read from the pack: the economy, the map's kinds, the cage's step pay and each thing's cage data.
 
 import type { CaseDef, EnemyDef, Game, RunState } from "../../../packages/core/src/index.ts";
-import { orList } from "../../../packages/core/src/index.ts";
+import { caseSlots, orList } from "../../../packages/core/src/index.ts";
 import type { OwnPart, OwnStop } from "../../../packages/wiki/src/own.ts";
 import { pageRules } from "../content/act3/things.ts";
 import { caseDataOf, hidersIn, thingDataOf } from "../mechanics/cage/data.ts";
@@ -14,7 +14,8 @@ import { paysWords, stepOf } from "../mechanics/cage/steps.ts";
 import { numberWord, rungPays } from "../mechanics/cage/words.ts";
 import type { OneHand, Rung } from "../mechanics/types.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { share } from "./pack.ts";
+import { hardPushIn } from "../mechanics/cage/port.ts";
+import { hardMore, share } from "./pack.ts";
 
 const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 /** A name after "a", by its sound: "an Office Security", "a Night Guard" (W1 r2, looker-rules F13: "a Office Security"). */
@@ -33,7 +34,7 @@ const thingSaid = (game: Game, id: string): string => {
 
 /** The ids of every thing a case's room holds: its first wave's, every later wave's, and what its calls bring in. */
 function roomOf(game: Game, c: CaseDef): string[] {
-  return [...new Set([...c.enemies, ...c.waves.flatMap((w) => [...w.enemies])].map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []))];
+  return [...new Set(caseSlots(c).map((s) => s.enemy as string).concat(caseDataOf(game, c.id).calls ?? []))];
 }
 
 /** What a step pays, as its line on the fight's screen says it, before the fight (a tip's card where none is left is said too). */
@@ -156,11 +157,22 @@ function hidesIn(game: Game, id: string): string[] {
     .map((c) => c.name);
 }
 
+/** What it pushes with on Hard, where that is more, and in which acts where it is met in others too. */
+function hardPushSaid(game: Game, id: string, push: number): string {
+  const met = Object.values(game.content.cases).filter((c) => roomOf(game, c).includes(id));
+  const harder = met.filter((c) => hardPushIn(game, c, push) > 0);
+  const by = new Map(harder.map((c) => [c.act, push + hardPushIn(game, c, push)]));
+  if (by.size === 0) return "";
+  const elsewhere = new Set(met.map((c) => c.act)).size > by.size;
+  const same = new Set(by.values()).size === 1;
+  return ` On Hard it pushes with ${same ? `${[...by.values()][0]!}${elsewhere ? ` in ${and([...by.keys()].map((a) => `Act ${a}`))}` : ""}` : and([...by].map(([a, n]) => `${n} in Act ${a}`))}.`;
+}
+
 /** A thing's own part: what it asks (cage/foes), how hard it pushes in the cage, its class, whether it hides, and its count. */
 export function enemyParts(game: Game, enemyId: string): OwnPart[] {
   const t = thingDataOf(game, enemyId);
   if (t === null) return [];
-  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}. Its class is ${cap(t.cls)}.`];
+  const lines = [...ruleOf(enemyId), ...pageRules(enemyId), `In the cage it pushes the bars with ${t.push}.${hardPushSaid(game, enemyId, t.push)} Its class is ${cap(t.cls)}.`];
   if (t.hides === true) lines.push("It hides: its intent shows once a card is aimed at it.");
   else {
     const rooms = hidesIn(game, enemyId);
@@ -285,6 +297,7 @@ export function runParts(game: Game): OwnPart[] {
         `On Hard, a thing whose role is Hard fight or Boss has ${pct(eco.hard.eliteBossHp)} of its nerve, rounded up. Every other thing keeps its nerve, in a Hard fight or a boss's fight too.`,
         ...(junk === undefined ? [] : [`Your deck also holds ${junk}, which the Shop never takes out.`]),
         `Between the acts you heal ${pct(eco.bossHealMissing.hard)} of the health you are missing, not ${pct(eco.bossHealMissing.regular)}.`,
+        ...hardMore,
       ],
     },
     ...hardRules(game),
