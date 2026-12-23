@@ -24,7 +24,7 @@ it("every text has its numbers", () => {
   expect(textOf(GROWN.boa, "metal")).toBe("Each turn it holds the same ship, its grip there doubles, up to four times as much. It squeezes only when it lets go: twice the sum of all those turns.");
   expect(textOf(GROWN.boa, null)).toBe("Each turn on the same ship, its grip there squeezes and catches twice as hard, up to four times. It still tires.");
   expect(textOf(GROWN.lastGasp, "metal")).toBe("While its grip is down to 1, it holds and squeezes with 7. Comes with a grip of 1.");
-  expect(textOf(GROWN.fatLip, "metal")).toBe("A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow, not smaller. Each costs this hand 2 grip. The ship that struck loses half of its blow, too.");
+  expect(textOf(GROWN.fatLip, "metal")).toBe("A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand 2 grip. The ship that struck loses half of its blow, too.");
   expect(textOf(GROWN.hush, "own")).toBe("While it holds, a ship that has stayed caught three turns is out of the fight.");
   expect(textOf(GROWN.hush, "metal")).toBe("While it holds: when every ship has stayed caught two turns running, she has won. One turn is enough if no ship was hurt that turn.");
 });

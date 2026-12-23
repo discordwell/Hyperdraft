@@ -330,7 +330,7 @@ export const heaveHo = part({
 export const fatLip = part({
   id: "fatLip", name: "Callus", family: "grown", rarity: "uncommon", looks: "tongue", grip: 3, places: 1, n: { cost: 1, share: 2 },
   // By half of a blow, not all of it: the grip it costs is no price (asked for so, 2026-12-23).
-  text: "A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow, not smaller. Each costs this hand {cost} grip.",
+  text: "A blow on a ship, container, wreck or missile it holds makes it larger by half of the blow. Each costs this hand {cost} grip.",
   job: "turns being struck into a number",
   on: {
     stop: (_c, _a, n, h) => {
