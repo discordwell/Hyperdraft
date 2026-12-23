@@ -46,10 +46,10 @@ export function makeRoad(table, toy, words) {
 
   /** What a stop gives, and how. First who is there, then one column for each thing. */
   function gives(q) {
-    const row = (how, what) => `<p><i>${how}</i>${what}</p>`, is = (name, more = '', who = '') => `<div><h3>${name}${more ? ` <span>${more}</span>` : ''}</h3>${who ? `<p class="who">${who}</p>` : ''}</div>`, says = (id) => `${esc(fight(id).name)}. ${esc(fight(id).about)}`
+    const row = (how, what, cls = '') => `<p${cls && ` class="${cls}"`}><i>${how}</i>${what}</p>`, is = (name, more = '', who = '') => `<div><h3>${name}${more ? ` <span>${more}</span>` : ''}</h3>${who ? `<p class="who">${who}</p>` : ''}</div>`, says = (id) => `${esc(fight(id).name)}. ${esc(fight(id).about)}`
     const pay = ({ steel, mended }) => row('Cut out of the wrecks', `${steel} steel`) + ((n) => (n ? row('Mended', `${n} hull`) : ''))(s.hard === 'hard' ? mended : REGULAR.mended)
     /** A captain before he is met: his ship, his parts, his deck; what he leaves; and what a match with him would cost her as she is. */
-    const him = (id, how, { offer, ...pays }) => { const c = R.captain(id), g = guessed(id); return `${is(esc(c.name), how, esc(c.about))}<p class="ship"><b>${c.hull}</b> hull${c.parts.map((p) => `<span>${esc(part(p).name)}</span>`).join('')}</p>${decked(c.deck)}${g ? row('For her as she is', g) : ''}${row('One of three, or none', `Cards out of his deck, ${offer.best === offer.cards ? 'the rarest he has' : 'his rarest always among them'}`)}${c.parts.length ? row('And off his ship, or not', c.parts.map((p) => `<b>${esc(part(p).name)}</b>. ${esc(part(p).text)}`).join(' ')) : ''}${pay({ mended: 0, ...pays })}` }
+    const him = (id, how, { offer, ...pays }) => { const c = R.captain(id), g = guessed(id); return `${is(esc(c.name), how, esc(c.about))}<p class="ship"><b>${c.hull}</b> hull${c.parts.map((p) => `<span>${esc(part(p).name)}</span>`).join('')}</p>${decked(c.deck)}${g ? row('For her as she is', g) : ''}${row('One of three, or none', `Cards out of his deck, ${offer.best === offer.cards ? 'the rarest he has' : 'his rarest always among them'}`)}${c.parts.length ? row('And off his ship, or not', c.parts.map((p) => `<b>${esc(part(p).name)}</b>. ${esc(part(p).text)}`).join(' '), 'off') : ''}${pay({ mended: 0, ...pays })}` }
     if (q.kind === 'fight') return `${is('Short fight', trade(q.trade), says(q.id))}${row('One of three, or none', `Cards, all ${trade(q.trade)}`)}${pay(FIGHT)}`
     if (q.kind === 'captain') return him(q.id, 'Captain', CAPTAIN)
     if (q.kind === 'signal') return `${is(esc(SIGNALS[q.signal].name))}${Object.values(SIGNALS[q.signal].choices).map((c) => { const t = told(c, T.trades); return row(esc(c[0]), `${Object.keys(c[1]).length ? `Costs ${esc(t.costs)}. ` : ''}Gives ${esc(t.gives)}.`) }).join('')}`
@@ -206,7 +206,7 @@ export function makeRoad(table, toy, words) {
   function tip() {
     const e = sheet.querySelector('.tip'); if (!e) return; if (!over || sailing) { e.hidden = true; return }
     const [at, l] = over.split('.').map(Number), q = R.stopAt(s, at, l), { course: c } = R.see(s), alter = at === s.at + 1 && s.ordered !== null && c.nexts.includes(l) && l !== s.ordered
-    e.innerHTML = `${gives(q)}${q.id && q.kind !== 'fight' ? (phone ? `<button data-road="view:him.${esc(q.id)}">His cards</button>` : `<p class="hint">${sheet.querySelector(`[data-stop="${over}"][data-road]`) ? 'Press C' : 'Click him'} to read his cards</p>`) : ''}${alter ? `<p class="bad"><i>Instead</i>She is on her way to another stop. To turn her here costs ${TURNED.hull} hull.</p>` : ''}`; e.hidden = false
+    e.innerHTML = `${gives(q)}${q.id && q.kind !== 'fight' ? (phone ? `<button data-road="view:him.${esc(q.id)}">His cards</button>` : `<p class="hint">${sheet.querySelector(`[data-stop="${over}"][data-road]`) ? 'Press C' : 'Click him'} to read his cards</p>`) : ''}${alter ? `<p class="bad"><i>Instead</i>She is on her way to another stop. To turn her here costs ${TURNED.hull} hull.</p>` : ''}`; const his = e.querySelector(':scope>button'); if (his) e.querySelector('div').append(his) /* under his name, where a phone never cuts it off */; e.hidden = false
   }
 
   // ------------------------------------------------ going on
