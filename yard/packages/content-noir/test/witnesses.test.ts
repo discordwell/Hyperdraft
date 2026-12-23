@@ -287,10 +287,10 @@ describe("Old Tuesday", () => {
   const game = telling("old-tuesday");
   const hp = (s: GameState): number => enc(s).enemies[0]!.hp;
 
-  it("a case starts and stays at five Drunk, whatever would sober him up", () => {
+  it("a case starts and stays at seven Drunk, whatever would sober him up", () => {
     let s = start(game, { case: "verify_quiet", deck: Array<string>(12).fill("verify_tap") });
     for (let i = 0; i < 3; i++) {
-      expect([enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([5, 5]);
+      expect([enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([7, 7]);
       s = end(game, s);
     }
   });
