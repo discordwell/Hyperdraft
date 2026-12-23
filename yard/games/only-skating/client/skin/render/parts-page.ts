@@ -3,6 +3,7 @@ import { machine } from '../../machine.ts';
 import { machineAt } from '../machine.ts';
 import { type PartShot, drawCutout, drawPart } from '../partkit.ts';
 import { HIDE_SHOTS } from '../hideshots.ts';
+import { KERB_SHOTS } from '../kerbshots.ts';
 import { FRAME_SHOTS } from '../frameshots.ts';
 import { PART_SHOTS } from '../partshots.ts';
 import { GIFT_SHOTS, drawGift } from '../giftshots.ts';
@@ -18,8 +19,8 @@ function drawMachine(to: T.WebGLRenderer, fed: boolean, wide: number): void {
   made.root.traverse((o) => { if (o instanceof T.Mesh && (o.material as T.Material).blending === T.AdditiveBlending) o.visible = false; });
   lens.position.set(-120, 90, 590); lens.lookAt(0, 57, 0); to.setSize(wide, Math.round(wide*125/140), false); to.setClearColor(0, 0); to.clear(); to.render(scene, lens);
 }
-/** What stands in a Stash, and what the frame is made of, cut out: on a clear canvas of its own. */
-const CUTOUTS: Readonly<Record<string, PartShot>> = { ...HIDE_SHOTS, ...FRAME_SHOTS };
+/** What stands in a Stash and what the frame round a page is made of, cut out: on a clear canvas of its own. */
+const CUTOUTS: Readonly<Record<string, PartShot>> = { ...HIDE_SHOTS, ...KERB_SHOTS, ...FRAME_SHOTS };
 let clear: T.WebGLRenderer | null = null;
 /** Draws a part's, a gift's or a cut-out's picture at three times its size and prints it down, as a WebP no heavier than `most` bytes. */
 function draw(id: string, size: number, most: number): string {
