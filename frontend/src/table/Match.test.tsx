@@ -169,6 +169,28 @@ describe('a match in the page', () => {
       expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6']);
     });
 
+    it('through a blow that ends the match', async () => {
+      moved = page([step(1, hit(0), { kind: 'attack', source: 'bolt', targets: ['imp'] }), step(2, hit(0), { by: null, kind: 'over', label: 'life' })], { turn: null, moves: [], over: { won: true, cause: 'life', turns: 9 } });
+      const { said, end } = await aim(hit(0));
+      letGo();
+      await is('0');
+      end();
+      expect(said.filter((s) => !/^[1-8]$/.test(s))).toEqual(['9', '9 (0)', '0']);
+    });
+
+    it('and is not there again when the move is taken back', async () => {
+      moved = page([step(1, hit(6), { kind: 'attack', source: 'bolt', targets: ['imp'] })], { moves: [MOVES[2]], undo: { can: true, why: null } });
+      const { said, end } = await aim(hit(6));
+      letGo();
+      await is('6');
+      moved = page([step(2, board(), { kind: 'undo', undoes: 1 })]);
+      fireEvent.click(await screen.findByText('Undo'));
+      await is('9');
+      await waitFor(() => expect(screen.getByLabelText('Bolt').dataset.can).toBe('use'));
+      end();
+      expect(said.filter((s) => s !== '8' && s !== '7')).toEqual(['9', '9 (6)', '6', '9']);
+    });
+
     it('and goes when it comes otherwise, or when the move is refused', async () => {
       moved = page([step(1, board())], { moves: [strike, MOVES[2]] });
       const { said, end } = await aim(hit(6));

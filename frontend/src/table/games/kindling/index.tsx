@@ -2,6 +2,7 @@
 import { defineGame } from '../../module';
 import { beat } from './beat';
 import { DeckFace, DoorPicture } from './Door';
+import { Ending } from './Ending';
 import { isNarrow } from './layout';
 import lesson from './lesson.json';
 import { Lights, Shadows } from './Screens';
@@ -49,6 +50,7 @@ export default defineGame<KinBoard>({
   ends: () => 1000, // whoever lost falls first (kindling.css: a match ends)
   tell,
   Story,
+  Ending,
   reads: (step) => step.kind !== 'feed', // it burns, and what it says does not matter
   modeName,
   pickWord: (m) => (/^(open|promote)$/.test(m.kind) ? 'To the front' : m.label),
