@@ -2,6 +2,7 @@
 // and `far` is what comes of it: small, dry, with nothing of her steel behind it. Nothing that is seen to happen is silent, and nothing far is loud. Between two turns there is only the bed. How each thing sounds by itself is metal.js; here is what is heard when, how loud, and from where in her.
 // Silent, and not even begun, until hear(true).
 import { BANK, RATE, TAIL, tail } from './metal.js'
+import { ROUND, singer } from './sings.js'
 
 let A = null, told = null, on = false, made = {}, last = {} // told: the second it is, where the clock of the context does not say so (play/_bench/sound.mjs)
 let master, sets, bed, page, acts, act = 0, set = [1, 1] // sets: before everything else, how loud whoever plays has made all that is heard but the bed, and the bed: `set`, 1 is as it was made. acts: two of them, so that what is cut off dies in the one while the next begins in the other
@@ -12,13 +13,13 @@ const gain = (k, to) => { const g = A.createGain(); g.gain.value = k; if (to) g.
 const LOUD = 0.9 // the master level
 /** How loud each thing is as a whole, in dB: the one place to make one of them louder or softer. In this order: bed < page < launch < gun < full side < torpedo in the hull < ram < the end; play/_bench/sound.mjs measures it */
 const LEVEL = {
-  bed: 11.7, loads: 11.1, groan: 1.1,
-  'sails on': 12.8, 'sails into': 2.8, 'sails first': -1.5, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10,
+  sings: -2, bed: 6.7, loads: 11.1, groan: 1.1,
+  'sails on': 9.8, 'sails into': 0.8, 'sails first': -3, 'lands yard': -0.1, 'lands wreck': 4.1, 'lands quiet': -2.2, 'lands signal': 14.6, steel: 14.6, clank: 5.5, raps: 10,
   laid: 14.6, taken: 16.2, dead: 14.5, turn: 2.5, pressed: 17, lifted: 17.6, drawn: 13.1, spent: 8.6,
   'far goes': 12.3, 'far turns': 15.1, 'far shot': 10.8, 'far gun': 11.8, 'far hit': 12.6, 'far stopped': 16.8, 'far held': 16.9, 'far in': 15.7, 'far lost': 15.3, 'far breaks': 21.6, 'far dries': 11.5, 'far sweeps': 16.3, 'far blunt': 16, 'far blown': 9.3, runs: 11.6, 'stops his': 18.1, 'stops hers': 14.6,
-  'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 7.1, 'leaves ship': 7, 'leaves torpedo': 3.2, home: 9.5, mends: 5.3,
+  'lies gun': 8.4, 'lies again': 7.2, 'lies torpedo': 13.4, 'lies ship': 14.7, lid: 5.9, 'leaves flight': 6.6, 'leaves ship': 7, 'leaves torpedo': 2.5, home: 9.5, mends: 5.3,
   aims: 8.7, 'gun 1': 3.6, 'gun 2': 1, 'gun 3': -3,
-  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -3.4, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
+  'knock shots': 10.6, 'knock gun': 18.2, 'knock torpedo': 6.3, 'knock torpedo into': -9.3, 'knock ice': -4.1, held: 3.2, 'out shots': 1.6, 'out gun': -1.9, 'out torpedo': -4, 'out torpedo into': -8.6, 'out ice': -4.1, 'out ram': -5.6,
   'strip hers': 4.1, 'strip his': 14.4, ice: 4.2, crush: -0.5, comes: -1, board: 6.1, holds: -2.1, ram: -4.8, won: -2.5, lost: -6.5,
 }
 /** what else decides which row it is */
@@ -33,7 +34,9 @@ export function build(ctx, { at = null, work = slowly } = {}) {
   wall.curve = Float32Array.from({ length: N }, (_, i) => { const v = (i / (N - 1) * 2 - 1) * 2, a = Math.abs(v); return Math.sign(v) * (a < 0.7 ? a : 0.7 + 0.14 * Math.tanh((a - 0.7) / 0.14)) }); const deep = A.createBiquadFilter(); deep.type = 'highpass'; deep.frequency.value = 36; deep.Q.value = 0.7; deep.connect(press); master = gain(0, deep); press.connect(gain(0.5 * UNDO, wall)); wall.connect(A.destination)
   sets = set.map((v) => gain(v, master)); acts = [0, 1].map(() => { const out = gain(1, sets[0]), room = A.createConvolver(), steel = A.createBiquadFilter(); steel.type = 'highpass'; steel.frequency.value = 95; steel.Q.value = 0.5; steel.connect(room); room.normalize = false; room.connect(gain(0.42, out)); const act = { out, into: gain(1, out), steel, room, live: new Set() }, both = [gain(1, act.into), gain(1, steel)]; act.low = { into: both[0], steel: both[1], both, live: act.live }; return act })
   bed = gain(1, sets[1]); page = { into: gain(1, sets[0]), live: new Set(), get steel() { return acts[act].steel } }; if (told !== null) { on = true; master.gain.value = LOUD }
+  song = singer({ A, made, out: gain(times(LEVEL.sings), bed), lowest: TONE * (1 + 0.06 * (r() - 0.5)), now: () => now() + shift, ahead: told === null ? 4 : ROUND }); if (told === null) setInterval(song.fill, 1000)
   const t = tail(), jobs = BANK.map(({ name, make }) => { const all = make(), step = () => { const { done, value: x } = all.next(); if (!done) return void jobs.unshift(step); const b = A.createBuffer(1, x.length, RATE); b.copyToChannel(x, 0); (made[name] ??= []).push(b); if (LAYERS[name]) begins(name, b) }; return step })
+  if (sung) voice.plays(...sung)
   jobs.splice(20, 0, ...t.jobs, () => { const b = A.createBuffer(2, Math.round(TAIL * A.sampleRate), A.sampleRate); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c), x = t.out[c], k = RATE / A.sampleRate; for (let i = 0; i < d.length; i++) { const u = i * k, j = Math.floor(u); d[i] = ((x[j] ?? 0) * (1 - u + j) + (x[j + 1] ?? 0) * (u - j)) * Math.sqrt(k) } } for (const a of acts) a.room.buffer = b })
   work(jobs); return master
 }
@@ -53,6 +56,12 @@ export function hear(yes) {
 }
 /** A page nobody looks at is silent, and one that is switched off costs nothing */
 const wake = () => { if (on && !document.hidden) void A.resume?.(); else if (document.hidden) void A.suspend?.(); else setTimeout(() => { if (!on) void A.suspend?.() }, 200) }
+
+/** Her lowest tone, in hertz. It is a little another one each time the page is opened, as everything of hers is */
+const TONE = 52
+let song = null, sung = null // what is asked for before there is anything to play it with is kept
+/** How a captain's engines strike when he comes for her: how many strokes, how far apart, how deep. It is his own, and the same every time one meets him */
+const stroked = (who) => { const h = [...who].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); return { n: 2 + h % 3, gap: 0.40 + 0.07 * ((h >>> 4) % 4), rate: 0.74 + 0.08 * ((h >>> 7) % 5) } }
 
 /** One thing is heard. at: in so many seconds; k: how loud; rate: larger or smaller than it was made; p: from the left (-1) to the right of the picture; wet: how much of it goes into the steel; low, high: only what is below or above. Never one of the last two, and never quite as it was: a little larger or smaller, a little brighter or duller, and what is heard every turn differs more than what is rare. */
 function play(name, { at = 0, k = 1, rate = 1, p = 0, wet = 0.5, low = 0, high = 0, onto = lies ? acts?.[act].low : acts?.[act] } = {}) {
@@ -83,7 +92,7 @@ const later = (n, f) => { for (let i = 0; i < n; i++) f(i) }
 /** rounds that never stop, each with a level of its own and a ceiling over it */
 const LAYERS = { low: 900, hum: 900, limp: 1400, strains: 2200, loads: 240, dust: 5200, sand: 5200, pull: 1500 }, layers = {}
 /** Where she is, by acts, and only the bed says it: how much of her low and of her hum is left there, how fast she runs, and what there is besides. In the Outer Ring there is nothing but her; in the Dense Ring small things run along her skin; at the Inner Edge she works against what pulls at her */
-const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.12, pull: 0 }, { low: 0.75, hum: 0.45, rate: 0.84, dust: 0, pull: 0.34 }]
+const PLACES = [{ low: 1, hum: 1, rate: 1, dust: 0, pull: 0 }, { low: 0.9, hum: 0.9, rate: 1.04, dust: 0.2, pull: 0 }, { low: 0.75, hum: 0.45, rate: 0.84, dust: 0, pull: 0.38 }]
 const STRAINS = 0.3 // how loud the high of a waiting swing is beside the low of it
 let she = { run: 0, swing: 0, q: 0, dead: false }, place = 0, loads = 0, creaks = null
 function begins(name, b) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = gain(0, bed); s.buffer = b; s.loop = true; f.type = 'lowpass'; f.frequency.value = LAYERS[name]; f.Q.value = 0.4; s.connect(f); f.connect(g); s.start(now(), r() * b.duration); layers[name] = { s, f, g }; stands(1.2); if (name === 'loads') { const turns = loads; loads = 0; voice.loads(turns) } }
@@ -107,6 +116,8 @@ export const voice = {
   },
   /** Which act it is, 0 to 2 */
   world(act) { if (place === act || !PLACES[act]) return; place = act; if (A) stands(1.4) },
+  /** What she sings, by where she is: a score of sings.js, 'won' or 'lost' for how it ends, null for nothing. It fades over, and a place goes on where it was when one was there last. near: how near he is, 0 to 1; who: his name, which are his strokes; later: in so many seconds */
+  plays(what, near = 0, who = '', later = 0) { sung = [what, near, who]; wait(later, () => song?.plays(what, near, who ? stroked(who) : null)) },
   /** She goes from one place to another and the eye goes with her, in so many seconds: one stroke of her engines, there from the first moment and over when she has come, and never two. how: a row of WAYS */
   sails(sec, how = 'on') { const { k, high, top, gives } = WAYS[how]; under(sec, k, high, top); if (gives) play(how === 'first' ? 'moan' : 'groan', { at: sec * (top - 0.42), k: gives, rate: how === 'first' ? 0.72 : 0.8, wet: 0.9, low: 1800 }) },
   /** She has come to a stop, and what is there touches her. kind: as the map names it; in a fight it is the fight that does */
@@ -205,9 +216,9 @@ export const voice = {
   },
   /** It is stopped, before it was there. his: that is what she waited for, and for a moment nothing else out there is heard; hers: it is only gone */
   stops(p, his = true, slow = false) { if (!A) return; far.none = now() + shift + 0.6; play('snapped', his ? { k: 0.42, rate: slow ? 0.76 : 1, p, wet: 0.10 } : { k: 0.12, rate: 0.86, p, wet: 0, low: 1100 }) },
-  /** He has turned and comes for her. Until now he was light; from now on what his engines throw lands on her plates: a few heavy strokes, each nearer, then they run together, and it is over. Once in a match. who: his name; how many strokes, how far apart and how deep is his own, and the same every time one meets him */
+  /** He has turned and comes for her. Until now he was light; from now on what his engines throw lands on her plates: a few heavy strokes, each nearer, then they run together, and it is over. Once in a match. who: his name (stroked) */
   comes(who = '', p = 0) {
-    const h = [...who].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), n = 2 + h % 3, gap = 0.40 + 0.07 * ((h >>> 4) % 4), rate = 0.74 + 0.08 * ((h >>> 7) % 5); let at = 0.5 /* her cards have come by then */
+    const { n, gap, rate } = stroked(who); let at = 0.5 /* her cards have come by then */
     later(n, (i) => { play('stroke', { at, k: 0.34 + 0.13 * i, rate, p: p * (1 - 0.2 * i), wet: 0.45 }); at += gap * (1 - 0.08 * i) }); play('drives', { at: at - gap * 0.35, k: 0.62, rate, p: p * 0.3, wet: 0.5 })
   },
   /** What comes to him of a blow. how: his armor 'stopped' it, what lay in a bay 'held' it, or it is 'in'; lost: what lay there is gone */
