@@ -129,7 +129,9 @@ function Figure({ who, board, places, at }: { who: Who; board: McBoard; places: 
   const box = places.round(at, 16 * places.size.you, high * places.size.you);
   const out = LANES.find((n) => board.lanes[n].name === side.stands) ?? 1; // at home you stand before the hills
   const line = places.line(out);
-  const style = { ...useBox(box), ...(line !== null && { '--under': `${line + 4 - box.top - box.height}px` }) } as CSSProperties; // its number in one line with the others of the lane
+  // its number in one line with the others of the lane; seen from behind it lies on your own legs, not on who stands before you
+  const under = line !== null ? line + 4 - box.top - box.height : who === 'you' && side.stands !== 'home' && board.lanes[out].you.mobs.length ? -14 : 0;
+  const style = { ...useBox(box), '--under': `${under}px` } as CSSProperties;
   return (
     <Thing id={side.id} className="mc-body mc-figure" data-own-way="" data-kind="mob" data-side={who} label={who === 'you' ? 'You' : 'The other player'} style={style}>
       <span className="mc-plate"><Stat of={`${who}.strike`} className="mc-num mc-attack" floats={false} label="Strike"><Sign of="sword" /></Stat></span>
