@@ -53,7 +53,7 @@ const oneOfEach = (given: Partial<Record<Rarity, number>>): readonly Draw[] => e
 // ---- the maps ------------------------------------------------------------------------------------------------------------
 
 /** So many maps of each act, dealt as the run deals them: where a kind of stop stands and who is there is counted on them. */
-const DEALT = 300;
+const DEALT = 60;
 const maps = ACTS.map((_, act) => Array.from({ length: DEALT }, (_, seed) => chart(seed + 1, act)));
 const END_STOP = "end";
 const counted = (all: readonly number[]): Count => ({ least: Math.min(...all), most: Math.max(...all), mean: all.reduce((a, b) => a + b, 0) / all.length });
