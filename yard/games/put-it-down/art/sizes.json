@@ -18,11 +18,13 @@
  },
  "foe.aunt.stands": {
   "w": 96,
-  "h": 176
+  "h": 176,
+  "mid": 36
  },
  "foe.aunt.stands.waits": {
   "w": 88,
-  "h": 180
+  "h": 180,
+  "mid": 48
  },
  "foe.aunt.walks": {
   "w": 117,
@@ -42,7 +44,8 @@
  },
  "foe.boy.sits.waits": {
   "w": 87,
-  "h": 137
+  "h": 137,
+  "mid": 38
  },
  "foe.boy.slides": {
   "w": 116,
@@ -120,7 +123,8 @@
  },
  "foe.night.stands": {
   "w": 77,
-  "h": 200
+  "h": 200,
+  "mid": 43
  },
  "foe.sailor.slides": {
   "w": 151,
@@ -170,7 +174,8 @@
  },
  "foe.sitter.stands": {
   "w": 93,
-  "h": 192
+  "h": 192,
+  "mid": 43
  },
  "foe.widow.climbs": {
   "w": 82,
@@ -194,7 +199,8 @@
  },
  "foe.widow.stands": {
   "w": 64,
-  "h": 192
+  "h": 192,
+  "mid": 25
  },
  "foe.widow.stands.waits": {
   "w": 63,
