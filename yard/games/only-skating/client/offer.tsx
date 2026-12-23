@@ -183,7 +183,7 @@ function PriceRoad(props: { readonly price: DebtPrice; readonly deck: OfferProps
 }
 /** Under him, when he comes; and under him, paid. */
 const IN_EVERY = "every fight";
-const THEN_GONE = "then he's gone";
+const THEN_GONE = "gone for good";
 
 /** From him to him: an arrow the length of its room. */
 function RoadOn() {
