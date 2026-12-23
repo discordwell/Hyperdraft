@@ -1231,10 +1231,13 @@ function definingJson(game: Game, run: RunState, enc: EncounterState | null): st
 
 let comparing = true;
 
-/** Leaves the L62 comparison out, for a measure that plays thousands of fights of a pack the gates have read: it is an eighth of their time. On unless told. */
+/** Leaves the L62 comparison out for the rest of a process or thread, for a measure that plays thousands of fights of a pack the gates have read: it is an eighth of their time. On unless told. Code others call uses `uncompared`. */
 export function compareRiskWrites(on: boolean): void {
   comparing = on;
 }
+
+/** Whether it is on: the shared tests ask it of each file they have run (loops/shared-worker.ts). */
+export const comparesRiskWrites = (): boolean => comparing;
 
 /** `body` without the L62 comparison, for a copy that is thrown away: what a hook wrote there it writes again in the fight itself, where it is compared. */
 export function uncompared<T>(body: () => T): T {
