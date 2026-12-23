@@ -124,7 +124,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
     case 'off': {
       const now = e.robot ? (board.cards[e.robot] as Robot | undefined) : undefined;
       const off = (e.off ?? [e.part!]).filter((p) => now?.parts?.includes(p)), side = sideOf(board, e.robot!);
-      if (!now || !side || !off.length) return null;
+      if (!now || !side || !off.length || !off.some((p) => then.yard.includes(p))) return null; // unbolted, and nobody was hit: it goes from there to another robot, or into a hand
       if (then[side].robots.includes(e.robot!)) after(e.robot!, off);
       else { // the hit that takes them off breaks it as well, and that is seen next
         const less = (of: 'power' | 'body') => off.reduce((n, p) => n - (board.cards[p]?.[of] ?? 0), now[of]);
