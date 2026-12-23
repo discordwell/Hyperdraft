@@ -12,7 +12,7 @@ import { ask, board, end, events, K, press } from "./board.ts";
 type Seen = { readonly t: string; readonly id?: string; readonly by?: string; readonly act?: string };
 /** What a ship's line must say of a thing it does, by the event it makes. A thing that is not here is one no caught ship may do. */
 const SAID: Readonly<Record<string, RegExp>> = {
-  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i,
+  graze: /burns us/i, shot: /strikes/i, mend: /mends/i, blast: /goes off/i, call: /comes/i, dark: /light goes out/i, leave: /they leave/i,
   tidy: /passes over/i, shrug: /nothing hurts it/i, noThrowing: /forbids/i, noHolding: /forbids/i, noSqueezing: /forbids/i,
 };
 const SHOTS: readonly string[] = ["wound", "block", "blank", "unknown"];
@@ -176,4 +176,49 @@ describe("a Tagalong", () => {
     expect(press(every, "grab:a0:c0", "drop:a0").foes[1]!.hull).toBeLessThan(9);
     expect(end(press(weakest, "grab:a0:w0")).foes[1]!.hull).toBeLessThan(9);
   });
+});
+
+// The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
+describe("the Successor takes the wreck of another ship that breaks", () => {
+  const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], foes: [caught ? { kind: "relief", caught } : "relief", { kind: "picket", hull: 5 }, {}], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 });
+  const wrecks = (s: State): readonly string[] => s.things.filter((x) => x.kind === "wreck").map((x) => String(x.of));
+  it("out of the hand that broke it, and has its job from then on", () => {
+    const s = end(at(false));
+    expect([wrecks(s), s.foes[0]?.has.map((x) => x.of)]).toEqual([[], ["picket"]]);
+  });
+  it("but not while it is caught, though it has the job all the same", () => {
+    const s = end(at(true));
+    expect([wrecks(s), s.foes[0]?.has.length, s.foes[0]?.memo["job"]]).toEqual([["picket"], 0, "picket"]);
+  });
+  it("keeps it when it is caught later, and drops it as it breaks", () => {
+    const took = end(at(false)), free = took.arms.find((a) => a.on === null && !a.limp)!;
+    const held = end({ ...took, arms: took.arms.map((a) => (a.id === free.id ? { ...a, on: "f1", grip: 20 } : a)) });
+    expect(held.foes[0]?.has.length).toBe(1);
+    const worn = { ...held, foes: held.foes.map((f) => (f.id === "f1" ? { ...f, hull: 1 } : f)) };
+    expect([...wrecks(end(worn))].sort()).toEqual(["picket", "relief"]);
+  });
+});
+describe("Champions that are left alone leave a turn later", () => {
+  const leaves = (s: State): readonly boolean[] => s.foes.filter((f) => f.kind === "duellist").map((f) => f.acts.some((a) => a.t === "leave"));
+  it("shows it for a whole turn, is gone as that turn ends, caught or not, and the fight is won", () => {
+    for (const on of [{}, { a1: "f1" }]) {
+      const s = end(board({ hand: ["palm:20", "palm:20"], foes: ["duellist", { kind: "picket", hull: 5 }], on: { a0: "f2", ...on } as Readonly<Record<string, string>>, turn: 2 }));
+      expect([s.over, s.foes.map((f) => f.kind), leaves(s)]).toEqual([null, ["duellist"], [true]]);
+      const gone = end(s);
+      expect([gone.over, gone.things.filter((x) => x.of === "duellist").length]).toEqual(["won", 0]);
+    }
+  });
+  it("two of them are alone, too, and one beside any other ship is not", () => {
+    expect(leaves(end(board({ hand: ["palm"], foes: ["duellist", "duellist"] })))).toEqual([true, true]);
+    for (const other of ["cutter", "relief", "blockship"]) expect([other, ...leaves(end(board({ hand: ["palm"], foes: ["duellist", other] })))]).toEqual([other, false]);
+  });
+  it("the Successor that has its job does not", () => {
+    const s = board({ hand: ["palm"], foes: ["relief"] });
+    for (const f of s.foes) f.memo = { ...f.memo, job: "duellist" };
+    expect(end(s).foes[0]?.acts.map((a) => a.t)).toEqual(["shot", "graze"]);
+  });
+});
+it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
+  const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: 3, lights: 20 }));
+  expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
 });

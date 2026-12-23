@@ -8,7 +8,7 @@ import type { Hers } from "../../wiki/hers.ts";
 import type { Made, Step } from "../../wiki/odds.ts";
 import { EXACT_PARTS } from "../../wiki/exact.ts";
 import { RULED_PARTS } from "../../wiki/rulings.ts";
-import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, leadsTo, rankOf, signalsWith, startsWith } from "../../wiki/pages.ts";
+import { ACTS, FIGHT_RULES, PART_IDS, RULE_LIST, actsOf, carriersOf, entryAt, leadsTo, rankOf, rests, signalsWith, startsWith } from "../../wiki/pages.ts";
 import { book, nameOf, tongue } from "../../wiki/source.ts";
 import { USUAL } from "../../wiki/usual.ts";
 import { HERS_SAY, PARTS_SAY, words } from "../../wiki/words.ts";
@@ -105,7 +105,7 @@ function Side({ list }: { readonly list: readonly string[] }) {
         <tr key={id}>
           <th><To to={`c:${id}`} className="hb-row"><PartArt id={id} /><span><b>{nameOf(id)}</b><small><Grain rarity={cards[id]?.rarity ?? ""} /><OnNow id={id} />{startsWith(id) > 0 && !hers?.parts.has(id) && <span>{PARTS_SAY.has(startsWith(id))}</span>}</small></span></To></th>
           {([null, "own", "metal"] as const).map((way) => <td key={`${way}`}>{way === null || tongue.more(id) ? <span className="hb-way-line"><Weighs id={id} way={way} size={14} /><span><Changed id={id} way={way} /> <OnNow id={id} way={way} /></span>{way !== null && <Mark name={way} size={16} />}</span> : null}</td>)}
-          <td className="hb-from">{sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
+          <td className="hb-from">{rests(id) ? PARTS_SAY.restsShort : sourcesOf(id).map((s) => (s === "wreck" ? words.list(carriersOf(id).map(nameOf)) : PARTS_SAY.from[s])).join("; ")}</td>
         </tr>
       ))}</tbody>
     </table></div>
@@ -142,7 +142,7 @@ function Sources({ id }: { readonly id: string }) {
         {openSignals(id).map((s) => <li key={s}><To to={`u:${s}`} className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get(`u:${s}`)?.title}</b></To><i /><span>{PARTS_SAY.bySignal}</span></li>)}
         {bySome(id) && <li><To to="t:signal" className="hb-from-stop"><Mark name="signal" size={30} /><b>{entryAt.get("t:signal")?.title}</b></To><i /><span>{PARTS_SAY.bySome}</span></li>}
       </ul>
-      {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && !bySome(id) && <p>{PARTS_SAY.signalOnly}</p>}
+      {starts === 0 && carriers.length === 0 && rows.length === 0 && openSignals(id).length === 0 && !bySome(id) && <p>{rests(id) ? PARTS_SAY.rests : PARTS_SAY.signalOnly}</p>}
     </section>
   );
 }

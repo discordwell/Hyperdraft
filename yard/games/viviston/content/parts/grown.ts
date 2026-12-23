@@ -101,7 +101,7 @@ export const takeThis = part({
     flies: (_c, _a, _n, id) => (isWound(id) ? true : undefined),
     again: (_c, _a, _n, id) => isWound(id),
   },
-  own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it. The wound stays on her as large as it was.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
+  own: { name: "Copied Wound", grip: 4, text: "Instead: can throw a wound at a ship in the turn it grabs it. The wound stays on her as large as it was, with every other hand on it.", on: { comesBack: (_c, _a, _n, id) => (isWound(id) ? "there" : undefined) } },
   metal: {
     name: "Grafted Wound", text: "The ship takes the whole wound over: not hurt at once, it loses that much each turn that no hand is on it.",
     on: {
@@ -109,9 +109,10 @@ export const takeThis = part({
         const f = c.foe(to);
         const x = c.s.wounds[ribOf(id)]?.n ?? 0;
         if (!isWound(id) || !f || x <= 0) return undefined;
-        for (const b of c.holders(id)) c.letGo(b, "throw", id);
+        const stays = has(a, "takeThis", "own"), by = c.s.did.at(-1)?.hand;
+        for (const b of c.holders(id)) if (!stays || b.id === by) c.letGo(b, "throw", id);
         c.bleedFoe(f, x);
-        if (!has(a, "takeThis", "own")) c.close(ribOf(id), x);
+        if (!stays) c.close(ribOf(id), x);
         return true;
       },
     },

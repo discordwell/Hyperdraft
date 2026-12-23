@@ -437,6 +437,23 @@ test("four hands on one wound, and it is hit again: what it comes to and each nu
   }
 });
 
+test("a ship that draws back before its blow, and a hand on it, are taken where they are drawn", async () => {
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) {
+    const stage = up(w, h, phone), s = board({ hand: ["palm:3", "palm"], foes: [{ kind: "monitor" }, { kind: "picket", acts: [{ t: "shot", n: 9, rib: 2 }] }], on: { a0: "f2" }, turn: 3 });
+    stage.show({ see: s as unknown as Fight, next: s as unknown as Fight, played: null, clock: () => null, legal: new Set(keys(K, s)) });
+    await opens(stage);
+    for (let i = 1; i < 40; i++) frame?.(i * 60);
+    const seen = stage as unknown as { p(id: string): Spot; place(id: string): Spot; radius(id: string): number; z: number };
+    // Just inside the reach of each, on the side that it has drawn back to.
+    for (const [id, r] of [["a0", 38 * seen.z], ["f2", seen.radius("f2") + 10 * seen.z]] as const) {
+      const p = seen.p(id), q = seen.place(id), back = Math.hypot(p.x - q.x, p.y - q.y), at = { x: p.x + ((p.x - q.x) / back) * 0.95 * r, y: p.y + ((p.y - q.y) / back) * 0.95 * r };
+      expect(back, `${w}x${h}, ${id}`).toBeGreaterThan(5);
+      stage.down(at); expect(stage.under(at), `${w}x${h}, ${id}`).toBe(id); stage.cancel();
+    }
+    stage.dispose();
+  }
+});
+
 test("a note stands on no number while there is a place without one", () => {
   const page = { x: 8, y: 40, right: 836, low: 382 }, at = { x: 382, y: 222, r: 34 };
   // Over the thing it is about hangs a shot's number, and to the sides are large shapes.
@@ -455,8 +472,8 @@ async function lies(stage: Stage, s: object): Promise<void> {
   for (let i = 1; i < 5; i++) frame?.(i * 16);
 }
 
-test("the turn a light is due has a sign at the ship and a number in the bar, until the ship is caught", async () => {
-  const at = (turn: number, on: Readonly<Record<string, string>> = {}) => board({ hand: ["palm:30"], foes: ["monitor"], turn, lights: 13, on }), stage = up();
+test("the turn a light is due has a sign at the ship and a number in the bar, though the ship is caught, until it breaks", async () => {
+  const at = (turn: number, on: Readonly<Record<string, string>> = {}, grip = 30) => board({ hand: [`palm:${grip}`], foes: ["monitor"], turn, lights: 13, on }), stage = up();
   let s = at(1);
   for (let turn = 1; turn <= 3; turn++) {
     await lies(stage, s);
@@ -464,10 +481,10 @@ test("the turn a light is due has a sign at the ship and a number in the bar, un
     expect(bar).toMatchObject({ now: { lights: 13 }, goes: turn === 3 ? { lights: 12 } : {} });
     if (turn < 3) s = step(K, s, "end").state;
   }
-  const held = keys(K, s).find((k) => /^grab:.*:f1$/.test(k)) as string;
-  await lies(stage, step(K, s, held).state);
-  expect(written.some((q) => q.s.startsWith("Puts out"))).toBe(false);
-  expect(bar?.goes.lights).toBeUndefined();
+  for (const [grip, goes] of [[30, true], [90, false]] as const) {
+    await lies(stage, at(3, { a0: "f1" }, grip));
+    expect([grip, written.some((q) => q.s.startsWith("Puts out")), bar?.goes.lights]).toEqual([grip, goes, goes ? 12 : undefined]);
+  }
   stage.dispose();
 });
 
@@ -838,7 +855,7 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
     for (const t of gone) quiet.add(t);
   }
   stage.dispose();
-  for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call", "light"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
+  for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
 }, 240_000);
 
 test("a shot that a hand makes a caught ship fire at another has its line's number there, and the card says it", async () => {

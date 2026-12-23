@@ -29,7 +29,7 @@ export const usualChannels = foe({
 
 /** Whoever is sent out to whatever touched it. */
 export const clerk = foe({
-  act: 0, hull: 7, pull: 3, wreck: 4, parts: ["letterbox", "frontDoor", "wrongWayUp"], n: { hit: 3 },
+  act: 0, hull: 7, pull: 3, wreck: 4, parts: CARRIES.clerk, n: { hit: 3 },
   // What it does, and nothing else: asked for so, 2026-12-23. It never went for what had touched the Harrow.
   text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
@@ -61,7 +61,7 @@ export const properDistance = foe({
 });
 /** Each hand on it hauls in one length: its hull is how many are left. */
 export const cable = foe({
-  act: 0, hull: 6, pull: 99, wreck: 4, parts: CARRIES.properDistance, n: { haul: 1 }, meek: true, bars: 1,
+  act: 0, hull: 6, pull: 99, wreck: 4, parts: CARRIES.cable, n: { haul: 1 }, meek: true, bars: 1,
   text: "Each hand on it hauls in {haul} length a turn.",
   plan: (): readonly Act[] => [{ t: "none" }],
   // A blow or a throw would do nothing at all, and cost the hand (2026-12-22): it is not to be had.
@@ -69,7 +69,7 @@ export const cable = foe({
 });
 /** Whoever is sent out to keep us off. */
 export const porter = foe({
-  act: 0, hull: 13, pull: 6, wreck: 5, parts: ["dogLead", "coldHands", "bagOfBolts"], n: { hit: 6 },
+  act: 0, hull: 13, pull: 6, wreck: 5, parts: CARRIES.porter, n: { hit: 6 },
   text: "Strikes every turn.",
   plan: (_f, _turn, roll, n) => [{ t: "shot", rib: roll(5), n: n.hit }],
 });

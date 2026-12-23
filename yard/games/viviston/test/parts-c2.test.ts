@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { PARTS } from "../content/cards.ts";
-import { CARRIES, GIVEN, lies, mayShow, PLACED } from "../content/parts/found.ts";
+import { CARRIES, GIVEN, lies, mayShow, PLACED, rests } from "../content/parts/found.ts";
 import { SIGNALS } from "../content/signals.ts";
 import { resultOf } from "../fight/door.ts";
 import { start } from "../fight/engine.ts";
@@ -462,7 +462,7 @@ describe("where parts are found", () => {
   it("a part with a wreck of its own is on no other", () => {
     expect(shown("tinOpener")).toEqual(["port", "quiet", "graveyard", "signal"]);
     const wrecks = (id: string): string[] => Object.entries(CARRIES).filter(([, parts]) => (parts as readonly string[]).includes(id)).map(([foe]) => foe);
-    for (const [id, place] of Object.entries(PLACED)) expect(wrecks(id)).toEqual("wreck" in place ? [place.wreck] : []);
+    for (const [id, place] of Object.entries(PLACED)) expect(wrecks(id)).toEqual("wreck" in place && !rests(id) ? [place.wreck] : []);
   });
 });
 

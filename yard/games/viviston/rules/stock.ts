@@ -25,11 +25,11 @@ export function show(book: Book, s: RunState, d: Die, from: readonly string[], n
   while (out.length < n && left.length > 0) out.push(offer(book, s, d, draw(book, d, left), grown));
   return out;
 }
-/** Takes one out of `left`, each as likely as its rarity makes it. */
-function draw(book: Book, d: Die, left: string[]): string {
+/** Takes one out of `left`, each as likely as its rarity makes it, and less with each one of it that is in `deck` already. */
+function draw(book: Book, d: Die, left: string[], deck: readonly { readonly id: string }[] = []): string {
   const weight = (id: string): number => {
     const r = book.cards[id]?.rarity;
-    return isShown(r) ? book.numbers.weight[r] : 0;
+    return isShown(r) ? book.numbers.weight[r] * book.numbers.again ** deck.filter((c) => c.id === id).length : 0;
   };
   let at = d() * left.reduce((sum, id) => sum + weight(id), 0);
   const i = left.findIndex((id) => (at -= weight(id)) < 0);
@@ -44,15 +44,18 @@ function offer(book: Book, s: RunState, d: Die, id: string, grown: number): Card
 
 /**
  * What the wrecks she holds show. Those of one kind are dealt from one row of its parts: each goes on where the one before
- * it stopped, and from the end of the row at its head again. So the second first shows what the first did not.
+ * it stopped, and from the end of the row at its head again. So the second first shows what the first did not. A part she has
+ * left lying `leaves` times in this act is in no row, unless a wreck would show fewer parts without it (asked for so, 2026-12-23).
  */
 export function layWrecks(book: Book, s: RunState, held: readonly { readonly foe: string; readonly parts: readonly string[] }[], rank: Rank, more: number): Wreck[] {
-  const d = die(s.dice, "wrecks"), rows = new Map<string, { readonly row: readonly string[]; at: number }>();
-  const lay = (parts: readonly string[]): { readonly row: readonly string[]; at: number } => { const left = [...parts]; return { row: parts.map(() => draw(book, d, left)), at: 0 }; };
+  const d = die(s.dice, "wrecks"), rows = new Map<string, { row: readonly string[]; at: number }>();
+  const often = (id: string): boolean => (s.shown.left?.[id] ?? 0) >= book.numbers.leaves;
+  const dealt = (parts: readonly string[]): string[] => { const left = [...parts]; return parts.map(() => draw(book, d, left, s.deck)); };
   return held.map(({ foe, parts }) => {
-    const r = rows.get(foe) ?? lay(parts);
+    const n = Math.min(parts.length, showsOn(book, foe, rank) + more);
+    const r = rows.get(foe) ?? { row: dealt(parts.filter((id) => !often(id))), at: 0 };
+    if (r.row.length < n) r.row = [...r.row, ...dealt(parts.filter(often))];
     rows.set(foe, r);
-    const n = Math.min(r.row.length, showsOn(book, foe, rank) + more);
     return { foe, parts: Array.from({ length: n }, () => offer(book, s, d, r.row[r.at++ % r.row.length] as string, book.numbers.furthered[s.act - 1] ?? 0)), fate: null };
   });
 }

@@ -3,7 +3,7 @@
 
 import { book, tongue } from "../content/index.ts";
 import { looks, saves } from "../content/worths.ts";
-import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
+import { asked, daysCost, eatOf, freeRacks, furtherable, grafted, healOf, homeFor, joinedParts, liftOf, lookOf, rulesOf } from "../rules/reckon.ts";
 import type { Act, CardInDeck, CardOffer, RunState, Way } from "../rules/types.ts";
 
 /**
@@ -113,7 +113,9 @@ export function choose(s: RunState, legal: readonly Act[], h: Habits): string {
   const { place } = s;
   switch (place.at) {
     case "port": {
-      if (has(legal, "home") && s.deck.length > 8) return "home";
+      const leaves = homeFor(book, s);
+      // For nothing she thins her deck; for containers only if she would rather be rid of that part than have them.
+      if (has(legal, "home") && (leaves === 0 ? s.deck.length > 8 : -having(s, worst(s, h), h) > priceOf(s, leaves, h))) return "home";
       const deals = place.deals.map((d, i) => {
         const price = asked(rules, d);
         const { goods } = d;
