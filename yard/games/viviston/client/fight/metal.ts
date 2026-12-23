@@ -1,5 +1,5 @@
 // What a weapon of theirs is made of: the plates of the hull it belongs to, cut out of that ship's own picture, so that the one is coloured and worn as the other is and goes on being so when the
-// pictures change (asked for by the lead, 2026-12-23). How its parts are shaped and lit is in castings.ts.
+// pictures change (asked for so, 2026-12-23). How its parts are shaped and lit is in castings.ts.
 import { painted } from "../art.ts";
 import type { People } from "../peoples.ts";
 import { peopleOf, standIn } from "../peoples.ts";
