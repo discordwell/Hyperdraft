@@ -71,16 +71,20 @@ function pointed(rect: Rect, thing: Rect): Pick<TicketAt, "side" | "along"> {
 }
 
 /**
- * The nearest place to one of the things a step speaks of where its ticket covers nothing the player needs: every place on
- * a grid over the page, by how far it stands off, what it would rather leave in sight, and its shape; of two as good, the
- * one nearer `middle`. Null: there is none.
+ * The nearest place to one of the things a step speaks of where its ticket covers nothing the player needs, by how far it
+ * stands off, what it would rather leave in sight, and its shape; of two as good, the one nearer `middle`. The best place
+ * is always up against something or level with a thing's middle, so only those are tried. Null: there is none.
  */
-export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[], middle: number, taken: Taken, size: Size, edge: number, step: number): TicketAt | null {
+export function ticketAt(shapes: readonly TicketShape[], things: readonly Rect[], middle: number, taken: Taken, size: Size, edge: number): TicketAt | null {
   let best: { readonly cost: number; readonly rect: Rect; readonly shape: TicketShape; readonly thing: Rect } | null = null;
-  const never = [...taken.never, ...things.map((t) => grown(t, NIB + 1))];
+  const never = [...taken.never.map((r) => grown(r, 1)), ...things.map((t) => grown(t, NIB + 1))];
+  const all = [...never, ...taken.rather.map((r) => r.rect)];
+  const tried = (from: (r: Rect) => number, long: (r: Rect) => number, own: number, most: number): readonly number[] =>
+    [...new Set([edge, most - edge - own, ...all.flatMap((r) => [Math.ceil(from(r) + long(r)), Math.floor(from(r) - own)]), ...things.map((t) => Math.round(from(t) + (long(t) - own) / 2))])].filter((v) => v >= edge && v + own <= most - edge);
   shapes.forEach((shape, i) => {
-    for (let y = edge; y + shape.h <= size.h - edge; y += step)
-      for (let x = edge; x + shape.w <= size.w - edge; x += step) {
+    const xs = tried((r) => r.x, (r) => r.w, shape.w, size.w);
+    for (const y of tried((r) => r.y, (r) => r.h, shape.h, size.h))
+      for (const x of xs) {
         const rect = { x, y, w: shape.w, h: shape.h };
         for (const thing of things) {
           const gap = apart(rect, thing);
@@ -255,7 +259,7 @@ export function placeOf(step: Step, line: string, see: LessonSees, taken: Taken,
   const things = thingsOf(step, see, phone);
   const by = step === "lay" ? things.slice(0, 1) : things;
   const middle = by.reduce((sum, t) => sum + t.x + t.w / 2, 0) / Math.max(1, by.length);
-  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk), things, middle, taken, size, phone ? 6 : 14, phone ? 6 : 7);
+  return ticketAt(shapesOf(line, phone ? DRESS.phone : DRESS.desk), things, middle, taken, size, phone ? 6 : 14);
 }
 
 type LessonProps = {
