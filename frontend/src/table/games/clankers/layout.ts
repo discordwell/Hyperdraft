@@ -177,8 +177,8 @@ const AT_HOME = (hall: Hall): Floor => (hall.phone ? { lo: 12, hi: 192, low: hal
 /** Two that fight stand face to face over the yellow line, each pair in a place of its own. */
 interface Fight {
   spots: Map<string, Spot>;
-  /** Where those that do not fight have room beside their own fighters. */
-  aside: Floor;
+  /** Where those that do not fight have room beside their own fighters: the best floor first. */
+  aside: readonly Floor[];
 }
 
 /** Everyone goes to the lane nearest to his place at home (`from`). So many (`rest`) are left there on the side that has more. */
@@ -200,7 +200,7 @@ function duels(hall: Hall, attack: Attack, rest: number, from: ReadonlyMap<strin
       if (behind.low >= top && worth(h, behind) > worth(best.h, best.aside) * 1.05) best = { h, aside: behind, y: (i) => low - step * (n - 1 - i) };
     }
     lanes.forEach((_, i) => set(hall.mid, best.y(i), best.h, 200));
-    return { spots: inLanes(), aside: best.aside };
+    return { spots: inLanes(), aside: best.aside === beside ? [beside] : [best.aside, beside] };
   }
   const cols = n <= 2 ? 1 : n <= 4 ? 2 : Math.ceil(n / 3), rows = Math.ceil(n / cols), wide = [0, 470, 440, 306, 250, 210][Math.min(5, cols)] * hall.k;
   for (let row = 0; row < rows; row++) { // the back row has what does not fill one
@@ -209,7 +209,7 @@ function duels(hall: Hall, attack: Attack, rest: number, from: ReadonlyMap<strin
     for (let col = 0; col < own; col++) set(hall.mid + (col - (own - 1) / 2) * wide * side, y, Math.min(tall, wide * 0.62), wide);
   }
   const all = AT_HOME(hall);
-  return { spots: inLanes(), aside: { ...all, lo: (cols * wide) / 2 + 8 } };
+  return { spots: inLanes(), aside: [{ ...all, lo: (cols * wide) / 2 + 8 }] };
 }
 
 /** So many that attack stand together on their own ground instead of each in a lane. */
@@ -222,14 +222,14 @@ function pack(hall: Hall, attack: Attack, rest: readonly string[], theirs: numbe
   line?.spots.forEach((spot, id) => spots.set(id, spot));
   const { phone } = hall, back = phone ? hall.wall + 8 : 372;
   const wall = ranks(hall, by, rest.length, phone ? { lo: 6, hi: 128, low: back, top: hall.wall - 34, roof: hall.wall - 74, tall: 74, over: 2.3 }
-    : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112, over: 1.9 });
+    : { lo: line?.aside[0].lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112, over: 1.9 });
   nearest(rest, wall, home).forEach((spot, id) => spots.set(id, spot));
   const roof = back + (wall.length ? (phone ? 14 : 22) : phone ? 16 : -136);
-  const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
+  const lo = line ? line.aside[0].lo - 4 : hall.phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
   const goes = free.map((l) => l.attacker), hi = Math.min(850 * hall.k, Math.max(lo + 640 * hall.k, ...goes.map((id) => Math.abs((home.get(id)?.x ?? hall.mid) - hall.mid)))); // nobody goes back to attack
-  const places = ranks(hall, by, goes.length, phone ? { lo, hi: 192, low: line?.aside.low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: line ? 1.9 : undefined } : { lo, hi, low: 698, top: 440, roof, tall: 270, short: { y: 486, hi: Math.min(hi, 636 * hall.k) } });
+  const places = ranks(hall, by, goes.length, phone ? { lo, hi: 192, low: line?.aside[0].low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112, over: line ? 1.9 : undefined } : { lo, hi, low: 698, top: 440, roof, tall: 270, short: { y: 486, hi: Math.min(hi, 636 * hall.k) } });
   nearest(goes, places, home).forEach((spot, id) => spots.set(id, spot));
-  return { spots, aside: line?.aside ?? AT_HOME(hall) };
+  return { spots, aside: line?.aside ?? [AT_HOME(hall)] };
 }
 
 /** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. There may be more places than they need. */
@@ -267,7 +267,7 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
   fight?.spots.forEach((spot, id) => out.set(id, spot));
   for (const who of ['you', 'foe'] as const) {
     const home = at[who], rest = zone(who).filter((id) => !out.has(id)), fights = fight && rest.length < home.size;
-    const goes = fights ? (asideOf(hall, board, who, rest, home, fight) ?? nearest(rest, ranks(hall, who, rest.length, fight.aside), home)) : home;
+    const goes = fights ? (asideOf(hall, board, who, rest, home, fight) ?? nearest(rest, ranks(hall, who, rest.length, fight.aside[0]), home)) : home;
     for (const id of rest) out.set(id, goes.get(id)!);
   }
   return seen(hall, board, out);
@@ -308,18 +308,23 @@ export function homeward(hall: Hall, from: ReadonlyMap<string, Spot>, to: Readon
   return out;
 }
 
-/** Beside a fight whoever is not in its way stays where he is, and the others go to the nearest place that is free. Null: there is not room enough for that. */
+/** Beside a fight whoever is not in its way stays where he is, and the others go to the nearest place that is free, a smaller one only if there is no other. Null: there is not room enough for that. */
 function asideOf(hall: Hall, board: Clankers, who: Who, rest: readonly string[], home: ReadonlyMap<string, Spot>, fight: Fight): Map<string, Spot> | null {
-  const out = new Map<string, Spot>(rest.filter((id) => clear(board, id, home.get(id)!, fight.spots)).map((id) => [id, home.get(id)!]));
-  if (out.size === rest.length) return out;
-  const free = [0, 1, 2, 3].flatMap((more) => ranks(hall, who, rest.length + more, fight.aside)), goes = rest.filter((id) => !out.has(id));
-  for (const id of goes) {
-    const { x, y } = home.get(id)!, there = free.filter((spot) => clear(board, id, spot, new Map([...fight.spots, ...out]))).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
-    if (!there) return null;
-    out.set(id, there);
+  const stay = new Map(rest.filter((id) => clear(board, id, home.get(id)!, fight.spots)).map((id) => [id, home.get(id)!])), goes = rest.filter((id) => !stay.has(id));
+  if (!goes.length) return stay;
+  const free = fight.aside.flatMap((floor) => [0, 1, 2, 3].flatMap((more) => ranks(hall, who, rest.length + more, floor))), high = Math.min(...ranks(hall, who, rest.length, fight.aside[0]).map((spot) => spot.h));
+  for (const least of [0.85, 0.65]) {
+    const out = new Map(stay);
+    for (const id of goes) {
+      const { x, y } = home.get(id)!, far = (spot: Spot) => Math.hypot(spot.x - x, spot.y - y), taken = new Map([...fight.spots, ...out]);
+      const [there] = free.filter((spot) => spot.h >= high * least && clear(board, id, spot, taken)).sort((a, b) => far(a) - far(b));
+      if (there) out.set(id, there);
+    }
+    if (out.size < rest.length) continue;
+    nearest(goes, goes.map((id) => out.get(id)!), home).forEach((spot, id) => out.set(id, spot)); // nobody goes where another would have been sooner
+    return out;
   }
-  nearest(goes, goes.map((id) => out.get(id)!), home).forEach((spot, id) => out.set(id, spot)); // nobody goes where another would have been sooner
-  return out;
+  return null;
 }
 
 /** Nobody of the fight stands before it or behind it there, and no number on another. */
