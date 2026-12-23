@@ -40,6 +40,8 @@ export const PALETTE = {
   /** Weathered verdigris (ui.ts `sea`): her plate, her health's ink, the focus, her pen. */
   verdigris: "#7cdcbc",
   verdigrisDeep: "#0f5949",
+  /** Her can: her name on the title. */
+  spray: "#7fd8b8",
   // ---- the gods' ----
   /** Their violet (ui.ts `violet`): a crack's lip, a debt's count, a blessing's frame. */
   violet: "#ceacff",
@@ -58,5 +60,7 @@ export const PALETTE = {
   gripFist: "#efd983",
 } as const;
 
-/** The letters of the plates, the cards and the buttons. The look's own, League Gothic, is not shipped: a condensed sans stands for it. */
-export const DISPLAY = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+/** The letters of the names, the numbers and the buttons; where its file has not come, a condensed sans stands for it. */
+export const DISPLAY = '"League Gothic", "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+/** A card's rule. */
+export const RULE = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';

@@ -627,8 +627,8 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "after-paying",
       q: "What happens when I pay a debt?",
-      a: `His Bailiff comes over to your side for good. Every time you land he hits too, for ${d.yours.per.slice(0, 3).join(", ")} or ${d.yours.per[3]} by the act, for each trick of his god's kind you've landed in that fight. You keep the blessing.`,
-      also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the Bailiff when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Why is the Bailiff on my side?", "Why is a Bailiff helping me?", "Is it worth paying a debt?"],
+      a: "His Bailiff leaves and doesn't come back. You keep the blessing.",
+      also: ["What happens after I pay a debt?", "What happens when I pay my debt?", "What happens when a debt is paid?", "What happens to the Bailiff when I pay?", "What do I get for paying a debt?", "Why should I pay a debt?", "Why pay a debt?", "Is it worth paying a debt?"],
     },
   ],
   "t:bailiff": [
