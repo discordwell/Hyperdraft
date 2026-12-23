@@ -129,7 +129,8 @@ const leaves = `
 
 /**
  * The kerb (kerb.tsx, kerb-bar.tsx). The rules' and the settings' buttons are the shell's own: they stand after the map in
- * the row's order, bare, and the radio lies on the settings' sign. The way on is the whole of its tail.
+ * the row's order, bare, and what she owns lies on their signs: a scrap with a question painted on it, and her radio. The
+ * way on is the whole of its tail.
  */
 const RUN = '[data-region="kerb"] [data-region="run-bar"]', ON = '[data-region="tail"] > button';
 /**
@@ -143,7 +144,7 @@ const FOE = `[data-form="desk"] [data-region="fight"] ${FOES} :has(> :first-chil
 const MARKED = `[data-form="phone"] [data-region="fight"] ${FOES} :has(> [data-status-row])`, TIGHT = `[data-form="phone"] [data-region="fight"] [data-tight] ${FOES} :has(> [data-hp-bar])`;
 const kerb = `
 ${RUN} > :is([data-control="rules"], [data-control="settings"]) { flex: none; background: none; color: var(--game-bone); }
-${RUN} > [data-control="rules"] { order: 1; min-width: 28px; font-size: calc(var(--radio-w) * 0.66) !important; line-height: 1; padding: 0 4px !important; }
+${RUN} > [data-control="rules"] { order: 1; width: calc(var(--radio-w) * 0.62); min-width: 28px; padding: 0 !important; font-size: 0 !important; background: var(--help) 50% 50% / contain no-repeat; }
 ${RUN} > [data-control="settings"] { order: 2; width: var(--radio-w); padding: 0 !important; font-size: 0 !important; background: var(--radio) 50% 50% / contain no-repeat; }
 ${RUN} > [data-deal] { order: 4; }
 ${RUN} > span:empty:not([data-region], [aria-hidden]) { order: 5; }

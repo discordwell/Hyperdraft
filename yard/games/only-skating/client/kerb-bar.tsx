@@ -14,7 +14,6 @@ import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { RunBar as ShellRunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -22,7 +21,7 @@ import { valueField } from "../../../packages/shell/src/ui/plate/PlateParts.tsx"
 import { look } from "./art.tsx";
 import { ActPlace, Blessings, DebtCount, blessingsByGod, placeNow, useBarStands } from "./bar.tsx";
 import { BehindItem } from "./grid.tsx";
-import { KERB, KerbSign, KerbStone, Plasters, STENCIL, TAIL, useRadio } from "./kerb.tsx";
+import { KERB, KerbSign, KerbStone, Plasters, STENCIL, TAIL, useShellSigns } from "./kerb.tsx";
 import { marginOf } from "./margins.ts";
 import { PhoneBlessings, PhoneDebts, PhoneParts } from "./phone/bar.tsx";
 import { PartHeld } from "./pops.tsx";
@@ -155,13 +154,15 @@ function Healed(props: { readonly n: number; readonly px: number }) {
   );
 }
 
+/** The book of her map, in sizes of the signs beside it. */
+const BOOK = { w: 1.1, h: 1.24 } as const;
 /** The map: its place stays where the page is the map itself, so nothing after it moves. */
 export function MapSign(props: ViewProps<Shape> & { readonly o: SkateObs; readonly s: Sizes; readonly map?: boolean | undefined }) {
   const { s } = props;
-  if (props.o.run.map === undefined || props.map === false) return <span aria-hidden="true" style={{ flex: "none", width: props.box.form === "phone" ? PHONE.tap : s.sign }} />;
+  if (props.o.run.map === undefined || props.map === false) return <span aria-hidden="true" style={{ flex: "none", width: props.box.form === "phone" ? PHONE.tap : s.sign * BOOK.w }} />;
   return (
     <Opens control={CONTROL.map} label="Map" gap={0} tip={{ title: "Map", line: "Every stop of the act and the roads between them." }} onClick={() => props.send({ kind: "drawer", open: "map" })}>
-      <Glyph name="map" size={s.sign} />
+      <KerbSign of="book" w={s.sign * BOOK.w} h={s.sign * BOOK.h} />
     </Opens>
   );
 }
@@ -195,7 +196,7 @@ const ACT = { off: 90, close: 32, w: 140 } as const;
 export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
   useBarStands();
   const m = props.model, o = pageObs(m);
-  const radio = useRadio();
+  const signs = useShellSigns();
   if (o === null) return null;
   const { size } = props.box, form = props.box.form ?? "desk", phone = form === "phone", s = kerbSizes(size.w, phone), kerb = KERB[form], tail = TAIL[form];
   const h = kerb.iron + kerb.stone;
@@ -204,7 +205,7 @@ export function KerbBar(props: ViewProps<Shape> & { readonly map?: boolean }) {
   const act = phone || narrow ? 0 : size.w < 1500 ? ACT.close : ACT.off;
   const wide = Math.max(0, size.w - s.edge - hers - (act === 0 ? 0 : act + ACT.w) - tail.w - s.edge - 30);
   return (
-    <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...radio, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
+    <div data-region="kerb" style={{ position: "absolute", left: 0, top: size.h - h, width: size.w, height: h, zIndex: 1, ...signs, ["--radio-w" as string]: `${phone ? 40 : Math.round(66 * Math.max(0.8, s.sign / 38))}px` }}>
       <KerbStone {...kerb} />
       <ShellRunBar
         style={{ position: "absolute", left: 0, top: kerb.iron, width: size.w, height: kerb.stone, minHeight: 0, boxSizing: "border-box", padding: `0 ${tail.w + s.edge + (phone ? 8 : 22)}px 0 ${s.edge}px`, gap: s.gap, border: "none", background: "none" }}

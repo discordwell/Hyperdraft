@@ -49,6 +49,7 @@ import { clauseWords } from "../mechanics/line/effects.ts";
 import { ENOUGH_SAYS } from "../mechanics/line/ride.ts";
 import { againLine, shareSign, wornFx } from "../mechanics/line/stale.ts";
 import { lineTuning } from "../mechanics/line/tuning.ts";
+import { CardPile, PILE_DESK } from "./pile.tsx";
 import { HandFace, cardTop, stampTop } from "./hand-face.tsx";
 import { HandSlim } from "./hand-slim.tsx";
 import { HAND_PLACE, useHandOn } from "./hand-on.ts";
@@ -260,13 +261,14 @@ export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
   return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
 }
 
-/** A pile's glyph and count; a count not known yet (the fight's first turn has not begun) is left blank, never 0. */
-function Pile(props: { readonly glyph: string; readonly n: number | null; readonly then?: N | undefined; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string }) {
+/** A pile of her cards and its count; a count not known yet (the fight's first turn has not begun) is left blank, never 0. */
+function Pile(props: { readonly top?: string | null; readonly n: number | null; readonly then?: N | undefined; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone: string }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: "var(--fs-lg)" }}>
-      <Glyph name={props.glyph} size={22} />
-      {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.62 }} attrs={{ "data-value-of": props.valueOf }} style={{ lineHeight: 1 }} />}
+    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex" }}>
+      <CardPile n={props.n} top={props.top ?? null} {...PILE_DESK}>
+        {props.n !== null && <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.62 }} attrs={{ "data-value-of": props.valueOf }} style={{ lineHeight: 1 }} />}
+      </CardPile>
     </span>
   );
 }
@@ -507,7 +509,7 @@ export function lineChips(v: LineView, o: SkateObs): LineChip[] {
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
     const says = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, ...(c.into === undefined ? {} : { into: c.into }), kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), art: held === undefined ? null : look.cardArt(held.card as string), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, ...(c.into === undefined ? {} : { into: c.into }), kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), put: c.put, art: held === undefined ? null : look.cardArt(held.card as string), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
   });
 }
 
@@ -874,8 +876,8 @@ export function Fight(props: Props) {
         <div style={{ position: "absolute", left: 0, top: 44, width: l.counters.w, display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
           <Wheel n={dealt ? (presented?.energy ?? null) : null} then={would?.then.energy} />
           <span style={{ display: "flex", gap: 14 }}>
-            <Pile glyph="draw" n={held.draw} then={would?.then.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
-            <Pile glyph="discard" n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
+            <Pile n={held.draw} then={would?.then.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+            <Pile top={held.last} n={held.discard} title="Discard pile" line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
           {mech !== null && dealt && <OnceOff line={mech.line} />}
         </div>
