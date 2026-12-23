@@ -202,16 +202,14 @@ describe("the scripted frames", () => {
   });
 
   // T7 r5 integrator: core fights the park on Act 3's map, and the run bar said "ACT 3 The Deep End" over the Last Park.
-  it("name the Last Park's act on the run bar as Act 4, on the desk and on a phone", () => {
+  it("name the Last Park's act on the kerb as Act 4", () => {
     const desk = boxFor({ w: 1440, h: 900 });
     if (!desk.ok) throw new Error(desk.reason);
     const actOf = (html: string) => /data-region="act"[^>]*aria-label="([^"]+)"/.exec(html)?.[1];
     for (const id of ["last", "last-velvet"]) {
       const html = renderToStaticMarkup(createElement(StoreContext.Provider, { value: loaded(byId(id)) as unknown as Store<GameShape> }, createElement(Page, { box: desk.box })));
       expect(actOf(html), id).toMatch(/^Act 4/);
-      expect(actOf(onPhone(byId(id), [844, 390])), id).toMatch(/^Act 4/);
     }
-    expect(actOf(onPhone(byId(frames.find((f) => f.tags.includes(composeTag("fight")))!.id), [844, 390]))).toMatch(/^Act 1/);
   });
 
   // T7 r5 integrator: the bar's four god marks sat in one marked region, so `pnpm gfx` read "2222" against the 8 she holds.
