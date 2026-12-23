@@ -155,10 +155,10 @@ describe("on-fill sentences", () => {
 
   it("are the screen's, swaps included", () => {
     // The steps and moves by the words table's names (2026-12-09).
-    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(steps("the_ledger_cage").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     // tune-midcheck T1 (2026-12-06): on the Roofs he is warned, and the swaps are already his from turn 1.
     expect(steps("the_roofs").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees.");
-    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees, the Ragman's Call Another Debtor becomes Two Hooks and the Ragman's Collect becomes Hooked Pole.");
+    expect(steps("sorkins_vault").find((s) => s.name === "Read out their debts")!.onFill).toBe("When it fills, every Debtor flees and the Ragman fights another way.");
     expect(steps("smoke_over_tar_street").find((s) => s.name === "The jammed door")!.onFill).toBe("When it fills, the Fire does “Flames: 8 damage to you” instead of “Smoke: 4 damage to you”.");
     expect(steps("big_sals_back_office").find((s) => s.name === "Talk terms")!.onFill).toBe("When it fills, the next wave comes in.");
     expect(steps("the_jungle_under_the_viaduct")[0]!.onFill).toBe("When it fills, every Jungle Buzzard flees and every Pickpocket flees.");

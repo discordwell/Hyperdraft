@@ -47,7 +47,7 @@ export const HUB_CSS = `
    wide at 750 by 340). */
 [data-form="phone"] [data-region="calendar-big"] .cal-thumb { height: 44px; min-width: 44px; }
 [data-form="phone"] [data-region="calendar-big"] .cal-day > .cal-thumb { min-height: 44px; }
-.office-shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--ink); opacity: 0.38; }
+.office-shade { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; fill: var(--ink); opacity: 0.46; }
 .office-night { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 70% 80% at 22% 62%, color-mix(in srgb, var(--ink) 0%, transparent) 0%, color-mix(in srgb, var(--ink) 18%, transparent) 55%, color-mix(in srgb, var(--ink) 52%, transparent) 100%); }
 /* A night ends (Dawn.tsx): the lamp goes out, grey comes up at the window, and the light over the room after it. */
 .dawn, .dawn > span { position: absolute; inset: 0; pointer-events: none; }

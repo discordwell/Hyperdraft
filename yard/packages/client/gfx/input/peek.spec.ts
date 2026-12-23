@@ -282,7 +282,7 @@ for (const size of [
     expect(seen).toEqual(fenceLook.screen.cards.map((c) => `${c.card.card}:${c.price}`));
     await expect(fence.locator("[data-region=fence-relics] [data-relic-id]")).toHaveCount(fenceLook.screen.relics.length);
     await expect(fence.locator(".ware-remove")).toBeVisible();
-    await expect(fence.locator("[data-day-mark=look]")).toBeVisible();
+    await expect(fence.locator("[data-day-mark]")).toHaveCount(0);
     await shot(page, "fence-look");
     await fence.locator("[data-control=look-back]").click();
     await expect(fence).toHaveCount(0);

@@ -168,6 +168,8 @@ export function DayMark(props: { readonly off: DayOffKind; readonly taken: boole
         {closed}
       </span>
     );
+  // The Fence's own symbol is a dollar: alone in its frame under his hands it read as a slot to pay into.
+  if (!props.taken && props.off === "fence") return null;
   return (
     <span className="day-mark" data-day-mark={props.taken ? "taken" : "look"}>
       <Fact
