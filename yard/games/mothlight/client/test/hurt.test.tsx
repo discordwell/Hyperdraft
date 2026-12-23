@@ -7,8 +7,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { fight } from "../../test/table.ts";
-import { heartHeard } from "../audio/hurt.ts";
+import { wingsHeard } from "../audio/hurt.ts";
 import type { Shape } from "../engine.tsx";
+import { TRIES, falteringAt, falters } from "../falter.ts";
 import client from "../index.tsx";
 import { makePip } from "../skin/pip.ts";
 import { wornBy } from "../skin/tells.ts";
@@ -63,10 +64,24 @@ it("hangs its wings lower and stands smaller at each step, and is whole again wh
   expect(healed).toBe(well);
 });
 
-it("lets its heart be heard while it is hurt in a fight, and nowhere else", () => {
+it("tries its wings when it is badly hurt, is lifted a little and sinks as they let go, and only then", () => {
+  falters(0);
+  const [{ at, ms }] = TRIES, [rests, tries, lets] = [at - 100, at + 260, at + ms + 60].map(falteringAt);
+  expect(rests).toEqual({ up: 0, sags: 0 });
+  expect(tries!.up).toBeGreaterThan(0.7);
+  expect(lets).toMatchObject({ up: 0 });
+  expect(lets!.sags).toBeGreaterThan(0.7);
+  const pip = makePip(), body = pip.joints.flight;
+  const stands = (worn: number, how: ReturnType<typeof falteringAt>) => (pip.worn(worn, 0, how), pip.animate(1, 0, 0), body.position.y);
+  expect(stands(2, tries!)).toBeGreaterThan(stands(2, rests!) + 0.02);
+  expect(stands(2, lets!)).toBeLessThan(stands(2, rests!) - 0.02);
+  for (const worn of [0, 1]) expect(stands(worn, tries!)).toBe(stands(worn, rests!));
+});
+
+it("lets its wings be heard to give out while it is hurt in a fight, and nowhere else", () => {
   const heard = (state: GameState, page: "fight" | "reward" | "run" = "fight", hp?: number) => {
     const m = modelOf(state);
-    return heartHeard(page, client.engine.observe(state), hp === undefined ? m.view : { ...m.view!, hp });
+    return wingsHeard(page, client.engine.observe(state), hp === undefined ? m.view : { ...m.view!, hp });
   };
   expect(heard(room(15))).toBe(true);
   expect(heard(room(40))).toBe(false);
@@ -77,5 +92,5 @@ it("lets its heart be heard while it is hurt in a fight, and nowhere else", () =
   for (const page of ["reward", "run"] as const) expect(heard(room(15), page)).toBe(false);
   // Nor once the last foe is down.
   const view = modelOf(room(15)).view!;
-  expect(heartHeard("fight", client.engine.observe(room(15)), { ...view, encounter: { ...view.encounter!, enemies: [] } })).toBe(false);
+  expect(wingsHeard("fight", client.engine.observe(room(15)), { ...view, encounter: { ...view.encounter!, enemies: [] } })).toBe(false);
 });

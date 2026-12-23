@@ -27,7 +27,7 @@
 // past (`CaseData` `queue`). So an arrival never lowers `progress` (promise 23).
 
 import type { CardFace, CardUid, EncSim, EnemyUid, FoeRules, Json, Mechanic } from "../../../../packages/core/src/index.ts";
-import { CLEARED_MOST, addEnemy, arrivalOrigin, caseDef, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
+import { CLEARED_MOST, addEnemy, arrivalOrigin, caseHere, defOf, enemyDef, enemyId, faceOf, gainGold, mechState } from "../../../../packages/core/src/index.ts";
 import type { CageCardEv, CageRun, CageState, Cell, DoorPayload, PaidExtra, StepOwed } from "../types.ts";
 import { AIMED_EVS, BUILT_ENEMY_EVS, CAGE, CAGE_CARD_EVS, TROPHY_KEYS, barsAhead, key } from "../types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -41,6 +41,7 @@ import { madeFace, madeOf, unmake } from "./made.ts";
 import { FOES, foeAt, foeFalls, foesClose, foesEnter, foesHandBack, foesReach, foesShut, putsOf } from "./foes/index.ts";
 import { atTheDoor } from "./foes/forecast.ts";
 import { pointOf } from "./point.ts";
+import { plainPays } from "./plain.ts";
 import { cagePort, cardInfo, dryPort, moveIdOf, moveNamed, nerveGone, quietBlock, woundNow } from "./port.ts";
 import { applyCardEv, breakBars, canHold, cardMisses, emptyCage, endOfTurn, burstNow, frightenShort, holdRefused, shutByItsDoor, kitOf, pickLock, pickRunners, shareFloor, turnStartRules, find, wholeOf } from "./rules.ts";
 import { fieldAfterCard } from "./field.ts";
@@ -49,7 +50,6 @@ import { cageScales } from "./scales.ts";
 import { closeStep, stepHub, stepValue, stepView } from "./steps.ts";
 import { GATE_ENTER, GATE_WRITTEN, afterDoors, atDoor, gateCleared, gateOf, gateStart, gateTurnEndAfter, gateTurnEndBefore, gateTurnStart, gateView, hangKey, inLine } from "./gate.ts";
 import { closeOneHand, endOneHand, oneHandView, oneHandWorth, openOneHand, playedIn, staysPut } from "./one-hand.ts";
-import { offersTrophy } from "./offers.ts";
 import { cageOffer } from "./pays.ts";
 import { CAGE_TUNING, cageTuning } from "./tuning.ts";
 import { cageCardWorth, cageRelicWorth, cageValue, cellPay } from "./value.ts";
@@ -74,7 +74,7 @@ const stateIn = (es: EncSim): CageState | null => {
 
 /** The things the fight writes as it starts: those on the board, every written wave's, and the case's call list or, at the gate, its line. */
 function writtenOf(es: EncSim, waiting: readonly string[]): number {
-  const c = caseDef(es.game.content, es.enc.caseId);
+  const c = caseHere(es);
   // A4 r3: the front gate's chain writes his second form, SCP-3125's part and its five spiders from the start too
   // (gate.ts), so `progress` never falls as they come in, walked away from or not.
   const gate = gateOf(es) === undefined ? 0 : GATE_WRITTEN;
@@ -420,7 +420,13 @@ export const cage: Mechanic = {
         const step = s === null ? null : closeStep(es, cageOf(s), pay + more);
         owed = step?.owed;
         if (rungs && pay > 0) extra.push({ from: "rung", n: pay });
-        if (more > 0) extra.push({ from: "trophy", n: more });
+        if (more > 0) {
+          // Named by the trophy that paid, where one did; what no plain use paid is Donation Box's cards.
+          const plain = plainPays(es, cageOf(s!), trophiesOf(es));
+          const by = new Set(plain.map((x) => x.trophy));
+          if (more > plain.reduce((n, x) => n + x.n, 0)) by.add("donation_box");
+          extra.push({ from: "trophy", n: more, ...(by.size === 1 ? { by: [...by][0]! } : {}) });
+        }
         if (step !== null && step.money > 0) extra.push({ from: "step", n: step.money });
       }
       // A step owed by an earlier fight is gone with its reward page.
@@ -440,7 +446,6 @@ export const cage: Mechanic = {
     // start (`init` above; ops/build.ts `caughtInRun`: Tally Marks, The Tally Wall).
   },
   offer: cageOffer,
-  offersRelic: offersTrophy,
   // A4 r1 (the fixer; ask A1-optional-steps): a step taken in place of the prize money, offered on the fight's reward page
   // (steps.ts `stepHub`); the players weigh it against the prize money it gives back.
   hub: {
@@ -517,7 +522,8 @@ export const cage: Mechanic = {
       // A4 r3 (the integrator; LN698, LN701): the card is done at its Loud, its last operation: the antimemetic field
       // discards from the hand where it stands (field.ts).
       if (ev === "loud") {
-        fieldAfterCard(es);
+        const { gate } = cageOf(s), taken = fieldAfterCard(es);
+        if (taken !== null && gate?.stage === "part") gate.taken = [...(gate.taken ?? []).filter((c) => c !== taken), taken as number];
         if (cardDataOf(es.game, defOf(es.game, es.run, at.card))?.power === true) hangKey(es, cageOf(s));
         inLine(es, cageOf(s));
       }

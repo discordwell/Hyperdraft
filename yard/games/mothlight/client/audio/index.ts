@@ -4,9 +4,8 @@
 import type { GameAudio } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import type { MothObs, Shape } from "../engine.tsx";
-import { wornBy } from "../skin/tells.ts";
 import { weightOf } from "../table.tsx";
-import { beats, heartHeard } from "./hurt.ts";
+import { fails, wingsHeard } from "./hurt.ts";
 import { BEDS, SOUNDS } from "./table.ts";
 import type { BedName } from "./table.ts";
 
@@ -19,13 +18,12 @@ function keeperPart(obs: MothObs): number | null {
 /**
  * What a fight without a keeper has of its act's tune (tune.ts): a hard one the pulse as well; the others come in at its
  * beginning or its middle, by their name, so a fight sounds the same after a reload and seldom opens as the last one did.
- * Where Pip's heart is heard (hurt.ts) the pulse gives way to it: two slow beats out of step are a muddle.
  */
 type Way = "hard" | "whole" | "half";
 function wayIn(obs: MothObs): Way | null {
   if (obs.screen.view !== "encounter") return null;
   const { id } = obs.screen.case, tier = game.content.cases[id]?.tier;
-  return tier === "boss" ? null : tier === "elite" ? (wornBy(obs.run.hp, obs.run.maxHp) === 2 ? "whole" : "hard") : [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? "whole" : "half";
+  return tier === "boss" ? null : tier === "elite" ? "hard" : [...id].reduce((n, c) => n + c.charCodeAt(0), 0) % 2 === 0 ? "whole" : "half";
 }
 
 const actOf = (act: number | null) => (act === 2 ? 2 : act === 3 ? 3 : 1);
@@ -75,10 +73,10 @@ export const audio: GameAudio<Shape> = {
     const n = actOf(at.act);
     return [`sea.${n}`, ...(n === 2 ? ["hymn"] : []), `tune.${n}`, `tune.${n}.half`, "cove", "near", `hard.${n}`, `keeper.${n}`, `keeper.${n}.late`];
   },
-  // Called at every change of the page, so the heart is told here too. The music sinks as Pip comes to the beacon, and the
-  // sea is back as its keeper is up.
+  // Called at every change of the page, so Pip's wings are told here too (hurt.ts). The music sinks as Pip comes to the
+  // beacon, and the sea is back as its keeper is up.
   hush: (page, obs, model) => {
-    beats(model !== null && heartHeard(page, obs, model.view), model?.shell.settings ?? null);
+    fails(model !== null && wingsHeard(page, obs, model.view), model?.shell.settings ?? null);
     return model?.comes?.hides === true && model.comes.who.length === 0 ? 22 : 0;
   },
   // A fight begun and a fight ended have their own.

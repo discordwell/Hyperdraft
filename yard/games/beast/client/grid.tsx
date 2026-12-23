@@ -48,7 +48,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import { art, look } from "./art.tsx";
 import { WALK_PAST, behindCount, behindTip, leavingKinds, mapWithBehind, moreAhead, walksPast, walksPastLine } from "./behind.ts";
-import { gameAt, ruthHeld, studyCount } from "./acts.ts";
+import { gameAt, studyCount } from "./acts.ts";
 import type { BlockCell, GlyphName, Model, Place, Shape } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
@@ -198,18 +198,17 @@ export function stopSays(o: Observation, s: PlanStop, g: Game = gameAt(o)): stri
   }
 }
 
-/** What a Rest, Ruth's page or Nan's hatch offers, in the game's words. */
+/** What a Rest, Ruth's page or the Shop offers, in the game's words. */
 function doesSays(o: Observation, does: "rest" | "study" | "fence", g: Game = game): string {
   const e = g.content.economy;
   if (does === "rest") return `sleep, and heal up to ${mulBps(o.run.maxHp, e.restHeal)}`;
-  // While Ruth is held (story 6.4) he reads her book himself, as the Rest room's own choice says (views.tsx `offerWords`).
-  if (does === "study") return ruthHeld(o) ? `you read Ruth's book, and make ${word(studyCount(o))} of your cards better` : `Ruth makes ${word(studyCount(o))} of your cards better`;
+  if (does === "study") return `make ${word(studyCount(o))} of your cards better`;
   return "buy a tray of two things, or pay to take a card out";
 }
 
 /**
  * What a stop of one thing or another offers (LN125: the Rest room, where he sleeps or Ruth reads him a page), each
- * thing in turn with "or" before the last: "sleep, and heal up to 21, or Ruth makes one of your cards better".
+ * thing in turn with "or" before the last: "sleep, and heal up to 21, or make one of your cards better".
  * Regression (the pages unit, T7 r10, 2026-12-15): round 1's sentence joined them with "and", then swapped the first
  * " and " for "or", which is the one inside "sleep, and heal" ("sleep, or heal up to 21 and make one of your cards
  * better"); its rooms had never been of either kind.
@@ -1371,14 +1370,14 @@ export function SitePlan(props: { readonly note?: string | null; readonly over?:
 }
 
 /**
- * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: across the
- * sheet's foot, whose rooms are behind him, or, while he is `low` on the sheet himself, in its empty corner beside the
- * boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
+ * What the page says or asks for a moment, on the sheet itself, so that no room moves as it comes and goes: in the empty
+ * corner of the sheet's foot, beside the act's first room, or, while he is `low` on the sheet himself, in the one beside
+ * the boss's page. Regression (a fresh player, 2026-12-23): a Rest room's choice and then the +21 of his sleep each took a row
  * over the sheet, so the map went down and up again, and a click where a room had just been fell on nothing.
  */
 function OverPlan(props: { readonly paper: Rect; readonly low: boolean; readonly children: ReactNode }) {
   const { paper: p } = props;
-  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + p.w / 2, bottom: MARGIN.bottom, transform: "translateX(-50%)" };
+  const at: CSSProperties = props.low ? { left: p.x + MARGIN.left + 6, top: p.y + MARGIN.top + 6 } : { left: p.x + MARGIN.left + 6, bottom: MARGIN.bottom };
   return (
     <div data-over-plan="" style={{ position: "absolute", ...at, display: "flex", flexDirection: "column", alignItems: "center", gap: 8, width: "max-content", zIndex: 2 }}>
       {props.children}
@@ -1585,7 +1584,7 @@ function CellChip(props: { readonly cell: BlockCell; readonly i: number; readonl
 
 /** The block card's heading's words, and its last chip's for the cells past what it holds. */
 export const LOCKED_UP = { title: "Locked up", line: "Every door you've shut this run: how many are behind it, and the days they've been in. The days are your record, one for each row of the plan you climb." } as const;
-export const moreCells = (more: number): { readonly title: string; readonly line: string } => ({ title: `${more} more cells`, line: "Every one of them is locked up for good." });
+export const moreCells = (more: number): { readonly title: string; readonly line: string } => ({ title: `${more} more cells`, line: "" });
 
 /**
  * His block between fights (synthesis 5 and 12.3; LN171, LN181), on an index card beside the plan: each cell he has

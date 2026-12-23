@@ -12,6 +12,8 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { paceOf } from "../pace.ts";
 import { BAR_H } from "../table.tsx";
 import { useTurning } from "../turning.ts";
+import type { Standing } from "./figure.ts";
+import { castOver, standingIn } from "./figure.ts";
 import { livingOver } from "./living.ts";
 import { ROAD } from "./skin/look.ts";
 import type { Lives } from "./skin/pictures/lives.ts";
@@ -44,6 +46,8 @@ export const pictureOf = (id: string, act: number, out = false): Picture => ({
 /** The last few pictures, each painted once into pixels: a page laid over the drawing itself would wait on its clouds and
  * its water, piece by piece, each time it is drawn. */
 const painted = new Map<string, Promise<HTMLCanvasElement>>();
+/** Who stands in each: they come with it (figure.ts). */
+const standing = new Map<string, Promise<readonly Standing[]>>();
 /** What lives in each picture painted so far. */
 const lives = new Map<string, Lives>();
 /** Those there now, for what cannot wait for one. */
@@ -62,13 +66,14 @@ export function paint({ key, svg, left }: Picture): Promise<HTMLCanvasElement> {
       canvas.height = h;
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
       canvas.getContext("2d", { willReadFrequently: true })!.drawImage(image, 0, 0, w, h);
-      ready.set(key, canvas);
-      done(canvas);
+      void standing.get(key)!.then(() => { ready.set(key, canvas); done(canvas); }, failed);
     };
     image.onerror = () => failed(new Error(`${key} did not draw`));
     void Promise.resolve(svg()).then(drawn => {
       const living = livesOf(drawn);
       if (living !== null) lives.set(key, living);
+      // They stand over the whole picture, not over the part of it that has lost its light.
+      standing.set(key, left === undefined ? standingIn(key, drawn) : Promise.resolve([]));
       image.src = svgUrl(drawn);
     }, failed);
   });
@@ -76,7 +81,7 @@ export function paint({ key, svg, left }: Picture): Promise<HTMLCanvasElement> {
   known.catch(() => { if (painted.get(key) === known) painted.delete(key); });
   painted.delete(key);
   painted.set(key, known);
-  if (painted.size > KEPT) { const last = painted.keys().next().value!; painted.delete(last); ready.delete(last); }
+  if (painted.size > KEPT) { const last = painted.keys().next().value!; painted.delete(last); ready.delete(last); standing.delete(last); }
   return known;
 }
 
@@ -94,12 +99,13 @@ export function Painted({ of }: { readonly of: Picture }) {
   useLayoutEffect(() => {
     let gone = false;
     const asked = performance.now();
-    void paint(of).then(canvas => {
+    void paint(of).then(async canvas => {
+      const cast = castOver(await standing.get(of.key) ?? [], canvas, still);
       if (gone) return;
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
-      place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]));
+      place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) canvas.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);

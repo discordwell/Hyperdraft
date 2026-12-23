@@ -17,6 +17,7 @@ import { game } from "../../content/index.ts";
 import type { Shape } from "../engine.tsx";
 import { faceOf } from "../table.tsx";
 import { useArrival } from "./arrive.ts";
+import { standsOver } from "./figure.ts";
 import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
@@ -30,16 +31,17 @@ export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your la
 
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
-  const beaten = useStore().ended()?.by?.foe != null;
+  const beaten = useStore().ended()?.by?.foe ?? null, foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null, stands = standsOver(foe);
+  const over = stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box, 0);
   const comes = useArrival('[data-region="way"] > [role=img]', '[data-region="deck"] > [role=img]');
   return (
-    <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
+    <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
-      {beaten ? <BeatBy size={190} style={ABOVE} /> : road.lostTo !== null && (
-        <span className="display" style={ABOVE}>
-          <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>
+      {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
+        <span className="display" style={over}>
+          {!stands && <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>}
           {list(road.lostTo.names)}
         </span>
       )}
@@ -72,6 +74,9 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
     </Place>
   );
 }
+
+/** The last page's picture of a run that was lost: with the foe that ended it over Pip, where it is drawn. */
+export const lostTo = (foe: string | null): string => (standsOver(foe) ? `lost:${foe}` : "lost");
 
 /** What put the light out, over the water: the foe that struck last, or everyone in the fight when it was no foe's blow. */
 const ABOVE: CSSProperties = { position: "absolute", right: 64, top: 40, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, fontSize: 28, textShadow: shadowText };

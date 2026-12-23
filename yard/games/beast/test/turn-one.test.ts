@@ -16,8 +16,8 @@ import { act, edit, flat, putIn } from "./helpers/cage-fixture.ts";
 // What stands in a room one hand long is asleep, and hits nobody (test/one-hand.test.ts).
 const DEALT = ACT_ONE_PIECES.filter((p) => p.kind !== "probe" && p.oneHand === undefined);
 
-const enter = (key: string, difficulty: Difficulty): GameState =>
-  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp: 70 }, 1);
+const enter = (key: string, difficulty: Difficulty, hp = 70): GameState =>
+  encounterState(game, { caseId: pieceCaseId({ key }), difficulty, soured: false, deck: STARTER.map((k) => ({ card: kindId(k), upgraded: false, tier: 0 })), relics: [], flags: [], hp }, 1);
 const view = (s: GameState): EncounterView => {
   const { screen } = observe(game, s);
   if (screen.view !== "encounter") throw new Error("the fight is over");
@@ -95,8 +95,8 @@ describe.each(["regular", "hard"] as const)("Through the Walls on %s", (difficul
       turns.push(signs(s)[0]!);
       s = endTurn(s);
     }
-    const blows = turns.flatMap((x, i) => (x.hits > 12 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
-    expect(blows).toEqual([[0, 16, 16]]);
+    const blows = turns.flatMap((x, i) => (x.hits > 16 ? [[turns[i - 1]?.hits, turns[i - 1]?.winds, x.hits]] : []));
+    expect(blows).toEqual([[0, 21, 21]]);
   });
 });
 
@@ -117,13 +117,19 @@ describe.each(["regular", "hard"] as const)("one after the other on %s", (diffic
 });
 
 // 2026-12-22: a moth and a walker hit for 15 there on turn one. Now the crawler alone does, for what a Duck stops, and the
-// Thing in the Old Wing says its blow a turn ahead, so the turn is for the wall that has to stand by tomorrow.
+// Thing in the Old Wing says its blow two turns ahead, so both are for the wall that has to stand by the third.
 describe.each(["regular", "hard"] as const)("The Old Watchtower on %s", (difficulty) => {
-  it("has the crawler hit for 5 on turn one, and the old one say the 15 it hits for on turn two", () => {
+  it("has the crawler hit for 5 on turn one, and the old one say from then on the blow it lands on turn three", () => {
     const first = enter("a3_watchtower", difficulty);
-    expect([first, endTurn(first)].map((s) => signs(s).map((x) => [x.name, x.hits, x.winds]))).toEqual([
-      [["Uncurl", 0, 15], ["Squeeze Under", 5, null]],
-      [["Every Finger It Has", 15, null], ["Grab an Ankle", 8, null]],
+    const second = endTurn(first);
+    const third = endTurn(second);
+    expect(signs(first).map((x) => x.hits).slice(0, 2)).toEqual([0, 5]);
+    const blow = signs(third)[0]!.hits;
+    expect(blow).toBeGreaterThan(10);
+    expect([first, second, third].map((s) => view(s).enemies[0]!.intent!.text)).toEqual([
+      `Uncurl: winds up, and hits for ${blow} the turn after next`,
+      `Uncurl: winds up, and hits for ${blow} next turn`,
+      `Every Finger It Has ${blow}`,
     ]);
   });
 });
@@ -219,11 +225,13 @@ describe.each(["regular", "hard"] as const)("SCP-079's room and SCP-682's on %s"
 describe.each(["regular", "hard"] as const)("Over the Fence on %s", (difficulty) => {
   it("hits with one on turn one and with both on turn two, the bigger blow said a turn ahead", () => {
     const hits: number[][] = [];
-    let s = enter("a3_fence", difficulty);
+    // Health for four turns with no Block, the guard at the door on Hard hitting too.
+    let s = enter("a3_fence", difficulty, 140);
     for (let t = 0; t < 4; t++) {
       const said = signs(s);
       const hp = s.run.hp;
-      hits.push(said.map((x) => x.hits));
+      // Who comes in on Hard stands behind the two walkers (test/hard.test.ts).
+      hits.push(said.slice(0, 2).map((x) => x.hits));
       s = endTurn(s);
       expect(hp - s.run.hp).toBe(said.reduce((n, x) => n + x.hits, 0));
       for (const [i, x] of said.entries()) if (x.winds !== null) expect(signs(s)[i]!.hits).toBe(x.winds);

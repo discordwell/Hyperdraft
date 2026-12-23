@@ -121,7 +121,8 @@ describe.each(places)("%s", (id, act) => {
       expect(answers.map(a => a.key)).toContain(answer);
       const out = livesOf(picture(id, act as 1 | 2 | 3, true))!;
       expect(out.fires).toEqual([]);
-      expect(out.lamps).toHaveLength(1); // Pip's own.
+      // Pip's own burns on, and is with him (road/figure.ts).
+      expect(out.lamps).toEqual([]);
       expect(out.pip).toEqual(lives.pip);
       expect(out.stars).toEqual(lives.stars);
     }

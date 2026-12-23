@@ -1,6 +1,7 @@
 // The Little Bear (mechanics/cage/foes/bear.ts): in the cage it makes the one that pushes hardest push half as hard.
 
 import { describe, expect, it } from "vitest";
+import { HARD_PUSH } from "../../content/hard.ts";
 import type { FoeFight, ThingPut } from "../helpers/foe-fight.ts";
 import { asShown, foeFight, lineOf, playIn, viewOf } from "../helpers/foe-fight.ts";
 
@@ -43,7 +44,7 @@ describe("the Little Bear", () => {
 
   it("a swarm's growth is halved with the rest", () => {
     const f = foeFight([inCage("bear"), inCage("rats")], ["duck", "duck"], { hard: true });
-    expect(pushes(f)).toEqual([3, 1]);
-    expect(pushes(playIn(playIn(f, 0), 1))).toEqual([3, 3]);
+    expect(pushes(f)).toEqual([3 + HARD_PUSH[1], 1]);
+    expect(pushes(playIn(playIn(f, 0), 1))).toEqual([3 + HARD_PUSH[1], 3]);
   });
 });

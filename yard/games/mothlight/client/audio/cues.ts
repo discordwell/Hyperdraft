@@ -117,7 +117,7 @@ function hurt(e: Event<"hit">, at: At): Ask[] {
   return e.absorbed > 0 ? [{ sound: "hurt.torn", rate: semitones(-Math.min(4, e.absorbed / 6)) }, { ...felt, after: TORN_MS }] : [felt];
 }
 
-/** Your health going under a third, where the heart begins to be heard (hurt.ts), or going down further from there. */
+/** Your health going under a third, where Pip's wings begin to give out (hurt.ts), or going down further from there. */
 function low(e: Event<"hp">, at: At): Ask[] {
   if (e.unit.unit !== "player" || e.delta >= 0 || e.after <= 0 || share(e.after, at) >= HURT) return [];
   return [{ sound: "hurt.low", after: 600, gain: share(e.after - e.delta, at) >= HURT ? 0 : -6 }];
