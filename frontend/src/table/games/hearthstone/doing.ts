@@ -131,6 +131,12 @@ export const Now = createContext<Doing | null>(null);
 /** How long what was there is still to be seen: until the blow, the stone or the light has arrived. */
 export const useLate = (key: string | undefined): number => useContext(Now)?.late.get(key ?? '') ?? 0;
 
+/** Whether a thing is new on the board now and is brought there by `Blows`, not by the frame. */
+export function useComes(id: string): boolean {
+  const d = useContext(Now);
+  return !!d && (d.set === id || d.born === id || d.called.includes(id));
+}
+
 /** A value as it is to be seen: the last one, until `late` ms after it changed. */
 export function useSettled<T>(value: T, late: number): T {
   const [, look] = useReducer((n: number) => n + 1, 0), held = useRef({ value, old: value, until: 0 });
