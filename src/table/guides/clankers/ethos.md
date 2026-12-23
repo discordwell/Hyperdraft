@@ -1,16 +1,16 @@
 ## The plan
 
-Early: Bulwark Frame and Subroutine Core. From about four compute on, make turns of three programs: each costs 1 less for every one before it. Run the cheap ones first and Subroutine Cascade last. Each program adds 2 to every Subroutine Core for the turn, so the turn of three programs is the turn to attack.
+Early: Subroutine Core and Bulwark Frame. From about four compute on, make turns of three programs: each costs 1 less for every one before it. Run the cheap ones first and Subroutine Cascade last. Each program adds 2 to every Subroutine Core for the turn, so the turn of three programs is the turn to attack.
 
 ## What to keep
 
-In the first hand: Scrap Salvo, Diagnostic Sweep, Subroutine Core, Bulwark Frame, Loop Engine, Reroute Power, one Cascade. Back go Soft-Cycle Ridge, Endurance Frame, Recursive Sentinel, Cipher Rotor, Logic Buffer.
+In the first hand: Scrap Salvo, Subroutine Core, Bulwark Frame, Loop Engine, Reroute Power; one Cascade, above all against Mirth; Diagnostic Sweep against all but Mirth. Back go Soft-Cycle Ridge, Endurance Frame, Recursive Sentinel, Cipher Rotor, Logic Buffer.
 
 Later: two programs for the same turn instead of one now and one later.
 
 ## The turns that decide it
 
-Your fourth and fifth. A Core that has stood since turn 2 or 3, Reroute Power, Heuristic Loop and one more program: that is 9 power or more from a robot of 3, and the attack comes after the programs have cleared the way.
+A Subroutine Core in your first or second turn, then your fourth or fifth: Reroute Power, Heuristic Loop and one more program make 11 power of a Core of 3, and the attack comes after the programs have cleared the way.
 
 ## Lines
 
@@ -18,9 +18,9 @@ Heuristic Loop is free after one other program and draws three as the third one:
 
 Loop Engine runs any old program again for its price, and that price falls with the chain too. A Cascade from the Loop Engine at the end of a chain costs nothing.
 
-Recursive Sentinel doubles the first program: then begin with the strong one, not the cheap one.
+Containment Scribe takes 2 from their workshop for each program. You win more with it than without it against every deck.
 
-What you knock off lies in the yard in your own turn: keep 1 compute and a free mount for their gun.
+Recursive Sentinel doubles the first program: then begin with the strong one, not the cheap one.
 
 Garbage Collector works on your own robots as well: take the outermost gun home before they knock it off.
 
@@ -28,11 +28,11 @@ Containment Lattice holds a robot while it is outermost. They free it by welding
 
 ## Against each deck
 
-Forge has one robot worth hitting. Take its gun with Garbage Collector or knock it off and weld it on yourself. Nothing is taken from a Carbon-Steel Drudge, and no program works behind a Tungsten Carapace: use the lance there.
+Forge has one robot worth hitting. Diagnostic Sweep holds it for a turn, and one in your first four turns wins two of three; Scrap Salvo knocks its gun off, and an Anvil Drone from the yard on your robot costs 1. Nothing is taken from a Carbon-Steel Drudge, and no program works on a robot behind a Tungsten Carapace: use the lance there.
 
-Mirth has many: keep Cascade for the turn with two programs before it, which breaks everything of 3 body.
+Mirth has many: keep Cascade for the turn with two programs before it, which breaks everything of 3 body. It is the card that decides this pairing: with one by your fourth turn you win four of five, without two of five. Joybomb is theirs.
 
-Bulwark gives you time and takes your robots one by one from home. Knock the mortars off; they shoot for you as well.
+Bulwark takes your robots one by one from home and makes your programs dearer while a Vault Chassis is ready. Diagnostic Sweep early, on whatever carries the most, and on the Vault before a chain.
 
 ## Traps
 

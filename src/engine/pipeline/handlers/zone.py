@@ -3,9 +3,10 @@ Zone-movement handlers: ZONE_CHANGE, OBJECT_CREATED, OBJECT_DESTROYED,
 SACRIFICE, EXILE, CREATE_TOKEN, TAP/UNTAP, RETURN_TO_HAND/BOUNCE.
 """
 
+import copy
 from typing import Optional
 
-from ...abilities import register_abilities
+from ...abilities import enter_battlefield, enter_hand, register_abilities
 from ...types import (
     Event, EventType, GameState, ZoneType, CardType, Color,
 )
@@ -367,6 +368,8 @@ def _handle_zone_change(event: Event, state: GameState):
         return
 
     obj = state.objects[object_id]
+    if obj.state.cast_half and obj.zone == ZoneType.STACK:
+        obj.state.cast_half, obj.name, obj.characteristics = False, obj.card_def.name, copy.deepcopy(obj.card_def.characteristics)
     if obj.state.is_token and state.game_mode == 'mtg' and obj.zone in (
             ZoneType.HAND, ZoneType.LIBRARY, ZoneType.GRAVEYARD, ZoneType.EXILE):
         return      # a token that has left the battlefield does not come back (CR 111.8)
@@ -532,13 +535,8 @@ def _handle_zone_change(event: Event, state: GameState):
     # MTG: no-op — returning cards become new instances anyway.
     _mode_adapter.on_leave_battlefield_to_hidden(obj, from_zone_type, to_zone_type, state)
 
-    # Re-setup interceptors when entering the battlefield
-    # This handles cards like Enduring Curiosity that return from graveyard
-    # Only register if object doesn't already have interceptors (avoids double-registration)
-    if to_zone_type == ZoneType.BATTLEFIELD and obj.card_def:
-        if obj.card_def.setup_interceptors and not obj.interceptor_ids:
-            # Run setup with the current object state (post-type-changes)
-            register_abilities(obj, state, obj.card_def.setup_interceptors)
+    if to_zone_type == ZoneType.BATTLEFIELD:
+        enter_battlefield(obj, state)
 
     if to_zone_type == ZoneType.GRAVEYARD:
         _run_graveyard_setup(obj, state)
@@ -546,10 +544,8 @@ def _handle_zone_change(event: Event, state: GameState):
     # Hand-zone setup (Cycling, Evoke, etc.). Runs when a card moves into the
     # hand zone (drawn, returned, etc.). Cards declare hand-only abilities
     # via card_def.setup_in_hand.
-    if to_zone_type == ZoneType.HAND and obj.card_def:
-        hand_setup = getattr(obj.card_def, 'setup_in_hand', None)
-        if callable(hand_setup):
-            register_abilities(obj, state, hand_setup)
+    if to_zone_type == ZoneType.HAND:
+        enter_hand(obj, state)
 
 
 def _handle_tap(event: Event, state: GameState):

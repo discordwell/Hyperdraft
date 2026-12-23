@@ -85,7 +85,7 @@ class Words:
 
     def aimed(self, refs: tuple) -> str:
         aims = [self.thing(r) for r in refs if r is not None]
-        return f" → {listed(aims)}" if aims else ""
+        return f" → {listed(aims)}" if aims else " without a target" if refs else ""
 
     def cast(self, move: tuple) -> str:
         _, oid, how, refs, x, kick, m = move
@@ -100,7 +100,7 @@ class Words:
         elif how == "evoke":
             words += " for its evoke cost"
         elif how == "free":
-            words = f"Cast {card.name} free"
+            words = words.replace(self.yours(oid), f"{card.name} free", 1)
         if len(card.modes) > 1:
             words += f" ({card.modes[m].label.lower()})"
         return words + self.aimed(refs)
@@ -112,9 +112,11 @@ class Words:
         if g.stack:
             top = g.stack[-1]
             what = top.card.name
+            if top.takes in g.obj and top.ctl == self.seat:
+                return f"Let {self.name(top.takes)} go"
             return f"Let {what} happen" if top.kind == "spell" else f"Let {what}'s ability happen"
-        return {"attack": "No answer to the attack", "blocks": "On to the damage", "end": "Let their turn end"}.get(
-            a.window if a is not None else "", "Go on")
+        return {"combat": "Let them attack", "attack": "No answer to the attack", "blocks": "On to the damage",
+                "end": "Let their turn end"}.get(a.window if a is not None else "", "Go on")
 
     def pick(self, option: Any) -> str:
         a = self.g.ask
@@ -133,6 +135,11 @@ class Words:
                 return self.cast(option)
             if head in ("top", "bottom"):
                 return f"Leave {self.name(option[1])} on top" if head == "top" else f"Put {self.name(option[1])} on the bottom"
+            if head == "scry":
+                stay, under = ([self.name(i) for i in part] for part in option[1:])
+                if not stay:
+                    return f"Put {listed(under)} on the bottom"
+                return f"Leave {', then '.join(stay)} on top" + (f" and put {listed(under)} on the bottom" if under else "")
             if head == "grave":
                 return f"Put {self.name(option[1])} into the graveyard"
             if head == "colour":

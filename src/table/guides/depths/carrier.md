@@ -30,11 +30,11 @@ Aurora should hide at Mid or Deep. The Surface is no place for a Flagship.
 
 ## Against Wolfpack
 
-Hold until round 6: up to then it is even, after it you win three in four. Guard with Frigates, spend everything on boats, and race only when Fleet Admiral or Fleet Carrier has come.
+Hold until round 6: up to then they win two in three, after it you win three in four. Guard with Frigates, spend everything on boats, and race only when Fleet Admiral or Fleet Carrier has come. Under 16 hull count its loaded boats twice: a Wolf Admiral that comes after they have fired loads them all again. A match that stood at 98% was lost to that.
 
 ## Against Deep Strike
 
-You are behind until round 6 and ahead from round 8, when the light shows what dives. Hunter-Killer hurts them each time they hide and are found again. Charge Pattern cannot reach the Surface, only an Aurora below it; Triton's wave can. Leviathan mends as it dives: hit it with everything in one turn, not a little in each.
+You win a little less than half, short matches or long ones. Hunter-Killer, of which you have three, hurts them each time they hide and are found again. Charge Pattern cannot reach the Surface, only an Aurora below it; Triton's wave can. Leviathan mends as it dives: hit it with everything in one turn, not a little in each.
 
 ## Against Silent Hunter
 

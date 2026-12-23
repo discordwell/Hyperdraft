@@ -89,7 +89,8 @@ MANUAL = (
         "Creatures, sorceries, artifacts and enchantments are cast on your own turn, before or after the attack. An instant can be cast at any time, "
         "on their turn too.",
         "What is cast does not happen at once: the other side may answer. Answers happen first, the last one cast before the others.",
-        "You are asked when you hold something that can answer. With “Ask me” beside the big button you are asked every time.",
+        "You are asked when you hold something that can answer: when they attack, at the end of their turn, and when an answer would do less afterwards. "
+        "With “Ask me” beside the big button you are asked every time.",
     ), (
         ("What if a spell’s target is gone when it happens?", "Then nothing happens. The spell is spent."),
         ("Can I still use a creature’s ability when they kill it?", "Yes, in answer. What you used happens even when the creature is gone."),
@@ -151,6 +152,7 @@ KEYWORDS = (
     ("Trample", "What is left over after killing the blockers hits the player.", _WORD),
     ("Vigilance", "Does not tap to attack, so it can still block.", _WORD),
     ("Haste", "Can attack and tap the turn it comes.", _WORD),
+    ("Exert", "It does more now, and does not stand up when your next turn begins.", _WORD),
     ("Flash", "Can be cast at any time an instant could.", _WORD),
     ("Menace", "Only two or more creatures together can block it.", _WORD),
     ("Indestructible", "Damage and “destroy” do not kill it.", _WORD),

@@ -43,7 +43,7 @@ function useCrowd({ coming, step, next }: BoardProps<Clankers>['table']) {
 /** What the crane's sign says: what a card asks, or what is asked of you at the start. */
 function asks(board: Clankers, yours: boolean): string | null {
   if (board.question) return board.question.side === 'you' ? board.question.words : null;
-  if (board.phase === 'mulligan' && yours) return 'Put back what you do not want: you draw as many';
+  if (board.phase === 'mulligan' && yours) return 'Mark what you do not want: you draw as many new';
   if (board.phase === 'blocks' && board.to_move === 'you' && yours) return 'Put a robot in the way?';
   return null;
 }

@@ -21,7 +21,8 @@ function pieces(): { cut: string; at: [number, number] }[] {
   return out;
 }
 
-function fall(copy: HTMLElement) {
+/** Hides this block and lets a copy of it fall to pieces in its place. */
+export function fall(copy: HTMLElement) {
   const node = copy.cloneNode(true) as HTMLElement; // the frame fades its own copy and takes it away when that ends or is stopped
   const body = node.querySelector<HTMLElement>('.yg-body'), top = node.querySelector<HTMLElement>('.yg-top');
   if (!body || !top || typeof top.animate !== 'function') return;
