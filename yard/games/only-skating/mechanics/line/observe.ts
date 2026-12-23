@@ -36,7 +36,7 @@ import { timesOf } from "./bar.ts";
 import { counted, landingOf, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
 import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
-import { payWords, readsKinds, rowOf, spotView, would } from "./spots.ts";
+import { fallsFor, payWords, readsKinds, rowOf, spotView, would } from "./spots.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, ledgerSends } from "./ride.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { GOD_TRICK_NAME, KIND_WORD, kindCount, numberWord, shareWord } from "./words.ts";
@@ -367,7 +367,8 @@ export function ridePrice(es: EncSim, s: LineState): EndPrice {
   const lost = s.cards.filter((x) => !mid.cards.some((y) => y.uid === x.uid));
   const collected = c.heard.filter((h) => h.ev === FOE_EV.collected).reduce((n, h) => n + h.n, 0);
 
-  const did = would(es, s, { t: "ride" });
+  // Where she would fall off, what that does is seen before it as well.
+  const did = would(es, s, { t: "ride" }) ?? (wiped || fell !== undefined ? fallsFor(es, s) : null);
   const words: string[] = [];
   const hit = wiped ? takes - atStart : takes;
   const health = s.cards.length === 0 ? `they close in for ${closing}${hit > 0 ? `, and you take ${hit}` : ""}` : `you take ${hit > 0 ? hit : "nothing"}`;
@@ -404,7 +405,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
   const parts = timesNow(es, s);
   const [waits, beats] = [holdsFor(es, s), stampOf(es, s)];
   const view: LineView = {
-    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: x.points, plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
+    cards: s.cards.map((x) => ({ uid: x.uid, name: cardName(es, x.uid), points: line.framed.has(x) ? x.points : x.points * line.times(x), plain: x.plain, ...(line.framed.has(x) ? { framed: x.framed! } : {}) })),
     points: { tricks: line.tricks, plain: line.plain },
     times: { n: timesOf(parts), parts },
     bar: { ...s.bar },
@@ -463,7 +464,10 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
   const kinds = andList(v.spot.kinds.map((k) => KIND_WORD[k].many));
   const trick = v.spot.trick;
   if (trick !== null) {
-    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule} Pays: ${payWords(rowOf(trick.key)?.pays ?? [])}.`);
+    const row = rowOf(trick.key);
+    const pays = row === null || row.pays.length === 0 ? "" : ` Pays: ${payWords(row.pays, row.either)}.`;
+    const asks = trick.asks.length === 0 ? "" : `    It asks for ${trick.asks.map((a) => `${KIND_WORD[a.kind].one}${a.has ? " (in the line)" : ""}`).join(", then ")}.`;
+    if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`, ...(asks === "" ? [] : [asks]));
     else if (trick.state === "done") out.push("  The spot's trick is done.");
   } else if (!v.spot.bare) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
   if (v.thing !== null) out.push(`  Land on ${v.thing.name}: ${v.thing.words}`);

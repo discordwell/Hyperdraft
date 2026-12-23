@@ -682,12 +682,14 @@ in the drain says nothing about them:
 ## Act 3
 
 ### 1. Attendants (`a3-first-brooms`, ledges; an opening fight)
-> **While you ride you're an exhibit. They can't hit it, only polish it.**
+> **Ride on: each of them takes your last trick instead of hitting you.**
 - **On the stage:** she rides the tops of three plinths in a museum of them, one with a rope round nothing. As she rides
   the glass `case` comes down over her, lit from inside, with a card on it and her name spelt wrong. Two of them have
   cloths.
-- **The rule:** the place's own, all fight. On a ride neither of them hits and nobody closes in. Each one that is up
-  takes the last trick off the line instead.
+- **The rule:** the place's own, all fight. On a ride nobody closes in, and each of them who was about to do something
+  takes the last trick off the line instead of doing it. One who finds no trick left hits. Four Under keeps the line
+  whole, as it does from a polish.
+- **Why:** what rides past in a museum is an exhibit: they may not strike it, and they can't leave it unpolished.
 - **Pays:** a ride for nothing, to whoever knows what to leave on the end.
 - **There:** two Gallery Attendants (211), then one more, as now.
 - **The turn:** *a grind deck* has 994 and lands. *A deck that rides* has 140 with 102 Block: it puts its two good
@@ -695,28 +697,35 @@ in the drain says nothing about them:
   to leave, and lands.
 - **Clears on turn 1:** 422, and the next one comes with his cloth.
 - **Tried:** 3.2 health today, and 3.2 with it.
-- **Lacks:** nothing.
+- **Changed:** it was "neither of them hits" for any ride at all, so an empty line rode for nothing for ever. A trick is
+  what each blow costs now, and the sentence says so.
 
 ### 2. The Play (`a3-first-play`, ramp; an opening fight)
-> **They're acting out your last fight. Do the same three tricks, properly.**
+> **Land the first three tricks of your last fight again, in order.**
 - **On the stage:** she rides the front boards of a cart's stage, in an emptied pool. Named first: the painted `sea` at
   the back of it, with three kinds' signs in the sky. A Mummer in a wig does each one just behind her, with a tray for a
   board. Done, the sea is worked up and down by a handle, and he goes over the side into it.
-- **The rule:** once, while both stand. The signs are the kinds of the first three tricks in the biggest landing of her
-  last fight, or fewer if it had fewer. A landed line with those kinds in that order, one straight after another.
+- **The rule:** once, while both stand. The board has the kinds of the first three tricks she landed in her last fight,
+  each lit as the line has it. A landed line with those kinds in that order, one straight after another; plain cards
+  don't count. Where the landing fells them both, the one still to come doesn't.
+- **Why:** they are acting out her last fight, and nobody goes on being somebody who has just turned up and done it
+  better.
 - **Pays:** the one in the wig bows and goes, all 211 of him; and 20 coin in the hat.
 - **There:** two Mummers (211), then one more, as now.
 - **The turn:** *a hands deck* has 442, which clears them in any order, so it may as well be that one. *A mixed deck*
   has 225 with the first two signs in it: land it for one of them, or end the turn on those two, ride, and start
   tomorrow with the third.
 - **Clears on turn 1:** 422. It did it in some order last time, too, and has to remember which.
-- **Lacks:** a landing remembered.
+- **Changed:** the first three of the fight and not of its biggest landing, which nobody could have named afterwards;
+  and a landing that clears the room calls off the next one, or the trick was worth nothing to a deck that does.
 
 ### 3. The Plaza (`a3-ledges`, ledges)
-> **A hundred ledges. Get six of them in one line.**
+> **Land six tricks in one line. Rides count, plain cards don't.**
 - **On the stage:** she rides the nearest of a hundred white `ledges` without a scratch on them. One lights for each
   trick on the line, further and further off, and when an Attendant polishes one off the end it goes out.
-- **The rule:** once, while both stand: a landed line with six tricks on it, ridden or not. Plain cards don't count.
+- **The rule:** once, while both stand: a landed line with six tricks on it, whichever turns they were played in. What
+  an Attendant has taken off it doesn't count, and nor do plain cards.
+- **Why:** a hundred ledges and nobody has ever been let near one: six in a line is what they were always for.
 - **Pays:** a rare card, one of three.
 - **There:** a Gallery Attendant (211) and a Mummer (211), then an Attendant, as now.
 - **The turn:** *a hands deck* has 442 in seven quick tricks and does it as it goes. *A deck of heavies* has three for
@@ -724,14 +733,16 @@ in the drain says nothing about them:
   polished off the end: three less two and three more is four. So not this deck, or not this turn, and the map said so.
 - **Clears on turn 1:** 422, and most that do it with small tricks have six.
 - **Counted:** 16 hands in 100 have six on turn 1, and all of them land it. For the rest it is a ride.
-- **Lacks:** nothing.
 
 ### 4. More Attendants (`a3-seen`, rail; comes back after the Plaza)
-> **Whatever you touch, they rope off. You can't hit it, it can't hit you.**
+> **Hit a man and leave him up: he can't hit back, nor be hit next turn.**
 - **On the stage:** the same ledge, a frame and a rope round the scratch she made. Four brass posts and a velvet `rope`
   go up round their own man, who stands in the middle of them holding his staff.
-- **The rule:** the place's own, all fight. Whoever a landing reaches and leaves standing loses the move he shows, and
-  next turn no landing can be named on him or run on to him. The rope comes down as that turn ends, before they act.
+- **The rule:** the place's own, all fight. Whoever a landing reaches and leaves standing does nothing this turn, and
+  next turn no landing can be named on him or run on to him. The rope comes down as that turn ends, and he does what he
+  shows.
+- **Why:** whatever she has touched is history, and history has a rope round it: nobody may touch it, and it may not
+  touch anybody.
 - **Pays:** one of them out of it, for a turn, both ways.
 - **There:** two Gallery Attendants (211), then the Picture Framer (273), as now.
 - **The turn:** *a grind deck* has 994 and lands. *A deck that rides* has 140: on one, and he is no trouble; next turn
@@ -739,29 +750,31 @@ in the drain says nothing about them:
   had tomorrow. With one man left, the turn he is roped is the turn to ride.
 - **Clears on turn 1:** 422.
 - **Tried:** 8.9 health today, 6.7 with it, 3.4 turns and 3.9. Roped through two of his moves the fight cost nothing.
-- **Lacks:** a foe out of reach.
 
 ### 5. The Forewarned (`a3-masks`, floor)
-> **It says you fall on the third trick. Land a fourth.**
+> **Your third trick each turn scores nothing. Play a fourth: it's doubled.**
 - **On the stage:** she rides the blade of a sundial. Named first: the `shadow` on it, of somebody who isn't there. On
   the third trick it falls over, and she wobbles. On the fourth she is past, and the mask turns its head to look at it
   lying there.
-- **The rule:** the place's own, all fight: the third trick of a turn scores nothing. With a fourth after it, it counts
-  twice.
+- **The rule:** the place's own, all fight: the third trick of a turn scores nothing, though its symbols count. With a
+  fourth after it in the same turn its points count twice. Plain cards don't count.
+- **Why:** they have foreseen that she falls on the third, and have not looked any further.
 - **Pays:** the third trick, twice.
 - **There:** two Long Masks (236), then one more, as now.
 - **The turn:** *a mixed deck* has 96 in two tricks, 158 in three and 246 in six. *A hands deck* has 108, 147 and 474.
   So stop at two, or go past three, and then the best card goes third. Is there a fourth in this hand, and what does it
   cost? A deck of heavies has two tricks and three energy, and lets the mask be right.
 - **Clears on turn 1:** 472, with its best card third.
-- **Counted:** four tricks or more in 58 turns of 100. - **Lacks:** nothing: the Reading Room's hush does the first half.
+- **Counted:** four tricks or more in 58 turns of 100.
 
 ### 6. The Ditch (`a3-ditch`, ramp)
-> **The ditch floods when you ride. It takes everyone you've hit.**
+> **Ride on, and everyone you've landed on is washed away.**
 - **On the stage:** she rides the lip of a storm drain cut out whole and set on a plinth. Named first: the `water`.
   There is a gauge on the wall and a roar. It comes down brown, and an Attendant goes by holding on to a brass post.
-- **The rule:** the place's own, all fight: as she rides on, before they act, everyone she has landed on in this fight
-  and left standing is gone.
+- **The rule:** the place's own, all fight: as she rides on with a line up, before they act, everyone she has landed on
+  in this fight and left standing is gone.
+- **Why:** the lip she rides is the sluice's own: it opens under her wheels, and whoever she has knocked down is sitting on
+  the floor of the drain.
 - **Pays:** whatever they had left.
 - **There:** a Gallery Attendant (211) and a Footsore Trooper (161), then two Footsore Troopers, as now.
 - **The turn:** *a mixed deck* has 246, which with its Cleaver clears both. Or Body Varial behind a Duck, 47 with 37
@@ -771,43 +784,46 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 372, and starts on the two Troopers with nothing on the line. Wet them, and it starts with
   everything.
 - **Tried:** 1.8 health today, 1.8 with it; 3.2 turns, then 3.0.
-- **Lacks:** a ride the place answers.
 
 ### 7. First Night (`a3-review`, floor)
-> **He only reviews your first landing. Every star is 20 coin.**
+> **Your first landing is reviewed: a star at 250, one more each doubling.**
 - **On the stage:** she rides the seat backs of the front row, in front of one man and two floors of curtain. The
   `stars` go up on the curtain one by one with her number, his pen goes faster, and the seats fill behind him for as
   long as it goes on.
-- **The rule:** her first landing in the fight: a star at 250, at 500, at 1,000, and so on, twice as much each time,
-  with no last one.
+- **The rule:** her first landing in the fight and no other: a star at 250 (170 on Regular), at 500, at 1,000, and so
+  on, twice as much each time, with no last one.
+- **Why:** he writes one notice a night and has always left by the second act.
 - **Pays:** 20 coin a star.
 - **There:** a Critic (260) and a Mummer (211), then a Critic, as now.
 - **The turn:** *a mixed deck* has 246, and that is 4 short of the first star. What gets it 4? *A hands deck* has 474,
   26 short of the second. Or ride, and it may be a thousand, with him hitting harder for every trick past the sixth.
 - **Clears on turn 1:** 471, and is asked the same as anybody: how good was that? Nowhere else pays for more than
   enough.
-- **Played:** 23 health for holding on, 7 without. - **Lacks:** nothing.
+- **Played:** 23 health for holding on, 7 without.
 
 ### 8. One for the Wall (`a3-hook`, rail)
-> **Let him frame your best trick. Go through the frame and it's worth double.**
+> **Ride on: he frames your best trick. Land on him and it doubles for good.**
 - **On the stage:** she rides the bottom of a gold `frame` as big as a house, with nothing in it. He shuts one eye, and
   her trick is in it, lit. Then there is a hole through it with a wheel mark at either side.
-- **The rule:** once. He frames the best trick of a riding line, as he does now, and it scores only in a landing on him.
-  That landing counts its points twice, and the card has twice its points for good.
-- **Pays:** a card worth twice what it was, for the rest of the run.
+- **The rule:** once, while both stand. He frames the best trick of a riding line, as he does everywhere, and it scores
+  only in a landing on him. That landing counts its points twice, and the card has as many points more for the rest of
+  the run.
+- **Why:** what has hung in a frame is worth twice what it was: that is his whole trade, and she has taken it back out.
+- **Pays:** as many points again on that card, for the rest of the run.
 - **There:** a Gallery Attendant (211) and a Picture Framer (273), then an Attendant, as now.
 - **The turn:** *a grind deck* has 994 now, and its one big rail is worth what it is worth. Or it rides behind its Block
   while he hangs it, and next turn lands on the big man and not the easy one. *A deck that rides* has 140 with 118 Block
   and was going to ride anyway: it has to see that its best trick is the one it wants in the frame.
 - **Clears on turn 1:** 484. It has to stand still for a man with a frame, once, for a card worth twice as much.
-- **Lacks:** a card named by the fight.
+- **Changed:** "the card has twice its points for good" would have been a new kind of thing on a card. It is given the
+  points it scored in the frame, as the Notched Deck gives them.
 
 ### 9. Bad News (`a3-blind`, ledges)
-> **He says you'll get hurt this turn. Don't, and he quits.**
+> **Lose no health in one of their turns, and the Long Mask gives up.**
 - **On the stage:** she rides the sorting bench under a wall of letters nobody delivered. One `letter` comes out of the
   wall and down into his hand. He reads it, takes off his mask, looks at that, and goes.
-- **The rule:** all fight: she loses no health from the start of one of her turns to the end of theirs. The Long Mask is
-  out of the fight.
+- **The rule:** all fight: if none of their hits takes her health in their turn, he is out of the fight as hers begins.
+- **Why:** he has told everybody she would be hurt, and he has never been wrong before.
 - **Pays:** 236 health of him.
 - **There:** two Footsore Troopers (161) and a Long Mask (236), and nobody after, as now. 56 comes in on turn 1.
 - **The turn:** *a grind deck* has 1,078, or 55 to 90 Block with a landing beside it: one more Brace and he goes home.
@@ -815,15 +831,17 @@ in the drain says nothing about them:
   coming.
 - **Clears on turn 1:** 558. Or the two Troopers, and he quits.
 - **Tried:** 0.9 health today, 3.3 going for it; 2.3 turns, then 2.0.
-- **Lacks:** nothing.
+- **Changed:** only what they do counts, and not what she pays herself: a Slam or a fall she chose is no blow of theirs,
+  and a sentence that said so would have needed another line.
 
 ### 10. Next in Line (`a3-next`, bowl)
-> **They take turns. Only the one at the front can touch you.**
+> **Only the first in line can hit you. Land on the other, and he's first.**
 - **On the stage:** she rides the brass bar of a queue, wound down into a bowl. Named first: the ticket machine, its
   `number` seven figures long. It turns for each one who comes to the front, and the Bailiff looks at his watch.
-- **The rule:** the place's own, all fight: only the front one moves. A landing named on somebody behind him, who is
-  still up after it, puts that one at the front. The Bailiff's first hook is ready on turn 2, as ever, and doubles while
-  he waits.
+- **The rule:** the place's own, all fight: only the one at the front moves. A landing named on somebody behind him, who
+  is still up after it, puts that one at the front. When the front one falls, the next is there at once, and acts. The
+  Bailiff's hook doubles while he waits.
+- **Why:** it is a queue, and there is nothing they have done for longer or believe in more.
 - **Pays:** say who hits her.
 - **There:** a Mummer (211), and a Bailiff who has come about grinds, of the room's own size (160 health, first hook 10:
   see *Found on the way*); then a Mummer.
@@ -833,34 +851,34 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 371, and there is no queue.
 - **Tried:** with the Bailiff at that size 4.6 health without the queue and 4.7 with it, and a turn longer. As he is it
   costs 46, and with the first mend 23.
-- **Lacks:** a foe who waits; the rooms' own
-  Bailiffs.
 
 ### 11. Two Bidders (`a3-bids`, gap; comes back after One for the Wall)
-> **Land on one and the other has won. Take what he's holding up.**
+> **Your first landing: the one you leave up pays what he bids, and goes.**
 - **On the stage:** the same frame with a lot number on it, half in its crate, and each of them holding up a paddle with
   what he bids. She goes through on one side; the other man's `paddle` goes up, he says it, and then he sees what he has
   bought.
 - **The rule:** her first landing in the fight. If the one it isn't named on still stands, he pays what he holds up, and
-  goes. One holds 35 coin, the other a card already Fixed out of the offer after the fight.
+  goes. One holds 35 coin, the other a card already Fixed out of the offer after the fight. Which holds which is over
+  their heads.
+- **Why:** she went through one frame and not the other, so it is sold, and the one who has bought it wants it home
+  before it rains.
 - **Pays:** that.
 - **There:** two Framers (273), each about to do something else; then a Critic (260), as now.
 - **The turn:** the one who is about to frame the best trick may be the one with the card. *A grind deck* has 1,209,
   which fells both, and nobody pays. Leave a rail out and it is 869 on one, and the other goes with his hand in his
   pocket. *A mixed deck* has 225 and has only to choose.
 - **Clears on turn 1:** 546. It is the one offer in the act that a bigger landing loses.
-- **Lacks:** nothing.
 
 ### 12. The Bailiffs (`a3-early`, floor)
-> **Each has come for one kind. Don't play it and he can't collect.**
+> **Play none of a Bailiff's kind and he can't hit. Fell him so, and he pays.**
 - **On the stage:** she rides the last radiator in a room where everything has been taken. Named first: the pale
   `shapes` on the wall where it hung. When they go with nothing, a chair comes back in through the door and a picture
   goes back up on its own shape.
-- **The rule:** all fight. One has come about grinds, one about hands and one about flips, with the sign on his coat. A
-  Bailiff whose kind she hasn't played this turn does nothing at the end of it. If the fight ends and nobody has
-  collected a thing, her oldest unpaid debt is let go, and its Bailiff comes over to her side; or 40 coin, if she owes
-  nothing.
-- **Pays:** turns without them, and that.
+- **The rule:** all fight. One has come about grinds, one about hand tricks and one about flips, with the sign over him.
+  A Bailiff whose kind she hasn't played this turn does nothing at the end of it. One who is felled by a landing in such
+  a turn has her oldest debt let go, or leaves 25 coin if she owes nothing.
+- **Why:** he is here to collect on a kind of trick, and if there wasn't one there is nothing to collect.
+- **Pays:** turns without them, and that for each.
 - **There:** three Bailiffs of the room's own size: 160 health, first hook 10 on turn 2, doubling (*Found on the way*).
 - **The turn:** *a hands deck* has 160, which is one of them to the last point; or 130 without its flips, 136 without
   its grinds, 82 without its hands. So who doesn't collect tonight, and who falls first? *A mixed deck* has 246 with no
@@ -868,48 +886,56 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 480.
 - **Tried:** at that size 5.4 health without this and 2.2 with it. As they are, 59 of the 60 they came with; with the
   first mend, 47.
-- **Lacks:** the rooms' own Bailiffs; a debt let go from a fight.
+- **Changed:** it was one pay for a fight in which nobody had collected, and since they wait turn 1 out, a landing that
+  clears them on turn 1 had it for nothing. For each, by his own kind, a big landing is asked too: which card do you
+  leave out?
 
 ### 13. The Play, Again (`a3-rewrite`, ramp; comes back after The Play)
-> **In the new ending you fall off. Do it, and the curtain comes down.**
+> **Wipe out here and the fight is over. Nobody else comes.**
 - **On the stage:** the cart again, its scenery up backwards and the props all over. She goes over, they gasp, somebody
   claps, and the `curtain` comes down on all of it with a man's shoe sticking out. The seat in the front row is empty.
-- **The rule:** once, while both stand: a wipe-out. The fight is over, and nobody else comes.
+- **The rule:** once, while both stand: a wipe-out, by a hit that gets through with no Grip to cover it. The fight is
+  over there and then. A fall before the first turn (Loose Trucks) doesn't count.
+- **Why:** it is their ending: she falls off, that is the play, and what do you do after the play but go home.
 - **Pays:** 30 coin in the hat, and no Critic.
 - **There:** two Mummers (211), then a Critic (260), as now.
 - **The turn:** both cues double on a riding line, so 68 comes. *A grind deck* has 61 Block: 7 gets through, she has no
   Grip, and she falls off to applause. *A hands deck* never falls: it has to spend its Grip first, which it never does.
   To fall cheaply is a trick too, since it is Block for all but the last of it.
 - **Clears on turn 1:** 422, and the Critic comes in. Or it rides once, and is bad at Block.
-- **Lacks:** the fight over with them still up.
 
 ### 14. A Long Way for a Bag (`a3-lost`, gap)
-> **Leave one standing and ride past him. He'll send the others home.**
+> **Leave one man up and ride on: the fight is over, and nobody else comes.**
 - **On the stage:** the plinths again with the lights off, and one lamp on a `bag` a long way away. The last man gets up
   with his boots in his hand, picks it up and goes, and at the far end he meets two others and turns them round.
-- **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride. The fight is over
-  there and then.
+- **The rule:** all fight, in the first room: exactly one is left up, and she ends the turn on a ride with a line up.
+  The fight is over there and then.
+- **Why:** he was only ever told to fetch the bag, and with nobody in his way and nobody beside him he fetches it, and
+  meets the others on the way back.
 - **Pays:** 30 coin, and the two who never come.
 - **There:** three Footsore Troopers (161), then two, unless.
 - **The turn:** *a grind deck* has 812, which clears three (483) and brings two more. Keep it from 322 to 482, and next
   turn play one card and ride. *A deck that rides* fells one a turn with 140 and something over, and its line is up for
   the last one anyway.
 - **Clears on turn 1:** 483, and then 322 more. Holding back is quicker, and only here.
-- **Played:** 3 health for it, 6 without. - **Lacks:** a ride the place answers; the fight over with him still up.
+- **Played:** 3 health for it, 6 without.
 
 ### 15. The Stairs of Old (`a3-famous`, stairs)
-> **Your name's on the wall, with a number. Beat it.**
+> **Land for more than you ever have at an ordinary fight.**
 - **On the stage:** she rides the low wall down the side of twelve steps that everybody has seen a picture of. Named
   first: the `wall`, full of scratched names, a number after each. There is a chisel, and hers goes up a line with the
   new number.
-- **The rule:** once, while both stand: a landing bigger than her biggest at an ordinary fight of this run.
-- **Pays:** a card of the offer comes Fixed.
+- **The rule:** once, while both stand: a landing bigger than her biggest at an ordinary fight of this run. The board
+  has the number.
+- **Why:** everybody who has ever skated it has put a number on that wall, and hers is on it already.
+- **Pays:** a Fix, for one of the cards she did it with.
 - **There:** a Gallery Attendant (211) and a Long Mask (236), then an Attendant, as now.
 - **The turn:** *a grind deck* has 1,029 and 1,209 on the wall. *A mixed deck* has 218 and 246 on it. Land now for one
   of them, or ride and beat it tomorrow. A deck that did one great thing once has to do it again.
 - **Clears on turn 1:** 447, and has the biggest number to beat.
 - **Counted:** four hands in ten can on turn 1, one more in ten a turn later.
-- **Lacks:** a landing remembered.
+- **Changed:** "a card of the offer comes Fixed" is what the Two Bidders pay, one or two fights away. This is about her
+  own line, so it pays that.
 
 ## Side by side
 
@@ -939,6 +965,11 @@ What each asks, so that nobody builds two of one. A run meets four or five in an
 **Built, with Acts 1 and 2** (`mechanics/line/spot-verbs.ts`, and what a row can hook in `SpotRow` there): the table, won in the
 fight, a mark for the act, a ride the place answers, a blow from the place, the next ones called off, the fight over with
 them still up, a foe who waits, a thing in the row, a place that closes, a debt let go, and the Velvet Rope.
+
+**Built, with Act 3** (the same two files): a fall the place answers (`falls`), a card's points counted by the place in one
+landing and not another (`counts`), a ride on which nobody closes in (`quiet`), a foe out of reach (`out`), what the
+place does as a card joins the line (`joined`), one pay of two (`either`), kinds asked for in order, on the board
+(`asks`), and a landing remembered: the first three kinds of the last fight and the biggest at an ordinary one.
 
 **There already, and used by most:** a foe's lost move (`hesitate`), a foe sent off (`defeatEnemies`, "fled"), Block,
 coin in a fight, and every pay for after it (`RewardGrant`: a card, a rare one, one more to pick, one offered already

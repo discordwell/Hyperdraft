@@ -26,7 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
-import { spotDrawn, spotMinds, spotPlayed, spotStops } from "./spots.ts";
+import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
 import { lineTuning } from "./tuning.ts";
 import { numberWord, trickOpWords } from "./words.ts";
 
@@ -69,6 +69,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   const { d, tier } = at;
   const t = lineTuning(es.game);
   const add = printOf(es, s, d, tier);
+  const nth = spotNumbers(es, s) && barSize(add) > 0 ? { nth: s.tricksThisTurn + 1 } : {};
   const trick = barSize(add) > 0;
   const kind = kindHere(es, s, d, tier);
   const isTrick = barSize(symbolsHere(es, s, d, tier)) > 0;
@@ -93,7 +94,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
     s.plainPoints += points;
     s.trickPoints += read;
   }
-  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, put: { ...add }, ...(stale || no ? { stale: true } : {}) });
+  s.cards.push({ uid: uid as number, key: d.key, tier, points: points + read, plain: !isTrick, put: { ...add }, ...nth, ...(stale || no ? { stale: true } : {}) });
   if (add.spin > 0) s.windUps = 0;
   if (!stale) {
     partDid(es, "shrine_nose", nose);
@@ -113,6 +114,7 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   if (ofTheCall(s, s.cards.at(-1)!)) emitMech(es, LINE, LINE_EV.cheered, crowdCount(s));
   if (trick) trickAgainstSign(es, s, kind);
   if (trick) trickTooMany(es, s);
+  if (trick) spotJoined(es, s);
   if (es.enc.outcome !== null) return;
   if (trick && s.tricksThisTurn % THIRD === 0) fire(es, s, "third", { now });
   if (trick && s.tricksThisTurn === 1) fire(es, s, "first", { now });

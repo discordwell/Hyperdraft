@@ -1,5 +1,5 @@
 import * as T from 'three';
-import type { BLESSINGS_OF, Kind } from '../../mechanics/types.ts';
+import type { BlessingId, Kind } from '../../mechanics/types.ts';
 import { type At, C, Kit, glow } from './partkit.ts';
 
 /**
@@ -26,7 +26,7 @@ function card(k: Kit, c: number, x: number, y: number, turn: number, z: number):
 /** A leaf standing out of a stem. */
 const leaf = (k: Kit, at: At, turn: number, size = 1): void => { k.cut(VINE, [[0, 0], [.16, .16], [.2, .4], [0, .66], [-.2, .4], [-.16, .16]], .05, { at, turn: [0, 0, turn], size }); };
 
-export const GIFT_SHOTS: Readonly<Record<(typeof BLESSINGS_OF.session)[number], GiftShot>> = {
+export const GIFT_SHOTS: Readonly<Record<BlessingId, GiftShot>> = {
   // Energy: a bolt.
   frenzy: { god: 'spin', from: [-18, 6], build(k) { k.cut(glow(0xffd92e), bolt, .3, {}, [], .05); k.cut(C.orange, bolt, .24, { at: [.05, -.04, -.1], size: 1.1 }); } },
   // Spins that never dull: a saw blade.

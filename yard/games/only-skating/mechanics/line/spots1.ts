@@ -10,7 +10,7 @@ import { KINDS, LINE } from "../types.ts";
 import { FOE_EV, cardName, foeName } from "./foes.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
-import { goes, goesOn, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+import { goes, isDoing, isHard, kindOf, mark, moved, placeHits, placeHitsHer, theirs, tricksOf, waits, wakes, walkOff } from "./spot-verbs.ts";
 
 /** A landing's number of tricks, or null for a ride. */
 const landed = (s: LineState, end: SpotEnd): number | null => (end.t === "ride" ? null : tricksOf(s).length);
@@ -159,7 +159,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       return n < FLIGHTS ? { n, step: true, name: "Up a flight", says: `Bigger than the last: that's ${numberWord(n)} of ${numberWord(FLIGHTS)}.` } : { n, says: "Three, each bigger than the last." };
     },
     did: ({ now }, end, did) => {
-      if (end.t !== "ride") climbed(now, did.n, end.landing.deals);
+      if ("landing" in end) climbed(now, did.n, end.landing.deals);
     },
     ended: (at, end) => {
       if (end.t === "ride" || end.landing.deals <= 0) return;
@@ -245,7 +245,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
     played: ({ es, s, now }) => {
       if ((s.cards.at(-1)?.put[KINDS[now.on[0]!]!] ?? 0) === 0) return;
       now.state = "gone";
-      kindOf(es, "provost").forEach((uid) => goesOn(es, uid));
+      kindOf(es, "provost").forEach((uid) => wakes(es, uid));
     },
     does: (_, end) => (end.t !== "ride" && end.landing.endsFight ? { n: 1, says: "Nobody can say it was you." } : null),
     did: ({ s }) => mark(s, "unseen"),
@@ -285,7 +285,7 @@ export const SPOTS1: Readonly<Record<string, SpotRow>> = {
       if (end.t === "ride") return;
       at.now.n = 1;
       moved(at.es, 1, 1, () => "Every window lights up.", undefined, "windows");
-      for (const uid of theirs(at.es)) goesOn(at.es, uid);
+      for (const uid of theirs(at.es)) wakes(at.es, uid);
       at.now.state = "gone";
     },
     at: ({ now }) => now.n,

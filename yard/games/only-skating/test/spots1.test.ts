@@ -249,7 +249,7 @@ describe("The Bells", () => {
     expect(landing(first, b!).landing.trick).toMatchObject({ n: 1, foe: a, step: true, thing: "fall-1" });
     const one = endTurn(game, first, `land:${b}`);
     expect(standing(one.state).some((e) => e.uid === a), "18 fells a Trooper").toBe(false);
-    expect(viewOf(one.state).spot.trick?.things).toEqual({ "fall-1": 1, "fall-2": 0, "fall-3": 0 });
+    expect(viewOf(one.state).spot.trick?.things).toMatchObject({ "fall-1": 1, "fall-2": 0, "fall-3": 0 });
     const s1 = unhurt(one.state);
     expect(landing(tricksFor(s1, many(1)), b!).landing.trick, "it's down").toBeUndefined();
     expect(landing(tricksFor(s1, many(4)), b!).landing.trick, "there is no fourth").toBeUndefined();

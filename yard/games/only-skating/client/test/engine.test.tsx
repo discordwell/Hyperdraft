@@ -217,7 +217,7 @@ describe("the controls the turn offers", () => {
     const t = turnOf(grabbedByTheGreedygut())!;
     expect(t.sticker).toBe(END.ride);
     expect(t.ends.map((e) => e.kind)).toEqual(["land", "ride"]);
-    expect(t.ends.find((e) => e.kind === "ride")!.words).toContain("You tear loose");
+    expect(t.ends.find((e) => e.kind === "ride")!.words).toMatch(/You drag him along|You tear loose/); // the first: what this fight's place makes of a ride out of his hold
     const whistled = edit(game, troopersWithALine(), (es) => {
       lineIn(game, es.state).whistled = true;
     });

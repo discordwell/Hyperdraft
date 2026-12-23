@@ -14,6 +14,9 @@ import { numberWord } from "./say.ts";
 /** An end of her turn as a spot is asked about it, with the line still up: a landing on somebody, one on the thing in the row, or a ride. */
 export type SpotEnd = { readonly t: "land"; readonly foe: number; readonly landing: Landing } | { readonly t: "thing"; readonly landing: Landing } | { readonly t: "ride" };
 
+/** What else a trick may be done by: her turn starting on what theirs did to her, and her falling off. */
+export type SpotMoment = { readonly t: "turn" } | { readonly t: "fall" };
+
 /** Words that read the same at both difficulties, or by the one the run is at: the foes' health is two thirds on Regular, and so is a number set by it. */
 export type Says = string | ((hard: boolean) => string);
 
@@ -37,6 +40,8 @@ export type SpotRow = {
   readonly name: string;
   readonly thing: string;
   readonly pays: readonly SpotPay[];
+  /** It pays one of them and not all: which, `does` says. */
+  readonly either?: true;
   readonly allFight?: true;
   readonly again?: true;
   readonly place?: true;
@@ -47,15 +52,26 @@ export type SpotRow = {
   /** What a landing that does it changes before its blow: who is still to come. */
   readonly before?: (at: SpotAt, did: SpotDid) => void;
   /** What it does, once the blow or the ride is over and before they act; what it pays follows. */
-  readonly did?: (at: SpotAt, end: SpotEnd, did: SpotDid) => void;
+  readonly did?: (at: SpotAt, end: SpotEnd | SpotMoment, did: SpotDid) => void;
+  /** Whether her falling off does it, and what comes of it. Asked of a ride she would fall off as well: it changes nothing. */
+  readonly falls?: (at: SpotAt) => SpotDid | null;
   /** What the place does at a moment of the fight: before her first turn, as each turn of hers starts, once a landing or a ride that didn't do the trick is over, as her turn ends, and as one of them goes. */
   readonly opens?: (at: SpotAt) => void;
-  readonly turnStarts?: (at: SpotAt) => void;
+  /** What it gives is a trick their turn has just done for her. */
+  readonly turnStarts?: (at: SpotAt) => SpotDid | null | void;
   readonly ended?: (at: SpotAt, end: SpotEnd) => void;
   /** What it answers is done then: `does` said it on the button, as `later`. */
   readonly turnEnds?: (at: SpotAt) => SpotDid | null | void;
   /** One that does the trick by going, whatever felled him, answers what it does: the landing that does it says so on its button (`does`), and this is for any other end of him. */
   readonly gone?: (at: SpotAt, uid: number) => SpotDid | null | void;
+  /** A trick has joined the line. */
+  readonly joined?: (at: SpotAt) => void;
+  /** How many times over a trick's points count in a landing here, on this foe or on nobody yet: 0 for not at all. */
+  readonly counts?: (at: SpotAt, foe: number | null, card: LineCard) => number;
+  /** Nobody closes in on a ride from the line as it stands. */
+  readonly quiet?: (at: SpotAt) => boolean;
+  /** No landing can be named on him, nor run on to him. */
+  readonly out?: (at: SpotAt, uid: number) => boolean;
   /** As her hand is drawn; once a card she plays has done all it does; and as somebody comes in. */
   readonly drawn?: (at: SpotAt) => void;
   readonly played?: (at: SpotAt) => void;
@@ -70,10 +86,13 @@ export type SpotRow = {
   readonly drags?: true;
   /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
   readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
-  /** How far along the thing on the stage is as the page rests, 0 to 1, or each of them where the place has several; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
+  /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;
   readonly note?: (at: SpotAt) => string | null;
+  /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
+  readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
+  readonly who?: (at: SpotAt) => number | null;
   readonly worth?: (at: SpotAt) => number;
 };
 
@@ -98,7 +117,7 @@ const work = (does: "upgrade" | "remove" | "copy", of: readonly number[] | undef
 export function payOf(p: SpotPay): Paying {
   switch (p.pays) {
     case "coin":
-      return { worth: p.n, words: `${p.n} coin`, gives: (es) => gainGold(es, p.n) };
+      return { worth: p.n, words: `${p.n} coin${p.each === undefined ? "" : ` ${p.each}`}`, gives: (es) => gainGold(es, p.n) };
     case "card":
       return { worth: 25, words: "a second card", gives: after({ grant: "card", tier: "normal" }) };
     case "rare":
@@ -158,14 +177,15 @@ export const moved = (es: EncSim, n: number, at: number, says: () => string, foe
   if (es.enc.outcome === null) emitMech(es, LINE, LINE_EV.spotMoved, n, says, { own: { at, ...(thing === undefined ? {} : { thing }) } satisfies SpotMoved, ...(foe === undefined ? {} : { foe: foe as EnemyUid }) });
 };
 
-/** He does nothing this turn: the move he shows is lost. And it is his again. */
+/** He does nothing this turn: the move he shows is lost; and it is his again. */
 export const waits = (es: EncSim, uid: number): boolean => hesitate(es, uid as EnemyUid);
-export const goesOn = (es: EncSim, uid: number): boolean => resume(es, uid as EnemyUid);
-/** Whether the move he shows for this turn is this one, and he is going to make it. */
-export const isDoing = (es: EncSim, uid: number, move: ActionId): boolean => {
-  const i = enemyByUid(es, uid as EnemyUid)?.intent;
-  return i != null && !i.hesitate && i.action === move;
+export const wakes = (es: EncSim, uid: number): boolean => resume(es, uid as EnemyUid);
+/** Whether he has a move to make this turn: he isn't just in, and hasn't lost it; and whether it is this one. */
+export const acts = (es: EncSim, uid: number): boolean => {
+  const e = enemyByUid(es, uid as EnemyUid);
+  return e !== null && e.hp > 0 && !e.justIn && e.intent !== null && !e.intent.hesitate;
 };
+export const isDoing = (es: EncSim, uid: number, move: ActionId): boolean => acts(es, uid) && enemyByUid(es, uid as EnemyUid)!.intent!.action === move;
 
 /** The tricks of the line, its plain cards left out. */
 export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
@@ -180,6 +200,9 @@ export function theirs(es: EncSim): number[] {
   const debts = new Set(bailiffsStanding(es).map((b) => b.uid));
   return es.enc.enemies.filter((e) => e.hp > 0 && !debts.has(e.uid as number)).map((e) => e.uid as number);
 }
+
+/** Those of them left standing by an end of the turn, left to right. */
+export const leftUp = (es: EncSim, end: SpotEnd): number[] => theirs(es).filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid) || end.landing.up.includes(uid));
 
 /** Those of them of one kind, left to right. */
 export const kindOf = (es: EncSim, k: FoeKey): number[] => theirs(es).filter((uid) => enemyByUid(es, uid as EnemyUid)!.enemy === foe(k));
