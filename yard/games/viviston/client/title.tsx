@@ -84,7 +84,7 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // No run goes on: the ship of the last one lies far off.
   const none = runs === null, last = useMemo(() => (none ? lastLook() : null), [none]);
-  const shown = wanted && !phone ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
+  const shown = wanted && !phone && FLANK.bays !== undefined ? great(box) : null, view = shown !== null ? shown.view : phone ? within(box, 104, h - (notice ? 94 : 78), 0.7) : sitting(within(box, 182, h - 144), (h + 152) / 2);
   // The first press puts her cranes away and shuts her doors, and then the run is there.
   const { leaves, go } = useLeaves(shown !== null);
   const start = (difficulty: Difficulty): void => go(() => send({ kind: "newRun", difficulty, variant: way }));

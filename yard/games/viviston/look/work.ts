@@ -33,7 +33,7 @@ const LOOKS = 0.8, QUIET = [2, 3] as const;
 /** Each part of the way, from when to when: the hand goes over it, comes down, closes; it goes up, over, down; the hand opens, goes up, and home. Two of them overlap, so that no corner is sharp. */
 const TAKE = { over: [0, 1.2], down: [0.9, 2.1], shut: 2.45, up: [2.45, 3.6] } as const, SET = { over: [0, 1.4], down: [1.2, 2.3], free: 2.65, up: [2.65, 3.6], home: [3.2, 4.2] } as const;
 /** From its first part to its second one, when one hand does both; and from its own last part to its place at rest. */
-const ON = 3.4, RESTS = [3.6, 4.8] as const, /* one that waited between two posts comes up first */ RISES = 0.5;
+const ON = 3.4, RESTS = { over: [3.6, 4.8], down: [4.6, 5.6] } as const, /* one that waited between two posts comes up first */ RISES = 0.5;
 
 const eased = (t: number): number => { const u = Math.min(1, Math.max(0, t)); return u * u * u * (10 - 15 * u + 6 * u * u); };
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
@@ -43,13 +43,15 @@ const at = (first: number, goes: Goes, t: number): number => goes.reduce((v, [fr
 
 /** One turn of one crane. Both cubicles: it moves a container. Only the first: it takes one up and keeps it. Only the second: it sets down what it has. */
 export type Turn = { readonly crane: number; readonly box: number; readonly from: number | null; readonly to: number | null };
-const lasts = (turn: Turn): number => (turn.from === null ? SET.home[1] : turn.to === null ? RESTS[1] : ON + SET.home[1]);
+const lasts = (turn: Turn): number => (turn.from === null ? SET.home[1] : turn.to === null ? RESTS.down[1] : ON + SET.home[1]);
 
 export class Works {
   private readonly hold: Hold; private readonly boxes: readonly number[]; private readonly free: ReadonlySet<number>; private readonly random: () => number; private readonly posts: readonly number[];
   private readonly stands = new Map<number, number>();
   private readonly has: (number | null)[];
   private readonly since: number[];
+  /** When each of them was last at home again. */
+  private readonly ended: number[] = HANGS.map(() => -9);
   private readonly sways: readonly number[];
   private turn: { readonly is: Turn; readonly at: number } | null = null;
   private next = 0;
@@ -92,7 +94,7 @@ export class Works {
     const home = this.rests(crane), over = this.clear(crane), a = from === null ? null : this.cell(from), b = to === null ? null : this.cell(to), late = from === null ? 0 : ON, x: Goes[number][] = [], y: Goes[number][] = [], start = HANGS[crane]!;
     if (a !== null) { x.push([...TAKE.over, a.x]); y.push([0, 0.9, Math.min(start.y, a.y - 60)], [...TAKE.down, a.y], [...TAKE.up, over]); }
     if (b !== null) { x.push([a === null ? RISES : late + SET.over[0], late + SET.over[1], b.x], [late + SET.home[0], late + SET.home[1], start.x]); if (a === null) y.push([0, 0.9, over]); y.push([late + SET.down[0], late + SET.down[1], b.y], [late + SET.up[0], late + SET.home[1], start.y]); }
-    else { x.push([...RESTS, home.x]); y.push([...RESTS, home.y]); }
+    else { x.push([...RESTS.over, home.x]); y.push([...RESTS.down, home.y]); }
     const begins = a === null ? home : start; return { x: at(begins.x, x, t), y: at(begins.y, y, t) };
   }
 
@@ -105,10 +107,10 @@ export class Works {
       const { crane, box, from, to } = now.is, late = from === null ? 0 : ON;
       if (from !== null && u >= TAKE.shut && this.stands.get(box) === from) { this.takes(crane, box); did = { what: 'taken', crane }; }
       if (to !== null && u >= late + SET.down[1] && this.has[crane] === box) { this.has[crane] = null; this.stands.set(box, to); this.said(box, to); did = { what: 'set', crane }; }
-      if (u >= lasts(now.is)) { this.turn = null; this.since[crane] = t; this.next = t + mix(QUIET[0], QUIET[1], this.random()) - LOOKS; }
+      if (u >= lasts(now.is)) { this.turn = null; this.since[crane] = this.ended[crane] = t; this.next = t + mix(QUIET[0], QUIET[1], this.random()) - LOOKS; }
     }
     const turn = this.turn, hands = this.posts.map((i): Crane => {
-      const box = this.has[i]!, p = this.sways[i]!, s = Math.sin((t * (0.55 + 0.3 * p)) + 9 * p), works = turn !== null && turn.is.crane === i && t > turn.at; if (!works) { const { x, y, room } = this.rests(i); return { post: i, hand: { x: x + room * s, y }, kind: box === null ? 'open' : 'grips', sway: 0.003 * s, box }; }
+      const box = this.has[i]!, p = this.sways[i]!, s = Math.sin((t * (0.55 + 0.3 * p)) + 9 * p), works = turn !== null && turn.is.crane === i && t > turn.at, /* it hangs still before it sets out, and begins again slowly when it is back */ still = turn !== null && turn.is.crane === i ? 1 - eased((t - turn.at) / LOOKS + 1) : eased((t - this.ended[i]!) / 2); if (!works) { const { x, y, room } = this.rests(i); return { post: i, hand: { x: x + room * s * still, y }, kind: box === null ? 'open' : 'grips', sway: 0.003 * s * still, box }; }
       // It closes on it before it lifts it, and opens after it has set it down.
       const { from, to } = turn.is, v = t - turn.at, shut = from !== null && v >= TAKE.shut - 0.2 && v < TAKE.shut, frees = to !== null && v < (from === null ? 0 : ON) + SET.free - 0.15 && v >= (from === null ? 0 : ON);
       return { post: i, hand: this.way(turn.is, v), kind: box !== null || shut || frees ? 'grips' : 'open', sway: 0, box };

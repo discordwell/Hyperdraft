@@ -24,7 +24,6 @@ const DOWN = 460, DROPS = 340, COMES = 1000 * lasts(true);
 const DEEP = 250, BEHIND = 5;
 /** The line of fire: where it is in the painting, and how far its light goes round it. */
 const FIRE = { x: 4, y: 318, w: 220, h: 62, soft: 5 } as const;
-const HERS = holdOf(FLANK.bays!), BACK = FLANK.back.map(([x, y]) => inPainting({ x, y }));
 
 /** Her line of fire alone, out of her own picture: what is nearly white of her flukes, and its light round it. */
 async function fire(): Promise<HTMLCanvasElement> {
@@ -38,7 +37,9 @@ export function AtWork({ body, leaves }: { readonly body: Body; readonly leaves:
   const goes = useRef(leaves); goes.current = leaves;
   const { racks, containers } = body, parts = useMemo(() => partsOf(body).filter((p) => p.seat !== undefined).length, [body]), many = Math.min(5, body.arms.length);
   useEffect(() => {
-    const host = under().front, stops = still(), canvas = document.createElement("canvas"), g = canvas.getContext("2d")!; canvas.className = "hff-arms"; canvas.dataset["cranes"] = "coming"; host.append(canvas);
+    // On a phone her sides are closed, and nothing of this is asked for there.
+    if (FLANK.bays === undefined) return;
+    const HERS = holdOf(FLANK.bays), BACK = FLANK.back.map(([x, y]) => inPainting({ x, y })), host = under().front, stops = still(), canvas = document.createElement("canvas"), g = canvas.getContext("2d")!; canvas.className = "hff-arms"; canvas.dataset["cranes"] = "coming"; host.append(canvas);
     const all = cargoIn(racks, parts, containers), own = all.slice(0, containers).filter((n) => HERS.cubicles[n] !== undefined), free = new Set(cubiclesOf(racks, parts).flatMap((c, n) => (c.is === "hers" && !own.includes(n) ? [n] : [])));
     // Fewer hands than posts stand spread along her, as they do in her picture.
     const works = new Works(HERS, own, free, dealt(`work ${racks} ${parts} ${containers}`), Array.from({ length: many }, (_, i) => Math.floor(((i + 0.5) * 5) / many)));
