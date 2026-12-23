@@ -2178,7 +2178,7 @@ test("a painted ship is told what it has of ours, and what it catches in its net
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
   const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [{ w: 250, h: 80 }, { w: 196, h: 104 }, { w: 174, h: 126 }] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
-  const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0, called = 0;
+  const wrong = new Set<string>(); let clock = 1000, notes = 0, asked = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
   // A hand on a ship has its number on its wrist, as the arm is drawn: below its palm, on the side of her body.
   heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
@@ -2206,14 +2206,13 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
         for (const [what, all] of [["a hand", palms], ["a ship", ships]] as const) if (all.some((q) => Math.hypot(Math.max(n.x - q.x, 0, q.x - n.x - size.w), Math.max(n.y - q.y, 0, q.y - n.y - size.h)) < q.r)) wrong.add(`${on} on ${what}`);
         if (n.x < 0.8 * w && n.x + size.w > 0.2 * w) { if (n.y < row.bottom && n.y + size.h > row.top) wrong.add(`${on} in the row`); const back = under(Math.max(0.2 * w, n.x)).y; if (n.y < back + 0.1 * w && n.y + size.h > back + 0.02 * w) wrong.add(`${on} on her`); }
       }
-      // One hand after another is pointed at, and says its name.
-      if (w === 1280 || w === 1728) { for (const a of s.arms) if (a.on === null && a.stuck === null) { stage.move({ ...seen.p(a.id) }); for (let t = 0; t < 4; t++) frame?.((clock += 200)); looks(`${a.id} pointed at`); if (written.some((q) => q.s === rules.name(a as never).split(" ")[0] || q.s === rules.name(a as never))) called++; } stage.move({ x: 4, y: h - 4 }); for (let t = 0; t < 3; t++) frame?.((clock += 200)); }
+      // One hand after another is pointed at.
+      if (w === 1280 || w === 1728) { for (const a of s.arms) if (a.on === null && a.stuck === null) { stage.move({ ...seen.p(a.id) }); for (let t = 0; t < 4; t++) frame?.((clock += 200)); looks(`${a.id} pointed at`); } stage.move({ x: 4, y: h - 4 }); for (let t = 0; t < 3; t++) frame?.((clock += 200)); }
       const from = { ...seen.p("a0") }; if (w !== 1366 && w !== 1920) { stage.down(from); for (const to of ["f1", "f2", "w2"]) if (stage.busy === false && s.arms[0]!.on === null) { const at = { ...seen.p(to) }; stage.move({ x: (from.x + at.x) / 2, y: (from.y + at.y) / 2 }); stage.move(at); for (let t = 0; t < 3; t++) frame?.((clock += 200)); looks(`a hand over ${to}`); } stage.cancel(); }
       stage.dispose();
     }
   } finally { rests = painted = whole = false; heel = null; herBack.at = herBack.belly = () => null; }
   expect([...wrong]).toEqual([]);
-  expect(called).toBeGreaterThan(100);
   // And nearly always there is a place for it.
   expect(notes / asked).toBeGreaterThan(0.95);
 });

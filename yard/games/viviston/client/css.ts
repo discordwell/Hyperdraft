@@ -119,8 +119,7 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-dims { display: grid; line-height: 1.12; } .hf-dims small { font-family: var(--font-body); font-weight: 400; font-size: .68em; }
 .hf .hf-undo { position: absolute; z-index: 6; left: 38px; bottom: 20px; display: grid; grid-template-columns: 18px 1fr; justify-content: start; justify-items: start; gap: 4px 9px; background: none; box-shadow: none; color: var(--on); padding: 4px 14px 6px; }
 .hf .hf-undo:hover:not(:disabled) { background: ${T("chalk", 16)}; }
-.hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .72; }
-.hf-undo small { grid-column: 1 / 3; font-family: var(--font-body); font-weight: 400; font-size: max(var(--least), 13.5px); line-height: 1.2; max-width: 7.4em; text-align: left; }
+.hf .hf-undo:disabled { opacity: 1; } .hf-undo:disabled > :is(svg, b) { opacity: .42; }
 .hf button:disabled.hf-go, .hf button:disabled.hf-plain { opacity: .5; box-shadow: none; }
 /* What cannot be pressed is of duller paper, and its words are still read, for they say why (asked for so by the lead, 2026-12-23). */
 .hf button:disabled.hf-plain { opacity: 1; color: #40303a; background: #a59f94; } .hf button:disabled.hf-plain :is(.hf-good, small) { color: #40303a; }

@@ -10,6 +10,7 @@ import type { Observation, SeenStop } from "../rules/observe.ts";
 import { healBy } from "../rules/reckon.ts";
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { Grip, Organ } from "./card.tsx";
 import { partWide, partsRoom } from "./chart-css.ts";
@@ -32,6 +33,7 @@ import { ROOM, daysOn } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
 import { Choice, Go, Page, Tile, barOf, daysWill, isPhone } from "./parts.tsx";
 import type { People } from "./peoples.ts";
+import { Icon } from "../look/icon.tsx";
 import { partIn } from "../look/parts.ts";
 import { peopleOf } from "./peoples.ts";
 import type { Place } from "./place.ts";
@@ -50,6 +52,7 @@ import { HAND, SPINE_CSS } from "./spine.ts";
 import { hullOf, stopLine, stopName, whoOf } from "./stop.ts";
 import type { Flow } from "./vessels.ts";
 import { grow, twigs, vessel } from "./vessels.ts";
+import { goes, went } from "./went.ts";
 import { ABOARD, CHART, SAID, STOPS, days } from "./words.ts";
 
 /** The line from the ring of her stop to her side, so that it is plain which ring is hers. */
@@ -80,20 +83,23 @@ const RANK: readonly Flow[] = ["gone", "open", "next", "been", "later", "lit"];
 
 /** Viviston, the picture everybody aboard has seen: its lights go out one by one, and those a journey would cost
  *  tremble as it is pointed at. The heart of the city is the last to go. */
-function City({ shown, lit: has, to: then, max, r, x, y }: { readonly shown: number; readonly lit: number; /** What a journey would leave; null while none is thought of. */ readonly to: number | null; readonly max: number; readonly r: number; readonly x: number; readonly y: number }) {
+function City({ shown, lit: has, to: then, max, r, x, y, phone }: { readonly shown: number; readonly lit: number; /** What a journey would leave; null while none is thought of. */ readonly to: number | null; readonly max: number; readonly r: number; readonly x: number; readonly y: number; readonly phone: boolean }) {
   // They go out here as they do in the bar.
   const lit = useLights(has), to = then ?? lit, [came] = useState(lit);
-  const w = r * 2.6 - 12, h = r * 1.76, s = (w * 0.95) / 1000;
+  const w = r * 2.6 - 12, h = r * 1.76, s = (w * 0.95) / 1000, tip = useTip({ title: CHART.city(lit), line: CHART.helps(lit) });
   return (
-    <div className="pl-city" style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
+    <div className="pl-city" {...tip} style={{ left: x - r * 1.3, top: y - r, width: r * 2.6 }}>
       <span style={{ height: h }}>
         <Quarters s={s} shown={shown} far of={max} style={{ left: w * 0.02, top: h * 0.44 - s * 500 * CITY }}
           quarter={(n) => ({ "data-lit": n < lit, "data-goes": n < lit && n >= to, "data-comes": n >= lit && n < to, "data-out": n >= lit && n < came, style: n < Math.min(lit, to) ? flickers(n) : undefined })} />
       </span>
-      <b>{CHART.city(lit)}</b><small>{CHART.helps(lit)}</small>
+      <b><Icon id="light" size={phone ? 15 : 24} />{lit}</b>
     </div>
   );
 }
+
+/** So many days, at a stop's name. */
+const Days = ({ n }: { readonly n: number }) => <i className="pl-n"><Icon id="day" size={15} />{n}</i>;
 
 /** What a ship may carry, on the dark plate itself, `w` by `h` with its name under it: in the hand that is painted with it, down to its wrist, or alone while there is none (asked for so, 2026-12-23). */
 function Carried({ id, w, h, size }: { readonly id: string; readonly w: number; readonly h: number; readonly size: number }) {
@@ -183,6 +189,7 @@ export function ChartPage(props: Props) {
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
     if (sails === null) return;
+    goes();
     const legs = sails.way.slice(1).flatMap((to, i) => {
       const from = sails.way[i] ?? "";
       const x = ways.find((q) => (q.a === from && q.b === to) || (q.a === to && q.b === from));
@@ -325,9 +332,9 @@ export function ChartPage(props: Props) {
           {sails === null && <path className="lies" d={lies(spot(obs.chart.at), here, w)} />}
         </svg>
         {stops.map((s) => <Stop key={s.id} stop={s} act={obs.act} at={spot(s.id)} ships={moored.get(s.id)} phone={l.phone} lit={to?.id === s.id || (sails !== null && way.includes(s.id))} next={onward === null ? null : way.includes(s.id) || onward.get(s.id)?.halts === null} live={live} onLook={lookAt} onLeave={() => { passing.current = null; }} touch={touch} />)}
-        {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b>{CHART.arrive(calls.days)}</span>}</>}
-        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}><b>{stopName(to.kind, obs.act)}</b>{CHART.arrive(to.days)}</span>}
-        <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} />
+        {calls !== null && <><i className="pl-calls" style={{ left: spot(calls.id).x, top: spot(calls.id).y }} />{!l.phone && <span className="pl-tag" data-beside={1} style={{ left: spot(calls.id).x + CALLED + 10, top: spot(calls.id).y }}><b>{stopName(calls.kind, obs.act)}</b><Days n={calls.days} /></span>}</>}
+        {to !== null && goal !== null && <span className="pl-tag" data-beside={beside} data-sails={sails !== null} style={{ left: Math.max(90, goal.x + beside * toOff(beside)), top: goal.y - (beside === 0 ? toOff(0) : 0) }}><b>{stopName(to.kind, obs.act)}</b><Days n={to.days} /></span>}
+        <City shown={box.scale} lit={model.purse.lights} to={to === null ? null : Math.max(0, to.after.lights)} max={obs.lightsMax} r={l.city} x={cityX} y={cityY} phone={l.phone} />
       </div>
       {feed !== null && sails === null && <div className="pl-feed"><Choice k="feed" className="hf-plain" control="feed" will={{ ...daysWill(obs, feed.days, feed.after), containers: feed.containers }}><b>{CHART.feed.title}</b><small>{CHART.feed.line(feed.n, feed.days)}</small></Choice></div>}
       {trial && sails === null && !l.phone && <button type="button" className="hf-plain pl-new" data-control="title" onClick={() => send({ kind: "title" })}>{CHART.fresh}</button>}
@@ -373,7 +380,7 @@ export function Told({ box, stop, obs, phone, touch, left, send }: { readonly bo
   if (stop === null) {
     if (phone) return null;
     // At rest the chart is alone on the page: what a stop is, its card says (the trial of the new look, 2026-12-23).
-    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && CHART.point}</p>;
+    return <p className="pl-hint">{obs.lights <= 0 && <b className="hf-bad">{CHART.dark(obs.dark)} </b>}{begins.map((b) => <b key={b}>{b}. </b>)}{obs.lights > 0 && begins.length === 0 && !went() && CHART.point}</p>;
   }
   const { pays } = stop;
   const last = stop.kind === "boss" && obs.act === obs.acts;

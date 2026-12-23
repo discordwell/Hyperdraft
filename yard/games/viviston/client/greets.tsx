@@ -81,7 +81,8 @@ export function Greets({ arms: kinds, long, racks, phone }: { readonly arms: rea
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
       const dt = last === 0 ? 0 : Math.min(0.05, (t - last) / 1000); last = t;
       for (let i = 0; i < kinds.length; i++) {
-        const seat = rests ? along(i) : placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
+        // Her back is open here: they stand on the posts between her bays, and not over a hole (asked for so, 2026-12-23).
+        const post = cranes ? placeOf(`arm:${kinds.length - 1 - i}/${kinds.length}`) : null, seat = post !== null ? post.x + aside : rests ? along(i) : placeOf(`arm:${i}`)?.x; if (seat === undefined) continue;
         const x = (seats[i] = seats[i] === null ? seat : seats[i]! + (seat - seats[i]!) * 0.08), side = ship.under(rests ? x - aside : x), back = rests ? ship.under(x) : null; roots[i] = side === null ? null : { ...(back === null ? {} : { lies: { x, y: back.y - high } }), x: side.x, y: side.y, nx: side.nx, ny: side.ny, tone: side.tone };
       }
       const free = at !== null && !theirs && (down || !beside(at.x, at.y)) ? at : null;

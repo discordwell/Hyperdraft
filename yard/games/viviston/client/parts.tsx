@@ -35,6 +35,7 @@ import { leaving } from "./move/leave.ts";
 import type { Will } from "./point.ts";
 import { point, usePoint } from "./point.ts";
 import { Collars, Station } from "./station.tsx";
+import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
 import { Water } from "./water.tsx";
 import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
@@ -145,11 +146,11 @@ export const Head = ({ children, under: line }: { readonly children: ReactNode; 
 export function Undo() {
   const store = useStore();
   const depth = useSnap().shell.undoDepth;
-  const why = UNDO[store.nothingToUndo()];
-  const tip = useTip({ ...UNDO.can, line: depth > 0 ? UNDO.can.line : `${why}.`, key: "Ctrl+Z" });
+  // That there is nothing to undo, and why, is said when one points at it; the button itself is dull then (asked for so, 2026-12-23).
+  const tip = useTip({ ...UNDO.can, line: depth > 0 ? UNDO.can.line : `${UNDO[store.nothingToUndo()]}.`, key: "Ctrl+Z" });
   return (
     <button type="button" className="hf-undo" {...tip} data-control="undo" disabled={depth === 0} onClick={() => { point.leave(); store.send({ kind: "undo" }); }}>
-      <Mark name="undo" size={18} /><b>{UNDO.word}</b>{depth === 0 && /* there the arrow is dull, and says why when one points at it (asked for so, 2026-12-23) */ !wanted && <small>{why}</small>}
+      <Mark name="undo" size={18} /><b>{UNDO.word}</b>
     </button>
   );
 }
@@ -310,7 +311,7 @@ function Racks({ obs, has, will, small, wide }: { readonly obs: Observation; rea
 }
 
 /** The quarters still lit, ten to a row: at each row's end stands the mark at which the siege tightens. */
-function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly max: number; /** What a day costs once none is lit. */ readonly dark: number; readonly will: Will | null }) {
+function Lights({ purse, max, dark, will, small }: { readonly purse: Purse; readonly max: number; /** What a day costs once none is lit. */ readonly dark: number; readonly will: Will | null; readonly small: boolean }) {
   const to = Math.max(0, will?.lights ?? purse.lights);
   const [now, then] = [harderAt(purse.lights), harderAt(to)];
   const tip = useTip(lightsCard(purse.lights, dark)), why = useTip(harderCard(now > 0 ? purse.lights : to));
@@ -330,9 +331,14 @@ function Lights({ purse, max, dark, will }: { readonly purse: Purse; readonly ma
         })}
       </i>
       <Turns now={purse.lights} then={will?.lights} />
-      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}>{BAR.shots(then)}</span>}
+      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}><Icon id="blow" size={small ? 15 : 20} />+{then}</span>}
     </span>
   );
+}
+
+/** The day it is: how many went by since the way in, and what one more would make it. */
+function Day({ now, then, costs, small }: { readonly now: number; readonly then: number | undefined; /** In blood, once the city is dark. */ readonly costs: number | null; readonly small: boolean }) {
+  return <span className="hf-day" {...useTip(BAR.day(now, costs))} data-value-of="day"><Icon id="day" size={small ? 14 : 19} /><Turns now={now} then={then} up="bad" /></span>;
 }
 
 const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: number; /** From one face to the next: they lie over each other before they cover anything. */ readonly step: number }) => {
@@ -341,9 +347,9 @@ const PersonMark = ({ held, size, step }: { readonly held: Held; readonly size: 
   return <span className="hf-aboard" {...tip} style={{ marginLeft: step - size }} onPointerEnter={(e) => { point.at({ lit: personPart(held.id) }); tip.onPointerEnter?.(e); }} onPointerLeave={(e) => { point.leave(); tip.onPointerLeave?.(e); }}><Face id={held.id} size={size} />{count !== undefined && count > 0 && <b>{count}</b>}</span>;
 };
 
-export function Opener(props: { readonly words: { readonly title: string; readonly line: string }; readonly mark: MarkName; readonly control: string; readonly onClick: () => void; readonly hint?: string; readonly label?: string; readonly on?: boolean }) {
+export function Opener(props: { readonly words: { readonly title: string; readonly line: string }; readonly mark: MarkName; readonly control: string; readonly onClick: () => void; readonly hint?: string; readonly on?: boolean }) {
   const tip = useTip({ ...props.words, key: props.hint });
-  return <UiButton tip={tip} label={props.words.title} control={props.control} selected={props.on === true} attrs={{ className: "hf-open" }} onClick={props.onClick}><Mark name={props.mark} size={20} />{props.label !== undefined && <b>{props.label}</b>}</UiButton>;
+  return <UiButton tip={tip} label={props.words.title} control={props.control} selected={props.on === true} attrs={{ className: "hf-open" }} onClick={props.onClick}><Mark name={props.mark} size={20} /></UiButton>;
 }
 
 export function SoundSwitch({ model, send }: Pick<Props, "model" | "send">) {
@@ -383,16 +389,16 @@ function Bar({ box, model, send, obs, goes, last = false }: Props & { readonly o
   const will = pointed ?? goes ?? null;
   const phone = isPhone(box);
   const purse = useNumbers(obs, model.purse);
-  // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a word.
+  // Where there is room, a number has the place of what it becomes beside it, and nothing after it moves. The lights stand last: they alone grow by a mark.
   const tight = !phone && box.size.w < 1600;
   return (
     <header className="hf-bar" data-region="run-bar" data-last={last} data-tight={tight} data-wide={!phone && !tight} style={{ height: barOf(box) }}>
       {!last && <><Blood purse={purse} will={will} />
       <Racks obs={obs} has={purse.containers} will={will} small={phone} wide={obs.racks.all > 16 ? (phone ? 15.5 : 24) * 16 / obs.racks.all : undefined} />
-      <span className="hf-day" data-value-of="day">{BAR.day} <Turns now={purse.day} then={will?.day} up="bad" /></span>
-      <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} />
-      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 140)} steady={will === null || Object.keys(will).length === 0} /></>}
-      <Opener words={BAR.her} mark="her" control="her" hint="H" {...(phone ? {} : { label: BAR.her.title })} on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
+      <Day now={purse.day} then={will?.day} costs={purse.lights > 0 ? null : obs.dark} small={phone} />
+      <Lights purse={purse} max={obs.lightsMax} dark={obs.dark} will={will} small={phone} />
+      <Crew people={obs.people} phone={phone} spare={(tight ? 96 : 50) + (harderAt(purse.lights) > 0 ? 0 : 74)} steady={will === null || Object.keys(will).length === 0} /></>}
+      <Opener words={BAR.her} mark="her" control="her" hint="H" on={model.local.look === "her"} onClick={() => send({ kind: "local", msg: { m: "look", look: model.local.look === "her" ? null : "her" } })} />
       <UiButton label={BAR.wiki.title} tip={useTip(BAR.wiki)} control="wiki" attrs={{ className: "hf-open" }} onClick={() => openWiki()}><b>?</b></UiButton>
       {!phone && <SoundSwitch model={model} send={send} />}
       <Opener words={BAR.settings} mark="settings" control="settings" onClick={() => send({ kind: "drawer", open: SETTINGS_DRAWER })} />
