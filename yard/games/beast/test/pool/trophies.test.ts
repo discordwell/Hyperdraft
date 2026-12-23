@@ -184,13 +184,15 @@ describe("P-trophies: the rules, played on a fake room", () => {
     expect(told(r, "teleprompter")).toEqual([2]);
   });
 
-  it("Whistle: a card of the big noise's size puts up its bars as its noise lands, and a smaller one only as a fight's first", () => {
+  it("Whistle: a card of the big noise's size puts up its bars as its noise lands, and a smaller one as a fight's first alone", () => {
     const r = room(["whistle"]);
     applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud, null, r.ctx);
     expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars);
     applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
-    applyCardEv(r.s, r.port, "loud", r.ctx.t.bigLoud - 1, null, r.ctx);
-    expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars + PLAIN.whistle.bars);
+    expect(r.s.bars).toBe(TROPHY_NUMBERS.whistle.bars);
+    const small = room(["whistle"]);
+    for (const _ of [1, 2]) applyCardEv(small.s, small.port, "loud", small.ctx.t.bigLoud - 1, null, small.ctx);
+    expect(small.s.bars).toBe(PLAIN.whistle.bars);
   });
 
   // 2026-12-22: the Loud as it lands, so what lifts a card's Loud lifts its Block.

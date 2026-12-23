@@ -97,6 +97,11 @@ const giveAll = (on: PlainUse["on"], p: PointCtx, it?: ThingView): void => {
   for (const [k, u] of heldOn(p.ctx.r, on)) give(k, u, p, it);
 };
 
+/** The card that would bring a fight's first use is paid by the trophy's own rule: the first is spent, and no later card is it. */
+const spend = (on: PlainUse["on"], p: PointCtx): void => {
+  for (const [k, u] of heldOn(p.ctx.r, on)) if (u.once !== undefined && peek(p.s)?.[u.once].includes(k) !== true) famOf(p.s, "plain")[u.once].push(k);
+};
+
 const at: Points = {
   turnStart: (p) => {
     const { s, port, ctx, kit, turn } = p;
@@ -116,12 +121,8 @@ const at: Points = {
   },
   calmed: (p) => giveAll("calm", p),
   // Party Popper's and Whistle's first card, where that card is not one their rule pays already.
-  afterNoise: (p) => {
-    if (!p.big) giveAll("noise", p);
-  },
-  played: (p) => {
-    if (p.landed < p.ctx.t.bigLoud) giveAll("card", p);
-  },
+  afterNoise: (p) => (p.big ? spend : giveAll)("noise", p),
+  played: (p) => (p.landed < p.ctx.t.bigLoud ? giveAll : spend)("card", p),
   close: ({ es, s, ctx, won }) => {
     if (!won) return 0;
     const before = new Set(((es.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []).flatMap((c) => c.kinds));
