@@ -162,6 +162,22 @@ describe("her stones' colours", () => {
     }
   });
 
+  // Regression (2026-12-23): with Fishing Float in Act 2 the two questions lay over each other, and a stone pressed before
+  // the card was lost: no stone to choose, no card to play, no turn to end.
+  it("are asked for once no other question is open, and then all of them", () => {
+    const asking = withStones(looking("feather_star"), 1);
+    const store = storeOf(asking);
+    for (const { form, w, h } of [SIZES[0]!, SIZES.at(-1)!]) {
+      const html = page(store, boxOf(w, h, form));
+      expect(looked(html), form).toHaveLength(3);
+      expect(html, form).not.toMatch(/data-stone-offered|mana stone/i);
+    }
+    const pick = engine.legal(store.getSnapshot().model.obs!).find((l) => l.key.startsWith("scryPlace:"))!;
+    expect(store.press(pick.key as ActionKey)).toBeNull();
+    store.settleNow();
+    for (const { form, w, h } of [SIZES[0]!, SIZES.at(-1)!]) expect(page(store, boxOf(w, h, form)).match(/data-stone-offered=/g), form).toHaveLength(3);
+  });
+
   // Regression (2026-12-23): in Round Holes YOUR MANA STONE lay over the head of the first of two kin.
   it("are asked for in words that lie over no kin", () => {
     let kin = 0;
