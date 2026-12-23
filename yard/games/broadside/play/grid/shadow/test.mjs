@@ -353,11 +353,19 @@ test('with a Gun Deck every loaded gun goes off by itself within three spaces an
   }
 })
 
-test('drilled Bombers are loaded and fueled again one space beside her, without a bay or an order, and nobody else is', () => { // the lead, 2026-12-23: two loads were taken 53 of 54 times
-  for (const his of [false, true]) for (const [card, o, load, fuel] of [['bombers2', 2, 1, 4], ['bombers2', 3, 0, 2], ['bombers', 2, 0, 2]]) {
+test('drilled Bombers are loaded and fueled again within two spaces of her, without a bay or an order, and nobody else is', () => { // the lead, 2026-12-23: two loads were taken 53 of 54 times
+  for (const his of [false, true]) for (const [card, o, load, fuel] of [['bombers2', 2, 1, 4], ['bombers2', 3, 1, 4], ['bombers2', 4, 0, 2], ['bombers', 2, 0, 2]]) {
     const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 16); Object.assign(s.him, { ships: [], hand: [], parts: [] })
     const put = (q) => { shipIn(q, card, cell(q, 0, o)); Object.assign(q.ships[0], { load: 0, fuel: 3 }) }; if (his) them(s, () => put(s)); else put(s)
-    const ready = press(s, 'his:'), next = press(ready, 'end'), [p] = his ? next.him.ships : next.ships; assert.deepEqual([p.load, p.fuel], [load, fuel], `${card} at ${o}`); if (!his) assert.equal(rules.see(ready).ships[0].does, load ? 'Loads beside her' : card === 'bombers' ? 'Empty: it loads aboard' : 'Empty: it loads aboard or beside her')
+    const ready = press(s, 'his:'), next = press(ready, 'end'), [p] = his ? next.him.ships : next.ships; assert.deepEqual([p.load, p.fuel], [load, fuel], `${card} at ${o}`); if (!his) assert.equal(rules.see(ready).ships[0].does, load ? 'Loads near her' : card === 'bombers' ? 'Empty: it loads aboard' : 'Empty: it loads aboard or near her')
+  }
+})
+
+test('nothing hits drilled Bombers once they have struck, not Deck Guard and not a ship, hers and his; the plain ones are gone', () => { // 23 December: 42 of 57 that struck were gone the same turn, and so nobody took them
+  for (const his of [false, true]) for (const card of ['bombers', 'bombers2']) for (const by of ['rail', 'corvette']) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), own = (q) => (his ? q.him : q), other = (q) => (his ? q : q.him), put = (mine, ...a) => (mine === his ? them(s, () => shipIn(s, ...a)) : shipIn(s, ...a)); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 16); Object.assign(s.him, { ships: [], hand: [], parts: [] })
+    if (by === 'rail') other(s).parts = ['rail']; put(true, card, cell(other(s), 0, 2)); if (by !== 'rail') put(false, by, cell(other(s), 0, 3)); const [p] = own(s).ships; p.on = 'him'; for (const q of other(s).ships) q.on = p.id
+    const { state, events } = rules.step(press(s, 'his:'), 'end'), at = `${his ? 'his' : 'her'} ${card}, ${by}`; assert.ok(events.some((e) => e.t === 'work' && e.id === `s${p.id}` && e.how === 'hit'), `${at}: they strike`); assert.equal(own(state).ships.length, card === 'bombers2' ? 1 : 0, at)
   }
 })
 test('a Grapple holds a great ship for two turns, hers and his, its swing waits, and whoever breaks it lets that ship go the same turn', () => { // the lead, 2026-12-23: a sailor who wants the ram gets there 0.2 times a match, for nothing holds him

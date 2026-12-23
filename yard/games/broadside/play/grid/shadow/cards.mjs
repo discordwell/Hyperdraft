@@ -41,7 +41,7 @@ export const CARDS = {
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
 const up = (id, more) => { CARDS[`${id}2`] = { ...CARDS[id], of: id, ...more } }
 up('fighters', { fuel: 5 })
-up('bombers', { beside: 1 }) // one space beside her they are loaded and fueled when the turn ends: no bay, no order. (Until 23 December they had two loads, and were taken 53 of 54 times. Counted against it: 6 once is worth as much as twice 4, going 6 is worth half a hull.)
+up('bombers', { away: 1, beside: 2 }) // away: once they have struck nothing hits them that turn. beside: so many spaces from her they are loaded and fueled when the turn ends, no bay, no order. (Until 23 December they had two loads, and were taken 53 of 54 times; then they loaded one space beside her, and were taken 4 of 49 times: of 57 that struck in act 3, 42 were gone the same turn and four of 78 ever loaded again. Against the plain card, 72 matches each: 2.3 hull in act 3 and 0.8 in act 2)
 up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })

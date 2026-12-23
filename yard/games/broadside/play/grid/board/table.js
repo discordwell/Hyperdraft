@@ -50,6 +50,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
 
   // ------------------------------------------------ the fight
   /** guide: { only(key), changed(shown), his(state) } while somebody leads through a position: refresher.js. */
+  let since = null // what the last order brought: the run keeps what it took from her hull
   let tape = [] // the fight as it began and as it stood after every order, his too: what a match is looked back over from (back.js)
   let losses = [] // what each END of this fight took from her: the last page names the worst
   let away = [] // who gets away when the time is up, and how near it was
@@ -87,7 +88,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   function thinks() {
     mind = null // and what he said stays here until he is asked again: he answers while the turn still plays, and show() plays it after the turn
     if (rules.over(S) || !V.waits) return null
-    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); if (road && !road.plays(key)) return null; const before = bodies(V); S = state; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
+    const at = S, ask = async () => guide?.his?.(at) ?? options.captain?.(at) ?? 'his', orders = (key) => { if (S !== at) return null; const { state, events } = rules.step(S, key); if (road && !road.plays(key)) return null; const before = bodies(V); S = state; since = events; if (!guide) tape.push({ key, state }); refresh(); return { before, events } }
     return mind = ask().then(orders).catch((e) => { wrong(e); return orders('his') }).catch(() => orders('his:')) // whatever goes wrong in his head, he answers: then with the orders the rules have for him, and at worst with none
   }
   /** With six sides the camera stands as near to her as whoever sails against her lets it: at the beginning of a turn the picture holds every one of them, where each goes next, and her own course for two turns. It
@@ -124,7 +125,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     standing.sort((a, b) => ORDER.indexOf(keyOf(a)) - ORDER.indexOf(keyOf(b)))
     sc.parts?.(V.me.parts ?? [])
     if (!busy) { hull = V.me.hull; if (wide) frame(V, F, 0.6) }
-    road?.keep(S)
+    road?.keep(S, since); since = null
     if (!busy || !rules.over(S)) dress() // how a fight ends is not told before it is seen
   }
   let ahead = null // what a toy says of the fight as a whole, on its first turn
@@ -140,7 +141,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (end) { sc.falls(V.falls); past = []; losses.push(...lostTo(events, before, V.turn)); away = rules.why?.(state) === 'late' ? escaped(rules.see(state).foes, events) : [] } else past.push({ S, row, text: name(a), ship: a.ship })
     if (events.some((e) => e.t === 'draw')) past = [] // what has been seen cannot be unseen
     const next = !end && !led && options.takes?.(api, key) // a ship that went out in the same moment and has something to do there is in the hand at once
-    S = state; lifted = null; focus = null; ends = false; laid = a.card ?? null; if (!guide) tape.push({ key, state })
+    S = state; since = events; lifted = null; focus = null; ends = false; laid = a.card ?? null; if (!guide) tape.push({ key, state })
     if (end) { root.classList.add('playing'); busy = true; swings = false; cardsOf.sink(); hull = V.me.hull; his = V.him?.hull; loads = V.me.sides?.map((q) => ({ ...q, on: [...q.on] })) }
     refresh(); if (end) thinks(); if (!busy && !events.some((e) => e.t === 'gun')) sc.arm(V.me) // what is laid in a gun is seen at once; what fires is open when it has fired
     if (next && sendable(ship(next))) { lifted = next; about() }
@@ -487,7 +488,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     left.innerHTML = `<section class="tb-orders${two ? ' two' : ''}">${list.map((k) => `<button data-key="${esc(k.key)}"${two ? ` aria-label="${esc(k.text)}"` : ''} ${k.to?.wheel ? `data-wheel="${k.to.wheel}"` : ''} ${legal.some((q) => q.key === k.key) ? '' : `disabled${k.key === 'fire' ? '' /* it says so itself */ : ` data-why="${esc(rules.closed?.(S, k.key) ?? '')}"`}`}>${two && k.brief ? `<span>${esc(k.brief)}</span>` : esc(k.text)}${k.to?.wheel && rules.OPEN && !wide ? comes(k.to.wheel) : ''}${k.to?.wheel && V.idle?.wheel ? `<small>${esc(V.idle.wheel)}</small>` : ''}<kbd>${keyOf(k)}</kbd></button>`).join('')}</section>${rules.deals ? D.length && rows() || '' : '<section class="tb-way"></section>'}`; way()
     const undoes = past.at(-1), can = legal.some((k) => k.kind === 'end')
     right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
-    const slots = places(laid), n = slots.length; laid = null; hand.style.setProperty('--n', n)
+    const slots = rules.over(S) ? [] : places(laid) /* a match that is over deals no hand (the sound hand, 2026-12-23: five lifts were called up after his end) */, n = slots.length; laid = null; hand.style.setProperty('--n', n)
     cardsOf.lay(V.piles, () => {
       if (road?.state?.place !== 'stop') api.things?.now(faced()) // no hand is dealt without its pictures, and not the first one only (the lead, 2026-12-23)
       hand.innerHTML = (slots.length ? slots : Array(5).fill(null) /* an empty hand has its places */).map((c, i) => { if (!c) return slot(row[i] ? formed(row[i].id) : 'mount'); const now = cards[c.id] ?? { name: c.id, text: '' }, w = { ...now, ...(c.cost != null && c.cost !== now.cost && { cost: c.cost, ...(now.was && { was: { ...now.was, cost: c.cost } }) } /* what a part of hers takes off is no weld */), ...c.as }, can = legal.some((k) => k.card === c.uid); return lift(c.id, w, formed(c.id), { cls: `${c.as ? ' as' : ''}${w.was ? ' welded' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}`, uid: c.uid, key: i + 1, why: can ? '' : grey(c.uid) }) }).join('')
@@ -794,12 +795,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
   }
   /** From the first page into the run its holder has now. lessons: they come before it. */
   api.goes = (lessons = null) => { fronts = false; root.classList.remove('front'); api.passes(); const made = road ??= makeRoad(api, rules, words); if (lessons) lessons(api, true); else made.back() }
-  /** The last page of a run stands where the first one stood. after: 'won' or 'lost'. */
+  /** The last page of a run. after: 'won' or 'lost'; stage: what is behind it (after.js), told by `leaves` that somebody else has the stage; opens(): it can be read. */
   let stood = null
-  api.ends = (html, after) => {
-    const words = () => { root.classList.add('last'); open(html, 'ends') }; if (stood && !stood.gone) return words()
+  api.ends = (html, { after, stage, opens }) => {
+    const words = () => { root.classList.add('last'); open(html, 'ends'); opens() }; if (stood && !stood.gone) return words()
     if (sc.flying) words(); else api.passes(words, after !== 'lost')
-    stood = sc.lend((stage) => title(stage, { after, leaves: () => root.classList.remove('last') }), { dead: after === 'lost' })
+    stood = sc.lend((has) => stage(has, () => root.classList.remove('last')), { dead: after === 'lost' })
   }
   if (!options.front) { begin(options.state); if (rules.ROAD && !options.state) { road = makeRoad(api, rules, words); road.open() } if (rules.over(S) && !road?.on && panel.hidden) result() } requestAnimationFrame(tick)
   const pic = ([id, w]) => w.pic ?? id, fine = Math.min(2, Math.max(1.5, devicePixelRatio)); let shown = false, pictured = !options.front // pictured: the shaders of the cards are there
