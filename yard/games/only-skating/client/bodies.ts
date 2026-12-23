@@ -30,7 +30,7 @@ export type Body = (ByItself | Posed) & {
 
 export const BODIES = {
   brute: { falls: "tree", goes: "stamps", foot: "foe.step.heavy", breaks: "weapon-crate" },
-  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0x9ca8af },
+  trooper: { falls: "fold", goes: "runs", foot: "foe.step.man", tint: 0xaab5bb },
 } as const satisfies Readonly<Record<string, Body>>;
 export type BodyId = keyof typeof BODIES;
 

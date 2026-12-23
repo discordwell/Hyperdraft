@@ -65,7 +65,7 @@ const first = CITY.subscribe(() => {
 const COMING: Now<never> = { it: null, lost: false };
 const settled = (part: Later<unknown>): boolean => part.now().it !== null || part.now().lost;
 
-/** How long a fight that waits for its place waits for its foes' bodies as well, ms. */
+/** How much longer than for its place a fight waits for its foes' bodies, ms. */
 const BODIES_MS = 4000;
 const PLACES = new Map<SpotId, Later<unknown>>();
 /**
@@ -77,9 +77,9 @@ function placeOf(id: SpotId): Later<unknown> {
   if (known !== undefined) return known;
   if (settled(set)) return set;
   const place = later<unknown>(async () => {
-    const bodies = Promise.all(bodiesAt(id).map((b) => bodyOf(b).want())), enough = new Promise((r) => setTimeout(r, BODIES_MS));
+    const bodies = Promise.all(bodiesAt(id).map((b) => bodyOf(b).want()));
     if (!(await set.want())) throw new Error("its set did not come");
-    await Promise.race([bodies, enough]);
+    await Promise.race([bodies, new Promise((r) => setTimeout(r, BODIES_MS))]);
     return set.now().it;
   }, []);
   PLACES.set(id, place);
