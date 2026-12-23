@@ -318,9 +318,11 @@ export type WasCut = { readonly card: number; readonly n: number };
 /**
  * What the page itself makes heard, that no cue tells (audio.ts `modelSound`), the `n`th since it began: a thing that ran in
  * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
- * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx).
+ * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx). `chalks`, `lamps`:
+ * after the run he chalks a cell's door as it lights up, and the lamps come on over the line (lights-up.tsx). `horn` and
+ * `knocks`: on the title he sounds his horn, or knocks on the lens (cover.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | "marks" | "rod" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -792,7 +794,8 @@ export const ART = {
   plan: (act: number) => `map/act${act}`,
   hall: "bg/cells/hall",
   post: "bg/cells/post",
-  home: "bg/block/home",
+  /** The title's hall with him in it, as its 3D draws them (skin/title-hall.jpg, taken by art/title-hall.ts): what stands there until that does. */
+  title: "bg/title",
   intro: (n: 1 | 2 | 3) => `panel/intro_${n}`,
   close: (act: number) => `scene/a${act}-close`,
   lost: "panel/loss",

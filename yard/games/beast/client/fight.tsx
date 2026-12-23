@@ -47,7 +47,7 @@ import { TAKES_CLICKS, TIP_OVER, TIP_SPARE, focusQuietly, useTip } from "../../.
 import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
-import { keyDoes } from "./hand-keys.ts";
+import { keyDoes } from "../../../packages/shell/src/ui/hand/keys.ts";
 import { wornBy } from "./plate-signs.ts";
 import { CAGE_BODY } from "./shares.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
@@ -102,7 +102,7 @@ import { RoomLight } from "./room-light.tsx";
 import { comesInDark } from "./all-along.ts";
 import { Lamps } from "./lamps.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
-import { LowRoom, lowPlate } from "./low-health.tsx";
+import { Fear, lowPlate } from "./low-health.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 
@@ -1485,11 +1485,11 @@ export function FigureTip(props: { readonly box: Rect; /** A card is held (`OVER
   const held = props.held === true ? OVER_IT_ATTRS : {};
   if (props.actionKey !== undefined && props.actionKey !== null)
     return (
-      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.id, ...held, ...(props.thing === undefined ? {} : { "data-thing": props.thing }) }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
+      <ActionButton actionKey={props.actionKey} tip={tip} attrs={{ "data-figure-tip": props.id, [ATTR.points]: props.id, ...held, ...(props.thing === undefined ? {} : { "data-thing": props.thing }) }} style={{ ...box, padding: 0, minHeight: 0, minWidth: 0, background: "transparent", border: "none", zIndex: 2 }}>
         <span />
       </ActionButton>
     );
-  return <div {...tip} data-figure-tip={props.id} {...held} {...(props.thing === undefined ? {} : { "data-thing": props.thing })} aria-hidden="true" style={props.wrong === true ? { ...box, cursor: "not-allowed" } : box} />;
+  return <div {...tip} data-figure-tip={props.id} {...{ [ATTR.points]: props.id }} {...held} {...(props.thing === undefined ? {} : { "data-thing": props.thing })} aria-hidden="true" style={props.wrong === true ? { ...box, cursor: "not-allowed" } : box} />;
 }
 
 /** What the bar over the hand says: a part for each thing of the fight, and how each stands. */
@@ -2274,8 +2274,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // What the turn's end does by the things' rules, and which bars count at its door: as it stands, or with the card held.
   const signsNow = shownTurn?.signs ?? [];
   const ends = endsHeld(heldPlays, signsNow);
-  // What the turn's end does to the Doorman by his own doors, drawn on him (own-door.tsx; 2026-12-22).
-  const doors = doorsHeld(heldPlays, shownTurn?.doors ?? null);
+  // What the turn's end does to the Doorman by his own doors, drawn on him (own-door.tsx; 2026-12-22) until he goes to do it:
+  // the cell drawn round him stood there empty as he struck, and he came back into it through its bars (2026-12-23).
+  const doorsOn = doorsHeld(heldPlays, shownTurn?.doors ?? null);
+  const goes = doorsOn === null ? null : thingFigure(doorsOn.on);
+  const doors = goes !== null && (m.told?.strikes === goes || m.told?.struck?.includes(goes) === true) ? null : doorsOn;
   const doorsNew = JSON.stringify(doors) !== JSON.stringify(shownTurn?.doors ?? null);
   const clerksCaught = clerksIn(cage, heldPlays);
   const barsAt = cage === null ? null : (preview ?? cage);
@@ -2452,7 +2455,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         e.preventDefault();
         act(freeAim.key);
       }}>
-      <LowRoom rect={l.stage} hp={hp} max={o.run.maxHp} />
+      <Fear hp={hp} max={o.run.maxHp} bars={cage?.bars ?? 0} />
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />

@@ -10,6 +10,7 @@ import { PORTER, ROOM_DOOR_ART, SIDE_DOOR } from "./names.ts";
 import type { Rect, StageApi, StageProps, StageScene } from "../../../../packages/shell/src/game.ts";
 import { ROOM, type Body, type Room } from "./places.ts";
 import { figureReach } from "../art.tsx";
+import { afraid } from "./fear.ts";
 import { unstanced } from "./foe-acts.ts";
 import { quiet } from "../../../../packages/shell/src/art/coming.ts";
 import { REARS, REARS_MS } from "./acts.ts";
@@ -38,9 +39,12 @@ export const cast = (key: string) => {
 /** How far toward the camera the Porter stands, in his heights. */
 const PORTER_AHEAD = 1;
 
+/** Where he stands on the title, right of its middle, in heights of it: title-hall.jpg has him there too. */
+const TITLE_ACROSS = .389;
+
 const show = {
   makeWorld, makeCast: cast, rim: 0x84ffff, key: 0xffdcc8, accent: 0xff526c,
-  titleHeight: 2.75, titleX: .42, titleY: -.18, turn: -.32, float: 0, blow: .4,
+  titleHeight: 2.75, titleX: .42, titleAcross: TITLE_ACROSS, titleY: -.18, turn: -.32, float: 0, blow: .4,
   titleSees: { wheel: "[data-wheel]", press: REARS, ms: REARS_MS },
 };
 
@@ -54,7 +58,7 @@ const IN_A_FIGHT = { size: 0.93, right: 0.125 };
  */
 export function inFight(key: string) {
   if (key !== "hero") return cast(key);
-  const { root: him, animate, plays } = makeCast(key, true);
+  const { root: him, animate, plays, fears } = makeCast(key, true);
   him.scale.setScalar(IN_A_FIGHT.size);
   him.position.set(IN_A_FIGHT.right, (IN_A_FIGHT.size - 1) / 2, 0);
   const root = new Group();
@@ -68,6 +72,7 @@ export function inFight(key: string) {
     animate: (time: number, attack: number, hit: number, act: Act | null = null, told: Told | null = null, stands: Room = room): readonly [number, number] => {
       const to = act?.to ?? null;
       const his = act === null || to === null ? act : { ...act, to: { ...to, across: mine(to.across), up: (to.up - (size - 1) / 2) / size, tall: to.tall / size } };
+      fears?.(afraid());
       const [across, up] = animate(time, attack, hit, his, told, { cage: [mine(stands.cage[0]), mine(stands.cage[1])], end: mine(stands.end), wide: stands.wide / size, others: (stands.others ?? []).map((b) => ({ ...b, from: mine(b.from), to: mine(b.to), tall: b.tall / size })) }) ?? [0, 0];
       return [across * size, up * size];
     },

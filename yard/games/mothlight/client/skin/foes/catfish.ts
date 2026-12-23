@@ -183,7 +183,8 @@ export const catfish: Build = (kit) => {
     clapper.rotation.z = 1.5 * ring + 0.12 * sin(time * 1.6 - 0.9);
     fins.forEach(({ fin, s }) => { const mine = s === -1 ? 1 : 0.15; fin.rotation.set(0.12 * sin(time * 1.3 + s) - 0.3 * cock * mine, 0, s * (0.12 * sin(time * 1.3 + s + 0.6) - 0.35) - 0.55 * cock * mine + 1.05 * barb * mine); fin.position.y = -29 + (10 * barb + 12 * cock) * mine - 4 * fallen; });
 
-    fog.set({ time, light, burst: max(0.55 * wind, strike), hit, fallen });
+    // It comes up in the clear, and the fog closes in after it.
+    fog.set({ time, light, burst: max(0.55 * wind, strike), hit, torn: max(0.9 * fallen, ramp(tell("under"), 0, 0.3)) });
   });
   kit.stance = ({ time, wind, strike, hit, move, tell }) => {
     const over = move === 1 ? strike : 0, rear = move === 1 ? wind : 0, stir = move === 2 ? max(wind * 0.6, strike) : 0, barb = move === 3 ? strike : 0;

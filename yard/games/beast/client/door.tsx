@@ -5,12 +5,13 @@
 // still think better of it, and as it bursts they bow right out, the gate flies off, and they spring back without it.
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FigureId, Rect, Size } from "../../../packages/shell/src/game.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { look } from "./art.tsx";
 import type { CageBent, CageThing, CageTold, Rods } from "./shape.tsx";
+import { onShakes } from "./skin/fear.ts";
 import { GIVES } from "./skin/foe-bodies.ts";
 import { ease, heave, leap } from "./skin/foe-pose.ts";
 import { CHANGES, GIVES_WAY, GOES, KEYS_AT, SPEAKS, SWELLS, SWINGS } from "./unlocks.ts";
@@ -269,6 +270,13 @@ export function CageBars(props: { readonly size: Size; readonly under?: boolean;
   useLayoutEffect(() => {
     stood.current = size.h;
   });
+  // They rattle with him while he is afraid (skin/fear.ts), by a pixel or two, over whatever else they do.
+  useEffect(() => onShakes((by, up) => {
+    const el = bars.current, loose = el?.querySelector<SVGGElement>("[data-gate]");
+    const at = by === 0 ? "" : `${(by * Math.max(1.5, 0.012 * now.current.w)).toFixed(2)}px 0`;
+    if (el) el.style.translate = up ? at : "";
+    if (loose) loose.style.translate = up ? "" : at;
+  }), []);
   useLayoutEffect(() => {
     const from = home.current, { up } = props;
     const stand = (r: Rods, n: number): void => {

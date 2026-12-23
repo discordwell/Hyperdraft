@@ -73,6 +73,8 @@ describe("the parts on the phone form", () => {
     const chips = tagsWith(m, { "data-status-of": "foe" });
     expect(chips).toHaveLength(1);
     for (const chip of chips) expect(chip).toContain(`min-height:${PHONE.tap}px`);
+    // With no status there is no row to wrap under the health (2026-12-23: the fourth of four narrow plates stood taller).
+    expect(drawn(PHONE_BOX, createElement(Plate, { plate: { ...plate, statuses: [] }, name: "The foe", u: PHONE.u }))).not.toContain("data-status-row");
   });
 
   it("keeps a desk plate's column and its own height", () => {
