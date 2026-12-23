@@ -12,6 +12,7 @@ import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
 import { grains, grinding, noTiles, tiles } from './grain.ts';
 import { cardFree } from './card.ts';
 import { inSlices } from './slices.ts';
+import { answered, nextFrame } from './waits.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
 import type { Origin, Part } from './part.ts';
@@ -120,11 +121,11 @@ function join(patches: readonly Patch[], soup: Soup): { g: THREE.BufferGeometry;
 
 /** A canvas that the graphics card already has a hold of, for the next one of her. */
 let spare: HTMLCanvasElement | null = null;
-/** Makes what can be made of her before she is asked for, piece by piece, for as long as she is still wanted. */
-export async function prepare(on: () => boolean): Promise<void> {
-  await inSlices(grinding(), on);
+/** Makes what can be made of her before she is asked for, piece by piece. */
+export async function prepare(): Promise<void> {
+  await inSlices(grinding());
   await cardFree();
-  if (spare !== null || !on()) return;
+  if (spare !== null) return;
   // Asked for as three asks for it: it takes what is there.
   const canvas = document.createElement('canvas');
   if (canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }) !== null) spare = canvas;
@@ -420,17 +421,16 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   async function put(next: Part[]): Promise<void> {
     if (gone) return;
     const s = shapeOf(next), before = new Map(parts.map((p) => [p.id, p]));
-    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next.find((o) => o.id === q.part.id); if (p) (q as { part: Part }).part = p; } feel(); return; }
+    if (s === shapeNow) { parts = next; if (hull) for (const q of hull.plan.placed) { const p = next.find((o) => o.id === q.part.id); if (p) (q as { part: Part }).part = p; } feel(); if (veiled && hull) veil(false); return; }
     const first = hull === null, bare = opts.bare ?? false, step = stepOf(toneOf(next));
     // one part more or less: the rest of her stays as she is, and what it changes in her bearing comes a little after
     const small = !first && !opts.still && hull !== null && Math.abs(hull.plan.g - step) < 0.23 && next.filter((p) => !before.has(p.id)).length + parts.filter((p) => !next.some((q) => q.id === p.id)).length <= 3;
     // another run's body and not this one grown by a part or two: what stands there now is not her, and is not shown while hers is made
     const other = first || another(parts, next);
-    if (other) { veil(true); if (!first && !opts.still) await new Promise((r) => setTimeout(r, 34)); } // a frame or two for the page to hide her, before the planning holds it up
+    if (other) { veil(true); if (!first && !opts.still) { await nextFrame(); await nextFrame(); } } // a frame or two for the page to hide her, before the planning holds it up
     const h = await build(next, cache, memory, bare, small ? hull!.plan.g : step);
     if (opts.still) await painted; else if (first) await ready(h);
     if (gone) { h.dispose(); return; }
-    shapeNow = s;
     parts = next;
     for (const id of [...lives.keys()]) if (!next.some((p) => p.id === id)) lives.delete(id);
     let wait = 0;
@@ -444,7 +444,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     }
     if (other) eyeNow = null;
     show(h, next);
-    if (other) veil(false);
+    shapeNow = s; // not before: whoever asks again for what could not be drawn would be told that it stands there
+    if (veiled) veil(false);
     if (small && h.plan.g !== step) {
       const mine = ++calm; // when nobody has asked for anything for a while
       setTimeout(() => { if (mine === calm && !gone) queue = queue.then(async () => { if (mine !== calm || gone) return; const k = await build(parts, cache, memory, bare, step); if (gone) k.dispose(); else show(k, parts); }).catch(() => undefined); }, 900);
@@ -455,7 +456,8 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   async function ready(h: Hull): Promise<void> {
     const lit = new THREE.Scene(), cast = new THREE.Scene();
     lit.add(h.group, sore, discs); cast.add(h.shade);
-    await Promise.all([renderer.compileAsync(lit, cam), renderer.compileAsync(cast, sun)]);
+    // three asks for them in a timer of its own, and where that fails nobody is told.
+    await Promise.all(([[lit, cam], [cast, sun]] as const).map(([scene, eye]) => answered((done) => void renderer.compileAsync(scene, eye).then(done, done))));
     // Taken up once, each has to be whole on the card: it is made so there while the page goes on, and not when the page asks for it.
     const gl = renderer.getContext(); for (const p of renderer.info.programs ?? []) gl.useProgram((p as unknown as { readonly program: WebGLProgram }).program); renderer.resetState(); gl.flush();
     // Then each is drawn once by itself, very small: the rest of the making is done at a first drawing, and all at once it held the page up again. The sparks too: they were asked for first right behind her first large picture, and the page waited until that was drawn (2026-12-23).
@@ -505,7 +507,6 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const mem2 = new Map<string, readonly [number, number]>(), cache2: Kept = new Map();
   async function still(list: Part[], v: View & { bare?: boolean; /** nothing of her but what holds the part, or nothing at all */ alone?: boolean | 'only' }, w: number, h: number): Promise<string> {
     const b = await build(list, cache2, mem2, v.bare ?? false);
-    await painted;
     const k = 1, rt = new THREE.WebGLRenderTarget(w * k, h * k, { samples: 4, type: THREE.UnsignedByteType }), t2 = table(), c = new THREE.PerspectiveCamera(FOV, w / h, 1, 200), s = new THREE.Scene();
     const was = { time: common['time']!.value, tone: common['tone']!.value, breathe: common['breathe']!.value, blowT: common['blowT']!.value, beatT: common['beatT']!.value };
     common['spot']!.value = v.from === 'close' && v.part ? (b.plan.placed.find((p) => p.part.id === v.part)?.index ?? 0) : 0;
@@ -613,7 +614,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     },
     still(list, v, w, h) {
       const k = JSON.stringify([list, v, w, h]); let r = kept.get(k);
-      if (!r) { const j = queue.then(() => still(list.map((p) => ({ ...p })), v as View, w, h)); queue = j.then(() => undefined, () => undefined); r = j; kept.set(k, r); if (kept.size > 80) kept.delete(kept.keys().next().value!); }
+      if (!r) { const l = list.map((p) => ({ ...p })); r = painted.then(() => { const j = queue.then(() => still(l, v as View, w, h)); queue = j.then(() => undefined, () => undefined); return j; }); /* She does not wait in line behind a file that a picture of her waits for. */ kept.set(k, r); if (kept.size > 80) kept.delete(kept.keys().next().value!); }
       return r;
     },
     age(part, q) { const l = lives.get(part), p = placedOf(part); if (!l || !p) return; l.age = q; l.long = 1.6; l.flies = p.metal; l.seated = true; shadowAge = 99; dirty = true; },
