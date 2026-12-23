@@ -3,6 +3,7 @@
 
 import { svgUrl } from "../../../../packages/shell/src/art/seed.ts";
 import { LIFT } from "../phone/layout.ts";
+import { boardUrl, lampUrl } from "./turn-board.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -31,14 +32,7 @@ const water = (crest: string, body: string) => url(240, 74, `<defs><linearGradie
   <path d="M17 10C38 5 58 13 82 9S132 5 152 10S196 12 223 8V74H17Z" fill="url(#w)"/>
   <g fill="none" stroke="url(#c)" stroke-linecap="round"><path d="M2 12C20 13 24 7 44 7S70 12.500 88 8.500S134 5.500 154 10S196 12 214 8.500S230 10 238 11.500" stroke-width="2.200"/><path d="M10 20C40 16 70 23 104 19S170 17 198 21S224 19 230 19.500" stroke-width="1.300" opacity=".5"/><path d="M34 29C70 26 96 32 132 28.500S184 29 206 28" stroke-width="1.200" opacity=".3"/></g>`, stretched);
 
-/** A board of driftwood, worn round at its ends, a rope through each. */
-const board = (light: string, mid: string, deep: string, grain: string) => url(240, 112, `<defs><linearGradient id="w" x2=".25" y2="1"><stop stop-color="${light}"/><stop offset=".5" stop-color="${mid}"/><stop offset="1" stop-color="${deep}"/></linearGradient></defs>
-  <path d="M13 9C60 3 150 11 226 5C236 14 230 28 236 44C238 62 230 78 235 98C180 108 92 98 9 106C3 90 9 72 4 54C3 36 8 22 13 9Z" fill="${deep}" transform="translate(0 4)"/>
-  <path d="M13 7C60 1 150 9 226 3C236 12 230 26 236 42C238 60 230 76 235 95C180 105 92 95 9 103C3 87 9 69 4 51C3 33 8 20 13 7Z" fill="url(#w)"/>
-  <g fill="none" stroke="${grain}" stroke-width="1.300" opacity=".55"><path d="M12 20C70 14 120 24 230 15"/><path d="M7 38C40 34 60 40 98 37S190 33 234 38"/><path d="M8 66C70 60 140 72 233 63"/><path d="M8 82C60 78 90 86 150 82S220 82 232 80"/><path d="M10 95C90 88 160 100 233 88"/></g>
-  <path d="M14 7.500C60 2 150 10 225 4.500" fill="none" stroke="#fff" stroke-opacity=".26" stroke-width="1.600"/>`, stretched);
-const wood = board("#64727f", "#465361", "#2b3645", "#1b2532"), lit = board("#9c7f58", "#6c5946", "#3d3a42", "#2c2422");
-const rope = url(26, 26, `<g fill="none" stroke-linecap="round"><circle cx="13" cy="13" r="4.600" fill="#141d2b" stroke="#1a2534" stroke-width="2"/><path d="M4 2C8 5 10 8 12 13" stroke="#5e4d38" stroke-width="6"/><path d="M4 2C8 5 10 8 12 13" stroke="#cbb48e" stroke-width="3.800"/><path d="M5.500 5.500l3-1.800M8.200 8.800l3-1.600" stroke="#86704e" stroke-width="1.200"/></g>`, whole(26, 26));
+const board = `url("${boardUrl()}")`, dark = `url("${lampUrl(false)}")`, lit = `url("${lampUrl(true)}")`;
 
 const CARDS = '[data-region="fight"] [data-hand-card]', SLOTS = '[data-region="fight"] .ph-slot[data-uid]';
 /** A card's place in the hand, on the desk or on a phone. It stays while what is drawn in it is made anew. */
@@ -91,6 +85,8 @@ ${CARDS} .card::after { content: ""; position: absolute; inset: 2px; border-radi
 ${PLACES} :is(.card-window, .ph-art)::after { content: ""; position: absolute; inset: 0; background: rgb(8, 20, 44); opacity: calc(var(--dark) * (0.58 - 0.24 * var(--near))); }
 ${CARDS} [data-card-spine] :is([data-card-name], [data-card-marks]) { translate: 0 calc(var(--dark) * (1 - var(--near)) * var(--low) * -0.75); }
 ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) { text-shadow: 0 1px 3px rgba(${NIGHT}, 0.9); }
+/* Its words float up as it goes under, over the foot of its picture: all of them are read where it lies (a card of five lines lost its last, 2026-12-23). */
+${CARDS} > * .card-text { translate: 0 calc(var(--dark) * (1 - var(--near)) * var(--low) * -1.1); background: var(--card); z-index: 1; }
 ${CARDS} [data-cant-play] { display: none; }
 ${CARDS} .card-kind { z-index: 1; font-size: 15.500px; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
 /* Pointed at, it comes up out of the water toward us and hangs there straight and still, and those beside it make way. */
@@ -128,14 +124,15 @@ ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !imp
 .spent-light { position: absolute; width: 28px; height: 36px; margin: -30px 0 0 -14px; background: ${light} center / 100% 100%; pointer-events: none; z-index: var(--z-flight); filter: drop-shadow(0 0 8px rgb(${LAMP})); }
 .piles { display: flex; align-items: center; gap: 13px; color: var(--paper); filter: drop-shadow(0 0 3px rgb(${NIGHT})) drop-shadow(0 0 5px rgb(${NIGHT})); }
 
-/* The way a turn ends: a board of driftwood afloat, warm while ending now would light the wick. */
-.turn-ends, .ph .ph-end { --board: ${wood}; }
-[data-control="end-turn"][data-lit], .ph .ph-warm { --board: ${lit}; filter: drop-shadow(0 0 16px rgba(${LAMP}, 0.5)); }
-button.turn-ends, button.turn-ends:disabled { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 104px; padding: 8px 20px 12px; border: none; border-radius: 14px; background: var(--board) center / 100% 100% no-repeat; color: #fff6e2; line-height: 1.12; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
-.turn-ends::before { content: ""; position: absolute; z-index: -1; inset: 0; background: ${rope} 9px 7px / 26px 26px no-repeat; pointer-events: none; }
-.turn-ends b { font-weight: 400; font-size: 30px; }
-.turn-ends small { font-size: 20px; }
-.turn-ends [data-region="turn-wick"] { font: 600 16px/1.2 var(--font-body); letter-spacing: 0; color: #d8e6ee; }
+/* The way a turn ends: a board on two posts, and the lamp on it, whose wick catches while ending now would light it. */
+.turn-ends, .ph .ph-end { --lamp-on-it: ${dark}; }
+[data-control="end-turn"][data-lit], .ph .ph-warm { --lamp-on-it: ${lit}; }
+button.turn-ends, button.turn-ends:disabled { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 120px; padding: 12px 12px 24px 62px; border: none; border-radius: 12px; background: ${board} center / 100% 100% no-repeat; color: #fff6e2; line-height: 1.12; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
+.turn-ends::before, .ph .ph-end::after { content: ""; position: absolute; z-index: -1; left: 11px; top: 17px; width: 52px; height: 78px; background: var(--lamp-on-it) center / 100% 100% no-repeat; pointer-events: none; }
+[data-control="end-turn"][data-lit]::before, .ph .ph-end[data-lit]::after { filter: drop-shadow(0 0 14px rgba(${LAMP}, 0.9)) drop-shadow(0 0 34px rgba(${LAMP}, 0.6)); }
+.turn-ends b { font-weight: 400; font-size: 29px; }
+.turn-ends small { font-size: 19px; }
+.turn-ends [data-region="turn-wick"] { font: 600 16px/1.2 var(--font-body); letter-spacing: 0; color: #c9dcec; white-space: nowrap; }
 .turn-ends [data-region="turn-wick"][data-lit] { color: #ffdf9c; }
 .turn-ends [data-region="turn-wick"][data-out] { color: #ffb0a6; }
 .turn-ends:hover:not(:disabled) { filter: brightness(1.14); }
@@ -146,7 +143,7 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 
 /* What stands over the board, on the open water. */
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; border: none; border-radius: 12px; background: ${wood} center / 100% 100% no-repeat; color: #fff6e2; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
+[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; border: 2px solid #b9803a; border-radius: 9px; background: linear-gradient(#1f3a70, #10224a); color: #fff6e2; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
 [data-form="desk"] [data-region="fight"] [data-control="undo"]:hover:not(:disabled) { filter: brightness(1.2); }
 [data-form="desk"] [data-region="fight"] [data-control="undo"]:disabled { opacity: 0.5; }
 
@@ -164,7 +161,9 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-slot .card-cost { visibility: hidden; }
 .ph .lights { --n-size: 36px; --n-top: 0px; }
 .ph .ph-end { isolation: isolate; border: none; background: none; color: #fff6e2; text-shadow: 0 1px 2px rgba(${NIGHT}, 0.8); }
-.ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -5px -4px -4px; background: var(--board) center / 100% 100% no-repeat; }
+.ph .ph-end::before { content: ""; position: absolute; z-index: -1; inset: -6px -9px -3px; background: ${board} center / 100% 100% no-repeat; }
+.ph .ph-end::after { left: 1px; top: 22%; width: 24px; height: 36px; }
+.ph .ph-end:is([data-control="end-turn"]) { padding: 0 2px 8px 24px; }
 .ph .ph-end b { font-size: 20px; }
 .ph .ph-end span { font-size: 15px; }
 .ph .ph-end small { color: #d8e6ee; }
