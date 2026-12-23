@@ -292,6 +292,17 @@ describe("the beds", () => {
     for (const b of [1, 2, 3].map((n) => `keeper.${n}`)) expect(audio.beds[`${b}.late`]).toMatchObject({ layerOf: b, seconds: (audio.beds[b] as { seconds: number }).seconds });
   });
 
+  it("the second part waits for the Whale's Heart to be under half its health, not for a Rib", () => {
+    const inside = structuredClone(felled.find((f) => f.from.run.act === 3 && engine.observe(f.to).screen.view === "encounter" && f.to.screen.screen === "encounter" && f.to.screen.enc.enemies.length === 4)!.to);
+    const part = (): number | undefined => audio.at!(engine.observe(inside)).part;
+    if (inside.screen.screen !== "encounter") throw new Error("the fight is over");
+    const { enemies } = inside.screen.enc;
+    for (const rib of enemies.slice(0, 3)) rib.hp = 5;
+    expect(part()).toBe(1);
+    enemies[3]!.hp = 5;
+    expect(part()).toBe(2);
+  });
+
   it("rings the Mother of Bells a true course: sixty rows, none twice, home at the end", () => {
     const rows = plainBob();
     expect(new Set(rows.map(String)).size).toBe(60);

@@ -898,6 +898,16 @@ describe("the Whale, who swallows your cards", () => {
     expect(cards(end(inside)).slice(0, 2)).toEqual(["Lens", "Dive"]);
   });
 
+  it("a dark lantern's Flame is shared by the four inside, not given to each", () => {
+    const s = laid.withEnergy(plain(fight("3_whale", ["lens", "diver", "flash", ...FILL], { lit: 0, hp: 400 })), 9);
+    const flame = (state: GameState): readonly number[] => foes(state).map((e) => e.statuses.grit ?? 0);
+    const [outside] = flame(fight("3_whale", FILL, { lit: 0, hp: 400 }));
+    foesOf(s)[0]!.hp = 5;
+    const inside = flame(play(s, "play:3:e1"));
+    expect(inside).toHaveLength(4);
+    expect(inside.reduce((a, b) => a + b)).toBe(outside);
+  });
+
   describe("and its Heart", () => {
     const heart = (...hand: readonly string[]): GameState => {
       const s = laid.withEnergy(plain(fight("3_whale", ["flash", "flash", "flash", ...FILL, ...hand, ...FILL], { lit: 1, hp: 900 })), 0);
