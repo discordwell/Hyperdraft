@@ -606,8 +606,8 @@ in the drain says nothing about them:
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
-- **On the stage:** she rides the roasting spit over a fire, by a pot with a ladle in it as big as a rowing boat. The
-  `lid` lifts a little with each card, the count chalked under it, and at the eighth it goes off like a hat.
+- **On the stage:** she rides the last rail of a line, by the engine that brings the gravy up it. The `lid` on its dome
+  lifts a little with each card, the count chalked on the tank, and at the eighth it goes off like a hat.
 - **The rule:** all fight, counted over the turns: the eighth card she plays does 80 to each of them (50 on Regular),
   then and there, and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
 - **Why:** it is on the fire, and she shakes it with every trick.
@@ -671,12 +671,12 @@ in the drain says nothing about them:
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
 > **Land on the pots: half on each of them, and nobody else comes.**
-- **On the stage:** she rides the lid of the nearest of three `pots`, each as big as a house. One goes over into the
-  next, and that into the next. There is a brown wave, and the last one rolls away down the trench by itself.
+- **On the stage:** she rides the rim of a sink with an army's washing-up beside it, the dirty `pots` stood as high as a
+  house. They lean, and go over along the row, and there is one for everybody.
 - **The rule:** once, until the first of them falls: the pots stand in the row and can be landed on. The landing is
   halved, and every one of them gets that half. The second Greedygut never comes. Not while the first has hold of her:
   he is all she can land on.
-- **Why:** the one who is still to come is coming for his dinner, and it's in the pots.
+- **Why:** the one who is still to come is coming for his dinner, and now there is nothing left to eat it out of.
 - **Pays:** a room fewer, and the tip: the act's next hard fight has one more part to pick from.
 - **There:** a Greedygut (144) and two Crawlers (36), then a Greedygut, unless.
 - **The turn:** *a spin deck* has 238, which clears the room, or 119 on everybody: the Crawlers are gone, he has 25
