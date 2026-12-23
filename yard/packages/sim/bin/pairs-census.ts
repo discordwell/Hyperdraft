@@ -6,7 +6,7 @@
 //   once      the fight is won in a turn or two
 //   forever   something grows or comes back without end (health, damage, plays), so that the fight cannot be lost
 //
-// It goes in rounds, each with fewer pairs and more fights: every pair twice, on a LONG board (the foe with a few times
+// It goes in rounds, each with fewer pairs and more fights: every pair once, on a LONG board (the foe with a few times
 // its health, so an ordinary pair is beaten and a lock still stands), dealt into the first hand; then those that stand out
 // against what each of their things does alone, on more shuffles and more boards; then the last few dozen on every boss and every hard fight with one foe,
 // in the starting deck and in decks runs come to hold. The things that do it alone are named once and not in their pairs.
@@ -24,12 +24,14 @@ export type Kind = "lock" | "once" | "forever";
 /** How many pairs go on from each round, and how much each is played. */
 export type Sizes = {
   readonly shuffles: number;
+  /** The share of all pairs looked for among those that go on into a usual deck; the same pair is found by several measures, so about two thirds of it do. */
+  readonly usual: number;
   readonly more: number;
   readonly second: number;
   readonly third: number;
   readonly last: number;
 };
-export const SIZES: Sizes = { shuffles: 2, more: 1500, second: 320, third: 48, last: 26 };
+export const SIZES: Sizes = { shuffles: 2, usual: 0.5, more: 1500, second: 320, third: 48, last: 26 };
 
 /** Plays units of one round and gives their fights in order. */
 export type Play = (round: string, units: readonly Unit[]) => Promise<readonly (readonly Fight[])[]>;
@@ -194,6 +196,8 @@ export function pairsOf(things: readonly Thing[]): string[][] {
 
 // ---- the rounds -----------------------------------------------------------------------------------------------------
 
+/** The first round's two boards. */
+const BOTH = [0, 1] as const;
 /** Of the first round's two boards: the turns played, and the turn a pair is let go after that lost by then as much as its better thing alone and hit no harder. */
 const TURNS = [8, 5] as const;
 const QUIT = [4, 3] as const;
@@ -251,18 +255,18 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
   const pairs = pairsOf(s.things);
   const bareFights = bare.flat();
   const dear = pairs.length * 5 * (total(bareFights.map((f) => f.seconds)) / Math.max(1, total(bareFights.map((f) => f.turns)))) > DEAR;
-  // Every thing alone, then every pair, once on each of the two boards. In the starting deck whatever is tried is played
+  // Every thing alone on both boards, then every pair. In the starting deck whatever is tried is played
   // first, so that a card a search thinks little of is seen at work; a usual deck's turns are dearer, so there are fewer.
-  const tries = (things: readonly string[], shuffles: readonly number[], quit?: (i: number) => FightJob["quit"]): FightJob[] =>
-    shuffles.map((k) => screens.map((x, i): FightJob => {
+  const tries = (things: readonly string[], on: readonly number[], shuffles: readonly number[], quit?: (i: number) => FightJob["quit"]): FightJob[] =>
+    shuffles.flatMap((k) => on.map((i): FightJob => {
       const q = quit?.(i);
-      return { things, board: { ...x.board, seed: seedOf(10 + k), dealt: true, turns: TURNS[i]! }, who: i === 0 ? "eager" : "quick", fast: dear ? "thin" : true, ...(q === undefined ? {} : { quit: q }) };
-    })).flat();
+      return { things, board: { ...screens[i]!.board, seed: seedOf(10 + k), dealt: true, turns: TURNS[i]! }, who: i === 0 ? "eager" : "quick", fast: dear ? "thin" : true, ...(q === undefined ? {} : { quit: q }) };
+    }));
   const keys = s.things.map((t) => t.key);
-  const ones = await play("alone", keys.map((k): Unit => ({ pair: [k], jobs: tries([k], [0, 1, 2, 3]) })));
+  const ones = await play("alone", keys.map((k): Unit => ({ pair: [k], jobs: tries([k], BOTH, [0, 1, 2, 3]) })));
   type Seen = { readonly rate: number; readonly burst: number; readonly late: number; readonly plays: number; readonly lost: number; readonly dealt: number };
-  const seen = (fs: readonly Fight[], i: number): Seen => {
-    const mine = fs.filter((_, k) => k % 2 === i);
+  /** What a thing's or a pair's fights on one board showed. */
+  const seen = (mine: readonly Fight[], i: number): Seen => {
     return { rate: mean(mine.map((f) => lossRate(f))), burst: mean(mine.map(burst)), late: mean(mine.map((f) => late(f) / Math.max(1, f.foe))), plays: mean(mine.map((f) => Math.max(0, ...f.plays))), lost: mean(mine.map((f) => f.hp0 - (f.hp[QUIT[i]! - 1] ?? (f.end === "lost" ? 0 : f.hp.at(-1)!)))), dealt: mean(mine.map((f) => f.dealt.slice(0, QUIT[i]!).reduce((x, y) => x + y, 0))) };
   };
   const quitOf = (pair: readonly string[]) => (i: number): FightJob["quit"] => {
@@ -270,33 +274,38 @@ export async function census(s: Setting, play: Play): Promise<CensusResult> {
     const lost = Math.round(0.75 * Math.min(...both.map((b) => b.lost)));
     return lost < 4 ? undefined : { turn: QUIT[i]!, lost, dealt: Math.round(1.25 * Math.max(...both.map((b) => b.dealt))) };
   };
-  const alone = new Map(keys.map((k, i) => [k, [seen(ones[i]!, 0), seen(ones[i]!, 1)] as const]));
+  const perBoard = (fs: readonly Fight[]): Fight[][] => BOTH.map((i) => fs.filter((_, k) => k % 2 === i));
+  const alone = new Map(keys.map((k, i) => [k, perBoard(ones[i]!).map(seen)]));
   say(`${s.things.length} things, ${pairs.length} pairs${dear ? ", searched thinly: a turn of this game is dear" : ""}`);
-  type Tried = { readonly pair: readonly string[]; readonly fights: readonly Fight[] };
+  /** A pair and its fights so far, by board. */
+  type Tried = { readonly pair: readonly string[]; readonly on: readonly (readonly Fight[])[] };
   // The `n` that stand out most. `lock` is the health a pair saves over its better thing alone; `stands`, that it loses
   // next to nothing where that one does lose; the others, that it hits harder at once, or late, or plays more.
   const standOut = (all: readonly Tried[], n: number): Tried[] => {
     const scored = all.map((t) => {
       const [a, b] = [alone.get(t.pair[0]!)!, alone.get(t.pair[1]!)!];
-      const gap = [0, 1].map((i) => {
-        const f = seen(t.fights, i);
+      const gap = t.on.map((fights, i) => {
+        const f = seen(fights, i);
         const none = Math.max(0.01, screens[i]!.rate);
         const best = Math.min(a[i]!.rate, b[i]!.rate);
         const over = (g: (x: Seen) => number): number => g(f) - Math.max(g(a[i]!), g(b[i]!));
         return { lock: (best - f.rate) / none, stands: f.rate > 0.2 * none ? 0 : (best - f.rate) / (best + 0.15 * none), burst: over((x) => x.burst), late: over((x) => x.late), plays: over((x) => x.plays) };
       });
       const both = (g: (x: (typeof gap)[number]) => number): number => mean(gap.map(g));
-      return { t, by: { lock: both((x) => x.lock), stands: Math.max(...gap.map((x) => x.stands)) + 0.5 * both((x) => x.stands), lock0: gap[0]!.lock, lock1: gap[1]!.lock, burst: both((x) => x.burst), late: both((x) => x.late), plays: Math.max(...gap.map((x) => x.plays)) } };
+      return { t, by: { lock: both((x) => x.lock), stands: Math.max(...gap.map((x) => x.stands)) + 0.5 * both((x) => x.stands), lock0: gap[0]!.lock, lock1: gap.at(-1)!.lock, burst: both((x) => x.burst), late: both((x) => x.late), plays: Math.max(...gap.map((x) => x.plays)) } };
     });
     const top = (by: keyof (typeof scored)[number]["by"], share: number): Tried[] =>
       [...scored].sort((x, y) => y.by[by] - x.by[by]).filter((x) => x.by[by] > 0).slice(0, Math.round(n * share)).map((x) => x.t);
     return [...new Set([...top("lock", 0.3), ...top("stands", 0.25), ...top("lock0", 0.1), ...top("lock1", 0.1), ...top("burst", 0.2), ...top("late", 0.12), ...top("plays", 0.05)])];
   };
-  const once = await play("every", pairs.map((p): Unit => ({ pair: p, jobs: tries(p, [0], quitOf(p)) })));
+  const once = await play("every", pairs.map((p): Unit => ({ pair: p, jobs: tries(p, [0], [0], quitOf(p)) })));
+  // A usual deck's turns are dear: only what did the more in the starting deck is tried in one.
+  const half = standOut(pairs.map((pair, i) => ({ pair, on: [once[i]!] })), Math.round(pairs.length * sizes.usual));
+  const inUsual = await play("usual", half.map((t): Unit => ({ pair: t.pair, jobs: tries(t.pair, [1], [0], quitOf(t.pair)) })));
   // One shuffle is luck: those that stood out are played on two more before they are ranked again.
-  const some = standOut(pairs.map((pair, i) => ({ pair, fights: once[i]! })), sizes.more);
-  const more = await play("more", some.map((t): Unit => ({ pair: t.pair, jobs: tries(t.pair, [1, 2], quitOf(t.pair)) })));
-  const second = standOut(some.map((t, i) => ({ pair: t.pair, fights: [...t.fights, ...more[i]!] })), sizes.second).map((t) => t.pair);
+  const some = standOut(half.map((t, i) => ({ pair: t.pair, on: [t.on[0]!, inUsual[i]!] })), sizes.more);
+  const more = await play("more", some.map((t): Unit => ({ pair: t.pair, jobs: tries(t.pair, BOTH, [1, 2], quitOf(t.pair)) })));
+  const second = standOut(some.map((t, i) => ({ pair: t.pair, on: perBoard(more[i]!).map((fs, k) => [...t.on[k]!, ...fs]) })), sizes.second).map((t) => t.pair);
 
   // Those that stood out: on the two boards and a third, by two players.
   const third = bySlow.find((w) => !screens.some((x) => x.board.case === w.board.case))?.board;
