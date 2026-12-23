@@ -88,6 +88,8 @@ export interface Rules {
   best(f: Fight, keys: readonly string[]): string | null;
   /** What is certain of the beginning of the next turn if this one ends as things lie; null: there is none. */
   next(f: Fight): Next | null;
+  /** What somebody aboard has bet on this fight, as it stands this turn, and whether we have lost it; null: nobody bets. */
+  bet(f: Fight): { readonly says: string; readonly lost: boolean } | null;
   /** The first turn whose end puts out a light. */
   readonly dark: number;
   /** Whether a light goes out in the city if the turn ends as things are. */

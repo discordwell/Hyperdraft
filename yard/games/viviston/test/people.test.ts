@@ -229,10 +229,27 @@ describe("colin", () => {
 });
 
 describe("petty", () => {
-  it("pays for each wound of 8 or more that is there at the end", () => {
-    const o: Board = { hand: ["palm"], foes: [WON], on: { a0: "f1" }, wounds: { 0: 8, 1: 7, 3: 12 } };
-    const s = end(board({ ...o, people: ["petty"] }));
-    expect([s.over, s.earned]).toEqual(["won", [{ v: "containers", n: 2 }]]);
+  const o: Board = { hand: ["palm", "palm"], foes: [shoots(shot(1, 9))], people: ["petty"] };
+  const boxes = (s: State) => s.things.filter((x) => x.kind === "crate").map((x) => [x.n, x.rib]);
+  it("pays for the first wound on each rib with a container as large, in front of that rib", () => {
+    let s = night(board(o));
+    expect([wounds(s), boxes(s)]).toEqual([[0, 9, 0, 0, 0], [[9, 1]]]);
+    // The next blow there breaks it, and nothing is paid for that rib again.
+    s = night(end(board(o)));
+    expect([wounds(s)[1], boxes(s)]).toEqual([9, []]);
+    expect(boxes(night(end(end(board(o)))))).toEqual([]);
+  });
+  it("pays for a wound that is there already with nothing, and for one of our own making like any other", () => {
+    expect(boxes(night(board({ ...o, foes: [POST], wounds: { 0: 8 } })))).toEqual([]);
+    const f = ask(board({ ...o, foes: [POST] }));
+    f.wound(3, 5);
+    expect(boxes(f.s)).toEqual([[5, 3]]);
+  });
+  it("takes back what is left of them when the fight ends, but not for a hand On the Knee", () => {
+    const pays = (o: Board): number => { let s = end(board(o)); const box = s.things.find((x) => x.kind === "crate")?.id as string; s = end(press(s, `grab:a1:${box}`, "grab:a2:f1")); expect(s.over).toBe("won"); return s.things.filter((x) => x.kind === "crate" && x.memo["pays"] !== 0).length; };
+    const won: Board = { ...o, hand: ["lap", "palm", "palm"], foes: [{ ...shoots(shot(1, 9)), hull: 1 }] };
+    expect(pays(won)).toBe(0);
+    expect(pays({ ...won, hand: ["lap+metal", "palm", "palm"], on: { a0: "qpetty" } })).toBeGreaterThan(0);
   });
 });
 
@@ -364,15 +381,9 @@ describe("warden", () => {
 });
 
 describe("sunny", () => {
-  /** The first turn costs `lost` blood; then the foe breaks. */
-  const after = (lost: number): State => {
-    const s = begin({ people: ["sunny"] });
-    Object.assign(s, { blood: 70 - lost });
-    Object.assign(s.foes[0] as Foe, { hull: 1 });
-    return end(press(s, `grab:${s.arms[0]?.id}:f1`));
-  };
-  it("pays two when it has cost 20, takes one when it has cost none", () => {
-    expect([20, 19, 1, 0].map((lost) => after(lost).earned)).toEqual([[{ v: "containers", n: 2 }], [], [], [{ v: "pay", n: 1 }]]);
+  const won = (turn: number): State => end(board({ hand: ["palm"], foes: [WON], on: { a0: "f1" }, turn, people: ["sunny"] }));
+  it("pays two for a fight won by the end of the third turn, and takes one for one that is not won by the end of the sixth", () => {
+    expect([1, 3, 4, 6, 7].map((turn) => won(turn).earned)).toEqual([[{ v: "containers", n: 2 }], [{ v: "containers", n: 2 }], [], [], [{ v: "pay", n: 1 }]]);
   });
 });
 
