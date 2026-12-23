@@ -44,7 +44,7 @@ describe("the settings on the board", () => {
     const html = board("settings", form, size);
     expect(all(html, "data-setting")).toEqual(expect.arrayContaining(["sound-on", "sound-off", "music", "effects", "speed-normal", "speed-fast", "speed-instant", "motion-reduced", "labels-on", "labels-off", "record-on", "record-off"]));
     expect(new Set(all(html, "data-setting")).size).toBe(all(html, "data-setting").length);
-    for (const way of ["rules", "credits", "board-close"]) expect(all(html, "data-control").filter((c) => c === way), way).toHaveLength(1);
+    for (const way of ["rules", "credits", "drawer-close"]) expect(all(html, "data-control").filter((c) => c === way), way).toHaveLength(1);
     for (const group of html.split('role="radiogroup"').slice(1)) expect(group.split("</div>")[0]!.match(/aria-checked="true"/g)).toHaveLength(1);
     // Each name is said once to a screen reader, and its flaps are not read out letter by letter.
     for (const name of ["Settings", "Sound", "Music", "Sound effects", "Replay speed", "Motion", "Names", "Record runs"]) expect(html.includes(`<span class="sr-only">${name}</span>`), name).toBe(true);

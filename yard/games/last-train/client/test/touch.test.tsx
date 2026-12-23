@@ -150,9 +150,11 @@ describe("the player's hand", () => {
     expect(await title.hears(() => (title.press(control("settings")), drawer("settings")()))).toEqual(["board.flap"]);
     expect(await title.hears(() => (title.press(control("speed-fast")), title.store.setSettings({ speed: "fast" })))).toEqual(["board.row"]);
     expect(await title.hears(drawer(null))).toEqual(["board.row"]);
+    await title.hears(drawer("credits"));
+    expect(await title.hears(() => (title.press(control("drawer-close")), drawer(null)()))).toEqual(["board.row"]);
     const deck = await pageOn("fight");
     expect(await deck.hears(() => deck.store.openDrawer("deck"))).toEqual(["hand.book"]);
-    expect(await deck.hears(() => deck.store.openDrawer(null))).toEqual(["hand.book"]);
+    expect(await deck.hears(() => (deck.press(control("drawer-close")), deck.store.openDrawer(null)))).toEqual(["hand.book"]);
     const shop = await pageOn("shop");
     expect(await shop.hears(() => shop.store.send(OPEN_REMOVAL))).toEqual(["hand.book"]);
     expect(await shop.hears(() => (shop.press(control("back")), shop.store.send({ kind: "local", msg: { t: "removing", open: false } })))).toHaveLength(1);

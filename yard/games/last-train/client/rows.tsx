@@ -119,7 +119,7 @@ function useDrawer(name: string, label: string) {
 function Shut() {
   const store = useStore();
   return (
-    <TipButton words={CLOSE_TIP} className="lt-shut" data-control="board-close" aria-label="Close" onClick={closes(() => store.openDrawer(null))}>
+    <TipButton words={CLOSE_TIP} className="lt-shut" data-control="drawer-close" aria-label="Close" onClick={closes(() => store.openDrawer(null))}>
       ×
     </TipButton>
   );

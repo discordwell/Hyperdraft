@@ -222,6 +222,8 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
   let refused = Number.NEGATIVE_INFINITY;
   /** The page as it was last drawn, where that is known. */
   let last: Model | null = null;
+  /** The drawer that is open. */
+  let drawer: string | null = null;
   const wander = (a: Ask): Ask => ({ ...a, rate: (a.rate ?? 1) * WANDER[n++ % WANDER.length]! });
   const of = (what: Touch, on: Touched): Ask | null => {
     switch (what) {
@@ -230,7 +232,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
         return focused() || now() < quiet || (on.kind === "card" && MANY.has(on.zone)) || PASSED.test(on.id) ? null : wander(ask("hand.over"));
       case "down":
       case "press": {
-        const a = pressed(on);
+        const a = on.id === "drawer-close" && ON_BOARD.has(drawer) ? BOARD_GOES : pressed(on);
         if (sinks(on, a) !== (what === "down")) return null;
         return a === PRESS ? wander(a) : a;
       }
@@ -286,6 +288,7 @@ export function hand(now: () => number, focused: () => boolean = byFocus) {
     },
     model: (from: Model, to: Model): Ask | null => {
       last = to;
+      drawer = to.shell.drawer;
       step = to.shell.revision;
       if (step !== from.shell.revision) lifted = null;
       // The press that turns the sound on was told while it was off: the first thing it lets through is its own answer.
