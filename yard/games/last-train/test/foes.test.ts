@@ -310,7 +310,7 @@ describe("the foes' words on the train", () => {
   });
 
   // Regression: the carriages about to burn up still counted in your turn, so a Cow Tipper's brackets were on one of them and
-  // it climbed onto another, and a Notice Imp's bill said more than it took.
+  // it climbed onto another, and a Notice Man's bill said more than it took.
   it("a foe's brackets and its bill leave out the carriages that burn up as the turn ends", () => {
     const f = fakeFight([{ key: "rustler", hp: 30, at: "aboard" }]);
     const ctx = ctxOn(f, { flatcars: 4 });

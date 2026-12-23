@@ -1,11 +1,11 @@
-// The opening's paintings until they are here: whether they are what the player meets next, so that they are fetched
+// The opening's pictures until they are here: whether they are what the player meets next, so that they are fetched
 // first behind the title (next.ts), and before anything else while the opening stands (`fetchNow`); and a small copy of
 // each, which is in the page's own script, for a page turned before its painting has come (opening.tsx).
 
 import { sparing } from "../../../packages/shell/src/art/ahead.ts";
 import { askFor, hasCome, hasLanded } from "../../../packages/shell/src/art/coming.ts";
 
-const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{intro_road,devil_desk,devil_rides_up,a1_call}.webp", { eager: true, query: "?still", import: "default" });
+const COPIES = import.meta.glob<string>("../../../../art-runs/yard-last-train/final/night-line/panel.{bbq,losertown,devil_rides_up}.webp", { eager: true, query: "?still", import: "default" });
 /** By the painting's art key. */
 export const STILLS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(COPIES).map(([file, still]) => [file.replace(/^.*\/panel\.(\w+)\.webp$/, "panel/$1"), still]));
 
@@ -25,7 +25,7 @@ export const tells = (begun: boolean): boolean => expected && !begun;
  * sound, its wiki, the pictures of what comes next), until what this returns is called: the opening is left. One that
  * does not come its own page asks for again.
  * Regression (2026-12-23, filmed on a slow line): START ended the fetching of the paintings, and a toy drawing stood in
- * their frame on three of the four pages.
+ * their frame on every page but the first.
  */
 export function fetchNow(urls: readonly string[]): () => void {
   if (sparing()) return () => {};

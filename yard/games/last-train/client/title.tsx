@@ -8,7 +8,7 @@
 // Train."", "it should look like Caltrain and Caltrans logos"): the title is drawn as the `logo/last_train` picture
 // (alt "Last Train"), a transit agency's wordmark in its own lettering and mark, copying no real agency's artwork.
 // 2026-12-14, LN304, LN305 and LN308: CowTrain, the railway Daisy stole her engine from, and CowTrans, the authority
-// over Cow Hell's roads and rails, each by its own cow-themed logo (`logo/cowtrain`, `logo/cowtrans`), small: the
+// over the roads and rails, each by its own cow-themed logo (`logo/cowtrain`, `logo/cowtrans`), small: the
 // railway's on its engine's tender, where a railway puts it, the authority's in the corner.
 // 2026-12-13, the pitch (BRIEF 5.37), the owner's words, kept: the one line under the logo is the bible's `title/line`,
 // "You stole a locomotive from the Devil. He's noticed."
@@ -54,7 +54,7 @@ export const TITLE_LINE: string = story.strings?.find((s) => s.path === "title/l
 /** What the two marks say behind a hover: whose marks they are. */
 export const MARK_TIPS = {
   railway: { title: "CowTrain", line: "The Devil's railway. Every herd rides it in, and nobody rides it out. Until you." },
-  authority: { title: "CowTrans", line: "The Devil's authority over every road and rail in Cow Hell. Its rules are a load of bull." },
+  authority: { title: "CowTrans", line: "The Devil's authority over every road and rail out here. Its rules are a load of bull." },
 } as const;
 
 /** How many of his last runs the title marks. */

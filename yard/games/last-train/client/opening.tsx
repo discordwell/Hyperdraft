@@ -1,5 +1,5 @@
-// The run's opening (intro.ts), drawn over the whole page: four paintings, edge to edge, that go by as from a train's
-// window. Each brings its own words with it: the telling's in the logo's letters where the painting is empty, and then what is
+// The run's opening (intro.ts), drawn over the whole page: three pictures, edge to edge, that go by as from a train's
+// window. Each brings its own words with it: the telling's in the logo's letters where the picture is empty, and then what is
 // said, one after another, in a plate at the mouth that says it, so no name is written beside it. The shell tells which
 // comes, goes on at a press anywhere and by the keys, and draws SKIP, RULES and CONTINUE (its app/Intro.tsx).
 
@@ -24,42 +24,29 @@ import { TURNS } from "./turn.tsx";
 type Said = { readonly mouth: readonly [x: number, y: number]; readonly side: "above" | "below" | "left"; readonly toward: "left" | "right"; readonly along: number; readonly w: number; readonly lines?: readonly string[] };
 /** What stands on a painting on one form: which part of it a page of another shape keeps, the telling's lines (their left as a share of the width, their top, the size of the type), and what is said. */
 type Placed = { readonly keeps: readonly [x: number, y: number]; readonly told?: { readonly x: number; readonly y: number; readonly px: number }; readonly said: readonly Said[] };
-type Page = { readonly breaks: readonly string[] } & Readonly<Record<Form, Placed>>;
+type Page = { readonly shows: string; readonly breaks: readonly string[] } & Readonly<Record<Form, Placed>>;
 
-const [ANSWERS, HIS]: [readonly string[], readonly string[]] = [["Not down here. Down here you're"], ["Keep the boiler hot, pick up damned souls,"]];
-/** The paintings in the order of `INTRO.screens`. `breaks`: where the telling's lines end. */
+/** The pictures in the order of `INTRO.screens`. `shows`: what a picture says in itself, for who hears the page; `breaks`: where the telling's lines end. */
 export const PAGES: readonly Page[] = [
-  { breaks: ["You are a cow and you died"], desk: { keeps: [0.5, 0.5], told: { x: 880 / 1728, y: 62, px: 66 }, said: [] }, phone: { keeps: [0.5, 0.5], told: { x: 424 / 844, y: 22, px: 32 }, said: [] } },
   {
-    breaks: ["and then, to add insult to injury,"],
-    desk: {
-      keeps: [0.5, 0.3],
-      told: { x: 48 / 1728, y: 40, px: 60 },
-      said: [
-        { mouth: [0.683, 0.365], side: "below", toward: "right", along: 74, w: 114 },
-        { mouth: [0.462, 0.317], side: "below", toward: "right", along: 56, w: 100 },
-        { mouth: [0.767, 0.555], side: "above", toward: "right", along: 330, w: 388, lines: ANSWERS },
-      ],
-    },
-    phone: {
-      keeps: [0.5, 0.45],
-      told: { x: 18 / 844, y: 14, px: 28 },
-      said: [
-        { mouth: [0.683, 0.369], side: "below", toward: "right", along: 42, w: 60 },
-        { mouth: [0.455, 0.314], side: "below", toward: "right", along: 30, w: 53 },
-        { mouth: [0.784, 0.519], side: "above", toward: "right", along: 164, w: 202, lines: ANSWERS },
-      ],
-    },
+    // 2026-12-23, the owner's wording on the banner: keep it.
+    shows: "A company's barbecue under a banner: UnitedHealth Company BBQ. Daisy stands in front of it and chews.",
+    breaks: ["You are a cow and you were eaten", "by the worst fucking people"],
+    desk: { keeps: [0.5, 0.5], told: { x: 48 / 1728, y: 40, px: 54 }, said: [] },
+    phone: { keeps: [0.5, 0.5], told: { x: 18 / 844, y: 14, px: 26 }, said: [] },
   },
   {
-    breaks: ["And then you stole a train"],
+    // 2026-12-23, the owner's wording on the sign and the doors: keep it.
+    shows: "The Devil's desk under a big sign: LOSERTOWN. On the doors: return to middle school, fired on the first day, 40 and single. Daisy stands before him.",
+    breaks: ["And so you were sent"],
+    desk: { keeps: [0.5, 0.5], told: { x: 48 / 1728, y: 40, px: 60 }, said: [{ mouth: [0.683, 0.365], side: "below", toward: "right", along: 330, w: 420 }] },
+    phone: { keeps: [0.5, 0.5], told: { x: 18 / 844, y: 14, px: 28 }, said: [{ mouth: [0.683, 0.365], side: "below", toward: "right", along: 160, w: 218 }] },
+  },
+  {
+    shows: "Daisy in the cab of a steam engine under way, and the Devil riding beside it with a hand to his hat.",
+    breaks: [],
     desk: { keeps: [0.5, 0.5], told: { x: 470 / 1728, y: 36, px: 60 }, said: [{ mouth: [0.795, 0.266], side: "left", toward: "left", along: 62, w: 306, lines: ["That's my engine, ma'am.", "Step down, and we'll say"] }] },
     phone: { keeps: [0.5, 0.22], told: { x: 262 / 844, y: 14, px: 28 }, said: [{ mouth: [0.821, 0.258], side: "left", toward: "left", along: 42, w: 126, lines: ["That's my engine,", "ma'am. Step down,", "and we'll say no"] }] },
-  },
-  {
-    breaks: [],
-    desk: { keeps: [0.5, 0.15], said: [{ mouth: [0.707, 0.162], side: "below", toward: "left", along: 26, w: 520, lines: HIS }] },
-    phone: { keeps: [0.5, 0.15], said: [{ mouth: [0.706, 0.195], side: "below", toward: "left", along: 40, w: 268, lines: HIS }] },
   },
 ];
 /** The type's size in a plate as the pages were drawn, and the least it is on the desk; and the corner drawn out to the mouth (kit.tsx `data-say`). */
@@ -131,7 +118,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
   return (
     <div {...(props.goes ? { "aria-hidden": true } : { "data-region": "intro-picture" })} style={{ position: "absolute", top: 0, bottom: 0, left: -past.left, right: -past.right, overflow: "hidden", ...(k === 0 ? {} : { animation: `${props.goes ? "lt-pan-out" : "lt-pan-in"} ${TURNS.leaves * k}ms ${PAN} both` }) }}>
       <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: size.w }}>
-        <div data-opening="" style={at(on, { background: `center / 100% 100% url("${STILLS[screen.picture] ?? ""}")` })}>
+        <div data-opening="" role="img" aria-label={page.shows} style={at(on, { background: `center / 100% 100% url("${STILLS[screen.picture] ?? ""}")` })}>
           {url !== null && <Picture url={url} artKey={screen.picture} style={{ display: "block", width: "100%", height: "100%" }} />}
         </div>
         {lines.map((l, i) => {

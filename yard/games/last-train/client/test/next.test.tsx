@@ -26,7 +26,7 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, the first day's fight, the starting cards, then the offers, then the act's other foes", () => {
     const list = nextPictures(null);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro).toEqual(["panel.intro_road", "panel.devil_desk", "panel.devil_rides_up", "panel.a1_call"].map((f) => finalUrl(f)));
+    expect(intro).toEqual(["panel.bbq", "panel.losertown", "panel.devil_rides_up"].map((f) => finalUrl(f)));
     expect(list.filter((u) => u !== null).slice(0, intro.length)).toEqual(intro);
     const starter = game.content.starterDeck.map((c) => at(list, art.picture(`card/${String(c)}`)));
     const scene = [art.picture(backdropOf(1)), figureUrl(ART.hero, "idle"), figureUrl(ART.engine, "idle"), figureUrl(ART.foe("heeler"), "idle")].map((u) => at(list, u));
@@ -61,7 +61,7 @@ describe("the pictures that come next", () => {
     for (const s of INTRO.screens!) expect(Object.keys(STILLS)).toContain(s.picture);
   });
 
-  // Regression (2026-12-23, filmed on a slow line): START ended the fetching of the opening's paintings, and a toy drawing stood in their frame on three of its four pages.
+  // Regression (2026-12-23, filmed on a slow line): START ended the fetching of the opening's paintings, and a toy drawing stood in their frame on every page but the first.
   it("fetches them one after another while the opening stands, everything behind the page waiting for the last, until it is left", () => {
     const img = { src: "", complete: false, onload: () => {}, onerror: () => {}, removeAttribute: vi.fn() };
     vi.stubGlobal("Image", function () {

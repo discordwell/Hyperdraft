@@ -63,7 +63,7 @@ export const ACT1_FOES = {
   },
   // Drawn at 58; 5, 3, 9.
   notice_imp: {
-    name: "Notice Imp", role: "regular", hp: 62, data: { at: "aboard" },
+    name: "Notice Man", role: "regular", hp: 62, data: { at: "aboard" },
     first: move("Post a Notice", "reach", [word("board:third"), hit(7)]),
     cycle: [move("Bill by the Carriage", "reach", [word("bill", 3), hit(3)], 1), move("Final Notice", "reach", [hit(14)], 2)],
   },

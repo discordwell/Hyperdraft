@@ -44,16 +44,18 @@ describe("Buck's cards", () => {
     expect(at("mouse")).toContain("Take one of these cards.");
   });
 
-  // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the cards.
-  it("come on a phone after he has said who he is, in a picture as large as any other scene's", () => {
+  // Regressions: on a phone he said who he was in a picture the size of a stamp, beside the cards (a player's look,
+  // 2026-12-23); and the bible held the stoker's line for a new driver while no page of the game said it (2026-12-22).
+  it("come on a phone after the stoker's word to a new driver and after he has said who he is, in one picture as large as any other scene's", () => {
     const store = atSwitch();
     const said = story.scenes.find((s) => s.key === "a1-switch")!.lines!;
+    expect(said.map((l) => l.by)).toEqual(["stoker", "ox", "ox"]);
     const markup = redrawOver(store, { w: 844, h: 390 }, "phone");
-    expect(markup).toContain(esc(said[0]!.text));
+    for (const l of said.slice(0, -1)) expect(markup).toContain(esc(l.text));
     expect(markup).not.toContain(esc(SAYS));
     expect(tagsWith(markup, { "data-control": "scene-continue" })).toHaveLength(1);
     for (const c of giftOf(model(store))!.cards) expect(controls(markup, c.key)).toBe(0);
-    // On a desk both stand in one picture.
+    // On a desk all of it stands in one picture.
     const desk = redrawOver(store, { w: 1728, h: 934 }, "desk");
     for (const l of said) expect(desk).toContain(esc(l.text));
   });
