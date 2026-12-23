@@ -801,6 +801,7 @@ describe('a match in the page', () => {
       vi.mocked(loadGame).mockResolvedValue({ ...small, terms: { oil: 'What a lamp burns.' }, Board: () => <>
         <span className="lamp" data-say="It goes out without oil." aria-label="Lamp 3"><b>3</b></span>
         <button type="button" className="bell" title="Ends your turn" onClick={rung}><svg /></button>
+        <i className="cloud" />
         <span className="door" data-say="Costs 5, and you have 2."><button type="button" onClick={rung}>Break in</button></span>
         <Small />
       </> });
@@ -858,6 +859,36 @@ describe('a match in the page', () => {
       expect(document.querySelector('.t-note')).toBeNull();
       expect(bolt.dataset.held).toBe('tap');
       expect(moves()).toEqual([]);
+    });
+
+    // "Whatever lies under it, and whether or not it had something to explain" (the lead, 2026-12-23).
+    it('a finger that has rested plays, answers and presses nothing when it is lifted: on a place that takes the card, a sign without words, the big button', async () => {
+      first = page([step(0, board())], { moves: [move('bolt-fire', { source: 'bolt', placement: 'fire' }), MOVES[2]] });
+      await sit();
+      const bolt = screen.getByLabelText('Bolt'), big = () => document.querySelector('.t-end')!;
+      const rest = async (el: Element) => {
+        await hold(el, 20, 20);
+        point('pointerup', el, 20, 20, 'touch');
+        fireEvent.click(el);
+      };
+      const tap = (el: Element, x = 20, y = 20) => {
+        under(el);
+        point('pointerdown', el, x, y, 'touch');
+        point('pointerup', el, x, y, 'touch');
+        fireEvent.click(el);
+      };
+      tap(bolt, 510, 120);
+      expect(big()).toHaveTextContent('Put back');
+      for (const el of ['[data-place=fire]', '.cloud', '.t-end']) {
+        await rest(document.querySelector(el)!);
+        expect([el, sheet(), bolt.dataset.held, moves()]).toEqual([el, null, 'tap', []]);
+      }
+      tap(big());
+      expect([bolt.dataset.held, big().textContent]).toEqual([undefined, 'End turn']);
+      await rest(big());
+      expect(moves()).toEqual([]);
+      tap(big());
+      await waitFor(() => expect(moves()).toEqual(['end']));
     });
 
     it('says the same under a mouse that rests on it, in place of the slip of the browser, and is gone with it', async () => {
