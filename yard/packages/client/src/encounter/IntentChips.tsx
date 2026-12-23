@@ -25,7 +25,7 @@ import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { ChipSlot } from "../shared/layout/encounter.ts";
 import { EnemyFace } from "../shared/ui/Face.tsx";
-import { MarkChip, StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
+import { StatusChip, Sym, SymChip } from "../shared/ui/Sym.tsx";
 import { useFontsIn } from "../shared/ui/fonts.ts";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { tapScale } from "../shared/ui/TapPad.tsx";
@@ -84,15 +84,22 @@ export const comingMoves = (m: EncounterModel, plan: ScreenPlan | null, presente
     return [...(r.intent === null || (e.uid === held && !r.justIn) ? [] : [{ intent: r.intent, by, later: r.justIn }]), ...(r.next === null ? [] : [{ intent: r.next, by, later: true }])];
   }).concat((m.enc.scene.tell?.arrivals ?? []).flatMap((a) => (a.first === undefined ? [] : [{ intent: a.first, by: a.name, later: true }])));
 
+/** The arrow that says next turn: before the grey chips of what he does then, whether he acts now or sits this turn out. */
+function Then(props: { readonly size: number }) {
+  return (
+    <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--paper)", filter: "drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink))" }}>
+      <Sym name="chevron" size={props.size} />
+    </span>
+  );
+}
+
 /** The move a man on the case makes next turn, behind what he does now or behind the door he comes in by (`uid` null: he is not here yet): its chips in grey, and what to keep for him. On a phone whoever is at the door has only the last of these: his chips ran over the case's steps. */
 export function Ahead(props: { readonly m: EncounterModel; readonly uid: number | null; readonly next: IntentView; readonly ctx: Parameters<typeof intentChips>[1]; readonly reduced: boolean }) {
   const { m, uid, next } = props;
   const u = m.layout.u * AHEAD;
   return (
     <span data-ahead-of={uid ?? undefined} data-ahead={next.action} role="group" aria-label={`Next turn: ${next.text}`} style={{ display: "inline-flex", alignItems: "center", gap: 3 * u, marginLeft: 2 * u }}>
-      <span aria-hidden="true" style={{ display: "inline-flex", color: "var(--paper)", filter: "drop-shadow(0 0 2px var(--ink)) drop-shadow(0 0 1px var(--ink))" }}>
-        <Sym name="chevron" size={18 * u} />
-      </span>
+      <Then size={18 * u} />
       {!(uid === null && m.layout.phone === true) && nextTurnChips(intentChips(next, props.ctx)).map((c, i) => (
         <IntentChip key={i} chip={c} u={u} act={m.act} reduced={props.reduced} later presses />
       ))}
@@ -237,13 +244,14 @@ export function ChipRow(props: { readonly m: EncounterModel; readonly chips: rea
   );
 }
 
-/**
- * Rule 54's mark at the head of a just-in row: the hat on its peg, on the first chip's left edge, with the words why on
- * hover, focus and long-press.
- */
+/** Rule 54's mark at the head of a just-in row: the arrow of a move that is next turn's, with the words why on hover, focus and long-press. */
 function JustInMark(props: { readonly u: number; readonly reduced: boolean; readonly presses: boolean }) {
   const tip = useTip(JUST_IN_TIP, { reduced: props.reduced, holderClicks: props.presses });
-  return <MarkChip family="board" sym="justIn" label={`${JUST_IN_TIP.title}. ${JUST_IN_TIP.line}`} scale={props.u} overlap={(GAP + 6) * props.u} attrs={{ ...tip, "data-just-in-mark": "true" }} />;
+  return (
+    <span {...tip} data-just-in-mark="true" role="img" aria-label={`${JUST_IN_TIP.title}. ${JUST_IN_TIP.line}`} style={{ display: "inline-flex", alignSelf: "center" }}>
+      <Then size={26 * props.u} />
+    </span>
+  );
 }
 
 /** One chip: its glyph, number, faces and riders, with its tooltip on hover, focus and long-press. `later`: the turn after's (rule 54); `presses`: its row opens a panel on a click. */

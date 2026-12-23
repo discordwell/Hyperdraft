@@ -141,7 +141,7 @@ export function Receipt(props: { readonly r: CaseReceipt; readonly act: number; 
       {/* The heal; one of 0 only where something took it away (The Float), never at full HP. */}
       <div className="receipt-facts">
         {(r.heal > 0 || r.hpAfter < r.maxHp) && <Fact sym="heal" n={`+${r.heal}`} tip={{ title: `Healed ${r.heal}`, line: `As the case closed. HP ${r.hpAfter} of ${r.maxHp}.` }} data={{ healed: r.heal }} />}
-        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `${r.gold} gold`, line: "" }} data={{ "paid-gold": r.gold }} />}
+        {r.gold > 0 && <Fact sym="coin" n={`+${r.gold}`} tip={{ title: `$${r.gold}`, line: "" }} data={{ "paid-gold": r.gold }} />}
         {r.optional !== undefined && <OptionalPaid name={r.optional.name} parts={r.optional.parts} />}
       </div>
       {/* The case's find on a line of its own (beside the heal, the gold and an optional step's pay it ran past the
@@ -221,7 +221,7 @@ export function FindPaid(props: { readonly find: NonNullable<CaseReceipt["find"]
   return (
     <span className="receipt-find" data-receipt-find={f.refused.kind} data-find="refused">
       <PieceMark piece={findLook(f.refused)} size={34} act={props.act} crossed data={{ "find-refused": f.refused.kind }} />
-      <Fact sym="coin" n={`+${f.gold}`} tip={{ page: "t:gold", title: `${f.gold} gold`, line: "" }} data={{ "refused-gold": f.gold }} />
+      <Fact sym="coin" n={`+${f.gold}`} tip={{ page: "t:gold", title: `$${f.gold}`, line: "" }} data={{ "refused-gold": f.gold }} />
     </span>
   );
 }

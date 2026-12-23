@@ -56,8 +56,8 @@ export const act1Callers: readonly CallerDef[] = [
   caller({
     id: "rosa_wants_a_partner", name: "Rosa Wants a Partner", by: "bust/rosa", at: "dayoff/shop.a2", says: "The Gilded Bell needs a roof, honey. You'd own a piece of the place.",
     ways: [
-      way("partner", "Go in with her", [gold(ROSA.asks)], [], `In Act 2 she gives you ${ROSA.back} back. In Act 3 the place pays you ${ROSA.pays} gold and 1 of 2 relics.`),
-      way("small", "Lend her a little", [gold(ROSA.small)], [], `In Act 2 she gives you ${ROSA.smallBack} back.`),
+      way("partner", "Go in with her", [gold(ROSA.asks)], [], `In Act 2 she gives you $${ROSA.back} back. In Act 3 the place pays you $${ROSA.pays} and 1 of 2 relics.`),
+      way("small", "Lend her a little", [gold(ROSA.small)], [], `In Act 2 she gives you $${ROSA.smallBack} back.`),
       way("supper", "\"Another time\"", [], [{ heal: 6 }]),
     ],
   }),
@@ -82,15 +82,15 @@ export const act1Callers: readonly CallerDef[] = [
     id: "felds_shelf", name: "Feld's Shelf", by: "bust/cobbler", at: "dayoff/cobbler", says: "Forty pairs of shoes, and nobody came back for them.",
     ways: [
       way("pair", "Take a pair. Something in the toe pinches", [{ maxHp: 6 }], [{ relics: 2 }]),
-      way("names", "Pay for three pairs, and hear the names", [gold(40)], [{ heal: 6 }, { exhibit: FELDS_NAMES }], "In Act 3 it fills 1 symbol of \"Serve the papers\"."),
+      way("names", "Pay for three pairs, and hear the names", [gold(40)], [{ heal: 6 }, { exhibit: FELDS_NAMES }], "It counts in the last act."),
       way("tea", "Stay for tea", [], [{ heal: 8 }]),
     ],
   }),
   caller({
     id: "big_sals_terms", name: "Big Sal's Terms", by: "bust/big_sal", at: "dayoff/sals_table", needs: { open: BIG_SAL_OFFICE },
     ways: [
-      way("big", "The thick envelope", [], [gold(SAL.big)], `On day ${SAL.day} of Act 2 he wants ${SAL.bigDue}. Without it, one of his men is in that act's boss fight.`),
-      way("small", "The thin one", [], [gold(SAL.small)], `On day ${SAL.day} of Act 2 he wants ${SAL.smallDue}, or the man is there just the same.`),
+      way("big", "The thick envelope", [], [gold(SAL.big)], `On day ${SAL.day} of Act 2 he wants $${SAL.bigDue}. Without it, one of his men is in that act's boss fight.`),
+      way("small", "The thin one", [], [gold(SAL.small)], `On day ${SAL.day} of Act 2 he wants $${SAL.smallDue}, or the man is there just the same.`),
       way("no", "\"No, sir\"", [], [{ heal: 6 }]),
     ],
   }),

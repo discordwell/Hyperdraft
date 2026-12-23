@@ -66,12 +66,12 @@ describe("what Strand reads back", () => {
   it("falls back on the run: who stood at the door and what he could have paid, then the gold he died with, then nothing", () => {
     const door = noir.content.door!.list[0]!;
     const run = (gold: number, more: Partial<Mutable> = {}) => dying((s) => (helpless(s), Object.assign(s.run, { gold, ...more })));
-    expect(line(run(591))).toBe("You died with 591 gold on you.");
+    expect(line(run(591))).toBe("You died with $591 on you.");
     expect(line(run(299))).toBeNull();
     const now = { id: door.id, gift: { gold: 1 } as never, price: 100 };
     expect(line(run(320, { door: { act: 1, came: [door.id], now } }))).toBe(`${door.name} was at your door this morning. A hundred gold. You had 320.`);
     expect(line(run(99, { door: { act: 1, came: [door.id], now } }))).toBeNull();
-    expect(line(run(320, { door: { act: 1, came: [door.id], now: { ...now, sold: true } } }))).toBe("You died with 320 gold on you.");
+    expect(line(run(320, { door: { act: 1, came: [door.id], now: { ...now, sold: true } } }))).toBe("You died with $320 on you.");
   });
 
   it("holds a day off against him only when he was low and did not lie down, and a case only when he never got up from it", () => {

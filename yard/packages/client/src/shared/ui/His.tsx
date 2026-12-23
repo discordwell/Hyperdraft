@@ -69,10 +69,10 @@ function Heart(props: { readonly hp: number; readonly max: number }) {
 }
 
 function Purse(props: { readonly gold: number; readonly coming: number }) {
-  const tip = useTip({ page: "t:gold", title: `${props.gold} gold`, line: "" });
+  const tip = useTip({ page: "t:gold", title: `$${props.gold}`, line: "" });
   const swell = useSwell("purse");
   return (
-    <span {...tip} {...swell} className="leaf-purse" data-gold={props.gold} role="img" aria-label={`Gold ${props.gold}`}>
+    <span {...tip} {...swell} className="leaf-purse" data-gold={props.gold} role="img" aria-label={`$${props.gold}`}>
       <Sym name="coin" size={34} />
       {props.gold - props.coming}
     </span>

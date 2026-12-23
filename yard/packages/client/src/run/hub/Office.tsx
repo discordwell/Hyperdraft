@@ -178,7 +178,7 @@ function Hot(props: { readonly thing: CityThing; readonly pic: Rect; readonly la
   return (
     <button type="button" className="hot" data-thing={props.thing} data-control={props.control} data-move-on={props.thing === "door" ? "go-out" : undefined} data-lit={props.lit === true ? "true" : undefined} aria-label={props.aria} style={pos(thingRect(props.pic, props.thing))} onClick={props.onClick}>
       {props.children}
-      <span className="hot-label">{props.label}</span>
+      {props.label !== null && <span className="hot-label">{props.label}</span>}
     </button>
   );
 }
@@ -651,7 +651,8 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
         )}
         {door !== undefined && today.glass === null && <DoorFace door={door} at={faceAt(inPic(pic, layout.doorGlass))} gold={obs.run.gold} onOpen={() => store.pickUp(doorKey(door))} />}
         {door !== undefined && <DoorTag door={door} at={thingRect(pic, "door")} gold={obs.run.gold} act={act} onOpen={() => store.pickUp(doorKey(door))} />}
-        <Hot thing="calendar" pic={pic} label="CALENDAR" aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
+        {/* Under it hang the cards of those who owe him one, where its label would stand. */}
+        <Hot thing="calendar" pic={pic} label={(obs.run.favors ?? []).length > 0 ? null : "CALENDAR"} aria={`Day ${obs.run.day} of ${DAYS_PER_ACT}`} onClick={() => setCalendar((c) => !c)}>
           {props.file && <CalendarPad day={obs.run.day} />}
         </Hot>
         {!props.file && <OnTheWall pic={pic} run={obs.run} act={act} phone={isPhone(props.frame)} />}

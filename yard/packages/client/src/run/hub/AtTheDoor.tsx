@@ -38,14 +38,14 @@ function Thing(props: { readonly door: DoorView; readonly act: number }) {
   );
 }
 
-/** The tag on the door, as shares of the door's own box: across its middle, under the pane. */
-const TAG = { x: 0.1, y: 0.56, w: 0.8, h: 0.13 } as const;
+/** The tag on the door, as shares of the door's own box: low, over the letter slot, clear of the pane and of what is chalked under it. */
+const TAG = { x: 0.1, y: 0.69, w: 0.8, h: 0.13 } as const;
 
 /** Who is at the door, what he has and what it costs, under the pointer on him and on his tag. */
 function useOffer(door: DoorView, gold: number) {
   const { name, gets, price } = door;
   const short = price - gold;
-  return useTip({ title: `${name}, at the door`, line: `${price} gold: ${gets}. Today only.${short > 0 ? ` You need ${short} more.` : ""}`, page: "t:gold" });
+  return useTip({ title: `${name}, at the door`, line: `$${price}: ${gets}. Today only.${short > 0 ? ` You need $${short} more.` : ""}`, page: "t:gold" });
 }
 
 /** Himself behind the glass: a press on him is a press on his tag. */
@@ -61,7 +61,7 @@ export function DoorTag(props: { readonly door: DoorView; readonly at: Rect; rea
   const tip = useOffer(props.door, props.gold);
   const r = props.at;
   return (
-    <button type="button" {...tip} className="door-tag on-paper" data-control="door" data-pick-up={props.door.key ?? undefined} data-short={short > 0 ? "true" : undefined} aria-label={`${name}, at the door: ${gets}, for ${price} gold`} style={{ left: r.x + TAG.x * r.w, top: r.y + TAG.y * r.h, width: TAG.w * r.w, height: TAG.h * r.h }} onClick={props.onOpen}>
+    <button type="button" {...tip} className="door-tag on-paper" data-control="door" data-pick-up={props.door.key ?? undefined} data-short={short > 0 ? "true" : undefined} aria-label={`${name}, at the door: ${gets}, for $${price}`} style={{ left: r.x + TAG.x * r.w, top: r.y + TAG.y * r.h, width: TAG.w * r.w, height: TAG.h * r.h }} onClick={props.onOpen}>
       <Thing door={props.door} act={props.act} />
       <span className="door-tag-price">
         <Sym name="coin" size={30} />
@@ -122,11 +122,11 @@ export function AtTheDoor(props: { readonly door: DoorView; readonly gold: numbe
             </button>
             {key === null ? (
               <span className="at-the-door-short">
-                {price} gold. You have {props.gold}.
+                ${price}. You have ${props.gold}.
               </span>
             ) : (
               <ActionButton actionKey={key} className="btn-big">
-                BUY, {price} GOLD
+                BUY, ${price}
               </ActionButton>
             )}
           </div>

@@ -21,7 +21,7 @@ export const boughtRule: RoomRule<Slow | null> = {
         keep(es, { on: es.enc.turn + 1 });
         if (by !== null) es.enc.delayed.push({ effect: [{ op: "gainEnergy", n: -LESS }], source: { src: "enemy", enemy: by }, turn: es.enc.turn + 1 });
       },
-      text: (n) => `gives you ${n} gold, and next turn you have ${LESS} less energy and spend ${LESS} card fewer`,
+      text: (n) => `gives you $${n}, and next turn you have ${LESS} less energy and spend ${LESS} card fewer`,
     },
   },
   spendLimit: (es, s, n) => (slow(es, s) ? Math.max(0, n - LESS) : n),

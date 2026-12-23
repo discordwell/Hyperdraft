@@ -461,8 +461,8 @@ export const SYMBOLS = {
   coin: {
     family: "reward",
     svg: `<circle cx="12" cy="12" r="9.8"/><path d="M15 8.9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6.2 1.7 6.2 4.8 0 1.4-1.3 2.4-3.2 2.4-1.4 0-2.6-.6-3.2-1.6M12 5.2v13.6" ${CUT(1.7)}/>`,
-    name: "Gold",
-    title: "{n} gold",
+    name: "Money",
+    title: "${n}",
     line: "Paid when this fills.",
   },
   clue: {

@@ -173,12 +173,6 @@ export const HUB_CSS = `
 .building .sign { display: flex; align-items: center; gap: 4px; background: var(--ink); color: var(--paper); border: 3px solid var(--spot); padding: 3px 8px; font-family: var(--font-display); letter-spacing: 0.08em; text-transform: uppercase; font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
 .building .sign:hover, .building .sign:focus-visible { border-color: var(--spot); outline: none; }
 .building .sign:disabled { opacity: 0.55; cursor: default; }
-/* The office's boot sign: the iron boot alone; OFFICE shows beside it under the pointer or on focus (W8). */
-/* A square hung sign like the buildings' (never round: a round ring is a pin). */
-.building .boot-sign { padding: 4px 6px; border-radius: 3px; }
-.building .boot-sign .sign-word { display: none; }
-.building .boot-sign:hover, .building .boot-sign:focus-visible { padding: 4px 8px; }
-.building .boot-sign:hover .sign-word, .building .boot-sign:focus-visible .sign-word { display: inline; }
 .building[data-dark="true"] .sign { filter: brightness(0.5); }
 .day-line-map { position: absolute; display: flex; gap: 12px; align-items: center; background: color-mix(in srgb, var(--ink) 78%, transparent); padding: 4px 10px; font-family: var(--font-type); font-size: var(--fs-sm); }
 .ahead-face { position: absolute; display: flex; gap: 8px; align-items: center; }

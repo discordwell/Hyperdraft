@@ -97,7 +97,7 @@ describe("the kinds of lead", () => {
 
   it("Cash Up Front is paid as you take it, brings one more man, and pays nothing at the end", () => {
     const s = board(CASH_UP_FRONT);
-    expect(shown(s).reward).toBe("26 to 38 gold as you take it");
+    expect(shown(s).reward).toBe("$26 to $38 as you take it");
     const plain = follow(board(LESSON));
     const f = follow(s);
     const paid = f.run.gold - s.run.gold;
@@ -140,7 +140,7 @@ describe("the kinds of lead", () => {
 
   it("Evidence turns up the exhibit its lead names", () => {
     const s = board(EVIDENCE, { inKind: 1 });
-    expect(shown(s).reward).toBe("5 to 10 gold and a map of the chalked doors");
+    expect(shown(s).reward).toBe("$5 to $10 and a map of the chalked doors");
     expect(closed(follow(s)).run.flags).toContain("tuesdays_map");
   });
 
@@ -156,7 +156,7 @@ describe("the kinds of lead", () => {
 
   it("an Old File pays 10 gold more for each day it has waited, and brings one more man every second day", () => {
     const [today, later] = [board(OLD_FILE), board(OLD_FILE, { waited: 3 })];
-    expect([shown(today).reward, shown(later).reward]).toEqual(["10 gold and a card", "40 gold and a card"]);
+    expect([shown(today).reward, shown(later).reward]).toEqual(["$10 and a card", "$40 and a card"]);
     expect([shown(today).job?.more, shown(later).job?.more]).toEqual([0, 1]);
     const f = follow(later);
     expect(closed(f).run.gold - f.run.gold).toBe(40);

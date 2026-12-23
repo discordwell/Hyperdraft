@@ -212,7 +212,7 @@ describe("bible part 4: relics that use section 10's additions", () => {
       relic([on("cardMissed", [{ op: "damage", amount: 5, times: 1, target: allEnemies }])]),
       "Whenever an Attack card misses, deal 5 damage to all enemies.",
     ],
-    ["Pawn Ticket (V27)", relic([on("caseClosed", [{ op: "reward", grant: { grant: "gold", amount: 10 } }])]), "When you close a case, gain 10 gold."],
+    ["Pawn Ticket (V27)", relic([on("caseClosed", [{ op: "reward", grant: { grant: "gold", amount: 10 } }])]), "When you close a case, gain $10."],
     ["Shoeshine Kit (V27)", relic([on("caseClosed", [{ op: "heal", amount: 3 }])]), "When you close a case, heal 3."],
     ["Rabbit's Foot (V22)", relic([on("floor", [block(5)])]), "Whenever you spend 2 or more cards and none fits, gain 5 Block."],
     ["Ashtray (V7, V8)", relic([cond("turnStart", atLeast({ count: "exhausted" }, 3), [energy(1)])]), "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy."],
@@ -498,7 +498,7 @@ describe("no string a player reads says a choice does nothing", () => {
   }
 
   it("finds each phrase it bans, in any case, and passes \"does nothing\"", () => {
-    const fault = ["If it fills: 10 gold. The case never needs it.", "The story remembers this.", "Nothing in the game reads it yet.", "It has No Effect."];
+    const fault = ["If it fills: $10. The case never needs it.", "The story remembers this.", "Nothing in the game reads it yet.", "It has No Effect."];
     expect(found(fault.map((text) => ({ path: "x", text })))).toHaveLength(4);
     expect(found([{ path: "x", text: "A Rewrite aimed at a step that has filled does nothing." }])).toEqual([]);
   });

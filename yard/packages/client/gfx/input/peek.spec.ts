@@ -210,7 +210,7 @@ async function dayState(page: Page): Promise<{ readonly today: string | null; re
   await expect(page.locator("[data-region=office], [data-region=map]").first()).toBeVisible();
   const today = await page.locator("[data-region=run-bar] [data-today]").evaluate((el) => String([...el.parentElement!.children].indexOf(el) + 1));
   if ((await page.locator("[data-region=map]").count()) === 0) await page.locator("[data-thing=wall_map]").click();
-  const offLeft = await page.locator("[data-region=map] [data-off-duty-left]").first().getAttribute("data-off-duty-left");
+  const offLeft = await page.locator("[data-region=map] [data-days-off]").getAttribute("data-days-off");
   await page.locator("[data-control=back-office]").click();
   await expect(page.locator("[data-region=office]")).toBeVisible();
   return { today, offLeft };
