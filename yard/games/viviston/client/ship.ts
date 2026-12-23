@@ -52,10 +52,10 @@ export type Told = {
   readonly golden?: Readonly<Record<string, number>>;
   /** The piece of a part, by the part's id, is being set into its seat on her strip: 0, a hand still has it and she does not draw it; up to 1, its foot has sunk in. All that are not named stand in theirs. It stays as it was told last. */
   readonly sinks?: Readonly<Record<string, number>>;
-  /** All her hatches stand open, as on the title, at a dock and at the end of an act; false: each is shut unless something goes in or out. It stays as it was told last (asked for so, 2026-12-23). */
+  /** The doors of her back stand open, as everywhere but in a fight; false: they are shut, and she is armoured from her tail to her brow. It stays as it was told last (asked for so, 2026-12-23). */
   readonly open?: boolean;
-  /** How far these hatches are to be open, 0 shut to 1, by their names or by a container behind them: `hatch:3/1` is the upper one at rib 3, `hatch:3/0` the lower one, `box:4` that of the fifth container. They go there in a quarter of a second. All that are not named look after themselves. It stays as it was told last (asked for so, 2026-12-23). */
-  readonly hatches?: Readonly<Record<string, number>>;
+  /** So many racks she has: each is one of her cubicles, and what she has more of hangs under her stem. It stays as it was told last. */
+  readonly hold?: number;
   /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */
   readonly sees?: Sees | null;
   /** How hard a ship in her hands pulls at her, about 0 to 1: she goes up with it. It stays as it was told last. */
@@ -68,7 +68,7 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `eye` her great one; `blows:0` the free hide over it, for the numbers of what lands there; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `hatch:3/1` the upper hatch at that rib and `hatch:3/0` the lower one; `arm:2/5` where the third of five arms leaves her over her back, and `under:2/5` under her. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` where a blow ends there that nothing stops, and `bleeds:0` where the number of its wound stands; `eye` her great one; `blows:0` the free hide over it, for the numbers of what lands there; `front:0` where that hangs which is held before it; `belly:0` her belly under it; `seat:3` where the piece of the fourth part that joins her stands on her strip; `cubicle:7` where a container stands that is in the cubicle with this number; `arm:2/5` where the third of five arms leaves her over her back, and `under:2/5` under her. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. `wide` and `high`: of a container, of a piece on her strip and of a seat there, how large it stands there; of `bleeds:0`, the room that is free for it. */
   place(id: string, level?: boolean): (Mark & { readonly wide?: number; readonly high?: number }) | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */

@@ -146,7 +146,7 @@ export const everybodyPull = part({
   now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: pulled(c, a, n, a.on) }) },
   on: { power: (c, a, n, g, on) => g + pulled(c, a, n, on) },
   own: { name: "Paired Tendon", n: { same: 3 }, text: "Instead: +{same} grip for each other hand on what this one holds, +{each} for each hand on anything else. It still slips when its own grip runs out." },
-  metal: { name: "Full Harness", n: { crates: 3 }, text: "+{each} grip for every {crates:word} containers on her back, too." },
+  metal: { name: "Full Harness", n: { crates: 3 }, text: "+{each} grip for every {crates:word} containers in her bays, too." },
 });
 
 export const raw = part({
@@ -338,7 +338,7 @@ export const pinkie = part({
 
 export const pouch = part({
   id: "pouch", name: "Pouch", family: "grown", rarity: "common", looks: "maw", grip: 3, places: 1, n: { wrecks: 0, grown: 0 },
-  text: "A container it lets go of without a throw is on her back again, with its full number.",
+  text: "A container it lets go of without a throw is in her bays again, with its full number.",
   job: "the only letting go that mends",
   on: {
     letGo: (c, _, n, l) => {

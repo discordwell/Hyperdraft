@@ -23,6 +23,8 @@ export type Hull = {
   readonly far?: number;
   /** It is a great one held before a rib: its middle is over this x of the page, wherever that rib is, and it lies level across her. */
   readonly spans?: number;
+  /** It blocks for her, in the row over her back: there it lies nearly level (asked for so, 2026-12-23). */
+  readonly rowed?: boolean;
   /** It has torn itself loose and stands open over her until it strikes, 0 or 1. */
   readonly gapes?: number;
   /** As it comes: how far it leans over her, 0 to 1, and how wide it stands open. */

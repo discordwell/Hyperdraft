@@ -26,10 +26,12 @@ const KEEPS = 0.72, ASLANT = 0.3, UPHOLDS = 0.1, LIES = 0.26;
 const HIDDEN = 8, OVER = 46, LAST = { free: 42, lies: 46, lifts: 34, least: 28, most: 120 } as const;
 /** How far from its foot a hand is at most that has nothing to do, in halves of a palm. */
 const NEAR = 7;
-/** One that hangs under her sways so far to each side, in radians, and so often in a second, each a little otherwise. Its part hangs at its end, and the hand gives at the wrist only as much as that must so that it is no farther under her than this, in halves of a palm; and at most so far, in radians (asked for so, 2026-12-23). */
-const SWAYS = { far: 0.026, often: 0.11 } as const, DEEP = 9.6, GIVEN = 0.8;
+/** One that hangs under her sways so far to each side, in radians, and so often in a second, each a little otherwise. Its part hangs at its end, and the hand gives at the wrist only as much as that must so that it is no farther under her than this, in halves of a palm, and never off the page; and at most so far, in radians (asked for so, 2026-12-23). */
+const SWAYS = { far: 0.026, often: 0.11 } as const, DEEP = 9.6, GIVEN = 0.8, /** and the page ends here for it, in heights of that */ FOOT = 0.98;
 /** How far under her belly a hand that is led up begins to turn, and is turned up, in halves of a palm. */
 const RISES = [4.4, 1.6] as const;
+/** Where the number of one that hangs stands, from the middle of its palm, in halves of that: to its left, or as much farther as its part reaches there, and a little lower. */
+const BESIDE = { off: 1.75, down: 0.44 } as const;
 /** What goes into a hull and is not seen from there on, and how many dots of it are before that. */
 const PIERCES = new Set(['long-lance', 'wreck-lance', 'second-lance', 'breakers-saw']), PIERCED = 16;
 /** The point of the hook, that goes behind a hull: right of and above this place of its picture. */
@@ -39,6 +41,8 @@ const TURNS = 0.14;
 
 type Pose = { readonly hand: string; readonly under: boolean; readonly free: boolean; readonly flip: 1 | -1; readonly aim: number; readonly s: number; readonly palm: Spot; readonly line: readonly Spot[]; readonly bend: number; /** The first of its places that is outside of her, and the first that is before her again. */ readonly from: number; readonly back: number; readonly lit: number; readonly spent: number; readonly unit: number; readonly seen: number };
 const smooth = (t: number): number => { const k = clamp(t); return k * k * (3 - 2 * k); };
+/** Where a picture is not empty, every few dots of it. */
+function dotsOf(c: HTMLCanvasElement): readonly (readonly [number, number])[] { const { data } = c.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, c.width, c.height), all: [number, number][] = []; for (let y = 2; y < c.height; y += 5) for (let x = 2; x < c.width; x += 5) if (data[(y * c.width + x) * 4 + 3]! > 110) all.push([x, y]); return all; }
 /** So much brighter is one that is pointed at or picked up. */
 const bright = (lit: number): number => 1 + 0.16 * Math.min(1, 2 * lit);
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -49,11 +53,11 @@ export const brings = (): Promise<unknown> => Promise.all([...Object.keys(HANDS)
 /** The hands whose thumb is a picture of its own, and that. */
 const THUMBS = { 'bare-grip': 'bare-thumb', 'hand-hold': 'hold-thumb' } as const;
 /** The hands with their forearms made slender: each is made once, and not on every page. */
-type Shaped = { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones: readonly Colour[] };
+type Shaped = { readonly c: HTMLImageElement | HTMLCanvasElement; readonly tones: readonly Colour[]; readonly dots: readonly (readonly [number, number])[] };
 const made = new Map<HTMLImageElement | HTMLCanvasElement, Shaped>();
 /** Half as wide as an arm ends, in dots of a hand that is so wide over its knuckles. */
 const half = (wide: number): number => (0.5 * THICK.wrist * wide) / KNUCKLES;
-const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)) })); } return it; };
+const shaped = (im: HTMLImageElement | HTMLCanvasElement, grip: Grip): Shaped => { let it = made.get(im); if (it === undefined) { const c = slender(inSkin(im, TONES.pale), grip.wrist, grip.whole, half(grip.wide), grip.hand); made.set(im, (it = { c, tones: coloursAt(c, grip.whole, half(grip.wide)), dots: dotsOf(c) })); } return it; };
 const withPart = (g: Held): Grip => ({ wrist: g.wrist, whole: g.whole, palm: g.heel, wide: 2 / g.s, hand: Math.max(g.whole[0] + 30, g.heel[0]), keeps: g });
 /** The hand an arm of hers ends in, with this part or, where no hand is painted with it, empty: for a page that draws her arms itself (`limbs.ts`). */
 export type Ends = Shaped & { readonly grip: Grip };
@@ -65,7 +69,8 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   await brings();
   /* behind herself */ const deep = behind.cloneNode() as HTMLCanvasElement; under().hold.append(deep);
   const names = Object.keys(HANDS) as (keyof typeof HANDS)[], painted = await Promise.all(names.map((n) => picture(n))), grips: Record<string, Grip> = { ...HANDS }, hands: Record<string, HTMLImageElement | HTMLCanvasElement> = {}, colours: Record<string, readonly Colour[]> = {};
-  const takes = (name: string, im: HTMLImageElement | HTMLCanvasElement, grip: Grip): void => { const it = shaped(im, grip); hands[name] = it.c; grips[name] = grip; colours[name] = it.tones; };
+  const dots = new Map<string, readonly (readonly [number, number])[]>(), spans = new Map<string, { readonly left: number; readonly right: number; readonly number: number }>();
+  const takes = (name: string, im: HTMLImageElement | HTMLCanvasElement, grip: Grip): void => { const it = shaped(im, grip); hands[name] = it.c; grips[name] = grip; colours[name] = it.tones; dots.set(name, it.dots); spans.clear(); };
   names.forEach((n, i) => takes(n, painted[i]!, HANDS[n]));
   const /* on a hull her whole hand is seen, thumb and all; what she holds goes between the thumb and the fingers (asked for so, 2026-12-23) */ thumbs: Readonly<Record<string, HTMLImageElement | undefined>> = Object.fromEntries(await Promise.all(Object.entries(THUMBS).map(async ([hand, thumb]) => [hand, await picture(thumb)] as const)));
   const back = behind.getContext('2d')!, fore = front.getContext('2d')!, hid = deep.getContext('2d')!, was = new Map<string, { aim: number; flip: 1 | -1; t: number; under: boolean; /** The other foot, and since when it is no longer there. */ left: { root: Spot; since: number } | null; root: Spot }>(), webs = new Map<string, Spot & { readonly turn: number }>(), figures = new Map<string, Spot>(), reach = new Map<string, NonNullable<ReturnType<NonNullable<Arms['ends']>>>>(), lines = new Map<string, readonly Spot[]>();
@@ -88,13 +93,23 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function straight(root: Spot, end: Spot, sways: number, unit: number): Pick<Pose, 'line' | 'bend' | 'from' | 'back'> {
     const y = edge(end.x, root.y, true), foot = { x: end.x + (end.y - y) * Math.tan(sways), y: y - HIDDEN * unit }, { line, bend } = plumb(foot, end, unit); return { line, bend, from: Math.max(0, line.findIndex((q) => q.y > edge(q.x, root.y, true))), back: line.length };
   }
+  /** How much the hand of one that hangs gives at the wrist, so that its part ends over the end of the page: `size`, half a palm; `down`, how far that is under her; `room`, how far under her the page ends. */
+  const givesOf = (keeps: Held | undefined, size: number, down: number, room: number): number => keeps === undefined ? 0 : clamp((Math.PI / 2 - Math.abs(keeps.lean) - Math.asin(clamp((Math.min(DEEP * size, room) - down) / (keeps.long * keeps.s * size)))) / GIVEN) * GIVEN;
+  /** How far a hand with this part reaches to each side as it hangs, and where its number stands, clear of it. */
+  function spanOf(part: string, size: number, down: number, room: number): { readonly left: number; readonly right: number; readonly number: number } | null {
+    const its = gripOf(part), name = its !== null && grips[its] !== undefined ? its : 'hand-rest', H = grips[name]!, all = dots.get(name); if (its !== null) wants(part, its); if (all === undefined) return null;
+    const key = `${name} ${[size, down, room].map((v) => Math.round(v)).join(' ')}`, had = spans.get(key); if (had !== undefined) return had;
+    const { keeps } = H, flip = keeps !== undefined && keeps.lean > 0 ? -1 : 1, p = { hand: name, aim: Math.PI / 2 - givesOf(keeps, size, down, room), s: (2 * size) / H.wide, palm: { x: 0, y: 0 }, flip } as const; let left = 0, right = 0, by = 0;
+    for (const [x, y] of all) { const q = onHand(p, x, y); left = Math.min(left, q.x); right = Math.max(right, q.x); if (Math.abs(q.y - BESIDE.down * size) < 0.7 * size) by = Math.min(by, q.x); }
+    const it = { left: -left, right, number: Math.max(BESIDE.off * size, -by + 0.78 * size) }; spans.set(key, it); return it;
+  }
   function posed(r: Reach, now: number, calm: boolean): Pose {
     const { root, on } = r, low = r.out !== undefined && r.out.y > 0, its = gripOf(r.part); if (its !== null) wants(r.part!, its);
     const lifts = on?.hull === 'edge', upholds = on?.hull === 'up', hangs = on?.hull === 'box', holds = on !== null && on.is !== 'wound', palm0 = r.palm, free = on === null && r.pushes !== true && away(r.palm, root) < NEAR * r.size && r.lit < 0.95, { size } = r;
     // On a wound and with a container her hand is bare.
     const keeps = its !== null && (on === null || (holds && !hangs && !lifts && !upholds)) ? grips[its]?.keeps : undefined, /* folded along her back */ lying = free && !low && root.y - palm0.y < 1.5 * r.size, hand = keeps !== undefined ? its! : r.fist === true ? 'bare-fist' : lifts ? 'hand-rest' : hangs ? 'hand-hold' : upholds ? 'hand-offer' : /* it lets go as this turn ends, and is half open */ holds && r.loose === true ? 'bare-open' : holds ? /* round a spar her fingers close */ (r.round === true ? 'bare-fist' : 'bare-grip') : free ? (r.tired > 0.95 && !low ? 'hand-tired' : lying ? 'hand-lies' : 'hand-rest') : on === null && r.lit > 0.5 ? 'bare-open' : 'hand-lies', H = grips[hand]!, s = (2 * r.size) / H.wide;
     /* it hangs straight down from her and sways a little, arm and hand in one */ const plumbs = free && low, line = edge(r.palm.x, root.y, true), sways = plumbs && !calm ? SWAYS.far * Math.sin(2 * Math.PI * SWAYS.often * (1 + 0.5 * (r.close ?? 0)) * now + 0.021 * root.x) : 0, shy = r.tremble * (calm ? 0 : 1) * 2.2, palm = { x: r.palm.x - (r.palm.y - line) * Math.sin(sways) + shy * Math.sin(now * 41), y: line + (r.palm.y - line) * Math.cos(sways) + shy * Math.sin(now * 53 + 1) }, dx = palm.x - root.x, dy = palm.y - root.y, dir = plumbs ? 1 : dx < 0 ? -1 : 1, side = (down: number): number => (dir > 0 ? down : Math.PI - down);
-    const slack = keeps !== undefined && r.loose === true, leans = keeps === undefined ? 0 : Math.abs(keeps.lean), gives = keeps === undefined ? 0 : clamp((Math.PI / 2 - leans - Math.asin(clamp((DEEP * size - (r.palm.y - line)) / (keeps.long * s)))) / GIVEN) * GIVEN;
+    const slack = keeps !== undefined && r.loose === true, gives = plumbs ? givesOf(keeps, size, r.palm.y - line, FOOT * h - line) : 0;
     const plain = plumbs ? Math.PI / 2 + sways - (keeps === undefined ? 0.2 * ((r.close ?? 0) - 0.2) : gives) : lifts ? Math.PI / 2 : hangs ? side(0) : upholds ? -Math.PI / 2 + dir * UPHOLDS : free ? (keeps !== undefined ? side(KEEPS + (keeps.hangs ?? 0)) : hand === 'hand-tired' ? side(0.36) : lying ? side(LIES) : /* each hangs a little otherwise than the next */ Math.PI / 2 - dir * 0.35 * ((r.close ?? 0) - 0.2)) : on === null ? (low ? /* it is led up from under her: it turns up as it comes to her belly, and then its arm is before her from there on (asked for so, 2026-12-23) */ Math.PI / 2 - dir * (0.35 + (Math.PI - 0.7) * smooth((RISES[0] * size - (palm.y - edge(root.x, root.y, true))) / ((RISES[0] - RISES[1]) * size))) : dy > 0 ? Math.PI / 2 - dir * 0.35 : Math.atan2(dy, dx)) : holds ? Math.atan2(on.y - palm.y, on.x - palm.x) : Math.PI / 2 + dir * ASLANT;
     // A part lies level when it rests, and on a hull its working end goes where the hand points. Near to upright a hand is not turned over.
     const old = was.get(r.id), turned = keeps === undefined ? 0 : plumbs ? (keeps.lean > 0 ? -1 : 1) : Math.abs(Math.cos(plain)) < 0.25 && old !== undefined ? old.flip : Math.cos(plain) < 0 ? 1 : -1, want = keeps === undefined || plumbs ? plain : free ? side(KEEPS + (keeps.hangs ?? 0) + keeps.lean) : plain - turned * Math.atan2(keeps.tip[1] - keeps.heel[1], keeps.tip[0] - keeps.heel[0]), aslant = slack ? want + 0.34 * turned : want;
@@ -132,6 +147,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
   function figure(r: Reach, p: Pose): Spot {
     const u = p.unit, H = grips[p.hand]!, at = onHand(p, H.whole[0], H.whole[1]), { root } = r, dir = p.free && p.under ? 1 : p.palm.x < root.x ? -1 : 1;
     // One that has nothing to do has it beside its knuckles, for the hand is what one takes hold of: under her always before it, over her back always behind it, clear of its own arm. Every other one has it beside its wrist, on the side that its arm does not come from (asked for so, 2026-12-23).
+    if (p.free && p.under && r.part !== undefined) { const line = edge(r.palm.x, root.y, true), its = spanOf(r.part, r.size, r.palm.y - line, FOOT * h - line); if (its !== null) return { x: p.palm.x - its.number, y: p.palm.y + BESIDE.down * r.size }; }
     if (p.free) return p.hand === 'hand-lies' ? { x: p.palm.x, y: p.palm.y - 26 * u } : H.keeps !== undefined && !p.under ? { x: p.palm.x - dir * 22 * u, y: p.palm.y + 20 * u } : { x: p.palm.x + (p.under ? -1 : 1) * dir * 28 * u, y: p.palm.y + 7 * u };
     const top = p.line[Math.round(p.bend)]!, long = away(at, top) || 1, x = (at.y - top.y) / long, y = -(at.x - top.x) / long, side = (root.x - at.x) * x + (Math.min(root.y, at.y + 1) - at.y) * y > 0 ? -1 : 1; return { x: at.x + side * x * 21 * u, y: at.y + side * y * 21 * u };
   }
@@ -159,6 +175,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     heel: (id) => figures.get(id) ?? null,
     web: (id) => webs.get(id) ?? null,
     ends: (id) => reach.get(id) ?? null,
+    spans: (part, size, down, line) => spanOf(part, size, down, FOOT * h - line),
     along(id, far) { const line = lines.get(id); if (line === undefined) return null; let i = line.length - 1, on = 0; while (i > 0 && on < far) { on += away(line[i]!, line[i - 1]!); i--; } return line[i] ?? null; },
     size(W, H, dpr) { w = W; h = H; d = Math.min(2, Math.max(1, dpr)); drawn = ''; for (const c of [behind, front, deep]) { c.width = Math.round(w * d); c.height = Math.round(h * d); } },
     dispose() { was.clear(); deep.remove(); },
