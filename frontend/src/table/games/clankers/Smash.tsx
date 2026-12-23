@@ -1,248 +1,33 @@
-/** The blows themselves, painted over the hall: what a gun, a saw or a charge does, and what is left of a hit flying on. */
+/** The blows over the hall: what is seen and heard of each part of one, by its clock (`beat.ts`), and what comes down on the floor. */
 import { useEffect, useRef } from 'react';
+import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import type { Beat } from '../../types';
+import type { Beat, Who } from '../../types';
 import { bodyOf, cutOf } from './art';
-import { ARRIVES, GOES_ON, HITS, styleOf, type Blow, type Style } from './beat';
+import { sideOf, styleOf, timesOf, type Blow } from './beat';
+import type { Struck } from './Board';
 import { sizeOf, type Hall, type Spot } from './layout';
-import type { Clankers, Robot } from './types';
-
-const TAU = Math.PI * 2;
-type Paint = (g: CanvasRenderingContext2D, t: number) => boolean;
-interface At { x: number; y: number }
-
-const ease = (t: number) => 1 - (1 - t) ** 3;
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-function dice(seed: number): () => number {
-  let a = seed;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Rough strokes out of one point, as if laid on with a wide brush. */
-function burst(at: At, size: number, seed: number, delay = 0): Paint {
-  const R = dice(seed);
-  const strokes = Array.from({ length: 46 }, (_, i) => {
-    const kind = i < 12 ? 0 : i < 26 ? 1 : i < 38 ? 2 : 3;
-    return {
-      a: R() * TAU, wide: [0.16, 0.12, 0.11, 0.16][kind] * (0.7 + R() * 0.6), l: [1.25, 1.1, 0.8, 0.46][kind] * (0.6 + R() * 0.6),
-      ink: [['#4d4149', '#6d5a5c', '#8f7469'], ['#b8361a', '#d9551f', '#a02c16'], ['#ee8527', '#f6a636'], ['#ffd766', '#fff0b4']][kind][Math.floor(R() * 2.99) % [3, 3, 2, 2][kind]], kind,
-      notch: [R(), R(), R()],
-    };
-  });
-  const sparks = Array.from({ length: 34 }, () => ({ a: R() * TAU, v: 0.8 + R() * 2.6, l: 0.4 + R() * 0.6, w: 1 + R() * 2.4 }));
-  return (g, t0) => {
-    const t = (t0 - delay) / 0.75;
-    if (t < 0) return true;
-    if (t >= 1) return false;
-    const grown = ease(Math.min(1, t * 3.2)), fade = t < 0.45 ? 1 : 1 - (t - 0.45) / 0.55;
-    g.save();
-    g.translate(at.x, at.y);
-    for (const s of strokes) {
-      const l = s.l * size * grown, from = s.kind === 0 ? 0 : Math.max(0, (t - 0.35) * 1.3) * l;
-      g.globalAlpha = Math.max(0, fade * (s.kind === 0 ? 0.85 : 1));
-      g.fillStyle = s.ink;
-      g.beginPath();
-      g.moveTo(Math.cos(s.a) * from, Math.sin(s.a) * from * 0.82);
-      s.notch.forEach((n, i) => {
-        const a = s.a + s.wide * (i - 1), d = l * (0.78 + n * 0.3);
-        g.lineTo(Math.cos(a) * d, Math.sin(a) * d * 0.82);
-      });
-      g.fill();
-    }
-    if (t < 0.3) {
-      g.globalAlpha = 1 - t / 0.3;
-      g.fillStyle = '#fffbe9';
-      g.beginPath();
-      g.ellipse(0, 0, size * 0.3, size * 0.26, 0, 0, TAU);
-      g.fill();
-    }
-    g.lineCap = 'round';
-    for (const s of sparks) {
-      const u = t / s.l;
-      if (u >= 1) continue;
-      const d = size * s.v * u * 0.7, x = Math.cos(s.a) * d, y = Math.sin(s.a) * d * 0.8 + size * 1.1 * u * u - size * 0.3 * u;
-      g.globalAlpha = 1;
-      g.strokeStyle = u < 0.34 ? '#fffbe6' : u < 0.67 ? '#ffc04a' : '#e4571d';
-      g.lineWidth = s.w * (1 - u) * (size / 130);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - Math.cos(s.a) * 0.09 * size, y - Math.sin(s.a) * 0.07 * size - 0.02 * size);
-      g.stroke();
-    }
-    g.restore();
-    return true;
-  };
-}
-
-/** A shot between two points: straight, or high over and down. */
-function shot(a: At, b: At, style: Style, u: number): Paint {
-  return (g, t) => {
-    const k = t / 0.17;
-    if (k >= 1) return false;
-    g.save();
-    g.lineCap = 'round';
-    if (style === 'lob') {
-      const x = mix(a.x, b.x, k), y = mix(a.y, b.y, k) - Math.sin(k * Math.PI) * 190 * u;
-      g.fillStyle = '#2a2326';
-      g.beginPath();
-      g.arc(x, y, 13 * u, 0, TAU);
-      g.fill();
-      g.strokeStyle = 'rgba(255,240,205,.8)';
-      g.lineWidth = 3 * u;
-      g.stroke();
-    } else {
-      const from = Math.max(0, k * 1.5 - 0.5), to = Math.min(1, k * 1.7);
-      for (const [ink, w] of [['#d9551f', 24], ['#ffc04a', 14], ['#fffbe6', 6]] as const) {
-        g.strokeStyle = ink;
-        g.lineWidth = w * u * (1 - k * 0.4);
-        g.beginPath();
-        g.moveTo(mix(a.x, b.x, from), mix(a.y, b.y, from));
-        g.lineTo(mix(a.x, b.x, to), mix(a.y, b.y, to));
-        g.stroke();
-      }
-    }
-    g.restore();
-    return true;
-  };
-}
-
-/** What is left of a hit: a smaller blade that flies on into the workshop. */
-function onward(a: At, b: At, n: number, u: number, seed: number): Paint {
-  const hit = burst(b, 95 * u, seed);
-  return (g, t0) => {
-    const t = t0 - GOES_ON;
-    if (t < 0) return true;
-    const flight = ARRIVES - GOES_ON, k = Math.min(1, t / flight);
-    if (k >= 1) return hit(g, t - flight);
-    const x = mix(a.x, b.x, k * k), y = mix(a.y, b.y, k * k) - Math.sin(k * Math.PI) * 40 * u, r = (13 + Math.min(14, n)) * u;
-    g.save();
-    g.translate(x, y);
-    g.rotate(t * 30);
-    g.fillStyle = '#cf3f1f';
-    g.strokeStyle = '#5d1407';
-    g.lineWidth = r * 0.08;
-    g.beginPath();
-    for (let i = 0; i < 26; i++) g.lineTo(Math.cos((i / 26) * TAU) * r * (i % 2 ? 0.84 : 1.13), Math.sin((i / 26) * TAU) * r * (i % 2 ? 0.84 : 1.13));
-    g.closePath();
-    g.fill();
-    g.stroke();
-    g.restore();
-    return true;
-  };
-}
-
-const pictures = new Map<string, HTMLImageElement>();
-function picture(src: string): HTMLImageElement {
-  let img = pictures.get(src);
-  if (!img) {
-    img = new Image();
-    img.src = src;
-    pictures.set(src, img);
-  }
-  return img;
-}
-
-/** A robot that breaks comes apart in four pieces, their edges still hot. */
-function shards(robot: Robot, spot: Spot, way: 1 | -1, delay: number): Paint | null {
-  const cut = cutOf(robot);
-  if (!cut) return null;
-  const { w, h } = sizeOf(robot, spot), img = picture(cut.src), flip = bodyOf(robot).looks !== way;
-  const pieces: [number[][], number, number, number][] = [
-    [[[0, 0], [0.56, 0], [0.42, 0.34], [0.5, 0.52], [0, 0.44]], -0.5, -0.7, -0.6],
-    [[[0.56, 0], [1, 0], [1, 0.5], [0.5, 0.52], [0.42, 0.34]], 0.5, -0.65, 0.7],
-    [[[0, 0.44], [0.5, 0.52], [0.4, 0.74], [0.52, 1], [0, 1]], -0.4, 0.05, 0.35],
-    [[[0.5, 0.52], [1, 0.5], [1, 1], [0.52, 1], [0.4, 0.74]], 0.45, 0.1, -0.4],
-  ];
-  return (g, t0) => {
-    const t = (t0 - delay) / 0.85;
-    if (t < 0) t0 = 0;
-    if (t >= 1) return false;
-    const k = Math.max(0, t), out = ease(k);
-    for (const [shape, dx, dy, turn] of pieces) {
-      g.save();
-      g.globalAlpha = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4;
-      g.translate(spot.x + dx * w * 0.8 * out, spot.y - h / 2 + dy * h * 0.6 * out + k * k * h * 0.55);
-      g.rotate(turn * out);
-      if (flip) g.scale(-1, 1);
-      g.beginPath();
-      shape.forEach(([x, y]) => g.lineTo((x - 0.5) * w, (y - 0.5) * h));
-      g.closePath();
-      g.save();
-      g.clip();
-      if (img.complete && img.naturalWidth) g.drawImage(img, -w / 2, -h / 2, w, h);
-      g.restore();
-      g.restore();
-    }
-    return true;
-  };
-}
-
-/** The light of a weld. */
-function weld(at: At, r: number): Paint {
-  const R = dice(Math.round(at.x));
-  const sparks = Array.from({ length: 26 }, () => ({ a: R() * TAU, v: 0.6 + R() * 1.6, w: 1 + R() * 2 }));
-  return (g, t) => {
-    const k = t / 0.6;
-    if (k >= 1) return false;
-    g.save();
-    g.translate(at.x, at.y);
-    const q = g.createRadialGradient(0, 0, 0, 0, 0, r * (1 - k * 0.4));
-    q.addColorStop(0, `rgba(255,255,255,${1 - k})`);
-    q.addColorStop(0.16, `rgba(226,244,255,${0.9 * (1 - k)})`);
-    q.addColorStop(0.45, `rgba(255,206,120,${0.45 * (1 - k)})`);
-    q.addColorStop(1, 'rgba(255,190,110,0)');
-    g.fillStyle = q;
-    g.fillRect(-r, -r, r * 2, r * 2);
-    g.lineCap = 'round';
-    for (const s of sparks) {
-      const d = r * s.v * k, x = Math.cos(s.a) * d, y = Math.sin(s.a) * d + r * 1.2 * k * k;
-      g.strokeStyle = k < 0.4 ? '#fffbe6' : '#ffb53c';
-      g.lineWidth = s.w * (1 - k) * (r / 70);
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - Math.cos(s.a) * r * 0.1, y - Math.sin(s.a) * r * 0.1);
-      g.stroke();
-    }
-    g.restore();
-    return true;
-  };
-}
-
-/** A soft ring of light: something is mended or made stronger. */
-function glow(at: At, r: number): Paint {
-  return (g, t) => {
-    const k = t / 0.6;
-    if (k >= 1) return false;
-    g.save();
-    g.strokeStyle = `rgba(255,253,240,${1 - k})`;
-    g.lineWidth = r * 0.1 * (1 - k * 0.6);
-    g.beginPath();
-    g.ellipse(at.x, at.y, r * (0.4 + k * 0.7), r * (0.4 + k * 0.7) * 0.8, 0, 0, TAU);
-    g.stroke();
-    g.restore();
-    return true;
-  };
-}
-
-/** How large a blow looks: a poke is small, a cannon fills the hall. */
-const weight = (force: number) => Math.min(1.7, 0.62 + force * 0.055);
+import { bolted, partsOf } from './Machine';
+import { after, burst, dust, flash, glow, grit, muzzle, onward, shards, shot, weld, type At, type Paint } from './paints';
+import { picture } from './pictures';
+import { fires, isShot } from './strike';
+import { bulkOf, hangs, isPart, shopOf, type Clankers, type Robot } from './types';
 
 export interface CoreSpot { you: At; foe: At }
 
-export function Smash({ board, hall, places, cores }: { board: Clankers; hall: Hall; places: Map<string, Spot>; cores: CoreSpot }) {
+const PAINTS = { forge: '#c65f38', mirth: '#cf6b98', ethos: '#4f97a3', bulwark: '#93934f' };
+/** How hard a hit of so much is, 0 to 1.5: a poke is small, a cannon fills the hall. */
+const hardness = (n: number) => Math.min(1.5, 0.12 + n / 10);
+
+export function Smash({ board, hall, places, cores, struck }: { board: Clankers; hall: Hall; places: Map<string, Spot>; cores: CoreSpot; struck: Struck | null }) {
   const { table } = usePlay<Clankers>();
   const canvas = useRef<HTMLCanvasElement>(null);
   const running = useRef<{ paint: Paint; from: number }[]>([]);
   const loop = useRef(0);
   // Where everything stood before the beat: what breaks is no longer on the board.
   const before = useRef({ board, places });
-  const { beat, step } = table;
+  const { beat, step } = table; // `struck` is null where nothing moves; what is heard is heard there too
   const n = step?.n;
 
   const begin = (...paints: (Paint | null)[]) => {
@@ -250,10 +35,10 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
     if (!el || still()) return;
     const from = performance.now();
     for (const paint of paints) if (paint) running.current.push({ paint, from });
-    if (loop.current) return;
+    if (loop.current || !running.current.length) return;
     const scale = Math.min(2, window.devicePixelRatio || 1) * (hall.phone ? 1 : 0.75);
-    el.width = Math.ceil(hall.w * hall.s * scale);
-    el.height = Math.ceil(hall.h * hall.s * scale);
+    const [w, h] = [Math.ceil(hall.w * hall.s * scale), Math.ceil(hall.h * hall.s * scale)];
+    if (el.width !== w || el.height !== h) [el.width, el.height] = [w, h];
     const g = el.getContext('2d')!;
     const tick = () => {
       const now = performance.now();
@@ -268,43 +53,110 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
   };
   useEffect(() => () => cancelAnimationFrame(loop.current), []);
 
-  /** A great blow is felt in the whole hall. */
-  const shake = (force: number) => {
+  /** Where in the room a sound stands. */
+  const pan = (x: number) => ((x / hall.w) * 2 - 1) * 0.7;
+  /** The hall gives a little, the way of the blow, once the picture has stood. */
+  const shake = (force: number, way: 1 | -1 | 0, delay: number) => {
+    if (still() || force < 3) return;
+    const far = Math.min(20, 1 + force * 0.95) * hall.s * (hall.phone ? 0.55 : 1), x = way || 1;
+    const at = (k: number, down: number) => ({ transform: `translate(${(x * k * far).toFixed(1)}px, ${(down * far).toFixed(1)}px) scale(${(1 + far / 620).toFixed(4)})` });
+    canvas.current?.parentElement?.querySelector('.clk-floor')?.animate?.([{ transform: 'none' }, at(1, 0.4), at(-0.6, -0.35), at(0.36, 0.2), at(-0.14, 0), { transform: 'none' }], { duration: 230 + 9 * Math.min(20, force), delay });
+  };
+  /** What falls on your own workshop is felt under your hands: the bench jumps, and all that lies on it. */
+  const jolt = (force: number, delay: number) => {
     if (still()) return;
-    const far = Math.min(16, 3 + force * 0.6) * hall.s * (hall.phone ? 0.6 : 1), at = (x: number, y: number) => ({ transform: `translate(${(x * far).toFixed(1)}px, ${(y * far).toFixed(1)}px) scale(1.02)` });
-    canvas.current?.parentElement?.querySelector('.clk-floor')?.animate?.([{ transform: 'none' }, at(-1, 0.4), at(0.8, -0.5), at(-0.5, 0.3), at(0.2, 0), { transform: 'none' }], { duration: 300, delay: HITS * 1000 });
+    const far = Math.min(15, 3 + force * 0.8) * hall.s;
+    canvas.current?.parentElement?.querySelector('.clk-hand')?.animate?.([{ transform: 'none' }, { transform: `translateY(${far}px)`, offset: 0.16 }, { transform: `translateY(${-far * 0.7}px)`, offset: 0.45 }, { transform: `translateY(${far * 0.2}px)`, offset: 0.75 }, { transform: 'none' }], { duration: 300, delay, easing: 'ease-out' });
   };
 
   useEffect(() => {
     if (!beat) return;
-    const b = beat as Beat & Blow, was = before.current, u = hall.phone ? 0.46 : 1;
+    const b = beat as Beat & Blow, { board: was, places: stood } = before.current, u = hall.phone ? 0.46 : 1, theirs = (table.coming ?? step)?.by === 'foe';
+    const clock = struck?.clock ?? timesOf(b, was, table.beatMs), s = (ms: number) => ms / 1000, holds = s(clock.gives - clock.hits);
+    const hear = (voice: string, ms: number, x: number, gain = 0) => say(voice, { after: s(ms), gain, pan: pan(x), theirs });
+    const spotOf = (id: string | null | undefined) => (id ? stood.get(id) : undefined);
     const point = (id: string | null | undefined, up = 0.5): At | null => {
-      if (!id) return null;
-      if (id === was.board.you.core) return cores.you;
-      if (id === was.board.foe.core) return cores.foe;
-      const spot = was.places.get(id);
-      return spot ? { x: spot.x, y: spot.y - spot.h * up } : null;
+      const spot = spotOf(id);
+      return id === was.you.core ? cores.you : id === was.foe.core ? cores.foe : spot ? { x: spot.x, y: spot.y - spot.h * up } : null;
     };
-    const from = point(b.source, 0.6), at = point(b.targets?.[0]);
-    const seed = Math.round((at?.x ?? 1) * 7 + (from?.y ?? 3));
-    const gone = (b.broken ?? []).flatMap((id) => {
-      const spot = was.places.get(id), robot = was.board.cards[id] as Robot | undefined;
-      return spot && robot ? [shards(robot, spot, was.board.you.robots.includes(id) ? -1 : 1, 0.17)] : [];
+    const paintOf = (side: Who | null | undefined) => (side ? PAINTS[shopOf(was.cards[was[side].core]?.name)] : undefined);
+    const target = b.targets?.[0], at = point(target), to = spotOf(target), hurt = target ? sideOf(was, target) ?? b.side ?? null : null;
+    const own = b.source ? sideOf(was, b.source) ?? (b.source === was.you.core ? 'you' : b.source === was.foe.core ? 'foe' : null) : null;
+    const way: 1 | -1 | 0 = own ? (own === 'you' ? -1 : 1) : hurt ? (hurt === 'you' ? 1 : -1) : 0;
+    const seed = Math.round((at?.x ?? 1) * 7 + (table.beats.length + (step?.n ?? 0)) * 31);
+    const paints: (Paint | null)[] = [];
+    const later = (ms: number, paint: Paint | null) => paints.push(paint && after(s(ms), paint));
+
+    /** One that goes at another by hand has gone there; a gun has not moved. */
+    const style = b.source && own ? styleOf(was, b.source) : 'ram', from = point(b.source, 0.6), contact = (): At => (at && from && to && !isShot(style) ? { x: at.x - way * Math.min(to.wide, to.h) * 0.3, y: at.y } : at!);
+    const strikes = () => {
+      if (!from || !at || !own) return;
+      if (!isShot(style)) return void hear('wind', 0, from.x, -2);
+      // The shot comes out of the gun that is welded on last.
+      const robot = was.cards[b.source!] as Robot, spot = spotOf(b.source), size = spot && sizeOf(robot, spot);
+      const gun = size && bolted(robot, partsOf(was, robot), size.w, size.h, way as 1 | -1).filter((p) => p.card.kind === 'weapon').pop();
+      const mouth = gun ? { x: spot!.x - size.w / 2 + gun.x + way * gun.w * 0.42, y: spot!.y - size.h + gun.y } : from, force = Math.max(b.hit ?? 0, b.through ?? 0), k = 0.7 + Math.min(1.1, force * 0.06);
+      const leaves = fires(style, clock);
+      later(leaves, muzzle(mouth, way as 1 | -1, 70 * u * k, seed));
+      later(leaves, shot(mouth, at, style === 'lob', s(clock.hits - leaves), u * k));
+      hear(style === 'lob' ? 'mortar' : 'gun', leaves, from.x, Math.min(3, force * 0.35 - 3));
+    };
+    const breaks = (ids: readonly string[] | undefined, force: number) => (ids ?? []).forEach((id, i) => {
+      const spot = stood.get(id), robot = was.cards[id] as Robot | undefined, side = sideOf(was, id), cut = robot && cutOf(robot);
+      if (!spot || !robot || !cut || !side) return;
+      const { w, h } = sizeOf(robot, spot), looks = side === 'you' ? -1 : 1;
+      later(Math.max(0, clock.gives - 16), shards(picture(cut.src), { x: spot.x, y: spot.y - h / 2, w, h }, bodyOf(robot).looks !== looks, id === b.source ? (-way as 1 | -1 | 0) : way, hardness(force), seed + i));
+      later(clock.gives + 120, dust({ x: spot.x, y: spot.y }, w * 1.5, 0.8));
+      hear('fall', clock.gives, spot.x, Math.min(2, bulkOf(robot) * 3 - 2));
     });
-    const size = (spot: string | undefined) => (was.places.get(spot ?? '')?.h ?? (hall.phone ? 90 : 200)) * 0.62;
+    /** The workshop of a side is hit, `ms` from now. */
+    const workshop = (side: Who, amount: number, ms: number, goes: 1 | -1 | 0) => {
+      const core = cores[side], last = was[side].workshop - amount <= 0, hard = last ? 1.5 : hardness(amount), size = (hall.phone ? 62 : 128) * (0.8 + 0.45 * hard);
+      later(ms, burst(core, { size, hard, way: goes, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds, seed: seed + 3 }));
+      shake(last ? 24 : amount, goes, ms + clock.gives - clock.hits);
+      if (last || amount >= 8) later(ms, flash(hall.w, hall.h, last ? 0.55 : 0.3, holds));
+      if (last || amount >= 6) later(ms, grit(side === 'you' ? hall.mid : 0, side === 'you' ? hall.w : hall.mid, hall.girder, hall.bench - 20, last ? 1 : Math.min(1, amount / 14), seed + 5));
+      if (side === 'you') jolt(last ? 20 : amount, ms + clock.gives - clock.hits);
+      hear(side === 'you' ? 'hurt' : 'hull', ms, core.x, last ? 3 : Math.min(3, amount * 0.45 - 4));
+      if (!last) return;
+      for (const [ms2, dx, dy, k] of [[260, -46, -90, 0.8], [430, 52, -150, 0.65], [640, -8, -40, 1.1]]) { // what it was falls
+        later(ms + ms2, burst({ x: core.x + dx * u, y: core.y + dy * u }, { size: size * k, hard: 1, way: 0, paint: paintOf(side), floor: core.y + (hall.phone ? 60 : 210), holds: 0.03, seed: seed + ms2 }));
+      }
+      hear('dies', ms + 230, core.x);
+    };
+
+    const force = Math.max(b.hit ?? 0, b.back ?? 0);
     if (b.kind === 'clash' && from && at) {
-      const style = styleOf(was.board, b.source!), hit = { x: mix(from.x, at.x, 0.72), y: at.y };
-      const force = Math.max(b.hit ?? 0, b.back ?? 0);
-      if (force >= 10) shake(force);
-      begin(style === 'gun' || style === 'lob' ? shot(from, at, style, u) : null, burst(style === 'gun' || style === 'lob' ? at : hit, size(b.targets?.[0]) * weight(force), seed, HITS), ...gone,
-        b.through && b.side ? onward(at, cores[b.side], b.through, u, seed + 1) : null);
-    } else if (b.kind === 'blow' && at) {
-      const style = b.source ? styleOf(was.board, b.source) : 'ram';
-      if ((b.through ?? 0) >= 8) shake(b.through!);
-      begin(from && (style === 'gun' || style === 'lob') ? shot(from, at, style, u) : null, burst(at, (90 + 5 * Math.min(14, b.through ?? 0)) * u, seed, from ? HITS : 0));
-    } else if (b.kind === 'shot' && at) begin(from ? shot(from, at, 'gun', u) : null, burst(at, size(b.targets?.[0]) * 0.9 * weight(b.hit ?? 0), seed, from ? HITS : 0), ...gone);
-    else if (/^(off|break)$/.test(b.kind) && at) begin(burst(at, size(b.targets?.[0]) * 0.7, seed), ...gone);
-    else if (b.kind === 'repair' && at) begin(glow(at, size(b.targets?.[0])));
+      strikes();
+      later(clock.hits, burst(contact(), { size: (to?.h ?? 200) * (0.4 + 0.2 * hardness(force)), hard: hardness(force), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
+      if (force >= 9) later(clock.hits, flash(hall.w, hall.h, Math.min(0.42, force * 0.025), holds));
+      shake(force, way, clock.gives);
+      hear(force <= 2 ? 'graze' : force >= 9 ? 'slam' : 'hit', clock.hits, at.x, force <= 2 || force >= 9 ? 0 : (force - 6) * 0.6);
+      if (style === 'saw' || style === 'buzz') hear(style === 'saw' ? 'saw' : 'zap', clock.hits + 20, at.x);
+      breaks(b.broken, force);
+      if (b.through && b.side) {
+        later(clock.gives, onward(at, cores[b.side], b.through, s(clock.arrives - clock.gives), u));
+        workshop(b.side, b.through, clock.arrives, way);
+      }
+    } else if (b.kind === 'blow' && at && b.side) {
+      strikes();
+      workshop(b.side, b.through ?? 0, clock.hits, way);
+    } else if (b.kind === 'shot' && at) {
+      strikes();
+      const hit = b.hit ?? 0;
+      later(clock.hits, burst(at, { size: (to?.h ?? 200) * (0.36 + 0.2 * hardness(hit)), hard: hardness(hit), way, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
+      shake(hit * 0.8, way, clock.gives);
+      hear(hit <= 2 ? 'graze' : hit >= 9 ? 'slam' : 'hit', clock.hits, at.x);
+      breaks(b.broken, hit);
+    } else if (/^(off|break)$/.test(b.kind) && at) {
+      later(0, burst(at, { size: (to?.h ?? 200) * 0.36, hard: 0.5, way: 0, paint: paintOf(hurt), floor: (to?.y ?? at.y + 90) + 6, holds, seed }));
+      hear('graze', 0, at.x);
+      breaks(b.broken, 5);
+    } else if (b.kind === 'repair' && at) {
+      later(0, glow(at, (to?.h ?? 200) * 0.62));
+      hear('heal', 0, at.x);
+    }
+    begin(...paints);
     // A beat is played once, on the board as it was when it began.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
@@ -312,16 +164,27 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
   const shown = useRef(n);
   useEffect(() => {
     if (shown.current === n) return;
-    const next = shown.current !== undefined && n === shown.current + 1;
+    const next = shown.current !== undefined && n === shown.current + 1, { board: was } = before.current;
     shown.current = n;
     if (!next || !step || step.undoes !== null) return;
-    if (/^(weld|yard|climb)$/.test(step.kind) && step.targets[0]) {
-      const spot = places.get(step.targets[0]);
-      if (spot) begin(weld({ x: spot.x, y: spot.y - spot.h * 0.72 }, hall.phone ? 52 : 120));
-    } else if (step.kind === 'run' && step.targets[0]) {
-      const spot = places.get(step.targets[0]);
-      if (spot && !step.beats.length) begin(glow({ x: spot.x, y: spot.y - spot.h / 2 }, spot.h * 0.7));
+    const paints: Paint[] = [];
+    const id = step.targets[0], spot = id ? places.get(id) : undefined, robot = id ? (board.cards[id] as Robot | undefined) : undefined;
+    if (/^(weld|yard|climb)$/.test(step.kind) && spot && robot?.parts?.length) {
+      const { w, h } = sizeOf(robot, spot), at = bolted(robot, partsOf(board, robot), w, h, sideOf(board, id) === 'you' ? -1 : 1).pop()!;
+      const middle = { x: spot.x, y: spot.y - h * 0.5 }, seam = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y }, k = isPart(at.card) && at.card.kind === 'armour' ? 0.12 : 0.3;
+      paints.push(after(JOINS, weld({ x: seam.x + (middle.x - seam.x) * k, y: seam.y + (middle.y - seam.y) * k }, (hall.phone ? 46 : 100) * (0.85 + 0.25 * bulkOf(at.card)), spot.y)));
+      say('weld', { after: JOINS, gain: bulkOf(at.card) * 4 - 2, pan: pan(seam.x), theirs: step.by === 'foe' });
+    } else if (step.kind === 'run' && spot && !step.beats.length) paints.push(glow({ x: spot.x, y: spot.y - spot.h / 2 }, spot.h * 0.7));
+    // Whatever stands on its own feet now and did not before has come down on them.
+    for (const who of ['you', 'foe'] as const) {
+      board[who].robots.forEach((one) => {
+        const now = board.cards[one] as Robot, there = places.get(one);
+        if (!there || hangs(now) || (was[who].robots.includes(one) ? !hangs(was.cards[one] as Robot) : step.source !== one)) return;
+        paints.push(after(LANDS, dust({ x: there.x, y: there.y }, sizeOf(now, there).w * 1.1, bulkOf(now))));
+        say('thud', { after: LANDS, gain: bulkOf(now) * 8 - 6, pan: pan(there.x), theirs: who === 'foe' });
+      });
     }
+    begin(...paints);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n]);
 
@@ -330,3 +193,6 @@ export function Smash({ board, hall, places, cores }: { board: Clankers; hall: H
   });
   return <canvas ref={canvas} className="clk-smash" aria-hidden />;
 }
+
+/** Seconds from the step until what is set down stands, and until a part is on its mount: the frame slides them there meanwhile. */
+export const LANDS = 0.17, JOINS = 0.09;

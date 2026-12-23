@@ -7,6 +7,9 @@
 .clk-half::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity .5s; background: linear-gradient(to right, rgb(58 48 84 / .42), rgb(58 48 84 / .26) 60%, transparent); }
 .clk-half[data-side=you]::after { transform: scaleX(-1); }
 .clk-half[data-rests]::after { opacity: 1; }
+/* The lamps of the half whose turn begins catch, as such lamps do. */
+@media (prefers-reduced-motion: no-preference) { .clk-half:not([data-rests])::after { animation: clk-lamps .46s linear; } }
+@keyframes clk-lamps { 0% { opacity: 1; } 14% { opacity: .1; } 24%, 38% { opacity: .85; } 50% { opacity: .05; } 60% { opacity: .5; } 100% { opacity: 0; } }
 /* The floor, and on it their half: what is let go there goes "over" the line, and anywhere else on the floor stands alone. */
 .clk-floor, .clk-over { left: 0; top: 0; pointer-events: none; }
 .clk-floor { width: 100%; }
@@ -93,28 +96,14 @@
 .clk-robot[data-ghost] .clk-whole { filter: brightness(1.5) saturate(.35) drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 1px #fffdf4); }
 .clk-robot[data-gone]:not([data-acting]) .clk-body { filter: saturate(.3) brightness(1.15); }
 
-/* the way each weapon goes at the other */
-.clk-robot[data-style] .clk-fig { z-index: 990; }
-.clk-robot[data-style] .clk-fig { animation: clk-ram var(--t) cubic-bezier(.45, 0, .3, 1); }
-.clk-robot[data-style=buzz] .clk-fig { animation-name: clk-buzz; animation-timing-function: linear; }
-.clk-robot[data-style=saw] .clk-fig { animation-name: clk-saw; animation-timing-function: linear; }
-.clk-robot[data-style=lance] .clk-fig { animation-name: clk-lance; }
-.clk-robot[data-style=gun] .clk-fig { animation-name: clk-gun; animation-timing-function: ease-out; }
-.clk-robot[data-style=lob] .clk-fig { animation-name: clk-lob; animation-timing-function: ease-out; }
-.clk-robot[data-style] .clk-marks { opacity: 0; }
-.clk-robot[data-hit] .clk-fig { animation: clk-hit var(--t) ease-out; }
-/* back on its heels, then its whole weight */
-@keyframes clk-ram { 0% { translate: 0 0; } 20% { translate: calc(var(--way) * -54 * var(--u)) 0; rotate: calc(var(--way) * -5deg); } 32%, 42% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 6deg); } 100% { translate: 0 0; rotate: 0deg; } }
-/* drawn back far, thrust in, held there */
-@keyframes clk-lance { 0% { translate: 0 0; } 24% { translate: calc(var(--way) * -78 * var(--u)) 0; } 32%, 58% { translate: calc(var(--go) * 1.1) var(--go-y); } 100% { translate: 0 0; } }
-/* leaned on, and shaken by its own blade */
-@keyframes clk-saw { 0% { translate: 0 0; } 24% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 8deg); } 32% { translate: calc(var(--go) + 9 * var(--u)) calc(var(--go-y) - 6 * var(--u)); } 40% { translate: calc(var(--go) - 8 * var(--u)) calc(var(--go-y) + 4 * var(--u)); } 48% { translate: calc(var(--go) + 9 * var(--u)) calc(var(--go-y) + 4 * var(--u)); } 56% { translate: calc(var(--go) - 7 * var(--u)) calc(var(--go-y) - 4 * var(--u)); } 66% { translate: var(--go) var(--go-y); rotate: calc(var(--way) * 8deg); } 100% { translate: 0 0; rotate: 0deg; } }
-/* a hop onto the other and a shiver of current */
-@keyframes clk-buzz { 0% { translate: 0 0; } 14% { translate: calc(var(--go) * .5) calc(var(--go-y) - 60 * var(--u)); } 28% { translate: var(--go) var(--go-y); } 34%, 46%, 58% { translate: calc(var(--go) + 5 * var(--u)) var(--go-y); } 40%, 52%, 64% { translate: calc(var(--go) - 5 * var(--u)) var(--go-y); } 100% { translate: 0 0; } }
-/* the recoil of a gun */
-@keyframes clk-gun { 0% { translate: 0 0; } 9% { translate: calc(var(--way) * -46 * var(--u)) 0; rotate: calc(var(--way) * -5deg); } 100% { translate: 0 0; rotate: 0deg; } }
-@keyframes clk-lob { 0% { translate: 0 0; } 12% { translate: calc(var(--way) * -14 * var(--u)) calc(14 * var(--u)); rotate: calc(var(--way) * -9deg); } 100% { translate: 0 0; rotate: 0deg; } }
-@keyframes clk-hit { 0%, 26% { translate: 0 0; } 38% { translate: calc(var(--way) * -34 * var(--u)) 0; rotate: calc(var(--way) * -7deg); } 52% { translate: calc(var(--way) * -14 * var(--u)) calc(4 * var(--u)); } 64% { translate: calc(var(--way) * -22 * var(--u)) calc(-3 * var(--u)); } 100% { translate: 0 0; rotate: 0deg; } }
+/* A blow is moved by `strike.ts`. Who goes at another by hand goes in front of everybody, without the numbers. */
+.clk-fig { transform-origin: 50% 96%; }
+.clk-robot[data-goes] .clk-fig { z-index: 990; }
+.clk-robot[data-goes=hand] .clk-marks { opacity: 0; }
+.clk-marks { transition: opacity .1s; }
+/* While you hold a card, whoever cannot take it steps back. */
+.clk-robot .clk-body, .clk-robot .clk-part > .clk-cut { transition: filter .14s; }
+.clk[data-lift]:has(.clk-robot[data-can=spot]) .clk-robot:not([data-can=spot], [data-aimed]) .clk-whole { filter: brightness(.66) saturate(.6); }
 .t-moving [data-gone=dies].clk-robot { display: none; }
 
 /* ---- the yard */
@@ -145,7 +134,6 @@
 .clk-core .clk-shop { z-index: 1900; }
 .clk-core .clk-shop:has(.clk-if) { z-index: 1990; }
 .clk-core > .clk-box, .clk-core > .clk-ai, .clk-core > .clk-front-box { z-index: 5; }
-.clk-core[data-hit] .clk-ai { animation: clk-shake .34s var(--late, .16s); }
 .clk-ai { transform-origin: 50% 100%; transition: rotate .5s, translate .5s, filter .5s; }
 .clk-ai > .clk-cut { position: absolute; inset: 0; width: 100%; height: 100%; }
 .clk-worn, .clk-smoke { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -157,7 +145,6 @@
 .clk-core[data-worn='4'] .clk-ai { rotate: calc(var(--lean) * 17deg); translate: 0 12%; filter: brightness(.55) saturate(.4); transition-timing-function: cubic-bezier(.5, 0, .9, .4); }
 @keyframes clk-smoke { 0% { opacity: 0; transform: translateY(20%) scale(.5); animation-timing-function: steps(3); } 18% { opacity: 1; animation-timing-function: steps(15); } 100% { opacity: 0; transform: translate(calc(var(--lean) * -46%), -190%) scale(1.9); } }
 @media (prefers-reduced-motion: reduce) { .clk-smoke i { animation: none; opacity: .8; translate: 0 -40%; } }
-@keyframes clk-shake { 20% { translate: 9px 3px; rotate: 2.5deg; } 45% { translate: -7px 0; rotate: -2deg; } 70% { translate: 4px 1px; rotate: 1deg; } }
 .clk-if { position: absolute; bottom: 1.7em; left: 0; z-index: 2; translate: -50% 0; line-height: 1; }
 .clk-if small { display: block; padding: .3em .7em .34em; border-radius: .3em; background: #2a2624; color: #fffdf4; font-size: max(13px, .36em); font-weight: 600; line-height: 1.1; white-space: nowrap; }
 .clk-core[data-can=spot] .clk-ai { filter: drop-shadow(0 0 2px #fffdf4) drop-shadow(0 0 3px #fffdf4); cursor: pointer; }
@@ -191,8 +178,9 @@
 
 /* ---- the crane */
 .clk-crane { inset: 0; pointer-events: none; }
-.clk-crane > .clk-chain { z-index: 990; } /* before the figures, behind their numbers */
 .clk-crane > * { position: absolute; left: 0; top: 0; will-change: transform; }
+.clk-crane > .clk-chain { z-index: 990; transform-origin: 50% 0; } /* before the figures, behind their numbers */
+.clk-crane > .clk-shade { z-index: 3; border-radius: 50%; background: radial-gradient(closest-side, rgb(43 39 56 / .75), transparent); opacity: 0; }
 .clk-trolley { width: 0; height: 0; z-index: 9; }
 .clk-trolley svg { position: absolute; width: 2.3em; height: 1.6em; left: -1.15em; bottom: -.35em; overflow: visible; }
 .clk-hook { width: 0; height: 0; z-index: 2081; }
@@ -272,8 +260,8 @@
 .clk-layers .clk-sign { font-size: 4.4cqw; }
 .clk-layers small { font-size: 4.8cqw; opacity: .75; }
 
-/* Their card is held up against the wall, clear of the number of their workshop. */
-@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: 26.5vw; top: 52px; width: 212px; translate: none; } }
+/* Their card is held up against the wall over your half: what it does over theirs is seen beside it. */
+@media (min-width: 701px) { .t-table[data-game=clankers] .t-announce-card { left: calc(50vw + 84px); top: 52px; width: 212px; translate: none; } }
 
 /* ---- the introduction and the door */
 .clk-screen { position: relative; width: 100%; height: 100%; overflow: hidden; container-type: size; }
