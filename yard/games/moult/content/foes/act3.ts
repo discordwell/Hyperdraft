@@ -24,9 +24,9 @@ export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   beast("vinegaroon", "Vinegaroon", {
     acts, hp: 205,
-    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(33)), move("claws", "Claws", "hook", strikes(30))],
-    lunge: move("lunge", "Claws", "hook", strikes(26)),
-    rules: [{ is: "squirts" }], grows: { sprays: 4 },
+    moves: [move("lifts", "Lifts its tail", null, winds()), move("sprays", "Sprays", "water", strikes(15, 3)), move("claws", "Claws", "hook", strikes(13, 3))],
+    lunge: move("lunge", "Claws", "hook", strikes(11, 3)),
+    rules: [{ is: "squirts" }], grows: { sprays: 2 },
   }),
   beast("seam_louse", "Gentleman of the Seam", {
     acts, hp: 125,
