@@ -22,6 +22,7 @@ import { waterOf } from "../../skin/waters.ts";
 import type { Thing } from "../ready.ts";
 import { ART } from "../shape.tsx";
 import type { Cast } from "./cast.ts";
+import { readyPlace } from "./ink/skin-place.ts";
 import { cast3d, castFlat, learnCast, onSheet, readyCast, readyFor, readyOne } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import type { Solid } from "./left.ts";
@@ -91,7 +92,7 @@ export function sureIn(backdrop: string): readonly string[] {
 /** What the next hunt's 3D is drawn on and with, the place it is in and who is sure to be in it, to be made while no hunt is on. */
 export function huntReady(backdrop: string): readonly Thing[] {
   const act = depthOf(backdrop), torn = isTorn(backdrop), who = sureIn(backdrop), boss = who.length > 1;
-  const things: readonly Thing[] = [() => readyCast(act, boss), () => readySea(backdrop, boss), () => readyFor(who, act, torn), learnCast, ...who.map((art) => () => readyOne(art, act, torn)), learnSea, drawSea];
+  const things: readonly Thing[] = [() => readyCast(act, boss), () => readySea(backdrop, boss), () => readyFor(who, act, torn), learnCast, ...who.map((art) => () => readyOne(art, act, torn)), learnSea, drawSea, () => readyPlace(act)];
   return things.map((make) => () => (makesWebgl2() ? make() : undefined));
 }
 

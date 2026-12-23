@@ -30,7 +30,7 @@ export const writtenNow = (s: Scene): readonly Written[] =>
 export const sizeOf = (d: Pick<Drop, "last" | "hard">, px: number): number => px * (d.last === true ? LAST : 1 + 0.7 * (d.hard ?? 0));
 /** How high one stands that is `age` old: it goes up as it stands, but never higher than it can be read. */
 export const heightOf = (d: Pick<Drop, "y" | "last" | "hard" | "under">, age: number, o: Over): number => Math.max(d.under ?? 0, sizeOf(d, o.px) * 0.8, Math.max(o.top, d.y) - 58 * late(clamp((age / STANDS) * 1.2)));
-export const wideOf = (d: Pick<Drop, "s" | "last" | "hard">, px: number): number => d.s.length * 0.6 * sizeOf(d, px);
+export const wideOf = (d: Pick<Drop, "s" | "last" | "hard" | "held">, px: number): number => (d.held === true ? Math.max(1.5, 0.5 + d.s.length * 0.6) : d.s.length * 0.6) * sizeOf(d, px);
 
 /** Whether it comes over `w` between now and its end. */
 const meets = (d: Drop, w: Written, o: Over): boolean => {

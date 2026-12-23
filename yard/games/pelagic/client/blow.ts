@@ -21,8 +21,8 @@ export const weighs = (n: number, had: number): number => (4 * Math.min(1, Math.
 export const hadOf = (hp: number, max: number): number => Math.max(hp, 0.4 * max);
 /** From this weight on all of the water is pushed by it. */
 export const PUSHES = 1;
-/** A blow as it is told: `n` is what it takes, and written; `w` what it weighs; `felt` what is felt of it, which is more only where it is the last of a row, with all of them behind it. */
-export type Heft = { readonly n: number; readonly w: number; readonly felt: number };
+/** A blow as it is told: `n` is what it takes, and written; `w` what it weighs; `felt` what is felt of it, which is more only where it is the last of a row, with all of them behind it. `held`: what came to a guard that lives through it, all of which it stopped. */
+export type Heft = { readonly n: number; readonly w: number; readonly felt: number; readonly held?: number };
 /** Of what has no life worth the measure: a kin, or one of hers. */
 export const heft = (n: number, w: number = force(n), felt: number = w): Heft => ({ n, w, felt });
 /** What the last of a row is felt as: most of what the row took together, whatever it takes itself. */

@@ -2,7 +2,7 @@
 // of its parts comes a moment after the others: the story's next picture (scenes.tsx), the places she can go to from where
 // she stands (place.tsx), the slope she goes back to from one (slope.tsx), and the hunt (below).
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { DEEP } from "./later.tsx";
 import type { PgObs } from "./shape.tsx";
@@ -80,10 +80,23 @@ export function inTurn(things: readonly Thing[], rest: readonly Thing[] = []): (
   };
 }
 
-/** Holds the hunt ready that she can go into from the slope: what its 3D is drawn on and with, its water, and the pictures of her cards; and then those of every other card, for wherever one is offered. `toFoot`: the way to the act's boss is open. */
-export function useHuntReady(o: PgObs | null, toFoot: boolean): void {
+/**
+ * Holds the hunt ready that she can go into from the slope: what its 3D is drawn on and with, its water, and the pictures of
+ * her cards; and then those of every other card, for wherever one is offered. `toFoot`: the way to the act's boss is open.
+ * Gives the cards that are to be laid out unseen by now (rehearsed.tsx).
+ */
+export function useHuntReady(o: PgObs | null, toFoot: boolean): PgObs["run"]["deck"] {
   const { it } = useLater(DEEP);
+  const [laid, lay] = useState<PgObs["run"]["deck"]>([]);
   const water = it === null || o === null ? null : it.nextWater(o, toFoot);
   const cards = [...new Set(o?.run.deck.map((c) => c.card as string))].join(" ");
-  useEffect(() => (it === null || water === null ? undefined : inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" "))], it.cardWindowsLeft())), [it, water, cards]);
+  useEffect(() => {
+    if (it === null || o === null || water === null) return;
+    const fresh = it.unseen(o.run.deck);
+    const drawn = it.drawnOnce(fresh);
+    const away: Thing = () => (drawn() ? lay([]) : false);
+    const end = inTurn([...it.huntReady(water), ...it.cardWindowsLeft(cards.split(" ")), ...fresh.map((c) => () => lay((now) => [...now, c])), away], it.cardWindowsLeft());
+    return () => (end(), lay([]));
+  }, [it, water, cards]);
+  return laid;
 }

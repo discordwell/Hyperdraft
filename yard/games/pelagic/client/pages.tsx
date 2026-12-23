@@ -13,6 +13,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useRef } from "react";
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
+import { useLater } from "../../../packages/shell/src/app/later.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { KeepsakesDrawer, RunBar, barHeight, held, lostNow } from "./bar.tsx";
@@ -22,6 +23,7 @@ import { DRESS } from "./dress.tsx";
 import { Ended } from "./ended.tsx";
 import { GangDrawer } from "./gang.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
+import { DEEP } from "./later.tsx";
 import { HerPlate } from "./plate.tsx";
 import { useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
@@ -56,7 +58,8 @@ function Run(props: Dressed) {
   const o = pageObs(props.model);
   const layer = layerOf(props.model);
   const open = stopsOpen(props.model.legal);
-  useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
+  const laid = useHuntReady(o, layer.map?.stops.some((s) => s.kind === "last" && open[s.id] !== undefined) === true);
+  const Rehearsed = useLater(DEEP).it?.Rehearsed;
   if (o === null) return null;
   const body = bodyOf(props.dress, props.box, o);
   const { now, hp } = held(props.model, o);
@@ -64,6 +67,7 @@ function Run(props: Dressed) {
   const page = { x: 0, y: 0, w: body.w, h: body.h - (props.box.form === "phone" ? footTaken(props.model, props.box) : 0) };
   return (
     <>
+      {Rehearsed !== undefined && laid.length > 0 && <Rehearsed cards={laid} box={props.box} />}
       <RunBar m={props.model} box={props.box} send={props.send} dress={props.dress} {...(layer.map === undefined ? {} : { her: null })} />
       <div data-region="run" style={{ ...at(body), isolation: "isolate" }}>
         {layer.map !== undefined && <Slope key={o.run.act} map={layer.map} open={open} act={o.run.act} foot={o.foot} rect={page} inside={page} level={levelOf(props.model.shell.settings.motion)} lost={lostNow(props.model)} {...(props.box.form === "phone" ? {} : { plate: (at) => <HerPlate hp={hp} max={now.run.maxHp} at={{ x: at.x, y: at.y + 34 }} small /> })} />}
