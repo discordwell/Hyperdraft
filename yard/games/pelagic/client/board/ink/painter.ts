@@ -25,13 +25,17 @@ const LONGEST = 4;
 
 /** A card in an arm, or over her, and the colours it goes in as. */
 export type InArm = { readonly card: number; readonly as: readonly Colour[] };
+/** One of hers in an arm. `wild`: it has no colour of its own, so what it does is picked, and can be picked again until the ink is made (`picked`, null: not yet). */
+export type Given = InArm & { readonly wild: boolean; readonly picked: Colour | null };
 /** What the page knows: how many cards the next ink takes, whether she takes none now, the cards in her arms, and the card held. */
 export type Told = {
   readonly takes: number;
   /** She takes none now: inked already, or too few cards in the hand. */
   readonly asleep: boolean;
-  readonly arms: readonly InArm[];
-  /** The card held: its colours (none: she picks one), and whether it is over her and as what. */
+  readonly arms: readonly Given[];
+  /** The choice of a card in an arm that the pointer is on. */
+  readonly look: { readonly card: number; readonly colour: Colour } | null;
+  /** The card held: its colours (none: she picks one), and whether it is over her and as what: one of no colour that is on no choice, as all three. */
   readonly held: { readonly card: number; readonly clouds: readonly Colour[]; readonly over: boolean; readonly as: readonly Colour[] } | null;
 };
 
@@ -51,11 +55,23 @@ export function orbsAt(slot: Slot, m: Measure): readonly (Pt & { readonly c: Col
   return COLOURS.map((c, i) => ({ c, r, x: first + i * step, y: Math.max(r * 1.2, slot.y - slot.h / 2 - r * 0.35) }));
 }
 
+/** The same for a card in arm `i` of `n`: as large while its colour is still to be picked, small at the head of its card once it is. */
+export function gemsAt(n: number, m: Measure, i: number, open: boolean): readonly (Pt & { readonly c: Colour; readonly r: number })[] {
+  const slot = armSlot(n, m, i);
+  // Over the middle of its card, or two of these stood over an empty place beside it.
+  if (open) { const all = orbsAt(slot, m); const by = Math.max(0, slot.x - all[1]!.x); return all.map((o) => ({ ...o, x: o.x + by })); }
+  const r = m.phone ? 13 / m.k : 14;
+  return COLOURS.map((c, j) => ({ c, r, x: slot.x + (j - 1) * r * 2.16, y: Math.max(r * 1.2, slot.y - slot.h / 2 - r * 0.3) }));
+}
+
+/** Which cards in her arms show their choices: the first with none picked, alone; else each that had a choice. */
+export const choosing = (arms: readonly Given[]): readonly Given[] => { const open = arms.find((c) => c.wild && c.picked === null); return open === undefined ? arms.filter((c) => c.wild) : [open]; };
+
 /** Her arms' places, the last of them the nearest her head and the first to be filled. */
 export const armSlot = (n: number, m: Measure, i: number): Slot => slotsAt(n, m)[n - 1 - i]!;
 
 export class InkPainter {
-  told: Told = { takes: 1, asleep: true, arms: [], held: null };
+  told: Told = { takes: 1, asleep: true, arms: [], look: null, held: null };
   /** Where the held card is, in the stage's units. */
   at: Pt | null = null;
   private arms: ArmNow[] = [arm()];
@@ -68,6 +84,7 @@ export class InkPainter {
   private cards: readonly InArm[] = [];
   private wan = 0;
   private act: Act = "blue";
+  private calm = false;
   private readonly orb: Record<Colour, number> = { glow: 0, drift: 0, heat: 0 };
 
   /** The last card is let go: the arms draw in what they hold and what is over her. */
@@ -82,6 +99,7 @@ export class InkPainter {
   private tick(s: Scene): void {
     const dt = this.clock < 0 ? 0 : clamp(s.clock - this.clock, 0, 0.1);
     this.clock = s.clock;
+    this.calm = s.calm;
     const { m } = s;
     const { told } = this;
     const since = this.pour === null ? Infinity : this.clock - this.pour.at;
@@ -97,6 +115,9 @@ export class InkPainter {
     const inArms: readonly InArm[] = going ? this.pour!.cards : [...told.arms, ...(held?.over === true && !told.asleep ? [held] : [])];
     const slots = slotsAt(n, m);
     const meant = held === null || told.asleep ? -1 : freeArm(told);
+    // An ink begun wants one card more: the arm with none asks for it, down to the hand and up again (a stranger's run, 2026-12-23: with one card of two in her arms "nothing happened and nothing said why").
+    const wants = held === null && !told.asleep && !going && told.arms.length > 0 && told.arms.length < n ? told.arms.length : -1;
+    const asks = s.calm ? 0.6 : 0.5 - 0.5 * Math.cos(s.clock * 3.4);
     this.arms.forEach((a, i) => {
       const has = inArms[i];
       const up = going || told.asleep || comes ? 0 : 1;
@@ -110,7 +131,7 @@ export class InkPainter {
       a.low = comes ? 1 : ease(a.low, going ? 1 : told.asleep ? 0.3 - 0.3 * this.no : 0, going ? 14 : 4.2, dt);
       a.fill = ease(a.fill, a.full ? 1 : 0, a.full ? (going ? 17 : 5.5) : 14, dt);
       if (has !== undefined) a.cols = has.as.map((c) => IN_INK[c]);
-      a.lit = ease(a.lit, a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
+      a.lit = ease(a.lit, i === wants ? 0.45 + 0.55 * asks : a.full || held === null || told.asleep ? 0 : i === meant ? 1 : 0.3, 12, dt);
       a.told = ease(a.told, i === meant && !a.full ? 1 : 0, 12, dt);
       if (i === meant && held !== null) a.deeds = held.clouds.length === 0 ? COLOURS : held.clouds;
       const slot = slots[n - 1 - i]!;
@@ -119,7 +140,7 @@ export class InkPainter {
         const d = { x: this.at.x - slot.x, y: this.at.y - slot.y };
         const k = Math.min(1, (i === meant ? 46 : 12) / Math.max(1, Math.hypot(d.x, d.y)));
         Object.assign(to, { x: d.x * k, y: d.y * k });
-      }
+      } else if (i === wants && !s.calm) Object.assign(to, { x: 9 * asks, y: 26 * asks });
       a.lean.x = ease(a.lean.x, to.x, 13, dt);
       a.lean.y = ease(a.lean.y, to.y, 13, dt);
       a.pts = reach(n - 1 - i, n, m, slot, this.doing(a));
@@ -128,7 +149,7 @@ export class InkPainter {
     const off = held !== null && told.asleep && held.over;
     if (off && this.no < 0.05) this.noAt = this.clock;
     this.no = ease(this.no, off ? 1 : 0, 14, dt);
-    for (const c of COLOURS) this.orb[c] = ease(this.orb[c], held?.over === true && held.clouds.length === 0 && held.as[0] === c ? 1 : 0, 16, dt);
+    for (const c of COLOURS) this.orb[c] = ease(this.orb[c], held?.over !== true || held.clouds.length > 0 || !held.as.includes(c) ? 0 : held.as.length === 1 ? 1 : 0.4, 16, dt);
     // The scene gathers it from here on (scene.ts `ink`).
     this.full = ease(this.full, going ? 0 : inArms.length / n, 7, dt);
     this.wild = ease(this.wild, held !== null && held.clouds.length === 0 && !told.asleep ? 1 : 0, 13, dt);
@@ -182,18 +203,36 @@ export class InkPainter {
     });
   }
 
-  /** Over the cards that stand in her arms: each arm's end round its card's corner, and what that card will do. */
+  /** What a card goes into the ink as, on a drop of it. */
+  bead(g: G, c: Colour, at: Pt, r: number): void {
+    choice(g, this.act, c, at, r, 0, 1, 1, this.calm ? 0.6 : this.clock);
+  }
+
+  /** Over the cards that stand in her arms: each arm's end round its card's corner, and what that card will do; of one with no colour of its own the three it may do, the one picked lit. */
   front(g: G, m: Measure): void {
     const { act } = this;
     if (this.pour !== null) return;
     const n = this.arms.length;
+    const { look } = this.told;
+    const picks = this.told.held === null ? choosing(this.told.arms) : [];
+    const after: (() => void)[] = [];
     this.told.arms.forEach((c, i) => {
       const a = this.arms[i];
       if (a === undefined || !a.full || a.pts.length === 0) return;
       const slot = armSlot(n, m, i);
       limb(g, act, a.pts, { up: clamp(a.up), clock: this.clock, side: slot.side, tint: a.fill > 0.02 ? { cols: a.cols, fill: a.fill } : null, from: FRONT, wan: this.wan });
+      if (picks.includes(c)) {
+        const open = c.picked === null;
+        // Over every card: the row of one still open reaches over the next.
+        after.push(() => gemsAt(n, m, i, open).forEach((q, j) => {
+          const on = look?.card === c.card && look.colour === q.c ? 1 : !open ? (q.c === c.picked ? 0.8 : 0) : this.calm ? 0.35 : 0.25 + 0.25 * Math.sin(this.clock * 3.4 - j * 1.1);
+          choice(g, act, q.c, q, q.r, on, 1, a.fill * (open || on > 0 ? 1 : 0.62), this.clock);
+        }));
+        return;
+      }
       const r = m.phone ? 12 / m.k : 17;
       c.as.forEach((x, j) => choice(g, act, x, { x: slot.x - slot.side * (slot.w * 0.45 - j * r * 1.9), y: slot.y - slot.h * 0.47 }, r, 0.2, 1, a.fill, this.clock));
     });
+    for (const draw of after) draw();
   }
 }
