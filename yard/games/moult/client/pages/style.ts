@@ -435,12 +435,12 @@ const DECK = `
 .m-end-how h1 { font-size: calc(92 * var(--u)); line-height: 1; }
 .m-end-how p { text-align: left !important; }
 .m-where { margin-top: calc(6 * var(--u)); font-size: max(15px, calc(29 * var(--u))); line-height: 1.25; text-wrap: balance; }
-.m-numbers { display: grid; grid-template-columns: repeat(4, auto) 1.9fr; border: solid ${INK.line}; border-width: 1.5px 0; }
-.m-numbers > div { padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); border-left: 1.5px solid ${INK.line}; }
+.m-numbers { display: flex; border: solid ${INK.line}; border-width: 1.5px 0; }
+.m-numbers > div { flex: 1 0 auto; padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(12 * var(--u)); border-left: 1.5px solid ${INK.line}; }
 .m-numbers > div:first-child { border-left: none; padding-left: 0; }
 .m-numbers b { display: block; font-family: var(--font-display); font-weight: 700; font-size: calc(50 * var(--u)); line-height: 1; }
 .m-numbers span { font-size: max(13px, calc(21 * var(--u))); line-height: 1.2; white-space: nowrap; }
-.m-numbers [data-blow] { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(18 * var(--u)); }
+.m-numbers [data-blow] { flex: 1.9 1 0; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: calc(18 * var(--u)); }
 .m-numbers [data-blow] b { color: ${INK.lobster}; font-size: calc(78 * var(--u)); }
 .m-numbers [data-blow] span { white-space: normal; }
 .m-numbers small { display: block; margin-top: calc(4 * var(--u)); font-size: .92em; color: ${INK.umber}; }

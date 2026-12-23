@@ -92,7 +92,6 @@ ${P} .m-end-side { left: 14px; top: 8px; bottom: 8px; width: 412px; gap: 6px; }
 ${P} .m-end-how { column-gap: 14px; }
 ${P} .m-end-how h1 { font-size: 30px; }
 ${P} .m-where { margin-top: 0; }
-${P} .m-numbers { grid-template-columns: repeat(4, auto) 1fr; }
 ${P} .m-numbers > div { padding: 3px 8px 5px; }
 ${P} .m-numbers b { font-size: 24px; }
 ${P} .m-numbers span { white-space: normal; line-height: 1.05; display: block; }

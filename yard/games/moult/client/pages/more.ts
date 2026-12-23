@@ -16,8 +16,8 @@ import { jarShelf } from "../../mechanics/things.ts";
 import type { Shape } from "../engine.tsx";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
-/** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what. */
-export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null } | null };
+/** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what; who stood there as she died, that one first; and whether she wore any Shell. */
+export type Last = { readonly fight: string; readonly turn: number; readonly went: boolean; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null } | null; readonly stood: readonly string[]; readonly worn: boolean };
 export type Paid = { readonly gold: number; readonly jars: readonly string[]; /** The health a won fight gave back. */ readonly healed: number };
 export type More = {
   readonly jars: readonly Jar[];
@@ -50,8 +50,10 @@ function lastOf(run: RunState): Last | null {
   if (at === null || fight === undefined) return null;
   const by = at.result === "victory" ? undefined : tallyOf(run)?.by;
   const foe = by === undefined ? undefined : game.content.enemies[by.foe as never];
+  const first = by === undefined || foe === undefined ? [] : [by.foe], stood = [...(at.result === "victory" ? [] : (tallyOf(run)?.stood ?? first))], struck = stood.indexOf(first[0] ?? "");
   return {
     fight: fight.name, turn: at.turns, went: run.flags.includes(LEFT.alive), foes: fight.enemies.map((e) => e.enemy as string),
+    stood: struck < 0 ? stood : [...first, ...stood.filter((_, i) => i !== struck)], worn: (((run.mech?.[MOULT] ?? {}) as { readonly wore?: number }).wore ?? 0) > 0,
     by: by === undefined || foe === undefined ? null : { foe: by.foe, name: foe.name, move: by.move === null ? null : (foe.pattern.actions.find((a) => a.id === by.move)?.name ?? null) },
   };
 }

@@ -16,6 +16,7 @@ import { groundOf } from "../stage/scene.ts";
 import { faceOf } from "../table.tsx";
 import { featsOf } from "./feats.ts";
 import type { Stands } from "./figures.tsx";
+import { Fallen } from "./fallen.tsx";
 import { Before, Figures, beast, painted } from "./figures.tsx";
 import type { Last } from "./more.ts";
 import { moreOf } from "./more.ts";
@@ -46,10 +47,10 @@ export function Ending(props: Props) {
   const deck = o?.run.deck ?? [];
   const relics = o?.run.relics ?? [];
   const foes = last?.foes ?? [], ground = groundOf({ enemies: foes.map((enemy) => ({ enemy })) } as never);
-  const figures = standing(won, last?.by?.foe ?? null, tally?.cast ?? null), piles = pilesOf(deck);
+  const figures = won ? victor(tally?.cast ?? null) : [...down(last?.worn === true), ...(last?.stood ?? []).map(beast)], piles = pilesOf(deck);
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
-      <Picture figures={figures} field={fieldOf(ground)} ground={ground} at={frontAt(props.box)} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * (phone ? 1 : u)} stand={(of, room) => (of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={won ? 1 : 0} room={room} /> : <Figures of={of} room={room} />)} />
+      <Picture figures={figures} field={fieldOf(ground)} ground={ground} at={frontAt(props.box)} k={phone ? 0.5 : 1} clear={(phone ? 12 : 40) * (phone ? 1 : u)} stand={(of, room) => (!won ? <Fallen her={of.find((f) => f.of === "her")} foes={of.filter((f) => f.of !== "her")} room={room} /> : of.length === 2 ? <Before front={of[0]!} behind={of[1]!} side={1} room={room} /> : <Figures of={of} room={room} />)} />
       <div className="m-end-side">
         <section className="m-end-how">
           <h1>{won ? "Won" : "Dead"}</h1>
@@ -84,25 +85,23 @@ export function lineOf(won: boolean, last: Last | null, far: string): string {
   return by.move === null ? `${by.name}. You died on turn ${turn}, ${far}.` : `${by.name}: ${by.move}. You died on turn ${turn}, ${far}.`;
 }
 
-/** Whoever is in front, and who is behind: she on the ground and what killed her over her, or she on her feet and the cast she had last. */
-function standing(won: boolean, foe: string | null, cast: Tally["cast"]): readonly Stands[] {
-  if (won) return [...painted("her", "hero/idle"), ...(cast === null ? [] : painted("cast", cast === "stands" ? "cast/stand" : "cast/fallen"))];
-  const down = ["hero/soft-down", "hero/soft-hurt"].map((key) => painted("her", key)).find((of) => of.length > 0) ?? [];
-  return [...down, ...(foe === null ? [] : [beast(foe)])];
-}
+/** She on her feet, and behind her the cast she had last. */
+const victor = (cast: Tally["cast"]): readonly Stands[] => [...painted("her", "hero/idle"), ...(cast === null ? [] : painted("cast", cast === "stands" ? "cast/stand" : "cast/fallen"))];
+/** She on the ground, as the fight left her: in what Shell she wore, mostly none. */
+const down = (worn: boolean): readonly Stands[] => painted("her", worn ? "hero/down" : "hero/soft-down");
 
-/** What the run comes to, side by side; the hardest blow last and largest, with the one there is to beat. */
+/** What the run comes to, side by side: nothing there was none of. The hardest blow last and largest, with the one there is to beat. */
 function Numbers(props: { readonly tally: Tally; readonly feats: ReturnType<typeof featsOf> }) {
   const { blow, ...tally } = props.tally, { best, was } = props.feats;
-  const cell = (n: number, one: string, many: string): ReactNode => <div key={many}><b>{n}</b><span>{n === 1 ? one : many}</span></div>;
+  const cell = (n: number, one: string, many: string): ReactNode => n > 0 && <div key={many}><b>{n}</b><span>{n === 1 ? one : many}</span></div>;
   const beat = was.n === 0 ? "" : blow.n < best.n ? `Your hardest is ${best.n}${withCard(best)}` : `Your hardest yet${was.n < blow.n ? `: it was ${was.n}` : ""}`;
   return (
     <div className="m-numbers" data-region="beat">
-      {cell(tally.fights, "fight won", "fights won")}
+      <div><b>{tally.fights}</b><span>{tally.fights === 1 ? "fight won" : "fights won"}</span></div>
       {cell(tally.turns, "turn", "turns")}
       {cell(tally.moults, "moult", "moults")}
       {cell(tally.might, "Might at once", "Might at once")}
-      <div data-blow=""><b>{blow.n}</b><span>hardest blow{withCard(blow)}{beat !== "" && <small>{beat}</small>}</span></div>
+      {blow.n > 0 && blow.card !== null && <div data-blow=""><b>{blow.n}</b><span>hardest blow{withCard(blow)}{beat !== "" && <small>{beat}</small>}</span></div>}
     </div>
   );
 }

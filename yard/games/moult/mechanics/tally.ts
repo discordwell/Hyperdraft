@@ -17,6 +17,8 @@ export type Tally = {
   readonly cast: "stands" | "lies" | null;
   /** Whose blow she died of, and the move it was. */
   readonly by?: { readonly foe: string; readonly move: string | null };
+  /** Who still stood as she died; a run that ended before 2026-12-23 does not say. */
+  readonly stood?: readonly string[];
   /** What she had as the last fight ended, before it paid, and the stop it was at. */
   readonly had?: Had & { readonly stop: string | null };
 };
@@ -100,6 +102,7 @@ export function withTally(inner: Mechanic): Mechanic {
             fights: was.fights + (es.enc.outcome === "victory" ? 1 : 0), turns: was.turns + es.enc.turn, moults: was.moults + moults,
             might: Math.max(was.might, now.might), blow: harder(was.blow, now.blow),
             cast: stand !== null ? "stands" : cast > 0 ? "lies" : null, had, ...(now.by === undefined ? {} : { by: now.by }),
+            ...(es.enc.outcome === "victory" ? {} : { stood: es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.enemy as string) }),
           } satisfies Tally,
         } as unknown as Json;
       },
