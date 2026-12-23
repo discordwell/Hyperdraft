@@ -19,6 +19,12 @@ import type { Table } from './useTable';
 import { agreed, changeAt, diesByDefault, fatesOf, zoneOf } from './kit/compare';
 import { NONE, TABLE, answer, can, endMoveOf, hasThings, isUse, loneOf, marksOnly, openTo, place, question, refusalOf, refusedAt, replying, standingOf, stopOf, takenUp, tapOf, thing, waysOf, type Hold, type Question, type Spot } from './kit/acting';
 
+/** All that is still being shown is what the person's own last move did: nobody has to see that out to make the next. */
+const ownIsTold = ({ page, yours, busy, lookingBack, step, steps }: Table): boolean => {
+  const rest = steps.slice((step?.n ?? 0) + 1);
+  return page?.turn === 'you' && !yours && !busy && !lookingBack && rest.some((s) => s.by === 'you') && rest.every((s) => s.by !== 'foe');
+};
+
 /** px a thing let go beside what it can be aimed at still finds it: a fingertip, or the gap between two units. */
 const NEAR = { finger: 34, mouse: 14 };
 const REST_MS = 60; // the pointer has come to rest: ask what the move would do
@@ -684,6 +690,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       press.pulled = true;
       clearTimeout(timer);
       if (s.by === 'drag' && s.table.yours && !s.sent) return; // else what is held is the last move's
+      if (press.id !== null && ownIsTold(s.table) && s.table.page!.moves.some((m) => can(m) && m.source === press.id)) s.table.skip(); // and comes along
       // On a phone a finger slides along the hand to look through it, and up out of it, even at a flat angle, to take the card.
       // However it went, once it is out of the hand it has one: the card it came from in a straight line, or else the one it had come to.
       if (press.touch && press.hand) press.way.points.push({ x, y });

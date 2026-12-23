@@ -18,9 +18,9 @@ Debt on a Trader makes it the one to kill. Put it where killing is hard, on one 
 
 ## When it is decided
 
-Late. Whoever had more Capital or more Attack on the floor at the start of the fourth turn won barely more often than the other; from the seventh on the one ahead won two of three. So do not spend everything for a lead on turn three, and do not give up a match behind on turn five.
+Late. Whoever had more Capital or more Attack on the floor at the start of the third turn won barely more often than the other; from the sixth on the one ahead won two of three. So do not spend everything for a lead on turn two, and do not give up a match behind on turn four.
 
-Of all Capital lost, half goes to attacks, a sixth to the bill and a sixth to the Debt of Traders that died. The last two you can read beforehand.
+Of all Capital lost, half goes to attacks, a fifth to the bill and a sixth to the Debt of Traders that died. The last two you can read beforehand.
 
 ## Reading the other side
 
