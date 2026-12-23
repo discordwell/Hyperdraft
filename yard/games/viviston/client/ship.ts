@@ -37,6 +37,8 @@ export type Told = {
   readonly lamps?: readonly { readonly x: number; readonly on: number }[];
   /** A hand has one of her containers: how far out of its rack, 0 to 1, and rolled how far, in turns. It stays as it was told last. */
   readonly handled?: { readonly box: string; readonly out: number; readonly roll: number };
+  /** These of her containers turn gold where they lie: 1 when the light has gone all over it, and it settles until 4. All that are not named are as they are painted. It stays as it was told last. */
+  readonly golden?: Readonly<Record<string, number>>;
   /** How far she opens her mouth, 0 shut to 1. It stays as it was told last. */
   readonly gapes?: number;
 };
