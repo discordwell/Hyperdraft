@@ -36,6 +36,10 @@ turn sooner. Health against strength, which are unlike things, so no sum answers
 Shell, Moult, Might, Soft, limb, cast, Cracked, Numb, Leaking. A card never explains a word it uses. Cards say what they do in as
 few words as they can: "Deal 14 damage. Might counts three times."
 
+**Silence is the default.** A line stays only if it tells the player something true that they need or want and cannot see: a name, a
+rule, a cost, a choice, a fact of the plot. If its only work is to sound, it goes. And a thing whose reason cannot be given in one
+plain sentence is changed or cut; no words are added to explain it.
+
 Names and lines are things a person in this place would really say or hold or do. Real anatomy, real behaviour, armourer's and
 fishmonger's and kennel words. No puns, no alliteration for its own sake, nothing solemn, nobody wise. Ask what another copy of
 you would write first, and write something else. **Never** dreams or light, nor lanterns, memory, echoes, whispers, tides,
@@ -61,7 +65,8 @@ than she was. He wants to be too big for anyone ever to hit him again, and like 
 shell. He cannot kill big things. She can. **Whatever boss she breaks, he is wearing it an act later. She has been doing his
 shopping.** He calls her ma'am, and his advice about her guard is correct.
 
-**The King** is the size of a cathedral and is due to cast this week. By law his champion stands inside the door while he is soft.
+**The King** is the size of a cathedral and casts in six weeks, which is the road: 45 stops, a stop
+a day. By law his champion stands inside the door while he is soft.
 
 - **Act 1, Hanger Wood.** Steep beechwood on chalk, hunting country, where dealers buy plate by the cartload.
 - **Act 2, Hasp.** A town of four hundred rented rooms, thick walls and good locks, let by the three days to people who need to cast.
