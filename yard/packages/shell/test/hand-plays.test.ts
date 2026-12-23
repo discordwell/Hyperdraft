@@ -7,7 +7,7 @@ import type { ActionKey } from "../src/game.ts";
 import { handKey, handNow, takeHandKeys } from "../src/ui/hand/now.ts";
 import { NARROW_LEAST, layHand } from "../src/ui/hand/lay.ts";
 import type { HandCard, Marks, Place, Spot, Then } from "../src/ui/hand/plays.ts";
-import { ARROWS, NO_MARKS, TABLE, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
+import { ARROWS, NO_MARKS, TABLE, asksWhich, cardPlace, dropCard, enterCard, lifts, oneKey, onlySaid, outcome, placeThatWay, plays, pressCard, pressSpot, spotUnder, spotsOf, standing } from "../src/ui/hand/plays.ts";
 
 const key = (s: string) => s as ActionKey;
 const HAND = { x: 100, y: 600, w: 800, h: 180 };
@@ -37,6 +37,21 @@ const OPEN = [520, 100] as const;
 const ON_E2 = [800, 350] as const;
 const IN_HAND = [500, 700] as const;
 const NOWHERE = [500, 10] as const;
+
+// A stranger let go of a card beside a foe, one of two: it went back up, and nothing said why (2026-12-23).
+describe("a card let go beside the places it can go to", () => {
+  const asks = (c: Playable, [x, y]: readonly [number, number]) => { const over = spotUnder(spots(c), HAND, GROUND, x, y); return asksWhich(spots(c), over, dropCard(c, spots(c), over, REST)); };
+
+  it("is asked which it is meant for where there are several, and nowhere else", () => {
+    const either = card([["k1", "e1"], ["k2", "e2"]]);
+    expect(letGo(either, ...OPEN)).toMatchObject({ t: "up" });
+    expect(asks(either, OPEN)).toBe(true);
+    expect(asks(either, ON_E2)).toBe(false);
+    expect(asks(either, IN_HAND)).toBe(false);
+    expect(asks(card([["k1", "e1"]]), OPEN)).toBe(false);
+    expect(asks(card([["k1", TABLE]]), OPEN)).toBe(false);
+  });
+});
 
 // The rule a game with a second use for its cards needs (ask pelagic2, 2026-12-22): a card too dear to play is still ink.
 describe("a card that can't be played and has somewhere to go", () => {
