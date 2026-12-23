@@ -88,6 +88,7 @@ export const own: OwnPlan = {
   from: Object.fromEntries(under!.holds!.map((h) => [String(h.relic), "Beat Old No, at the end of the undercity. He holds one of three, not the same one every run."])),
   opens: [offer("blessings", { note: `After your first fight. ${note}` })],
   stops: {
+    first: { offers: [offer("blessings", { acts: ACTS.filter((a) => a > 1 && a < PUMP_ACT) })] },
     rest: {
       offers: atRests,
       gives: [

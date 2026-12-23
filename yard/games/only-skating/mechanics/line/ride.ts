@@ -218,6 +218,7 @@ const keepsAll = (s: LineState): boolean => s.riding === "lastRail" || s.keepBlo
 export function lineTurnStart(es: EncSim, s: LineState): void {
   const t = lineTuning(es.game);
   s.wipedOut = false;
+  s.keeps = false;
   // Her Block is what the turn's start has left of it.
   if (es.enc.turn > 1 && !keepsAll(s) && holds(es, "unbending_plate")) partDid(es, "unbending_plate", es.enc.player.block);
   if (es.enc.turn === 1) {

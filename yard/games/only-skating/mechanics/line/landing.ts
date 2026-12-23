@@ -322,6 +322,7 @@ export function deal(es: EncSim, s: LineState, foe: number): Landing {
   // (T5 r7 finding 5; core `loseHp` takes nothing once the fight has an outcome).
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   let left = l.deals;
+  s.keeps = keepsDown(es, s);
   for (const uid of carryOrder(es, foe as EnemyUid)) {
     if (left <= 0 || es.enc.outcome !== null) break;
     if (enemyByUid(es, uid) === null) continue;
