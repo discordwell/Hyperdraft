@@ -40,6 +40,8 @@ export type Road = {
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
   /** The most lights the lantern has had. */
   readonly best: number;
+  /** How many lights the shops have bought: they hang on the trader's rail. Missing before the first. */
+  readonly sold?: number;
 };
 
 export const newRoad: Road = { seen: { act: 0, row: -1 }, done: [], omens: [], way: [], best: 0 };
@@ -463,7 +465,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
     if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
     gainGold(sim, got.gold);
     // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
-    return { ...(r as Lantern), lit: litIn(r) - 1, last: litIn(r) > 1 ? "kept" : "out", road: { ...roadIn(r), seen: shown(run, r) } };
+    return { ...(r as Lantern), lit: litIn(r) - 1, last: litIn(r) > 1 ? "kept" : "out", road: { ...roadIn(r), seen: shown(run, r), sold: (roadIn(r).sold ?? 0) + 1 } };
   }
   const here = choiceHere(run, r);
   if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {

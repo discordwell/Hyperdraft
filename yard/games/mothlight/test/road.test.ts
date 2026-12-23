@@ -430,7 +430,7 @@ it("a shop buys one light after another at its price, says what the next fight t
       state = after;
     }
     expect(sells(state)).toBeUndefined();
-    // What the light had shown of the way stays shown.
-    expect(roadOf(state.run).seen).toEqual(seen);
+    // What the light had shown of the way stays shown, and every light sold hangs on the trader's rail.
+    expect(roadOf(state.run)).toMatchObject({ seen, sold: 6 });
   }
 });
