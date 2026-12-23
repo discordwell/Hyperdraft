@@ -18,6 +18,7 @@ import { viewOf } from "../mechanics/moult.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { beastOf } from "./stage/beasts.ts";
 import { reachOf, tallOf } from "./stage/outline.ts";
+import { phoneLayout } from "./stage/phone.tsx";
 import { CAST_AT } from "./stage/told.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
 
@@ -103,6 +104,7 @@ const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readon
  * is all of the window: the hand lies on its ground.
  */
 export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly EnemyView[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
+  if (box.form === "phone") return phoneLayout(box, foes, began(enc.case.id as string));
   const { w: W, h: H } = box.size;
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };

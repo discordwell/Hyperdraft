@@ -11,6 +11,7 @@ import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
+import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand } from "../../../packages/shell/src/ui/hand/Hand.tsx";
@@ -44,6 +45,7 @@ import type { BeastsView } from "../mechanics/beasts.ts";
 import type { Going, Question } from "./stage/Give.tsx";
 import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
+import { PhoneCard, PhoneLook, PhoneSheet, phoneJars, phoneSpots } from "./stage/phone.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
 
@@ -213,6 +215,7 @@ function Glue(props: { readonly w: number; readonly h: number }) {
 function InHand(props: { /** It is marked, to be given: what it says so. */ readonly goes?: string | null; /** A foe has glued it into her hand. */ readonly glued?: boolean; readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState }) {
   const { card, spot, state } = props, words = props.goes ?? (state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : null);
   const cant = card.answer === undefined && !state.playable && card.face.cost !== null;
+  if (useForm() === "phone") return <PhoneCard {...props} />;
   return (
     <Lifts up={words !== null} by={[0, props.goes != null ? -14 : -9]}>
     <span data-then={props.peek ?? undefined} data-goes={props.goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block" }}>
@@ -272,7 +275,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const v = m.view?.encounter ?? null;
   // Until the replay has folded the fight's start in (a step that cuts to the fight through another cut: a day ends,
   // then its first fight), nothing of it is dealt: no enemy stands, the hand is empty and the numbers are blank.
-  const enemies = standing(enc, v);
+  const enemies = standing(enc, v), phone = box.form === "phone";
   const l = layoutOf(box, enc, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
@@ -307,9 +310,9 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // One thrown is out of its place at once.
   const kept = encounterOf(m.obs)?.rack ?? [];
   const rack = (enc.rack ?? []).filter((r) => m.obs === o || kept.some((k) => k.card.uid === r.card.uid));
-  const jars = rackPlaces(l.rack);
+  const jars = phone ? phoneJars(l.rack) : rackPlaces(l.rack);
   const jarred = new Map(rack.map((r) => [r.card.uid as unknown as number, r.favor as unknown as string]));
-  const spots = handSpots(cards.length, l.hand.w, box.form === "phone");
+  const spots = phone ? phoneSpots(cards.length, l.hand) : handSpots(cards.length, l.hand.w, false);
   const heldUid = inHand === undefined ? m.aim : inHand;
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const beasts = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts;
@@ -325,6 +328,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const large = (card: HandCard, state: CardState) => {
     // Picked up, it stands in its row, and what stands over the row can be read.
     const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
+    if (phone) return <PhoneLook box={box} card={card} state={state} jar={jar >= 0} />;
     if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
     const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
     if (m.aim === card.uid || spot === undefined) return null;
@@ -344,6 +348,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <style>{`${LIFTS_CSS} ${GIVE_CSS} ${NEXT_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
+      {phone && <PhoneSheet box={box} foes={enemies.length} />}
       <RunBar
         style={{ ...at(l.bar) }}
         {...(dress === null ? {} : { dress: dress.bar(o), middle: dress.middle?.(o) })}

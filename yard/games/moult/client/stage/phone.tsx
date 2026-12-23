@@ -7,7 +7,8 @@
 // table or a foe, plays it. What a pointer learns by pointing, a finger learns by holding.
 //
 // Held upright, from the top: the foes, her Shell and Moult beside herself, the hand in two rows, and energy, UNDO and
-// END TURN along the foot. The shell gives an upright window no page yet ("Turn the phone."), so nobody sees this one.
+// END TURN along the foot. Ready and switched off: it waits for the shell to give an upright window a page (its
+// layout/screens.ts `boxOf` says "Turn the phone."), and for the map, the shop, the event and the reward to have one.
 
 import type { CSSProperties, ReactNode } from "react";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
