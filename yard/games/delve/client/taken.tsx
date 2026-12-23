@@ -9,7 +9,7 @@ import type { Beat, Committed, MotionLevel } from "../../../packages/shell/src/g
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { useLively } from "./lively.ts";
 import type { DelveObs, Model, Shape, Took } from "./shape.tsx";
-import { CONTROL, ZONE } from "./shape.tsx";
+import { CONTROL, VALUE, ZONE, keepsakeArt } from "./shape.tsx";
 
 /** How long a thing taken flies, how much later the second of a pair leaves, and how long the page stands once it has landed: ms at Normal. */
 export const TAKE = { ms: 380, apart: 70, lands: 90 } as const;
@@ -65,19 +65,29 @@ const from = (took: Took): readonly (Element | null)[] =>
 /** What is offered beside it, each a thing of its own, and the button that passes them. */
 const LEFT = [`[data-zone="${ZONE.reward}"]>*`, `[data-region="options"]>*`, `[data-move-on="skip"]`].map((s) => `${REWARD} ${s}`).join(", ");
 
+type Goal = { readonly x: number; readonly y: number; readonly h: number; /** What answers as it lands there. */ readonly answers: Element | null };
+
+/** Where what was taken goes: a card into the deck, a keepsake to the next place in the row of those she carries, which the first one opens beside her gold. */
+function goalOf(took: Took): Goal | null {
+  const deck = document.querySelector(`[data-control="${CONTROL.deck}"]`), more = document.querySelector("[data-relic-more]"), row = document.querySelector("[data-keepsakes]"), gold = document.querySelector(`[data-value-of="${VALUE.gold}"]`);
+  const el = took.relic === null ? deck : (more ?? row ?? gold), r = el?.getBoundingClientRect();
+  if (el == null || r === undefined) return null;
+  return took.relic === null || el === more ? { x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, answers: el } : { x: r.right + r.height, y: r.top + r.height / 2, h: r.height, answers: null };
+}
+
 /** Sends what was taken on its way, on the page it was offered on. The run bar's own place for it answers as it lands. */
 export function Taken(props: { readonly model: Model }): null {
   const took = props.model.took ?? null, lively = useLively(), pace = speedFactor[useSnap().shell.settings.speed];
   useLayoutEffect(() => {
     if (took === null || !lively) return;
-    const into = document.querySelector(took.relic === null ? `[data-control="${CONTROL.deck}"]` : "[data-relic-more], [data-keepsakes]") ?? document.querySelector(`[data-control="${CONTROL.deck}"]`);
+    const to = goalOf(took);
     const app = document.querySelector<HTMLElement>('[data-region="app"]'), things = from(took).filter((el) => el !== null);
-    if (into === null || app === null || typeof into.animate !== "function") return;
-    const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, to = into.getBoundingClientRect(), runs: Animation[] = [];
+    if (to === null || app === null || typeof app.animate !== "function") return;
+    const k = app.offsetWidth === 0 ? 1 : app.getBoundingClientRect().width / app.offsetWidth, runs: Animation[] = [];
     const run = (el: Element, frames: Keyframe[], o: KeyframeAnimationOptions) => runs.push(el.animate(frames, { fill: "both", ...o, duration: Number(o.duration) * pace, delay: (o.delay ?? 0) * pace }));
     things.forEach((el, i) => {
-      const r = el.getBoundingClientRect(), dx = (to.left + to.width / 2 - r.left - r.width / 2) / k, dy = (to.top + to.height / 2 - r.top - r.height / 2) / k;
-      const small = Math.max(0.08, to.height / r.height), turn = dx < 0 ? -9 : 9;
+      const r = el.getBoundingClientRect(), dx = (to.x - r.left - r.width / 2) / k, dy = (to.y - r.top - r.height / 2) / k;
+      const small = Math.max(0.08, to.h / r.height), turn = dx < 0 ? -9 : 9;
       (el as HTMLElement).style.zIndex = "9";
       run(
         el,
@@ -91,7 +101,7 @@ export function Taken(props: { readonly model: Model }): null {
       );
     });
     for (const el of document.querySelectorAll(LEFT)) if (!things.some((t) => el.contains(t))) run(el, [{ opacity: 1 }, { opacity: 0.12, transform: "translateY(10px)" }], { duration: LEAVE, easing: "ease-in" });
-    if (things.length > 0) run(into, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (things.length - 1) * TAKE.apart - 40, easing: "ease-out" });
+    if (things.length > 0 && to.answers !== null) run(to.answers, [{ transform: "scale(1)" }, { transform: "scale(1.35)", offset: 0.4 }, { transform: "scale(1)" }], { duration: 260, delay: TAKE.ms + (things.length - 1) * TAKE.apart - 40, easing: "ease-out" });
     // Where another choice stands on the same page next, it is drawn on the same places.
     return () => {
       for (const a of runs) a.cancel();

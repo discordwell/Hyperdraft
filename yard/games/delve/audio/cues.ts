@@ -29,6 +29,10 @@ export const SOUNDS = [
   // Bodies
   "hit.foe", "hit.wren", "hit.guarded", "guard.up", "heal", "status.rise", "status.ravenous", "status.other",
   "foe.arrive", "foe.arrive.boss", "foe.fall", "foe.flee",
+  // A blow, blow by blow (2026-12-23), asked for by the client's own beats (client/blow-sounds.ts): what winds up, what it lands with, what it lands on
+  "swing.pick", "swing.throw", "swing.light", "wind.snarl", "wind.arm", "wind.stone", "wind.shell", "wind.boss", "wind.breath",
+  "hit.light", "hit.flung", "body.stone", "body.hide", "body.shell", "body.man", "blow.deep",
+  "move.roll", "move.drag", "move.dig", "king.staff", "king.under",
   // The run
   "fight.start", "fight.won", "forge.raise", "keepsake.take", "keepsake.wake", "kit.take", "day.dawn", "act.deeper", "run.won", "run.lost",
   // Going on (2026-12-23): her steps over the map, into a place and back to the map

@@ -170,10 +170,11 @@ describe("the cue table", () => {
       if (s !== null) played.add(s);
     }
     for (const a of PAGE_KINDS) for (const b of PAGE_KINDS) if (a !== b) played.add(pageSound(a, b) ?? "ui.full");
-    // Asked for by the client's own beats: her steps over the map (client/walk.tsx) and what is taken at a reward (client/taken.tsx).
-    for (const s of ["walk.step", "card.take", "card.pass"] as const) played.add(s);
+    // Asked for by the client's own beats: her steps over the map (client/walk.tsx), what is taken at a reward (client/taken.tsx) and what the dark hears (client/heard.ts).
+    for (const s of ["walk.step", "card.take", "card.pass", "noise.heard", "noise.mark"] as const) played.add(s);
     for (const what of ["over", "press", "lift", "back", "refused"] as const) for (const kind of ["card", "control"] as const) played.add(touchSound(what, { kind, id: "settings" }) ?? "ui.full");
-    expect(SOUNDS.filter((s) => !played.has(s))).toEqual([]);
+    // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
+    expect(SOUNDS.filter((s) => !played.has(s) && !/^(swing|wind|body|move|king)\.|^hit\.(light|flung)$|^blow\.deep$/.test(s))).toEqual([]);
   });
 
   test("a press is heard by what it does where that has a sound of its own, and as a press where it has none", () => {
