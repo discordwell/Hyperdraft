@@ -32,7 +32,9 @@ import { counts, news, type Speak, reads, stand, tell as saying } from "./talk.t
 import { comes } from "./play.ts";
 import type { Moment } from "../steps/explain.ts";
 import { momentOf } from "../steps/explain.ts";
-import { lastBy } from "../steps/open.ts";
+import { lastBy } from "../steps/by.ts";
+import type { Frame } from "../steps/play.ts";
+import { stepsNow } from "../steps/play.ts";
 import { SHE_SAYS, THEY_SAY } from "../../story/said.ts";
 import { PROVOST } from "../../story/seams.ts";
 
@@ -86,7 +88,7 @@ export type Options = {
   /** Sends one of the fight's keys. */
   readonly act: (key: string) => void;
   /** Says what is pointed at, beside `at`; null: nothing. */
-  readonly tell: (what: { readonly told: Told; readonly at: Spot & { readonly r: number }; /** Its picture, where it has one. */ readonly art: string | null; /** The numbers of its words as things lie. */ readonly now: Moment } | null) => void;
+  readonly tell: (what: { readonly told: Told; readonly at: Spot & { readonly r: number }; /** Its picture, where it has one. */ readonly art: string | null; /** The numbers of its words as things lie. */ readonly now: Moment; /** What it does, step by step. */ readonly steps: readonly Frame[] | null } | null) => void;
   /** A line of teaching, over what it is about; null: none. */
   /** `shy`: only where it covers no number. It says whether it is shown. */
   readonly note: (what: { readonly text: string; readonly shy: boolean; readonly at: Spot & { readonly r: number } } | null) => boolean;
@@ -1054,7 +1056,7 @@ export class Stage {
     const it = focus ?? (this.grab !== null && lastBy() === "keys" && this.stepped?.at !== this.mouse ? this.grab.by : null);
     const told = it === null || it === this.refusal?.at ? null : this.words(v, it);
     const palm = it === null ? undefined : handOf(v, it);
-    this.o.tell(told === null || it === null ? null : { told, now: momentOf(rules, v), art: palm === undefined ? null : painted(rules.slot(palm)), at: { ...(it[0] === "x" && it.includes(".") ? (this.incoming.get(it) ?? this.mouse) : this.p(it)), r: handOf(v, it) !== undefined ? 84 * z : this.radius(it) + (foeOf(v, it) !== undefined ? 40 * z : 0) } });
+    this.o.tell(told === null || it === null ? null : { told, now: momentOf(rules, v), steps: palm === undefined ? null : stepsNow(v, palm.id), art: palm === undefined ? null : painted(rules.slot(palm)), at: { ...(it[0] === "x" && it.includes(".") ? (this.incoming.get(it) ?? this.mouse) : this.p(it)), r: handOf(v, it) !== undefined ? 84 * z : this.radius(it) + (foeOf(v, it) !== undefined ? 40 * z : 0) } });
     void rules;
   }
   /** What has to do with the thing pointed at; null: nothing is pointed at, or it concerns only itself. */

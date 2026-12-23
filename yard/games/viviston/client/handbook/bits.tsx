@@ -190,7 +190,7 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   }, [id, way, w, h, foot === undefined]);
   const pic = Math.max(0.2, Math.min(0.62, 1 - (words + size) / h));
   return (
-    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: size }}>
+    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} style={{ width: w, height: h, fontSize: size }}>
       <Organ card={{ id, way }} w={w} h={h * pic} />
       <Grip face={view} size={w * 0.18} said={w > 200} />
       {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
