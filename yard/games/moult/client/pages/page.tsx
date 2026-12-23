@@ -69,13 +69,14 @@ export const hugged = (room: Rect, shape: number, edge: number): Rect => {
 /** Motion is off: what would move is at once as it ends. */
 export const useStill = (): boolean => levelOf(useSnap().shell.settings.motion) === "off";
 
+const ALL_OF_IT = { fit: "contain", at: "50% 100%" } as const;
 type Over = (room: Room) => ReactNode;
 type Shows = { readonly picture?: string | undefined; readonly figures?: readonly Stands[]; readonly field: FieldOf; /** What they stand on, where a painter has made it. */ readonly ground?: string | null };
 /**
  * A picture in its frame: a painted one, or whoever is there, on a field; what is not painted yet as its bare drawing on
  * the vellum, in the same border. `k`: how large the frame is painted.
  */
-export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean; /** What happens over it, in the room it has. */ readonly over?: Over; /** What stands there in place of a painted picture's own sheet, `w` px wide. */ readonly acted?: ((url: string, w: number) => ReactNode) | undefined; /** How they stand in the room there is, where it is not side by side. */ readonly stand?: (of: readonly Stands[], room: Room) => ReactNode; /** A place put together out of a ground and who stands on it, in place of a picture (where.tsx). */ readonly placed?: Over | undefined }) {
+export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean; /** All of a painted one is seen and it stands at the foot of its frame: on its own ground, or, `laid`, on the act's. */ readonly foot?: "own" | "laid" | undefined; /** What happens over it, in the room it has. */ readonly over?: Over; /** What stands there in place of a painted picture's own sheet, `w` px wide. */ readonly acted?: ((url: string, w: number) => ReactNode) | undefined; /** How they stand in the room there is, where it is not side by side. */ readonly stand?: (of: readonly Stands[], room: Room) => ReactNode; /** A place put together out of a ground and who stands on it, in place of a picture (where.tsx). */ readonly placed?: Over | undefined }) {
   const { picture, figures = [], k, field, ground = null } = props;
   const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.some((f) => f.drawn) ? figures.flatMap((f) => (f.drawn ? [f] : f.pen === undefined ? [] : [{ ...f, url: f.pen }])) : [], drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
@@ -84,7 +85,7 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
   return (
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} small={k < 0.6} />}
-      {url !== undefined && !drawn && props.acted !== undefined ? props.acted(url, at.w - 2 * (24 * k - 1)) : url !== undefined ? <Painting className="m-picture" of={picture} url={url} lies={ON_FOOT} /> : drawn ? null : props.placed !== undefined ? props.placed(inside) : floor === undefined ? <div className="b-floor" data-field={field} /> : <Painting className="b-ground" url={floor} lies={ON_FOOT} />}
+      {url !== undefined && !drawn && props.acted !== undefined ? props.acted(url, at.w - 2 * (24 * k - 1)) : url !== undefined ? <>{props.foot === "laid" && <div className="b-floor" data-field={field} />}<Painting className="m-picture" of={picture} url={url} lies={props.foot === undefined ? ON_FOOT : ALL_OF_IT} /></> : drawn ? null : props.placed !== undefined ? props.placed(inside) : floor === undefined ? <div className="b-floor" data-field={field} /> : <Painting className="b-ground" url={floor} lies={ON_FOOT} />}
       {url === undefined && props.placed === undefined && <div className="m-there">{(props.stand ?? ((of, room) => <Figures of={of} room={room} />))(there, { w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear })}</div>}
       {props.over?.(inside)}
       <Border k={k} of={field} />
@@ -93,13 +94,13 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
 }
 
 /** The picture of a page of the road, beside its words. `from`: where it begins, in `--u`; on a phone in px, and `null` for not at all. */
-export function Beside(props: Pick<Shows, "picture" | "figures" | "ground"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** Its frame ends where the picture does, and nothing of it is cut. */ readonly whole?: boolean; readonly over?: Over | undefined; readonly acted?: (url: string, w: number) => ReactNode; readonly stand?: (of: readonly Stands[], room: Room) => ReactNode; readonly placed?: Over }) {
+export function Beside(props: Pick<Shows, "picture" | "figures" | "ground"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number; /** How wide its frame is for its height. A picture that is wider stands at the foot of it on the act's ground, with the bare field over it. */ readonly shape?: number; readonly over?: Over | undefined; readonly acted?: (url: string, w: number) => ReactNode; readonly stand?: (of: readonly Stands[], room: Room) => ReactNode; readonly placed?: Over }) {
   const { box, act } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), from = phone ? props.fromPhone : props.from, room = roomOf(box);
   if (from === null) return null;
   const y = (phone ? 6 : 22) * u, k = phone ? 0.5 : 0.8, wide = box.size.w - from * u - (phone ? 8 : 26) * u, tall = room.h - y - (phone ? 8 + (props.under ?? 0) : 26) * u;
-  const shape = props.whole === true && props.picture !== undefined ? SHAPES[props.picture] : undefined, edge = 24 * k - 1, h = shape === undefined ? tall : Math.min(tall, (wide - 2 * edge) / shape + 2 * edge);
+  const { shape } = props, edge = 24 * k - 1, h = shape === undefined ? tall : Math.min(tall, (wide - 2 * edge) / shape + 2 * edge);
   const w = shape === undefined ? wide : (h - 2 * edge) * shape + 2 * edge, x = from * u + wide - w;
-  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} {...(props.over === undefined ? {} : { over: props.over })} {...(props.stand === undefined ? {} : { stand: props.stand, ground: props.ground ?? null })} acted={props.acted} placed={props.placed} />;
+  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w, h }} k={k} clear={(phone ? 10 : 50) * u} foot={shape === undefined || props.picture === undefined ? undefined : SHAPES[props.picture]! > shape + 0.03 ? "laid" : "own"} {...(props.over === undefined ? {} : { over: props.over })} {...(props.stand === undefined ? {} : { stand: props.stand, ground: props.ground ?? null })} acted={props.acted} placed={props.placed} />;
 }
 /** What an act's miniatures are painted on. */
 export const fieldIn = (act: number): FieldOf => (act === 1 ? "gold" : act === 2 ? "blue" : "dark");
