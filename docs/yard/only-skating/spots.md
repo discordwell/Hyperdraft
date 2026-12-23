@@ -1179,7 +1179,9 @@ whoever steps in: One for the Wall, Two Bidders, Bad News and Next in Line.
 
 **And whoever steps in does his own trick as he comes** (*As he steps in*, in the entries above; [level.md](level.md) says why and
 has the count): her best kind, her next trick, her hand, her best card, her Block, her coin. The sign of who is next in shows
-it from the fight's first turn, with its number as the line stands.
+it from the fight's first turn, with its number as the line stands. Where a
+room's own trick can't be done any more and somebody is still to come (One for the Wall, Two Bidders, A Long Way for a Bag),
+the sign says what each to come does, and stays bright.
 
 Thirty boards out of whole runs on Hard, each played by the player whose run it was: 13 careful ones no god helped, 7 by
 habits, 6 bold, 4 blind (`players/spots.ts --players own`). Meetings by the health they cost, before and then

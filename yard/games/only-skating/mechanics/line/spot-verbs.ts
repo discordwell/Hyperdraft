@@ -132,8 +132,8 @@ export type SpotRow = {
   readonly drags?: true;
   /** Its sentence and its rule in the fight itself, where they name something only the fight knows (the kind of trick she does most); the map says the row's own. */
   readonly now?: (at: SpotAt) => { readonly says: string; readonly rule?: string };
-  /** What of its sentence goes on once the trick can't be done any more: a price it still takes. */
-  readonly still?: Says;
+  /** What of its sentence goes on once the trick can't be done any more: a price it still takes; null once it takes none. */
+  readonly still?: (at: SpotAt) => string | null;
   /** How far along the thing on the stage is as the page rests, 0 to 1, and each other thing of the place that moves with it, by its name; what stands now in a few words; and how much of its pay the turns so far are worth (0 to 1, the test player's). */
   readonly at?: (at: SpotAt) => number;
   readonly things?: (at: SpotAt) => Readonly<Record<string, number>>;

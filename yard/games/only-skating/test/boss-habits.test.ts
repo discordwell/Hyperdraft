@@ -19,6 +19,7 @@ import { publicModel } from "../../../packages/sim/src/index.ts";
 import { playerOf } from "../players/rows.ts";
 import { act, edit, endTurn, fightOf, firstLanding, inHand, lineIn, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
+import { tricksFor, unhurt } from "./helpers/spots.ts";
 import { observe } from "../../../packages/core/src/index.ts";
 
 const start = (key: string, more: readonly string[] = []): GameState => fightOf(game, fight(key) as string, [...STARTER, ...more]);
@@ -282,5 +283,21 @@ describe("the test player in a fight with more in it than one landing", () => {
     const came = foes(over).filter((e) => e.enemy === foe("brute"));
     expect(came).toHaveLength(1);
     expect(worth(over) - worth(lined(hung, 0))).toBeCloseTo(FOE_HP * came[0]!.hp, 6);
+  });
+
+  // 2026-12-23: three rides on a line cost its worth nothing, so behind Block the test player rode on for them at each of the
+  // Receiver's parts with a line many times what was enough, and they had closed in on it by turn 23.
+  it("lands a line that is enough at one of the Receiver's parts, though her Block would stop their turn", () => {
+    const alone = edit(game, unhurt(fightOf(game, fight("a4-park") as string, Array.from({ length: 30 }, () => "ollie"), { difficulty: "hard", act: 4 })), (es) => {
+      es.enc.enemies = es.enc.enemies.filter((e) => e.enemy === foe("velvet")).map((e) => ({ ...e, hp: 1 }));
+    });
+    const out = endTurn(game, cleared(alone), "ride").state;
+    const big = edit(game, tricksFor(out, KINDS.map((k) => [400, k] as const)), (es) => {
+      es.run.hp = 80;
+      es.enc.player.energy = 0;
+      es.enc.player.block = 80;
+    });
+    expect(landsFor(big, "receiver")).toBeGreaterThan(2 * boss(big, "receiver").hp);
+    expect(playerOf("careful").decide(observe(game, big), publicModel(game, big)).key).toBe(`endTurn:land:${boss(big, "receiver").uid as number}`);
   });
 });
