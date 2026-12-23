@@ -20,6 +20,9 @@ export interface ChoiceProps {
   at?: Spot;
 }
 
+/** A finger's click comes after the finger has gone, at the same place, whatever has come up there meanwhile. */
+const GHOST_MS = 400;
+
 /** The card that asks: the last one that did anything before moves of this kind began to answer it. What was taken back did nothing. */
 const askerOf = (steps: readonly Step[], now: number, moves: readonly Move[]) => {
   let i = Math.min(now, steps.length - 1);
@@ -75,14 +78,20 @@ export function Choice({ moves, title, children, onClose, at }: ChoiceProps) {
       {some.map((m) => <MoveButton key={m.id} move={m} twice={lone !== undefined ? false : faces ? 'card' : true} autoFocus={m === moves[0]} className="t-choice-one">{lone ?? (children ?? face)(m)}</MoveButton>)}
     </div>
   );
+  const since = useRef(performance.now()), touched = useRef(false);
   /** The one that is taken comes to the hand from here: it lies on the table already, and nothing is drawn; nor does it go away with the rest. */
   const taken = (e: MouseEvent) => {
+    if (e.detail && !touched.current && performance.now() - since.current < GHOST_MS) { // the click that the browser sends after the very tap that opened this
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const pressed = (e.target as Element).closest('.t-choice-one'), one = pressed?.querySelector<HTMLElement>('[data-look]');
     if (pressed) own.current?.querySelectorAll('.t-choice-one').forEach((o) => o.toggleAttribute('data-taken', o === pressed));
     if (one) landed.current = { id: one.dataset.look!, rect: one.getBoundingClientRect() };
   };
   return (
-    <div ref={own} className={`t-choice t-stuff ${at === undefined ? 't-large' : ''}`} onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
+    <div ref={own} className={`t-choice t-stuff ${at === undefined ? 't-large' : ''}`} onPointerDownCapture={() => (touched.current = true)} onClickCapture={taken} data-at={at === undefined ? undefined : ''} role="dialog" aria-label={typeof title === 'string' ? title : 'Choose one'}>
       {by && <span className="t-choice-by" data-look={by}><Face id={by} card={card(by)} size="hand" /></span>}
       {(title || at === undefined) && <div className="t-choice-head">{title ?? 'Choose one'}</div>}
       {rows.size > 1 ? <div className="t-choice-rows">{[...rows].map(row)}</div> : row([...rows][0] ?? ['', []])}

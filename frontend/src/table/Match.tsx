@@ -237,7 +237,7 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
         <button type="button" className="t-icon" aria-label="The step before" disabled={at <= 0} onClick={() => to(at - 1)}>‹</button>
         <button type="button" className="t-icon" aria-label="The next step" onClick={() => to(at + 1)}>›</button>
         <span ref={words} className="t-strip-said">{said ?? step?.label}</span>
-        <button type="button" className="t-icon" aria-label="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
+        <button type="button" className="t-icon" aria-label="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
         <button type="button" className="t-button t-main" onClick={() => table.revisit(null)}>Back to now</button>
       </header>
     );
@@ -256,13 +256,13 @@ function Strip({ table, game, tell, panel, setPanel, onEnd }: {
       <span ref={words} className="t-strip-said" aria-live="polite">
         {table.offline ? 'The server does not answer. Trying again.' : said ?? `${news}${whose ?? ''}`}
       </span>
-      {calls && <button type="button" className="t-button t-main t-strip-call" onClick={() => setPanel('call')}>Call it back</button>}
+      {calls && <button type="button" className="t-button t-main t-strip-call" data-opens="call" onClick={() => setPanel('call')}>Call it back</button>}
       {onEnd && <button type="button" className="t-button t-main" onClick={onEnd}>{table.over?.won && !page!.watch ? 'You won' : 'The end'}</button>}
       <span className="t-strip-decks">{page!.watch && `${nameOf(page!, 'you')}, `}{page!.decks.you.name} <i>v</i> {page!.decks.foe.name}, {opponent(page!)}</span>
-      <button type="button" className="t-icon" aria-label="What happened" title="What happened" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
-      <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={() => setPanel('intro')}><BookSign /></button>
+      <button type="button" className="t-icon" aria-label="What happened" title="What happened" data-opens="log" aria-pressed={panel === 'log'} onClick={() => toggle('log')}><LogSign /></button>
+      <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" data-opens="intro" onClick={() => setPanel('intro')}><BookSign /></button>
       <SoundSwitch game={game.id} />
-      <button type="button" className="t-icon" aria-label="Menu" title="Menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
+      <button type="button" className="t-icon" aria-label="Menu" title="Menu" data-opens="menu" aria-pressed={panel === 'menu'} onClick={() => toggle('menu')}><MenuSign /></button>
     </header>
   );
 }
@@ -312,7 +312,7 @@ function Menu({ table, game, pace, setPace, onClose, onIntro, onCall }: {
   const page = table.page!;
   const [sure, setSure] = useState(false);
   return (
-    <Sheet title={game.name} onClose={onClose} className="t-menu">
+    <Sheet title={game.name} onClose={onClose} className="t-menu" opened="menu">
       <dl className="t-menu-facts">
         <div><dt>{page.watch ? page.guest?.name ?? 'Your AI' : 'You'}</dt><dd>{page.decks.you.name}</dd></div>
         <div><dt>Against</dt><dd>{page.decks.foe.name}</dd></div>
