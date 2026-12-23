@@ -6,10 +6,10 @@
 // mana.ts) or from the action run ahead (ahead.ts), never worked out again here.
 
 import type { CardUid, EncSim, EnemyState, EnemyUid, GameState, Json, MechEvent, Words } from "../../../../packages/core/src/index.ts";
-import { andList, enemyByUid, enemyDef, relicDef, relicId, relicText } from "../../../../packages/core/src/index.ts";
+import { andList, encSim, enemyByUid, enemyDef, relicDef, relicId, relicText } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFlag, KeywordName, KinBlock, ManaCost, ManaPool, Order, OrderKind, StingAhead, StrikeRef, Thing, ToldOf, Who } from "../types.ts";
-import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
+import { COLOUR_WORD, COLOURS, FALL, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import type { Goes } from "./ahead.ts";
 import { ahead, roomFor } from "./ahead.ts";
@@ -397,7 +397,10 @@ function actView(es: EncSim, s: FallState, f: Follower): ActView | null {
 function riseView(es: EncSim, s: FallState, f: Follower): RiseView | null {
   if (f.card === null || !has(es, s, f, "rise")) return null;
   const why = riseProblem(es, s, f.id);
-  return { can: why === null, why, costs: Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) };
+  const up = why === null ? ahead(es.game, es.state, { t: "mech", id: FALL, payload: actText({ act: "rise", follower: f.id }) }) : null;
+  if (up === null || up.after.screen.screen !== "encounter") return { can: why === null, why, costs: Math.max(0, wholeCost(costNow(es, s, f.card)) - eachRise(es, s)) };
+  const then = encSim({ game: es.game, state: up.after, log: es.log });
+  return { can: true, why, costs: wholeCost(costNow(then, fallOf(then)!, f.card)) };
 }
 
 const KEYWORDS: readonly KeywordName[] = ["shoal", "through", "quick", "rise", "guest"];
