@@ -14,7 +14,7 @@ import { initRunMech } from "../mechanic.ts";
 import { startDay } from "./days.ts";
 import type { MetCases } from "./deal.ts";
 import { dealFor, metIn } from "./deal.ts";
-import { foundTier, openFirstChoice } from "./rewards.ts";
+import { cardsToCarve, foundTier, openFirstChoice } from "./rewards.ts";
 import { economyFaults } from "./economy.ts";
 import type { DealBook } from "../deals.ts";
 import { NO_DEALS, bookAfterRun, dealsOf } from "../deals.ts";
@@ -125,7 +125,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
   const coldOpen = coldOpenFor(game, setup);
   if (!act1.coldOpens.includes(coldOpen) && coldOpen !== act1.firstRun) throw new Error(`${coldOpen} is not one of act ${act1.act}'s cold opens`);
   const deck = setup.deck ?? [
-    ...content.starterDeck.map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
+    ...(content.carves === undefined ? content.starterDeck : cardsToCarve(game, setup.seed)).map((card) => ({ card, upgraded: false, tier: content.tuning.starterTier ?? 0 })),
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];

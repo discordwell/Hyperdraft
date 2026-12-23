@@ -71,6 +71,8 @@ export const rngKeys = {
   eliteDays: (act: ActNo) => key(`eliteDays/a${act}`),
   /** The run's first choice's cards, drawn from a longer list (content `FirstChoice.draw`; ask delve A3-seeds). */
   firstChoice: () => key("firstChoice"),
+  /** The cards a carved run starts with (content `Carves`). */
+  firstDeck: () => key("firstDeck"),
   /** The partner a card of the run's first choice comes with (content `FirstChoice.partners`): a stream a card, apart from every other draw. */
   firstChoicePartner: (card: CardId) => key(`firstChoice/partner/${card}`),
   /** The run's first choice's relics, drawn from a longer list (content `FirstChoice.drawRelics`; ask beast A3-nan-draw). */

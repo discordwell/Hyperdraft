@@ -21,6 +21,7 @@ import { blessingWorks } from "../state.ts";
 import type { LineState } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, dueFlag, emptyBar } from "../types.ts";
 import { applyDecay, blessingSize, decayOf, rideTrickOf } from "./bar.ts";
+import { rideGrows } from "./boards.ts";
 import { addPoints, fire, hurtable, loseHealth, partHitsAll, spendGrip, standing, stood } from "./effects.ts";
 import { companyOpens, waitsNow } from "./company.ts";
 import { FOE_EV, FOE_STATUS, foeName, foesAtRide, foesAtTurnStart, foesBeforeBlock, setStacks } from "./foes.ts";
@@ -89,7 +90,10 @@ export function rideOn(es: EncSim, s: LineState): void {
   // What rides with her happens first: Block it gives meets the closing-in hit.
   // A fight saved before rides were counted has no count.
   s.rides = (s.rides ?? 0) + 1;
-  if (s.cards.length > 0) s.ridden = (s.ridden ?? 0) + 1;
+  if (s.cards.length > 0) {
+    s.ridden = (s.ridden ?? 0) + 1;
+    rideGrows(es.game, s);
+  }
   if (s.cards.length > 0 && s.ridden === 2) fire(es, s, "secondRide");
   fire(es, s, "ride");
   fire(es, s, "end");
