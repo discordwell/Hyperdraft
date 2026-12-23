@@ -33,6 +33,8 @@ const long = () => shape('M-118 -18H118C108 -62 160 -82 184 -48C196 -30 190 -12 
 /** What grows where the water is warm, soft and thick as felt. */
 const felt = () => shape(covered,coat('#d9854a','#ffd79a'),fine) + stroke('M330 676q14 -20 28 0t28 0t28 0M470 640q14 -20 28 0t28 0t28 0M620 662q14 -20 28 0t28 0t28 0','#ffe6b8',6,.7) + shape(turned,coat('#ffdca6','#fff6de'),fine)
 const sand = 'M-20 846C120 824 300 838 540 842C760 846 960 826 1180 818C1420 810 1700 822 1990 806'
+/** The same where nobody practises: past the smoker it falls away into the deep. */
+const brink = 'M-20 846C120 824 300 838 540 842C760 846 960 836 1130 838C1220 842 1246 868 1262 906C1276 944 1276 984 1304 1040'
 const string = 'M1000 190Q1420 280 1990 90'
 /** The shrimps that live on the smoker, a few of them always just moving. */
 const shrimp = (): readonly Piece[] => {
@@ -42,14 +44,14 @@ const shrimp = (): readonly Piece[] => {
 }
 
 export const bottom: Place = {
-  behind: () => [still(water('bottom',{ pool: [1440,560,640,420], far: ['fight',.6], foot: .3, top: 1, shine: .6, light: '#e2d3ee' })), ...flecks(26,14,{ y: -170, ms: 16700, color: p.pearl }),
-    still(ledge('bottom',[[-20,700],[420,690],[980,684],[1500,694],[1990,704]]) + glow(530,470,560,420,warm,.75) + hoops(3,530,640) + glow(530,520,330,300,'#fff0cc',.75)), ...smoker(), ...shrimp(),
-    still(gradient('sand',['#efe8ee','#a596b3','#5d5170']) + path(sand+'V1020H-20Z','url(#sand)') + stroke(sand,p.pearl,6,.8) + oval(520,842,350,20,'#4a3f66',.4) + oval(1390,836,290,22,'#4a3f66',.35),[-20,800,2000,210]), still(stroke(string,line(),14) + stroke(string,'#d9c9b0',7),[990,80,970,160]),
+  behind: away => [still(water('bottom',away ? { pool: [1460,260,600,420], far: ['fight',.4], foot: 1, top: .3, shine: .6, light: '#e2d3ee' } : { pool: [1440,560,640,420], far: ['fight',.6], foot: .3, top: 1, shine: .6, light: '#e2d3ee' })), ...flecks(26,14,{ y: -170, ms: 16700, color: p.pearl }),
+    still((away ? '' : ledge('bottom',[[-20,700],[420,690],[980,684],[1500,694],[1990,704]])) + glow(530,470,560,420,warm,.75) + hoops(3,530,640) + glow(530,520,330,300,'#fff0cc',.75)), ...smoker(), ...shrimp(),
+    still(gradient('sand',['#efe8ee','#a596b3','#5d5170']) + (away ? path(brink+'H-20Z','url(#sand)',line(),6) + stroke(brink,p.pearl,6,.8) : path(sand+'V1020H-20Z','url(#sand)') + stroke(sand,p.pearl,6,.8) + oval(520,842,350,20,'#4a3f66',.4) + oval(1390,836,290,22,'#4a3f66',.35)),[-20,800,2000,210]), ...away ? [] : [still(stroke(string,line(),14) + stroke(string,'#d9c9b0',7),[990,80,970,160])],
     alive(stand('tube_worms','bottom',176,690,230),{ ms: 8900 }), alive(stand('tube_worms','bottom',890,716,193,{ flip: true }),{ ms: 7100, from: 2600 })],
   lamp: d => hanging(782,240,352,'#d9c9b0',d.asleep ? null : '#fff3d0',300,280),
   sleep: d => sleeper('bottom',{ shell: bone, shut: '#d3c1a8', rib: '#a48f86', soft: ['#8a4a52','#c77f78'], cover: felt },d),
   practise: d => practice('bottom',{ hoops: bound.bottom, cord: '#d9c9b0', lift: long() },d),
-  before: () => [still(gradient('rib',['#fff6da','#eaddc4','#bda9a8']) + rib(1) + rib(-1) + shape('M466 168C480 144 580 144 596 168C604 186 590 208 530 210C470 208 458 186 466 168Z',coat('#eaddc4','#fff6da'),7) + food(866,880,18) + food(920,896,14),[20,130,1020,800]),
+  before: away => [still(gradient('rib',['#fff6da','#eaddc4','#bda9a8']) + rib(1) + rib(-1) + shape('M466 168C480 144 580 144 596 168C604 186 590 208 530 210C470 208 458 186 466 168Z',coat('#eaddc4','#fff6da'),7) + food(866,880,18) + food(920,896,14),[20,130,1020,800]),
     // In no hurry to be anywhere.
-    alive(stand('scaly_snail','bottom',290,868,110),{ ms: 6700, ways: [{ ms: 47000, from: 23500, back: true, steps: [{ x: -46 },{ x: 46 }] }] }), alive(stand('squat_lobster','bottom',1770,836,170,{ flip: true }),{ ms: 4300, ways: [{ ms: 13700, ease: 'ease-in-out', steps: [{},{ at: .46 },{ at: .5, x: -22, y: -5 },{ at: .54, x: -26 },{ at: .85, x: -26 },{ at: .9, x: -4, y: -5 },{}] }] }), still(food(1690,880,18),[1660,850,60,60])],
+    ...away ? [] : [alive(stand('scaly_snail','bottom',290,868,110),{ ms: 6700, ways: [{ ms: 47000, from: 23500, back: true, steps: [{ x: -46 },{ x: 46 }] }] }), alive(stand('squat_lobster','bottom',1770,836,170,{ flip: true }),{ ms: 4300, ways: [{ ms: 13700, ease: 'ease-in-out', steps: [{},{ at: .46 },{ at: .5, x: -22, y: -5 },{ at: .54, x: -26 },{ at: .85, x: -26 },{ at: .9, x: -4, y: -5 },{}] }] }), still(food(1690,880,18),[1660,850,60,60])]],
 }
