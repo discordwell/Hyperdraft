@@ -239,6 +239,9 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
   const out = plan?.outcome ?? null;
   const after = out?.after ?? null;
   const v = m.view?.encounter ?? null;
+  // Her next turn has begun in what is told: what the last one was to bring is there, and what grows now grows past it.
+  // Regression (2026-12-23): a Bosun that Iron Filings grew as the turn began said "5/6 → 4/5".
+  const begun = playing && v !== null && v.turn !== enc.turn;
   // While a step is told its numbers stand as far as it is told (told.ts); who stands and what is to come are the step's end.
   const stand = standNow(m);
   const fall = asTold(mech.fall, stand, v?.enemies ?? []);
@@ -289,7 +292,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     const mine = key?.hers[f.id];
     const body = bodyIn(out);
     // Regression (the lead, 2026-12-22): a young Wreckfish that would eat its last food said 5/5 all the turn, was read as grown, and struck for 1.
-    const comes = mine !== undefined && mine.fate !== "stays" ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
+    const comes = begun || (mine !== undefined && mine.fate !== "stays") ? null : body !== null ? plateOf(f.printed, body, key?.fall.followers.find((x) => x.id === f.id)?.damage ?? f.damage) : mine === undefined ? null : plateOf(f.printed, mine.body, 0);
     return {
       id: f.id,
       fig: FIG.follower(f.id),
@@ -347,7 +350,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       view,
       foe: e,
       plate: view.plate,
-      then: gone ? null : other(growing(e, view.dazzled || (a?.dies ?? null) !== null, key?.fall.kin.find((k) => k.uid === uid)?.plate ?? view.plate, a?.loses ?? 0), view.plate),
+      then: gone || begun ? null : other(growing(e, view.dazzled || (a?.dies ?? null) !== null, key?.fall.kin.find((k) => k.uid === uid)?.plate ?? view.plate, a?.loses ?? 0), view.plate),
       does: doesOf(e, view.dazzled),
       tapped: view.tapped,
       dazzled: view.dazzled,

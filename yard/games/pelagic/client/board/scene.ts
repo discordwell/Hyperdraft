@@ -11,7 +11,8 @@ import { figureOf } from "../../skin/roster.ts";
 import { bedIn } from "../../skin/shore.ts";
 import { OUT_OF, readComes, refOf } from "../beats.tsx";
 import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { FIG, readKept } from "../shape.tsx";
+import { GIVEN } from "../works.ts";
 import { FIGHTS } from "../../content/keys.ts";
 import type { Goes } from "../../skin/goes.ts";
 import { beatenAt } from "../beaten-at.ts";
@@ -332,6 +333,10 @@ export class Scene {
   /** Where a card was let go, so the fish it brings swims from there. */
   /** Where a keepsake hangs on the page, in the water's units, null where none is seen; `does`: it does something, and is seen to (live.ts). */
   keptAt: (key: string, does?: boolean) => Pt | null = () => null;
+  /** Where a card of her hand is, in the water's units (live.ts). */
+  cardAt: (uid: number) => Pt | null = () => null;
+  /** Mana comes from there, or, null, out of the card let go (live.ts). */
+  springs: (p: Pt | null) => void = () => {};
   enterFrom: (Pt & { readonly uid?: number }) | null = null;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
@@ -1066,10 +1071,21 @@ export class Scene {
         return;
       }
       case "kept": {
-        const p = this.calm ? null : this.keptAt(b.to!, true);
-        if (p !== null) this.ring(p.x, p.y, 46);
+        if (this.calm) return;
+        const does = (): void => {
+          const p = this.keptAt(b.to!, true);
+          if (p !== null) this.ring(p.x, p.y, 46);
+        };
+        if (n > 0) this.after(n / 1000, does);
+        else does();
         return;
       }
+      case "springs":
+        return this.springs(b.to !== undefined ? this.keptAt(b.to) : a.id === FIG.hero ? null : a);
+      case "mends":
+        this.mend(a, n);
+        this.tells({ x: a.x - 20, y: a.y - a.h * 0.5 - 14, s: `+${n}`, good: true, age: 0 });
+        return;
       case "stir":
         a.swell = 0.12;
         if (!a.away) this.ring(a.x, a.y, a.w * 0.4);
@@ -2043,7 +2059,7 @@ export class Scene {
       // While the turn plays, the board is the one that was promised: it waits by the others for the next.
       const side = kin ? "hunt" : "hers";
       const stand = [...this.actors.values()].filter((q) => q.side === side && !q.gone && !this.past.dead.has(q.id) && q.id !== FIG.hero && q.id !== this.board.hunter?.fig);
-      const spot = (was === null ? undefined : landsAt(this.board, m).get(was)) ?? (kin ? { x: m.W - 150 - 120 * (stand.length % 3), y: m.hunter.y + 190 + 64 * (stand.length % 2) } : berth(placesOfSix(this.spots, [...stand.map((q) => ({ id: ofFish(q.id)! })), { id: ofFish(id)! }]).get(ofFish(id)!), m));
+      const spot = (was === null ? undefined : landsAt(this.board, m).get(was)) ?? (kin ? { x: m.W - 150 - 120 * (stand.length % 3), y: m.hunter.y + 190 + 64 * (stand.length % 2) } : this.berthNext(ofFish(id)!));
       const art = shed?.art ?? by.art;
       a = new Actor(id, art, side, kin ? kinSize({ art }) : fishSize(by), spot.x, spot.y, (this.actors.size * 0.618034 + 0.13) % 1, was !== null);
       Object.assign(a.goal, { ...still(spot.x, spot.y), f: kin ? -1 : 1, s: kin ? 1 : 0.88 });
@@ -2067,6 +2083,8 @@ export class Scene {
     if (isNew && this.calm && !kin && by.from === this.board.hunter?.fig && this.board.hunter?.fate?.word === "clasp") this.boss.hold.has = null;
     if (isNew && !this.calm) {
       const from = this.actor(by.from);
+      const kept = readKept(by.from);
+      const hung = kept === null ? (this.placeOf(by.from)?.() ?? null) : this.keptAt(kept);
       // Kin come from where they were seen to wait, at the water's edge.
       const next = kin ? edgeOf(this.board, m).kin[this.arrived] : undefined;
       const seen = next !== undefined && next.art === a.art && next.turn === this.board.turn + (this.board.playing ? 1 : 0);
@@ -2090,7 +2108,7 @@ export class Scene {
         this.fizz(a.x, a.y, 16);
         return;
       }
-      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : by.from === OUT_OF.bed ? { x: a.goal.x, y: m.food.y } : by.from === OUT_OF.card && this.enterFrom !== null ? this.enterFrom : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
+      const p = kin ? (seen ? (this.fars.get(`${next.turn}/${next.i}`) ?? next) : { x: m.W + 150, y: a.goal.y - 20 }) : by.from === OUT_OF.bed ? { x: a.goal.x, y: m.food.y } : by.from === OUT_OF.card && this.enterFrom !== null ? this.enterFrom : hung !== null ? hung : from === undefined || from.id === FIG.hero ? { x: m.maren.x + 90, y: m.maren.y + 40 } : from;
       if (kin && bites(a)) a.far = 1;
       Object.assign(a, { x: p.x, y: p.y, s: kin ? 1 : 0.4, fade: kin ? 1 : 0.2, tween: null, away: !kin });
       a.v = kin ? {} : { x: 260, y: -300 };
@@ -2100,6 +2118,13 @@ export class Scene {
         this.ring(p.x, p.y, 70);
         this.fizz(p.x, p.y, 22);
       }
+      // A kin that a keepsake takes turns round where it is, and is hers.
+      if (!kin && from?.side === "hunt" && from.art === a.art && from.id !== this.board.hunter?.fig) {
+        Object.assign(a, { s: from.s, f: from.f, rot: from.rot, fade: 1, v: { x: 0, y: -260 } });
+        Object.assign(from, { gone: true, fade: 0, tween: null });
+        this.ring(a.x, a.y, a.w * 0.5);
+      }
+      if (hung !== null) this.ring(hung.x, hung.y, 40);
       // Several out of one card burst out of it to all sides.
       if (by.from === OUT_OF.card && this.enterFrom !== null) {
         if (secs < 0.2) this.ring(p.x, p.y, 62);
@@ -2113,6 +2138,25 @@ export class Scene {
     if (kin && !this.calm) this.glide(a, { x: a.goal.x, y: a.goal.y }, Math.max(0.3, secs * 1.6), (t) => 1 - (1 - t) ** 2);
     else a.swell = 0.2;
     this.fizz(a.x, a.y, kin ? 4 : 9);
+  }
+
+  /** A place a keepsake gives something to that is no figure's (works.ts `GIVEN`), null for none. */
+  placeOf(id: string): (() => Pt) | null {
+    const { food } = this.m;
+    if (id === GIVEN.heap) return () => ({ x: food.x, y: food.y - 6 });
+    // Where the next of hers will rise.
+    if (id === GIVEN.bed) {
+      const p = this.berthNext();
+      return () => ({ x: p.x, y: food.y });
+    }
+    const card = /^card:(\d+)$/.exec(id);
+    const p = card === null ? null : this.cardAt(Number(card[1]));
+    return p === null ? null : () => p;
+  }
+  /** Where one of hers that comes now will stand, by its number; without one, the next to come. */
+  private berthNext(fish = -1): Pt {
+    const stand = [...this.actors.values()].filter((q) => q.side === "hers" && !q.gone && !this.past.dead.has(q.id) && q.id !== FIG.hero);
+    return berth(placesOfSix(this.spots, [...stand.map((q) => ({ id: ofFish(q.id)! })), { id: fish }]).get(fish), this.m);
   }
 
   /** How far one that swims home is out of sight behind her: what is written and drawn over all is not seen of it there. */
