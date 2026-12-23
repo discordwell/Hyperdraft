@@ -118,7 +118,9 @@
   for (const W of ['Worker', 'SharedWorker']) if (window[W]) { const Real = window[W]; window[W] = class extends Real { constructor(u, o) {
     const cut = `{const f=self.fetch;self.fetch=(i,n)=>String(n?.method||i?.method||'GET').toUpperCase()==='GET'?f(i,n):Promise.reject(new TypeError('Failed to fetch'));const o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,...r){if(String(m).toUpperCase()!=='GET')throw new Error('refused');return o.call(this,m,...r)}}`
     const full = new URL(u, document.baseURI).href, type = (typeof o === 'object' && o?.type) || 'classic'
-    super(URL.createObjectURL(new Blob([cut + (type === 'module' ? `await import(${JSON.stringify(full)})` : `importScripts(${JSON.stringify(full)})`)], { type: 'text/javascript' })), o); film$tell({ k: 'worker', t: film$wall(), text: film$short(full) }) } } }
+    const file = (text) => URL.createObjectURL(new Blob([text], { type: 'text/javascript' }))
+    // Both as imports of the file itself: a worker takes its messages once that has run, and what was sent while an `await import()` was on its way was lost.
+    super(file(type === 'module' ? `import ${JSON.stringify(file(cut))}; import ${JSON.stringify(full)}` : `${cut}importScripts(${JSON.stringify(full)})`), o); film$tell({ k: 'worker', t: film$wall(), text: film$short(full) }) } } }
   if (window.BaseAudioContext) {
     const dec = BaseAudioContext.prototype.decodeAudioData
     BaseAudioContext.prototype.decodeAudioData = function film$decode(ab, ok, no) { const n = names.get(ab) || `a file of ${ab?.byteLength} bytes decoded by ${film$stack()[0]?.fn || '?'}`; return dec.call(this, ab, ok ? (b) => { keep(b, n); ok(b) } : undefined, no).then((b) => { keep(b, n); return b }) }

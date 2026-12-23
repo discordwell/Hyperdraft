@@ -902,6 +902,8 @@ export type TipOpts = {
   readonly reduced?: boolean;
   readonly focusable?: boolean;
   readonly focusOpens?: boolean;
+  /** False: neither the pointer nor the keyboard passing over it opens it, and it is still held open by a right click or a finger. */
+  readonly hovers?: boolean;
   readonly anchor?: () => HTMLElement | null;
   /**
    * Whether the anchor acts when tapped (touch rule 2): its words open on a hold, and its tap is its own. False: it only
@@ -995,6 +997,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
     onPointerEnter: (e) => {
       if (e.pointerType !== "mouse") return;
       const el = e.currentTarget;
+      if (opts.hovers === false) return;
       tips.hover({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerLeave: (e) => {
@@ -1006,6 +1009,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // The innermost anchor under the mouse only: an anchor inside another hears the move first.
       if ((e.target as Element).closest("[data-tip]") !== e.currentTarget) return;
       const el = e.currentTarget;
+      if (opts.hovers === false) return;
       tips.movedOn({ id: id.current, el, words: () => wordsRef.current, anchor: () => opts.anchor?.() ?? el, reduced: opts.reduced === true });
     },
     onPointerDown: (e) => {
@@ -1026,7 +1030,7 @@ export function useTip(words: TipWords, opts: TipOpts = {}): TipProps {
       // Focus from the keyboard opens it at once; a click's focus leaves it to the pointer, and focus given back by a
       // closing layer opens nothing (`focusQuietly`).
       if (quietFocus === e.currentTarget) return;
-      if (opts.focusOpens !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
+      if (opts.focusOpens !== false && opts.hovers !== false && e.currentTarget.matches(":focus-visible")) tips.show(id.current, wordsRef.current, e.currentTarget, false);
     },
     onBlur: () => {
       if (tips.get()?.pinned !== true) tips.hide(id.current);
@@ -1711,7 +1715,10 @@ export function TipLayer() {
         const r = rel(el.getBoundingClientRect());
         return el.getAttribute(attr) === "others" && (el.contains(root.el) || on(r)) ? [] : [r];
       });
-    const clear = boxesOf("data-tip-clear");
+    // A word is explained while the sentence it stands in is being read, so nothing of that sentence is covered. Regression
+    // (2026-12-23, a fresh player on Hard): a word on an offered card opened its tooltip over the card's own rule.
+    const sentence = root.el.matches("[data-term]") ? root.el.parentElement?.closest("[data-words], p") : null;
+    const clear = [...boxesOf("data-tip-clear"), ...(sentence == null ? [] : [rel(sentence.getBoundingClientRect())])];
     // And those it would rather not cover, in the page's order; the ones by one name together (`TIP_SPARE`).
     const spare = (): readonly (readonly Box[])[] => {
       const by = new Map<string, Box[]>();
