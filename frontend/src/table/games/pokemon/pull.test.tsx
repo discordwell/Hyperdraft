@@ -288,16 +288,16 @@ it('a question that is answered stands as it was, the answer lit in it', async (
 it('what is lit in the pile or in the hand need not be named on the button', () => {
   const word = (label: string) => pickWord({ label } as Move);
   expect(['Put Fezandipiti ex on the Bench', 'Take Basic Lightning Energy', 'Take back Iono', 'Shuffle back Raikou', 'Discard Nest Ball', 'Move Lightning Energy from Raikou (Bench 1)'].map(word)).toEqual(['Bench it', 'Take it', 'Take it back', 'Shuffle it back', 'Discard it', 'Move it']);
-  expect(['Send in Raikou (Bench 2)', 'Attach to Miraidon ex (Active)', 'Move it to Latias ex (Bench 3)', 'Take from Ralts (Bench 1)', 'Lightning Energy to Raikou (Bench 1)', 'Discard Fire Energy: 60 more'].map(word)).toEqual(['Send in Raikou', 'Attach to Miraidon ex', 'Move it to Latias ex', 'Take from Ralts', 'To Raikou', 'Throw it: +60']);
+  expect(['Send in Raikou (Bench 2)', 'Attach to Miraidon ex (Active)', 'Move it to Latias ex (Bench 3)', 'Take from Ralts (Bench 1)', 'Lightning Energy to Raikou (Bench 1)', 'Discard Fire Energy: 60 more'].map(word)).toEqual(['Send in Raikou', 'Attach to Miraidon ex', 'Move it to Latias ex', 'Take from Ralts', 'To Raikou', 'Discard it: +60']);
 });
 
 it('the sign for the Energy of a turn has the rim of what can be done until it is attached', async () => {
   const sign = () => document.querySelector<HTMLElement>('.pk-once > span')!;
   await sit('fight');
-  expect([sign().dataset.can, sign().dataset.used, sign().title]).toEqual(['', undefined, expect.stringMatching(/^One Energy a turn.*You still can\.$/)]);
+  expect([sign().dataset.can, sign().dataset.used, sign().dataset.say]).toEqual(['', undefined, expect.stringMatching(/^One Energy a turn.*You still can\.$/)]);
   document.body.innerHTML = '';
   await sit('fight', { board: { you: { ...recorded.fight.board.you, energy_attached_this_turn: true } } });
-  expect([sign().dataset.can, sign().dataset.used, sign().title]).toEqual([undefined, '', expect.stringMatching(/Done for this turn\.$/)]);
+  expect([sign().dataset.can, sign().dataset.used, sign().dataset.say]).toEqual([undefined, '', expect.stringMatching(/Done for this turn\.$/)]);
 });
 
 // It lay over "End turn" until one had taken a first Prize card: still there in turn 8 (2026-12-23).
