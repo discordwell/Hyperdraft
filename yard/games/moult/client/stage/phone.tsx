@@ -50,7 +50,7 @@ const PLATE_H = 50;
 const HEART = 26;
 /** The same where the page is narrow and the health's bar goes under its number. */
 const PLATE_TALL = 60;
-const INTENT_H = 33;
+const INTENT_H = 36;
 
 /** UNDO over END TURN, each a thumb high; and the row her energy and her piles stand in. */
 const END_H = 2 * TAP + 6;

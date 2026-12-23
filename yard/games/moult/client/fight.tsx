@@ -101,7 +101,7 @@ export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
 function Counter(props: { /** What it would be after a moult, while the moult is pointed at. */ readonly then?: number | undefined; readonly glyph: string; readonly n: number | null; readonly of?: number; readonly onOpen?: () => void; readonly title: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly big?: boolean }) {
   const tip = useTip({ title: props.title, line: props.line });
   return (
-    <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : "var(--fs-xl)", lineHeight: 1 }}>
+    <span {...tip} data-zone={props.zone} role={props.onOpen === undefined ? "img" : "group"} aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 6, fontSize: props.big === true ? BIG : "var(--fs-xl)", lineHeight: 1 }}>
       <Glyph name={props.glyph} size={props.big === true ? 24 : 22} />
       {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : props.then !== undefined && props.then !== props.n ? <span style={{ color: "var(--focus)" }}>{props.then}</span> : <span data-value-of={props.valueOf}>{props.n}</span>}
       {props.of !== undefined && <span style={{ opacity: 0.6, marginLeft: -4, fontSize: "var(--fs-lg)", alignSelf: "flex-end", paddingBottom: 3 }}>/{props.of}</span>}
@@ -183,6 +183,7 @@ function OtherBlow(props: { readonly intent: Intent; readonly soft: boolean; rea
   return (
     <span {...tip} data-region="other-blow" role="img" aria-label={`${soft ? "Soft" : "In Shell"}: ${allOf(i.chips)}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "2px 7px", background: "var(--chip)", color: "var(--on-chip)", border: "1.5px solid var(--chip-frame)", borderRadius: 6, fontSize: props.phone ? "var(--fs-lg)" : 23, lineHeight: 1 }}>
       <Glyph name={soft ? "soft" : "guard"} size={props.phone ? 18 : 26} style={PALE} />
+      <span style={{ fontSize: props.phone ? 13 : 16 }}>{soft ? "Soft" : "in Shell"}</span>
       {i.chips.map((c, k) => (
         <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
           <Glyph name={c.glyph} size={props.phone ? 18 : 24} style={PALE} />
@@ -260,14 +261,14 @@ const fewer = (i: Intent | null, left: number): Intent | null => (i === null || 
 const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
 /** A blow that comes a turn later says so in words on its own chip ("next turn" left two strangers asking: this End turn, or the one after?), over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
-const SAYS: Readonly<Record<string, string>> = { winds: "not yet", looks: "not yet", behind: "not yet", ropes: "not yet", feelers: "not yet", lies: "on its back", busy: "eating", still: "no move", goes: "leaves" };
+const SAYS: Readonly<Record<string, string>> = { winds: "not yet", looks: "not yet", behind: "not yet", ropes: "not yet", feelers: "not yet", lies: "on its back", busy: "eating", still: "no move", goes: "leaves", past: "past Shell", over: "past the cast" };
 const chipSays = (then: string): string => `:is(${Object.keys(SAYS).map((g) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display`).join(", ")})${then}`;
 /** The frame about a foe's place is not drawn where the stage draws a line round the foe itself. */
 const AIM_CSS = ':root:has([data-stage="webgl"]) [data-control="aim-at"]:not(:focus-visible) { border-color: transparent !important; background: none !important; box-shadow: none !important; outline: none !important; }';
 const NEXT_CSS = `${chipSays("")} { display: inline-grid !important; grid-template-columns: auto auto; justify-content: center; align-items: center; justify-items: center; gap: 0 4px !important; height: auto !important; font-size: 19px !important; line-height: 1.05 !important; padding: 3px 8px 2px !important; }
 ${chipSays("::before")} { grid-column: 1 / -1; font-size: 16px; line-height: 1.1; white-space: nowrap; }
 ${Object.entries(SAYS).map(([g, words]) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display::before { content: "${words}"; }`).join("\n")}
-${chipSays(" > *")} { opacity: 0.6; } ${chipSays(" > :only-child")} { grid-column: 1 / -1; } ${chipSays(" svg")} { width: 20px !important; height: 20px !important; }
+${chipSays(":not([data-chip-glyph='past'] > *, [data-chip-glyph='over'] > *) > *")} { opacity: 0.6; } ${chipSays(" > :only-child")} { grid-column: 1 / -1; } ${chipSays(" svg")} { width: 20px !important; height: 20px !important; }
 [data-form="phone"] ${chipSays("")} { font-size: 15px !important; padding: 1px 4px !important; } [data-form="phone"] ${chipSays("::before")} { font-size: 13px; }`;
 
 /** A great foe's name as he comes, written large on a band let into the picture's upper border; it goes as the hand is dealt. */
@@ -508,7 +509,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Plate plate={mine} name="Dame Gunnora Tull" rect={hero.plate} clear />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} hit={atMoult(o, enemies)} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
-      {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
+      {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;
         const f = placed(enemyId(e.uid));
@@ -549,7 +550,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
             <Slip f={f} statuses={plate.statuses} still={o === m.obs} />
             <div data-tip-clear="" data-goes-with={enemyId(e.uid)} style={{ position: "absolute", left: f.intent.x, top: across === null || aside || phone ? f.intent.y : Math.max(f.intent.y, l.window.y + TWO_ROWS), transform: `translate(-50%, -100%)${phone && two && enemies.length > 2 ? " scale(.82)" : ""}`, transformOrigin: "50% 100%", zIndex: "var(--z-live)", display: (e.enemy as string) === SUIT ? "none" : "flex", alignItems: "center", gap: 4, ...(goes === null ? SIGN.stands : SIGN[goes]) }}>
-              {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} style={{ display: "inline-grid", placeItems: "center", width: 26 * signs, height: 26 * signs, borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)" }}><Glyph name={bare ? "soft" : "guard"} size={22 * signs} /></span>}
+              {two && <span role="img" aria-label={bare ? "Soft" : "In Shell"} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", justifyContent: "center", minWidth: 26 * signs, padding: "1px 4px", borderRadius: 6, background: "var(--chip)", color: "var(--on-chip)", fontSize: phone ? 13 : 16, lineHeight: 1, whiteSpace: "nowrap" }}>{phone && enemies.length > 2 ? null : bare ? "Soft" : "in Shell"}<Glyph name={bare ? "soft" : "guard"} size={(phone ? 18 : 20) * signs} /></span>}
               <IntentRow figure={plate.figure} intent={sign} u={two ? signs : 1} style={{ transformOrigin: "50% 100%", ...(turned ? { scale: enemies.length > 1 ? "1.2" : two ? "1.45" : "1.7", outline: "3px solid var(--focus)", outlineOffset: 3, borderRadius: 6, boxShadow: "0 0 0 9px var(--paper)", ...(two ? { marginLeft: 22 } : {}) } : {}) }} />
               {missing(sign) && <Misses />}
               {/* Beside it, or over it from the same edge, and out of the row, so that the blow that comes stands over its beast. While the moult is pointed at, what comes after it is all there is to see. */}

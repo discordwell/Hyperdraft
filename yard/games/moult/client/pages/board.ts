@@ -41,11 +41,14 @@ const PIN = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><ci
 /** A slit that is a hair at the one end and wide at the other: how much there is of it. */
 const SLIT = url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 20" preserveAspectRatio="none"><path d="M2 10.6L294 3.8Q300 10.6 294 17.4Z" fill="${pressed}"/><path d="M2 10L294 3Q300 10 294 16.6Z" fill="${INK.iron}"/></svg>`);
 
-const S = '[data-region="drawer-settings"]', PHONE = `${S}[data-sheet]`, SET = `${S} [role="radiogroup"]`, SLIDES = `${S} .row:has(> input[type="range"])`;
+const S = '[data-region="drawer-settings"]', PHONE = `${S}[data-sheet]`, SET = `${S} [role="radiogroup"]`, SLIDES = `${S} .row:has(> input[type="range"])`, NAMED = `${S} fieldset:has(> [data-control="rules"], > [data-control="credits"])`;
 const slides = (of: string, how: string): string => ["-webkit-slider-", "-moz-range-"].map((by) => `${S} input[type="range"]::${by}${of === "track" && by === "-webkit-slider-" ? "runnable-track" : of} { ${how} }`).join("\n");
 
 /** One under another they are not cut alike. Where there is no room for all of its holes beside one another it is two straps. */
 const straps = (of: string, long: number, odd: number, even: number): string => [["odd", odd], ["even", even]].map(([nth, seed]) => `${of.replace(`${S} `, `${S} fieldset:nth-of-type(${nth}) `)} { background: ${strap(long, Number(seed))} 0 0 / 100% ${HIGH}px repeat-y; }`).join("\n");
+
+/** How high a row is on a phone, px, and one with a line of words under its strap; and each line more. From the title the last row is what is recorded, which has two. */
+const ROW = 58, SAID = 71, LINE = 18, LAST = 'fieldset:last-child [data-setting^="record"]';
 
 export const BOARD_CSS = `
 ${S}[role="dialog"] { --round: 44px; width: min(796px, 82%) !important; padding: calc(var(--round) + 14px) calc(var(--round) + 26px) calc(var(--round) + 6px) !important; border: none !important; background: none !important; border-image: ${board()} ${CORNER} fill / ${CORNER}px / 0 stretch !important; box-shadow: -7px 0 0 rgb(60 38 16 / .2) !important; }
@@ -57,9 +60,9 @@ ${PHONE}[role="dialog"] { --round: 15px; padding: calc(var(--round) + 3px) calc(
 ${S} .col:has(> fieldset) { gap: 0 !important; padding: 0 !important; }
 ${S} fieldset { display: grid !important; grid-template-columns: 138px minmax(0, 1fr); align-items: center; gap: 2px 14px !important; padding: 9px 0 !important; border-top: 1.5px solid ${INK.line}88 !important; }
 ${S} legend { float: left; grid-area: 1 / 1; font-size: 20px !important; font-weight: 600; white-space: nowrap; }
-${S} fieldset > .small { grid-area: 2 / 2; font-size: 16px !important; line-height: 1.25; padding-left: 10px; }
+${S} fieldset > .small { grid-area: 2 / 2; font-size: 17px !important; line-height: 1.22; padding-left: 10px; }
 ${S} fieldset > .row, ${S} fieldset > button { grid-column: 2; grid-row: 1; justify-self: start; }
-${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !important; padding: 5px 0 !important; } ${PHONE} legend { font-size: 17px !important; } ${PHONE} fieldset > .small { font-size: 14px !important; }
+${PHONE} fieldset { grid-template-columns: 110px minmax(0, 1fr); gap: 0 8px !important; } ${PHONE} legend { font-size: 17px !important; } ${PHONE} fieldset > .small { font-size: 15px !important; }
 @media (max-height: 820px) { ${S}:not([data-sheet]) fieldset { padding: 5px 0 !important; } }
 
 ${SET}, ${SLIDES} { gap: 0 !important; margin-left: -9px; padding: 0 16px 0 21px; transition: translate .12s ease-out; }
@@ -86,9 +89,15 @@ ${slides("thumb", `appearance: none; -webkit-appearance: none; box-sizing: borde
 ${S} input[type="range"]::-webkit-slider-thumb { margin-top: -6px; }
 ${S} input[type="range"]:focus-visible { outline: 2.5px solid ${INK.iron}; outline-offset: -7px; }
 
-/* The foot of the list stands on the same leaf. */
-${S} > [data-scroll-more] { background: none !important; }
+/* On a phone the list comes to rest with a whole row under the heading, at its end too, where the last three have all of the room there is, or the last two, where the longest strap is in two. */
+${PHONE} > div:has(> .col > fieldset) { container-type: size; scroll-snap-type: y mandatory; }
+${PHONE} fieldset { scroll-snap-align: start; box-sizing: border-box; min-height: ${ROW}px; padding: 4px 0 3.5px !important; } ${PHONE} fieldset > .small { line-height: ${LINE}px; }
+${PHONE} .col:has(> fieldset) { margin-top: 0 !important; padding-bottom: calc(100cqh - ${2 * SAID + LINE + ROW}px) !important; } ${PHONE} .col:has(> ${LAST}) { padding-bottom: calc(100cqh - ${3 * SAID + LINE}px) !important; }
+@container (max-width: 610px) { ${PHONE} .col:has(> ${LAST}) { padding-bottom: calc(100cqh - ${2 * SAID + LINE}px) !important; } }
 /* What leads somewhere is a word with its line, as on every page. */
 ${S} fieldset > button[data-control], ${S} fieldset > button[data-control]:is(:hover, :active) { min-height: ${HIGH}px; padding: 0 10px 5px; background: none; border: none; box-shadow: none; color: ${INK.iron}; font-size: 20px; text-decoration: underline ${INK.horn} 2px; text-underline-offset: 6px; } ${S} fieldset > button[data-control]:hover { text-decoration-thickness: 4px; }
+/* Where the link says all that the row's name does, it stands alone, at the left; the name is there for whoever has the page read out. */
+${NAMED} { display: flex !important; gap: 0 26px !important; } ${NAMED} > button[data-control][data-control] { padding-left: 0; padding-right: 0; }
+${NAMED} > legend { position: absolute; width: 1px; height: 1px; padding: 0 !important; overflow: hidden; clip-path: inset(50%); }
 ${S}:has([data-setting="motion-reduced"][aria-checked="true"]) :is(.row, button, button::before, button::after) { transition: none; }
 `;

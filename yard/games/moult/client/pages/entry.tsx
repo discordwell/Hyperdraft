@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
+import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { setCardFace } from "../../../../packages/shell/src/ui/card/faces.ts";
 import { MANNER } from "../book/manner.ts";
 import { INK } from "../inks.ts";
@@ -15,7 +16,7 @@ import { withArt } from "../pack.tsx";
 const { initial, fillet } = MANNER.book;
 
 /** A leaf of ivy, its stalk at 0 0, that a bar or its barb ends in. */
-const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
+export const IVY = "M0 0C-1 5 -5 6 -8 4C-11 8 -9 12 -5 13C-6 17 -3 20 0 23C3 20 6 17 5 13C9 12 11 8 8 4C5 6 1 5 0 0Z";
 /** How far to the left of the bar's own line its cusps and its last leaf reach, and how wide the whole is, px. */
 const OUT = 13, WIDE = 34;
 
@@ -43,6 +44,21 @@ const EDGE = [[0.4, 1.4], [23, 0.3], [51, 1.1], [78, 0.2], [99.7, 1], [99.4, 34]
 const edge = `M${EDGE.map(([x, y]) => `${x} ${y}`).join("L")}Z`;
 export const Slip = (): ReactNode => <svg className="m-slip" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none"><path d={edge} vectorEffect="non-scaling-stroke" /></svg>;
 
+/** A thing not painted yet: its place in the field is bare skin, and on that is its contour in ink. */
+export const Bare = (): ReactNode => (
+  <svg aria-hidden="true" width={0} height={0} style={{ position: "absolute" }}>
+    <filter id="m-bare" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+      <feFlood floodColor={INK.flake} /><feComposite in2="SourceAlpha" operator="in" result="skin" />
+      <feColorMatrix in="SourceGraphic" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  .2 .3 .5 0 0" result="light" />
+      <feGaussianBlur in="light" stdDeviation="1.6" /><feComposite in2="light" operator="arithmetic" k2={1} k3={-1} />
+      <feColorMatrix values={`${IRON} 0 0 0 12 -.42`} /><feComposite in2="SourceAlpha" operator="in" result="line" />
+      <feColorMatrix in="light" values={`${IRON} 0 0 0 -3 .8`} /><feComposite in2="SourceAlpha" operator="in" result="wash" />
+      <feMerge><feMergeNode in="skin" /><feMergeNode in="wash" /><feMergeNode in="line" /></feMerge>
+    </filter>
+  </svg>
+);
+const IRON = "0 0 0 0 .165  0 0 0 0 .11  0 0 0 0 .075 ";
+
 /** The painted initial: what the card costs, in the colour of its kind, in a frame of gold where it is rare, a hair of gold where it is not common; a card with no cost has its colour alone. */
 export const Initial = (props: { readonly cost: number | null }): ReactNode => <i className="m-initial">{props.cost ?? ""}</i>;
 
@@ -52,7 +68,7 @@ export const nameOf = (face: CardFace): string => `${face.title}${face.upgraded 
 export const INITIAL = 2.35, LINE = 1.17, TITLE = 1.36;
 
 /** `h`: how high it stands; `e`: how large its words are written, px; `k`: how large its penwork is drawn. */
-export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number }): ReactNode {
+export function EntryFace(props: { readonly face: CardFace; readonly h: number; readonly e: number; readonly k: number; /** Where it stands, for what is told and heard of it. */ readonly zone?: string }): ReactNode {
   const face = withArt(props.face), el = useRef<HTMLSpanElement>(null);
   // So that what is held over it shows what it would be made better (packages/shell/src/ui/card/faces.ts).
   useLayoutEffect(() => {
@@ -61,12 +77,12 @@ export function EntryFace(props: { readonly face: CardFace; readonly h: number; 
     return () => setCardFace(on, null);
   });
   return (
-    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone="reward" data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
+    <span ref={el} className="m-entry" data-card={nameOf(face)} data-card-uid={face.uid} data-card-zone={props.zone ?? "reward"} data-pick="" data-kind={face.kind} data-rarity={face.rarity} style={{ height: props.h }}>
       <Slip />
       <Initial cost={face.cost} />
       <span className="m-bar"><Penwork h={props.h - INITIAL * props.e} k={props.k} colour={initial[face.kind as keyof typeof initial] ?? INK.iron} /></span>
       <b className="m-entry-name">{nameOf(face)}</b>
-      <span className="m-entry-says" data-words="rules"><Words text={face.text} way="mark" /></span>
+      <span className="m-entry-says" data-words="rules">{face.was === undefined ? <Words text={face.text} way="mark" /> : <RulesText text={face.text} size={props.e} tips={false} was={face.was.text} />}</span>
       <span className="m-entry-mini" data-kind={face.kind} data-rarity={face.rarity}><Art artKey={face.art ?? ""} w={300} h={200} fit="cover" style={{ objectPosition: "50% 6%" }} /></span>
     </span>
   );

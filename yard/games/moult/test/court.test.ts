@@ -159,8 +159,8 @@ describe("The King's Tongue", () => {
 
 describe("The Dowager", () => {
   /** Its first size broken, with this much left of the empty one. */
-  function broken(left: number): GameState {
-    const state = facing("a3_dowager", ["cut", "cut", "cut"], 60);
+  function broken(left: number, cuts = 3): GameState {
+    const state = facing("a3_dowager", Array<string>(cuts).fill("cut"), 60);
     foes(state, "dowager_1")[0]!.hp = 1;
     const out = play(state, "cut");
     foes(out, "dowager_empty")[0]!.hp = left;
@@ -181,19 +181,22 @@ describe("The Dowager", () => {
     expect(now!.statuses.exposed).toBeGreaterThan(0);
   });
 
-  it("strikes once from each size it climbs into: until then a quarter is left, whatever she deals, and the sign says how much", () => {
-    const beats = (state: GameState): GameState => { Object.assign(enc(state).player, { energy: 9, block: 900 }); enc(state).player.statuses.grit = 900; for (const e of foes(state, "dowager_")) e.block = 0; const [it] = foes(state, "dowager_2"); return play(state, "cut", it!.uid); };
-    const signOf = (state: GameState) => seen(state).enemies.find((e) => (e.enemy as string) === "dowager_2")?.traits?.find((t) => (t.id as string) === "keeps")?.n;
-    let state = broken(1);
-    state = play(state, "cut", foes(state, "dowager_empty")[0]!.uid);
-    const quarter = Math.ceil(foes(state, "dowager_2")[0]!.maxHp / 4);
-    // On the turn it steps out, and on the one before its stick comes down.
-    for (const move of ["steps_out", "stick"]) {
-      state = beats(state);
-      expect([foes(state, "dowager_2")[0]!.hp, foes(state, "dowager_2")[0]!.intent!.action, signOf(state)]).toEqual([quarter, move, quarter]);
+  it("keeps a quarter of each size in the turn it climbs out, whatever she deals, and breaks on her next before it has struck", () => {
+    const hits = (state: GameState, size: string): GameState => { Object.assign(enc(state).player, { energy: 9, block: 900 }); enc(state).player.statuses.grit = 900; for (const e of foes(state, "dowager_")) e.block = 0; return play(state, "cut", foes(state, size)[0]!.uid); };
+    const signOf = (state: GameState, size: string) => seen(state).enemies.find((e) => (e.enemy as string) === size)?.traits?.find((t) => (t.id as string) === "keeps")?.n;
+    // The one it left is broken first, for it stands before it.
+    let state = broken(1, 4);
+    for (const size of ["dowager_2", "dowager_3"]) {
+      state = hits(state, "dowager_empty");
+      const quarter = Math.ceil(foes(state, size)[0]!.maxHp / 4);
+      expect(signOf(state, size)).toBe(quarter);
+      for (let hit = 0; hit < 2; hit++) state = hits(state, size);
+      expect(foes(state, size)[0]!.hp).toBe(quarter);
       state = ended(state);
+      expect([signOf(state, size), foes(state, size)[0]!.intent!.action]).toEqual([undefined, "stick"]);
+      state = hits(state, size);
+      // The last of them is the end of the fight.
+      expect(state.screen.screen === "encounter" ? foes(state, size).length : "over").toBe(size === "dowager_3" ? "over" : 0);
     }
-    expect(signOf(state)).toBeUndefined();
-    expect(foes(beats(state), "dowager_3")).toHaveLength(1);
   });
 });

@@ -19,7 +19,8 @@ import { Reward } from "./pages/offers.tsx";
 import { Sizes, TabsOver } from "./pages/binding.tsx";
 import { leafOf } from "./pages/frame.ts";
 import { pageObs } from "./pages/page.tsx";
-import { Rest, Study, atRest } from "./pages/rest.tsx";
+import { Rest, atRest } from "./pages/rest.tsx";
+import { Study } from "./pages/study.tsx";
 import type { Shown } from "./pages/scene.tsx";
 import { Scene } from "./pages/scene.tsx";
 import { Shop } from "./pages/shop.tsx";
@@ -64,7 +65,7 @@ function SceneOver(props: Props) {
   const pictures = scenePictures(pageObs(props.model));
   const at = Math.min(props.model.scene, pictures.length - 1);
   const past = (n: number): void => { for (let k = 0; k < n; k++) props.send({ kind: "local", msg: { t: "scene" } }); };
-  return pictures.length === 0 ? null : <Scene box={props.box} pictures={pictures} at={at} onGo={() => past(1)} onSkip={() => past(pictures.length - at)} />;
+  return pictures.length === 0 ? null : <Scene box={props.box} bound={route(props.model).view === "run"} pictures={pictures} at={at} onGo={() => past(1)} onSkip={() => past(pictures.length - at)} />;
 }
 
 function overOf(m: Model): { readonly name: string; readonly view: (props: Props) => ReactNode } | null {
