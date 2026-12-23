@@ -314,6 +314,13 @@ export type Healed = { readonly heal: number; readonly by: Healer };
 export type WasCut = { readonly card: number; readonly n: number };
 
 /**
+ * What the page itself makes heard, that no cue tells (audio.ts `modelSound`), the `n`th since it began: a thing that ran in
+ * is up against the cage's bars, one more of the prices a cell pays is counted, the `step`th, or a cell shut is carried off
+ * to its place or is set down in it (door.tsx; 2026-12-23).
+ */
+export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits"; readonly step?: number };
+
+/**
  * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
  * (the Rest room's sleep or another, `Healed`), shown on its own page until the next step; how many pictures of the
  * scenes the run plays now the player has gone on from (an act's seam's first, then the row's).
@@ -323,6 +330,8 @@ export type WasCut = { readonly card: number; readonly n: number };
  */
 export type Local = {
   readonly aim: number | null;
+  /** The newest of what the page itself makes heard. */
+  readonly heard?: Heard | null;
   /** What the card he holds would be played on where the pointer is; absent: nothing. */
   readonly over?: Over | null;
   readonly rest: Healed | null;
@@ -399,6 +408,8 @@ export type CageTold = {
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
+  /** Something on the page is to be heard. */
+  | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
   | { readonly t: "over"; readonly on: Over | null }
   | { readonly t: "rested"; readonly heal: number }
@@ -439,6 +450,7 @@ export type Model = {
   readonly legal: readonly Legal<Shape>[];
   readonly aim: number | null;
   readonly over?: Over | null;
+  readonly heard?: Heard | null;
   readonly rest: Healed | null;
   readonly scene: number;
   /** Who the cage holds as the replay has told it so far (`Local.told`); absent or null off a replay. */

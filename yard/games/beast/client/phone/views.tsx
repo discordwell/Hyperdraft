@@ -8,12 +8,11 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { CardFaceView, DeckWork, Observation } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, Rect, ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Card } from "../pictured.tsx";
-import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { CardsCell, shutInOf } from "../offer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
@@ -41,15 +40,15 @@ import { CHALK, PALETTE } from "../skin.tsx";
 import { cardNumbers, faceOf, forThisFight, pageObs, pileCards, presentedHand, raisedNumbers } from "../table.tsx";
 import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
-import type { Offer, Offered, TakeOutState, TrophyOffered } from "../views.tsx";
-import { MapButton, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
+import type { Offer, Offered, TakeOutState } from "../views.tsx";
+import { MapButton, keptWhy, MadeMark, madeTip, useStudyPlaces, bonusTaken, bonusTip, takenWords, PILE_EMPTY, ThisFight, deckGroups, AheadItem, OwedItem, aheadNow, PlainButton, Price, Reading, Wall, choiceParts, finishWords, leaveTip, PurseAt, SHOP_HEADING, TakeOutDeck, notNow, offerWords, OPEN_TAKE_OUT, owedNow, paidAll, paidLine, paidTitle, rewardHeading, lockerSign, rewardParts, shopParts, studyAll, PAGE_WORK, workOf, studyHeading, studyLeft, studyParts, takeOutOffer, takeOutOfferTip, takenOutWords, paidParts } from "../views.tsx";
 import type { BonusOffered, BonusTaken } from "../views.tsx";
-import { TO_WIKI, keepWords, thingAttr, trophyPage } from "../wiki.tsx";
+import { TO_WIKI, thingAttr, trophyPage } from "../wiki.tsx";
 import type { BarNeeds } from "./bar.tsx";
 import { phoneBar } from "./bar.tsx";
 import { TabMarks } from "./marks.tsx";
 import type { Page as Laid } from "./rect.tsx";
-import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY, TROPHY_PIC } from "./pages.tsx";
+import { DRAWER_TAB, drawerPanel, phonePlanGeometry, phoneRewardLayout, phoneRunLayout, phoneShopLayout, phoneStudyLayout, phoneTraySheet, TRAY } from "./pages.tsx";
 import type { Listed } from "./parts.tsx";
 import { PhoneSheet, PhoneStyle, box, listedWords } from "./parts.tsx";
 import { TAP, lineH } from "./rect.tsx";
@@ -365,9 +364,8 @@ function PhoneOffer(props: { readonly offer: Offer; readonly r: Rect; readonly o
 // ---- the reward ---------------------------------------------------------------------------------------------------------
 
 /**
- * The reward on a phone: the heading over the cards offered (a tap on one opens its sheet with TAKE), or the trophies a
- * row each (its picture, its name and words, TAKE), or the opening's three in their lockers (storeroom.tsx); in the
- * column, what the cells paid, and the way on at its foot.
+ * The reward on a phone: the heading over the cards offered (a tap on one opens its sheet with TAKE), or the trophies in
+ * their lockers (storeroom.tsx); in the column, what the cells paid, and the way on at its foot.
  */
 export function PhoneReward(props: Dressed) {
   const m = props.model;
@@ -381,19 +379,18 @@ export function PhoneReward(props: Dressed) {
       </PhonePage>
     );
   const head = rewardHeading(o);
-  const opening = o.screen.view === "reward" && o.screen.opening === true;
   const shut = shutInOf(o);
   const taken = bonusTaken(m);
-  const l = phoneRewardLayout(props.box.size, { ...(opening ? { lockers: parts.trophies } : {}), cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, trophies: parts.trophies.map((t) => `${t.name} ${t.text}`), paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
+  const l = phoneRewardLayout(props.box.size, { lockers: parts.trophies, cell: shut.length > 0, more: o.screen.view === "reward" && o.screen.choice.choice === "card" && (o.screen.choice.picks ?? 1) > 1, bonus: parts.bonus.length + (taken === null ? 0 : 1), bar: barNeedsOf(o, props.dress?.middle !== undefined), cards: parts.cards.length, paid: o.paid !== undefined, ways: parts.plain.length, bag: parts.cards.length > 0 ? bagWords(o, 1, true) : null });
   const shown = parts.cards.find((c) => c.uid === sheet) ?? null;
   return (
     <PhonePage {...props} region="reward">
       {head !== null && rectOf(l, "heading") !== null && <PhoneHeading glyph={head.glyph} words={head.words} r={rectOf(l, "heading")!} />}
       {rectOf(l, "bag") !== null && <BagLine o={o} by={1} said style={{ ...box(rectOf(l, "bag")!), fontSize: 12, lineHeight: `${lineH(12)}px` }} />}
       {o.paid !== undefined && rectOf(l, "paid") !== null && <PhonePaid paid={o.paid} r={rectOf(l, "paid")!} />}
-      {opening && parts.trophies.length > 0 && (
+      {parts.trophies.length > 0 && (
         <div style={box(rectOf(l, "offer")!)}>
-          <Storeroom things={parts.trophies} label={head?.words ?? ""} w={rectOf(l, "offer")!.w} h={rectOf(l, "offer")!.h} form="phone" />
+          <Storeroom things={parts.trophies} sign={lockerSign(o)} label={head?.words ?? ""} w={rectOf(l, "offer")!.w} h={rectOf(l, "offer")!.h} form="phone" />
         </div>
       )}
       {rectOf(l, "cell") !== null && <CardsCell shut={shut} cards={parts.cards.length} w={rectOf(l, "cell")!.w} h={rectOf(l, "cell")!.h} style={{ position: "absolute", left: rectOf(l, "cell")!.x, top: rectOf(l, "cell")!.y }} />}
@@ -406,13 +403,6 @@ export function PhoneReward(props: Dressed) {
             const at = r ?? { x: area.x + i * (l.face.w + 6), y: area.y, w: l.face.w, h: l.face.h };
             return <FaceTap key={c.uid} card={c.card} uid={c.uid} o={o} r={{ ...at, x: at.x - area.x, y: at.y - area.y }} zone="reward" open={() => setSheet(c.uid)} label={`Read ${faceOf(c.card, c.uid, o).title}`} />;
           })}
-        </div>
-      )}
-      {!opening && parts.trophies.length > 0 && (
-        <div style={{ ...box(rectOf(l, "offer") ?? { x: 0, y: 0, w: 0, h: 0 }), overflowY: l.trophiesScroll ? "auto" : "visible" }}>
-          {parts.trophies.map((t, i) => (
-            <TrophyRow key={t.relic} t={t} l={l} k={i + 1} many={parts.trophies.length > 1} />
-          ))}
         </div>
       )}
       {taken !== null && rectOf(l, "bonus 1") !== null && <PhoneBonusDone b={taken} r={rectOf(l, "bonus 1")!} />}
@@ -436,37 +426,6 @@ export function PhoneReward(props: Dressed) {
         />
       )}
     </PhonePage>
-  );
-}
-
-/** A trophy offered, a row of the reward: its picture, its name and words at 12 px, TAKE. */
-function TrophyRow(props: { readonly t: TrophyOffered; readonly l: Laid; readonly k: number; readonly many: boolean }) {
-  const t = props.t;
-  const area = rectOf(props.l, "offer")!;
-  const pic = rectOf(props.l, `trophy ${props.k}`);
-  const words = rectOf(props.l, `trophy ${props.k} words`);
-  const take = rectOf(props.l, `take ${props.k}`);
-  const tip = useTip({ title: t.name, line: t.text }, { focusable: false });
-  const takeTip = useTip(keepWords(t));
-  if (pic === null || words === null || take === null) return null;
-  const rel = (r: Rect): Rect => ({ ...r, x: r.x - area.x, y: r.y - area.y });
-  return (
-    <>
-      <span {...tip} {...trophyThing(t.relic)} role="img" aria-label={t.name} data-trophy-of={t.relic} style={{ ...box(rel(pic)), display: "grid", placeItems: "center" }}>
-        <Art artKey={`relic/${t.relic}`} w={TROPHY_PIC} h={TROPHY_PIC} fit="contain" />
-      </span>
-      <span style={{ ...box(rel(words)), display: "flex", flexDirection: "column", justifyContent: "center", fontSize: 12, lineHeight: `${lineH(12)}px` }}>
-        <span className="display" style={{ fontSize: 13 }}>
-          {t.name}
-        </span>
-        <span data-words="rules">
-          <RulesText text={t.text} size={12} tips />
-        </span>
-      </span>
-      <ActionButton actionKey={t.k} tip={takeTip} control={`take-${t.relic}`} moveOn="relic" style={{ ...box(rel(take)), minHeight: TAP, fontSize: 14 }}>
-        TAKE
-      </ActionButton>
-    </>
   );
 }
 
@@ -761,7 +720,7 @@ export function PhoneStudy(props: Dressed) {
             const card = o.run.deck.find((x) => x.uid === c.uid) ?? c.card;
             const face = faceOf(card, c.uid, o);
             const r: Rect = { x: (i % cols) * (tabW + 6), y: Math.floor(i / cols) * (56 + 6), w: tabW, h: 56 };
-            return c.made ? <MadeTab key={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} face={face} card={card} o={o} r={r} work={work} open={() => setSheet(c.uid)} />;
+            return c.made ? <MadeTab key={c.uid} face={face} card={card} o={o} r={r} /> : <StudyTab key={c.uid} face={face} card={card} o={o} r={r} says={work === "remove" ? (keptWhy(card, c.k, true) ?? PAGE_WORK[work].press) : PAGE_WORK[work].press} off={c.k === null} open={() => setSheet(c.uid)} />;
           })}
         </div>
       </div>
@@ -774,7 +733,7 @@ export function PhoneStudy(props: Dressed) {
           o={o}
           close={() => setSheet(null)}
           act={
-            <SheetAct k={shown.k} control={`better-${shown.uid}`}>
+            <SheetAct k={shown.k} {...(shown.k === null && work === "remove" ? { reason: keptWhy(shown.card, null, true) ?? "" } : {})} control={`better-${shown.uid}`}>
               {PAGE_WORK[work].act}
             </SheetAct>
           }
@@ -798,15 +757,15 @@ function MadeTab(props: { readonly face: ReturnType<typeof faceOf>; readonly car
 }
 
 /** A card on Ruth's page: a tap, or a hold, opens it as it is with the card made better beside it. */
-function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly work: DeckWork; readonly open: () => void }) {
-  const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${PAGE_WORK[props.work].press}` });
+function StudyTab(props: { readonly face: ReturnType<typeof faceOf>; readonly card: CardFaceView; readonly o: Observation; readonly r: Rect; readonly says: string; readonly off: boolean; readonly open: () => void }) {
+  const tip = useSaid({ title: props.face.title, line: `${props.face.text} ${props.says}` });
   const open = useRef(props.open);
   useLayoutEffect(() => void (open.current = props.open));
   const [hold] = useState(() => holdOpens(() => window, () => open.current()));
   useEffect(() => hold.stop, [hold]);
   return (
     <span onPointerDown={hold.down} style={{ display: "contents" }}>
-      <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB }}>
+      <UiButton control={`study-${props.face.title}`} label={`Read ${props.face.title}`} tip={tip} onClick={props.open} style={{ ...box(props.r), ...TAB, ...(props.off ? SHORT : {}) }}>
         <TabBody face={props.face} card={props.card} o={props.o} w={props.r.w} />
       </UiButton>
     </span>
@@ -910,6 +869,9 @@ function PileSection(props: { readonly words: { readonly title: string; readonly
 /** His block's card on a phone: wide enough that "Locked up" stands on one line by its mark; its most height. */
 export const PHONE_BLOCK = { w: BLOCK_W + 40, h: 190, pad: 8 } as const;
 
+/** The least a contract lies wide on a phone's lost ending, its lines whole; what stands beside it on the picture has the rest (views.tsx `Ending`). */
+export const PHONE_CONTRACT_W = 172;
+
 /** What a tap on his block lists: each cell the card draws by its words (grid.tsx `cellTip`), and the cells past it. */
 export function blockRows(block: BeastObs["block"], h: number): readonly Listed[] {
   const fit = blockFit(block.length, h);
@@ -924,13 +886,14 @@ export function blockRows(block: BeastObs["block"], h: number): readonly Listed[
  * finger's size), which lists every cell. Regression (the beast-phone verifier, r1): on a phone it stood over the lines'
  * column and "You won the run!", its heading wrapped over its cells, and its heading, cells and "+3" were 28 to 40 px.
  */
-export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** The picture's height. */ readonly h: number }) {
+export function PhonePinnedBlock(props: { readonly block: BeastObs["block"]; /** The picture's height. */ readonly h: number; readonly w?: number }) {
+  const w = props.w ?? PHONE_BLOCK.w;
   const h = Math.min(PHONE_BLOCK.h, props.h - 2 * PHONE_BLOCK.pad);
   const tip = useTip(listedWords(LOCKED_UP, blockRows(props.block, h), "ending-block"), { acts: false });
   return (
-    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: PHONE_BLOCK.w }}>
+    <div {...tip} role="img" aria-label={LOCKED_UP.title} data-region="ending-block" data-block-read="" style={{ position: "absolute", right: PHONE_BLOCK.pad, top: PHONE_BLOCK.pad, width: w }}>
       <div style={{ pointerEvents: "none" }}>
-        <BlockCard block={props.block} w={PHONE_BLOCK.w} h={h} />
+        <BlockCard block={props.block} w={w} h={h} />
       </div>
     </div>
   );

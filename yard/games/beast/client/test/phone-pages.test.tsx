@@ -201,7 +201,6 @@ describe("the run's pages on a phone", () => {
         bar: barNeedsOf(o, true),
         cell: shutInOf(o).length > 0,
         cards: parts.cards.length,
-        trophies: parts.trophies.map((t) => `${t.name} ${t.text}`),
         paid: o.paid !== undefined,
         ways: parts.plain.length,
         bag: bagWords(o, 1, true),
@@ -229,10 +228,11 @@ describe("the run's pages on a phone", () => {
       const trays = tagsWith(markup, { "data-tray": null });
       expect(trays.length, at(s)).toBe(parts.trays.length);
       const l = phoneShopLayout(box.size, { bar: barNeedsOf(o, true), trays: parts.trays.length });
+      // Each stands in its own hatch, measured from the machine's window, where the first one is.
+      const hatch = (i: number): Rect => l.parts.find((p) => p.name === `tray ${i + 1}`)!.r;
       for (const [i, t] of trays.entries()) {
-        // Drawn in the machine's window, whose corner is the first tray's.
-        const [r, first] = [i + 1, 1].map((k) => l.parts.find((p) => p.name === `tray ${k}`)!.r) as [Rect, Rect];
-        expect(boxOf(t), at(s)).toEqual({ x: r.x - first.x, y: r.y - first.y, w: r.w, h: r.h });
+        const { x, y, w, h } = hatch(i);
+        expect(boxOf(t), at(s)).toEqual({ x: x - hatch(0).x, y: y - hatch(0).y, w, h });
         expect(Math.min(boxOf(t).w, boxOf(t).h), at(s)).toBeGreaterThanOrEqual(TAP);
       }
       expect(tagsWith(markup, { "data-mini": null }).length, at(s)).toBe(2 * parts.trays.length);

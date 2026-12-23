@@ -117,6 +117,8 @@ export type Tongue<C> = {
   name(id: string): string;
   run(c: C, uses: readonly Use[]): void;
   can(uses: readonly Use[], at: Look): boolean;
+  /** The first of them that cannot be done, by its verb; null where all can. */
+  shut(uses: readonly Use[], at: Look): string | null;
   words(uses: readonly Use[]): string;
   worth(uses: readonly Use[], at: Look): number;
   makes(uses: readonly Use[]): readonly string[];
@@ -176,7 +178,8 @@ export function tongue<C>(lex: Lexicon): Tongue<C> {
         v.run(c, u, t);
       }
     },
-    can: (uses, at) => uses.every((u) => verbOf(u).can?.(at, u, t) ?? true),
+    can: (uses, at) => t.shut(uses, at) === null,
+    shut: (uses, at) => uses.find((u) => verbOf(u).can?.(at, u, t) === false)?.v ?? null,
     words: (uses) => uses.map((u) => `${verbOf(u).words(u, t)}.`).join(" "),
     worth: (uses, at) => uses.reduce((sum, u) => sum + verbOf(u).worth(u, at, t), 0),
     makes: (uses) => kinds(uses, "makes"),

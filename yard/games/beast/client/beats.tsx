@@ -419,8 +419,14 @@ function steppedFor(play: Block<BeastEvent> | null, uid: number): number | null 
 /** How a volley comes to a thing: how long after the cue, and which way it throws it. */
 type Heard = { readonly after: number; readonly toward: 1 | -1 };
 
+/**
+ * How far past a plain mark a blow lands, his or theirs (game.ts Beat "hit" `force`: its hold at the contact, its number,
+ * how far the room goes with it), by what it takes. What a card or a rule sets off beside it stays plain (2026-12-23).
+ */
+export const blowForce = (n: number): number => Math.min(1, 0.2 + Math.max(0, n - 5) / 20);
+
 /** A landing's pop, and its `panic` stamp where it ran past the nerve. `over`: whom the blow was aimed at, where this one stepped in front. */
-const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
+const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -483,8 +489,10 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const first = (uid: number): boolean => groups.find((x) => x.landings.some((l) => l.uid === uid)) === g;
   const rolls = rollsIn(cue).filter((s) => g.landings.some((l) => l.uid === s.foe) && first(s.foe)).flatMap((s) => ruleBeats(s, [], at));
   const heard = g.kind === "blow" || at.level === "off" ? [] : carries(g.landings.map((l) => l.uid), criesAt(block, groups, at));
-  const pops = [...g.landings.flatMap((l, i) => popOf(l, at, g.kind === "blow" ? steppedFor(block, l.uid) : null, heard[i])), ...rolls];
-  return g.kind === "blow" ? pops : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
+  const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i]))), ...rolls];
+  // He sounds his horn in its face, not as he sets out for it (2026-12-23).
+  const honks: readonly Beat[] = block?.block === "play" && g === groups.find((x) => x.kind === "blow") ? [{ beat: "sound", sound: "beast.honk" }] : [];
+  return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops];
 }
 
 // ---- doors and bursts (2.5, 2.6) -----------------------------------------------------------------------------------
@@ -635,7 +643,7 @@ const CAGE_BEATS: { readonly [K in CageEvent]: (e: Mech, cue: EventCue, at: At) 
   held: (e) => (e.n > 0 ? [{ beat: "hit", who: HERO, amount: e.n, blocked: false, by: null }] : []),
   // He slams the door, by the card that does it or by his own act; the cell sits down in its cages on the caged events
   // after it (`cellBeats`), as the door lands.
-  shut: (_e, cue, at) => (cue.within.some((b) => b.block === "play") || at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: DOOR, as: "attack", ms: ACT_MS }, hold(ACT_LEAD, at)]),
+  shut: (_e, cue, at) => (cue.within.some((b) => b.block === "play") || at.level === "off" ? [] : [{ beat: "pose", who: HERO, pose: DOOR, as: "attack", ms: ACT_MS }, { beat: "sound", sound: "beast.leaps" }, hold(ACT_LEAD, at)]),
   // A Hundred Days shuts its one by itself: a beat, then its cell on the caged event after.
   locked: (_e, _cue, at) => [hold(HOLD.door, at)],
   burst: (_e, cue, at) => burstBeats(cue, at),
@@ -876,7 +884,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "hit": {
       // What reached health pops; all of it taken by Block and a module's share is a blocked hit.
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      const force = through > 0 && e.target.unit === "player" ? blowForce(through) : 0;
+      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }) }];
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

@@ -13,8 +13,8 @@
 // kills, it arms in two presses (§6.8). Every number and symbol is the plan's
 // (plan.ts, core's endTurnPlan).
 
-import type { CSSProperties, ReactNode } from "react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CardSymbol, CardUid, EndTurnPlan, Sym as SymId, SymbolPool } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
@@ -33,6 +33,7 @@ import { tips, useHoldUnder, useTip } from "../shared/ui/Tip.tsx";
 import { Words } from "../shared/ui/Words.tsx";
 import { cardWords } from "../shared/ui/card/words.ts";
 import { useTapPad } from "../shared/ui/TapPad.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import { DROP_QUIET_MS, dragOf, startPress } from "./drag.ts";
 import { endTurnGuard, pressEndTurn } from "./endturn.ts";
 import { guideMarks } from "./guide.ts";
@@ -148,6 +149,33 @@ function Part(props: { readonly tip: TipWords; readonly reduced: boolean; readon
       {pad.node}
     </span>
   );
+}
+
+/** The smallest the rows under the slots are drawn. */
+const ROWS_LEAST = 0.6;
+
+/**
+ * The rows' size on a desk, where they have the room between the slots and END TURN and no more: whole, or as much smaller
+ * as they have to be to stand in it. Regression (a player's log, 2026-12-23): END TURN's cloth cut the line that says
+ * what the case pays, and the row of symbols lost.
+ */
+function useRowsFit(room: boolean): RefObject<HTMLDivElement | null> {
+  const rows = useRef<HTMLDivElement>(null);
+  useFontsIn();
+  useLayoutEffect(() => {
+    const el = rows.current;
+    if (el === null || el.parentElement === null) return;
+    let k = 1;
+    const size = () => (el.style.zoom = String(k));
+    size();
+    if (!room) return;
+    const most = el.parentElement.getBoundingClientRect().height + 0.5;
+    while (k > ROWS_LEAST && el.getBoundingClientRect().height > most) {
+      k -= 0.04;
+      size();
+    }
+  });
+  return rows;
 }
 
 /** Symbols a staged spend will not place, each drawn as the card draws it: `held` on a dashed tray, `lost` struck. */
@@ -316,17 +344,18 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rowsAt: CSSProperties =
     layout.phone === true
       ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
-      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 4, alignContent: "flex-start" };
+      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 8, alignContent: "flex-start" };
+  const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
       <SaysShort m={m} reduced={reduced} />
-      {layout.phone !== true && <GoneNow m={m} reduced={reduced} />}
+      {layout.phone !== true && <GoneNow m={m} closes={closes} reduced={reduced} />}
       <PaysNow m={m} reduced={reduced} />
     </>
   );
   const question = asking && (
     <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
-      <Words text={goneNow(m) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
+      <Words text={goneNow(m, closes) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
   );
   return (
@@ -344,10 +373,11 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           {rule}
         </div>
       )}
-      <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 * u, overflow: "hidden", zIndex: 2, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1, ...({ "--cut": "var(--panel)" } as object) }}>
+      <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", overflow: "hidden", zIndex: 2, ...({ "--cut": "var(--panel)" } as object) }}>
+        <div ref={rows} style={{ flex: "0 0 100%", minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: rowsAt.justifyContent, gap: 6 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1 }}>
         {layout.phone !== true && rule}
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
-        {layout.phone === true && !asking && <GoneNow m={m} reduced={reduced} />}
+        {layout.phone === true && !asking && <GoneNow m={m} closes={closes} reduced={reduced} />}
         {enc.bothSpends.map((b) => (
           <Part key={b.uid} tip={{ page: "t:both", title: `${b.name}, Both`, line: `You played it, and its symbols (${b.symbols.join(", ") || "none"}) still go on the case when you end your turn.` }} reduced={reduced} attrs={{ "data-both-uid": b.uid }} style={{ padding: `${2 * u}px ${4 * u}px`, border: "1.5px dotted var(--paper)", borderRadius: 4 }}>
             <Sym name="link" size={sym} />
@@ -413,6 +443,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           </div>
         )}
         {layout.phone !== true && question}
+        </div>
       </div>
       {/* On a phone the foes' marks share the row over the clip, so the question stands over them on the forecast's paper,
           under their HP (the hosted phone build, 2026-12-20: its first half lay under the forecast). */}

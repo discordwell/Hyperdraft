@@ -9,7 +9,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
-import { cloneState, legalActions, newRun, relicPool, seed, step } from "../../../../packages/core/src/index.ts";
+import { cloneState, legalActions, newRun, seed, step } from "../../../../packages/core/src/index.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -27,7 +27,7 @@ import client from "../index.tsx";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { VALUE } from "../shape.tsx";
 import { STOP_WORDS, stopLayout, unknownNow } from "../stops.tsx";
-import { wonAt } from "./won.ts";
+import { paysOf, wonAt } from "./won.ts";
 
 const still: Clock = { now: () => 0, loop: () => undefined, frozen: () => true };
 
@@ -120,10 +120,10 @@ function cardsOffered(): { card: string; tier: number }[] {
   return o.screen.cards.slice(0, 3).map((c) => ({ card: c.card.card, tier: 0 }));
 }
 
-/** The first act's boss keepsakes, as the pack's pool lists them. */
+/** Broadbill's own keepsakes, as his fight pays them. */
 function bossKeepsakes(): string[] {
-  const s = cloneState(newRun(game, { seed: seed(7), difficulty: "regular" }));
-  return [...relicPool(game, s.run, ["boss"])];
+  const [c] = paysOf("boss-1");
+  return c?.choice === "bossRelic" ? [...c.options] : [];
 }
 
 describe("each stop's page", () => {
