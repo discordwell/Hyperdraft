@@ -52,6 +52,9 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
   const round = (ids: readonly string[]): readonly Rect[] => ids.filter((x) => x !== id && Math.abs(laid.at[x]!.x - p.x) < 260 * u + 160).map((x) => pictureOf(laid, x));
   const near = round(others);
   const dark = round(gone);
+  // The room of the name under whoever waits, in two lines: no other name lies on it.
+  const end = laid.at[laid.end]!;
+  const plate = { x: end.x - laid.bossW / 2, y: end.y + 14 * u, w: laid.bossW, h: 2.7 * (laid.phone ? 14 : Math.max(18, 27 * (W / 1696))) };
   const own = pictureOf(laid, id);
   let best: { readonly at: Rect; readonly lines: readonly string[]; readonly cost: number } | null = null;
   for (const lines of [[name], inTwo(name)]) {
@@ -65,6 +68,7 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
         const [middle, level] = [x + w > p.x - 14 * u && x < p.x + 14 * u, y + h / 2 > p.y - 62 * u && y + h / 2 < p.y - 4 * u];
         if (!middle && !level) continue;
         const at = { x, y, w, h };
+        if (shared(at, plate) > 0) continue;
         const hidden = shared(at, own) + near.reduce((n, q) => n + shared(at, q), 0);
         // A name against a stop's edge reads as its name too, and lies on the ring round it once it is marked.
         const close = near.reduce((n, q) => n + shared(at, { x: q.x - 9 * u, y: q.y - 9 * u, w: q.w + 18 * u, h: q.h + 18 * u }), 0);
