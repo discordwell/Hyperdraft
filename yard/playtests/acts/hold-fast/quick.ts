@@ -3,7 +3,8 @@
 //
 //   node quick.ts YARD --fights DIR --from TWO-looks-quick-release [--who TWO] [--n 200] [--deals 8] [--part 0/2] [--seconds 600] --out DIR
 //   node quick.ts --read DIR
-//   node quick.ts YARD --pairs --fights DIR ... --out DIR   the same fights by the player and by the one that sees the line (`sees`)
+//   node quick.ts YARD --pairs --fights DIR ... --out DIR   the same fights by the player and by the one that sees the line (`sees`);
+//                                            --line break: every hand on a ship that would break of it this turn
 //   node quick.ts --read-pairs DIR
 //   node quick.ts YARD --made [--log]          positions made by hand, where the line is there and clearly the best
 //
@@ -22,8 +23,8 @@ import { sample } from "./without.ts";
 
 export type Play = (k: any, s: any, d: () => number) => readonly string[];
 const holding = (a: any, id: string): boolean => a.on === id || a.also.includes(id);
-/** Whether a hand's words let it throw a ship in the turn that caught it. */
-const flings = (f: any, a: any): boolean => [f.def(a), ...a.learned.map((l: any) => f.def(l))].some((d: any) => d.on.again !== undefined && d.on.flies !== undefined);
+/** Whether a hand's words, or somebody's aboard, let it throw a ship in the turn that caught it. */
+const flings = (f: any, a: any): boolean => [f.def(a), ...a.learned.map((l: any) => f.def(l)), ...f.crew.map((m: any) => m.d)].some((d: any) => d.on.again !== undefined && d.on.flies !== undefined);
 
 /** Every such line that can be begun now: as few hands as catch the ship, that hand first, free hands before those that must come over from something else. */
 export function quickLines(b: Build, k: any, s: any): string[][] {
@@ -44,6 +45,26 @@ export function quickLines(b: Build, k: any, s: any): string[][] {
       if (!ok || !caught()) continue;
       for (const g of s.foes) if (g.id !== x.id && can(k, at, `throw:${x.id}:${g.id}`)) out.push([...keys, `throw:${x.id}:${g.id}`]);
     }
+  }
+  return out;
+}
+/** For each ship: hand after hand on it, free ones first and the strongest first, until it would break as the turn ends. */
+export function breakLines(b: Build, k: any, s: any): string[][] {
+  const { can, step, forecast } = b.engine, f = new b.engine.Fight(k, s), out: string[][] = [];
+  for (const x of s.foes) for (const movers of [false, true]) {
+    const hands = s.arms.filter((h: any) => !holding(h, x.id) && (movers || h.on === null)).sort((p: any, q: any) => Number(q.on === null) - Number(p.on === null) || f.power(q, x.id) - f.power(p, x.id));
+    let at = s;
+    const keys: string[] = [], gone = (): boolean => at.over !== null || !forecast(k, at).state.foes.some((g: any) => g.id === x.id);
+    if (gone()) continue;
+    for (const h of hands) {
+      const key = ["grab", "move"].map((v) => `${v}:${h.id}:${x.id}`).find((key) => can(k, at, key));
+      if (key === undefined) continue;
+      const r = step(k, at, key, true);
+      at = r.state;
+      keys.push(key);
+      if (r.showed || gone()) break;
+    }
+    if (gone()) out.push(keys);
   }
   return out;
 }
@@ -68,10 +89,10 @@ function counted(b: Build, k: any, s: any, keys: readonly string[], deal: number
   return { v: x.over === "won" ? x.blood : -40, turns: turns.length, acts: turns.reduce((n, t) => n + t.done, 0), theirs: turns.reduce((n, t) => n + t.foes.did, 0) };
 }
 /** The player, and before it plays its own turn it lays these lines beside it and looks a turn further, as it does for its own. */
-export function sees(b: Build, play: Play, on: { deals: number } = { deals: 2 }): Play {
+export function sees(b: Build, play: Play, find: typeof quickLines = quickLines, on: { deals: number } = { deals: 2 }): Play {
   return (k, s, d) => {
     const own = play(k, s, d), seen = b.engine.guess(k, s, Math.floor(d() * 1e9));
-    const lines = quickLines(b, k, seen);
+    const lines = find(b, k, seen);
     if (lines.length === 0) return own;
     const { can, step, forecast } = b.engine, { value, quick } = b.players;
     const full = lines.map((l) => { const x = press(b, k, seen, l), keys = x.over === null ? [...l, ...quick(k, x, d)] : l; return { keys, v: value(k, forecast(k, press(b, k, seen, keys)).state) }; }).sort((p, q) => q.v - p.v).slice(0, 4);
@@ -97,8 +118,8 @@ function savedBy(b: Build, k: any, s: any, own: readonly string[], play: Play, d
   const less = (of: "turns" | "acts" | "theirs" | "v"): number => mean(y.map((r) => r[of])) - mean(x.map((r) => r[of]));
   return { turns: less("turns"), acts: less("acts"), theirs: less("theirs"), blood: -less("v") };
 }
-const ownAnd = (b: Build, k: any, s: any, own: readonly string[], d: () => number, n: number, play: Play | null = null): Omit<Row, "seed" | "nth" | "act" | "tier" | "turn" | "hand"> => {
-  const seen = b.engine.guess(k, s, 7), lines = quickLines(b, k, seen).map((l) => { const x = press(b, k, seen, l); return x.over === null ? [...l, ...b.players.quick(k, x, d)] : l; });
+const ownAnd = (b: Build, k: any, s: any, own: readonly string[], d: () => number, n: number, play: Play | null = null, find: typeof quickLines = quickLines): Omit<Row, "seed" | "nth" | "act" | "tier" | "turn" | "hand"> => {
+  const seen = b.engine.guess(k, s, 7), lines = find(b, k, seen).map((l) => { const x = press(b, k, seen, l); return x.over === null ? [...l, ...b.players.quick(k, x, d)] : l; });
   const deals = Array.from({ length: n }, (_, i) => 1000 + i * 77), [a, z] = [deals.slice(0, n / 2), deals.slice(n / 2)];
   const best = lines.map((l) => ({ l, v: mean(a.map((x) => after(b, k, s, l, x).v)) })).sort((p, q) => q.v - p.v)[0]?.l ?? [];
   const mine = z.map((x) => after(b, k, s, own, x)), his = z.map((x) => after(b, k, s, best, x)), more = his.map((h, i) => h.v - (mine[i] as { v: number }).v);
@@ -106,7 +127,7 @@ const ownAnd = (b: Build, k: any, s: any, own: readonly string[], d: () => numbe
 };
 
 // Positions made by hand. The parts are the build's own; the ships are made up, so that what is best can be seen by adding.
-type Spot = { readonly name: string; readonly deck: readonly string[]; readonly foes: readonly { hull: number; pull: number; hit: number }[]; readonly blood?: number; /** Hands that hold on to a container as the turn begins. */ readonly busy?: number };
+type Spot = { readonly name: string; readonly deck: readonly string[]; readonly foes: readonly { hull: number; pull: number; hit: number }[]; readonly blood?: number; /** Hands that hold on to a container as the turn begins. */ readonly busy?: number; readonly aboard?: readonly string[]; /** What the best turn does, when it is not a ship caught and thrown at once. */ readonly does?: (b: Build, k: any, s: any, keys: readonly string[]) => boolean; /** What finds the line: quickLines, if it does not say. */ readonly find?: typeof quickLines };
 const QR = "sling/metal";
 export const SPOTS: readonly Spot[] = [
   { name: "two ships that break on each other", deck: ["palm", "palm", "palm", "palm", QR], foes: [{ hull: 20, pull: 8, hit: 9 }, { hull: 20, pull: 8, hit: 9 }] },
@@ -114,11 +135,15 @@ export const SPOTS: readonly Spot[] = [
   { name: "three ships: the smallest thrown at the one that hits hardest", deck: ["palm", "palm", "palm", "palm", QR], foes: [{ hull: 18, pull: 8, hit: 6 }, { hull: 18, pull: 14, hit: 20 }, { hull: 40, pull: 14, hit: 5 }] },
   { name: "the ship that can be caught is not the one that hits", deck: ["palm", "palm", "palm", "palm", QR], foes: [{ hull: 25, pull: 6, hit: 1 }, { hull: 25, pull: 40, hit: 25 }] },
   { name: "three hands have to let go of containers for it", deck: ["palm", "palm", "palm", "palm", QR], busy: 3, foes: [{ hull: 25, pull: 14, hit: 14 }, { hull: 25, pull: 14, hit: 14 }] },
+  { name: "Bernadette: one weak hand has the ship nobody can catch, and throws it at the other", deck: ["palm", "palm", "palm", "palm", "palm"], aboard: ["bernadette"], foes: [{ hull: 30, pull: 50, hit: 15 }, { hull: 30, pull: 50, hit: 15 }] },
+  { name: "Bernadette: one hand on the only ship, and it does nothing", deck: ["palm", "palm", "palm", "palm", "palm"], aboard: ["bernadette"], foes: [{ hull: 60, pull: 50, hit: 25 }], does: (b, k, s, keys) => { const x = press(b, k, s, keys), f = new b.engine.Fight(k, x); return x.foes[0] === undefined || f.caught(x.foes[0]); } },
+  { name: "Maud: hands left empty break the smaller ship before it fires", deck: ["palm", "palm", "palm", "palm", "palm"], aboard: ["maud"], foes: [{ hull: 12, pull: 50, hit: 25 }, { hull: 60, pull: 50, hit: 3 }], does: (b, k, s, keys) => b.engine.forecast(k, press(b, k, s, keys)).state.foes.every((f: any) => f.id !== "f1") },
+  { name: "Second Lance: every other hand grabs, and it hits each time until the ship breaks", deck: ["looseOne", "palm", "palm", "palm", "palm"], foes: [{ hull: 26, pull: 50, hit: 25 }], find: breakLines, does: (b, k, s, keys) => { const x = press(b, k, s, keys); return x.over === "won" || b.engine.forecast(k, x).state.foes.length === 0; } },
 ];
 export function spot(b: Build, x: Spot, dice: number): { k: any; s: any } {
   const { book } = b.known, foes = Object.fromEntries(x.foes.map((f, i) => [`made${i}`, { act: 1, hull: f.hull, pull: f.pull, wreck: 5, parts: [], n: {}, text: "", plan: () => [{ t: "shot", rib: i, n: f.hit }] }]));
   const k = b.engine.know({ ...book, foes: { ...book.foes, ...foes } });
-  let s = b.engine.start(k, { seed: dice, group: "made", act: 1, rank: "fight", foes: x.foes.map((_, i) => `made${i}`), deck: x.deck.map((face, i) => { const [id, way = null] = face.split("/"); return { uid: `c${i}`, id, way }; }), people: [], places: ["plain", "plain", "plain", "plain", "plain"], blood: x.blood ?? 60, max: 70, containers: x.busy ? 5 : 0, lights: 30, city: 0, hits: 1, begins: [], carry: {} });
+  let s = b.engine.start(k, { seed: dice, group: "made", act: 1, rank: "fight", foes: x.foes.map((_, i) => `made${i}`), deck: x.deck.map((face, i) => { const [id, way = null] = face.split("/"); return { uid: `c${i}`, id, way }; }), people: (x.aboard ?? []).map((id) => ({ id, counts: {} })), places: ["plain", "plain", "plain", "plain", "plain"], blood: x.blood ?? 60, max: 70, containers: x.busy ? 5 : 0, lights: 30, city: 0, hits: 1, begins: [], carry: {} });
   let left = x.busy ?? 0;
   if (left > 0) {
     for (const a of s.arms) {
@@ -153,10 +178,10 @@ if (process.argv.includes("--read")) {
     const N = 12, out: string[] = [], left: string[] = [];
     let line: number[] = [];
     for (const who of ["QUICK", "TWO", "STRONG", "sees"] as const) {
-      const play: Play = who === "sees" ? sees(b, b.players.PLAYERS.TWO) : b.players.PLAYERS[who], did: boolean[] = [], v: number[] = [], w: number[] = [];
+      const play: Play = who === "sees" ? sees(b, b.players.PLAYERS.TWO, x.find) : b.players.PLAYERS[who], did: boolean[] = [], v: number[] = [], w: number[] = [];
       for (let i = 0; i < N; i++) {
-        const { k, s } = spot(b, x, 100 + i), d = b.players.roller(i + 1), own = play(k, s, d), r = ownAnd(b, k, s, own, d, 4);
-        did.push(throwsQuick(s, own)); v.push(r.own); w.push(r.best);
+        const { k, s } = spot(b, x, 100 + i), d = b.players.roller(i + 1), own = play(k, s, d), r = x.does && !x.find ? { own: mean([1, 2].map((deal) => after(b, k, s, own, deal).v)), best: Number.NaN, line: [] } : ownAnd(b, k, s, own, d, 4, null, x.find);
+        did.push((x.does ?? ((_b, _k, at, keys) => throwsQuick(at, keys)))(b, k, s, own)); v.push(r.own); w.push(r.best);
         if (log && i === 0) console.log(`${x.name}, ${who}: ${own.join(" ")}   (${f1(r.own)}); line: ${r.line.join(" ")} (${f1(r.best)})`);
       }
       out.push(`${did.filter(Boolean).length} of ${N}`);
@@ -169,11 +194,12 @@ if (process.argv.includes("--read")) {
   void nameOf;
 } else if (import.meta.main) {
   const b = await load(process.argv[2] as string), who = flag("who", "TWO"), out = flag("out", "."), until = Date.now() + Number(flag("seconds", "600")) * 1000, n = Number(flag("deals", "8"));
-  const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks-quick-release")).filter((f) => f.setup.deck.some((c: any) => c.id === "sling" && c.way === "metal")), Number(flag("n", "200")));
+  const [part = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks-quick-release")).filter((f) => flag("line", "quick") === "break" || f.setup.deck.some((c: any) => c.id === "sling" && c.way === "metal")), Number(flag("n", "200")));
   mkdirSync(out, { recursive: true });
   if (process.argv.includes("--pairs")) {
+    const find = flag("line", "quick") === "break" ? breakLines : quickLines;
     const two: Play = b.players.PLAYERS.TWO, end = (r: ReturnType<typeof fight>): Ended => ({ won: r.won, to: r.to, turns: r.turns, theirs: r.theirs });
-    for (const [i, f] of fights.entries()) if (i % of === part && Date.now() < until) appendFileSync(`${out}/pairs.${part}.jsonl`, `${JSON.stringify({ act: f.act, seed: f.seed, nth: f.nth, own: end(fight(b, f.setup, "TWO")), sees: end(fight(b, f.setup, "TWO", { play: sees(b, two) })) })}\n`);
+    for (const [i, f] of fights.entries()) if (i % of === part && Date.now() < until) appendFileSync(`${out}/pairs.${part}.jsonl`, `${JSON.stringify({ act: f.act, seed: f.seed, nth: f.nth, own: end(fight(b, f.setup, "TWO")), sees: end(fight(b, f.setup, "TWO", { play: sees(b, two, find) })) })}\n`);
     process.exit();
   }
   const file = `${out}/quick-${who}.${part}.jsonl`, had = new Set((existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean) : []).map((l) => { const r = JSON.parse(l) as Row; return `${r.seed}/${r.nth}`; }));

@@ -483,7 +483,7 @@ export function watching({ Fight, copy }: { readonly Fight: any; readonly copy: 
       }
       // The squeeze that ends the turn is told of by hands that have acted and hands that have not.
       const kept = new Set<string>(this.s.arms.filter((a: Dict) => a["on"] !== null && !now.acts.has(a["id"])).map((a: Dict) => a["id"]));
-      const on = new Map<string, readonly string[]>(this.s.arms.map((a: Dict) => [a["id"], this.held(a)])), holds = new Map(book.holds), lines = foes.filter((f) => this.moored(f["id"]) > 0);
+      const on = new Map<string, readonly string[]>(this.s.arms.map((a: Dict) => [a["id"], this.held(a)])), holds = new Map(book.holds), lines = foes.filter((f) => (this.moored?.(f["id"]) ?? 0) > 0);
       for (const [arm, x] of now.freed) if (this.hand(arm)?.on == null) { if (x.src !== null) book.note(turn, "return", x.src, 1, x.how); else book.of(x.card).plain.off++; }
       super.night();
       for (const f of lines) for (const m of this.crew) if (m.d.on.moors) book.note(turn, "save", m.id, 1, `a line holds ${f["id"]} with no hand`);

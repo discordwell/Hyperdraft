@@ -3,10 +3,13 @@
 // and with its rule taken out the number must be nought. The one command runs this first, on the build it reads: a build whose
 // engine has changed so that the counting is wrong says so here.
 //
-//   node proof.ts YARD
+//   node proof.ts YARD [--log] [--runs 5 --who TWO]
+//
+// With --runs, whole runs are played from the same starts with the recording and without it: every key must be the same.
 
-import { type Build, load } from "./build.ts";
+import { type Build, flag, load, pilotOf, type Who } from "./build.ts";
 import { type TurnRow, Watch } from "./ledger.ts";
+import { playRun } from "./runs.ts";
 
 type Made = { readonly parts?: Record<string, any>; readonly people?: Record<string, any>; readonly foes?: Record<string, any>; readonly deck: readonly string[]; readonly aboard?: readonly string[]; readonly meet?: readonly string[]; readonly places?: number };
 export type Seen = { readonly turns: readonly TurnRow[]; readonly give: number; readonly save: number; readonly return: number; readonly deny: number; readonly take: number; readonly wrong: number; readonly notes: readonly string[] };
@@ -42,7 +45,7 @@ export const CASES: readonly Case[] = [
   {
     // It takes hold of one ship and goes over to the other, each turn.
     name: "gives", want: { give: TURNS },
-    run: (b, rule) => made(b, { parts: { twice: hand("twice", 1, only({ acts: (c: any, a: any) => { if (a.memo.turn !== c.s.turn) { c.memo(a, "turn", c.s.turn); c.again(a); } } }, rule)) }, deck: ["twice"] }, TURNS, (s, can) => first(s, can, "grab:*:f1", "move:*:f2"), "twice"),
+    run: (b, rule) => made(b, { parts: { twice: hand("twice", 1, only({ grab: (c: any, a: any) => { if (a.memo.turn !== c.s.turn) { c.memo(a, "turn", c.s.turn); c.again(a); } } }, rule)) }, deck: ["twice"] }, TURNS, (s, can) => first(s, can, "grab:*:f1", "move:*:f2"), "twice"),
   },
   {
     // One grab, and it never tires: every turn after the first is saved.
@@ -91,11 +94,23 @@ export function proofs(b: Build): Told[] {
   }));
 }
 
+/** The keys of a run played with the recording and of the same run without it: how many, and the first at which they part. */
+export function unmoved(b: Build, seed: number, who: Who): { keys: number; parts: number | null; wrong: number } {
+  const [bare, told] = [[], []] as [string[], string[]], hears = (list: string[], own: (s: any) => string) => (s: any): string => { const key = own(s); list.push(key); return key; };
+  let wrong = 0;
+  b.runs.play(seed, "hard", hears(bare, pilotOf(b, who, "looks", seed)));
+  playRun(b, seed, who, "looks", { fight: (f) => { wrong += f.wrong; } }, hears(told, pilotOf(b, who, "looks", seed)));
+  const at = Array.from({ length: Math.max(bare.length, told.length) }, (_, i) => i).find((i) => bare[i] !== told[i]);
+  return { keys: bare.length, parts: at ?? null, wrong };
+}
+
 if (import.meta.main) {
-  const all = proofs(await load(process.argv[2] as string));
+  const b = await load(process.argv[2] as string), all = proofs(b), who = flag("who", "TWO") as Who;
   for (const p of all) {
     console.log(`${p.ok ? "true " : "FALSE"} ${p.name}: ${p.said}`);
     if (process.argv.includes("--log")) for (const n of p.notes) console.log(`        ${n}`);
   }
-  if (all.some((p) => !p.ok)) process.exitCode = 1;
+  const runs = Array.from({ length: Number(flag("runs", "0")) }, (_, i) => unmoved(b, 1001 + i, who)), same = runs.filter((r) => r.parts === null && r.wrong === 0);
+  if (runs.length > 0) console.log(`${same.length === runs.length ? "true " : "FALSE"} the recording changes nothing: ${same.length} of ${runs.length} runs of ${who} the same, act for act, over ${runs.reduce((n, r) => n + r.keys, 0)} keys`);
+  if (all.some((p) => !p.ok) || same.length < runs.length) process.exitCode = 1;
 }
