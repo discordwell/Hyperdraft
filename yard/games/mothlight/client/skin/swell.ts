@@ -72,8 +72,8 @@ ${PLACES} {
   transition: --dark 200ms cubic-bezier(0.45, 0, 0.35, 1) var(--late, 0ms), --near 150ms cubic-bezier(0.2, 0.8, 0.3, 1), --aside 180ms cubic-bezier(0.2, 0.8, 0.3, 1), --here 200ms;
 }
 ${PLACES}[data-cant] { --dark: 1; }
-/* A narrow one has its name at its foot: it lies less deep. */
-${CARDS}:has([data-card-spine]) { --low: calc(var(--sinks) * 0.6); }
+/* A narrow one has its name at its foot: it lies less deep. For its large face the shell itself makes way. */
+${CARDS}:has([data-card-spine]) { --low: calc(var(--sinks) * 0.6); --aside: 0px !important; }
 ${CARDS} > * { transform-origin: 50% 100%; transform: translate(var(--aside), calc(var(--dark) * (1 - var(--near)) * var(--low) + var(--near) * 5px)) scale(calc(1 + 0.13 * var(--near))); }
 ${PLACES} > * { animation: swell var(--beat, 6s) ease-in-out var(--phase, 0s) infinite alternate; }
 @keyframes swell {
@@ -92,7 +92,7 @@ ${PLACES} :is(.card-window, .ph-art)::after { content: ""; position: absolute; i
 ${CARDS} [data-card-spine] :is([data-card-name], [data-card-marks]) { translate: 0 calc(var(--dark) * (1 - var(--near)) * var(--low) * -0.75); }
 ${CARDS}[data-cant] [data-card-spine] :is([data-card-name], [data-card-marks]) { text-shadow: 0 1px 3px rgba(${NIGHT}, 0.9); }
 ${CARDS} [data-cant-play] { display: none; }
-${CARDS} .card-kind { font-size: 15.500px; padding: 0 9px 1px; }
+${CARDS} .card-kind { z-index: 1; font-size: 15.500px; padding: 0 9px 1px; color: var(--dry-card); filter: brightness(calc(1 - 0.2 * var(--dark))); }
 /* Pointed at, it comes up out of the water toward us and hangs there straight and still, and those beside it make way. */
 ${CARDS}:is(:has(button:focus-visible), [data-up]) { --near: 1; z-index: 40 !important; }
 @media (hover: hover) {
