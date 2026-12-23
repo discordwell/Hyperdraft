@@ -155,8 +155,8 @@ describe("a canvas the browser took and gave back empty", () => {
   });
 });
 
-// Regression (somebody who had never seen the game played it for 25 minutes, 2026-12-23: "Eleven floors in one blue hall"):
-// the rooms had their names, and the 3D stage built the hall for every one of them, with DEEP CELLS over its door.
+// Regression (reported by a first-time player, 2026-12-23: every fight of the act looked to stand in one place): the rooms
+// had their names, and the 3D stage built the hall for every one of them, with DEEP CELLS over its door.
 describe("a fight's own room", () => {
   const wallOf = (place: string): string => {
     made = [];
