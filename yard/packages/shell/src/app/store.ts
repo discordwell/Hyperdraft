@@ -518,7 +518,9 @@ export class Store<G extends GameShape> {
 
   /** The legal actions the page drawn now offers. */
   private offered(): readonly Legal<G>[] {
-    return this.leftWith ?? this.session?.legal() ?? [];
+    const obs = this.session?.obs() ?? null;
+    const left = this.game.slice.turned?.({ obs, shown: this.shownObs ?? obs, local: this.local }) === true ? null : this.leftWith;
+    return left ?? this.session?.legal() ?? [];
   }
 
   /** The game's model of this moment. */
