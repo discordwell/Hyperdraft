@@ -1,6 +1,6 @@
 // The board on a canvas that draws nothing: what it takes in and lets go of, whatever the window did meanwhile.
 
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import type { Reach, Spot } from "../client/fight/arms-types.ts";
 import { C } from "../client/fight/ink.ts";
 import { beside } from "../client/fight/marks.ts";
@@ -62,7 +62,8 @@ const clashes = (): string[] => [...discs.flatMap((d) => written.slice(0, d.afte
 let frame: ((t: number) => void) | null = null, Made: typeof Stage, makeArms: typeof import("../client/fight/arms.ts").makeArms;
 beforeAll(async () => {
   vi.stubGlobal("document", { hidden: false, documentElement: { dataset: {} }, head: { append: () => undefined }, createElement: () => { const it = { className: "", width: 0, height: 0, style: {}, remove: () => undefined, addEventListener: () => undefined, getContext: (kind: string) => (kind === "2d" ? (own ??= paper(it)) : null) }; let own: unknown; return it; } });
-  vi.stubGlobal("Image", class { complete = false; });
+  vi.stubGlobal("Image", class { complete = false; decode(): Promise<void> { return new Promise(() => undefined); } });
+  vi.stubGlobal("Path2D", class {});
   vi.stubGlobal("devicePixelRatio", 1);
   vi.stubGlobal("location", { search: "?pace=0&her=old" });
   vi.stubGlobal("requestAnimationFrame", (f: (t: number) => void) => { frame = f; return 1; });
@@ -104,6 +105,8 @@ const lying = (w: number, h: number): { readonly place: (id: string) => Mark | n
 /** Where the wrist of a hand on a ship is drawn, if that is not where the hand is. */
 let heel: ((id: string) => Spot | null) | null = null;
 let rests = false, stacks = false, glows: Readonly<Record<string, number>> = {};
+// One test that failed with the new look on left it on for the next ten, and they failed for it (2026-12-23).
+afterEach(() => { rests = stacks = whole = backed = painted = coming = false; astray = 0; glows = {}; heel = null; cargo = new Map(); hush(false); });
 function up(w = 1728, h = 934, phone = false, calm = true): Stage {
   const k = w / 1728, lay = lying(w, h);
   const stage = new Made({ dataset: {}, style: {}, append: () => undefined, replaceChildren: () => undefined, querySelector: () => null, querySelectorAll: () => [] } as unknown as HTMLElement, {
@@ -2172,6 +2175,53 @@ test("a painted ship is told what it has of ours, and what it catches in its net
   const f = seen.p("f1"); expect(Math.hypot((last as unknown as Spot).x - f.x, (last as unknown as Spot).y - f.y)).toBeLessThan(140);
   expect(burst).not.toContain("chips");
   stage.dispose();
+});
+
+// "Having a lot of text becomes annoying when you've played the game a bit" (asked for so, 2026-12-23): on the board stand icons and numbers, and pointing explains.
+test("in the new look no sentence stands on the board, and every icon says what it is when it is pointed at", async () => {
+  const first = Object.keys(KINDS).filter((k) => KINDS[k]!.act === 1 || k === "clerk"), others = Object.keys(KINDS).filter((k) => !first.includes(k) && !["everythingInItsPlace", "station", "cable"].includes(k));
+  const words: string[] = [], dumb: string[] = [], said = new Set<string>(); let clock = 5000, seen!: { p(id: string): Spot; z: number; hulls: unknown; icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
+  heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
+  rests = painted = whole = true;
+  try {
+    for (const kinds of [...first.map((k) => (k === "bumboat" || k === "tagalong" ? [k, "picket"] : [k])), ...others.map((k) => [k])]) {
+      const one = first.includes(kinds[0]!); let s = board({ hand: ["palm", "greatArm", "sling"], deck: ["palm", "palm", "palm", "palm"], gone: ["palm"], foes: kinds, on: { a0: "c1", a1: "f1" }, crates: 4, turn: 1, things: [{ kind: "wreck", n: 5, of: "picket" }] });
+      for (let turn = 1; turn <= (one ? 4 : 1) && s.over === null; turn++, s = step(K, s, "end").state) {
+        if (one) for (const f of s.foes) { const { words: left } = rules.signs(s as unknown as Fight, f as unknown as Fight["foes"][number], rules.ends(s as unknown as Fight)); if (left !== null) words.push(`${f.kind}, turn ${turn}, has no icon for: ${left}`); }
+        const stage = up(); seen = stage as unknown as typeof seen; seen.hulls = { draw: () => undefined, way: () => null, gun: () => null, breaks: () => undefined, size: () => undefined, dispose: () => undefined, great: (kind: string) => kind === "usualChannels" };
+        await lies(stage, s);
+        for (const q of written) if (one && /[a-z]{2}/i.test(q.s) && !(turn === 1 && q.s === "The Harrow")) words.push(`${kinds.join()}, turn ${turn}: "${q.s}"`);
+        for (const q of [...seen.icons]) {
+          stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); const told = (asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words ?? ""; said.add(q.says);
+          if (told === "" || !seen.icons.some((i) => i.says === told)) dumb.push(`${kinds.join()}, turn ${turn}: "${q.says}" is answered with "${told}"`);
+        }
+        stage.dispose();
+      }
+    }
+  } finally { rests = painted = whole = false; heel = null; }
+  expect(words).toEqual([]); expect(dumb).toEqual([]);
+  expect(said.size).toBeGreaterThan(20);
+}, 120_000);
+
+test("in the new look what drifts, comes loose or is not paid for says it by an icon, and in words where it is pointed at", async () => {
+  const foes = [{ kind: "picket", hull: 90, acts: [] }], hand = ["palm:9", "palm:9"], wreck = { kind: "wreck" as const, of: "boom", n: 9 };
+  const open = board({ hand, foes, crates: 3, things: [wreck], turn: 2 }), it = open.things.find((q) => q.kind === "wreck")!.id, held = { hand, foes, crates: 3, things: [wreck], on: { a0: "c2", a1: it }, turn: 2 };
+  const cases = [["drifts", open, it], ["not paid", board({ ...held, people: ["fatoumata"] }), null], ["loose", board({ hand: ["palm:1", "palm"], foes, crates: 3, on: { a0: "c0" }, turn: 2 }), "c0"]] as const;
+  const says: Record<string, readonly string[]> = {}, words: string[] = []; let clock = 9000; rests = painted = whole = true;
+  try {
+    for (const [name, s, id] of cases) {
+      const stage = up(), seen = stage as unknown as { icons: readonly (Spot & { readonly w: number; readonly h: number; readonly id: string; readonly says: string })[] };
+      await lies(stage, s); frame?.((clock += 200));
+      words.push(...written.filter((q) => /[a-z]{2}/i.test(q.s)).map((q) => `${name}: "${q.s}"`));
+      const own = seen.icons.filter((q) => (id === null ? s.things.some((x) => x.id === q.id) : q.id === id)); says[name] = own.map((q) => q.says);
+      for (const q of own) { stage.move({ x: q.x + q.w / 2, y: q.y + q.h / 2 }); frame?.((clock += 200)); expect((asks as unknown as { readonly told: { readonly words: string } } | null)?.told.words, name).toBe(q.says); }
+      stage.dispose();
+    }
+  } finally { rests = painted = whole = false; }
+  expect(words).toEqual([]);
+  expect(says["drifts"]!.some((q) => q.startsWith("Drifts off"))).toBe(true);
+  expect(says["not paid"]).toContain("Pays nothing if the fight ends with this turn.");
+  expect(says["loose"]).toContain("Comes loose as this turn ends.");
 });
 
 // What it takes to catch a ship was 12 pixels high at 1280 x 692, a large ship's name lay on a hand's, and a yellow note on "can't be caught" (2026-12-23).
