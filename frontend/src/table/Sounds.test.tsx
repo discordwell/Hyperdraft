@@ -63,6 +63,11 @@ it('a match begins when nothing lies over it any more, and one gone on with does
   expect(said).toEqual([]);
 });
 
+it('a lesson whose first move was made for the person begins as a match does', () => {
+  render(<Here.Provider value={page()}><Sounds opens /></Here.Provider>);
+  expect(said).toEqual(['begin', 'deal']);
+});
+
 it('a game says what a move sounds like: something else, more, or nothing', () => {
   const after = page({ board: board({ foe: { life: 17 } }) }, { step: step(2) });
   expect(shown(page())(after)).toEqual(['hit']);

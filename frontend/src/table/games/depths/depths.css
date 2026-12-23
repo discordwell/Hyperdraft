@@ -42,11 +42,13 @@
 .dp-plate[data-is=torpedo] b { color: #1d1507; font-size: calc(var(--s) * .72); padding-left: .1em; }
 .dp-plate[data-is=torpedo] { height: calc(var(--s) * .87); }
 .dp-plate[data-is=sonar] b { color: #dcf3e2; }
-.dp-plate[data-then] { --s: calc(var(--big, var(--s0)) * 1.28); }
+.dp-plate[data-then] { --s: calc(var(--big, var(--s0)) * .86); } .dp-plate[data-then=none] { --s: calc(var(--big, var(--s0)) * 1.28); }
+.dp-plate[data-went] { animation: dp-goes-in .2s ease-in both; }
+@keyframes dp-goes-in { to { opacity: 0; translate: -120% 0; scale: .7; } }
+.dp-hull[data-came] > .dp-plate:first-child { animation: t-counts .22s; }
 .dp-plate[data-then] b { color: #8e2715; }
 .dp-plate[data-maybe] b { color: #ffb39a; }
 .dp-plate[data-maybe] svg { height: .8em; width: auto; }
-.dp-plate[data-was] { --s: calc(var(--s0) * .72); opacity: .8; }
 .dp-price { display: inline-flex; align-items: center; gap: calc(var(--s) * .08); }
 .dp-eye { height: calc(var(--s) * .6); width: auto; filter: drop-shadow(0 1px 3px rgb(2 8 12 / .8)); }
 .dp-eye[data-then] { height: calc(var(--s) * .86); animation: t-in .15s; }
@@ -120,6 +122,8 @@
 .dp-dial, .dp-rack { all: unset; position: relative; cursor: help; }
 .dp-dial { width: 98px; height: 98px; border-radius: 50%; background: center / cover; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, 0 10px 20px rgb(1 5 9 / .7); }
 .dp-dial b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 56px/1 var(--dp-face); color: #f3fbee; text-shadow: 0 0 10px #04282b, 0 2px 3px #04282b, 0 0 3px #04282b; }
+/* what is held would leave so much */
+.dp-dial em, .dp-rack em { position: absolute; right: -8px; top: -12px; min-width: 1.3em; padding: .02em .25em .06em; border-radius: .3em; background: #7d2413; color: #fbead0; text-align: center; font: 400 32px/1.1 var(--dp-face); box-shadow: 0 2px 6px rgb(1 5 9 / .6); }
 .dp-dial { touch-action: none; }
 .dp-dial[data-out] { background-image: none !important; background-color: #0a1d24; box-shadow: 0 0 0 5px #6d5327, 0 0 0 7px #241a0a, inset 0 6px 18px #000; }
 .dp-lens { position: fixed; z-index: 60; left: 0; top: 0; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; visibility: hidden; pointer-events: none; display: grid; place-items: center; box-shadow: 0 0 0 5px #8a6b35, 0 0 0 7px #241a0a, 0 14px 26px rgb(1 5 9 / .6), inset 0 0 26px rgb(120 226 196 / .5); }
@@ -130,7 +134,6 @@
 .dp-lens[data-poor] b { color: #ff9c7e; }
 .dp-rack { width: 150px; height: 98px; }
 .dp-rack > b { position: absolute; right: 0; top: 50%; translate: 0 -50%; min-width: 1em; text-align: center; font: 400 56px/1 var(--dp-face); text-shadow: 0 2px 5px #04101a, 0 0 2px #04101a; }
-[data-change] > b { color: #ffd38a !important; }
 .dp-tubes i { position: absolute; left: calc(var(--c) * 22px + var(--o) * 8px); bottom: calc(var(--i) * 19px); width: 84px; height: 21px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 86 40' preserveAspectRatio='none'%3E%3ClinearGradient id='b' x2='0' y2='1'%3E%3Cstop stop-color='%23f0d493'/%3E%3Cstop offset='.3' stop-color='%23cda253'/%3E%3Cstop offset='1' stop-color='%236b4a1c'/%3E%3C/linearGradient%3E%3Cg stroke='%23241704' stroke-width='2.6' stroke-linejoin='round'%3E%3Cpath d='M22 8L13 1H5L11 14V26L5 39H13L22 32Z' fill='%2386612a'/%3E%3Cpath d='M20 5H60C74 5 82 13 82 20S74 35 60 35H20Z' fill='url(%23b)'/%3E%3C/g%3E%3Cpath d='M64 6C76 7 81 14 81 20S76 33 64 34Z' fill='%238f3423'/%3E%3Cpath d='M25 11H60' stroke='%23fff6d6' stroke-opacity='.7' stroke-width='2.4'/%3E%3C/svg%3E") center / 100% 100%; transition: opacity .15s; }
 .dp-tubes i[data-gone] { opacity: .2; }
 .dp-piles { --s: 34px; display: flex; flex-direction: column; gap: 12px; }
@@ -207,7 +210,7 @@
 
 /* Their card is held up low in the middle, where the fewest boats lie; a shape in the dark has nothing to read. */
 .t-table[data-game=depths] .t-announce-card { left: 50%; top: auto; bottom: 118px; width: 218px; translate: -50% 0; }
-.t-table[data-game=depths] .t-announce-card:has(.dp-face[data-back]) { display: none; }
+.t-table[data-game=depths] .t-announce-card:has(.t-announce-face > .dp-face[data-back]) { display: none; }
 .t-table[data-game=depths] .t-announce-words { margin-top: 0; border-radius: 0 0 3px 3px; }
 
 /* ---- the door */
@@ -268,7 +271,7 @@
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
   .dp-dial { width: 60px; height: 60px; box-shadow: 0 0 0 3px #6d5327, 0 0 0 4px #241a0a; }
-  .dp-dial b, .dp-rack > b { font-size: 36px; }
+  .dp-dial b, .dp-rack > b { font-size: 36px; } .dp-dial em, .dp-rack em { font-size: 22px; right: -4px; top: -9px; }
   .dp-lens { width: 84px; height: 84px; margin: -72px 0 0 -42px; }
   .dp-lens b { font-size: 44px; }
   .dp-rack { width: 84px; height: 60px; }
