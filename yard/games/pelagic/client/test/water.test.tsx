@@ -428,6 +428,19 @@ describe("where everyone stands", () => {
     expect(pairs).toBeGreaterThan(4);
   });
 
+  it("stands those that strike from the top in the order they were sent, wherever each was let go", () => {
+    // The lead, 2026-12-23, after five wrong guesses of a stranger's at who strikes first: "so it is seen without MATH".
+    const w = new Water({ hunt: "a1-shark", floor: ["grouper", "wreckfish", "krill", "moray", "rockfish"] });
+    const ids = w.s.followers.map((f) => f.id);
+    for (const order of [[0, 1], [1, 0], [2, 1, 0], [1, 2, 0], [3, 0, 4, 1], [4, 3, 2, 1, 0]]) for (const y of [0.05, 0.5, 0.95]) {
+      const orders = order.map((i) => ({ follower: ids[i]!, kind: "s" as const }));
+      const { b, u } = at(modelOf({ inner: w.state, draft: { orders, spend: [] }, spending: false }));
+      const put = attackers(b.fish.filter((f) => f.order.kind === "s"), new Map(ids.map((id, i) => [id, { x: 0.2 + 0.15 * i, y: i % 2 === 0 ? y : 1 - y, side: 1 as const, at: i }])), u, null, new Map(), 2);
+      const ys = order.map((i) => put.get(ids[i]!)!.y);
+      for (let i = 1; i < ys.length; i++) expect(ys[i]! - ys[i - 1]!, `${order.join()} let go at ${y}`).toBeGreaterThan(20);
+    }
+  });
+
   // Regression (a stranger's play, 2026-12-23): "the ball's number plate lies over Maren's face", and one let go over her lay
   // on the places her ink's cards go to, or its numbers did.
   it("leaves the ink's places free of up to three that strike, and Maren's face of every guard's numbers", () => {

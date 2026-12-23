@@ -492,7 +492,7 @@ export function Water(props: Props) {
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
   // The order her strikes land in: the order she sent them.
-  const ordered = b.sent.filter((id) => b.fish.some((f) => f.id === id && f.strike !== null));
+  const ordered = b.fish.filter((f) => f.strike !== null).sort((a, z) => a.nth - z.nth).map((f) => f.id);
   const foeName = (uid: number): string => b.kin.find((x) => x.uid === uid)?.name ?? b.hunter?.name ?? "the hunter";
   const after = b.outcome?.after ?? null;
   const heldId = live.scene?.hand?.id ?? null;
