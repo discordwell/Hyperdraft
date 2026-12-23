@@ -214,12 +214,12 @@ export const written = (n: N | undefined, sign = ""): string | undefined => (n =
  * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
  * tap away; three names lay across what each foe is about to do.
  */
-export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing">; readonly style: CSSProperties; readonly short?: true }) {
-  const { next, nextHits, nextSwing } = props.line;
+export function NextIn(props: { readonly line: Pick<LineView, "next" | "nextHits" | "nextSwing" | "nextSays">; readonly style: CSSProperties; readonly short?: true }) {
+  const { next, nextHits, nextSwing, nextSays } = props.line;
   const who = next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
   const all = next.length > 1 || (next[0]?.n ?? 0) > 1 ? " between them" : "";
-  const now = nextSwing > 0 ? `they hit you for ${nextSwing}${all} as they come` : "they do nothing the turn they come";
-  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them, and ${now}.${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}` }));
+  const now = nextSays !== null ? `. ${nextSays}` : nextSwing > 0 ? `. They hit you for ${nextSwing}${all} as they come.` : ", and they do nothing the turn they come.";
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them${now}${nextHits === null || nextHits === 0 ? "" : ` ${nextSwing > 0 ? "The turn after" : "Then"} they hit for ${nextHits}${all}.`}` }));
   if (next.length === 0) return null;
   // The blow she has to meet first: the one as they step in, where there is one.
   const first = nextSwing > 0 ? nextSwing : (nextHits ?? 0);

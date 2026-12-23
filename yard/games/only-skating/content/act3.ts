@@ -151,7 +151,9 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
   });
-const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }]]));
+/** The rooms whose place has a price of its own for a landing made (line/spots3.ts): nobody swings as he steps into them. */
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-ledges", "a3-masks", "a3-famous"]);
+const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
 
 /** The worst each of them does, by the move's name. */
 const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };

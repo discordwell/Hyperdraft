@@ -470,7 +470,8 @@ in the drain says nothing about them:
   loose costs anywhere.
 - **Why:** a trench goes somewhere, they are on foot and she isn't. Two rides is as far as it is to the end.
 - **Pays:** a second card of three.
-- **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers, as now.
+- **There:** a Greedygut (144) and a Front Trooper (72), then two Front Troopers, who hit her for 11 each as they step in.
+  The Greedygut ties his bib on before he bites, so his 21 isn't the turn after his 13.
 - **The turn:** *a deck that rides* has 182 with 22 Block now, or rides behind a Duck for 2. *A grind deck* has 82, and
   21 gets at it on the way. The two at the far end of the fight are 144 more to land through, so it is two hard turns or
   three easy ones. A flip deck has the best line of the act up and has to leave it in the trench.
@@ -478,6 +479,9 @@ in the drain says nothing about them:
 - **Played:** 12 health for it, 4 without. **Tried:** 9.5 today and 9.1 with it; a player who only counts health took it
   in two fights of ten.
 - **Rows:** 7 without, 5 with; 3.1 turns and then 2.5. Away in three fights of twelve, on turn 2.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 39, 14, 13, 3, 0, 0
+  before; 21, 9, 24, 15, 0, 0 with the bib and the blow as they step in, 8.3 health on average for 3.3, and the dearest 33.
+  Two rides are a way past both: nobody else comes.
 
 ### 4. The Licensed (`a2-seal`, ledges)
 > **Land on a Privateer and leave him standing: you take his licence.**
@@ -518,14 +522,16 @@ in the drain says nothing about them:
   and no paper it would be 8.
 
 ### 6. The Crater (`a2-bowl`, bowl)
-> **Ride before you land: one ride, a card comes Fixed; two, a part.**
+> **Each ride before you land: hits reach you a third less, and more prize.**
 - **On the stage:** she rides the rim of a whole crater, lifted out of the ground on four `chains`. Each ride it goes up
   a link: mud falls off it, the ground gets smaller, and the Attendants go on polishing.
-- **The rule:** each ride with a line up before her first landing is a link. Her first landing pays by them. None:
-  nothing. One: a card of the offer comes Fixed. Two: a part. Three or more: both.
+- **The rule:** each ride with a line up before her first landing is a link. While she is up there every hit on her is a
+  third less a link, a Bailiff's too, and at three nothing reaches her. Her first landing brings her down and pays by the
+  links. None: nothing. One: a card of the offer comes Fixed. Two: a part. Three: both.
 - **Why:** they are lifting it out of the ground while she is in it, and the longer she waits the further it is down.
 - **Pays:** that.
-- **There:** two Crater Attendants (128), then one more, as now. They polish the end off a riding line, 13, 15 and 21.
+- **There:** two Crater Attendants (128), then one more, who hits her for 13 as he steps in. They polish the end off a
+  riding line, 13, 15 and 21, both at once: 26, 30, 42. The links are the answer to that: riding, it is 17, 10, 0.
 - **The turn:** *a grind deck* has 156, and one is down and nothing for it. Or it rides: 19 gets through and two tricks
   go off the end. *A spin deck* has 345, which fells both, or rides behind its Block with 627 to land next turn, for
   nothing but nerve.
@@ -533,6 +539,9 @@ in the drain says nothing about them:
 - **Played:** 19 health for one link and 29 for two; 4 or 5 without.
 - **Rows:** 6 without, 8 with. He never rides for it, since a part is worth nothing to a player who looks one turn
   ahead. One who rides for it whatever is coming gets it in eleven of twelve, for 25, and falls in five.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 36, 14, 14, 2, 2, 1
+  before; 27, 13, 18, 8, 2, 1 with the links and the blow as he steps in, 7.5 health on average for 4.8. Of the three
+  dearest, one rode for the part and paid 45 of 84 for it over four turns; the other two were the gods' men.
 
 ### 7. The Floating Man (`a2-air`, bowl)
 > **Land four tricks running, each worth more than the last: nobody else comes.**
@@ -573,13 +582,14 @@ in the drain says nothing about them:
 
 ### 9. Gravy (`a2-gravy`, rail)
 > **Every eighth card you play: 80 to each of them, 12 to you.**
-- **On the stage:** she rides the roasting spit over a fire, by a pot with a ladle in it as big as a rowing boat. The
-  `lid` lifts a little with each card, the count chalked under it, and at the eighth it goes off like a hat.
+- **On the stage:** she rides the last rail of a line, by the engine that brings the gravy up it. The `lid` on its dome
+  lifts a little with each card, the count chalked on the tank, and at the eighth it goes off like a hat.
 - **The rule:** all fight, counted over the turns: the eighth card she plays does 80 to each of them (50 on Regular),
   then and there, and 12 to her. Block meets it, and it costs no Grip. Then it counts again.
 - **Why:** it is on the fire, and she shakes it with every trick.
 - **Pays:** 80 on every one of them.
-- **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, as now.
+- **There:** a Greedygut (144) and one of the Bought (112), then a Greedygut, who hits her for 13 as he steps in. The
+  first one ties his bib on before he bites, so his 21 isn't the turn the Bought lashes out: 24, 15, 32 for 24, 36, 11.
 - **The turn:** *a grind deck* plays five cards for 203 now, so the third of next turn boils it over: Block first, then
   that one, then the rest. *A flip deck* gets there on turn 1 if it empties its hand, with nothing up. Seven, and stop,
   is a turn as well: the next one starts with its Block and then the gravy.
@@ -588,6 +598,9 @@ in the drain says nothing about them:
 - **Tried:** 9.1 health today, 9.4 with this, 4.0 turns and then 3.5. With nothing of it on her it was 4.3.
 - **Rows:** 12 without, 11 with and two of twelve lost, one of them come to with 1 health; 3.7
   turns and then 3.1. A dear place, and the player who counts his cards is the one who doesn't pay for it.
+- **What a meeting costs** (138 boards of whole runs on Hard, each by the player who brought it; none, under 5, 5 to 14, 15 to
+  35, over 35, dead): 55, 32, 35, 10, 0, 6 before the bib and the blow as he steps in; 47, 21, 37, 25, 1, 7 with them, 8.7
+  health on average for 6.0. The dead came with 12 to 36 health or owed the gods: a Bailiff's hit is no part of the room.
 
 ### 10. Two Licences (`a2-fees`, stairs)
 > **End a turn with your two longest kinds level: Privateers can't touch you.**
@@ -609,31 +622,37 @@ in the drain says nothing about them:
 - **Rows:** 4 without, 1 with. It pays its coin in three of twelve, on turn 1, whether he goes for it or not.
 
 ### 11. The Larder (`a2-larder`, ledges)
-> **Land tricks all of one kind and that shelf comes down.**
+> **Land tricks all of one kind: a shelf falls on him, and he stops to eat.**
 - **On the stage:** she rides the second of four `shelves` that go up into the dark. On them, a kind's sign to each: the
   hams, the cash tin, the Cook's knives, the jars; and tinned boots. She takes one from end to end, and it all comes
-  down behind her.
+  down on whom she lands on.
 - **The rule:** while both stand, once a shelf: a landing of two tricks or more, all of that one kind. Plain cards don't
   spoil it. Grind: a ham, 4 more health at the most (it doesn't heal). Spin: the cash tin, 30 coin. Flip: the Cook's
-  knives, a Fix. Hands: the jars, a second card of three.
+  knives, a Fix. Hands: the jars, a second card of three. The one she lands on does nothing that turn but eat, so a
+  shelf is also an answer to a bite.
 - **Why:** the shelves are the Cook's, and each is as long as one good trick.
 - **Pays:** by the shelf.
-- **There:** two Greedyguts (144), then one more, as now.
+- **There:** two Greedyguts (144), then one more, who hits her for 13 as he steps in. They bite in turns: one ties his bib
+  on while the other has his mouth full, so it is 26, 21, 21 and no longer 26, 42, 0.
 - **The turn:** *a grind deck* has 183, which fells one. Or 86, all grinds, with 29 Block and a ham. *A flip deck* has
   53 all in flips for a Fix, and gives up what more kinds multiply. What she wants decides what she plays, for a turn.
 - **Clears on turn 1:** 288. A deck that does it in one kind takes a shelf as it goes. It was built for that.
 - **Counted:** by itself 13 times in 100, can 87, for a third of the landing. **Played:** 15 health for it, 6 without.
 - **Rows:** 9 without and one of twelve lost, 8 with and two. He never does it: what it gives comes after
   the fight. For a person it is the easiest of the act to do, and the dearest in landing.
+- **What a meeting costs** (as Gravy's, 69 boards; none, under 5, 5 to 14, 15 to 35, over 35, dead): 27, 12, 18, 10, 1, 1
+  before; 22, 11, 19, 15, 0, 2 with bites in turns, the blow as he steps in and a shelf that stops one, 8.9 health on
+  average for 7.6. The careful player pays 8 in the middle one of his meetings, where he paid nothing. The dead came with
+  17 and 33 health.
 
 ### 12. The Field Kitchen (`a2-pots`, bowl)
 > **Land on the pots: half on each of them, and nobody else comes.**
-- **On the stage:** she rides the lid of the nearest of three `pots`, each as big as a house. One goes over into the
-  next, and that into the next. There is a brown wave, and the last one rolls away down the trench by itself.
+- **On the stage:** she rides the rim of a sink with an army's washing-up beside it, the dirty `pots` stood as high as a
+  house. They lean, and go over along the row, and there is one for everybody.
 - **The rule:** once, until the first of them falls: the pots stand in the row and can be landed on. The landing is
   halved, and every one of them gets that half. The second Greedygut never comes. Not while the first has hold of her:
   he is all she can land on.
-- **Why:** the one who is still to come is coming for his dinner, and it's in the pots.
+- **Why:** the one who is still to come is coming for his dinner, and now there is nothing left to eat it out of.
 - **Pays:** a room fewer, and the tip: the act's next hard fight has one more part to pick from.
 - **There:** a Greedygut (144) and two Crawlers (36), then a Greedygut, unless.
 - **The turn:** *a spin deck* has 238, which clears the room, or 119 on everybody: the Crawlers are gone, he has 25
@@ -831,8 +850,9 @@ in the drain says nothing about them:
 - **Clears on turn 1:** 484. It has to stand still for a man with a frame, once, for a card worth twice as much.
 - **Changed:** "the card has twice its points for good" would have been a new kind of thing on a card. It is given the
   points it scored in the frame, as the Notched Deck gives them.
-- **Rows:** 4 without, 5 with. Two of twelve have it; three of a player who goes for it whenever he can, for 9 and one of
-  twelve lost.
+- **Rows:** 5 without, 8 with. He looks one turn ahead and this takes two, so he has it in one of twelve, for 25 points on
+  a card. A player who rides whenever Ride on says *Into the frame*, Block or no Block, has it in nine, for 21 health and
+  one of twelve lost: it wants a turn of Block first.
 
 ### 9. Bad News (`a3-blind`, ledges)
 > **Ride on and lose no health in their turn: the Long Mask gives up.**

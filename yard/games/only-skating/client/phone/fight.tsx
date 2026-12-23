@@ -98,9 +98,8 @@ export { nameInSight, nameNeeds };
  * window's right edge (T7 r5, the verifier's finding 1: 82.5 by 35 of it left to a finger at 932 by 430).
  */
 export function skateAt(l: FightLayout): { readonly x: number; readonly y: number } {
-  const top = l.line.y + l.line.h + PHONE.gap;
-  const bottom = l.hero.plate.y - PHONE.gap - PHONE.tap;
-  return { x: Math.round(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap), y: Math.round(Math.max(top, (top + bottom) / 2)) };
+  // Close under the line's row: the crowd's sign hangs over her plate below it.
+  return { x: Math.round(l.hero.feet.x + l.hero.height * 0.4 + PHONE.gap), y: Math.round(l.line.y + l.line.h + PHONE.gap) };
 }
 
 
@@ -458,9 +457,10 @@ export function PhoneFight(props: Props) {
       )}
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", color: "var(--paper)", borderTop: "var(--stroke-base) solid var(--line)" }}>
         <div style={{ position: "absolute", left: PHONE.edge, top: Math.max(0, (bandH - 2 * PILE - 4) / 2), display: "flex", gap: 4, alignItems: "flex-start" }}>
-          <span style={{ display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>
+          <span style={{ position: "relative", display: "block", paddingTop: Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2) }}>
             <Wheel n={dealt ? (presented?.energy ?? null) : null} then={would?.then.energy} />
-            {mech !== null && dealt && <OnceOff line={mech.line} phone />}
+            {/* Over the wheel, in the band's own room: beside or under it, it would push the piles behind her hand. */}
+            {mech !== null && dealt && <span style={{ position: "absolute", left: "50%", bottom: "100%", marginBottom: -Math.max(0, (2 * PILE + 4 - WHEEL - 14) / 2 - 3), transform: "translateX(-50%)" }}><OnceOff line={mech.line} phone /></span>}
           </span>
           <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <Pile glyph="draw" n={held.draw} then={would?.then.draw} title="Draw pile" line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
