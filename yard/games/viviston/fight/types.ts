@@ -100,8 +100,9 @@ export type Thing = {
  * What a foe will do, as the page draws it. `t`: shot, lob, blast, call, seize, stick, cut, lift, mend, load, light, leave, none, or a
  * name from the foe's own `does`. `rib` null: nobody knows yet. `id`: what it is aimed at. `of`: the kind of foe it calls.
  * `in`: turns until it happens. `if`: only while that foe is there and not caught. `always`: done though this foe is caught.
+ * `blunt`: the blow is of the other kind than its ship's are, for one that strikes with the weapon of another.
  */
-export type Act = { readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
+export type Act = { readonly blunt?: boolean; readonly t: string; readonly rib?: number | null; readonly n?: number; readonly id?: string; readonly of?: string; readonly most?: number; readonly in?: number; readonly if?: string; readonly always?: boolean };
 
 export type Foe = {
   readonly id: string;
@@ -543,6 +544,8 @@ export type FoeOf<N> = {
   readonly meek?: boolean;
   /** While it is there and not caught, another foe is out of reach: 1, or the share of it that is. For the players: it comes first. */
   readonly bars?: number;
+  /** It strikes with a hammer, a ram, a weight or a press: what gets through takes the blood at once and leaves no wound. Left out, its weapon has an edge, and opens one. A missile and what goes off are always blunt (asked for so, 2026-12-23). */
+  readonly blunt?: boolean;
   /** Caught, it can be thrown the same turn. */
   readonly light?: boolean;
   /** What it will do this turn. `roll(k)`: 0 to k-1. */
