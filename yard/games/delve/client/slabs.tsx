@@ -67,9 +67,9 @@ export function wonPlaces(size: DesignBox["size"], fell: Fell | null, need: WonN
   const cw = n === 0 ? 0 : Math.round(Math.max(Math.min(least.w, (span - (n - 1) * gap) / n), Math.min(most, (span - (n - 1) * gap) / n, (foot - 34) / shape)));
   const ch = Math.max(Math.round(cw * shape), need.tall?.(cw) ?? 0), all = n * cw + (n - 1) * gap, x0 = Math.round(left + (span - all) / 2), top = Math.max(12, Math.min(18, Math.round((foot - ch) / 2)));
   const ledge = l.bandTop - bar, high = l.stage.h, front = Math.min(ledge - 2 * unit, high + 22 * unit);
-  // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole: before it, or right of it where he is too big for that.
-  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(540, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
-  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && under + whole.h > pitY - unit;
+  // He lies clear of the slabs, his head whole (2026-12-23, asked for), and of the hole and him who waits by it (digon.tsx): before it, or right of it where there is no room for that.
+  const pitX = Math.max(Math.round(face - 4) * unit, her.plate.x + her.plate.w + 10 * unit), pitW = Math.min(500, w - 40), right = pitX + pitW + 7 * unit, pitY = Math.max(ground + 5 * unit, front - 82), pitH = front - pitY;
+  const under = top + ch + unit, whole = known ? lieIn(fell.enemy, he.height, unit) : NOBODY, beside = need.dig && (under + whole.h > pitY - unit || he.feet.x - whole.w / 2 < pitX + pitW - 30);
   const tall = he.height * Math.min(1, (front - under) / Math.max(1, whole.h), beside ? (w - right) / Math.max(1, whole.w) : 1);
   const body = known ? lieIn(fell.enemy, tall, unit) : NOBODY, lieY = Math.round(Math.max(ground, Math.min(front, under + body.h)));
   const lieX = beside ? Math.max(he.feet.x, Math.min(right + body.w / 2, w - body.w / 2)) : he.feet.x;

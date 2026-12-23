@@ -137,12 +137,12 @@ export function useOpenFace(face: OpenFace | undefined, room: DigRoom, lively: b
 }
 
 /** How much of the control's width is the hole; he stands on the rest. */
-const HOLE = 0.52;
+const HOLE = 0.54;
 /** The hole of a control that stands at `r`: the room's painting has it there (slabs.tsx). */
 export const holeOf = (r: Rect): Rect => ({ ...r, w: Math.round(r.w * HOLE) });
 
-/** How tall he stands by the hole, in px: with his own health, and with eight times as much or more. */
-const TALL = { desk: { own: 48, most: 100, px: 22 }, phone: { own: 27, most: 50, px: 13 } } as const;
+/** How tall he stands by the hole, in px, with his own health and with eight times as much or more, and how large his number is. */
+const TALL = { desk: { own: 62, most: 116, px: 22 }, phone: { own: 27, most: 50, px: 13 } } as const;
 /** He with `hp`, whose own is `own`: how tall, and how long his teeth are (skin/cast.ts `fed`). Each dig is seen on both till he has eight times his own. */
 export function fedOn(hp: number, own: number, form: "desk" | "phone"): { readonly h: number; readonly teeth: number } {
   const u = Math.min(1, Math.max(0, Math.log2(hp / own) / 3)), t = TALL[form];
@@ -170,15 +170,15 @@ function Fed(props: { readonly who: ArrivalView; readonly own: number; readonly 
   );
 }
 
-/** The control, on all of `r` in the room's floor: `k` its key while it is open. */
-export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly form: "desk" | "phone"; readonly r: Rect }) {
+/** The control, on all of `r` in the room's floor: `k` its key while it is open. He stands at the hole's edge, and may rise `up` px over it. */
+export function DigOnButton(props: { readonly face: OpenFace; readonly k: ActionKey | null; readonly form: "desk" | "phone"; readonly r: Rect; readonly up: number }) {
   const { face: f, form, r } = props, phone = form === "phone", open = f.left > 0, px = phone ? 19 : 34;
   const words = digOnWords(f), tip = useTip({ title: "Dig on", line: words });
   const ink = metalInk(f.metal), fill = ink === undefined ? {} : ({ "--ore-fill": ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties);
   const { n: dug, before, heard } = useDug(f), { more } = before === null || heard ? f : before;
   // As the page opens he takes in the one the fight's last Work sent him.
   const grows = useGrowing(f.grew, f.more.was ?? f.more.who), g = f.grew === undefined ? { who: more.was ?? more.who, runs: null, gained: null } : grows;
-  const hole = holeOf({ x: 0, y: 0, w: r.w, h: r.h });
+  const hole = holeOf({ x: 0, y: 0, w: r.w, h: r.h }), { most, px: number } = TALL[form], feet = Math.max(6, most - props.up);
   return (
     <span style={{ ...at(r), display: "block", ...fill }}>
       <style>{DUG_CSS}</style>
@@ -199,7 +199,7 @@ export function DigOnButton(props: { readonly face: OpenFace; readonly k: Action
             </span>
           </span>
         )}
-        <span data-waits-for={f.boss} aria-hidden="true" style={{ position: "absolute", left: hole.w, right: 0, bottom: 0, display: "flex", justifyContent: "center" }}>
+        <span data-waits-for={f.boss} data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: hole.w, right: 0, bottom: Math.max(0, r.h - feet - number - 4), display: "flex", justifyContent: "center" }}>
           <GrowingFigure key={dug !== null && heard ? dug : "before"} g={g} h={fedOn((g.who ?? f.more.who).hp, f.own, form).h} bare>
             <Fed who={g.who ?? f.more.was ?? f.more.who} own={f.own} form={form} shade={f.grew === undefined && more.was === null} was={before !== null && heard ? (before.more.was ?? before.more.who).hp : null} />
           </GrowingFigure>
