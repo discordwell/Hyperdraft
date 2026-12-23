@@ -1,0 +1,586 @@
+[
+ {
+  "out": "../in/look/bay-bootScraper.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a piston as thick as a barrel, on its right end a square block of scarred stone in an iron rim. Its outline: a blunt block on a thick piston. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-ram-head.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-coldHands.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It STANDS: collar at the lower edge, free at the top. What it is: a great upright ratchet wheel, half sunk in the hide, one thick pawl resting in its teeth. Its outline: a toothed wheel, upright, higher than wide. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-jaw.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-sorryGun.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a drop hammer: two iron posts, high up between them a brown square block held by one catch. Its outline: a gate: two posts and a block high up between them. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-rib-hammer.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-frontDoor.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It STANDS: collar at the lower edge, free at the top. What it is: a rack of five thick plates standing upright one behind the other, each cut a little differently, each in another camouflage. Its outline: five slabs, one behind the other, like plates in a rack. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-ram-plate.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-coatHooks.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a winch: a lying spool full of chain between two broad iron discs, a short end of chain with an empty eye hanging from it. Its outline: a spool, thin in the middle, with heavy ends. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-hook.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-looseOne.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of pale ivory spars, long and hollow, as light as a bird's bone, here and there pale green. It STANDS: collar at the lower edge, free at the top. What it is: seven slender pale lances upright in one foot, close together, of seven lengths, points up. Its outline: organ pipes. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-second-lance.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-doorstop.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of black-violet stone without a seam or a screw, one hair line of cold light. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a black cube held at two opposite corners, open on three sides, and in it a smaller cube that stands quite level. Its outline: a cube standing on its corner. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-keeper.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-bigLoudOne.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of pale ivory spars, long and hollow, as light as a bird's bone, here and there pale green. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a tall pale bow of three spars laid together, bent far back to the left and held under strain by one line of tendon. Its outline: a drawn bow. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-stoop.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-hatStand.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of pale ivory spars, long and hollow, as light as a bird's bone, here and there pale green. It STANDS: collar at the lower edge, free at the top. What it is: one pale post that divides, and divides again, into five empty forks at five heights. Its outline: a slender tree with five forks. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-perch.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-longNose.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of pale ivory spars, long and hollow, as light as a bird's bone, here and there pale green. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a spar in three sleeves, one in the other, lying at a slant from the lower left to the upper right, its bare point far out beyond the bay. Its outline: a thin slant line, long over both sides. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-long-lance.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-bagOfBolts.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It HANGS: collar at the upper edge, free below. What it is: a net of grey wire hung up in three deep loops from one iron rail, square weights along its lower hem. Its outline: a curtain in three deep loops. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-net.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-tinOpener.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It SPANS the bay: a collar at the upper and at the lower edge. What it is: two thick iron levers crossed like an X on one bolt as large as a head, long bright edges on the inside of the lower legs. Its outline: a large X. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-shears.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-letterbox.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It STANDS: collar at the lower edge, free at the top. What it is: a heavy square frame, half shut by six iron slats that hang at six angles, camouflage on the frame alone. Its outline: a square frame with a slanting stair of slats. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-shutter.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-kettleLid.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of black-violet stone without a seam or a screw, one hair line of cold light. It FLOATS: nothing touches it, and the hide above and below it draws back from it a little. What it is: a flat six-sided slab as black as an open door at night, one hair line of light round its edge. Its outline: a flat six-sided slab, seen edge on at a slant. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-interdict.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-readingLamp.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It HANGS: collar at the upper edge, free below. What it is: a coil of dark wire as thick as a barrel, hanging, and from its lower end a beard of nails, filings and a bent spanner standing off in all directions. Its outline: a drop with a beard. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-magnet.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-dogLead.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It SPANS the bay: a collar at the upper and at the lower edge. What it is: steel cable as thick as an arm laid in a figure of eight round two short iron posts, one above the other. Its outline: a lying eight round two posts. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-keel-line.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-jackInTheBox.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It STANDS: collar at the lower edge, free at the top. What it is: six curved plates twisted round one another to a closed point, like a bud of iron. Its outline: a cone of twisted plates, point up. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-ring.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-teaUrn.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of pale ivory spars, long and hollow, as light as a bird's bone, here and there pale green. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a tall pale screw between two pale plates, the upper one pressed down upon a cushion of green leaves, clear tubes coming out below. Its outline: a screw between two plates. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-sap-press.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-oneWithButtons.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of black-violet stone without a seam or a screw, one hair line of cold light. It STANDS: collar at the lower edge, free at the top. What it is: one black stone, narrow and as high as the bay, a dozen hair lines of light running down it and on into the collar of hide like nerves. Its outline: a tall narrow stone. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-command.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-niceGun.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of black-violet stone without a seam or a screw, one hair line of cold light. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a long black block, slit open like a wedge, and in the slit three crushed pieces of camouflaged hull, one behind the other. Its outline: a long block with a wedge cut out of it. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-wreck-lance.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-stillTicking.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a bellied iron body hung in one standing ring, a seam round it that glows dull red over a third of its length. Its outline: a ball in a ring. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-slow-fuse.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-captainsChair.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of black-violet stone without a seam or a screw, one hair line of cold light. It STANDS: collar at the lower edge, free at the top. What it is: a smooth black clamp shut round a torn-out sheaf of steering rods in Melk iron, their ends splayed above it like cut reeds. Its outline: a clamp round a sheaf. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-override.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-politeCough.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of pale ivory spars, long and hollow, as light as a bird's bone, here and there pale green. It HANGS: collar at the upper edge, free below. What it is: a wheel without a rim, eleven thin pale spokes of bone, each bent at its tip, on one long hanging axle. Its outline: a star of thin spokes. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-quick-spur.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-sundayBest.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of black-violet stone without a seam or a screw, one hair line of cold light. It STANDS: collar at the lower edge, free at the top. What it is: two thick black slabs joined along one edge like a book that stands half open, the inner sides dished and pale. Its outline: a half open book. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-rebuttal.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-goodSilver.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a bar with nine blades hanging from it in a row, from a short one at the left to one as long as an arm at the right. Its outline: a comb, teeth down. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-flaying-edge.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-paperweight.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. A piece of a machine out of a beaten warship, heavy and used, set into the ship's hide like a tooth into a gum: where it meets the hide, a thick, smooth, dry collar of mauve-rose hide has closed round it, a few long soft folds, no blood, no wet place, no rivet, no strap. Never a face, never a claw, never a cannon. It is made of dark iron and blunt plates in camouflage of olive, sand and slate, no two of one pattern, bolts. It FLOATS: nothing touches it, and the hide above and below it draws back from it a little. What it is: one torn, folded lump of several hulls, a loose girdle of hide laid round it and touching it nowhere. Its outline: a jagged lump. The first reference is the small tool one of the ship's hands holds: this is the machine that tool belongs to, of the same make, and not the tool again. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "../in/look/part-hull-iron.png",
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-everybodyPull.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: five pale tendons spread like the strings of a harp, above each in its own place, below all in one thick knot. Its outline: a harp. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-goodRiddance.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: three long muscles plaited round one another, each of another shade of rose. Its outline: a plait. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-greenThumb.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: thick mauve leaves lying close over one another like a cabbage, warm light between them. Its outline: a head of leaves. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-itchyPalm.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: fibre wound round a lying spindle of bone, layer over layer, the outermost one still pale and thin. Its outline: a spindle, thick in the middle. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-cork.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a dark garnet crust, thick and dry, cracked into fields like a river bed in summer. Its outline: a cracked slab. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-hug.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: two huge cushions of muscle on two bars of bone, facing each other like the jaws of a vice. Its outline: two cushions, a narrow gap between them. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-holdStill.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: white nerve as thick as a finger wound to a loose ball, a dozen ends going up into the frame. Its outline: a ball of wool with loose ends. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-pinkie.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: the bones of one very long, very thin hand, folded together and hung up by the wrist like a bat asleep, a thin skin over them. Its outline: five long thin rods, folded once. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-pouch.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: a deep pocket of hide with a straight firm upper hem, a corner of a yellow container looking out of it. Its outline: a hanging pocket with a corner sticking out. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-mother.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: one thick blue-mauve vessel that divides to both sides into even branches, as a pear tree is trained on a wall. Its outline: a fruit tree on a wall. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-handMeDown.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: three large hooked bones, each hanging in the crook of the one above it, the lowest one empty. Its outline: a chain of three hooks. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-raw.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: a low cushion of very pale, tender hide set with some twenty thin upright spines of bone. Its outline: a brush of spines. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-whip.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a long tapering tail rolled up flat like the spring of a clock, its thin tip free. Its outline: a flat spiral. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-thickSkin.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: four shields of ivory bone overlapping like tiles, the lowest one small, new and quite white. Its outline: roof tiles, four high. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-afterYou.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: one great shallow leaf of hide on a thick stem, held out level, a single dented iron nut lying in it. Its outline: a wide shallow bowl on a stem. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-boa.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: an upright of bone, and round it from below to above one thick limb in seven close windings. Its outline: a post wound round from top to bottom. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-fatLip.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: horn in thick yellowish layers, one upon the other, rounded and polished by blows. Its outline: a pile of worn soles. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-giveAHand.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a polished round socket of bone, empty, facing right, and beside it on a small arm the next ball, ready. Its outline: a ball beside an empty cup. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-heaveHo.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: one flat three-cornered shoulder blade of ivory, muscles going off from its edge like the ribs of a fan. Its outline: a large three-cornered blade. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-idleHands.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: one thick tendon drawn far back over a bar of bone and caught behind a tooth, further teeth behind that. Its outline: a crossbow. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-lastGasp.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: one muscle tied into a knot in its middle, hard, white at the bends. Its outline: a knot in a rope. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-milkTeeth.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: three young shoots rolled up like ferns, of three heights, small fingers just to be guessed in the rolls. Its outline: three rolled up ferns. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-nip.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: a cluster of dark red beads as large as fists, hanging on a lattice of thin bone. Its outline: a bunch of berries. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-secondBreakfast.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: baleen: some forty long thin plates of dark horn, side by side, frayed at their lower edge. Its outline: a broad fringe. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-takeThis.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: two flat spatulas of bone, and on them, neatly lifted off, one long strip of hide with an old scar across it. Its outline: two flat blades under a flap. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-wisdomTooth.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: one bud like an artichoke, of many pale pointed scales of hide, much too large for its place, the frame bent outwards round it. Its outline: an artichoke, too large for its place. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-badBlood.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: one broad flat vessel, dull red from within, that comes out of the frame at the left and divides again and again to the right, like a river into its mouths, the finest ones far out over the side. Its outline: a river with its mouths, lying. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-growingPains.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: something without any features, pale and smooth like a thing under a wet cloth, half of it already the edge of a toothed wheel. Its outline: a smooth shape under a cloth. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-hush.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It HANGS: collar at the upper edge, free below. What it is: a broad heavy hood of hide let down over nothing, quite even, without a fold. Its outline: a low bell. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-lap.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a hammock of soft hide, a dent in it as large as a person, a folded checked blanket at one end. Its outline: a hammock. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-midwife.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a thick patch of hide with one long healed scar across it like a flash of lightning, and out of its upper end a young pale twig with two small leaves of hide. Its outline: a shield with one shoot. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-neverLetGo.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: a ribbed tendon that runs down through a narrow ring of bone, tooth behind tooth, as in the foot of a sleeping bird. Its outline: a rope through a ring. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-phantomLimb.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It FLOATS: nothing touches it, and the hide above and below it draws back from it a little. What it is: nothing: fine pale motes that keep the shape of a forearm and a hand, thinner towards the edge. Its outline: dust in the shape of an arm. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-tantrum.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It SPANS the bay: a collar at the upper and at the lower edge. What it is: many thin cords of muscle, all blown to one side, some of them crossing, tight as wire. Its outline: a hedge in a storm. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-ticklishBit.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It STANDS: collar at the lower edge, free at the top. What it is: a fan of eleven thin fins on one foot, half raised, light shining through the skin between them. Its outline: a half open fan. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ },
+ {
+  "out": "../in/look/bay-welcomeAboard.png",
+  "size": "1024x1024",
+  "transparent": true,
+  "prompt": "Paint in exactly the hand and the light of the references: crisp opaque gouache by a great industrial designer of the future, clean planes, sure edges, quiet shading, no photographic texture, no gloss, light from the upper left, wine and plum in the shade. One thing that stands in an open bay of a living ship, where a container stood: behind it one sees open space, so its OUTLINE is what one knows it by, from far off and small. It fills the picture from the upper edge to the lower one; left and right of it there is air. It is an organ of the ship herself and grew there: dry, smooth, thick mauve-rose hide, pale tendon and ivory bone, built like something an engineer would admire; strange and clean, never gory, never wet, no slit, no hole, no mouth, nothing that looks like a part one keeps covered. At the ends named it goes over into the frame of the ship. It lies ACROSS the bay from side to side: a collar at the left and at the right edge, air above and below it. What it is: a thick level cushion of hide, and in it, sunk to half its height and grown fast, a piece of a camouflaged bow. Its outline: a bed, something half sunk in it. Cut out, on a fully transparent background with clean real alpha, nothing behind it, no ground, no cast shadow. ",
+  "refs": [
+   "look-owner/whale-in-her-ribs.webp"
+  ]
+ }
+]
