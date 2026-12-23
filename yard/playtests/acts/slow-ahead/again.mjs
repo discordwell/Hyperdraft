@@ -3,7 +3,7 @@ import { open, ruled } from './build.mjs'
 import { turn } from './others.mjs'
 import { begin, fight, mind } from './play.mjs'
 
-const sum = (l, f) => l.reduce((n, x) => n + f(x), 0), denied = (r) => r.foes.denied.dead + r.foes.denied.held + r.foes.denied.other
+const sum = (l, f) => l.reduce((n, x) => n + f(x), 0), denied = ({ foes: { most, denied: d } }) => { const { dead, held, other } = most ?? d; return dead + held + other } // the most it can have been, as the ledger books it: the fight once more has nothing else
 /** What of a fight is compared: a fight as fight() gives it, or as it stands in a run. */
 export const short = ({ how, turns, before, left, his, rows }) => ({ how, turns, cost: before - left, ...(his && { took: his[0] - his[1] }), acts: sum(rows, (r) => r.done + r.self), orders: sum(rows, (r) => r.orders), foes: sum(rows, (r) => r.foes.did), denied: sum(rows, denied) })
 const beside = new Map()

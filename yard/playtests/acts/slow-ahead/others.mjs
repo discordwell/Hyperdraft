@@ -1,11 +1,17 @@
 // The other answer: one choice of the strongest player turned round, everything else left as it is. By name, for the jobs.
 //   between fights   stop(B)(W, s, keys, sails) -> other keys for this stop, or nothing
 //   in a fight       TURNS, for her chair or for his: turn(B, 'she:nofire')
-import { sides } from './play.mjs'
+import { sides, tired } from './play.mjs'
 
 /** The keys of this stop with some of them put in before she sails, as far as the run allows them. */
 const put = (W, s, keys, more) => { const out = []; let q = s; const last = keys.findIndex((k) => /^(next|after|sail)/.test(k)), at = last < 0 ? keys.length : last; for (const k of [...keys.slice(0, at), ...more, ...keys.slice(at)]) { if (!W.legal(q).some((l) => l.key === k)) { if (more.includes(k)) continue; return null } out.push(k); q = W.step(q, k).state } return out }
-const kind = (W, s) => W.stopAt(s).kind
+const kind = (W, s) => W.stopAt(s).kind, sails = /^(next|after|sail)/
+/** Something of a captain is taken (or nothing): in some builds his cards are one choice with his part and his crew, in others a choice of their own beside it (`offer`). */
+const fromHim = (s) => (s.here?.one?.cards ? /^(card:\d|part|crew|none)$/ : /^(part|crew|none)$/)
+/** Where one more part goes, as a key: the first place that is free and not given away by these keys, or that of the part which is worth least; no key where a part needs no place. */
+const placed = ({ VALUES }, s, keys = []) => { if (!s.sits) return []; const free = s.sits.findIndex((p, b) => !p && !keys.includes(`place:${b}`)), worth = s.sits.map((p) => VALUES[p] ?? 0); return [`place:${free < 0 ? worth.indexOf(Math.min(...worth)) : free}`] }
+/** That part of a captain in place of whatever was taken from him. */
+const hisPart = (B, s, keys) => { const his = fromHim(s), out = keys.filter((k) => !his.test(k)), i = keys.findIndex((k) => his.test(k)), at = i < 0 ? out.findIndex((k) => sails.test(k)) : i; out.splice(at < 0 ? out.length : at, 0, 'part', ...placed(B, s, out)); return out }
 export const STOPS = {
   /** Buys every part she can pay for and has a place for, the one that is worth most first, before anything else is bought. */
   buys: ({ VALUES }) => (W, s, keys) => {
@@ -19,22 +25,39 @@ export const STOPS = {
   lean: ({ R, road, sailor }) => { const W2 = road(R), sails = sailor(W2, R, 'lean'); return (W, s) => sails.keys(s) },
   /** Looks once further into a wreck, for hull, with half of it left. */
   further: () => (W, s, keys) => kind(W, s) === 'wreck' && s.here.shown === 1 && s.hull > s.of / 2 && [...keys.filter((k) => /^(keep|leave)/.test(k)), 'further', 'look'],
-  /** Leaves what a captain leaves. */
-  nothing: () => (W, s, keys) => s.here?.one && keys.filter((k) => !k.startsWith('place:')).map((k) => (/^(card:\d|part|crew)$/.test(k) ? 'none' : k)),
+  /** Leaves what a captain leaves, his cards as well. */
+  nothing: () => (W, s, keys) => s.here?.one && keys.filter((k) => !k.startsWith('place:')).map((k) => (fromHim(s).test(k) ? 'none' : /^card:\d$/.test(k) ? 'card:none' : k)),
   /** Takes no card after a short fight, and none at the start. */
   nocard: () => (W, s, keys) => s.here?.offer?.length && keys.map((k) => (/^card:\d$/.test(k) ? 'card:none' : k)),
   /** Always the part of a captain where he leaves one. */
-  part: () => (W, s, keys) => { if (!s.here?.one?.part || keys.includes('part')) return false; const free = s.sits ? s.sits.indexOf(null) : -1; return keys.flatMap((k) => (/^(card:\d|none|crew)$/.test(k) ? ['part', ...(free < 0 ? [] : [`place:${free}`])] : [k])) },
+  part: (B) => (W, s, keys) => s.here?.one?.part && !keys.includes('part') && hisPart(B, s, keys),
+  /** `take:guard`, `take:part:ram`: takes that card or part every time a fight, a captain or a foundry shows it. */
+  take: (B, id) => (W, s, keys) => {
+    const h = s.here ?? {}, part = id.startsWith('part:') && id.slice(5); if (part) return h.one?.part === part ? !keys.includes('part') && hisPart(B, s, keys) : h.stock?.some((q) => q.id === part) && !keys.includes(`buy:${part}`) && put(W, s, keys, [`buy:${part}`, ...placed(B, s, keys)])
+    const i = (h.offer?.length ? h.offer : h.one?.cards ?? []).indexOf(id); if (i < 0 || keys.includes(`card:${i}`)) return false; const now = `card:${i}`, his = h.offer?.length ? /^card:/ : fromHim(s), at = keys.findIndex((k) => his.test(k)), rest = keys.filter((k, j) => !his.test(k) && !(!h.offer?.length && keys[j - 1] === 'part' && k.startsWith('place:')))
+    rest.splice(at < 0 ? Math.max(0, rest.findIndex((k) => sails.test(k))) : Math.min(at, rest.length), 0, now); return rest
+  },
   /** Sails round every wreck where another way lies open. */
   nowreck: () => (W, s, keys) => { let q = s, turned = false; const out = []; for (const k of keys) { const [w, lane] = k.split(':'), row = w === 'next' ? s.at : w === 'after' ? s.at + 1 : -1; let to = k; if (s.chart.rows[row]?.[+lane]?.kind === 'wreck') { const o = W.legal(q).map((l) => l.key).find((l) => l.startsWith(`${w}:`) && s.chart.rows[row][+l.split(':')[1]].kind !== 'wreck'); if (o) { to = o; turned = true } } if (to === k && w === 'after' && !W.legal(q).some((l) => l.key === k)) to = W.legal(q).map((l) => l.key).find((l) => l.startsWith('after:')); if (!to) continue; out.push(to); if (to !== 'sail') q = W.step(q, to).state } return turned && out },
 }
+/** That choice between fights, by its name: stop(B, 'nocard'), stop(B, 'take:guard'). */
+export const stop = (B, name, lifted = null) => { const [what, ...id] = name.split(':'); return id.length ? STOPS[what](B, id.join(':')) : STOPS[what](B, lifted) }
 /** In a fight, for either chair: `she:<name>` or `he:<name>`. Each is given the mind it changes (own state -> keys), and the build with that rule of the players lifted where it needs it. */
 const lay = (R, own, id) => { const c = own.hand.find((q) => q.id === id); return c && R.legal(own).map((k) => k.key).find((k) => k.startsWith(`card:${c.uid}:`)) }
+const can = (R, q, key) => R.legal(q).some((l) => l.key === key), HOME = /^send:s\d+:b\d/
+/** Do the rules let these be given one after the other? */
+const lets = (R, q, keys) => { for (const k of keys) { if (!can(R, q, k)) return false; q = R.step(q, k).state } return true }
 /** That key first, and then whatever the mind makes of the rest of the turn. */
 const first = (R, own, key, base) => (key ? [key, ...base(R.step(own, key).state)] : base(own))
+/** The same orders without those that are struck out. What stood on one of them (a card that came to the hand with a ship sent home) cannot be done any more: from there on the mind thinks again, and is struck again. */
+function without(R, own, base, struck) {
+  const kept = (q) => base(q).filter((k) => !struck(k)), out = []; let q = own, l = kept(own), again = 0
+  while (l.length) { const k = l.shift(); if (can(R, q, k)) { out.push(k); q = R.step(q, k).state } else if (again++ < 3) l = kept(q); else break }
+  return out
+}
 export const TURNS = {
   /** Never gives Fire. */
-  nofire: () => ({ base }) => (own) => base(own).filter((k) => k !== 'fire'),
+  nofire: () => ({ R, base }) => (own) => without(R, own, base, (k) => k === 'fire'),
   /** Gives Fire every time it can be given. */
   fire: () => ({ R, base }) => (own) => first(R, own, R.legal(own).some((k) => k.key === 'fire') && 'fire', base),
   /** Leaves no order over: what is left goes to a torpedo out of a free bay on the side where the other lies, then to an empty gun, if this build has them, to Fire if a gun is loaded, and to a ship that can work twice. */
@@ -44,21 +67,26 @@ export const TURNS = {
   },
   /** Her chair only: fires a full side every time she can have one this turn, some of the guns still in the hand or empty, and it would hurt him. */
   full: () => ({ R, CARDS, base }) => (own) => {
-    for (const keys of sides(CARDS, own)) { let s = own, big = false, hurt = false; for (const k of keys) s = R.step(s, k).state; for (const e of R.step(s, 'end').events) { if (e.t === 'gun') big = e.id === 'me' && e.full; if (big && e.t === 'hit' && e.to === 'him' && CARDS[e.by]?.gun && e.dmg > 0) hurt = true } if (hurt) return [...keys, ...base(s).filter((k) => k !== 'fire')] }
+    for (const keys of sides(CARDS, own)) { if (!lets(R, own, keys)) continue; let s = own, big = false, hurt = false; for (const k of keys) s = R.step(s, k).state; for (const e of R.step(s, 'end').events) { if (e.t === 'gun') big = e.id === 'me' && e.full; if (big && e.t === 'hit' && e.to === 'him' && CARDS[e.by]?.gun && e.dmg > 0) hurt = true } if (hurt) return [...keys, ...base(s).filter((k) => k !== 'fire')] }
     return base(own)
   },
   /** Plays Again every time two ships of hers or more are at his side. */
   again: () => ({ R, CARDS, base }) => (own) => { const c = own.hand.find((q) => (CARDS[q.id].of ?? q.id) === 'again'), n = own.ships.filter((p) => p.bay == null && p.on === 'him' && CARDS[p.card].hits > 0).length; return first(R, own, c && n > 1 && lay(R, own, c.id), base) },
   /** May send any ship home, and weighs it. */
   home: () => ({ lifted, base }) => lifted ?? base,
+  /** Sends home every ship that is hurt, has nothing left to drop or has fuel for this turn only, and then thinks of the rest. */
+  homes: () => ({ R, CARDS, base }) => (own) => {
+    const keys = []; let q = own; for (const p of own.ships) { if (!tired(CARDS, p).length) continue; const key = R.legal(q).map((k) => k.key).find((k) => k.startsWith(`send:s${p.id}:`) && HOME.test(k)); if (key) { keys.push(key); q = R.step(q, key).state } }
+    return keys.length ? [...keys, ...base(q)] : base(own)
+  },
   /** Never sends a ship home. */
-  nohome: () => ({ base }) => (own) => base(own).filter((k) => !/^send:s\d+:b\d/.test(k)),
+  nohome: () => ({ R, base }) => (own) => without(R, own, base, (k) => HOME.test(k)),
   /** Loads an empty gun every time one can be loaded; never loads one. */
   load: () => ({ R, base }) => (own) => first(R, own, R.legal(own).find((k) => k.kind === 'load')?.key, base),
   noload: () => ({ base }) => (own) => base({ ...own, guns: own.guns?.map(() => null) }),
   /** Has a ship work twice every time one can; never has one. */
   twice: () => ({ R, base }) => (own) => first(R, own, R.legal(own).find((k) => k.kind === 'twice')?.key, base),
-  notwice: () => ({ base }) => (own) => base(own).filter((k) => !k.startsWith('twice:')),
+  notwice: () => ({ R, base }) => (own) => without(R, own, base, (k) => k.startsWith('twice:')),
   /** Plays that card every time it can be played. */
   lay: (id) => ({ R, base }) => (own) => first(R, own, lay(R, own, id), base),
   /** Never plays it. */
