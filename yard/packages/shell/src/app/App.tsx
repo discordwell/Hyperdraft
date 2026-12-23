@@ -29,6 +29,7 @@ import { Drawer } from "../ui/Drawer.tsx";
 import { PageRules } from "../ui/RunBar.tsx";
 import { fingerCanTouch } from "../theme/touch.ts";
 import { FxLayer } from "../stage/fx/FxLayer.tsx";
+import { RefusedLayer } from "../ui/Refused.tsx";
 import type { WindowAt } from "../ui/Frame.tsx";
 import { FrameLine, FramePage, windowClip } from "../ui/Frame.tsx";
 import { levelOf } from "../stage/level.ts";
@@ -553,7 +554,7 @@ export function App() {
       {/* Cards flying, numbers and stamps, over the page and under a panel or a drawer; none stands in its place while the stage is cut to a part of it. */}
       {s.screen === "game" && (
         <div style={{ position: "absolute", inset: 0, zIndex: "var(--z-flight)", pointerEvents: "none", ...(scene?.shot === undefined ? {} : { visibility: "hidden" }) }}>
-          <FxLayer fx={store.fx} glyphs={store.game.glyphs} />
+          <FxLayer fx={store.fx} glyphs={store.game.glyphs} {...(store.game.numbers === undefined ? {} : { numbers: store.game.numbers })} />
         </div>
       )}
       {Over !== undefined && (
@@ -582,6 +583,8 @@ export function App() {
       <WikiLayer />
       {/* One tooltip layer over every page. */}
       <TipLayer />
+      {/* And one refusal, said where the press was. */}
+      <RefusedLayer w={f.size.w} />
       <LiveRegion lines={over?.says ?? s.announce} status={s.status} />
     </BoxContext.Provider>
   );

@@ -31,8 +31,10 @@ export const LINE_TUNING: LineTuning = {
   tearLoose: { grip: 2 },
   // 2026-12-19, LN618: the spots' bonuses as given (2.9).
   spot: { grindBlock: 3, flipSaves: 1, handsOff: 1, ultimateExtra: 1 },
-  // The golden hand: five tricks in a line, a finger each. About twice in a usual run, more often in one drafted for
-  // tricks (players/hand.ts measures it).
+  // The same card again in one line (stale.ts).
+  stale: { steps: [1, 1 / 2, 1 / 4, 0], by: "card", fresh: "line" },
+  // The golden hand: five tricks in a line, a finger each, and only for the longest line of the run so far, so it comes a
+  // few times and then only when she outdoes herself (players/hand.ts measures it).
   hand: { tricks: 5, coin: 20 },
   // 2.10 (LN614, LN620): Velvet stops at 1.
   velvetFloor: 1,
@@ -78,7 +80,7 @@ export const LINE_TUNING: LineTuning = {
     pitTimes: 4,
     localsPoints: 5,
     razorOff: 1,
-    heavyLight: 4,
+    heavyLight: 2,
     heavyPoints: 15,
     heavyCost: 2,
     kicker: 3,
@@ -87,10 +89,12 @@ export const LINE_TUNING: LineTuning = {
     notch: 3,
     swellbow: 20,
     foldStays: 1,
-    ledgerTimes: 2,
     hatWin: 60,
     hatPer: 10,
     chips: 3,
+    wormMeals: 3,
+    keepTurns: 5,
+    stampFree: 5,
     allNighter: 2,
   },
 };

@@ -2,12 +2,13 @@
 // another at every size the game is played at, with the longest words the game may offer there.
 
 import { describe, expect, it } from "vitest";
-import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { relicText } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import { findLayout, fittingH, ticketName, ticketOf } from "../find.tsx";
+import { findLayout, findUnder, fittingH, ticketName, ticketOf } from "../find.tsx";
 import { aspectDrawn } from "../staged.tsx";
-import { FIND_ASIDE, FIND_HEAD } from "../pages.tsx";
+import { FIND_ASIDE } from "../pages.tsx";
+import { landLay } from "../land.tsx";
 import { phoneFrame } from "../phone/pages.tsx";
 import { BAR_H, GAP, lineH, wrap } from "../phone/rect.tsx";
 import { PHONES } from "./page-at.tsx";
@@ -31,46 +32,53 @@ function ticketH(name: string, text: string, w: number, phone: boolean): number 
   return names.lines * lineH(px) + words.lines * lineH(t.px) + 2 * t.pad;
 }
 
+/** The rail of the train behind the carriage, from the area's top: she goes up as far as the page needs. */
+const railOf = (s: Size, a: Parameters<typeof findUnder>[0]): number => landLay({ obs: null, shown: null }, { form: a.phone ? "phone" : "desk", size: s } as DesignBox, findUnder(a)).rail - (s.h - a.h);
+
 describe("where fittings are found", () => {
   const cases = [
-    ...DESKS.flatMap((s) => Object.values(FIND_HEAD).map((head) => ({ at: `${s.w}x${s.h} under ${head}`, area: { w: s.w, h: s.h - DESK_BAR }, head, aside: FIND_ASIDE, phone: false }))),
-    ...PHONES.map((s) => ({ at: `${s.w}x${s.h} phone`, area: { w: phoneFrame(s).column.x - GAP, h: s.h - BAR_H }, head: 0, aside: 0, phone: true })),
+    ...DESKS.map((s) => ({ at: `${s.w}x${s.h}`, page: s, area: { w: s.w, h: s.h - DESK_BAR }, aside: FIND_ASIDE, phone: false })),
+    ...PHONES.map((s) => ({ at: `${s.w}x${s.h} phone`, page: s, area: { w: phoneFrame(s).column.x - GAP, h: s.h - BAR_H }, aside: 0, phone: true })),
   ];
 
   it("keeps the carriage, every ticket with its words and LEAVE inside the page and off one another", () => {
     for (const c of cases)
       for (const n of [2, 3]) {
-        const l = findLayout({ ...c.area, n, head: c.head, aside: c.aside, phone: c.phone });
+        const a = { ...c.area, n, aside: c.aside, phone: c.phone };
+        const rail = railOf(c.page, a);
+        const l = findLayout({ ...a, rail });
         const where = `${n} at ${c.at}`;
         expect(l.carriage.x, where).toBeGreaterThanOrEqual(0);
         expect(l.carriage.x + l.carriage.w, where).toBeLessThanOrEqual(c.area.w);
         expect(l.siding.y + l.siding.h, where).toBeLessThanOrEqual(c.area.h);
         if (!c.phone) expect(apart({ x: c.area.w - LEAVE.in - LEAVE.w, y: c.area.h - LEAVE.in - LEAVE.h, w: LEAVE.w, h: LEAVE.h }, l.carriage), where).toBe(true);
-        if (l.finder !== null) expect(l.finder.x >= 0 && apart(l.finder, l.carriage), where).toBe(true);
         l.things.forEach((t, i) => {
           expect(t.x >= l.carriage.x && t.x + t.w <= l.carriage.x + l.carriage.w, where).toBe(true);
           if (i > 0) expect(l.things[i - 1]!.x + l.things[i - 1]!.w, where).toBeLessThan(t.x);
-          // The longest words take a ticket up over the deck, and most of its fitting still stands under the page's own words.
+          // The longest words take a ticket up over the deck, and most of its fitting still stands under the rail of the train behind it; on a phone, before that train and under the bar.
           for (const r of offered) {
             const h = ticketH(r.name, relicText({ game, combat: null }, r), t.w, c.phone);
-            const top = Math.min(l.side, c.area.h - 2 - h) - (l.side - l.deck) - l.stand / 2;
-            expect(top, `${r.name}, ${where}`).toBeGreaterThanOrEqual(c.head);
+            const foot = Math.min(l.side, c.area.h - 2 - h) - (l.side - l.deck);
+            expect(foot - l.stand / 2, `${r.name}, ${where}`).toBeGreaterThanOrEqual(c.phone ? 0 : rail - 8);
           }
         });
       }
   });
 
   // Regression (a player's look, 2026-12-22): an Ash Pan stood nearly three times as wide as the Spark Arrestor beside it.
+  // A tall thin one, as the Salvage Hook, stands as high as any may, and can be no larger.
   it("draws every fitting at about one size, whatever its shape", () => {
     for (const c of cases) {
-      const l = findLayout({ ...c.area, n: 2, head: c.head, aside: c.aside, phone: c.phone });
+      const a = { ...c.area, n: 2, aside: c.aside, phone: c.phone };
+      const l = findLayout({ ...a, rail: railOf(c.page, a) });
       const sizes = offered.map((r) => {
         const aspect = aspectDrawn(`relic/${r.id}`);
         const h = fittingH(l, l.things[0]!.w, aspect);
         return { id: r.id, side: Math.sqrt(h * h * aspect), h };
       });
       const most = Math.max(...sizes.map((x) => x.side));
-      for (const x of sizes) expect(x.side, `${x.id} of ${Math.round(most)} at ${c.at}`).toBeGreaterThan(0.6 * most);
+      expect(most, c.at).toBeLessThan(1.05 * l.stand);
+      for (const x of sizes.filter((s) => s.h < l.stand - 1)) expect(x.side, `${x.id} of ${Math.round(most)} at ${c.at}`).toBeGreaterThan(0.6 * most);
       for (const x of sizes) expect(x.h, `${x.id} at ${c.at}`).toBeLessThanOrEqual(l.stand);
     }
   });

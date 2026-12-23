@@ -30,7 +30,7 @@ import { computeHit, hitFactors, isAttack } from "./engine/damage.ts";
 import { evalAmount, evalCondition, selectEnemies, selectUnits } from "./engine/interpreter.ts";
 import { beatenHere } from "./engine/down.ts";
 import { cardDef, enemyByUid, enemyDef, relicDef } from "./engine/lookup.ts";
-import { caseSlots, progressSteps, slotComes } from "./query.ts";
+import { caseSlots, progressSteps, slotComes, stepAt } from "./query.ts";
 import { TIP_GOLD, tipPays } from "./run/leads.ts";
 import { grantText } from "./ops/reward.ts";
 import { hisCards, turned } from "./ops/playsYours.ts";
@@ -101,7 +101,7 @@ export type PartView =
   /** Rule 60: boxes a Scene takes off the rival's meter. */
   | { readonly part: "drain"; readonly n: number }
   /** Rules 44, 45: a step and what it becomes; nothing if that step has filled. */
-  | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[]; /** How many more it asks by this one's doing, where the step is the same and only longer (StepGrowth). */ readonly grows?: number }
+  | { readonly part: "rewrite"; readonly step: StepKey; readonly name: string; readonly goals: readonly GoalView[]; /** How many more it asks by this one's doing, where the step is the same and only longer (StepGrowth). */ readonly grows?: number; /** How many of the symbols that stand on it now come off. */ readonly back?: number; /** The most that would (EVERYTHING: whatever stands there), said as his move while nothing does yet. */ readonly upTo?: number }
   /** Energy he gives you at the start of your next turn (ops.ts NextEnergyOp). */
   | { readonly part: "energy"; readonly n: number }
   /** The relic he tags next (ops.ts TagOp), `leaves` when it is the last he needs; null with none left. */
@@ -286,11 +286,11 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "meter":
       return { part: "drain", n: Math.min(Math.max(0, op.n), es.enc.progress.meter?.filled ?? 0) };
     case "rewriteStep": {
-      const key = op.step.step === "key" ? op.step.key : ctx.source.src === "enemy" ? (enemyByUid(es, ctx.source.enemy)?.ownStep ?? null) : null;
+      const key = stepAt(es.enc, op.step, ctx.source.src === "enemy" ? ctx.source.enemy : null);
       if (key === null) return null;
       const to = rewrittenTo(es, key, op.to, ctx.source.src === "enemy" ? ctx.source.enemy : null);
       if (to === null) return null;
-      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to), ...("grow" in op.to ? { grows: op.to.grow } : {}) };
+      return { part: "rewrite", step: key, name: to.name, goals: goalsOf(es, to), ...("grow" in op.to ? { grows: op.to.grow } : {}), ...("grow" in op.to && op.to.back !== undefined ? { back: Math.min(op.to.back, progressSteps(es.enc.progress).find((s) => s.key === key)?.placed ?? 0), upTo: op.to.back } : {}) };
     }
     case "swapAction":
       return { part: "swap", actor: op.actor.actor === "scene" ? null : op.actor.enemy, from: op.from, to: op.to };

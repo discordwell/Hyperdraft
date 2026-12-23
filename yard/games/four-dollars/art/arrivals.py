@@ -170,7 +170,7 @@ def rooms(jobs):
 
 
 def sheet(files, to):
-    kinds = {"rooms": [f for f in files if "/bg." in f], "faces": [f for f in files if "/bust." in f], "people": [f for f in files if "/char." in f or "/person." in f], "cards": [f for f in files if "/card." in f], "things": [f for f in files if "/relic." in f]}
+    kinds = {"rooms": [f for f in files if "/bg." in f or "/dayoff." in f], "faces": [f for f in files if "/bust." in f], "people": [f for f in files if "/char." in f or "/person." in f], "cards": [f for f in files if "/card." in f], "things": [f for f in files if "/relic." in f]}
     for name, some in kinds.items():
         if not some:
             continue

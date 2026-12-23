@@ -1,0 +1,2248 @@
+{
+  "how": "One finished picture a figure, in this order: who a run meets most often comes first. The first twenty are the list; 21 to 29 wait until those stand. `what` is the thing and goes to the hand as it is; `hand` is the picture to send with it, for the way it is painted, the light and the grey ground: trooper-hero.jpg. `shape_at_120px` is what must be told in black and white at 120 pixels high; if the picture does not show it, the picture is wrong. `keep_out` is for whoever judges the picture and is never sent: a hand often paints what it is told to leave out. `loose` names the pieces to be made apart. `beside_trooper` is the height in troopers, and is for the model: every figure fills its own picture. `movements` are the stage's own names with their lengths today at Normal, in milliseconds; Fast halves them. `met` is how many of them stand before a player in one run, `met_in_fights` in how many of its fights. Two are painted already and are no job: see `painted`.",
+  "cut_out_says": "Not cut out: the whole figure on the plain grey ground of trooper-hero.jpg, with its soft shadow on the floor, as each job says.",
+  "met_says": "Counted on Hard from the fights of 84 whole runs by our careful test player (about 18 fights a run), each fight with the people who stand in it, the second room included, and with the new rooms of the Pay Wagon, Private View, The Oathless and Lord Alabaster, which are landing today. The Bailiff's number is an estimate: 2.4 a run stand in rooms of their own, and about 10 more come for debts, by what these players still owed at 169 saved fight openings; two whole runs followed body by body met 22 and 32 of them. Left out for the others: whoever is called in during a fight, which makes Attendant, Crawler and Trooper commoner than written.",
+  "never": "For whoever judges a picture, never for the hand. Nobody's emblem and nobody's known character. No skull, eagle, wing, cogwheel sign or wax seal on anybody; no round armoured shoulders, no grille helmet, no powered blade, no big-barrelled hand cannon, no long black leather coat with a peaked cap, no hooded priest of machines, no walking gothic church. No writing, numbers, badge or emblem. The green brutes stay as they are painted. What is funny about the game is what they say; in the picture each of them is somebody to be afraid of or sorry for.",
+  "painted": [
+    {
+      "id": "trooper",
+      "name": "Trooper",
+      "picture": "trooper-hero",
+      "beside_trooper": 1,
+      "met": 9.3,
+      "note": "And the men the Pay Wagon calls (up to five before it at once), which this count leaves out.",
+      "also_ids": [
+        "unpaid",
+        "front_trooper",
+        "deep_trooper",
+        "sergeant"
+      ]
+    },
+    {
+      "id": "brute",
+      "name": "Greedygut",
+      "picture": "brute-hero",
+      "beside_trooper": 1.64,
+      "met": 4.8,
+      "also_ids": [],
+      "note": "Stands as painted. On the stage he still has no movement for holding her by the jacket, which he does in most of his fights."
+    }
+  ],
+  "swaps": [
+    {
+      "goes": "Unpaid Trooper, Front Trooper, Footsore Trooper",
+      "takes_over": "Trooper",
+      "how": "The same boy: no pack and a crowbar for the Unpaid; mud to the chest for the Front; rags round the feet for the Footsore. Texture and loose pieces."
+    },
+    {
+      "goes": "Sergeant (0.2 a run)",
+      "takes_over": "Trooper",
+      "how": "The same coat, buttoned and brushed, a flat cap in place of the helmet, a full sack over the shoulder. One loose head piece."
+    },
+    {
+      "goes": "Crater Attendant, Gallery Attendant",
+      "takes_over": "Attendant",
+      "how": "One body in all three acts."
+    },
+    {
+      "goes": "Four Bailiffs and the two on the rails",
+      "takes_over": "Bailiff",
+      "how": "One body; a small thing on the hook says whose he is, one for each god (in his job)."
+    },
+    {
+      "goes": "Gorged Crawler (hard, 0.3 a run)",
+      "takes_over": "Crawler",
+      "how": "The same body at 1.1 troopers with a belly like a boiler."
+    },
+    {
+      "goes": "The Provost (hard, 0.2 a run)",
+      "takes_over": "Provost's Man",
+      "how": "The same body at 1.12 troopers, with a larger lantern, lit."
+    },
+    {
+      "goes": "Unbending Captain (hard, 0.2 a run)",
+      "takes_over": "Unbending Sentry",
+      "how": "The same body with a larger hammer and a second, larger bell over the first."
+    },
+    {
+      "goes": "Handful (1.3 a run)",
+      "takes_over": "Brother Many",
+      "how": "His own hand, cut from his model at 0.5 troopers, walking on its fingers."
+    },
+    {
+      "goes": "Nibs (`tagalong`)",
+      "takes_over": "Greedygut",
+      "how": "Stands in no fight, but in at least six of the story's pictures and beside Wheels at the end. The Greedygut's model, half grown, at 1.4 troopers: no armour, no crate, soft shoulders, and a young head of its own, too large for him, with two small tusks only just through. A child's small striped bib on a string, a cracked skateboard in both hands, later a house door on four wheels to ride."
+    }
+  ],
+  "subjects": [
+    {
+      "key": "bailiff-hero",
+      "no": 1,
+      "name": "Bailiff",
+      "id": "bailiff",
+      "also_ids": [
+        "bailiff_spin",
+        "bailiff_grind",
+        "bailiff_hands",
+        "bailiff_flip",
+        "rails_bailiff"
+      ],
+      "who": "A goat-legged officer in a rusty black coat who has come for what she owes the gods, and hits twice as hard for every turn he is kept waiting.",
+      "what": "An officer of the court of some very old gods, sent to fetch what is owed. One hand is held out to us, open, palm up, the palm worn smooth and shiny by what has been put into it; that hand is what one would remember. A thick account book, swollen with damp, sticks out of the side pocket of his coat. He is a big heavy man down to the hips and a goat from there: the coat hangs open in front from the belt down, and both thick shaggy legs step out of it, bent the wrong way, split hooves planted wide on the floor. Two great ram's horns, chipped and yellow, roll out on both sides of a broad tired face with a grey beard and slotted yellow eyes; he has done this a very long time and has heard every excuse. He is patient. He stands square, his weight back, chin down, and with the other hand holds a long pole over his shoulder with a big blunt iron hook at the end, the kind that pulls bales off a cart. Materials: a long wool official's coat, once black and gone rusty brown, shiny at the elbows, wet horn, matted hair, black iron. His colour is rusty brown-black, with the dark red of the account book. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "two ram's horns rolled out on either side of the head, and a hook high over one shoulder",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.47,
+      "met": 13,
+      "met_in_fights": 9,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Hook: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: when the debt is paid"
+        },
+        {
+          "name": "arrive",
+          "ms": 900,
+          "what": "his coming for a debt, a held moment"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to sit on a rail (two of them do in the Last Park; `sit` is Velvet's only)"
+        }
+      ],
+      "fights": [
+        "The Bailiffs ×3",
+        "Next in Line",
+        "The Last Park ×2, on the rails",
+        "and at the door of any fight while a gift of the gods is not paid for: about every second fight of a run"
+      ],
+      "swap": "One body for all five: the Carver's, the Scab's, the Catch's and the Kick's Bailiff, and the two on the rails of the Last Park.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No armour, no skulls, no fire, no wings.",
+      "loose": "One small thing hangs from the hook and says which god sent him. The Carver's (Spins): a bare knife blade ground on every side. The Scab's (Grinds): a lump of old plaster, crusted over. The Catch's (Hands): a small jointed wooden hand, its fingers a joint too long, held out. The Kick's (Flips): a round scrap of mirror that never hangs still. The two on the rails: an empty hook. Made on the model; in the picture the hook is empty."
+    },
+    {
+      "key": "attendant-hero",
+      "no": 2,
+      "name": "Attendant",
+      "id": "attendant",
+      "also_ids": [
+        "crater_attendant",
+        "deep_attendant"
+      ],
+      "who": "An old museum guard who was bought along with the museum and scrapes off the floor whatever anybody leaves on it.",
+      "what": "An old gallery guard, very tall and very thin, who was bought together with the museum and has stood in it so long that he has dried out like everything else there: skin like brown paper over the bones, no hair, the eyes sunk and still quite awake. He wants the floor clean, and whoever makes marks on it off it. He stands straight as a plumb line, feet together, head bent down to one short black wheel mark on the floor at the foot of his blade, both hands on a pole taller than he is, planted upright at his side; at its foot is a floor scraper, one flat steel blade two hands wide, ground so often that its edge is bright and bitten. A coil of thick faded velvet rope hangs over one shoulder with its brass hook swinging. What a hand would remember: a small blank paper tag on a string through his buttonhole, the same tag that hangs on the things in the cases. Materials: a dust-grey uniform coat buttoned to the chin and reaching the ankles, moth holes, dull brass buttons, soft grey felt overshoes tied over his boots so that he leaves no marks, ash wood, worn steel. His colour is dust grey, with the old plum of the rope. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. The wheel mark is the only thing on the ground. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a narrow bottle with a pole beside it, taller than he is, that ends in one wide flat blade on the floor",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.35,
+      "met": 8.0,
+      "met_in_fights": 3.6,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Polish, Rope It Off, Sweep (in Act 1: Polish, Rope Off, Broom): goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: in The Statue he is out of it once the statue falls on him"
+        }
+      ],
+      "fights": [
+        "The Nave ×2",
+        "Spoken For ×2",
+        "The Statue",
+        "The Crater ×2, then 1",
+        "Acquired",
+        "Attendants ×2, then 1",
+        "The Plaza, then 1",
+        "More Attendants ×2",
+        "The Ditch",
+        "One for the Wall, then 1",
+        "The Stairs of Old, then 1",
+        "Private View (second room ×3)",
+        "Lord Alabaster ×2, and whoever he calls"
+      ],
+      "swap": "Stands in for the Crater Attendant and the Gallery Attendant too: one body for all three acts. In the Crater he is dustier; in Act 3 the coat is brushed. That is the texture's work, not a new body.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "",
+      "loose": "The rope over his shoulder. For Lord Alabaster's fight, in its place, a folded white polishing cloth as big as a bed sheet over his forearm: his two rub her marks out with it. The wheel mark on the floor belongs to the picture and not to the model."
+    },
+    {
+      "key": "crawler-hero",
+      "no": 3,
+      "name": "Crawler",
+      "id": "crawler",
+      "also_ids": [
+        "swarm_mother"
+      ],
+      "who": "A blind thing the size of a sheep that eats the street, and her board if it is on the street.",
+      "what": "An animal the size of a sheep that lives under the paving and eats concrete: a long low body of eight or nine soft overlapping plates like a woodlouse, pale and blind as something found under a stone, on many short thick legs folded in under it. It has no eyes and no face, only a mouth across the whole front, as wide as the body, open, with two rows of big flat worn grinding teeth like a horse's, grey with cement, and a broken corner of kerbstone still between them. It is not angry, it is eating, and she is next in the way. It stands braced, the front half pressed low to the floor, the back humped up, the short feelers beside the mouth laid flat on the ground to feel for wheels. What a hand would remember: the teeth are the teeth of something that eats grass. Materials: wet pale hide between dry chalky plates, grit and cement dust in every fold, a few rusty reinforcing wires stuck in the back plates. Its colour is the raw grey-pink of a peeled shrimp. The whole animal, all its feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a low loaf on the floor, high behind and wide open in front",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1536,
+        1024
+      ],
+      "beside_trooper": 0.47,
+      "met": 4.6,
+      "met_in_fights": 1.0,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 475,
+          "what": "Chew, More Come: goes up to her, bites, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: in The Teeming, when its hole caves in"
+        }
+      ],
+      "fights": [
+        "The Teeming ×3, then 3",
+        "The Field Kitchen ×2",
+        "Acquired ×2, then 3",
+        "The Teeming, Grown (hard) ×3, then 1"
+      ],
+      "swap": "Takes over the Gorged Crawler (hard, 0.3 a run): the same body at 1.1 troopers, its plates pushed apart by a belly swollen round as a boiler. Work on the model, no picture.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No claws, no blades, no spikes, no tail."
+    },
+    {
+      "key": "mummer-hero",
+      "no": 4,
+      "name": "Mummer",
+      "id": "mummer",
+      "also_ids": [],
+      "who": "A village player with no face who does what she does, one beat behind her, and claps two boards together on her at the end of it.",
+      "what": "A player from an old village custom, the kind who come to the door in winter and do not say who they are. On his head, down to the shoulders, sits a blunt round hood of plaited straw like an old beehive, tied off at the top in a rough tuft of stalks that stand up, and closed in front but for one dark slit. From there to the shins he is covered in hundreds of long torn strips of cloth and old paper, sewn on in rows, so that he has no neck and no waist. He has watched her and wants to do what she did, exactly, and to be the one who is looked at. He stands with the knees bent and one foot forward, copying the crouch of a skater a little wrong, leaning in, and holds out in front of him two long flat boards joined by a leather hinge at one end, wide open, about to be clapped shut. What a hand would remember: two muddy farm boots, laced with string; he is somebody from the next village. Materials: plaited straw, rag, brown paper, sweat-dark leather, boards split at the edges from clapping. His colour is straw yellow going to dirty cream. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a haystack with a tuft on top and no neck, holding two flat boards open like a beak",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 0.96,
+      "met": 4.4,
+      "met_in_fights": 1.9,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Your Cue, Slapstick: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Take a Bow: one step forward and back, no hit"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        }
+      ],
+      "fights": [
+        "The Play ×2, then 1",
+        "The Plaza",
+        "First Night",
+        "Next in Line, then 1",
+        "The Play, Again ×2",
+        "Private View (first room, then ×2 in the third)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No bells, no diamond pattern, no crown, no smile. No tall pointed hood: straw, blunt and round."
+    },
+    {
+      "key": "oathless-hero",
+      "no": 5,
+      "name": "Oathless Knight",
+      "id": "oathless",
+      "also_ids": [],
+      "who": "A knight whose armour burst open when he signed himself away, and who now holds the same paper out to her.",
+      "what": "A knight who swore never to leave his post, and then signed a paper and left it. The armour could not bear it: a great suit of flat blackened plates, square at the shoulders, has burst open down the middle from throat to belt, and the two halves of the chest stand out on either side of him like cupboard doors on bent hinges. The man in it is much too small for it. His own head, neck and shirt front show in the split: a thin tired man of fifty in a sweated white shirt, bareheaded, grey hair stuck to his brow, who has not slept since. His left arm has come out of the armour, bare in the shirt sleeve, and holds a sheet of thick paper and a pen out to her, quite politely; the empty iron arm hangs down behind it. His right arm is still inside the iron one, which drags a broad notched sword, its point on the ground. His legs are inside the iron legs. He wants her to sign as well, so as not to be the only one. What a hand would remember: the shirt is buttoned wrong. Materials: flat iron plates as thick as a stove door with torn rivets along the split, soot-black outside and bright raw metal inside, linen, ink on the fingers. His colour is the white of the shirt in all that black. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a suit of armour standing open like a cupboard, with one small bare head in it",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.72,
+      "met": 2.2,
+      "met_in_fights": 0.6,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Offer the Pen (a sheet and a pen held out; the next one comes in): one step forward and back, no hit"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Great Swing, Backswing: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to hold the pen out and keep it out for a turn (today one step forward)"
+        }
+      ],
+      "fights": [
+        "The Oathless (hard): four of them, one after another"
+      ],
+      "swap": "Shares one model with the Unbending Sentry (22): make the two halves of the chest and the man inside as pieces of their own; closed, with the bell on top, it is the Sentry's armour.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No round shoulders, no spikes, no horns, no helmet anywhere, no badge.",
+      "note": "Four one after another is the version being built; the game as it stands today still has three."
+    },
+    {
+      "key": "framer-hero",
+      "no": 6,
+      "name": "Picture Framer",
+      "id": "framer",
+      "also_ids": [],
+      "who": "A workman who puts a frame round whatever he likes, a trick of hers or herself, and nails it to the wall.",
+      "what": "A broad stooped workman of sixty who makes frames for the rich, and has come to think that nothing is any good until it is in one and holds still. He stands inside a great empty square picture frame, taller than himself, that rests on the floor on its lower edge, one foot stepped over that edge towards us. His left hand grips the upright side; his right hangs inside the square with a long-handled wooden mallet, its head like a small barrel. He looks at her out of the frame, one eye shut, measuring. What a hand would remember: six long nails held in a row between his lips, points outward. Materials: a tobacco-brown work apron stiff with glue, rolled shirtsleeves, thick forearms with gold leaf stuck in the hair, picture wire wound round one wrist, carved wood under chipped gold, with bare white plaster showing at one broken corner. His colour is old gold. The whole figure and the whole frame, his feet and the frame's lower edge on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under them. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a man standing in an empty square frame bigger than he is: a hole of light with a person in it",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.35,
+      "met": 1.8,
+      "met_in_fights": 1.1,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 420,
+          "what": "Frame It: from where he stands: a reach over the floor"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Hang It Up, Straighten It: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: in Two Bidders, sold"
+        }
+      ],
+      "fights": [
+        "One for the Wall",
+        "Two Bidders ×2",
+        "More Attendants (steps in)",
+        "Private View (first room and third)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "",
+      "loose": "The frame is a piece of its own: when he walks or strikes he lifts it off the floor by its side.",
+      "note": "1.35 is his own height, to the crown; the frame stands a head higher. The stage draws him at 1.35; the present model's own table says 1.12. 1.35 is meant."
+    },
+    {
+      "key": "privateer-hero",
+      "no": 7,
+      "name": "Licensed Privateer",
+      "id": "privateer",
+      "also_ids": [],
+      "who": "A robber with a paper that says he may, who holds the paper up first and the pistol second.",
+      "what": "A sea robber on dry land, with a paper that makes it lawful. A lean weathered man of fifty, grey cropped hair under a knotted cloth, a face burnt by salt and sun, who is proud of his paper and has read it out so often that he no longer hears what it says. He stands side-on with his feet in line like a duellist and holds the paper up high at the full length of one arm, a big creased sheet hanging down open towards us, blank but for one large smudged round ink stamp; under it, in the other hand, a very long old pistol with a wide mouth is already level. What a hand would remember: the paper is soft as cloth from being unfolded so often, and mended along the folds with sticking plaster. Materials: a long sea coat bleached by salt, its big cuffs turned back and its skirts cut away in front, sea boots, a wide belt hung with other people's things: a door key, a child's shoe. His colour is a washed-out sea blue. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "one arm straight out with a sheet hanging from it, and a long pistol level under the sheet",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1,
+      "met": 1.5,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 310,
+          "what": "Collect the Fee, Impound (new; Shot before): from where he stands: the shot"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to hold the paper up before he shoots"
+        }
+      ],
+      "fights": [
+        "The Licensed, then 1",
+        "More Licences, then 1",
+        "Two Licences ×2"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No skull, no eyepatch, no parrot, no wax seal or ribbon on the paper."
+    },
+    {
+      "key": "wright-hero",
+      "no": 8,
+      "name": "Wright",
+      "id": "wright",
+      "also_ids": [],
+      "who": "An old wheel-smith who cannot bear to see a wheel worn out, and has come to take the ones off her board and look after them properly.",
+      "what": "An old wheel-smith, bent nearly double from a life over the bench, who cannot bear to see a wheel worn out. He is a big man still, his round back higher than his head, and the head is pushed forward under a greasy leather cap with ear flaps that hang loose; under its edge are two small, sad, soot-rimmed eyes, looking down and to the left, at the height of her board, and below them a burnt beard. He wants her wheels, and he is not cruel about it: he looks the way one looks at a hungry dog on a chain. He holds a pair of bolt cutters as long as his leg under one arm, jaws open; from the other fist a dented oil can with holes punched in it, a workshop's hand warmer with coals inside, hangs on a chain, smoking. What a hand would remember: on every finger of his gloves he wears a ball-bearing ring, and they still turn. Materials: a leather apron down to the boots, black and stiff with grease, thick stitched leather gauntlets over the elbows, bare soot-marked neck, polished brass, blue smoke. His colour is brass on soot. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a question mark: a round bent back with a small capped head hung out in front of it, and a smoking can swinging from a chain",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.05,
+      "met": 1.4,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Seize, Censer, Grab at the Wheels: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Bless the Wheels: one step forward and back, no hit"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        }
+      ],
+      "fights": [
+        "Wrights at the Bottom ×2",
+        "The Wrights' Shrine ×2",
+        "Wrights ×2",
+        "Fair Shares"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No cogwheel sign, no metal limbs, no cables or tentacles, no red robe. No hood and no robe of any colour, nothing of a priest."
+    },
+    {
+      "key": "bought-hero",
+      "no": 9,
+      "name": "Bought Skater",
+      "id": "bought",
+      "also_ids": [],
+      "who": "A skater who sold himself to be able to do it without effort, and never touches the board or the ground again.",
+      "what": "A skater of about twenty who sold himself for a gift, and got it: he never falls any more, because he never touches anything. He hangs in the air a hand's breadth above his own skateboard, which lies still on the floor under him; the toes of his worn canvas shoes point down and the laces hang straight. He is limp, the head on one side, the mouth a little open, as if held up by the back of his shirt by somebody we cannot see. The arms have grown too long and hang down to the knees, and each finger has one joint too many. He wants to give it to somebody else: one of the long hands is lifted towards us, a finger out, to touch and be rid of it. What a hand would remember: his knees are still scabbed, from before. Materials: a big sun-faded cotton shirt, frayed trousers cut off at the shin, skin pale and dry as chalk, real worn wood and grip-tape on the board. His colour is the faded orange of the shirt. The whole figure and the board. His feet do not touch anything; only the board stands on the floor, with one soft shadow under it. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a strip of light under his feet: he hangs above his own board, arms down to the knees",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 0.92,
+      "met": 1.3,
+      "met_in_fights": 0.6,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Pass It On, Lash Out: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: in The Bought, when he has lost his game of copying"
+        }
+      ],
+      "fights": [
+        "The Floating Man ×2, then 1",
+        "The Bought ×2, then 1",
+        "Gravy"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "Nothing glows."
+    },
+    {
+      "key": "seer-hero",
+      "no": 10,
+      "name": "Long Mask",
+      "id": "seer",
+      "also_ids": [],
+      "who": "A mourner hired for her funeral, who has come early because he knows how this ends.",
+      "what": "A hired mourner, the silent kind who walks before a coffin, and he has come before there is one because he knows how this ends. A slight man, very upright, all in black mourning crape, whose whole front is one long narrow wooden mask, from a forearm's length above his head down to his belt: a plain white oval face drawn out far too long, the mouth a small closed line, the eyes two slits cut much too high, above where his own can be. He does not look at her, he looks at where she is going to be. In one hand he holds, level and pointing, a thin black staff tied with crape, its end a long narrow blade like a paper knife; the other arm carries, as one carries a child, a bunch of white flowers with a blank card, which are for her. What a hand would remember: the hand round the staff is a young man's, the nails bitten to the quick. Materials: dull black crape that takes no light, chalk-white paint cracked along the grain of the wood, wilting petals. His colour is dead white on black. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "one tall narrow mask from far above the head down to the belt, and nothing else to him",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.12,
+      "met": 1.3,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Foreseen: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 310,
+          "what": "Turn Back: from where he stands: a reach over the floor"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: in Bad News he takes off the mask and goes: there is a face under it"
+        }
+      ],
+      "fights": [
+        "The Forewarned ×2, then 1",
+        "Bad News",
+        "The Stairs of Old"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No robe with patterns, no gems, no pointed helmet, no hourglass.",
+      "loose": "The mask is a piece of its own: in Bad News he takes it off and goes. Under it, as a second small picture, head and shoulders on the same ground: a man of twenty, pale, badly shaved, hair flattened by the mask, his eyes red from crying that nobody paid him for."
+    },
+    {
+      "key": "sister-hero",
+      "no": 11,
+      "name": "Sister of the Stair",
+      "id": "sister",
+      "also_ids": [],
+      "who": "A nun who keeps a holy stair on her knees, and hits whoever rides it with a door.",
+      "what": "A sister of an order that climbs one holy stair on its knees, every day, and has found wheel marks on it. A strong woman of fifty with a square plain face, red from cold water, who is hurt more than she is angry, and will not let this pass; the face is the first thing one sees. Round it is a headdress of heavy starched linen, folded out wide and stiff past her shoulders on both sides, grey at the edges from use. On her left arm, as a shield, she carries a real house door, cut short, with its panels, its hinges and its letter slot still on it, its lower edge resting on the ground; her right hand lifts a heavy bronze hand bell above her head, mouth down, ready to come down with it. She has stepped out past the edge of the door with one leg. What a hand would remember: the habit is worn through at that knee, and the knee is as thick and hard as a heel. Materials: slate-blue wool, starch, split green paint on old wood, bronze, a wooden scrubbing brush hung at the belt. Her colour is the white of the headdress on slate blue. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "two wide stiff folds of linen above a door, a bell held up over them, and one knee out beside the door",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.02,
+      "met": 1.1,
+      "met_in_fights": 0.7,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Penance, Hand Bell: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Door Shields: one step forward and back, no hit"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to kneel, and to get up from it (The Morning Bell stops them for a turn)"
+        }
+      ],
+      "fights": [
+        "The Morning Bell ×2",
+        "The Holy Stair ×2",
+        "Sisters on the Stair ×2",
+        "After the Bell"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No armour, no weapon but these, no papers or seals pinned to her, no emblem."
+    },
+    {
+      "key": "pay-wagon-hero",
+      "no": 12,
+      "name": "The Pay Wagon",
+      "id": "pay_wagon",
+      "also_ids": [],
+      "who": "An iron strongroom on wheels with a year of the army's wages in it, which would rather shoot than open.",
+      "what": "A strongroom on wheels: an iron box as high as two men and longer than it is high, built to bring an army its wages, which has not paid out for a year and has had one plate after another riveted over its doors since. It stands on six heavy iron wheels, no two the same, sunk a little under the weight, and leans. The narrow end, on the left, has the pay clerk's window with its little counter still under it, and out of the window looks one short fat cannon. The long side, towards us, has a pair of thick strongroom doors, one leaf open by a hand's breadth, and in the gap, floor to roof, are bundles of small brown pay packets tied with string. It wants to keep them. What a hand would remember: the counter under the gun is worn into a hollow by all the elbows that have waited at it. Materials: riveted plate, bank-green paint flaking to rust, crowbar scars along the edges, two plates half torn off, mud to the axles, a small cold stovepipe on the roof. It stands alone, all its wheels on the floor. Its colour is bank green. The whole figure. Three quarter view, its front end to the left. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a house on wheels with one gun sticking out of its only window",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Last in the row, behind the men.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1536,
+        1024
+      ],
+      "beside_trooper": 1.92,
+      "met": 0.9,
+      "met_in_fights": 0.9,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 480,
+          "what": "Cannon: from where he stands: the shot"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Shut the Doors, Load the Gun: one step forward and back, no hit"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 1400,
+          "what": "goes over on its side: 1400, its two knocks at 700 and 1100"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: its doors opening and shutting, and a plate being pried off it: model the doors and four plates as pieces of their own"
+        }
+      ],
+      "fights": [
+        "The Pay Wagon (Act 1's boss), behind the men it owes"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "Nobody on it or beside it. No flags, no emblem, no skull, no tank tracks.",
+      "loose": "Both doors and four of the plates, for the doors to open and shut and a plate to be pried off."
+    },
+    {
+      "key": "cook-hero",
+      "no": 13,
+      "name": "Suet the Cook",
+      "id": "cook",
+      "also_ids": [],
+      "who": "The Greedyguts' cook, a head taller than any of them and much wider, who sees everybody as something for the pot.",
+      "what": "The cook of the green brutes. Over his forearm lies a clean, carefully ironed little white cloth; that is what one would remember. He is one of them (the same people as brute-hero.jpg: the same green hide and small eyes, the head sunk between the shoulders), but a head taller and nearly as wide as he is high, and his tusks are sawn off short and flat, so that they do not get in the way when he tastes. He is not in a rage like the others. He is working, there are many to feed, and he looks at her the way a cook looks at a chicken, to see how long she will take. He stands with his feet wide, his belly forward over a rope tied round it, his great arms bare. A cast-iron ladle as long as an oar is stuck through the rope behind his back and stands up high over his shoulder. One enormous hand is held out low, half closed, to take her by the jacket, the ironed cloth over that arm; the other hangs at his side with a plain square chopping blade held low. Materials: an apron of sailcloth stiff and yellow with fat, burn scars up both arms, cast iron, wooden clogs, grease that shines. His colour is tallow yellow over the green. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "nearly as wide as he is high, a sack tied in the middle, with a ladle standing up over one shoulder like a post",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": "brute-hero.jpg",
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.9,
+      "met": 0.8,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 750,
+          "what": "Grab for the Pot, Cleaver: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 480,
+          "what": "Into the Pot: from where he stands: the shot"
+        },
+        {
+          "name": "attack",
+          "ms": 750,
+          "what": "Taste (going): goes up to her, bites, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 1200,
+          "what": "sways for 400, goes over in 800"
+        },
+        {
+          "name": "arrive",
+          "ms": 640,
+          "what": "gets up from the floor, once"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to hold her over the pot, and to be tipped into it himself (the pot stands in the row in the new version)"
+        }
+      ],
+      "fights": [
+        "Suet the Cook (Act 2's boss), with two Greedyguts before him"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No armour, no trophies, no bones.",
+      "note": "1.9 is meant. The stage draws him at 1.64 today, the Greedygut's own size; it goes up with his model. He stands behind two of them, so he has to be told from them at once."
+    },
+    {
+      "key": "huntsman-hero",
+      "no": 14,
+      "name": "The Huntsman",
+      "id": "huntsman",
+      "also_ids": [],
+      "who": "A gamekeeper who has shot everything else and now collects skaters, by their wheels.",
+      "what": "A gamekeeper on an estate where there is no game left, because he has shot it, and the only thing that still runs is somebody on a board. A long-boned man past sixty with a narrow, calm, unshaven face and a bare grey head, rising out of a wide flat fur collar. He takes her for an animal, means her no ill, and will wait all day. He is half crouched on bent knees, one foot in front of the other, with an old long-barrelled hunting gun, as long as he is tall: the stock at his shoulder, his cheek on it, the barrel level and pointing left, both eyes open. What a hand would remember: from his shoulder down to his belt, where another would hang teeth, hangs a string of small worn skateboard wheels, all colours. Materials: a coat of patched fox and rabbit fur and waxed cloth, bare twigs stuck in the seams, a folded net rolled on his back, a plain broad knife at the belt, a dog whistle on a thong, leaves on wet boots. His colour is fox red. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "one long level gun sticking out to the left, as long as he is tall, and a crouched bare-headed man in a wide fur collar behind it",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1536,
+        1024
+      ],
+      "beside_trooper": 1.15,
+      "met": 0.8,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 420,
+          "what": "Cast the Net: from where he stands: a reach over the floor"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Trophy Knife: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 420,
+          "what": "the gun, in the version now planned: net and knife go: from where he stands: the shot"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "arrive",
+          "ms": 640,
+          "what": "gets up from the floor, once"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to whistle, and to load"
+        }
+      ],
+      "fights": [
+        "The Huntsman (hard)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No mask, no skulls, no bones, no antlers. No hood: the bent back with something on its head is the Wright's."
+    },
+    {
+      "key": "lord-hero",
+      "no": 15,
+      "name": "Lord Alabaster",
+      "id": "lord",
+      "also_ids": [],
+      "who": "The very rich old man who owns the park, and cannot look at anything but the mark she has made on his floor.",
+      "what": "The richest man in the city, who has bought every place there was to skate and keeps them behind ropes. Eighty, very tall, very thin, and white all over: his face and hands are powdered smooth and matt as plaster, and fine cracks run through the powder at the mouth, which is shut tight, as at a graveside, because he has just seen something. It is one short black wheel mark on his floor, right under the lens. He bends down to it stiffly from the hips, his legs straight, a big round reading lens held out in one white-gloved hand, and behind the lens is one pale eye, wet and quite still. The other arm is behind his back and carries the long train of his own coat, gathered up over the elbow so that it shall not touch the floor; an ivory cane hooks from the same arm. What a hand would remember: over his silk shoes he wears felt slippers tied with ribbon, so as not to scratch it himself. Materials: white brocade gone ivory at the folds, powder, kid leather, silver, a high stiff collar he cannot turn his head in. His colour is white, all of it. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. The wheel mark is the only thing on the ground. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a tall white hook: bent from the hips over a lens, one arm behind his back",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. Last in the row, behind two Attendants.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.38,
+      "met": 0.8,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 480,
+          "what": "Call the Attendants, Off the Floor, Please: from where he stands: a reach over the floor"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 1200,
+          "what": "sways for 400, goes over in 800"
+        },
+        {
+          "name": null,
+          "ms": null,
+          "what": "Not on the stage yet, worth having: to bend down to a mark, and to straighten up again when it is gone"
+        }
+      ],
+      "fights": [
+        "Lord Alabaster (Act 3's boss), behind two Attendants with cloths"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "note": "He was being rebuilt while this was written: two moves, no getting up again, there from the first turn. The mark belongs to the picture and not to the model.",
+      "keep_out": "No metal body, no machine, no jewels, no crown."
+    },
+    {
+      "key": "velvet-hero",
+      "no": 16,
+      "name": "Velvet",
+      "id": "velvet",
+      "also_ids": [],
+      "who": "The woman who sells the dark gods' gifts to anybody, always friendly, never quite standing on the ground.",
+      "what": "A saleswoman for old and hungry gods. A tall woman of no age one could name, in a long black velvet coat with a high collar, buttoned from the throat to the hem, so that she is one straight upright stroke with nothing sticking out of it: no elbows, no feet, no hair loose. The face above the collar is handsome, warm and interested, the head tilted a little; it is the kindest face in the city and one ought to run from it. She stands on a skateboard that does not touch the ground: the board hangs a hand's breadth above the floor with clear light under its wheels, and they are not turning; the coat's hem covers her feet. One gloved hand has come out between two buttons and offers a small folded paper between two fingers. What a hand would remember: her shadow lies long on the floor to the right, half as large again as she is, its head turned the other way; it is the only shadow. Materials: velvet that drinks the light, with a bright edge only along one side, a narrow line of wine-red lining at the hem, black kid gloves, a board of black lacquer. Her colour is wine red, one line of it in the black. The whole figure and the board, turned to the left, as the trooper is, alone on the trooper's own plain grey ground. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "one upright black stroke with no arms to see and no feet",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width. On the Stash page she sits.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.14,
+      "met": 0.8,
+      "met_in_fights": 0.8,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 480,
+          "what": "Make an Offer, Reach Out of Her: from where he stands: a reach over the floor"
+        },
+        {
+          "name": "attack",
+          "ms": 750,
+          "what": "Shove: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 1200,
+          "what": "sways for 400, goes over in 800"
+        },
+        {
+          "name": "hang",
+          "ms": 700,
+          "what": "hit down to one health she hangs as if held up from behind"
+        },
+        {
+          "name": "sit",
+          "ms": 0,
+          "what": "on the Stash page, still"
+        }
+      ],
+      "fights": [
+        "The Last Park (Act 4)",
+        "and on the Stash page (`sit`)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No horns, no jewellery, no cleavage, no smoke."
+    },
+    {
+      "key": "receiver-hero",
+      "no": 17,
+      "name": "The Receiver",
+      "id": "receiver",
+      "also_ids": [],
+      "who": "What stood behind Velvet all along: her shadow, got up, come to collect.",
+      "what": "What was in Velvet's shadow, standing up. It is almost twice as tall as a man and has her outline, the same long coat with the same high collar, but stretched. The two points of the collar have grown up past where a head would be, like the prongs of a fork, and between them there is only dark, that leans down to look. The coat hangs open from top to bottom, with nobody in it. Inside, on the wine-red lining, are small brass coat hooks, few and far apart, for what people have signed away: a child's glove, a wedding ring, a pair of tied skate shoes; the rest are empty. The left sleeve reaches out low towards us, much too long, its wide cuff empty and held open as gently as a hand for a dance; the right one hangs straight down to the floor, empty. What a hand would remember: one hook at the front, in the middle, has been polished bright and is waiting. Materials: velvet gone to rags at the hem, where it still runs into a flat shadow on the floor, brass, dust. Its colour is the wine red of Velvet's lining, now the whole inside. The whole figure. The hem on the floor in place of feet. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "Velvet's stroke, twice as high, its collar forked at the top, open down the front, one long empty sleeve reaching out low",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": "velvet-hero",
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.95,
+      "met": 0.7,
+      "met_in_fights": 0.7,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 480,
+          "what": "Reach: from where he stands: a reach over the floor"
+        },
+        {
+          "name": "attack",
+          "ms": 750,
+          "what": "Hold Fast, Hooks (three): goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 1200,
+          "what": "sways for 400, goes over in 800"
+        },
+        {
+          "name": "arrive",
+          "ms": 1400,
+          "what": "stands up out of her shadow, a held moment; in the new version it stands up again every time it is put down"
+        }
+      ],
+      "fights": [
+        "The Last Park (Act 4), once Velvet is taken"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "note": "Being rebuilt while this was written: it stands up several times and hits with the cards that put it down. Those can hang on its empty hooks one after another: model the hooks so that a card can hang there. Its blows come out of the empty cuff and the small hooks on their cords; the one big iron hook of the game is the Bailiff's.",
+      "keep_out": "No fire, no wings, no claws, no skull, no glowing eyes. No horns and no face."
+    },
+    {
+      "key": "provost-hero",
+      "no": 18,
+      "name": "Provost's Man",
+      "id": "provost",
+      "also_ids": [
+        "marshal"
+      ],
+      "who": "The night watch in the rain: he has a whistle for calling others and a pistol for afterwards.",
+      "what": "A night watchman of a city under curfew, at the end of a double shift. A thick-set man of forty in a stiff wet oilcloth cape-coat, slate grey, square as a box from the shoulders to the shins, and a shapeless oilcloth cap with a long soft brim pulled down over the eyes; below it are a heavy unshaven jaw and wet cheeks, because it has rained all night. He does not care what she did, he cares that it is after the bell. He stands stock still, feet planted; one hand holds a whistle to his lips, the elbow sticking out sharply, the cheeks just filling; the other hangs straight down with a short plain pistol along the coat's seam. What a hand would remember: on his belt hangs a ring of cell keys as big as a plate, the bows worn thin. Materials: oilcloth cracked at the folds and running with water, patched rubber boots, brass worn yellow on the whistle, a small tin lantern at the belt, unlit. His colour is wet slate grey. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a coat square as a box, a cap brim hanging down like a beak, one elbow up at the mouth",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.05,
+      "met": 0.7,
+      "met_in_fights": 0.7,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Whistle: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 310,
+          "what": "Pistol: from where he stands: the shot"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Call the Watch (The Provost): one step forward and back, no hit"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        }
+      ],
+      "fights": [
+        "Wanted",
+        "After the Bell",
+        "The Provost (hard)"
+      ],
+      "swap": "Takes over The Provost himself (hard, 0.2 a run) at 1.12 troopers: the same coat and cap, and a larger lantern, lit, as a loose piece, so that he is the one with the light.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No leather coat, no peaked or stiff cap, no long cape, no long pistol, no badge, no eagle, no skull, no armband: nothing of a soldier's or a party's officer."
+    },
+    {
+      "key": "critic-hero",
+      "no": 19,
+      "name": "Critic",
+      "id": "critic",
+      "also_ids": [],
+      "who": "A man who has seen everything done better, and writes it down with a pen as long as a sword.",
+      "what": "A man who writes about what others do, and has not been surprised in thirty years. He is heavy, grey and has slept badly, in a crumpled brown evening coat that was good once. Both feet are flat on the floor, and from there he leans back from what he sees, so far that he is one long slanting line, and looks at her as at something already finished. His collar comes up to the jaw. In his right hand, hanging loosely from the wrist, is a steel-nibbed pen as long as his arm, pointing down at the floor in front of him, wet and black at the tip and as sharp as it looks; under the left arm he clamps a pair of long paper shears and a thick bundle of cuttings that stands out behind him. He wants to be able to go home. What a hand would remember: ink has run down the pen for so many years that his right hand is black to the wrist, like a glove. Materials: worn wool, yellowed linen, steel, newsprint with only grey lines for writing. His colour is walnut brown. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a heavy man leaning back like a slash, one long thin pen pointing down at the floor before him, a bundle of paper standing out behind",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 0.96,
+      "met": 0.7,
+      "met_in_fights": 0.4,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 310,
+          "what": "Cut That (new; Seen It before): from where he stands: a reach over the floor"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Two Stars (two stabs): goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 260,
+          "what": "Sharpen His Pen: one step forward and back, no hit"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        }
+      ],
+      "fights": [
+        "First Night, then 1",
+        "Two Bidders (steps in)",
+        "The Play, Again (steps in)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "note": "In the game as it stands today he also comes twice in the last room of Private View and twice before Lord Alabaster, a Framer between them (4.2 a run); both rooms are being rebuilt without him, and the number here counts them so. If those versions do not land he belongs fifth. The stage draws him at 0.96; the present model's own table says 1.24. 0.96 is meant.",
+      "keep_out": "No monocle, no top hat, no smile. Not thin, no raised chin or toe, no velvet, no aubergine."
+    },
+    {
+      "key": "many-hero",
+      "no": 20,
+      "name": "Brother Many",
+      "id": "many",
+      "also_ids": [
+        "handful"
+      ],
+      "who": "A tall kind monk in a robe, and the robe is full of worms.",
+      "what": "A tall creepy robed thing in the shape of a man, and it is made of worms. From a distance it is a monk with his arms open to embrace us: a heavy ochre robe with a deep hood, one and a half times a man's height, standing quite still. Then one sees that there is nobody. In the hood, where a face should be, long pale pink worms as thick as fingers hang and knot themselves into something like a brow and two hollows, and hang out of the hood like wet wool, all the way to the floor. Out of the wide sleeves come two hands as large as spades, held out open towards us, every finger a worm, more fingers than one can count, and they are still finding out how hands go. It is lonely, and there is room for her in there. What a hand would remember: one of the hands is letting go of the wrist, and is already standing on its fingers. Materials: rotten wool, wet at the hem, slime that catches the light along the backs of the worms, sewer mud. Its colour is worm pink in rust ochre. The whole figure. The robe's hem and the worms on the floor in place of feet; both hands complete, open to us. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a hooded bell of a robe with open hands, and out of the hood something like wet wool that reaches the floor and moves",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.42,
+      "met": 0.6,
+      "met_in_fights": 0.6,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Laying On of Hands, A Long Sermon (three), Warm Embrace: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "die",
+          "ms": 1250,
+          "what": "the undercity's own end"
+        },
+        {
+          "name": "rise",
+          "ms": 1250,
+          "what": "a Handful gets up out of the robe"
+        }
+      ],
+      "fights": [
+        "Brother Many (undercity)"
+      ],
+      "swap": "Brings the Handful with him (0.5 troopers, 1.3 a run, two get up when he falls): it is his own hand, let go and walking on its fingers. Cut it from his model, no picture.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "owner": "The owner's words, 2026-12-13: \"You just have to have a creepy-ass robed alien humanoid that's made of fucking worms, okay?\"",
+      "keep_out": "No eyes, no fangs, no tentacles with suckers, no blood."
+    },
+    {
+      "key": "old-no-hero",
+      "no": 21,
+      "name": "Old No",
+      "id": "old_no",
+      "also_ids": [],
+      "who": "The oldest thing under the city, the reason behind every sign that says you may not, and it has never once been asked why.",
+      "what": "The oldest thing under the city, and the one behind every sign that forbids something. It is a hulk twice a man's height and as broad, risen out of a drain and still streaming: one great wet hump with no neck and no legs to see, black-green, with rust, weed and old pipes grown into it. In place of a face it wears a round iron plate from a street sign, nearly as wide as its shoulders, the enamel nearly all gone, dull red all over, with one pale level bar, bent and holed; from behind the edge of the plate, in the dark, two small pale eyes look out, very tired and quite sure. It does not hate her more than anybody else. It sits forward on its knuckles, and in each huge fist it has gripped a bunch of torn-up signposts with the lumps of concrete still on their ends, one bunch raised. What a hand would remember: the thumb of the raised fist has worn one post bright. Materials: wet stone and hide one cannot tell apart, rust, flaking enamel, black water running off onto the floor. The other signs on the posts are bent and blank. Its colour is dull rust red on drain green. The whole figure. It rests on its knuckles and the wet edge of its body in place of feet. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a boulder with a flat round plate for a face and a fence of bent posts in its fists",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 2.05,
+      "met": 0.6,
+      "met_in_fights": 0.6,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "No, Mind the Post, No, No, No (three): goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "die",
+          "ms": 1250,
+          "what": "the undercity's own end"
+        },
+        {
+          "name": "rise",
+          "ms": 1250,
+          "what": "gets up again"
+        }
+      ],
+      "fights": [
+        "Old No (hard, undercity)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "note": "The signs it plants in the ground are a thing of the place, not a body.",
+      "keep_out": "No tentacles with suckers, no rows of teeth. No white disc, no ring, no slanting bar, nobody looking out through it."
+    },
+    {
+      "key": "knight-hero",
+      "no": 22,
+      "name": "Unbending Sentry",
+      "id": "knight",
+      "also_ids": [
+        "knight_captain"
+      ],
+      "who": "A giant in plate who was told to stand here and has no order for anything that moves.",
+      "what": "A giant on guard who was told to stand here, and was never told to stop. He is a head and a half taller than any man and as broad as a church door, and his armour is built like one: large flat slabs of grey plate bolted one over the other, square at the shoulders, straight down at the sides, chipped at every corner. The helmet is a plain smooth bronze bell set down over the head to the collar, gone green, closed all the way round, so that he hears and does not see. He turns slowly and hits what he heard. He stands with his feet together and his weight dead even, his war hammer, as long as a man and with a smaller bell for its head, standing head down on the floor in front of him, both gauntlets laid on the end of the shaft, so that nothing rises beside him. What a hand would remember: swallows have built a mud nest under the edge of the slab at his shoulder, and he is careful of it. Materials: scarred plate the colour of limestone, verdigris, bird lime down one side, moss in the joints at the feet. His colour is verdigris on stone grey. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a church door with a bell on top, and a hammer standing head down in front of it",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.72,
+      "met": 0.4,
+      "met_in_fights": 0.4,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Hammer (Great Hammer), Plate Wall, Turning Round: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        }
+      ],
+      "fights": [
+        "The Statue",
+        "The Closed Bridge",
+        "The Unbending (hard)"
+      ],
+      "swap": "Takes over the Unbending Captain (hard, 0.2 a run): the same model with a larger hammer, and a second, larger bell set down over the first, as loose pieces. The Oathless (5) is this model too, split open.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No round shoulder pieces, no eye slits, no grille, no crest, no wings, no emblem, no cloak. The Captain has no cape either."
+    },
+    {
+      "key": "bedtime-hero",
+      "no": 23,
+      "name": "Bedtime",
+      "id": "bedtime",
+      "also_ids": [],
+      "who": "The clock in the hall at the hour when you were sent to bed, standing in your doorway on bare feet.",
+      "what": "The tall clock from a dark hall, standing where it should not. A narrow case of nearly black mahogany, half as high again as a man, with a small pointed roof, leaning in a little from the top as a grown-up leans into a child's room. Where the dial should be is a round wet mouth, open, with small even teeth set all the way round it where the hours would be, and two iron hands that lie still over it like a finger on lips. Out of the bottom of the case come four bare grey feet, a grown person's, side by side, toes curled on the cold floor. It wants the light off. Two long thin bare arms, grey as the feet, reach out of its sides: one is stretched towards her, thumb and finger a little apart, as one reaches to pinch out a candle; the other holds a pendulum with a sharpened edge, pulled out and held low like a carving knife. What a hand would remember: the little door in its front stands ajar, and on its inside are the pencil marks of a child's height, which stop. Materials: old varnish crazed like skin, tarnished brass, cold skin, dust. Its colour is dark red mahogany. The whole figure, all four feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a tall narrow clock case on bare feet, with thin arms",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.5,
+      "met": 0.4,
+      "met_in_fights": 0.4,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Tick, Tock, Lights Out: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "die",
+          "ms": 1250,
+          "what": "the undercity's own end"
+        }
+      ],
+      "fights": [
+        "Health and Safety (undercity)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No nightcap, no eyes, no numbers on it.",
+      "note": "The stage draws it at 1.5; the present model's own table says 1.66. 1.5 is meant."
+    },
+    {
+      "key": "inspector-hero",
+      "no": 24,
+      "name": "The Inspector",
+      "id": "inspector",
+      "also_ids": [],
+      "who": "A safety officer whose head is all eyes, and not one of them has ever seen anything done well enough.",
+      "what": "A safety officer who has come up out of the drains and got the post, because nobody else sees as much. He is tall, thin-shouldered and quite still, in a brown suit gone green with damp, and above the collar, in place of a head, is a crowded bunch of wet eyeballs, wider than his shoulders, from the size of a cherry to the size of a fist, all sorts, human and not, pushed out between each other, all bare of lids and all turned on her. A few have come up on the backs of his hands too. He is not angry. He is disappointed and he is making a note. His feet stand side by side; one arm holds a steel clipboard flat in front of him, the elbow out, its edge towards us, worn sharp; the other hand holds a short pencil quite still above it. What a hand would remember: one eye, low at the side, is looking not at her but at us. Materials: over the suit a safety waistcoat faded nearly to grey, a last trace of orange in its seams, wet eyes with red veins, wet wool, steel. His colour is damp brown-green, with the wet white of the eyes. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a thin still man with a bunch of round eyes, wider than his shoulders, for a head, and a flat board held out in front",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.36,
+      "met": 0.4,
+      "met_in_fights": 0.4,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Clipboard, Fail: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Tick a Box: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "die",
+          "ms": 1250,
+          "what": "the undercity's own end"
+        }
+      ],
+      "fights": [
+        "Health and Safety (undercity)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No helmet, no lamp, no smile. No belly, nothing bright orange."
+    },
+    {
+      "key": "quiet-hero",
+      "no": 25,
+      "name": "Quiet Please",
+      "id": "quiet",
+      "also_ids": [],
+      "who": "A librarian grown over with ears and without a mouth, for whom every wheel on the floor is a pain.",
+      "what": "A librarian from the reading room under the city, to whom every sound hurts. A tall narrow woman's shape in a long knitted cardigan and a skirt to the floor, held very still. The head is an ordinary narrow one with a neat grey bun; the face is smooth skin, and small ears have grown over it, close together, where the eyes would be; where the mouth would be the skin has never been open. On either side one great thin human ear stands out, so large that the two together are wider than her shoulders, both turned towards her. A few small ones run down the neck and along the forearms. She stands leaning forward from the ankles, one very long finger held up before the place where her lips are not, the other hand flat out at her side, pressing the air down. What a hand would remember: the two great ears are red and sore at the rims, and there is cotton wool in both. Materials: pilled moth-grey wool, a reading lamp's green cord wound twice round one wrist, waxy skin with the light coming through the thin ears, felt soles. Her colour is moth grey, with the red of the ears. The whole figure, both feet on the floor, turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under the feet. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a tall thin column with two ears standing out wider than its shoulders, and one finger raised",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1024,
+        1536
+      ],
+      "beside_trooper": 1.5,
+      "met": 0.3,
+      "met_in_fights": 0.3,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Shh, Shh!, SHH: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "die",
+          "ms": 1250,
+          "what": "the undercity's own end"
+        }
+      ],
+      "fights": [
+        "The Reading Room (undercity)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No blood, no teeth, no glasses, no book."
+    },
+    {
+      "key": "lost-hero",
+      "no": 26,
+      "name": "Lost Property",
+      "id": "lost",
+      "also_ids": [],
+      "who": "The cabinet from a lost property office, walking on the hands of those who reached in to look.",
+      "what": "A tall cabinet of pigeonholes from a lost property office that nobody ever came back to, and that has begun to look for owners itself. It has fallen forward off its wall and got up on a dozen human forearms, thin and fat, old and young, a workman's, a child's, one in a lady's long glove, elbows bent outwards, standing on spread fingers; the open front, rows of square dark holes, leans out over them to the left and is turned half towards us. Out of the holes is pushed what people lost, by whatever is behind it: spectacles, a doll's face, one roller skate, a hearing aid. It is hungry, and it is also hopeful: she might be the one it belongs to. One more arm, much too long, comes out of the lowest hole and holds a closed black umbrella like a spear, pointed at her. What a hand would remember: dozens of little blank paper tags hang in a bunch from its side, and one of the hands keeps smoothing them. Materials: oak gone grey, split boards, empty brass label holders, torn wallpaper still stuck to its back, worn skin, dust. Its colour is grey-brown oak. The whole figure. It stands on its hands: all of them on the floor. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a tall box full of square holes tipped forward on bent arms, like a spider, with an umbrella pointing out in front",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.1,
+      "met": 0.3,
+      "met_in_fights": 0.3,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 510,
+          "what": "Umbrella, Rummage (two), Chew: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "die",
+          "ms": 1250,
+          "what": "the undercity's own end"
+        }
+      ],
+      "fights": [
+        "The Reading Room (undercity)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No trunk, no chest, no lid, no teeth or dentures, no gold, no tongue, no eyes.",
+      "note": "It was a trunk. Its Chew is a bite today; this body has no mouth: it drops its open front on her and gets up again. The place it is met in still draws a trunk under the counter; that changes with it."
+    },
+    {
+      "key": "shrine-walker-hero",
+      "no": 27,
+      "name": "The Walking Cathedral",
+      "id": "shrine_walker",
+      "also_ids": [],
+      "who": "A village chapel carried through the streets by people who were walled in under it and are not allowed to put it down.",
+      "what": "A small whitewashed village chapel of the kind that is carried round once a year on people's shoulders, only that this one has never been put down. The carriers were walled in underneath long ago: along its lower edge, below a skirting of worn oak, one sees only their bare feet, eight pairs in two rows, muddy, cut, and exactly in step. Above them the chapel leans forward like a tired animal: the plaster is falling off, grass grows along the ridge of a steep roof of wooden shingles, and in the front is one plain round window with a light moving behind it, two of its panes mended with coloured glass. Under the window stands a row of square wooden organ pipes, uneven, with a patched leather bellows beside them. It wants her wheels; whoever carries it has been promised wheels. From the sides hang two long beams on chains with iron grabs at the ends, one swung forward to take hold. What a hand would remember: one pair of feet is a child's, and is on tiptoe to reach. Materials: lime wash over rough stones, silvery shingle, oak worn by hands, leather, moss and bird lime. Its colour is dirty lime white, with the warm light of the window. The whole figure. All the feet on the floor. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a small house with a steep roof and a row of uneven square pipes in front, on a row of bare feet",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 1.6,
+      "met": 0.2,
+      "met_in_fights": 0.2,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 670,
+          "what": "Seize, Organ Blast (three), Stained Glass: goes up to her, strikes, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 400,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        }
+      ],
+      "fights": [
+        "The Walking Cathedral (hard)"
+      ],
+      "swap": null,
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No spires or statues, no candles, no gun, no machine legs, no metal feet, no emblem and no picture in the window. No black stone, no metal pipes, no pointed arches."
+    },
+    {
+      "key": "mentor-hero",
+      "no": 28,
+      "name": "Wheels",
+      "id": "mentor",
+      "also_ids": [],
+      "who": "The old woman who sells her everything and fixes her board, on two brass pegs with wheels of her own.",
+      "what": "The old skater who runs the cart, and the only one here who is on Scuff's side. A small tough woman of seventy, bent a little forward, short grey hair she cuts herself, a broken nose, and a dry look that has already seen what is wrong with your board. Both her legs end at the knee, in two plain brass pegs with a pair of skateboard wheels under each, and she stands on them better than most people on feet: one knee loose, rolling a finger's breadth back and forth. One hand pulls the shaft of a low handcart behind her, with three boards standing upright in it and a rack of wheels; the other turns a small wheel between finger and thumb, listening to its bearing. What a hand would remember: her elbows are all scars, white and flat like coins. Materials: a short knitted shawl, darned many times, dark work trousers cut and hemmed at the knee, scratched brass rubbed bright on the inside, raw wood, a board tool on a cord round her neck. Her colour is the mustard yellow of the shawl. The whole figure. Both pegs and the cart's wheels on the floor. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a small round-backed figure on two thin pegs, a cart behind her",
+      "where": "On the Shop page and at home, beside her cart; never in the row of foes.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1193,
+        1319
+      ],
+      "beside_trooper": 0.96,
+      "met": 0,
+      "met_in_fights": 0,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        }
+      ],
+      "fights": [
+        "no fight: on every Shop page and at home between the acts"
+      ],
+      "swap": "Not in a fight, so she stands near the end, though every run meets her. If the Shop and home pages are to be in the new hand with the fights, take her fifth.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No weapon."
+    },
+    {
+      "key": "dog-hero",
+      "no": 29,
+      "name": "The Huntsman's dog",
+      "id": "dog",
+      "also_ids": [],
+      "who": "A lean old hunting dog that has been taught to run after wheels.",
+      "what": "A rough-coated hunting dog, tall, old and very lean, every rib to be counted, that has been taught to run after wheels instead of hares. It belongs to a man with a whistle and has eyes for nothing but what rolls. It is halfway down on its front legs, hindquarters high, ears flat back, the whole back one drawn bow, the moment before it goes. In its jaws, held softly and without a tooth mark, is one small skateboard wheel. What a hand would remember: one ear is torn, and somebody has sewn it up again neatly with red thread. Materials: wet wiry fur, brindled fox red and grey, a plain cracked leather collar with a ring, mud to the elbows, white on the muzzle. Its colour is the Huntsman's fox red, greyer. The whole figure. All four feet on the floor. Turned to the left, as the trooper is, alone on the trooper's own plain grey ground with one soft shadow under it. A warm key light from the upper left and in front, a thin cool blue edge from behind on the right. Nothing is written on anything.",
+      "shape_at_120px": "a thin arched dog, low in front, with a wheel in its jaws",
+      "where": "In the row of foes on the right two thirds of the stage, feet at about 73% of its height, looking left at Scuff, who stands at 16.5% of its width.",
+      "cut_out": false,
+      "hand": "trooper-hero",
+      "also_send": null,
+      "same_person_as": null,
+      "size": [
+        1536,
+        1024
+      ],
+      "beside_trooper": 0.55,
+      "met": 0,
+      "met_in_fights": 0,
+      "movements": [
+        {
+          "name": "idle",
+          "ms": 3200,
+          "what": "breathes, a loop"
+        },
+        {
+          "name": "arrive",
+          "ms": 350,
+          "what": "walks in from the right"
+        },
+        {
+          "name": "attack",
+          "ms": 475,
+          "what": "the bite planned for it: goes up to her, bites, walks back"
+        },
+        {
+          "name": "hit",
+          "ms": 300,
+          "what": "takes a blow: thrown back and held"
+        },
+        {
+          "name": "recover",
+          "ms": 340,
+          "what": "back upright"
+        },
+        {
+          "name": "guard",
+          "ms": 180,
+          "what": "his Block takes it"
+        },
+        {
+          "name": "defeat",
+          "ms": 620,
+          "what": "goes over in 320 and lies for 300"
+        },
+        {
+          "name": "flee",
+          "ms": 350,
+          "what": "walks off alive: runs home when he whistles"
+        }
+      ],
+      "fights": [
+        "The Huntsman (hard), in the version now planned: two of them. Not in the game yet"
+      ],
+      "swap": "Waits for a yes: it has no fight until the Huntsman's new version is built, and that version waits for a body.",
+      "for": "The finished picture of one figure; its four sheets and its model are made after it.",
+      "keep_out": "No spikes on the collar, no foam, no red eyes, an ordinary living dog."
+    }
+  ],
+  "not_bodies": "Things of their places, no job: the cook's pots, the bells, the statue, the prams, Old No's planted signs, the wood chipper, the golden hand, the floating man over the crater, the crowd of the Last Park, and the Lord's guests, the masked people in hats who sit about in Act 3's places."
+}

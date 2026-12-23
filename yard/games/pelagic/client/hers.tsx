@@ -24,11 +24,11 @@ export const gangOfHers = (o: Pick<PgObs, "run">): readonly Own[] => o.run.deck.
 type Form = "desk" | "phone";
 /** How large one of hers is drawn and the room it keeps, how large she is, and how large who beat her is and how far off it hangs. */
 const SIZE = {
-  desk: { one: { w: 72, h: 54 }, room: { w: 72, h: 56 }, her: 186, beater: 250, off: 330 },
-  phone: { one: { w: 44, h: 34 }, room: { w: 45, h: 36 }, her: 108, beater: 132, off: 186 },
+  desk: { one: { w: 72, h: 54 }, room: { w: 72, h: 56 }, her: 216, beater: 250, off: 330 },
+  phone: { one: { w: 44, h: 34 }, room: { w: 45, h: 36 }, her: 126, beater: 132, off: 186 },
 } as const;
 /** The nearest of them to her, from her middle. */
-const NEAR = { desk: { x: 106, y: 82 }, phone: { x: 64, y: 50 } } as const;
+const NEAR = { desk: { x: 100, y: 74 }, phone: { x: 60, y: 46 } } as const;
 /** How long one swims: so much, and so much more for each leg of the way, to `most`; and when the last sets out after the first. */
 const SWIM = { least: 800, leg: 120, most: 2200 } as const;
 const LAST_AFTER = 1500;

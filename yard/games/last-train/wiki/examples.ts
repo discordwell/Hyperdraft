@@ -6,6 +6,7 @@
 //   under each act are the game's own narration (mechanics/train/words.ts `TRAIN_TELLS`).
 // - The events of an act are told by those lines, so a check of them adds the order the carriages activated in and
 //   nothing else.
+// - An example fought in the last act names no foe: the site shows its boss and its fights only to a reader who asks.
 
 import type { Json, MechCheck } from "../../../packages/core/src/index.ts";
 import type { ExampleMoment, ExampleStyle, ExampleWords, ModuleAct } from "../../../packages/wiki/src/examples.ts";
@@ -114,7 +115,7 @@ function trainShown(path: string, is: Json, m: ExampleMoment): string | null {
     case "repeats":
       return `${count(is as number, "repeat")} this turn.`;
     case "drawnPast":
-      return `You have drawn ${count(is as number, "card")} past your hand this turn.`;
+      return `You have drawn ${count(is as number, "extra card")} this turn.`;
     default:
       return null;
   }
@@ -126,7 +127,7 @@ function ashShown(path: string, is: Json): string | null {
     case "cinders":
       return is === 0 ? "There is no Cinder in your hand or your draw pile." : `${count(is as number, "Cinder")} ${is === 1 ? "is" : "are"} in your hand and draw pile.`;
     case "owed":
-      return is === 0 ? "No Cinder is still to land." : `${count(is as number, "Cinder")} will land on your next draw.`;
+      return is === 0 ? "No Cinder is still to land." : `${count(is as number, "Cinder")} will land in your next hand.`;
     case "burns":
       return is === true ? "A Cinder still in your hand as your turn ends burns you." : "A Cinder still in your hand as your turn ends stays there.";
     default:
@@ -250,4 +251,4 @@ function actSaid(a: ModuleAct, m: ExampleMoment): string {
 /** A coupled card leaves the piles for the train, and the engine keeps it with the exhausted ones. */
 const PILES: ExampleStyle["piles"] = { exhausted: "Cards on the train or exhausted" };
 
-export const exampleStyle: ExampleStyle = { act: actSaid, shown: true, piles: PILES };
+export const exampleStyle: ExampleStyle = { act: actSaid, shown: true, piles: PILES, unnamed: true };

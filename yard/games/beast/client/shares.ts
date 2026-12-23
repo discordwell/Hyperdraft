@@ -108,7 +108,7 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   };
   const { last } = rowRoom(i);
   const door = i.roomDoor === undefined ? null : roomDoorAt({ right, top, ground, heroH, reach: i.roomDoor });
-  if (last === null) return { row: i.roster, from: left, to: right, spots, ceiling: top, door };
+  if (last === null) return { row: i.roster, from: left, to: right, spots, cell: 0, ceiling: top, door };
   const portal = placed(i, "back"), terminal = placed(i, "front"), part = last === "part", script = part || last === "script";
   const w = right - left, h = ground - top;
   const width = (uid: number) => 2 * Math.max(.3, i.sizes.get(uid)?.reach ?? .5);
@@ -139,7 +139,10 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   // On the shortest phones put the cells just behind the desk, clear of the attack chips.
   const short = h < 145;
   const celled = (uid: number) => Math.max(.9, width(uid) + .15);
-  const bank = !script ? Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23)) : short && terminal !== undefined ? right - edge : w * .54;
+  // On a phone the lines keep a finger's width first, in two rows where they are a crowd; the cells share what is left.
+  const beside = tap ? lineShare - tap : w * .02;
+  const most = tap ? w - Math.ceil(row.length / 2) * lineShare : w;
+  const bank = !script ? Math.min(most, Math.max(past.length * tap, Math.min(w * .34, past.reduce((sum, uid) => sum + celled(uid), 0) * h * .23))) : short && terminal !== undefined ? right - edge : w * .54;
   // They hang where they will for the rest of the fight from his first step into the room, a place kept for its part
   // (2026-12-23): they stood small on the floor until it was shut in, and were all under the ceiling in the same moment.
   const slot = bank / Math.max(1, past.length + (part ? 1 : 0));
@@ -150,12 +153,12 @@ export function lastRoom(i: LayoutInput, left: number, right: number, top: numbe
   });
   const from = left;
   // The part is as tall as the room, so it stands beside the cells and not under them.
-  const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - w * .02;
-  return { row, from, to, spots, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
+  const to = part && !short ? right - bank : script || !past.length ? edge - (tap ? margin : 0) : right - bank - beside;
+  return { row, from, to, spots, cell: slot, ceiling: script && !part && past.length && !short ? back + h * .02 : top, door };
 }
 
 /**
- * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (art.tsx
+ * The share of the open cage's box its bars stand in, from the left: its gate stands open in the rest (skin/cage.ts
  * `openCage`). What is in the cage stands between the bars. Regression (a fresh player, 2026-12-23): the huddle was laid
  * across the whole box, so with a guard in it the Clerk stood behind the open gate, outside.
  */
