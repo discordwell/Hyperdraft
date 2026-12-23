@@ -618,9 +618,9 @@ export function Water(props: Props) {
       {!b.playing && b.fish.map((f) => f.stands !== null && lands.has(f.id) && <Crossed key={f.id} f={f} at={lands.get(f.id)!} k={k} size={size} name={b.hunter?.name ?? "The hunter"} />)}
 
       {/* Who would come with what is in the hand: its numbers, where it would stand. */}
-      {b.ghosts.map((x) => {
+      {b.ghosts.map((x, i) => {
         const p = ghosts.get(x.id);
-        return p === undefined ? null : <GhostAnchor key={x.id} x={x} at={p} k={k} size={size} read={x.late && heldId === null && b.planning} />;
+        return p === undefined ? null : <GhostAnchor key={`${x.art}:${b.ghosts.slice(0, i).filter((o) => o.art === x.art).length}`} x={x} at={p} k={k} size={size} read={x.late && heldId === null && b.planning} />;
       })}
 
       {/* The kin still to come, each turn's under its number. */}
@@ -855,7 +855,7 @@ function GhostAnchor(props: { readonly x: Ghost; readonly at: Pt; readonly k: nu
   return (
     <>
       {props.read && <span {...tip} style={{ position: "absolute", left: 0, top: 0, width: w * k, height: h * k, transform: placed(p, k), pointerEvents: "auto", zIndex: 1 }} />}
-      <span data-ghost={x.id} data-goes={x.goes ? "" : undefined} data-late={x.late ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + (h * 0.92) / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86 }}>
+      <span data-ghost={x.id} data-goes={x.goes ? "" : undefined} data-late={x.late ? "" : undefined} style={{ position: "absolute", left: 0, top: 0, transform: placed({ x: p.x, y: p.y + (h * 0.92) / 2 + (size / k) * 0.42 }, k), pointerEvents: "none", zIndex: 3, opacity: 0.86, animation: `pg-pale 140ms ease-out ${Math.round((x.from?.ms ?? 0) * 0.6)}ms backwards` }}>
         <Plate fig={`ghost${x.id}`} p={x.plate} hers size={size} doomed={x.goes} fields={{ power: `ghost${x.id}:power`, toughness: `ghost${x.id}:toughness` }} />
       </span>
     </>
