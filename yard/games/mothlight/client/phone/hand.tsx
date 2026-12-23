@@ -20,7 +20,7 @@ import { marksOf } from "./marks.ts";
 
 const faces = new WeakMap<HandCard, CardFace>();
 /** The card's face with none of the frame's own marks on it: what stands on it at rest is drawn here. */
-function restFace(card: HandCard): CardFace {
+export function restFace(card: HandCard): CardFace {
   let face = faces.get(card);
   if (face === undefined) faces.set(card, (face = Object.assign(faceOf(card), { glyph: null })));
   return face;
@@ -59,7 +59,7 @@ export function onTwo(words: readonly string[]): string {
   return at(words.reduce((best, _, i) => (i > 0 && longer(i) < longer(best) ? i : best), 1)).join(" ");
 }
 
-function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
+export function Rest({ card, width, live }: { readonly card: HandCard; readonly width: number; readonly live: boolean }) {
   const fx = useStore().fx;
   const flying = () => fx.flying(card.uid);
   const hidden = useSyncExternalStore(fx.subscribe, flying, flying);

@@ -15,7 +15,7 @@
 //
 // The run's Pick-ups are the pack's own: the chart's Pick-up stops and Buck at Act 1's first switch (content/map.ts; T5 r1
 // finding 2: this runner granted four the game did not give). For fork plays-itself's second arm the runner gives a
-// Berth after each boss beaten.
+// Berth after the first boss beaten.
 
 import type { Action, CardId, CaseId, Difficulty, Game, GameEvent, GameState, LegalAction, LogEntry, RelicId, RunState } from "../../../packages/core/src/index.ts";
 import { SCHEMA, caseDef, cloneState, contentHash, createLog, finishEndedEncounters, initialRun, legalAction, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
@@ -27,8 +27,8 @@ import type { CaseData, Lever, TrainRun, TrainState } from "../mechanics/types.t
 import { TRAIN } from "../mechanics/types.ts";
 import { parsePayload, payloadOf } from "../mechanics/train/payload.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
-import type { CardKey, FittingKey } from "../content/keys.ts";
-import { BERTHS, CARD_KEYS, fitting } from "../content/keys.ts";
+import type { BerthOn, CardKey, FittingKey } from "../content/keys.ts";
+import { BERTH, CARD_KEYS, fitting } from "../content/keys.ts";
 
 // ---- the records ----------------------------------------------------------------------------------------------------
 
@@ -47,6 +47,9 @@ export type TurnRecord = {
   readonly played: number;
   readonly laid: readonly string[];
   readonly lever: Lever;
+  /** The kinds played this turn, and the foes' health taken from the pass that opened it to the one its lever made. */
+  readonly cards?: readonly string[];
+  readonly dealt?: number;
   /** Ending every turn from here with nothing played: "won" or "lost"; null where it was not read (the fight had reached it). */
   readonly idle: "won" | "lost" | null;
 };
@@ -188,7 +191,7 @@ export type StepRead = {
 export function readStep(entries: readonly LogEntry[]): StepRead {
   const events = flat(entries);
   const carDealt = events.reduce((n, e) => n + (trainSaid(e, "fire") ? e.n : 0), 0);
-  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "hook") || trainSaid(e, "pull")) && e.about?.card !== undefined ? [e.about.card as number] : []));
+  const lost = eventsIn(entries, FOES_TURN).flatMap((e) => ((trainSaid(e, "loose") || trainSaid(e, "saved") || trainSaid(e, "hook") || trainSaid(e, "pull")) && e.about?.card !== undefined ? [e.about.card as number] : []));
   const hooked = events.flatMap((e) => (trainSaid(e, "hook") && e.about?.card !== undefined ? [e.about.card as number] : []));
   return { dealt: dealtIn(events), carDealt, block: blockIn(events), lost, hooked };
 }
@@ -239,9 +242,9 @@ export type FightSetup = {
   readonly maxHp: number;
   /** The train's flatcars this fight (the run's, as `run.mech.train` holds them). */
   readonly flatcars: number;
-  /** Fittings bolted on, and each Berth's card (by its fitting): the card is the deck's first of that kind. */
+  /** Fittings bolted on, and the cards that start the fight coupled as the Berth's does, by carriage (a run has one, a job may ask for more): each is the deck's first of that kind. */
   readonly relics?: readonly RelicId[];
-  readonly berths?: Readonly<Partial<Record<FittingKey, CardKey>>>;
+  readonly berths?: Readonly<Partial<Record<BerthOn, CardKey>>>;
   /** The run seed: the fight's shuffles and rolls are keyed by it. */
   readonly seed: number;
   readonly difficulty?: Difficulty;
@@ -265,13 +268,11 @@ export function fightStart(game: Game, f: FightSetup): GameState {
   run.maxHp = f.maxHp;
   run.hp = f.hp;
   const train = trainRunOf(run) ?? fail("fightStart: the game keeps no train in the run (run.mech.train)");
-  const berths: Record<string, number | null> = { ...train.berths };
-  // The run's train keys each Berth's card by its fitting (runstate.ts `berthsHeld`), as the hub sets it.
-  for (const [fit, key] of Object.entries(f.berths ?? {}) as [FittingKey, CardKey][]) {
-    if (BERTHS[fit] === undefined) fail(`fightStart: ${fit} is no Berth`);
-    const uid = Object.values(run.deck).find((c) => c.card === key && !Object.values(berths).includes(c.uid as number))?.uid ?? fail(`fightStart: no ${key} in the deck for ${fit}`);
-    berths[fit] = uid as number;
-    if (!run.relics.includes(fitting(fit))) run.relics.push(fitting(fit));
+  const berths: Record<string, number> = { ...train.berths };
+  for (const [on, key] of Object.entries(f.berths ?? {}) as [BerthOn, CardKey][]) {
+    const uid = Object.values(run.deck).find((c) => c.card === key && !Object.values(berths).includes(c.uid as number))?.uid ?? fail(`fightStart: no ${key} in the deck for ${on}`);
+    berths[on] = uid as number;
+    if (!run.relics.includes(fitting(BERTH))) run.relics.push(fitting(BERTH));
   }
   run.mech = { ...run.mech, [TRAIN]: { ...train, flatcars: f.flatcars, berths } satisfies TrainRun };
   const state: GameState = { schema: SCHEMA, contentHash: hashOf(game), run, screen: { screen: "board" } };
@@ -306,6 +307,8 @@ type Track = {
   played: number;
   idle: "won" | "lost" | null;
   reached: boolean;
+  cards: string[];
+  turnDealt: number;
   dealt: number;
   carDealt: number;
   block: number;
@@ -319,11 +322,13 @@ type Track = {
 export type FightOptions = {
   /** Read whether ending every turn with nothing played wins, each turn until it first does (default true). */
   readonly probe?: boolean;
+  /** The last turn played (default `TURN_CAP`). */
+  readonly cap?: number;
 };
 
 /**
  * Plays one fight from `start` to its end with the seat's player, recording each turn; returns the record and the state
- * after. A fight not over by `TURN_CAP` is counted lost and capped.
+ * after. A fight not over by the cap is counted lost and capped.
  */
 export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: FightOptions = {}): { readonly record: FightRecord; readonly end: GameState } {
   if (start.screen.screen !== "encounter") throw new Error("playFight: the start is not a fight");
@@ -332,7 +337,8 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   const def = caseDef(game.content, caseId);
   const trouble = ((def as { readonly mech?: Readonly<Record<string, unknown>> }).mech?.[TRAIN] as CaseData | undefined)?.trouble ?? null;
   const probe = o.probe ?? true;
-  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
+  const cap = o.cap ?? TURN_CAP;
+  const t: Track = { turn: 0, hp: 0, share: 0, cars: 0, flatcars: 0, drag: 0, heat: 0, played: 0, idle: null, reached: false, cards: [], turnDealt: 0, dealt: 0, carDealt: 0, block: 0, lost: 0, relaid: 0, lostCards: new Set(), hooked: [], turns: [] };
   const record = (won: boolean, capped: boolean, hpEnd: number): FightRecord => ({
     tag: meta.tag, fight: caseId as string, act: def.act, tier: def.tier as FightRecord["tier"], trouble, deck: meta.deck, player: meta.player, seed: meta.seed,
     flatcars: trainOf(start)?.flatcars ?? 0, won, capped, hpStart: start.run.hp, hpEnd, dealt: t.dealt, carDealt: t.carDealt, block: t.block, lost: t.lost, relaid: t.relaid, hooked: t.hooked, turns: t.turns,
@@ -342,12 +348,12 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
   let laid: string[] = [];
   let lever: Lever = "end";
   const close = (): void => {
-    if (t.turn > 0) t.turns.push({ turn: t.turn, hp: t.hp, share: t.share, cars: t.cars, flatcars: t.flatcars, drag: t.drag, heat: t.heat, played: t.played, laid, lever, idle: t.idle });
+    if (t.turn > 0) t.turns.push({ turn: t.turn, hp: t.hp, share: t.share, cars: t.cars, flatcars: t.flatcars, drag: t.drag, heat: t.heat, played: t.played, laid, lever, cards: t.cards, dealt: t.turnDealt, idle: t.idle });
   };
   for (let i = 0; i < DECISION_CAP; i++) {
     if (state.screen.screen !== "encounter") throw new Error(`playFight: the fight left its screen with no end (${state.screen.screen})`);
     const enc = state.screen.enc;
-    if (enc.turn > TURN_CAP) {
+    if (enc.turn > cap) {
       close();
       return { record: record(false, true, 0), end: state };
     }
@@ -355,7 +361,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     if (enc.turn !== t.turn && enc.pending === null) {
       close();
       const s = trainOf(state);
-      Object.assign(t, { turn: enc.turn, hp: state.run.hp, share: foesShare(state), cars: carsOf(s).size, flatcars: s?.flatcars ?? 0, drag: s?.drag ?? 0, heat: s?.heat ?? 0, played: 0, idle: null });
+      Object.assign(t, { turn: enc.turn, hp: state.run.hp, share: foesShare(state), cars: carsOf(s).size, flatcars: s?.flatcars ?? 0, drag: s?.drag ?? 0, heat: s?.heat ?? 0, played: 0, cards: [], idle: null });
       laid = [];
       lever = "end";
       if (probe && !t.reached) {
@@ -365,7 +371,10 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     }
     const legal = decided(seat, state);
     const a = legal.action;
-    if (a.t === "play") t.played++;
+    if (a.t === "play") {
+      t.played++;
+      t.cards.push(kindOf(state.run, a.card));
+    }
     if (a.t === "endTurn" && enc.pending === null) {
       const w = parsePayload(a.payload);
       laid = (w?.lays ?? []).map((l) => kindOf(state.run, l.card));
@@ -385,9 +394,18 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
     }
     for (const uid of read.hooked) t.hooked.push(kindOf(state.run, uid));
     const ended = endedIn(events);
+    // What a step does after the next turn has begun is that turn's: its pass.
+    const next = events.findIndex((e) => e.e === "turnStarted");
+    const mine = next === -1 ? events : events.slice(0, next);
+    t.turnDealt += dealtIn(mine);
     if (ended !== null) {
       close();
       return { record: record(ended === "victory", false, ended === "victory" ? hpAfterFight(events, state.run.hp) : 0), end: r.state };
+    }
+    if (next !== -1) {
+      close();
+      t.turn = 0;
+      t.turnDealt = dealtIn(events.slice(next));
     }
     state = r.state;
   }
@@ -398,7 +416,7 @@ export function playFight(seat: Seat, start: GameState, meta: FightMeta, o: Figh
 // ---- whole runs -------------------------------------------------------------------------------------------------------
 
 /**
- * How a run differs from the pack's own: a Berth after each boss beaten (fork plays-itself's second arm); the fittings
+ * How a run differs from the pack's own: the Berth after the first boss beaten (fork plays-itself's second arm); the fittings
  * bolted on from the start (fork flying-switch); the run stopped after Act `acts` (fork hook: Act 1 with health
  * carried). Its Pick-ups are the chart's, on the route its player takes.
  */
@@ -419,19 +437,16 @@ export function bestCar(run: RunState, taken: ReadonlySet<number>): number | nul
   return (cands[0]?.uid as number | undefined) ?? null;
 }
 
-const BERTH_ORDER: readonly FittingKey[] = ["berth_1", "berth_2", "berth_3"];
-
-/** The run after a fight won: the plan's Berth after a boss. On a copy. */
+/** The run after a fight won: the plan's Berth after its first boss, its card on carriage 1. On a copy. */
 function grown(state: GameState, plan: RunPlan, boss: boolean, berths: string[]): GameState {
-  const berth = plan.berthABoss && boss ? (BERTH_ORDER.find((b) => !state.run.relics.includes(fitting(b))) ?? null) : null;
-  if (berth === null) return state;
+  if (!plan.berthABoss || !boss || state.run.relics.includes(fitting(BERTH))) return state;
   const next = cloneState(state);
   const r: TrainRun = trainRunOf(next.run) ?? fail("a run with no train");
-  const uid = bestCar(next.run, new Set(Object.values(r.berths).filter((x): x is number => x !== null)));
+  const uid = bestCar(next.run, new Set(Object.values(r.berths)));
   if (uid === null) return state;
-  next.run.relics.push(fitting(berth));
+  next.run.relics.push(fitting(BERTH));
   berths.push(kindOf(next.run, uid));
-  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { ...r.berths, [berth]: uid } } };
+  next.run.mech = { ...next.run.mech, [TRAIN]: { ...r, berths: { berth_1: uid } satisfies Partial<Record<BerthOn, number>> } };
   return next;
 }
 

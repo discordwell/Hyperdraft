@@ -2,9 +2,15 @@
 // person can be stopped has its name. The game here is one number against another: `hit` takes one off the foe, `end`
 // lets it hit back.
 
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { ActionKey } from "../packages/shell/src/engine.ts";
+import type { Manifest } from "../packages/core/node/manifest.ts";
+import { run as ten } from "../packages/run/test/ten-lines.ts";
+import { headsOf } from "./heads.ts";
 import type { E } from "./own-player.ts";
-import { walkOwn } from "./own-walk.ts";
+import { doorPick } from "./own-player.ts";
+import { ownSaid, walkOwn } from "./own-walk.ts";
 
 type Fight = { readonly you: number; readonly foe: number; readonly left: number };
 type State = { readonly act: number; readonly place: { readonly at: "fight"; readonly fight: Fight } };
@@ -31,18 +37,37 @@ const run = { player: "any", difficulty: "regular", seed: 1 } as const;
 
 describe("a game walked by its own rules", () => {
   it("comes to an end, and one that looks ahead by the door to the fight wins it", () => {
-    expect(walkOwn(toy(), { door: null }, run)).toMatchObject({ finding: null, act: 1 });
-    expect(walkOwn(toy(), { door }, { ...run, player: "ahead" })).toMatchObject({ end: "won", finding: null });
+    expect(walkOwn(toy(), {}, run)).toMatchObject({ finding: null, act: 1 });
+    expect(walkOwn(toy(), { looks: { make: (seed) => doorPick(toy(), door, seed) } }, { ...run, player: "looks" })).toMatchObject({ end: "won", finding: null });
   });
 
-  it("is played by the game's own player too, whose keys the rules must take", () => {
-    const pilot = (key: string) => ({ door: null, pilot: () => (s: unknown) => ((s as State).place.fight.left > 0 ? key : "f:end") });
-    expect(walkOwn(toy(), pilot("f:hit"), { ...run, player: "pilot" })).toMatchObject({ end: "won", finding: null });
-    expect(walkOwn(toy({ step: (f, k) => (k === "f:gone" ? null : next(f, k)) }), pilot("f:gone"), { ...run, player: "pilot" }).finding).toMatchObject({ kind: "refused" });
+  it("is played by the game's own players too, whose keys the rules must take, and says what each won", () => {
+    const own = (key: string) => ({ make: () => (s: unknown) => [((s as State).place.fight.left > 0 ? key : "f:end") as ActionKey] });
+    const heads = { looks: own("f:end"), knows: own("f:hit") };
+    const runs = [walkOwn(toy(), heads, { ...run, player: "looks" }), walkOwn(toy(), heads, { ...run, player: "knows" })];
+    expect(ownSaid(runs)).toBe("2 of 2 runs to an end by its own rules, the furthest in act 1; the player that looks won 0 of 1; the player that knows won 1 of 1: a person lies between them");
+    expect(walkOwn(toy({ step: (f, k) => (k === "f:gone" ? null : next(f, k)) }), { knows: own("f:gone") }, { ...run, player: "knows" }).finding).toMatchObject({ kind: "refused" });
+  });
+
+  it("has two players for a game whose run stands on packages/run, before it brings any", async () => {
+    const engine = {
+      profiles: { fresh: null },
+      newRun: ten.newRun,
+      observe: (s: unknown) => s,
+      legal: (s: Parameters<typeof ten.legal>[0]) => ten.legal(s).map((action) => ({ key: action.key, action })),
+      step: (s: Parameters<typeof ten.legal>[0], key: string) => {
+        const r = ten.step(s, key);
+        return r.ok ? { ok: true, state: r.state, log: [ten.ended(r.state)] } : { ok: false, reason: r.why };
+      },
+      ended: (log: readonly (string | null)[]) => log[0] ?? null,
+    } as unknown as E;
+    const m = { id: "no-players", root: fileURLToPath(new URL("../..", import.meta.url)), rules: "own", pack: { module: "yard/packages/run/test/ten-lines.ts", export: "game" } } as unknown as Manifest;
+    const heads = await headsOf(m, engine);
+    for (const player of ["looks", "knows"] as const) expect(walkOwn(engine, heads, { ...run, player })).toMatchObject({ end: "won", finding: null });
   });
 
   it("names what stops a person: nothing offered, an offer refused, a throw, a run with no end", () => {
-    const kind = (o: Over, cap?: number) => walkOwn(toy(o), { door: null }, run, cap).finding?.kind;
+    const kind = (o: Over, cap?: number) => walkOwn(toy(o), {}, run, cap).finding?.kind;
     expect(kind({ offers: () => [] })).toBe("stuck");
     expect(kind({ step: () => null })).toBe("refused");
     expect(kind({ step: () => { throw new Error("no such foe"); } })).toBe("crash");

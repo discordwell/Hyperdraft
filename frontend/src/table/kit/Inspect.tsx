@@ -6,8 +6,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePlay } from '../here';
-import type { About } from '../module';
-import { thing } from './acting';
+import { aboutOf } from '../module';
+import { refusalOf, thing } from './acting';
 import { CloseSign } from './icons';
 import { Words, termsIn } from './Words';
 
@@ -48,9 +48,13 @@ export function Inspect() {
   }, [id, pinned, beside, el, card, asked]);
 
   if (id === null || !card) return null;
-  const about: About = game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
-  const terms = game.terms ?? {};
-  const first = [...new Set([...(about.terms ?? []).filter((t) => t in terms), ...termsIn(about.text ?? '', terms)])];
+  const about = aboutOf(game, card, id, board);
+  const refused = table.yours && !table.lookingBack ? refusalOf(table.moves, id) : null;
+  const own = game.terms ?? {}; // what the card has
+  const spoken = game.spoken ?? own; // what its text speaks of
+  const has = (about.terms ?? []).filter((t) => t in own);
+  const first = [...new Set([...has, ...termsIn(about.text ?? '', spoken)])];
+  const meaning = (term: string) => (has.includes(term) ? own[term] : spoken[term]);
   const explained = [...first, ...asked.filter((t) => !first.includes(t))];
   const say = (term: string) => setAsked((was) => (was.includes(term) ? was : [...was, term]));
   const wiki = game.wiki ? `/draft/${game.id}/wiki` : null;
@@ -63,13 +67,14 @@ export function Inspect() {
         <div className="t-inspect-words">
           <strong className="t-inspect-name">{card.name}</strong>
           {about.line && <span className="t-inspect-line">{about.line}</span>}
-          {about.text && <p><Words text={about.text} terms={terms} onTerm={pinned ? say : undefined} /></p>}
+          {refused && <p className="t-inspect-why">{refused}</p>}
+          {about.text && <p><Words text={about.text} terms={spoken} draw={game.signs} onTerm={pinned ? say : undefined} /></p>}
           {explained.length > 0 && (
             <dl>
               {explained.map((t) => (
                 <div key={t}>
                   <dt>{wiki && pinned ? <Link to={`${wiki}#glossary-${slug(t)}`} target="_blank">{t}</Link> : t}</dt>
-                  <dd><Words text={terms[t]} terms={without(terms, t)} onTerm={pinned ? say : undefined} /></dd>
+                  <dd><Words text={meaning(t)} terms={without(spoken, t)} draw={game.signs} onTerm={pinned ? say : undefined} /></dd>
                 </div>
               ))}
             </dl>

@@ -11,9 +11,9 @@ import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../
 import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, seed, step, topTier } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/bot.ts";
 import { TARGETS } from "../../../harness/targets.ts";
-import { cardWords } from "../../../harness/checks/content/card-words.check.ts";
-import type { WordsSeen } from "../../../harness/checks/page/look-alike.check.ts";
-import { wordsAlike } from "../../../harness/checks/page/look-alike.check.ts";
+import { cardWords } from "../../../packages/lint/src/card-words.ts";
+import type { WordsSeen } from "../../../packages/lint/src/look-alike.ts";
+import { wordsAlike } from "../../../packages/lint/src/look-alike.ts";
 import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { game as pack } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
@@ -461,6 +461,7 @@ function board(things: readonly ThingView[], health = 70): CagePort {
     fromBox: () => {},
     showMove: () => {},
     showAgain: () => {},
+    calls: (_round, pool) => pool[0]!,
     cardName: () => "",
     hand: () => [],
     take: () => {},

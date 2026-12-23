@@ -10,7 +10,7 @@ export type Place = 'fight' | 'ribs' | 'intro' | 'a2' | 'home' | 'run' | 'boss' 
 /** The kind of place a backdrop's key names: a boss's fight, a fight on the Bottom among the ribs, or a fight. */
 export function plateKind(backdrop: string): Place {
   const parts = backdrop.split(/[./-]/)
-  if (parts.some(x => ['boss', 'broadbill', 'glim', 'carmine'].includes(x))) return 'boss'
+  if (parts.some(x => ['boss', 'broadbill', 'glim', 'holdfast', 'carmine'].includes(x))) return 'boss'
   if (parts.includes('nursery')) return 'nursery'
   if (parts.includes('passage')) return 'passage'
   return parts.includes('ribs') ? 'ribs' : 'fight'
@@ -203,7 +203,7 @@ function layers(act: Act, kind: Place, aspect: number) {
 export function depthOf(backdrop: string): Act {
   const parts = backdrop.split(/[./-]/)
   if (parts.some(x => ['bottom', 'plain', '3', 'a3', 'carmine'].includes(x))) return 'bottom'
-  if (parts.some(x => ['sparks', 'canyon', '2', 'a2', 'glim'].includes(x))) return 'sparks'
+  if (parts.some(x => ['sparks', 'canyon', '2', 'a2', 'glim', 'holdfast'].includes(x))) return 'sparks'
   return 'blue'
 }
 

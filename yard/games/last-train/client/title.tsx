@@ -11,15 +11,16 @@
 // 2026-12-13, the pitch (BRIEF 5.37), the owner's words, kept: the one line under the logo is the bible's `title/line`,
 // "You stole a locomotive from the Devil. He's noticed."
 //
-// The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, NEW
-// RUN, SETTINGS, CREDITS for a game with credits, each with its tooltip; a save this build cannot load says why in one
-// line. No other words.
+// The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, or after
+// NEW RUN the way to the ending of one that is won (app/going-on.ts), NEW RUN, SETTINGS, CREDITS for a game with credits,
+// each with its tooltip; a save this build cannot load says why in one line. No other words.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
-import { HARD_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
+import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
+import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -33,6 +34,7 @@ import { story } from "../bible/story.ts";
 import { LOGO } from "./art.tsx";
 import type { Shape } from "./shape.tsx";
 import { SIZES } from "./sizes.tsx";
+import { StartLink } from "./start.tsx";
 
 /** The pitch's line, the bible's `title/line`. */
 export const TITLE_LINE: string = story.strings?.find((s) => s.path === "title/line")?.text ?? "";
@@ -93,6 +95,12 @@ export function Title(props: ViewProps<Shape>) {
   const words = store.game.words;
   const save = props.model.shell.save;
   const L = titleLayout(W, H);
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
+      {going.label}
+    </TipButton>
+  );
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Poster W={W} H={H} alt={words.title} />
@@ -103,14 +111,11 @@ export function Title(props: ViewProps<Shape>) {
             {TITLE_LINE}
           </p>
         )}
-        {save.kind === "ok" && (
-          <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
-            CONTINUE
-          </TipButton>
-        )}
+        {going?.first === true && onward}
         <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
           NEW RUN
         </TipButton>
+        {going?.first === false && onward}
         {/* His wins in a row and his last runs (2026-12-22): nothing for a browser that finished none. */}
         {store.past.last.length > 0 && (
           <div data-region="past" className="col" style={{ gap: 2, alignItems: "center" }}>
@@ -127,6 +132,9 @@ export function Title(props: ViewProps<Shape>) {
           </TipButton>
         )}
         {save.kind === "stale" && <SaveRefused save={save} />}
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 16, height: L.marks.railway.h, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
+        <StartLink send={props.send} style={{ fontSize: "var(--fs-md)", color: "var(--paper)", pointerEvents: "auto" }} />
       </div>
     </div>
   );
@@ -164,14 +172,14 @@ function Poster(props: { readonly W: number; readonly H: number; readonly alt: s
 
 /** What each difficulty says behind a hover (the shell's new-run page's words; Hard's, the game's own). */
 export const difficulties = (hard: string): readonly { readonly v: Difficulty; readonly label: string; readonly title: string; readonly line: string }[] => [
-  { v: "regular", label: "REGULAR", title: "Regular", line: "Play at normal difficulty." },
+  { v: "regular", label: "REGULAR", title: "Regular", line: REGULAR_LINE },
   { v: "hard", label: "HARD", title: "Hard", line: hard },
 ];
 
-export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void }) {
+export function DifficultyButton(props: { readonly d: ReturnType<typeof difficulties>[number]; readonly on: boolean; readonly onPick: () => void; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.d.title, line: props.d.line });
   return (
-    <button type="button" {...tip} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
+    <button type="button" {...tip} style={props.style} role="radio" aria-checked={props.on} aria-label={`${props.d.label}: ${props.d.line}`} data-selected={props.on ? "true" : undefined} data-setting={`difficulty-${props.d.v}`} onClick={props.onPick}>
       {props.d.label}
     </button>
   );

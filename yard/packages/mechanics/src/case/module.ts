@@ -205,6 +205,8 @@ export const caseModule: Mechanic = {
   // short of the end for as long as the deck lasted.
   value: (es, s, runWorth) => (es.enc.outcome === "victory" ? wonWorth(es, s, runWorth) : roomWorth(es, s, runWorth)),
   wonValue: wonWorth,
+  // A spend's turnEnd triggers wait on its wilds (spend.ts, rule 21 step 2), so they fire inside it.
+  firesTurnEnd: true,
   hooks: {
     turnStart: (es, s) => {
       // The contract asks a module about its foes only in a fight that keeps something for it, so a fight that will ask does from its first turn.

@@ -5,8 +5,7 @@ the list the server sends the client and the AI picks from.
 """
 import pytest
 
-from src.cards import ALL_CARDS
-from src.cards.custom import CUSTOM_CARDS
+from mtg_small_cards import CARDS
 from src.engine import (
     ActionType, Event, EventType, Game, PlayerAction, make_artifact, make_creature, make_land,
 )
@@ -26,7 +25,7 @@ def _turn(game, active, phase, step):
 
 
 def _card(game, player, name, zone, card_def=None):
-    card_def = card_def or ALL_CARDS.get(name) or CUSTOM_CARDS[name]
+    card_def = card_def or CARDS[name]
     obj = game.create_object(
         name=card_def.name, owner_id=player.id, zone=zone,
         characteristics=card_def.characteristics, card_def=card_def,
@@ -200,7 +199,7 @@ def test_mana_needing_a_card_in_the_graveyard():
 
 def test_mana_needing_a_count_of_untapped_creatures():
     game, a, _ = _game()
-    druids = [_card(game, a, "FBM::Heritage Druid", ZoneType.BATTLEFIELD) for _ in range(3)]
+    druids = [_card(game, a, "Heritage Druid", ZoneType.BATTLEFIELD) for _ in range(3)]
 
     assert len(_mana_lines(game, a, druids[0])) == 1
 
@@ -327,8 +326,8 @@ def test_a_station_ability_needs_its_charge_counters():
 # paid, and activating it pays every part.
 
 @pytest.mark.parametrize("name, line, kind, added", [
-    ("TLAC::Water Pouch", "{T}, Remove a water counter: Add {U}.", "water", ["U"]),
-    ("TMH::Time Capsule", "{T}, Remove a charge counter: Add {C}{C}.", "charge", ["C", "C"]),
+    ("Water Pouch", "{T}, Remove a water counter: Add {U}.", "water", ["U"]),
+    ("Time Capsule", "{T}, Remove a charge counter: Add {C}{C}.", "charge", ["C", "C"]),
 ])
 async def test_a_counter_cost_needs_the_counter_and_removes_it(name, line, kind, added):
     game, a, _ = _game()
@@ -345,7 +344,7 @@ async def test_a_counter_cost_needs_the_counter_and_removes_it(name, line, kind,
 
 async def test_a_mana_cost_is_paid_by_another_source():
     game, a, _ = _game()
-    tatooine = _card(game, a, "SWR::Tatooine", ZoneType.BATTLEFIELD)
+    tatooine = _card(game, a, "Tatooine", ZoneType.BATTLEFIELD)
     line = "{1}, {T}: Add {R}{R}."
 
     # Tapping it pays {T}, so it cannot also pay the {1}.

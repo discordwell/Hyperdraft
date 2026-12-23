@@ -12,8 +12,8 @@ export type RunMark =
   | { readonly t: "fight"; readonly id: string; readonly name: string; readonly hp: number }
   /** A card was played in the fight: its card id (not a copy's uid) and name. */
   | { readonly t: "play"; readonly card: string; readonly name: string }
-  /** The fight ended: won or lost (the hero fell), the hero's health then, and the turn it ended on. */
-  | { readonly t: "fought"; readonly result: "won" | "lost"; readonly hp: number; readonly turns: number };
+  /** The fight ended: won, lost (the hero fell) or away (the foe got away and both live), the hero's health then, and the turn it ended on. */
+  | { readonly t: "fought"; readonly result: "won" | "lost" | "away"; readonly hp: number; readonly turns: number };
 
 /** A fight's opening, as a mark. */
 export type FightMark = Extract<RunMark, { readonly t: "fight" }>;

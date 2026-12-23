@@ -2,14 +2,12 @@
 
 import type { Witness } from "./witness.ts";
 
-const DRUNK = 5;
+const DRUNK = 7;
 
 export const OLD_TUESDAY: Witness = {
   name: "Old Tuesday",
   called: "Mr. Tuesday",
   face: "bust/tuesday",
-  says: "He was drunk for all of it. So was I.",
-  last: "What were we talking about?",
   exactly: `Your Drunk never drops under ${DRUNK}. An Attack card that isn't marked to miss does everything on it twice, for one price. A Steady one never misses.`,
   deal: {
     name: "Old Tuesday",

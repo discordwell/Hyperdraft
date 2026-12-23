@@ -45,7 +45,7 @@ function enemyTurn(blocks: readonly EventBlock[]): { readonly hits: number[]; re
       }
     }
   };
-  // Changing places is no blow: its own chip shows the health you will have (the Funhouse), so the tag leaves it out.
+  // Changing places is no blow, so it is not among the hits (the Funhouse).
   let places = false;
   const visit = (e: GameEvent) => {
     if (e.e === "hit" && e.target.unit === "player") hits.push(e.amount);
@@ -71,7 +71,7 @@ const hitsOf = (parts: readonly PartView[]): number[] => parts.flatMap((p) => (p
 const shownHits = (plan: EndTurnPlan): number[] => plan.actors.flatMap((a) => (a.acts && a.intent !== null ? hitsOf(a.intent.parts) : []));
 
 describe("the plan after a staged spend is what ending the turn with it does", () => {
-  it("over random encounters, at every legal spend: each acting actor's hits are its chips', the tag's number is the HP lost, and a closing spend shows nothing landing", () => {
+  it("over random encounters, at every legal spend: each acting actor's hits are its chips', what gets past your Block is the HP they take, and a closing spend shows nothing landing", () => {
     let checked = 0;
     let arrivals = 0;
     let closing = 0;
@@ -106,13 +106,13 @@ describe("the plan after a staged spend is what ending the turn with it does", (
           // that lands, and the plan, which plays the turn out unhurt (forecast.ts UNHURT) so its tag says the whole
           // blow, must say it kills you: what gets past your Block is at least the HP you had.
           const hpBefore = s.run.hp;
-          // A fall from Bleeding as the next turn starts (Act 3's Pale Crawler bleeds you 2 a bite) is after the enemy turn the
-          // tag is about, and the screen shows it apart (the forecast's bleedNext).
+          // A fall from Bleeding as the next turn starts (Act 3's Pale Crawler bleeds you 2 a bite) is after the hits this
+          // test counts; the tag has it (the plan's `lost`, core/test/end-of-turn.test.ts).
           if (real.state.run.hp <= 0 && hpBefore - got.lost > 0) continue;
           if (real.state.run.hp <= 0) {
             lethal++;
-            // A hidden intent or a pick not rolled is left out of the tag (below), so the tag is then only a floor.
-            if (plan.unknown.length === 0 && lands.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and the tag says ${lands.afterBlock}`);
+            // A hidden intent or a pick not rolled is left out (below), so the number is then only a floor.
+            if (plan.unknown.length === 0 && lands.afterBlock < hpBefore) bad.push(`${at}: you fall with ${hpBefore} HP, and ${lands.afterBlock} is said to get past your Block`);
             continue;
           }
           if (plan.unknown.length > 0) {
@@ -124,7 +124,7 @@ describe("the plan after a staged spend is what ending the turn with it does", (
             continue;
           }
           if (JSON.stringify(got.hits) !== JSON.stringify(shownHits(plan))) bad.push(`${at}: chips ${JSON.stringify(shownHits(plan))}, landed ${JSON.stringify(got.hits)}`);
-          if (got.lost !== lands.afterBlock) bad.push(`${at}: the tag ${lands.afterBlock}, lost ${got.lost}`);
+          if (got.lost !== lands.afterBlock) bad.push(`${at}: ${lands.afterBlock} said to get past your Block, lost ${got.lost}`);
           if (lands.total !== [...got.beforeThem, ...got.hits].reduce((a, b) => a + b, 0)) bad.push(`${at}: total ${lands.total}, hits ${[...got.beforeThem, ...got.hits].join("+")}`);
           checked++;
         }

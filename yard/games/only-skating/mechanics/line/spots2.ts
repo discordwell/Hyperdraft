@@ -1,0 +1,369 @@
+// Act 2's spots: what skating can do to each (spots.ts, spot-verbs.ts). The fights' numbers are Hard's, and Regular's
+// where the foes' health sets them.
+
+import type { CardId, EncSim, EnemyUid } from "../../../../packages/core/src/index.ts";
+import { actionId, enemyByUid } from "../../../../packages/core/src/index.ts";
+import { letGo } from "../debt/fight.ts";
+import { debtOf, debtsOwed } from "../state.ts";
+import type { Kind, Landing, LineState, SpotPay } from "../types.ts";
+import { KINDS, emptyBar } from "../types.ts";
+import { cardLineOf, symbolsAt } from "./data.ts";
+import { lastTrick } from "./effects.ts";
+import { landingOf } from "./landing.ts";
+import { grabber } from "./ride.ts";
+import { KIND_WORD, numberWord } from "./say.ts";
+import type { SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
+import { goes, holdsMark, isHard, kindOf, mark, moved, onlyCome, placeHits, placeHitsHer, theirs, tricksOf, waits, walkOff } from "./spot-verbs.ts";
+
+/** The Flyover's gap: from one lip to the other, by what a line lands for. */
+const GAP = { hard: [90, 120], regular: [60, 80] } as const;
+const gap = (hard: boolean): readonly [number, number] => (hard ? GAP.hard : GAP.regular);
+/** How far a line goes by itself. What a part or a blessing adds to every landing is no part of it: a good one would put the far lip behind her for good. */
+const goesFar = (l: Pick<Landing, "trickPoints" | "times" | "plainPoints">): number => Math.floor(l.trickPoints * l.times + l.plainPoints);
+/** The same of the line as it stands. */
+const farNow = ({ es, s }: SpotAt): number => (s.cards.length === 0 || theirs(es).length === 0 ? 0 : goesFar(landingOf(es, s, theirs(es)[0]!)));
+/** The lamps over the gap: the last lights as she is over. */
+const LAMPS = 7;
+
+/** The longest run of tricks in the line, plain cards aside, each worth more than the one before it. */
+export function rising(s: LineState): number {
+  let [run, best, last] = [0, 0, 0];
+  for (const c of tricksOf(s)) {
+    run = c.points > last ? run + 1 : 1;
+    last = c.points;
+    best = Math.max(best, run);
+  }
+  return best;
+}
+const FLOATER = 4;
+
+/** The kind all the line's tricks are of, two or more of them, or null. */
+function oneKind(s: LineState): Kind | null {
+  const tricks = tricksOf(s);
+  return tricks.length < 2 ? null : (KINDS.find((k) => tricks.every((c) => c.put[k] > 0 && KINDS.every((o) => o === k || c.put[o] === 0))) ?? null);
+}
+/** What is on each of the Larder's shelves. */
+const SHELVES: readonly (SpotPay & { readonly for: Kind })[] = [
+  { pays: "coin", n: 30, for: "spin" },
+  { pays: "most", n: 4, for: "grind" },
+  { pays: "card", for: "hands" },
+  { pays: "fix", for: "flip" },
+];
+
+/** The Teeming's three holes, and a Crawler's two moves: a bite, and one that calls another up. */
+const HOLES = 3;
+const [CHEW, MORE_COME] = [actionId("crawler_0"), actionId("crawler_1")];
+
+/** What the pot does each time so many cards are played. */
+const LID = 8;
+const GRAVY = { hard: 80, regular: 50, her: 12 } as const;
+const gravy = (hard: boolean): number => (hard ? GRAVY.hard : GRAVY.regular);
+
+/** The steps left of the stair. */
+const STEPS = 6;
+/** The Crawlers still up after an end of the turn. */
+const upAfter = (at: SpotAt, end: SpotEnd): number[] => kindOf(at.es, "crawler").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
+
+/** How many turns whoever reads now needs: two for the first of them, one for the next, and one more with her own licence to read. */
+const pages = ({ es, s }: SpotAt): number => (es.enc.waves.some((w) => w.came === 0) ? 2 : 1) + (holdsMark(s, "licence") > 0 ? 1 : 0);
+const reader = ({ es }: SpotAt): number | null => kindOf(es, "privateer")[0] ?? null;
+
+/** What a card prints. */
+const printsOn = (es: EncSim, card: CardId, tier: number) => {
+  const def = es.game.content.cards[card];
+  const d = def === undefined ? null : cardLineOf(es.game, def);
+  return d === null ? emptyBar() : symbolsAt(d, tier);
+};
+
+/** He has so many turns still to read, and does nothing in this one while he has any. */
+function reads(at: SpotAt, n: number): void {
+  at.now.n = n;
+  const him = reader(at);
+  if (him !== null && n > 0) waits(at.es, him);
+}
+
+/** The Bought who does the tricks: the first of them. */
+const front = ({ es }: SpotAt): number | null => kindOf(es, "bought")[0] ?? null;
+const LETTERS = 3;
+
+/** Whether her two longest kinds are level, two or more each. */
+const LEVEL = 2;
+function level(s: LineState): boolean {
+  const [a, b] = KINDS.map((k) => s.bar[k]).sort((x, y) => y - x) as [number, number];
+  return a === b && a >= LEVEL;
+}
+
+export const SPOTS2: Readonly<Record<string, SpotRow>> = {
+  "a2-first-scouts": {
+    says: "Held by him? Ride on: you drag him, and he takes half your landing.",
+    rule: "While a Greedygut has hold of you, you can ride on without tearing loose: no Grip, no fall. He takes half of what your line would have landed on him for, and you keep the line. He still hits you.",
+    name: "Drag him",
+    thing: "furrow",
+    pays: [],
+    allFight: true,
+    again: true,
+    drags: true,
+    does: ({ es, s }, end) => {
+      const by = end.t === "ride" && s.cards.length > 0 ? grabber(es, s) : null;
+      if (by === null) return null;
+      const n = Math.floor(landingOf(es, s, by as number).deals / 2);
+      return { n, foe: by as number, says: `You drag him along: he takes ${n}.` };
+    },
+    did: ({ es }, _, did) => placeHits(es, did.foe!, did.n),
+  },
+  "a2-first-swarm": {
+    says: "Each landing shuts one of three holes. Shut all three and it's over.",
+    rule: "The Crawler you land on is gone, whatever it had left, and its hole with it: nothing comes up there again. When all three holes are shut, the fight is over.",
+    name: "Its hole caves in",
+    thing: "holes",
+    pays: [],
+    place: true,
+    does: ({ now }, end) => {
+      if (end.t !== "land") return null;
+      const n = now.n + 1;
+      return n < HOLES ? { n, step: true, foe: end.foe, says: `Its hole caves in: ${numberWord(HOLES - n)} left.` } : { n, ends: true, foe: end.foe, says: "The last hole caves in: the fight is over." };
+    },
+    before: ({ es }, did) => onlyCome(es, HOLES - did.n),
+    did: ({ es, now }, _, did) => {
+      now.n = did.n;
+      if (did.ends === true) walkOff(es);
+      else goes(es, did.foe!);
+    },
+    // Nobody is called up where there is no hole left to come out of.
+    shows: ({ es, now }, uid, picked) => (picked === MORE_COME && theirs(es).indexOf(uid) >= HOLES - now.n - theirs(es).length ? CHEW : picked),
+    at: ({ now }) => now.n / HOLES,
+    note: ({ now }) => (now.n === 0 ? null : `${numberWord(HOLES - now.n)} left`),
+  },
+  "a2-seal": {
+    says: "Land on a Privateer and leave him standing: you take his licence.",
+    rule: "Once: land on a Privateer and don't fell him. For the rest of this act no Privateer charges you for riding, and each new one you meet gives you 15 coin.",
+    name: "Take his licence",
+    thing: "stamp",
+    pays: [{ pays: "here", says: "15 coin from each new Privateer, and no more charges" }],
+    allFight: true,
+    does: ({ es }, end) => (end.t === "land" && kindOf(es, "privateer").includes(end.foe) && !end.landing.fells.includes(end.foe) ? { n: 1, foe: end.foe, says: "You have his licence." } : null),
+    did: ({ s }) => mark(s, "licence"),
+  },
+  "a2-bigger": {
+    says: "He reads for two turns, then hits twice. Land on him: he starts again.",
+    rule: "A Privateer has to read his licence out before he may touch you: two turns for the first, one for the next, and one more if you have a licence for him to read. Then he hits twice every turn. Land on him and leave him standing, and he starts again.",
+    name: "He starts again",
+    thing: "forms",
+    pays: [],
+    place: true,
+    opens: (at) => reads(at, pages(at)),
+    came: (at, uid) => {
+      if (kindOf(at.es, "privateer").includes(uid)) at.now.n = pages(at) + 1;
+    },
+    turnStarts: (at) => {
+      if (at.es.enc.turn > 1 && reader(at) !== null) reads(at, Math.max(0, at.now.n - 1));
+    },
+    does: (at, end) => (end.t === "land" && end.foe === reader(at) && !end.landing.fells.includes(end.foe) ? { n: pages(at), step: true, foe: end.foe, says: "He loses his place and starts again." } : null),
+    did: ({ es, now }, _, did) => {
+      waits(es, did.foe!);
+      // The page he is on now is this turn's: the count starts from the next.
+      now.n = did.n + 1;
+    },
+    attack: (at, uid, as) => (uid === reader(at) && at.now.n === 0 ? { ...as, times: as.times * 2 } : null),
+    stands: (at, uid) => (uid !== reader(at) ? [] : at.now.n > 0 ? [{ id: "reading", name: "Reading it out", says: `He does nothing for ${at.now.n === 1 ? "this turn" : `${numberWord(at.now.n)} turns`}. Land on him and he starts again.`, n: at.now.n }] : [{ id: "read_out", name: "All read out", says: "He hits twice. Land on him and he starts again." }]),
+    at: (at) => (reader(at) === null ? 0 : 1 - Math.min(1, at.now.n / pages(at))),
+  },
+  "a2-bowl": {
+    says: "Ride before you land: one ride, a card comes Fixed; two, a part.",
+    rule: "Your first landing here pays for the rides before it, each with a line up. One: a card you are offered after the fight is already Fixed. Two: a part. Three or more: both. None: nothing.",
+    name: "Down from the top",
+    thing: "chains",
+    pays: [{ pays: "fixed" }, { pays: "part" }],
+    does: ({ s }, end) => {
+      if (end.t === "ride") return s.cards.length === 0 || s.ridden >= 3 ? null : { n: s.ridden + 1, step: true, name: "Further up", says: ["Land next, and a card comes Fixed.", "Land next, and there is a part.", "Land next for a part and a card that comes Fixed."][s.ridden]! };
+      if (end.t !== "land" || s.ridden === 0) return null;
+      const pays: SpotPay[] = [...(s.ridden === 2 ? [] : [{ pays: "fixed" } as const]), ...(s.ridden >= 2 ? [{ pays: "part" } as const] : [])];
+      return { n: s.ridden, pays, says: s.ridden === 1 ? "One ride up: a card comes Fixed." : s.ridden === 2 ? "Two rides up: a part." : "Three rides up: a part, and a card comes Fixed." };
+    },
+    ended: ({ now }, end) => {
+      if (end.t === "land") now.state = "gone";
+    },
+    at: ({ s }) => Math.min(1, s.ridden / 3),
+    note: ({ s }) => (s.ridden === 0 ? null : `${numberWord(s.ridden)} up`),
+    worth: ({ s }) => (s.ridden === 0 ? 0 : s.ridden === 1 ? 0.2 : 0.8),
+  },
+  "a2-air": {
+    says: "Land four tricks running, each worth more than the last: nobody else comes.",
+    rule: "Once, while both of them stand: land a line with four tricks running, each worth more points than the one before it. Plain cards don't count. 25 coin, and the next one stays up there with him.",
+    name: "Four up",
+    thing: "floater",
+    alone: true,
+    pays: [{ pays: "coin", n: 25 }],
+    does: ({ s }, end) => (end.t === "land" && rising(s) >= FLOATER ? { n: rising(s), says: "Four up, and you reach him: nobody else comes." } : null),
+    at: ({ s }) => Math.min(1, rising(s) / FLOATER),
+    note: ({ s }) => (rising(s) < 2 ? null : `${numberWord(rising(s))} running`),
+    worth: ({ s }) => (s.ridden === 0 ? 0 : (0.25 * Math.min(FLOATER, rising(s))) / FLOATER),
+  },
+  "a2-debt": {
+    says: "End your turn on his trick and he doesn't hit. Three times and he's out.",
+    rule: "The first of them does a trick each turn, of a kind you have in your hand. Play one like it last, and he does nothing that turn. The third time he is out of the fight, and your oldest debt goes with him. If you owe nothing, he leaves 40 coin.",
+    name: "Same as his",
+    thing: "letters",
+    pays: [{ pays: "here", says: "your oldest debt goes with him, or 40 coin" }],
+    allFight: true,
+    drawn: (at) => {
+      const { es, now } = at;
+      const hand = es.enc.piles.hand.map((h) => es.run.deck[h.uid]!);
+      const has = KINDS.map((_, i) => i).filter((i) => hand.some((c) => (printsOn(es, c.card, c.tier)[KINDS[i]!] ?? 0) > 0));
+      const last = now.on[0] ?? -1;
+      const next = has.find((i) => i > last) ?? has[0];
+      now.on = next === undefined ? [] : [next];
+    },
+    does: (at, end) => {
+      const { es, s, now } = at;
+      const [k, him, last] = [now.on[0], front(at), lastTrick(s)];
+      if (k === undefined || him === null || last === null || s.tricksThisTurn === 0 || last.put[KINDS[k]!] === 0) return null;
+      if (end.t !== "ride" && end.landing.fells.includes(him)) return null;
+      const n = now.n + 1;
+      if (n < LETTERS) return { n, step: true, foe: him, says: `Same as his: he does nothing, and that's ${numberWord(n)} of three.` };
+      const owes = debtsOwed(es)[0] !== undefined;
+      return { n, foe: him, name: "He's out", says: owes ? "That's three: he's out, and your oldest debt goes with him." : "That's three: he's out.", pays: owes ? [] : [{ pays: "coin", n: 40 }] };
+    },
+    did: ({ es, now }, _, did) => {
+      now.n = did.n;
+      if (did.step === true) return void waits(es, did.foe!);
+      const oldest = debtsOwed(es)[0];
+      const debt = debtOf(es);
+      if (oldest !== undefined && debt !== null) letGo(es, debt, oldest.id, "a game of tricks");
+      goes(es, did.foe!);
+    },
+    stands: (at, uid) => {
+      const k = at.now.on[0];
+      if (uid !== front(at) || k === undefined) return [];
+      return [{ id: `his_${KINDS[k]!}`, name: `He does a ${KIND_WORD[KINDS[k]!].one}`, says: `Play a ${KIND_WORD[KINDS[k]!].one} last this turn, and he does nothing.` }];
+    },
+    at: ({ now }) => now.n / LETTERS,
+    note: ({ now }) => (now.n === 0 ? null : `${numberWord(now.n)} of three`),
+    worth: ({ now }) => now.n / LETTERS / 2,
+  },
+  "a2-gravy": {
+    says: (h) => `Every eighth card you play: ${gravy(h)} to each of them, ${GRAVY.her} to you.`,
+    rule: (h) => `Each eighth card you play here, counted over the turns, boils the pot over at once: ${gravy(h)} to each of them, and ${GRAVY.her} to you, which Block stops.`,
+    name: "Over it boils",
+    thing: "lid",
+    pays: [],
+    place: true,
+    played: ({ es, now }) => {
+      now.n += 1;
+      if (now.n < LID) return;
+      now.n = 0;
+      moved(es, 0, 1, () => "The pot boils over.");
+      for (const uid of theirs(es)) placeHits(es, uid, gravy(isHard(es)));
+      placeHitsHer(es, GRAVY.her);
+    },
+    at: ({ now }) => now.n / (LID * 2),
+    note: ({ now }) => `${numberWord(now.n)} of ${numberWord(LID)}`,
+  },
+  "a2-fees": {
+    says: "End a turn with your two longest kinds level: Privateers can't touch you.",
+    rule: "All fight: when your turn ends with your two longest kinds the same length, two or more of each, neither Privateer hits you or charges you that turn. The first time, 25 coin.",
+    name: "Down the middle",
+    thing: "poles",
+    pays: [{ pays: "coin", n: 25 }],
+    allFight: true,
+    again: true,
+    does: (at, end) => {
+      const left = kindOf(at.es, "privateer").filter((uid) => end.t === "ride" || !end.landing.fells.includes(uid));
+      if (!level(at.s) || left.length === 0) return null;
+      return { n: at.now.n + 1, says: "Level: no Privateer touches you.", ...(at.now.n === 0 ? {} : { pays: [] }) };
+    },
+    did: ({ es, now }, _, did) => {
+      now.n = did.n;
+      for (const uid of kindOf(es, "privateer")) waits(es, uid);
+    },
+  },
+  "a2-larder": {
+    says: "Land tricks all of one kind and that shelf comes down.",
+    rule: "While both of them stand, once a shelf: land two tricks or more, all of one kind. Plain cards don't count.",
+    name: "Down it comes",
+    thing: "shelves",
+    pays: SHELVES,
+    again: true,
+    does: ({ s, now }, end) => {
+      const k = end.t === "land" ? oneKind(s) : null;
+      if (k === null || now.on.includes(KINDS.indexOf(k))) return null;
+      return { n: KINDS.indexOf(k), says: `All ${KIND_WORD[k].many}: that shelf comes down.`, pays: SHELVES.filter((x) => x.for === k) };
+    },
+    did: ({ now }, _, did) => {
+      now.on = [...now.on, did.n];
+      if (now.on.length === SHELVES.length) now.state = "done";
+    },
+    at: ({ now }) => now.on.length / SHELVES.length,
+  },
+  "a2-rubble": {
+    says: "Leave a Crawler up and it eats a step. Six gone: the fight is over.",
+    rule: "All fight, while the Attendant stands: each Crawler still up when your turn ends eats a step and doesn't bite. When all six are gone the fight is over, and his rope is yours.",
+    name: "Let them eat",
+    thing: "steps",
+    pays: [{ pays: "part", part: "velvet_rope" }],
+    allFight: true,
+    does: (at, end) => {
+      const him = kindOf(at.es, "crater_attendant")[0];
+      const eat = upAfter(at, end).length;
+      if (eat === 0 || him === undefined || (end.t !== "ride" && end.landing.fells.includes(him))) return null;
+      const n = Math.min(STEPS, at.now.n + eat);
+      return n < STEPS ? { n, step: true, says: `They eat ${eat === 1 ? "a step" : `${numberWord(eat)} steps`}: ${numberWord(STEPS - n)} left.` } : { n, ends: true, name: "The last step", says: "The last step is gone: the fight is over." };
+    },
+    did: ({ es, now }, _, did) => {
+      now.n = did.n;
+      if (did.ends === true) walkOff(es);
+      else for (const uid of kindOf(es, "crawler")) waits(es, uid);
+    },
+    gone: ({ es, now }, uid) => {
+      if (enemyByUid(es, uid as EnemyUid) === null && kindOf(es, "crater_attendant").length === 0) now.state = "gone";
+    },
+    at: ({ now }) => now.n / STEPS,
+    note: ({ now }) => (now.n === 0 ? null : `${numberWord(STEPS - now.n)} left`),
+    worth: ({ now }) => (now.n / STEPS) * 0.6,
+  },
+  "a2-trench": {
+    says: "Ride on two turns running and you're away: the fight is over.",
+    rule: "Ride on two turns running with a line up, and the fight is over before they act. Nobody else comes.",
+    name: "Out of the far end",
+    thing: "daylight",
+    pays: [{ pays: "card" }],
+    allFight: true,
+    does: ({ s }, end) => (end.t === "ride" && s.cards.length > 0 && s.ridden > 0 ? { n: 2, says: "You're away: the fight is over." } : null),
+    did: ({ es }) => walkOff(es),
+    at: ({ s }) => (s.ridden > 0 ? 0.5 : 0),
+    note: ({ s }) => (s.ridden > 0 ? "one more ride" : null),
+    worth: ({ s }) => (s.ridden > 0 ? 0.5 : 0),
+  },
+  "a2-pots": {
+    says: "Land on the pots: half on each of them, and nobody else comes.",
+    rule: "Land on the pots until one of them falls: each of them takes half the landing, and nobody else comes.",
+    name: "Over go the pots",
+    thing: "pots",
+    alone: true,
+    pays: [{ pays: "tip" }],
+    target: { name: "the pots", share: 1 / 2 },
+    does: (_, end) => (end.t === "thing" ? { n: end.landing.deals, says: "Over go the pots: nobody else comes." } : null),
+  },
+  "a2-gap": {
+    says: (h) => `Land for ${gap(h)[0]} to ${gap(h)[1]} and nobody follows you over. More is too far.`,
+    rule: (h) => `Land a line worth ${gap(h)[0]} to ${gap(h)[1]} by itself, until one of them falls: 30 coin at once, and the two still to come stay on their side. What your parts and blessings add to the landing isn't counted.`,
+    name: "Over the gap",
+    thing: "gap",
+    alone: true,
+    pays: [{ pays: "coin", n: 30 }],
+    does: ({ es }, end) => {
+      const [from, to] = gap(isHard(es));
+      const far = end.t === "land" ? goesFar(end.landing) : 0;
+      return far >= from && far <= to ? { n: far, says: "Over the gap: nobody else comes." } : null;
+    },
+    chalked: gap,
+    note: (at) => {
+      const far = farNow(at);
+      return far === 0 ? null : far > gap(isHard(at.es))[1] ? `${far} now: too far` : `${far} now`;
+    },
+    at: (at) => {
+      const [far, [, to]] = [farNow(at), gap(isHard(at.es))];
+      return at.now.state === "gone" || far > to ? 0 : Math.min((LAMPS - 1) / LAMPS, far / to);
+    },
+  },
+};

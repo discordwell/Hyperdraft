@@ -1,4 +1,5 @@
-// The Toll on Hill Road (fights.md 66): one gate a turn, however much you pitch at it, and at each the man behind the bars
+// The Toll on Hill Road (fights.md 66): your spend opens one gate a turn, however much you pitch at it, and what a card
+// fills by itself opens the next ones too, which is what a deck of Fills is for. At each gate the man behind the bars
 // takes the dearest card in your hand in place of his price. The card he would take is marked in the hand.
 
 import type { EncSim, Json } from "@yard/core";
