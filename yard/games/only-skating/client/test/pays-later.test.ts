@@ -45,7 +45,7 @@ it("counts a place's coin by its name and never in the fight's own, whenever the
   const clear = (at: GameState): string => `endTurn:land:${standing(at)[0]!.uid}`;
   let early = over;
   while (early.state.screen.screen === "encounter") early = { ...pagesFrom(early, lineFor(unhurt(early.state), 400), clear) };
-  const last = endTurn(game, lineFor(S, 400), clear(S)).state;
+  const last = pagesFrom(over, lineFor(S, 400), clear).state;
   const late = pages(lineFor(last, 100), [clear(last)]);
   for (const [when, x] of [["early", early], ["late", late]] as const) {
     expect(x.place, when).toMatchObject({ place: "The Flyover", pays: [{ pays: "coin", n: 30 }] });
@@ -54,7 +54,7 @@ it("counts a place's coin by its name and never in the fight's own, whenever the
   expect(late.won).toBe(early.won);
 });
 const pagesFrom = (was: ReturnType<typeof pages>, s: GameState, key: (s: GameState) => string): ReturnType<typeof pages> => {
-  const out = endTurn(game, s, key(s));
+  const out = endTurn(game, s, key(s).slice("endTurn:".length));
   const took = { before: seen(s), after: seen(out.state), shown: out.events as never };
   return { state: out.state, place: placeOf(took, was), won: wonOf(took, was) };
 };
