@@ -126,8 +126,10 @@ describe("the row as it empties", () => {
       expect(row.y + row.h).toBeLessThanOrEqual(b.box.size.h - (form === "phone" && view === "fence" ? PHONE.tap : 0));
       const size = form === "phone" ? 15 : 16;
       kinds.forEach(({ card }, i) => {
-        const { w: wide, one } = stands[i]!;
-        expect(Math.ceil((card.text.length * size * 0.5) / (wide - one.w - 16)), `${card.name} at ${view}`).toBeLessThanOrEqual(form === "phone" ? 3 : 4);
+        const { w: wide, one } = stands[i]!, words = wide - one.w - (form === "phone" ? 12 : 16);
+        // As wide as the page has measured them at 15 px in so many lines ("Drop 2 food." is never broken).
+        const least = { Nip: [135, 109], Scraps: [91, 91], Rockfish: [84, 84], Wreckfish: [100, 96] }[card.name]![form === "phone" ? 0 : 1]!;
+        expect(words, `${card.name} at ${view}`).toBeGreaterThanOrEqual((least * size) / 15);
       });
     }
   });

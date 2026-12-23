@@ -27,6 +27,7 @@ import { LINE_W, byHerCards } from "./frame.ts";
 import { useCardTip } from "./meant.ts";
 import type { Model, PgObs, Shape } from "./shape.tsx";
 import { ART, moveKey, pageObs } from "./shape.tsx";
+import { Arrow } from "./undo.tsx";
 import { backSays, putBack } from "./shelf.ts";
 
 /** One kind she is asked about: `n` of them go down, and a press sends `card` home. */
@@ -41,15 +42,17 @@ export const kindsAsked = (o: PgObs | null): readonly Kind[] =>
     return card === undefined ? [] : [{ card, n }];
   }).sort((a, b) => inOrder(a.card, b.card));
 
-/** The widest one stands, how large it is and where they stand close, how large its name and its words are and in how many lines, how wide the question stands and how large who came is in it, how high the bank and the row on it are, and how large the card shown over it is. */
+/** The widest one stands, how large it is and where they stand close, the water between it and its words, how large its name and its words are, how high a line is and how many there may be, how wide the question stands how large who came is in it and the mark that puts it back, how high the bank and the row on it are, and how large the card shown over it is. */
 const LAY = {
-  desk: { every: 286, one: { w: 80, h: 68 }, close: { w: 48, h: 48 }, name: 18, words: 16, lines: 4, ask: 144, came: 46, high: 118, row: 102, card: { w: 224, h: 312 } },
-  phone: { every: 190, one: { w: 40, h: 36 }, close: { w: 32, h: 32 }, name: 15, words: 15, lines: 3, ask: 100, came: 28, high: 80, row: 70, card: { w: 132, h: 184 } },
+  desk: { every: 286, one: { w: 80, h: 68 }, close: { w: 48, h: 48 }, beside: 8, name: 18, words: 16, line: 1.15, lines: 4, ask: 144, came: 46, back: 26, high: 118, row: 102, card: { w: 224, h: 312 } },
+  phone: { every: 190, one: { w: 40, h: 36 }, close: { w: 28, h: 28 }, beside: 6, name: 15, words: 15, line: 1.08, lines: 3, ask: 92, came: 22, back: 20, high: 80, row: 70, card: { w: 132, h: 184 } },
 } as const;
-/** How wide a letter is on the average, of its size: a name's and the words'. */
-const LETTER = { name: 0.6, words: 0.5 } as const;
-/** The water between one and its words. */
-const BESIDE = 8;
+/**
+ * How wide a letter is on the average, of its size: a name's and the words'; what the end of a line leaves of itself where
+ * there are more than one, in ems; and how many letters stand together that no line is broken in ("Drop 2 food."). Measured
+ * on the page, of the four she starts with, in one line to four (2026-12-23).
+ */
+const LETTER = { name: 0.57, words: 0.5, end: 0.7, together: 12 } as const;
 /** ms at Normal: the bank comes up once the card taken has set out, and one after another out of her cards on it; one swims off home; one goes back in; the bank sinks behind them. */
 const MOVES = { rises: 360, first: 260, comes: 420, each: 70, off: 760, back: 240, sinks: 320 } as const;
 
@@ -66,7 +69,7 @@ const CSS = `
 [data-stays] button:focus-visible [data-moves] { scale: 1.16; }
 [data-stays] button:active [data-moves] { scale: .94; transition-duration: 60ms; }
 [data-stays] .stays-word { font-family: var(--font-display); line-height: 1.1; color: var(--ink); }
-[data-stays] [data-words] { display: block; line-height: 1.15; }
+[data-stays] [data-words] { display: block; }
 @keyframes stays-rises { from { transform: translateY(110%); } }
 @keyframes stays-sinks { to { transform: translateY(110%); } }
 @keyframes stays-comes { from { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.25); } 30% { opacity: 1; } }
@@ -113,7 +116,10 @@ type Stand = { readonly x: number; readonly w: number; readonly one: Size };
 export function standsIn(kinds: readonly Asks[], room: number, lay: Lay): readonly Stand[] {
   const tries = [lay.one, lay.close].flatMap((one) => Array.from({ length: lay.lines }, (_, i) => ({ one, lines: i + 1 })));
   const needs = ({ one, lines }: (typeof tries)[number]): readonly number[] =>
-    kinds.map(({ card, n }) => one.w + 2 * BESIDE + Math.ceil(Math.max(DECK_WORDS.kind(card.name, n).length * lay.name * LETTER.name, (card.text.length / lines + (lines > 1 ? 3 : 0)) * lay.words * LETTER.words)));
+    kinds.map(({ card, n }) => {
+      const words = Math.max(Math.min(card.text.length, LETTER.together) * 0.51, (card.text.length * LETTER.words) / lines + (lines > 1 ? LETTER.end : 0));
+      return one.w + 2 * lay.beside + Math.ceil(Math.max(DECK_WORDS.kind(card.name, n).length * lay.name * LETTER.name, words * lay.words));
+    });
   const sum = (all: readonly number[]): number => all.reduce((a, b) => a + b, 0);
   const how = tries.find((t) => sum(needs(t)) <= room) ?? tries.at(-1)!;
   const need = needs(how), more = (room - sum(need)) / Math.max(1, kinds.length);
@@ -133,7 +139,7 @@ function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: 
   return (
     <span data-one={card.uid} style={{ left: stand.x, width: stand.w, ...props.style }} onPointerEnter={(e) => e.pointerType !== "touch" && points(card)} onPointerLeave={() => points(null)} onFocus={() => points(card)} onBlur={() => points(null)}>
       <ActionButton actionKey={moveKey(card.uid, "home")} tip={tip} label={DECK_WORDS.leave(card.name)} control="stays" style={{ height: high, touchAction: phone ? "manipulation" : undefined }}>
-        <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: BESIDE, alignItems: "center", height: "100%", paddingRight: BESIDE, boxSizing: "border-box", textAlign: "left" }}>
+        <span data-comes="" style={{ display: "grid", gridTemplateColumns: `${w}px minmax(0, 1fr)`, columnGap: lay.beside, alignItems: "center", height: "100%", paddingRight: lay.beside, boxSizing: "border-box", textAlign: "left" }}>
           <span data-moves="">
             <span data-hangs="" style={{ display: "block", width: w, height: h }}>
               <Figure card={card.card} w={w} h={h} />
@@ -141,7 +147,7 @@ function One(props: { readonly kind: Kind; readonly stand: Stand; readonly lay: 
           </span>
           <span>
             <span className="stays-word" style={{ display: "block", fontSize: lay.name, fontWeight: 700 }}>{DECK_WORDS.kind(card.name, n)}</span>
-            <span data-words="rules" style={{ fontSize: lay.words }}><RulesText text={card.text} size={lay.words} tips={false} /></span>
+            <span data-words="rules" style={{ fontSize: lay.words, lineHeight: lay.line }}><RulesText text={card.text} size={lay.words} tips={false} /></span>
           </span>
         </span>
       </ActionButton>
@@ -157,7 +163,11 @@ function Came(props: { readonly card: CardView; readonly lay: Lay; readonly high
   const tip = useTip({ title: back, line: "" });
   const face = (
     <>
-      <span data-moves=""><Figure card={card.card} w={lay.ask - 24} h={lay.came} /></span>
+      <span data-moves="" style={{ position: "relative" }}>
+        <Figure card={card.card} w={lay.ask - 24} h={lay.came} />
+        {/* The same mark as on UNDO and under what she bought (2026-12-23, the lead). */}
+        {took !== undefined && <span data-comes-back="" style={{ position: "absolute", left: 4, top: 0, display: "grid", placeItems: "center", width: lay.back, height: lay.back, borderRadius: "50%", background: "var(--ink)", color: "var(--game-glow)" }}><Arrow size={lay.back * 0.68} /></span>}
+      </span>
       <span style={{ fontWeight: 700 }}>{card.name}</span>
       <span>{DECK_WORDS.insteadOf}</span>
     </>
@@ -209,7 +219,7 @@ export function placeOfRow(box: DesignBox, view: string, kinds: readonly Asks[])
   const phone = box.form === "phone";
   // A phone's row is a little lower at a stop, so that what a thing costs stands over it.
   const row = phone && !map ? lay.row - 2 : lay.row;
-  const x = phone ? (map ? PHONE.edge + 8 : 140) : byHerCards(view).left + (map ? 14 : 34);
+  const x = phone ? (map ? PHONE.edge + 8 : 132) : byHerCards(view).left + (map ? 14 : 34);
   // On a desk left of the boss, and at a stop of LEAVE; a low window's last row and its last button end just over it.
   const stands = standsIn(kinds, (phone ? w - PHONE.edge : map ? w * 0.72 : w - 190) - x - lay.ask, lay);
   const wide = stands.reduce((n, s) => n + s.w, 0);

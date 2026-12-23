@@ -30,6 +30,7 @@ import { answers } from "./carried.ts";
 import { Practise, PractiseButton, practices } from "./practise.tsx";
 import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
+import { Arrow } from "./undo.tsx";
 import { putBack } from "./shelf.ts";
 import type { StopLayout } from "./stops.tsx";
 import { Foot, Hung, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout, useReturned } from "./stops.tsx";
@@ -71,6 +72,17 @@ export function Price(props: { readonly n: number; readonly on: readonly ActionK
   const claim = props.on.length === 0 ? {} : saysAttrs({ what: "costs", of: VALUE.gold, n: props.n, on: props.on.map((k) => k as string) });
   return (
     <span {...claim} role="img" data-price="" data-tip-clear="" aria-label={SHOP_WORDS.catch(props.n)} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <Glyph name="catch" size={18} />
+      <span>{props.n}</span>
+    </span>
+  );
+}
+
+/** Where the price of a thing stood that she has bought: a press puts it back and has so much come back (2026-12-23, the lead: UNDO's arrow, the catch's mark and the number, in the green of what one may press, and no sentence). */
+function ComesBack(props: { readonly n: number }) {
+  return (
+    <span aria-hidden="true" data-comes-back={props.n} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+      <Arrow size={20} />
       <Glyph name="catch" size={18} />
       <span>{props.n}</span>
     </span>
@@ -225,7 +237,7 @@ function Stock(props: Page) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={phone && footed ? null : title}>
       <style>{SHORT}</style>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, back: back(`buyCard:${c.card.card}`), short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, gone: c.sold, back: back(`buyCard:${c.card.card}`), short: (buys[i] ?? null) === null, lacks: c.sold ? null : shortOf(c.price, o.run.gold), under: c.sold ? <ComesBack n={c.price} /> : <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} /> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
@@ -266,27 +278,28 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
   const pic = phone ? 40 : wide ? 72 : 48;
   const lies: CSSProperties = { flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" };
   const place: CSSProperties = { display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8 };
+  const faint = props.sold ? { "data-faint": "" } : {};
   const inner = (
     <>
       <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-        <span aria-hidden="true" {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
+        <span aria-hidden="true" {...faint} {...(props.sold ? {} : { "data-home": ART.relic(props.relic) })} style={{ width: pic, height: pic, flex: "none" }}>
           <Art artKey={ART.relic(props.relic)} w={pic} h={pic} fit="contain" />
         </span>
         <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-          <span className="display" style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
+          <span className="display" {...faint} style={{ fontSize: wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: 1.1 }}>
             {props.name}
           </span>
           {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
-          <Price n={props.price} on={props.k === null ? [] : [props.k]} />
+          {props.sold ? <ComesBack n={props.price} /> : <Price n={props.price} on={props.k === null ? [] : [props.k]} />}
         </span>
       </span>{" "}
-      <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
+      <span data-words="rules" {...faint} style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
         {/* On a phone a tap on the tile opens the tile's words, never a keyword's inside it (a tap on Pumice opened "Vent"). */}
         <RulesText text={props.text} size={phone ? PHONE.rules : wide ? 16 : 13} tips={!phone && !props.sold} />
       </span>
     </>
   );
-  if (props.sold && props.back !== null) return <span style={place}><Hung id={props.relic} name={props.name} back={props.back} style={{ flex: "1 1 auto", display: "flex" }} inner={lies}>{inner}</Hung></span>;
+  if (props.sold && props.back !== null) return <span style={place}><Hung id={props.relic} name={props.name} back={props.back} style={lies}>{inner}</Hung></span>;
   return (
     // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
     <span data-tile="" {...(returned ? { "data-returned": "" } : {})} {...(props.sold ? { "aria-hidden": true, "data-empty": "" } : props.k === null ? { "data-short": "" } : {})} style={{ ...place, background: "#1b1420", ...(props.sold ? { visibility: "hidden" } : {}) }}>
