@@ -247,8 +247,15 @@
 @keyframes cats-gone { to { opacity: 0; } }
 @keyframes cats-aside { 7%, 74% { opacity: 0; } 86% { opacity: 1; } }
 .cats-stake[data-aside] { animation: cats-aside var(--ms) linear; }
+.cats-stake[data-gives] { opacity: 0; } /* two are on their way to where it stood */
+.cats-stake[data-aside=gave] { animation-name: cats-aside-still; }
+@keyframes cats-aside-still { 0%, 74% { opacity: 0; } 86% { opacity: 1; } }
 .cats-words[data-of=foe] { animation: t-in .2s .5s both; } /* once it sits */
-.cats-words[data-of=gone] { animation: cats-gone .12s forwards; }
+.cats-words[data-of=mid] { animation: t-in .16s .1s both; } /* as it looks over the hedge */
+.cats-words[data-of=gone] { animation: cats-gone .12s var(--till, 0s) forwards; }
+/* it is at somebody: its tail says so */
+.cats-thing[data-near] .cats-cat:not([data-still]) .cats-tail { animation: cats-lashes .46s ease-in-out infinite alternate; }
+@keyframes cats-lashes { from { transform: rotate(-7deg); } to { transform: rotate(10deg); } }
 
 .cats-blow { position: absolute; width: 0; height: 0; display: grid; place-items: center; place-content: center; pointer-events: none; }
 .cats-blow > svg { grid-area: 1 / 1; filter: drop-shadow(0 2px 0 rgb(42 34 54 / .55)); }

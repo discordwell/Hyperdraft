@@ -171,7 +171,7 @@
 .yg-stance { position: absolute !important; z-index: 10; display: grid; justify-items: center; gap: .1em; padding: calc(14 * var(--s)) calc(18 * var(--s)); transform: translate(-50%, 0); font: 400 calc(46 * var(--s))/1 Nib, var(--t-font); }
 .yg-stance.t-place::after { inset: calc(5 * var(--s)); border: 0; border-radius: 0; z-index: -1; background: #ffe2a0; box-shadow: inset 0 0 0 calc(4 * var(--s)) var(--yg-gold), 0 .1em .3em rgb(20 20 50 / .4); opacity: 1; }
 .yg-stance.t-place[data-aimed]::after { background: var(--yg-gold); }
-.yg-stance small { color: var(--yg-ink); font: 600 max(13px, calc(18 * var(--s)))/1.1 var(--t-font); }
+.yg-stance small { color: var(--yg-ink); font: 400 max(14px, calc(21 * var(--s)))/1 Nib, var(--t-font); text-transform: uppercase; }
 
 /* ---- life, painted on the floor */
 .yg-life { position: absolute; z-index: -1; pointer-events: none; }
@@ -191,7 +191,7 @@
 .yg-danger { position: absolute; left: 3%; bottom: 102%; font-size: calc(40 * var(--s)); pointer-events: auto; }
 .yg-life[data-side=foe] .yg-danger { top: 108%; bottom: auto; }
 .yg-danger.yg-late { animation: yg-in .2s .5s backwards; } /* the one who struck is home again first */
-.yg-danger small { margin-left: .5em; font: 600 max(12px, .4em)/1 var(--t-font); }
+.yg-danger small { margin-left: .5em; padding-top: .12em; font: 400 max(13px, .47em)/1 Nib, var(--t-font); text-transform: uppercase; }
 .yg-danger .t-stat[data-change] .t-now { opacity: .5; }
 .yg-danger .t-then { position: static; translate: none; margin-left: .25em; padding: .06em .2em 0; transform: none; }
 .yg-spared { position: absolute; right: 0; top: 0; color: var(--yg-blue); font-size: calc(40 * var(--s)); }
@@ -467,7 +467,7 @@
 .t-table:has(.yg-door) .t-start { border-radius: 0; font: 400 34px/1 Nib, var(--t-display); text-transform: uppercase; box-shadow: 0 9px 0 #131f52, 0 16px 14px rgb(20 20 50 / .4); }
 .t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
-@media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 16px; } }
+@media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
