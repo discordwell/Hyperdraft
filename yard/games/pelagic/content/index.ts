@@ -252,7 +252,8 @@ const words: Partial<Words> = {
 
 /**
  * The game with these bosses in its deal, by their fights' keys: of an act that has any among them, no others. With one of an
- * act's two, every run meets that one. A trial or a test that wants an undrawn boss in whole runs, or one alone, plays it.
+ * act's two, every run meets that one. A trial or a test that wants an undrawn boss in whole runs, or one alone, plays it. The sims
+ * force one from their command line: `--content acts.0.boss.fallback=boss_1b` puts Gloves at the end of Act 1.
  */
 export const dealing = (bosses: readonly string[]): Game => ({ ...game, content: { ...game.content, acts: actsWith(bosses) } });
 

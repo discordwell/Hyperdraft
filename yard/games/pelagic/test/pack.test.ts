@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game, RunState } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, bossCase, bossesOf, cardId, newRun, observe, seed, step } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, applyOverrides, bossCase, bossesOf, cardId, newRun, observe, parseOverride, seed, step } from "../../../packages/core/src/index.ts";
 import { actionNames, narrate, parseCommand, renderObservation } from "../../../packages/protocol/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { isScaffold, scaffoldIn } from "../../../harness/scaffold/mark.ts";
@@ -167,6 +167,12 @@ describe("an act's two bosses", () => {
       expect(waits(both, start(both, n, { boss_1: 1 }))[0]).toBe("boss_1b");
       expect(waits(both, start(both, n, { boss_1: 2, boss_1b: 1, boss_2b: 2, boss_2: 1 }))).toEqual(["boss_1b", "boss_2", "boss_3"]);
     }
+  });
+
+  it("the sims can force either, by the flag that sets one of the content's paths", () => {
+    const forced = (g: Game, path: string) => applyOverrides(g, { tuning: [], content: [parseOverride(path)] });
+    for (const [g, path, who] of [[game, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.boss.fallback=boss_2b", "boss_2b"], [both, "acts.1.others.bosses.0.fallback=boss_2", "boss_2"]] as const)
+      for (const n of [1, 2, 3, 4, 5]) expect([path, waits(forced(g, path), start(forced(g, path), n))[1]]).toEqual([path, who]);
   });
 
   it("a run begun before there were two goes on to the one its act listed", () => {
