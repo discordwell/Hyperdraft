@@ -8,7 +8,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTerms } from "../../../packages/shell/src/wiki/terms.ts";
 import type { CompiledTerms } from "../../../packages/wiki/src/registry.ts";
 import { findTerms } from "../../../packages/wiki/src/registry.ts";
-import { TERM } from "../content/term-ids.ts";
+import { EVERYDAY } from "../content/everyday.ts";
 import { THING } from "./shape.tsx";
 
 /** Each term a card's words name, in their order: its line, "Vent 2" with the card's own number. */
@@ -20,12 +20,6 @@ function linesOf(terms: CompiledTerms, text: string): ReadonlyMap<string, string
   }
   return lines;
 }
-
-/** Words that stand on every other card, and in the water itself: pointed at, each says what it means. All others are a card's own. */
-const EVERYDAY: ReadonlySet<string> = new Set([
-  TERM.creature, TERM.follower, TERM.kin, TERM.hunter, TERM.foe, TERM.body, TERM.size, TERM.floor, TERM.join, TERM.sink, TERM.leave, TERM.grows, TERM.fall, TERM.drop, TERM.eat,
-  TERM.strike, TERM.guard, TERM.block, TERM.wait, TERM.fresh, TERM.tapped, TERM.trick, TERM.source, TERM.mana, TERM.spent, TERM.draw, TERM.round,
-]);
 
 /** What the marked words of a card in the hand mean, a line each, over how it is played: three that are its own, or two of every day where it has none. */
 export function meant(terms: CompiledTerms | null, text: string): string {

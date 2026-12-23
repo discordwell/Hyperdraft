@@ -44,11 +44,11 @@ const fill = { position: "absolute", inset: 0, width: "100%", height: "100%", di
 /** Her eyes toward a place, as her rig takes them (board/scene.ts `looks`). */
 const eyesTo = (her: Pt, at: Pt | null): Pt => (at === null ? { x: 0, y: 0 } : { x: clamp((at.x - her.x - 200) / 420, -1, 1), y: clamp((her.y - 40 - at.y) / 260, -1, 1) });
 
-/** One of her own on its way home, `t` seconds after it set out; null once it is out of the water. */
-function homeward(f: Figure, t: number): Figure | null {
-  const k = t / GOES, was = 1 - clamp(k * 5), { strike, coil, recoil } = f.motion;
+/** One on its way out of the water, `t` seconds after it set out: to the left (`to` 0), where she came from, or off to the right (the water's width). Null once it is out. */
+function away(f: Figure, t: number, to: number): Figure | null {
+  const k = t / GOES, way = to === 0 ? -1 : 1, was = 1 - clamp(k * 5), { strike, coil, recoil } = f.motion;
   if (k >= 1) return null;
-  return { ...f, x: f.x - k * k * (f.x + 260), y: f.y - 30 * k * (1 - k), f: lerp(f.f, -1, clamp(k * 6)), rot: f.rot * (1 - k), motion: { ...f.motion, t: f.motion.t + 2.4 * t, strike: strike * was, coil: coil * was, recoil: recoil * was } };
+  return { ...f, x: f.x + way * k * k * (Math.abs(to - f.x) + 260), y: f.y - 30 * k * (1 - k), f: lerp(f.f, way, clamp(k * 6)), rot: f.rot * (1 - k), motion: { ...f.motion, t: f.motion.t + 2.4 * t, strike: strike * was, coil: coil * was, recoil: recoil * was } };
 }
 
 /** What is pointed at on the page, in the water's units, for her to hold an arm out to: kept outside the page, which is not drawn anew for it. */
@@ -109,7 +109,7 @@ export function Stilled(props: StilledProps) {
       return;
     }
     const beaten: Beaten | null = had?.beaten ?? (known ? lainIn(hunt, u) : null);
-    const was = had?.others.find((f) => f.id === FIG.hero) ?? null, own = had?.others.filter((f) => f.id !== FIG.hero) ?? [];
+    const was = had?.hers.find((f) => f.id === FIG.hero) ?? null, own = had?.hers.filter((f) => f.id !== FIG.hero) ?? [];
     const size = sizeOf("maren", "maren");
     const { clock } = store, began = clock.now();
     const start = was ?? latest.current.her;
@@ -159,10 +159,11 @@ export function Stilled(props: StilledProps) {
       const lost = lostNow(p.m);
       const lain = beaten === null ? null : lying(beaten, calm ? Infinity : (had?.clock ?? Infinity) + t / pace);
       animals.draw([
-        ...(calm ? [] : own.flatMap((f) => homeward(f, t / pace) ?? [])),
+        ...(calm ? [] : own.flatMap((f) => away(f, t / pace, 0) ?? [])),
+        ...(calm ? [] : (had?.kin ?? []).flatMap((f) => away(f, t / pace, u.W) ?? [])),
         { id: FIG.hero, art: "maren", x: her.x, y: her.y, h: size.h, rot: her.rot, f: 1, roll: 0, light: 1, pale: 0, motion: { t: calm ? 0 : beat, breath: calm ? 0 : Math.sin(beat * 1.74), strike: 0.2 * arm.out, coil: 0, recoil: 0, sink: 0, leave: 0, held: 0, look: [gaze.x, gaze.y], shut: 0, eight: spent(lost), inks: clamp(ink.up) } },
         ...(lain === null ? [] : [{ ...lain.figure, light: lain.figure.light * (1 - SHADE.by * (calm ? 1 : clamp(t / pace / SHADE.secs))) }]),
-        ...(calm ? [] : (had?.held ?? []).flatMap((f) => homeward(f, t / pace) ?? [])),
+        ...(calm ? [] : (had?.held ?? []).flatMap((f) => away(f, t / pace, 0) ?? [])),
       ], p.u);
       // Her plate goes with her.
       const plate = document.querySelector<HTMLElement>("[data-her-plate]"), off = (her.x - p.her.x) * p.u.k;
