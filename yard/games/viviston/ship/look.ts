@@ -63,7 +63,7 @@ float lips(float k, float w){ return (smoothstep(.55,1.18,k)*smoothstep(2.7,1.25
 `;
 
 const MOVE = /* glsl */ `
-uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot; uniform vec3 dents[3];
+uniform sampler2D states; uniform float time, breathe; uniform vec4 blow; uniform float blowT, spot; uniform vec4 dents[3];
 ${GASH}
 // the whole of her: a slow bend that runs from bow to stern, and what a blow does to it
 vec3 whole(vec3 p){
@@ -71,8 +71,8 @@ vec3 whole(vec3 p){
   float d = distance(p, blow.xyz), a = blow.w*exp(-blowT*3.2);
   p += normalize(p-blow.xyz+1e-3)*a*.16*sin(d*3.2-blowT*16.)*exp(-d*.55);
   p.x -= a*.12*sin(blowT*9.);
-  // where a blow has pressed her back in (struck.ts)
-  for (int i=0;i<3;i++) { float e = (p.x-dents[i].x)*dents[i].z; p.y -= dents[i].y*exp(-e*e); }
+  // where a blow has pressed her back in, and the push that runs from there to both ends of her (struck.ts)
+  float at = p.x; for (int i=0;i<3;i++) { float e = (at-dents[i].x-dents[i].w)*dents[i].z, f = (at-dents[i].x+dents[i].w)*dents[i].z; p.y -= .5*dents[i].y*(exp(-e*e)+exp(-f*f)); }
   return p;
 }
 `;
