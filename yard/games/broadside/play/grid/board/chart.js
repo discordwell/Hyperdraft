@@ -20,9 +20,11 @@ const slowly = (q) => { q = clamp(q); return q * q * q * (q * (6 * q - 15) + 10)
 const stars = () => { const m = new T.Mesh(new T.PlaneGeometry(2, 2), flat('stars', 'void main(){ gl_Position = vec4(position.xy, 1.0, 1.0); }', `uniform float uDots; float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
   void main(){ vec2 q = gl_FragCoord.xy/(uDots*46.0), i = floor(q); float h = hash(i), r = h > 0.93 ? 1.5 : 0.9; vec2 o = (fract(q) - 0.5 - 0.7*(vec2(hash(i + 3.1), hash(i + 9.7)) - 0.5))*46.0; gl_FragColor = vec4(mix(${vec(INK.space)}, ${vec(INK.star)}, step(0.60, h)*(h > 0.93 ? 0.95 : 0.45)*smoothstep(r + 0.5, r - 0.5, length(o))), 1.0); }`, { uniforms: { uDots: { value: 1 } }, with: { depthTest: false, depthWrite: false } })); m.renderOrder = -90; m.frustumCulled = false; return m }
 
-/** The ring she goes through in the second act: stones without number, lane beside lane, between the orbits of the stops. */
+/** A stone turns in its own time and about its own axis, the small ones quicker. (The Mac's list, 2026-12-23: "For 12 s not one point changes. Then: Rocks turn, engines breathe, signals pulse.") */
+const TURNS = `uniform float uT; vec3 turned(vec3 p, float i, float rate){ vec3 k = normalize(sin(vec3(i*1.7, i*2.9 + 1.0, i*4.3 + 2.0))); float a = uT*rate*(0.6 + 0.8*fract(i*0.618)); return p*cos(a) + cross(k, p)*sin(a) + k*dot(k, p)*(1.0 - cos(a)); }`
+/** The ring she goes through in the second act: stones without number, lane beside lane, between the orbits of the stops. They go round, and the inner ones overtake. */
 function dust(mid, rows, wide) {
-  const n = 5200, m = new T.InstancedMesh(rock(5), flat('dust', 'varying vec3 vN; varying float vI; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vI = float(gl_InstanceID % 7)/7.0; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }', `varying vec3 vN; varying float vI; uniform vec3 uSun; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(INK.ice)}, ${vec(INK.rock)}, step(0.5, vI)), (dot(normalize(vN), uSun) > 0.25 ? 0.52 : 0.20)*(0.6 + 0.4*vI)), 1.0); }`), n), M = new T.Object3D()
+  const n = 5200, m = new T.InstancedMesh(rock(5), flat('dust', `varying vec3 vN; varying float vI; uniform float uT; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vI = float(gl_InstanceID % 7)/7.0; vec3 p = (instanceMatrix*vec4(position, 1.0)).xyz, o = instanceMatrix[3].xyz; float r = length(vec2(${mid.toFixed(1)} - o.x, o.z)), far = asin(min(0.9, ${(2.9 * wide).toFixed(1)}/r)), a = atan(o.z, ${mid.toFixed(1)} - o.x), b = mod(a + far + uT*(9.0 + 9.0*vI)*${mid.toFixed(1)}/(r*r), 2.0*far) - far; gl_Position = projectionMatrix*viewMatrix*vec4(p - o + vec3(${mid.toFixed(1)} - r*cos(b), o.y, r*sin(b)), 1.0); }`, `varying vec3 vN; varying float vI; uniform vec3 uSun; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(INK.ice)}, ${vec(INK.rock)}, step(0.5, vI)), (dot(normalize(vN), uSun) > 0.25 ? 0.52 : 0.20)*(0.6 + 0.4*vI)), 1.0); }`), n), M = new T.Object3D()
   for (let i = 0; i < n; i++) { const lane = Math.floor(rnd(i, 61) * (rows + 3)) - 1, r = mid - (lane + 0.5 + (rnd(i, 62) - 0.5) * (0.24 + 0.36 * rnd(lane + 9, 63))) * STEP, a = (rnd(i, 64) - 0.5) * 2 * Math.asin(Math.min(0.9, 2.9 * wide / r)); M.position.set(mid - r * Math.cos(a), -95 - 60 * rnd(i, 65), r * Math.sin(a)); M.scale.setScalar(2.2 + 9 * rnd(i, 66) ** 5); M.rotation.set(rnd(i, 67) * 6, rnd(i, 68) * 6, 0); M.updateMatrix(); m.setMatrixAt(i, M.matrix) }
   m.frustumCulled = false; m.renderOrder = -40; return m
 }
@@ -30,7 +32,7 @@ function dust(mid, rows, wide) {
 /** Rock that drifts there, a little under the ways and never on one. free(x, z): how far a place is from every way and every stop. */
 function rocks(count, box, seed, free) {
   const g = new T.Group(), at = []; for (let i = 0; at.length < count && i < count * 12; i++) { const size = 5 + 40 * rnd(i, seed + 4) ** 4, x = lerp(box[0], box[1], rnd(i, seed)), z = lerp(box[2], box[3], rnd(i, seed + 1)); if (free(x, z) > 46 + size * 1.5) at.push([x, z, size, i]) }
-  const stuff = flat('rock', 'varying vec3 vN; varying float vI; attribute float ice; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vI = ice; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }', `varying vec3 vN; varying float vI; uniform vec3 uSun; void main(){ float l = dot(normalize(vN), uSun); gl_FragColor = vec4(mix(${vec(INK.space)}, vI > 0.5 ? ${vec(INK.ice)} : ${vec(INK.rock)}, l > 0.72 ? 0.80 : l > 0.15 ? 0.46 : 0.17), 1.0); }`), M = new T.Object3D()
+  const stuff = flat('rock', `varying vec3 vN; varying float vI; attribute float ice; ${TURNS} void main(){ float i = float(gl_InstanceID), rate = 0.34 - 0.20*clamp(length(instanceMatrix[0].xyz)/30.0, 0.0, 1.0); vN = normalize(mat3(instanceMatrix)*turned(normal, i, rate)); vI = ice; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(turned(position, i, rate), 1.0); }`, `varying vec3 vN; varying float vI; uniform vec3 uSun; void main(){ float l = dot(normalize(vN), uSun); gl_FragColor = vec4(mix(${vec(INK.space)}, vI > 0.5 ? ${vec(INK.ice)} : ${vec(INK.rock)}, l > 0.72 ? 0.80 : l > 0.15 ? 0.46 : 0.17), 1.0); }`), M = new T.Object3D()
   for (const k of [0, 1, 2]) { const mine = at.filter((_, i) => i % 3 === k), m = new T.InstancedMesh(rock([3, 8, 21][k]), stuff, mine.length); m.geometry.setAttribute('ice', new T.InstancedBufferAttribute(new Float32Array(mine.map((q) => rnd(q[3], 9) > 0.55 ? 1 : 0)), 1)); mine.forEach(([x, z, size, i], n) => { M.position.set(x, -60, z); M.scale.setScalar(size); M.rotation.set(rnd(i, 5) * 6, rnd(i, 6) * 6, rnd(i, 7) * 6); M.updateMatrix(); m.setMatrixAt(n, M.matrix) }); m.renderOrder = -40; m.frustumCulled = false; g.add(m) }
   return g
 }
@@ -49,12 +51,19 @@ function lines() {
 }
 const Y = -19
 
+/** Whoever waits has his engines warm: out of each comes a short flame that swells and sinks, no two alike. m: the ships they belong to, with where each is; shows: how much of each there is. */
+function fires({ engines, burns }, m, shows) {
+  const g = new T.BufferGeometry(), P = [], H = []; engines.forEach(([x, y, z, r], n) => { for (const inner of [0, 1]) for (const [tip, side] of [[0, -1], [0, 1], [1, 0]]) { P.push(x + 2, y + inner, z + side * r * (inner ? 0.55 : 1)); H.push(tip * r * (inner ? 0.55 : 1), inner, n) } })
+  g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('how', new T.Float32BufferAttribute(H, 3)); g.setAttribute('shows', shows)
+  const f = new T.InstancedMesh(g, flat('fires', 'attribute vec3 how; attribute float shows; varying float vIn, vI; uniform float uT; void main(){ vIn = how.y; vI = shows; float b = 0.5 + 0.5*sin(uT*1.25 - how.z*0.8 - float(gl_InstanceID)*1.9); gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position - vec3(how.x*(1.2 + 3.2*b), 0.0, 0.0), 1.0); }',
+    `varying float vIn, vI; void main(){ gl_FragColor = vec4(mix(${vec(INK.space)}, mix(${vec(burns[0])}, ${vec(burns[1])}, step(0.5, vIn)), vI), 1.0); }`, { with: { side: T.DoubleSide } }), m.instanceMatrix.count); f.instanceMatrix = m.instanceMatrix; f.frustumCulled = false; f.renderOrder = -11; return f
+}
 /** So many captains who have the same ship, as it is in a match: one of ../her/captains.js, or ../her/his.js. end: how it broke up. */
 function captains(ship, count, end = null) {
   const { hull } = (CAPTAINS[ship] ?? his).shapes(), g = end ? lain(hull, end) : hull.clone(), m = new T.InstancedMesh(g, flat('him', 'varying vec3 vN, vC; varying float vI; attribute float shows; void main(){ vN = normalize(mat3(instanceMatrix)*normal); vC = color; vI = shows; gl_Position = projectionMatrix*viewMatrix*instanceMatrix*vec4(position, 1.0); }',
     `varying vec3 vN, vC; varying float vI; uniform vec3 uSun; ${FLAT} void main(){ vec3 c = lined(back(vC), ${vec(INK.himEdge)}, normalize(vN), uSun, 1.0); gl_FragColor = vec4(mix(${vec(INK.space)}, c, vI), 1.0); }`, { with: { vertexColors: true, side: T.DoubleSide } }), count), O = new T.Object3D()
-  g.setAttribute('shows', new T.InstancedBufferAttribute(new Float32Array(count).fill(1), 1)); m.frustumCulled = false; m.renderOrder = -10; m.count = 0
-  return { m, stand(list) { m.count = list.length; list.forEach(({ x, z, turn, size, plain }, i) => { O.position.set(x, 0, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(size); O.updateMatrix(); m.setMatrixAt(i, O.matrix); g.attributes.shows.array[i] = plain }); m.instanceMatrix.needsUpdate = g.attributes.shows.needsUpdate = true } }
+  g.setAttribute('shows', new T.InstancedBufferAttribute(new Float32Array(count).fill(1), 1)); m.frustumCulled = false; m.renderOrder = -10; m.count = 0; if (!end) m.add(fires(CAPTAINS[ship] ?? his, m, g.attributes.shows))
+  return { m, stand(list) { m.count = list.length; for (const f of m.children) f.count = m.count; list.forEach(({ x, z, turn, size, plain }, i) => { O.position.set(x, 0, z); O.rotation.set(0, -turn, 0); O.scale.setScalar(size); O.updateMatrix(); m.setMatrixAt(i, O.matrix); g.attributes.shows.array[i] = plain }); m.instanceMatrix.needsUpdate = g.attributes.shows.needsUpdate = true } }
 }
 
 /** table.scene.lend((s) => chart(s, ...)). rows: how many stops before the end, abreast: how many lanes, act: 0 to 2. phone: a finger, and a small page. */
@@ -93,7 +102,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
   const aim = (x = eye.x, z = eye.z, reach = Math.max(1500, eye.far * 0.44)) => space.aim(cam, x, z, reach, { far: 0.3, w: W, h: H, px: 1 })
   /** free: the part of the page the chart has, in pixels: left, top, right, bottom. columns: the first and the last that have to be seen. */
   function fit(free, columns = [0, rows + 1.7]) { R.getSize(size); W = size.x; H = size.y; box = free; span = columns; eye = whole(); lands(); stale = true }
-  const put = (x, z, turn) => ship.pose(her, { x, z, turn }), moves = () => !!(goes || dive), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
+  const put = (x, z, turn, burn = null) => ship.pose(her, { x, z, turn, burn }), moves = () => !!(goes || dive), wayOf = (f, k) => { const a = f(Math.max(0, k - 0.01)), b = f(Math.min(1, k + 0.01)); return Math.atan2(b[1] - a[1], b[0] - a[0]) }
   let who = [] // where a captain waits, or lies
   const kind = ({ ship, end }) => (end ? `${ship} ${end.x} ${end.z}` : ship)
   /** Where he is on the map: across her way when he waits, and beside it when she has broken him. */
@@ -131,7 +140,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     },
     /** She lies at this stop, her bow the way everything goes there: every course begins so. */
     /** What is bolted to her: on the map she has it as she has it in a match. */
-    wears(list) { if (ship.fit(her, list)) stale = true },
+    wears(list, hull = null, of = 0) { if (ship.fit(her, list)) stale = true; if (hull !== null && ship.marks(her, hull, of)) stale = true }, // and what is left of her: her lamps, and how she hangs (../her/lives.js)
     lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes || dive) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
     /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. */
     sails(from, to, seconds, near = null) { self.now(); goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
@@ -147,12 +156,13 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     now() { if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
     frame(dt, time) {
       if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
-      if (rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more
+      if (calm && rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more. Else it goes on for as long as somebody looks: everything there is a little alive (pulse.js spares a slow machine)
       clock = time
       if (goes) {
         const q = clamp((clock - (goes.t0 ??= clock)) / goes.seconds), k = lerp(q, smooth(0, 1, q), 0.62), [x, z] = goes.f(k), a = wayOf(goes.f, k), { near } = goes; if (near && dive) comes(slowly(clamp((q - 0.12) / 0.88)), (1 - q) * goes.seconds) // she is under way from the first moment
-        put(x, z, near ? a + wrap(near.turn - a) * smooth(0.55, 1, q) : a); grows.u.uRun.value = k; if (q >= 1) goes = null // where it has led to a fight the eye stays with her, until somebody else has the stage
+        put(x, z, near ? a + wrap(near.turn - a) * smooth(0.55, 1, q) : a, smooth(0, 0.22, q) * (near ? 1 : 1 - smooth(0.62, 0.95, q))) /* her engines swell, and are down again before she is there */; grows.u.uRun.value = k; if (q >= 1) goes = null // where it has led to a fight the eye stays with her, until somebody else has the stage
       } else if (dive?.back) { const { t0, seconds, turn } = dive.back, q = clamp((clock - (dive.back.t0 ??= clock)) / seconds), k = 1 - slowly(q); put(...dive.at, turn + wrap((dive.near.turn ?? turn) - turn) * k); comes(k); if (q >= 1) lands() }
+      if (!moves() && !calm) her.at0.burn = 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
       ship.frame(cam, clock); space.render(cam); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
     },

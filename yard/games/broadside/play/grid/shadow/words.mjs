@@ -13,7 +13,7 @@ export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARD
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
   if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Cover clears it.', brief: 'Does nothing. Cover clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
   const { name, text, drilled, brief, drilledBrief, goes, short } = given.cards[plain(id)]
-  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { drilled: true }) }]
+  return [id, { name, text: K.of ? drilled : text, brief: K.of ? drilledBrief : brief, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { was: { text, brief, cost: CARDS[K.of].cost } /* what it said before it was refitted: ../board/weld.js */ }) }]
 }))
 export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain

@@ -40,7 +40,7 @@ export const CARDS = {
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
 const up = (id, more) => { CARDS[`${id}2`] = { ...CARDS[id], of: id, ...more } }
 up('fighters', { fuel: 5 })
-up('bombers', { loads: 2 })
+up('bombers', { beside: 1 }) // one space beside her they are loaded and fueled when the turn ends: no bay, no order. (Until 23 December they had two loads, and were taken 53 of 54 times. Counted against it: 6 once is worth as much as twice 4, going 6 is worth half a hull.)
 up('drones', { covers: 3 }) // so far off they take a shot meant for another ship
 up('lead', { torps: 1 }) // torpedoes that hit it this turn bring 1 more as well
 up('guard', { guards: 2 })
@@ -78,11 +78,11 @@ export const PARTS = {
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7, less: 2 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. less: so much armor her bow is short of, in a match
   magazine: { bays: [0, 3], hits: 2 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
-  bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
+  bowTugs: { cost: 2 }, // once a fight the wheel answers this turn, for so many orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
   // Six more, so that each captain has one that is like him (the lead, 2026-12-23: twelve or more over three acts). What they bring out or lay ready is no card of her deck.
-  gundeck: { bays: [1, 4] }, // a gun lies in each at the beginning of every turn, for no order. So nothing else ever goes there: that is its price
+  gundeck: { reach: 3 }, // reach: every loaded gun of hers goes off by itself at whoever is so near, and stays loaded; Fire is for whoever is further off. (Until 23 December a gun lay in both middle bays every turn. What works every turn without an order decides a match: in act 3 a deck of guns costs 6.3 a match with this and 9.5 with that, the players hand)
   plates: { armor: 1 }, // armor: so much more on both her sides, in every fight
   rack: { every: 3 }, // every so many turns a mine lies right behind her
   patrol: { ship: 'fighters', bay: 1, fuel: 1 }, // ship: it is out when a fight begins, beside that bay. fuel: every flight of hers has so much more

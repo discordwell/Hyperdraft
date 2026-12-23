@@ -164,7 +164,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Part | Does | Worth a match, in hull |
 |---|---|---|
 | Second Hangar | saves: two more ships work | 0.8 |
-| Gun Deck | gives two guns every turn | +2.0 (24 pairs, 1.0 either way) |
+| Gun Deck | every loaded gun works every turn without an order, within three spaces (since 23 December; before that it gave two guns every turn) | +2.0 (24 pairs, 1.0 either way) |
 | Ram | denies nothing, hits harder | +1.3 (36 pairs, 0.6 either way) |
 | Standing Patrol, Standing Escort | give one laying before the first turn | 0.4, -0.1 |
 | Magazine | gives two layings before the first turn, and 2 more on every torpedo | 1.5 (0.4 with 1 more; the players hand, 23 December) |

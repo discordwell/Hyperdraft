@@ -42,5 +42,5 @@ async function hand(phone, id) {
   }
   assert.deepEqual(errors, [], name); console.log(`holds  ${name}: ${sent} ships sent`); await ctx.close()
 }
-const bad = (await Promise.all([[false, 'road.vanguard'], [true, 'road.vanguard'], [false, 'match.first'], [true, 'match.first']].map(([phone, id]) => hand(phone, id).then(() => null, (e) => e.message)))).filter(Boolean)
+const bad = (await Promise.all([[false, 'road.vanguard'], [true, 'road.vanguard'], [false, 'match.first'], [true, 'match.first']].filter(([phone, id]) => `${phone ? 'finger' : 'mouse'}, ${id}`.includes(process.argv[3] ?? '')).map(([phone, id]) => hand(phone, id).then(() => null, (e) => e.message)))).filter(Boolean)
 await browser.close(); for (const q of bad) console.log(`FAILS  ${q}`); process.exitCode = bad.length ? 1 : 0

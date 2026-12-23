@@ -5,6 +5,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { cell } from '../shadow/core.mjs'
+import { shipIn } from '../shadow/ships.mjs'
 
 const here = dirname(fileURLToPath(import.meta.url)), file = resolve(process.argv[2] ?? join(here, '../shadow/index.html')), cache = join(homedir(), '.cache/ms-playwright')
 const { chromium } = createRequire(join(here, '../../../../../packages/shell/package.json'))('@playwright/test')
@@ -54,7 +56,7 @@ const CASES = {
     await page.evaluate(() => { const s = window.table.state, r = window.table.road, q = r.rules.step(window.quay(), 'sail').state; r.state = { ...q, fight: s, match: null } }); await page.waitForTimeout(300); await quiet(); await page.reload(); await page.waitForFunction(() => window.table?.state && document.querySelector('.tb-him b')); await quiet(); const again = await bars(); return !again || `opened again: ${again}`
   },
   'on a phone every order she can have lies on the screen, and a finger gives it': async () => { // (a player on the phone, 2026-12-23: "'Swing to starboard now' is wholly off the screen": four ships were out, and the part had cost 60 steel)
-    const s = { ...structuredClone(all), parts: ['telegraph', 'bowTugs'], helm: null, rung: 0, tugged: 0, dash: 0, stuck: 0, still: 0, fire: 0, aim: 0, orders: all.crew }; s.bays[0] = { what: 'gun', card: 'gun' }; s.guns = [null, 'gun', 'gun', 'gun2', 'gun', 'gun']; for (const b of [1, 2, 3, 4, 5]) { s.bays[b] = null; s.shut[b] = null } s.ships = [0, 1, 2, 3].map((i) => ({ ...s.ships[0], id: 90 + i, x: s.x - 4 + i, y: s.y + 5, bay: null }))
+    const s = { ...structuredClone(all), parts: ['telegraph', 'bowTugs'], helm: null, rung: 0, tugged: 0, dash: 0, stuck: 0, still: 0, fire: 0, aim: 0, orders: all.crew }; s.bays[0] = { what: 'gun', card: 'gun' }; s.guns = [null, 'gun', 'gun', 'gun2', 'gun', 'gun']; for (const b of [1, 2, 3, 4, 5]) { s.bays[b] = null; s.shut[b] = null } s.ships = [0, 1, 2, 3].map((i) => ({ ...s.ships[0], id: 90 + i, x: s.x - 4 + i, y: s.y + 5, bay: null })); s.hand = ['slow2', 'lead2', 'boat2', 'tender2', 'frigate2', 'guard2'].map((id, i) => ({ uid: `w${i}`, id })) // six cards with the most words
     for (const [width, height] of [[844, 390], [844, 340], [667, 375]]) {
       const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: true }); await page.goto(`file://${file}#fight`); await page.waitForFunction(() => window.table?.state, null, { timeout: 60000 })
       const begin = async () => { await page.evaluate((s) => window.table.begin(s), s); await page.waitForTimeout(250); await page.waitForFunction(() => !window.table.busy) }; await begin()
@@ -94,6 +96,13 @@ const CASES = {
     if (!(await page.evaluate(() => document.querySelector('.tag.whynot')?.innerText.trim()))) return 'the drop said nothing'
     await page.evaluate(() => window.table.menu()); await page.mouse.click(4, 270); if ((await lies(page)).menu) return 'the box stands after a press beside it'
     await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); return !(await lies(page)).menu || 'Escape opened the menu'
+  },
+  // Her Corvette stood before her own loaded gun and nothing said so: "they won that fight by moving it by accident" (a player who won act 1, 2026-12-23)
+  'a ship of hers before her loaded gun is named on Fire, and at the ship while he is pointed at': async (page) => {
+    const s = duel.now(duel.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 6); Object.assign(s.him, { face: s.face, ships: [], hand: [], still: 1 }); s.bays[4] = { card: 'gun', what: 'gun', hull: 1 }; shipIn(s, 'corvette', cell(s, 0, 3)); Object.assign(s.ships[0], { on: 'here', keep: [0, 3] })
+    await page.evaluate((s) => window.table.begin(s), duel.step(s, 'his:').state); await page.waitForFunction(() => window.table.scene.still && !document.querySelector('.tb.enters') && !window.table.busy)
+    const fire = await page.evaluate(() => document.querySelector('[data-key=fire]').innerText); if (!fire.includes('Corvette is in the way')) return `Fire says ${fire.replace(/\n/g, ' ')}`
+    await page.mouse.move(...await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.him.at), t.scene.UP) })); await page.waitForTimeout(300); return await page.evaluate(() => document.querySelector('.tag.inway')?.innerText === 'Corvette is in the way') || 'nothing at the ship'
   },
   // Three captains had her Throttle, Side Plates and Standing Patrol in their box (a player who won act 1, 2026-12-23): the places of her six bays were read for him too
   'the box of a captain and his page name his parts, and none of hers': async (page) => {
