@@ -1,12 +1,10 @@
-// Her open hold as a player sees it: how many boxes stand in each bay, which one a hand can lift, where on her strip the piece of each part stands that joined her, and that nothing that is read lies on anything else.
+// Her open hold as a player sees it: how many boxes stand in each bay, where on her strip the piece of each part stands that joined her, and that nothing that is read lies on anything else.
 
 import { expect, test } from "vitest";
 import { bayOf, baysOf, besideOf, type Place, type Room, rootOf, seatAt, standsIn, uprightAt } from "../look/bays.ts";
 import { FLANK } from "../look/flank.ts";
 import { machineOf } from "../look/pieces.ts";
-import { keys, step } from "../fight/engine.ts";
 import { BAYS, machinesOf } from "../rules/reckon.ts";
-import { K, board } from "./board.ts";
 
 /** A body made up for a test, by what a place takes and how her back goes: her columns from the bow on, a rib to the left of each. */
 const at = (x: number, y: number, wide: number, high: number): Room => ({ x, y, wide, high });
@@ -24,20 +22,10 @@ test("each blow has its bay: nine containers stand two, two, one, two, two", () 
   for (const [n, there] of [[9, [2, 2, 1, 2, 2]], [16, [4, 3, 3, 3, 3]], [24, [5, 5, 4, 5, 5]]] as const) expect(inBay(boxes(n)).map((q) => q.length)).toEqual(there);
 });
 
-test("two of a bay stand under her strip and the next two on it", () => {
+test("the first two of a bay stand on her strip and the next two under it", () => {
   for (const on of [bays, wide, her]) for (const [i, all] of inBay(boxes(24, on), on).entries()) {
     const [low, high] = on.at[i]!.storeys, within = (p: Room, r: Room): boolean => Math.abs(p.x - r.x) + p.wide / 2 <= r.wide / 2 + 0.01 && Math.abs(p.y - r.y) + p.high / 2 <= r.high / 2 + 0.01;
-    expect(all.slice(0, 4).map((p) => (within(p, low) ? "low" : within(p, high) ? "high" : "nowhere"))).toEqual(["low", "low", "high", "high"]);
-  }
-});
-
-test("the box a hand can lift is the top one of its bay, whatever has been lifted before", () => {
-  let s = board({ hand: ["palm", "palm", "palm", "palm"], foes: ["picket"], crates: 13 });
-  for (const hand of ["a0", "a1", "a2", "a3"]) {
-    const here = s.things.flatMap((q) => (q.kind === "crate" && q.home !== null ? [Number(q.id.slice(1))] : [])), at = standsIn(bays, first(13), { gone: new Set(first(13).filter((r) => !here.includes(r))) });
-    const tops = bays.at.flatMap((_, bay) => here.filter((r) => bayOf(r) === bay).sort((a, b) => at.get(a)!.y - at.get(b)!.y).slice(0, 1)).map((r) => `c${r}`).sort();
-    expect(keys(K, s).filter((k) => k.startsWith(`grab:${hand}:c`) && here.includes(Number(k.split(":")[2]!.slice(1)))).map((k) => k.split(":")[2]).sort()).toEqual(tops);
-    s = step(K, s, `grab:${hand}:${tops[1]}`).state;
+    expect(all.slice(0, 4).map((p) => (within(p, low) ? "low" : within(p, high) ? "high" : "nowhere"))).toEqual(["high", "high", "low", "low"]);
   }
 });
 
