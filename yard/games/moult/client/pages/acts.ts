@@ -1,8 +1,10 @@
-// What the opening's four pictures do, once each, as they come up: a door falls to and its lock hangs still; he goes out
-// at that door and she reaches after him; he walks up and they bow; the King's back cracks. A picture is cut into pieces
-// where it lies (`cut`, in its own measure, 2000 wide by 667), each piece moves, and at its end every one lies as it is
-// painted. Where a piece bends about the line it is cut along (a skew about `pin`), it stays joined to what it is cut from.
-// A picture painted anew needs its corners measured again.
+// What the story's pictures do, once each, as they come up. The opening's: a door falls to and its lock hangs still; he
+// goes out at that door and she reaches after him; he walks up and they bow; the King's back cracks. Then he with what he
+// bought of each beast she killed, the keys of Hasp, the King's back and his side door, and the King out of his shell. A
+// picture is cut into pieces where it lies (`cut`, in its own measure, 2000 wide and as high as it is for that), each
+// piece moves, and at its end every one lies as it is painted. One that a leaf turns to begins as the leaf bares it.
+// Where a piece bends about the line it is cut along (a skew about `pin`), it stays joined to what it is cut from. A
+// picture painted anew needs its corners measured again.
 
 export type At = readonly [x: number, y: number];
 export type Part = {
@@ -31,6 +33,13 @@ const OUT = "cubic-bezier(.2,.7,.3,1)", TO = "cubic-bezier(.5,0,.8,.5)";
 /** A walk of `n` steps: his legs pass one another as often, and he rises on each. */
 const steps = (n: number, together: string): readonly (readonly [number, string])[] => Array.from({ length: 2 * n + 1 }, (_, i) => [i / (2 * n), i % 2 === (2 * n) % 2 ? "none" : together] as const);
 
+/** Back, and over, and still: how a thing comes to hang after it was swung. */
+const settles = (how: (by: number) => string): readonly (readonly [number, string])[] => [[0, how(1)], [0.42, how(-0.5)], [0.7, how(0.22)], [1, "none"]];
+/** The flag on his tower: `at` is where it is nailed, and it blows to the side its cut lies on. */
+const flag = (cut: readonly At[], pin: At, after = 200): Part => ({ cut, pin, does: { after, ms: 1300, ease: "ease-in-out", frames: [[0, "none"], [0.22, "skewY(-8deg) scaleX(.95)"], [0.5, "skewY(6deg)"], [0.76, "skewY(-2.5deg)"], [1, "none"]] } });
+
+/** He in the lid's chair, down to its rim. */
+const SITS: readonly At[] = [[958, 130], [1072, 130], [1072, 226], [1050, 236], [1056, 250], [1064, 290], [1070, 326], [1098, 344], [1116, 372], [1060, 383], [1000, 383], [938, 374], [940, 312], [950, 272], [980, 242], [980, 226], [958, 206]];
 /** The door as the first picture has it, with its straps over the post; the lock is a piece of it. */
 const SHUT: readonly At[] = [[929, 74], [1130, 74], [1130, 286], [1141, 286], [1141, 322], [1130, 322], [1130, 621], [929, 621], [929, 517], [922, 517], [922, 480], [929, 480], [929, 177], [921, 177], [921, 145], [929, 145]];
 const LOCK: readonly At[] = [[1041, 312], [1060, 302], [1078, 302], [1098, 314], [1104, 334], [1112, 342], [1112, 402], [1102, 410], [1042, 410], [1031, 402], [1031, 342], [1040, 334]];
@@ -114,6 +123,134 @@ export const ACTS: Readonly<Record<string, Act>> = {
       { cut: [[866, 207], [927, 207], [927, 222], [900, 264], [880, 264], [880, 257], [864, 257], [864, 279], [841, 279], [838, 250], [850, 236], [850, 222]], from: [-150, 55], bares: { after: 330, ms: 340 } },
       { cut: [[917, 316], [951, 316], [953, 402], [914, 402]], pin: [933, 316], does: { after: 420, ms: 1000, ease: "ease-in-out", frames: [[0, "none"], [0.2, "rotate(9deg)"], [0.45, "rotate(-7deg)"], [0.68, "rotate(4deg)"], [0.86, "rotate(-2deg)"], [1, "none"]] } },
       { cut: [[1612, 406], [1700, 416], [1800, 440], [1900, 450], [1998, 520], [1998, 612], [1946, 640], [1928, 634], [1880, 590], [1830, 552], [1740, 512], [1680, 500], [1612, 474]], pin: [1613, 440], does: { after: 380, ms: 700, ease: "ease-out", frames: [[0, "none"], [0.28, "skewY(-9deg)"], [0.6, "skewY(3deg)"], [1, "none"]] } },
+    ],
+  },
+
+  // ---- into Hasp: he with what he bought ----
+  // He tips it by the horn, and its wing case comes up.
+  "scene/loy-stag": {
+    heard: [[260, "reach"], [420, "door"]],
+    under: [],
+    parts: [
+      { cut: [[1358, 366], [1360, 350], [1382, 320], [1420, 291], [1470, 267], [1540, 250], [1600, 249], [1652, 261], [1688, 291], [1694, 309], [1676, 313], [1620, 339], [1560, 363], [1516, 384], [1470, 386], [1400, 396], [1385, 380]], pin: [1385, 380], does: { after: 260, ms: 620, ease: OUT, frames: [[0, "rotate(21deg)"], [0.62, "rotate(-5deg)"], [1, "none"]] } },
+      { cut: [[758, 246], [755, 150], [800, 145], [862, 150], [868, 200], [850, 220], [845, 250], [825, 262], [800, 268], [790, 270], [765, 252]], pin: [780, 262], does: { after: 200, ms: 520, ease: "ease-in-out", frames: ["rotate(-11deg)", [0.75, "rotate(2deg)"], "none"] } },
+      flag(box(1630, 122, 1869, 196), [1870, 158]),
+    ],
+  },
+  // He puts his head in to see how much room there is.
+  "scene/loy-wallfish": {
+    heard: [[300, "reach"], [640, "reach"]],
+    under: [],
+    parts: [
+      { cut: [[655, 578], [640, 500], [650, 330], [690, 180], [790, 110], [920, 70], [1040, 70], [1040, 180], [1060, 200], [1100, 192], [1124, 200], [1106, 212], [1080, 240], [1068, 262], [1052, 300], [1000, 325], [960, 400], [960, 578]], pin: [800, 578], does: { after: 240, ms: 620, ease: OUT, frames: ["skewX(8deg)", [0.68, "skewX(-1.6deg)"], "none"] } },
+      flag(box(1804, 38, 1985, 138), [1803, 85]),
+    ],
+  },
+  // He holds the wings up to himself, and they swing.
+  "scene/loy-hornet": {
+    heard: [[200, "reach"], [560, "reach"]],
+    under: [],
+    parts: [
+      { cut: [[962, 262], [974, 252], [1006, 252], [1026, 300], [1040, 350], [1048, 400], [1054, 450], [1062, 560], [1054, 572], [1044, 580], [1040, 640], [992, 670], [978, 664], [944, 550], [936, 470], [938, 400], [944, 350], [952, 300]], pin: [987, 240], does: { after: 160, ms: 1200, ease: "ease-in-out", frames: settles((by) => `rotate(${-15 * by}deg)`) } },
+      { cut: [[556, 236], [570, 230], [584, 240], [588, 290], [582, 360], [578, 430], [572, 486], [560, 490], [530, 546], [500, 584], [474, 588], [418, 670], [400, 668], [390, 630], [394, 580], [408, 520], [428, 450], [450, 386], [488, 285], [520, 280], [540, 262]], pin: [572, 212], does: { after: 160, ms: 1300, ease: "ease-in-out", frames: settles((by) => `rotate(${11 * by}deg)`) } },
+      { cut: [[740, 100], [742, 60], [780, 30], [830, 40], [856, 70], [842, 95], [835, 130], [815, 147], [806, 156], [794, 160], [776, 152], [752, 136], [755, 118]], pin: [775, 148], does: { after: 260, ms: 560, ease: "ease-in-out", frames: ["rotate(-13deg)", [0.75, "rotate(2deg)"], "none"] } },
+      flag(box(1640, 48, 1858, 150), [1858, 90]),
+    ],
+  },
+  // The Ninth's door swings wide, and he stands further off.
+  "scene/loy-nine": {
+    heard: [[480, "lock"], [560, "door"], [770, "step"]],
+    under: [{ cut: box(893, 574, 990, 624), from: [-98, 0] }, { cut: box(988, 574, 1088, 624), from: [-194, 0] }],
+    parts: [
+      { cut: [[906, 58], [945, 60], [1080, 128], [1083, 145], [1083, 233], [1068, 235], [1068, 270], [1083, 272], [1083, 468], [1068, 470], [1068, 508], [1083, 510], [1083, 585], [1068, 587], [1000, 606], [945, 624], [898, 624]], pin: [1083, 340], does: { after: 520, ms: 560, ease: OUT, frames: ["perspective(1500u) rotateY(82deg)", [0.66, "perspective(1500u) rotateY(-9deg)"], "none"] } },
+      { cut: [[640, 120], [780, 120], [780, 592], [640, 592]], pin: [710, 590], does: { after: 580, ms: 640, ease: "ease-in-out", frames: ["skewX(-4deg)", [0.5, "skewX(4deg)"], "none"] } },
+      flag(box(1605, 34, 1833, 146), [1834, 80], 480),
+    ],
+  },
+  // The shell he had made into a chair with a lid: it comes up, and he sits up in it.
+  "scene/loy-robber": {
+    heard: [[560, "door"], [860, "lock"]],
+    under: [{ cut: box(800, 58, 990, 136), from: [190, 0] }, ...[938, 982, 1026].map((x): Part => ({ cut: box(x, 310, x + 46, 390), from: [896 - x, 0] })), { cut: [[1068, 334], [1116, 334], [1116, 366], [1068, 376]], from: [-190, -12] }],
+    parts: [
+      {
+        hole: SITS, within: [[900, 60], [1180, 60], [1150, 350], [1114, 372], [1060, 383], [1000, 383], [942, 374], [860, 356]],
+        parts: [{ cut: SITS, does: { after: 640, ms: 460, ease: OUT, frames: [goes(0, 250), "none"] } }],
+      },
+      { cut: [[768, 385], [756, 330], [756, 230], [776, 180], [794, 154], [814, 133], [842, 115], [884, 95], [932, 83], [966, 88], [982, 108], [960, 140], [945, 185], [940, 215], [905, 250], [893, 316], [850, 320], [825, 332], [821, 352], [825, 375]], pin: [822, 356], does: { after: 520, ms: 600, ease: OUT, frames: ["rotate(58deg)", [0.62, "rotate(-5deg)"], "none"] } },
+      flag(box(1701, 140, 1935, 222), [1700, 180], 480),
+    ],
+  },
+  // His head comes up out of the beast's collar.
+  "scene/loy-victualler": {
+    heard: [[540, "reach"], [800, "step"]],
+    under: [{ cut: [[1032, 181], [1080, 181], [1079, 190], [1066, 196], [1050, 193], [1036, 186]], from: [-711, 25] }],
+    parts: [
+      {
+        hole: [[995, 40], [1130, 40], [1130, 172], [1082, 172], [1078, 190], [1070, 196], [1050, 192], [1036, 184], [1030, 172], [995, 150]], within: [[950, 0], [1180, 0], [1180, 198], [1097, 198], [1084, 182], [1078, 190], [1070, 196], [1050, 192], [1036, 184], [1028, 175], [1008, 196], [950, 200]],
+        parts: [{ cut: [[995, 40], [1130, 40], [1130, 172], [1082, 172], [1078, 190], [1070, 196], [1050, 192], [1036, 184], [1030, 172], [995, 150]], does: { after: 500, ms: 560, ease: OUT, frames: [goes(0, 150), [0.7, goes(0, -7)], "none"] } }],
+      },
+      flag(box(1767, 22, 1985, 126), [1766, 75], 480),
+    ],
+  },
+  // She holds the key out, and the rest of them swing at her belt.
+  "scene/hasp": {
+    heard: [[260, "reach"], [420, "lock"]],
+    under: [{ cut: box(1842, 388, 1900, 432), from: [-50, 60] }, { cut: box(1828, 430, 1902, 512), from: [-44, 66] }],
+    parts: [
+      { cut: [[1684, 288], [1778, 284], [1778, 312], [1800, 328], [1814, 322], [1824, 350], [1816, 364], [1800, 370], [1760, 358], [1735, 348], [1684, 332]], pin: [1808, 346], does: { after: 260, ms: 560, ease: OUT, frames: ["rotate(-40deg)", [0.68, "rotate(5deg)"], "none"] } },
+      { cut: [[1864, 390], [1880, 390], [1898, 408], [1897, 430], [1903, 484], [1896, 492], [1874, 511], [1848, 501], [1828, 474], [1842, 432], [1846, 404]], pin: [1872, 388], does: { after: 300, ms: 1100, ease: "ease-in-out", frames: settles((by) => `rotate(${11 * by}deg)`) } },
+    ],
+  },
+
+  // ---- to the King ----
+  // She walks in at the edge of the leaf, and his feelers turn.
+  "scene/acres": {
+    heard: [[260, "step"], [450, "step"], [640, "step"]],
+    under: [{ cut: box(46, 636, 112, 666), from: [68, 0] }, { cut: box(190, 632, 252, 666), from: [-64, 0] }],
+    parts: [
+      {
+        hole: [[40, 350], [300, 350], [300, 572], [206, 574], [209, 605], [214, 629], [252, 628], [252, 666], [190, 666], [190, 632], [112, 632], [112, 666], [46, 666], [40, 560]], does: { after: 60, ms: 720, ease: "cubic-bezier(.3,.3,.4,1)", frames: [goes(-310), "none"] },
+        parts: [{
+          does: { after: 60, ms: 720, ease: "ease-in-out", frames: steps(3, goes(0, -5)) },
+          parts: [
+            { cut: [[84, 560], [128, 594], [112, 610], [88, 640], [98, 650], [109, 658], [107, 665], [72, 663], [48, 651], [48, 640], [66, 600]], pin: [115, 540], does: { after: 60, ms: 720, ease: "ease-in-out", frames: steps(3, "rotate(-30deg)") } },
+            { cut: [[156, 580], [206, 565], [212, 630], [226, 637], [236, 632], [252, 632], [250, 640], [236, 655], [213, 661], [194, 664], [192, 640], [160, 602]], pin: [180, 550], does: { after: 60, ms: 720, ease: "ease-in-out", frames: steps(3, "rotate(26deg)") } },
+            { cut: [[40, 350], [300, 350], [300, 572], [206, 572], [204, 568], [160, 588], [140, 574], [128, 596], [108, 608], [84, 580], [40, 560]] },
+          ],
+        }],
+      },
+      { cut: [[1702, 456], [1760, 456], [1850, 480], [1920, 510], [1985, 600], [1960, 606], [1945, 640], [1934, 640], [1900, 582], [1820, 542], [1740, 512], [1702, 478]], pin: [1703, 462], does: { after: 420, ms: 1000, ease: "ease-in-out", frames: [[0, "none"], [0.3, "skewY(-8deg)"], [0.62, "skewY(3deg)"], [1, "none"]] } },
+    ],
+  },
+  // The last bar comes off, and the door stands open by a hand.
+  "scene/door": {
+    heard: [[500, "stone"], [690, "lock"], [780, "door"]],
+    under: [],
+    parts: [
+      { cut: [[1130, 536], [1484, 536], [1484, 578], [1452, 578], [1452, 577], [1160, 577], [1160, 580], [1130, 578]], pin: [1300, 560], does: { after: 320, ms: 420, ease: "linear", frames: [[0, "translate(0u, -150u) rotate(-7deg)"], [0.5, "translate(0u, 0u) rotate(1.5deg)"], [0.72, "translate(0u, -13u) rotate(-1deg)"], [1, "none"]] } },
+      {
+        hole: [[1597, 655], [1597, 210], [1640, 135], [1690, 104], [1740, 93], [1790, 100], [1826, 140], [1844, 200], [1844, 655], [1822, 660]], within: [[1597, 662], [1597, 210], [1640, 135], [1690, 104], [1740, 93], [1800, 96], [1850, 140], [1880, 200], [1890, 260], [1890, 652], [1845, 652], [1822, 662]],
+        parts: [{ cut: [[1597, 655], [1597, 210], [1640, 135], [1690, 104], [1740, 93], [1790, 100], [1826, 140], [1844, 200], [1844, 655], [1822, 660]], pin: [1597, 652], does: { after: 700, ms: 520, ease: OUT, frames: ["scaleX(1.2)", [0.8, "scaleX(1)"], [0.9, "scaleX(1.012)"], "none"] } }],
+      },
+    ],
+  },
+  // He walks out of the empty shell; and what was in it breathes.
+  "scene/king-out": {
+    heard: [[480, "step"], [710, "step"], [940, "step"]],
+    under: [],
+    parts: [
+      { cut: [[1100, 255], [1614, 255], [1614, 594], [1130, 594], [1112, 550], [1100, 540]], pin: [1360, 596], does: { after: 580, ms: 1500, ease: "ease-in-out", frames: [[0, "none"], [0.4, "scale(1.006, 1.035)"], [1, "none"]] } },
+      {
+        hole: [[870, 250], [1098, 250], [1098, 548], [1108, 552], [1108, 593], [870, 593]], does: { after: 340, ms: 720, ease: "cubic-bezier(.3,.3,.4,1)", frames: [goes(-190), "none"] },
+        parts: [{
+          does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, goes(0, -5)) },
+          parts: [
+            { cut: [[916, 495], [960, 520], [930, 548], [924, 580], [932, 593], [872, 593], [872, 560], [900, 540]], pin: [945, 490], does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, "rotate(-32deg)") } },
+            { cut: [[1010, 505], [1052, 505], [1060, 560], [1108, 570], [1108, 593], [1042, 593], [1036, 560], [1012, 530]], pin: [1025, 490], does: { after: 340, ms: 720, ease: "ease-in-out", frames: steps(3, "rotate(28deg)") } },
+            { cut: [[890, 250], [1098, 250], [1098, 480], [1052, 480], [1052, 510], [1008, 512], [985, 492], [960, 522], [914, 498], [890, 480]] },
+          ],
+        }],
+      },
     ],
   },
 };
