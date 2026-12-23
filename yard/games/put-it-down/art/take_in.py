@@ -8,12 +8,14 @@
 A sheet stands on one flat ground (tools/art/codex_image.py matte takes it away); what stands apart on it is cut apart, from left to right,
 and named in that order. `--tall`: how high each stands on a board of 934 px; it is kept at twice that. `--scale`: how high the tallest
 stands, the others as they were painted beside him. `--hands`: where each holds on, as a share of his width and of his height over his feet (- for one who does not).
+`--without`: what was painted there and nobody asked for (a lost shoe, a wire), as boxes x,y,x,y
+or shapes of more corners, in shares of the sheet; it goes first.
 """
 import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 TOOL = HERE.parents[2] / "tools/art/codex_image.py"
@@ -56,6 +58,7 @@ def main():
     p.add_argument("--tall")
     p.add_argument("--scale", type=int)
     p.add_argument("--hands")
+    p.add_argument("--without")
     p.add_argument("--whole", action="store_true")
     p.add_argument("--wide", type=int, default=1920)
     a = p.parse_args()
@@ -67,8 +70,14 @@ def main():
     base, _, poses = a.names.partition(":")
     poses = poses.split(",") if poses else [""]
     with tempfile.TemporaryDirectory() as tmp:
-        cut = Path(tmp) / "cut.png"
-        subprocess.run([sys.executable, str(TOOL), "matte", a.sheet, str(cut), "--key", "auto"], check=True, stdout=subprocess.DEVNULL)
+        cut, sheet = Path(tmp) / "cut.png", Path(tmp) / "sheet.png"
+        im = Image.open(a.sheet).convert("RGB")
+        for shape in a.without.split("/") if a.without else []:
+            n = [float(x) for x in shape.split(",")]
+            at = [(x * im.width, y * im.height) for x, y in zip(n[::2], n[1::2])]
+            (ImageDraw.Draw(im).rectangle if len(at) == 2 else ImageDraw.Draw(im).polygon)(at, fill=im.getpixel((3, 3)))
+        im.save(sheet)
+        subprocess.run([sys.executable, str(TOOL), "matte", str(sheet), str(cut), "--key", "auto"], check=True, stdout=subprocess.DEVNULL)
         im = Image.open(cut).convert("RGBA")
     alpha = np.asarray(im)[..., 3]
     kept = HERE / "sizes.json"

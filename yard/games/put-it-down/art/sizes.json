@@ -64,12 +64,45 @@
   "w": 93,
   "h": 76
  },
+ "foe.girl.sits": {
+  "w": 52,
+  "h": 106,
+  "low": 36
+ },
+ "foe.girl.slides": {
+  "w": 103,
+  "h": 116
+ },
+ "foe.girl.stands": {
+  "w": 46,
+  "h": 128
+ },
+ "foe.keeper.climbs": {
+  "w": 122,
+  "h": 190,
+  "hand": [
+   103,
+   64
+  ]
+ },
+ "foe.keeper.hangs": {
+  "w": 119,
+  "h": 207,
+  "hand": [
+   61,
+   201
+  ]
+ },
  "foe.keeper.slides": {
   "w": 186,
   "h": 158
  },
  "foe.keeper.stands": {
   "w": 98,
+  "h": 194
+ },
+ "foe.keeper.stands.waits": {
+  "w": 76,
   "h": 194
  },
  "foe.keeper.tugs": {
@@ -139,12 +172,32 @@
   "w": 93,
   "h": 192
  },
+ "foe.widow.climbs": {
+  "w": 82,
+  "h": 193,
+  "hand": [
+   70,
+   55
+  ]
+ },
+ "foe.widow.hangs": {
+  "w": 36,
+  "h": 200,
+  "hand": [
+   18,
+   197
+  ]
+ },
  "foe.widow.slides": {
   "w": 105,
   "h": 150
  },
  "foe.widow.stands": {
   "w": 64,
+  "h": 192
+ },
+ "foe.widow.stands.waits": {
+  "w": 63,
   "h": 192
  },
  "foe.widow.walks": {
@@ -215,6 +268,14 @@
    184
   ]
  },
+ "relic.bowl": {
+  "w": 75,
+  "h": 68
+ },
+ "relic.cake": {
+  "w": 99,
+  "h": 112
+ },
  "relic.ladder": {
   "w": 84,
   "h": 94
@@ -222,6 +283,10 @@
  "relic.sewing": {
   "w": 81,
   "h": 66
+ },
+ "relic.skate": {
+  "w": 92,
+  "h": 31
  },
  "relic.thermos": {
   "w": 26,

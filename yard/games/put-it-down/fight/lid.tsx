@@ -31,7 +31,14 @@ export function Skateboard({ at, long }: { readonly at: End; readonly long: numb
   );
 }
 
-/** The bowl: its water stands level, however the piano leans, which no picture of it can, so here it is always drawn. ../client/moving.ts turns it (`data-water`) as the piano goes. */
+/** The bowl: its water stands level, however the piano leans. ../client/moving.ts turns it (`data-water`) as the piano goes. Painted, its water is a picture of its own (../art/bowl.py) behind the glass's edge. */
+const PaintedBowl = ({ glass, water, leans, ...at }: { readonly glass: string; readonly water: string; readonly leans: number; readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => (
+  <svg {...at} viewBox="0 0 150 136" preserveAspectRatio="none">
+    <clipPath id="pid-glass"><path d="M35 14H115A69 69 0 0 1 112 122Q75 126 38 122A69 69 0 0 1 35 14Z" /></clipPath>
+    <image href={glass} width={150} height={136} />
+    <g clipPath="url(#pid-glass)"><g data-water="" style={{ transformOrigin: "75px 70px", transform: `rotate(${-leans}deg)` }}><image href={water} width={150} height={136} /></g></g>
+  </svg>
+);
 const Bowl = ({ leans }: { readonly leans: number }) => (
   <g>
     <clipPath id="pid-bowl"><path d="M22 14Q2 34 4 58Q8 92 50 98Q92 92 96 58Q98 34 78 14Z" /></clipPath>
@@ -60,13 +67,14 @@ const bears = (k: number): string => ((n, s) => (n < 3 ? "none" : `translateX(${
 
 /** `falls`: the cake slides off, by what is held now or when the turn ends. */
 export function Things({ lid, long, leans, k, falls }: { readonly lid: readonly string[]; readonly long: number; readonly leans: number; readonly k: number; readonly falls: boolean }) {
+  const water = whole("relic.bowl.water");
   return (
     <>
       {standing(lid, long).map(({ id, url, left, w, h }) => {
         return (
           <g key={id} data-thing={id} style={{ transformBox: "fill-box", transformOrigin: "50% 100%", ...(id === "cake" ? { transform: bears(k), transition: "transform 160ms ease-out" } : {}) }}>
             <ellipse cx={left + w / 2} cy={-BACK - 1} rx={w * 0.52} ry={5} fill={INK.lacquer} opacity={0.35} />
-            {url !== null && id !== "bowl" ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
+            {url !== null && id !== "bowl" ? <image href={url} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" && url !== null && water !== null ? <PaintedBowl glass={url} water={water} leans={leans} x={left} y={-BACK - h} width={w} height={h} /> : id === "bowl" ? <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none"><Bowl leans={leans} /></svg> : <svg x={left} y={-BACK - h} width={w} height={h} viewBox="0 0 100 100" preserveAspectRatio="none" dangerouslySetInnerHTML={{ __html: shapeOf(`relic/${id}`) }} />}
             {id === "cake" && falls && <g data-cake-falls="" transform={`translate(${left + w / 2} ${-BACK - h - 36})`}><rect x={-62} width={124} height={28} rx={8} fill="var(--hot)" /><text className="display" y={20} textAnchor="middle" fontSize={18} fill={INK.ivory}>SLIDES OFF</text></g>}
           </g>
         );
