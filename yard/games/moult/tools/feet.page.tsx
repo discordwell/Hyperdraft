@@ -7,9 +7,8 @@ import type { CardFace } from "../../../packages/shell/src/game.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { game } from "../content/index.ts";
 import { cardFace, upgradesOf } from "../client/pack.tsx";
-import { FACE, Face } from "../client/pages/face.tsx";
 
-type Size = { readonly w: number; readonly h: number; readonly hand?: boolean };
+type Size = { readonly w: number; readonly h: number };
 export type Foot = { readonly card: string; readonly at: string; /** The least air between the words and the mark, in px of the card; null where the mark is not drawn. */ readonly air: number | null; readonly px: number; /** How much of its picture's window the words left it. */ readonly art: string; readonly cut: boolean; /** The air between its name and the card's right edge, px of the card. */ readonly side: number };
 
 type Fiber = { readonly type: unknown; readonly memoizedProps: { readonly value?: unknown } | null; readonly child: Fiber | null; readonly sibling: Fiber | null };
@@ -35,13 +34,13 @@ function mark(card: HTMLElement): DOMRect | null {
 }
 
 /** Lays these cards out at one size, plain, and leaves them there to be looked at. */
-export async function show(ids: readonly string[], { w, h, hand }: Size, gap = 8, cols = 10): Promise<void> {
+export async function show(ids: readonly string[], { w, h }: Size, gap = 8, cols = 10): Promise<void> {
   document.getElementById("shown")?.remove();
   const at = document.createElement("div");
   at.id = "shown";
   at.style.cssText = "position:fixed;inset:0;z-index:99999;background:#e8ebe5";
   document.body.append(at);
-  const all = <>{ids.flatMap((id) => cardFace(id) ?? []).map((f, i) => <span key={i} className={hand === true ? "" : "m-face"} style={{ position: "absolute", left: 14 + (i % cols) * (w + gap), top: 14 + Math.floor(i / cols) * (h + gap + 6), width: w, height: h }}><span><Card face={f} w={w} h={h} tips textLeast={hand === true ? 13 : 14} kindWord={hand !== true} /></span></span>)}</>;
+  const all = <>{ids.flatMap((id) => cardFace(id) ?? []).map((f, i) => <span key={i} style={{ position: "absolute", left: 14 + (i % cols) * (w + gap), top: 14 + Math.floor(i / cols) * (h + gap + 6), width: w, height: h }}><Card face={f} w={w} h={h} tips textLeast={13} /></span>)}</>;
   createRoot(at).render(given().reduceRight((inner: ReactNode, [Of, value]) => <Of.Provider value={value}>{inner}</Of.Provider>, all));
   await frames(6);
 }
@@ -52,8 +51,8 @@ export async function measure(sizes: readonly Size[]): Promise<Foot[]> {
   at.style.cssText = "position:absolute;left:0;top:0;z-index:99999;background:#fff";
   document.body.append(at);
   const root = createRoot(at);
-  for (const { w, h, hand } of sizes) {
-    const all = <>{faces.map((f, i) => <span key={i} style={{ position: "absolute", left: (i % 14) * (w + 8), top: Math.floor(i / 14) * (h + 8), width: w, height: h }}>{hand === true ? <Card face={f} w={w} h={h} tips textLeast={14} /> : <Face face={f} scale={w / FACE.w} laid={w} />}</span>)}</>;
+  for (const { w, h } of sizes) {
+    const all = <>{faces.map((f, i) => <span key={i} style={{ position: "absolute", left: (i % 14) * (w + 8), top: Math.floor(i / 14) * (h + 8), width: w, height: h }}><Card face={f} w={w} h={h} tips textLeast={14} /></span>)}</>;
     root.render(wrap.reduceRight((inner: ReactNode, [Of, value]) => <Of.Provider value={value}>{inner}</Of.Provider>, all));
     await frames(6);
     for (const card of at.querySelectorAll<HTMLElement>("[data-card]")) {
@@ -64,7 +63,7 @@ export async function measure(sizes: readonly Size[]): Promise<Foot[]> {
       const name = card.querySelector("[data-card-name]"), title = name?.textContent ?? "", named = document.createRange();
       if (name !== null) named.selectNodeContents(name);
       const side = card.getBoundingClientRect().right - Math.max(...[...named.getClientRects()].map((r) => r.right));
-      out.push({ card: title, at: `${w}x${Math.round(h)}${hand === true ? " hand" : ""}`, air: over === null ? null : Math.round(over * 10) / 10, px: Number.parseFloat(getComputedStyle(text).fontSize), side: Math.round(side * 10) / 10, art: text.dataset["fitArt"] ?? "", cut: lines.some((r) => r.bottom > box.bottom + 0.5 || r.top < box.top - 0.5) });
+      out.push({ card: title, at: `${w}x${Math.round(h)}`, air: over === null ? null : Math.round(over * 10) / 10, px: Number.parseFloat(getComputedStyle(text).fontSize), side: Math.round(side * 10) / 10, art: text.dataset["fitArt"] ?? "", cut: lines.some((r) => r.bottom > box.bottom + 0.5 || r.top < box.top - 0.5) });
     }
   }
   root.unmount();
