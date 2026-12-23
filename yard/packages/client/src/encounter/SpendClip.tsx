@@ -26,7 +26,6 @@ import { skin } from "../shared/theme/skin.ts";
 import { CARD_SYMBOL, words } from "../shared/theme/symbols.ts";
 import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Art } from "../shared/ui/Art.tsx";
-import { Fact } from "../run/parts.tsx";
 import { ActionButton, UiButton } from "../shared/ui/Button.tsx";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
@@ -370,17 +369,10 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
       <PaysNow m={m} reduced={reduced} />
     </>
   );
-  const gone = goneNow(m, closes);
-  const asks = Math.max(20, 26 * u);
   const question = asking && (
-    // Nothing spent, and what becomes of the hand: beside BACK and END ANYWAY, that is the whole question.
-    <span data-end-turn-ask="true" role="group" aria-label={`End without spending? Your hand is ${gone > 0 ? "gone for good" : "discarded"}.`} style={{ flexBasis: "100%", display: "inline-flex", alignItems: "center", gap: 14 * u }}>
-      <Fact sym="spend" n={0} tone="hot" size={asks} tip={{ page: "t:spend", title: "End without spending?", line: "You have spent no card on the case this turn." }} />
-      {gone > 0 ? (
-        <Fact sym="hatchet" n={gone} tone="hot" size={asks} tip={{ page: "t:deals", title: "Your hand is gone for good", line: "Every card you'd throw away as your turn ends is out of your deck for good." }} />
-      ) : (
-        <Fact sym="discard" n={m.hand.filter((h) => !h.staged).length} size={asks} tip={{ page: "t:discard-pile", title: "Your hand is discarded", line: "The cards left in your hand go to your discard pile, and come back when your draw pile runs out." }} />
-      )}
+    // Asked in his first fight only (endturn.ts): a lesson, so it is said in words.
+    <span data-end-turn-ask="true" data-words="prompt" className="small" style={{ flexBasis: "100%", fontFamily: "var(--font-body)" }}>
+      <Words text={goneNow(m, closes) > 0 ? "End without spending? Your hand is gone for good." : "End without spending? Your hand is discarded."} />
     </span>
   );
   const status = snap.status !== null && (
