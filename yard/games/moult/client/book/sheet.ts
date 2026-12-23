@@ -39,6 +39,8 @@ export function bookCss(b: Book): string {
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-end-deck, .m-out, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
   const SLIP = ".m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
+  /** The one way on of a page. */
+  const MAIN = ".m-way.m-main, .m-told nav > button:last-child, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
@@ -70,6 +72,9 @@ button { border-radius: 0; box-shadow: none !important; }
 .m-counter > button:first-child { border-image: ${line} !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
+${MAIN} { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; }
+${MAIN.split(", ").map((s) => `${s}:hover:not(:disabled)`).join(", ")} { background: ${b.initial.skill}; color: ${INK.flake}; border-image: ${panelOver}; }
+.m-many { background: ${INK.flake} ${at(b.vellum)}; border-image: ${line}; }
 button[data-control="end-turn"]:hover:not(:disabled), button[data-control="moult"]:hover:not(:disabled), button[data-control="undo"]:hover:not(:disabled) { border-image: ${panelOver}; }
 button[data-control="end-turn"]::first-letter, button[data-control="undo"] > span::first-letter { text-transform: uppercase; }
 button[data-control="undo"] > span { display: block; }
@@ -77,6 +82,8 @@ button[data-control="moult"]:disabled { background: none; color: ${ink}; border-
 button[data-control="moult"] { text-transform: none; }
 
 .tip { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink} !important; border: none !important; border-radius: 0; box-shadow: none !important; border-image: ${line} !important; }
+/* A gloss begins with the rubricator's mark. */
+.tip .display[style*="fs-lg"]::before { content: ""; display: inline-block; width: .62em; height: .74em; margin-right: .3em; background: ${url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 13.4 16"><path d="M7 1.2C2.8 1.2 .6 3.4 .6 6.5S2.8 11.8 7 11.8Z" fill="${b.initial.attack}"/><path d="M6.6 1.5H13M7 1.5V15.6M10.6 1.5V15.6" fill="none" stroke="${b.initial.attack}" stroke-width="1.5"/></svg>`)} no-repeat 50% / contain; }
 .keycap { border-radius: 0; background: ${INK.hollow}; color: ${ink}; box-shadow: none; }
 
 /* The head of the leaf. */
@@ -86,13 +93,15 @@ button[data-control="moult"] { text-transform: none; }
 [data-held] { border: none !important; border-radius: 0 !important; overflow: visible !important; }
 
 /* A page's name begins with a painted letter. */
-.m-page h1::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
+.m-page h1::first-letter, [data-region^="drawer-"] h2::first-letter { background: ${b.initial.skill}; color: ${lit}; padding: .02em .13em .06em; margin-right: .08em; box-shadow: inset 0 0 0 .035em ${ink}, inset 0 0 0 .075em ${gold}; }
 /* A card is a small leaf: its cost a painted initial, its miniature in a frame, and as much gold as it is rare. */
 .card.card.card { --head: none; --from: 0px; }
 .card.card.card::before, .card.card.card > div::before { display: none; }
 .card.card::after { border-image: ${leaf}; box-shadow: none; }
 .card.card[data-selected="true"]::after { border-image: ${frame([[ink, 1.8], [lit, 1.4], [gold, 4], [ink, 1.6]], 5)}; }
 .card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 0 3px 1px !important; gap: 7px !important; color: ${ink}; }
+.card.card.card .card-bar:not(:has(.card-cost)) { padding-left: 7px !important; }
+.card[data-card-spine] .display[style*="text-wrap"] { font-size: 16px !important; }
 .card .card-bar .display, .card .card-bar[style*="wrap"] > .display:not(.card-cost) { font-weight: 700; color: ${ink}; }
 .card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
 .card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
@@ -109,6 +118,7 @@ button[data-control="moult"] { text-transform: none; }
 ${kinds}
 
 /* Captions: a figure's numbers are written under its miniature, on the vellum. */
+[data-form="phone"] [data-region="fight"] [data-plate-of] { translate: 0 5px; }
 .plate { background: none; border: none; border-radius: 0; }
 [data-plate-of] .display { background: none !important; }
 [data-plate-of] .display span { opacity: 1 !important; }

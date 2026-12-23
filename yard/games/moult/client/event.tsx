@@ -96,7 +96,7 @@ export function Event(props: Props) {
   const phone = onPhone(props.box), u = unitOf(props.box), scale = phone ? 0.5 : 0.6 * u;
   return (
     <Page {...props} region="event" className="m-event">
-      <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} />
+      <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} under={50} />
       <Heading line={<>{whoLine(at)}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">
         {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} phone={phone} />)}

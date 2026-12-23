@@ -88,7 +88,7 @@ export function After(props: Props) {
   const did = (xs: readonly Told[], paid: boolean): ReactNode => xs.map((x) => <Did key={x.done} of={x} paid={paid} purse={purse} scale={scale} phone={phone} />);
   return (
     <Page {...props} region="came" className="m-event m-came">
-      <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} />
+      <Beside box={props.box} act={actNow(props.model)} picture={`event/${at.id}`} figures={figureIn(at)} from={1196} fromPhone={592} under={50} />
       <Heading line={who === null && at.after === null ? undefined : <>{who}{at.after !== null && <span data-words="story">{at.after}</span>}</>}>{at.name}</Heading>
       <section className="m-done" data-still={still ? "" : undefined}>
         <b>{at.label}</b>

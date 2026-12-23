@@ -63,7 +63,7 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   return (
     <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
       <style>{WORDS_CSS}</style>
-      <Picture key={picture} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={{ x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 50 : 92) : bare ? 76 : 236) * u }} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} />
+      <Picture key={picture} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={{ x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 50 : 92) : bare ? 76 : 236) * u }} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} whole />
       <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined}>
         {!bare && <div key={`${picture} ${said[0]!.text}`}>{said.map((l, i) => (
           <p key={i} data-words="story">{both && <b>{l.by ?? "You"}</b>}{l.text}</p>

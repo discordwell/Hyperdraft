@@ -19,7 +19,7 @@ import { BAR_H } from "../table.tsx";
 import { Bar } from "./bar.tsx";
 import type { Stands } from "./figures.tsx";
 import { Figures } from "./figures.tsx";
-import { PAINTED, PLATES } from "./pictures.ts";
+import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 export type Props = ViewProps<Shape>;
 type Box = Props["box"];
@@ -55,16 +55,24 @@ export const inAct = (page: string, m: Model): string => `page/${page}-${actNow(
 export const pictureOf = (key: string): string | undefined => PLATES[key];
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+/** How wide the frame of whoever stands alone is for its height. */
+const STAGE = 1.5;
+/** A frame round a picture `shape` times as wide as it is high, as large as `room` holds and in the middle of it. */
+const hugged = (room: Rect, shape: number, edge: number): Rect => {
+  const h = Math.min(room.h, (room.w - 2 * edge) / shape + 2 * edge), w = (h - 2 * edge) * shape + 2 * edge;
+  return { x: room.x + (room.w - w) / 2, y: room.y + (room.h - h) / 2, w, h };
+};
 type Shows = { readonly picture?: string | undefined; readonly figures?: readonly Stands[]; readonly field: FieldOf; /** What they stand on, where a painter has made it. */ readonly ground?: string | null };
 /**
  * A picture in its frame: a painted one, or whoever is there, on a field; what is not painted yet as its bare drawing on
  * the vellum, and the frame then only ruled. `k`: how large the frame is painted.
  */
-export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number }) {
-  const { picture, figures = [], at, k, field, ground = null } = props;
+export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** A bare drawing is shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean }) {
+  const { picture, figures = [], k, field, ground = null } = props;
   const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.filter((f) => f.drawn), drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
   if (url === undefined && there.length === 0) return null;
+  const at = props.whole === true && drawn ? hugged(props.at, (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at;
   return (
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} />}
@@ -76,11 +84,11 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
 }
 
 /** The picture of a page of the road, beside its words. `from`: where it begins, in `--u`; on a phone in px, and `null` for not at all. */
-export function Beside(props: Pick<Shows, "picture" | "figures"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null }) {
+export function Beside(props: Pick<Shows, "picture" | "figures"> & { readonly box: Box; readonly act: number; readonly from: number; readonly fromPhone: number | null; /** On a phone, px left free under it for the way on. */ readonly under?: number }) {
   const { box, act } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), from = phone ? props.fromPhone : props.from, room = roomOf(box);
   if (from === null) return null;
   const x = from * u, y = (phone ? 6 : 22) * u;
-  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w: box.size.w - x - (phone ? 8 : 26) * u, h: room.h - y - (phone ? 8 : 26) * u }} k={phone ? 0.5 : 0.8} clear={(phone ? 10 : 50) * u} />;
+  return <Picture picture={props.picture} figures={props.figures ?? []} field={fieldIn(act)} at={{ x, y, w: box.size.w - x - (phone ? 8 : 26) * u, h: room.h - y - (phone ? 8 + (props.under ?? 0) : 26) * u }} k={phone ? 0.5 : 0.8} clear={(phone ? 10 : 50) * u} />;
 }
 /** What an act's miniatures are painted on. */
 export const fieldIn = (act: number): FieldOf => (act === 1 ? "gold" : act === 2 ? "blue" : "dark");

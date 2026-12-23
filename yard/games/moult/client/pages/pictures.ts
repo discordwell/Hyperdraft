@@ -22,3 +22,22 @@ export const PLATES: Readonly<Record<string, string>> = {
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
 export const PAINTED: ReadonlySet<string> = new Set(["page/her"]);
+
+/** How wide the bare drawings are for their height: each is shown whole, in a frame of its own shape. */
+export const SHAPES: Readonly<Record<string, number>> = {
+  "event/foot": 1.5,
+  "event/heap": 1.5,
+  "event/lick": 1.5,
+  "event/stones": 1.5,
+  "event/weight": 1.5,
+  "page/chest-1": 1.5,
+  "page/rest-1": 1.5,
+  "page/shop-1": 1.5,
+  "person/cheale": 0.504,
+  "person/loy": 0.267,
+  "person/lugg": 0.637,
+  "person/pask": 0.505,
+  "person/walkelin": 0.417,
+  "scene/open-1": 1.333,
+  "scene/open-4": 1.778,
+};

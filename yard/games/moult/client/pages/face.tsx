@@ -35,13 +35,14 @@ export function fitCards(n: number, room: Room, gap: number, most: number, least
 /** How much a card's name grows over the shell's own size, and how much of the card's height its coloured head leaves for it. */
 const GROWS = 1.32, HEAD = 0.168;
 
-/** Grows a card's name as far as the head holds it: a name of one line all the way, one of two lines as far as it goes. */
+/** Grows a card's name as far as the head holds it, in height and in width: a name of one line all the way, one of two lines as far as it goes. */
 function useName(h: number): RefObject<HTMLSpanElement | null> {
   const el = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const name = el.current?.querySelector<HTMLElement>("[data-card-name]");
     if (name == null) return;
-    const fit = (): void => el.current?.style.setProperty("--grown", String(Math.min(GROWS, (HEAD * h) / Math.max(1, name.offsetHeight))));
+    const line = name.parentElement!, bar = line.parentElement!;
+    const fit = (): void => el.current?.style.setProperty("--grown", String(Math.min(GROWS, (HEAD * h) / Math.max(1, name.offsetHeight), (bar.offsetWidth - (line.offsetLeft - bar.offsetLeft) - 4) / Math.max(1, name.offsetWidth))));
     fit();
     const seen = new ResizeObserver(fit);
     seen.observe(name);
