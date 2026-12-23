@@ -185,7 +185,7 @@ export function makeRoad(table, toy, words) {
     if (jams > 0) does.push(`${jams} Jammed`)
     if (v.stop.kind === 'yard' && !does.length) does.push('buys nothing')
     if (v.watches?.left) does.push(`${many(v.watches.left, 'hour')} unspent`)
-    return { key: ask ? null : 'sail', big: 'Go', small: ask ?? `to ${s.at >= rows() ? esc(endName(s)) : c.next === null ? '' : nameOf(s.chart.rows[s.at][c.next])}${does.length ? `<br>${esc(does.join(', '))}` : ''}` }
+    return { key: ask ? null : 'sail', big: 'Go', small: ask ?? `to ${s.at >= rows() ? esc(endName(s)) : c.next === null ? '' : nameOf(s.chart.rows[s.at][c.next])}${does.length ? `<i>${esc(does.join(', ').replace(/^./, (c) => c.toUpperCase()))}</i>` : ''}` } // where she goes and what is done here are two things in two lines (a fresh player on a phone, 2026-12-23: "to the fight, Escorts takes Slow Torpedo")
   }
 
   // ------------------------------------------------ the sheet
