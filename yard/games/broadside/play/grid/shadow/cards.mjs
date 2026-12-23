@@ -33,6 +33,8 @@ export const CARDS = {
   rerun: { cost: 1, order: 'me' },
   ahead: { cost: 1, order: 'me', go: 4 },
   over: { cost: 2, order: 'wheel' }, // once a fight
+  seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
+  hold: { cost: 1, order: 'me', reach: 8 }, // no Fire this turn; next turn her guns reach so far, and armor does not stop them
   jammed: { cost: 0, order: 'none' }, // a hold that was hit and does not open: it only lies in a hand (../../run/road.mjs)
 }
 /** The upgrade: the same card, and one new thing. `of`: the card it is in everything else. */
@@ -64,6 +66,8 @@ up('again', { cost: 1 })
 up('rerun', { cost: 0 })
 up('ahead', { wheel: 1 }) // and the wheel answers next turn as always
 up('over', { cost: 1 })
+up('seal', { opens: 1 }) // what lies in her bays leaves all the same
+up('hold', { fires: 1 }) // and Fire can be ordered this turn as well
 /** Which card it is, upgraded or not. */
 export const plain = (id) => CARDS[id]?.of ?? id
 

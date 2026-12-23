@@ -295,7 +295,7 @@ export function bays(s) {
     if (K.heals && !p.struck) p.hull = p.of
     if (p.fuel !== null && !by && --p.fuel <= 0) lose(s, p, 'fuel')
   }
-  for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over) leaves(s, b)
+  for (const b of [0, 3, 1, 4, 2, 5]) if (s.bays[b] && s.bays[b].what !== 'gun' && !s.over && s.seal !== 1) leaves(s, b)
   for (const p of s.ships) { p.sent = 0; p.struck = 0; p.age++; if (p.held) p.held--; p.guard = CARDS[p.card].guards ?? 0; }
 }
 /** One torpedo goes n spaces. It hits the first thing in its way, whosever it is. */
