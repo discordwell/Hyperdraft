@@ -182,18 +182,18 @@ const own = (p, [X, Z]) => { const a = -p.rotation.y, c = Math.cos(a), n = Math.
 /** the seconds a shell is on its way, by how far it goes: one sees it cross; and from one pair of guns of a bay to the next */
 const FLY = (far) => 0.26 + far / 1300, RIPPLE = 0.06
 const DO = {
-  /** lines: [[from, to, side, on, bay]] in the world, from the bow: a gun's own cell, the last one it takes, whether somebody lies there, and the bay it stands in. Without them every loaded bay of `side` fires `cells` far, straight out.
+  /** lines: [[from, to, side, on, bay, onto]] in the world, from the bow: a gun's own cell, the last one it takes, whether somebody lies there, the bay it stands in, and where the small ship lies that it hits. Without them every loaded bay of `side` fires `cells` far, straight out.
    *  THE WIND-UP: the barrels are drawn in, slam out, and for a breath nothing moves. THE BLOW: one bay goes off, all of it, and she gives way; then the next. What it hits is told when the last line of a bay has its turn: her shells are there by then. */
   fire(p, { side: name = 'starboard', cells = 3, lines, first = 0.8, lands = null, both = false } = {}) {
     const sign = (w) => (/^(left|port)/.test(w ?? name) ? -1 : 1), full = (l) => { const r = l.filter((b) => b.gun); return r.length ? r : l }
     lines ??= full(p.bays.filter((b) => b.s === sign())).map((b) => [world(p, b.x, b.s * S), world(p, b.x, b.s * S * (1 + cells)), name])
     lands ??= pace(lines.map((_, i) => i)).lands; const n = lines.length, all = clamp(n / 5), rows = []; if (!p.fired.some((e) => e && clock - e.t0 < 14)) p.slot = 0
-    lines.forEach(([from, to, w, on = false, bay = null], i) => {
+    lines.forEach(([from, to, w, on = false, bay = null, onto = null], i) => {
       const [x, z] = own(p, from), s = Math.abs(z) > 30 ? Math.sign(z) : sign(w), b = p.bays[bay] ?? full(p.bays.filter((b) => b.s === s)).sort((a, c) => Math.abs(a.x - x) - Math.abs(c.x - x))[0]
       if (Math.hypot(to[0] - from[0], to[1] - from[1]) < 1) to = world(p, x, z + s * 30); if (rows.at(-1)?.b !== b) rows.push({ b, s, guns: [], fly: 0 })
-      const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + lands[i]
+      const row = rows.at(-1), fly = FLY(Math.hypot(to[0] - from[0], to[1] - from[1]) / p.u); row.guns.push({ b, s, x, on, onto, fly, l: [...from, ...to], k: (p.slot + i) % SHOTS }); row.fly = Math.max(row.fly, fly); row.t = first + lands[i]
     }); p.slot = (p.slot + n) % SHOTS
-    for (const [i, row] of rows.entries()) { const there = row.t; row.t = both ? first + i * Math.min(0.1, 0.24 / rows.length) : Math.max(first * 0.8, there - row.fly); if (both) for (const e of row.guns) e.fly = there - row.t; row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE }) }
+    for (const [i, row] of rows.entries()) { const there = row.t; row.t = both ? first + i * Math.min(0.1, 0.24 / rows.length) : Math.max(first * 0.8, there - row.fly); if (both) for (const e of row.guns) e.fly = there - row.t; row.guns.forEach((e, j) => { e.mine = p.build.muzzles.filter((_, i) => row.guns.length === 1 || (p.build.besides ? (i < 2 ? 0 : row.guns.length === 2 ? 1 : 1 + (i - 2 >> 1)) : i % row.guns.length) === j); e.t = row.t + j * RIPPLE; if (e.onto && !both) e.fly = Math.max(0.10, there - e.t) /* it is there when its number is */ }) }
     { const ps = rows.map(({ b, s }) => aside(p, b.x, s * 60)); if (p.kind === 'her') voice.aims(ps, first); else voice.far(ps[0] ?? 0, 'turns') }
     const last = rows.at(-1)?.t ?? 0, len = first + (lands.at(-1) ?? 0) + 1.2
     return { len, f(t) {
@@ -260,7 +260,7 @@ function shine(p) {
     for (const [x, z, y, big] of e.mine) {
       const m = at(e.b.x + x, y, e.s * z), off = m.clone().sub(a); off.addScaledVector(d, -off.dot(d))
       if (f > 0) { const long = 60 + 70 * smooth(0, 0.08, age); const h = big < 1 && p.build.besides ? 0.6 : big, r = h * f; light.streak(m.clone().addScaledVector(d, long * 1.15 * h), m, 30 * r, tone, 1, 0.02); light.streak(m.clone().addScaledVector(d, long * h), m, 18 * r, INK.fire, 1, 0.02); if (h === big) for (const s of [1, -1]) light.streak(m.clone().addScaledVector(d, 26 * big).addScaledVector(side, s * 34 * big), m, 11 * big * f, INK.fire, 1, 0.02); light.glow(m, 28 * r, INK.fire, 1) }
-      const past = e.on ? 1 : 1.35, far = b.clone().add(off).addScaledVector(d, e.on ? -8 : 20), w = 11 * big * (q > 1 ? 1 - (q - 1) / (past - 1) : 1); if (q >= past) continue
+      const past = e.on ? 1 : 1.35, far = e.onto ? V(e.onto[0], 6, e.onto[1]).addScaledVector(off, 0.14) /* they end on whom they hit, and not beside it */ : b.clone().add(off).addScaledVector(d, e.on ? -8 : 20), w = 11 * big * (q > 1 ? 1 - (q - 1) / (past - 1) : 1); if (q >= past) continue
       const head = (s) => m.clone().lerp(far, 1).sub(m).multiplyScalar(Math.max(0, s)).add(m), n = far.distanceTo(m), tip = head(q), neck = head(q - 9 / n), tail = head(q - 48 * big / n); light.streak(head(q - 0.45), neck, 2.2 * big, tone, 1, 0.1); light.streak(tail, neck, w, tone, 1, 0.02); light.streak(tip, neck, w, tone, 1, 0.02); light.streak(head(q - 30 * big / n), neck, w * 0.5, INK.fire, 1, 0.02)
     } }
   p.uni.uShots.value = used
