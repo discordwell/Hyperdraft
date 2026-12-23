@@ -36,7 +36,7 @@ const people: readonly EnemyDef[] = [
 export const strandAtMyDoor: Fight = {
   kase: {
     id: CASE, name: "Strand at My Door", act: 3, tier: "normal", street: false,
-    mech: says("Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell.", "No Attacks. Talk to him."),
+    mech: says("Attack, or tell him nothing, and he closes a cuff. Two, and you sleep in a cell.", "No Attacks. Talk to him.", { pic: "cuff" }),
     place: { plate: "bg/case/the_bailiff_calls", mirror: false, ways: [] },
     opening: null,
     people: [],

@@ -153,7 +153,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
           )}
         </>
       )}
-      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} />
+      <UnderFile m={m} tabs={band.beats.some((b) => b.tiles.some((t) => t.tab.length > 0))} fit={fit} reduced={reduced} />
       {band.meter !== null && (
         <>
           <span className="enc-or" aria-hidden="true" />
@@ -389,7 +389,11 @@ function OpenOptional(props: { readonly t: Tile; readonly m: EncounterModel; rea
           ))}
         </span>
       )}
-      {first && <span className="enc-optional-first display" aria-hidden="true">FIRST</span>}
+      {first && (
+        <span className="enc-optional-first" aria-hidden="true">
+          <Sym name="first" size={18 * u} />
+        </span>
+      )}
       {pad.node}
     </div>
   );

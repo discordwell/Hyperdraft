@@ -51,5 +51,11 @@ export const bagsRule: RoomRule<Bags | null> = {
     traits: (es, s, foe) => (s?.known === true && foe === his(es, s) ? [{ id: "has_the_money", name: "Has the money", says: "It's in his bag. Put him down, or take the bag off him." }] : []),
   },
   counter: (_es, s, of) => (of === "bag" && s?.got === true ? 1 : 0),
-  observe: (_es, s) => (s?.got === true ? { short: "You have the money" } : s?.off === true ? { short: "He's leaving with the money" } : s?.known === true ? { short: "Take the bag, or beat him" } : null),
+  observe: (es, s) => {
+    if (s?.got === true) return { short: "You have the money", sign: { done: true } };
+    // Whoever has it, while he is here.
+    const who = s?.known === true ? enemyByUid(es, his(es, s))?.uid : undefined;
+    const sign = who === undefined ? { off: true } : { who };
+    return s?.off === true ? { short: "He's leaving with the money", sign } : s?.known === true ? { short: "Take the bag, or beat him", sign } : null;
+  },
 };

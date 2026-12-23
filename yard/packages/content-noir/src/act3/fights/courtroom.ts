@@ -64,7 +64,7 @@ const [first, ...rest] = WITNESSES.map((w, i) =>
 export const courtroom: Fight = {
   kase: {
     id: CASE, name: "Pruitt Against the Ashworth Trust", act: 3, tier: "boss", street: false,
-    mech: says(`Each lit window mends him ${A_WINDOW} a turn. Swear a witness, and one goes dark.`, `Each lit window mends him ${A_WINDOW}`),
+    mech: says(`Each lit window mends him ${A_WINDOW} a turn. Swear a witness, and one goes dark.`, `Each lit window mends him ${A_WINDOW}`, { pic: "heal", n: A_WINDOW }),
     place: { plate: "bg/case/pruitt_against_the_ashworth_trust", mirror: false, ways: [] },
     opening: null,
     people: [],

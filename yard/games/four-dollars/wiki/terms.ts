@@ -633,8 +633,8 @@ export const terms: GameTerms = {
       name: "Odd rule",
       kind: "term",
       forms: ["odd rules?"],
-      short: "A rule that only this fight has. It is written over your hand on the first turn, and by END TURN after that.",
-      page: ["It holds until the case ends.", "Hover over the short line by END TURN, or hold it, to read it in full.", "Most cases have none."],
+      short: "A rule that only this fight has. It is written under the steps as the fight begins, and your first press folds it into a small picture beside them.",
+      page: ["It holds until the case ends.", "Hover over the picture, or tap it, to read the rule again.", "A number on it counts what the rule goes by now.", "Most cases have none."],
     }),
     row({ id: "victory", name: "Closing a case", forms: ["[Cc]los(?:e|es|ing) (?:the|a) case", "the case closes"], short: "The case is over the moment its last step fills, or when you have beaten everyone in an ordinary one.", page: ["Nothing happens after that: no enemy acts, and what would have happened at the end of your turn doesn't.", `You heal ${eco.healAfterCase.regular} HP, take the gold, and choose a card or skip it.`, "Your Drunk, your Block and your statuses are cleared."] }),
 
@@ -897,7 +897,7 @@ export const terms: GameTerms = {
     "t:flee": ["run away", "ran away", "escaped", "got away"],
     "t:profile": ["save", "saved", "continue", "quit", "come back later"],
     "t:stop-move": ["dashed slot", "symbol beside an enemy", "coin beside an enemy", "pay an enemy", "bribe"],
-    "t:odd-rule": ["special rule", "words over my hand", "line by end turn"],
+    "t:odd-rule": ["special rule", "yellow paper", "picture beside the steps"],
     "t:flag": ["notes", "what I learned", "consequence"],
     // An enemy by the short of his name. Strand and Sabo are left out: each is the name of somebody who can owe you one.
     "e:sewer_rat": ["rat", "rats"],
