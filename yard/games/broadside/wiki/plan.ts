@@ -14,7 +14,7 @@ import { WORDS } from "../play/grid/shadow/words.mjs";
 import { chart, passes, ways } from "../play/run/chart.mjs";
 import type { Rarity, Run, Stop as Place } from "../play/run/road.mjs";
 import { NEAREST, road } from "../play/run/road.mjs";
-import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LEANS, LUCK, QUIET, RARE, REFUSED, REGULAR, SIGNALS, START, WRECK, YARD, told } from "../play/run/table.mjs";
+import { ACTS, CAPTAIN, END, FIGHT, HULL, JAM as HOLD, KINDS, LEANS, LUCK, QUIET, RARE, REFUSED, REGULAR, SIGNALS, START, WRECK, YARD, told, type CardGift } from "../play/run/table.mjs";
 
 const { ROAD } = fight;
 const many = (n: number, one: string, more = `${one}s`): string => `${n} ${n === 1 ? one : more}`;
@@ -44,8 +44,8 @@ const comes = (id: string, act: number): boolean => (ROAD.from[id] ?? 1) <= act 
 const inTime = (ids: readonly string[], as: (id: string) => string, more: Partial<Pool> = {}): Pool => ({ holds: ids.map((id) => ({ id: as(id), ...(comes(id, 0) ? {} : { acts: ACTS.flatMap((_, a) => (comes(id, a) ? [a + 1] : [])) }) })), ...more });
 
 /** The odds of a draw as the game rolls them: what a kind has none of in this act goes to the nearest rarity it has. */
-function odds(kinds: readonly number[], given: Partial<Record<Rarity, number>>, act: number): Record<string, number> {
-  const has = new Set(kinds.flatMap(ofKind).filter((id) => comes(id, act)).map((id) => ROAD.cards[id]![1]));
+function odds(kinds: readonly number[], given: Partial<Record<Rarity, number>>, act: number, of: readonly string[] = kinds.flatMap(ofKind)): Record<string, number> {
+  const has = new Set(of.filter((id) => comes(id, act)).map((id) => ROAD.cards[id]![1]));
   const out: Record<string, number> = {};
   for (const [r, n] of Object.entries(given) as [Rarity, number][]) {
     const comes = RARE[NEAREST[r].find((q) => has.has(q))!];
@@ -143,12 +143,16 @@ const endsOf = (act: number): readonly Who[] => matches(run.act(act).end, act, a
 
 type Signal = (typeof SIGNALS)[string];
 /** What a signal says, a line for each thing one can do there, and what it lays there for a price. */
-export const signalLines = (s: Signal): readonly string[] => Object.values(s.choices).map((c) => { const t = told(c, ROAD.trades); return `${c[0]}. ${Object.keys(c[1]).length === 0 ? "" : `${t.costs}. `}${t.gives}.`; });
+const nameOf = (id: string): string => WORDS.cards[id]!.name;
+export const signalLines = (s: Signal): readonly string[] => Object.values(s.choices).map((c) => { const t = told(c, ROAD.trades, nameOf); return `${c[0]}. ${Object.keys(c[1]).length === 0 ? "" : `${t.costs}. `}${t.gives}.`; });
+/** Which cards it can be that a signal gives. */
+const gifts = ([kind, , { is, ship } = {}]: CardGift): readonly string[] => ofKind(kind).filter((id) => (is === undefined || id === is) && (ship === undefined || run.isShip(id)));
+const giftOf = (s: Signal): CardGift | undefined => Object.values(s.choices).map(([, , gives]) => gives.card).find((c) => c !== undefined);
 function signalOffers(s: Signal, act: number): readonly Offer[] {
   return Object.values(s.choices).flatMap((c): Offer[] => {
     const [, , { card, part }] = c;
     const costs = told(c, ROAD.trades).costs.replace(/^Costs /, ""); // a price stands alone there
-    if (card !== undefined) { const o = odds([card[0]], { [card[1]]: 1 }, act); return [{ how: "buy", draws: [{ pool: kindPool(card[0]), odds: o }], price: Object.fromEntries(Object.keys(o).map((r) => [r, costs])) }]; }
+    if (card !== undefined) { const o = odds([card[0]], { [card[1]]: 1 }, act, gifts(card)); return [{ how: "buy", draws: [{ pool: `gift-${s.name}`, odds: o }], ...(card[2]?.refitted === undefined ? {} : { improved: ACTS.map(() => 1) }), price: Object.fromEntries(Object.keys(o).map((r) => [r, costs])) }]; }
     return part === undefined ? [] : [{ how: "buy", draws: [{ pool: laid(act) }], price: Object.fromEntries(Object.keys(YARD.price).map((r) => [r, costs])) }];
   });
 }
@@ -243,6 +247,7 @@ export const plan: RunPlan = {
   things: [...CARDS, JAM, ...PARTS],
   pools: {
     ...Object.fromEntries(every.map((k) => [kindPool(k), inTime(ofKind(k), cardId)])),
+    ...Object.fromEntries(Object.values(SIGNALS).flatMap((s) => { const c = giftOf(s); return c === undefined ? [] : [[`gift-${s.name}`, inTime(gifts(c), cardId)]]; })),
     cards: inTime(Object.keys(ROAD.cards), cardId),
     parts: inTime(Object.keys(run.PARTS), partId, { leaves: "owned" }),
     ...Object.fromEntries(ACTS.map((_, act) => [laid(act), laidPool(act)])),

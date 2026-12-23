@@ -17,7 +17,7 @@ let shared = null
 /** place: of SIGNALS in ../../run/table.mjs. here: { pic: of the card one can have there, part }. */
 export function there({ scene }, { place, here, calm = false }) {
   const light = shared ??= new Light({ glows: 90, streaks: 220, marks: 1, bits: 1 }), all = new T.Group(), seat = new T.Group(), turn = new T.Group(), eye = close(), it = built(place, here, light), q = new Proxy({}, { get: (o, id) => o[id] ?? 0 }), what = {}, V = new T.Vector3(), home = { at: new T.Vector3(), size: 1 }, from = { at: new T.Vector3(), size: 1 }, to = { at: new T.Vector3(), size: 1 }, tilt = it.up * RAD - UP
-  let chosen = null, begun = false, gets = null, ghost = null, shown = '', page = '', spot = '', run = 1, over = 0
+  let chosen = [], begun = false, gets = null, ghost = null, shown = '', page = '', spot = '', run = 1, over = 0
   scene.add(all, light); all.add(seat); seat.add(turn); turn.add(it.root); turn.rotation.y = -it.round * RAD; it.root.position.set(...it.mid).negate()
   /** Where a point of the place is on the page. */
   const px = (p) => { const [x, y, z] = all.worldToLocal(p).toArray(); return eye.at(x, y, z) }
@@ -32,17 +32,17 @@ export function there({ scene }, { place, here, calm = false }) {
       const now = [l, a, r, b, high].join(), same = [W, H, u].join() === page; if (same && now === spot) return; const runs = same && !calm, deep = (FAR + BEYOND) / FAR; page = [W, H, u].join(); spot = now; run = runs ? 0 : 1; eye.fit(W, H, u, high, runs)
       from.at.copy(home.at); from.size = home.size; to.at.set(((l + r) / 2 - W / 2) / u * deep, HIGH, OUT).addScaledVector(SKY, (high - (a + b) / 2) / u * deep).addScaledVector(BACK, BEYOND); to.size = Math.min((r - l) / it.wide, (b - a) / it.high) / u * deep; goes()
     },
-    /** This is chosen now, or nothing: it is seen being done. What was chosen before she came is done already. pic: of the card that is given for it. */
-    choose(id, pic) { if (id === chosen && begun && what.pic === pic) return; if (id && what.pic !== pic) { what.pic = pic; q[id] = 0 } chosen = id; if (calm || !begun) self.ends(); begun = true },
-    ends() { for (const i in q) q[i] = 0; if (chosen) q[chosen] = 1; run = 1 },
+    /** These are chosen now: it is seen being done. What was chosen before she came is done already. pic: of the card that is given for it; next: of the one that lies there after that. */
+    choose(ids, pic, next = null) { what.next = next; if (String(ids) === String(chosen) && begun && what.pic === pic) return; if (ids.length && what.pic !== pic) { what.pic = pic; q[ids.at(-1)] = 0 } else if (ids.length > chosen.length && chosen.includes(ids.at(-1))) q[ids.at(-1)] = 0 /* once more the same */; chosen = ids; if (calm || !begun) self.ends(); begun = true },
+    ends() { for (const i in q) q[i] = 0; for (const i of chosen) q[i] = 1; run = 1 },
     /** Pale on her: [{ id, bay }] of what would come there. */
     shows(list = []) { const key = JSON.stringify(list); if (key === shown) return; shown = key; ghost?.leave(); ghost = null; if (list.length) all.add(ghost = pale(list)) },
     points() {},
-    get moves() { return run < 1 || eye.moves || Object.keys(q).some((i) => q[i] !== (i === chosen ? 1 : 0)) || (!!chosen && q[chosen] < 1) },
+    get moves() { return run < 1 || eye.moves || Object.keys(q).some((i) => q[i] !== (chosen.includes(i) ? 1 : 0)) || chosen.some((i) => q[i] < 1) },
     /** near is for whom she has met in a fight. gone: how far the eye has gone up from here: the place is one of the map's signs again. */
     frame(dt, clock, near = 1, gone = 0) {
       run = clamp(run + dt / RUNS); eye.frame(run); goes()
-      if (chosen && !(q[chosen] > 0)) q[chosen] = 1e-4; for (const i in q) q[i] = clamp(q[i] + (i === chosen ? dt : -2 * dt) / TAKES)
+      for (const i of chosen) if (!(q[i] > 0)) q[i] = 1e-4; for (const i in q) q[i] = clamp(q[i] + (chosen.includes(i) ? dt : -2 * dt) / TAKES)
       light.begin(); gets = it.pose(q, calm ? 0 : clock, what); over = place === 'berth' ? q.lie : 0; const k = 1 - smooth(0.35, 1, gone); stands(k); all.visible = light.visible = k > 0.01
       for (const m of it.k.stones) if (m.turns && !calm) m.rotation.y = m.turns * clock; all.updateMatrixWorld(true); if (all.visible) for (const g of it.k.all) if (g.visible) g.a.shines(g.lit); light.end(0)
     },

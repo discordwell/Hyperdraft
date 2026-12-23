@@ -74,7 +74,7 @@ export const NEXT = { tailed: 'one more of them, already behind her' }
  */
 export const SIGNALS = {
   dock: { name: 'A wreck, one ship still in its hangar', acts: [0, 1], choices: { boat: ['Cut the ship free', { hull: 2 }, { card: [1, 'seldom', { ship: 1 }] }], cut: ['Cut up the wreck', {}, { steel: 10 }] } },
-  mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 1 }, { card: [2, 'seldom'] }], round: ['Go round', {}, {}] } },
+  mines: { name: 'A mined gap', acts: [0, 1], choices: { ahead: ['Send something in ahead of her', {}, { strike: 1 }], through: ['Go through and pick them up', { hull: 1 }, { card: [2, 'plain', { is: 'mine', refitted: 1 }] }], round: ['Go round', {}, {}] } },
   convoy: { name: 'Three of their freighters, no escort', acts: [0, 1, 2], choices: { all: ['Break all three', { next: 'tailed' }, { steel: 45 }], one: ['Break the last one', {}, { steel: 10 }] } },
   workshop: { name: 'Lights in the rubble: a workshop', acts: [0, 1], choices: { pay: ['Give them steel', { steel: 15 }, { refit: 1 }], wait: ['Break the rubble for them, and wait', { next: 'tailed' }, { refit: 1 }], on: ['Go on', {}, {}] } },
   frozen: { name: 'A ship deep in the rubble, something on its hull', acts: [1, 2], choices: { ram: ['Break it out', { hull: 3 }, { part: 1 }], cut: ['Cut up what stands out of the rubble', {}, { steel: 12 }] } },
@@ -86,8 +86,8 @@ export const SIGNALS = {
 
 export const RARE = { plain: 'plain', seldom: 'uncommon', old: 'rare' }
 const COSTS = { hull: (n) => `${n} hull`, steel: (n) => `${n} steel`, jammed: (n) => `Puts ${n} Jammed ${n === 1 ? 'card' : 'cards'} in the deck`, next: (how) => `The next fight begins with ${NEXT[how]}` }
-const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how, { ship, refitted } = {}], trades) => `one ${RARE[how]} ${ship ? 'ship' : 'card'}${trades ? `, ${trades[kind]}` : ''}${refitted ? ', refitted' : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'Takes one card out of the deck, for good' }
+const GIVES = { hull: (n) => `${n} hull back`, steel: (n) => `${n} steel`, card: ([kind, how, { is, ship, refitted } = {}], trades, name) => `one ${is ? name(is) : `${RARE[how]} ${ship ? 'ship' : 'card'}${trades ? `, ${trades[kind]}` : ''}`}${refitted ? ', refitted' : ''}`, part: () => 'the part on its hull', refit: () => 'one card refitted', strike: () => 'Takes one card out of the deck, for good' }
 /** One sentence, or two: what can be counted stands behind the verb, and the rest is a sentence already. (A player who won act 1, 2026-12-23: "Costs the next fight begins with one more of them", "Gives one card out of the deck".) */
-const said = (verb, words, what, trades) => { const all = Object.entries(what).map(([v, x]) => words[v](x, trades)), whole = all.filter((l) => /^[A-Z]/.test(l)), rest = all.filter((l) => !whole.includes(l)); return [...(rest.length || !all.length ? [`${verb} ${rest.join(', ') || 'nothing'}`] : []), ...whole].join('. ') }
-/** A choice of a signal in words, for a page and for the wiki. */
-export const told = ([, costs, gives], trades) => ({ costs: said('Costs', COSTS, costs), gives: said('Gives', GIVES, gives, trades) })
+const said = (verb, words, what, trades, name) => { const all = Object.entries(what).map(([v, x]) => words[v](x, trades, name)), whole = all.filter((l) => /^[A-Z]/.test(l)), rest = all.filter((l) => !whole.includes(l)); return [...(rest.length || !all.length ? [`${verb} ${rest.join(', ') || 'nothing'}`] : []), ...whole].join('. ') }
+/** A choice of a signal in words, for a page and for the wiki. name: how a card is called, by its id. */
+export const told = ([, costs, gives], trades, name = (id) => id) => ({ costs: said('Costs', COSTS, costs), gives: said('Gives', GIVES, gives, trades, name) })
