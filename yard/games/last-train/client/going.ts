@@ -500,8 +500,9 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   app.insertBefore(copy, under.parentElement === app ? under : null);
   if (how === "rolls") {
     const ms = GOES.opens * pace;
-    // She pulls out: what stood on rails stays behind at the pace it had, the shed's wall stands, the page's own words are gone at once.
+    // She pulls out: what stood on rails runs on, the shed she leaves goes by the other way, the page's own words are gone at once.
     for (const x of copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")) if (x.parentElement?.closest("[data-rolls]") === null) x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], { duration: ms, easing: "cubic-bezier(.6, 0, .8, .5)", fill: "both" });
+    for (const x of copy.querySelectorAll<HTMLElement>("[data-wall]")) x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { duration: ms, easing: "cubic-bezier(.7, 0, .8, .5)", fill: "both" });
     for (const x of copy.querySelectorAll<HTMLElement>("[data-head]")) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" });
     gone(copy, copy.animate([{ opacity: 1 }, { opacity: 1 }], { duration: ms }));
     return;

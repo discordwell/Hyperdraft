@@ -202,7 +202,8 @@ export function benchLay(box: DesignBox, n: number, what: BenchFor, feet = false
     const some = Math.floor((w - x0) / (110 + gap) - 0.5) + 0.5;
     const cw = stand ? Math.min(150, fits) : (w - x0) / some - gap;
     const from = stand ? (w - n * cw - (n - 1) * gap) / 2 : x0;
-    const face = { w: cw, h: deck - top };
+    // `feet`: what each card pays hangs under it, over BACK's row.
+    const face = { w: cw, h: (feet ? Math.min(deck, y - 24) : deck) - top };
     return {
       ...near,
       deck,

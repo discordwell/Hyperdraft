@@ -231,7 +231,7 @@ function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string
       {t.billed === true && <BillOn h={r.h} tips={false} />}
       <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
       {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
-      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
+      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
     </span>
   );
   if (t.key === null)
