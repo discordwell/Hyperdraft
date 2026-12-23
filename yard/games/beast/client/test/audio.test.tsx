@@ -18,13 +18,13 @@ import { audio, audioOf, bedAt, bedsOf } from "../audio.ts";
 import { BOSSES_LATER } from "../acts.ts";
 import client from "../index.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 const arrived = (def: string): GameEvent => ({ e: "arrived", enemy: 7, def, hp: 30, cast: null, from: null }) as unknown as GameEvent;
 
 /** The observation of each scripted frame tagged as the fight of `caseId`. */
 const fightsOf = (caseId: string): readonly BeastObs[] =>
-  client.frames
-    .scripted()
+  script().frames
     .filter((f) => f.tags.includes(encounterTag(caseId)))
     .map((f) => client.engine.observe(f.save as never))
     .filter((o) => o.screen.view === "encounter");

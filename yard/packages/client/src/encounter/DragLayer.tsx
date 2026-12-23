@@ -23,6 +23,12 @@ import { handPlaces } from "./hand-places.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
 
+/** Whether a card is Paired as it lies in the hand: lifted out of it, it looks as it did there. */
+const paired = (m: EncounterModel, uid: number): boolean => m.hand.some((h) => h.uid === uid && h.paired);
+
+/** On a phone the letters of the raised card it is lifted out of (PhoneHand.tsx). */
+const floor = (m: EncounterModel): number | undefined => (m.layout.phone === true ? 12 : undefined);
+
 /** The case band's panel and every chip row on the stage, as drawn, in design pixels (none outside a page). */
 function drawn(): { readonly panel: Rect | null; readonly rows: readonly Rect[] } {
   if (typeof document === "undefined") return { panel: null, rows: [] };
@@ -55,7 +61,7 @@ function Back(props: { readonly m: EncounterModel; readonly back: DragBack; read
   const p = landed ? { x: home.x, y: home.y, rot: 0, k: 1 } : { x: r.x - grab.x * (1 - k), y: r.y - grab.y * (1 - k), rot, k };
   return (
     <div data-springing={back.uid} style={{ position: "absolute", left: 0, top: 0, transformOrigin: `${grab.x}px ${grab.y}px`, transform: `translate(${p.x}px, ${p.y}px) rotate(${p.rot}deg) scale(${p.k})`, transition: props.reduced ? undefined : `transform ${paced(BACK_MS)}ms cubic-bezier(.2, 1.3, .4, 1)`, zIndex: "var(--z-flight)", pointerEvents: "none" }}>
-      <Card face={face} act={m.act} w={home.w} h={home.h} trueSize typeWord={false} />
+      <Card face={face} act={m.act} w={home.w} h={home.h} trueSize typeWord={false} paired={paired(m, back.uid)} textFloor={floor(m)} />
     </div>
   );
 }
@@ -89,7 +95,7 @@ function Carried(props: { readonly m: EncounterModel; readonly d: DragState; rea
   }, []);
   return (
     <div ref={box} data-dragged={d.uid} data-parked={parked === null ? undefined : "true"} style={{ position: "absolute", left: 0, top: 0, transformOrigin: `${d.grab.x}px ${d.grab.y}px`, boxShadow: parked === null ? "var(--shadow-hard)" : "0 0 0 3px var(--aim-ring), var(--shadow-hard)", borderRadius: "var(--radius-card)" }}>
-      <Card face={props.face} act={m.act} w={size.w} h={size.h} trueSize typeWord={false} />
+      <Card face={props.face} act={m.act} w={size.w} h={size.h} trueSize typeWord={false} paired={paired(m, d.uid)} textFloor={floor(m)} />
     </div>
   );
 }

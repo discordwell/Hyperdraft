@@ -3,7 +3,7 @@
 // stop's words are the game's (prize money, a trophy) and true to the core's numbers; a Rest room is one thing or the
 // other, chosen on the run page; his block between fights stands beside the plan with each cell's days; and every legal
 // action of the reward (a trophy's too, and the opening's three things), the shop and Ruth's page has a control. Each page's
-// model is built from the pack's own run, played by the sim's expert, as the contract types it (shape.tsx `BeastObs`).
+// model is built from the pack's own run, played by the quick player (walker.ts), as the contract types it (shape.tsx `BeastObs`).
 // Ported from round 1's (beast-v0.5, d6710594b) less the pen (T7 round 10, the pages unit, 2026-12-15).
 
 import { createElement } from "react";
@@ -20,7 +20,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
+import { publicModel } from "../../../../packages/sim/src/index.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
@@ -72,7 +72,6 @@ import { FRAME, GLYPHS, VALUE } from "../shape.tsx";
 import { art } from "../art.tsx";
 import { Lockers } from "../low-security.tsx";
 import { TROPHY_SLOT, moreTrophiesTip, trophiesShown } from "../fight.tsx";
-import { script } from "../facts.tsx";
 import { faceOf } from "../table.tsx";
 import { nowOf } from "../study.tsx";
 import { thingName, trayName } from "../trays.tsx";
@@ -119,6 +118,8 @@ import {
   takenOutWords,
   viewsOf,
 } from "../views.tsx";
+import { walker } from "./walker.ts";
+import { script } from "./scripted.ts";
 
 const html2text = (x: string): string => x.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
 const html = (x: string): string => x.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
@@ -176,17 +177,15 @@ const bare = (x: GameState): GameState => {
 type Seen = "board" | "card" | "opening" | "eliteRelic" | "prizeRelic" | "fence" | "choice" | "study" | "walkedHard" | "boss" | "cells";
 
 /**
- * Seeds' runs played by the sim's expert on Regular, taking each kind of stop it has not taken yet where the plan
+ * Seeds' runs played by the quick player on Regular (walker.ts: only the pages are read, not how well he plays), taking each kind of stop it has not taken yet where the plan
  * offers one, and Ruth's page at the first Rest room, until every page of `want` has been met: the first state of each. A
  * page a one-hand room paid is not hers: it makes one card better and has no way back. A Rest room's two are of a run
  * without Reading Glasses, which make one card more better there.
  */
 function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
   const found = new Map<Seen, GameState>();
-  const spec = parseFlags(["--skill", "expert", "--game", "beast"]).spec;
   for (let n = 1; n <= 16 && want.some((w) => !found.has(w)); n++) {
-    const bot = makeBot(game, spec);
-    bot.reset();
+    const bot = walker();
     let s = newRun(game, { seed: seed(n), difficulty: "regular", profile: NEW_PROFILE });
     const taken = new Set<string>();
     for (let i = 0; i < 800 && s.screen.screen !== "over" && want.some((w) => !found.has(w)); i++) {

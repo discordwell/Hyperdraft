@@ -20,12 +20,13 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { terms } from "../../wiki/terms.ts";
-import { frames, script } from "../facts.tsx";
+import { frames } from "../facts.tsx";
 import client from "../index.tsx";
 import { PHONE_SIZES } from "../phone/rect.tsx";
 import { heldWords } from "../phone/trophies.tsx";
 import type { BeastObs, Shape } from "../shape.tsx";
 import { trophyPage } from "../wiki.tsx";
+import { script } from "./scripted.ts";
 
 afterEach(() => {
   setInputKind("mouse", undefined);
