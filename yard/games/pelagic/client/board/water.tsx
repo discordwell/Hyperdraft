@@ -489,6 +489,8 @@ export function Water(props: Props) {
   const picked = pick === null ? undefined : b.fish.find((f) => f.id === pick);
   const held = live.held();
   const overAct = live.scene?.hand?.does === "act";
+  // What a strike takes of Maren is said with the working shown, and in its frenzy, or as she gives an order, where it takes any.
+  const works = (lane: Lane): boolean => math || ((held !== null || overAct || b.hunter?.view?.stage === 3) && lane.reaches > 0);
   const overHand = live.scene?.hand?.does === "rise";
   const ghosts = ghostsAt(b, live.spots, u);
   const edge = edgeOf(b, u);
@@ -543,7 +545,7 @@ export function Water(props: Props) {
 
       {/* What each strike is, at the foe that throws it; what it lands on her, at its end. */}
       {ways.map((w) => (
-        <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={math || ((held !== null || overAct || b.hunter?.view?.stage === 3) && w.lane.reaches > 0)} board={b} name={(id) => names.get(id) ?? "A follower"} />
+        <LaneNumbers key={String(w.lane.ref)} way={w} u={u} k={k} size={size} small={small} math={works(w.lane)} board={b} name={(id) => names.get(id) ?? "A follower"} />
       ))}
 
       {/* That its tail will stun whoever struck, over the end of it. */}
@@ -564,7 +566,7 @@ export function Water(props: Props) {
       {clasp !== null && clasp.harder > 0 && !b.playing && b.fish.filter((f) => f.strike !== null && f.order.kind === "s").map((f) => (
         <Pinned key={f.id} name={`sleeve:${f.fig}`} at={pin(`sleeve:${f.fig}`)} k={k} style={{ zIndex: 3 }}><Sleeve n={clasp.harder} size={Math.round(small * 0.92)} of={f.fig} /></Pinned>
       ))}
-      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} size={Math.round(size * 1.16)} /></Pinned>}
+      {squeeze !== undefined && <Pinned name="squeeze" at={pin("squeeze")} k={k} style={{ zIndex: 4 }}><Squeeze lane={squeeze} size={Math.round(size * 1.16)} math={works(squeeze) && !b.playing ? small : null} /></Pinned>}
 
       {/* The food: what lies there, and what this turn leaves. */}
       <Heap board={b} m={u} size={size} />
@@ -1256,12 +1258,17 @@ const FOLDED = (own: Own): string | null =>
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
   return <Tag size={props.size} tone="strike" attrs={{ "data-sleeve-of": props.of }}><Glyph name="clasp" size={Math.round(props.size * 0.9)} />+{props.n}</Tag>;
 }
-/** The squeeze and how hard it is, on the ring round Maren. */
-function Squeeze(props: { readonly lane: Lane; readonly size: number }) {
+/** The squeeze and how hard it is, on the ring round Maren; under it, with the working shown, what it takes of her. */
+function Squeeze(props: { readonly lane: Lane; readonly size: number; /** How large that is written, null where the working is not shown. */ readonly math: number | null }) {
   const tip = useTip({ title: "Squeeze", line: `${strikeSaid(props.lane.amount)} No guard stops it, and it is harder each turn.` }, { page: THING.term(TERM.strikeIntent) });
   return (
-    <span {...tip} data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ pointerEvents: "auto" }}>
+    <span {...tip} data-tip-clear="" data-lane={String(props.lane.ref)} data-comes="" style={{ position: "relative", display: "inline-flex", pointerEvents: "auto" }}>
       <Tag size={props.size} tone="strike"><span data-strike-of={String(props.lane.ref)}>{props.lane.amount}</span><Glyph name="clasp" size={Math.round(props.size * 0.86)} /></Tag>
+      {props.math !== null && (
+        <span style={{ position: "absolute", left: "50%", top: "calc(100% + 2px)", transform: "translateX(-50%)", pointerEvents: "none" }}>
+          <Tag size={props.math} tone={props.lane.reaches > 0 ? "loss" : "plain"} field={VALUE.reaches(props.lane.ref)}>{props.lane.reaches > 0 ? `−${props.lane.reaches}` : "0"}</Tag>
+        </span>
+      )}
     </span>
   );
 }
