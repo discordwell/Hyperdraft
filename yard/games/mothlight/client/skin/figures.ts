@@ -27,6 +27,8 @@ export type Pose = {
   readonly scarf?: number;
   /** The lantern is not in his hand: where it is, from the ground under him, and how it lies. */
   readonly down?: { readonly at: V3; readonly roll: number };
+  /** He sits on an edge: his feet hang over it, and the ground is what he sits on. */
+  readonly edge?: true;
   /** He lies on his back, and we look straight down on him: what is up is toward us. */
   readonly flat?: true;
 };
@@ -38,7 +40,9 @@ const POSES: Readonly<Record<Stance, Pose>> = {
   sits: { arm: [0.8, -0.3, 0.6], hand: [-0.3, -0.75, 0.6], wings: [0.8, 0.7, -0.1], legs: [[-1.3, 0.16], [-1.18, 0.2]], tilt: 0.05 },
   turns: { arm: [0.96, 0.42, -0.1], hand: [-0.2, -0.95, 0.2], wings: [1.12, 0.8, 0.1], legs: [[0.12, 0.06], [-0.2, 0.08]], scarf: -0.2 },
   sleeps: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, down: { at: [-0.76, 0.37, 0.1], roll: 0 } },
+  dozes: { arm: [0.8, -0.3, 0.5], hand: [0.2, 0.3, 0.9], wings: [1.36, 1.2, -0.1], legs: [[-0.7, 0.05], [-0.4, 0.05]], lean: [0, 1.35], tilt: 0.12, eyes: 0, scarf: -1.5, down: { at: [-0.8, 0.27, 0.1], roll: 0 } },
   fallen: { arm: [0.95, -0.1, 0.3], hand: [-0.7, -0.4, 0.6], wings: [1.2, 0.86, -0.5], legs: [[-0.5, 0.1], [0.24, 0.16]], lean: [0.1, 1.6], tilt: -0.1, eyes: 0, scarf: 0.5, down: { at: [0.72, 0.085, 0.16], roll: -1.36 } },
+  perches: { edge: true, arm: [0.92, 0.04, 0.4], hand: [-0.8, -0.62, 0.3], wings: [0.5, 0.42, 0.12], legs: [[0.02, 0.2], [-0.42, 0.26]], tilt: 0.06 },
   lies: { flat: true, arm: [0.92, 0.1, 0.3], hand: [-0.9, 0.3, 0.3], wings: [0.12, 0.12, 0.12], legs: [[-0.1, 0.34], [0.05, 0.22]], lean: [0, 0.36], tilt: -0.1, scarf: -0.5, down: { at: [0.5, 0.34, 0.1], roll: 0.2 } },
   abed: { flat: true, arm: [0.4, -0.8, 0.4], hand: [-0.3, -0.5, 0.8], wings: [1.36, 1.36, -0.2], legs: [[0, 0.05], [0, 0.05]], lean: [0, 1.15], tilt: 0.14, eyes: 0, down: { at: [-0.187, -0.161, 0.1], roll: 0 } },
 };
@@ -158,7 +162,9 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
   const meshes: { readonly mesh: THREE.Mesh; readonly part: Part }[] = [];
   root.traverse((o) => { if (o instanceof THREE.Mesh) meshes.push({ mesh: o, part: partOf(o) }); });
   const floor = new THREE.Box3();
-  for (const { mesh, part } of meshes) if (pip === null || (part !== "wings" && part !== "lantern" && part !== "scarf")) floor.expandByObject(mesh, true);
+  const hangs = new Set<THREE.Object3D>();
+  if (pose.edge === true) for (const foot of pip!.joints.feet) foot.traverse((o) => { hangs.add(o); });
+  for (const { mesh, part } of meshes) if (pip === null || (part !== "wings" && part !== "lantern" && part !== "scarf" && !hangs.has(mesh))) floor.expandByObject(mesh, true);
   const ground = floor.min.y;
   if (pip !== null && pose.down !== undefined) {
     const l = pip.joints.lantern;
@@ -240,16 +246,18 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     cells.push({ name, at: c });
     return pen;
   };
-  // Flat on it, his shadow is his own shape, a little away from the light and soft.
-  if (pose.flat === true) {
-    const key = fires[0] ?? { x: 0, y: 1 }, far = f.h * FINE * 0.035;
+  // Flat on it, or down what he sits on the edge of, his shadow is his own shape, a little away from the light and soft.
+  if (pose.flat === true || pose.edge === true) {
+    const key = fires[0] ?? { x: 0, y: 1 }, over = pose.edge === true, far = f.h * FINE * (over ? 0.1 : 0.035);
     show(() => true);
     renderer.autoClear = true;
     renderer.render(scene, camera);
     const [c, pen] = flatten(w, h);
     pen.filter = `brightness(0) blur(${(f.h * FINE * 0.022).toFixed(1)}px)`;
-    pen.globalAlpha = 0.72;
+    pen.globalAlpha = over ? 0.5 : 0.72;
     pen.drawImage(renderer.domElement, -key.x * far, key.y * far, w, h);
+    // Off an edge it falls only on what is under it.
+    if (over) pen.clearRect(0, 0, w, h * share(eye)[1]);
     cells.push({ name: "shade", at: c });
   } else if (pip !== null) {
     // Its shadow on the ground, away from the strongest light: its own lantern's where the painting has none.
@@ -289,7 +297,7 @@ export function drawFigure(cast: Cast, f: Figure): { readonly url: string; reado
     pen.fillStyle = thin;
     pen.fillRect(-w * 2, -h * 4, w * 4, h * 8);
     pen.restore();
-    const prone = f.stance === "sleeps" || f.stance === "fallen", spread = reach * (prone ? 0.46 : f.stance === "sits" ? 0.26 : 0.2);
+    const prone = f.stance === "sleeps" || f.stance === "dozes" || f.stance === "fallen", spread = reach * (prone ? 0.46 : f.stance === "sits" ? 0.26 : 0.2);
     pen.save();
     pen.globalCompositeOperation = "destination-over";
     pen.translate(prone ? w * share(floor.getCenter(new THREE.Vector3()).applyMatrix4(stand.matrixWorld))[0] : W0, H0);

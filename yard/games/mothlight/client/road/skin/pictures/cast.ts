@@ -2,8 +2,8 @@
 // carries them; skin/figures.ts draws each once for its picture, from the bodies the fights are fought with, and
 // road/figure.ts lays them over the painting, where they can move.
 
-/** `stands` and looks; `lifts` the lantern; `reaches` with the free hand; `sits`; `turns` his back on us, the lantern held up; `sleeps` on his side; `fallen`, his lantern out beside him; `sails`, his wings drawn up to be small on a chart. From straight above: he `lies` on his back and looks up, or is `abed`. */
-export type Stance = "stands" | "lifts" | "sails" | "reaches" | "sits" | "turns" | "sleeps" | "fallen" | "lies" | "abed";
+/** `stands` and looks; `lifts` the lantern; `reaches` with the free hand; `sits`; `perches` on an edge, his feet over what is below, that edge at his y; `turns` his back on us, the lantern held up; `sleeps` on his side, or `dozes` so in a small bed; `fallen`, his lantern out beside him; `sails`, his wings drawn up to be small on a chart. From straight above: he `lies` on his back and looks up, or is `abed`. */
+export type Stance = "stands" | "lifts" | "sails" | "reaches" | "sits" | "turns" | "sleeps" | "dozes" | "fallen" | "perches" | "lies" | "abed";
 /** A warm light of the painting: where, how far it reaches, and how strong it is, 0 to 1. */
 export type Light = { readonly x: number; readonly y: number; readonly r: number; readonly a: number };
 
@@ -37,7 +37,7 @@ export const overPip = (foe: string): string => `foe-${wholeOf(foe)}`;
 export const MARK: Figure = { who: "pip", stance: "sails", look: [24, 4], x: 200, y: 200, h: 104, as: "mark" };
 
 /** About where the lantern's flame is, in his heights from his feet: across the way he looks, and up. */
-const FLAMES: Readonly<Record<Stance, readonly [number, number]>> = { stands: [0.38, 0.2], lifts: [0.43, 0.36], sails: [0.4, 0.3], reaches: [0.02, 0.2], sits: [0.34, 0.04], turns: [0.24, 0.34], sleeps: [0.3, 0.1], fallen: [0, 0], lies: [0.57, 0.22], abed: [-0.2, -0.32] };
+const FLAMES: Readonly<Record<Stance, readonly [number, number]>> = { stands: [0.38, 0.2], lifts: [0.43, 0.36], sails: [0.4, 0.3], reaches: [0.02, 0.2], sits: [0.34, 0.04], turns: [0.24, 0.34], sleeps: [0.3, 0.1], dozes: [-0.8, 0.1], fallen: [0, 0], perches: [0.38, 0.03], lies: [0.57, 0.22], abed: [-0.2, -0.32] };
 export const flameOf = (f: Pick<Figure, "stance" | "x" | "y" | "h" | "flip">): { readonly x: number; readonly y: number } => ({ x: f.x + (f.flip === true ? -1 : 1) * FLAMES[f.stance][0] * f.h, y: f.y - FLAMES[f.stance][1] * f.h });
 
 const short = (_: string, v: unknown): unknown => (typeof v === "number" ? Math.round(v * 10) / 10 : v);
