@@ -1,8 +1,7 @@
 // The train's motion (rail/travel.ts, rail/ride.ts), stepped as the stage steps it: how fast it goes and how each car
 // rides. What it draws is looked at, not tested here.
 
-import type { Graphics } from "pixi.js";
-import { Container, Sprite } from "pixi.js";
+import { Container, Graphics, Sprite } from "pixi.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StageFigure } from "../../../../packages/shell/src/game.ts";
 import { NUMBER_MS } from "../numbers.tsx";
@@ -16,6 +15,7 @@ import { HARD, RUN } from "../rail/parts.ts";
 import { Plates } from "../rail/plates.ts";
 import { gaitOf, Ride } from "../rail/ride.ts";
 import { inPainting } from "../rail/scenery.ts";
+import { Signs } from "../rail/signs.ts";
 import { Travel } from "../rail/travel.ts";
 import { Trip } from "../rail/trip.ts";
 import { ART } from "../shape.tsx";
@@ -265,6 +265,34 @@ describe("the plates of the Block that is left as a turn starts", () => {
     taken.plates.place(3, 1010, false, sees);
     expect(taken.fell).toEqual([1000, 1000, 1000]);
     expect(taken.hangs(1016)).toBe(1);
+  });
+});
+
+describe("the sign of what a foe gains on his way home", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // Regression (a film, 2026-12-23): Strength's fist flew to the biter's place over bare grass, 400 ms ahead of him, and
+  // drawn at his chest it lay on the dog he passed behind.
+  it("goes over his head till he is there, then in at his chest, and lands on his plate after that", () => {
+    // There is no page here to read the glyph's own drawing with.
+    vi.spyOn(Graphics.prototype, "svg").mockReturnThis();
+    const signs = new Signs();
+    const HOME = 300, chest = { x: 0, y: 500 };
+    let t = 0;
+    const x = (): number => Math.min(0, t - HOME);
+    signs.gained({ who: "e1" as never, glyph: "strength", from: () => ({ x: x(), y: chest.y }), to: () => ({ x: 40, y: 700 }), carried: () => (t < HOME ? { x: x(), y: 300 } : null) }, 0, 1);
+    const seen: { readonly t: number; readonly x: number; readonly y: number }[] = [];
+    for (; t < 1200; t += 10) {
+      signs.draw(t, true);
+      const g = signs.root.children[0];
+      if (g?.visible === true) seen.push({ t, x: g.position.x, y: g.position.y });
+    }
+    for (const s of seen) if (s.t < HOME) expect([s.x, s.y < 300], `${s.t} ms`).toEqual([s.t - HOME, true]);
+    expect(seen.find((s) => s.t === HOME + 130)).toMatchObject(chest);
+    const gone = seen.at(-1)!;
+    expect(gone.t).toBeGreaterThanOrEqual(HOME + 390);
+    expect(gone.t).toBeLessThan(HOME + 430);
+    expect(gone.y).toBeGreaterThan(650);
   });
 });
 

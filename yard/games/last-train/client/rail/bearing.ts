@@ -66,7 +66,8 @@ export class Bearing {
   private readonly due = new Map<FigureId, (t: number) => void>();
   /** Where each foe was drawn last frame, its going round left out. */
   private readonly drawn = new Map<FigureId, { readonly x: number; readonly y: number }>();
-  private readonly round = new Map<FigureId, number>();
+  /** How far down it goes round another, and how large it is drawn there. */
+  private readonly round = new Map<FigureId, { readonly down: number; readonly size: number }>();
   /** How far from home each one out has been, until he is back. */
   private readonly reached = new Map<FigureId, number>();
 
@@ -95,6 +96,12 @@ export class Bearing {
     return this.drawn.get(who) ?? null;
   }
 
+  /** The top of his head as he is drawn this frame, whoever he goes round. */
+  crown(f: StageFigure): { readonly x: number; readonly y: number } | null {
+    const at = this.drawn.get(f.id), { down, size } = this.round.get(f.id) ?? { down: 0, size: 1 };
+    return at === undefined ? null : { x: at.x, y: at.y + down - f.height * size };
+  }
+
   /** Whether he is to rear, and is not home yet to do it. */
   waits(f: StageFigure): boolean {
     return this.due.has(f.id) && this.away(f, REARS.home);
@@ -108,7 +115,7 @@ export class Bearing {
 
   /** Where a foe's drawing stands on the stage this frame. */
   saw(who: FigureId, x: number, y: number): void {
-    this.drawn.set(who, { x, y: y - (this.round.get(who) ?? 0) });
+    this.drawn.set(who, { x, y: y - (this.round.get(who)?.down ?? 0) });
   }
 
   clear(): void {
@@ -159,7 +166,7 @@ export class Bearing {
       if (u > REARS.up + REARS.down + REARS.rings) this.rears.delete(f.id);
     }
     const { goes, far } = railed ? { goes: 0, far: undefined } : this.goesRound(f, foes);
-    this.round.set(f.id, goes - (far?.up ?? 0));
+    this.round.set(f.id, { down: goes - (far?.up ?? 0), size: far?.size ?? 1 });
     dy += goes;
     return { ...base, dy, turn, ...(far === undefined ? {} : { far }) };
   }

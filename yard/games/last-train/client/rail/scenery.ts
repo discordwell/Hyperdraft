@@ -257,11 +257,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       if (place(b.who) !== null) return;
       if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
       const { who, glyph } = b;
-      const away = (): boolean => {
+      const carried = (): Point | null => {
         const f = scene?.figures.find((x) => x.id === who);
-        return f !== undefined && bearing.waits(f);
+        return f !== undefined && bearing.waits(f) ? bearing.crown(f) : null;
       };
-      if (b.delta > 0) signs.gained({ who, glyph, from: () => chest(who), to: () => signAt(who, glyph), away }, t, k);
+      if (b.delta > 0) signs.gained({ who, glyph, from: () => chest(who), to: () => signAt(who, glyph), carried }, t, k);
     } else if (b.beat === "card") {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;

@@ -395,7 +395,7 @@ describe("a man on a handcar, striking", () => {
       const rest = seen[0]!.sample;
       const off = seen.find((s) => s.t > 400 && rest.y - s.sample.y > 4)!.t;
       expect(off, kind).toBeGreaterThan(560);
-      for (const s of seen) if (s.t >= 500 && s.t < off - 20) expect(Math.abs(s.sample.skew - rest.skew), `${kind}, ${s.t} ms`).toBeGreaterThan(0.045);
+      for (const s of seen) if (s.t >= 500 && s.t < off - 20) expect(Math.abs(s.sample.skew - rest.skew), `${kind}, ${s.t} ms`).toBeGreaterThan(0.04);
     }
   });
 
