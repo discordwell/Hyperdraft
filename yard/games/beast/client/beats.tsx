@@ -50,8 +50,8 @@ import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, actNamed, goesTo, staying } fr
 
 type At = Parameters<CueTable<Shape>["beats"]>[1];
 
-/** What a won fight pays, heard one after the other behind the win, in ms: they were all heard at once (2026-12-23). */
-const PAYS = { till: 260, coins: 520 } as const;
+/** What a won fight pays, heard one after the other behind the win and drawn so (views.tsx `CellsPaid`, `usePurse`), in ms: they were all heard at once (2026-12-23). `rings`: from the first coin to the last (audio/patches.ts `coins.in`). */
+export const PAYS = { till: 260, coins: 520, rings: 300 } as const;
 
 type EventCue = Extract<Cue<BeastEvent>, { readonly t: "event" }>;
 type Of<K extends GameEvent["e"]> = Extract<GameEvent, { readonly e: K }>;
