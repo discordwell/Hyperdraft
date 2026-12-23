@@ -310,7 +310,7 @@ const deals = (at: At): Ask[] => {
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
 /** The knife through a card (pages/cut.ts), and the leaf that falls. */
-const cutOff = (after: number): Ask[] => [{ sound: "card.gone", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
+const cutOff = (after: number): Ask[] => [{ sound: "card.cut", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
 /**
  * An answer at an event is seen being paid (pages/trade.ts), and each thing of it is heard as it is there: `into` ms into its
  * sound. What falls and is gone is heard as it falls.
