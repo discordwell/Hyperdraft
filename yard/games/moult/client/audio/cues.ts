@@ -9,7 +9,8 @@ import { opsIn } from "../../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, ObsOf, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { game } from "../../content/index.ts";
 import { lead } from "../stage/blows.ts";
-import { CATCH_MS, COMES, HERS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, moveBlow } from "../stage/told.ts";
+import type { Coming } from "../stage/told.ts";
+import { CATCH_MS, COMES, GREAT as COMES_GREAT, HERS, LANDS, LANDS_MS, LAST, MOULT as MOULT_MS, cardBlow, comingOf, moveBlow } from "../stage/told.ts";
 import { MOULT, viewOf } from "./view.ts";
 import type { Shape } from "../engine.tsx";
 import { HUSK, beastOf } from "../stage/beasts.ts";
@@ -349,20 +350,27 @@ const sleeps = (within: Within): boolean => within.some((b) => b.block === "day"
 
 /** What her foot comes down on, by the act. */
 const footOf = (act: number | null | undefined): SoundName => (act === 2 ? "foot.stone" : act === 3 ? "foot.shell" : "foot.wood");
+/** How the foes of this fight come on (stage/told.ts `comingOf`). */
+const comingIn = (at: At): Coming => comingOf([{ boss: "boss", elite: "heavy" }[tierOf(at) ?? ""] ?? ""]);
 /** A fight opens: she walks in, and they do (company.ts `walksOn`), each step heard as it is set down. Whoever has a sound of his own coming in has it at `arrived`. */
 function walkOn(at: At): Ask[] {
   if (at.level === "off") return [];
-  const foot = footOf(at.obs?.run.act), step = COMES.ms / COMES.steps;
-  const her = Array.from({ length: COMES.steps }, (_, k): Ask => ({ sound: foot, after: Math.round(COMES.from + step * (k + 1)), rate: k % 2 === 0 ? 1 : 0.94, gain: -2 * (k % 2) }));
+  const tier = tierOf(at), coming = comingIn(at), foot = footOf(at.obs?.run.act), step = COMES.ms / COMES.steps;
+  // All goes quiet as she walks in on a great one, and his music waits till his name is written.
+  const hush = tier === "boss" ? { dip: 14 } : tier === "elite" ? { dip: 8 } : {}, waits = COMES_GREAT.named + NAMED.from + NAMED.ms - COMES.from - step;
+  const her = Array.from({ length: COMES.steps }, (_, k): Ask => ({ sound: foot, after: Math.round(COMES.from + step * (k + 1)), rate: k % 2 === 0 ? 1 : 0.94, gain: -2 * (k % 2), ...hush, ...(tier === "boss" && k === 0 ? { alone: Math.round(waits) } : {}) }));
+  const down = (n: number, late: number): number[] => Array.from({ length: n }, (_, k) => Math.round(late + coming.from + coming.ms * LANDS(k, n, coming.heavy)));
   const theirs = (fightOf(at.obs)?.enemies ?? []).filter((e) => foeOf(e.enemy).comes === undefined && !fromAbove(e.enemy) && beastOf(e.enemy).hangs === undefined).slice(0, 2).flatMap((e, i): Ask[] => {
-    const from = COMES.from + 40 * (i + 1), soft = STUFF[foeOf(e.enemy).on].sets === "sets.soft", gain = -4 * i;
-    if (soft) return [{ sound: "sets.soft", after: from + 200, gain }];
-    if (roleOf(e.enemy) === "boss") return [1, 2].map((k) => ({ sound: foot, after: Math.round(from + (COMES.ms * k) / 2), rate: 0.6, gain: 2 + gain }));
-    if (roleOf(e.enemy) === "elite") return Array.from({ length: COMES.steps }, (_, k) => ({ sound: foot, after: Math.round(from + step * (k + 1)), rate: 0.76 - 0.03 * (k % 2), gain }));
-    return [{ sound: "patters", after: from + 90, rate: foeOf(e.enemy).size, gain }];
+    const late = 40 * i, soft = STUFF[foeOf(e.enemy).on].sets === "sets.soft", gain = -4 * i;
+    if (roleOf(e.enemy) === "boss") return down(coming.steps ?? 2, late).map((t, k) => ({ sound: "boss.step", after: t - STEP_MS, rate: 1 - 0.06 * k, gain, dip: 14 }));
+    if (soft) return [{ sound: "sets.soft", after: coming.from + late + 200, gain }];
+    if (roleOf(e.enemy) === "elite") return down(coming.steps ?? 3, late).map((t, k) => ({ sound: foot, after: t, rate: 0.76 - 0.03 * (k % 2), gain }));
+    return [{ sound: "patters", after: coming.from + late + 130, rate: foeOf(e.enemy).size, gain }];
   });
-  return [...her, ...theirs];
+  return [...her, ...theirs, ...(tier === "boss" ? [{ sound: "boss.named", after: COMES_GREAT.named + NAMED.from, dip: 8 } as const] : [])];
 }
+/** How long into `boss.step` the foot is down, and when, after its band has begun to open, a great one's name is under the pen (stage/company.ts). */
+const STEP_MS = 90, NAMED = { from: 160, ms: 420 } as const;
 
 /** She has died by then in this step: nothing more is told of it (beats.tsx `gone`), and nothing more is heard. */
 const died = (at: At): boolean => at.obs?.screen.view === "over" && at.obs.screen.result === "lost" && at.obs.run.hp <= 0;
@@ -412,7 +420,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       if (foe.oneMan === true || rises(e.enemy, within)) return [];
       const kin = within[0] === undefined ? [] : flat(within[0]).filter((x) => x.e === "arrived" && x.def === e.def);
       const k = kin.indexOf(e);
-      return k > (foe.comes === undefined ? 1 : 2) ? [] : [{ sound: foe.comes ?? foe.voice, rate: foe.size * semitones(1.5 * k), gain: -1 - 3 * k, after: 130 * Math.max(0, k) }];
+      return k > (foe.comes === undefined ? 1 : 2) ? [] : [{ sound: foe.comes ?? foe.voice, rate: foe.size * semitones(1.5 * k), gain: -1 - 3 * k, after: 130 * Math.max(0, k) + (at.level !== "off" && within.some((b) => b.block === "encounterStart") ? comingIn(at).from - COMES.from : 0) }];
     }
     case "defeated": {
       const id = foeAt(e.enemy, at)?.enemy ?? null, foe = foeOf(id);
@@ -424,7 +432,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       return fellTo(e.enemy, within, at) === null ? falls(e.enemy, within, at, 0) : [];
     }
     case "encounterEnded": return e.result === "victory" ? deals(at) : [];
-    case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }, ...walkOn(at)];
+    case "encounterStarted": return [...(tierOf(at) === "boss" && at.level !== "off" ? [] : [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 } as const]), ...walkOn(at)];
     // The last of it is a man on a floor, and then pictures; and if she died, that has been heard.
     case "runEnded": return (e.result === "won" ? overHim(at) : died(at)) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
@@ -437,6 +445,9 @@ function theirs(turn: Block<GameEvent>, at: At, gain: number): Ask[] {
   return overHim(at) || !turn.children.some((c) => "children" in c && c.block === "enemyAct") ? [] : [{ sound: act === 2 ? "their.house" : act === 3 ? "their.king" : "their.wood", gain }];
 }
 
+/** An upgrade held on the page: the old words scraped off in 250 ms, the new written in 450, gold laid on the frame in 150, and the card goes to the deck. */
+const REWRITTEN: readonly Ask[] = [{ sound: "knife" }, { sound: "pen", after: 250 }, { sound: "gilt", after: 700 }, { sound: "card.gain", after: 860 }];
+
 /** The sounds of one cue; `seen` is what the stage shows for it. */
 export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): readonly Ask[] {
   if (cue.t === "event") {
@@ -447,6 +458,7 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     const ends = own("dies"), told = ofEvent(e, cue.within, at);
     // Her shell is dry as her turn begins, or it was sprayed and the vinegar has had its wax.
     const dries: readonly Ask[] = own("hardens") ? [{ sound: "shell.dries", rate: semitones(held(3 - (fightOf(at.obs)?.block ?? 0) / 8, -3, 3)) }] : own("dulls") ? [{ sound: "sours", rate: 0.85, gain: 3 }] : [];
+    if (e.e === "cardUpgraded" && seen.some((b) => b.beat === "hold")) return REWRITTEN;
     const asks: readonly Ask[] = [...dries, ...(ends ? [...told.filter((a) => !a.sound.startsWith("hurt.")), { sound: "hurt.3", dip: 9 } as const, goesDown(at)] : told), ...gold];
     // Cards that come back all at once, and are not dealt, are heard one after another all the same.
     return e.e === "cardMoved" && e.to === "hand" && !seen.some((b) => b.beat === "card") ? asks.map((a) => ({ ...a, after: 70 * dealt(e, cue.within) })) : asks;

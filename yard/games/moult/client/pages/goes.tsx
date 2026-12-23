@@ -92,18 +92,18 @@ export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number 
   return now;
 }
 
-/** Gold a won fight paid goes from where he fell, in the picture (on a phone from its number), to the purse, a coin for every few. */
+/** Gold a won fight paid rises from what lies there, or where nothing does from its number, and goes to the purse, a coin for every few. */
 export function useCoins(page: RefObject<HTMLElement | null>, gold: number): void {
   const pace = usePace();
   useLayoutEffect(() => {
-    const on = page.current, purse = on?.querySelector(BAR.purse), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), field = on?.querySelector(".m-frieze");
+    const on = page.current, purse = on?.querySelector(BAR.purse), coin = on?.querySelector('[data-region="paid"] [data-glyph="gold"], [data-region="paid"] svg'), fell = on?.querySelector("[data-fell]");
     if (on == null || purse == null || coin == null || gold <= 0 || pace === 0) return;
     const n = Math.min(COIN.most, Math.max(1, Math.round(gold / 6))), flights = Array.from({ length: n }, (_, i) => {
-      const { copy, by: [x, y] } = lift(on, coin, purse), a = coin.getBoundingClientRect(), f = field?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
-      // Out of the grass, a little apart from one another.
-      const [fx, fy] = f === undefined ? [0, 0] : [(f.left + f.width * (0.6 + 0.018 * ((i * 7) % 5)) - a.left) / k, (f.top + f.height * (0.7 - 0.03 * (i % 3)) - a.top) / k];
+      const { copy, by: [x, y] } = lift(on, coin, purse), a = coin.getBoundingClientRect(), f = fell?.getBoundingClientRect(), k = on.getBoundingClientRect().width / on.offsetWidth || 1;
+      // Out of what lies there, a little apart from one another.
+      const [fx, fy] = f === undefined ? [0, 0] : [(f.left + f.width * (0.42 + 0.04 * ((i * 7) % 5)) - a.left - a.width / 2) / k, (f.top + f.height * (0.72 - 0.06 * (i % 3)) - a.top - a.height / 2) / k];
       const flight = copy.animate(
-        [{ transform: `translate(${fx}px, ${fy}px) scale(.8)`, opacity: 0 }, { transform: `translate(${fx}px, ${fy - 34}px) scale(1.4)`, opacity: 1, offset: 0.25, easing: "cubic-bezier(.45, 0, .8, .7)" }, { transform: `translate(${x - 16}px, ${y}px) scale(.7)`, opacity: 1 }],
+        [{ transform: `translate(${fx}px, ${fy}px) scale(.8)`, opacity: 0 }, { transform: `translate(${fx}px, ${fy - 40}px) scale(1.4)`, opacity: 1, offset: 0.4, easing: "cubic-bezier(.45, 0, .8, .7)" }, { transform: `translate(${x - 16}px, ${y}px) scale(.7)`, opacity: 1 }],
         { duration: COIN.goes * pace, delay: (COIN.after + COIN.apart * i) * pace, fill: "both" },
       );
       flight.onfinish = () => {

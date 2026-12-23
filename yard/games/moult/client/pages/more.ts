@@ -13,7 +13,7 @@ import type { Tally } from "../../mechanics/tally.ts";
 import { tallyOf } from "../../mechanics/tally.ts";
 import type { JarOnShelf } from "../../mechanics/things.ts";
 import { ONCE, jarShelf } from "../../mechanics/things.ts";
-import type { Shape } from "../engine.tsx";
+import type { Model, Shape } from "../engine.tsx";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
 /** The fight a run ended in: its name, the turn it was, who it is fought against, whether she let him go, and who took the last of her health with what; who stood there as she died, that one first; and whether she wore any Shell. */
@@ -83,3 +83,9 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
     return { ...(run.relics.includes(ONCE) ? free(seen) : seen), more } as Observation;
   },
 });
+
+/** The deck is open to take a card out of, and there is one to be had for the gold she has. */
+export function takesOut(m: Model): boolean {
+  const o = m.shown ?? m.obs, f = o?.screen;
+  return m.taking && f?.view === "fence" && !f.removalUsed && o!.run.gold >= f.removalPrice;
+}

@@ -20,6 +20,9 @@ type Props = ViewProps<Shape>;
 
 const onRoad = (Road: ComponentType<Props>) => (props: Props): ReactNode => {
   const store = useStore(), due = isDue(store);
+  // Under the opening the road is already here. As the opening closes the lesson comes in the same breath, before a page is
+  // drawn, so that the page turns from the King's picture straight to it. A road that opens with no opening over it: at once.
+  useEffect(() => store.subscribe(() => { if (isDue(store)) comes(store); }), [store]);
   useLayoutEffect(() => { if (due) comes(store); }, [due, store]);
   return due ? null : <Road {...props} />;
 };

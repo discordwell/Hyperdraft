@@ -341,21 +341,21 @@ export function lay(b: Burst, t: number, out: Sink): boolean {
     }
     case "vinegar": {
       // Out in one spurt, over its back in a bow, and it breaks where it meets her and runs down.
-      const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 200 }, bow = Math.abs(go.x - b.x) * 0.13;
+      const go = b.to ?? { x: b.x + d * 400, y: b.y, ms: 200 }, bow = Math.abs(go.x - b.x) * 0.13, s = clamp(b.size / 360, 0.5, 1.3);
       for (let i = 0; i < 46; i++) {
-        const late = (i / 46) * go.ms * 0.8, k = (u - late) / go.ms, wide = (rnd() - 0.5) * 2, r = 3.5 + 7 * rnd() * rnd(), ink = i % 6 === 0 ? DARK : i % 3 === 0 ? PALE : VINEGAR, away = rnd(), runs = rnd();
+        const late = (i / 46) * go.ms * 0.8, k = (u - late) / go.ms, wide = (rnd() - 0.5) * 2, r = (3.5 + 7 * rnd() * rnd()) * s, ink = i % 6 === 0 ? DARK : i % 3 === 0 ? PALE : VINEGAR, away = rnd(), runs = rnd();
         if (k <= 0) continue;
         if (k < 1) {
-          const at = (q: number): readonly [number, number] => [b.x + (go.x - b.x) * q, b.y + (go.y - b.y) * q + wide * (6 + 34 * q) - bow * 4 * q * (1 - q)], [x, y] = at(k), [x0, y0] = at(Math.max(0, k - 0.05 - 0.05 * away));
+          const at = (q: number): readonly [number, number] => [b.x + (go.x - b.x) * q, b.y + (go.y - b.y) * q + wide * (6 + 34 * q) * s - bow * 4 * q * (1 - q)], [x, y] = at(k), [x0, y0] = at(Math.max(0, k - 0.05 - 0.05 * away));
           blade(out, ink, x0, y0, x, y, r * 1.5, 0.8);
           continue;
         }
-        const v = u - late - go.ms, x = go.x + wide * 26, y = go.y + wide * 34;
+        const v = u - late - go.ms, x = go.x + wide * 26 * s, y = go.y + wide * 34 * s;
         if (i % 2 === 0) {
-          const f = thrown(x, y, -d * (0.05 + 0.3 * away), 0.15 + 0.4 * runs, floor - 4 + 20 * away, 0, v);
+          const f = thrown(x, y, -d * (0.05 + 0.3 * away) * s, (0.15 + 0.4 * runs) * s, floor - 4 + 20 * away * s, 0, v);
           if (!f.down) blob(out, ink, f.x, f.y, r * 0.8, r * 0.8, 0, 5);
           else if (v < 1100) blob(out, thin(ink, 1 - clamp((v - 700) / 400)), f.x, f.y, r * 1.3, r * 0.35, 0, 5);
-        } else if (v < 900) blob(out, thin(ink, 1 - clamp((v - 500) / 400)), x, y + v * (0.05 + 0.13 * runs), r * 0.85, r * (1.2 + v * 0.0024), 0, 6);
+        } else if (v < 900) blob(out, thin(ink, 1 - clamp((v - 500) / 400)), x, Math.min(floor - r, y + v * (0.05 + 0.13 * runs) * s), r * 0.85, r * (1.2 + v * 0.0024), 0, 6);
       }
       return u < go.ms * 1.8 + 1100;
     }

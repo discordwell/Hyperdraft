@@ -77,7 +77,7 @@ const HEARD: Readonly<Record<Act["heard"][number][1], (t: Take, at: number, k: n
   },
 };
 /** A picture of the opening: the leaf goes over, or only who is in it changes; and then what it does. */
-const told = (picture: string, seconds: number) => fx(seconds * 1000, 1, 1, (t) => {
+const told = (picture: string, seconds: number) => fx(seconds * 1000, 6, 1, (t) => {
   const act = ACTS[picture]!, times = new Map<string, number>();
   if (act.same !== true) leaf(t, 0, 0.5, 0.42);
   for (const [ms, what] of act.heard) {
