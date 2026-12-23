@@ -158,7 +158,7 @@ export function PickPage(props: Props) {
   if (page === null || obs === null) return null;
   return (
     <>
-      <Behind picture={page.why === "remove" ? "bg/shop" : "bg/rest"} w={props.box.size.w} h={props.box.size.h} />
+      <Behind pale picture={page.why === "remove" ? "bg/shop" : "bg/rest"} w={props.box.size.w} h={props.box.size.h} />
       <Bar {...props} />
       <TakeOut
         key={page.left}

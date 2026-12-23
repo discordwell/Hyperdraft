@@ -84,8 +84,9 @@ export function Page(props: Props & Omit<ComponentProps<typeof Front>, "size" | 
   );
 }
 
-export const Behind = (props: { readonly picture: string; readonly w: number; readonly h: number }) => (
-  <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: 0.55 }}><Art artKey={props.picture} w={props.w} h={props.h} /></div>
+/** `pale`: it lies behind a page of cards. */
+export const Behind = (props: { readonly picture: string; readonly w: number; readonly h: number; readonly pale?: boolean }) => (
+  <div aria-hidden="true" style={{ position: "absolute", inset: 0, opacity: props.pale === true ? 0.55 : 1 }}><Art artKey={props.picture} w={props.w} h={props.h} /></div>
 );
 
 /** What a thing or a card takes, on the front edge of its key. `late`: there is no time left for it. */
