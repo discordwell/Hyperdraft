@@ -75,7 +75,8 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     bed: { t: y(582), l: wide, r: Math.max(940, W * 0.55) },
     wait: { x: left + col, y: (TOP + foot) / 2, rx: col - 3, ry: (foot - TOP) / 2 },
     front,
-    meet: lerp(zone.r, hunter.x - 190, 0.6),
+    // On a phone nearer to hers: the number of the hunter's own strike is written large there and lies right behind it.
+    meet: lerp(zone.r, hunter.x - 190, phone ? 0.15 : 0.6),
     slot: null,
   };
 }

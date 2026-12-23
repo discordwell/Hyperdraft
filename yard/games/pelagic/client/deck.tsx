@@ -48,6 +48,8 @@ export const DECK_WORDS = {
   grew: (name: string, body: string) => `${name} grew: it is ${body} now.`,
   /** Asked as a card is taken (stays.tsx), under the picture of who came: a stranger read "Who stays home?" twice (2026-12-23). And one kind of those who may, `n` of them going down. */
   insteadOf: "instead of",
+  /** The rest of those who may stay home, where a low window has no room for them all. */
+  more: "More",
   kind: (name: string, n: number) => (n === 1 ? name : `${name} ×${n}`),
   putBack: "PUT BACK",
   putBackTip: (name: string) => ({ title: `Take ${name} down`, line: "It goes down with the rest." }),

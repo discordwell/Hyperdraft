@@ -160,6 +160,12 @@ const sinkSources = (c: Ctx, k: unknown): number => {
 const layAgain = (c: Ctx, uids: readonly number[]): void => {
   for (const uid of uids) if (lies(c.es, uid, c.s) === "spent") inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
 };
+/** Lays the next source of her deck: its order is the shuffle's, so it is any of them, and most often one of the colour she has most of. */
+const layNext = (c: Ctx): void => {
+  const { window, unseen } = c.es.enc.piles;
+  const uid = [...window, ...unseen].find((u) => kindOf(c.es, u) === "source");
+  if (uid !== undefined) inTurn(c, () => void lay(c.es, c.s, uid, c.cause));
+};
 /** The spent follower she named, or the dearest there. */
 const spentAim = (c: Ctx, x: Any): number | null => {
   const uid = cardIn(x);
@@ -593,6 +599,7 @@ export const VERBS: Readonly<Record<string, Verb>> = {
   }),
   sinksources: v("n", 1, (c, n) => sinkSources(c, n)),
   relay: v("n", 0, (c, n) => layAgain(c, n === undefined ? (me(c)?.sank ?? []) : c.sank.splice(0, whole(n)))),
+  laynext: v("", 0, (c) => layNext(c)),
   // Two of a word: she takes `n` of her sources back (it says how many went), or (Whale Tooth) this follower keeps a share of its growth.
   carry: v("n share", 1, (c, n, share) => {
     if (isFollower(n)) {

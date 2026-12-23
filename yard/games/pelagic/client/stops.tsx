@@ -212,7 +212,7 @@ function underHer(piece: string, { w, h }: Rect): Point | undefined {
 }
 
 /** On a phone what says that more is below lies across the whole page, the line's room too, and has no edge. */
-const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; padding-left: ${PHONE_LINE_W}px; border: none !important; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent) 40%) !important; }`;
+const MORE_ACROSS = `[data-scroll-more] { margin-left: -${PHONE_LINE_W}px; padding-left: ${PHONE_LINE_W}px; border: none !important; background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 80%, transparent) 40% 60%, transparent) !important; mask-image: linear-gradient(to right, transparent 90px, #000 160px); }`;
 /** On a phone the arrow to what lies below stands left of the sand and not under it. */
 const MORE_BY_SAND = `[data-scroll-more] { justify-content: flex-start !important; padding-left: ${PHONE_LINE_W + 22}px; }`;
 
@@ -387,8 +387,10 @@ const OFFERED = `
 [data-zone="unknown"] > [data-offered]:nth-of-type(2) { animation-delay: 60ms; }
 [data-zone="unknown"] > [data-offered]:nth-of-type(n+3) { animation-delay: 120ms; }
 @keyframes pelagic-offered { from { opacity: 0; transform: translateY(70px) scale(.72); } }
-[data-hung] > span { opacity: .28; transition: opacity 140ms ease-out; }
-[data-hung]:is(:hover, :focus-visible) > span { opacity: .75; }
+[data-hung] [data-faint] { opacity: .28; transition: opacity 140ms ease-out; }
+[data-hung]:is(:hover, :focus-visible) [data-faint] { opacity: .75; }
+[data-comes-back] { color: var(--game-glow); transition: transform 140ms cubic-bezier(.2,.9,.3,1.4); }
+[data-hung]:is(:hover, :focus-visible) [data-comes-back] { transform: scale(1.22); }
 [data-returned] { animation: pelagic-returned 340ms cubic-bezier(.2,.9,.3,1.1) backwards; }
 @keyframes pelagic-returned { from { opacity: 0; transform: translate(-26vw, 52vh) rotate(-14deg) scale(.22); } 35% { opacity: 1; } }
 [data-price] { transition: transform 140ms cubic-bezier(.2,.9,.3,1.4), color 140ms ease-out; }
@@ -415,18 +417,24 @@ function OfferedPlace({ c, zone, size }: { readonly c: Offer; readonly zone: str
   if (c.gone !== true) return <OfferedCard c={c} zone={zone} size={size} returned={returned} />;
   if (!c.back) return <span aria-hidden="true" data-empty="" style={{ width: size.w, height: size.h, flex: "none" }} />;
   return (
-    <Hung id={c.face.card} name={c.face.name} back={c.back}>
-      <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} tips={false} kindWord={false} {...readable(false, size.w)} />
+    <Hung id={c.face.card} name={c.face.name} back={c.back} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, paddingBottom: 4, alignSelf: "flex-start" }}>
+      <span aria-hidden="true" data-faint="">
+        <Card face={faceOf(c.face, c.uid)} w={size.w} h={size.h} tips={false} kindWord={false} {...readable(false, size.w)} />
+      </span>
+      {c.under}
     </Hung>
   );
 }
 
-/** Where a thing bought hung: it is seen there faintly, clearer under the pointer, and a press puts it back (shelf.ts), but not the second of a double click that bought it. */
-export function Hung(props: { readonly id: string; readonly name: string; readonly back: () => void; readonly style?: CSSProperties; readonly inner?: CSSProperties; readonly children: ReactNode }) {
+/**
+ * Where a thing bought hung: it is seen there faintly (`data-faint`), clearer under the pointer, with what comes back for it
+ * where its price stood, and a press puts it back (shelf.ts), but not the second of a double click that bought it.
+ */
+export function Hung(props: { readonly id: string; readonly name: string; readonly back: () => void; readonly style?: CSSProperties; readonly children: ReactNode }) {
   const says = backSays(props.name);
   return (
     <UiButton control={`shelf:${props.id}`} label={says} tip={useTip({ title: says, line: "" })} onClick={(e) => e.detail < 2 && props.back()} attrs={{ "data-hung": "" }} style={{ padding: 0, border: "none", background: "transparent", minHeight: 0, minWidth: 0, textTransform: "none", ...props.style }}>
-      <span aria-hidden="true" style={{ display: "block", ...props.inner }}>{props.children}</span>
+      {props.children}
     </UiButton>
   );
 }
