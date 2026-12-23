@@ -325,7 +325,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(7), light(4)], [heavy(14), light(8), light(6)], [light(10), light(9), light(7), light(4)], [heavy(16), light(10), light(8)], [light(11), light(10), light(8), light(5)]],
     frenzy: [[heavy(14), light(10), light(8), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
-  "a3-brisinga": { name: "Brisinga", health: 130, how: "reach",
+  "a3-brisinga": { name: "Brisinga", health: 120, how: "reach",
     own: { word: "arms", each: 3, most: 9, says: "It strikes once more for each of yours that strikes." },
     turns: [[grow(1)], [light(10), light(7)], [heavy(16), light(9)], [light(13), light(10)], [heavy(18), light(10)], [light(14), light(11)]],
     frenzy: [[light(14), light(11)], [heavy(18), light(10)]], grows: 2 },
