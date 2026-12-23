@@ -51,7 +51,7 @@ export const CAPTAINS = [[
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },
   { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers', 'patrol', 'escort'] /* the lead, 23 December: about 2.5 to 3 for the end of act 1, "by what he brings: his flights out as the match begins … or a ship that guards him, and he shows it"; 2.4 of 12 where he cost 1.2, the Escort still a Corvette */, temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
     does: 'Two Shield Ships stand between you and him, and a Frigate and Fighters are already out.',
-    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. A Frigate and Fighters are already out. Go through the shields with your bow, or come round from his other side.',
+    asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',
     deck: [...n(4, 'bombers'), ...n(3, 'fighters'), ...n(2, 'drones', 'guard', 'scramble'), 'tender'] },
 ], [
   // ------------------------------------------------ act 2: six with two things that work together
@@ -93,7 +93,7 @@ export const CAPTAINS = [[
     deck: [...n(3, 'bombers2'), ...n(2, 'again', 'fighters2', 'lead2', 'drones2'), ...n(1, 'aboard2', 'tender2', 'corvette2', 'frigate2')] },
   { id: 'deadstop', name: 'Dead Stop', hull: 16, parts: ['bulkheads', 'crew', 'rail', 'deck2'], temper: like('wall', { near: 4, pull: 1.5, guns: 4, bow: 0, stern: 16, wish: { along: 20, slow: 14, closed: 10 } }), far: 3, at: [18, 7, 2], mass: [10, -8],
     does: 'He hardly goes, and waits with a loaded side.',
-    asks: 'He hardly goes, and waits with a loaded side. One turn costs him at most 5 hull: come from where it does not look, and strike every turn.',
+    asks: 'He hardly goes, and waits with a loaded side. One turn costs him at most 3 hull: come from where it does not look, and strike every turn.',
     deck: [...n(3, 'gun2', 'corvette2'), ...n(2, 'long2', 'grapple2', 'frigate2'), ...n(1, 'close2', 'bombers2', 'torpedo2', 'over')] },
   { id: 'blindside', name: 'Blind Side', hull: 15, parts: ['bowTugs', 'ram', 'rail', 'deck2'], temper: like('ram', { ram: 6, stern: 22, near: 4, guns: 1.6, nerve: 0.4, wish: { astern: 24 } }), far: 3, at: [-12, 7, 0], mass: [10, -6],
     does: 'He begins behind you, where you have no armor, and wants to stay there.',
