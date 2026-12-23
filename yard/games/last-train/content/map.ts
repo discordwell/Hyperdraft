@@ -28,6 +28,7 @@ import type { CaseId, MapRules, RowScene, StopKindDef } from "../../../packages/
 import { story } from "../bible/story.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
+import { UNDER } from "./events/wreck.ts";
 import { ACTS, OWN_ROWS } from "./fights.ts";
 import type { ActNo } from "./keys.ts";
 import { DEALT_FIGHTS, FIGHTS, FIGHT_KEYS, fight } from "./keys.ts";
@@ -66,7 +67,7 @@ const KINDS: Readonly<Record<ChartKind, StopKindDef>> = {
   hard: { does: { does: "fight", tier: "elite" }, word: keyWord("hard-fight"), weight: WEIGHTS.hard, acts: HARD_ACTS },
   pickup: { does: { does: "event", says: "one of two riders, with a carriage and some help", waits: true, worth: EVENT_WORTH.pickup }, word: keyWord("pick-up"), weight: WEIGHTS.pickup },
   unknown: { does: { does: "event", says: "you see what it is when you reach it", waits: true, worth: EVENT_WORTH.unknown }, word: keyWord("unknown"), weight: WEIGHTS.unknown, hidden: true },
-  find: { does: { does: "event", says: "a loose fitting, or a better one if you go under for it", waits: true, worth: EVENT_WORTH.find }, word: keyWord("wreck"), weight: WEIGHTS.find },
+  find: { does: { does: "event", says: `a loose fitting, or a better one for ${UNDER.health} health`, waits: true, worth: EVENT_WORTH.find }, word: keyWord("wreck"), weight: WEIGHTS.find },
   water: { does: { does: "either", of: ["rest", "study"] }, word: keyWord("water"), weight: WEIGHTS.water },
   shop: { does: { does: "fence" }, word: keyWord("shop"), weight: WEIGHTS.shop },
 };

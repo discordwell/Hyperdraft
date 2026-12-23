@@ -79,8 +79,8 @@ export const Track = memo(function Track(props: { readonly pts: readonly Pt[]; r
   );
 });
 
-/** The player's pencil: a white line drawn by hand along the way, twice over, and never quite on it. */
-export function Pencil(props: { readonly pts: readonly Pt[]; readonly u: number; readonly seed: number }) {
+/** The player's pencil: a white line drawn by hand along the way, twice over, and never quite on it; broken where the way is not settled yet (`guess`). */
+export function Pencil(props: { readonly pts: readonly Pt[]; readonly u: number; readonly seed: number; readonly guess: boolean }) {
   const { pts, u } = props;
   const r = numbers(props.seed);
   const a = r() * 9;
@@ -93,6 +93,15 @@ export function Pencil(props: { readonly pts: readonly Pt[]; readonly u: number;
       return [p[0] + Math.cos(t * 0.9 + b) * amp * u, p[1] + (Math.sin(t + a) + 0.6 * Math.sin(t * 2.3 + b)) * amp * u];
     });
   const one = hand(0, 1.6);
+  if (props.guess) {
+    const dash = `${n1(9 * u)} ${n1(21 * u)}`;
+    return (
+      <>
+        <Line pts={one} ink={INK.plum} w={13 * u} dash={dash} round />
+        <Line pts={one} ink={INK.white} w={8.5 * u} dash={dash} round />
+      </>
+    );
+  }
   const two = hand(4, 2.6);
   return (
     <Fragment>
@@ -104,16 +113,21 @@ export function Pencil(props: { readonly pts: readonly Pt[]; readonly u: number;
   );
 }
 
-/** A ring drawn by hand round a stop marked, a little more than once about. */
-export function Ring(props: { readonly u: number; readonly seed: number }) {
-  const { u } = props;
+/** A ring drawn by hand round a stop marked, a little more than once about; `wide` and `tall`: of a larger thing than a stop, how many times as wide and as tall. */
+export function Ring(props: { readonly u: number; readonly seed: number; readonly wide?: number; readonly tall?: number }) {
+  const { u, wide = 1, tall = 1 } = props;
   const r = numbers(props.seed);
   const from = -2.2 + r() * 0.5;
   const pts = Array.from({ length: 61 }, (_, i): Pt => {
     const t = i / 60;
     const a = from + t * 7.1;
     const k = 1.06 - 0.1 * t + 0.02 * Math.sin(a * 2 + r() * 0.1);
-    return [Math.cos(a) * 50 * u * k, -29 * u + Math.sin(a) * 47 * u * k];
+    return [Math.cos(a) * 50 * u * k * wide, -29 * u + Math.sin(a) * 47 * u * k * tall];
   });
-  return <Line pts={pts} ink={INK.white} w={4.4 * u} round />;
+  return (
+    <g data-ring="">
+      <Line pts={pts} ink={INK.plum} w={7.6 * u} round />
+      <Line pts={pts} ink={INK.white} w={4.4 * u} round />
+    </g>
+  );
 }

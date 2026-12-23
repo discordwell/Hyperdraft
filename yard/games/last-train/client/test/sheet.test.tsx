@@ -24,7 +24,8 @@ import client from "../index.tsx";
 import type { LtEvent, LtState, Model, Shape } from "../shape.tsx";
 import { pageObs } from "../shape.tsx";
 import type { Turn } from "../sheet/layout.ts";
-import { RUN, keyTo, layOut, standing } from "../sheet/layout.ts";
+import { RUN, chartKey, keyTo, layOut, onFrom, ownWays, standing } from "../sheet/layout.ts";
+import { planned } from "../sheet/Sheet.tsx";
 import { StopPicture } from "../sheet/pictures.tsx";
 import { landInks } from "../sheet/skin.ts";
 import { TAP } from "../phone/rect.tsx";
@@ -94,6 +95,18 @@ describe("an open stop", () => {
       }
   });
 
+  // Regression (a player's look, 2026-12-23): the Tab key went through every stop ahead before it came to one she could go
+  // to, as the map lists them from the end of the line.
+  it("comes to the Tab key before every stop further on, and lies over the board beside her", () => {
+    for (const { at, inner } of maps()) {
+      const { markup, model } = redraw(storeOn(inner), WINDOWS[0], "desk");
+      const pressed = tagsWith(markup, { "data-stop": null }).filter((t) => t.startsWith("<button ")).map((t) => attr(t, "data-stop-state"));
+      expect(pressed.slice(0, mapOn(model).next!.length).every((x) => x === "open"), at).toBe(true);
+    }
+    const { markup, model } = redraw(storeOn(standingAt("water", { act: 1, seed: 3 })), WINDOWS[3], "phone");
+    for (const id of mapOn(model).next!) expect(tagsWith(markup, { "data-control": `stop-${id}` })[0]).toMatch(/z-index:1/);
+  });
+
   it("is reached by the arrow keys as the chart runs: left goes on, up and down go over its row", () => {
     for (const { act, at, inner } of maps()) {
       const map = mapOn(modelOf(storeOn(inner)));
@@ -114,6 +127,64 @@ describe("an open stop", () => {
         }
       }
     }
+  });
+});
+
+describe("the way she plans", () => {
+  /** The page with these stops marked. */
+  const drawn = (inner: GameState, act: number, marks: readonly string[], size: (typeof WINDOWS)[number] = WINDOWS[0]) => {
+    const store = storeOn(inner);
+    const map = mapOn(modelOf(store));
+    const key = chartKey(map, act, ownWays(map));
+    planned.set(key, marks);
+    const { markup } = redraw(store, size, size.form);
+    planned.set(key, []);
+    return { markup, map };
+  };
+  const last = (map: MapFacts): string => map.stops.find((s) => s.kind === LAST_STOP)!.id;
+
+  // Regression (a player's look, 2026-12-23): whoever waits at the end took a mark and showed none, and a stop marked lost
+  // its ring as she came to it.
+  it("rings every stop marked, one she can go to now and whoever waits at the end too", () => {
+    for (const { act, at, inner } of maps()) {
+      const map = mapOn(modelOf(storeOn(inner)));
+      const rings = (marks: readonly string[]): number => drawn(inner, act, marks).markup.split('data-ring=""').length - 1;
+      const open = map.next![0]!;
+      expect(rings([]), at).toBe(0);
+      expect(rings([open]), at).toBe(1);
+      expect(rings([last(map)]), at).toBe(1);
+      if (open !== last(map)) expect(rings([open, last(map)]), at).toBe(2);
+    }
+  });
+
+  // Regression (a player's look, 2026-12-23): she went to a stop off the way she had planned, and the plan was gone
+  // without a word.
+  it("is spoken for by a stop she can go to that leads off it, and by no other", () => {
+    const seen = { off: 0, on: 0 };
+    for (const { act, at, inner } of maps()) {
+      const map = mapOn(modelOf(storeOn(inner)));
+      const stood = standing(map, layOut(map, act, { w: 1696, h: 716 }, false));
+      const ahead = map.stops.filter((s) => stood.of[s.id] === "ahead").map((s) => s.id);
+      for (const goal of ahead.slice(0, 6)) {
+        const { markup } = drawn(inner, act, [goal]);
+        for (const id of map.next!) {
+          const tag = tagsWith(markup, { "data-control": `stop-${id}` })[0]!;
+          const off = !onFrom(stood, id).has(goal);
+          expect(/can&#x27;t reach the stop you marked/.test(attr(tag, "data-tip-line")!), `${at}: ${id}, ${goal} marked`).toBe(off);
+          expect(/away from the way you plan/.test(attr(tag, "aria-label")!), `${at}: ${id}, ${goal} marked`).toBe(off);
+          seen[off ? "off" : "on"]++;
+        }
+      }
+    }
+    expect(Math.min(seen.off, seen.on)).toBeGreaterThan(20);
+  });
+
+  it("is told of by each stop ahead until she has marked one", () => {
+    const { map } = drawn(onChart(1, { act: 1, seed: 14 }), 1, []);
+    const says = (taught: boolean, marked = false): string => stopSaid(chartWords(map, 1), 1, map.stops.at(-2)!.id, "ahead", { marked, leaves: 0, taught }).tip.line;
+    expect(says(false)).toContain("Press to mark it");
+    expect(says(true)).not.toContain("Press to mark it");
+    expect(says(true, true)).toContain("Press to take it off.");
   });
 });
 
@@ -143,7 +214,7 @@ describe("what a stop says", () => {
         expect(tag.startsWith("<button "), `${at}: ${s.id}`).toBe(how === "open" || how === "ahead");
         if (how === "ahead") expect(attr(tag, "aria-pressed"), at).toBe("false");
         met.set(how as string, (met.get(how as string) ?? 0) + 1);
-        const marked = stopSaid(chartWords(map, act), act, s.id, "ahead", true);
+        const marked = stopSaid(chartWords(map, act), act, s.id, "ahead", { marked: true, leaves: 0, taught: false });
         expect(marked.label).toMatch(/, ahead, marked on the way you plan$/);
         expect(marked.tip.line).toContain("Press to take it off.");
       }
@@ -187,6 +258,8 @@ describe("what a stop says", () => {
           expect(x.name !== undefined, x.id).toBe(told);
           const slips = tagsWith(markup, { "data-known": x.id });
           expect(slips).toHaveLength(told ? 1 : 0);
+          // And who told her: some Unknowns have names and some have none.
+          expect(/Ezra knows what it is/.test(attr(tagsWith(markup, { "data-stop": x.id })[0]!, "data-tip-line")!), x.id).toBe(told);
           if (!told) continue;
           expect(attr(tagsWith(markup, { "data-stop": x.id })[0]!, "aria-label")).toContain(`Unknown, ${x.name!.replace(/'/g, "&#x27;")}`);
           // Its slip hides the middle of no stop.
@@ -212,6 +285,12 @@ describe("the board beside her", () => {
           const sheet = boxOf(tagsWith(markup, { "data-region": "chart" })[0]!);
           expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= sheet.w && b.y + b.h <= sheet.h, where).toBe(true);
           for (const l of model.legal) expect(tagsWith(markup, { "data-action-key": l.key }), `${where}: ${l.key}`).toHaveLength(1);
+          // Regression (a player's look, 2026-12-23): resting on one choice opened its own words again, over the other.
+          for (const [what, said] of [["rest", "Take on water"], ["study", "Make a card better"]] as const) {
+            const [choice] = tagsWith(markup, { "data-choice": what });
+            expect(attr(choice!, "data-tip-clear"), where).toBe("");
+            expect(attr(choice!, "data-tip-line"), where).not.toContain(said);
+          }
           const map = mapOn(model);
           const here = map.stops.find((x) => x.id === map.at)!;
           for (const [a, id] of map.paths) {

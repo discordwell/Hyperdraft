@@ -1116,6 +1116,44 @@ export function placeTip(anchor: Box, tip: { readonly w: number; readonly h: num
   return [...past].sort((a, b) => away(a) - away(b))[0] ?? side ?? open(ys.filter((y) => !fits(y)), xs)[0] ?? open([GAP], xs).find((at) => away(at) <= 2 * ASIDE) ?? first;
 }
 
+/** The attribute of a part of the page a tooltip hides only where it must, and as little of as it can (`placeSparing`). */
+export const TIP_SPARE = "data-tip-spare";
+/** What a px between a tooltip and its anchor weighs against the px² of spared parts it hides. */
+const FAR = 26;
+/** How far from its anchor a tooltip may stand to spare them: farther off it no longer reads as its anchor's. */
+const SPARED = 220;
+
+/**
+ * Where a tooltip stands on a page that marks parts to spare (`TIP_SPARE`): round its anchor, never on it or on a part
+ * kept clear, where it hides the least of the spared ones, nearer before farther. Null where no such place is, or the
+ * page spares nothing. For a page of many things weighed against each other, where every place by one of them is over
+ * another. Regression (last-train's act map, 2026-12-23): a stop's words stood on one to four of the stops it was being
+ * compared with.
+ */
+export function placeSparing(anchor: Box, tip: { readonly w: number; readonly h: number }, room: { readonly w: number; readonly h: number }, clear: readonly Box[], spare: readonly Box[]): { readonly x: number; readonly y: number } | null {
+  if (spare.length === 0) return null;
+  const kept = [anchor, ...clear];
+  const cols = [anchor.x + anchor.w / 2 - tip.w / 2, anchor.x, anchor.x + anchor.w - tip.w];
+  const rows = [anchor.y - GAP - tip.h, anchor.y + anchor.h + GAP, anchor.y + anchor.h / 2 - tip.h / 2, anchor.y, anchor.y + anchor.h - tip.h];
+  for (const c of [...kept, ...spare]) {
+    cols.push(c.x - GAP - tip.w, c.x + c.w + GAP);
+    rows.push(c.y - GAP - tip.h, c.y + c.h + GAP);
+  }
+  const xs = [...new Set(cols)].filter((x) => x >= GAP && x + tip.w <= room.w - GAP);
+  const ys = [...new Set(rows)].filter((y) => y >= GAP && y + tip.h <= room.h - GAP);
+  let best: { readonly x: number; readonly y: number; readonly cost: number } | null = null;
+  for (const x of xs)
+    for (const y of ys) {
+      const away = Math.hypot(Math.max(0, anchor.x - x - tip.w, x - anchor.x - anchor.w), Math.max(0, anchor.y - y - tip.h, y - anchor.y - anchor.h));
+      const at = { x, y, w: tip.w, h: tip.h };
+      if (away > SPARED || kept.some((c) => meets(at, c))) continue;
+      const hidden = spare.reduce((n, c) => (meets(at, c) ? n + (Math.min(x + tip.w, c.x + c.w) - Math.max(x, c.x)) * (Math.min(y + tip.h, c.y + c.h) - Math.max(y, c.y)) : n), 0);
+      const cost = hidden + FAR * away;
+      if (best === null || cost < best.cost) best = { x, y, cost };
+    }
+  return best === null ? null : { x: best.x, y: best.y };
+}
+
 /** The attribute of an anchor whose tooltip stands over it, clear of every part kept clear, or waits (`placeOver`). */
 export const TIP_OVER = "data-tip-over";
 
@@ -1577,6 +1615,8 @@ export function TipLayer() {
     const room = { w: host.offsetWidth, h: host.offsetHeight };
     // The parts of the page a game keeps every tooltip clear of (`data-tip-clear`), in the box's px.
     const clear = [...host.querySelectorAll("[data-tip-clear]")].map((el) => rel(el.getBoundingClientRect()));
+    // And those it hides as little of as it can, its own anchor none of them.
+    const spare = [...host.querySelectorAll(`[${TIP_SPARE}]`)].filter((el) => el !== root.el).map((el) => rel(el.getBoundingClientRect()));
     const out: { readonly id: number; readonly x: number; readonly y: number; readonly box: Box }[] = [];
     for (let i = 0; i < shown.length; i++) {
       const o = shown[i]!;
@@ -1588,7 +1628,7 @@ export function TipLayer() {
         const beside = card !== null && (upgradesOf(store, card.face)?.length ?? 0) > 0;
         const anchor = rel(root.el.getBoundingClientRect());
         const over = !root.pinned && root.el.closest(`[${TIP_OVER}]`) !== null;
-        const p = over ? placeOver(anchor, size, room, clear) : placeTip(anchor, size, room, clear, beside);
+        const p = over ? placeOver(anchor, size, room, clear) : ((beside ? null : placeSparing(anchor, size, room, clear, spare)) ?? placeTip(anchor, size, room, clear, beside));
         if (p === null) break;
         out.push({ id: o.id, ...p, box: { ...p, ...size } });
         continue;
