@@ -15,10 +15,10 @@ line for the lead to read.
 |---|---|---|
 | **1. The sentence.** His message goes whole into `BRIEF.md` under the next number. It gets a lead, whose first list is what he asks for in it besides the world | "Request 19 has a lead" | 13 min |
 | **2. The world.** If he has not named it: three to six, a line each, as a person would say them. Toys wear grey | Lines to answer | 3 min for six |
-| **3. Toys.** Three or four designers, one idea each, one fight as one page: pieces that drag, foes that answer, the result shown before he commits. A rule nobody knows from elsewhere is taught first, in six small steps, as the battleship's is. No simulation first ([`yard/tools/lead/toy.md`](../../yard/tools/lead/toy.md)) | A link each, when a stranger has played it with no word from us and told its rules back | first 82 min, three by 2 h 23 |
+| **3. Toys.** Three or four designers, one idea each, one fight as one page: pieces that drag, foes that answer, the result shown before he commits. A rule nobody knows from elsewhere is taught first, in six small steps, as the battleship's is. No simulation first ([`yard/tools/lead/toy.md`](../../yard/tools/lead/toy.md)) | A link each, as soon as it plays. Done when a stranger has told its rules back | first 82 min, three by 2 h 23 |
 | **4. One becomes the heart.** Asked first: what is always or never done, what do all wins share, where is it safe to wait? | One message, with what is still wrong. He picks; if he is away, the lead does | 2 h 20 |
 | **Then the world gets a toy.** Before a name, a line or any other picture: one paragraph, from his own sentences, of what one would see in the middle of a good fight, the thing the game is about large in it. `pnpm yard picture --game X` asks him one thing at a time. First the hand: that scene in six manners, one his if he named one. Then, in the hand he takes, the thing itself in six designs that differ in shape, in what they do and from where one looks. The design he takes gives the fight, the map, one card and the people. Meanwhile the rules are built in grey | Two numbered pages, one after the other, yes or no. If he will answer only once, one (`--once`). If he is away the lead picks, and the page stays open for him | 15 min a page |
-| **5. The real fight.** See "Two ways in" | The fight on its page, when two who never saw it have played its first floor after its lesson | 3 h 8 |
+| **5. The real fight.** See "Two ways in" | The fight on its page, as soon as it plays. Done when two who never saw it have told its rules back | 3 h 8 |
 | **6. Act 1,** New Run to its boss, 25 to 40 cards. Then all games side by side, a sheet each of title, fight, map, reward, shop and settings (`pnpm yard film games`): what two have in common goes from the newer | The game. "Small pool: judge the turn" | three acts in 23 min, once |
 | **7. The pool, Acts 2 and 3, look, sound,** side by side, in parts | A build whenever something is better | a pool: 10 h |
 | **8. Polish,** before any new card. Each moment of [BAR.md](BAR.md) is filmed on the hosted build (`pnpm yard film`, [how](../../yard/harness/film/README.md)) and marked (section 6). Mended in this order: the first minute, the fight, what a run meets ten times, the rare things; in each, what stands at 0 first | A build for each thing mended | |
@@ -35,6 +35,8 @@ line for the lead to read.
 - **A fight nobody knows is judged by somebody who has not seen it grow.** After its first floor they say in one sentence what they did and why
   they won or lost: what one is there to do, what a blow is, what each thing one spends is good for, how one loses. If they can't, the
   lesson and the picture are not done, however good the fight is. (Put It Down, 12-23: everybody who praised its fight had watched it being made.)
+- **Nothing waits for a reader before he may see it.** What runs from the title to the first boss is named at once, a little broken or not, with a
+  sentence on what is new and one on what is not trusted yet. The strangers play the same build meanwhile, and what they miss is the next one's work.
 - **A world we choose ourselves** is never dreams or light, nor another worn theme (`BRIEF.md` 5.104), nor what a fresh agent says first: ask a
   few, and cross out what they agree on.
 - **Until he has touched the heart, build only what any fight would keep:** the run, the map, the pages. Not thirty cards.
@@ -94,7 +96,7 @@ The pool is as large as its jobs.
   brush, and shows what the thing does in the game: whoever sees it half guesses the rule. The same words with another thing in them came back as
   sixteen busts from the front with a smile, each of them good (12-23).
 - **A set is judged as a set,** on the one sheet that call makes, first in black, then in colour: could two neighbours swap heads and nobody would
-  notice? One of them is painted again. So with the foes of all games on one sheet, before he plays.
+  notice? One of them is painted again. So with the foes of all games on one sheet.
 - **Its frame is its own from the first page on:** what in this world already does what a strip, a hand, a reward page and a lost page do?
   Moult is a bound book, Pelagic's shop a fish's mouth, Harrow's settings a police form, Only Skating's cards are stickers. Four conditions:
   a stranger reads health, cost, what can be played and how the turn ends within three seconds; no press more than before; words of 16 px;
@@ -139,7 +141,7 @@ Each game keeps its fight, its world, its frame, **and its economy:** no count, 
 
 A lane lands on `yard-trunk` once a day: merge the trunk in, `pnpm typecheck`, `pnpm yard playable --game X`, push.
 
-**A built page is looked at before it is named to anybody:** `pnpm yard film games <its address> <the last build's>` lays the two side by
+**A built page is looked at as it goes up:** `pnpm yard film games <its address> <the last build's>` lays the two side by
 side, page by page. Moult's gold was gone for six minutes and no test saw it.
 
 What was taken out is at a tag made just before (`git tag -l 'yard-before-*'`).

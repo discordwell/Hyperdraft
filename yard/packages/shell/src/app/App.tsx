@@ -19,10 +19,10 @@ import { LiveRegion } from "../ui/LiveRegion.tsx";
 import { SortLayer } from "../ui/Sort.tsx";
 import { TIP_PRESS_MS, TIP_SLOP, TipLayer, focusQuietly, setDragging, tips } from "../ui/Tip.tsx";
 import { EXPLANATION } from "../ui/explain.ts";
-import { drags } from "../ui/drag.ts";
+import { drags, putDown } from "../ui/drag.ts";
 import { swallowReleaseClick } from "../ui/click.ts";
 import { Settling, clickSettled, pressSettled, watchSettling } from "../ui/settle.ts";
-import { inputKind, kindOfPointer } from "./input.ts";
+import { kindOfPointer } from "./input.ts";
 import { Settings } from "../ui/Settings.tsx";
 import { CREDITS_DRAWER, Credits } from "../ui/Credits.tsx";
 import { Drawer } from "../ui/Drawer.tsx";
@@ -274,6 +274,7 @@ function useBodyFacts(store: Store<GameShape>, snap: Snapshot<GameShape>, kind: 
     set(ATTR.busy, String(snap.shell.busy));
     set(ATTR.inert, String(snap.shell.inert));
   }, [kind, over, pending, snap.shell.busy, snap.shell.inert]);
+  useLayoutEffect(putDown, [kind, over]);
   // No tooltip opens while a replay plays (Tip.tsx `quiet`; ask T7-tip-press).
   useEffect(() => tips.quiet(snap.shell.busy), [snap.shell.busy]);
 }
@@ -713,11 +714,9 @@ export function App() {
         e.stopPropagation();
       }}
       onContextMenu={(e) => {
-        // The browser's menu stays shut under a finger (a long press calls it up on some phones) and on a thing, a word or
-        // an explanation, whose right click holds an explanation (the kit's GRAMMAR.md rule 2: "A right click anywhere
-        // else is the browser's").
-        const t = e.target instanceof Element ? e.target : null;
-        if (inputKind() === "touch" || t?.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) != null) e.preventDefault();
+        // The browser's menu stays shut on a thing, a word or an explanation, whose right click holds an explanation (the
+        // kit's GRAMMAR.md rule 2: "A right click anywhere else is the browser's"). A finger's never opens (theme/touch.ts).
+        if (e.target instanceof Element && e.target.closest(`[data-tip], [data-thing], [data-card], ${EXPLANATION}`) !== null) e.preventDefault();
       }}
     >
       {layers}
