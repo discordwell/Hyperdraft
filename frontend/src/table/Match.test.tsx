@@ -646,6 +646,43 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['roar']));
   });
 
+  // The power of a hero took three touches of a finger, two of them in a box that lay over the hand (critic-6a, Nine Fires, 2026-12-23).
+  describe('a power that is drawn on its own picture', () => {
+    const touch = (el: Element) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); };
+    const later = () => act(() => new Promise((done) => { setTimeout(done, 380); }));
+    const start = async () => {
+      vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, again: (id: string) => id === 'cub' } as unknown as Parameters<typeof defineGame>[0]));
+      first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
+      await sit();
+    };
+
+    it('shows at the first touch what it does, and does it at the second, without a menu', async () => {
+      await start();
+      touch(screen.getByLabelText('Cub'));
+      await waitFor(() => expect(sent.map((s) => s.path)).toEqual(['/m1/preview']));
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.getAllByRole('button', { name: 'Put back' })).toHaveLength(1);
+      touch(screen.getByLabelText('Cub')); // the second of two quick ones means nothing yet
+      expect(moves()).toEqual([]);
+      await later();
+      touch(screen.getByLabelText('Cub'));
+      await waitFor(() => expect(moves()).toEqual(['roar']));
+    });
+
+    it('is put back by a touch anywhere else, and another card is taken up by it', async () => {
+      await start();
+      touch(screen.getByLabelText('Cub'));
+      await later();
+      touch(screen.getByLabelText('Your field'));
+      expect(screen.getByLabelText('Cub').dataset.held).toBeUndefined();
+      touch(screen.getByLabelText('Cub'));
+      await later();
+      touch(screen.getByLabelText('Bolt'));
+      expect(screen.getByLabelText('Bolt').dataset.held).toBe('tap');
+      expect(moves()).toEqual([]);
+    });
+  });
+
   // It lay for four seconds over two creatures, and over the card's own sheet when that was opened meanwhile (critic-6a, Nine Fires, 2026-12-23).
   it('why a card cannot be played is one short line where its game says which, and goes with the next touch', async () => {
     vi.mocked(loadGame).mockResolvedValue({ ...small, refusal: (own) => own[0].why_not! });
