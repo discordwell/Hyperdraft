@@ -1,6 +1,6 @@
 // The law of every skating game: the same trick again in one line is worth less each time (`LineTuning.stale`). The very
 // same card counts whole, then half, a quarter, and then for nothing, in all it does but the cards it draws, which stay
-// whole, and the energy it gives, which stays whole until the card counts for nothing: a deck of a few cards may go round
+// whole, and the energy it gives, which stays whole until the card counts for nothing. A deck of a few cards may go round
 // for as long as its cards draw each other, and pays for about two laps.
 //
 // The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
@@ -87,15 +87,18 @@ export const counts = (c: LineCard): boolean => c.share !== 0;
 /** Whether it still does what cannot be halved (it stays as she lands, nothing leaves the bar while it is there). */
 export const holdsOn = (c: LineCard): boolean => worn(1, shareOf(c)) > 0;
 
-/** What stays as printed however stale the card is, as she plays it: the cards and the energy, and what only moves cards about or takes symbols off the bar. */
+/** What stays as printed while the card counts for anything, as she plays it: the cards and the energy, and what only moves cards about or takes symbols off the bar. */
 const WHOLE: ReadonlySet<ActKey> = new Set(["draw", "energy", "scry", "redeal", "top", "hand", "later", "clear", "shave"]);
 /** Of those, what is worth something later: it is as printed only where it comes at once. */
 const AT_ONCE: ReadonlySet<ActKey> = new Set(["draw", "energy"]);
-/** And what gives energy: a card that counts for nothing gives none, or two that give back what they cost never end a turn. */
-const PAYS: ReadonlySet<ActKey> = new Set(["energy", "later"]);
+/**
+ * And what a card that counts for nothing does all the same: it only moves cards about. It gives no energy, or two that give back what
+ * they cost never end a turn; and it takes nothing off the bar, or Primo, which is dearer for each flip there, is never dear.
+ */
+const STILL: ReadonlySet<ActKey> = new Set(["draw", "scry", "redeal", "top", "hand"]);
 
 /** Whether an act is done as printed by a card at this share of itself: `now`, as she plays it, in her own turn. */
-export const staysWhole = (act: ActKey, now: boolean, share: number): boolean => WHOLE.has(act) && (now || !AT_ONCE.has(act)) && (share > 0 || !PAYS.has(act));
+export const staysWhole = (act: ActKey, now: boolean, share: number): boolean => WHOLE.has(act) && (now || !AT_ONCE.has(act)) && (share > 0 || STILL.has(act));
 /** The energy a card's face gives at once, at this share. */
 export const energyLeft = (n: number, share: number): number => (share > 0 ? n : 0);
 
