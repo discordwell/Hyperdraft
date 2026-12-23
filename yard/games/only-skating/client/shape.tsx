@@ -501,6 +501,8 @@ export const ZONE = {
   /** The Wood Chipper: what it eats flies there, and what comes out flies from there. */
   chipper: "chipper",
 } as const;
+/** The place before a foe where he holds what he gives her: a card he hands her flies from there. */
+export const handsOf = (uid: number): string => `hands-${uid}`;
 
 /** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it), the spot's thing (the line to land). */
 export const DROP = {
@@ -775,8 +777,8 @@ export type FightLayout = {
   readonly kerb: { readonly y: number; readonly iron: number; readonly stone: number };
   /** Scuff: her feet, idle height, and her half of the kerb's stone. */
   readonly hero: { readonly feet: Point; readonly height: number; readonly plate: Rect };
-  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's. */
-  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point }[];
+  /** Each foe in board order: its feet, height, its part of the stone, its intent's anchor and its landing mark's; `asks`: what his debt asks stands over his intent (a Bailiff). */
+  readonly foes: readonly { readonly uid: number; readonly feet: Point; readonly height: number; readonly plate: Rect; readonly intent: Point; readonly land: Point; readonly asks?: true }[];
   /** The line on the iron: its trick chips, its points, the bar of four kinds, Grip, the closing-in hit. Whole inside the box at every size. */
   readonly line: Rect;
   /** The hand's band, the piles and Energy at its left, UNDO and the sticker at its right. */
