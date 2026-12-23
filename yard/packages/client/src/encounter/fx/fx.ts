@@ -1,9 +1,11 @@
 // The encounter's effects (SPEC §5.9 "the effects overlay", §8.5): card flights
 // between regions, symbol tokens flying from the clip to the case, stamps and
 // number pops. Nothing here keeps time of its own. Each effect is laid on the
-// replay's clock: it starts at its cue's `at`, lasts a share of its cue's
-// `dur`, and is drawn at `timeline.progress().t`, so a skip at 4 times speed
-// speeds it up, a frozen clock freezes it, and a skip to the end clears it.
+// stage's clock (stage/clock.ts), in ms at Normal: it starts at
+// its cue's start and lasts a share of its cue's `dur`, so Fast halves it, a
+// skip at 4 times speed speeds it up and a frozen clock freezes it. What has
+// begun runs on under the next deed, past the end of its replay; a skip to the
+// end begins nothing.
 //
 // The fold already moved every number when a cue starts; these effects are
 // decoration over it. The few places a component waits for an effect (a ring
@@ -23,6 +25,7 @@ import { runEventCue, runMarkCue } from "../../shared/timeline/cue.ts";
 import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
+import { StageClock } from "../../stage/clock.ts";
 
 export type Point = { readonly x: number; readonly y: number };
 
@@ -146,6 +149,7 @@ export class EncounterFx {
   private seq = 0;
   private version = 0;
   private looping = false;
+  private readonly time: StageClock;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
   readonly spending = new Set<CardUid>();
   /** The card at the play point, by uid. */
@@ -165,8 +169,9 @@ export class EncounterFx {
   constructor(store: Store, locate: Locate = domLocate) {
     this.store = store;
     this.locate = locate;
+    this.time = new StageClock(store.clock, store.timeline);
     store.timeline.subscribe((d) => this.onCue(d));
-    store.timeline.onSettle(() => this.clear());
+    store.timeline.onSettle(() => this.letGo());
   }
 
   /** The screen tells the effects what it draws now. */
@@ -187,9 +192,9 @@ export class EncounterFx {
   /** Changes only when the cards in flight from the clip change, so the screen re-renders for that and not every frame. */
   getSpendingKey = (): string => [...this.spending].sort((a, b) => a - b).join(",");
 
-  /** Replay time now, in the running replay's ms. */
+  /** The effects' time now, in ms at Normal. */
   now(): number {
-    return this.store.timeline.progress().t;
+    return this.time.now();
   }
 
   active(): readonly Item[] {
@@ -221,8 +226,10 @@ export class EncounterFx {
     for (const fn of this.listeners) fn();
   }
 
-  private clear(): void {
-    this.items = [];
+  /** A replay is over, or the next one begins: what has begun and has an end of its own runs on, the rest is gone. */
+  private letGo(): void {
+    const t = this.now();
+    this.items = this.items.filter((it) => it.kind !== "token" && it.until !== Number.POSITIVE_INFINITY && (it.kind === "card" ? it.keys[0]!.t : it.from) <= t);
     this.arrivals.clear();
     this.pool = [];
     this.poolAt = null;
@@ -239,12 +246,11 @@ export class EncounterFx {
     if (this.looping) return;
     this.looping = true;
     this.store.clock.loop(() => {
-      const busy = this.store.timeline.busy();
       const t = this.now();
       this.items = this.items.filter((it) => it.until > t);
       for (const [uid, a] of this.arrivals) if (t >= a.t1) this.arrivals.delete(uid);
       this.bump();
-      if (!busy || (this.items.length === 0 && this.arrivals.size === 0)) {
+      if (this.items.length === 0 && this.arrivals.size === 0) {
         this.looping = false;
         return false;
       }
@@ -258,12 +264,7 @@ export class EncounterFx {
       // A replay starts on a block or its first event, before any `held` has folded: the tray as it stood.
       const held = d.view.encounter?.held;
       this.tray = held === undefined ? { symbols: [], wilds: 0 } : { symbols: [...held.symbols], wilds: held.wilds };
-      this.items = [];
-      this.arrivals.clear();
-      this.pool = [];
-      this.poolAt = null;
-      this.spending.clear();
-      this.resolving.clear();
+      this.letGo();
     }
     const c = d.cue;
     if (c.t !== "event" && c.t !== "mark") return;
@@ -300,8 +301,8 @@ export class EncounterFx {
   }
 
   private apply(req: FxRequest, d: Delivered): void {
-    const t0 = d.at;
-    const dur = Math.max(1, d.dur);
+    const { t: t0, dur: lasts } = this.time.of(d);
+    const dur = Math.max(1, lasts);
     switch (req.fx) {
       case "play": {
         const from = this.locate(`[data-hand-uid="${req.uid}"]`);
