@@ -20,7 +20,7 @@
 import { mkdirSync, readFileSync, writeFileSync, appendFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { firstDifference } from "../../../harness/checks/screen/whole.ts";
+import { firstDifference } from "../../../loops/whole-record.ts";
 import { no3d } from "../../../loops/no-3d.ts";
 import { openUp } from "../../../loops/page-up.ts";
 import { enginePlayer } from "../../../loops/player.ts";
