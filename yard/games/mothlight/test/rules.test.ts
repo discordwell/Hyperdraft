@@ -106,7 +106,7 @@ describe("1. Lights", () => {
     const white = 3 + nums("furnace+")[0]! + nums("furnace+")[1]!;
     expect(flame(s)).toBe(3);
     expect(says(s, "Strike a Match")).toBe(`Gain ${low} Flame, or ${high} while your lantern is dark. Burns.`);
-    expect(says(s, "Lightkeeper")).toBe(`Gain ${nums("keeper")[0]! + 2 * nums("keeper")[1]!} Block: ${nums("keeper")[0]}, and ${nums("keeper")[1]} for each light in your lantern.`);
+    expect(says(s, "Lightkeeper")).toBe(`Gain ${nums("keeper")[0]! + 2 * nums("keeper")[1]!} Block: ${nums("keeper")[0]}, ${nums("keeper")[1]} more for each light in your lantern.`);
     const one = play(s, "play:1");
     expect(page(one)).toMatchObject({ energy: 4, mech: { wick: { lit: 1 } } });
     const dark = play(one, "play:2");
@@ -210,7 +210,7 @@ describe("2. Coming to 1 energy", () => {
     const s = play(fight(["fold", "pilot+", ...FILL]), "play:1", "play:2:e1");
     expect(flame(s)).toBe(nums("pilot+")[1]);
     const [each] = nums("spark") as [number];
-    expect(says(fight(["fold", "spark", ...FILL]), "Spark Shower")).toBe(`Deal ${each} damage, once more for each time you come to 1 energy.`);
+    expect(says(fight(["fold", "spark", ...FILL]), "Spark Shower")).toBe(`Deal ${each} damage, and again for each time you came to 1 energy this turn.`);
     expect(lost(play(fight(["fold", "spark", ...FILL]), "play:1", "play:2:e1"))).toEqual([2 * each]);
   });
 
@@ -480,13 +480,13 @@ describe("7. Turns a card stayed", () => {
     const [first, more] = nums("swell") as [number, number];
     expect(says(s, "Long Swell")).toContain(`Deal ${first} damage`);
     const later = play(s, "endTurn:", "endTurn:");
-    expect(says(later, "Long Swell")).toBe(`Stays. Deal ${first + 2 * more} damage, ${more} more for each turn it stays.`);
+    expect(says(later, "Long Swell")).toBe(`Stays. Deal ${first + 2 * more} damage: ${first}, ${more} more for each turn it stayed.`);
     expect([costs(later, "Groundswell"), costs(later, "Mirror Bay")]).toEqual([1, 0]);
     expect(lost(play(later, "play:4:e1"))).toEqual([4 * nums("swell+")[0]!]);
     const again = play(later, "play:1:e1");
     enc(again).piles.discard = enc(again).piles.discard.filter((u) => u !== 1);
     enc(again).piles.hand.unshift({ uid: 1 as never, paired: false });
-    expect(says(again, "Long Swell")).toBe(`Stays. Deal ${first} damage, ${more} more for each turn it stays.`);
+    expect(says(again, "Long Swell")).toBe(`Stays. Deal ${first} damage, ${more} more for each turn it stayed.`);
   });
 });
 
@@ -867,26 +867,38 @@ describe("15. What a card says", () => {
     for (const card of rewardCards(game).map((c) => String(c.id).replace("moth_", "")).concat("beam", "wake")) for (const key of [card, `${card}+`]) {
       const s = fight([key, "fold", "salt", "fold", "fold", ...FILL], { lit: 2, foes: [400], room: "1_beacon" }), def = game.content.cards[cardKey(card)]!;
       const counts = (text: string): number => text.split(why).length - 1, printed = cardTextAt({ game, combat: null }, def, key.endsWith("+") ? 1 : 0);
+      const rule = (text: string) => text.match(/for each [^.,:]+/g);
+      for (const now of [s, play(s, "play:2"), play(s, "play:2", "play:3:e1")]) expect(rule(says(now, def.name)), def.name).toEqual(rule(printed));
       for (const now of [s, play(s, "play:2", "play:3:e1")]) expect(counts(says(now, def.name)) > 0, `${def.name}: ${says(now, def.name)}`).toBe(counts(printed) > 0 || / equal to (your Block|the|its Bleeding)| plus your /.test(printed));
     }
   });
-  it("says of the two cards a run starts with which goes first and which last", () => {
-    const s = fight(["beam", "wake", "fold", ...FILL]), [flat, left] = nums("beam") as [number, number], [first, more] = nums("wake") as [number, number];
+  // Regression (a stranger, 2026-12-23): First Light said "1 less for each energy you spend first", two cards later "3 more for
+  // each energy left". "I thought the lit wick had made it another card, and read it three times."
+  it("says one sentence of a card all through a fight, and only what it comes to moves", () => {
+    const s = fight(["beam", "wake", "fold", "fold", "match", ...FILL], { foes: [400] }), [flat, left] = nums("beam") as [number, number], [first, more] = nums("wake") as [number, number];
     const at = (state: GameState) => [says(state, "First Light"), says(state, "Afterglow")];
-    expect(at(s)).toEqual([`Deal ${flat + 2 * left} damage, ${left} less for each energy you spend first.`, `Deal ${first} damage, ${more} more for each card you play first.`]);
-    expect(at(play(s, "play:3"))).toEqual([`Deal ${flat + left} damage, ${left} less for each energy you spend first.`, `Deal ${first + more} damage, ${more} more for each card you play first.`]);
+    const beam = (n: number) => `Deal ${n} damage: ${flat}, ${left} more for each energy left.`, wake = (n: number) => `Deal ${n} damage: ${first}, ${more} more for each card you play first.`;
+    expect(at(s)).toEqual([beam(flat + 2 * left), `Deal ${first} damage, ${more} more for each card you play first.`]);
+    const one = play(s, "play:3"), two = play(one, "play:4");
+    expect(at(one)).toEqual([beam(flat + left), wake(first + more)]);
+    // With nothing left to count it is the card as printed.
+    expect(at(two)).toEqual([`Deal ${flat} damage, ${left} more for each energy left.`, wake(first + 2 * more)]);
+    // Flame is in what it comes to, and changes no word.
+    const lit = play(s, "play:5");
+    expect(at(lit)).toEqual([beam(flat + (page(lit).energy - 1) * left + flame(lit)), wake(first + more + flame(lit))]);
   });
   // Regression (a stranger, 2026-12-23): "The card face never says that the number is already halved."
   it("says that a shut clam halves it, and no longer once the clam has opened", () => {
     const s = fight(["beam", "fold", "fold", "wake", "fold", ...FILL], { room: "1_slip", foes: [400] }), [flat, left] = nums("beam") as [number, number];
-    expect(says(s, "First Light")).toMatch(new RegExp(`^Deal ${Math.ceil((flat + 2 * left) / 2)} damage \\(halved\\), `));
+    expect(says(s, "First Light")).toMatch(new RegExp(`^Deal ${Math.ceil((flat + 2 * left) / 2)} damage \\(halved\\): ${flat}, ${left} more for each energy left`));
     expect(says(play(s, "play:2", "play:3"), "First Light")).toMatch(new RegExp(`^Deal ${flat} damage, `));
   });
   it("says what it counts while that comes to nothing", () => {
     const s = fight(["echo", "fold", "kiln", "fold", "fold", ...FILL]);
     expect(says(s, "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each card you play first.`);
     expect(says(s, "Salt Kiln")).toContain("Gain 1 Flame for each card burned this fight.");
-    expect(says(play(s, "play:4"), "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once more for each card you play first.`);
+    expect(says(play(s, "play:4"), "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each card you play first.`);
+    expect(says(play(s, "play:4", "play:2"), "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage twice: once for each card you play first.`);
   });
 
   it("counts Flame and Exposed in what a card deals when it burns", () => {
@@ -955,7 +967,7 @@ describe("Small things", () => {
   it("sends First Light and Afterglow to every foe through the Ground Lens, with no foe chosen", () => {
     const s = fight(["beam", "wake", ...FILL], { room: "1_pier", relics: ["lens"] });
     const [flat, left] = nums("beam") as [number, number];
-    expect(says(s, "First Light")).toBe(`Deal ${flat + 2 * left} damage to every foe, ${left} less for each energy you spend first.`);
+    expect(says(s, "First Light")).toBe(`Deal ${flat + 2 * left} damage to every foe: ${flat}, ${left} more for each energy left.`);
     expect(lost(play(s, "play:1"))).toEqual([flat + 2 * left, flat + 2 * left]);
     const [after] = nums("wake") as [number];
     expect(lost(play(s, "play:2"))).toEqual([after, after]);

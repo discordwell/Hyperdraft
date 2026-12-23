@@ -57,11 +57,9 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, READ, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
-import { laidWords } from "../course.tsx";
+import { READ, faceOf, foeSaid, heroSaid, wakeWords, wakesOf, wavesCameIn } from "../table.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
-import { peekToldBy } from "../hints.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
@@ -1458,22 +1456,24 @@ describe("a plate's tooltip (LN158)", () => {
 });
 
 describe("a card's peek on the fight's page (G2; L118, L143)", () => {
-  // 2026-12-23, as asked: every card said it everywhere.
-  it("says how to see a card raised once a run: on the first card of the first hand that has a raise", () => {
-    const o = engine.observe(startFight(1, "regular"));
-    const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
-    const none = { ...hand[0]!, upgrade: null };
-    expect(peekToldBy(hand, o.inner)).toBe(hand.find(raisesTo));
-    expect(peekToldBy([none, ...hand], o.inner)).toBe(hand.find(raisesTo));
-    expect(peekToldBy([none], o.inner)).toBeNull();
-    const at = (turn: number, act: number) => ({ ...o.inner, run: { ...o.inner.run, act }, screen: { ...o.inner.screen, turn } }) as typeof o.inner;
-    expect(peekToldBy(hand, at(2, 1))).toBeNull();
-    expect(peekToldBy(hand, at(1, 2))).toBeNull();
-    for (const c of o.inner.run.deck) {
-      const { said } = faceOf(c, c.uid as unknown as number, o.inner);
-      expect(said.line, c.name).not.toContain(PEEK_LINE);
-      expect(laidWords(o, c.uid as unknown as number, said).line, c.name).not.toContain(PEEK_LINE);
+  // As asked, 2026-12-23: the note over a card lay on the blocks it would be laid on, and said its face again.
+  it("lets a card of the hand that can be laid say its words on its own face alone, its bold ones explained, and one that cannot say why", () => {
+    const s = startFight(1, "regular"), deck = s.inner.run.deck as unknown as Record<number, { card: string }>;
+    const enc = engine.observe(s).inner.screen;
+    if (enc.view !== "encounter") throw new Error("no fight");
+    const uids = enc.hand.map((h) => h.uid as unknown as number), rubble = uids.at(-1)!;
+    deck[rubble]!.card = "delve_rubble";
+    const cards = pageOf(storeOf(s)).split(/(?=<div[^>]* data-hand-card=")/).slice(1);
+    expect(cards.length).toBe(uids.length);
+    for (const c of cards) {
+      const tag = c.slice(0, c.indexOf(">")), uid = Number(/data-hand-card="(\d+)"/.exec(tag)![1]);
+      expect(tag.includes('data-read=""'), `${uid}`).toBe(uid !== rubble);
+      if (uid === rubble) expect(tag).toContain('data-tip-line="Rubble is never laid."');
     }
+    // Every word set bold, and no other, opens its own words.
+    const words = cards.flatMap((c) => [...c.matchAll(/<span class="kw"[^>]*>/g)].map((m) => m[0]));
+    expect(words.some((w) => w.includes("data-learned"))).toBe(true);
+    for (const w of words) expect(w.includes("data-tip="), w).toBe(w.includes("data-learned"));
   });
 
   it("wraps every hand card and every laid card in its peek", () => {

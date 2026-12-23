@@ -42,12 +42,13 @@ import { nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
 import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, would } from "./stage/castnow.ts";
+import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
 import { GAP as BESIDE, MISSES, SAYS, SWELLS, boxOf, overHeads } from "./overhead.ts";
 import { groundOf } from "./stage/scene.ts";
 import { Dragged, OVER_A_FOE } from "./hand/Dragged.tsx";
-import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, useMeasure } from "./hand/Entry.tsx";
+import { Entry, EntrySlip, HAND_CSS, Inked, phoneNeeds, sumOf, useMeasure } from "./hand/Entry.tsx";
 import type { Form, Measure } from "./hand/lay.ts";
 import { layEntries, lifted, slipLies } from "./hand/lay.ts";
 import { INK } from "./inks.ts";
@@ -228,7 +229,7 @@ const AtOnce = (props: { readonly n: number; readonly style: CSSProperties }) =>
 function PlaySays(props: { readonly answer: number | undefined; /** What it does of itself, hit; and from its middle to the page's edge, which the words do not go over. */ readonly heeds: string | undefined; readonly room: number; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
   const b = props.blows, short = useForm() === "phone";
   return (
-    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+    <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
       {/* On a phone as the card itself says it: three foes' answers stand side by side there. */}
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: short ? 6 : 9 }}>{short ? `${b.times}×${b.n}` : `${b.n}, ${b.times === 2 ? "twice" : `${b.times} times`}`}</span>}
@@ -244,7 +245,7 @@ function HerSays(props: { readonly took: Took; readonly hp: number; readonly she
   const { took, hp, shell, at: { feet, plate }, phone } = props;
   if (took.health <= 0 && took.shell <= 0) return null;
   return (
-    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + plate.w - 2, top: plate.y + 50, transform: "translate(-100%, 0)", fontSize: 16 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)", fontSize: "var(--fs-lg)" }), padding: phone ? "3px 7px" : "2px 10px", ...VELLUM, borderRadius: 0, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {took.health > 0 ? <>{hp} &rarr; {Math.max(0, hp - took.health)}</> : <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
     </span>
   );
@@ -380,8 +381,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hardens = useSyncExternalStore(dry.subscribe, dry.get, dry.get);
   const signed = useSyncExternalStore(meant.subscribe, meant.get, meant.get);
   // The Shell the card pointed at would leave her in: her body and the bar show it.
-  const pointed = heldUid ?? read, plays = pointed === null || m.shown !== null ? undefined : m.legal.find((x) => x.action.t === "play" && (x.action.card as unknown as number) === pointed), worn = encounterOf(m.obs)?.block ?? 0;
-  const wears = plays === undefined ? undefined : (m.obs as Tried | null)?.wears?.[plays.key as string], adds = wears === undefined || wears <= worn ? null : wears, most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
+  const adds = wouldWear(m, heldUid ?? read), most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
   useEffect(() => {
     would.set(adds === null ? null : adds / Math.max(1, most));
     return () => would.set(null);
@@ -444,7 +444,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // A hand that is being dealt stands from its first card on as it will with its last.
   const known = (places === stands ? held.hand : whole).map((h) => faceOf(h as Parameters<typeof faceOf>[0])), faces = places.map((u) => known.find((f) => f.uid === u));
   const needs: Needs = (h) => faces.map((f) => (f === undefined ? 0 : phoneNeeds(f, h, letters)));
-  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text }), l.hand.w, l.hand.h, letters);
+  const written = phone ? { whole: false, at: phoneSpots(places.length, l.hand, needs).map((spot) => ({ spot, as: { form: "phone" } as const })) } : layEntries(faces.map((f) => f && { title: nameOf(f), text: f.text, sum: sumOf(f) }), l.hand.w, l.hand.h, letters);
   const entries = written.at.filter((_, i) => places[i] !== null), spots = entries.map((e) => e.spot);
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   // Over one foe, what it does is what that play does, to each of them; else each says what it would do to him.
@@ -540,7 +540,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Tags faces={enc.habits.map((h) => faceOf(h))} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;

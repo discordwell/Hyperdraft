@@ -101,9 +101,10 @@ describe("what an end of the turn costs", () => {
         const took = s.run.hp - end(s, o.payload).run.hp;
         expect([at, o.costs]).toEqual([at, took]);
         const { glyphs, text } = row(markup, o.payload);
-        expect([at, glyphs.filter((g) => g === "health").length, glyphs.includes("hit")]).toEqual([at, took > 0 ? 1 : 0, false]);
+        // In words, with no cross before the minus: it read as "plus minus four" (as asked, 2026-12-23).
+        expect([at, text.split("HEALTH").length - 1, glyphs.includes("health"), glyphs.includes("hit")]).toEqual([at, took > 0 ? 1 : 0, false, false]);
         // The price stands last, after what the door does and the bars that break.
-        if (took > 0) expect([at, text.endsWith(`−${took}`), glyphs.at(-1)]).toEqual([at, true, "health"]);
+        if (took > 0) expect([at, text.endsWith(`−${took}HEALTH`)]).toEqual([at, true]);
         else if (!o.clears && o.hits.total > 0) expect([at, glyphs.at(-1)]).toEqual([at, o.hits.bars === o.hits.total ? "bars" : "block"]);
         seen.add(`${o.payload}, ${o.does}, ${took === 0 ? "nothing" : o.hits.afterBlock === 0 ? "the door" : o.takes === 0 ? "the hits" : "both"}`);
       }
@@ -150,7 +151,7 @@ describe("what an end of the turn costs", () => {
     const s = given(room("coat_rack", "regular"), {});
     const o = pressed(s)[0]!;
     expect(o.hits.unknown).toBe(true);
-    for (const [w, h] of [[1728, 934], [750, 340]] as const) expect(row(page(s, w, h), "press").text).toBe(o.costs === 0 ? "−?" : `−${o.costs}+?`);
+    for (const [w, h] of [[1728, 934], [750, 340]] as const) expect(row(page(s, w, h), "press").text).toBe(o.costs === 0 ? "−?HEALTH" : `−${o.costs}+?HEALTH`);
     expect(costTip(o).line).toContain("it may be more");
   });
 });

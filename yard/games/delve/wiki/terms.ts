@@ -539,6 +539,8 @@ export const terms: GameTerms = {
       page: [
         `The cards you start with are at level ${game.content.tuning.starterTier ?? 0}. The notches in a card's frame count its level.`,
         "The forge raises a card a level at a time after a fight.",
+        // As asked, 2026-12-23: the one place that says what a right click does.
+        "Right-click a card to see where its numbers come from, and the card a level higher.",
         "In a Work a card activates at its level, raised by every level it gained to its left. A gained level lasts this Work, stacks, and has no top. What stands keeps the level it last activated at until it activates again, and one that adds to every dig keeps the highest.",
         "A lifted card hits, guards and digs for more, and counts more for each ore. The levels, the lights and the cards a card gives go by its own level, so only the forge raises those.",
         "A card that gains a level for the whole fight keeps it until the fight ends.",

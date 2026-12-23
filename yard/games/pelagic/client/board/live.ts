@@ -8,7 +8,9 @@ import { designRect } from "../../../../packages/shell/src/ui/drag.ts";
 import type { Colour } from "../../mechanics/types.ts";
 import type { Held, Msg, OrderChoice } from "../shape.tsx";
 import { actKey, riseKey } from "./act.ts";
+import { givenBy } from "./blows.ts";
 import type { Board } from "./board.ts";
+import { sameHunt } from "./board.ts";
 import { isIn } from "./looms.ts";
 import type { Measure, Pt } from "./measure.ts";
 import type { Pin } from "./pins.ts";
@@ -60,9 +62,12 @@ export function risesSaid(turn: string): void {
 /** Why a hand was refused, said where it was, and gone again in a moment. `on`: whose units `x` and `y` are, the water's or the page's. */
 export type Word = { readonly id: number; readonly text: string; readonly on: "water" | "page"; readonly x: number; readonly y: number };
 const WORD_MS = 2400;
+/** How long a fish is held where it may not go before it is said why. */
+const HELD_MS = 260;
 
 /** What a fish let go where it may not act is told. */
 export const REFUSED: Readonly<Record<Exclude<Refusal, Does> | "taken", string>> = {
+  never: "It eats nothing",
   new: "New this turn: it can guard or wait",
   last: "It leaves before the hunt strikes",
   empty: "Nothing to eat yet: what dies leaves food",
@@ -78,6 +83,17 @@ export const sentence = (why: string | null | undefined): string => {
 type May = (fish: number, order: OrderChoice) => boolean;
 /** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
 type Put = (fish: number, place: OrderChoice) => OrderChoice;
+
+/** The current that carries back what she holds where it may not go, toward her: a few bubbles that go the same way past it. */
+function carries(s: Scene, h: Pt): void {
+  if (s.calm) return;
+  const d = Math.hypot(s.m.maren.x - h.x, s.m.maren.y - h.y) || 1;
+  const [ux, uy] = [(s.m.maren.x - h.x) / d, (s.m.maren.y - h.y) / d];
+  for (const i of [-2, -1, 0, 1, 2]) {
+    const v = 230 + 40 * (i % 2);
+    s.bits.push({ kind: "bubble", x: h.x - ux * 46 - uy * i * 15, y: h.y - uy * 46 + ux * i * 15, vx: ux * v, vy: uy * v, r: 4 + (i & 1) * 2, life: 0.5, age: 0 });
+  }
+}
 
 /** What a fish was let go to do: the order of the place it was over, or what it does there. `refused`: that place would not have it. */
 export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null; readonly refused: boolean };
@@ -116,7 +132,7 @@ class Live {
   }
   private looks(): void {
     const L = this.scene?.looms ?? null;
-    const now = L === null ? null : isIn(L, this.scene!.clock) ? "in" : "dark";
+    const now = L !== null ? (isIn(L, this.scene!.clock) ? "in" : "dark") : this.scene !== null && this.scene.dusks !== null && !this.scene.calm ? "dark" : null;
     if (now === this.coming) return;
     this.coming = now;
     this.told();
@@ -129,6 +145,9 @@ class Live {
   private told(): void {
     for (const fn of [...this.pages]) fn();
   }
+
+  /** Food that is told and still in a body that sinks: nobody sees it on the seabed yet. */
+  owed = (): number => this.scene?.owed ?? 0;
 
   private card: Held | null = null;
   private fish: Held | null = null;
@@ -165,11 +184,16 @@ class Live {
   }
 
   /** Says a few words at a place for a moment: why a card or a fish was refused (Pelagic's screen, 2026-12-22: both went back without one). */
-  say(text: string, on: Word["on"], p: Pt): void {
+  say(text: string, on: Word["on"], p: Pt, stays = false): void {
     const id = ++this.words;
     this.word = { id, text, on, x: p.x, y: p.y };
     this.told();
-    setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
+    if (!stays) setTimeout(() => this.word?.id === id && this.hush(), WORD_MS);
+  }
+  /** Says why she may not let go what she holds where it is: `stays` for as long as it is held there. */
+  private refuses(s: Scene, h: Hand, stays: boolean): void {
+    if (h.refused === null) return;
+    this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 }, stays);
   }
   said = (): Word | null => this.word;
   /** Where a card was let go last, in the page's units (hand.tsx `useEnterFrom`). */
@@ -213,6 +237,31 @@ class Live {
 
   /** The water the lesson has just let go of: who is in the next one too comes from where it was there. */
   private was: Scene | null = null;
+  /** Where the page has the keepsake, in the water's units; as it does something it jumps there. */
+  private keptAt(key: string, does = false): Pt | null {
+    const [el, water] = typeof document === "undefined" ? [null, null] : [document.querySelector(`[data-kept="${key}"]`), document.querySelector('[data-region="water"]')];
+    if (el === null || water === null || this.scene === null) return null;
+    if (does) el.animate([{ transform: "none" }, { transform: "scale(1.5) rotate(-9deg)", offset: 0.25 }, { transform: "scale(.94) rotate(4deg)", offset: 0.6 }, { transform: "none" }], { duration: 420, easing: "ease-out" });
+    const [r, w, k] = [designRect(el), designRect(water), this.scene.m.k];
+    return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h / 2 - w.y) / k };
+  }
+
+  /** A place of the page's a keepsake gives something to, in the water's units, for it to be seen there: a card in her hand (works.ts `GIVEN`), which gives a little. */
+  private cardAt(uid: number): Pt | null {
+    const [el, water] = typeof document === "undefined" ? [null, null] : [document.querySelector(`[data-card-uid="${uid}"][data-card-zone="hand"]`), document.querySelector('[data-region="water"]')];
+    if (el === null || water === null || this.scene === null) return null;
+    const [r, w, k] = [designRect(el), designRect(water), this.scene.m.k];
+    return { x: (r.x + r.w / 2 - w.x) / k, y: (r.y + r.h * 0.2 - w.y) / k };
+  }
+  /** Where the mana that comes next comes from, in the page's units: a keepsake, or one of hers. Null: the card let go. */
+  springs: Point | null = null;
+  private sprung(p: Pt | null): void {
+    const water = p === null || typeof document === "undefined" ? null : document.querySelector('[data-region="water"]');
+    if (p === null || water === null || this.scene === null) return void (this.springs = null);
+    const [w, k] = [designRect(water), this.scene.m.k];
+    this.springs = { x: w.x + p.x * k, y: w.y + p.y * k };
+  }
+
   /** The next board is a water of its own, whatever hunt it says it is of (lesson/look.tsx). */
   anew(): void {
     this.was = this.scene ?? this.was;
@@ -223,13 +272,21 @@ class Live {
   show(board: Board, m: Measure, may: May, put: Put, atOnce = false): void {
     this.put = put;
     let s = this.scene;
-    if (s === null || s.board.key !== board.key) {
+    if (s === null || !sameHunt(s.board, board)) {
       this.spots.clear();
       s = this.scene = new Scene(board, m, this.spots);
       s.lays = (to, secs) => this.lays(to, secs);
       s.wrings = (cards, secs) => this.wrings(cards, secs);
+      s.keptAt = (key, does) => this.keptAt(key, does);
+      s.cardAt = (uid) => this.cardAt(uid);
+      s.springs = (p) => this.sprung(p);
+      s.owes = () => this.told();
       s.settle();
-      if (!atOnce && diving()) s.dive();
+      if (!atOnce && diving()) {
+        s.dive();
+        // The dark a boss comes out of falls with the page, under the picture of the one that goes: no bright water before it.
+        if (board.nears) s.dusks = s.clock;
+      }
     } else {
       if (s.m.W !== m.W || s.m.H !== m.H || s.m.k !== m.k) s.measure(m);
       else s.m = m;
@@ -239,7 +296,10 @@ class Live {
       }
     }
     if (!atOnce && (board.hunter?.boss === true ? this.awaited : diving())) s.meets();
-    if (board.hunter !== null) this.awaited = false;
+    if (board.hunter !== null) {
+      this.awaited = false;
+      s.dusks = null;
+    }
     // After those that swim in: the rest come from where they were.
     if (!atOnce && this.was !== null) s.ebb(this.was);
     this.was = null;
@@ -271,6 +331,9 @@ class Live {
 
   // ---- the stage's side
 
+  /** The hand's floor, which goes into the dark with the water (../ground.tsx). */
+  floor: HTMLElement | null = null;
+
   /** What the page paints into the water beside the scene, a frame at a time: Maren's arms (../ink.tsx). */
   painter: { under(g: CanvasRenderingContext2D, s: Scene, act: Act): void; over(g: CanvasRenderingContext2D, s: Scene, act: Act): void } | null = null;
   onStage(draw: (() => void) | null): void {
@@ -286,10 +349,27 @@ class Live {
     if (s === null || this.pinned.size === 0) return;
     const at = livePins(s);
     // They give to a blow as the picture does.
-    const { give } = s.blows;
+    const give = givenBy(s.blows);
     for (const [key, el] of this.pinned) {
       const p = at.get(key);
-      if (p !== undefined) put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
+      if (p === undefined) continue;
+      put(el, { ...p, x: p.x + give.x / s.m.k, y: p.y + give.y / s.m.k }, s.m.k);
+      this.layers(el, el.style.transform, s.clock);
+    }
+  }
+  /**
+   * What rides has a layer of its own while it moves: without one the page's own, every card of the hand with it, is painted
+   * anew at each of its steps, and some fish never lie still. Once it rests its words are the page's again.
+   */
+  private readonly rode = new WeakMap<HTMLElement, { readonly at: string; readonly since: number | null }>();
+  private layers(el: HTMLElement, at: string, clock: number): void {
+    const was = this.rode.get(el);
+    if (was !== undefined && was.at !== at) {
+      if (was.since === null) el.style.willChange = "transform";
+      this.rode.set(el, { at, since: clock });
+    } else if (was === undefined || (was.since !== null && clock - was.since > 0.3)) {
+      el.style.willChange = "";
+      this.rode.set(el, { at, since: null });
     }
   }
 
@@ -325,6 +405,7 @@ class Live {
     const was = h.order;
     const did = h.does;
     const there = placeAt(s, h, f, was, finger);
+    const why = h.refused;
     h.refused = refusedAt(s, h, f, finger);
     // Where it is refused it takes no other order either, the one it last passed over among them: let go, it goes back.
     const now = h.refused === null ? there : { order: h.told, side: h.side, does: null };
@@ -334,8 +415,22 @@ class Live {
       h.side = now.side;
     }
     if (h.refused !== null) {
-      if (h.no === 0) h.no = 1;
-    } else h.no = 0;
+      // From one place it may not go straight into another, each with its own reason: a new one led over the seabed down to the
+      // hand said nothing there (a stranger, 2026-12-23: "she stays, no message").
+      const other = why !== null && why !== h.refused;
+      if (other) this.hush();
+      if (h.no === 0 || other) {
+        h.no = 1;
+        carries(s, h);
+        // Held there it is said before it is let go, and not to one only on its way across (a stranger's whole run,
+        // 2026-12-23, of a new fish and of a ghost led to the food: "goes back; no word").
+        const { refused } = h;
+        setTimeout(() => s.hand === h && h.refused === refused && this.refuses(s, h, true), HELD_MS);
+      }
+    } else if (h.no === 1) {
+      h.no = 0;
+      this.hush();
+    }
     if (h.does !== did || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
     this.draw();
   }
@@ -365,9 +460,13 @@ class Live {
     if (s === null || h === null) return null;
     s.hand = null;
     tips.quiet(false);
+    if (back && h.no === 1) this.hush();
     const a = s.actor(`f${h.id}`);
     if (!back) {
-      if (h.refused !== null) this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
+      if (h.refused !== null) {
+        carries(s, h);
+        this.refuses(s, h, false);
+      }
       // One that strikes and is given a guard beside it strikes from where it was.
       if (h.does === null && !(h.order.kind === "g" && this.put(h.id, h.order).kind === "s")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
       if (a !== undefined) s.bits.push({ kind: "ring", x: a.x, y: a.y, vx: 0, vy: 0, r: a.w * 0.42, life: 0.5, age: 0 });

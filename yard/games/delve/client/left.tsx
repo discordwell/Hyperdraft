@@ -11,7 +11,6 @@ import type { CourseTurn, GlyphName, LeftInHand } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import type { Names, Sign } from "./signs.tsx";
 import { SignTag, signsListed } from "./signs.tsx";
-import { PEEK_LINE, withoutPeek } from "./table.tsx";
 
 
 
@@ -68,13 +67,6 @@ export const signChips = (signs: readonly Sign[] = [], names: Names): readonly L
 
 /** What shows on the hand now: with `held`, a card that acts on the hand and is not laid yet, what laying it would do. */
 export const leftShown = (turn: CourseTurn | null, held: number | null): LeftInHand | null => (turn === null ? null : ((held === null ? undefined : turn.leftIf[held]) ?? turn.left));
-
-/** A hand card's words with what the Work does with it, before the last line's word on its peek. */
-export function saidLeft(line: string, chips: readonly LeftChip[]): string {
-  if (chips.length === 0) return line;
-  const bare = withoutPeek(line);
-  return [bare, ...chips.map((c) => c.words.line), ...(bare === line ? [] : [PEEK_LINE])].join(" ");
-}
 
 /** The chips over a card of the hand; they take no press, since the card's own words say them. */
 export function LeftChips(props: { readonly chips: readonly LeftChip[]; readonly u: number }): ReactNode {
