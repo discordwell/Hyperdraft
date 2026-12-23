@@ -382,16 +382,16 @@ Twelve with the two ways to move of the Works (Anchor, Second Engine). A small o
 | Part | | Row | What it gives and takes |
 |---|---|---|---|
 | End Guns | small | 1 | At the bow. Port gun 1 and starboard gun 1 fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more. |
-| Iron Bow | small | 1 | At the end of a turn it wrecks the nearest foe ahead of her, up to size 4, and any Freighter that meets it. A shot from ahead costs 1 district more. |
+| Iron Bow | small | 1 | At the end of a turn it wrecks the nearest foe ahead, up to size 5. A shot from ahead costs 1 district more. |
 | Signal Mast | small | 2 | Each side counts 3 more while a small ship is out, and 1 less while none is. |
 | Cross Passage | small | 3 | Joins port gun 3 and starboard gun 3. When one side fires, the gun across fires with it, if it is ready, and stands open too. |
-| Workshop | small | 3 | A card that is knocked out is back in your hand next turn. You draw four cards on the first turn. |
+| Workshop | small | 3 | When you win a fight, one district is back at work for every two cards knocked out in it. You draw four cards on the first turn. |
 | Flight Deck | small | 5 | Every fifth turn from the third, Fighters stand on it in the place of a card. Small ships come home to your hand. |
-| Blast Doors | great | 1 | Whoever hits a loaded gun is hit for 5. A hit on an open gun costs 1 district more. |
+| Blast Doors | great | 1 | Nothing of a hit gets through a loaded gun beside a loaded gun, and whoever hits it is hit for 5. A hit on an open gun costs 1 more. |
 | Bellows | great | 2 | Between port gun 2 and starboard gun 2. Cards there are ready at once and count 1 more, and stop nothing of a hit. |
 | Long Gallery | great | 3 | A side of three ready guns or more counts 4 more. A side of fewer does not fire. |
 | Boat Yard | great | 5 | Every fight begins with a Tug made fast at port gun 5 and starboard gun 5. The wheel costs two orders. |
-| Anchor | a way to move | 4 | The wheel costs no order, and she swings at the end of this turn, not of the next. Then the anchor is hauled in: the wheel does not answer for two turns. |
+| Anchor | a way to move | 4 | The wheel costs no order, and she swings at the end of this turn. Then it is hauled in, and for two turns the wheel does not answer. |
 | Second Engine | a way to move | 4 | Once a turn, an order: she draws ahead at once, and all beside her fall back two guns. Behind her they cannot shoot. |
 
 ### The Anchor: a great deed, not a habit
@@ -402,11 +402,25 @@ Tried and left: the side on the outside of the swing cannot fire for a turn. It 
 
 ### What the others are worth
 
-One part on her deck in the four hard fights, districts left of 30 against none (`ADD=1 LIGHTS=30`, 36 fights, 0.5 off): Flight Deck +1.3, Cross Passage +1.2, End Guns +0.6, Bellows +0.1, Iron Bow 0.0, Signal Mast −0.5, Long Gallery −0.8, Workshop −0.9, Boat Yard −1.2, Blast Doors −3.3. After that count the last five and the Iron Bow were changed to what the table above says, and they are not counted again singly. In whole roads parts taken as they come bring 54 of 100 through, and none 69.
+Whole roads of one trade with one part from the quay on and no other, against none, in the grown fights (`TRADE=2 ONLY=doors node fullside/count/whole.mjs 96 THREE`, 96 roads each, 5 of 100 off either way). What a fight costs before the wall says it finer than who comes through.
+
+| Trade | Part | Through, of 100 | A fight costs, of 12 |
+|---|---|---|---|
+| Give It Back | none | 39 | 3.24 |
+| | Workshop, one district back for every two cards knocked out | 48 | 2.68 |
+| | Blast Doors as they stand | 82 | 1.69 |
+| | the same without hitting back | 65 | 2.20 |
+| The Boats | none | 46 | 2.81 |
+| | Boat Yard, two Tugs made fast from the start | 61 | 2.45 |
+
+- **Blast Doors are too strong as they stand.** Hitting back for 3 and not for 5 was the next thing to count (`DOORS` in `core.mjs`). Not without it altogether: on Regular a loaded gun stops everything anyway, and the part would only take.
+- What did nothing: hitting back for 5 at every loaded gun and at no price, 3.17; a knocked out card back in the hand 3.52, back in its gun 3.05. What counts is the district that gets through, five or six times a fight.
+- Nothing through at any loaded gun was far too much (1.35, 85 of 100), and 2 more on an open gun did not hold it (1.41).
+- Not counted in the grown fights: Flight Deck, Signal Mast, Iron Bow up to 5, Long Gallery, Bellows, Cross Passage, End Guns, the Anchor. Before the fights grew: Bellows 84, Cross Passage 80, Long Gallery 80, End Guns 69 against 63 with none; Signal Mast 86 against 67.
 
 ## A whole road
 
-This section was counted before the Powder Boats and before the Anchor was hauled in; what came after it stands above, at the Anchor.
+This section was counted before the Powder Boats, before the Anchor was hauled in and before the fights grew (42 of 100 with parts as they come, since then); what came after it stands above, at the Anchor.
 
 The Harbor on Hard, from the desk to the open wall, 96 roads for each player (`count/whole.mjs`, about 5 of 100 off either way). The fights are played by the players of `count/minds.mjs`; the stops by one plan for all three: cards and parts of the trade picked at the desk, mend when she is hurt, drill when she is not, a hard fight only with two thirds of her districts.
 
