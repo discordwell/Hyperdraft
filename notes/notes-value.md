@@ -335,3 +335,15 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - The bot and the keepsakes' new words: pelagic/value 797928e2dd (not pushed): middling.ts keepsakeRound (what a keepsake adds to a round, learned) goes into `arms`; value.ts plays out guard_tough, third_grown, big_strikes and the Pulley's 1 itself (PLAYED_OUT lists what is not learned).
 - Proof: /tmp/a1/kbot.sh on w2 (/tmp/num/kbot.out), ks0 = c167835cb9 (tree value-ks0), ks1 = ~/wt/value; rows /tmp/kbot-ks0-2.jsonl, /tmp/num/Kks0-hand.jsonl and so on.
 - Then: land, ks.sh one by one, tell the lead what nobody would take and which pair locks a run.
+
+## 05:58 The bot that foresees keepsakes plays WORSE: not landed
+- Same decks and seeds (Act 2's Teeth, Seal, Cookiecutters; one keepsake alone; twobots.py): before 36.7 (63 of 288 lost), after 39.5 (66): -2.7 +-1.2. Cookiecutters -8.5 +-2.2. Kettle -8.0 +-3.1, Mermaid's Purse -8.4 +-2.7, Warm Stone -12.9 +-5.3; Rent Book the same in 24 of 24, Pulley the same in 20 of 24 (+1.3 +-1.8).
+- Whole boss decks at Carmine: hands 10.4 before, 9.8 after; bold 21.9 (3 lost) before, 24.9 (4 lost) after.
+- Why, by the turns: the fights get longer (5 to 9, 5 to 11). What comes by itself each round makes waiting look cheap, and the rough fight prices a turn more at 1 health (PER_TURN). Trying 2.5 and 4: /tmp/a1/pt.sh on w2, rows /tmp/pt2.5.jsonl, /tmp/pt4.jsonl, tree value-pt.
+- A mistake on the way: `spare` (mana) was carried from the end of one round into the next; mended in 69872464a0. With no keepsake the two bots now play every fight the same.
+- Branches: pelagic/value 69872464a0 (not pushed, NOT to be landed as it is), pelagic/value-land = the same merged with pelagic/screen 3b7b34e177.
+
+## 06:10 Keepsakes one by one, running
+- The lead has the result about the foresight. Branch pelagic/value-foresight (69872464a0) keeps it; on pelagic/value the three commits are reverted and pelagic/screen bec5a90cdd is merged (ce2f004a8b, same tree as screen, not pushed).
+- /tmp/a1/one.sh on w2 (tree value-one = bec5a90cdd, log /tmp/num/one.out, ends "one done"): rows /tmp/one-2h, one-3h, one-2b, one-3b .jsonl; read with value-tools/ksread.py. 12 pairs a keepsake in each. slot.ts now takes keep:a&b for pairs.
+- Next: pairs (keep:a&b) at the same hunts and seeds as one-2h, one-3h; list of what nobody would take, list of locks.

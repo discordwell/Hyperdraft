@@ -1,2 +1,3 @@
 - 05:21 UTC started from pelagic/screen f33bde62ca (merged, fast forward). Tools ~/play/hunts/deep2/tools (copy of deep3's).
 - teeth: jaw with n teeth over each striker (sparks.ts, skin-sparks.ts), rig n daggers, strikes.ts clash.cut (bug: every striker lunged twice; needs its test)
+06:10 built and looked at (pictures in ~/play/hunts/deep2): Long Arms (giant*, giantend-*), Loosejaw (red*, redend-*), Fangtooth (fang*, fangend-*), Pram Bug (ph*, phend-*), Cold Squid (co*, coend-*), Cookiecutters (ck*, ckend-*), Blackfish (bf*, bfplan-*, bfend-*). Left: looks at swallower, oarfish, seal, lamp; tests; play by mouse; land.

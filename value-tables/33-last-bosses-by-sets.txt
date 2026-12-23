@@ -72,3 +72,17 @@ mix G7    26 fights  cost  15.2 +-2.5  lost  0  turns 8.8  vs G0  +0.0 +-2.3  fr
         run0 32  run1 21  run10 23  run11 10  run12 38  run13 21  run14 0  run15 21  run16 4  run17 2  run18 1  run19 20  run2 31  run20 0  run21 0  run22 46  run23 7  run24 16  run25 13  run3 15  run4 10  run5 0  run6 12  run7 0  run8 24  run9 27
 mix G8    26 fights  cost  18.0 +-3.5  lost  0  turns 9.7  vs G0  +2.9 +-3.2  free  2  over 40  4 | before it turns 17.0, after 1.0 (26; turn 9.1) | T2.. 3.3 0.8 3.2 1.0 3.5 0.5 3.4 1.8
         run0 3  run1 19  run10 26  run11 9  run12 48  run13 41  run14 0  run15 28  run16 8  run17 2  run18 4  run19 24  run2 36  run20 4  run21 7  run22 43  run23 3  run24 9  run25 13  run3 17  run4 1  run5 21  run6 6  run7 0  run8 29  run9 68
+
+G9 to G12 (the lead, 05:58): no rule, another split of her health. G9: 124 health, light at 84. G10: the same with G7's strikes. G11: 144, light at 104. G12: 136, light at 104, G7's strikes. TAKEN: G12, on pelagic/screen bec5a90cdd.
+hand G9    20 fights  cost   6.2 +-1.7  lost  0  turns 7.5  vs G0  +0.8 +-1.1  free  5  over 40  0 | before it turns 6.3, after 0.2 (19; turn 7.1) | T2.. 2.4 0.6 0.0 0.5 3.1 0.4 0.0 2.5
+hand G10   20 fights  cost   8.5 +-1.9  lost  0  turns 7.3  vs G0  +3.2 +-1.3  free  5  over 40  0 | before it turns 8.1, after 0.9 (19; turn 6.5) | T2.. 3.9 0.3 0.9 0.5 2.6 1.4 1.0 0.0
+hand G11   20 fights  cost   8.2 +-1.3  lost  0  turns 7.9  vs G0  +2.9 +-1.3  free  1  over 40  0 | before it turns 7.3, after 0.9 (20; turn 7.2) | T2.. 3.4 1.4 0.6 0.4 2.1 0.3 1.2 2.0
+hand G12   20 fights  cost   8.7 +-2.0  lost  0  turns 8.0  vs G0  +3.4 +-2.2  free  4  over 40  0 | before it turns 6.5, after 2.1 (20; turn 6.8) | T2.. 2.0 0.9 1.2 0.5 3.0 0.6 3.2 1.5
+bold G9    24 fights  cost  12.7 +-3.0  lost  0  turns 7.5  vs G0  +4.6 +-1.6  free  4  over 40  1 | before it turns 8.9, after 3.8 (24; turn 6.2) | T2.. 3.1 0.4 1.0 0.6 4.4 2.8 8.5 3.0
+bold G10   24 fights  cost  12.5 +-2.1  lost  0  turns 7.5  vs G0  +4.4 +-1.7  free  6  over 40  0 | before it turns 9.2, after 3.3 (24; turn 6.4) | T2.. 3.4 0.6 1.2 1.0 5.1 3.9 3.5 0.0
+bold G11   24 fights  cost  10.1 +-2.4  lost  0  turns 7.6  vs G0  +2.0 +-1.9  free  4  over 40  1 | before it turns 7.7, after 2.7 (23; turn 6.4) | T2.. 3.5 0.5 1.1 0.4 3.4 2.4 1.6 0.0
+bold G12   24 fights  cost  15.5 +-3.3  lost  0  turns 8.0  vs G0  +7.5 +-2.9  free  5  over 40  3 | before it turns 9.8, after 5.8 (24; turn 6.4) | T2.. 3.5 0.9 1.6 1.2 4.5 3.4 4.0 7.7
+mix G9    26 fights  cost  19.2 +-3.9  lost  1  turns 8.6  vs G0  +4.1 +-3.7  free  2  over 40  4 | before it turns 11.3, after 8.0 (26; turn 7.0) | T2.. 2.8 1.4 1.8 1.8 5.0 2.5 5.0 2.2
+mix G10   26 fights  cost  15.5 +-2.7  lost  0  turns 8.2  vs G0  +0.3 +-3.4  free  3  over 40  2 | before it turns 12.1, after 3.4 (26; turn 6.9) | T2.. 3.5 1.2 2.3 2.2 4.0 1.7 2.6 0.0
+mix G11   26 fights  cost  25.7 +-4.5  lost  1  turns 9.6  vs G0 +10.5 +-4.3  free  2  over 40  9 | before it turns 13.0, after 12.7 (26; turn 7.5) | T2.. 2.3 1.7 1.4 1.5 4.8 2.4 6.5 9.4
+mix G12   26 fights  cost  23.9 +-3.0  lost  0  turns 9.3  vs G0  +8.7 +-3.1  free  1  over 40  4 | before it turns 13.8, after 10.1 (26; turn 6.8) | T2.. 3.8 1.2 2.3 1.5 6.2 2.5 4.4 4.0

@@ -1,0 +1,2 @@
+boss-1b mid-1.3 seed 101 (first meeting; not truly blind, the Gloves paragraph of rules.md had been printed to me): WON turn 6, 29 lost (80 to 51). Decided on turn 5: let the 10 through and crossed 34 with three strikers, so the mad pack finished him from 7 on turn 6 (6 bitten that turn, 14 in the fight).
+boss-1b end-1.2 seed 202: WON turn 7, 0 lost (80 to 80). Coelacanth back from the ink on turn 4 (Rib Cage). Decided on turn 6: a third ink (one Heat, two ghosts) sank all four of the mad pack at once, and his three strikes were all guarded.
