@@ -87,11 +87,9 @@ export type ChartProps = {
   /** The legal key that goes to each stop; none on a map that is only looked at. */
   readonly open: Readonly<Record<string, ActionKey>>;
   readonly room: Room;
-  /** What the last stop did, said beside it: "+21 health". */
-  readonly note?: string | undefined;
 };
 
-export function Chart({ map, act, relics, open, room, note }: ChartProps) {
+export function Chart({ map, act, relics, open, room }: ChartProps) {
   const store = useStore();
   const sign = `${act} ${map.stops.map((s) => s.id + s.kind).join()}`;
   const spots = useMemo(() => spotsOf(map, room), [sign, room.w, room.h]);
@@ -126,8 +124,6 @@ export function Chart({ map, act, relics, open, room, note }: ChartProps) {
   const met = map.stops.filter((s) => s.kind === "hard" && s.been === "taken" && s.name !== undefined).map((s) => s.name!);
   const roads = map.stops.filter((s) => open[s.id] !== undefined).map((s) => s.id);
   const { u, phone } = room;
-  // Beside the stop it was at; as an act begins, what she was healed between the two stands beside the first row.
-  const noted = spots.get(map.at ?? map.stops.filter((s) => s.row === 0).at(-1)!.id)!;
   const boughs = map.paths.map(([a, b]): Bough => {
     const been = taken.includes(a) && taken[taken.indexOf(a) + 1] === b, here = a === map.at || ahead.has(a);
     const on = ahead.has(b) && here && lit.has(b) && (lit.has(a) || a === map.at);
@@ -142,7 +138,6 @@ export function Chart({ map, act, relics, open, room, note }: ChartProps) {
       {map.stops.filter((s) => s !== last).map((s) => (
         <Stop key={s.id} stop={s} relics={relics} word={map.kinds[s.kind] ?? s.kind} at={spots.get(s.id)!} actionKey={open[s.id]} here={s.id === map.at} marked={kept.includes(s.id)} off={s.been !== "taken" && !lit.has(s.id)} plan={ahead.has(s.id)} says={standing(s, map, far.get(s.id), roads, (ways.on.get(s.id) ?? []).map(wordOf))} act={act} met={met} on={(ways.on.get(s.id) ?? []).map(wordOf)} onGo={go} />
       ))}
-      {note !== undefined && <b className="m-note" role="status" style={{ left: noted.x, top: noted.y }}>{note}</b>}
       <aside className="m-ahead">
         <h1>{game.content.acts.find((a) => a.act === act)?.name}</h1>
         {!phone && (
@@ -279,7 +274,7 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
   const map = o?.run.map;
   return (
     <Page {...props} region="run">
-      {map !== undefined && <Chart map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} note={props.model.rest === null ? undefined : `+${props.model.rest.heal} health`} />}
+      {map !== undefined && <Chart map={map} act={o!.run.act} relics={o!.run.relics.map((r) => r.relic)} open={props.open} room={roomFor(props.box)} />}
     </Page>
   );
 }

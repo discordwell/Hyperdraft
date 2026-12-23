@@ -36,6 +36,8 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` }} />
+          {/* What healed her is said by her health, and not on the map: there it was read as what a road pays (a player, 2026-12-23). */}
+          {props.map === true && props.model.rest !== null && props.model.rest.heal > 0 && <b className="m-healed" role="status" aria-label={`Healed ${props.model.rest.heal}`}>+{props.model.rest.heal}</b>}
           <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
           <Strip>
             {gathers ? <Opens glyph="relic" word="Relics" n={run.relics.length} control="relics" onClick={() => props.send({ kind: "drawer", open: "relics" })} tip={{ title: `Your relics, ${run.relics.length}`, line: "" }} /> : <Kept run={run} />}

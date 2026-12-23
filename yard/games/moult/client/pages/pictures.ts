@@ -28,6 +28,7 @@ export const PLATES: Readonly<Record<string, string>> = {
   "event/lick": new URL("./pictures/event/lick.webp", import.meta.url).href,
   "event/stones": new URL("./pictures/event/stones.webp", import.meta.url).href,
   "event/weight": new URL("./pictures/event/weight.webp", import.meta.url).href,
+  "page/her-pen": new URL("./pictures/page/her-pen.webp", import.meta.url).href,
 };
 
 /** Which of them the book's painter has made; the others are the bare drawings of older ones, until he has. */
@@ -61,4 +62,5 @@ export const SHAPES: Readonly<Record<string, number>> = {
   "event/lick": 1.500,
   "event/stones": 1.500,
   "event/weight": 1.500,
+  "page/her-pen": 0.909,
 };

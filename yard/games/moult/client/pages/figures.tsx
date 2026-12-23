@@ -10,12 +10,12 @@ import { LEAVES } from "../stage/leaves.ts";
 import { PAINTED, PLATES, SHAPES } from "./pictures.ts";
 
 /** `tall`: against her height. `wide`: against its own height; a person's is a guess, their picture says it as it comes. */
-export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number; /** Not painted yet: its bare drawing, which stands on vellum and never on a field. */ readonly drawn: boolean };
+export type Stands = { readonly of: string; readonly url: string; readonly tall: number; readonly wide: number; /** Not painted yet: its bare drawing, which stands on vellum and never on a field. */ readonly drawn: boolean; /** One that is painted, as the pen has it: so it stands beside one that is not. */ readonly pen?: string };
 
 /** A figure of the fight by its art key, or nothing where it is not painted. */
 export function painted(of: string, key: string): readonly Stands[] {
   // The stage has her great arm apart from her, on its pin; a page has her whole.
-  if (key === "hero/idle" && PLATES[HER] !== undefined) return [{ of, url: PLATES[HER]!, tall: 1, wide: SHAPES[HER]!, drawn: false }];
+  if (key === "hero/idle" && PLATES[HER] !== undefined) return [{ of, url: PLATES[HER]!, tall: 1, wide: SHAPES[HER]!, drawn: false, pen: PLATES[`${HER}-pen`]! }];
   const pic = PICTURES[key];
   return pic === undefined ? [] : [{ of, url: pic.url, tall: pic.tall, wide: pic.w / pic.h, drawn: !(key in LEAVES) }];
 }

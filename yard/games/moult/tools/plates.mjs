@@ -53,6 +53,13 @@ for (const kind of Object.keys(MAKE)) {
 // She as the pages have her, whole: the stage has her great arm apart, on its pin.
 const HER = join(root, "hero/idle.webp"), her = join(OUT, "page/her.webp");
 if (existsSync(HER) && newer(HER, her)) { MAKE.person(HER, her); console.log("page/her"); }
+// And as the pen has her, to stand beside somebody who is not painted yet: the stage's own drawing (tools/figures.mjs), in brown.
+const PEN = join(CLIENT, "pictures/book/hero/idle.pen.webp"), pen = join(OUT, "page/her-pen.webp");
+if (existsSync(PEN) && newer(PEN, pen)) {
+  convert(PEN, "-colorspace", "gray", "-resize", "x1100", "-negate", "-level", "0%,70%", "-write", "mpr:ink", "+delete", "mpr:ink", "-fill", "#6f5846", "-colorize", "100", "mpr:ink", "-alpha", "off", "-compose", "CopyOpacity", "-composite", "-quality", "84", pen);
+  if (!all.includes("page/her-pen")) all.push("page/her-pen");
+  console.log("page/her-pen");
+}
 const drawn = all.filter((k) => !painted.has(k));
 const line = (k) => `  "${k}": new URL("./pictures/${k}.webp", import.meta.url).href,`;
 const shape = (k) => { const [w, h] = sizeOf(join(OUT, `${k}.webp`)); return `  "${k}": ${(w / h).toFixed(3)},`; };

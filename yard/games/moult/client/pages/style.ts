@@ -112,6 +112,10 @@ body:has(.m-told) [data-region="page-rules"], .m-told [data-control="rules"], [d
 [inert] .m-page button:not(:disabled) { opacity: 1; }
 .m-told .m-plate[data-bare] { height: calc(56 * var(--u)); justify-content: flex-end; }
 .m-told .m-plate > div { max-width: 38em; display: grid; gap: calc(12 * var(--u)); font-size: max(15px, calc(30 * var(--u))); }
+.m-told .m-plate[data-two] > div { flex: 1; min-width: 0; max-width: none; grid-template-columns: 1fr 1fr; grid-auto-flow: row dense; }
+.m-told .m-plate[data-two] p[data-by="her"] { grid-column: 1; }
+.m-told .m-plate[data-two] p[data-by="them"] { grid-column: 2; }
+.m-told .m-plate[data-two] p[data-by="her"]:only-child { grid-column: 1 / -1; }
 .m-told p { line-height: 1.26; text-wrap: pretty; }
 .m-told p b { display: block; color: ${INK.lobster}; font-size: .8em; }
 .m-told nav { display: flex; flex: none; align-items: center; gap: calc(22 * var(--u)); margin-left: auto; }
@@ -272,7 +276,7 @@ button.m-doing.m-doing:disabled { opacity: 1; background: ${INK.flake}; color: $
 .m-doing:not(:disabled):hover { translate: calc(-3 * var(--u)) calc(-6 * var(--u));  }
 .m-doing:active:not(:disabled) { translate: calc(4 * var(--u)) calc(4 * var(--u));  }
 .m-doing:focus-visible { outline: 4px solid ${INK.iron}; outline-offset: calc(6 * var(--u)); }
-.m-note { position: absolute; translate: calc(34 * var(--u)) -50%; z-index: 2; padding: calc(4 * var(--u)) calc(14 * var(--u)) calc(7 * var(--u)); background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: max(16px, calc(28 * var(--u))); line-height: 1; white-space: nowrap; }
+.m-healed { margin-left: -6px; padding: 1px 7px 3px; background: ${INK.verdigris}; color: ${INK.flake}; font-family: var(--font-display); font-weight: 600; font-size: 17px; line-height: 1.1; white-space: nowrap; }
 `;
 
 const RULES = `

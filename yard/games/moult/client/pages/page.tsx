@@ -55,9 +55,9 @@ export const pictureOf = (key: string): string | undefined => PLATES[key];
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 /** How wide the frame of whoever stands alone is for its height. */
-const STAGE = 1.5;
+export const STAGE = 1.5;
 /** A frame round a picture `shape` times as wide as it is high, as large as `room` holds and in the middle of it. */
-const hugged = (room: Rect, shape: number, edge: number): Rect => {
+export const hugged = (room: Rect, shape: number, edge: number): Rect => {
   const h = Math.min(room.h, (room.w - 2 * edge) / shape + 2 * edge), w = (h - 2 * edge) * shape + 2 * edge;
   return { x: room.x + (room.w - w) / 2, y: room.y + (room.h - h) / 2, w, h };
 };
@@ -72,7 +72,7 @@ type Shows = { readonly picture?: string | undefined; readonly figures?: readonl
  */
 export function Picture(props: Shows & { readonly at: Rect; readonly k: number; /** The room left over their heads and beside them. */ readonly clear: number; /** Shown whole, its frame as wide as it is, in the middle of the room. */ readonly whole?: boolean; /** What happens over it, in the room it has. */ readonly over?: Over }) {
   const { picture, figures = [], k, field, ground = null } = props;
-  const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.filter((f) => f.drawn), drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
+  const url = picture === undefined ? undefined : pictureOf(picture), drawings = figures.some((f) => f.drawn) ? figures.flatMap((f) => (f.drawn ? [f] : f.pen === undefined ? [] : [{ ...f, url: f.pen }])) : [], drawn = url !== undefined ? !PAINTED.has(picture!) : drawings.length > 0;
   const there = drawn ? drawings : figures, floor = ground === null ? undefined : GROUNDS[ground];
   if (url === undefined && there.length === 0) return null;
   const at = props.whole === true && (drawn || url !== undefined) ? hugged(props.at, (picture === undefined ? undefined : SHAPES[picture]) ?? STAGE, 24 * k - 1) : props.at;

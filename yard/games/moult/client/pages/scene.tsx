@@ -12,7 +12,8 @@ import { fieldOf } from "../book/Leaf.tsx";
 import type { Props } from "./page.tsx";
 import type { Stands } from "./figures.tsx";
 import { beast, painted, person } from "./figures.tsx";
-import { Picture, onPhone, pictureOf, sized, unitOf } from "./page.tsx";
+import { Picture, STAGE, hugged, onPhone, pictureOf, sized, unitOf } from "./page.tsx";
+import { SHAPES } from "./pictures.ts";
 
 /** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
 const STANDS_MS = 450;
@@ -60,13 +61,16 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
   // Without words the picture has the page to itself, and only the way on lies on it, in the corner.
   const bare = said.length === 0;
+  const at = { x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 50 : 92) : bare ? 76 : 236) * u };
+  // With somebody else in the picture each line stands under whoever says it: she is on the left of them. (The lead, 2026-12-23: "You" was read as the innkeeper's.)
+  const two = withHer && !bare ? { left: hugged(at, SHAPES[picture ?? ""] ?? STAGE, 0).x } : undefined;
   return (
     <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
       <style>{WORDS_CSS}</style>
-      <Picture key={picture} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={{ x: edge, y: edge, w: box.size.w - 2 * edge, h: box.size.h - 2 * edge - (phone ? (bare ? 50 : 92) : bare ? 76 : 236) * u }} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} whole />
-      <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined}>
+      <Picture key={picture} picture={picture ?? undefined} figures={figures} field={fieldOf(ground)} ground={ground} at={at} k={phone ? 0.5 : 1} clear={(phone ? 16 : 90) * u} whole />
+      <div className="m-plate" data-region="scene" data-bare={bare ? "" : undefined} data-two={two === undefined ? undefined : ""} style={two}>
         {!bare && <div key={`${picture} ${said[0]!.text}`}>{said.map((l, i) => (
-          <p key={i} data-words="story">{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
+          <p key={i} data-words="story" data-by={l.by === null ? "her" : "them"}>{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
         ))}</div>}
         <nav>{props.children}</nav>
       </div>
