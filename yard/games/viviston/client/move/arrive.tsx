@@ -6,6 +6,8 @@ import type { Observation } from "../../rules/observe.ts";
 import type { Purse } from "../engine.ts";
 import { armPart, cardPart, personPart } from "../her.ts";
 import { placeOf } from "../her-layer.tsx";
+import { WHEN } from "../../look/errands.ts";
+import { wanted } from "../../look/index.ts";
 import { Box, Figure, Mark } from "../marks.tsx";
 import { drawn, ease, land, middle, mixed, move, way } from "./flights.ts";
 import type { Counted, Steps } from "./numbers.ts";
@@ -20,6 +22,7 @@ onPress(() => { land(); numbers.settle(); });
 
 const inBar = (what: string): Spot | null => { const el = document.querySelector(`.hf-bar ${what}`); return el === null ? null : middle(el.getBoundingClientRect()); };
 const rack = (i: number): Spot | null => inBar(`.hf-rack:nth-of-type(${i + 1})`);
+const docked = ({ chart: { stops, at } }: Observation): boolean => stops.find((s) => s.id === at)?.kind === "port";
 const fighting = (obs: Observation): boolean => "at" in obs.page && obs.page.at === "fight";
 /** The same for the same thing, so that nothing is thrown twice in two ways. */
 const some = (i: number): number => ((i * 0.618 + 0.31) % 1) - 0.5;
@@ -99,6 +102,8 @@ function boxes(all: readonly number[], racks: number, from: (i: number) => Spot 
 /** Says when each number begins to count. */
 function goes(before: Observation, obs: Observation, was: Purse, purse: Purse, press: Pressed, k: number): Partial<Record<"blood" | "containers", Steps>> {
   if (before === obs || fighting(before)) return {};
+  // At a dock of the new look her own arms do it, and nothing flies (`look/errands.ts`): the numbers count as she takes the containers, and as she has what she paid for.
+  if (wanted && docked(before)) return { containers: { first: (purse.containers < was.containers ? WHEN.taken : WHEN.home) * k, apart: 60 * k }, blood: { first: (purse.blood > was.blood ? WHEN.home : 0) * k, apart: 30 * k } };
   const { x, y, width, height } = press.source, source = middle(press.source);
   const about = (i: number): Spot => ({ x: x + width * (0.5 + 0.6 * some(i)), y: y + height * (0.5 + 0.5 * some(i * 5 + 2)) });
   obs.deck.filter((c) => !before.deck.some((b) => b.uid === c.uid && b.level === c.level && b.way === c.way)).forEach((c, i, all) => {

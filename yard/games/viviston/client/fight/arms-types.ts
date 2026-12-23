@@ -5,6 +5,20 @@ import type { Shield } from "../../ship-painted/shield.ts";
 export type Spot = { readonly x: number; readonly y: number };
 
 /** One arm as it is now. */
+/** The end of an arm whose hand is a picture that the page lays over it (`look/cuff.ts`): it goes over into that picture between `begins` and `whole`, there half as wide as the one and the other of `half`, and in its shade. */
+export type Cuff = {
+  readonly begins: Spot;
+  readonly whole: Spot;
+  readonly half: readonly [number, number];
+  readonly elbow: Spot;
+  /** A strip of that picture, its arm coming from the left: the column of it, the middle there, and half of it, below nought where the picture is turned over. */
+  readonly shade: { readonly of: HTMLCanvasElement; readonly x: number; readonly mid: number; readonly half: number };
+  /** Only what lies beyond its elbow: that comes down before her, and the rest of it stands behind her (asked for so, 2026-12-23). */
+  readonly past: boolean;
+  /** Another is pulled, and this one stands back, 0 to 1. */
+  readonly dim: number;
+};
+
 export type Reach = {
   readonly id: string;
   /** What the hand is: a name in the ship's `KINDS`, or a part's id. An unknown one is drawn as her plain hand. */
@@ -44,6 +58,8 @@ export type Reach = {
   readonly palmOut?: boolean;
   /** Its hand is a picture that another lays over the end of it: only the arm is drawn, `palm` is its wrist, and this is the way that hand goes from there, in radians: 0 up, turning as a clock does. */
   readonly wrist?: number;
+  /** The same in the new look, where an arm also takes the shade of that hand. */
+  readonly cuff?: Cuff;
 };
 
 export type Arms = {
@@ -51,6 +67,8 @@ export type Arms = {
   draw(arms: readonly Reach[], now: number, calm: boolean, /** The shields of the ships and hers, over them all. */ shields?: readonly Shield[]): void;
   /** The middle of an arm so many pixels above its wrist, as it was drawn last; null for one that was not. */
   along?(id: string, far: number): Spot | null;
+  /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
+  web?(id: string): (Spot & { readonly turn: number }) | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;

@@ -34,11 +34,13 @@ export type Pose = { readonly hand: Painted; readonly at: Spot; readonly turn: n
 export function laidOn({ hand: { pinch }, at, turn, size, other }: Pose): string {
   return `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) rotate(${turn.toFixed(4)}rad) scale(${(other ? -size : size).toFixed(4)}, ${size.toFixed(4)}) translate(${-pinch.x}px, ${-pinch.y}px)`;
 }
-/** Where its wrist is, and which way the hand goes from there: 0 up. */
-export function wristOf({ hand: { pinch, wrist, down }, at, turn, size, other }: Pose): Spot & { readonly way: number } {
-  const x = (wrist.x - pinch.x) * (other ? -size : size), y = (wrist.y - pinch.y) * size, [c, s] = [Math.cos(turn), Math.sin(turn)];
-  return { x: at.x + x * c - y * s, y: at.y + x * s + y * c, way: turn + (down === true ? Math.PI : 0) };
+/** Where a dot of its picture is on the page. */
+export function onPage({ hand: { pinch }, at, turn, size, other }: Pose, dot: Spot): Spot {
+  const x = (dot.x - pinch.x) * (other ? -size : size), y = (dot.y - pinch.y) * size, [c, s] = [Math.cos(turn), Math.sin(turn)];
+  return { x: at.x + x * c - y * s, y: at.y + x * s + y * c };
 }
+/** Where its wrist is, and which way the hand goes from there: 0 up. */
+export const wristOf = (pose: Pose): Spot & { readonly way: number } => ({ ...onPage(pose, pose.hand.wrist), way: pose.turn + (pose.hand.down === true ? Math.PI : 0) });
 /** Between two ways, the short way round. */
 export const turned = (from: number, to: number, share: number): number => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
 

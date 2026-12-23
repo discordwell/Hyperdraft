@@ -10,7 +10,8 @@ import type { Borne } from "./bears.ts";
 import { Bears } from "./bears.ts";
 import { pictureGoes, takeOver } from "./first/first.tsx";
 import type { Body } from "./her.ts";
-import { partsOf, withMaybe } from "./her.ts";
+import { boxPart, partsOf, withMaybe } from "./her.ts";
+import { wanted } from "../look/index.ts";
 import { point, usePoint } from "./point.ts";
 import { tendon } from "./shapes.ts";
 import { armsOpen } from "../ship-painted/ahead.ts";
@@ -155,7 +156,9 @@ export type HerProps = Body & {
 };
 /** Her, on this page: every way of drawing her goes through here (`ship.ts`). */
 export function Her({ deck, people, arms, containers, racks, far, wounds = [], size: box, view: asked, away = false, dead = false, preview = true, hidden = [] }: HerProps): ReactNode {
-  const { maybe, lit } = usePoint(), view = risen(asked, far);
+  const { maybe, lit, will } = usePoint(), view = risen(asked, far);
+  // In the new look the very containers that something pointed at would cost light up behind her ribs.
+  const pays = wanted ? Math.min(containers, will?.containers ?? containers) : containers;
   const body: Body = { deck, people, arms, containers, racks, ...(far === undefined ? {} : { far }) };
   const key = JSON.stringify([deck, people.map((p) => p.id), arms, containers, racks, far]);
   const [top, bottom] = view.band ?? [];
@@ -172,15 +175,15 @@ export function Her({ deck, people, arms, containers, racks, far, wounds = [], s
   useLayoutEffect(() => {
     if (away) return;
     const put = (): void => {
-      const it = maybe === null ? null : withMaybe(body, maybe);
+      const it = maybe === null ? null : withMaybe(body, maybe), costs = new Set(Array.from({ length: containers - pays }, (_, i) => boxPart(pays + i)));
       const parts = it?.parts ?? partsOf(body);
       standAt(box, it !== null && preview ? nearer(box, view, far) : view);
-      show(parts.map((p) => ({ ...p, ...(p.id === lit ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
+      show(parts.map((p) => ({ ...p, ...(p.id === lit || costs.has(p.id) ? { lit: 1 } : {}), ...(hidden.includes(p.id) ? { hurt: HIDDEN } : {}) })));
     };
     if (ship === null) return arrival.want([() => standAt(box, view), put]);
     const wait = setTimeout(put, maybe === null ? 0 : 90);
     return () => clearTimeout(wait);
-  }, [key, maybe, lit, box, view.x, view.y, view.w, preview, away, hidden.join()]);
+  }, [key, maybe, lit, pays, box, view.x, view.y, view.w, preview, away, hidden.join()]);
   useEffect(() => { if (!away) bear({ dead: dead ? "lies" : null }); }, [dead, away]);
   // A light lies on the part that is pointed at (`move/css.ts`), and the rest of her is a little darker: whole as she is, it would be too small to be found.
   const part = maybe !== null ? withMaybe(body, maybe).look : lit;
