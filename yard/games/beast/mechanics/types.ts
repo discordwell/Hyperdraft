@@ -990,6 +990,8 @@ export const ACT_KINDS = [
   "swells",
   "copies",
   "overflows",
+  "comesUp",
+  "caught",
   "refines",
   "doubles",
   "wrecks",

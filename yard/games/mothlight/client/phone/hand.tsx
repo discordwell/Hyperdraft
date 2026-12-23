@@ -13,6 +13,7 @@ import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
 import { tips } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { Lock } from "../locks.tsx";
 import type { HandCard } from "../table.tsx";
 import { faceOf } from "../table.tsx";
 import { marksOf } from "./marks.ts";
@@ -119,6 +120,8 @@ export function HandCardButton(props: {
   /** It can be played or chosen now. */
   readonly live: boolean;
   readonly says: Says | null;
+  /** The Verger's lock on it (locks.tsx). */
+  readonly lock: number | "sprung" | null;
   readonly onPick: () => void;
   readonly onDrag: ((e: PointerEvent<HTMLDivElement>) => void) | undefined;
 }) {
@@ -130,6 +133,7 @@ export function HandCardButton(props: {
         <Card face={restFace(card)} w={r.w} h={r.h} zone="hand" playable={props.live} kindWord={false} selected={props.lifted} spine says={props.says} onPointerDown={props.onDrag} />
       </UiButton>
       <Rest card={card} width={r.inSight} live={props.live} />
+      <Lock on={props.lock} size={30} seen={r.inSight} />
     </div>
   );
 }

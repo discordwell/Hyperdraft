@@ -501,7 +501,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
     case "dread:ticked":
       return `Creeped Out lands on ${it ?? "a thing"}: ${n} Fright.`;
     case "dread:blackout":
-      return `Blackout Curtains: Creeped Out lands on ${it ?? "a thing"} once more for each Spooked: ${n} Fright.`;
+      return `Blackout Curtains: Creeped Out frightens ${it ?? "a thing"} one more time for each Spooked: ${n} Fright.`;
     case "dread:cashed":
       return `${thing} takes ${n} Fright, and its Creeped Out is gone.`;
     case "dread:halved":
@@ -734,8 +734,9 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     text: () => "Creeped Out that lands past a thing's nerve makes no panic.",
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
+  // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
   blackout: {
-    text: () => "Creeped Out lands once more on a Spooked thing for each Spooked on it.",
+    text: () => "For each Spooked on a thing, its Creeped Out frightens it one more time each turn.",
     worth: () => FOE_HP * FIGHT.stack * FIGHT.turns * FIGHT.makers * FIGHT.makers,
   },
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the

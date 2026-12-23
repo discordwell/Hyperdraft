@@ -7,6 +7,7 @@ import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 import type { Lantern } from "../mechanics/wick.ts";
 import { lanternOf } from "../mechanics/wick.ts";
+import type { Locks } from "./locks.tsx";
 import { readFrom } from "./outcome.tsx";
 import { played } from "./played.ts";
 import { goOn } from "./saved.ts";
@@ -24,9 +25,10 @@ export type Paid = { readonly gold: number; readonly health: number };
 /**
  * `rest`: what the cove just healed, said once on the chart. `lit`: the act whose beacon has just been lit, as the page
  * was before the next act's chart, until it has swept. `chart`: the chart held open over a fight or a page. `fired`: the
- * Power that did something last in the step replayed, for its plaque to light.
+ * Power that did something last in the step replayed, for its plaque to light. `locks`: the Verger's, as that step tells
+ * of them.
  */
-export type Local = { readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number };
+export type Local = { readonly fired: Fired | null; readonly paid: Paid | null; readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly lit: MothObs | null; readonly chart: boolean; readonly scene: number; readonly locks: Locks };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "swept" } | { readonly t: "chart"; readonly open: boolean } | { readonly t: "scene" };
 
 export type Model = {
@@ -42,6 +44,7 @@ export type Model = {
   readonly chart: boolean;
   readonly paid: Paid | null;
   readonly fired: Fired | null;
+  readonly locks: Locks;
 
   readonly scene: number;
   readonly shell: ShellState;

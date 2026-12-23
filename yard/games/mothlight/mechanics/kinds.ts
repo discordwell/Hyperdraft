@@ -45,6 +45,8 @@ export type CountOf =
   | "wins"
   | "caught" | "nth" | "spent" | "burnt" | "burnedBy3" | "out" | "dropped"
   | "lights" | "keeper" | "stayed" | "doubled" | "lines" | "watched"
+  /** The cards burned this turn; the Block you have left once the foes have moved. */
+  | "ashes" | "kept"
   /** The other cards of the hand; the draw pile; 1 while it is empty; in the deck; how many the hand lacks to 6. */
   | "hand" | "pile" | "pileEmpty" | "deck" | "lacks"
   /** The Bleeding of all foes; the Flame that came; 1 for a card drawn once a card had been played this turn; a Firefly's extra damage. */
