@@ -35,7 +35,7 @@ import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
 import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, extraIn, gangOf, newest, onTurn, orderOf, ordered, outcomeOf, planned, played, quiet, redraft, sameFight, sameOrder, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -122,24 +122,18 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
   return false;
 }
 
-/** A hand card marked or unmarked in the spend step: a card marked comes off; one more over the extra pushes the first marked off. */
-function toggled(marked: readonly number[], card: number, extra: number): number[] {
-  if (marked.includes(card)) return marked.filter((c) => c !== card);
-  const next = [...marked, card];
-  return next.length > extra ? next.slice(next.length - extra) : next;
-}
-
 /** A client step: what it changes of the draft or the spend step. The key was checked against `turnKeys`. */
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
+  const spend = (open: boolean) => spendOf(quiet(s.inner), d, open)!;
   switch (k.t) {
     case "order":
       return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
     case "spendOpen":
-      return { ...s, spending: true, draft: { ...d, spend: newest(quiet(s.inner), extraIn(quiet(s.inner))) } };
+      return { ...s, spending: true, draft: { ...d, spend: spend(true).marked } };
     case "spendBack":
       return { ...s, spending: false, draft: { ...d, spend: [] } };
     case "spend":
-      return { ...s, draft: { ...d, spend: toggled(d.spend, k.card, extraIn(quiet(s.inner))) } };
+      return { ...s, draft: { ...d, spend: pressed(quiet(s.inner), spend(true), k.card) } };
   }
 }
 
@@ -303,9 +297,13 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
   const ids = q.inner.screen.screen === "encounter" ? (fallOf(quiet(q.inner))?.followers ?? []).map((f) => f.id) : [];
   for (const id of ids) if (q.draft !== null && !sameOrder(want(id), orderOf(q.draft, id))) take(KEY.order(id, want(id)));
   const d = () => q.draft ?? NO_DRAFT;
-  if (extraIn(quiet(q.inner)) > 0 && take(KEY.spendOpen)) {
-    for (const c of d().spend) if (!target.spend.includes(c)) take(KEY.spend(c));
-    for (const c of target.spend) if (!d().spend.includes(c)) take(KEY.spend(c));
+  if (turnKeysOf(q.inner, q)?.end.key === KEY.spendOpen && take(KEY.spendOpen)) {
+    const want = spendOf(quiet(q.inner), { ...d(), spend: target.spend }, true)?.marked ?? [];
+    // Each press lets the first marked stay, so one it wanted may have to be pressed again.
+    for (let i = 0; i < want.length ** 2; i++) {
+      const c = want.find((x) => !d().spend.includes(x));
+      if (c === undefined || !take(KEY.spend(c))) break;
+    }
   }
   const last = turnKeysOf(q.inner, q);
   const end = last === null ? undefined : endNow(q, last);

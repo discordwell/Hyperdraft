@@ -5,19 +5,19 @@
 // One that can strike or eat and still guard names the strike it goes back to beside its order. A new one guards; it
 // strikes and eats only if it is Quick.
 
-import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, Game, Json } from "../../../../packages/core/src/index.ts";
-import { cardId, enemyByUid, enemyDef } from "../../../../packages/core/src/index.ts";
+import type { CardUid, EncSim, EndTurnPayloads, EnemyUid, EventLog, Game, Json } from "../../../../packages/core/src/index.ts";
+import { SCREEN_SEED, cardId, cloneState, createLog, encSim, enemyByUid, enemyDef, redrawPiles } from "../../../../packages/core/src/index.ts";
 import { fallOf } from "../state.ts";
 import type { FallPayload, FallState, Follower, KinBlock, Order, OrderKind, StrikeRef } from "../types.ts";
 import { parsePayload, payloadText } from "../types.ts";
 import type { ShownStrike } from "./block.ts";
 import { canStillGuard, darkStrikes, kinBlocks, shownStrikes, standingThen, strikesOn, throughLoss } from "./block.ts";
-import { idOf } from "./data.ts";
+import { cardByUid, idOf } from "./data.ts";
 import { byId, eatsNothing, gulpOf, has, kinPower, leftOf, powerOf, ready, sizeOf, staticOf, theHunter } from "./floor.ts";
-import { handLimit } from "./hand.ts";
+import { handExtra } from "./hand.ts";
 import type { FallView } from "./observe.ts";
 import { ownAsleep, ownGoesAt, ownHeeds, ownHides, ownSends } from "./own.ts";
-import { eatsUpTo } from "./round.ts";
+import { eatsUpTo, playsOut } from "./round.ts";
 import { fallTuning } from "./tuning.ts";
 import { lastTurn } from "./verbs/join.ts";
 import { nth, readNth } from "./words.ts";
@@ -69,8 +69,25 @@ export function ordersTaken(es: EncSim, s: FallState, orders: readonly Order[]):
   return orders.filter((o) => o.kind !== "w").flatMap(taken);
 }
 
-/** How many cards she must give up as her turn ends: the hand over its limit. */
-export const mustSpend = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
+/** Her hand as a turn has played out: how many cards must go, and those that have come by then, the newest last, null for one that nobody has seen. */
+export type HandThen = { readonly extra: number; readonly comes: readonly (number | null)[] };
+
+/**
+ * Her hand as these orders play out, up to the moment that what is over its limit goes: she names what goes before END
+ * TURN, and a strike or a meal may draw. Pure, on a copy whose deck is masked.
+ * Regression (three runs by hand, 2026-12-23): with the extra cards drawn as the turn ended she could name none, and they went.
+ */
+export function handThen(es: EncSim, s: FallState, orders: readonly Order[]): HandThen {
+  const state = cloneState(es.state);
+  redrawPiles(state, SCREEN_SEED);
+  const unseen = new Set<number>();
+  const log: EventLog = { ...createLog(false), emit: (e) => void (e.e === "cardMoved" && e.from === "unseen" && unseen.add(e.card)) };
+  const at = encSim({ game: es.game, state, log });
+  if (!playsOut(at, fallOf(at)!, orders)) return { extra: 0, comes: [] };
+  const held = new Set(es.enc.piles.hand.map((h) => h.uid as number));
+  const comes = at.enc.piles.hand.map((h) => h.uid as number).filter((uid) => !held.has(uid));
+  return { extra: handExtra(at), comes: comes.map((uid) => (unseen.has(uid) || cardByUid(es, uid) === null ? null : uid)) };
+}
 
 const stonesWait = (s: FallState): boolean => s.stones.n > 0 && s.stones.colours === null;
 
@@ -87,12 +104,14 @@ function problemOf(es: EncSim, payload: string): string | null {
     if (o.kind === "e" && s.fall <= 0) return "The fall is empty: there is nothing to eat.";
   }
   if (p.spend.length === 0) return null;
-  const hand = new Set(es.enc.piles.hand.map((h) => h.uid as number));
-  const missing = p.spend.find((uid) => !hand.has(uid));
-  if (missing !== undefined) return `Card ${missing} is not in your hand to give up.`;
   if (new Set(p.spend).size !== p.spend.length) return "A card is named twice to give up.";
-  const extra = mustSpend(es);
-  return p.spend.length <= extra ? null : extra === 0 ? "Your hand is within its limit: there is nothing to give up." : `Your hand will be ${extra} over its limit: name at most ${extra} to give up.`;
+  const held = new Set<number | null>(es.enc.piles.hand.map((h) => h.uid as number));
+  // What is over already needs no turn played out to say so.
+  if (p.spend.length <= handExtra(es) && p.spend.every((uid) => held.has(uid))) return null;
+  const { extra, comes } = handThen(es, s, p.orders);
+  const missing = p.spend.find((uid) => !held.has(uid) && !comes.includes(uid));
+  if (missing !== undefined) return `Card ${missing} is not in your hand to give up.`;
+  return p.spend.length <= extra ? null : extra === 0 ? "Your hand will be within its limit: there is nothing to give up." : `Your hand will be ${extra} over its limit: name at most ${extra} to give up.`;
 }
 
 // ---- plans: the orders the game proposes and the search starts from ---------------------------------------------------------------
@@ -257,7 +276,7 @@ function seedsOf(es: EncSim): readonly string[] {
 function withSpend(es: EncSim, s: FallState, text: string): string {
   const p = parsePayload(text);
   if ("refused" in p) return text;
-  const extra = mustSpend(es);
+  const extra = handExtra(es);
   return extra <= 0 ? text : payloadText({ ...p, spend: es.enc.piles.hand.slice(-extra).map((h) => h.uid as number) });
 }
 
