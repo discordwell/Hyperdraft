@@ -60,11 +60,11 @@ export const relics: readonly RelicDef[] = [
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
   relic("ticket", "Weighbridge Ticket", "fence", "When you take none of the cards after a fight, gain 15 gold.", [thing("ticket", 15)], { emptiedBy: ["contract"] }),
-  relic("creel", "Creel", "fence", "Every fight you win leaves a jar.", [thing("creel")]),
+  relic("creel", "Creel", "fence", "Every fight you win leaves a jar.", [thing("creel")], { emptiedBy: ["contract"] }),
   relic("funnel", "Tin Funnel", "fence", "Whatever is in a jar works twice.", [thing("funnel")]),
 
   // ---- rare ------------------------------------------------------------------------------------------------------------
-  relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "bed", "fare"] }),
+  relic("oil", "Tilting Oil", "rare", "The first card you play after a moult costs nothing.", [rule("oil")], { emptiedBy: ["grease", "fare"] }),
   relic("silk", "Oiled Silk", "rare", "End your turn Soft with energy left, and the next hit on you misses.", [on("dusk", [when(isSoft, does("slip", 1))], atLeast(left, 1))]),
   relic("cuirass", "Borrowed Cuirass", "rare", "Walk into each fight with your shell full. When a foe breaks the last of your Shell, pay the owner 10 gold.", [thing("full"), on("broken", [thingDoes("owner", 10)])], { emptiedBy: ["grease"] }),
   relic("kettle", "Fish Kettle", "rare", "When your turn ends, a cast still lying there is boiled. Next turn gain 1 energy and draw a card for every 6 Shell in it.", [on("dusk", [thingDoes("kettle", 6)])], { emptiedBy: ["grease"] }),
@@ -76,9 +76,9 @@ export const relics: readonly RelicDef[] = [
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
   relic("trap", "Gin Trap", "boss", "Your attacks happen twice. One of your limbs is in the trap, and no moult grows it back.", [thing("trap", 1)], { ways: ["short", "long"] }),
   relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. Your Shell does not.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("sheds")], { ways: ["quick", "butter"] }),
-  relic("contract", "Dealer's Contract", "boss", "Fights leave you no cards. Hard ones leave you three relics.", [thing("contract", 2)]),
-  relic("bed", "Camp Bed", "boss", "A moult gives three times the Might. After it you play no more cards that turn.", [rule("rate", 3), thing("bed")], { emptiedBy: ["grease", "lodger"], ways: ["long"] }),
-  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you this turn misses. Every miss gives you 1 Might.", [thing("grease"), on("missed", [might(1)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
+  relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you three relics.", [thing("contract", 2), thing("creel")]),
+  relic("bed", "Camp Bed", "boss", "A moult gives twice the Might. You draw no cards on the first turn of a fight.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease", "lodger"], ways: ["long"] }),
+  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you misses. Every miss gives you 1 Might.", [thing("grease"), on("missed", [might(1)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
   relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
   relic("lodger", "Lodger", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your cast. Moulting gives you no Might.", [on("dusk", [thingDoes("lodger")]), rule("broken", 999)], { emptiedBy: ["grease", "bed"], ways: ["suits"] }),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], { boss: "a1_stag" }),

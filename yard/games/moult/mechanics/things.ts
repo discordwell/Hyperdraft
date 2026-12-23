@@ -39,9 +39,9 @@ export type ThingRule =
   | "sledge"
   /** She lacks n limbs that no moult grows back, and her attacks happen twice (Gin Trap). */
   | "trap"
-  /** Once she has moulted in her turn she plays no more cards in it (Camp Bed). */
+  /** She draws nothing on the first turn of a fight (Camp Bed). */
   | "bed"
-  /** Shell she would gain is the next hit on her this turn missing (Axle Grease). */
+  /** Shell she would gain is the next hit on her missing (Axle Grease). */
   | "grease"
   /** A card she has not the energy for costs a limb in its place (Crabber's Nippers). */
   | "nippers"
@@ -104,8 +104,6 @@ type Kept = {
   rasp: number; last: CardUid | null;
   /** Nothing hits her until her next turn (the Hinge); a jar was looked for as the fight ended. */
   shut: boolean; looked: boolean;
-  /** She has moulted in this turn of hers with the bed out; misses the grease gave her that this turn has not used. */
-  down: boolean; greased: number;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
   free: readonly CardUid[];
 };
@@ -338,7 +336,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, down: false, greased: 0, free: [] };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, free: [] };
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "trap") + sum(es, "jaws"));
       s.grown += sum(es, "bud");
       return s as unknown as Json;
@@ -385,19 +383,16 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (bareMoult(es)) unshod(es, at, () => inner.acts!.apply(es, s, payload));
         else inner.acts!.apply(es, s, payload);
         trapped(es, at);
-        at.things.down = has(es, "bed");
       },
     },
     ownOp: {
       apply(es, s, ev, n, ctx) {
-        const at = of(s), { moults } = at;
+        const at = of(s);
         const mine = DOES[ev as ThingDoes];
         if (mine !== undefined) mine(es, at, n, ctx);
         else if (ev === "moult" && bareMoult(es)) unshod(es, at, () => does(es, at, "moult", n, ctx));
         else inner.ownOp!.apply(es, s, ev, n, ctx);
         trapped(es, at);
-        // A moult that waited for their turn to end is none of hers.
-        if (at.moults > moults && ev !== "halfMoult" && has(es, "bed")) at.things.down = true;
         if (ev === "react") lookOver(es, at);
         return true;
       },
@@ -417,7 +412,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     costs: (es, s, card, face) => inner.costs!(es, s, card, dearer(es, card, face)),
     costLess: (es, s, card, face) => (byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
-    canPlay: (es, s, card, face) => (of(s).things.down && !isFavor(es.run, card) ? "You have moulted, and play no more cards this turn." : (inner.canPlay?.(es, s, card, face) ?? null)),
+    draw: (es, s, chassis) => (es.enc.turn === 1 && has(es, "bed") ? 0 : inner.draw!(es, s, chassis)),
     cardText: (game, card, tier, relics, now) => {
       const said = inner.cardText!(game, card, tier, relics, now);
       if (said === null || card.type === "junk" || ("favor" in card && card.favor === true)) return said;
@@ -477,10 +472,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     beforeBlock(es, s, hit) {
       if (hit.attack && of(s).things.shut) return { pass: 0, block: true, amount: 0 };
-      const at = of(s), { slip } = at;
       const answer = inner.beforeBlock!(es, s, hit);
-      trapped(es, at);
-      if (at.slip < slip) at.things.greased = Math.max(0, at.things.greased - 1);
+      trapped(es, of(s));
       return answer;
     },
     cleared: {
@@ -503,9 +496,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       turnStart(es, s) {
         const at = of(s);
         at.things.shut = false;
-        at.things.down = false;
-        at.slip -= Math.min(at.slip, at.things.greased);
-        at.things.greased = 0;
         hooks.turnStart?.(es, s);
         if (es.enc.turn > 1 && at.lost > 0) does(es, at, "regrow", sum(es, "moss"));
         trapped(es, at);
@@ -529,7 +519,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       blockComing(es, s, n) {
         if (n <= 0 || !has(es, "grease")) return hooks.blockComing!(es, s, n);
         of(s).slip += 1;
-        of(s).things.greased += 1;
         return 0;
       },
       cardDone(es, s, card, target) {
@@ -560,7 +549,7 @@ const noShell = (effect: Effect): Effect =>
   effect.flatMap((op): readonly Op[] => (op.op === "block" ? [] : op.op === "if" ? [{ ...op, then: noShell(op.then), else: noShell(op.else) }] : op.op === "repeat" || op.op === "delay" ? [{ ...op, effect: noShell(op.effect) }] : [op]));
 
 /** What a card says of Shell where the Axle Grease makes a miss of it. */
-const greasy = (words: string): string => words.replace(/[Gg]ain (?:that much|\d+(?: more)?) Shell/g, (x) => `${x.startsWith("G") ? "T" : "t"}he next hit on you this turn misses`);
+const greasy = (words: string): string => words.replace(/[Gg]ain (?:that much|\d+(?: more)?) Shell/g, (x) => `${x.startsWith("G") ? "T" : "t"}he next hit on you misses`);
 
 /** What an attack the Long Sledge takes hold of has printed on it, or null. */
 const heavy = (es: EncSim, card: CardUid): number | null => {
