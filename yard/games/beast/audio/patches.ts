@@ -427,13 +427,13 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 4; i++) chalk(s, 0.22 + i * 0.13, 0.08, 0.8);
     chalk(s, 0.8, 0.14, 0.9);
   }, 1),
-  // The one who waited at the room's side door opens it and steps in: a latch, the bars swung round on their hinge, two boots.
+  // The one who waited at the room's side door comes in: the latch, a dry hinge, the door against the wall, a boot.
   "door.opens": fx(420, -3, (s) => {
-    latch(s, 0);
-    scrape(s, 0.03, 0.19, 620, 1500, 0.5);
-    steel(s, 0.2, 640, 0.14, 0.45);
-    thump(s, 0.17, 120, 0.07, 0.7);
-    thump(s, 0.33, 105, 0.08, 0.9);
+    latch(s, 0, 0.8);
+    const hinge = s.osc("sawtooth", s.vary(400, 0.04), 0.05, 0.19, 700);
+    s.chain(hinge, s.filter("bandpass", 1500, 2.5), s.swell(0.05, 0.02, 0.12, 0.05, 0.7));
+    thump(s, 0.23, 170, 0.05, 0.7);
+    thump(s, 0.34, 105, 0.07, 0.9);
   }, 2),
   // A cell set down in its place: the weight of it on the floor, and its frame settling.
   "cell.sits": fx(420, -5, (s) => {

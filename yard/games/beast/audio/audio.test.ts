@@ -10,6 +10,7 @@ import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
 import { auditCues } from "../../../tools/audio/report.ts";
+import { AT_THE_DOOR } from "../content/hard.ts";
 import { CORNERED, COUNTED, STARSTRUCK, thingId } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import { CAGE, CAGE_EVENTS, DARE } from "../mechanics/types.ts";
@@ -45,6 +46,7 @@ const EVENTS: readonly GameEvent[] = [
   ...DARE_EVENTS.map((k) => ev({ e: "mech", by: DARE, ev: k, n: 1 })),
   ev({ e: "arrived", enemy: 1, def: thingId("moth"), hp: 8, cast: null, from: null }),
   ev({ e: "arrived", enemy: 2, def: thingId("grey"), hp: 68, cast: null, from: null }),
+  ev({ e: "arrived", enemy: 3, def: thingId("moth"), hp: 8, cast: null, from: AT_THE_DOOR.at }),
   ev({ e: "defeated", enemy: 1, how: "killed", caged: true }),
   ev({ e: "encounterEnded", result: "victory", way: null, turn: 3 }),
   ev({ e: "runEnded", result: "won" }),

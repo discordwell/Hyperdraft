@@ -1,10 +1,13 @@
-import { sides, ink, navy, pool, steel, slate } from './kit.ts';
+import { sides, cream, ink, navy, pool, slate, steel } from './kit.ts';
 import type { Build } from './kit.ts';
 
-/** How far open its bars are when whoever waits behind them is through, and the door stands behind it. */
+/** How far open it is when whoever waits behind it is through, and the door stands behind it. */
 const THROUGH = .3;
 
-/** The side door (../side-door.ts): a steel frame with a lamp on it, and one leaf of bars hung at its right, that swings out into the room. */
+/**
+ * The side door (../side-door.ts): a steel frame with a lamp on it, and a half door hung at its right that swings out into
+ * the room. Whoever waits is seen over it, and never behind bars: a thing behind bars is a thing caged.
+ */
 const side_door: Build = ({ body, joint, move, turn, stands }) => {
   turn(0);
   const all = joint(body);
@@ -17,14 +20,17 @@ const side_door: Build = ({ body, joint, move, turn, stands }) => {
   all.box(ink, 0, 46.5, 5, 17, 4.4, 3);
   all.ball(pool, 0, 46.5, 6.5, 6.4, 1.5, 1.3);
   const leaf = joint(all, 34, 0, 2);
-  for (const up of [40, -4, -44]) leaf.box(steel, -34, up, 0, 67, 3.6, 3.6);
-  for (let k = 0; k < 6; k++) leaf.box(steel, -3 - k * 12.4, -2, 0, 3, 84, 3);
-  leaf.box(navy, -60, -4, 2.4, 9, 14, 5);
-  leaf.ball(ink, -60, -4, 5.2, 1.8);
+  leaf.box(slate, -34, -27, 0, 67, 38, 3.4);
+  leaf.box(steel, -34, -7, 0, 69, 4, 5.4);
+  leaf.box(steel, -34, -45, .4, 67, 3, 4);
+  leaf.box(cream, -34, -15.5, 1.6, 65, 7.6, 1.2);
+  for (let k = 0; k < 6; k++) leaf.box(ink, -6.5 - k * 11, -15.5, 2.1, 4.6, 8.4, 1.1, -.6);
+  leaf.box(navy, -59, -28, 2.4, 6, 11, 4);
+  leaf.ball(steel, -59, -27, 5.4, 2.2);
   move(time => {
     const open = stands('let_in', time);
     leaf.rotation.y = 1.95 * open;
-    // Whoever waits is seen through the bars, and steps out in front of the frame.
+    // Whoever waits steps out in front of the frame.
     all.position.z = open > THROUGH ? -200 : 0;
   });
 };

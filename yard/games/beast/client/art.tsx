@@ -286,7 +286,7 @@ function stream(seed: string): () => number {
 
 // ---- figures with no final: organic silhouettes in the packet's inks (packet sections 5, 7 and 9) ------------------------
 
-type Family = "beast" | "doorman" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal" | "bars";
+type Family = "beast" | "doorman" | "chair" | "rats" | "monitor" | "hands" | "eyes" | "guard" | "moth" | "heap" | "fallen" | "smudge" | "director" | "terminal" | "doorway";
 type Drawing = { readonly box: string; readonly body: string };
 type FigureLook = { readonly family: Family; readonly scale: number; readonly main: string; readonly second: string; readonly accent: string };
 
@@ -466,14 +466,12 @@ function terminal(l: FigureLook): Drawing {
   return { box: "0 0 198 158", body: desk + screen + book + seat + legs + coat + badge + arm + face + hair + eye };
 }
 
-/** The side door (side-door.ts), its floor line at the box's foot: bars in a frame, or the frame alone with the bars swung back against the wall. */
-function bars(l: FigureLook, open: boolean): Drawing {
+/** The side door (side-door.ts), its floor line at the box's foot: a frame with a half door in it, or swung back against the wall. */
+function doorway(l: FigureLook, open: boolean): Drawing {
   const frame = inked("M2 0H98V120H89V10H11V120H2Z", l.main) + flat(ellipse(50, 5, 7, 2.6), l.accent);
-  const leaf = open ? [90, 95, 100, 105, 110] : [22, 36, 50, 64, 78];
-  const [from, to] = open ? [88, 112] : [12, 88];
-  const rails = [18, 62, 110].map((y) => inked(box(from, y, to - from, 5), l.second, 2)).join("");
-  const rods = leaf.map((x) => inked(box(x - 2, 20, 4, 92), l.second, 2)).join("");
-  return { box: "-14 0 128 120", body: frame + rods + rails + (open ? "" : inked(box(14, 56, 12, 16), l.main, 2)) };
+  const [x, w] = open ? [90, 22] : [12, 76];
+  const leaf = inked(box(x, 68, w, 50), l.second) + inked(box(x, 64, w, 6), PALETTE.steel, 2) + (open ? "" : flat(box(19, 88, 5, 13), l.main));
+  return { box: "-14 0 128 120", body: frame + leaf };
 }
 
 /** A heap in the air (`CAST_AIR`): smaller in the same box, off the floor, with its shadow under it. */
@@ -574,7 +572,7 @@ const FIGURE_LOOK: Readonly<Record<string, FigureLook>> = {
   // SCP-3125 at the front gate (packet: "as tall as the gatehouse, behind everything that crosses the yard").
   [SMUDGE.slice("enemy/".length)]: { family: "smudge", scale: 1.4, main: PALETTE.creamLight, second: PALETTE.cream, accent: PALETTE.paper },
   // The side door on Hard, as tall as side-door.ts stands it over whoever waits there.
-  [SIDE_DOOR.slice("enemy/".length)]: { family: "bars", scale: 1.2, main: PALETTE.steelDark, second: PALETTE.steel, accent: PALETTE.pool },
+  [SIDE_DOOR.slice("enemy/".length)]: { family: "doorway", scale: 1.2, main: PALETTE.steelDark, second: PALETTE.door, accent: PALETTE.pool },
   // The acts' own things (beast cast-3d, 2026-12-20), each its own figure in the 3D cast (skin/act1.ts to act3.ts): its
   // height beside the Beast the art tables' (art/tables.ts `ACTS_THINGS`), its inks its 3D figure's, a heap on the 2D stage.
   ...actThings({
@@ -662,7 +660,7 @@ function drawingOf(key: string): Drawing {
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
   if (l.family === "terminal") return terminal(l);
-  if (l.family === "bars") return bars(l, key !== SIDE_DOOR);
+  if (l.family === "doorway") return doorway(l, key !== SIDE_DOOR);
   if (l.family === "doorman") return DOORMAN_DRAWN;
   return l.family === "beast" ? beast() : l.family === "chair" ? chair(l) : l.family === "rats" ? rats(l) : l.family === "monitor" ? monitor(l) : l.family === "hands" ? hands(l) : l.family === "eyes" ? eyes(l) : l.family === "guard" ? guard(l) : l.family === "moth" ? moth(l) : l.family === "smudge" ? smudge() : l.family === "director" ? director(l) : key.endsWith("_up") && figureAir(key.slice(0, -3)) > 0 ? hopped(heap(l)) : heap(l);
 }

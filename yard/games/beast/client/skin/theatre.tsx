@@ -24,7 +24,7 @@ export const cast = (key: string) => {
   if (key === PORTER) built.root.position.z = PORTER_AHEAD;
   // Behind the Beast too, who goes about behind everything else (places.ts).
   if (key === "enemy/beast_a3_portal") built.root.position.z = -3;
-  // Its bars are before whoever waits behind them.
+  // It stands before whoever waits behind it.
   if (unstanced(key)[0] === SIDE_DOOR) built.root.position.z = 1;
   return built;
 };

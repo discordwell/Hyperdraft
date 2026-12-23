@@ -137,7 +137,7 @@ describe("one who comes in as the room is cleared", () => {
 
 // The coordinator, 2026-12-23: whoever waits at the side door on Hard is seen to open it and step in as the next turn starts.
 describe("one who waits at the side door", () => {
-  it("waits behind its bars, then steps out of the open door to its place, its signs over it, with the door's own sound", () => {
+  it("waits behind it, then steps out of the open door to its place, its signs over it, with the door's own sound", () => {
     for (const room of ["a2_typing", "a2_rats", "a3_dogs", "a3_first_out"]) {
       const { from, to, events } = coming(room, false, "hard");
       const e = client.engine;
@@ -158,7 +158,7 @@ describe("one who waits at the side door", () => {
         const him = comersOf(before).find((c) => c.door)!;
         const waits = figuresAt(before);
         const [w, shut] = [waits.findIndex((f) => f.id === thingFigure(him.uid)), waits.findIndex((f) => f.art === SIDE_DOOR)];
-        expect(shut, "its bars are in front of him").toBe(w + 1);
+        expect(shut, "it is in front of him").toBe(w + 1);
         const comes = events.findIndex((x) => x.e === "arrived");
         const after = at(events.slice(0, comes + 1).reduce((v, x) => e.fold(v, x), start));
         const uid = (events[comes] as unknown as { readonly enemy: number }).enemy;

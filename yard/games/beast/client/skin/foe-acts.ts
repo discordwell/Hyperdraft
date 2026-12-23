@@ -270,7 +270,7 @@ export const STANCES = {
 
   // ---- SCP-106 behind a card of the hand (2026-12-23; mechanics/cage/foes/scp_106.ts): his arm is in the wall up to the elbow (elites2.ts).
   in_wall: ofItsBody,
-  // The room's side door while whoever waited at it comes in (side_door.ts swings its bars).
+  // The room's side door while whoever waited at it comes in (side_door.ts swings it open).
   let_in: ofItsBody,
 } as const;
 export type Stance = keyof typeof STANCES;
