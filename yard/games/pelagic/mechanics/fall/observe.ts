@@ -12,13 +12,12 @@ import type { Ahead, Ask, BlockWhy, CardKind, Colour, FallState, Follower, HitFl
 import { COLOUR_WORD, COLOURS, FALL_EV, parsePayload } from "../types.ts";
 import { actText, howText } from "../how.ts";
 import { ahead } from "./ahead.ts";
-import type { ShownStrike } from "./block.ts";
 import { kinBlocks, strikesOn, turnText } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf, wholeCost } from "./data.ts";
 import { canBlock, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
 import { TURNED, fallIntentHidden, frenziesFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
-import { floorNow, ownBack, ownHeeds, ownShown } from "./own.ts";
+import { floorNow, ownBack, ownShown } from "./own.ts";
 import { handLimit } from "./hand.ts";
 import type { NextFree } from "./mana.ts";
 import { costFree, costNow, eachRise, manaNow, nextFree } from "./mana.ts";
@@ -265,8 +264,6 @@ export type FallView = {
   /** The kin still to come, by the turn they come on. `every`: one that comes every turn, of which the next few are here. */
   readonly arrivals: readonly { readonly turn: number; readonly kin: readonly string[]; readonly every?: true }[];
   readonly strikes: readonly StrikeView[];
-  /** Whether the numbers of the hunter's own strikes here are not those core shows for a turn in which all wait: they hang on her orders. */
-  readonly heeds: boolean;
   readonly blocks: readonly BlockView[];
   /** The keepsake for which nothing blocks those told to strike, by name; null where kin may. */
   readonly unblocked: string | null;
@@ -589,8 +586,6 @@ export function endOf(es: EncSim, a: Ahead<GameState>): EndView | null {
   };
 }
 
-const sameStrikes = (a: readonly ShownStrike[], b: readonly ShownStrike[]): boolean => a.length === b.length && a.every((x, i) => x.ref === b[i]!.ref && x.amount === b[i]!.amount);
-
 export function fallView(es: EncSim, s: FallState): FallView {
   const { game } = es;
   const t = fallTuning(game);
@@ -637,7 +632,6 @@ export function fallView(es: EncSim, s: FallState): FallView {
     grown: Object.fromEntries(Object.entries(s.foes).flatMap(([uid, f]) => (f.growth > 0 ? [[uid, f.growth]] : []))),
     arrivals: arrivalsOf(es, s),
     strikes: strikes.map((x) => ({ ref: x.ref, foe: Number(x.foe), says: strikeName(x.ref, es), n: x.hidden === true ? null : x.amount, flags: x.flags as readonly HitFlag[], guards: followers.filter((f) => f.guards === x.ref).map((f) => f.id) })),
-    heeds: proposed !== null && ownHeeds(es, s) && !sameStrikes(strikes, strikesOn(es, s, [])) ,
     unblocked: crowd !== undefined && striking >= crowd.n! ? (game.content.relics[relicId(idOf(crowd.key))]?.name ?? null) : null,
     blocks: met.map((b): BlockView => ({ ...b, kinName: kinName(b.kin), strikerName: followers.find((f) => f.id === b.striker)?.name ?? "a follower" })),
     eats: end?.eats ?? [],
@@ -782,7 +776,6 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     const flags = x.flags.map((f) => FLAG_WORD[f]).join(", ");
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${guards}.`);
   }
-  if (v.heeds) lines.push("Those are its strikes on the orders shown. The numbers beside its name are for a turn in which all of yours wait.");
   const strikers = v.followers.filter((f) => f.order === "s");
   const passes = strikers.length === 0 ? "" : v.unblocked === null ? ", and steps in front of none of those told to strike" : `, but not now: so many strike together that nothing can (${v.unblocked})`;
   for (const k of v.kin) lines.push(kinLine(k, mine, passes));
