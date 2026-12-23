@@ -121,7 +121,7 @@ export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay
 /** A card of her next hand as a foe takes it; any other cue leaves the last one's, for its own clock to end. */
 export function liftedAt(d: Pick<Delivered<GameEvent>, "cue" | "replay" | "at">, lifted: Lifted | null): Lifted | null {
   const e = d.cue.t === "event" ? d.cue.event : null;
-  return e !== null && e.e === "mech" && e.by === LINE && e.ev === FOE_EV.lifted && e.about?.foe !== undefined ? { foe: e.about.foe as number, replay: d.replay, at: d.at } : lifted;
+  return e !== null && e.e === "mech" && e.by === LINE && e.ev === FOE_EV.lifted && e.about?.foe !== undefined ? { foe: e.about.foe as number, n: e.n, replay: d.replay, at: d.at } : lifted;
 }
 
 /** The spot's trick as it is done (the line's `spotDone`), with what it pays, or its thing as it moves (`spotMoved`); any other cue leaves it. */

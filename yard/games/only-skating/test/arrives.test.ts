@@ -54,10 +54,13 @@ describe("First Night", () => {
     const next = clear(three);
     expect([next.run.hp, piles(next).hand.length]).toEqual([999, piles(S).hand.length - 3]);
   });
-  it("and the Critic after him goes by the first landing too", () => {
-    const second = lineFor(clear(lineFor(S, 600)), 9000);
-    expect(does(second)).toEqual(["lift", 2]);
-    expect(piles(clear(second)).hand).toHaveLength(piles(S).hand.length - 2);
+  it("whichever landing lets him in, by the first; the Critic after him only hits", () => {
+    const small = clear(lineFor(S, 600));
+    const [critic] = uids(small) as [number];
+    expect(standing(small)).toHaveLength(1);
+    expect(viewOf(lineFor(small, 9000)).nextDoes).toBeNull();
+    expect(viewOf(small).nextSwing).toBeGreaterThan(0);
+    expect(piles(endTurn(game, lineFor(small, 9000), `land:${critic}`).state).hand).toHaveLength(piles(S).hand.length);
   });
 });
 
