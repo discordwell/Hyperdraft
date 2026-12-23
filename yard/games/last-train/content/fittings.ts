@@ -35,7 +35,7 @@ export const FITTINGS = {
   asbestos_gloves: {
     name: "Asbestos Gloves", rarity: "common",
     rules: [{ do: "on", hears: "fight", then: [{ do: "throw", n: 1, to: "hand" }] }, { do: "while", what: "playCinders", n: 4 }, { do: "while", what: "softCinders", n: 1 }],
-    says: "Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals {playCinders} damage, and burns you for {softCinders} if you hold it.",
+    says: "Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals {playCinders} damage. One you still hold as your turn ends burns you for only {softCinders}.",
   },
   coal_scuttle: { name: "Coal Scuttle", rarity: "common", rules: [{ do: "on", hears: "fight", then: [{ do: "heat", n: 4 }, { do: "hit", n: 4, to: "all" }] }], says: "Start each fight with {heat} Heat, and deal {hit} damage to every foe." },
   loose_screw: { name: "Loose Screw", rarity: "common", rules: [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 1, to: "all" }] }], says: "Whenever a carriage repeats, every foe takes {hit} damage." },
@@ -95,7 +95,7 @@ export const FITTINGS = {
   superheater: {
     name: "Superheater", rarity: "rare", from: 2,
     rules: [{ do: "on", hears: "pass", then: [{ do: "heat", n: 2 }, { do: "if", when: { count: "heat", least: 5 }, then: [{ do: "spend", n: 5 }, { do: "while", what: "hitsMore", n: 3, till: "pass" }] }] }],
-    says: "As each pass starts, generate {heat} Heat. If you then have {if.least} or more, spend {spend}: every hit your carriages land that pass deals {hitsMore} more.",
+    says: "As each pass starts, generate {heat} Heat. If you then have {if.least} or more, spend {spend}: your carriages' hits deal {hitsMore} more that pass.",
   },
   mailbag: { name: "Mailbag", rarity: "rare", rules: [{ do: "while", what: "moreDraw", n: 1 }] },
   fireproof_paint: {

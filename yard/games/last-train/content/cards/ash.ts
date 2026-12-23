@@ -64,7 +64,7 @@ export const ASH_CARDS = {
       [{ do: "burn", n: 1, each: [{ do: "draw", n: 2 }] }],
       [{ do: "burn", n: 1, each: [{ do: "draw", n: 3 }] }],
     ],
-    own: { played: "Burn every Cinder in your hand. Draw {draw|cards} for each and {draw#2} more." },
+    own: { played: "Burn every Cinder you hold. Draw {draw#2|cards}, plus {draw} for each." },
   },
   burnt_ends: {
     name: "Burnt Ends", rarity: "uncommon", cost: [0, 0], paint: "ash",
@@ -126,6 +126,6 @@ export const ASH_CARDS = {
       [{ do: "while", what: "morePasses", n: 1 }],
       [{ do: "while", what: "morePasses", n: 2 }],
     ],
-    own: { played: "Highball now, and again for each energy you have left. Spend it all." },
+    own: { played: "Spend all your energy. Highball now, and once more for each." },
   },
 } satisfies CardRows;

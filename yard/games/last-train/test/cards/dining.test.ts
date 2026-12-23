@@ -15,8 +15,8 @@ describe("the Dining Car's cards", () => {
   theCards(DINING_CARDS, {
     mail_car: { says: "Play: Draw # cards. Couple: Draw a card.", plus: "Play: Draw # cards. Couple: Draw # cards." },
     salvage_crew: {
-      says: "Play: Draw a card, and one more for each carriage that dealt damage in the last pass. Couple: Whenever a carriage deals damage, draw a card.",
-      plus: "Play: Draw # cards, and one more for each carriage that dealt damage in the last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
+      says: "Play: Draw a card, plus # for each carriage that dealt damage last pass. Couple: Whenever a carriage deals damage, draw a card.",
+      plus: "Play: Draw # cards, plus # for each carriage that dealt damage last pass. Couple: Whenever a carriage deals damage, draw a card and gain # Block.",
       grows: [SCALE_COUNTS.hits],
     },
     dining_car: {
@@ -46,8 +46,8 @@ describe("the Dining Car's cards", () => {
       grows: [SCALE_COUNTS.hand],
     },
     return_ticket: {
-      says: "Play: The next card you play this turn that costs energy comes back to your hand. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
-      plus: "Play: The next card you play this turn that costs energy comes back to your hand and costs # less. Couple for #: Your next turn starts with the last # cards you played back in your hand.",
+      says: "Play: The next card you play this turn that costs energy comes back to your hand. Couple for #: As your turn starts, get back the last # cards you played.",
+      plus: "Play: The next card you play this turn that costs energy comes back to your hand, # cheaper. Couple for #: As your turn starts, get back the last # cards you played.",
     },
     all_aboard: {
       says: "Play: Draw # cards. Laying a card costs nothing for the rest of this turn. Couple: Whenever you couple a card, draw a card.",

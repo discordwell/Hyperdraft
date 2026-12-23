@@ -130,7 +130,7 @@ describe("a card's words, read from its acts", () => {
     expect(ownerWordsMissed(game)).toEqual([]);
     for (const k of OWNER_KEYS) expect([k, faceWords(KINDS[k].coupled[0], "coupled")]).toEqual([k, OWNER_WORDS[k]]);
     expect(textAt("coal_shovel", 0)).toBe("Play: Generate 5 Heat. Couple: Generate 3 Heat.");
-    expect(textAt("steam_hammer", 1)).toBe("Play: Deal 5 damage, and 6 more for each Heat you spend, up to 5. Couple: Spend 2 Heat to deal 24 damage.");
+    expect(textAt("steam_hammer", 1)).toBe("Play: Spend your Heat, up to 5. Deal 5 damage, plus 6 for each. Couple: Spend 2 Heat to deal 24 damage.");
   });
 
   it("break: an owner word changed (Coal Shovel's Coupled face \"Gain 3 Heat.\"), caught by promise 14's example", () => {
@@ -432,8 +432,8 @@ describe("what the player sees of the train", () => {
     expect(v.flatcars.map((f) => [f.cows, f.alight, f.chip])).toEqual([
       [2, 2, "Deal 5 damage. Whenever you couple another card, this carriage activates again. Alight: it activates twice each pass, and burns up as your next turn ends."],
       [4, 1, "Deal 5 damage three times. Alight: it activates twice each pass, and burns up as this turn ends."],
-      [1, null, "Deal damage equal to half of your Block, and 1 more."],
-      [1, null, "Generate 2 Heat. Gain 3 Block for each carriage that has generated Heat this pass."],
+      [1, null, "Deal damage equal to half of your Block, plus 1."],
+      [1, null, "Generate 2 Heat. Gain 3 Block for each carriage that generated Heat this pass."],
     ]);
     // Heat takes no cows, and a card's own face, on no carriage, reads none.
     expect(carWords(game, "coal_shovel", 0, { flatcar: 1, coupled: [1], cows: 3 })).toBe("Generate 3 Heat.");
@@ -541,7 +541,7 @@ describe("the fittings' words (8.3)", () => {
   it("the fittings the cold read failed say what they do in words read cold (asks T7-cold-words, T7-siding-cap)", () => {
     expect(says("pressure_gauge")).toBe("Each turn, gain 1 Block for every two colours your carriages show, and 1 energy if they show three or more.");
     expect(fittingWords([{ do: "while", what: "noSmoke" }])).toBe("You still see what a foe hidden in smoke will do.");
-    expect(says("asbestos_gloves")).toBe("Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals 4 damage, and burns you for 1 if you hold it.");
+    expect(says("asbestos_gloves")).toBe("Start each fight with a Cinder in your hand. You can play Cinders for free. Each deals 4 damage. One you still hold as your turn ends burns you for only 1.");
     expect(fittingWords([{ do: "while", what: "moreCars", n: 2 }, { do: "while", what: "moreDraw", n: -1 }])).toBe("Two more carriages for your train. Draw 1 fewer card each turn.");
     expect(says("old_flatcar")).toBe("Your train has one more carriage.");
     for (const k of FITTING_KEYS) expect([k, says(k)]).toEqual([k, expect.not.stringMatching(/\bcap\b|\bpaints?\b|in the smoke/)]);

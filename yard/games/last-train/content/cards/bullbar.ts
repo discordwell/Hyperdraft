@@ -115,7 +115,7 @@ export const BULL_BAR_CARDS = {
     ],
     coupled: [
       [{ do: "while", what: "saves", first: 1, inFight: true }],
-      [{ do: "while", what: "saves", rest: true, first: 1, inFight: true }],
+      [{ do: "while", what: "saves", first: 1, inFight: true }],
     ],
   },
   cowlossus: {

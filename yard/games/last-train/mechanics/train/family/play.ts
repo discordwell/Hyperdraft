@@ -117,7 +117,7 @@ export const PLAY: Family<never, "cardsPlayed" | "laid", "played" | "coupled", "
       stack: "add",
       says: (a) => {
         const which = whichCards(a, "play");
-        const less = a.n === 0 ? "" : ` and ${which?.one === true ? "costs" : "cost"} ${a.n} less`;
+        const less = a.n === 0 ? "" : `, ${a.n} cheaper`;
         if (which === null) return alone(`cards you play that cost energy come back to your hand${less}`);
         return alone(`${which.said} that ${which.one ? "costs energy comes" : "cost energy come"} back to your hand${less}`);
       },

@@ -183,13 +183,13 @@ function promises(ctx: TrainCtx, a: ActOf<"next">, d: Doing): void {
 /** What a `couple` says: where the cards come from, and the empty carriages they couple on. */
 function coupleSays(a: ActOf<"couple">): Part {
   const one = a.n === 1;
-  const on = one ? "an empty carriage" : "your empty carriages";
+  const on = one ? "an empty carriage" : "empty carriages";
   const some = (which: string): string => (a.n === "all" ? "every card" : one ? `the ${which} card` : `the ${which} ${a.n} cards`);
   const said = {
     draw: `couple ${some("top")} of your draw pile on ${on}`,
     discard: `couple ${some("last")} in your discard pile on ${on}`,
     lost: `${some("last")} destroyed this fight ${one || a.n === "all" ? "couples" : "couple"} again on ${on}`,
-    hand: `couple ${a.n === "all" ? "the rest of your hand" : `${some("first")} in your hand`} on ${on}${one ? "" : ", front to back"}`,
+    hand: `couple ${a.n === "all" ? "the rest of your hand" : `${some("first")} in your hand`} on ${on}`,
   }[a.from];
   return (a.times ?? 1) === 1 ? alone(said) : alone(said, `${one ? "it" : "each"} activates ${times(a.times!)} as it couples`);
 }
@@ -211,7 +211,7 @@ export const HAND: Family<
       says: (a, w, prev) => {
         // The hand has just been thrown away, card for card: "draw that many cards and 2 more".
         if (a.per === "took" && a.n === 1 && a.every === undefined && prev?.do === "discard" && prev.what === "hand") return alone(`draw that many cards${a.plus === undefined ? "" : ` and ${a.plus} more`}`);
-        return counted(a, w, (n) => `draw ${cards(n)}`, (n) => `${numberWord(n)} more`);
+        return counted(a, w, (n) => `draw ${cards(n)}`);
       },
       worth: (a, v) => v.count(a) * PRICE.draw,
     },
@@ -360,7 +360,7 @@ export const HAND: Family<
     keepHand: { stack: "any", says: (a) => alone(`you keep your hand at the end of ${a.till === "turnEnd" ? "this turn" : "each turn"}`), worth: () => PRICE.draw },
     handBack: {
       stack: "add",
-      says: (a) => alone(`your next turn starts with the last ${a.n === 1 ? "card" : `${a.n} cards`} you played back in your hand`),
+      says: (a) => alone(`as your turn starts, get back the last ${a.n === 1 ? "card" : `${a.n} cards`} you played`),
       worth: (a) => a.n * PRICE.draw,
     },
     moreEnergy: {

@@ -368,7 +368,7 @@ describe("cards that couple free", () => {
     const { s, hand, cars } = fightWith(game, { hand: ["salvage_crew", "brace", "headbutt", "headbutt"], cars: ["brace"] });
     const foe = foeOf(game, s).hp;
     const thrown = inDiscard(game, s, hand.slice(1));
-    expect(inHand(game, thrown, hand[0]!).text).toMatch(/^Play: Couple the last 2 cards in your discard pile on your empty carriages\./);
+    expect(inHand(game, thrown, hand[0]!).text).toMatch(/^Play: Couple the last 2 cards in your discard pile on empty carriages\./);
     const after = playsAsSaid(game, thrown, `play:${hand[0]}`);
     expect(train(game, after)).toEqual([cars[0], hand[3], hand[2]]);
     expect([foe - foeOf(game, after).hp, discarded(game, after)]).toEqual([10, [hand[1], hand[0]]]);
