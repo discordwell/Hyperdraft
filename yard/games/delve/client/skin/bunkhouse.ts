@@ -6,7 +6,7 @@
 import { INK as I } from "../skin.tsx";
 import type { Place } from "../shape.tsx";
 import { groundAt, heights, land, room, type Lamps } from "./land.ts";
-import type { Grain, Raster } from "./voxels.ts";
+import type { Grain, Lives, Raster } from "./voxels.ts";
 import { morning, night, yard } from "./world.ts";
 
 /** Where the shelter stands in a page: the left edge of its first room, from one room's to the next's, and how high its front stands. */
@@ -24,7 +24,7 @@ const STEP = 3;
 const from = (put: Put, x: number, y = 0, z = 0): Put => (a,b,c,...of) => put(a+x,b+y,c+z,...of);
 
 /** A card on its edge, its foot at the origin: its frame in `metal`, and its picture of a sky over grass. `lean`: how far each row up goes over to the right. */
-function card(put: Put, metal: string, lean = 0) {
+export function card(put: Put, metal: string, lean = 0) {
   for (let b=0;b<8;b++) {
     const row = from(put,Math.round(2*b*lean)/2,b);
     row(0,0,0,6,1,.5,metal,"steel",1);
@@ -111,11 +111,10 @@ function fire(put: Put, glow: Glow) {
   flames([[3.5,1.5,5],[5,1.5,3,I.flame],[6.5,1.5,2],[8.5,1.5,5.5],[10,1,3.5,I.flame],[11,1.5,2],[13,1.5,3.5,I.flame],[14.5,1.5,6]],-.5,2,I.amber,1);
 }
 
-/** A chimney from `y` up through the roof, its smoke going off to the right while it `smokes`. */
-function chimney(put: Put, y: number, wide: number, high: number, smokes: boolean) {
+/** A chimney from `y` up through the roof. */
+function chimney(put: Put, y: number, wide: number, high: number) {
   put(0,y,0,wide,high,4,I.stone,"rock",-3);
   put(-1,y+high,-1,wide+2,1.5,6,I.slateLight,"bed",-3);
-  if (smokes) for (const [a,b,n] of [[1,4,2],[2.5,8,3],[5,13,2.5],[8.5,17,1.5]] as const) put(a,y+high+b,1,n,n,n,I.mist,"rock",-3);
 }
 
 /** The shelter's measures where its rooms stand `pitch` texels apart: the texels to a unit, more where a room is as wide as a phone's page makes it, its walls' height, and how long and deep a room is. */
@@ -190,17 +189,26 @@ export function bunkhouse(place: Place, w: number, h: number, rooms: Rooms, glow
       for (let a=-3;a<long;a+=8) r.box(x+a,STEP+b,z+deep,Math.min(8,long-a),high,6,I.stone,"rock",lit-5-((a+3)/8+b/8)%2,a+b+3);
       for (let c=0;c<deep;c+=8) r.box(x-6,STEP+b,z+c,3,high,Math.min(8,deep-c),I.stone,"rock",lit-3-(c/8+b/8)%2,b+c);
     }
-    const stack = (a: number, y: number, wide: number) => chimney(from(put,a,0,deep/u-3),y,wide,tall/u+9-y,glow[i] !== "out");
+    /** What lives of the room while its fire or its lamp is lit (alive.ts), in its own units. */
+    const lives = (what: Lives["what"], a: number, b: number, c: number, wide: number, high: number, far: number) => { if (glow[i] !== "out") r.lives(what,x+a*u,STEP+b*u,z+c*u,wide*u,high*u,far*u); };
+    const stack = (a: number, y: number, wide: number) => {
+      chimney(from(put,a,0,deep/u-3),y,wide,tall/u+9-y);
+      lives("smoke",a,tall/u+9,deep/u-3,wide,1.5,4);
+    };
     if (i === 0) {
       bed(from(put,.5,0,1),Math.min(24,Math.floor(has)-1));
-      lantern(from(put,11,u > 2 ? 10 : 12,deep/u-5),4,glow[0]);
+      const hangs = u > 2 ? 10 : 12;
+      lantern(from(put,11,hangs,deep/u-5),4,glow[0]);
+      lives("lamp",11,hangs+1,deep/u-5,3,3.5,3);
     } else if (i === 1) {
       const wide = has >= 26 ? 12 : has >= 21 ? 10 : 8;
       hearth(from(put,has-wide-1,0,1.5),wide,glow[1]);
+      lives("fire",has-wide-1,8,1.5,wide,4.5,7);
       stack(has-wide/2-3,19,4);
       anvil(from(put,Math.max(0,has-26),0,.5));
     } else {
       fire(from(put,(has-20)/2,0,2),glow[2]);
+      lives("fire",(has-20)/2+3,1,1,14,15,5);
       stack((has-20)/2+5.5,20,9);
     }
     if (i === 2) r.box(x+long-4,STEP,z+deep-4,4,tall,4,I.oak,"grain",-1);

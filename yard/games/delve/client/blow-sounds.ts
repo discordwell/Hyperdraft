@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FIGHT_WON, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS, WREN_FALLS, HEAVES, TOR_RISES, TOR_HAILS, TOR_RAMS, CRACKS_OPEN, COMES, KING_COMES } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -68,7 +68,7 @@ export function landsWith(card: string | null): Lands {
 const CONTACT: Readonly<Record<Lands, DelveSound>> = { edge: "hit.foe", light: "hit.light", flung: "hit.flung" };
 
 /** Whether the cue table places an event's sound, where every other event's is the sound table's (audio.ts `eventSound`). */
-export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || (e.e === "mech" && e.by === COURSE);
+export const placed = (e: DelveEvent): boolean => e.e === "hit" || e.e === "defeated" || e.e === "arrived" || e.e === "status" || e.e === "encounterEnded" || (e.e === "mech" && e.by === COURSE);
 
 /** What the sounds of a cue are read from, beside its beats. */
 export type Heard = {
@@ -234,6 +234,7 @@ export function heard(beats: readonly Beat[], h: Heard): readonly Ask[] {
       out.push(ask(sound, { after: Math.max(0, plan.lead - PEAK[sound]) }));
     }
     if (b.beat === "attack" && !b.who.startsWith("hero")) out.push(...windUp(b, h, own === undefined || own.ms === 0 ? null : own.ms));
+    if (b.beat === "own" && b.move === FIGHT_WON) out.push(ask("fight.won", { after: b.n ?? 0 }));
     if (b.beat === "own") out.push(...(MOVES[b.move]?.(b.ms) ?? []));
   }
   const sign = h.event?.e === "mech" ? signIn(h.event) : null;

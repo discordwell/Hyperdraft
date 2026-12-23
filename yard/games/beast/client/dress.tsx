@@ -24,6 +24,7 @@ import type { Game, Line, Observation } from "../../../packages/core/src/index.t
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -356,13 +357,16 @@ function whoSays(l: Line): string {
 }
 
 /** The lines said over the fight now: the room's one line over its first turn, then nothing; the front gate's by its chain. */
-export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told">): readonly Said[] {
+export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
   // The gate's two great moments are said as they are seen, and not once the step has played to its end.
-  // What he says in his open cell is said there (script-stage.tsx `GateSays`).
-  if (m.told?.gate === "open" || m.told?.gate === "changes") return [];
-  if (m.told?.gate !== undefined) return GATE_BEATS[m.told.gate === "in" ? "part" : "two"]?.[0] ?? [];
+  // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
+  // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.
+  const settings = m.shell?.settings;
+  if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
+  if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
+  if (m.told?.gate === "in" || m.told?.gate === "there") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
   // What SCP-3125's part says goes with it, as the door shuts on it (2026-12-23): its last line stood on until its turn had been told.
   if (partIsShut(o, m.view)) return [];
@@ -400,10 +404,12 @@ export function givenBack(m: Pick<Model, "obs" | "shown" | "view">): readonly nu
   return taken.filter((uid) => !has.has(uid));
 }
 
+const gateOf = (o: BeastObs): { readonly stage: GateStage; readonly turn: number } | undefined =>
+  o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined)?.gate : undefined;
+
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {
-  const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
-  const g = cage?.gate;
+  const g = gateOf(o);
   if (g === undefined || g.turn < 1) return g === undefined ? null : [];
   // The script's lines come from who says them (script-stage.tsx).
   if (g.stage === "script") return [];

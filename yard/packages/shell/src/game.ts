@@ -21,6 +21,7 @@ import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { Counts } from "./ui/count.ts";
 import type { HandMoves } from "./ui/hand/way.ts";
+import type { NumberLook } from "./stage/fx/numbers.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
 import { loadsFinal } from "./art/names.ts";
@@ -662,6 +663,9 @@ export type ReplayerDeps<G extends GameShape> = {
 /** A figure on the stage, by the game's id for it in this fight ("hero", "e3", "slot:2"). */
 export type FigureId = string;
 
+/** How far a figure on its way to a new place still is from it, in px of the stage, and what share of its way that is (1 as it sets out). */
+export type Away = { readonly x: number; readonly y: number; readonly left: number };
+
 /** How heavy a figure moves: its breath, its wind-up, its reach, how it takes a hit and how it falls (BRIEF 5.16). */
 export type Weight = "small" | "medium" | "heavy" | "boss";
 
@@ -727,10 +731,11 @@ export type Beat =
   | { readonly beat: "cut" }
   /**
    * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
-   * holds goes straight to its end, and what follows it is still seen. `real`: it waits for something that goes by the
+   * holds goes straight to its end ("ends": a moment before it, for the wind-up of what follows; "over": to its very end, where
+   * the page turns next), and what follows it is still seen. `real`: it waits for something that goes by the
    * page's own clock (a control's own move, a sound), which Fast does not hurry, so Fast does not shorten it.
    */
-  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends"; readonly real?: true }
+  | { readonly beat: "hold"; readonly ms: number; readonly press?: "ends" | "over"; readonly real?: true }
   /**
    * A move only the game's own stage (`StageTable.renderer`) knows, by its name: who makes it, at whom, with what number,
    * and how long the replay gives it. The shell's stage, its numbers and its sounds do nothing with it.
@@ -1048,6 +1053,12 @@ export type StageProps = {
    * each in) and until it is gone. A figure's plate, intent and statuses wait for it (ui/presence.ts).
    */
   readonly onPresent: (ids: readonly FigureId[]) => void;
+  /**
+   * Told how far each fighter on its way from one place in the fight to another still is from it (`Director.away`), as
+   * each picture is drawn and once more with none: the page takes its plate and its intent along (ui/presence.ts
+   * `carryParts`). A stage that does not tell has them wait at the new place, unseen, until the figure stands there.
+   */
+  readonly onAway?: (away: ReadonlyMap<FigureId, Away>) => void;
 };
 
 // ---------------------------------------------------------------------------
@@ -1596,6 +1607,8 @@ export type BedHand = {
   end(over: number): void;
   /** They are not over after all, for what ended them was taken back: they begin again. */
   again(): void;
+  /** A sound of the page's own, at no step and no press: what is heard from behind a door on a page left standing. */
+  play(a: SoundAsk): void;
 };
 
 /**
@@ -1745,11 +1758,18 @@ export type GameClient<G extends GameShape> = {
    */
   readonly counts?: false | Partial<Counts>;
   /**
+   * The game's own numbers over a figure: how long one stands, where, and its picture (stage/fx/numbers.ts). Absent: the
+   * shell's, which rise from the plate and are gone after `POP_MS`.
+   */
+  readonly numbers?: NumberLook;
+  /**
    * Where a run stands and what beat it, in the game's words, for the runs the shell remembers (session/past.ts; the
    * new-run page, the endings, the marks of his last runs): off the newest observation, and `end`, the step that ended
    * the run, on its last. Absent: a run is remembered by its result alone.
    */
   readonly runSaid?: (obs: ObsOf<G>, end: Committed<G> | null) => RunSaid;
+  /** Where a run stands, in a few words ("Act 1, stop 3"), for the shell's title to say under CONTINUE. Absent: CONTINUE says nothing more. */
+  readonly goesOn?: (obs: ObsOf<G>) => string;
   /**
    * The game's own picture for the page of a phone held upright (app/Upright.tsx): by its art keys, `ground` filling the
    * page and `figure` on it, its feet on the ground picture's row `stands` (a share of its height; absent, over the

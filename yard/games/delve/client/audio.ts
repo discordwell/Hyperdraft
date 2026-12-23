@@ -17,7 +17,7 @@ import { SOUNDS, beatSound, bedFor, busOf, minersFor, pageSound, soundOf, touchS
 import { MINERS, drawMiners, type MinersId } from "../audio/miners.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
-import { takeBeds } from "./skin/quiet.ts";
+import { nextMusic, takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
 import { walksOn } from "./turns.ts";
 import { onSounds } from "./walk.tsx";
@@ -77,7 +77,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     beds: { ...beds, ...MINING } as Readonly<Record<string, AudioBed>>,
     event: eventSound,
     beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
-    page: (from, to, _, model) => (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to))),
+    page: (from, to, _, model) => {
+      if (from === "fight") nextMusic();
+      return (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to)));
+    },
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
     touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => {

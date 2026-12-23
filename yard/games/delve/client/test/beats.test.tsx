@@ -436,6 +436,16 @@ describe("delve's cue table", () => {
     expect(seen(cuesIn(act(first, strikes), "off").opens.beats)).toEqual([{ beat: "turn", who }, { beat: "hit", who, amount: 9, blocked: false, by: null }]);
   });
 
+  // Regression, 2026-12-23: each man who fled as The King fell dropped what he carried, and at each The King was heard to call.
+  it("has nobody act for what a man drops as he flees from The King's fall", () => {
+    const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView;
+    const gone = (enemy: number, how: string) => ({ e: "defeated", enemy, how }) as unknown as DelveEvent;
+    const drops = { e: "mech", by: COURSE, ev: "sign", n: 1, told: "The block Hall Miner carried is yours again next turn.", about: { foe: 1, own: { kind: "gives", foe: 1, on: { foe: 1 } } } } as unknown as DelveEvent;
+    const log: Log<DelveEvent> = [{ block: "enemyTurn", label: "", children: [{ block: "enemyAct", label: "The King", children: [gone(3, "killed"), gone(1, "fled"), drops] }] }];
+    const laid = layoutReplay<Shape>(view, { shown: log, panels: [] }, { engine: { fold: (v) => v }, cues, obs: null, timing: { level: "lively", reach: () => 0 } }, "normal").cues;
+    expect(laid.find((c) => eventOf(c) === drops)!.beats.filter((b) => b.beat === "attack" || b.beat === "own")).toEqual([]);
+  });
+
   // 2026-12-23, as asked: "It opens, he stands in it, his name, then his words. That is his entrance, and no slide."
   it("brings The King in by his own gate, and the fight's first stamp waits until he stands; a press goes on to that", () => {
     const view = { inner: { hp: 70, gold: 0, deck: [], encounter: { enemies: [] } }, row: [], fired: 0 } as unknown as DelveView, who = foeFigure(3);

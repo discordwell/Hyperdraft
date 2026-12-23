@@ -17,6 +17,7 @@ import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { FoundSign, dealsInCards } from "./found.tsx";
 import { Flights } from "./gave.tsx";
+import { useSpent } from "./raise.tsx";
 import { useWon } from "./won.tsx";
 import { hurried } from "./hurry.ts";
 import { usePace } from "./lively.ts";
@@ -288,13 +289,13 @@ function Gold(props: { readonly n: number; readonly short: number; readonly paid
 export function TopBar(props: TopBarProps): ReactNode {
   const { model, send, rect } = props;
   const phone = useForm() === "phone";
-  const won = useWon(model);
+  const won = useWon(model), spent = useSpent(model);
   const o = model.shown ?? model.obs;
   if (o === null) return null;
   const run = o.inner.run;
   const heals = won.short("health"), hp = heals > 0 ? run.hp - heals : (model.view?.inner.hp ?? run.hp);
   const deck = run.deck.length;
-  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) }));
+  const ore = oreItems(o, model.view?.ore).map((x) => ({ ...x, n: x.n - won.short(`ore:${x.metal}`) - spent(x.metal) }));
   const kit = keepersHeld(o);
   const found = dealsInCards(o);
   const fold = phone ? phoneBar(rect, { found, rested: model.rested > 0 && !onRestPage(model), keepsakes: Math.min(1, run.relics.length), keepers: kit.length > 0, ore: ore.length, deal: run.tuning?.deal !== undefined }) : null;
