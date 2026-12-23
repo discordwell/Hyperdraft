@@ -1,7 +1,7 @@
 // The intro by version (story v3 7.1, BUILD.md K9). The owner, 2026-12-08 (BRIEF 5.17): the old hook was still
 // everywhere, and a profile that had seen the first intro never saw another, the owner's own among them. Each run opens
 // on the freeze and the black line; the panels play while the profile's `introSeen` is below `INTRO_VERSION`, and count
-// as seen only once the last one shows.
+// as seen once the last one shows or Esc leaves them.
 
 import { createHash } from "node:crypto";
 import { createElement } from "react";
@@ -102,7 +102,7 @@ describe("the intro by version", () => {
     expect(store.getSnapshot().profile.introSeen).toBe(0);
   });
 
-  it("leaves the intro unseen when Esc leaves it on panel 2, and plays it again on the next run", () => {
+  it("counts the intro as seen when Esc leaves it on a panel: it does not stand in his way on the next run", () => {
     const storage = memoryStore();
     const store = page(storage);
     store.newRun("regular", { seed: 3 });
@@ -112,9 +112,8 @@ describe("the intro by version", () => {
     expect(store.getSnapshot().prologue).toEqual({ phase: "panel", panel: 1 });
     store.advancePrologue(true);
     expect(store.getSnapshot().prologue).toBeNull();
-    expect(store.getSnapshot().profile.introSeen).toBeLessThan(INTRO_VERSION);
     store.newRun("regular", { seed: 4 });
-    expect(clickThrough(store)).toEqual(ALL);
+    expect(clickThrough(store)).toEqual(["freeze", "black", "act"]);
     expect(page(storage).getSnapshot().profile.introSeen).toBe(INTRO_VERSION);
   });
 

@@ -270,6 +270,10 @@ function bestEnd(state: GameState, all: boolean): End | null {
   tries("ride", Math.max(0, ...line.lands.map((l) => l.landing.takes)) / 2, false);
   const most = [...line.lands].sort((a, b) => b.landing.takes - a.landing.takes);
   for (const l of all ? most : most.slice(0, 1)) tries(`land:${l.foe}`, l.landing.takes, false);
+  // A thing in the row: what it does to each of them who is in reach.
+  const { screen } = state;
+  const each = line.thing?.each ?? 0;
+  if (each > 0 && screen.screen === "encounter") tries("thing", screen.enc.enemies.reduce((sum, e) => sum + Math.min(Math.max(0, e.hp), each), 0), false);
   return best;
 }
 
@@ -317,7 +321,8 @@ class FreeBot implements Bot {
       this.aim = now.worth;
       for (let on: Next | null = next; on !== null; on = this.free(on.state)) this.aim = Math.max(this.aim, bestEnd(on.state, false)?.worth ?? this.aim);
     }
-    if (now.worth >= this.aim - 0.5) return now.lost > 0 ? this.inner.decide(obs, model) : { key: now.key, steps: 0, search: null };
+    // The careful player looks for a card that saves the health; it does not see what a landing on a thing in the row is for.
+    if (now.worth >= this.aim - 0.5) return now.lost > 0 && !now.key.endsWith(":thing") ? this.inner.decide(obs, model) : { key: now.key, steps: 0, search: null };
     this.hand = handOf(next.state);
     this.inner.reset();
     return { key: actionKey(next.action), steps: 0, search: null };

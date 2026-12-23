@@ -10,6 +10,8 @@ import { again, leave, lessonNow, lessonsOwed, next, startLessons } from "../../
 import { knows } from "../../src/run/hub/teaching.ts";
 import { Store } from "../../src/shared/app/store.ts";
 import { memoryStore } from "../../src/shared/session/save.ts";
+import { closedAt } from "../../src/shared/layout/closed.ts";
+import { frameOf } from "../../src/shared/layout/screens.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import { assets, render, tagsWith } from "../encounter/helpers.ts";
 
@@ -75,6 +77,20 @@ describe("a position", () => {
     markup = render(store);
     expect(markup).toContain(lesson.answer);
     expect([has(markup, "lesson-skip"), has(markup, "lesson-again"), has(markup, "lesson-next")]).toEqual([1, 0, 1]);
+  });
+
+  // A new player, 2026-12-23: "ALL lesson closers half hidden", under the closed case's file and its stamp.
+  it.each([[1728, 934], [1024, 768], [844, 390]])("says its last words clear of the closed file and its stamp, at %i by %i", (w, h) => {
+    const frame = frameOf({ w, h });
+    if (!frame.ok) throw new Error("no frame");
+    const p = page();
+    startLessons(p.store, "title");
+    p.solve();
+    const [guide] = tagsWith(render(p.store, frame.frame), { "data-region": "guide" });
+    const { file, stamp } = closedAt({ w, h });
+    // How far the stamp reaches down: half its letters and its turned length.
+    const foot = stamp.y + stamp.letters * 0.65 + stamp.letters * 2.4 * Math.sin((-stamp.turn * Math.PI) / 180);
+    expect(Number(/top:([\d.]+)px/.exec(guide!)![1])).toBeGreaterThan(Math.max(file.y + file.h, foot));
   });
 
   it("marks its way only after a wrong turn, but for the first two, which show how a card is played and spent", () => {

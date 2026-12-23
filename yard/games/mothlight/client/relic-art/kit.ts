@@ -1,6 +1,6 @@
 // The parts every relic is drawn from, so that all of them, and those to come, look like things from one shelf: solid
 // colour in three clean tones, the moon's thin edge on the upper left, shadow at the lower right, no outline. A picture is
-// 200 by 200 with nothing behind it; what stands, stands on y 186. It has to read at 24 px on the run bar, so: one big
+// 200 by 200 with nothing behind it; what stands, stands on y 186. It has to read at 24 px on the string of lights, so: one big
 // shape, one idea, few lines, none under 3 wide.
 
 import { fires, stuff } from "../skin-sprites.ts";

@@ -5,7 +5,7 @@
 
 import type { FlagId } from "@yard/core";
 import { leadId } from "@yard/core";
-import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS, TUESDAY_TAUGHT } from "../act1/flags.ts";
+import { LETTER_BURNED, RAGMAN_WARNED, SORKIN_TICKETS } from "../act1/flags.ts";
 import { WINE_CELLAR } from "../act1/wine-cellar.ts";
 import { NIGHT_COURT } from "../act1/boss.ts";
 import { ANCHOR, ASHWORTH_STUDY, BIG_SAL_OFFICE, CABLE_STREET_SCHOOL, CLEAN_HANDS, GRAY_HOMBURG, NINTH_STREET, SORKIN, TAR_STREET, TWELVE_DOLLARS, WATER_TOWER } from "../act1/cases.ts";
@@ -57,8 +57,10 @@ export const act1Cases: readonly CaseStory[] = [
   // --- The midpoint
   {
     case: THE_JUNGLE_UNDER_THE_VIADUCT, speaker: "bust/tuesday", knows: ["jungle", "rail"],
-    picture: { cracked: "close/jungle", when: [{ when: [on(TUESDAY_TAUGHT)], then: "close/jungle.tuesday_taught" }] },
-    cracked: ["She drew a mark on my pillar, and it ain't one of ours."],
+    // Her bedroll as he turned it out, with the clipping in it, however the case went: the other painting, Tuesday at his
+    // pillar, has neither the clipping nor a mark one can tell is hers.
+    picture: { cracked: "close/jungle" },
+    cracked: ["She left these. And a mark on my pillar that ain't one of ours."],
     hands: {},
   },
 
