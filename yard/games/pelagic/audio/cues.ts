@@ -77,7 +77,7 @@ export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | LoomSound | Ga
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** What a fight is made of: drawn right after the touches, so none of it is missing from a first turn. */
-export const BLOWS = ["hunt.winds", "hunt.comes", "maren.light", "maren.heavy", "guard.holds", "guard.heavy", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy"] as const satisfies readonly One[];
+export const BLOWS = ["hunt.winds", "hunt.comes", "maren.light", "maren.heavy", "guard.holds", "guard.heavy", "guard.dies", "strike.goes", "strike.light", "strike.mid", "strike.heavy", "blow.light", "blow.heavy"] as const satisfies readonly One[];
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
 export const SOUNDS: readonly PelagicSound[] = [...new Set([...HANDS, ...BLOWS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...LOOMS, ...rungs(RUNGS.slice(3)), ...GATHERS, ...MURMURS])];
 
