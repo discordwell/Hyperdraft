@@ -269,7 +269,7 @@ export default {
       s.air({ type: 'bandpass', freq: 600, q: 1.3, peak: 0.14, sways: { times: 6, by: 0.35 } }); // many people, far off
       s.strew(14, (at) => s.from(s.between(-0.9, 0.9), () => { for (let i = 0; i < 4; i++) s.tone({ type: 'sine', freq: s.vary(4100, 0.02), at: at + i * 0.055, dur: 0.035, attack: 0.008, peak: 0.05 }); }));
       s.strew(3, (at, i) => crowd(s, at, 0.5, 0.2, 1.1, [620, 700, 540][i], 0.3)); // they laugh about something
-      s.from(-0.6, () => { for (const at of [3, 3.5, 3.75, 4.25, 21, 21.5]) s.tone({ type: 'sine', freq: 118, to: 82, at, dur: 0.24, peak: 0.34 }); }); // a drum at the end of the street
+      s.from(-0.6, () => { for (const at of [3, 3.52, 3.83, 4.41, 21, 21.47]) s.tone({ type: 'sine', freq: 118, to: 82, at, dur: 0.24, peak: 0.34 }); }); // a drum at the end of the street
       s.from(0.7, () => { for (const [at, f] of [[30, 1568], [30.3, 2093], [30.9, 1760]] as const) glass(s, at, f, 0.9, 0.11); }); // chimes at a stall
     } },
     /** A cage of steel under a roof, people behind it. */
@@ -283,7 +283,8 @@ export default {
       });
     } },
     /** One of the two has a Prize card or two left: the people hold their breath, and a low note comes and goes. */
-    close: { seconds: 43, level: -25, draw(s) {
+    close: { seconds: 43, level: -24, draw(s) {
+      s.air({ type: 'bandpass', freq: 480, q: 0.7, peak: 0.2, sways: { times: 4, by: 0.45, moves: 0.15 } }); // nobody on the stands sits any more
       s.strew(3, (at, i) => drone(s, at, [147, 131, 110][i], 5, 0.26));
       s.strew(5, (at, i) => s.from(i % 2 ? 0.6 : -0.6, () => crowd(s, at, 1.6, 0.4, 1.8, s.between(420, 620), 0.4)));
       s.strew(4, (at) => { for (const [late, peak] of [[0, 0.5], [0.24, 0.32]]) s.tone({ type: 'sine', freq: 74, to: 52, at: at + late, dur: 0.26, attack: 0.012, peak }); }); // a heart, not all the time
