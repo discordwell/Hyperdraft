@@ -4,7 +4,7 @@
 
 import type { RiderKey } from "../content/riders.ts";
 import { hasOwnCar } from "./art.tsx";
-import type { LtObs, RunTrain } from "./shape.tsx";
+import type { LtObs, RunTrain, Won } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
 /** One of his bills of sale: its picture's name. */
@@ -53,4 +53,12 @@ export function trainInFight(o: LtObs, coupled: readonly { readonly flatcar: num
 /** The run's train as it stands now; three bare carriages where the page knows of none. */
 export function trainNow(o: LtObs | null): DrawnTrain {
   return o?.road === undefined ? { cars: [ART.empty, ART.empty, ART.empty], bills: [], seated: [] } : drawnTrain(o.road.train);
+}
+
+/**
+ * The train that won the fight, while the page says what it paid. Regression (a player's run, 2026-12-23): the carriages
+ * the run rides with most often stood there, and the gun that had just won was not among them.
+ */
+export function trainWon(o: LtObs | null, won: Won | null | undefined): DrawnTrain {
+  return won?.train === undefined || o?.road === undefined ? trainNow(o) : drawnTrain({ ...o.road.train, cars: won.train });
 }

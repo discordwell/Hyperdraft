@@ -13,6 +13,7 @@ import type { Patch } from "../../../packages/client/tools/audio/patches.ts";
 import { PATCHES as SHARED } from "../../../packages/client/tools/audio/patches.ts";
 import type { Synth } from "../../../packages/client/tools/audio/synth.ts";
 import type { DelveSound } from "./cues.ts";
+import { strike } from "./miners.ts";
 
 const fx = (ms: number, level: number, draw: (s: Synth) => void, variants: 1 | 2 | 3 = 3): Patch => ({ ms, variants, level, draw });
 
@@ -357,6 +358,13 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     glow(s, 0.12, 659.3, 0.3, 0.5);
   }),
   // A foe rises: a growl that climbs.
+  // Her heart with little health left (2026-12-23): two low beats, soft, heard under everything.
+  "hero.heart": fx(560, -13, (s) => {
+    for (const [at, f, peak] of [[0, 104, 0.8], [0.23, 92, 0.55]] as const) {
+      s.tone({ type: "sine", freq: f, to: f * 0.62, at, dur: 0.2, peak, attack: 0.012 });
+      s.tone({ type: "triangle", freq: f * 1.9, to: f * 1.2, at, dur: 0.16, peak: peak * 0.75, attack: 0.012 });
+    }
+  }, 1),
   "status.rise": fx(440, -5, (s) => {
     s.burst({ at: 0, dur: 0.35, type: "bandpass", freq: 240, to: 700, q: 5, attack: 0.01 });
     rumble(s, 0, 0.35, 110, 175, 0.6);
@@ -664,6 +672,35 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 430, 0.045, 0.8);
     s.burst({ at: 0, dur: 0.008, type: "bandpass", freq: 2600, q: 1.3, attack: 0.0005, peak: 0.45 });
   }),
+  // The night, far off: each low under everything else, with the air between it and her taking the top off.
+  // An owl over the meadow: one long note, a breath, then a shaking one that falls.
+  "far.owl": fx(2300, -17, (s) => {
+    const hoot = (at: number, dur: number, f: number, to: number, peak: number) => {
+      s.chain(s.osc("sine", f, at, dur, to), s.swell(at, 0.07, dur * 0.5, dur * 0.4, peak));
+      s.chain(s.osc("sine", f * 2, at, dur, to * 2), s.swell(at, 0.09, dur * 0.4, dur * 0.4, peak * 0.12));
+      s.burst({ at, dur, type: "bandpass", freq: f * 1.5, q: 2, attack: 0.08, peak: peak * 0.1 });
+    };
+    const f = s.vary(430, 0.05);
+    hoot(0, 0.52, f * 0.97, f, 0.9);
+    hoot(0.95, 0.12, f * 0.94, f * 0.96, 0.4);
+    for (let i = 0; i < 6; i++) hoot(1.12 + i * 0.105, 0.13, f * (1.03 - i * 0.008), f * (1.02 - i * 0.012), 0.95 - i * 0.1);
+  }, 2),
+  // A drop falls into standing water: its note goes up as the water shuts over it, and the rock gives it back twice.
+  "far.drip": fx(900, -17, (s) => {
+    const f = s.vary(880, 0.12);
+    [[0, 1], [0.17, 0.3], [0.36, 0.12]].forEach(([at, peak]) => {
+      s.tone({ type: "sine", freq: f, to: f * 1.9, at: at!, dur: 0.09, peak: peak!, attack: 0.003 });
+      s.tone({ type: "sine", freq: f * 0.5, to: f * 0.62, at: at! + 0.02, dur: 0.16, peak: peak! * 0.35, attack: 0.006 });
+    });
+  }),
+  // A stone comes loose somewhere below: it strikes, strikes again lower down, and rolls out.
+  "far.stone": fx(1300, -16, (s) => {
+    const f = s.vary(210, 0.12);
+    [[0, 1], [0.31, 0.6], [0.52, 0.42], [0.66, 0.25], [0.75, 0.15]].forEach(([at, peak], i) => knock(s, at!, f * (1 - i * 0.04), 0.13, peak! * 0.8));
+    grit(s, 0.7, 0.45, 9, 500, 1300, [-30, -20], 0.8);
+  }),
+  // One of the King's miners strikes the rock below, as under a fight (miners.ts), and the galleries give it back.
+  "far.knock": fx(1100, -14, (s) => strike(s, 0, { rock: s.vary(675, 0.1), side: 0, loud: 0.5, cut: 1700, echo: 0.5 })),
   // The hand is full: a dull refusal.
   "ui.full": fx(120, -2, (s) => {
     s.tone({ type: "triangle", freq: 220, to: 180, at: 0, dur: 0.07, attack: 0.001 });

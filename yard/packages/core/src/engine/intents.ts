@@ -151,10 +151,11 @@ function show(es: EncSim, actor: IntentActor, pattern: PatternDef, cursor: Patte
  * shows with it (rule 179).
  */
 export function showIntents(es: EncSim, turn: number): void {
-  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move.
+  // Nobody swings on turn 1 (content Tuning.firstInWait): those a fight opens with are just in, and show turn 2's move,
+  // but for one who is at something already (PatternDef.atIt).
   const wait = turn === 1 && es.game.content.tuning.firstInWait === true;
   for (const e of es.enc.enemies) {
-    if (wait) {
+    if (wait && enemyDef(es.game.content, e.enemy).pattern.atIt !== true) {
       e.justIn = true;
       showEnemyIntent(es, e.uid, turn + 1);
       continue;

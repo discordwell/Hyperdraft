@@ -65,7 +65,7 @@ function shelfNow(screen: GameState["screen"], had: readonly string[]): GameStat
     const seen = new Set<string>([...had, ...shelf]);
     return shelf.map((k) => {
       if (Object.hasOwn(FITTINGS, k)) return k;
-      const other = Object.entries<FittingRow>(FITTINGS).find(([x, row]) => row.rarity !== "boss" && row.needs === undefined && !seen.has(x))![0];
+      const other = Object.entries<FittingRow>(FITTINGS).find(([x, row]) => row.rarity !== "boss" && !seen.has(x))![0];
       seen.add(other);
       return other as RelicId;
     });
@@ -101,7 +101,9 @@ export function asKeptNow(saved: Left): { readonly state: LtState; readonly lays
     const fought = (screen.enc.mech as Record<string, unknown>)[TRAIN] as OldTrain | TrainState;
     if (fought.order === undefined) screen = { ...screen, enc: { ...screen.enc, mech: { ...screen.enc.mech, [TRAIN]: trainNow(fought as OldTrain) as never } } };
   }
-  return { state: { ...page, inner: { ...was, run, screen } }, lays };
+  // 2026-12-23: an act has no card of its own, its name being on its chart.
+  const seam = page.seam.filter((p) => !p.panel.startsWith("act/"));
+  return { state: { ...page, seam, inner: { ...was, run, screen } }, lays };
 }
 
 /**

@@ -25,8 +25,8 @@ export const WORKS_CARDS = {
       [{ do: "hit", n: 9 }, { do: "activate", who: "front" }],
     ],
     coupled: [
-      [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 3 }] }],
       [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 5 }] }],
+      [{ do: "on", hears: "repeat", then: [{ do: "hit", n: 7 }] }],
     ],
   },
   switchback: {
@@ -39,7 +39,7 @@ export const WORKS_CARDS = {
       [{ do: "block", n: 2, per: "ownRepeats", plus: 2 }],
       [{ do: "block", n: 3, per: "ownRepeats", plus: 3 }],
     ],
-    own: { coupled: "Gain {block.plus} Block, and {block} more each time it repeats this turn." },
+    own: { coupled: "Gain {block.plus} Block, and {block} more for each time it has repeated this turn." },
   },
   governor: {
     name: "Governor", rarity: "uncommon", cost: [1, 1], paint: "jade",
@@ -86,7 +86,7 @@ export const WORKS_CARDS = {
       [{ do: "hit", n: 2, doubles: "ownRepeats" }],
       [{ do: "hit", n: 4, doubles: "ownRepeats" }],
     ],
-    own: { played: "Deal {hit} damage, doubled for each time your front carriage has repeated this turn.", coupled: "Deal {hit} damage, doubled for each time it has repeated this turn." },
+    own: { played: "Deal {hit} damage. Double it for each time your front carriage has repeated this turn.", coupled: "Deal {hit} damage. Double it for each time it has repeated this turn." },
   },
   double_header: {
     name: "Double-Header", rarity: "rare", cost: [3, 2], paint: "bone",

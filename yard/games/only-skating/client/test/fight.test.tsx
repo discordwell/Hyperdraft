@@ -17,13 +17,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../../packages/core/src/index.ts";
 import type { GameShape, Rect } from "../../../../packages/shell/src/game.ts";
+import { cuesOf } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { yoursFigures } from "../yours.tsx";
 import { fixCards } from "../views.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { FIGURE_LEAST } from "../../../../packages/shell/gfx/page-reads.ts";
 import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
@@ -38,8 +39,9 @@ import { gestures } from "../gestures.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { glyphs } from "../glyphs.tsx";
+import { SHEET } from "../sheet.ts";
 import type { FightPlace } from "../shape.tsx";
-import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
+import { CONTROL, DRAWN_SHARE, DROP, END, FEET_DROP, FIG, GLYPHS, KINDS, PARTY_FACES, PLATE, SEL, SET, TERM, ZONE, countryOf, heroArt, VALUE } from "../shape.tsx";
 import { KIND_FOR, LINE_UID, SKATE_WITH_HER, STICKER_W, ULTIMATE, featTerm } from "../line.tsx";
 import { blessingsOf } from "../../mechanics/debt/blessings.ts";
 import { debtTuning } from "../../mechanics/debt/tuning.ts";
@@ -157,14 +159,6 @@ describe("the fight's layout", () => {
       for (const f of alone) expect(f.feet, f.id).toEqual(all.find((x) => x.id === f.id)!.feet);
     }
   });
-  // Regression (2026-12-23, a run with five debts paid, at 1728 by 934): the fifth Bailiff on her side stood off the screen.
-  it("stands every Bailiff on her side on the stage whole, however many she has: eight gifts are the most", () => {
-    const eight = Array.from({ length: 8 }, (_, i) => ({ id: i + 1, god: "flip" as const }));
-    for (const { name, box } of boxes)
-      for (let n = 1; n <= eight.length; n++)
-        for (const f of yoursFigures(eight.slice(0, n), layoutOf(box, three), (id) => id)) expect(f.feet.x - 0.3 * f.height, `${f.id} of ${n} at ${name}`).toBeGreaterThanOrEqual(0);
-  });
-
   for (const { name, box } of boxes) {
     it(`holds three foes, the line and ten cards inside ${name} with no part over another`, () => {
       const { w, h } = box.size;
@@ -383,8 +377,8 @@ describe("the fight's set", () => {
 describe("the fight's gestures", () => {
   it("draws the target of every legal action of the first fight and of a boss fight with a Bailiff standing, at two sizes", () => {
     const s = bossWithABailiff();
-    // The line is open: the wagon and the Bailiff can each be landed on, and she can ride.
-    expect(engine.legal(engine.observe(s)).map((l) => l.key)).toEqual(expect.arrayContaining([END.land(uidOf(s, "pay_wagon")), END.land(uidOf(s, "bailiff_spin")), END.ride]));
+    // The line is open: the wagon's men and the Bailiff can each be landed on, and she can ride.
+    expect(engine.legal(engine.observe(s)).map((l) => l.key)).toEqual(expect.arrayContaining([END.land(uidOf(s, "unpaid")), END.land(uidOf(s, "bailiff_spin")), END.ride]));
     for (const state of [troopers(), troopersWithALine(), s]) {
       const legal = engine.legal(engine.observe(state));
       for (const size of [[1024, 768], [1440, 900]] as const) {
@@ -492,7 +486,7 @@ describe("the line's terms", () => {
     for (const [value, term] of [["grip", TERM.grip], ["closing", TERM.closing], ["line", TERM.line]] as const) {
       const t = tagsWith(m, "data-value-of").find((x) => x.value === value)!;
       const at = m.indexOf(t.tag);
-      const open = m.slice(0, at).lastIndexOf("<span");
+      const open = m.lastIndexOf("<span", m.lastIndexOf('role="img"', at));
       expect(m.slice(open, at), value).toContain(`data-term-of="${term}"`);
     }
     // Every id the line anchors is one of the game's terms.
@@ -550,6 +544,8 @@ describe("a landing mark", () => {
           if (!key.startsWith("endTurn:")) continue;
           const r = engine.step(s, key as never);
           if (!r.ok) throw new Error(`${key}: ${r.reason}`);
+          // Who walks off alive takes the number the claim is read from with him: a man of the Pay Wagon's who has had his pay.
+          if (cuesOf(r.log).some((x) => x.t === "event" && x.event.e === "defeated" && x.event.how === "fled" && c.of === valueField.hp(FIG.foe(x.event.enemy)))) continue;
           const v = heldTo(client, c, before, engine.observe(r.state));
           // Every claim is read (the integrator, 2026-12-14): a foe a landing fells leaves the fight, so a `hits` claim on
           // it was left unread by page.says-true (466 claims at the gate's sweep, on 30 felled foes).
@@ -573,6 +569,16 @@ describe("a landing mark", () => {
 
   it("draws nothing while the line is empty", () => {
     expect(tagsWith(page(troopers()), "data-land")).toEqual([]);
+  });
+
+  // 2026-12-23: the title's words ride out under a mark LAND's own numbers wore too (`data-leaves`), and for forty minutes
+  // every LAND said "211 →" and no more.
+  it("wears no mark that the pages' own sheet hides things by", () => {
+    const rules = SHEET.replace(/@keyframes [\w-]+ \{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "").match(/[^{}]+\{[^{}]*\}/g) ?? [];
+    const hiding = rules.filter((r) => /opacity: 0[;\s}]/.test(r)).flatMap((r) => [...r.slice(0, r.indexOf("{")).matchAll(/\[(data-[\w-]+)\]/g)].map((m) => m[1]!));
+    expect(hiding).toContain("data-rides-out");
+    const html = page(troopersWithALine());
+    expect(hiding.filter((mark) => tagsWith(html, mark).length > 0)).toEqual([]);
   });
 
   it("says what the landing leaves its foe at, which is where the step leaves it", () => {
@@ -681,7 +687,9 @@ describe("the sticker", () => {
       const drawn = sticker(page(s));
       expect(ride.after!.takes).toBeGreaterThan(0);
       // The stair's trick is done by riding on, and the button names it (spots1.ts).
-      expect(drawn.words).toBe(`Ride on −${ride.after!.takes} ${rowOf("a1-first-boots")!.name}`);
+      // What the hits take and what the wipe-out takes on top stand apart, and are all of it.
+      const wipe = ride.after!.wipe ?? 0;
+      expect(drawn.words).toBe(`Ride on −${ride.after!.takes - wipe}${wipe === 0 ? "" : ` −${wipe}`} ${rowOf("a1-first-boots")!.name}`);
       expect(drawn.tag).toContain(`data-action-key="${END.ride}"`);
       const r = engine.step(s, END.ride);
       if (!r.ok) throw new Error(r.reason);

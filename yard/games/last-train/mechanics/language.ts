@@ -239,8 +239,8 @@ export type Which = {
  *
  * The run (a fitting's or a rider's; the road reads them): `lastStand`: once, when your health would reach 0 it becomes n.
  * `noRest`, `restAndWork`, `restUpgrades`: at Water you can't rest; you may rest and work on a card; n random cards are
- * upgraded as you rest. `pickMore`: n more cards to choose from after a fight [add]. `shelfMore`: n more fittings in a shop
- * [add]. `shopLess`: everything there costs n in a hundred less [add]. `knowsUnknown`: every Unknown stop shows what it is.
+ * upgraded as you rest. `pickMore`: n more cards to choose from after a fight [add]. `knowsUnknown`: every Unknown stop
+ * shows what it is.
  */
 export type Standing =
   | { readonly what: "moreHeat" | "firstHeat" | "cinderHeat" | "boilerEvery"; readonly n: number }
@@ -254,7 +254,7 @@ export type Standing =
   | { readonly what: "keepHand" | "sharedHerd" | "swingLay" | "noWideOpen" | "seeTwo" | "noSmoke" | "freeLays" }
   | { readonly what: "handBack" | "oweHealth" | "playCinders" | "cheaper" | "comesBack" | "laidTimes" | "alightTimes" | "burnLate" | "spareFires" | "morePasses" | "mirror" | "hitsMore" | "cowsCount" | "dragSlips" | "moreCars" | "boxcars" | "highballCost" | "fewerCinders" | "softCinders"; readonly n: number }
   | { readonly what: "moreDraw" | "moreEnergy"; readonly n: number; readonly from?: number }
-  | { readonly what: "lastStand" | "restUpgrades" | "pickMore" | "shelfMore" | "shopLess"; readonly n: number }
+  | { readonly what: "lastStand" | "restUpgrades" | "pickMore"; readonly n: number }
   | { readonly what: "noRest" | "restAndWork" | "knowsUnknown" };
 
 export type StandingName = Standing["what"];
@@ -365,7 +365,7 @@ export type ActKind = Act["do"];
 /** One kind of act, and one thing that holds. */
 export type ActOf<K extends ActKind> = Act & { readonly do: K };
 export type HoldOf<W extends StandingName> = Hold & { readonly what: W };
-/** A rule of a fitting, a rider or what the run owes: it listens or it holds; it never activates. */
+/** A rule of a fitting, a rider or what the run owes: it listens or it holds, and is never activated itself. */
 export type Rule = Listen | Hold;
 
 /** A face's acts at each tier: the card as printed, and upgraded. */

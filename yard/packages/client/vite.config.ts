@@ -10,13 +10,15 @@ import type { Plugin } from "vite";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { runlogHandler } from "../../tools/play-server/handler.ts";
-// The shell's home-screen files, taken whole: node:zlib only, nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
+// The shell's home-screen files and the file that names the build, taken whole: nothing of the shell's app (DESIGN 1.1; unit hermark-phone).
+import { buildFile } from "../shell/node/build-file.ts";
 import type { HomeFile } from "../shell/node/icons.ts";
 import { homeScreenFiles, homeScreenTags } from "../shell/node/icons.ts";
 import { withWaitingPage } from "../shell/node/waiting.ts";
 import { carriesItsFiles } from "./scripts/carry.ts";
-import { weighsFirstScene } from "./scripts/first-scene.ts";
+import { firstScripts, weighsFirstScene } from "./scripts/first-scene.ts";
 import { bodyOutlines, madeBodies } from "./scripts/made-bodies.ts";
+import { titleWaits } from "./src/run/waiting.ts";
 import { skin } from "./src/shared/theme/skin.ts";
 
 const WIKI = fileURLToPath(new URL("../wiki/dist", import.meta.url));
@@ -109,8 +111,8 @@ function homeScreen(): Plugin {
     name: "yard-home-screen",
     transformIndexHtml: {
       order: "post",
-      // Until the script has come the page shows the game's name (packages/shell/node/waiting.ts).
-      handler: (html) => ({ html: withWaitingPage(html, title, inks), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
+      // Until the script has come the page is the title already (src/run/waiting.ts).
+      handler: (html) => ({ html: withWaitingPage(html, title, inks, titleWaits), tags: tags.map((t) => ({ tag: t.tag, attrs: { ...t.attrs }, injectTo: "head" as const })) }),
     },
     generateBundle() {
       for (const f of files) this.emitFile({ type: "asset", fileName: f.name, source: f.bytes });
@@ -143,7 +145,11 @@ function titleFace(): Plugin {
   };
 }
 
-/** Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first run opens on. */
+/**
+ * Tells the first script where what comes after it is (src/main.tsx `game`): the game's own script, and the place a first
+ * run opens on. And the other scripts a run's first scene waits for, which a tab left open on an older build has ready
+ * before a run begins on this one (the shell's src/app/newest.ts `bring`).
+ */
 function comesNext(): Plugin {
   return {
     name: "yard-comes-next",
@@ -151,9 +157,11 @@ function comesNext(): Plugin {
     transformIndexHtml: {
       order: "post",
       handler: (_html, ctx) => {
-        const game = Object.values(ctx.bundle ?? {}).find((c) => c.type === "chunk" && c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
+        const scripts = firstScripts(ctx.bundle ?? {}).filter((c) => !c.isEntry);
+        const game = scripts.find((c) => c.facadeModuleId?.endsWith("/src/game.tsx") === true)?.fileName;
         const place = carries.picture(carries.opens()[0]!);
-        return Object.entries({ game, place }).flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
+        const named = [["game", game], ["place", place], ...scripts.filter((c) => c.fileName !== game).map((c) => ["scene", c.fileName] as const)] as const;
+        return named.flatMap(([name, file]) => (file == null ? [] : [{ tag: "meta", attrs: { name, content: `./${file}` }, injectTo: "head" as const }]));
       },
     },
   };
@@ -163,11 +171,12 @@ function comesNext(): Plugin {
 const inDev = async (): Promise<Record<string, string>> => ({ __BODIES__: JSON.stringify(madeBodies()), __OUTLINES__: JSON.stringify(await bodyOutlines()) });
 
 const carries = carriesItsFiles(PUBLIC, OUT);
+const COMMIT = buildCommit();
 
 export default defineConfig(async ({ command }) => ({
   base: "./",
-  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), weighsFirstScene(PUBLIC, carries.opens)],
-  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(buildCommit()), ...(command === "serve" ? await inDev() : {}) },
+  plugins: [react(), carries, wikiBesideThePage(), wikiInDev(), runlogInDev(), homeScreen(), titleFace(), comesNext(), buildFile(COMMIT), weighsFirstScene(PUBLIC, carries.opens)],
+  define: { "import.meta.env.VITE_YARD_COMMIT": JSON.stringify(COMMIT), ...(command === "serve" ? await inDev() : {}) },
   server: { port: 4317, strictPort: true },
   preview: { port: 4317, strictPort: true },
   build: {

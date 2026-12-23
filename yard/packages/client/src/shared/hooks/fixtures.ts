@@ -9,7 +9,7 @@ import { examples, wineCellarExample } from "@yard/content-noir";
 import { Session } from "../session/session.ts";
 import { NEW_CLIENT_PROFILE } from "../session/profile.ts";
 import { hashOf } from "../session/save.ts";
-import { exampleAction } from "../../run/teach/guided.ts";
+import { exampleAction } from "./example-action.ts";
 // Request K9 (SPEC §13) asks the wiki to export its examples; until then the client reads them by path, as
 // encounter/card/keywords.ts reads the wiki's rules.
 import { wikiExamples } from "../../../../wiki/src/examples/index.ts";

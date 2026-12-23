@@ -4,21 +4,25 @@
 // played, or with none playing (a run come back to) over the cab he climbs into, his line under it.
 
 import type { CSSProperties } from "react";
+import { useRef } from "react";
 import type { ActionKey, DesignBox, MotionLevel, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { QUIET } from "../../../packages/shell/src/ui/Again.tsx";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { Captions } from "../../../packages/shell/src/ui/Caption.tsx";
+import { useInputKind } from "../../../packages/shell/src/app/input.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
 import { ONE_ROW, SceneWindow } from "../../../packages/shell/src/ui/Frame.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { story } from "../bible/story.ts";
 import { BAR_H } from "./chart.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
+import { useTakenOver } from "./going.ts";
 import { OfferedCard, Plain, UnderStrip, picturedOf, picturesOver } from "./pages.tsx";
 import { GAP } from "./phone/rect.tsx";
-import { phoneGiftLayout } from "./phone/pages.tsx";
+import { phoneGiftLayout, phoneSeamPanel } from "./phone/pages.tsx";
+import { PhoneScenePanel } from "./phone/scene.tsx";
 import { castName } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
@@ -70,8 +74,10 @@ export function giftFace(box: DesignBox): { readonly w: number; readonly h: numb
 type Props = ViewProps<Shape>;
 
 function Cards(props: { readonly gift: Gift; readonly face: { readonly w: number; readonly h: number }; readonly level: MotionLevel; readonly style: CSSProperties }) {
+  const cards = useRef<HTMLDivElement>(null);
+  useTakenOver(cards, props.gift.cards);
   return (
-    <div data-zone={ZONE.reward} style={{ display: "flex", justifyContent: "center", animation: `lt-gift-held ${HELD_MS}ms`, ...props.style }}>
+    <div ref={cards} data-zone={ZONE.reward} style={{ display: "flex", justifyContent: "center", animation: `lt-gift-held ${HELD_MS}ms`, ...props.style }}>
       <style>{KEYFRAMES}</style>
       {props.gift.cards.map(({ key, kind }, i) => {
         const face = offeredFace(kind);
@@ -86,6 +92,12 @@ function Cards(props: { readonly gift: Gift; readonly face: { readonly w: number
   );
 }
 
+/**
+ * What there is to do with the three. Regression (a player's run on a phone, 2026-12-23): a tap on a word of the first card,
+ * to have it explained, took that card for good, and nothing said that a hold explains.
+ */
+const HOW = { mouse: "Take one of these cards.", keys: "Take one of these cards.", touch: "Tap to take, hold to read." } as const;
+
 /** The way past the cards, at the left: CONTINUE stood at the right, where a press more would have left them unread. */
 function Ways(props: { readonly gift: Gift; readonly px?: number }) {
   return (
@@ -96,7 +108,7 @@ function Ways(props: { readonly gift: Gift; readonly px?: number }) {
         </Plain>
       )}
       {/* Words, not a control: it stands where CONTINUE stood. */}
-      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85, ...(props.px === undefined ? {} : { minWidth: 0, whiteSpace: "normal", lineHeight: 1.2, textAlign: "right" }) }}>Take one of these cards.</span>
+      <span style={{ marginLeft: "auto", fontSize: props.px ?? "var(--fs-md)", opacity: 0.85, ...(props.px === undefined ? {} : { minWidth: 0, whiteSpace: "normal", lineHeight: 1.2, textAlign: "right" }) }}>{HOW[useInputKind()]}</span>
     </div>
   );
 }
@@ -104,8 +116,14 @@ function Ways(props: { readonly gift: Gift; readonly px?: number }) {
 function GiftScene(props: Props & { readonly gift: Gift; readonly picture: ScenePicture }) {
   const { gift, picture, box } = props;
   const level = levelOf(props.model.shell.settings.motion);
+  // On a phone the cards leave his picture the size of a stamp, so he comes aboard first, in a picture as large as every other
+  // scene's, and holds them out on the next page with his last line. Regression (a player's look, 2026-12-23): the ox who
+  // rides with her all run was met in a thumbnail.
   if (box.form === "phone") {
-    const L = phoneGiftLayout(box.size, picture.lines, gift.cards.length);
+    const last = { ...picture, lines: picture.lines.slice(-1) };
+    const met = picture.lines.length < 2 || props.model.seamAt >= picturesOf(props.model).length;
+    if (!met) return <PhoneScenePanel rect={phoneSeamPanel(box.size)} pictures={[{ ...picture, lines: picture.lines.slice(0, -1) }, last]} n={0} level={level} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+    const L = phoneGiftLayout(box.size, last.lines, gift.cards.length);
     return (
       <div data-region="scene-over" style={{ position: "absolute", inset: 0 }}>
         <div data-region="scene" style={{ ...at(L.panel), borderRadius: 12, overflow: "hidden", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))" }}>
@@ -114,7 +132,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Scene
             {picture.front}
           </div>
           <div data-scene-lines="" style={{ ...at(L.words), overflowY: "auto", ["--fs-lg" as string]: `${L.px}px`, ["--fs-sm" as string]: `${L.namePx}px` }}>
-            <Captions lines={picture.lines} words="story" by={{ words: "screen" }} />
+            <Captions lines={last.lines} words="story" by={{ words: "screen" }} />
           </div>
           <div style={{ ...at(L.go), display: "flex", alignItems: "center" }}>
             <div style={{ flex: 1 }}>

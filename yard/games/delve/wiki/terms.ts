@@ -541,6 +541,7 @@ export const terms: GameTerms = {
       short: "How strong a card fires. A card fires at its tier, raised by every tier it gained to its left in the Work.",
       page: [
         "A card's tier is its metal: wood, stone, bluesilver, lake-iron, then roots-metal, each stronger than the last.",
+        "Its frame is of that metal, with a notch cut in its left edge for each tier: none for wood, one for stone, two for bluesilver.",
         "The forge raises a card's tier after a fight.",
         "In a Work a card fires at its tier, raised by every tier it gained to its left. A gained tier lasts this Work, stacks, and has no top. What stands keeps the tier it last fired at until it fires again, and one that adds to every dig keeps the highest.",
         "A lifted card hits, guards and digs for more, and counts more for each ore. The tiers, the lights and the cards a card gives go by its own metal, so only the forge raises those.",

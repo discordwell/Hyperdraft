@@ -457,7 +457,10 @@ export function nameNeed(name: string, lines: number, px = TAB_NAME_PX): number 
 }
 
 /** The hand's tabs: where each card's tab stands in the hand's rect (relative to it), and how they were fitted. */
-export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly lh: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number };
+export type HandTabs = { readonly slots: readonly Rect[]; readonly px: number; readonly lines: number; readonly lh: number; readonly whole: boolean; readonly scrolls: boolean; readonly span: number; /** How tall a card's main sign stands under its name, in px; 0 where the names take the room. */ readonly sign: number };
+
+/** The least and the most a tab's sign is drawn at (2026-12-23: a phone's hand said names only, and a card held had to be opened to know what it does). */
+export const TAB_SIGN = { least: TEXT_LEAST, most: 20 } as const;
 
 /** A tab's border, a side (hand.tsx `Tab`). */
 export const TAB_BORDER = 2;
@@ -472,13 +475,17 @@ export const TAB_TIGHT_LH = 12;
  * Each hand card's tab, by its name, left to right in the hand's rect (relative to it): every tab as wide as its name
  * needs to stand whole in two lines at 12 px, a finger's width at least; where the row is too short for that, three
  * lines, then 11 px, then 11 px at its tightest lines (`TAB_TIGHT_LH`); the room left over shared out evenly. A row still too short keeps the tabs at their need and
- * scrolls (`scrolls`), so no name is ever cut: a swipe along the hand shows the rest (the notes' "hand").
+ * scrolls (`scrolls`), so no name is ever cut: a swipe along the hand shows the rest (the notes' "hand"). Under a name of
+ * two lines stands the card's main sign (`sign`), where the row holds every name so.
  */
 export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly string[]): HandTabs {
   const n = names.length;
-  if (n === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: lineH(TAB_NAME_PX), whole: true, scrolls: false, span: 0 };
+  if (n === 0) return { slots: [], px: TAB_NAME_PX, lines: 2, lh: lineH(TAB_NAME_PX), whole: true, scrolls: false, span: 0, sign: 0 };
   const room = l.hand.w - (n - 1) * TAB_GAP;
-  const tries = [
+  const lh = TAB_TIGHT_LH + 1;
+  const sign = Math.min(TAB_SIGN.most, l.hand.h - 2 * (TAB_PAD + TAB_BORDER) - 2 * lh);
+  const tries: readonly { readonly px: number; readonly lines: number; readonly lh: number; readonly sign?: number }[] = [
+    ...(sign >= TAB_SIGN.least ? [{ px: TAB_NAME_PX, lines: 2, lh, sign }] : []),
     { px: TAB_NAME_PX, lines: 2, lh: lineH(TAB_NAME_PX) },
     { px: TAB_NAME_PX, lines: tabLines(l.hand.h, TAB_NAME_PX), lh: lineH(TAB_NAME_PX) },
     { px: TEXT_LEAST, lines: tabLines(l.hand.h, TEXT_LEAST), lh: lineH(TEXT_LEAST) },
@@ -507,7 +514,7 @@ export function phoneHandSlots(l: Pick<FightLayout, "hand">, names: readonly str
     x += w + TAB_GAP;
     return r;
   });
-  return { slots, px: pick.px, lines: pick.lines, lh: pick.lh, whole: true, scrolls, span };
+  return { slots, px: pick.px, lines: pick.lines, lh: pick.lh, whole: true, scrolls, span, sign: pick.sign ?? 0 };
 }
 
 // ---- a raised card: its face, its words and its raised face ----------------------------------------------------------

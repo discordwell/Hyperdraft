@@ -58,8 +58,11 @@ function Step({ now, step }: { readonly now: BoardsNow; readonly step: LessonBoa
   const input = useInputKind();
   const phone = useForm() === "phone";
   const moves = levelOf(snap.shell.settings.motion) !== "off";
-  // Nothing is asked for while a try plays.
-  const at = snap.shell.busy ? [] : step.at({ model: snap.model, obs: snap.obs, input, shown: now.wrong >= LESSON_TRIES });
+  const seen = { model: snap.model, obs: snap.obs, input, shown: now.wrong >= LESSON_TRIES };
+  // Nothing is asked for while a try plays, and the sentence it was made on stands.
+  const at = snap.shell.busy ? [] : step.at(seen);
+  const asked = useRef<{ readonly step: LessonBoard<GameShape>; readonly says: string } | null>(null);
+  if (!snap.shell.busy || asked.current?.step !== step) asked.current = { step, says: step.says(input, seen) };
   const ref = useRef<HTMLDivElement>(null);
   const [place, setPlace] = useState<{ readonly of: string; readonly x: number; readonly y: number; readonly rings: readonly Box[] } | null>(null);
   const measure = () => {
@@ -103,7 +106,7 @@ function Step({ now, step }: { readonly now: BoardsNow; readonly step: LessonBoa
           </span>
           <span role="status" data-lesson-says="" style={phone ? { fontSize: 15, lineHeight: 1.15, maxWidth: PHONE_WORDS_W, textWrap: "balance" } : { fontSize: "var(--fs-xl)", lineHeight: 1.2, whiteSpace: "nowrap" }}>
             {now.wrong > 0 && <b>{BOARDS_SAY.again} </b>}
-            {step.says(input)}
+            {asked.current?.says}
           </span>
         </div>
         <button type="button" data-control="lesson-skip" onClick={() => store.send({ kind: "boards", open: false })} style={{ pointerEvents: "auto", flex: "none", minHeight: phone ? 44 : 32, minWidth: phone ? 52 : 0, padding: "0 12px" }}>

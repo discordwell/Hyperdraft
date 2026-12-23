@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { legalActions, observe } from "../../../packages/core/src/index.ts";
-import { fight } from "../content/keys.ts";
+import { fight, part as partId } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
 import { crowdAdds } from "../mechanics/line/crowd.ts";
 import { lineEnemyOp } from "../mechanics/line/foes.ts";
@@ -37,6 +37,15 @@ describe("the crowd at the Last Park", () => {
     const keys = keysOf(after);
     expect(keys.some((k) => k.startsWith("play:"))).toBe(true);
     expect(keys.some((k) => k.startsWith("mech:line:"))).toBe(false);
+  });
+
+  // Regression (2026-12-23, a fresh player): under Locals Only an Ollie is a trick of the place's own kind, and the page counted none of them.
+  it("counts a plain card as a trick of the park's own kind under Locals Only", () => {
+    const deck = ["kickflip", "ollie", "ollie", "three_sixty"];
+    const tricks = (s: GameState) => Object.fromEntries(viewOf(s).crowd!.asks!.map((x) => [x.kind, x.tricks]));
+    const own = viewOf(asked(deck)).spot.kinds[0]!;
+    const was = tricks(asked(deck));
+    expect(tricks(edit(game, asked(deck), (es) => void es.run.relics.push(partId("locals_only"))))).toEqual({ ...was, [own]: was[own]! + 2 });
   });
 
   it("takes the kind her deck holds most of when she ends the turn without a word", () => {

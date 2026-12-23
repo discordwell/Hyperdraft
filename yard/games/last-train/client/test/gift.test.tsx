@@ -1,7 +1,8 @@
 // Buck's cards at the first switch (gift.tsx), on the page's own store: what a player is shown, and what a press does.
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
+import { setInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { game } from "../../content/index.ts";
@@ -31,7 +32,32 @@ const deck = (store: Store<Shape>): string[] => model(store).obs!.inner.run.deck
 /** The controls the page draws for a key. */
 const controls = (markup: string, key: string): number => tagsWith(markup, { "data-action-key": key }).length;
 
+afterEach(() => setInputKind("mouse", undefined));
+
 describe("Buck's cards", () => {
+  // Regression (a player's run on a phone, 2026-12-23): a tap on a word, to have it explained, took the card for good.
+  it("say to a finger that a tap takes one and a hold explains", () => {
+    const store = atSwitch();
+    store.send({ kind: "local", msg: { t: "seam" } });
+    const at = (kind: "mouse" | "touch"): string => (setInputKind(kind, undefined), redrawOver(store, { w: 844, h: 390 }, "phone"));
+    expect(at("touch")).toContain("Tap to take, hold to read.");
+    expect(at("mouse")).toContain("Take one of these cards.");
+  });
+
+  // Regression (a player's look, 2026-12-23): on a phone he said who he was in a picture the size of a stamp, beside the cards.
+  it("come on a phone after he has said who he is, in a picture as large as any other scene's", () => {
+    const store = atSwitch();
+    const said = story.scenes.find((s) => s.key === "a1-switch")!.lines!;
+    const markup = redrawOver(store, { w: 844, h: 390 }, "phone");
+    expect(markup).toContain(esc(said[0]!.text));
+    expect(markup).not.toContain(esc(SAYS));
+    expect(tagsWith(markup, { "data-control": "scene-continue" })).toHaveLength(1);
+    for (const c of giftOf(model(store))!.cards) expect(controls(markup, c.key)).toBe(0);
+    // On a desk both stand in one picture.
+    const desk = redrawOver(store, { w: 1728, h: 934 }, "desk");
+    for (const l of said) expect(desk).toContain(esc(l.text));
+  });
+
   it("are three whole cards in the last picture of his scene, each its own control, and none before it", () => {
     for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
       const store = atSwitch();

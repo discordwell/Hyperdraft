@@ -108,7 +108,7 @@ export function placeWays(m: EncounterModel, specs: readonly WaySpec[]): WaySlot
 type Span = { readonly from: number; readonly to: number; readonly foot: number };
 
 /** On a phone, where the odd rule's line starts and ends under the menu buttons (SpendClip.tsx), as wide as its letters come to. */
-function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
+export function ruleLine(m: EncounterModel): { readonly from: number; readonly foot: number } | null {
   const { phone, runBar, u } = m.layout;
   const room = m.enc.mech?.["case"] as { readonly says?: { readonly short: string } | null; readonly now?: { readonly left?: { readonly of: number } } | null } | undefined;
   if (phone !== true || room?.says == null) return null;
@@ -162,7 +162,7 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
     if (!under(sl.x, sl.w)) return;
     const chips = l.chips[i];
     const inColumn = chips !== undefined && chips.over + COLUMN_HALF * u > x - half && chips.over - COLUMN_HALF * u < x + half;
-    foot = Math.min(foot, l.floor - (l.enemyDrawn[i] ?? 0) - GAP * u, inColumn ? chips.foot - CHIP_H * u - GAP * u : Infinity);
+    foot = Math.min(foot, l.enemyFeet[i]!.y - (l.enemyDrawn[i] ?? 0) - GAP * u, inColumn ? chips.foot - CHIP_H * u - GAP * u : Infinity);
   });
   // Stepped aside, it stands over the chips' line beside it too, so it never reads as one more chip of that row.
   if (!free) for (const c of enemies) if (c.from < x + 2 * half && c.to > x - 2 * half) foot = Math.min(foot, c.foot - CHIP_H * u - GAP * u);
@@ -182,5 +182,7 @@ function placeOne(m: EncounterModel, s: WaySpec, before: readonly WaySlot[], bes
   const aside = rule === null ? x : rule.from - GAP * u - half;
   if (rule !== null && aside < x && foot - CHIP_H * u < rule.foot && aside - half > l.band.x + l.band.w)
     return { slot: { x: aside - half, w: 2 * half, foot, over: aside, align: "centre", spot: to, tail: true, rowW: 2 * half }, crowded };
+  // No room beside it (two who come in at once, with the kit's places in the strip): right under it, where nobody's chips stand.
+  if (rule !== null && x + half > rule.from && foot - CHIP_H * u < rule.foot && !enemies.some((c) => c.from < span.to && c.to > span.from)) foot = rule.foot + CHIP_H * u + 2;
   return { slot: { x: span.from, w: span.to - span.from, foot, over: x, align: "centre", spot: to, tail, rowW: 2 * half }, crowded };
 }

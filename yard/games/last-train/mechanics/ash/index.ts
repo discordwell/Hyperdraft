@@ -162,7 +162,7 @@ const cinders = (n: number): string => `${n} ${n === 1 ? "Cinder" : "Cinders"}`;
 /** The text game's lines for the ash's view. */
 export function ashNarrate(view: Json): readonly string[] {
   const v = view as unknown as AshView;
-  if (v.owed > 0) return [`${cinders(v.owed)} on your next draw.`];
+  if (v.owed > 0) return [`${cinders(v.owed)} thrown into your next hand.`];
   if (v.cinders === 0) return [];
   return [v.burns ? `Cinders: ${v.cinders}. Each one in your hand when your turn ends burns for ${v.burn}.` : `Cinders: ${v.cinders}.`];
 }
@@ -171,9 +171,9 @@ export function ashNarrate(view: Json): readonly string[] {
 export type AshEvent = "thrown" | "burned" | "landed";
 
 const TELLS: Readonly<Record<AshEvent, (n: number) => string>> = {
-  thrown: (n) => `${cinders(n)} will land on your next draw.`,
-  // The train has said each Cinder that burned, and the chassis says the health on the next line.
-  burned: (n) => (n === 1 ? "The Cinder you held burns you." : `The ${n} Cinders you held burn you.`),
+  thrown: (n) => `${cinders(n)} will land in your next hand.`,
+  // The chassis says the health on the next line.
+  burned: (n) => (n === 1 ? "The Cinder still in your hand burns you." : `The ${n} Cinders still in your hand burn you.`),
   landed: (n) => `${cinders(n)} ${n === 1 ? "lands" : "land"} on top of your draw pile.`,
 };
 

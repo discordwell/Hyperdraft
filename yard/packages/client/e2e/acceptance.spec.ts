@@ -301,7 +301,7 @@ test("S3 encounter-aim", async ({ page }) =>
     const id = "S3 1440";
     const controls = await page.locator("[data-card-controls]").allInnerTexts();
     // A selected card's controls stand on the card, on the half the press did not land on (a README departure).
-    check(id, "PLAY ON RAGPICKER and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ON RAGPICKER") && controls.join(" ").includes("SPEND"), controls.join(" | "));
+    check(id, "PLAY and SPEND stand on the selected Jab", controls.join(" ").includes("PLAY ▲") && controls.join(" ").includes("SPEND"), controls.join(" | "));
     const cut = await page.locator("[data-hp-cut]").first().getAttribute("data-hp-cut");
     check(id, "The Ragpicker's HP bar shows a cut of 6, from 14 to 8", cut === "8", `cut to ${cut}`);
     // Mock a1 (screen look 1, defect 6): the aim as a ring at the target's feet and a line from the card to its chest.
@@ -604,28 +604,27 @@ for (const size of [WIDE, NARROW]) {
   );
 }
 
-test("S21 guided-4, S22 inspect-enemy", async ({ page }) =>
-  guard("S21 guided-4, S22 inspect-enemy", async () => {
+test("S21 the lesson, S22 inspect-enemy", async ({ page }) =>
+  guard("S21 the lesson, S22 inspect-enemy", async () => {
     let errors = await open(page, WIDE, null);
     await page.locator("[data-control=guided]").click();
     await waitIdle(page);
-    // Beats 2 and 3 through the controls the panel points at: select the pulsing card, AIM, then the pulsing plate.
-    for (let beat = 0; beat < 2; beat++) {
-      await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });
-      if ((await page.locator('button[data-guide="aim"]').count()) > 0) await page.locator('button[data-guide="aim"]').click();
-      await page.locator('[data-guide="target"] button').click();
-      await waitIdle(page);
-    }
+    // The first position through the controls it points at: select the pulsing card, AIM, then the pulsing plate.
+    await page.locator('[data-guide="play"] [data-select]').click({ position: { x: 20, y: 60 } });
+    if ((await page.locator('button[data-guide="aim"]').count()) > 0) await page.locator('button[data-guide="aim"]').click();
+    await page.locator('[data-guide="target"] button').click();
+    await waitIdle(page);
+    await page.locator("[data-control=lesson-next]").click();
+    await waitIdle(page);
     const spends = await page.locator('[data-guide="spend"]').evaluateAll((els) => els.map((e) => e.querySelector("[data-card-name]")?.textContent ?? ""));
-    // Screen R4 (2026-12-05): the panel says the next move and what the screen cannot show, not the example's checks.
     const guide = await text(page, "[data-region=guide]");
     check(
       "S21 1440",
-      "Shot of Rye and Snoop pulse with an arrow to the clip, and the panel says to spend them",
-      [...spends].sort().join(",") === "Shot of Rye,Snoop" && (await page.locator("[data-teach-leader]").count()) === 1 && /Spend .*then end the turn/i.test(guide),
+      "In the second position Sweet Talk pulses with an arrow to the slots, and the panel says so",
+      spends.join(",") === "Sweet Talk" && (await page.locator("[data-teach-leader]").count()) === 1 && /2 OF 6/i.test(guide) && /Sweet Talk into a slot/i.test(guide),
       `${spends.join(", ")} | ${guide.slice(0, 120)}`,
     );
-    await shoot(page, "S21-guided");
+    await shoot(page, "S21-lesson");
     check("console", "No console error", errors.length === 0, errors.join("; "));
 
     errors = await open(page, WIDE, S1);

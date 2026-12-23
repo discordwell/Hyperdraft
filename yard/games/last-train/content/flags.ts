@@ -8,7 +8,8 @@ export const BILLED = flagId("billed");
 /** Ezra is aboard. */
 export const EZRA = flagId("ezra");
 
+/** `name`: how the log and a screen reader say it is set; a flag with none is said by its id. */
 export const FLAGS: readonly FlagDef[] = [
-  { id: BILLED, meaning: "She has taken one of the Devil's offers." },
-  { id: EZRA, meaning: "Ezra is aboard." },
+  { id: BILLED, name: "Bill of sale", meaning: "The Devil holds one on a card of yours." },
+  { id: EZRA, name: "Ezra", meaning: "He is aboard." },
 ];

@@ -27,7 +27,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import type { Rect } from "../shared/layout/screens.ts";
 import { guideMarks } from "./guide.ts";
 import type { IntentContext } from "./chips.ts";
-import { aimChip, clearedFlags } from "./chips.ts";
+import { aimChip, clearedFlags, swapChip } from "./chips.ts";
 import { Sym } from "../shared/ui/Sym.tsx";
 import { Holds } from "./Holds.tsx";
 import { stepsOf } from "./beats.ts";
@@ -36,6 +36,7 @@ import { IntentChip, IntentRow } from "./IntentChips.tsx";
 import type { EncounterModel } from "./model.ts";
 import type { Lying } from "../stage/scene.ts";
 import { at, marksRoom, plateAt } from "./place.ts";
+import { Along, along } from "./Along.tsx";
 import { BlockShield, HpBar, HpNumbers, StatusRow, bare } from "./PlateParts.tsx";
 import type { Aim } from "./targeting.ts";
 import { raisedPlayOn } from "./targeting.ts";
@@ -79,6 +80,21 @@ function ClearTag(props: { readonly m: EncounterModel; readonly then: IfClearedV
   );
 }
 
+/** What a SwapTag takes of the row under his bar, its gap with it, at scale 1. */
+const SWAP_W = 76;
+
+/**
+ * On the turn he and you change places: the health he has after it, first in the row under his bar. Not at the bar's end,
+ * where yours says what you get: on a phone the next man's numbers stand there and covered it.
+ */
+function SwapTag(props: { readonly m: EncounterModel; readonly had: number; readonly reduced: boolean }) {
+  return (
+    <span data-swap-tag={props.had} style={{ display: "inline-flex", flex: "none" }}>
+      <IntentChip chip={swapChip(props.had)} u={props.m.layout.u * 0.82} act={props.m.act} reduced={props.reduced} />
+    </span>
+  );
+}
+
 export function Enemies(props: PlatesProps) {
   const { pv, layout } = props.m;
   return (
@@ -91,15 +107,19 @@ export function Enemies(props: PlatesProps) {
           {layout.chips[i] !== undefined && <IntentRow m={props.m} aim={props.aim} uid={e.uid} slot={layout.chips[i]!} plan={props.plan} reduced={props.reduced} />}
         </Fragment>
       ))}
+      <Along uids={pv.enemies.map((e) => e.uid)} reduced={props.reduced} />
       {props.m.lying.map((d) => (
-        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} reduced={props.reduced} />
+        <LyingPlate key={d.uid} m={props.m} d={d} aim={props.aim} swap={swapOf(props.plan, d.uid)} reduced={props.reduced} />
       ))}
     </>
   );
 }
 
-/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. */
-function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly reduced: boolean }) {
+/** What he has after changing places with you as this turn ends, or null when it is not him, or not this turn. */
+const swapOf = (plan: ScreenPlan | null, uid: number): number | null => (plan?.plan.trade?.foe === uid ? plan.plan.trade.had : null);
+
+/** The plate of one lying beaten (core engine/down.ts), where his stood: his face, when he gets up and with how much health. A change of places gets him up as this turn ends, with yours (`swap`). */
+function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; readonly aim: Aim; readonly swap: number | null; readonly reduced: boolean }) {
   const { m, d } = props;
   const store = useStore();
   // Only somebody who takes a person away can be thrown at one lying down.
@@ -110,17 +130,20 @@ function LyingPlate(props: { readonly m: EncounterModel; readonly d: Lying; read
   const known = who ?? snap.knownEnemies.get(d.uid) ?? null;
   const figure = snap.knownEnemies.get(d.uid)?.figure ?? null;
   const person = known?.cast == null ? null : (CAST[known.cast] ?? null);
-  const turns = d.up - m.pv.turn;
+  const turns = props.swap === null ? d.up - m.pv.turn : 1;
+  const hp = props.swap ?? who?.hp;
   const when = turns <= 1 ? "Up next turn" : `Up in ${turns} turns`;
-  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${who === undefined ? "" : `, with ${who.hp} health`}.` }, { reduced: props.reduced });
+  const tip = useTip({ title: m.enemyName(d.uid), line: `Down. Gets up ${turns <= 1 ? "as your next turn starts" : `in ${turns} turns`}${hp === undefined ? "" : `, with ${hp} health`}.` }, { reduced: props.reduced });
   return (
     <div data-lying-uid={d.uid} data-up={d.up} role="group" aria-label={`${m.enemyName(d.uid)}. ${when}.`} {...tip} {...(key === undefined ? {} : { onClick: () => store.press(key), onPointerEnter: () => store.setAimAt(d.uid) })} style={plateAt(m.layout, d.plate, { ...(key === undefined ? {} : { cursor: "crosshair", outline: "3px dashed var(--aim-ring)", outlineOffset: 3 }), display: "flex", alignItems: "center", gap: 6 * u, zIndex: "var(--z-live)" })}>
-      <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
+      {/* A phone has no room beside his neighbour's health for the face too. */}
+      {!(m.layout.phone === true && props.swap !== null) && <span style={{ display: "inline-flex", filter: "grayscale(1) brightness(0.75)" }}>
         {person !== null ? <PersonFace person={person} act={m.act} size={34 * u} ring="var(--paper)" /> : figure !== null ? <EnemyFace enemy={figure} act={m.act} size={34 * u} ring="var(--paper)" /> : known !== null && hasKindFace(known.enemy) && <KindFace enemy={known.enemy} act={m.act} size={34 * u} ring="var(--paper)" />}
-      </span>
+      </span>}
       <span className="display" style={{ padding: `${2 * u}px ${7 * u}px`, borderRadius: 5 * u, background: "var(--plate)", color: "var(--on-plate)", fontSize: 17 * u, whiteSpace: "nowrap" }}>
         {when}
       </span>
+      {props.swap !== null && <IntentChip chip={swapChip(props.swap)} u={u * 0.82} act={m.act} reduced={props.reduced} />}
     </div>
   );
 }
@@ -187,7 +210,8 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   // his statuses, or they push the bar under the next man's numbers.
   const tight = phone && (face !== null || e.block > 0) && r.w < ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u + HP_LEAST;
   // Everybody's marks have the same room, the least from a plate to the next man's, so no man's are drawn larger than another's.
-  const beside = (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
+  const swap = props.clears.get(uid) === undefined ? swapOf(props.plan, uid) : null;
+  const beside = (swap !== null ? SWAP_W * u : 0) + (phone && label !== null ? 90 : 0) + (tight ? ((face === null ? 0 : 40) + (e.block > 0 ? 34 : 0)) * u : 0);
   const room = Math.max(40, marksRoom(layout.enemyPlates, layout.backdrop.w, u) - beside);
   const statuses = <StatusRow statuses={e.statuses} ghost={props.ghostChips.get(uid) ?? null} u={u} room={room} reduced={props.reduced} exposedFresh={foe?.exposedFresh === true} justIn={foe?.justIn === true} traits={foe?.traits ?? []} />;
   const body = (
@@ -212,8 +236,9 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
         {!untouchable && <HpBar hp={e.hp} max={max} cutTo={off ? 0 : (cut ?? null)} height={12 * u} label={`${name} HP ${e.hp} of ${max}${after}`} />}
       </span>
       {/* On a phone the plate stands on the hand and grows upward, where a rule's line lies: a first meeting's name shares the statuses' row. */}
-      {phone && (label !== null || tight) ? (
+      {(phone && (label !== null || tight)) || swap !== null ? (
         <span style={{ display: "flex", alignItems: "center", gap: 5 * u }}>
+          {swap !== null && <SwapTag m={m} had={swap} reduced={props.reduced} />}
           {tight && badges}
           {label}
           {statuses}
@@ -231,6 +256,7 @@ function EnemyPlate(props: PlatesProps & { readonly uid: number; readonly i: num
   return (
     <div
       data-enemy-uid={uid}
+      {...along(uid)}
       data-aim-target={aim !== undefined ? "true" : undefined}
       data-aim-focus={focus ? "true" : undefined}
       data-guide={marks?.target === uid ? "target" : undefined}
@@ -338,5 +364,5 @@ function useEnemyTip(m: EncounterModel, uid: number, title: string, hp: string):
   const e = m.enc.enemies.find((x) => x.uid === uid);
   const pattern = store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null;
   const ctx: IntentContext = { actor: e?.statuses ?? null, you: m.enc.statuses, meter: m.enc.meter, steps: stepsOf(m.enc.beats) };
-  return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves and its wiki page." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
+  return { title, page: e === undefined ? null : `e:${e.enemy}`, line: hp, ...(taught ? {} : { press: "Press for its moves." }), extra: patternTip(pattern, e?.intent?.action ?? null, Math.min(1, m.layout.u) * 0.8, ctx) };
 }

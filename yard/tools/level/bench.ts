@@ -1,23 +1,27 @@
 // bench.ts: what each of Harrow's fights costs the players of the sim, on Hard, from boards that real runs bring there.
 // Run it in yard/. ROW is a player: blind (one card at a time), habits (a strong person's ways between fights), careful
-// (the strongest, the build's own reference).
+// (the strongest, the build's own reference), quick (the search of tools/acts, a tenth of the time).
 //
 //   node tools/level/bench.ts take ROW FROM N BOARDS   plays N whole runs from seed FROM; prints a line a fight and one a
 //                                                      run, and keeps in BOARDS the run as each fight starts
+//   node tools/level/bench.ts on ROW TAKEN BOARDS      plays on from the first fight of Act 2 that `take` kept in TAKEN, as `take`
+//                                                      does: Act 1 is as it was, so a change of Acts 2 and 3 needs no second one
 //   node tools/level/bench.ts play ROW BOARDS CASES N [K/OF]   plays each case on N boards of its own kind of fight and
 //                                                      act (all: every case of Acts 2 and 3; act2, act3), part K of OF
 //   node tools/level/bench.ts state BOARDS CASE K      the case as it begins on its K-th board, for the page to open
-//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand
+//                                                      (`__yard.loadSave`, ?hooks=1): a fight of a real run, to play by hand;
+//                                                      with a MOVE after K, as somebody is first about to do that
 //   node tools/level/bench.ts sum FILE...              one line a case, softest first; --kinds: one a kind of fight
 //   node tools/level/bench.ts first FILE...            one line a case: how often it is over by the end of turn 2, and as which
 //                                                      turn ended the room had first done each kind of thing to you
 //   node tools/level/bench.ts page BEFORE,... AFTER,...   the table of docs/yard/four-dollars/level.md
 //
 // Lines are JSON. REGULAR=1 plays on Regular. DEAL=dot plays the runs of `take` the way that witness tells it. ACTS=1 takes a run no further than Act 1. TRACE=1 prints every act of a fight played.
+// ANSWER=always: whoever plays answers each move he can as he ends his turn, with the poorest card that will do: what an answer is worth, beside a run without.
 
 import { appendFileSync, readFileSync } from "node:fs";
-import type { CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
-import { SCHEMA, caseDef, contentHash, createLog, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
+import type { Action, CaseId, GameEvent, GameState, RunState } from "../../packages/core/src/index.ts";
+import { SCHEMA, answersTo, caseDef, contentHash, createLog, effectiveSymbols, encSim, finishEndedEncounters, legalAction, newRun, observe, seed, startEncounter, step, withNamedTuning } from "../../packages/core/src/index.ts";
 import { noir as pack } from "../../packages/content-noir/src/index.ts";
 import { parseFlags } from "../../packages/sim/src/cli.ts";
 import { hpAfterFight } from "../../packages/sim/src/harness.ts";
@@ -31,7 +35,7 @@ const noir = deal === "" ? pack : withNamedTuning(pack, `deal-${deal}`);
 
 /** The build's own strongest player (harness/jobs/ladder.ts `measuringRung`). */
 const STRONGEST = "--bot p4 --la-kinds hub --la-beam 4 --la-samples 2 --la-horizon 0 --probes 1 --distinct 1 --max-steps 50000".split(" ");
-const ROWS = { blind: ["--skill", "greedy"], habits: [...STRONGEST, "--habits", "full"], careful: STRONGEST } as const;
+const ROWS = { quick: "--bot t2 --beam 5 --max-nodes 40 --samples 1 --habit-samples 1 --probes 1 --distinct 1 --max-steps 4000".split(" "), blind: ["--skill", "greedy"], habits: [...STRONGEST, "--habits", "full"], careful: STRONGEST } as const;
 type Row = keyof typeof ROWS;
 const difficulty = process.env["REGULAR"] === "1" ? "regular" : "hard";
 /** The last act a run of `take` plays. */
@@ -55,7 +59,7 @@ export function kindOf(id: string): Kind {
   return kind.includes("midpoint") ? "midpoint" : "ordinary";
 }
 
-type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; dead: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number> };
+type Line = { s: number; c: string; name: string; act: number; day: number; kind: Kind; hp0: number; hp1: number; max: number; lost: boolean; turns: number; way: string; by: Record<string, number>; most: number; dead: number; plays: number; spent: number; deck: number; relics: number; first?: Record<string, number>; /** Turns in which somebody's move could be answered with a card of the hand, answers given, and moves that were made on the case. */ asked?: number; answers?: number; landed?: number };
 type Board = { s: number; row: string; act: number; day: number; c: string; kind: Kind; run: RunState };
 
 const flat = (xs: readonly unknown[], out: GameEvent[] = []): GameEvent[] => { for (const x of xs as { children?: unknown[] }[]) if (x.children !== undefined) flat(x.children, out); else out.push(x as GameEvent); return out; };
@@ -70,12 +74,21 @@ const KINDS: Partial<Record<GameEvent["e"], (e: never) => string | null>> = {
   mech: (e: { ev: string }) => `rule:${e.ev}`,
 };
 
+/** The answer to somebody's move that costs the least: the card of the hand with the fewest symbols that will do. */
+function poorest(state: GameState): Action | null {
+  if (state.screen.screen !== "encounter") return null;
+  const es = encSim({ game: noir, state, log: createLog(false) } as Parameters<typeof startEncounter>[0]);
+  const all = es.enc.enemies.flatMap((e) => answersTo(es, e)).filter((x): x is Extract<Action, { t: "answer" }> => x.t === "answer" && x.card !== null);
+  return all.sort((x, y) => effectiveSymbols(es, x.card!).length - effectiveSymbols(es, y.card!).length)[0] ?? null;
+}
+
 /** Plays the fight the state stands in to its end. */
 function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
   let state = from;
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   const id = state.screen.enc.caseId;
   const { day, act, hp: hp0 } = state.run;
+  let asked = 0, askedOn = 0, answers = 0, landed = 0;
   let hp = hp0, turns = 1, plays = 0, spent = 0, most = 0, dead = 0, stood = hp0;
   const by: Record<string, number> = {}, first: Record<string, number> = {};
   for (let i = 0; i < 6000; i++) {
@@ -84,8 +97,10 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
     turns = enc.turn;
     const legal = legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key);
     if (legal === null) throw new Error("not legal");
-    const a = legal.action;
+    const a = process.env["ANSWER"] === "always" && legal.action.t === "endTurn" ? poorest(state) ?? legal.action : legal.action;
     if (process.env["TRACE"] === "1") console.error(`T${enc.turn} hp ${state.run.hp} block ${enc.player.block} energy ${enc.player.energy} | ${enc.enemies.map((e) => `${e.enemy} ${e.hp}`).join(", ")} | ${JSON.stringify(a)}`);
+    if (enc.turn !== askedOn && enc.enemies.some((e) => answersTo(encSim({ game: noir, state, log: createLog(false) } as Parameters<typeof startEncounter>[0]), e).some((x) => x.t === "answer" && x.card !== null))) { asked++; askedOn = enc.turn; }
+    if (a.t === "answer") answers++;
     if (a.t === "play") plays++;
     if (a.t === "endTurn") spent += (a.payload.match(/[0-9]+/g) ?? []).length;
     const r = step(noir, state, a, { events: true });
@@ -105,12 +120,13 @@ function fight(from: GameState, bot: Bot, s: number): [GameState, Line] {
     hp = hpAfterFight(events, hp);
     // What a card of yours does as you play it is yours; a rule's own word is the room's whenever it comes.
     for (const e of events) { const kind = KINDS[e.e]?.(e as never) ?? null; if (kind !== null && (a.t === "endTurn" || kind.startsWith("rule:") || kind === "took")) first[kind] ??= enc.turn; }
+    if (a.t === "endTurn" && events.some((e) => e.e === "rewritten" || e.e === "unplaced" || (e.e === "gold" && e.delta > 0 && enc.caseId === "bennys_envelope"))) landed++;
     if (a.t === "endTurn") { most = Math.max(most, stood - hp); stood = hp; }
     state = r.state;
   }
   const lost = state.screen.screen === "over" && state.run.hp <= 0;
   const c = caseDef(noir.content, id);
-  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, dead, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first }];
+  return [state, { s, c: id, name: c.name, act, day, kind: kindOf(id), hp0, hp1: lost ? 0 : hp, max: from.run.maxHp, lost, turns, way: lost ? "lost" : state.run.lastEncounter?.way ?? "?", by, most, dead, plays, spent, deck: Object.values(state.run.deck).filter((x) => x.lifetime === "run").length, relics: from.run.relics.length, first, asked, answers, landed }];
 }
 
 const hash = (id: string): number => [...id].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 1);
@@ -157,27 +173,33 @@ function boardsOf(all: readonly Board[], id: string): Board[] {
   return own.sort((a, b) => a.day - b.day || a.s - b.s);
 }
 
+/** Plays a run to its end, or past the last act asked for: a line a fight and one for the run, and its boards into `file`. */
+function onward(from: GameState, bot: Bot, row: string, s: number, file: string): void {
+  let state = from;
+  const t0 = Date.now();
+  for (let i = 0; i < 20000 && state.screen.screen !== "over" && state.run.act <= ACTS; i++) {
+    if (state.screen.screen === "encounter") {
+      const { act, day } = state.run; const c = state.screen.enc.caseId;
+      appendFileSync(file, JSON.stringify({ s, row, act, day, c, kind: kindOf(c), run: state.run } satisfies Board) + "\n");
+      const [after, line] = fight(state, bot, s);
+      print({ row, ...line }); state = after; continue;
+    }
+    const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
+    if (!r.ok) throw new Error("rejected");
+    state = r.state;
+  }
+  print({ row, s, end: state.run.act > ACTS ? "past" : state.run.hp > 0 && state.screen.screen === "over" ? "won" : "lost", act: state.run.act, day: state.run.day, hp: state.run.hp, seconds: Math.round((Date.now() - t0) / 1000) });
+}
+
 const [mode, ...rest] = process.argv.slice(2);
 if (mode === "take") {
   const [row, from, n, file] = rest as [string, string, string, string];
   const bot = player(row);
-  for (const s of seedsOf("dev", Number(n), Number(from))) {
-    let state = newRun(noir, { seed: seed(s), difficulty });
-    bot.reset();
-    const t0 = Date.now();
-    for (let i = 0; i < 20000 && state.screen.screen !== "over" && state.run.act <= ACTS; i++) {
-      if (state.screen.screen === "encounter") {
-        const { act, day } = state.run; const c = state.screen.enc.caseId;
-        appendFileSync(file, JSON.stringify({ s, row, act, day, c, kind: kindOf(c), run: state.run } satisfies Board) + "\n");
-        const [after, line] = fight(state, bot, s);
-        print({ row, ...line }); state = after; continue;
-      }
-      const r = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false });
-      if (!r.ok) throw new Error("rejected");
-      state = r.state;
-    }
-    print({ row, s, end: state.run.act > ACTS ? "past" : state.run.hp > 0 && state.screen.screen === "over" ? "won" : "lost", act: state.run.act, day: state.run.day, hp: state.run.hp, seconds: Math.round((Date.now() - t0) / 1000) });
-  }
+  for (const s of seedsOf("dev", Number(n), Number(from))) { bot.reset(); onward(newRun(noir, { seed: seed(s), difficulty }), bot, row, s, file); }
+} else if (mode === "on") {
+  const [row, taken, file] = rest as [string, string, string];
+  const bot = player(row); const all = boardsIn(taken).filter((b) => b.act === 2 && b.row === row);
+  for (const s of new Set(all.map((b) => b.s))) { const b = all.find((x) => x.s === s)!; bot.reset(); onward(begun(b, b.c), bot, row, s, file); }
 } else if (mode === "play") {
   const [row, file, what, n, part = "0/1"] = rest as [string, string, string, string, string?];
   const [k, of] = part.split("/").map(Number) as [number, number];
@@ -196,9 +218,13 @@ if (mode === "take") {
     print({ row, ...line });
   });
 } else if (mode === "state") {
-  const [file, id, k] = rest as [string, string, string];
+  const [file, id, k, move] = rest as [string, string, string, string | undefined];
   const own = boardsOf(boardsIn(file), id); const b = own[Number(k) % own.length]!;
-  print(begun(b, id === HOUSE ? houseOf(b) : id));
+  let state = begun(b, id === HOUSE ? houseOf(b) : id);
+  const bot = player("quick");
+  const about = (s: GameState): boolean => s.screen.screen === "encounter" && (move === undefined || s.screen.enc.enemies.some((e) => e.intent?.action === move));
+  while (!about(state) && state.screen.screen === "encounter") state = step(noir, state, legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key)!.action, { events: false }).state;
+  if (state.screen.screen === "encounter") print(state); else console.error(`the fight was over before anybody did ${move}`);
 } else if (mode === "sum") {
   const kinds = rest.includes("--kinds");
   const lines = rest.filter((x) => !x.startsWith("--")).flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string }));
@@ -212,9 +238,9 @@ if (mode === "take") {
     const cost = v.map((l) => l.hp0 - l.hp1); const src: Record<string, number> = {};
     for (const l of v) for (const [w, x] of Object.entries(l.by)) src[w] = (src[w] ?? 0) + x;
     const ways: Record<string, number> = {}; for (const l of v) ways[l.way] = (ways[l.way] ?? 0) + 1;
-    return { k, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), dead: v.filter((l) => l.dead > 0).length, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
+    return { k, asked: `asked ${v.reduce((a, l) => a + (l.asked ?? 0), 0)} answered ${v.reduce((a, l) => a + (l.answers ?? 0), 0)} landed ${v.reduce((a, l) => a + (l.landed ?? 0), 0)}`, n: v.length, cost: mean(cost), q: `${q(cost, 0.25)}/${q(cost, 0.5)}/${q(cost, 0.75)}`, lost: v.filter((l) => l.lost).length, turns: mean(v.map((l) => l.turns)), arrive: mean(v.map((l) => l.hp0)), ways: Object.entries(ways).map(([w, x]) => `${w} ${x}`).join(" "), most: mean(v.map((l) => l.most)), dead: v.filter((l) => l.dead > 0).length, src: Object.entries(src).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([w, x]) => `${w} ${(x / v.length).toFixed(1)}`).join(", ") };
   }).sort((a, b) => a.k.split("|").slice(0, 2).join().localeCompare(b.k.split("|").slice(0, 2).join()) || a.cost - b.cost);
-  for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.dead > 0 ? `dead card in ${o.dead}  ` : ""}${o.ways}  ${o.src}`);
+  for (const o of out) console.log(`${o.k.padEnd(52)} n ${String(o.n).padStart(3)}  cost ${o.cost.toFixed(1).padStart(5)} (${o.q})  lost ${o.lost}  turns ${o.turns.toFixed(1)}  ${o.asked}  arrive ${o.arrive.toFixed(0)}  worst turn ${o.most.toFixed(0)}  ${o.dead > 0 ? `dead card in ${o.dead}  ` : ""}${o.ways}  ${o.src}`);
 } else if (mode === "first") {
   const lines = rest.flatMap((f) => readFileSync(f, "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as Line & { row: string; end?: string })).filter((l) => l.end === undefined);
   const by = new Map<string, Line[]>();
@@ -242,4 +268,4 @@ if (mode === "take") {
   console.log("| Fight | Act | Kind | Health before | Turns | Ends | Health now | Turns | Ends |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |");
   const cases = [...new Map([...before, ...after].map((l) => [id(l), l])).values()];
   for (const l of cases.sort((a, b) => cost(of(after, id(a))) - cost(of(after, id(b))))) console.log(`| ${id(l) === HOUSE ? "Ashworth House" : l.name} | ${l.act} | ${l.kind} | ${cell(before, id(l))} | ${cell(after, id(l))} |`);
-} else throw new Error("take, play, sum, first or page: see the head of this file");
+} else throw new Error("take, on, play, sum, first or page: see the head of this file");

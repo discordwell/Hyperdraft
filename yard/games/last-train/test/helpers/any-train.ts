@@ -137,7 +137,7 @@ const HOLDS: Readonly<Record<StandingName, (y: By) => Fields>> = {
   handBack: n(2), oweHealth: n(3), playCinders: n(4), cheaper: n(1), comesBack: ({ roll }) => ({ n: roll(2) }), laidTimes: n(3), alightTimes: n(4), burnLate: n(2), spareFires: n(2), morePasses: n(1), mirror: n(2), hitsMore: n(3), cowsCount: n(3), dragSlips: n(2),
   moreCars: (y) => ({ n: signed(y) }), boxcars: n(2), highballCost: ({ roll }) => ({ n: roll(3) }), fewerCinders: n(2), softCinders: ({ roll }) => ({ n: roll(3) }),
   moreDraw: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }), moreEnergy: (y) => ({ n: signed(y), ...may(y.roll, 3, () => ({ from: some(y.roll, 3) })) }),
-  lastStand: n(9), restUpgrades: n(1), pickMore: n(1), shelfMore: n(1), shopLess: n(30), noRest: bare, restAndWork: bare, knowsUnknown: bare,
+  lastStand: n(9), restUpgrades: n(1), pickMore: n(1), noRest: bare, restAndWork: bare, knowsUnknown: bare,
 };
 const HELD = Object.keys(HOLDS) as StandingName[];
 

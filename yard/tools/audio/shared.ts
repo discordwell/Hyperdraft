@@ -86,7 +86,8 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   relicWorn: "silent",
 };
 
-const PEAK = skin.audio.effectPeak;
+/** The sample peak the loudest sound of each bus is drawn at, dBFS. */
+const PEAK = { effects: -10, ui: -16 } as const;
 
 /** The first game's track `id` as a bed the shared build makes. */
 export function trackBed(id: TrackId): PinnedBed {
@@ -103,12 +104,12 @@ export function sharedTable(dir: string, track: TrackId, own: Readonly<Record<st
     sounds: Object.fromEntries(Object.entries(patches).map(([id, p]) => [id, { bus: "effects", variants: p.variants, level: p.level }])),
     beds: [trackBed(track)],
     targets: {
-      busPeak: { effects: PEAK, ui: skin.audio.uiPeak },
+      busPeak: PEAK,
       momentaryUnderPeak: MOMENTARY_UNDER_PEAK,
       bedLufs: { music: skin.audio.musicLufs, ambience: skin.audio.ambienceLufs },
       truePeak: skin.audio.truePeak,
     },
-    render: (id, variant) => renderPatch(id, patches[id]!, variant, PEAK),
+    render: (id, variant) => renderPatch(id, patches[id]!, variant, PEAK.effects),
     bedDir: join(dir, "built"),
     sourceDir: CACHE_DIR,
     sourceFile: sourceFileOf,
