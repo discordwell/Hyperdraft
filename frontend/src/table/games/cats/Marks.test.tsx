@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import { beatenBy } from './bets';
-import { comesTrue, marksIn, rowOf, withSigns, type Fared } from './Marks';
+import { comesTrue, marksIn, rowOf, rowsUnder, withSigns, type Fared } from './Marks';
 
 const met: Fared = { won: true, leads: true, place: 'couch', counts: false, by: false, hushed: false };
 
@@ -20,6 +20,19 @@ it('a row is never wider than its place, and no sign smaller than 24 pixels', ()
     const { size, over } = rowOf(marks, 38, wide);
     expect(size).toBeGreaterThanOrEqual(24);
     expect(size * 3 - over * 2).toBeLessThanOrEqual(wide + 0.01);
+  }
+});
+
+it('the rows of a full hand stand under their own cats, inside a phone and apart from each other', () => {
+  const [one, two, three] = ['{hushed}', '{rosette}{steal}', '{rosette}{off}{plate:+4}'];
+  for (const wide of [360, 390, 844]) for (const hand of [[three], [one, two, three, one, two, two], [three, two, two, two, two, three], [two, two, two, two, two, two, two], [three, three, three, three, three, three, three]]) {
+    const step = Math.min(78, wide / hand.length), middles = hand.map((_, i) => wide / 2 + (i - (hand.length - 1) / 2) * step), rows = rowsUnder(hand, middles, step, 30, [5, wide - 5]);
+    rows.forEach(({ x, w, size }, i) => {
+      expect(size).toBeGreaterThanOrEqual(24);
+      expect(x - w / 2).toBeGreaterThanOrEqual(i ? rows[i - 1].x + rows[i - 1].w / 2 + 6.9 : 4.9);
+      expect(x + w / 2).toBeLessThanOrEqual(wide - 4.9);
+      expect(Math.abs(x - middles[i]) + w / 2 - size / 2).toBeLessThan(step / 2); // a finger on its last sign is still on this cat
+    });
   }
 });
 

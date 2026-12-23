@@ -17,7 +17,7 @@ import { edgeAt, ringOf, seats, type Layout, type Seat } from './layout';
 import type { Mood } from './paint/cat';
 import type { PoseName } from './paint/poses';
 import rules from './rules.json';
-import { Marks, comesTrue } from './Marks';
+import { Marks, comesTrue, rowsUnder } from './Marks';
 import { Patch, Tag } from './Signs';
 import { PLACES, type CatCard, type CatsBoard, type Mark, type PlaceName, type Who } from './types';
 import { STALKS, stageOf, type Stage } from './wait';
@@ -45,6 +45,8 @@ export interface Spot extends Seat {
   idle?: boolean;
   /** In the hand: what its signs say would not come true now (`comesTrue`). */
   vain?: boolean;
+  /** In the hand: where its signs stand, from its middle, how wide and how high. */
+  row?: { x: number; w: number; size: number };
   /** In the hand: how it leans away from the one that is up, or into the place of the one that is gone; -1 to 1. */
   aside?: number;
   /** In the hand: which from the left; when a number that has changed is turned over, ms from now; and where the couch has changed it, how many cats are told so before it. */
@@ -122,14 +124,16 @@ export function useSpots(at: Layout, over: PlaceName | null, struck: boolean, aw
   const handU = at.hand.u * Math.min(1, (step / at.hand.step) * 1.12), base = at.hand.base - (at.hand.u - handU) * 110 * at.s;
   const answers = board.phase === 'answer' && trick?.by === 'foe' && !trick.answer, rivalHushes = hushes(answers && trick.lead ? find(trick.lead) : undefined);
   const goes = play.hold ? play.by === 'tap' ? -1 : hand.findIndex((c) => c.id === play.hold!.source) : -1, up = play.hold ? -1 : hand.findIndex((c) => c.id === play.raised);
+  const middle = (i: number) => at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step;
+  const rows = n ? rowsUnder(hand.map((c) => (c.ghost ? '' : find(c.id)?.says)), hand.map((_, i) => middle(i)), step, at.marks.hand, [5, at.W - 5]) : [];
   hand.forEach((c, i) => {
     const mark = c.ghost ? undefined : board.marks[c.id], card = find(c.id), lost = mark?.wins === false;
-    const x = at.hand.x + at.hand.w / 2 + (i - (n - 1) / 2) * step, y = base + (edgeAt(at.lap, x) - at.lap.y) * 0.3;
+    const x = middle(i), y = base + (edgeAt(at.lap, x) - at.lap.y) * 0.3;
     const raised = play.raised === c.id && !play.hold;
     out.push({
       id: c.id, ghost: c.ghost, card, where: 'hand', who: 'you', x, y, u: handU, flip: false,
       pose: lost && !raised ? 'loaf' : 'sit', mood: lost ? 'back' : 'up', z: raised || play.hold?.source === c.id ? Z.raised : Z.hand + i, mark, idle: answers && card?.breed !== 'fluffy', vain: answers && mark?.number !== undefined && inVain(card, mark, trick!.place, rivalHushes),
-      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, turns: hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
+      box: { x: x - step / 2, y: at.hand.y, w: step, h: at.hand.h }, tag: numberOf(mark, card, null), won: mark?.wins === true, nth: i, row: { ...rows[i], x: rows[i].x - x }, turns: hopMs(i, n, !!better) + HOP_UP + (better ? better.after : 0), couch: better ? n - 1 - i : undefined,
       aside: up >= 0 && i !== up ? 1 / (i - up) : goes >= 0 && i !== goes ? -0.6 / (i - goes) : 0,
     });
   });
@@ -318,7 +322,7 @@ export function Stander({ spot, at, bout, order, waits, stands, veiled }: { spot
       {where === 'hand' && !ghost && (
         <>
           {key && <span className="cats-dangle" aria-hidden><Cat k={key} pose="dangle" u={at.hand.u * s * 1.05} live={false} /><Tag r={at.tag} style={{ left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1] }}>{spot.tag ?? '?'}</Tag>{card?.breed && <Patch of={card.breed} size={at.tag * 1.5} style={{ position: 'absolute', left: 0, top: tagAt(key, 'dangle', at.hand.u * s * 1.05)[1], translate: '35% 20%' }} />}</span>}
-          <Marks className="cats-label" says={card?.says} high={at.marks.hand} wide={box.w - 2} told={spot.vain ? false : null} />
+          <Marks className="cats-label" says={card?.says} high={spot.row?.size ?? at.marks.hand} wide={spot.row?.w ?? box.w} told={spot.vain ? false : null} style={{ translate: `${spot.row?.x ?? 0}px 0` }} />
         </>
       )}
     </Thing>
