@@ -4,7 +4,7 @@
 // goes on beside it and lands when it gets there. State and motion only; how it looks is skin-works.ts's.
 
 import type { Beat, FigureId } from "../../../../packages/shell/src/game.ts";
-import { feltMs, holdOf } from "../blow.ts";
+import { feltMs, holdMs } from "../blow.ts";
 import { FIG } from "../shape.tsx";
 import type { Works } from "../works.ts";
 import { COMES, GATHERS, readDoing } from "../works.ts";
@@ -40,9 +40,9 @@ export type WorksNow = { readonly all: Work[]; made: number };
 export const newWorks = (): WorksNow => ({ all: [], made: 0 });
 
 /** How long each is still seen once it has landed, in seconds. */
-const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.42, boils: 0.6, quake: 0.7, ink: 0.9, vent: 0 };
+const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.42, boils: 0.6, quake: 0.7, ink: 0.9 };
 /** What each leaves on a body; hot water and ink leave no teeth. */
-const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null, vent: null };
+const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null };
 
 /** Where a thing of hers comes out of her: an arm from under her head, water and ink from her siphon. */
 export const armRoot = (M: Actor): Pt => ({ x: M.x + M.w * 0.1, y: M.y + M.h * 0.06 });
@@ -53,7 +53,7 @@ const RUN = { x: 300, y: 130 } as const;
 
 /** Where it goes in: at the front of whoever it is for, or from under. */
 function into(s: Scene, a: Actor, how: Works, from: Pt): Into {
-  if (how === "boils" || how === "quake" || how === "vent") return { x: a.x - a.w * 0.06, y: a.y + a.h * 0.26, dx: 0.12, dy: -0.99 };
+  if (how === "boils" || how === "quake") return { x: a.x - a.w * 0.06, y: a.y + a.h * 0.26, dx: 0.12, dy: -0.99 };
   const nose = s.fore(a.art).at;
   const off = how === "bites" ? { x: -a.f * nose.x * a.h * 0.7, y: (nose.y + 0.05) * a.h } : { x: -a.w * 0.24, y: a.h * 0.04 };
   const p = { x: a.x + off.x * Math.cos(a.rot) - off.y * Math.sin(a.rot), y: a.y + off.x * Math.sin(a.rot) + off.y * Math.cos(a.rot) };
@@ -102,10 +102,10 @@ function gets(s: Scene, w: Work, n: number, secs: number): void {
   const a = s.actor(w.to);
   w.n = n;
   w.landed = s.clock;
-  w.hold = secs * holdOf(n);
+  w.hold = (secs * holdMs(n)) / feltMs(n);
   if (a === undefined) return;
-  lands(s, a, undefined, w.into, n, secs, LEAVES[w.how]);
-  if (w.how === "boils" || w.how === "vent" || w.how === "jet") s.glows.push({ who: a.id, kind: "scald", at: s.clock });
+  lands(s, a, undefined, w.into, n, secs, undefined, LEAVES[w.how]);
+  if (w.how === "boils" || w.how === "jet") s.glows.push({ who: a.id, kind: "scald", at: s.clock });
 }
 
 /** The beats of it: `works`, as it sets out, and `meets`, as it takes what it takes. */
@@ -119,10 +119,8 @@ export function works(s: Scene, b: Extract<Beat, { readonly beat: "own" }>, secs
   const felt = secs > 0 ? secs : s.calm ? 0 : feltMs(n) / 1000;
   const w = s.works.all.find((x) => x.to === b.who && x.how === how && x.n === null);
   if (w === undefined) {
-    // Nothing of it was seen to come, or the food that burns brought it.
-    lands(s, a, undefined, into(s, a, how, s.m.food), n, felt, LEAVES[how]);
-    if (how === "vent" && !s.calm) s.glows.push({ who: a.id, kind: "scald", at: s.clock });
-    return;
+    // Nothing of it was seen to come.
+    return lands(s, a, undefined, into(s, a, how, s.m.food), n, felt, undefined, LEAVES[how]);
   }
   // The telling was hurried past it: it takes what it takes when it gets there.
   if (s.clock < w.at + w.comes - 0.05 && secs <= 0) w.n = n;

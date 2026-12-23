@@ -13,8 +13,9 @@ import { boardOf } from "../board/board.ts";
 import { measureOf } from "../board/measure.ts";
 import { Scene } from "../board/scene.ts";
 import { engine } from "../engine.tsx";
-import type { FallView, Model, PgState } from "../shape.tsx";
+import type { FallView, Model, PgState, Shape } from "../shape.tsx";
 import { FIG, mechOf } from "../shape.tsx";
+import { inkKey } from "../play.ts";
 import { layoutFor } from "../table.tsx";
 import { purseOf } from "../told.ts";
 import { NO_DRAFT } from "../turn.tsx";
@@ -24,14 +25,14 @@ import { DESK, modelOf, tell } from "./told.ts";
 type Setting = ConstructorParameters<typeof Water>[0];
 const MANA = { glow: 3, drift: 3, heat: 3, any: 0 };
 /** `card` of the hand played, at a foe where it takes one. */
-function played(g: Setting, card = 1, at: "hunter" | "kin" | null = null): Told {
+function played(g: Setting, card: number | ActionKey = 1, at: "hunter" | "kin" | null = null): Told {
   const water = new Water({ hunt: "a1-first-stragglers", kin: ["kin-squid-1", "kin-squid-1"], ...g });
   Object.assign(water.s.mana, MANA);
   return playedOn({ inner: water.state, draft: NO_DRAFT, spending: false }, card, at);
 }
-function playedOn(before: PgState, card: number, at: "hunter" | "kin" | null): Told {
+function playedOn(before: PgState, card: number | ActionKey, at: "hunter" | "kin" | null): Told {
   const { fall } = mechOf(engine.observe(before))!;
-  const key = `play:${card}${at === null ? "" : `:e${at === "kin" ? fall.kin[0]!.uid : fall.hunter!.uid}`}` as ActionKey;
+  const key = typeof card === "string" ? card : (`play:${card}${at === null ? "" : `:e${at === "kin" ? fall.kin[0]!.uid : fall.hunter!.uid}`}` as ActionKey);
   const r = engine.step(before, key);
   if (!r.ok) throw new Error(`${key}: ${r.reason}`);
   return { key, before, after: r.state };
@@ -43,7 +44,7 @@ function stood(t: Told): readonly Stood[] {
   const r = engine.step(t.before, t.key);
   if (!r.ok) throw new Error(t.key);
   const [m, before, obs] = [modelOf(t.before), engine.observe(t.before), engine.observe(r.state)];
-  const { cues: laid } = layoutReplay(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0 } }, "normal");
+  const { cues: laid } = layoutReplay<Shape>(engine.present(t.before), { shown: engine.shown(r.log, before, obs), panels: [] }, { engine, cues, obs, before, timing: { level: "lively", reach: () => 0 } }, "normal");
   const now = (view: Model["view"], event: GameEvent | null, at: number): Stood => {
     const at_ = { ...m, obs, shown: before, view, shell: { ...m.shell, replayKind: "own" as const } };
     return { event, at, board: boardOf(at_)!, purse: purseOf(at_, mechOf(before)!.fall) };
@@ -61,10 +62,11 @@ describe("a number", () => {
 
   // Regression (the film of 2026-12-23): the mark that a kin is Dazzled stood 1.1 s before the flash.
   it("and a mark on a foe come with what brings them", () => {
-    const all = stood(played({ hand: ["numb"] }, 1, "kin"));
+    const all = stood(played({ hand: ["nip"] }, inkKey([{ card: 1, colour: "glow" }])));
     const i = all.findIndex((x) => mech(x, "dazzle") || (x.event?.e === "status" && x.event.delta > 0));
+    const marked = (x: Stood): boolean => x.board.kin[0]!.dazzled || Object.entries(x.board.kin[0]!.foe.statuses).some(([k, n]) => k === "dazzled" && n > 0);
     expect(i).toBeGreaterThan(0);
-    for (const x of all.slice(0, i)) expect(x.board.kin[0]!.dazzled).toBe(false), expect(x.board.kin[0]!.foe.statuses["dazzled"] ?? 0).toBe(0);
+    for (const x of all.slice(0, i)) expect(marked(x)).toBe(false);
     expect(all.at(-1)!.board.kin[0]!.dazzled).toBe(true);
   });
 

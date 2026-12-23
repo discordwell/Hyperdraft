@@ -25,7 +25,7 @@ import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-
 import { paintBottomOver, paintBottomUnder, paintBottomWater, slidesOff, thins } from "./skin-bottom.ts";
 import { paintEndOver, paintEndUnder } from "./skin-end.ts";
 import { paintHeld } from "./skin-holdfast.ts";
-import { paintBlows, paintLimb } from "./skin-blows.ts";
+import { paintBlows, paintLimb, soreness } from "./skin-blows.ts";
 import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
 import { paintSparksOver, paintSparksUnder, paintSparksWater } from "./skin-sparks.ts";
 import { paintWorksOver, paintWorksUnder, worksFigures } from "./skin-works.ts";
@@ -61,6 +61,7 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     pale: Math.max(end?.pale ?? 0, a.end === null ? (a.flash > 0.04 ? 1 + 0.96 * clamp(a.flash) : 0) : 2 * flashOf(a.end, clock), 0.86 * clamp(a.dead), 0.72 * clamp(a.wan), a.side === "hers" && a.id !== FIG.hero ? 0.1 * Math.min(5, s.holes.get(a.id) ?? 0) : 0),
     glass: clamp(a.glass),
     dark: clamp(a.haunt),
+    ...(s.blows.marks.has(a.id) ? { sores: s.blows.marks.get(a.id)!.map((q) => ({ on: q.on, look: q.look, alpha: soreness(q, s.clock) })) } : {}),
     ...(end === null ? {} : { eye: true, ...(end.apart > 0 ? { apart: { k: end.apart, long: a.w, up: a.end!.goes === "up" } } : {}) }),
   };
 }
@@ -447,16 +448,16 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       if (hot && q.to !== undefined) {
         // It leaves its heat behind it.
         const d = Math.hypot(q.to.x - q.x, q.to.y - q.y) || 1;
-        const long = 74 * smooth(0, 0.25, t);
+        const long = 74 + 70 * t;
         const back = { x: ((q.to.x - q.x) / d) * long, y: ((q.to.y - q.y) / d) * long };
         const heat = g.createLinearGradient(q.x, q.y, q.x - back.x, q.y - back.y);
         heat.addColorStop(0, WATER.hot);
         heat.addColorStop(1, WATER.cooled);
         g.globalAlpha = 0.85;
         g.beginPath();
-        g.moveTo(q.x + (back.y / 74) * r * 0.8, q.y - (back.x / 74) * r * 0.8);
+        g.moveTo(q.x + (back.y / long) * r * 0.8, q.y - (back.x / long) * r * 0.8);
         g.lineTo(q.x - back.x, q.y - back.y);
-        g.lineTo(q.x - (back.y / 74) * r * 0.8, q.y + (back.x / 74) * r * 0.8);
+        g.lineTo(q.x - (back.y / long) * r * 0.8, q.y + (back.x / long) * r * 0.8);
         g.fillStyle = heat;
         g.fill();
         g.fillStyle = WATER.hot;
