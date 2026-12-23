@@ -37,11 +37,14 @@ const { values: o } = parseArgs({
   args: isMainThread ? process.argv.slice(2) : (workerData as { argv: string[] }).argv,
   options: {
     runs: { type: "string", default: "40" }, from: { type: "string", default: "0" }, bot: { type: "string", default: "greedy" }, tuning: { type: "string", default: "as-decided" }, regular: { type: "boolean", default: false },
-    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
+    threads: { type: "string", default: String(Math.max(1, cpus().length - 1)) }, with: { type: "string", multiple: true, default: [] }, foes: { type: "string", multiple: true, default: [] }, out: { type: "string" }, sign: { type: "string", default: "" }, read: { type: "string", multiple: true }, cards: { type: "boolean", default: false }, fights: { type: "boolean", default: false },
   },
 });
 
 const held = (s: GameState): string[] => deckCards(s.run).map((c) => `${c.card as string}${c.tier > 0 ? "+" : ""}`);
+
+/** The Devil's offers the player takes whenever they are made, whatever they are worth to it. */
+const signs = new Set(o.sign.split(",").map((k) => `road:${k}`));
 
 function playNth(game: Game, n: number): Row {
   const bot = makeBot(game, { bot: o.bot as "greedy" | "t2" });
@@ -61,7 +64,8 @@ function playNth(game: Game, n: number): Row {
       if (r.capped) break;
     } else {
       const obs = observe(game, s);
-      const { key } = bot.decide(obs, publicModel(game, s));
+      const signed = obs.legal.find((l) => l.action.t === "mech" && signs.has(l.action.payload));
+      const { key } = signed ?? bot.decide(obs, publicModel(game, s));
       const { action } = legalAction(game, s, key)!;
       const offered = obs.legal.flatMap((l) => (l.action.t === "takeCard" ? [l.action.card as string] : []));
       if (offered.length > 0) offers.push({ offered, taken: action.t === "takeCard" ? (action.card as string) : null });

@@ -7,6 +7,7 @@ import { FITTINGS } from "../content/fittings.ts";
 import type { CardKey, FightKey, FittingKey } from "../content/keys.ts";
 import { BERTH, CARD_KEYS, FITTING_KEYS, STARTER } from "../content/keys.ts";
 import { KINDS } from "../mechanics/train/cards.ts";
+import { CORES } from "./cores.ts";
 
 export type Build = { readonly deck: readonly (CardKey | `${CardKey}+`)[]; readonly flatcars: number; readonly fittings?: readonly FittingKey[]; readonly berth?: CardKey };
 /** A set's builds: a deck by hand, or one drawn for each seed (`drafted`). */
@@ -74,7 +75,21 @@ export const STRONG: Readonly<Record<string, { readonly deck: Build["deck"]; rea
 const paired = (deck: Build["deck"], berth: CardKey): BuildSet["builds"] =>
   Object.fromEntries([["none", { deck, flatcars: 7 }], ...FITTING_KEYS.flatMap((a, i) => FITTING_KEYS.slice(i).map((b): [string, Build] => [a === b ? a : `${a} ${b}`, { deck, flatcars: 7, fittings: a === b ? [a] : [a, b], ...([a, b].includes(BERTH) ? { berth } : {}) }]))]);
 
+/** The cards that multiply, or pay for a turn's worth at once, and the fittings that do most for any train. */
+const BURSTS: readonly CardKey[] = ["till_the_cows_come_home", "rolling_blaze", "loading_dock", "firebox_blast", "ram", "crankshaft", "iron_hide", "pressure_cooker", "stokers_pride", "runaway_boiler", "high_steaks", "blowdown", "raise_the_steaks", "udder_destruction", "stampede", "golden_calf", "yardmaster", "perpetual_mootion", "coupling_rod", "double_shift", "double_header", "trip_hammer", "overtime", "calving_season", "herd_instinct", "round_up", "cattle_car", "meltdown", "ashes_to_ashes"];
+const GOOD_FITTINGS: readonly FittingKey[] = ["company_time", "open_gate", "express_ticket", "straight_through_firebox", "salt_lick", "loose_screw", "brass_bell"];
+/** Each two of those cards, upgraded, and each of them with one of those fittings, added to a deck of no kind as an act holds it. */
+const bursts = (act: "act2" | "act3"): Record<string, Build> => {
+  const { deck, flatcars, fittings } = CORES.plain[act];
+  const two = BURSTS.flatMap((a, i) => BURSTS.slice(i + 1).map((b): [string, Build] => [`${a} ${b}`, { deck: [...deck, `${a}+`, `${b}+`], flatcars, fittings }]));
+  const fitted = BURSTS.flatMap((a) => GOOD_FITTINGS.map((f): [string, Build] => [`${a} ${f}`, { deck: [...deck, `${a}+`], flatcars, fittings: [...new Set([...fittings, f])] }]));
+  return Object.fromEntries([...two, ...fitted]);
+};
+
 export const SETS: Readonly<Record<string, BuildSet>> = {
+  // Which two end a boss by turn 3: `--cap 3 --top 20`.
+  "bursts-town": { fights: ["a2_town"], hp: 72, builds: bursts("act2") },
+  "bursts-devil": { fights: ["a3_devil"], hp: 72, builds: bursts("act3") },
   "pairs-heat": { fights: ["a2_town"], hp: 72, builds: paired(STRONG["heat"]!.deck, "steam_hammer") },
   "pairs-repeats": { fights: ["a2_town"], hp: 72, builds: paired(STRONG["repeats"]!.deck, "trip_hammer") },
   "pairs-wrecks": { fights: ["a2_town"], hp: 72, builds: paired(STRONG["wrecks"]!.deck, "powder_car") },
