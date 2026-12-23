@@ -48,7 +48,7 @@ import type { BeastSound } from "../audio/cues.ts";
 import { BOSS_SLAM, COMES_SOUND, slam, struck } from "../audio/cues.ts";
 import { bodyKind, slamOf } from "./skin/foe-bodies.ts";
 import { FIRST_NAMES } from "./skin/names.ts";
-import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
+import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, RUNS_OFF, RUNS_OFF_MS, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts";
 import type { LastDoor } from "./last-door.ts";
@@ -176,6 +176,20 @@ function fallsApart(uid: number, cue: EventCue, at: At): readonly Beat[] {
   return [
     { beat: "sound", sound: "spider.gone", rate: 1 + 0.09 * nth },
     { beat: "defeat", who: thingFigure(uid), how: "flee", weight: "medium", by: roomMove("goesOut", { waits: last ? ROOM_ACTS.goesOut.ms : GOING.next }) },
+  ];
+}
+
+/**
+ * A thing leaves the fight on its own feet (the Doorman's end): it runs out of the room, heard (skin/foe-acts.ts
+ * `RUNS_OFF`), the next one close behind it, and the room stands empty for a moment after the last.
+ */
+const FLIGHT = { next: 110, quiet: 180 } as const;
+function runsOut(uid: number, cue: EventCue, at: At): readonly Beat[] {
+  const { list, i } = placeOf(cue);
+  const last = !list.slice(i + 1).some((e) => e.e === "defeated" && e.how === "fled");
+  return [
+    { beat: "sound", sound: "thing.flees" },
+    { beat: "defeat", who: thingFigure(uid), how: "flee", weight: weightOf(thingFigure(uid), at), by: { pose: RUNS_OFF, ms: RUNS_OFF_MS, waits: last ? RUNS_OFF_MS + FLIGHT.quiet : FLIGHT.next } },
   ];
 }
 
@@ -1089,6 +1103,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
       // Ruth sits there until the page turns, with every spider gone or in its cell: she and her desk slid off to the right before the ending.
       if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [hold(GOING.quiet, at)];
+      if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id !== BOSSES_LATER.enemies.door) return runsOut(e.enemy as number, cue, at);
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":
