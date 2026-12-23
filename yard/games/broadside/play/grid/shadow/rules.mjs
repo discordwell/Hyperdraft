@@ -26,7 +26,7 @@ export const ROAD = {
     torpedo: [2, 'plain'], slow: [2, 'plain'], mine: [2, 'plain'], gun: [2, 'plain'], spread: [2, 'seldom'], long: [2, 'seldom'], close: [2, 'seldom'], layer: [2, 'seldom'], rerun: [2, 'seldom'],
   },
   drilled: DRILLED,
-  ships: { tug: 'tug', fighters: 'fighters', third: 'bombers' },
+  ships: Object.keys(CARDS).filter((id) => CARDS[id].ship), // what goes out and stays
   parts: { bunkers: 'small', catapult: 'small', magazine: 'small', crew: 'small', deck2: 'great', ram: 'great' },
   ways: ['bowTugs', 'telegraph'],
   lineups: ROADS.map(({ id, name, about }) => ({ id, name, about })),

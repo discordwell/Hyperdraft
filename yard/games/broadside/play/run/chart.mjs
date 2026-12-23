@@ -1,7 +1,7 @@
 // One seed, one chart. Lanes she can always go straight on in, and water to cross over by. What stands on it is dealt from the table and never rolled.
 // `node chart.mjs [seed]` draws the three charts of a run; `node chart.mjs passes [seeds]` counts what one way through them can meet.
 import { dice } from './dice.mjs'
-import { ACTS, ALONE, KINDS, RUNNING } from './table.mjs'
+import { ACTS, ALONE, BACK, KINDS, RUNNING } from './table.mjs'
 
 const range = (n) => Array.from({ length: n }, (_, i) => i)
 export const FIGHTS = ['fight', 'hard']
@@ -23,20 +23,26 @@ export function passes(chart) {
   const all = [...ways(chart)].map((way) => way.map((lane, row) => chart.rows[row][lane].kind)), kinds = [...new Set(chart.rows.flat().map((s) => s.kind))]
   return Object.fromEntries(kinds.map((kind) => { const n = all.map((way) => way.filter((k) => k === kind).length); return [kind, { least: Math.min(...n), mean: n.reduce((a, b) => a + b, 0) / n.length, most: Math.max(...n) }] }))
 }
-/** Whether the kinds may stand so: looked at stop by stop, from the last row back. */
-function stands(kinds, chart, road) {
-  const fights = kinds.map((r) => r.map(() => 0)) // how many fights run on from here at most
-  for (let r = kinds.length - 1; r >= 0; r--) {
+/** What stands on an act's stops, laid from its last row back, each row out of what is left and as the table allows it with those behind it; null where that comes to nothing. */
+function lay(cross, road, die) {
+  const kinds = [], fights = [], back = [], left = Object.entries(road.holds).flatMap(([kind, n]) => Array(n).fill(kind)), last = road.rows - 1 // how many fights run on from a stop at most, and how many stops it is to the next one that mends
+  const stands = (r) => {
     if (kinds[r].filter((k) => k === 'hard').length > 1 || (r + 1 < road.hardFrom && kinds[r].includes('hard'))) return false
-    for (const l of range(road.abreast)) {
-      const kind = kinds[r][l], after = r === kinds.length - 1 ? [] : on(chart, r, l), next = after.map((n) => kinds[r + 1][n])
-      if (RUNNING.never.includes(kind) && next.includes(kind)) return false
-      if (next.length && next.every((k) => k === 'hard')) return false
-      if (FIGHTS.includes(kind)) fights[r][l] = 1 + Math.max(0, ...after.map((n) => fights[r + 1][n]))
-      if (fights[r][l] > RUNNING.fights) return false
-    }
+    fights[r] = []; back[r] = []
+    return kinds[r].every((kind, l) => {
+      const after = r === last ? [] : on({ cross }, r, l), next = after.map((n) => kinds[r + 1][n])
+      fights[r][l] = FIGHTS.includes(kind) ? 1 + Math.max(0, ...after.map((n) => fights[r + 1][n])) : 0
+      back[r][l] = next.length ? 1 + Math.min(...after.map((n) => (BACK.at.includes(kinds[r + 1][n]) ? 0 : back[r + 1][n]))) : 0
+      return !(RUNNING.never.includes(kind) && next.includes(kind)) && !(next.length && next.every((k) => k === 'hard')) && fights[r][l] <= RUNNING.fights && back[r][l] <= BACK.within
+    })
   }
-  return true
+  for (let r = last; r >= 0; r--) {
+    if (r === last || (r === 0 && road.first)) { kinds[r] = r ? [...road.last] : Array(road.abreast).fill(road.first); if (stands(r)) continue; return null }
+    let tries = 20; do { die.shuffle(left).forEach((k, i) => { left[i] = k }); kinds[r] = left.slice(-road.abreast) } while (!stands(r) && --tries)
+    if (!tries) return null
+    left.length -= road.abreast
+  }
+  return kinds
 }
 /** The water between the rows: straight on always, and here and there one way across, so that hardly an order has only one answer (`ALONE`). */
 function crossings(R, die) {
@@ -52,13 +58,11 @@ function crossings(R, die) {
 }
 /** The chart of an act: { act, cross, rows: [[{ kind, trade }]] }. */
 export function chart(seed, act) {
-  const R = ACTS[act], die = dice(seed, R.id), rows = range(R.rows), free = rows.filter((r) => !(r === 0 && R.first) && r !== R.rows - 1)
-  const bag = Object.entries(R.holds).flatMap(([kind, n]) => Array(n).fill(kind))
+  const R = ACTS[act], die = dice(seed, R.id)
   for (;;) {
     const cross = crossings(R, die)
-    for (const _ of range(100)) { // the water holds for a hundred deals of what stands on it
-      const dealt = die.shuffle(bag), kinds = rows.map((r) => (free.includes(r) ? dealt.splice(0, R.abreast) : r === 0 ? Array(R.abreast).fill(R.first) : [...R.last]))
-      if (!stands(kinds, { cross, rows: kinds }, R)) continue
+    for (const _ of range(100)) { // the ways between them hold for a hundred deals of what stands on them
+      const kinds = lay(cross, R, die); if (!kinds) continue
       const whose = trades(kinds, cross, die); return { act, cross, rows: kinds.map((row, r) => row.map((kind, l) => (kind === 'fight' ? { kind, trade: whose[`${r}.${l}`] } : { kind }))) }
     }
   }
