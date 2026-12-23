@@ -19,12 +19,12 @@ type Arranged = {
 };
 const ALL: Readonly<Record<1 | 2 | 3, Arranged>> = {
   1: { free: 'back', works: 'back', back: 555, row: { y: 372, high: 60, lies: false } },
-  2: { free: 'under', works: 'under', back: 410, row: { y: 380, high: 60, lies: true } },
-  3: { free: 'under', works: 'back', back: 460, row: { y: 360, high: 60, lies: false } },
+  2: { free: 'under', works: 'under', back: 420, row: { y: 390, high: 60, lies: true } },
+  3: { free: 'under', works: 'back', back: 436, row: { y: 326, high: 60, lies: false } },
 };
 export const ARRANGED = ALL[HANDS];
-/** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back. Where the others rest in a row over her back it goes no farther than to the next of them (asked for so, 2026-12-23). `seat`: where it is when it rests; `room`: from there to the next; `over`: how high the hand is over her line. */
-export const slides = (seat: number, hand: number, over: number, room: number, u: number): number => { const far = over < 40 * u ? 74 * u : Math.max(30 * u, 0.42 * over), to = hand - Math.max(-far, Math.min(far, hand - seat)), most = ARRANGED.free === 'back' ? Math.max(0, room - 34 * u) : Infinity; return seat + Math.max(-most, Math.min(most, to - seat)); };
+/** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back. Where the others rest in a row over her back it comes up between two of them (asked for so, 2026-12-23). `seat`: where it is when it rests; `room`: from there to the next; `over`: how high the hand is over her line. */
+export const slides = (seat: number, hand: number, over: number, room: number, u: number): number => { const far = over < 40 * u ? 74 * u : Math.max(30 * u, 0.42 * over), to = hand - Math.max(-far, Math.min(far, hand - seat)); return ARRANGED.free === 'back' && Math.abs(to - seat) > 0.3 * room ? seat + (Math.round((to - seat) / room - 0.8) + 0.8) * room : to; };
 /** How long she is in a fight, on such a page. */
 export const LONG = 960; const PAGE = { w: 1440, h: 800, /** her middle */ x: 713 } as const;
 /** How many pixels of a window are one of those. */
