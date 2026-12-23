@@ -1,5 +1,5 @@
-// The story as it is told: one picture the size of the window, and its line or two on a printed plate at the left, where
-// the painter leaves the picture bare. The opening is told so, and what comes between the acts and at the end of a run.
+// The story as it is told: one picture the size of the window, and its line or two on a strip low over its foot. The opening
+// is told so, and what comes between the acts and at the end of a run.
 // Where a picture is not painted yet, whoever speaks stands on the ground it happens on, across from the words.
 
 import type { ReactNode, SyntheticEvent } from "react";
@@ -18,6 +18,9 @@ import { PLATES } from "./pictures.ts";
 
 /** How long a picture has been up before a press goes on from it, in ms. A stranger's second press on Start took the opening's first picture away before it was read; a key held down went through all four. */
 const STANDS_MS = 450;
+/** A picture to be looked at before a word is said: its words come after this long, and no press goes on before them. */
+const ALONE_MS = 1900;
+const ALONE: ReadonlySet<string> = new Set(["scene/open-4"]);
 
 type Who = PersonId | "her" | "soft" | "cast" | "loy-as-her";
 const FIGURE: Readonly<Partial<Record<Who, readonly [of: string, key: string]>>> = { her: ["her", "hero/idle"], soft: ["her", "hero/soft"], cast: ["cast", "cast/stand"] };
@@ -50,7 +53,7 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   const { box, picture, lines } = props;
   const plate = picture === null ? undefined : PLATES[picture];
   const { ground, figures } = plate !== undefined ? { ground: plate, figures: [] } : staged(picture ?? "", lines);
-  const u = unitOf(box);
+  const u = unitOf(box), alone = plate !== undefined && picture !== null && ALONE.has(picture);
   const said = lines.map(introLine);
   // Her own lines have no name over them, unless somebody else speaks beside her.
   const both = said.some((l) => l.by !== null);
@@ -59,13 +62,13 @@ function Told(props: { readonly box: Props["box"]; readonly picture: string | nu
   useEffect(() => { came.current = performance.now(); }, [picture, first === undefined ? "" : introLine(first).text]);
   const drop = (e: SyntheticEvent): void => { e.preventDefault(); e.stopPropagation(); };
   return (
-    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < STANDS_MS) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
-      {ground !== undefined && <img key={picture} className="m-ground" src={ground} alt="" draggable={false} />}
+    <div className="m-page m-told" onClickCapture={(e) => { if (performance.now() - came.current < (alone ? ALONE_MS : STANDS_MS)) drop(e); }} onKeyDownCapture={(e) => { if (e.repeat) drop(e); }} data-form={box.form} style={sized(box)}>
+      {ground !== undefined && <img key={picture} className="m-ground" data-of={plate === undefined ? undefined : (picture ?? undefined)} src={ground} alt="" draggable={false} />}
       <Figures of={figures} room={onPhone(box) ? { w: 366, h: box.size.h - 26 } : { w: box.size.w - 770 * u, h: box.size.h - 84 * u }} />
-      <div className="m-plate" data-region="scene">
-        {said.map((l, i) => (
+      <div key={alone ? "after" : "said"} className="m-plate" data-region="scene" data-low={plate === undefined ? undefined : ""} data-late={alone ? "" : undefined} style={alone ? { animationDelay: `${ALONE_MS - 400}ms` } : {}}>
+        <div>{said.map((l, i) => (
           <p key={i} data-words="story">{both && <b>{l.by ?? "You"}</b>}{l.text}</p>
-        ))}
+        ))}</div>
         <nav>{props.children}</nav>
       </div>
     </div>

@@ -57,7 +57,7 @@ export function Face(props: { readonly face: CardFace; readonly scale: number; r
   return (
     <span ref={name} className="m-face" style={{ width: FACE.w * scale, height: FACE.h * scale }}>
       <span style={{ width: w, height: h, transform: `scale(${(scale * FACE.w) / w})` }}>
-        <Card face={props.face} w={w} h={h} zone={props.zone} tips playable={props.playable} />
+        <Card face={props.face} w={w} h={h} zone={props.zone} tips playable={props.playable} textLeast={14} />
       </span>
     </span>
   );

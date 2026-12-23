@@ -27,8 +27,13 @@ function plate(kind: CardKind, rarity: keyof typeof RIBS, narrow = false): strin
   const k = KINDS[kind];
   const rib = rarity === "rare" ? INK.hornDark : rarity === "uncommon" ? INK.verdigris : INK.iron;
   const ribs = Array.from({ length: RIBS[rarity] }, (_, i) => `<path d="${edge(59.5 + i * 4.6)}" fill="none" stroke="${rib}" stroke-width="${rarity === "rare" ? 2.2 : 1.7}"/>`).join("");
-  return sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/>${narrow ? "" : `<g transform="translate(91.6 255) scale(.7)" opacity=".55">${DRAWN[k.glyph]!.svg.replaceAll("currentColor", k.lame === INK.horn ? INK.hornDark : k.lame)}</g>`}`);
+  const of = sheet(`<path d="${CARD_SHAPE}" fill="${INK.flake}"/>${ribs}<path d="M9 0H191L200 9V54C167 65 133 65 100 54C67 65 33 65 0 54V9Z" fill="${k.lame}"/>`);
+  return narrow ? of : `${foot(kind)}, ${of}`;
 }
+
+/** The mark of its kind at a card's foot: its side in shares of the card's width, and how far it stands from the edge, in px. The words' box ends over it (`.card-text`), so no text is ever fitted into it (tools/feet.mjs measures every card). */
+const FOOT = { side: 7.6, up: 9 } as const;
+const foot = (kind: CardKind): string => url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g opacity=".55">${DRAWN[KINDS[kind].glyph]!.svg.replaceAll("currentColor", KINDS[kind].lame === INK.horn ? INK.hornDark : KINDS[kind].lame)}</g></svg>`);
 
 const plates = (Object.keys(KINDS) as CardKind[]).flatMap((k) => (Object.keys(RIBS) as (keyof typeof RIBS)[]).map((r) => `.card[data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r)}; } .card[data-card-spine][data-card-kind="${k}"][data-rarity="${r}"]::after { background-image: ${plate(k, r, true)}; }`)).join("\n");
 
@@ -37,7 +42,8 @@ const CARD = `
 .card > svg:first-child { display: none; }
 .card::before, .card::after { content: ""; position: absolute; inset: 0; background-size: 100% 100%; pointer-events: none; }
 .card::before { z-index: -2; transform: translate(3.2%, 2.8%); background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.iron}" fill-opacity=".27"/>`)}; }
-.card::after { z-index: -1; }
+.card::after { z-index: -1; --side: ${FOOT.side}; --up: ${FOOT.up}; background-repeat: no-repeat; background-size: ${FOOT.side}% auto, 100% 100%; background-position: 50% calc(100% - ${FOOT.up}px), 0 0; }
+.card[data-card-spine]::after { background-size: 100% 100%; background-position: 0 0; }
 ${plates}
 .card[data-selected="true"] { outline: none; }
 .card[data-selected="true"]::before { background-image: ${sheet(`<path d="${CARD_SHAPE}" fill="${INK.sky}"/>`)}; }
@@ -61,7 +67,7 @@ ${plates}
 .card[data-card-spine] .card-window > svg, .card[data-card-spine] .card-window > [data-glyph] { top: 50px; width: 38px; height: 38px; filter: drop-shadow(4px 3px 0 ${INK.cast}); }
 .card[data-card-spine] .card-cost { color: ${INK.flake}; font-size: 28px !important; }
 .card[data-card-spine][data-card-kind="attack"] .card-cost { color: ${INK.iron}; }
-.card .card-text { padding: 0 5px 11px !important; line-height: 1.12; text-wrap: balance; }
+.card .card-text { padding: 0 5px !important; margin-bottom: calc(${FOOT.up - 5.5}px + ${(FOOT.side * 1.085).toFixed(1)}%); line-height: 1.12; text-wrap: balance; }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
 .kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
 `;

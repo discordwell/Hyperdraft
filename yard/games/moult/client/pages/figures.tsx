@@ -16,7 +16,7 @@ export function painted(of: string, key: string): readonly Stands[] {
 }
 
 /** How tall each of them is beside her, and how wide to their height. */
-const PEOPLE_ARE: Readonly<Partial<Record<PersonId, readonly [tall: number, wide: number]>>> = { loy: [0.98, 0.27], pask: [0.96, 0.52], cheale: [0.95, 0.51] };
+const PEOPLE_ARE: Readonly<Partial<Record<PersonId, readonly [tall: number, wide: number]>>> = { loy: [0.98, 0.27], pask: [0.96, 0.52], cheale: [0.95, 0.51], lugg: [0.97, 0.64], walkelin: [1.04, 0.42] };
 export function person(id: string): readonly Stands[] {
   const url = PLATES[`person/${id}`];
   const [tall, wide] = PEOPLE_ARE[id as PersonId] ?? [0.97, 0.5];

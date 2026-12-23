@@ -108,11 +108,23 @@ const TOLD = `
 .m-told nav button:hover { background: ${INK.horn}; color: ${INK.iron}; }
 .m-told nav button:focus-visible { outline: none; }
 .m-told nav button:focus-visible:not(:last-child) { outline: 3px solid ${INK.iron}; }
+.m-told .m-plate > div { display: grid; gap: calc(26 * var(--u)); }
+.m-told .m-plate[data-low] { left: calc(56 * var(--u)); bottom: calc(44 * var(--u)); width: auto; max-width: calc(1360 * var(--u)); min-height: 0; padding: calc(20 * var(--u)) calc(24 * var(--u)) calc(22 * var(--u)) calc(34 * var(--u)); flex-direction: row; align-items: center; gap: calc(40 * var(--u)); outline: none; }
+.m-told .m-plate[data-low] > div { max-width: calc(850 * var(--u)); gap: calc(8 * var(--u)); }
+.m-told .m-plate[data-low] p { font-size: max(15px, calc(28 * var(--u))); }
+.m-told .m-plate[data-low] nav { margin: 0; flex: none; gap: calc(16 * var(--u)); }
+.m-told .m-plate[data-low] nav > button:last-child { font-size: max(20px, calc(36 * var(--u))); }
+.m-told .m-plate[data-late] { animation: m-said .4s both; }
+@keyframes m-said { from { opacity: 0; } }
+.m-ground[data-of="scene/open-1"] { object-position: 50% 14%; }
+.m-ground[data-of="scene/open-4"] { object-position: 50% 6%; }
 .m-dots { display: flex; gap: 7px; }
 .m-dots i { width: 9px; height: 9px; border: 1.5px solid ${INK.iron}; }
 .m-dots i[data-on] { background: ${INK.iron}; }
 [data-form="phone"].m-told .m-plate { left: 16px; bottom: 16px; width: 54%; min-height: 0; padding: 18px 20px 12px; gap: 10px; }
-[data-form="phone"] .m-told nav button { min-height: 44px; }
+[data-form="phone"].m-told .m-plate[data-low] { left: 12px; right: 12px; bottom: 10px; width: auto; max-width: none; padding: 6px 8px 6px 16px; gap: 14px; }
+[data-form="phone"].m-told .m-plate[data-low] > div { flex: 1; max-width: none; }
+[data-form="phone"] .m-told nav button, [data-form="phone"].m-told nav button { min-height: 44px; }
 `;
 
 const MAP = `
