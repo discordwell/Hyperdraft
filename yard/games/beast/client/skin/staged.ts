@@ -782,4 +782,79 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     moths: [{ at: [0, -0.04, 0.1], tall: 0.78, turn: [0.28] }, { at: [-0.62, 0.12, -0.2], tall: 0.5, turn: [0.28] }, { at: [0.62, 0.12, -0.2], tall: 0.5, turn: [0.28] }],
     things: [{ name: "grin", at: [0, -0.03, 0.34], size: 0.56 }, { name: "grin", at: [-0.61, 0.12, -0.04], size: 0.36 }, { name: "grin", at: [0.61, 0.12, -0.04], size: 0.36 }],
   },
+  // It sleeps, and he fills it up.
+  nightmare_fuel: {
+    kind: "dread", eye: { from: [0, 0.05, 2], to: [0, 0.06, 0], sees: 35 }, middle: [0.5, 0.5],
+    things: [{ name: "pouring", at: [0.13, 0.42, 0.05], size: 0.95 }, { name: "funnel", at: [-0.18, 0.06, 0.05], size: 0.6 }],
+    moths: [{ at: [-0.18, -0.26, 0], tall: 0.6, turn: [0.28], sleeps: true }],
+  },
+  // Two frames of one film.
+  double_feature: {
+    kind: "dread", eye: { from: [0, 0, 2.3], to: [0, 0, 0], sees: 28, tips: 0.22 }, middle: [0.5, 0.5],
+    things: [{ name: "film", at: [0, 0, 0], size: 1 }],
+    him: { at: [-0.37, -0.03, 0.1], size: 0.56, stance: { yaw: 0, jaw: 1, near: [30, 40, 14], far: [-30, 40, 14], curl: 0.4 } },
+    moths: [{ at: [0.37, 0, 0.1], tall: 0.5, turn: [0.28], gasps: true, thrown: 0.6 }],
+  },
+  // From the side: he goes first, and nobody lets go.
+  conga_line: {
+    kind: "scare", tone: 2, eye: { from: [0, 0, 2.6], to: [0, 0, 0], sees: 26, tips: -0.06 }, middle: [0.5, 0.5], burst: [0.7, 0.4],
+    him: { at: [0.42, 0, 0], size: 0.9, turn: [1.15], stance: { stepNear: 1.1, stepFar: -0.4, near: [30, 40, 10], far: [-30, 30, 30], bow: -0.2, jaw: 1 } },
+    moths: [{ at: [-0.02, -0.02, 0.1], tall: 0.56, turn: [1.15], gasps: true }, { at: [-0.4, 0.06, 0.05], tall: 0.56, turn: [1.15], gasps: true, thrown: 0.4 }, { at: [-0.78, -0.02, 0], tall: 0.56, turn: [1.15], gasps: true }],
+  },
+  // There is always room for one more.
+  packed_house: {
+    kind: "bars", tone: 1, eye: { from: [0, 1.7, 1.25], to: [0, 0, 0.02], sees: 29 }, middle: [0.5, 0.5], floor: null,
+    things: [{ name: "tin", at: [0, 0, 0], size: 0.95 }],
+    moths: [-0.42, -0.14, 0.14, 0.42].map((x, k) => ({ at: [x * 1.1, 0.05, 0.1] as const, tall: 0.64, turn: [0.28, -1.0, 0] as const, sleeps: k === 1 })),
+  },
+  // They have never been so quick about anything: he at one end of it and it at the other.
+  help_me_out: {
+    kind: "bars", tone: 0, eye: { from: [0, 0, 2.7], to: [0, 0, 0], sees: 26 }, middle: [0.5, 0.5], floor: 0.86,
+    him: { at: [-0.52, -0.05, 0], size: 0.85, turn: [0.9], stance: { stepNear: 0.8, stepFar: -0.6, near: [26, 40, 30], far: [-20, 40, 36], jaw: 0.6 } },
+    things: [{ name: "bar", at: [0.08, 0.3, 0.2], size: 1.1, turn: [0, 0, Math.PI / 2] }],
+    moths: [{ at: [0.6, -0.02, 0.24], tall: 0.62, turn: [0.6] }],
+  },
+  // Nobody can say who is winning.
+  cage_match: {
+    kind: "block", eye: { from: [0, 0, 2.3], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5],
+    things: [{ name: "small_cage", at: [0, 0, 0], size: 0.8, turn: [0.12] }, { name: "fray", at: [0, 0, 0.08], size: 0.8 }],
+    marks: [["stars", 0.78, 0.26, 0.4]],
+  },
+  // It is still a cage.
+  deluxe_cage: {
+    kind: "bars", tone: 1, eye: { from: [0, 0, 2.3], to: [0, 0.03, 0], sees: 30 }, middle: [0.5, 0.5], floor: null,
+    things: [{ name: "gilt_cage", at: [0, 0, 0], size: 0.95 }],
+    moths: [{ at: [0, -0.1, 0], tall: 0.44, turn: [0.28] }],
+    marks: [["stars", 0.76, 0.26, 0.45]],
+  },
+  // All of it at once, and round a corner.
+  warehouse: {
+    kind: "scare", tone: 1, eye: { from: [0, 0.05, 2.9], to: [0, 0.24, 0], sees: 33 }, middle: [0.5, 0.5], burst: [0.55, 0.4],
+    him: { at: [-0.5, -0.06, 0], size: 0.8, turn: [1.2], stance: { stepNear: 1.1, stepFar: -1.1, bow: 0.4, near: [26, 16, 40], far: [-26, 16, 40], jaw: 0.8 } },
+    things: [{ name: "trolley", at: [0.18, 0.06, 0], size: 0.85 }],
+  },
+  // Cut through the ground: how deep it lies, and how deep that is.
+  bury_tape: {
+    kind: "desk", eye: { from: [0, 0, 2.5], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5],
+    him: { at: [-0.44, 0.4, 0], size: 0.62, turn: [0.7], stance: { bow: 0.4, near: [20, 0, 34], far: [-16, 10, 36], curl: 1.4 }, holds: { name: "shovel", size: 0.9, grip: "both" } },
+    things: [{ name: "soil", at: [0, -0.32, 0], size: 1 }, { name: "tape", at: [0.08, -0.38, 0.12], size: 0.95, turn: [0, 0, 0.3] }],
+  },
+  // On one foot, on a ball, and all three in the air.
+  triple_dog: {
+    kind: "crowd", eye: { from: [0, -0.1, 2.6], to: [0, 0.12, 0], sees: 34 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0, 0.14, 0], size: 0.7, stance: { yaw: 0, nod: -0.2, jaw: 0.6, near: [40, 20, 14], far: [-40, 20, 14], liftNear: 26, stepNear: 1 } },
+    things: [{ name: "ball", at: [0, -0.42, 0], size: 0.8 }, { name: "bone", at: [-0.46, 0.5, 0.1], size: 0.75, turn: [0, 0, 0.7] }, { name: "bone", at: [0, 0.76, 0.1], size: 0.75, turn: [0, 0, 0.1] }, { name: "bone", at: [0.46, 0.5, 0.1], size: 0.75, turn: [0, 0, -0.7] }],
+  },
+  // Down it goes, and he goes after it.
+  jumble_sale: {
+    kind: "gift", eye: { from: [0, 0.9, 2.5], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5],
+    him: { at: [-0.22, 0.22, 0.1], size: 0.72, turn: [0.9, 0, -0.5], stance: { near: [40, 44, 6], far: [-34, 40, 10], stepNear: 1.5, stepFar: 1.4, jaw: 1.1, bow: -0.2 } },
+    things: [{ name: "slide", at: [0, -0.1, 0], size: 1 }, { name: "teddy", at: [0.32, -0.02, 0.12], size: 0.7, turn: [0, 0, -0.9] }, { name: "parcel", at: [0.6, -0.2, 0.12], size: 0.7, turn: [0.2, 0, -0.4] }],
+  },
+  // Gone, and not down yet.
+  mic_drop: {
+    kind: "calm", eye: { from: [0, 0, 2], to: [0, 0, 0], sees: 31 }, middle: [0.5, 0.5],
+    things: [{ name: "let_go", at: [0.02, 0.24, 0], size: 0.95 }, { name: "mic", at: [0.06, -0.22, 0.1], size: 1.9, turn: [0.3, 0, 0.5] }],
+    marks: [["dash", 0.42, 0.68, 0.16, 1.5]],
+  },
 };

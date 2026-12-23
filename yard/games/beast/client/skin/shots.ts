@@ -77,37 +77,25 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
 
   // ---- for every loose thing: all of them do
-  conga_line: ["scare", { tone: 2, things: EVERY, marks: [["notes", 0.5, 0.2, 0.6]] }],
   dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
-  warehouse: ["scare", { tone: 1, at: 0.43, things: EVERY }],
 
   // ---- the ones that creep: a night with eyes in it
-  nightmare_fuel: ["dread", { marks: [["slime", 0.7, 0.6, 0.6]] }],
-  double_feature: ["dread", { turn: 0.5, marks: [["glow", 0.9, 0.76, 0.6]] }],
   // Under Observation: the thing behind one-way glass, his camera's red light over it.
 
   // ---- for the cage: it is in the picture
-  packed_house: ["bars", { tone: 1, things: HEADS }],
-  deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
-  help_me_out: ["bars"],
 
   // ---- hush: it is asleep
-  mic_drop: ["calm", { view: 0.88, face: [0.4, 0.56] }],
 
   // ---- for himself: it comes at him and he is behind something
   duck: ["block", { at: 0.8, view: 0.74, face: [0.36, 0.56], things: [[0.74, 0.24, 0.52]], marks: [["dash", 0.93, 0.26, 0.4]] }],
-  cage_match: ["block"],
 
   // ---- for the audience: a stage, and the crowd before him
-  triple_dog: ["crowd", { view: 0.9, face: [0.44, 0.54] }],
 
   // ---- given away
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
   // Down the Chute: an armful of odd things, and the Site's own chute to tip it into.
-  jumble_sale: ["gift", { things: [], face: [0.32, 0.36], view: 0.76, marks: [["chute", 0.76, 0.6, 0.8]] }],
 
   // ---- for the hand and the deck
-  bury_tape: ["desk", { turn: 0.6 }],
 };
 
 /** How a card's picture is taken, by its key in the pool; a card with no row yet is a scare. */

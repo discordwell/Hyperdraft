@@ -376,6 +376,71 @@ const BUILDS = {
     p.cord(paper, 8, [-38, 24, 0], [-66, 22, 4], [-70, -6, 6], [-60, -24, 4], [-37, -26, 0]); p.ball(red, 0, -4, 38, 17, 17, 5);
     for (let k = 0; k < 3; k++) { p.cord(plum, 7, [46, 24 - k * 15, -14], [44, 24 - k * 15, 18], [27, 23 - k * 15, 37]); p.ball(chalk, 26, 23 - k * 15, 37.4, 7.6); }
   },
+  /** His hand from above just after it has let go. */
+  let_go: (p) => {
+    p.ball(plum, 0, 20, 0, 24, 17, 15); p.ball(lilac, 0, 14, 8, 17, 12, 9);
+    for (const [x, tip, down] of [[-20, -38, -6], [-8, -14, -20], [8, 14, -20]] as const) { p.cord(plum, 7.4, [x, 16, 2], [(x + tip) / 2 * 1.15, 2, 8], [tip, down, 8]); p.ball(chalk, tip, down, 8, 8.2); }
+    p.cord(plum, 7.6, [20, 20, 2], [36, 14, 8], [42, 2, 10]); p.ball(chalk, 42, 2, 10, 8.4);
+    p.cord(plum, 16, [0, 30, -4], [-3, 62, -6], [-10, 150, -10]);
+    for (let k = 0; k < 9; k++) for (const side of [-1, 1]) p.tuft(k % 2 === 0 ? plum : 0x934387, side * 16 - 3, 44 + k * 9, -4, 7, 21, PI + side * -.5);
+  },
+  /** His hand with a can turned over in it, and the green that runs out. */
+  pouring: (p) => {
+    p.box(0x3f7f3a, 20, 6, 0, 62, 44, 26, .5); for (const a of [-1, 1]) p.box(0x2f6130, 20, 6, 12, 5, 50, 5, .5 + a * .9);
+    p.cord(ink, 5, [-6, -14, 0], [-22, -20, 0], [-32, -20, 0]); p.cord(0x7dff5a, 5, [-31, -20, 0], [-34, -32, 0], [-34, -64, 0]);
+    for (let k = 0; k < 3; k++) { p.cord(plum, 7, [46 + k * 2, 28 - k * 13, -10], [38 + k * 2, 26 - k * 13, 20], [16, 20 - k * 13, 21]); p.ball(chalk, 15, 20 - k * 13, 21, 7.4); }
+    p.ball(plum, 60, 18, 0, 20, 24, 18); p.cord(plum, 15, [66, 20, 0], [96, 34, -4], [180, 60, -8]);
+    for (let k = 0; k < 9; k++) for (const [up, turn] of [[14, -1], [-14, -2]] as const) p.tuft(k % 2 === 0 ? plum : 0x934387, 78 + k * 9, 26 + up + k * 3.2, 0, 7, 21, turn);
+  },
+  funnel: (p) => { p.shape(steel, new THREE.CylinderGeometry(40, 9, 34, 32, 1, true), 0, 0, 0); p.shape(night, new THREE.CylinderGeometry(39, 8, 33, 32, 1, true).scale(-1, 1, 1), 0, 0, 0); p.ring(steel, 0, 17, 0, 40, 3, PI / 2); p.shape(steel, new THREE.CylinderGeometry(9, 6, 26, 20), 0, -28, 0); },
+  /** A strip of film, two pictures of it lit. */
+  film: (p) => {
+    board(p, ink, 0, 0, -10, 520, 100, 3); for (let k = -3; k <= 2; k++) board(p, noon, k * 85 + 42.5, 0, -8, 76, 64, 2);
+    for (let k = -14; k <= 14; k++) for (const y of [-1, 1]) p.box(paper, k * 17, y * 41, -8, 8, 8, 3);
+  },
+  /** A tin with its lid rolled back. */
+  tin: (p) => {
+    const round = (grow: number, high: number): THREE.BufferGeometry => { const s = new THREE.Shape(), w = 92 + grow, h = 48 + grow, r = 34 + grow; s.moveTo(-w + r, -h); s.lineTo(w - r, -h); s.absarc(w - r, -h + r, r, -PI / 2, 0); s.lineTo(w, h - r); s.absarc(w - r, h - r, r, 0, PI / 2); s.lineTo(-w + r, h); s.absarc(-w + r, h - r, r, PI / 2, PI); s.lineTo(-w, -h + r); s.absarc(-w + r, -h + r, r, PI, PI * 1.5); const solid = new THREE.ExtrudeGeometry(s, { depth: high, bevelEnabled: false, curveSegments: 10 }).rotateX(-PI / 2); return solid.setIndex([...Array(solid.attributes["position"]!.count).keys()]); };
+    p.shape(steel, round(5, 26), 0, -26, 0); p.shape(gilt, round(0, 1), 0, 0, 0); p.shape(night, round(-4, 1), 0, .6, 0);
+    p.shape(steel, new THREE.CylinderGeometry(13, 13, 176, 24).rotateZ(PI / 2), 0, 12, -52); p.shape(red, new THREE.CylinderGeometry(13.4, 13.4, 120, 24).rotateZ(PI / 2), 0, 12, -52);
+    p.ring(steel, 104, 12, -52, 12, 3);
+  },
+  /** Two of them at it: all one can see is dust, a fist, a boot and a wing. */
+  fray: (p) => {
+    for (const [x, y, r] of [[0, 0, 34], [-28, 10, 22], [27, 12, 23], [-20, -20, 24], [22, -20, 24], [0, 26, 24], [-2, -30, 20]] as const) p.ball(paper, x, y, 0, r, r, r * .7);
+    for (const [x, y, a] of [[-10, 8, 0], [14, -8, 2]] as const) p.shape(sheet, new THREE.TorusGeometry(11, 1.8, 8, 24, 4.4).rotateZ(a), x, y, 27);
+    p.cord(plum, 10, [-26, 18, 4], [-46, 34, 16], [-54, 44, 24]); p.ball(red, -60, 52, 28, 17, 16, 15); p.ball(red, -46, 57, 32, 7, 8, 7); p.ring(paper, -50, 40, 22, 9, 4);
+    p.cord(teal, 12, [24, -24, 2], [44, -38, 14]); p.ball(plum, 56, -46, 24, 18, 11, 20); for (let k = -1; k <= 1; k++) p.ball(lilac, 58 + k * 9, -44, 42, 5);
+    for (const [x, y, a] of [[38, 36, -.7], [52, 24, -1.1]] as const) p.ball(0xeee96b, x + 6, y + 6, 6, 13, 24, 3, a); p.cord(navy, 2.4, [6, 40, 6], [12, 56, 8], [24, 64, 8]); p.cord(navy, 2.4, [-6, 40, 6], [-10, 58, 8], [-20, 66, 8]);
+  },
+  /** A cage of gold with a dome on it, a cushion, and a ring to hang it by. */
+  gilt_cage: (p) => {
+    for (let k = 0; k < 16; k++) { const a = k * PI / 8 + .1, x = Math.sin(a) * 46, z = Math.cos(a) * 46; p.cord(gilt, 1.9, [x, -46, z], [x, 0, z], [x, 18, z], [x * .8, 40, z * .8], [x * .4, 54, z * .4], [0, 59, 0]); }
+    for (const [y, r] of [[-46, 47], [-10, 46.4], [18, 46.4]] as const) p.ring(gilt, 0, y, 0, r, 2.8, PI / 2);
+    p.shape(gilt, new THREE.CylinderGeometry(50, 54, 9, 40), 0, -51, 0); p.ball(red, 0, -42, 0, 38, 8, 34); p.ball(gilt, 0, 60, 0, 6); p.ring(gilt, 0, 72, 0, 8, 2.4);
+    for (const x of [-1, 1]) p.ball(gilt, x * 45, -58, 20, 7);
+  },
+  /** A sack barrow with more on it than it can carry, and all of that leaning. */
+  trolley: (p) => {
+    const inks = [card, pool, flap, chalk, card, gilt, flap];
+    for (let k = 0; k < 7; k++) { const x = k * k * 1.5, a = -k * .045; p.box(inks[k]!, x, -52 + k * 27, 0, 52 - k * 2.4, 26, 40, a); p.box(paper, x, -52 + k * 27, 0, 8, 26.6, 40.8, a); }
+    p.box(navy, 0, -69, 0, 66, 6, 44); for (const x of [-1, 1]) p.shape(ink, new THREE.CylinderGeometry(10, 10, 8, 24).rotateX(PI / 2), x * 24, -76, 22);
+    p.cord(red, 3.4, [-32, -68, 16], [-36, -20, 16], [-46, 6, 16]);
+  },
+  /** The ground cut through, a hole in it. */
+  soil: (p) => {
+    for (const [x, wide] of [[-128, 200], [146, 200]] as const) { board(p, shade, x, -20, 0, wide, 120, 40); board(p, 0x4e8f3f, x, 43, 0, wide, 8, 44); for (let k = 0; k < 6; k++) p.ball(k % 2 === 0 ? card : steel, x - 80 + k * 31, -4 - (k * 37) % 60, 20, 6 + k % 3 * 2, 5, 4); }
+    board(p, shade, 9, -66, 0, 80, 28, 40); board(p, dark, 9, 0, -18, 78, 106, 2);
+  },
+  /** A cassette, face to us. */
+  tape: (p) => { p.box(ink, 0, 0, 0, 72, 44, 9); p.box(chalk, 0, 5, 3, 60, 24, 6); p.box(paper, 0, 3, 5, 40, 13, 5); for (const x of [-1, 1]) { p.ring(ink, x * 12, 3, 8, 4.6, 1.6); } p.box(slate, 0, -17, 3, 40, 8, 7); },
+  /** A ball one can stand on, a star on it. */
+  ball: (p) => { p.ball(pool, 0, 0, 0, 38); for (const a of [0, PI / 3, 2 * PI / 3]) p.shape(red, new THREE.TorusGeometry(38, 2.6, 8, 48).rotateY(a), 0, 0, 0); p.ball(gilt, 0, 37, 0, 10, 4, 10); },
+  /** A chute from up there to down here. */
+  slide: (p) => {
+    p.box(pool, 0, 0, 0, 330, 8, 56, -.5); for (const z of [-1, 1]) p.box(red, 0, 6, z * 28, 334, 18, 7, -.5);
+    for (const [x, high] of [[-86, 160], [30, 90]] as const) for (const z of [-1, 1]) post(p, gilt, x, -x * .546 - high / 2 - 4, z * 24, 4, high);
+  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
