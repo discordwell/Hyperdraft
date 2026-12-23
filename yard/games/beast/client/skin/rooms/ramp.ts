@@ -13,8 +13,8 @@ const { deep, light, signal } = ROOM_INKS.ramp;
 const HIGH = { x: -1000, y: 34 } as const, LOW = { x: 1560, y: FLOOR } as const, THICK = 62;
 const slope = (x: number): number => HIGH.y + ((x - HIGH.x) / (LOW.x - HIGH.x)) * (LOW.y - HIGH.y);
 /** The third place: its middle, half its width; the other two stand to the right of it. */
-const BAY = { x: -540, half: 236 } as const;
-const LAMP = { x: -540, y: 250 } as const;
+const BAY = { x: -596, half: 236 } as const;
+const LAMP = { x: -596, y: 250 } as const;
 
 function brick(b: Brush, pen: Pen, random: () => number): void {
   b.rect(-1920, 0, 3840, 1080, b.shade(0, FLOOR, "#5f7a63", "#6d8a6d", "#4a5f50"));
@@ -113,10 +113,10 @@ export const ramp: Room = {
     vec3 color = mix(gap, lino*(.78+.3*check), smoothstep(.2,1.2,min(edge.x,edge.y))) * (.1 + .16*near);
     float deepin = pos.y + 6.;
     for (int k = 0; k < 3; k++) {
-      float way = float(k), bend = -5.4 + (way-1.)*.5 + (.35+way*.42)*deepin*deepin*.22, worn = .55 - .12*way;
+      float way = float(k), bend = -5.96 + (way-1.)*.5 + (.35+way*.42)*deepin*deepin*.22, worn = .55 - .12*way;
       for (int side = 0; side < 2; side++) { float off = abs(pos.x - bend - (float(side)-.5)*1.5); color *= 1. - worn*(1.-smoothstep(.03,.12,off)); }
     }
-    float from = pos.x + 5.4; color += lamp * .2 * exp(-from*from*.1) * exp(-deepin*.55);
+    float from = pos.x + 5.96; color += lamp * .2 * exp(-from*from*.1) * exp(-deepin*.55);
     color += shine(pos, vec2(.012,.05)) * .13;
     return color * (.92+.16*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,

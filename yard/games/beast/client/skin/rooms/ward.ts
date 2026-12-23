@@ -9,9 +9,9 @@ import { dusk, placed } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.ward;
 
 /** The lit bed's middle, and how high a mattress is; the lamp over it; the beds that are empty. */
-const BED = { x: -372, top: 566, half: 236 } as const, LAMP = { x: -372, y: 116 } as const, EMPTY = [-1560, -960, 372, 964, 1560] as const;
+const BED = { x: -470, top: 566, half: 236 } as const, LAMP = { x: -470, y: 116 } as const, EMPTY = [-1700, -1100, 372, 964, 1560] as const;
 /** Where the last one sits, by the hip; his foot. */
-const HIP = -470, FOOT = { x: HIP + 338, y: BED.top - 30 } as const;
+const HIP = -568, FOOT = { x: HIP + 338, y: BED.top - 30 } as const;
 
 /** An iron bed from the side, its head at the left: rails, mattress, pillow. */
 function bed(b: Brush, x: number): void {
@@ -75,7 +75,7 @@ function wall(pen: Pen): void {
   b.rect(-1920, 72, 3840, 14, "#1a1222");
   b.rect(-1920, 75, 3840, 7, "#c8bcd4");
   for (const x of EMPTY) left(b, x);
-  for (const [x0, x1] of [[-1330, -1190], [-770, -650], [22, 136], [604, 730], [1206, 1320]] as const) curtain(b, x0, x1);
+  for (const [x0, x1] of [[-1450, -1320], [-880, -752], [22, 136], [604, 730], [1206, 1320]] as const) curtain(b, x0, x1);
   dusk(pen, "17 11 26", { x: LAMP.x, y: 390, w: 350, h: 380 }, { top: 0.5, low: 0.36, side: 0.16, most: 0.87 });
   // The lamp on its arm, and what it gives.
   b.shape(b.shade(LAMP.y, 640, `${light}66`, `${light}00`), [LAMP.x - 78, LAMP.y + 18], [LAMP.x + 78, LAMP.y + 18], [LAMP.x + 330, 640], [LAMP.x - 330, 640]);

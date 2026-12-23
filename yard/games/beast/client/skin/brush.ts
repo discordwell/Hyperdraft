@@ -49,7 +49,7 @@ export const ROOM_INKS = {
   control: { deep: "#1c0812", steel: "#a87a78", light: "#d4fff2", signal: "#7fe0d0" },
   ward: { deep: "#110b1a", steel: "#a690b4", light: "#fff4dc", signal: "#ffe0b8" },
   radio: { deep: "#170c0e", steel: "#a87a5c", light: "#fff0b0", signal: "#ffb04a" },
-  levers: { deep: "#07110f", steel: "#7fa394", light: "#f2fff0", signal: "#ffe8c0" },
+  levers: { deep: "#160a0c", steel: "#b08a78", light: "#fff2dc", signal: "#ffc890" },
   tank: { deep: "#0e091c", steel: "#7f72ac", light: "#f0ffb0", signal: "#b8f03a" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
   // The Offices' (2026-12-23), each with the act's violet night in it.

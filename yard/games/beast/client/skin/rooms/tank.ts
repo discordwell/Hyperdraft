@@ -9,7 +9,7 @@ import { dusk, placed } from "./strokes.ts";
 const { deep, light, signal } = ROOM_INKS.tank;
 
 /** The tank: its middle, half its width, where its side ends and its bowl does, and how it leans on the leg that gives. */
-const TANK = { x: 962, half: 300, side: 262, bowl: 352, lean: 0.035 } as const;
+const TANK = { x: 962, half: 300, side: 262, bowl: 352, lean: 0.035, down: 36 } as const;
 /** The split, down the side and into the bowl, by the tank's middle: its left edge and its right. */
 const LEFT = [[-14, -40], [-40, 24], [-22, 78], [-64, 140], [-46, 196], [-70, 246], [-34, 300], [-4, 338]] as const;
 const RIGHT = [[20, -40], [34, 30], [58, 92], [40, 150], [70, 204], [44, 258], [30, 306], [-4, 338]] as const;
@@ -23,12 +23,12 @@ function split(pen: Pen, wider: number): void {
 
 /** The legs and what braces them; the near one on the right is eaten through. */
 function legs(b: Brush, pen: Pen): void {
-  const y0 = 300, at = (s: number, y: number) => TANK.x + s * (196 + 70 * ((y - y0) / (FLOOR - y0)));
+  const y0 = 336, at = (s: number, y: number) => TANK.x + s * (196 + 70 * ((y - y0) / (FLOOR - y0)));
   pen.lineCap = "butt";
   for (const [color, width] of [["#100a1c", 13], ["#4e4470", 7]] as const) {
     pen.strokeStyle = color; pen.lineWidth = width;
     pen.beginPath();
-    pen.moveTo(at(-1, 360), 360); pen.lineTo(at(1, 560), 560); pen.moveTo(at(1, 360), 360); pen.lineTo(at(-1, 560), 560);
+    pen.moveTo(at(-1, 396), 396); pen.lineTo(at(1, 560), 560); pen.moveTo(at(1, 396), 396); pen.lineTo(at(-1, 560), 560);
     pen.moveTo(at(-1, 566), 566); pen.lineTo(at(1, 566), 566);
     pen.stroke();
   }
@@ -72,13 +72,13 @@ function spill(b: Brush, pen: Pen): void {
   for (const [color, grow] of [["#1c2c0a", 5], [signal, 0]] as const) {
     pen.fillStyle = color;
     pen.beginPath();
-    for (const [at, y, w, h] of [[-26, 318, 13, 118], [-6, 330, 18, 214], [20, 322, 11, 78], [40, 306, 9, 132]] as const) {
+    for (const [at, y, w, h] of [[-26, 354, 13, 112], [-6, 366, 18, 196], [20, 358, 11, 72], [40, 342, 9, 126]] as const) {
       pen.moveTo(x + at - w / 2 - grow, y); pen.lineTo(x + at + w / 2 + grow, y);
       pen.lineTo(x + at + w * 0.24 + grow, y + h - w); pen.arc(x + at, y + h - w * 0.5, w * 0.55 + grow, -0.6, Math.PI + 0.6); pen.closePath();
     }
     pen.fill();
   }
-  b.stroke("#f6ffd0", 4, [x - 9, 350], [x - 8, 470]);
+  b.stroke("#f6ffd0", 4, [x - 9, 386], [x - 8, 490]);
   // Where it comes down the ground has a hole, and is lit.
   b.glow(x, FLOOR - 10, 360, 190, `${signal}50`);
   b.oval(x + 4, FLOOR + 2, 128, 13, "#0c1406");
@@ -104,8 +104,8 @@ function wall(pen: Pen): void {
   for (let y = 578; y < FLOOR; y += 26) b.rect(-1920, y, 3840, 2, "#1c163080");
   for (let k = 0; k < 150; k++) b.rect(-1900 + random() * 3800, 554 + Math.floor(random() * 6) * 26, 3, 24, "#1c163080");
   legs(b, pen);
-  dusk(pen, "14 9 28", { x: TANK.x, y: 230, w: 470, h: 330 }, { top: 0.36, low: 0.46, side: 0.14, most: 0.86 });
-  placed(pen, TANK.x, 0, TANK.lean, 1, () => tank(b, pen));
+  dusk(pen, "14 9 28", { x: TANK.x, y: 266, w: 470, h: 330 }, { top: 0.36, low: 0.46, side: 0.14, most: 0.86 });
+  placed(pen, TANK.x, TANK.down, TANK.lean, 1, () => tank(b, pen));
   spill(b, pen);
 }
 
@@ -125,7 +125,7 @@ export const tank_yard: Room = {
   }`,
   lives({ patch, picture, soft }) {
     const drop = picture(24, 48, (pen) => { pen.fillStyle = signal; pen.beginPath(); pen.moveTo(12, 0); pen.bezierCurveTo(14, 20, 22, 26, 21, 36); pen.arc(12, 36, 9, 0, Math.PI); pen.bezierCurveTo(2, 26, 10, 20, 12, 0); pen.fill(); pen.fillStyle = "#f8ffdc"; pen.fillRect(8, 30, 4, 8); });
-    const drops = ([[-26, 436], [-6, 544], [40, 438]] as const).map(([dx, y], k) => ({ y, k, mesh: patch({ x: TANK.x + dx - 9, y, w: 18, h: 36 }, 2 + k * 0.1, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) }));
+    const drops = ([[-26, 464], [-6, 560], [40, 466]] as const).map(([dx, y], k) => ({ y, k, mesh: patch({ x: TANK.x + dx - 9, y, w: 18, h: 36 }, 2 + k * 0.1, new THREE.MeshBasicMaterial({ map: drop, transparent: true, depthWrite: false })) }));
     const glow = patch({ x: TANK.x - 330, y: -60, w: 660, h: 560 }, 1, new THREE.MeshBasicMaterial({ map: soft, color: signal, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     const steam = [0, 1].map((k) => ({ k, mesh: patch({ x: TANK.x - 90, y: FLOOR - 150, w: 180, h: 170 }, 3 + k * 0.1, new THREE.MeshBasicMaterial({ map: soft, color: "#b8d890", transparent: true, depthWrite: false })) }));
     return (time) => {

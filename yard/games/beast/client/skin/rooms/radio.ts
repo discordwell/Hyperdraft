@@ -63,7 +63,8 @@ function view(b: Brush, pen: Pen): void {
     for (const { x, w, foot, h, roof: up } of mine) { pen.moveTo(x - w * 0.07, foot - h); pen.lineTo(x + w * 0.18, foot - h - up); pen.lineTo(x + w * 0.82, foot - h - up); pen.lineTo(x + w * 1.07, foot - h); pen.closePath(); }
     pen.fill();
   }
-  lights(pen, TOWN.windows[0]!, 0, 0);
+  // Those nearest to the gate are up already: a page that keeps still shows a town that wakes, too.
+  for (const round of TOWN.windows.slice(0, 2)) lights(pen, round, 0, 0);
   pen.restore();
 }
 /** A round of windows, lit. */
@@ -137,9 +138,9 @@ export const radio_room: Room = {
     return color * (.94+.12*grit) * (1. - .6*smoothstep(-.6,2.,pos.y));
   }`,
   lives({ patch, picture, soft }) {
-    // The town, waking: four rounds of windows, one after another, and then it stays awake.
+    // The town, waking: three rounds of windows, one after another, and then it stays awake.
     const w = PANE.x1 - PANE.x0, h = PANE.sill - 200;
-    const rounds = TOWN.windows.slice(1).map((windows, k) => ({ at: 1.2 + k * 2.1, mesh: patch({ x: PANE.x0, y: 200, w, h }, 1 + k * 0.1, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, map: picture(w / 2, h / 2, (pen) => {
+    const rounds = TOWN.windows.slice(2).map((windows, k) => ({ at: 1.2 + k * 2.1, mesh: patch({ x: PANE.x0, y: 200, w, h }, 1 + k * 0.1, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, map: picture(w / 2, h / 2, (pen) => {
       pen.scale(0.5, 0.5);
       lights(pen, windows, PANE.x0, 200);
     }) })) }));
@@ -149,7 +150,7 @@ export const radio_room: Room = {
     const dial = patch({ x: SET - 260, y: PANE.sill - 300, w: 520, h: 250 }, 2.5, new THREE.MeshBasicMaterial({ map: soft, color: light, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     return (time) => {
       let awake = 0;
-      for (const { at, mesh } of rounds) { const on = Math.min(1, Math.max(0, (time - at) * 9)); mesh.material.opacity = on; awake += on / 4; }
+      for (const { at, mesh } of rounds) { const on = Math.min(1, Math.max(0, (time - at) * 9)); mesh.material.opacity = on; awake += on / 3; }
       glow.material.opacity = 0.05 + 0.07 * awake;
       const says = Math.max(0, Math.sin(time * 0.9)) * (0.6 * Math.abs(Math.sin(time * 6.1)) + 0.4 * Math.abs(Math.sin(time * 9.7 + 1)));
       needle.position.x = (SET - 90 + 190 * says) / 100;
