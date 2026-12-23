@@ -169,6 +169,8 @@ describe("a touch", () => {
     const presses = ["endTurn:3:s", "start", "undo", "intro-continue", "travel:1a", "settings", "takeCard:pilotfish", "stone:glow", "rules", ""].map((id) => does("press", on(id)));
     expect(presses).toEqual(["ui.end", "ui.start", "ui.undo", "ui.go", "ui.go", "ui.press", "ui.lift", "ui.lift", "ui.open", "ui.press"]);
     expect([does("lift", card), does("back", card), does("refused", card)]).toEqual(["ui.lift", "ui.back", "ui.refused"]);
+    // What costs too much is the great fish's to refuse: a card of his, a keepsake, the clean-out.
+    expect([does("refused", { kind: "card", id: "2001", zone: "shop" }), ...["keepsake:pumice", "removal"].map((id) => does("refused", { kind: "control", id }))]).toEqual(["ui.teeth", "ui.teeth", "ui.teeth"]);
   });
 
   test("that lets go of what she carries is heard by what comes of it alone", () => {
