@@ -52,3 +52,13 @@ it("counts a card that lies only by sending a laid one back as nothing left to l
   expect(nothingToLay(turn(no, { key: KEY.lay(1, 1) }))).toBe(false);
   expect(nothingToLay(null)).toBe(false);
 });
+
+// Found 2026-12-23: "Then press Work." stood over the lamp as it lit.
+it("is kept clear by the guide's words, as all else they name is on a fight's page", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.openBoards(LESSON_STEPS.indexOf("order"));
+  const page = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(Page, { box: desk.box })));
+  const clear = client.tutorial!.find((s) => s.id === "work")!.clear!;
+  expect(clear).toContain("[data-work-lamp]");
+  for (const [, name] of clear.matchAll(/\[(data-[a-z-]+)/g)) if (name !== "data-stage-line") expect(page, name).toContain(name);
+});

@@ -1051,7 +1051,7 @@ function Reward(props: Props) {
   return (
     <Page {...props} region="reward" body={{ isolation: "isolate", ...(places === null ? { paddingTop: PAD + (forged ? grid.grew : 0) } : { justifyContent: "flex-start", paddingTop: places.lead, paddingBottom: h - BAR - places.forge + 16 }), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
       {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
-      {kind === "opening" ? <Garden /> : <RewardRoom open={room} strikes={strikes} />}
+      {kind === "opening" ? <Garden /> : <RewardRoom place={placeOfAct(o?.inner.run.act ?? 1)} open={room} strikes={strikes} />}
       {kind === "fight" && <RoomOpens />}
       <Taken model={props.model} />
       {kind === "fight" && lead}
