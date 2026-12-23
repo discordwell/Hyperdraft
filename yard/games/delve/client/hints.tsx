@@ -18,12 +18,12 @@ import { STANDS, boardsAt } from "../../../packages/shell/src/app/Boards.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import type { Committed } from "../../../packages/shell/src/game.ts";
 import { drawn } from "../../../packages/shell/src/wiki/Tutorial.tsx";
-import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
+import type { Observation } from "../../../packages/core/src/index.ts";
 import { keepsakeId } from "../mechanics/course/keepsakes.ts";
 import { COURSE } from "../mechanics/types.ts";
 import type { DelveEvent, DelveObs, GuideId, Hint, HintId, Model, Shape } from "./shape.tsx";
 import { HINT_IDS } from "./shape.tsx";
-import { pageObs, raisesTo } from "./table.tsx";
+import { pageObs } from "./table.tsx";
 
 /** Each hint's words and where it points, by id (shape.tsx `GuideId`), in the order they show. */
 export const HINTS: Readonly<Record<GuideId, Omit<Hint, "id">>> = {
@@ -46,11 +46,6 @@ export function firstFightOf(o: Observation): boolean {
   const map = o.run.map;
   if (o.run.act !== 1 || map === undefined || map.at === null) return false;
   return map.stops.find((s) => s.id === map.at)?.row === 0;
-}
-
-/** The card of a hand whose words say how its raised faces are opened (`PEEK_LINE`): the first that has one, on the first turn of a run's first fight; null on any other. */
-export function peekToldBy(hand: readonly CardFaceView[], o: Observation): CardFaceView | null {
-  return firstFightOf(o) && o.screen.view === "encounter" && o.screen.turn <= 1 ? (hand.find(raisesTo) ?? null) : null;
 }
 
 /** Whether a card laid in the row lies on the seam's face (the course's last block). */

@@ -1968,12 +1968,6 @@ function nobodySaid(data: CourseCardData | null, counted: Counted | undefined): 
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
 /**
- * How a card's raised faces are opened (peek.tsx `Peekable`). Said once a run, as asked (2026-12-23): it ends the words of
- * the first card of the run's first hand that a tier up changes (hints.tsx `peekToldBy`). Until then every card said it everywhere.
- */
-export const PEEK_LINE = "Right-click it to see it raised.";
-
-/**
  * Whether a card has a next tier that changes it (core `CardFaceView.upgrade`: its words or its cost one tier up), so
  * its peek shows something and the forge can raise it. Regression (G2 r2, looker-first-timer F8): the Lampstone and the
  * Cairn said "Right-click it to see it raised." and their peek differed only by the tier's number, while the forge, which
@@ -1990,9 +1984,6 @@ export function raisesTo(c: Pick<CardFaceView, "upgrade">): boolean {
  * goes to bluesilver, and it became lake-iron; each page had counted one tier up by itself.
  */
 export const raisedTier = (c: Pick<CardFaceView, "card" | "tier">, o: Observation): number => raisesFrom(playedGame(o), c.card, c.tier)[0] ?? c.tier + 1;
-
-/** A card's words without the one that says how to open its raised faces: for what shows them already, and for more words before it. */
-export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LINE}`) ? line.slice(0, -PEEK_LINE.length - 1) : line === PEEK_LINE ? "" : line);
 
 /**
  * A card's face as the shell's frame draws it: its words at its tier (face-words.ts), its width, which is its only cost
