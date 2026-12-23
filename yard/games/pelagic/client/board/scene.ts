@@ -1965,13 +1965,14 @@ export class Scene {
       const g = { ...still(h.x, h.y), f: -1, dead: doomed ? 1 : 0, w: 8, z: 2 };
       const sway = (hz: number, by: number): number => (this.calm ? 0 : by * Math.sin(this.clock * hz + c.seed));
       if ((k.tapped && !past.hunt) || (spent && !doomed)) {
-        // Turned, it cannot block. One that will strike all the same is awake and bright and looks at her; only one that is
-        // done is dark, with its eyes shut (Pelagic's screen, 2026-12-22: a dark squid was read as out of it, and struck).
-        const strikes = !spent && !eaten && (k.does === "strike" || k.does === "hidden");
+        // Turned, it cannot block. One that will strike all the same, or is at the food before hers, is awake and bright and
+        // looks at her; only one that is done is dark, with its eyes shut (Pelagic's screen, 2026-12-22: a dark squid was read
+        // as out of it, and struck).
+        const wakes = !spent && !eaten && (k.does === "strike" || k.does === "hidden" || (k.does === "eat" && races(b.hunter)));
         g.rot = Math.PI / 2;
         g.lie = 1;
-        g.sleep = strikes ? 0 : 1;
-        g.tense = strikes ? 1 : 0;
+        g.sleep = wakes ? 0 : 1;
+        g.tense = wakes ? 1 : 0;
         g.s = strikers > 3 && k.does === "strike" ? 0.72 : 0.94;
         g.beside = atItsSide(b, k);
         g.dead = 0;
