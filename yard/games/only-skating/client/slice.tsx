@@ -26,6 +26,7 @@ import { DEBT, DEBT_EV, KINDS, LINE, LINE_EV } from "../mechanics/types.ts";
 import { bestOf, bestRead, leftOf, leftRead } from "./end.tsx";
 import { NEW_ROAD, hindsight, roadAfter, roadRead } from "./hindsight.ts";
 import { cardLanding, landedIn, landedOn } from "./playback.ts";
+import { risesFor } from "./bodies.ts";
 import type { Beaten, Draws, EndingKey, Fallen, Flung, Lifted, Local, Paid, PlacePaid, Said, SeamPicture, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { ART, FIG, foeOfFigure, placeOfFight, readHub } from "./shape.tsx";
 import { BOOT } from "./skin/below/names.ts";
@@ -116,7 +117,10 @@ export function saidAt(d: Pick<Delivered<GameEvent>, "cue" | "beats">, said: Sai
 export function fallenAt(d: Pick<Delivered<GameEvent>, "cue" | "beats" | "replay" | "at">, fallen: Fallen | null): Fallen | null {
   if (d.cue.t !== "event") return fallen;
   const e = d.cue.event;
-  if (e.e === "arrived" && d.beats.some((b) => b.beat === "arrive" && b.from === "floor")) return { uid: e.enemy as number, up: e.hp, replay: d.replay, at: d.at };
+  if (e.e === "arrived" && d.beats.some((b) => b.beat === "arrive" && b.from === "floor")) {
+    const mine = risesFor(e.def as string);
+    return { uid: e.enemy as number, up: e.hp, ...(mine === null ? {} : { ms: mine.ms }), replay: d.replay, at: d.at };
+  }
   if (e.e === "mech" && e.by === LINE && e.ev === FOE_EV.staysDown && e.about?.foe !== undefined) return { uid: e.about.foe as number, up: null, replay: d.replay, at: d.at };
   return fallen;
 }
