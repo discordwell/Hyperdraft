@@ -156,7 +156,7 @@ export const LOY: Table<LoyRule> = {
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   runs: {
-    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. A cast of yours, standing or lying, comes first." },
+    words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell. A cast of yours, standing or lying, comes first.", more: () => "No shell begins with less than a quarter of its health." },
     live: true,
     begins: comes,
     // A cast is the nearest, so near that the boathook comes the same turn: a small one left there each turn kept Loy from
@@ -186,7 +186,7 @@ export const LOY: Table<LoyRule> = {
   },
   // What she does, he does: the third of his turns is a moult and a Crusher.
   copies: {
-    words: { name: "Does what you do", says: (r) => `Loy plays the deck you began with, and climbs out as you do: 1 Might for every ${TUNING.per} Shell. Might counts ${r.times} times on the Crusher.` },
+    words: { name: "Does what you do", says: () => "Loy plays the deck you began with, and moults as you do.", more: (r) => `That is 1 Might for every ${TUNING.per} Shell. Might counts ${r.times} times on the Crusher.` },
     size: (a, r, move, n) => (move === r.on ? n + (r.times - 1) * a.e.statuses.grit + r.times * Math.floor(a.e.block / TUNING.per) : n),
   },
   // done: he has been hit this turn.

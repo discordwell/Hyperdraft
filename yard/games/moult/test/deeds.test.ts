@@ -1,6 +1,6 @@
 // What beasts of the later rooms do that is no blow in its turn, each set off by what a strong hand does on turns 1 and 2: the
 // Barber-Surgeon sews up whoever ends a turn in Shell, the Master Gunner fires as it falls, the Thumb-splitter's arm comes down at her
-// first card, the Headsman cuts whoever is hurt the worst. Of each: the rule, its sign, and that what the page says it costs is what it costs.
+// first card, the Headsman cuts whoever is hurt the worst, the Petitioner fastens on a thick shell. Of each: the rule, its sign, and that what the page says it costs is what it costs.
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
@@ -205,5 +205,31 @@ describe("Headsman", () => {
       const state = start(hp), { said, is } = cost(state, card(state, "cut", barber(state)));
       expect(said).toBe(is);
     }
+  });
+});
+
+describe("Petitioner", () => {
+  const start = (shell: number): GameState => facing("a3_petitions", ["cut", "cut", "plate"], shell);
+  /** What the Courser's run leaves of her in so much Shell, and no more than that. */
+  const ran = (shell: number): number => Math.max(0, 27 - shell);
+
+  it("fastens on her as she ends a turn in 25 Shell or more, and drinks at once, past it; its sign says so as soon as she wears it", () => {
+    const thin = start(24), thick = play(thin, "plate"), after = ended(thick), worn = enc(thick).player.block;
+    expect(worn).toBeGreaterThanOrEqual(25);
+    expect([shows(thin, "petitioner"), shows(thick, "petitioner"), shows(after, "petitioner")]).toEqual(["waves", "sucks", "sucks"]);
+    expect([thick.run.hp - after.run.hp - ran(worn), signs(thick, "petitioner").includes("deep"), signs(after, "petitioner").includes("fast"), signs(after, "petitioner").includes("deep")]).toEqual([12, true, true, false]);
+  });
+
+  it("leaves her alone in 24", () => {
+    const thin = start(24), after = ended(thin);
+    expect([thin.run.hp - after.run.hp - ran(24), shows(after, "petitioner"), signs(after, "petitioner").includes("deep")]).toEqual([0, "waves", true]);
+  });
+
+  it("alone with her it does not come of itself, and killed it is off her", () => {
+    const state = start(10); foe(state, "courser").hp = 1;
+    const alone = play(state, "cut", foe(state, "courser").uid);
+    expect([enc(alone).enemies.length, shows(ended(alone), "petitioner")]).toEqual([1, "waves"]);
+    const on = ended(play(start(24), "plate")); foe(on, "petitioner").hp = 1;
+    expect(enc(play(on, "cut", foe(on, "petitioner").uid)).enemies.map((e) => e.enemy as string)).toEqual(["courser"]);
   });
 });

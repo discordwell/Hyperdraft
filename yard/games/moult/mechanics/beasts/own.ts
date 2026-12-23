@@ -81,7 +81,7 @@ export const whole = (es: EncSim, id: string): Coming => ({ enemy: id as EnemyId
 /** A rule: its words, and what it answers. The first group changes nothing; the second may write `mine` and the fight. */
 export type RuleOf<R> = {
   /** Null for a rule that is told by another's words. */
-  readonly words: { readonly name: string; readonly says: (r: R) => string } | null;
+  readonly words: { readonly name: string; /** On the fight's page: two plain sentences at most (test/words.test.ts). */ readonly says: (r: R) => string; /** What is true of it as well, and is seen there as it happens: the wiki alone has it. */ readonly more?: (r: R) => string } | null;
   /** Its own count as it comes in. */
   readonly from?: (r: R) => number;
   /** Its move may turn into another in the middle of her turn. */
