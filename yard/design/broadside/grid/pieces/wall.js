@@ -78,7 +78,7 @@ function air(own) {
 
 /** the scene on the stage of the board: { at(t, up), frame(clock, t), leave() } */
 function stage({ R, cam, space, ship, her }) {
-  const L = ship.SEA, own = { ...night(), uWall: { value: new T.Vector4(-1e5, -1, 0, L) }, uOutline: { value: OUTLINE }, uSpot: { value: [0, 1, 2, 3].map(() => new T.Vector4()) }, uDust: { value: new T.Vector4() }, uWave: { value: 0 }, uSince: { value: 0 }, uStreet: { value: new T.Vector4() }, uFired: { value: new T.Vector4(0, WHEN.guns + FLY, WHEN.all - 0.35 + FLY, WHEN.all + 0.7 + FLY) } }
+  const L = ship.SEA ?? -20, own = { ...night(), uWall: { value: new T.Vector4(-1e5, -1, 0, L) }, uOutline: { value: OUTLINE }, uSpot: { value: [0, 1, 2, 3].map(() => new T.Vector4()) }, uDust: { value: new T.Vector4() }, uWave: { value: 0 }, uSince: { value: 0 }, uStreet: { value: new T.Vector4() }, uFired: { value: new T.Vector4(0, WHEN.guns + FLY, WHEN.all - 0.35 + FLY, WHEN.all + 0.7 + FLY) } }
   own.uPlanet.value.set(...PLANET, WIDE); own.uLight.value.set(...SUN, 1)
   const { scene, sun } = space, was = { fov: cam.fov, sun: sun.position.clone(), to: sun.target.position.clone(), box: { ...sun.shadow.camera }, ground: scene.background, seen: scene.children.map((o) => [o, o.visible]), at: { ...her.at0 }, auto: sun.shadow.autoUpdate }
   const mine = new Set(ship.stays?.() ?? []); for (const o of scene.children) if (o !== her && !o.isLight && o !== sun.target && !mine.has(o)) o.visible = false

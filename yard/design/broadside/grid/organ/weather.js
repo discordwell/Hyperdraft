@@ -74,7 +74,7 @@ export function weather({ phone = false } = {}) {
     /** one picture of her, dt seconds after the last. hush: how far the evening holds its breath */
     tick(p, dt, light, hush) {
       if (over && over.parent !== p.sway) p.sway.add(over)
-      for (const o of [steam, over]) if (o) o.visible = U.uClose.value < 1 // from close by the sheets are seen from the edge and the puffs are walls: they come while the eye rises
+      for (const o of [steam, over]) if (o) o.visible = U.uClose.value < 1 && !p.wall // from close by the sheets are seen from the edge and the puffs are walls: they come while the eye rises
       const every = 1.9, { x, z } = p.position; if (Math.hypot(x - was.x, z - was.y) > 60 + 150 * dt) last = null; was.set(x, z) // somebody took a move back: she never was where her steam stands
       if (steam && last !== p) { last = p; steam.a.aP.array.fill(-1e6); const m = mouths(p); m.forEach((q, i) => { for (let a = i * 0.7; a < 80; a += every * (1 + 0.15 * i)) breathe(p, q, t - a, THICK[i]) }); due = m.map(() => t + every * noise()) }
       if (!calm) t += dt; U.uAir1.value = t; U.uDrift.value.x = WIND[0] * t; U.uDrift.value.y = WIND[1] * t
