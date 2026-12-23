@@ -2,6 +2,7 @@
 // bench both put it up through this.
 
 import { CSS } from "./board.css.ts";
+import { touches } from "../move/answer.ts";
 import { bits } from "../steps/explain.ts";
 import type { Moment } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
@@ -88,10 +89,10 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
   let from = { x: 0, y: 0 };
   touch.addEventListener("pointerdown", (e) => { stage.finger = e.pointerType === "touch"; from = spot(e); if (e.button !== 0) return; touch.setPointerCapture(e.pointerId); stage.down(spot(e)); cursor(); });
   // What lies behind the card is not pointed at through it. A press goes through.
-  touch.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && over()) stage.leave(); else stage.move(spot(e)); cursor(); });
+  touch.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse" && over()) stage.leave(); else stage.move(spot(e)); cursor(); if (e.pointerType === "mouse") { const id = stage.meets; touches(id, true, () => { if (id !== null) o.say({ t: "over", id }); }); } });
   touch.addEventListener("pointerup", (e) => { if (e.button !== 0) return; stage.up(spot(e)); const far = Math.hypot(e.clientX - from.x, e.clientY - from.y) > 9; if (e.pointerType === "touch" && far) stage.leave(); cursor(); });
   touch.addEventListener("pointercancel", () => stage.cancel());
-  touch.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") stage.leave(); });
+  touch.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch") stage.leave(); touches(null, true, () => undefined); });
   touch.addEventListener("contextmenu", (e) => { e.preventDefault(); stage.other(spot(e)); });
   const key = (e: KeyboardEvent): void => {
     if (e.ctrlKey || e.metaKey || e.altKey || (e.target instanceof HTMLElement && ["INPUT", "SELECT", "TEXTAREA"].includes(e.target.tagName))) return;

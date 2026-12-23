@@ -111,7 +111,7 @@ for (const [name, list] of PLACES) {
 }
 const of = (who: People): readonly (readonly [Sound, string])[] => [[`comes.${who}`, "Comes alongside"], [`grip.${who}`, "A hand closes on it"], [`squeeze.${who}`, "Presses"], [`caught.${who}`, "Held fast"], [`hull.${who}`, "Breaks"]];
 const SOUNDS: readonly (readonly [string, readonly (readonly [Sound, string])[]])[] = [
-  ["Her hands", [["arm", "An arm goes out"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
+  ["Her hands", [["out", "A new one comes out"], ["arm", "An arm goes out"], ["more", "What it holds is more"], ["letGo", "Lets go"], ["tumble", "Throws"]]],
   ["Shields", [["through", "A hand goes slowly through"], ["stops", "Something fast stops"], ["burn", "Two of them rub"]]],
   ["Their weapons", [["ram.melk", "Ram, Melk"], ["ram.court", "Ram, Court"], ["hammer.melk", "Hammer, Melk"], ["hammer.bitaxi", "Hammer, Bitaxi"], ["hammer.court", "Hammer, Court"], ["saw.melk", "Saw, Melk"], ["saw.bitaxi", "Saw, Bitaxi"], ["press.melk", "Press, Melk"], ["press.court", "Press, Court"], ["guillotine.melk", "Guillotine, Melk"], ["guillotine.court", "Guillotine, Court"], ["weight.melk", "Weight, Melk"], ["weight.court", "Weight, Court"], ["lance.bitaxi", "Lance, Bitaxi"], ["lance.court", "Lance, Court"], ["drill.melk", "Drill, Melk"], ["drill.bitaxi", "Drill, Bitaxi"], ["blade.bitaxi", "Blade, Bitaxi"], ["blade.court", "Blade, Court"], ["shears.bitaxi", "Shears, Bitaxi"], ["creeps", "A missile creeps"], ["missile.melk", "Missile, Melk"], ["missile.bitaxi", "Missile, Bitaxi"]]],
   ["What they take with", [["hook", "Hook"], ["magnet", "Magnet"], ["scoop", "Scoop"], ["net", "Net"], ["noose", "Noose"]]],

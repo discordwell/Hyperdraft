@@ -207,6 +207,27 @@ export const FLESH = {
       thud(b, top + 0.24, 88, 42, 0.28, 0.6, out);
     },
   },
+  /** A new hand comes out of her: its tendon draws, and its joint goes home, short and dry. Several come one after the other. */
+  out: {
+    bus: "effects", takes: 3, ms: 480, level: -12,
+    draw: (b, take, out) => {
+      const home = 0.17;
+      stretch(b, 0, home, [[0, 180 + take * 16], [home, 390]], [[0, 40], [0.12, 160], [home, 50]], 0.34, out);
+      gust(b, [[0, 0], [home - 0.02, 0.32], [home, 0.12], [0.34, 0]], "bandpass", [[0, 280], [home, 760], [0.34, 340]], 1, out);
+      thud(b, home, 205 - take * 9, 98, 0.1, 0.9, out);
+      strike(b, home, 0.5, { freq: 330 + take * 27, ratios: BAR, ring: 0.07, secs: 0.12, hard: 0.45 }, out);
+      gust(b, [[home, 0], [home + 0.003, 0.7], [home + 0.03, 0]], "bandpass", [[home, 1700], [home + 0.03, 800]], 1.1, out);
+    },
+  },
+  /** What a hand holds is more than it was: something drops into it, and the hand takes the weight. */
+  more: {
+    bus: "effects", takes: 2, ms: 460, level: -10,
+    draw: (b, take, out) => {
+      thud(b, 0.004, 156, 84, 0.15, 0.9, out);
+      strike(b, 0.005, 0.55, { freq: 262 + take * 9, ratios: [1, 2.21, 3.68], ring: 0.16, secs: 0.28, hard: 0.34 }, out);
+      stretch(b, 0.05, 0.22, [[0, 230], [0.22, 190]], [[0, 90], [0.22, 12]], 0.28, out);
+    },
+  },
   /** And opens: skin comes away a finger at a time, and all that was tight lets go. */
   letGo: {
     bus: "effects", takes: 2, ms: 1400, level: -3,
