@@ -229,12 +229,12 @@ export const PEOPLE = {
   lucian: {
     tier: "plain", looks: "tongue",
     fight: rule({
-      n: {}, text: "The first ship you grab in a fight carries your name while that hand holds it: every other ship strikes it, not you.",
+      n: {}, text: "The first ship you grab in a fight carries your name that turn: every ship strikes it instead of you, itself too.",
       on: {
-        grab: (c, a, _n, id) => { if (c.foe(id) && c.noted("lucian", "named") === undefined) c.note("lucian", "named", `${a.id}:${id}`); },
+        grab: (c, _a, _n, id) => { if (c.foe(id) && c.noted("lucian", "named") === undefined) c.note("lucian", "named", `${c.s.turn}:${id}`); },
         blanks: (c, _a, _n, _rib, x, by) => {
-          const [hand, id = ""] = String(c.noted("lucian", "named") ?? "").split(":"), f = c.foe(id);
-          if (!f || by === id || !c.foe(by) || !c.holders(id).some((a) => a.id === hand)) return false;
+          const [turn, id = ""] = String(c.noted("lucian", "named") ?? "").split(":"), f = c.foe(id);
+          if (!f || turn !== `${c.s.turn}` || !c.foe(by)) return false;
           c.hurt(f, x, by);
           return true;
         },
@@ -340,15 +340,8 @@ export const PEOPLE = {
   norm: {
     tier: "plain", looks: "engine",
     fight: rule({
-      n: {}, text: "A ship hit by a throw is shoved into all the others: each loses as much.",
-      on: {
-        // `now.threw` tells what a ship lost by this throw from what it lost before.
-        anyHurt: (c, _a, _n, f, x, by) => { if (by !== "qnorm") c.note("norm", f.id, `${c.s.now.threw}:${x}`); },
-        threw: (c, _a, _n, t) => {
-          const [throws, x] = String(c.noted("norm", t.to) ?? "").split(":");
-          if (t.hit.includes(t.to) && throws === `${c.s.now.threw}`) for (const f of [...c.s.foes]) if (f.id !== t.id && !t.hit.includes(f.id)) c.hurt(f, Number(x), "qnorm");
-        },
-      },
+      n: {}, text: "A ship hit by a throw is shoved into your hands: each hand that holds it squeezes at once.",
+      on: { threw: (c, _a, _n, t) => { for (const id of t.hit) for (const a of c.holders(id)) c.squeeze(a); } },
     }),
   },
 
@@ -424,7 +417,7 @@ export const PEOPLE = {
         },
       },
       asks: {
-        text: "Never two turns running.",
+        text: "Not again on the very next turn.",
         on: {
           ends: (c) => {
             if (c.noted("ifeoma", "quiet") !== c.s.turn) return;
