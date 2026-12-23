@@ -281,7 +281,7 @@ export type SpotPay = { readonly for?: Kind } & (
   | { readonly pays: "card" | "rare" | "fixed" | "tip" }
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
-  | { readonly pays: "better"; readonly n: number; readonly of: number }
+  | { readonly pays: "better"; readonly n: number; readonly of: number; readonly kind?: Kind }
   | { readonly pays: "here"; readonly says: string }
 );
 

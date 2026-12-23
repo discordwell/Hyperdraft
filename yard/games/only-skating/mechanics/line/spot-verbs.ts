@@ -141,8 +141,7 @@ export function payOf(p: SpotPay): Paying {
     case "tip":
       return { worth: 10, words: "one more part to pick from at the next hard fight", short: "one more part to pick", gives: (_, s) => mark(s, "tip") };
     case "better":
-      // A Fix puts some six points on a trick.
-      return { worth: 8 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
+      return { worth: 5 * p.n, words: `${p.n} more points on that trick, for good`, gives: (es, s) => betters(es, s, p.of, p.n) };
     case "here":
       return { worth: 0, words: p.says };
   }

@@ -171,7 +171,7 @@ describe("One for the Wall", () => {
     const after = endTurn(game, hung, `land:${him}`);
     expect(lineIn(game, after.state).notches[card]).toBe(30);
     expect(trickNow(after.state)!.state).toBe("done");
-    expect(JSON.stringify(after.events), "and it is seen to go to the deck").toContain(`"pays":[{"pays":"better","n":30,"of":${card},"for":"spin"}]`);
+    expect(JSON.stringify(after.events), "and it is seen to go to the deck").toContain(`"pays":[{"pays":"better","n":30,"of":${card},"kind":"spin"}]`);
   });
   it("is his own doing: he frames the best trick of a line she rides", () => {
     const rode = endTurn(game, tricksFor(S, [[90, "spin"], [10, "grind"], [9, "grind"], [8, "grind"]]), "ride").state;
