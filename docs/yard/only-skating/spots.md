@@ -633,8 +633,8 @@ in the drain says nothing about them:
   left, and nobody else is coming. *A grind deck* has 119, so 59 each. The first man down, or the second one never.
 - **Clears on turn 1:** 216, and the next one walks in. 288 on the pots is the whole kitchen in one.
 - **Played:** 2 health for it, 4 without. It is the cheaper road, for whoever sees it.
-- **Rows** (eight boards): 12 without, 11 with; 3.8 turns and then 2.3. He lands on the pots in every one: it is the
-  cheaper road for him too.
+- **Rows:** 8 without, 7 with; 3.1 turns and then 2.0. He lands on the pots in every one: it is the cheaper road for
+  him too.
 
 ### 13. Acquired (`a2-rubble`, stairs)
 > **Leave a Crawler up and it eats a step. Six gone: the fight is over.**
@@ -670,7 +670,7 @@ in the drain says nothing about them:
   Five-O left out. *A grind deck* has 287, or 116. A weak deck has 85, and looks for 5.
 - **Clears on turn 1:** 216, and then 144 more. Or 118, with two of these still up, and nobody.
 - **Counted:** by itself 6 times in 100, can 70, for half the landing. **Played:** 9 health for it, 2 without.
-- **Rows** (eight boards): 19 without and one lost, 16 with and none. Over in five of eight.
+- **Rows:** 11 without, 12 with; 3.3 turns and then 2.4. Over in ten of twelve, mostly on turn 1.
 
 ## Act 3
 
