@@ -322,7 +322,7 @@ export function gunsOf(s) {
   const brings = s.bays.map((c, b) => count(s, b)), full = [fullSide(s, 0), fullSide(s, 3)]
   say({ t: 'brings', n: brings.slice(), full: { port: full[0], starboard: full[1] } }); return { brings, full }
 }
-/** Under Hold Fire each loaded gun takes out one torpedo or flight that strikes at its side, the nearest gun first, and stays loaded. b: the bay it would strike. The bay of the gun that does it, -1 for none; it does it once a turn.
+/** Under Hold Fire each loaded gun stops one torpedo or small ship that strikes at its side, the nearest gun first, and stays loaded: a torpedo is gone, a ship takes what the gun brings and does not strike. b: the bay it would strike. The bay of the gun that does it, -1 for none; it does it once a turn.
  *  (The lead, 2026-12-23: "Hold Fire does something at once". A bigger Fire next turn alone was laid in 2 of 100 turns.) */
 export function parry(s, b) {
   if (!s.aim || b < 0) return -1

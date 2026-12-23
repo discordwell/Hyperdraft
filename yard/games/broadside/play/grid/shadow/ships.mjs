@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, course, farOf, free, gone, grid, her, hitHer, inMass, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
+import { B, D, IN, ROWS, RULES, W, bayAt, bayHit, berth, blocked, breaks, cell, count, course, farOf, free, gone, grid, her, hitHer, inMass, inRubble, lying, parries, parry, reach, say, smallOf, struck, sunk, under, wake, wreck } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -178,14 +178,14 @@ const flight = (p) => !!CARDS[p.card].fly
 /** Small ships of both sides work, from the same board: first it is looked at what everybody does, then it is done. i: the how manieth time this turn. */
 export function fights(s, i) {
   const both = (fn) => { const at = (c) => (what) => (c ? them(s, what) : what(s)); return [...fn(s).map((q) => [at(0), q]), ...them(s, () => fn(s)).map((q) => [at(1), q])] }, doIt = (list) => { for (const [there, q] of list) there(q) }
-  const mine = () => s.ships.filter(works(s, i)), all = () => s.ships
+  const halted = new Set(), mine = () => s.ships.filter((p) => works(s, i)(p) && !halted.has(p.id)), all = () => s.ships // halted: a gun was faster
   // torpedoes and flights are taken out
   doIt(both(() => {
     const out = [], cut = new Set(), take = (p, q, how) => { cut.add(q.id); out.push(() => { const torp = s.torps.includes(q); if (!torp && !s.him.ships.includes(q)) return; say({ t: 'work', id: sid(p), to: sid(q), n: 1, how }); if (torp) sunk(s, q); else them(s, () => { say({ t: 'hit', by: sid(p), to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.card, his: 1 }); lose(s, q, 'destroyed') }) }) }
     for (const p of mine()) { if (p.prey !== null) { const q = s.torps.find((t) => t.id === p.prey); p.prey = null; if (q) { take(p, q, 'clear'); continue } } const m = CARDS[p.card].clears && mark(s, p); if (m?.q && flight(m.q)) take(p, m.q, 'clear') }
-    for (const q of s.aim ? s.him.ships.filter((r) => flight(r) && !cut.has(r.id) && works(s.him, i)(r) && CARDS[r.card].hits && !(CARDS[r.card].loads && r.load <= 0)) : []) { // his flights at a side of hers, under Hold Fire
-      const m = them(s, () => mark(s, q)); const c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at) : -1; if (c < 0) continue
-      cut.add(q.id); out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); them(s, () => { say({ t: 'hit', by: 'gun', to: sid(q), dmg: q.hull, stopped: 0, cell: [q.x, q.y], lost: true, card: q.card, his: 1 }); lose(s, q, 'destroyed') }) })
+    for (const q of s.aim ? s.him.ships.filter((r) => !cut.has(r.id) && works(s.him, i)(r) && them(s, () => busy(s, r))) : []) { // who strikes at a side of hers, under Hold Fire
+      const m = them(s, () => mark(s, q)), c = m?.id === 'him' && typeof m.at === 'number' ? parry(s, m.at) : -1; if (c < 0) continue
+      cut.add(q.id); halted.add(q.id); const n = count(s, c); out.push(() => { if (!s.him.ships.includes(q)) return; parries(s, c, [q.x, q.y]); them(s, () => hurt(s, q, n, 'gun')) })
     }
     for (const q of [...preyOf(s), ...s.him.ships.filter((r) => flight(r))]) { const p = !cut.has(q.id) && guards(s, q.x, q.y); if (p) { p.guard--; take(p, q, 'guard') } }
     return out
