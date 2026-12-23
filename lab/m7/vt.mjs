@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 export async function film(page, { ms = 1200, step = 40, name, dir = './shots', clip, act, each }) {
   const out = `${dir}/${name}`; mkdirSync(out, { recursive: true });
   await page.clock.pauseAt(await page.evaluate(() => Date.now() + 5000));
+  await page.evaluate(() => Object.defineProperty(Animation.prototype, 'startTime', { set() {}, get() { return null; } })); // `fromNow`: the clock here is not the browser's
   const stand = () => page.evaluate(async () => {
     const now = performance.now(), at = (window.__at ??= new WeakMap());
     for (const a of document.getAnimations()) {

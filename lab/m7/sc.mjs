@@ -64,6 +64,7 @@ SCENES.calm6 = { lay: { ...SCENES.mob6.lay, active: 'you' }, film: ['btn', '^To 
 SCENES.att6 = { lay: { ...SCENES.mob6.lay, active: 'you' }, before: [['btn', '^All attack']], film: ['btn', '^Attack'] };
 SCENES.att12 = { lay: { ...SCENES.mob.lay, active: 'you' }, before: [['btn', '^All attack']], film: ['btn', '^Attack'] };
 SCENES.blk = { ...SCENES.mob, before: [['btn', '^zz'], ['drag', 'Marang River Regent', 'Sunspine Lynx'], ['drag', 'Badgermole Cub', 'Hexing Squelcher'], ['drag', 'Llanowar Elves', 'Hexing Squelcher']], film: ['btn', '^Block'] };
+SCENES.otter = { lay: { you: { hand: ["Stormchaser's Talent", 'Island'], board: [...N(4, 'Island'), 'Llanowar Elves'], library: N(12, 'Island') }, foe: { hand: ['Swamp'], library: N(12, 'Mountain'), board: ['Hired Claw', ...N(4, 'Mountain')] }, decks: [SI, RE] }, film: ['drag', "Stormchaser's Talent", [864, 560]] };
 SCENES.rev = { lay: { you: { hand: ['Mountain'], board: [...N(4, 'Mountain'), 'Hired Claw', 'Sunspine Lynx'], library: N(12, 'Mountain') }, foe: { hand: ['Jeskai Revelation'], library: N(12, 'Island'), board: [...N(3, 'Island'), ...N(3, 'Plains'), ...N(3, 'Mountain')] }, wants: ['Jeskai Revelation>your Sunspine Lynx and you$'], decks: [RE, JE] }, film: ['btn', '^End turn'], then: [[4500, ['press', '^Let it']]] };
 const FOES = ['Deep-Cavern Bat', 'Badgermole Cub', 'Sentinel of the Nameless City'];
 Object.assign(SCENES, {
@@ -73,3 +74,16 @@ Object.assign(SCENES, {
 });
 import { SCENES as OLD } from './scenes.mjs';
 for (const [name, s] of Object.entries(OLD)) if (s.lay && !SCENES[name]) SCENES[name] = { lay: { ...s.lay, all: s.lay.all ?? s.all }, film: s.move && !s.move.startsWith('^') ? ['drag', s.move.split('@')[0], [+(s.move.split('@')[1] || 900), +(s.move.split('@')[2] || 560)]] : ['btn', s.move ?? '^Attack|^All attack'], then: (s.then ?? []).map(([w, b]) => [w, ['btn', b]]) };
+const SD = (mine, theirs, hand, more) => S(mine, theirs, hand, { colours: 'BR', their_lands: 6, ...more });
+Object.assign(SCENES, {
+  rean: { d: SD(['Attended Knight'], ["Healer's Hawk"], ['Reanimate', 'Swamp'], { grave: ['Grave Titan'], their_grave: ['Vorstclaw'] }), film: ['drag', 'Reanimate', 'Grave Titan'] },
+  reant: { d: SD(['Attended Knight'], ["Healer's Hawk", 'Swamp'], ['Swamp'], { grave: ['Doom Blade'], their_grave: ['Grave Titan'], their_hand: ['Reanimate'] }), decks: ['WB', 'BR'], film: ['btn', '^End turn'] },
+  tokt: { d: SD(['Attended Knight'], ["Healer's Hawk", 'Plains', 'Plains', 'Plains'], ['Swamp'], { their_hand: ['Cloudgoat Ranger'] }), decks: ['WB', 'WR'], film: ['btn', '^End turn'] },
+  tok: { d: SD(["Healer's Hawk"], ['Reflector Mage'], ['Grave Titan', 'Swamp']), film: ['drag', 'Grave Titan', 'place:home'] },
+  casc: { d: SD(["Healer's Hawk"], ['Reflector Mage'], ['Bloodbraid Elf', 'Swamp'], { colours: 'RG', library: ['Forest', 'Blade Splicer', 'Young Pyromancer'] }), film: ['drag', 'Bloodbraid Elf', 'place:home'] },
+  cascs: { d: SD(["Healer's Hawk"], ['Reflector Mage'], ['Bloodbraid Elf', 'Swamp'], { colours: 'RG', library: ['Forest', 'Blade Splicer', 'Young Pyromancer'] }), before: [['drag', 'Bloodbraid Elf', 'place:home']], film: ['btn', '^Cast Blade'] },
+  casct: { d: SD(['Attended Knight'], ["Healer's Hawk", 'Mountain', 'Mountain', 'Forest'], ['Swamp'], { their_hand: ['Bloodbraid Elf'] }), decks: ['WB', 'RG'], film: ['btn', '^End turn'] },
+  geist: { all: true, d: SD(['Vorstclaw'], ['Strangleroot Geist', 'Forest'], ['Doom Blade', 'Swamp']), film: ['drag', 'Doom Blade', 'Strangleroot Geist'] },
+  ephem: { d: SD(['Attended Knight', "Healer's Hawk"], ['Reflector Mage'], ['Ephemerate', 'Swamp'], { colours: 'WB' }), film: ['drag', 'Ephemerate', 'Attended Knight'] },
+  grave: { d: SD(["Healer's Hawk"], ['Reflector Mage'], ['Gravedigger', 'Swamp'], { grave: ['Grave Titan', 'Doom Blade'] }), film: ['drag', 'Gravedigger', 'place:home'] },
+});

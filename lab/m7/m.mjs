@@ -31,5 +31,6 @@ if (s.film[0] === 'drag') await act(s.film);
 const go = () => (s.film[0] === 'drag' ? page.mouse.up() : act(s.film));
 if (live) { const reel = await real(page, `./shots/${name}`, { width: size === 'phone' ? 390 : 1152 }); await wait(200); reel.mark(scene); await go(); for (const [when, a] of s.then ?? []) { await wait(when); await act(a); } await wait(+ms); console.log(JSON.stringify(await reel.end())); }
 else await film(page, { ms: +ms, step: +step, name, act: go });
+console.log(JSON.stringify(await page.evaluate(() => window.__o ?? null)));
 const d = await g(steps + 1); if (process.env.DUMP) console.log(d.steps.map((x) => JSON.stringify([x.n, x.by, x.kind, x.source, x.targets, x.board.stack])).join('\n')); console.log(d.ask, d.steps.map((x) => `${x.n} ${x.by} ${x.kind} ${x.label} ${x.beats.map((b) => b.kind)}`).join(' / '));
 console.log(JSON.stringify(await problems())); await close();

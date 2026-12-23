@@ -1,0 +1,11 @@
+build 38 = d62057dc2931064ed39e884be0375c684c0e45fa
+changed on the server: src/table/games/pokemon.py src/table/games/yugioh.py 
+older than its board: cats, clankers, depths, draft, finance, hearthstone, kindling, minecraft, scp
+matches: cats desk hearthstone phone pokemon desk mtg phone yugioh desk depths phone scp desk clankers phone finance desk minecraft phone kindling desk draft phone
+type check: exit 0
+      Tests  1372 passed (1372)
+3130 tests dealt:
+3129 passed, 1 skipped in 147.39s (0:02:27)
+882 passed, 9 skipped in 61.04s (0:01:01)
+matches: 12 of 12, threw: 0, broke: 0
+18:15
