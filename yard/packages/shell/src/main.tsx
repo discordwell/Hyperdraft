@@ -179,6 +179,8 @@ if (start !== null) store.openStart(start);
 // Every face loaded before the first layout (FontSet.load): a layout measured on a fallback face moved chips. A test's
 // `ready()` waits for the commit too, so a run it records names it.
 const ready = store.skin.fonts.load(document.fonts);
+// Before the sound, which follows the page as the turn draws it.
+installTurns(store, clock);
 // The game's sound, when its client gives a table the shell plays (audio/install.ts): nothing sounds before a press.
 const audio = installAudio(store, browserWorld(), windowPresses, pageShown, pageTouched);
 // What the title is drawn without, nearest first (app/later.ts); the wiki file comes after it, so a click on a thing
@@ -199,7 +201,6 @@ const goneOn = new Promise<void>((on) => {
   look();
 });
 
-installTurns(store, clock);
 if (newest !== null) {
   let at = "";
   const look = () => {

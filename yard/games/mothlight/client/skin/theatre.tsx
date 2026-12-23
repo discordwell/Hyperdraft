@@ -18,6 +18,7 @@ import type { Tell, Tells } from "./foes/kit.ts";
 import { makeFray } from "./fray.ts";
 import { comingAfter } from "./heirs.ts";
 import { FELT_MS } from "../fell.ts";
+import { TAKEN_MS } from "../pace.ts";
 import type { Mood } from "./light.ts";
 import { CATCHES, PAGE, beaconAt, eclipseOf, say } from "./light.ts";
 import type { Place } from "./places.ts";
@@ -134,16 +135,16 @@ function makeWeather(first: Mood) {
 
 /** What each foe's body is told (tells.ts), every number on its way to where it was sent, by the figure's id. */
 function makeTold() {
-  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number; gapes: readonly [from: number, until: number]; belly: { readonly said: number; readonly own: number | null } }>();
+  const figures = new Map<string, { readonly numbers: Map<Tell, Drift>; fedAt: number; bracedAt: number; gapes: readonly [from: number, until: number]; holds: { readonly said: number; readonly own: number | null } }>();
   return {
     /** `came`: it joined a fight under way, so it is seen to get up. */
     set(t: number, id: string, now: Tells, still: boolean, came: boolean) {
       let f = figures.get(id);
       // What it was seen to swallow or give up stands until the page says as much.
-      const said = now.belly ?? 0, own = f?.belly.said === said && !still ? f.belly.own : null, next = own === null ? now : { ...now, belly: own };
-      if (f !== undefined) f.belly = { said, own };
+      const kept = now.thief === undefined ? "belly" : "thief", said = now[kept] ?? 0, own = f?.holds.said === said && !still ? f.holds.own : null, next = own === null ? now : { ...now, [kept]: own };
+      if (f !== undefined) f.holds = { said, own };
       if (f === undefined) {
-        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], belly: { said, own } }));
+        figures.set(id, (f = { numbers: new Map((Object.keys(next) as Tell[]).map((k) => [k, new Drift(next[k]!)])), fedAt: NEVER, bracedAt: NEVER, gapes: [NEVER, NEVER], holds: { said, own } }));
         const fresh = new Drift(came && !still ? 1 : 0);
         fresh.send(t + 200, 0, 1300);
         f.numbers.set("fresh", fresh);
@@ -157,11 +158,18 @@ function makeTold() {
     /** Its mouth opens at `t`: `n` more go down it, or all it holds come up. */
     gapes(t: number, id: string, n: number | "up") {
       const f = figures.get(id), had = f?.numbers.get("belly");
-      if (f === undefined || had === undefined) return;
+      if (f === undefined || had === undefined || f.numbers.has("thief")) return;
       const down = n !== "up", late = down ? 520 : 60;
-      f.belly = { ...f.belly, own: down ? had.to + n : 0 };
-      had.send(t + late, f.belly.own!, 420);
+      f.holds = { ...f.holds, own: down ? had.to + n : 0 };
+      had.send(t + late, f.holds.own!, 420);
       f.gapes = [t < f.gapes[1] ? f.gapes[0] : t, t + (down ? 560 + 110 * n : 620)];
+    },
+    /** From `t` on it has one more card in its beak. */
+    takes(t: number, id: string) {
+      const f = figures.get(id), had = f?.numbers.get("thief");
+      if (f === undefined || had === undefined) return;
+      f.holds = { ...f.holds, own: had.to + 1 };
+      had.send(t, f.holds.own!, 60);
     },
     keep(ids: ReadonlySet<string>) { for (const id of figures.keys()) if (!ids.has(id)) figures.delete(id); },
     /** `fell`: when it was felled, if it was. */
@@ -382,6 +390,7 @@ export function Crossing(props: StageProps) {
       if (!still) for (const b of cue.beats) {
         const gulp = b.beat === "pose" ? /^gulp:(\d+)$/.exec(b.pose) : null;
         if (b.beat === "pose" && gulp !== null) told.gapes(t, b.who, Number(gulp[1]));
+        if (b.beat === "own" && b.move === say.takes) told.takes(t + (TAKEN_MS - 30) * (replay.progress()?.factor ?? 1), b.who);
         if (b.beat === "card" && b.from === "taken") for (const id of director.rigs.keys()) told.gapes(t, id, "up");
       }
       // As the last of those who belonged there falls, the fight goes where the next of them stand.
