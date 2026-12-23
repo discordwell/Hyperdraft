@@ -58,7 +58,7 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-miniature { position: absolute; }
 .b-miniature { --in: ${BORDER - 2}px; }
 .b-miniature > * { position: absolute; inset: var(--in); }
-.b-field[data-field="gold"] { background: ${at(b.sheets)}, ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
+.b-field[data-field="gold"] { background: ${at(b.sheets)}, #d3ad5c ${at(b.gold)}; } .b-field[data-field="blue"] { background: ${at(b.blue)}; } .b-field[data-field="dark"] { background: ${at(b.dark)}; }
 .b-field { overflow: hidden; }
 /* Worn to its red ground: finely along the joins of the sheets, which lie at the same place, and where a hand has rubbed one corner; only over the heads of whoever stands there. */
 .b-field > i { position: absolute; left: 0; top: 0; height: 100px; background: url("${b.worn.url}") 0 0 / ${b.worn.px}px 200px; }

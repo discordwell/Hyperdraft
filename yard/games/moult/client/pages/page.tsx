@@ -14,7 +14,8 @@ import { standIn } from "../stage/outline.ts";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import type { FieldOf } from "../book/Field.tsx";
-import { GROUNDS } from "../book/pictures.ts";
+import { Painting } from "../book/Painting.tsx";
+import { GROUNDS, ON_FOOT } from "../book/pictures.ts";
 import { Miniature, fieldOf } from "../book/Leaf.tsx";
 import { PICTURES } from "../stage/pictures.ts";
 import { Binding } from "./binding.tsx";
@@ -83,7 +84,7 @@ export function Picture(props: Shows & { readonly at: Rect; readonly k: number; 
   return (
     <div className="b-miniature m-beside" data-drawn={drawn ? "" : undefined} aria-hidden="true" style={{ left: at.x, top: at.y, width: at.w, height: at.h, ["--in" as string]: `${24 * k - 1}px` }}>
       {!drawn && <Field of={field} small={k < 0.6} />}
-      {url !== undefined && !drawn && props.acted !== undefined ? props.acted(url, at.w - 2 * (24 * k - 1)) : url !== undefined ? <img className="m-picture" data-of={picture} src={url} alt="" draggable={false} /> : drawn ? null : props.placed !== undefined ? props.placed(inside) : floor === undefined ? <div className="b-floor" data-field={field} /> : <img className="b-ground" src={floor} alt="" draggable={false} />}
+      {url !== undefined && !drawn && props.acted !== undefined ? props.acted(url, at.w - 2 * (24 * k - 1)) : url !== undefined ? <Painting className="m-picture" of={picture} url={url} lies={ON_FOOT} /> : drawn ? null : props.placed !== undefined ? props.placed(inside) : floor === undefined ? <div className="b-floor" data-field={field} /> : <Painting className="b-ground" url={floor} lies={ON_FOOT} />}
       {url === undefined && props.placed === undefined && <div className="m-there">{(props.stand ?? ((of, room) => <Figures of={of} room={room} />))(there, { w: at.w - 60 * k - props.clear, h: at.h - 34 * k - props.clear })}</div>}
       {props.over?.(inside)}
       <Border k={k} of={field} />
