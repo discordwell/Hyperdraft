@@ -684,7 +684,7 @@ describe("a boss in its shapes", () => {
     expect(marks(risen)).toHaveProperty("rising");
     expect(hps(play(risen, "play:4"))).toEqual(hps(risen));
     // Regression (a test player, 2026-12-23): the sign said nothing hurts it, and Fishhook's Bleeding took 14 from it and 11 more as it moved.
-    expect(plateOf(risen)["rising"]).toMatch(/^Only Bleeding hurts it /);
+    expect(plateOf(risen)["rising"]).toMatch(/only Bleeding hurts it, and nothing you set/);
     const bled = structuredClone(risen);
     for (const e of foesOf(bled)) e.statuses.bleeding = 4;
     expect(hps(end(bled))).toEqual(hps(risen).map((n) => n - 4));
@@ -702,11 +702,11 @@ describe("a boss in its shapes", () => {
 
   // Regression (a first player, 2026-12-22): Dawn Chorus felled two forms of the last boss while the hand was still being drawn.
   it("is not hurt by what lands as your next turn begins, or as you draw", () => {
-    const s = laid.play(laid.fight(["chorus", "beam", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["owl"] }), "play:1", "play:2:e1");
+    const s = laid.play(laid.fight(["chorus", "beam", ...FILL, ...FILL, ...FILL], { room: "2_beacon", foes: [1], relics: ["chart"] }), "play:1", "play:2:e1");
     const risen = laid.page(s).enemies.map((e) => e.hp);
     expect(names(s)).toEqual(["Chorister", "Chorister", "Chorister"]);
     const next = laid.play(s, "endTurn:");
-    expect(laid.hand(next)).toHaveLength(6);
+    expect(laid.hand(next)).toHaveLength(7);
     expect(laid.page(next).enemies.map((e) => e.hp)).toEqual(risen);
     expect(marks(next)).not.toHaveProperty("rising");
   });
@@ -951,7 +951,7 @@ describe("a second wave", () => {
     expect(plateOf(s)["next"]).toMatch(/^When the Precentor falls, the others leave and 3 more Choristers \(\d+ health each\) come, and strike at once if this falls on your turn, not if it bleeds out on its own\./);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Chorister", "Chorister", "Chorister"]);
-    expect(plateOf(after)["rising"]).toContain("Only Bleeding hurts it");
+    expect(plateOf(after)["rising"]).toContain("only Bleeding hurts it");
   });
 
   it("comes with Flame while your lantern is dark, as those before it did", () => {

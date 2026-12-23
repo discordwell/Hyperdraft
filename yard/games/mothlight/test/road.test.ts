@@ -358,3 +358,20 @@ it("counts the fight that is on among those an omen waits in", () => {
   expect([1, 2, 3, "beacon" as const].map(n => said(n, "before"))).toEqual(["this fight", "this fight and the next", "this fight and the next 2", "at the beacon"]);
   expect(said("beacon", "beacon")).toBe("this fight");
 });
+
+// Regression (a guest, 2026-12-23): a wreck showed a Firefly Jar on day 1, was steered for, and held a Wind Chime on day 4.
+it("a wreck holds what it showed, whatever the run is shown or takes on the way, and in Act 1 nothing rare", () => {
+  const rare = Object.values(game.content.cards).find(card => card.rarity === "rare")!.id;
+  for (const on of ACTS) for (let n = 1; n <= 12; n++) {
+    const at = standing(n, on, stop => stop.kind === "wreck");
+    if (at === null) continue;
+    const holds = (state: GameState) => answersAt(game, state.run, state.run.mech!["wick"]!, at.stop, choiceAt(state.run, at.stop)!).flatMap(a => a.lines.flatMap(l => (l.relic === undefined ? [] : [l.relic])));
+    const first = holds(at.state), later = structuredClone(at.state);
+    expect(first).toHaveLength(2);
+    if (on === 1) expect(first.map(id => game.content.relics[relicId(id)]!.rarity)).not.toContain("rare");
+    const other = Object.values(game.content.relics).filter(r => !first.includes(r.id) && r.rarity === "common").map(r => r.id);
+    later.run.shown = { act: on, relics: [...first, ...other.slice(0, 4)], first: [] } as unknown as NonNullable<GameState["run"]["shown"]>;
+    later.run.deck = { ...later.run.deck, ...Object.fromEntries(Object.values(later.run.deck).slice(0, 1).map(card => [999, { ...card, uid: 999, card: rare }])) } as GameState["run"]["deck"];
+    expect(holds(later), `act ${on}, run ${n}`).toEqual(first);
+  }
+});

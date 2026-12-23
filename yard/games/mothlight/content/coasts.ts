@@ -147,7 +147,7 @@ export const acts = [
     plain("fall", "The Long Drop", [c.weight, c.lamprey], -22),
     plain("pale", "Pale Water", [c.gloam, c.moon]),
     plain("carrion", "Carrion Reef", [c.heron, c.lamprey], -25),
-    hard("deep", "Noon Hole", [c.ray], -10),
+    hard("deep", "Noon Hole", [c.ray], -25, c.urchin),
     hard("compass", "The Still Point", [c.dial], 20),
     hard("wake", "The Wake", [c.mourner, c.moon], 10),
     hard("rookery", "The Rookery", [c.heron, c.heron], -35),
