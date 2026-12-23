@@ -23,7 +23,7 @@ export const ORE_OFF_BREAK = 3;
 /** What his Break strikes for, Regular and Hard (content/act2/foes.ts). */
 export const BREAKS_FOR = [25, 38] as const;
 /** The moves he lays steps with, how many each time, and what each one he treads strikes for, Regular and Hard. */
-const LAYS: ReadonlySet<string> = new Set(["First Step", "Spear", "Stand and Jab"]);
+const LAYS: ReadonlySet<string> = new Set(["First Step", "Break", "Stand and Jab"]);
 const STEPS = 2;
 export const TREADS_FOR = [7, 10] as const;
 /** The ore dug since his last Break, or since he came. */
