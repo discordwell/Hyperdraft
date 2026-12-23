@@ -334,9 +334,9 @@ describe("the dare's trophies on the pack (synthesis 6; B1.4)", () => {
       const relic = pack.content.relics[trophyId(k)];
       return moduleRelicText(pack, relic ?? { id: trophyId(k), name: k, rarity: "common", passives: { triggers: [], statics: [] } });
     };
-    expect(text("stunt_mat")).toBe("Each dare you take has its forfeit halved, rounded down.");
-    expect(text("poker_chip")).toBe(`Each dare you take puts up ${CHIP_BARS} bars.`);
-    expect(text("prize_budget")).toBe(`Each prize that takes a move draws a card. Price: each dare forfeits ${T.budgetPrice} more health.`);
+    expect(text("stunt_mat")).toBe("Each fight starts with 5 Block. Each dare you take has its forfeit halved, rounded down.");
+    expect(text("poker_chip")).toBe(`Each fight you win pays 3 prize money more. Each dare you take puts up ${CHIP_BARS} bars.`);
+    expect(text("prize_budget")).toBe(`Each fight you win pays 5 prize money more. Each prize that takes a move draws a card. Price: each dare forfeits ${T.budgetPrice} more health.`);
   });
 
   it("each trophy is worth more than nothing a fight, both modules' worths added (Prize Budget's price against its draw)", () => {

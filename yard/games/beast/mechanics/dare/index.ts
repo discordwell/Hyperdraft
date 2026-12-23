@@ -43,6 +43,7 @@ import { trophyId } from "../../content/keys.ts";
 import type { CardData, DareCardEv, DareRun, DareState, OpenDare, TrophyKey, Verdict } from "../types.ts";
 import { CAGE, DARE, DARE_CARD_EVS, turnMarks } from "../types.ts";
 import { endForecast, panicNow } from "../cage/words.ts";
+import { plainSaid } from "../cage/plain.ts";
 import { BAR, moneyWorth } from "../cage/value.ts";
 import { CLEAN_DOOR, SHUTS_CLEAN, cleanPaySaid, wonPay } from "./clean.ts";
 import { judge } from "./judge.ts";
@@ -522,7 +523,7 @@ export function betText(ev: string, n: Amount, said: (noun: (n: number) => strin
 
 /** The Stunt Mat's words, from the rule it reads (TT-0.3); Prize Budget's are its cage half's (cage-side.ts). */
 export function dareRelicText(_game: Game, relic: Pick<RelicDef, "id">): string | null {
-  if (relic.id === trophyId("stunt_mat")) return "Each dare you take has its forfeit halved, rounded down.";
+  if (relic.id === trophyId("stunt_mat")) return `${plainSaid("stunt_mat")} Each dare you take has its forfeit halved, rounded down.`;
   return null;
 }
 
