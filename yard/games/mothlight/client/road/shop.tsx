@@ -36,14 +36,14 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
       <Trader act={props.act} stop={props.stop} scale={scale} x={left} y={top}>
         {stock.cards.map((c, i) => (
           <Hung key={i} i={i} form="desk" act={props.act} out={c.price > gold} sold={c.sold} price={<Price n={c.price} />}>
-            <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} reason={c.sold ? "Sold" : `It costs ${c.price} gold`} style={{ left: 0, top: 0, width: card.w, height: card.h }}>
+            <ActionButton actionKey={c.sold ? null : has(`buyCard:${c.card.card}`)} className="trader-pick" control={`card-${i}`} {...words(c.card.name, c.price > gold)} style={{ left: 0, top: 0, width: card.w, height: card.h }}>
               <span className="trader-card"><Card face={faceOf(c.card, 2000 + i)} w={card.w} h={card.h} zone="shop" tips /><Shade lamp={i} /></span>
             </ActionButton>
           </Hung>
         ))}
         {stock.relics.map((r, i) => (
           <Laid key={r.relic} i={i} out={r.price > gold} sold={r.sold}>
-            <ActionButton actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="trader-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} reason={r.sold ? "Sold" : `It costs ${r.price} gold`} style={{ left: -WORDS, top: -128, width: 2 * WORDS, height: 300 }}>
+            <ActionButton actionKey={r.sold ? null : has(`buyRelic:${r.relic}`)} className="trader-pick" control={`relic-${i}`} attrs={{ "data-thing": `r:${r.relic}` }} {...words(r.name, r.price > gold)} style={{ left: -WORDS, top: -128, width: 2 * WORDS, height: 300 }}>
               <span className="trader-find" style={{ width: 128 }}><RelicPicture relic={r.relic} size={128} /></span>
               <span className="trader-said" style={{ left: 0, right: 0, top: 160 }}>
                 <b style={{ fontSize: 25 }}>{r.name}<span><Price n={r.price} /></span></b>
@@ -70,6 +70,8 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
   );
 }
 
+/** What is too dear says so by its lamp and its price, and needs no words over its neighbour; a screen reader is told. */
+const words = (name: string, dear: boolean) => (dear ? { tip: null, label: `${name}, too dear` } : {});
 /** A board hangs from her rail by two ropes. */
 const Ropes = ({ of }: { readonly of: { readonly left: number; readonly top: number; readonly width: number } }) => <>{[24, of.width - 30].map(x => <i key={x} aria-hidden="true" className="trader-ropes" style={{ left: x, height: of.top + 9 - railAt(of.left + x) }} />)}</>;
 const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => <><Glyph name="gold" size={22} />{more && "+"}{n}</>;

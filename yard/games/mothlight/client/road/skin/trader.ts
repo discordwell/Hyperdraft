@@ -2,6 +2,7 @@
 // and how they move. Only opacity and place change.
 
 import { night, shadowText, warm } from "./look.ts";
+import { MASTS } from "../lighter.ts";
 import { nights } from "./pictures/kit.ts";
 
 const LIT = { heart: "#ffedbd", glow: "#fbc877", edge: "#d5874c", hem: "#9a5644", ink: "#33201d" } as const;
@@ -44,6 +45,13 @@ export const WICK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 24"
 export const SOLD_LIGHT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 58" width="30" height="58" style="display:block;overflow:visible"><circle cx="15" cy="38" r="26" fill="${LIT.glow}" opacity=".16"/><circle cx="15" cy="38" r="17" fill="${LIT.glow}" opacity=".2"/><path d="M15 0V17" stroke="${WOOD.iron}" stroke-width="2.200"/><path d="M6 27H24L26 50H4Z" fill="${LIT.glow}"/>${flame(15, 49, 1.7)}<path d="M3 50H27V55H3ZM4 27L15 17L26 27Z" fill="${WOOD.iron}"/><path d="M6 27L4 50M24 27L26 50M15 27V34" stroke="${WOOD.iron}" stroke-width="1.800"/></svg>`;
 export const HOOK = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 58" width="30" height="58" style="display:block;overflow:visible"><path d="M15 0V12Q15 16 19 17Q25 20 22 26Q18 31 12 28" fill="none" stroke="${WOOD.iron}" stroke-width="6" stroke-linecap="round"/><path d="M15 0V12Q15 16 19 17Q25 20 22 26Q18 31 12 28" fill="none" stroke="${WOOD.light}" stroke-width="2.400" stroke-linecap="round"/></svg>`;
 
+/** Her masts and stays over the top of her painting, for a window that shows more sky than it has: 1728 by 600 px, standing on its upper edge. */
+export function topsArt(act: number): string {
+  const n = nights[act - 1]!, mast = (x: number, w: number): string => `<path d="M${x - w * 0.36} 0h${w * 0.72}V601h-${w * 0.72}Z" fill="url(#tops-${x})"/><path d="M${x - w * 0.16} 0V601M${x + w * 0.14} 0V601" stroke="${n.deep}" stroke-width="2.500" stroke-opacity=".6"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1728 600" width="1728" height="600" style="display:block"><defs>${Object.values(MASTS).map(({ x }) => `<linearGradient id="tops-${x}"><stop offset="0" stop-color="${x < 800 ? "#4a3a48" : n.rim}"/><stop offset=".16" stop-color="#4a3a48"/><stop offset=".84" stop-color="#1c1626"/><stop offset="1" stop-color="${x < 800 ? n.rim : "#1c1626"}"/></linearGradient>`).join("")}</defs>
+    <path d="M75 0L77 600M78 0L83 600M1394 0L1391 600M1396 0L1403 600" stroke="${n.deep}" stroke-width="3" stroke-opacity=".85"/>${mast(MASTS.fore.x, 26)}${mast(MASTS.main.x, 34)}</svg>`;
+}
+
 const wide = (d: string, more: string): string => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 70" preserveAspectRatio="none">${`<path d="${d}" fill="#3a2a30" stroke="#120e18" stroke-width="2" vector-effect="non-scaling-stroke"/>`}${more}</svg>`)}")`;
 /** A board of driftwood that says what is done there. */
 const BOARD = wide("M4 6Q60 2 122 5T236 4Q239 20 236 34T237 66Q170 69 118 65T4 67Q1 48 4 34T4 6Z", `<path d="M10 20Q80 15 150 21T230 18M12 38Q70 43 130 37T228 41M10 55Q90 51 160 56T230 53" stroke="#120e18" stroke-opacity=".4" stroke-width="1.600" fill="none"/><path d="M6 8Q60 4 122 7T234 6" stroke="#c49a6c" stroke-opacity=".6" stroke-width="1.600" fill="none"/>`);
@@ -52,6 +60,7 @@ export const traderStyle = `
 .trader{position:absolute;pointer-events:none}
 .trader-boat{position:absolute;left:0;top:0;width:1728px;height:898px;transform-origin:0 0}
 .trader-rides,.trader-layer{position:absolute;inset:0}
+.trader-tops{position:absolute;left:0;bottom:100%}
 .trader-rides{transform-origin:50% 88%}
 .trader button{pointer-events:auto}
 .trader i{display:block;pointer-events:none}
@@ -70,6 +79,8 @@ export const traderStyle = `
 .trader-slot:not([data-out]) .trader-shade{opacity:0}
 .trader-price{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:7px;font-family:var(--font-display);line-height:1;color:${LIT.ink};pointer-events:none}
 .trader-price[data-short]{color:var(--pale);opacity:.82}
+.trader-price[data-tag]{left:auto;right:-5px;padding:0 9px 0 7px;rotate:3deg;border-radius:3px 9px 9px 3px;background:${LIT.heart};border:1.5px solid ${LIT.hem};box-shadow:0 3px 6px ${night(0.5)}}
+.trader-price[data-tag][data-short]{background:${night(1)};border-color:var(--soft);opacity:1}
 .trader-peg{position:absolute;top:-10px;width:14px;height:30px;margin-left:-7px;transform-origin:50% 9px}
 .trader-hangs:has(.trader-pick:is(:hover,:focus-visible):not(:disabled,[data-gone])){rotate:0deg;translate:0 -3px;z-index:2}
 .trader-slot:has(.trader-pick:is(:hover,:focus-visible)){z-index:2}

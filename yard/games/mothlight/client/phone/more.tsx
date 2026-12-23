@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useState } from "react";
 
 /** What scrolls in `el`, handed over as its `ref`, whether more than `least` px of it stand under its foot, and whether any of it has gone past its top. */
-export function useBelow(least: number): { readonly ref: (el: HTMLElement | null) => void; readonly below: boolean; readonly past: boolean; readonly on: (to: "top" | "end" | "next") => void } {
+export function useBelow(least: number): { readonly ref: (el: HTMLElement | null) => void; readonly below: boolean; readonly past: boolean; readonly on: (to: "top" | "end" | "next", left?: number) => void } {
   const [el, setEl] = useState<HTMLElement | null>(null);
   const [below, setBelow] = useState(false);
   const [past, setPast] = useState(false);
@@ -22,7 +22,7 @@ export function useBelow(least: number): { readonly ref: (el: HTMLElement | null
       sizes?.disconnect();
     };
   }, [el]);
-  return { ref: setEl, below, past, on: (to) => el?.scrollBy({ top: to === "next" ? el.clientHeight * 0.8 : to === "end" ? el.scrollHeight : -el.scrollHeight, behavior: "smooth" }) };
+  return { ref: setEl, below, past, on: (to, left) => el?.scrollTo({ top: to === "next" ? el.scrollTop + el.clientHeight * 0.8 : to === "end" ? el.scrollHeight : 0, ...(left === undefined ? {} : { left }), behavior: "smooth" }) };
 }
 
 export const Down = ({ size = 22 }: { readonly size?: number }) => (

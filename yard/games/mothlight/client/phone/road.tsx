@@ -107,7 +107,7 @@ export function PhoneShop(props: Props) {
 /** The trading boat: her line, and under it her hold. Her words are laid out in her own px, so each is as large on the glass as it says here. */
 function Market(props: PageProps & { readonly act: number; readonly stop: string; readonly lights: number; readonly sold: number; readonly stock: FenceView; readonly gold: number; readonly deck: readonly CardView[] }) {
   const { box, model, bar, stock, gold, act, stop } = props;
-  const { legal } = model, { scale } = aboard(box), { card } = CLOTHS.phone;
+  const { legal } = model, { scale, along, low } = aboard(box), { card } = CLOTHS.phone;
   const [picked, setPicked] = useState<string | null>(null);
   const [burning, setBurning] = useState(false);
   // How many lights there were as the sale was asked for: sold, the next one is asked for anew.
@@ -136,7 +136,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
       ground={
         <Aboard box={box} act={act} stop={stop} seen={hold.ref} past={hold.past}>
           {stock.cards.map((c, i) => (
-            <Hung key={i} i={i} form="phone" act={act} out={c.price > gold} sold={c.sold} price={<><Glyph name="gold" size={px(17)} />{c.price}</>}>
+            <Hung key={i} i={i} form="phone" tag={low} act={act} out={c.price > gold} sold={c.sold} price={<><Glyph name="gold" size={px(17)} />{c.price}</>}>
               <DealCard at={FACE.phone} size={card.w / FACE.phone.w} zone="shop" face={faceOf(c.card, 2000 + i)} k={c.sold ? null : keyOf(legal, (a) => a.t === "buyCard" && a.card === c.card.card)} deed={<>Buy <Gold n={c.price} /></>} />
               <Shade lamp={i} />
             </Hung>
@@ -158,7 +158,7 @@ function Market(props: PageProps & { readonly act: number; readonly stop: string
       foot={
         <>
           {finds.length > 0 && (
-            <button type="button" className="quiet ph-finds" data-control="see-relics" aria-label={hold.below ? "See the relics" : "Back to the cards"} data-seen={hold.below ? undefined : ""} onClick={() => hold.on(hold.below ? "end" : "top")}>
+            <button type="button" className="quiet ph-finds" data-control="see-relics" aria-label={hold.below ? "See the relics" : "Back to the cards"} data-seen={hold.below ? undefined : ""} onClick={() => hold.below ? hold.on("end", along) : hold.on("top", 0)}>
               {finds.map((r) => <RelicPicture key={r.relic} relic={r.relic} size={30} />)}
               <Down />
             </button>

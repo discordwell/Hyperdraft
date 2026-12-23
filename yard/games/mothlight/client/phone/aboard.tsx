@@ -4,25 +4,30 @@
 
 import type { ReactNode } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
-import { BOAT, CLOTHS, FIRE, PEGS } from "../road/lighter.ts";
+import { BOAT, CLOTHS, FIRE, HOLDS, PEGS } from "../road/lighter.ts";
 import { Painted, pictureOf } from "../road/place.tsx";
 import { night, roadStyle } from "../road/skin/look.ts";
 import { Trader } from "../road/trader.tsx";
 import { barOf } from "../table.tsx";
 import { overWindow, windowIn } from "./edges.ts";
 
-const { w: CLOTH, hem, card } = CLOTHS.phone;
+const { w: CLOTH, hem, card, foot } = CLOTHS.phone;
 /** From the first cloth to the last, in her own px, with the lean of both. */
 const ROW = { from: PEGS[0]!.x - CLOTH / 2 - 5, to: PEGS.at(-1)!.x + CLOTH / 2 + 5 };
 /** A card is never drawn smaller than one of the hand's, 150 by 210. */
 const LEAST = 150 / card.w, EDGE = 6;
 
-/** How large she is drawn, where her upper left corner lies, and how far she reaches: px of the window. */
-export function aboard(box: DesignBox): { readonly scale: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number } {
+/**
+ * How large she is drawn, where her upper left corner lies, and how far she reaches, in px of the window; how far along she
+ * is swiped (`along`) to have all of her hold in it; and whether the window is so `low` that the foot of a cloth is under
+ * the page's buttons.
+ */
+export function aboard(box: DesignBox): { readonly scale: number; readonly x: number; readonly y: number; readonly w: number; readonly h: number; readonly along: number; readonly low: boolean } {
   const all = windowIn(box), left = -all.x, scale = Math.min(0.8, Math.max(LEAST, (box.size.w - 2 * EDGE) / (ROW.to - ROW.from))), row = (ROW.to - ROW.from) * scale;
   const fits = row <= box.size.w + 1, from = fits ? left + (box.size.w - row) / 2 : left + EDGE;
   const highest = Math.min(...PEGS.map((p) => p.y)) - 4 + hem, y = Math.min(0, -all.y + barOf(box) + Math.min(12, Math.max(4, (box.size.h - 340) / 4)) - highest * scale);
-  return { scale, x: from - ROW.from * scale, y, w: fits ? all.w : from + row + EDGE + (all.w - box.size.w - left), h: Math.max(all.h, BOAT.h * scale + y) };
+  const x = from - ROW.from * scale, lowest = y + (Math.max(...PEGS.map((p) => p.y)) - 4 + hem + card.h + foot) * scale;
+  return { scale, x, y, along: Math.max(0, x + (HOLDS.at(-1)!.x + 156) * scale - (all.w - (all.w - box.size.w - left))), low: lowest > box.size.h - all.y - 48, w: fits ? all.w : from + row + EDGE + (all.w - box.size.w - left), h: Math.max(all.h, BOAT.h * scale + y) };
 }
 
 const Sea = ({ act, scale, x, y }: { readonly act: number; readonly scale: number; readonly x: number; readonly y: number }) => (
