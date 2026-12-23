@@ -245,6 +245,13 @@ function endsHer(cue: EventCue): boolean {
   return next !== undefined && "e" in next && next.e === "hp" && next.after <= 0;
 }
 
+/** How much deeper a blow on her is heard for each debt she owes the gods, from one who has sworn to collect them (his trait: 3 more for each). */
+const SWORN = { who: "oathless", deeper: 0.07, most: 4 } as const;
+const deepOf = (who: string | undefined, at: At): Pick<Ask, "rate"> => {
+  const owed = who === SWORN.who ? Math.min(SWORN.most, (at.before ?? at.obs)?.gods.owed.length ?? 0) : 0;
+  return owed === 0 ? {} : { rate: 1 - SWORN.deeper * owed };
+};
+
 function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At): readonly Ask[] {
   const after = b.after === undefined ? {} : { after: b.after };
   // What a fall costs her is heard in the fall (`poseAsks`).
@@ -259,7 +266,7 @@ function hitAsks(b: BeatOf<"hit">, base: CueTable<Shape>, cue: EventCue, at: At)
     // However little it is, the one that ends her is the hardest there is; and then she is down.
     if (endsHer(cue)) return [{ sound: "her.hurt.3", dip: GONE, ...after }, ...claps, ...hushed((b.after ?? 0) + DIPPED, 1000), ...herEnd(b.after ?? 0)];
     return [
-      { sound: `her.hurt.${size}`, dip: [4, 7, 12][size - 1]!, ...after },
+      { sound: `her.hurt.${size}`, dip: [4, 7, 12][size - 1]!, ...(by === null ? {} : deepOf(foeAt(at, by.who), at)), ...after },
       ...((e?.absorbed ?? 0) > 0 ? [{ sound: `her.block.${hurtOf(e!.absorbed, most)}`, gain: -5, ...after } satisfies Ask] : []),
       ...claps,
       ...(by?.swing === "bite" ? [{ sound: "foe.bite", ...after } satisfies Ask] : []),
