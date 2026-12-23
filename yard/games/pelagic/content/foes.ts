@@ -325,10 +325,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(9), light(7), light(4)], [heavy(14), light(8), light(6)], [light(10), light(9), light(7), light(4)], [heavy(16), light(10), light(8)], [light(11), light(10), light(8), light(5)]],
     frenzy: [[heavy(14), light(10), light(8), light(5)]], grows: 2 },
   // Strike with those worth an arm, and guard with the rest.
-  "a3-brisinga": { name: "Brisinga", health: 115, how: "reach",
-    own: { word: "arms", each: 5, most: 9, says: "It strikes once more for each of yours that strikes." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(13), light(5)], [light(9), light(6)], [heavy(15), light(6)], [light(10), light(7)]],
-    frenzy: [[light(10), light(7)], [heavy(15), light(7)]], grows: 2 },
+  "a3-brisinga": { name: "Brisinga", health: 125, how: "reach",
+    own: { word: "arms", each: 4, most: 9, says: "It strikes once more for each of yours that strikes." },
+    turns: [[grow(1)], [light(9), light(6)], [heavy(15), light(7)], [light(11), light(8)], [heavy(17), light(8)], [light(12), light(9)]],
+    frenzy: [[light(12), light(9)], [heavy(17), light(8)]], grows: 2 },
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 210,

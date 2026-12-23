@@ -334,6 +334,15 @@ describe("the Carrier Crab", () => {
   });
 });
 
+describe("the Sponge", () => {
+  it("cannot be Dazzled, and blocks all the same", () => {
+    const w = new Water({ hunt: "a3-carrier", floor: ["rockfish"], keepsakes: ["glims-rod"] });
+    w.end();
+    expect(fallView(w.es, w.s).kin.map((k) => [k.name, k.dazzled, k.canBlock])).toEqual([["Sponge", false, true]]);
+    expect(foeMark(w.s, w.foe("hunter")).dazzled).toBe(1);
+  });
+});
+
 describe("the Hairy Crab's Wavers", () => {
   it("strike and then grow, every turn, and one that a guard sinks grows no more", () => {
     const w = new Water({ hunt: "a3-wavers", first: "set", floor: ["sperm-whale"] });
@@ -382,6 +391,41 @@ describe("the Giant Isopod", () => {
     expect([w.dealt, own(w).now]).toEqual([cost, null]);
     alone(w).end([["krill", "s"]]);
     expect(w.dealt).toBeGreaterThan(cost);
+  });
+});
+
+describe("Long Legs", () => {
+  it("is reached by nobody with less than 4 power, says how many reach it, and a trick reaches it as ever", () => {
+    const w = new Water({ hunt: "a3-spider", floor: ["wreckfish", "krill"], hand: ["nip"] });
+    expect([w.follower("wreckfish").power, own(w).now]).toEqual([4, "One of yours reaches it now."]);
+    w.cast("nip", { at: "hunter" });
+    const nip = w.dealt;
+    expect(nip).toBeGreaterThan(0);
+    const heard = saidAs(w, () => w.end([["wreckfish", "s"], ["krill", "s"]]));
+    expect([w.dealt - nip, heard.filter((x) => x.startsWith("Krill") && x.includes("does not reach"))]).toMatchObject([4, { length: 1 }]);
+  });
+});
+
+describe("the Frozen Squid", () => {
+  it("holds whoever guards against it and lives: that one stays tapped through her next turn, and it is told before", () => {
+    const w = alone(new Water({ hunt: "a3-first-frozen", floor: ["sperm-whale", "krill", "rockfish"] }).end());
+    const [whale, krill] = [w.follower("sperm-whale").id, w.follower("krill").id];
+    expect(endAhead(w.es, `${whale}:g>h2,${krill}:g>h`)!.stuns).toEqual([whale]);
+    const heard = saidAs(w, () => w.end([["sperm-whale", "g>h2"], ["krill", "g>h"]]));
+    expect(heard.filter((x) => x.includes("hooks hold"))).toHaveLength(1);
+    expect(fallView(w.es, w.s).followers.map((f) => [f.id === whale, f.tapped])).toEqual([[true, true], [false, false]]);
+  });
+});
+
+describe("the Hagfish Knot", () => {
+  it("slimes whoever strikes it: half its power, on guard too, until it eats", () => {
+    const w = alone(new Water({ hunt: "a3-first-slime", floor: ["sperm-whale"], food: 12 }));
+    const view = () => fallView(w.es, w.s).followers[0]!;
+    const { power } = view().now;
+    w.end([["sperm-whale", "s"]]);
+    expect([w.dealt, view().slimed, view().now.power]).toEqual([power, true, Math.ceil(power / 2)]);
+    alone(w).end([["sperm-whale", "e"]]);
+    expect([view().slimed, view().now.power > power]).toEqual([false, true]);
   });
 });
 
