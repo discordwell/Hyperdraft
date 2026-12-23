@@ -119,6 +119,14 @@ export const FALLS = {
       return { ...UP, sinks: { legs: sits * (1 - 0.06 * jars), trunk: 0.25 * sits + 0.75 * sinks, head: part(ms, 190 + 30 * own, HEAP) ** 1.6 - 0.12 * jar(ms, HEAP, 200), hands: soft(part(ms, 40, 260)) }, into: 0.13 * sinks, spreads: soft(part(ms, 20, 240)), drops: part(ms, 60, 250) ** 1.7 };
     },
   },
+  /** For one on many legs (crawl.ts): flung over on to its back, where it rocks, its legs still running, and shuts over its belly. `over`: how far round it is, 1 on its back; `close`: how far it is shut. */
+  rolls: {
+    knocks: [{ at: 210, hard: 0.35 }, { at: LIES, hard: 0.25 }],
+    at(ms, own) {
+      const over = part(ms, 0, 210 + 30 * own), after = Math.max(0, ms - 210 - 30 * own);
+      return { ...UP, over: over ** 1.3 * (1 + 0.05 * Math.sin(after / 34) * Math.exp(-after / 110)), close: soft(part(ms, 170, 440 + 60 * own)) };
+    },
+  },
 } as const satisfies Readonly<Record<string, Fall>>;
 export type Falls = keyof typeof FALLS;
 /** From when one goes over so until he lies, ms. */
