@@ -240,6 +240,13 @@ describe("Fingers Farrow", () => {
     expect(observe(free, s).screen).toMatchObject({ hand: [{ why: null }, { why: null }, { why: null }] });
   });
 
+  it.each(["fingers-farrow", "big-sal"])("under %s nothing on offer counts the energy that is left", (id) => {
+    const g = gameOf(opened(id));
+    const counts = [...Object.values(content.cards), ...Object.values(content.relics)].filter((d) => JSON.stringify(d).includes('"count":"energy"')).map((d) => d.id);
+    expect(counts.length).toBeGreaterThan(2);
+    expect(counts.filter((c) => isOffered(g, c))).toEqual([]);
+  });
+
   it("offers no card and no relic that only gives energy", () => {
     const g = gameOf(opened("fingers-farrow"));
     const only = (effect: readonly { readonly op: string }[]): boolean => effect.some((o) => o.op === "gainEnergy") && effect.every((o) => o.op === "gainEnergy" || o.op === "drink" || o.op === "exhaustFromHand");
