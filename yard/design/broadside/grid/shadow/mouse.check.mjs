@@ -57,6 +57,8 @@ async function hand(name, size, touch) {
   // What Fire says is what Fire does.
   await page.evaluate((s) => window.table.begin(s), rules.step(lessons[2].state, 'card:1.0:2').state); assert.match(await page.locator('[data-key="fire"]').innerText(), /Fire 2 of 3 bays\s+wrecks Freighter/)
   await move('fire'); await page.locator('.tb-end').click(); await page.getByText('They are beaten').waitFor({ timeout: 70000 }); await picture('won')
+  // (23 December: a label that stepped aside for another took a style of the road's pages and lay over a third of the board, End turn too)
+  await begin(rules.step(rules.start(7, 'road.wall', 'hard', { deck: rules.DECKS.first }), 'end').state); assert.ok(await page.locator('.tag.needs.over').count(), 'one label has stepped aside'); for (const [a, b, c, d] of await boxes('.tag')) assert.ok(c - a < size.width / 3 && d - b < size.height / 3, `a label is ${Math.round(c - a)} by ${Math.round(d - b)}`)
   assert.deepEqual(errors, []); console.log(`${name}: holds`)
 }
 try { await Promise.all([hand('desk', { width: 1728, height: 934 }, false), hand('phone', { width: 844, height: 390 }, true)]) } finally { await browser.close() }
