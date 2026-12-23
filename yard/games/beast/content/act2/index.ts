@@ -147,9 +147,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
   // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
   // the rat, what he starts on it he has to finish today, and the clerk cuts for each card he keeps back. It costs 7.
-  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE }, hardDoor: "clerk" },
+  { key: "a2_overtime", scene: "a2-overtime", kind: "fight", things: ["clerk", "lab_rat"], then: { things: ["clerk"], via: BACK_OFFICE }, hardDoor: true },
   // Four of Lab Four's small things, which go in by twos (mechanics/cage/foes/specimen.ts).
-  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"] },
+  { key: "a2_lab", scene: "a2-lab", kind: "fight", things: ["specimen", "specimen", "specimen", "specimen"], hardDoor: true },
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // The one clerk who works there, and the rats nobody else knows of. 2026-12-22: he was alone, under the desk, and on 70
