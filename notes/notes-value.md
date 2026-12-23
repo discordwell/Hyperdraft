@@ -277,3 +277,8 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - The fight played out in value.ts knew none of them. The Chip: `leads` (landed). Against Glim it was worth 4.8 (+-1.5) health a fight: Chip 18.4, Sail 20.4 (104 pairs, 9cce3388f); four hunts of Act 2 Chip 5.7, Sail 3.5 (80 pairs; Blackfish and Oarfish are its two worst).
 - On pelagic/value, not landed: `dazzles` (Rod: a Dazzled kin does nothing and blocks nothing) and `sails`/`back` (Sail). Both read statics no rule reads (dazzles_kin, dazzles_fill, dazzles_hit, sails), so nothing changes till the keepsake's rule in content/keepsakes.ts has them; slot.ts KEEP has the ways glims-rod=asis|two|hit, torn-sail=seen.
 - Running: rod2-boss1 (w3, blind Rod in all three ways and the Scrap, 25000), then rod3-boss1 and rod3-boss2; rod3-mid1 (w1, 24000); sailseen-boss, sailseen-mid, then rod3-mid2 (w2, 24020). Scripts /tmp/a1/rod3.sh, rod3m.sh, sail3.sh.
+
+## 02:52 The Rod, half of Carmine in
+- d27b24cda, bot foresees the Dazzle. Beside the Scrap (minus is better for the Rod). Hunts, 280 pairs: as it is +1.8 +-0.5, two +0.4 +-0.4, hit +1.0 +-0.4. Carmine, 98 pairs: as it is -3.6 +-3.4, two -1.8 +-3.5, hit -7.6 +-3.2. Act (4.4 hunts and Carmine): +4.2 +-4.1, 0.0 +-3.8, -3.3 +-3.7. Seeing against blind at Carmine: as it is -5.7 +-3.2, two +0.6, hit -5.2.
+- rod3-boss2 (98 more seeds from 25098, w3) running; /tmp/a1/rodread.py reads all.
+- Keepsakes one by one: /tmp/a1/ks.sh <worker> <act> <mid|boss>; ks-2-mid on w2 (58 ways, 4 hunts, 10 seeds from 28200).
