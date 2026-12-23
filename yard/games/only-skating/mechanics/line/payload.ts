@@ -27,7 +27,7 @@ import { habitsAtTurnEnd, wholeFight } from "./habits.ts";
 import { giveHand, handFor, tricksIn } from "./hand.ts";
 import { deal, dealAll, dealThing, heldPuts, landingOf, landingShares } from "./landing.ts";
 import { landPrice, ridePrice, thingPrice } from "./observe.ts";
-import { armOut, bringReceiver, heldUp, velvetOf, weigh } from "./park.ts";
+import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
 import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
@@ -130,6 +130,7 @@ function problemOf(es: EncSim, payload: string): string | null {
       if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
       if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
       if (mustRide(es, s)) return RIDE_FIRST;
+      if (isRising(es, s, p.foe)) return `${foeLabel(es, p.foe)} is getting up: you can land on it from your next turn.`;
       if (spotOut(es, s, p.foe)) return spotOutSays(es, s, p.foe) ?? `${foeLabel(es, p.foe)} is roped off this turn.`;
       if (spotBehind(es, s, p.foe)) return `They stand before ${foeLabel(es, p.foe)}: land on one of them, and it goes on through.`;
       const g = grabber(es, s);
@@ -293,6 +294,7 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   emitLanded(es, s, foe, bar, mid === undefined ? undefined : thing === undefined ? { all: mid.all, landing: landingOf(es, s, foe) } : { all: true, thing: true, landing: landingOf(es, s, null, thing) });
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
+  const rose = s.rising === true;
   // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
   const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing));
   const landing: Landing = thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
@@ -350,7 +352,9 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
     s.trickPoints += bolted.points * (t.parts.boltsTimes - 1);
     bolted.points *= t.parts.boltsTimes;
   }
-  const stays = staysNow(es, s);
+  const keeping = staysNow(es, s);
+  const took = s.rising === true && !rose && es.enc.outcome === null ? keepsLanding(es, s, landed) : new Set<number>();
+  const stays = took.size === 0 ? keeping : { ...keeping, cards: new Set([...keeping.cards].filter((c) => !took.has(c.uid))) };
   if (stays.cards.size > 0 || (stays.spins && lies.spin > 0)) stood(es, s, "stays");
   if (es.enc.outcome === null && bolted !== null) partDid(es, "bolts", bolted.points);
   const puts = heldPuts(s);
@@ -432,6 +436,7 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (es.enc.outcome !== "loss") takesLeft(es, s);
   if (es.enc.outcome === null) breakAims(es, s);
   if (es.enc.outcome === null) armOut(es);
+  if (es.enc.outcome === null) dropsKept(es, s);
   if (es.enc.outcome === null) weigh(es, s);
   if (es.enc.outcome === null && holds(es, "cargo_shorts")) partDid(es, "cargo_shorts", es.enc.piles.hand.length);
   s.whistled = false;

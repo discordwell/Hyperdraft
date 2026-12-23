@@ -181,7 +181,7 @@ Built on 2026-12-23 in `mechanics/line/spots-bosses.ts`, where all his numbers a
   last, and the sentence on the board says which. When he falls on the last it is over, and those marks cost nothing.
 - **What she sees as she plays:** a mark at each trick, the number on the floor going up by 1, and under it how many more
   he waits for, then how many the cloths will rub out. Land and Ride say what the marks will take from both of them.
-- **What he does himself:** he calls his Attendants back up to two and hits for 10, then comes for her with 20, turn about.
+- **What he does himself:** he calls his Attendants back up to two and hits for 10, then comes for her with 14, turn about.
 - **Why:** he took this place out of the world so that nobody would leave a mark on it. He can't look at one.
 - **It asks a small deck** whether to fell the Attendants. While they rub she is safe and he is slow to go; without them
   it is quick, and it hurts both.

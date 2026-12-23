@@ -38,7 +38,7 @@ import { ownFoes, risesYet, secondPart } from "./habits.ts";
 import { landingOf } from "./landing.ts";
 import type { UsualFight } from "./parts.ts";
 import { PART_ROWS, partKey } from "./parts.ts";
-import { receiverOf, velvetOf } from "./park.ts";
+import { partsAfter, receiverOf, velvetOf } from "./park.ts";
 import { landable } from "./payload.ts";
 import { closingHit, fallTakes, lineKeepsBlock, rideTakes } from "./ride.ts";
 import { spotWorth } from "./spots.ts";
@@ -116,7 +116,7 @@ const standing = (es: EncSim): number => es.enc.enemies.filter((e) => e.hp > 0).
 /** The Receiver's health while it is still in Velvet: she stops at 1, so the fight has all of it to go. */
 function inVelvet(es: EncSim): number {
   const id = velvetOf(es) === null ? null : receiverOf(es.game);
-  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id));
+  return id === null || es.enc.enemies.some((e) => e.enemy === id) ? 0 : enemyMaxHp(es.game, es.run, enemyDef(es.game.content, id)) + partsAfter(es.game, id, es.run.difficulty === "hard" ? "hard" : "regular");
 }
 
 /** The foes of the rooms still to come, by the health each comes in with. */

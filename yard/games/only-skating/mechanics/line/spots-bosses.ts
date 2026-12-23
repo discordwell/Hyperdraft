@@ -53,7 +53,7 @@ export const LORD = {
   /** The marks each Attendant rubs out as her turn ends, if he still stands. */
   rubs: { hard: 2, regular: 2 },
   /** What he hits for as he calls his Attendants and as he comes for her himself, turn about, before the act's level. */
-  hits: { calls: 3, comes: 6 },
+  hits: { calls: 3, comes: 4 },
 } as const;
 /** How often he has it filled in: once for every floor but the last. */
 const FILLS = LORD.floor.length - 1;

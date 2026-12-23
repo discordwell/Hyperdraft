@@ -20,22 +20,23 @@ import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
+import { SPOTS4 } from "./spots4.ts";
 import { HARD_SPOTS } from "./spots-hard.ts";
 import { BOSS_SPOTS } from "./spots-bosses.ts";
 import type { Rises, Says, SpotAt, SpotBlow, SpotEnd, SpotHeard, SpotMoment, SpotRow } from "./spot-verbs.ts";
 import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits, walkOff } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
-export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
+export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? HARD_SPOTS[key] ?? BOSS_SPOTS[key] ?? null;
 
-/** Whether a fight's spot has its bonus by kind: one with no trick, and the hard fights and the bosses, whose trick is beside it. */
+/** Whether a fight's spot has its bonus by kind: one with no trick, and the hard fights, the bosses and the last fight, whose trick is beside it. */
 export function keepsBonus(key: string | undefined): boolean {
   const row = key === undefined ? null : rowOf(key);
-  return row === null || row.boss !== undefined || row.hard === true;
+  return row === null || row.boss !== undefined || row.hard === true || row.last === true;
 }
 
 /** The keys of every fight that has a row. */
-export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3, HARD_SPOTS, BOSS_SPOTS].flatMap((x) => Object.keys(x));
+export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3, SPOTS4, HARD_SPOTS, BOSS_SPOTS].flatMap((x) => Object.keys(x));
 
 /** A row's words at this difficulty. */
 export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
