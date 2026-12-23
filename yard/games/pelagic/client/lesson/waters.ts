@@ -223,7 +223,7 @@ const steps = (): readonly Taught[] => {
       given: (w) => !inked(w) || comesTo(w) !== null,
       asks: "Dazzled squids neither strike nor block.",
       then: [(w) => {
-        if (inked(w)) return comesTo(w) === "lost" ? "The ghost guards one strike, and four come. Press UNDO." : "";
+        if (inked(w)) return comesTo(w) === "lost" ? "Three guards, four squids. Press UNDO." : "";
         return by(missed === "Ink" ? "A squid got to Maren. Drag the card to her as ink." : "Four squids, two fish. Drag the card to Maren as ink.");
       }],
       inArm: () => (missed === "Ink" ? "Glow stops every squid. Heat kills every squid." : "This card has no colour: pick what its ink does."),
