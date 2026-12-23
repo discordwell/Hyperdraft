@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
+import { OfflineAudioContext } from "../../../packages/client/tools/audio/render-sfx.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
@@ -21,7 +22,8 @@ import { COURSE, COURSE_EVENTS, NOISE, NOISE_EVENTS } from "../mechanics/types.t
 import { BEDS } from "./beds.ts";
 import { CREDITS, credits } from "./credits.ts";
 import type { DelveSound } from "./cues.ts";
-import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, pageSound, soundOf, touchSound } from "./cues.ts";
+import { MINERS, drawMiners, strokesOf, type MinersId } from "./miners.ts";
+import { CUES, PAGE_BEDS, SOUNDS, TIMED, beatSound, bedFor, farSound, fireSound, minersFor, pageSound, soundOf, touchSound } from "./cues.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -205,6 +207,7 @@ describe("the cue table", () => {
   // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
   test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
     for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
+    expect(farSound("service", { act: 1, boss: false, event: true }, 0), "an event").toBe("far.owl");
     for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
   });
 
@@ -258,7 +261,7 @@ describe("the mechanic's own sounds", () => {
 
 describe("the beds", () => {
   const ACTS = [1, 2, 3] as const;
-  const RUN_PAGES: readonly PageKind[] = ["run", "fight", "reward", "service"];
+  const RUN_PAGES: readonly PageKind[] = ["run", "fight", "reward"];
 
   test("each act's place has its own bed, on every page of the run, and every boss's fight the bosses' bed", () => {
     const byAct = ACTS.map((act) => new Set(RUN_PAGES.map((page) => bedFor(page, { act, boss: false }))));
@@ -269,6 +272,32 @@ describe("the beds", () => {
   test("home plays on the title, a new run and a rest; the ending on the ending", () => {
     for (const page of ["title", "newRun", "rest"] as const) for (const act of [null, 1, 3]) expect(bedFor(page, { act, boss: false })).toBe("home");
     expect(bedFor("ending", { act: 3, boss: false })).toBe("ending");
+  });
+
+  // 2026-12-23, as asked: the map, the stall and the fight sounded alike.
+  test("the harp plays at a stall, and an event keeps its act's bed", () => {
+    for (const act of ACTS) expect([bedFor("service", { act, boss: false }), bedFor("service", { act, boss: false, event: true })]).toEqual(["home", bedFor("run", { act, boss: false })]);
+  });
+
+  test("the King's miners hammer under a fight, nearer in a harder one, and nowhere else", () => {
+    for (const act of ACTS) {
+      expect([minersFor("fight", { act, boss: false }), minersFor("fight", { act, boss: false, hard: true }), minersFor("fight", { act, boss: true })]).toEqual(["miners.far", "miners.near", null]);
+      for (const page of PAGE_KINDS) if (page !== "fight") expect(minersFor(page, { act, boss: false }), page).toBeNull();
+    }
+  });
+
+  test("the far miners strike seldom and softly, the near ones oftener and louder, and every stroke rings out inside the loop", async () => {
+    const heard = async (id: MinersId) => {
+      const ctx = new OfflineAudioContext(2, MINERS.rate * (MINERS.seconds + MINERS.tail), MINERS.rate);
+      drawMiners(ctx as unknown as BaseAudioContext, id);
+      const x = (await ctx.startRendering()).getChannelData(0), level = (at: number, long: number) => 10 * Math.log10(x.subarray(Math.round(at * MINERS.rate), Math.round((at + long) * MINERS.rate)).reduce((n, v) => n + v * v, 0) / (long * MINERS.rate) + 1e-12);
+      return { strokes: strokesOf(id).map((at) => level(at - 0.05, 0.4)), end: level(MINERS.seconds + MINERS.tail - 0.2, 0.2) };
+    };
+    const far = await heard("miners.far"), near = await heard("miners.near"), mean = (v: readonly number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+    expect(far.strokes.length).toBeLessThanOrEqual(12);
+    expect(near.strokes.length).toBeGreaterThan(far.strokes.length);
+    expect(mean(near.strokes) - mean(far.strokes)).toBeGreaterThan(2);
+    expect(Math.max(far.end, near.end)).toBeLessThan(-80);
   });
 
   test("every bed plays somewhere, and the shell's table names only the pages whose bed no act changes", () => {
