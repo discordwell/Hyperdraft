@@ -1109,7 +1109,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const more = second === null || u.phone ? 0 : word * 1.7 - 2;
   return (
     <>
-      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: word * 8.4 } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
+      {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
         <span style={{ display: "inline-flex", gap: 6 }}>
@@ -1120,7 +1120,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         {!u.phone && intents}
       </div>
       {under && (
-        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? word * 8.4 + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, flexDirection: "column", alignItems: "flex-end" }) }}>
+        <div style={{ position: "absolute", pointerEvents: "none", zIndex: 3, display: "flex", gap: 3, ...(folds(b, u) ? { top: 3, right: hangs(h) ? 4 + letter(u, 16, 11.5) * 15 : second !== null ? SECOND_W * word + 8 : lampOn(h) ? (u.W - u.hunter.x + LAMP) * u.k + 16 : 4, flexDirection: "row-reverse", alignItems: "center" } : { right: 4, top: u.hunterBar.y * u.k + life.h / 2 + 3, flexDirection: "column", alignItems: "flex-end" }) }}>
           {rule}
           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>{intents}{meal}</span>
         </div>
@@ -1234,6 +1234,8 @@ function Pips(props: { readonly n: number; readonly of: number; readonly then: n
   );
 }
 
+/** How wide that second life is on a phone, in letters of its size: the word, the number, and a bar its notches can be counted on. */
+const SECOND_W = 11.6;
 /**
  * The life it has when it falls and rises: a second bar behind the first, dark and empty, with a notch for each of its kin
  * that stands, for it eats those as it rises (the owner, 2026-12-21). On a phone at the top of the water, off the kin that
