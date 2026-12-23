@@ -66,6 +66,9 @@ function unrolled(way: Way, v: number, clock: number, o: { readonly slack?: numb
   return pts;
 }
 
+/** The first point of an arm that is clear of her body; -1 where none is. */
+const outOf = (M: Pick<Actor, "x" | "y" | "w" | "h">, pts: readonly Pt[]): number => pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
+
 /** How it goes to a place, in an arc as high as there is water over that. */
 function wayTo(root: Pt, to: Pt): Way {
   const [dx, dy] = [to.x - root.x, to.y - root.y];
@@ -93,6 +96,15 @@ function wayRound(root: Pt, w: Work): { readonly way: Way; readonly behind: (s: 
   const starts = way.pts[goes.length - 1]!.s;
   const each = (way.len - starts) / turns;
   return { way, behind: (s) => s > starts && Math.sin(by((s - starts) / each)) < 0 };
+}
+
+/** One she holds out to `to`, `v` of the way there, from where she is drawn; `over`: what of it is before her, else all of it, which goes under her. */
+export function heldOut(g: G, act: Act, M: Pick<Actor, "x" | "y" | "w" | "h">, to: Pt, v: number, clock: number, over: boolean): void {
+  // Up and over whoever is between them, and down on it.
+  const root = armRoot(M), dx = to.x - root.x, top = Math.min(root.y, to.y) - 0.1 * Math.abs(dx);
+  const pts = unrolled(swimway(root, { x: root.x + dx * 0.3, y: top }, { x: to.x - dx * 0.24, y: top }, to), v, clock * 0.16);
+  const from = over ? outOf(M, pts) : 0;
+  if (from >= 0) limb(g, act, pts, { up: 1, clock, side: -1, alpha: smooth(0, 0.12, v), thick: 1.2, from });
 }
 
 type Arm = { readonly pts: Pt[]; readonly alpha: number; /** How thick it is. */ readonly thick: number; /** Whether it is behind whom it holds, by its points. */ readonly behind: (i: number) => boolean };
@@ -124,7 +136,7 @@ function arm(g: G, s: Scene, act: Act, w: Work, over: boolean): void {
   const { pts, alpha, thick, behind } = armNow(s, M, w);
   if (alpha < 0.02) return;
   // Out from under her: what of it is still behind her body is drawn behind it, and what is behind whom it holds behind that one.
-  const clear = pts.findIndex((q) => ((q.x - M.x) / (M.w * 0.42)) ** 2 + ((q.y - M.y) / (M.h * 0.42)) ** 2 > 1);
+  const clear = outOf(M, pts);
   const look = { up: 1, clock: s.clock, side: -1, alpha, thick } as const;
   if (!over) return limb(g, act, pts, look);
   if (clear < 0) return;

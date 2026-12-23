@@ -4,12 +4,14 @@
 //
 // It is said the first time that hunt is won in a run: a road can meet a hunt twice, and it joins her once.
 
+import type { CSSProperties } from "react";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { DesignBox, Rect } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { story } from "../bible/story.ts";
 import { foeId } from "../content/foes.ts";
 import { hunterOf } from "../content/keys.ts";
+import { LINE_W } from "./frame.ts";
 import type { PgObs } from "./shape.tsx";
 import { ART } from "./shape.tsx";
 
@@ -34,18 +36,19 @@ export function saidNow(o: PgObs): Said | null {
 const PASS_HALF = 124;
 
 /** The line at the left of the row where a reward's page has its controls (`foot`), which stand at the right, or on a phone in the middle; `alone`: this page has none. */
-export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; readonly foot: Rect; readonly wide: boolean; readonly alone: boolean }) {
+export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; readonly foot: Rect; readonly wide: boolean; readonly alone: boolean; /** On a desk at the top of the page, where its foot is the ground of a hunt. */ readonly above?: boolean }) {
   const said = saidNow(props.o);
   if (said === null) return null;
   const { foot, wide } = props;
   const phone = props.box.form === "phone";
   const pic = phone ? { w: 52, h: PHONE.tap } : wide ? { w: 116, h: 80 } : { w: 72, h: 60 };
   const edge = phone ? PHONE.edge : 24;
+  const lies: CSSProperties = !phone && props.above === true ? { left: LINE_W + edge, top: 18, maxWidth: foot.w * 0.6 } : { left: edge, bottom: props.box.size.h - foot.y - foot.h + (phone ? PHONE.gap : 12), width: phone && !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6 };
   return (
     <div
       data-region="said"
       className="row"
-      style={{ position: "absolute", left: edge, bottom: props.box.size.h - foot.y - foot.h + (phone ? PHONE.gap : 12), width: phone && !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6, gap: phone ? 8 : 14, alignItems: "center", flexWrap: "nowrap", pointerEvents: "none" }}
+      style={{ position: "absolute", ...lies, gap: phone ? 8 : 14, alignItems: "center", flexWrap: "nowrap", pointerEvents: "none" }}
     >
       {/* The line is on their right: the gang's figures face it, a hunter's is drawn facing left. */}
       <span aria-hidden="true" style={{ flex: "none", width: pic.w, height: pic.h, ...(said.art.startsWith("enemy/") ? { transform: "scaleX(-1)" } : {}) }}>

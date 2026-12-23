@@ -7,6 +7,7 @@ import "./bed.ts";
 export { WaterStage, huntLearned, huntReady } from "./board/stage.tsx";
 export { Fight, fightKeys } from "./fight.tsx";
 export { cardWindowsLeft, drawing } from "./flat.tsx";
+export { Won } from "./reward.tsx";
 export { picturesIn } from "../skin/alive.ts";
 export { bank } from "../skin/shore.ts";
 export { HER, HIGH, herAlive, slopeAlive, wideFor } from "../skin/slope.ts";

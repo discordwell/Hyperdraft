@@ -16,16 +16,20 @@ export const WaterStage = laterTheatre(DEEP, (m) => m.WaterStage);
 /** The drawing made in code for an art key. */
 export const drawing = (key: string): Drawn => (size) => DEEP.now().it?.drawing(key)(size) ?? `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}"/>`;
 
-/** The fight's page. Where the part was given up on, a way to ask for it again. */
-export function Fight(props: ViewProps<Shape>) {
+/** A page drawn with it. Where the part was given up on, a way to ask for it again. */
+const page = (which: "Fight" | "Won") => function Later(props: ViewProps<Shape>) {
   const { it } = useLater(DEEP);
-  if (it !== null) return <it.Fight {...props} />;
+  const It = it?.[which];
+  if (It !== undefined) return <It {...props} />;
   return (
     <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
       <UiButton onClick={() => void DEEP.want()}>TRY AGAIN</UiButton>
     </div>
   );
-}
+};
+export const Fight = page("Fight");
+/** The page after a hunt, which stands in the hunt's own water (reward.tsx). */
+export const Won = page("Won");
 
 export const fightKeys: NonNullable<Views<Shape>["keys"]> = (e, m, send) => DEEP.now().it?.fightKeys(e, m, send) ?? false;
 

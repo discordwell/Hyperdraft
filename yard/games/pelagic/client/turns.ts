@@ -10,10 +10,10 @@ import type { GameClient } from "../../../packages/shell/src/game.ts";
 import { lastPress } from "../../../packages/shell/src/ui/click.ts";
 import { DARK_WATER } from "./ends.ts";
 import type { Shape } from "./shape.tsx";
-import { wonSheet, wonTurn } from "./turns-won.ts";
+import { wonSheet } from "./turns-won.ts";
 
 type Move = "words" | "down" | "up" | "into" | "out" | "won" | "next" | "fades";
-const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 540, next: 300, fades: 1100 };
+const MS: Readonly<Record<Move, number>> = { words: 240, down: 560, up: 420, into: 460, out: 460, won: 420, next: 300, fades: 1100 };
 
 /** The pages by the beginnings of their names, from and to; the first row that fits. A turn that is not here is the shell's own. */
 const MOVES: readonly (readonly [from: readonly string[], to: readonly string[], move: Move])[] = [
@@ -168,7 +168,6 @@ const SHEET_ID = "pelagic-turns";
 export const turn: NonNullable<Exclude<GameClient<Shape>["turn"], false>> = (from, to) => {
   const move = moveOf(from, to);
   if (move === null) return undefined;
-  if (move === "won") wonTurn();
   if (to === "fight") dove = performance.now();
   if (move === "into" && typeof document !== "undefined") {
     const her = document.querySelector("[data-her]");

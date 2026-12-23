@@ -33,10 +33,9 @@ import { ART, pageObs } from "./shape.tsx";
 import { useHerReady, useHuntReady } from "./ready.ts";
 import { Rest, Slept } from "./rest.tsx";
 import { Shop } from "./shop.tsx";
-import { Reward } from "./reward.tsx";
 import { NarrowSlope, SCROLL_BAR, Slope } from "./slope.tsx";
 import { footTaken } from "./stays.tsx";
-import { Treasure, Unknown, isWide } from "./stops.tsx";
+import { Reward, Treasure, Unknown, isWide } from "./stops.tsx";
 import { Title } from "./title.tsx";
 
 type Props = ViewProps<Shape>;

@@ -92,7 +92,8 @@ const HURRY = 3.2;
 const STEP = 100;
 
 const SHEET = `
-[data-homing] { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: calc(var(--z-flight) + 1); }
+[data-aloft] { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: calc(var(--z-flight) + 1); view-transition-name: homing; }
+[data-homing] { position: absolute; inset: 0; }
 [data-homing] > * { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 [data-homing] [data-own] * { animation-duration: 190ms !important; animation-delay: 0ms !important; }
 [data-away] { visibility: hidden !important; }
@@ -617,18 +618,26 @@ function arrives(g: Going, mark: Element): void {
   if (at !== null) rings(g, g.t + 90, at, 54);
 }
 
-/** The layer over the page that what goes home is seen in. */
+/**
+ * The layer over the page that what goes home is seen in. All of them hang in one, which no picture of a page that goes has
+ * in it: with a name for the first alone, a card taken while the hunt's catch still swam was seen twice (2026-12-23).
+ */
 function laid(app: HTMLElement, act: number, rate: number): Going {
   const layer = document.createElement("div");
   layer.setAttribute("data-homing", "");
   layer.setAttribute("data-fx", "");
   layer.setAttribute("aria-hidden", "true");
-  if (under.size === 0) layer.style.setProperty("view-transition-name", "homing");
   const sheet = document.createElement("style");
   sheet.textContent = SHEET;
   const rules = document.createElement("style");
   layer.append(sheet, rules);
-  app.appendChild(layer);
+  let aloft = app.querySelector(":scope > [data-aloft]");
+  if (aloft === null) {
+    aloft = document.createElement("div");
+    aloft.setAttribute("data-aloft", "");
+    app.appendChild(aloft);
+  }
+  aloft.appendChild(layer);
   return { app, layer, rules, act, parts: [], t: 0, rate, owed: {}, put: [] };
 }
 
@@ -649,7 +658,13 @@ function begins(app: HTMLElement, b: Brought, act: number, rate: number): Going 
   const things = (): readonly { readonly el: Element; readonly goes: (c: Carried, at: number, push: Point) => void }[] => [
     ...b.cards.flatMap(({ offer }) => {
       const el = offer === null ? null : app.querySelector(`[data-card-uid="${offer.uid}"][data-card-zone="${offer.from}"]`);
-      return el === null ? [] : [{ el, goes: (c: Carried, at: number, push: Point) => void home(g, c, at, () => c, deckMark(g), (mark) => (say("card.gain"), lands(g, mark)), { x: -push.x, y: push.y }) }];
+      if (el === null) return [];
+      // One that came to her in person goes ahead of its card.
+      const animal = el.parentElement?.querySelector(":scope > [data-animal]") ?? null;
+      return [
+        ...(animal === null ? [] : [{ el: animal, goes: (c: Carried, at: number) => void home(g, c, at, () => c, deckMark(g), () => {}, { x: 40, y: -30 }) }]),
+        { el, goes: (c: Carried, at: number, push: Point) => void home(g, c, at, () => c, deckMark(g), (mark) => (say("card.gain"), lands(g, mark)), { x: -push.x, y: push.y }) },
+      ];
     }),
     ...b.relics.flatMap((relic) => {
       const art = ART.relic(relic);
@@ -784,7 +799,9 @@ function ends(g: Going): void {
   under.delete(g);
   g.parts = [];
   for (const put of g.put) put();
+  const aloft = g.layer.parentElement;
   g.layer.remove();
+  if (aloft?.childElementCount === 0) aloft.remove();
   if (under.size === 0) uncounted(g.app);
   else count();
 }
@@ -866,10 +883,10 @@ function appOf(): HTMLElement | null {
 }
 
 /**
- * What is won comes out of the one that was beaten, at `from` on the page that has just come (reward.tsx): the water is
- * stirred as each thing leaves it, `leaves` in ms, and the catch the hunt paid swims to the bar.
+ * The catch a hunt paid swims to the bar, out of the one that was beaten, at `from` on the page that has just come
+ * (reward.tsx); and the water is `stirs`, in ms and each at its own place, as what is offered there comes.
  */
-export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, from: Point, leaves: readonly number[]): void {
+export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, from: Point, stirs: readonly (Point & { readonly at: number })[]): void {
   stand(m);
   const b = m.local.brought ?? null;
   const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
@@ -879,11 +896,11 @@ export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock
   if (levelOf(m.shell.settings.motion) === "off" || factor === 0 || app === null) return paid === null ? undefined : heardOnly(paid);
   const g = laid(app, m.obs?.run.act ?? 1, 1 / factor);
   if (paid !== null) caught(g, paid.gold, from, 120);
-  leaves.forEach((at, i) => {
+  stirs.forEach((p, i) => {
     // The page's own time has the player's speed in it already.
-    const t = at / factor;
+    const t = p.at / factor;
     if (i === 0) g.parts.push({ at: t, ms: 0, end: () => say("won.out") });
-    bubbles(g, t, from, 7, 60, i + 2);
+    bubbles(g, t, p, 7, 60, i + 2);
   });
   under.add(g);
   count();

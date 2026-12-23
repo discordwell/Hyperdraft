@@ -72,7 +72,7 @@ for (const motion of ["light", "off"] as const) {
     page.evaluate(() => {
       const y = (window as unknown as Win).__yard;
       const run = (y.observation() as { readonly run: { readonly gold: number } }).run;
-      const left = ["data-homing", "data-away", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
+      const left = ["data-homing", "data-aloft", "data-away", "data-counts", "data-lands", "data-pays"].filter((a) => document.querySelector(`[${a}]`) !== null);
       return { revision: y.revision(), air: document.querySelectorAll("[data-homing]").length, left, gold: [run.gold, Number(document.querySelector('[data-region="run-bar"] [data-value-of="gold"]')?.textContent)] };
     });
   /** The steps the presses took, something in the air or nothing, and after it nothing left and the bar's number the engine's. */
@@ -113,12 +113,11 @@ for (const motion of ["light", "off"] as const) {
   await load(at(STOP.treasure, 100));
   await tells("a keepsake out of the hoard and the slope gone on down", 2, async () => (await press("^takeRelic"), await page.waitForTimeout(900), await press("^travel")));
   if (motion !== "off") {
-    // A card on its way out of the one that was beaten was put in its place by the press on it, and the press was lost (2026-12-23).
-    doing = "a card pressed on its way:";
+    // What is on its way out of the one that was beaten was put in its place by the press on it, and the press was lost (2026-12-23).
+    doing = "a keepsake pressed on its way:";
     await load(wonAt(HARD));
-    await press("^takeRelic");
     const flies = await page.waitForFunction(() => {
-      for (const e of document.querySelectorAll<HTMLElement>('[data-out] [data-action-key^="takeCard"]')) {
+      for (const e of document.querySelectorAll<HTMLElement>('[data-out] [data-action-key^="takeRelic"]')) {
         const r = e.getBoundingClientRect();
         const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
         if (r.width > 60 && r.width < 0.8 * e.offsetWidth && e.contains(document.elementFromPoint(x, y))) return { x, y };
@@ -132,7 +131,7 @@ for (const motion of ["light", "off"] as const) {
     await page.waitForTimeout(70);
     await page.mouse.up();
     await page.waitForTimeout(100);
-    if ((await seen()).revision !== before + 1) fault("the card was not taken");
+    if ((await seen()).revision !== before + 1) fault("the keepsake was not taken");
     console.log(doing, "taken");
     await page.waitForTimeout(1500);
   }

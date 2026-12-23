@@ -53,7 +53,7 @@ const AFTER: Readonly<Record<Works, number>> = { bites: 1.05, arm: 0.5, jet: 0.4
 const LEAVES: Readonly<Record<Works, Strikes | null>> = { bites: "darts", arm: "throws", jet: null, boils: null, quake: null, ink: null, hurls: null, knocks: null, holds: null, vents: null, sends: null, stings: null };
 
 /** Where a thing of hers comes out of her: an arm from under her head, water and ink from her siphon. */
-export const armRoot = (M: Actor): Pt => ({ x: M.x + M.w * 0.1, y: M.y + M.h * 0.06 });
+export const armRoot = (M: Pick<Actor, "x" | "y" | "w" | "h">): Pt => ({ x: M.x + M.w * 0.1, y: M.y + M.h * 0.06 });
 export const siphon = (M: Actor): Pt => ({ x: M.x + M.w * 0.22, y: M.y + M.h * 0.02 });
 
 /** Where a small thing that comes out of a card let go right over whoever it is for starts its run: back toward Maren, and lower. */

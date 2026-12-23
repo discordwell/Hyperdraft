@@ -1,5 +1,5 @@
 /**
- * How a hunter goes once it is beaten, by its kind of body: a few ways, and each lies afterwards as it fell (stops/beaten.ts).
+ * How a hunter goes once it is beaten, by its kind of body: a few ways, and each lies afterwards as it fell (client/board/end.ts `laidAt`).
  *
  * `over`: a fish turns belly up and goes down like a weight. `slack`: a squid or a jelly blanches, lets go of its ink and
  * drifts down with its arms hanging. `apart`: what is many comes apart, one after another. `folds`: what has a shell draws in
