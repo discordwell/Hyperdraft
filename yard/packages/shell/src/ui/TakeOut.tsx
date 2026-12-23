@@ -246,7 +246,7 @@ export function TakeOut(props: {
           </div>
         ) : listed !== null ? (
           <div data-take-out-deck="" className="col" style={{ flex: "0 1 auto", minHeight: 0, alignSelf: "stretch" }}>
-            <div ref={list} data-region="take-out-deck" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list!.tabLeast}px, 1fr))`, gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
+            <div ref={list} data-region="take-out-deck" style={{ display: "grid", gridTemplateColumns: `repeat(auto-fill, minmax(${props.list!.tabLeast}px, 1fr))`, gridAutoRows: "max-content", gap: 6, padding: "6px 2px 2px", overflowY: "auto", minHeight: 0 }}>
               {listed.map((p) => row(p, true))}
             </div>
             <ScrollMore list={list} name="take-out-deck" bare />
@@ -278,7 +278,7 @@ export function TakeOut(props: {
           </span>
         )}
         <span onClickCapture={once} style={{ display: "inline-flex", maxWidth: "100%" }}>
-          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
+          <ActionButton actionKey={going?.key ?? null} {...(going === null ? { tip: first } : props.list !== undefined ? { tip: null } : {})} control={TAKE_OUT.take} onPressed={() => going !== null && props.onTaken?.(going.uid)} style={{ display: "inline-flex", alignItems: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(phone ? { fontSize: "var(--fs-md)", padding: "0 14px", minHeight: PHONE.tap } : {}) }}>
             <span className="display">{going?.says?.take ?? props.words.take}</span>
             {going?.says === undefined ? props.price : going.says.price}
           </ActionButton>
