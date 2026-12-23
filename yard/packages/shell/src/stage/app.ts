@@ -559,7 +559,7 @@ export class StageApp {
     if (this.scenery === null) return;
     const step = Number.isNaN(this.scenerySeen) ? 0 : now - this.scenerySeen;
     this.scenerySeen = now;
-    this.scenery.frame({ now, dt: this.rolling ? Math.max(0, Math.min(SCENERY_STEP_MS, step)) : 0, t, level, moving: this.rolling, where: (who) => this.driver.director.whereIs(who, t) });
+    this.scenery.frame({ now, dt: this.rolling ? Math.max(0, Math.min(SCENERY_STEP_MS, step)) : 0, t, level, moving: this.rolling, where: (who) => this.driver.director.whereIs(who, t), drawn: (who) => this.driver.director.drawnOf(who, t, now, level === "off" ? "off" : level, this.scene!.rect.w / 1440, !this.deps.frozen) });
     this.camera = this.rolling ? this.scenery.camera() : null;
     this.backdrop.visible = !this.scenery.covers();
   }

@@ -676,7 +676,7 @@ export type Beat =
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; /** A hit that spends some Block before health is marked, so the plates can leave at the first contact. */ readonly partial?: boolean; /** A light scratch can nudge without cutting to the hurt drawing. */ readonly reaction?: "hurt" | "nudge" }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; /** A hit that spends some Block before health is marked, so the plates can leave at the first contact. */ readonly partial?: boolean; /** A light scratch can nudge without cutting to the hurt drawing. */ readonly reaction?: "hurt" | "nudge"; /** Last Train's contact radius in stage pixels. Omitted keeps the shared shell mark. */ readonly size?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
   /** A status stamp slams onto the figure and drops to its plate. */

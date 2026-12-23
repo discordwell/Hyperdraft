@@ -14,10 +14,10 @@ type Effect = { readonly root: Container; readonly spark: Graphics; readonly lin
 
 function effectOf(): Effect {
   const root = new Container();
-  const spark = new Graphics().poly([0, -13, 6, 0, 0, 13, -6, 0]).fill({ color: INK.white }).stroke({ color: INK.lemon, width: 4 });
-  const link = new Graphics().moveTo(-20, 0).lineTo(20, 0).stroke({ color: INK.steel, width: 9 }).stroke({ color: INK.plum, width: 3 });
+  const spark = new Graphics().poly([0, -28, 12, 0, 0, 28, -12, 0]).fill({ color: INK.white }).stroke({ color: INK.lemon, width: 7 });
+  const link = new Graphics().moveTo(-50, 0).lineTo(50, 0).stroke({ color: INK.steel, width: 20 }).stroke({ color: INK.plum, width: 6 });
   const dust = new Graphics();
-  for (const x of [-24, 24]) dust.poly([x - 14, 0, x - 5, -13, x + 9, -8, x + 15, 2, x + 4, 9, x - 9, 8]).fill({ color: INK.boneDim }).stroke({ color: INK.plum, width: 3 });
+  for (const x of [-54, 54]) dust.poly([x - 31, 0, x - 11, -28, x + 21, -16, x + 34, 4, x + 9, 20, x - 20, 17]).fill({ color: INK.boneDim }).stroke({ color: INK.plum, width: 6 });
   root.addChild(dust, link, spark);
   root.visible = false;
   return { root, spark, link, dust, who: "", at: 0, active: false };
@@ -54,11 +54,13 @@ export class Couplings {
       e.root.scale.set(g.scale);
       e.spark.visible = age >= 0 && age < CLANK_MS + 70;
       e.spark.alpha = e.spark.visible ? 1 - Math.max(0, age - CLANK_MS) / 70 : 0;
-      e.spark.scale.set(1 + 0.7 * Math.max(0, 1 - age / CLANK_MS));
+      e.spark.scale.set(1.15 + 0.9 * Math.max(0, 1 - age / CLANK_MS));
       e.link.visible = age >= CLANK_MS && age < END_MS;
-      e.link.scale.set(e.link.visible ? Math.min(1, (age - CLANK_MS) / 50) : 0);
+      e.link.alpha = e.link.visible ? 1 - Math.max(0, age - (END_MS - 45)) / 45 : 0;
+      e.link.scale.set(e.link.visible ? 2.2 * Math.min(1, (age - CLANK_MS) / 50) : 0);
       e.dust.visible = age >= CLANK_MS && age < 160;
       e.dust.alpha = e.dust.visible ? 1 - Math.max(0, age - CLANK_MS) / 90 : 0;
+      e.dust.scale.set(1.5 * (1 + 0.35 * Math.max(0, 1 - (age - CLANK_MS) / 90)));
     }
   }
 

@@ -410,10 +410,12 @@ describe("an attack", () => {
     expect(heavy.d.punchAt(heavy.t + 260)).toBe(0);
     const lively = blow(CLASSES[2]!, { level: "lively" });
     expect(lively.d.punchAt(lively.t)).toBeCloseTo(-CLASS.heavy.punch * 1.8, 5);
+    const ten = blow(CLASSES[1]!, { amount: 10 });
+    expect(ten.d.punchAt(ten.t)).toBeCloseTo(-4, 5);
     const twelve = blow(CLASSES[1]!, { amount: 12 });
-    expect(twelve.d.punchAt(twelve.t)).toBe(0);
+    expect(twelve.d.punchAt(twelve.t)).toBeCloseTo(-4, 5);
     const fourteen = blow(CLASSES[1]!, { amount: 14 });
-    expect(fourteen.d.punchAt(fourteen.t)).toBe(0);
+    expect(fourteen.d.punchAt(fourteen.t)).toBeCloseTo(-4, 5);
     const man = blow(CLASSES[1]!, { amount: 7 });
     expect(man.d.punchAt(man.t)).toBe(0);
   });
@@ -546,13 +548,36 @@ describe("a hit taken", () => {
     expect(star.t1 - star.t0).toBeLessThanOrEqual(200);
   });
 
-  it("steps the contact star through scratch, hit, heavy and crushing sizes", () => {
+  it("keeps the shared contact star, hold and punch when a hit has no Last Train size", () => {
     const sizes = [2, 6, 25, 60].map((amount) => {
       const d = stage([{ id: "e1" }]);
       d.beat(hit("hero", amount), 100, 300);
       return (d.fx.find((f) => f.kind === "impact") as { readonly size: number }).size;
     });
-    expect(sizes).toEqual([22, 30, 55, 90]);
+    expect(sizes[0]).toBeCloseTo(26 * (0.8 + 0.4 * (2 / 12)), 8);
+    expect(sizes[1]).toBeCloseTo(26, 8);
+    expect(sizes[2]).toBeCloseTo(26 * 1.2, 8);
+    expect(sizes[3]).toBeCloseTo(26 * 1.2, 8);
+    const d = stage([{ id: "e1" }]);
+    d.beat(hit("hero", 10), 100, 300);
+    const fx = d.fx.find((f) => f.kind === "impact") as { readonly t0: number; readonly t1: number };
+    expect(fx.t1 - fx.t0).toBe(200);
+    expect(d.punchAt(100)).toBeCloseTo(-4, 5);
+    const forced = stage([{ id: "e1" }]);
+    forced.beat({ beat: "hit", who: "hero", amount: 10, blocked: false, by: null, force: 0.4 }, 100, 300);
+    const forcedFx = forced.fx.find((f) => f.kind === "impact") as { readonly t0: number; readonly t1: number };
+    expect(forcedFx.t1 - forcedFx.t0).toBe(200 + 240 * 0.4);
+  });
+
+  it("lets a game opt into its own contact radius without changing the shared default", () => {
+    const d = stage([{ id: "e1" }]);
+    d.beat({ beat: "hit", who: "hero", amount: 25, blocked: false, by: null, force: 0.4, size: 55 }, 100, 300);
+    const fx = d.fx.find((f) => f.kind === "impact") as { readonly size: number; readonly t1: number; readonly t0: number; readonly custom?: true };
+    expect(fx).toMatchObject({ size: 55, custom: true });
+    expect(fx.t1 - fx.t0).toBe(158);
+    const scratch = stage([{ id: "e1" }]);
+    scratch.beat({ beat: "hit", who: "hero", amount: 10, blocked: false, by: null, force: 0.1, size: 34 }, 100, 300);
+    expect(scratch.punchAt(100)).toBe(0);
   });
 
   // Regression (the first game's art top-up 5): a squash cut in on the change back to idle was a 10 px drop of the head
@@ -629,6 +654,10 @@ describe("a hit taken", () => {
     d.beat({ beat: "defeat", who: "e1", how: "fall", weight: "medium" }, 500, 400);
     expect(rig(d, "e1").knock.at(500)).toBeCloseTo(CLASS.medium.knock * 1.5, 3);
     expect(d.fx.find((f) => f.kind === "impact")).toMatchObject({ kill: true });
+    const forced = stage([{ id: "e1", art: "blob" }]);
+    forced.beat({ beat: "hit", who: "e1", amount: 12, blocked: false, by: null, force: 0.4 }, 500, 300);
+    forced.beat({ beat: "defeat", who: "e1", how: "fall", weight: "medium" }, 500, 400);
+    expect(forced.fx.find((f) => f.kind === "impact")).toMatchObject({ kill: true, force: 0.4 });
     // The fall follows the killing blow's pause.
     expect(look(d, "e1", 600).alpha).toBe(1);
     const inkTable = new Director(tableEnv(fixtureTable({ looks: { blob: { hit: "flash", defeat: "ink" } } })));

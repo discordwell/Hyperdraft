@@ -114,6 +114,8 @@ export type Going = {
   readonly engine: Standing;
   /** Every figure on the stage, the engine among them. */
   readonly standing: readonly Standing[];
+  /** The shell's fully drawn feet for a figure, including its own lunge. */
+  readonly drawn?: (who: FigureId) => { readonly x: number; readonly y: number; readonly height: number; readonly width: number; readonly turn: number } | null;
 };
 
 /** The engine and tender's length at the train's largest size on the desk (layout.tsx `ENGINE_MOST`): `scale` 1. */

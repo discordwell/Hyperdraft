@@ -98,7 +98,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
   const front = new Container();
   const under = new Under();
   const pass = new Pass();
-  back.addChild(land.back, light.root, under.root, smoke.back, wide.back, lost.back, fires.back, cows.back, pass.back);
+  back.addChild(land.back, light.root, under.root, smoke.back, wide.back, fires.back, cows.back, pass.back);
   front.addChild(pass.front, fires.front, cows.front, wide.front, lost.front, couplings.front, plates.front, land.front, smoke.front, strikes.front);
   /** Each figure's own layer, parted: its drawing as its fire has it, its running gear, the flames on it, who rides it. */
   const layers = new WeakMap<Container, { readonly burned: Container; readonly gear: Container; readonly flames: Container; readonly herd: Container }>();
@@ -136,7 +136,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
     if (age < 0 || age >= 320) return c;
     const pulse = Math.sin(Math.min(1, age / 260) * Math.PI);
     const scale = running.engine / FULL_ENGINE;
-    return { ...c, dy: c.dy - 15 * scale * pulse, turn: c.turn + 2.4 * Math.PI / 180 * pulse, value: c.value * (1 + 0.06 * pulse) };
+    return { ...c, dy: c.dy - 15 * scale * pulse, turn: c.turn + 2.4 * Math.PI / 180 * pulse, squash: (c.squash ?? 1) * (1 + 0.05 * pulse), value: c.value * (1 + 0.06 * pulse) };
   };
   const standing = (f: StageFigure, where: SceneryFrame["where"]): Standing => {
     const c = moving ? carryOf(f) : null;
@@ -198,7 +198,11 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       // Reduced motion keeps the page's facts and figures, but no transient effect may wait for a later moving frame.
       if (!moving) return;
       strikes.beat(b, t, dur, going?.standing ?? []);
-      if (b.beat === "status" && b.where === "head" && b.glyph === "grit" && b.delta > 0) strengthAt.set(b.who, t + 120);
+      if (b.beat === "status" && b.where === "head" && b.glyph === "grit" && b.delta > 0) {
+        strengthAt.set(b.who, t + 120);
+        const at = figure(b.who);
+        if (at !== null) smoke.burst("knock", at);
+      }
       if (b.beat === "guard" && b.who === FIG.hero) plates.guard(t);
       if (b.beat === "card" && b.to.startsWith("car:")) {
         const coupled = b.to as FigureId;
@@ -305,7 +309,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         else camera = { x: view.left + 24, y: rail.value(travel.clock), zoom: 1 + (opening.zoom - 1) * (1 - smooth(u) ** 0.8) };
       }
       const all = scene.figures.map((s) => standing(s, f.where));
-      going = {
+      const nextGoing: Going = {
         moving,
         dt: moving ? f.dt : 0,
         clock: moving ? travel.clock : 0,
@@ -325,18 +329,23 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
         night,
         engine: all.find((s) => s.id === FIG.engine) ?? { id: FIG.engine, art: "engine", x: view.left + running.engine / 2, y: running.rail, w: running.engine, h: running.engine / 3.1, turn: 0 },
         standing: all,
+        ...(f.drawn === undefined ? {} : { drawn: (id: FigureId) => {
+          const d = f.drawn!(id);
+          return d === null ? null : d;
+        } }),
       };
-      land.draw(going);
-      plates.frameAt(f.t, moving, going.engine);
-      strikes.frame(going);
-      couplings.frame(going);
-      lost.frame(going);
-      under.draw(going, (id) => place(id) !== null);
-      pass.draw(going);
-      night = Math.max(fires.draw(going, light), wide.draw(going, light));
-      cows.draw(going, (card) => fires.hotOf(card));
-      light.draw(going, night);
-      smoke.draw(going);
+      going = nextGoing;
+      land.draw(nextGoing);
+      plates.frameAt(f.t, moving, nextGoing.engine);
+      strikes.frame(nextGoing);
+      couplings.frame(nextGoing);
+      lost.frame(nextGoing);
+      under.draw(nextGoing, (id) => place(id) !== null);
+      pass.draw(nextGoing);
+      night = Math.max(fires.draw(nextGoing, light), wide.draw(nextGoing, light));
+      cows.draw(nextGoing, (card) => fires.hotOf(card));
+      light.draw(nextGoing, night);
+      smoke.draw(nextGoing);
     },
     carry(who) {
       const f = scene?.figures.find((x) => x.id === who);

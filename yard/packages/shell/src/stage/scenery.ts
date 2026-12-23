@@ -28,6 +28,8 @@ export type SceneryFrame = {
   readonly moving: boolean;
   /** Where a figure's feet stand this frame and how tall it is drawn, on its way to its place too; null for one not on the stage. */
   readonly where: (who: FigureId) => { readonly x: number; readonly y: number; readonly height: number } | null;
+  /** Fully drawn feet, including a figure's own move. Optional so old scenery keeps the old contract. */
+  readonly drawn?: (who: FigureId) => { readonly x: number; readonly y: number; readonly height: number; readonly width: number; readonly turn: number } | null;
 };
 
 /** How a figure rides this frame, on top of every move the shell gives it. */

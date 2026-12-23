@@ -121,6 +121,17 @@ describe("one contact with several foes", () => {
     expect(secondBeats.filter((b) => b.beat === "hit")).toEqual([]);
   });
 
+  it("does not group hits separated by an unrelated event", () => {
+    const first = hit(1, 6);
+    const second = hit(2, 14);
+    const unrelated = { e: "cardMoved", card: 8, from: "hand", to: "discard" } as unknown as LtEvent;
+    const parent = { block: "play", label: "", children: [first, unrelated, second] } as unknown as Block<LtEvent>;
+    const firstBeats = cues.beats({ t: "event", event: first, within: [parent] } as never, at);
+    const secondBeats = cues.beats({ t: "event", event: second, within: [parent] } as never, at);
+    expect(firstBeats.filter((b) => b.beat === "hit").map((b) => [b.who, b.amount])).toEqual([[FIG.foe(1), 6]]);
+    expect(secondBeats.filter((b) => b.beat === "hit").map((b) => [b.who, b.amount])).toEqual([[FIG.foe(2), 14]]);
+  });
+
   it("does not make a zero hit beat for a hook", () => {
     const hook = { e: "mech", by: TRAIN, ev: "hook", n: 0, about: { block: 0, card: 1 } } as unknown as LtEvent;
     const parent = { block: "enemyAct", label: "Hook Car", children: [hook] } as unknown as Block<LtEvent>;

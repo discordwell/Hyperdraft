@@ -126,6 +126,20 @@ describe("the train's stage", () => {
     expect(at("foe", true).rotation).toBeCloseTo(0, 9);
   });
 
+  it("offers scenery a figure's drawn place, including its own lunge", () => {
+    const d = new Director({ poses: () => ["idle", "attack"], looks: () => ({ hit: "flash", defeat: "slides", enters: "stands" }), pictured: () => true });
+    d.place({ rect: { x: 0, y: 0, w: 1440, h: 900 }, backdrop: "b", acting: null, bandTop: null, figures: [
+      { id: "hero", art: "blob", faces: "right", feet: { x: 400, y: 500 }, height: 200, weight: "medium", kind: "fighter", dark: false },
+      { id: "e2", art: "duelist", faces: "left", feet: { x: 900, y: 500 }, height: 200, weight: "medium", kind: "fighter", dark: false },
+    ] }, 0);
+    d.beat({ beat: "attack", who: "e2", at: ["hero"], hits: 1, swing: "blow", weight: "medium" }, 0, 220);
+    const rest = d.whereIs("e2", 220);
+    const drawn = d.drawnOf("e2", 220, 0, "light", 1, false);
+    expect(rest).not.toBeNull();
+    expect(drawn).not.toBeNull();
+    expect(Math.abs(drawn!.x - rest!.x)).toBeGreaterThan(10);
+  });
+
   // Regression (played, 2026-12-21): a dog struck, or leaping at a car, at the long of its stride was drawn where the
   // stride's own drawing lies, a body's length from its place.
   it("lays a stride's drawing over its body only while the figure does nothing else", () => {

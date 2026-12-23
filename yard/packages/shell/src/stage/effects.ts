@@ -154,7 +154,7 @@ export class FxLayer {
             }
             L.stroke({ color: INK, width: Math.max(2, 3 * k), cap: "round" });
           }
-          if (f.kill) {
+          if (f.kill && f.custom === true) {
             const u = Math.min(1, e / (f.t1 - f.t0));
             for (let i = 0; i < 6; i++) {
               const a = (f.toward === 1 ? 0 : Math.PI) + (i - 2.5) * 0.42;
@@ -170,6 +170,13 @@ export class FxLayer {
               L.poly([cx - tx - nx, cy - ty - ny, cx + tx - nx, cy + ty - ny, cx + tx + nx, cy + ty + ny, cx - tx + nx, cy - ty + ny])
                 .fill({ color: INK })
                 .stroke({ color: PAPER, width: Math.max(1, 1.5 * k) });
+            }
+          } else if (f.kill) {
+            const u = Math.min(1, e / (f.t1 - f.t0));
+            for (let i = 0; i < 6; i++) {
+              const a = (f.toward === 1 ? 0 : Math.PI) + (i - 2.5) * 0.42;
+              const d = (8 + 30 * ease.out(u)) * k;
+              L.circle(x + Math.cos(a) * d, y + Math.sin(a) * d - 10 * k * u * (1 - u), Math.max(1, 3 * k * (1 - u))).fill({ color: INK });
             }
           }
           break;

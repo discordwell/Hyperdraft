@@ -39,6 +39,9 @@ export const INK = {
   /** Iron: the engine, the cars' frames. Slate, never black. */
   slate: "#4D5B78",
   slateDeep: "#3C4865",
+  slateMid: "#56647E",
+  slateLight: "#5E6D86",
+  slateDark: "#465571",
   /** Steel: rods, wheels, bands, the cowcatcher. */
   steel: "#A9B8CB",
   /** Soot: the way taken on the chart, the smoke's heart. */

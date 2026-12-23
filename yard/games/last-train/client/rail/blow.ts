@@ -13,6 +13,8 @@ export type BlowStep = {
   readonly throw: number;
   /** Scratch damage nudges a figure without cutting it to its hurt drawing. */
   readonly nudge: boolean;
+  /** Radius of the shell's contact star at scale one. */
+  readonly size: number;
 };
 
 const clamp = (n: number, lo = 0, hi = 1): number => Math.max(lo, Math.min(hi, n));
@@ -26,6 +28,11 @@ const throwOf = (n: number): number => {
   if (n <= 9) return 14 * root / 3;
   if (n <= 25) return 14 + 6 * (root - 3);
   return n <= 60 ? 26 + (14 * (root - 5)) / (Math.sqrt(60) - 5) : 40 + 5 * (root - Math.sqrt(60));
+};
+
+const sizeOf = (n: number, felled: boolean): number => {
+  const step = felled ? Math.max(6, n < 15 ? 15 : n < 30 ? 30 : n) : n;
+  return step <= 5 ? 18 + 2 * step : step < 15 ? 30 + 1.25 * (step - 6) : step < 30 ? 42 + 1.3 * (step - 15) : 60 + Math.min(30, step - 30);
 };
 
 /** Convert damage and felling to the one visible step used by cards, carriages and foes. */
@@ -42,5 +49,6 @@ export function blowOf(damage: number, felled = false): BlowStep {
     // The spring throw reads as about 14 px at nine damage, 26 at twenty-five and 40 at sixty on the full train.
     throw: throwOf(n) * (felled ? 1.15 : 1),
     nudge: kind === "scratch" && !felled,
+    size: sizeOf(n, felled),
   };
 }

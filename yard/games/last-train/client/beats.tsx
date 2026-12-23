@@ -310,7 +310,7 @@ const landed = (g: Extract<GameEvent, { e: "hit" }>, felled = false): Beat => {
   const amount = through > 0 ? through : g.amount;
   const step = blowOf(amount, felled);
   const blocked = g.amount > 0 && through <= 0;
-  return { beat: "hit", who: whoOf(g.target), amount, blocked, by: null, force: step.force, ...(step.nudge && !blocked ? { reaction: "nudge" as const } : {}) };
+  return { beat: "hit", who: whoOf(g.target), amount, blocked, by: null, force: step.force, size: step.size, ...(step.nudge && !blocked ? { reaction: "nudge" as const } : {}) };
 };
 
 /** A hit of a carriage's second activation or a later one is heard under those of its first, and each carriage's a little apart: forty blows in three seconds are a rattle, not forty blows. */
@@ -349,7 +349,7 @@ function areaHitRun(g: Extract<GameEvent, { e: "hit" }>, parent: Block<LtEvent> 
 }
 
 const flatcarOfEvent = (e: LtEvent): number | null => (e.e === "mech" && e.about?.block !== undefined ? e.about.block + 1 : null);
-const lossAfterSoak = (parent: Block<LtEvent> | undefined, flatcar: number): boolean => parent?.children.some((x) => !isBlock(x) && x.e === "mech" && flatcarOfEvent(x) === flatcar && ["loose", "saved", "uncouple", "pull", "tip", "cut", "kick"].includes(x.ev)) ?? false;
+const lossAfterSoak = (parent: Block<LtEvent> | undefined, flatcar: number): boolean => parent !== undefined && flat(parent).some((x) => x.e === "mech" && flatcarOfEvent(x) === flatcar && ["loose", "saved", "uncouple", "pull", "tip", "cut", "kick"].includes(x.ev));
 
 /** The beats of what rides the train: null for an event that is none of it. */
 function ridingBeats(e: Mech, parent: Block<LtEvent> | undefined): readonly Beat[] | null {
@@ -474,12 +474,12 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
     case "soak":
       if (e.n <= 0) return [];
       return [
-        { beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, force: blowOf(e.n).force },
+        { beat: "hit", who: FIG.car(e.flatcar), amount: e.n, blocked: false, by: null, force: blowOf(e.n).force, size: blowOf(e.n).size },
         ...(lossAfterSoak(within.at(-1), e.flatcar) ? [{ beat: "scenery", cue: "loose", who: FIG.car(e.flatcar), n: e.flatcar, ms: LOSS_MS } as Beat] : [{ beat: "hold", ms: 260 } as Beat]),
       ];
     case "through":
       if (e.n <= 0) return [];
-      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, force: blowOf(e.n).force, after: 100, ...(blowOf(e.n).nudge ? { reaction: "nudge" as const } : {}) }];
+      return [{ beat: "hit", who: FIG.hero, amount: e.n, blocked: false, by: null, force: blowOf(e.n).force, size: blowOf(e.n).size, after: 100, ...(blowOf(e.n).nudge ? { reaction: "nudge" as const } : {}) }];
     case "leaves":
       return leavesBeats(at);
   }
@@ -499,15 +499,15 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
         if (g.absorbed <= 0) return [];
         const step = blowOf(g.absorbed, felledBy(g, within.at(-1)));
         const partial = g.amount > g.absorbed + (g.taken ?? 0);
-        return [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: step.force, ...(partial ? { partial: true } : {}) }, ...(partial ? [] : [{ beat: "hold", ms: 200 } as Beat])];
+        return [{ beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: step.force, size: step.size, ...(partial ? { partial: true } : {}) }, ...(partial ? [] : [{ beat: "hold", ms: 200 } as Beat])];
       }
       if (g.absorbed > 0 && g.amount > g.absorbed) {
         const through = g.amount - g.absorbed;
         const blocked = blowOf(g.absorbed);
         const wound = blowOf(through, felledBy(g, within.at(-1)));
         return [
-          { beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: blocked.force, partial: true },
-          { beat: "hit", who: whoOf(g.target), amount: through, blocked: false, by: null, force: wound.force, after: 100, ...(wound.nudge ? { reaction: "nudge" as const } : {}) },
+          { beat: "hit", who: whoOf(g.target), amount: g.absorbed, blocked: true, by: null, force: blocked.force, size: blocked.size, partial: true },
+          { beat: "hit", who: whoOf(g.target), amount: through, blocked: false, by: null, force: wound.force, size: wound.size, after: 100, ...(wound.nudge ? { reaction: "nudge" as const } : {}) },
         ];
       }
       const hit = landed(g, felledBy(g, within.at(-1)));

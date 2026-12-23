@@ -15,6 +15,12 @@ const FAMILIES = ["slug", "steam", "coal", "shot"] as const;
 type Family = (typeof FAMILIES)[number];
 type Shot = { readonly root: Container; readonly parts: Readonly<Record<Family, Graphics>>; from: FigureId; to: FigureId; launch: number; land: number; family: Family; size: number; active: boolean };
 
+/** The projectile's contact point, kept in the same place as the Last Train star's centre. */
+export function shotDestination(from: Standing, to: Standing): { readonly x: number; readonly y: number } {
+  const direction = to.x >= from.x ? 1 : -1;
+  return { x: to.x - direction * to.w * 0.02, y: to.y - to.h * 0.5 };
+}
+
 /** Card kinds choose the projectile family. Unknown cards keep the iron slug, so new cards still have a visible shot. */
 const FAMILY_BY_KIND: Readonly<Record<string, Family>> = {
   bellows: "steam", steam_hammer: "steam", scalding_jet: "steam", steam_curtain: "steam", pressure_valve: "steam", steam_whistle: "steam", condenser: "steam", runaway_boiler: "steam",
@@ -70,7 +76,6 @@ function shotOf(): Shot {
 export class Strikes {
   /** Projectiles are over the figures so their body and streaks cannot disappear under a dog or carriage. */
   readonly front = new Container();
-  readonly back = new Container();
   private readonly shots: readonly Shot[] = Array.from({ length: MAX_SHOTS }, () => shotOf());
   private readonly onCar: (who: FigureId, step: BlowStep, at: number, blocked: boolean, partial: boolean) => void;
   private stage = 0;
@@ -119,7 +124,7 @@ export class Strikes {
       if (live) {
         const direction = b.x >= a.x ? 1 : -1;
         const ax = a.x + direction * a.w * 0.42;
-        const bx = b.x - direction * b.w * 0.42;
+        const bx = b.x - direction * b.w * 0.02;
         const ay = a.y - a.h * 0.5;
         const by = b.y - b.h * 0.5;
         const eased = u * u;
@@ -145,7 +150,6 @@ export class Strikes {
   destroy(): void {
     this.clear();
     this.front.destroy({ children: true });
-    this.back.destroy({ children: true });
   }
 }
 
