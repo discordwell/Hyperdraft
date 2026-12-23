@@ -30,14 +30,16 @@ export function limb(page, { root, wrist, k = 1, bend = 1, light = 1, tint, haze
   if (o.part !== 'behind') page.mesh(r.u, v, r.tri, { light, side: m, tint, haze }); const fore = m > 0 ? aE : wrap(Math.PI - aE), at = [root[0] + reach[0] * k * m, root[1] + reach[1] * k], told = { fore, at, swap: m < 0, k: k * r.u.half * 1.05, light, tint, haze, name: hand, ...o };
   if (hand) palm(page, told); return { ...told, dir: m > 0 ? aS : wrap(Math.PI - aS), elbow: [root[0] + elbow[0] * k * m, root[1] + elbow[1] * k] };
 }
-/** The hand alone. `part: 'front'` leaves out what lies behind the thing it holds. */
-export function palm(page, { al, name, at, fore, k, aim, grip = 0, over = false, light = 1, tint, haze, part, shade = 0, swap = false }) {
-  if (shade) palm(page, { name, at: [at[0] + shade * 0.7, at[1] + shade], fore, k, aim, grip, over, swap, part, light: 0, tint: [0.03, 0.015, 0.04], al: 0.42 });
+/** The hand alone. `part: 'front'` leaves out what lies behind the thing it holds. `under` [x, y, angle, room]: the lower edge of that thing; finger tips turn in under it and are seen no further than `room` beyond it. */
+export function palm(page, { al, name, at, fore, k, aim, grip = 0, over = false, light = 1, tint, haze, part, shade = 0, swap = false, under }) {
+  if (shade) palm(page, { name, at: [at[0] + shade * 0.7, at[1] + shade], fore, k, aim, grip, over, swap, part, under, light: 0, tint: [0.03, 0.015, 0.04], al: 0.42 });
   const r = rig(name), s = k / r.u.half, m = over ? -1 : 1, turn0 = over ? wrap(Math.PI - fore - r.dir) : wrap(fore - r.dir), want = aim === undefined ? 0 : wrap(aim - fore) * m, v = new Float32Array(r.pts.length * 7); let n = 0;
   for (const q of r.pts) { let p = q.p, turn = 0;
     if (q.f >= 0) { const l = r.f[q.f], g = Array.isArray(grip) ? grip[q.f] ?? 0 : grip; if (g) { const thumb = r.how.thumb && q.f === 0, c = thumb ? -1 : r.how.curl, a2 = c * g * (thumb ? 0.4 : 0.8) * q.w2, a1 = c * g * (thumb ? 0.5 : 0.45) * q.w1, dir = ang(sub(l[2], l[0])), along = ((p[0] - l[0][0]) * Math.cos(dir) + (p[1] - l[0][1]) * Math.sin(dir)) * -(0.30 * Math.max(0, g) * q.w1); p = [p[0] + Math.cos(dir) * along, p[1] + Math.sin(dir) * along]; p = spin(spin(p, l[1], a2), l[0], a1); turn = a1 + a2; } }
     if (q.d > 0) { const e = q.d * s, w = q.a < 0 ? 0 : 1, body = wideAt(U.limb.wide, e / (k / U.limb.half) / 10, over !== swap ? 1 - w : w) * k / U.limb.half, mine = wideAt(r.u.wide, q.d / r.u.step, w) * s; if (mine > 1) { const f = 1 + (body / mine - 1) * smooth(q.d / r.long * 1.5) - 1; p = [p[0] - Math.sin(r.dir) * q.a * f, p[1] + Math.cos(r.dir) * q.a * f]; } }
-    const b = want * q.hand; p = spin(p, r.W, b + turn0); turn += b + turn0; v.set([(at[0] + (p[0] - r.W[0]) * s * m) / page.w * 2 - 1, 1 - (at[1] + (p[1] - r.W[1]) * s) / page.h * 2, 0, 1, q.uv[0], q.uv[1], turn * m], n); n += 7; }
+    const b = want * q.hand; p = spin(p, r.W, b + turn0); turn += b + turn0; let X = at[0] + (p[0] - r.W[0]) * s * m, Y = at[1] + (p[1] - r.W[1]) * s;
+    if (under && q.f >= 0 && !(r.how.thumb && q.f === 0)) { const [x0, y0, a, room] = under, d = (Y - y0) * Math.cos(a) - (X - x0) * Math.sin(a) + room; if (d > 0) { const less = d - 2 * room * (1 - Math.exp(-d / (2 * room))); X += less * Math.sin(a); Y -= less * Math.cos(a); } }
+    v.set([X / page.w * 2 - 1, 1 - Y / page.h * 2, 0, 1, q.uv[0], q.uv[1], turn * m], n); n += 7; }
   page.mesh(part === 'front' ? r.u.front ?? r.u : r.u, v, r.tri, { light, side: m, tint, haze, al });
 }
 /** Where the finger tips of a hand lie on the page. */
