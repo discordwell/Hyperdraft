@@ -47,6 +47,8 @@ export const SOUNDS = [
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
+  // What is done at a stop, asked for by its own beats (client/stops.ts)
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
@@ -71,9 +73,10 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   cardMoved: "picked",
   shuffled: ["card.shuffle"],
   cardGained: ["card.gain"],
-  cardRemoved: ["card.remove"],
-  // A card's better face: Ruth reads him its page in a Rest room (story 12).
-  cardUpgraded: ["card.better"],
+  // Asked for by its beat (client/beats.tsx), for a stop has its own: the machine's chute shuts on it (client/stops.ts).
+  cardRemoved: "silent",
+  // By its beat too: in a Rest room Ruth reads him its page, and stamps it (story 12).
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
   hp: "picked",
@@ -92,7 +95,8 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   encounterEnded: "picked",
   runEnded: "picked",
   gold: "picked",
-  relic: ["trophy.take"],
+  // By its beat: heard as it is in the bar.
+  relic: "silent",
   triggered: ["trophy.wake"],
   // A new day on the floor's plan: he chalks it.
   day: ["day.chalk"],
@@ -348,8 +352,8 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
-      // Money that comes in is heard by its beat (client/beats.tsx `PAYS`): behind the till, where a fight paid it.
-      return e.delta < 0 ? "coins.out" : null;
+      // By its beat (client/beats.tsx `PAYS`): behind the till, where a fight paid it, and as the machine takes his coin.
+      return null;
     default:
       return null;
   }

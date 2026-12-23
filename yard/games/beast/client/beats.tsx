@@ -51,6 +51,7 @@ import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS } from "./room-door
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
+import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, FALLS, FALLS_MS, actNamed, goesTo, staying } from "./skin/acts.ts";
 import { LANDS } from "./skin/motions.ts";
 
@@ -1031,8 +1032,16 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return cardBeats(e, cue, at);
     case "turnStarted":
       return [{ beat: "turn", who: HERO }];
-    // Prize money that comes in: with what a won fight pays, behind the till.
+    // A card gone or made better, a trophy got and prize money paid, off a stop: one done at a stop has its own (stops.ts).
+    case "cardRemoved":
+      return [{ beat: "sound", sound: "card.remove" }];
+    case "cardUpgraded":
+      return [{ beat: "sound", sound: "card.better" }];
+    case "relic":
+      return [{ beat: "sound", sound: "trophy.take" }];
     case "gold":
+      if (e.delta < 0) return [{ beat: "sound", sound: "coins.out" }];
+      // Prize money that comes in: with what a won fight pays, behind the till.
       return e.delta > 0 ? [{ beat: "sound", sound: "coins.in", ...(cue.within.some((b) => b.block === "encounterEnd") ? { after: PAYS.coins } : {}) }] : [];
     case "encounterStarted":
     case "encounterEnded":
@@ -1047,6 +1056,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
 
 export const cues: CueTable<Shape> = {
   beats: (cue, at) => {
+    const stop = stopBeats(cue, at);
+    if (stop !== null) return stop;
     if (cue.t === "event") return eventBeats(cue, at);
     if (cue.t !== "block") return [];
     const b = cue.block;
