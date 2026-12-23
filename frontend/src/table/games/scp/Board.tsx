@@ -63,6 +63,24 @@ function useOut(covered: boolean, { coming, step }: BoardProps<Scp>['table']): b
   return ends !== null && out === ends;
 }
 
+/** Once the house stands and has nothing to do: the corridor is made ready only then, or the first page would wait for it too. */
+function useSettled(): boolean {
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const now = () => setSettled(true);
+    let idle = 0;
+    const timer = setTimeout(() => {
+      if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(now, { timeout: 1500 });
+      else now();
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      if (idle) cancelIdleCallback(idle);
+    };
+  }, []);
+  return settled;
+}
+
 /** What comes down on the board is heard for what it is: iron before a cell, cloth drawn over it, somebody in the water. */
 function useLandings(own: RefObject<HTMLElement | null>, board: Scp) {
   const now = useRef(board);
@@ -111,6 +129,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const p = placeNumber(run.place), r = s.phone ? s.house.halls[p] : s.house.shafts[p];
     return { transformOrigin: `${s.x + ((r[0] + r[2]) / 2) * s.u}px ${s.y + ((r[1] + r[3]) / 2) * s.u}px` };
   }, [run, s]);
+  const settled = useSettled();
   useLandings(own, board);
   const won = wonBy(table, board), burning = beat?.kind === 'burn';
   useEnd(won, 1 + board[sideOf(board, 'thieves')].table.filter((id) => board.cards[id]?.kind === 'crew').length);
@@ -127,7 +146,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
           <Near s={s} onFlame={onFlame} away={inside} />
         </div>
       </div>
-      <HallLight run={run} s={s} on={inside} />
+      {(settled || run) && <HallLight run={run} s={s} on={inside} />}
       {run && <Corridor run={run} s={s} gone={scene.gone} />}
       {(burning || beat?.kind === 'show') && <Spread cards={(beat!.cards as string[]) ?? []} burning={burning} />}
       {veil.shown && <Reveal key={`${veil.shown.shows} ${veil.shown.outcome}`} shown={veil.shown} gone={veil.gone} s={s} inside={board.run !== null} />}

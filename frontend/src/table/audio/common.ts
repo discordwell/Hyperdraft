@@ -99,7 +99,7 @@ const voices: Record<FrameVoice, Voice> = {
       slap(s, i * 0.11 + 0.055, 190, 0.45);
     }
   }, 1),
-  begin: v(1300, -4, (s) => s.hall(0.9, 1400, -13, () => {
+  begin: v(1300, -4, (s) => s.hall(0.6, 1400, -12, () => {
     thud(s, 0, 92, 0.36, 0.9);
     for (const [name, at] of [['D3', 0.02], ['A3', 0.1], ['D4', 0.18]] as const) mallet(s, at, note(name), 0.7, 0.55);
     embers(s, 0, 0.2, 6, 0.3);

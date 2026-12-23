@@ -185,9 +185,9 @@ export function Blows() {
     if (!before || lookingBack || n < before.n || step?.undoes != null) return;
     nth = 0;
     for (const id of there) { // what a hand played the frame lays down (`t-lands`); what comes by itself, or was a spell until now, is put there here
-      const spell = before.stack.has(id);
-      if (before.there.has(id) || before.lands.has(id) || (id === step?.source && !spell)) continue;
-      const thing = el(`thing:${id}`), body = thing?.querySelector<HTMLElement>('.mx-unit-in'), down = 250 + nth++ * 110;
+      const thing = el(`thing:${id}`), spell = before.stack.has(id);
+      if (before.there.has(id) || before.lands.has(id) || (id === step?.source && !spell) || (thing && 'lands' in thing.dataset)) continue;
+      const body = thing?.querySelector<HTMLElement>('.mx-unit-in'), down = 250 + nth++ * 110;
       if (!thing || !body) continue;
       if (spell) say('down', { after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: heavyOf(card(id)) * 7 - 3 });
       else say('laid', { touch: id, after: down / 1000, pan: pan(lay(id)?.x ?? 0), gain: -1 });
