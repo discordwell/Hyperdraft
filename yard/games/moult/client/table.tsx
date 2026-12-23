@@ -14,10 +14,13 @@ import { marksOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
+import { beastsIn } from "../mechanics/beasts.ts";
+import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
 import { BLOW, blowSaid } from "../mechanics/words.ts";
 import { artOf, glyphOf, spokenText, terms } from "./pack.tsx";
 import { tallOf } from "./stage/outline.ts";
+import { NextShell } from "./stage/NextShell.tsx";
 import { CAST_AT, grown } from "./stage/told.ts";
 import { fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
 import { phoneLayout } from "./stage/phone.tsx";
@@ -371,13 +374,15 @@ export function heroPlate(o: Observation, enc: EncounterView, v: Presented | nul
  * A foe's plate: its numbers, and its tooltip's line in the game's words, its health and its next move (ask
  * T7-plate-tip: a plate's tooltip said its health alone, where the foe's own hover said its moves).
  */
-export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], enc: EncounterView | null = null): PlateModel {
+export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, counts: readonly Count[] = [], enc: EncounterView | null = null, phone = false): PlateModel {
   const p = v?.enemies.find((x) => x.uid === e.uid);
   const hp = p?.hp ?? e.hp;
   // A suit is all Shell: that is its health, and no other number or bar stands beside it.
   const suit = (e.traits ?? []).some((t) => t.id === "suit"), shell = p?.block ?? e.block;
   const next = e.intent === null ? "" : hidden ? " Its next move is hidden." : e.intent.parts.length === 0 ? " It makes no move." : ` Next: ${e.intent.text}.`;
-  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden, e.traits), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : `Health ${hp} of ${e.maxHp}`}.${next}` };
+  // Loy out of his shells: what is on his plate is the next one's.
+  const runs = (e.enemy as string) === OPEN ? beastsIn(enc)?.loy.runsFor ?? null : null;
+  return { figure: enemyId(e.uid), hp, maxHp: e.maxHp, block: suit ? 0 : shell, ...(runs === null ? {} : { instead: { drawn: <NextShell figure={enemyId(e.uid)} shell={runs.shell} hp={hp} max={e.maxHp} keeps={runs.keeps} phone={phone} />, said: `the next shell, health ${hp} of ${e.maxHp}`, bar: true as const } }), ...(suit ? { instead: { drawn: <span className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", lineHeight: 1 }}><Glyph name="guard" size={24} />{shell}</span>, said: `Shell ${shell}` } } : {}), owner: "enemy", statuses: [...(lordOf(e.enemy as string) !== undefined ? [] : traitChips(e)), ...(suit && enc !== null ? enc.enemies.filter((x) => lordOf(x.enemy as string) !== undefined).slice(0, 1).flatMap(traitChips) : []), ...statusChips(p?.statuses ?? e.statuses), ...countChips(counts, e.uid), ...((w) => (w === null ? [] : waitingOnFoe(w, e.uid)))(enc === null ? null : viewOf(enc))], intent: landing(intentOf(e.intent, hidden, e.traits), e, enc), tip: `${suit ? `Shell ${shell}, and no health of its own` : runs !== null ? `The next shell: health ${hp} of ${e.maxHp}. In the open it goes no lower than ${runs.keeps}` : `Health ${hp} of ${e.maxHp}`}.${next}` };
 }
 
 /**

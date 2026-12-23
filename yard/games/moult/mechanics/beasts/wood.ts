@@ -249,8 +249,11 @@ export const WOOD: Table<WoodRule> = {
   },
 };
 
+const NEXT: DeedOf = { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all };
 export const WOOD_DEEDS = {
   winds: { says: (n) => (n > 0 ? `${n} next turn` : "winds up"), now: (a) => a.hitsNext().all },
+  // The same with a reason of its own: it stops to see, it sits behind its door, he takes hold of what moves the claw.
+  looks: NEXT, behind: NEXT, ropes: NEXT,
   lies: { says: () => "does nothing" },
   spent: { says: () => "does nothing more this turn" },
   body: {

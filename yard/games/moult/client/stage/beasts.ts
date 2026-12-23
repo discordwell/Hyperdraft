@@ -177,6 +177,8 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   loy_king: {
     ...PLAIN, breath: [4600, 0.006], heavy: 2.4, hurt: { x: -0.03, rot: -0.03, shake: 0.012 }, falls: HUSK,
     moves: {
+      // The slack comes in, hand over hand, and the whole of it jerks.
+      ropes: quiet({ wind: 700, stay: 420, poses: ["rest", "rest"], draw: { rear: 0.05, rot: 0.03, shake: 0.004 }, hit: { rear: 0.08, rot: -0.03, shake: 0.008 } }),
       drags: rush({ wind: 620, wait: 160, go: 240, stop: 200, stay: 140, back: 700, step: 0.55, draw: { x: 0.05, rot: 0.05, shake: 0.004 }, hit: { x: -0.02, rot: -0.09, lean: 0.05 }, poses: ["rest", "rest"], mark: "press", at: 0.2, force: 0.9 }),
       lifts: quiet({ wind: 900, stay: 300, poses: ["rest", "lifts"], draw: { rear: 0.1, rot: 0.04, shake: 0.006 }, hit: { rear: 0.09, rot: 0.05 } }),
       arm: rush({ wind: 420, wait: 260, go: 120, stop: 240, stay: 240, back: 760, step: 0.75, draw: { rear: 0.14, rot: 0.1, shake: 0.008 }, hit: { rear: -0.12, rot: -0.16, lean: 0.08 }, poses: ["lifts", "rest"], mark: "press", at: 0.6, force: 1 }),

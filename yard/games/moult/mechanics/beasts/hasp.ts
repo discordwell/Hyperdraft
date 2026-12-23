@@ -319,7 +319,7 @@ function hatch(a: At, r: Extract<HaspRule, { readonly is: "broods" }>): void {
 export const HASP_DEEDS = {
   sharpens: { says: (n) => `${n} more on its next cut` },
   cleans: { says: () => "leaves you alone" },
-  feelers: { says: () => "does nothing" },
+  feelers: { says: (n) => `${n} next turn`, now: (a) => a.hitsNext().all },
   lies_up: { says: (n) => (n > 1 ? `does nothing for ${n} turns` : "does nothing, then is hungry again"), now: (a) => (a.mine.n > 1 ? a.mine.n : 0) },
   // `n`: the Shell it takes to hold a grub.
   lays: {

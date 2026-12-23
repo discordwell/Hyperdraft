@@ -3,7 +3,7 @@
 // what she does to him there is done to that one already. Only hers lies to his hand: he is in it at once, and she meets
 // it whole. Out of the last there is only the man.
 
-import type { FallenFoe, FlagId, StatusKey } from "../../../../packages/core/src/index.ts";
+import type { EncSim, FallenFoe, FlagId, StatusKey } from "../../../../packages/core/src/index.ts";
 import { changeStacks, defeatEnemies, enemyDef, enemyMaxHp, hasFlag, loseBlock, setFlag } from "../../../../packages/core/src/index.ts";
 import { LEFT, LOY as SAYS } from "../../content/story.ts";
 import { TUNING } from "../moult.ts";
@@ -63,6 +63,11 @@ const blowOver = (a: At): void => void delete a.s.beasts.loy?.broke;
 const comesDown = (loy: Beasts["loy"]): string | null => (loy?.falls === undefined ? null : loy.falls === SHELLS.king ? "tumbles_king" : "tumbles");
 /** What is left of a shell when he gets into it, whatever she did to him on the way: so she meets each of them. */
 const atLeast = (e: { readonly maxHp: number }): number => Math.ceil(e.maxHp / 4);
+/** In the open: the shell he runs for, whose health is on his plate, and how much of it nothing takes there. */
+export const runsFor = (es: EncSim, loy: Beasts["loy"]): { readonly shell: string; readonly keeps: number } | null => {
+  const e = es.enc.enemies.find((x) => (x.enemy as string) === OPEN), shell = loy?.shells[loy.at];
+  return e === undefined || shell === undefined ? null : { shell, keeps: atLeast(e) };
+};
 
 /** The Shell in the cast he would take: the biggest she has left, as long as one lies there. */
 const castFor = (a: At): number => (a.s.cast > 0 ? Math.max(a.s.cast, a.s.beasts.loy?.big ?? 0) : 0);
@@ -110,6 +115,7 @@ export const LOY: Table<LoyRule> = {
     put: (a) => comesDown(a.s.beasts.loy) ?? (a.s.cast > 0 ? "takes_cast" : null),
     takes: (a, _r, n) => (lost(a) ? 0 : Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e)))),
     bears: (a, _r, n) => Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e))),
+    instead: (a) => (a.e.block === 0 && a.e.hp <= atLeast(a.e) ? "Down to a quarter: it takes no more." : null),
     settled: blowOver,
     turn: blowOver,
     moulted: seesCast,

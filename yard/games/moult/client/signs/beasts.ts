@@ -37,6 +37,7 @@ const MOVES: Readonly<Record<string, string>> = {
   // One, and one behind it.
   body: sign(at(26, -2, 1, 0, egg(38, "slate")), egg(30)),
   // Eyes on their stalks.
+  feelers: sign(L(7, 40, 56, 34, 28, 5, 8), L(7, 56, 56, 62, 28, 91, 8), m("umber", 14, 91, 14, 91, 20, 70, 34, 58, 48, 55, 62, 58, 76, 70, 82, 91, 82, 91), l(48, 58, 48, 88)),
   watches: sign(both(w("umber", 15, 34, 90, 30, 62, 28, 44) + m("slate", 27, 10, 40, 18, 42, 32, 28, 46, 14, 32, 16, 18) + dot("ink", 28, 26, 7, 9)), w("umber", 15, 20, 84, 76, 84)),
   // A beetle from above, and the half of it that is meant.
   back: sign(both(L(7, 40, 14, 30, 6)), m("bone", 14, 38, 14, 38, 24, 18, 48, 10, 72, 18, 82, 38, 82, 38, 48, 34), m("blue", 12, 48, 12, 48, 48, 42, 84, 48, 84, 48, 76, 76, 48, 92, 20, 76), l(48, 44, 48, 90)),

@@ -2,7 +2,7 @@
 // is true of each animal are in the notes. Numbers are Hard's.
 
 import type { ActionDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
-import { aside, beast, cracks, does, fall, fight, guards, leaks, move, numbs, over, past, plates, strikes, winds } from "./kit.ts";
+import { aside, beast, cracks, does, fall, fight, grows, guards, leaks, move, numbs, over, past, plates, strikes, winds } from "./kit.ts";
 import { PAST } from "../../mechanics/beasts.ts";
 
 const acts = [3] as const;
@@ -35,7 +35,7 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("courser", "Courser", {
     acts, hp: 118,
-    moves: [move("looks", "Stops and looks", "bite", winds(), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
+    moves: [move("looks", "Stops and looks", "bite", does("looks"), aside(8)), move("runs", "Runs you down", "bite", strikes(9, 3)), move("runs_on", "Runs you down", "bite", strikes(9, 3))],
     rules: [{ is: "courses", on: "looks", under: 15 }],
   }),
   beast("doorhead", "Doorhead", {
@@ -60,7 +60,8 @@ export const beasts3: EnemyDef[] = [
   }),
   beast("taster", "Taster", {
     acts, hp: 109,
-    moves: [move("fork", "Fork", "knife", strikes(24)), move("forks", "Fork", "knife", strikes(24)), move("wipes", "Wipes its mouth", null, does("mends", 15))],
+    moves: [move("whets", "Wipes its fork", null, grows(3)), move("fork", "Fork", "knife", strikes(24)), move("forks", "Fork", "knife", strikes(24)), move("wipes", "Wipes its mouth", null, does("mends", 15))],
+    order: { opener: ["whets"], cycle: ["fork", "forks", "wipes"] },
     lunge: move("lunge", "Fork", "knife", strikes(28)),
     rules: [{ is: "tastes" }],
   }),
@@ -163,13 +164,14 @@ export const beasts3: EnemyDef[] = [
   // ---- Perkin Loy: the King's shell, whatever she broke before, her own, and the man (mechanics/beasts/loy.ts) ----
   beast("loy_king", "Loy in the King's shell", {
     acts, hp: 230, role: "boss",
-    moves: [move("drags", "Drags a leg", "club", strikes(9, 4)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(22, 2))],
+    moves: [move("ropes", "Takes up the ropes", "club", does("ropes"), aside(9)), move("drags", "Drags a leg", "club", strikes(9, 4)), move("lifts", "Lifts the arm", "fist", winds(), aside(9)), move("arm", "The arm", "club", strikes(22, 2))],
+    order: { opener: ["ropes"], cycle: ["drags", "lifts", "arm"] },
     lunge: move("lunge", "Swings a leg", "club", strikes(9, 5)),
     rules: [{ is: "wears", far: true }], grows: { drags: 2, arm: 4 },
   }),
   beast("loy_number_nine", "Loy in Number Nine", {
     acts, hp: 217, role: "boss",
-    moves: [move("shut", "Strikes through the gap", "bite", winds(), aside(10)), move("comes", "Comes out", "bite", strikes(7, 4)), move("fangs", "Fangs", "bite", strikes(13, 5))],
+    moves: [move("shut", "Strikes through the gap", "bite", does("behind"), aside(10)), move("comes", "Comes out", "bite", strikes(7, 4)), move("fangs", "Fangs", "bite", strikes(13, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(9, 5)),
     rules: [{ is: "wears" }, { is: "door", on: "shut", each: 2, gap: 3 }], grows: { comes: 2, fangs: 2 },
   }),
@@ -229,7 +231,7 @@ export const beasts3: EnemyDef[] = [
 
 export const fights3: CaseDef[] = [
   fight(3, "a3_seam", "Three Gentlemen of the Seam", "normal", "seam_louse", "seam_louse", "seam_louse"),
-  fight(3, "a3_coursers", "Two Coursers", "normal", "courser", "courser@runs_on"),
+  fight(3, "a3_coursers", "Two Coursers", "normal", "courser", "courser"),
   fight(3, "a3_vinegar", "Vinegaroon and Taster", "normal", "vinegaroon", "taster"),
   fight(3, "a3_passage", "Doorhead and Vinegaroon", "normal", "doorhead", "vinegaroon@claws"),
   fight(3, "a3_embrasure", "Doorhead and Master Gunner", "normal", "doorhead@butts", "master_gunner"),

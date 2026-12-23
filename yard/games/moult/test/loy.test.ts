@@ -146,7 +146,7 @@ describe("a card that makes him move now", () => {
   const at = (move: string, card: string): GameState => {
     let state = facing(1);
     const pass = () => { state = act(state, "endTurn"); state.run.hp = 70; };
-    if (move !== "drags") { state = act(state, "play"); pass(); }
+    if (move !== "ropes") { state = act(state, "play"); pass(); }
     if (move === "tumbles") { pass(); enc(state).enemies[0]!.hp = 1; enc(state).enemies[0]!.block = 0; state = act(state, "play"); }
     if (move === "takes_cast") { enc(state).player.block = 12; state = act(state, "mech"); }
     expect(enc(state).enemies[0]!.intent!.action).toBe(move);
@@ -159,7 +159,7 @@ describe("a card that makes him move now", () => {
     for (const e of enc(state).enemies) if (e.intent !== null) expect(enemyDef(game.content, e.enemy).pattern.actions.map((a) => a.id), `${e.enemy} shows ${e.intent.action}`).toContain(e.intent.action);
   };
   for (const card of ["over", "slab"]) {
-    it.each(["drags", "runs", "tumbles", "takes_cast"])(`${card}, while he shows %s`, (move) => {
+    it.each(["ropes", "runs", "tumbles", "takes_cast"])(`${card}, while he shows %s`, (move) => {
       const state = at(move, card);
       // Clear the Slab plays the rest of her hand, and that is this.
       if (card === "slab") for (const { uid } of enc(state).piles.hand.slice(1)) Object.assign(state.run.deck[uid]!, { card: "over" });
@@ -171,7 +171,7 @@ describe("a card that makes him move now", () => {
 
   /** He is at this move in the King's shell, all but broken, and his hits land on himself. */
   const turnedAt = (move: string): GameState => {
-    const state = at("drags", "over"), [loy] = enc(state).enemies;
+    const state = at("ropes", "over"), [loy] = enc(state).enemies;
     enc(state).player.block = 0;
     Object.assign(loy!, { hp: 12, intent: { action: move, hesitate: false } });
     (enc(state).mech as unknown as { moult: { turned: object[] } }).moult.turned.push({ foe: loy!.uid, might: false });

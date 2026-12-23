@@ -101,6 +101,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
     moves: {
       fork: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.7, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
       forks: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.7, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
+      whets: quiet({ wind: 460, stay: 300, draw: { bend: 0.1, reach: -0.04 }, hit: { bend: 0.04, reach: 0.05 }, poses: ["rest", "rest"] }),
       wipes: quiet({ wind: 420, stay: 260, draw: { bend: 0.12 }, hit: { bend: 0.08, rear: 0.04 }, poses: ["rest", "rest"] }),
       lunge: point({ wind: 60, wait: 0, go: 100, stop: 90, draw: {}, hit: { lean: 0.28, reach: 0.14 }, poses: ["rest", "strike"], at: 0.5, force: 0.55 }),
     },

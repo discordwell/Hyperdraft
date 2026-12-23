@@ -192,12 +192,13 @@ function OnBack(props: { readonly n: number; readonly f: Placed }) {
 const Lost = (props: { readonly from: number; readonly to: number }) => <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Glyph name="guard" size={20} />{props.from} &rarr; {props.to}</span>;
 
 /** What the held card would do to a foe: its health after, or that it falls; or what a hit does to it in place of harm; and over that, what the foe does back to her on the spot. */
-function PlaySays(props: { readonly answer: number | undefined; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; readonly x: number; readonly y: number }) {
+function PlaySays(props: { readonly answer: number | undefined; readonly hp: number; readonly after: number; /** Each blow of it, where there is more than one. */ readonly blows: Blows | undefined; readonly instead: ReactNode; /** It would do more, and that is all it takes there (Loy in the open). */ readonly least: boolean; readonly x: number; readonly y: number }) {
   const b = props.blows;
   return (
     <span data-region="play-says" className="display" style={{ position: "absolute", left: props.x, top: props.y, transform: "translate(-50%, 0)", padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
       {props.instead ?? (props.after <= 0 ? "Falls" : <>{props.hp} &rarr; {props.after}</>)}
       {b !== undefined && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>{b.n}, {b.times === 2 ? "twice" : `${b.times} times`}</span>}
+      {props.least && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>no lower</span>}
       {props.answer !== undefined && <span data-region="answers" style={{ ...VELLUM, position: "absolute", left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0", padding: "2px 10px", borderRadius: 0 }}>Hits you at once: <b>{props.answer}</b></span>}
     </span>
   );
@@ -219,7 +220,7 @@ const TWO_ROWS = 112;
 const PALE: CSSProperties = { filter: "saturate(.25)", opacity: 0.8 };
 
 /** A blow that comes a turn later says so in words on its own chip, over a sign and a number paler and smaller than those of a blow that comes now; and so does a foe that makes no move at all. */
-const SAYS: Readonly<Record<string, string>> = { winds: "next turn", lies: "on its back", busy: "eating", still: "no move", goes: "leaves" };
+const SAYS: Readonly<Record<string, string>> = { winds: "next turn", looks: "next turn", behind: "next turn", ropes: "next turn", feelers: "next turn", lies: "on its back", busy: "eating", still: "no move", goes: "leaves" };
 const chipSays = (then: string): string => `:is(${Object.keys(SAYS).map((g) => `[data-region="fight"] [data-intent-of] [data-chip-glyph="${g}"] > .display`).join(", ")})${then}`;
 /** The frame about a foe's place is not drawn where the stage draws a line round the foe itself. */
 const AIM_CSS = ':root:has([data-stage="webgl"]) [data-control="aim-at"]:not(:focus-visible) { border-color: transparent !important; background: none !important; box-shadow: none !important; outline: none !important; }';
@@ -465,7 +466,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const across = !two ? null : flips ? landing(intentOf(e.intent, false), e, enc) : ((x) => (x === undefined ? null : landing(intentOf(x.intent, false), x, either.enc)))(either.enc.enemies.find((x) => x.uid === e.uid));
         const bare = flips || (then !== null && two) ? true : (v?.block ?? enc.block) === 0;
         const left = (e.traits ?? []).find((t) => t.id === "bodiesLeft")?.n;
-        const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc);
+        const plate = enemyPlate(turned || flips ? next : e, v, enc.intentsHidden, (o as Tried).counts, then ?? enc, phone);
         return (
           <div key={e.uid}>
             <FigureTip name={e.name} line={[...traitChips(e).map((t) => `${t.title}: ${t.tip}`), plate.tip ?? ""].join(" ")} rect={bodyRect(f)} />
@@ -484,7 +485,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               const shellLeft = (o as Tried).shells?.[w.key as string]?.[e.uid] ?? e.block;
               // A hit that harms nobody says what it does: the Shell it takes, or what the foe's rule makes of it.
               const instead = after !== e.hp || !strikes ? undefined : shellLeft < e.block ? <Lost from={e.block} to={shellLeft} /> : (o as Tried).instead?.[e.uid];
-              return after === undefined || (after === e.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} answer={(o as Tried).answers?.[w.key as string]?.[e.uid]} instead={instead} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />;
+              return after === undefined || (after === e.hp && instead === undefined) || (aimed !== undefined ? w !== aimed : w.at !== TABLE && w.at !== enemyId(e.uid)) ? null : <PlaySays key={w.key as string} answer={(o as Tried).answers?.[w.key as string]?.[e.uid]} instead={instead} least={beasts?.loy.runsFor?.keeps === after} hp={plate.hp} after={after} blows={(o as Tried).blows?.[w.key as string]?.[e.uid]} x={f.feet.x} y={f.plate.y - 44} />;
             })}
           </div>
         );

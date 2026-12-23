@@ -4,7 +4,7 @@
 import type { DesignBox, StageFigure, StageScene } from "../../../../packages/shell/src/game.ts";
 import type { EncounterView, EnemyView } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
-import type { BeastsView } from "../../mechanics/beasts.ts";
+import { beastsIn } from "../../mechanics/beasts.ts";
 import { viewOf } from "../../mechanics/moult.ts";
 import type { Model } from "../engine.tsx";
 import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from "../table.tsx";
@@ -63,7 +63,7 @@ export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Lay
   const l = layoutOf(box, enc, enemies, framed);
   const she = viewOf(enc);
   const shell = v?.block ?? enc.block;
-  const left = (enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts?.loy.stands ?? null;
+  const loy = beastsIn(enc)?.loy, left = loy?.stands ?? null, next = loy?.runsFor ?? null;
   const fight = numbered(`${o.run.act}:${o.run.day}:${enc.case.id}`);
   return {
     rect: l.stage,
@@ -76,7 +76,7 @@ export function sceneOf(m: Model, box: DesignBox, framed: { readonly window: Lay
       const states = { cracked: has("exposed") + lords.reduce((n, x) => n + x.statuses.exposed, 0), numb: has("shaken"), leaking: has("bleeding") };
       const mood: Record<string, number> = e === undefined
         ? { ...states, fight, full: shell / Math.max(1, she?.holds ?? 30), old: Math.min((she as { readonly old?: number } | null)?.old ?? shell, shell) / Math.max(1, she?.holds ?? 30), soft: shell === 0 && v !== null && v.turn > 0 ? 1 : 0, moults: she?.moults ?? 0, lost: she?.lost ?? 0, cast: she?.cast ?? 0, stand: she?.stand?.hp ?? 0, red: enemies.reduce((n, x) => Math.max(n, (x.traits ?? []).find((t) => t.id === "red")?.n ?? 0), 0) }
-        : { ...states, ...(left !== null && (e.enemy as string).startsWith("loy") ? { stands: numbered(left) } : {}), pose: numbered(kneels ? "kneels" : waits(e)), kin: began(enc.case.id as string).filter((x) => x.enemy === e.enemy && x.uid < (e.uid as unknown as number)).length, shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
+        : { ...states, ...(left !== null && (e.enemy as string).startsWith("loy") ? { stands: numbered(left) } : {}), ...((e.enemy as string) === "loy_open" && next !== null ? { runsFor: numbered(next.shell), left: e.hp / e.maxHp } : {}), pose: numbered(kneels ? "kneels" : waits(e)), kin: began(enc.case.id as string).filter((x) => x.enemy === e.enemy && x.uid < (e.uid as unknown as number)).length, shut: (e.traits ?? []).some((t) => t.id === "shutIn") ? 1 : 0, next: numbered(e.intent === null ? "-" : `${e.uid}:${e.intent.action as string}`) };
       return { id: f.id, art: e === undefined ? "hero" : `enemy/${e.enemy}`, faces: f.id === HERO ? "right" : "left", feet: { x: f.feet.x - l.stage.x, y: f.feet.y - l.stage.y }, height: f.height, weight: e === undefined ? "medium" : weightOf(e.enemy), kind: "fighter", dark: false, mood };
     }),
     acting: null,

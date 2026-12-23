@@ -7,7 +7,7 @@ import type { GameState } from "../../../packages/core/src/index.ts";
 import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game as moult } from "../content/index.ts";
 import { fight } from "../content/foes/kit.ts";
-import { drawsBack } from "../mechanics/beasts.ts";
+import { DRAWS, drawsBack } from "../mechanics/beasts.ts";
 
 const enc = (state: GameState) => {
   if (state.screen.screen !== "encounter") throw new Error("the fight is over");
@@ -24,7 +24,7 @@ const shown = (game: typeof moult, state: GameState) => {
   const o = observe(game, state);
   if (o.screen.view !== "encounter") throw new Error("no fight");
   const { intent } = o.screen.enemies[0]!;
-  return { move: intent!.action as string, next: intent!.parts.flatMap((p) => (p.part === "mech" && (p.ev === "winds" || p.ev === "steps") ? [p.n] : [])), hits: intent!.parts.filter((p) => p.part === "hit").length };
+  return { move: intent!.action as string, next: intent!.parts.flatMap((p) => (p.part === "mech" && DRAWS.has(p.ev) ? [p.n] : [])), hits: intent!.parts.filter((p) => p.part === "hit").length };
 };
 
 /** All that the first foe's hits come to, as it shows them. */

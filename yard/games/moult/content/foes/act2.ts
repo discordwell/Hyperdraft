@@ -56,7 +56,7 @@ export const beasts2: EnemyDef[] = [
   }),
   beast("blackbeetle", "Blackbeetle", {
     acts, hp: 70,
-    moves: [move("bite", "Bite", "bite", strikes(13)), move("bites", "Bite", "bite", strikes(13)), move("feelers", "Cleans its feelers", "bite", aside(5))],
+    moves: [move("bite", "Bite", "bite", strikes(13)), move("bites", "Bite", "bite", strikes(13)), move("feelers", "Cleans its feelers", "bite", does("feelers"), aside(5))],
     put: [move("kicks", "Kicks", "club", strikes(17)), move("blunders", "Walks into another", null, does("blunders", 14))],
     lunge: move("lunge", "Rushes", "bite", strikes(18)),
     rules: [{ is: "walks", turns: 2 }], blind: ["blunders", "kicks"],
@@ -100,7 +100,7 @@ export const beasts2: EnemyDef[] = [
   // ---- bosses ----
   beast("number_nine", "Number Nine", {
     acts, hp: 505, role: "boss",
-    moves: [move("drags", "Drags you in", "hook", strikes(10, 2)), move("shut", "Strikes through the gap", "bite", winds(), aside(5)), move("comes", "Comes out", "bite", strikes(5, 3)), move("fangs", "Fangs", "bite", strikes(8, 5))],
+    moves: [move("drags", "Drags you in", "hook", strikes(10, 2)), move("shut", "Strikes through the gap", "bite", does("behind"), aside(5)), move("comes", "Comes out", "bite", strikes(5, 3)), move("fangs", "Fangs", "bite", strikes(8, 5))],
     lunge: move("lunge", "Out at you", "bite", strikes(6, 4)),
     rules: [{ is: "door", on: "shut", each: 4, gap: 3 }], grows: { drags: 5, comes: 3, fangs: 3, lunge: 2 },
   }),
@@ -126,21 +126,21 @@ export const left2: CardDef[] = [
 
 export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle", "blackbeetle@feelers"),
+  fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@feelers", "blackbeetle@feelers"),
   fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"),
   fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"),
   fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp"),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
   fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp"),
-  fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs", "blackbeetle@feelers"),
-  fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out", "chucker_out@boots"),
+  fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"),
+  fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out", "chucker_out"),
   fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"),
   fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"),
   fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"),
-  fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter"),
+  fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter@folds"),
   fight(2, "a2_queue", "The Queue", "elite", ...suits),
   fight(2, "a2_deathwatch", "Death-watch", "elite", "death_watch"),
-  fight(2, "a2_nine", "Number Nine", "boss", "number_nine"),
+  fight(2, "a2_nine", "Number Nine", "boss", "number_nine@shut"),
   fight(2, "a2_robber", "The Robber", "boss", "robber"),
   fight(2, "a2_victualler", "The Victualler", "boss", "victualler"),
 ];
