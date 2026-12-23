@@ -14,6 +14,7 @@ import { Breath } from './Breath';
 import { Crash } from './Crash';
 import { halves, layoutOf, street, type Spot } from './layout';
 import { Bell, Coins, Crowd, Ending, Light, useStruck } from './Life';
+import { attackSays, billSays, stoppable } from './says';
 import { Slip, minus } from './signs';
 import { Air, Sky, type Burst, type Stood } from './Sky';
 import { Capital, KeptRow, Tape, TheirHand, Weathered } from './Street';
@@ -167,12 +168,13 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
   const lifted = play.hold && !play.sent;
   const { you: purse } = telling(board, play.preview).now;
   const bill = Math.max(0, purse.capital - purse.capital_after_bill);
-  const force = line.reduce((sum, id) => sum + (board.cards[id]?.attack ?? 0), 0);
+  const force = attack?.as_it_stands?.foe.fight_takes?.find(({ why }) => why === 'attack')?.n ?? 0; // what the black strip says too: some get stronger as they attack
   const deal = board.phase === 'deal';
   const first = table.steps.filter((s) => s.by === 'you').length < 2, [begins] = useState(!deal && first); // a lesson: its first move is made before the board is seen
   const picks = table.moves.filter((m) => m.kind === 'pick');
   const lit = WHO.find((who) => play.open(`place:${who === 'foe' ? 'street' : 'home'}`));
   /** The bell rings under the finger, not when the server has answered. */
+  const onEnd = (e: MouseEvent) => e.currentTarget.parentElement!.querySelector<HTMLElement>('.t-end')!.click(); // a number on the button is told by itself, and pressed as the button
   const press = (e: MouseEvent) => {
     const on = (e.target as HTMLElement).closest<HTMLElement>('.t-end');
     if (!on || lifted || !end || end.why_not || on.dataset.quiet !== undefined) return;
@@ -222,9 +224,8 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       <div className="fi-controls" data-end={lifted ? 'hold' : end?.kind ?? 'wait'} data-off={end?.why_not ? '' : undefined} onClick={press}>
         <Controls />
         <Bell rung={rung} />
-        {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" title={`Ending your turn costs ${bill} Capital`}><Slip>{minus(-bill)}</Slip></span>}
-        {!lifted && end?.kind === 'end' && board.you.bill > 0 && purse.debt * purse.rate === bill && <span className="fi-sum">{purse.debt} Debt × Rate {purse.rate}</span>}
-        {!lifted && end?.kind === 'fight' && <b className="fi-force">{force}</b>}
+        {!lifted && end?.kind === 'end' && bill > 0 && <span className="fi-toll" data-say={billSays('you', purse, bill)} onClick={onEnd}><Slip>{minus(-bill)}</Slip></span>}
+        {!lifted && end?.kind === 'fight' && <b className="fi-force" data-say={attackSays('you', force, stoppable(board, 'foe') ? 'open' : null)} onClick={onEnd}>{force}</b>}
       </div>
       {picks.length > 0 && <div className="fi-ask"><Choice moves={picks} title={board.ask?.words}>{(m) => <span data-look={m.source ?? undefined}><Face id={m.source!} card={board.cards[m.source!]} size="large" /></span>}</Choice></div>}
       <Breath pressed={charged === table.step?.n && (table.busy || table.steps.length > charged + 1)} u={lay.u} />
