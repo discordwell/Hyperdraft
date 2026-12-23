@@ -750,14 +750,14 @@ The end of the Narrows · a room of its own, `case/the_breakwater_light`
 *Whoever is in the light can't see to hit, and it's on you first.*
 
 - **Says:** "Only the man in the light can be hit, and he can't swing. It's on you first, and again when you've hit one: no hitting, and spend 1 card fewer. A lens on the lamp holds it." Beside End Turn, where it goes next: "The light turns on you next".
-- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 5, 4 twice, 6, 5. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
+- **Who:** in a row, a Bootlegger (26), a Torpedo (30), Captain Nye, the keeper (44), a Bootlegger (26). T1 they are still unloading. From T2 each man in the dark swings: 4, 3 twice, 6, 4. A hit on everybody hits the one in the light. Bleeding goes on in the dark.
 - **The light:** T1 it is in your eyes. From T2 Nye turns it down the row, one man a turn. Hit anybody, and as your turn ends it swings round on you: nobody to hit, every one of them swings, and you spend a card fewer. The turn after it goes on to the next man. With Nye down nobody turns it: it stays on a man until he falls.
-- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 4. Optional *Hold the lamp*, lens 1: open again each turn, and it keeps the light off you too.
+- **Asks:** *The boat's name*, lens or book 4, then *The lamp room door*, key or boot 5. Optional *Hold the lamp*, lens 1: open again each turn, and it keeps the light off you too.
 - **Pays:** 14 to 24 gold and a card.
 - **Rewards:** looking three turns ahead, one big hit, and Bleeding.
 - **Best:** let the light go by, and hit once, hard, with it on Nye. **Wrong:** a small hit on whoever happens to be lit.
 - **Cost** 10 · Comes as Walk-in, Cash Up Front, Crook's Errand · Built (part 10, rule `beam`)
-- **Built** 2026-12-22. On you first, and back on you for a hit, since 2026-12-23: before, a strong hand hit whoever was lit and was out on T2 without having looked at the lamp. The hits came down as it went on you. On Hard: 5 played carefully, 1 by the habits player, in two to three turns.
+- **Built** 2026-12-22. On you first, and back on you for a hit, since 2026-12-23: before, a strong hand hit whoever was lit and was out on T2 without having looked at the lamp. The hits came down as it went on you. On Hard: 12 played carefully, 7 by the habits player, in two to three turns.
 
 #### 41. The Long Drift
 A mile in, Number Nine · plate `case/section_four`, mirrored
@@ -1059,7 +1059,8 @@ Your own office, turned about · a room of its own, `case/the_other_mr_sloane`
 
 *He fights with your deck.*
 
-- **Says:** "He plays your next three cards at you. Hits land on you, Block is his, and anything else he throws: 8."
+- **Says:** "He goes first, behind the best cover in your deck. Then he plays your next three cards at you: hits land on you, Block is his, and anything else he throws: 8."
+- **He goes first:** as T1 ends he plays the best cover left in your draw pile, and it stands in front of him through your T2. Beside End Turn all of T1: "First, your Case File".
 - **Who:** the one from the mirror, 165, *gets up*. Big Sal says she paid you an hour ago. The three top cards of your draw pile lie face up all your turn, and from T2 he plays them as it ends: a card that hits does to you what it says, with the Grit you have; Block goes to him; anything else he throws at you for 8. They go to your discard pile.
 - **Asks:** *Which of us signed it*, book or lips 5: after that he plays two a turn. *The open drawer*, boot or key 4. Beat him.
 - **Pays:** an elite's prize.
@@ -1073,8 +1074,8 @@ The stairs of your own office · a room of its own, `case/the_bailiff_calls`
 
 *He has a writ, he is very polite, and he takes the newest thing first.*
 
-- **Says:** "Each turn he tags your newest relic, and it's off for this fight. Five tags, and he leaves with the last one."
-- **Who:** Ezra Lott, 143, *gets up*. Each turn from T2 he tags a relic, newest first, and hits for 18 and 4 more for each tag on your things. 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At five he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
+- **Says:** "Each turn, the first one too, he tags your newest relic, and it's off for this fight. Six tags, and he leaves with the last one."
+- **Who:** Ezra Lott, 143, *gets up*. As T1 ends he ties the first tag, and does nothing else. Beside End Turn all of T1: which relic it goes on. Each turn from T2 he ties the next, newest first, and hits for 14 and 4 more for each tag on your things. From T2 30 gold stops him for the turn, tag and all, and 15 more each time you pay. Two Movers (46, 11), one on T2, one on T4. With nothing left to tag he only hits. At six he tips his hat and goes: the case pays nothing, and the last relic he tagged is his.
 - **Asks:** *Read the writ*, book or lens 5: every tag comes off, and he has no more. *Whose name is on it*, lips or key 4. Beat Lott.
 - **Pays:** an elite's prize.
 - **Breaks:** leaning on your relics.

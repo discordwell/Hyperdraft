@@ -362,19 +362,28 @@ describe("Act 3's elites", () => {
     expect(now - end(s).run.hp).toBe(3 * 8);
   });
 
+  it("the Other Mr. Sloane goes first: as turn 1 ends the best cover in your draw pile is his, and nothing lands on you", () => {
+    const s = start("the_other_mr_sloane", HEAVY);
+    const t = end(s);
+    expect([foe(s, "The Other Mr. Sloane")[0]!.block, foe(t, "The Other Mr. Sloane")[0]!.block, t.run.hp]).toEqual([0, 5, s.run.hp]);
+    expect(seen(t).discard.length - seen(end(start("the_other_mr_sloane", NOTHING))).discard.length).toBe(1);
+  });
+
   it("the Bailiff: the newest relic is off, reading the writ brings it back, and with his last tag he leaves with one", () => {
     const relics = Object.keys(noir.content.relics).slice(0, 7) as RelicId[];
-    let s = end(start("the_bailiff_calls", PUNCH, [], 900, relics));
+    let s = start("the_bailiff_calls", PUNCH, [], 900, relics);
     const off = () => observe(game, s).run.relics.filter((r) => r.off === true).map((r) => r.relic);
     expect(off()).toEqual([]);
     s = end(s);
-    expect(off()).toEqual([relics[6]]);
+    expect([off(), s.run.hp]).toEqual([[relics[6]], 900]);
+    s = end(s);
+    expect(off()).toEqual([relics[5], relics[6]]);
     let read = s;
     for (let t = 0; t < 4 && observe(game, read).run.relics.some((r) => r.off === true); t++) read = pitch(read, 2);
     expect(observe(game, read).run.relics.filter((r) => r.off === true)).toEqual([]);
     for (let t = 0; t < 6 && s.screen.screen === "encounter"; t++) s = end(s);
     expect(s.screen.screen).not.toBe("encounter");
-    expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[2]));
+    expect(s.run.relics).toEqual(relics.filter((r) => r !== relics[1]));
     expect(s.run.gold).toBe(0);
   });
 });
