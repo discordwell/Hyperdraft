@@ -179,6 +179,7 @@ export const HUB_CSS = `
 .close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
+.close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
 .close-card[data-short="true"] .close-speech { justify-content: center; align-items: center; }
 .close-card[data-short="true"] .bust { width: 120px; height: 120px; }

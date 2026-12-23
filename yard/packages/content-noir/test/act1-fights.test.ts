@@ -657,7 +657,7 @@ describe("The Pot", () => {
   });
 });
 
-describe("Day Twenty", () => {
+describe("The Man on the Flagpole", () => {
   const JABS = Array<string>(12).fill("jab");
   const swayed = (s: GameState) => (see(s).mech as unknown as { case: { now: { sway: number } } }).case.now.sway;
 

@@ -316,7 +316,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 - **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · Built
 - **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, the owner's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 
-#### 18. Day Twenty
+#### 18. The Man on the Flagpole
 The flagpole on Lindauer's roof · plate `case/the_roofs`, with the pole drawn on the stage, leaning as far as the Sway
 
 *A man has sat on a flagpole for twenty days on a bet, and every swing you take shakes the pole.*
@@ -1544,7 +1544,7 @@ What you did for people, what you can prove, and what you let him have. All thre
 |---|---|---|---|
 | Kid Donnelly | Down in the Third | Hits one person for 30 in Act 1, 45, 60. He never misses | boot |
 | Mr. Plumb | Two Undertakers | Takes away one person, no elite and no boss, with 20 health or less in Act 1, 30, 40; or anyone lying down, for good | lens |
-| Sparrow Quinn | Day Twenty | Scry 8, then draw 2 | lens |
+| Sparrow Quinn | The Man on the Flagpole | Scry 8, then draw 2 | lens |
 | Mrs. Abernathy | Mrs. Abernathy Goes In | 12 to everybody, 24 if you are Drunk 1 or more | book |
 | Jimmy Zelenko | The Old Man's Last Box | Fills 3 on any step | key |
 | Captain Toomey | Too Heavy | Gets you out. The fight ends and pays nothing. Not at a boss | key |
@@ -1681,7 +1681,7 @@ The cobbler has forty pairs that nobody came back for. *"Take. They only look at
 
 Built 2026-12-22 (`content-noir/src/act2/callers.ts`). What an answer leaves with you for a case or two is a thing on the run's bar that says what it does and goes by itself; one for your next hard case or boss waits for that one, and is not used up before it.
 
-#### The Morning After the Ragman (day 1)
+#### Dot in the Doorway (day 1)
 Dot, in the doorway. *"You slept in your hat, mister. The telephone's been ringing."*
 - **Sleep till noon:** heal fully.
 - **Let Dot go through the files:** pick one favor of five, from people you may not have met.
@@ -1860,7 +1860,7 @@ Whoever builds a part builds its piece of the screen, its line in the text game,
 
 Each is one file on part 1. An asterisk marks the ones that need a small new place in core as well.
 
-- **Act 1:** the Dance (cards stay in hand*, the tune's symbol counts twice, a swing that counts your hand) · Dunphy's (what your unused cards cost) · Five on the Stairs (what is left of a hit goes on to the next man*) · Day Twenty (Sway) · the Ice House (everybody's Block stays) · Taken for a Ride (a step that does something, then opens again) · Cuffed to the Witness (the next card along is pitched as you play*).
+- **Act 1:** the Dance (cards stay in hand*, the tune's symbol counts twice, a swing that counts your hand) · Dunphy's (what your unused cards cost) · Five on the Stairs (what is left of a hit goes on to the next man*) · The Man on the Flagpole (Sway) · the Ice House (everybody's Block stays) · Taken for a Ride (a step that does something, then opens again) · Cuffed to the Witness (the next card along is pitched as you play*).
 - **Act 2:** On the Book (what you owe) · the Night Exchange (steps that last one turn) · Election Night (half from hits; a step that asks 4 more) · Soldier Dace (every hit after the first does 1) · Yes or No (a plain card counts twice; a swing that reads your pitch) · the Last Box (a step that empties) · the Judge (a step that asks less for each Drunk) · Everybody Sit Down (a last word before the case closes*) · Knock Three Times (crossed off) · Bread over the Wall (you draw up to five*) · the Funeral (blame) · Air (energy doesn't refill*) · the Roxy (in the dark only a man you hit can swing) · Rosa's (rounds) · One of Each (votes) · the Breakwater Light (who is in the light, you among them) · Down Number Nine (who comes home).
 - **Act 3:** the Ball (your own cards, a turn late*) · the Reading Room (what the fire takes) · the last car (who wears the hat*) · the Dead Cart (who gets off) · the Wake (who picks your card up*) · Lot Thirty-One (a card counts what it costs) · the Incline (his lives are other people) · the Undertaker (men beaten) · the Quiet House (cards played) · the Croupier (what the top card costs) · the Other Mr. Sloane (he plays your cards*) · the Bailiff (relics off*) · the Pay Window (half price while he is down; wet hands) · Stop the Presses (what the paper prints) · the Wrong Husband (shared damage*) · Lindauer's (steps nearer) · Strand (cuffs; a day lost*) · Grudge Night (a count kept all run) · Dead Letter Office (an Exhausted card comes back*) · the Clinic (health for a symbol) · Around the Block (the room put back*) · Walk Tuesday Home (your Block covers him) · Ten Cards (no draw, no discard*, and a card is a push) · the Funhouse (health changes hands).
 
@@ -1907,7 +1907,7 @@ Every fight lands whole: its people with bodies, its room, its words, its Says l
 6. Takes a card, with **Fingers Farrow** (done).
 7. Deeds and any one closes, with **Down in the Third**, **Ring the Bell**, **He Can't Talk**, **Visiting Hours**, **The Tin Derby** and **Dunphy's** (done).
 8. The desk: the ten kinds (done), openings as a list (done), the two mornings with Act 1's events (done; `actN/callers.ts` for Acts 2 and 3).
-9. **The Pot**, **Day Twenty**, **Taken for a Ride** (done; pay that counts is `PayWay.counts`).
+9. **The Pot**, **The Man on the Flagpole**, **Taken for a Ride** (done; pay that counts is `PayWay.counts`).
 10. **Mrs. Abernathy**, **Mrs. Toth**, **Four Pieces of a Letter**, **Five on the Stairs**, and what Donnelly, Plumb and Quinn owe you (done).
 11. The old Act 1 cases, from section 6 (done).
 

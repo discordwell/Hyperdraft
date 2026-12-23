@@ -6,7 +6,7 @@
 // next morning in the office (W4).
 
 import type { ActNo } from "@yard/core";
-import { centroid, leadFace, noirCity, noirStory } from "@yard/content-noir";
+import { centroid, leadFace, nameOf, noirCity, noirStory } from "@yard/content-noir";
 import type { Passage } from "@yard/content-noir";
 import type { ReactNode } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -23,6 +23,7 @@ import { Fact } from "../parts.tsx";
 import { toldAtOnce, toldDayOff } from "../../shared/session/journal.ts";
 import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
+import { NameLabel } from "../../shared/ui/NameUnder.tsx";
 import { Backdrop, Face, GoOn, speakerArt, useHold } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
@@ -127,9 +128,13 @@ export function foundBox(W: number, H: number, cardH: number): { readonly x: num
 
 /** One speech of a close: the speaker's portrait beside the words, typed out to `chars` characters. */
 function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: readonly string[]; readonly act: number; readonly chars: number; readonly done: boolean; readonly children?: ReactNode }) {
+  const name = nameOf(useStore().game.content, props.speaker);
   return (
     <div className="close-speech" data-speech={props.speaker}>
-      <Face art={speakerArt(props.speaker)} act={props.act} className="bust" />
+      <span className="who">
+        <Face art={speakerArt(props.speaker)} act={props.act} className="bust" />
+        {name !== null && <NameLabel who={props.speaker} name={name} />}
+      </span>
       <div className="words" data-words="story">
         <p className="how" data-how="true">
           <TypedLines lines={props.lines} chars={props.chars} caret={!props.done && props.chars > 0 && props.chars < typedLength(props.lines)} />
