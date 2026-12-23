@@ -295,7 +295,7 @@ export function PhoneFinder(props: {
       {/* The phone's own rules of the bar are for a row right under it (phone/parts.tsx `PHONE_CSS`). */}
       <span style={{ display: "contents" }}>
         <style>{inLesson(6, size.w - right.health.x + BAR_GAP)}</style>
-        <Angles w={size.w} h={size.h} inset={3} arm={18} />
+        <Angles w={size.w} h={size.h} inset={3} arm={10} />
         <div style={{ ...spot(rect("rec")), justifyContent: "flex-start", pointerEvents: "none", ...ON_PICTURE }}>
           <Rec on={props.live} size={12} word={!folds.has("rec")} />
         </div>
