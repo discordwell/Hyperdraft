@@ -1,9 +1,9 @@
 // The page as a leaf of the book. It is laid after the page's own rules (look.ts), which say where things stand; this says
 // what they are made of, all of it from the manner's row (manner.ts): vellum, ink, four pigments and gold.
 
+import { LINE } from "../hand/lay.ts";
 import { INK } from "../inks.ts";
 import type { Book, Laid } from "./manner.ts";
-import { NAMES_CSS } from "./names.ts";
 import { FLOOR_CSS } from "./places.tsx";
 
 type Kind = keyof Book["initial"];
@@ -45,13 +45,13 @@ export function bookCss(b: Book): string {
   ]).join("\n");
 
   const SHEETS = ':root, body, .m-page, .m-told, .m-front, .m-out, .m-large, [data-region^="drawer-"], [data-region="take-out"], [data-region="wiki"] > [role="dialog"]';
-  const SLIP = ".m-ware, .m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
+  const SLIP = ".m-tile, .m-tile:hover, .m-choice, .m-choice:hover, .m-done, button.m-tile.m-tile:disabled";
   /** The one way on of a page. */
   const MAIN = ".m-way.m-main, .m-told nav > button:last-child, .m-spread > .m-more, .m-take.m-take:not(:disabled)";
   return `
 ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; }
 .b-leaf { position: absolute; background: ${at(b.vellum)}; overflow: hidden; }
-.b-ruled { position: absolute; background: repeating-linear-gradient(180deg, transparent 0 25px, ${INK.line} 25px 26px); opacity: .26; }
+.b-ruled { position: absolute; background: repeating-linear-gradient(180deg, transparent 0 ${LINE - 1}px, ${INK.line} ${LINE - 1}px ${LINE}px); opacity: .26; }
 .b-ruled::before, .b-ruled::after { content: ""; position: absolute; top: -400px; bottom: -40px; width: 5px; border: solid ${INK.line}; border-width: 0 1px; }
 .b-ruled::before { left: 0; } .b-ruled::after { right: 0; }
 .b-pricks { position: absolute; width: 3px; background: radial-gradient(circle at 50% 50%, ${ink} 0 1.1px, transparent 1.5px) 0 0 / 3px 26px; opacity: .6; }
@@ -89,7 +89,6 @@ ${FLOOR_CSS}
 
 ${SLIP} { background: ${INK.flake} ${at(b.vellum)} !important; box-shadow: none !important; border-image: ${line}; outline: none; }
 button { border-radius: 0 !important; box-shadow: none !important; }
-.m-counter > button:first-child { border-image: ${line} !important; }
 button[data-control="end-turn"], button[data-control="moult"], button[data-control="undo"], button[data-control="give"] { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; text-transform: lowercase; }
 button[data-control="undo"] { background: ${b.initial.junk}; }
 ${MAIN} { background: ${b.initial.skill}; color: ${INK.flake}; border: none; border-image: ${panel}; }
@@ -121,13 +120,10 @@ button[data-control="end-turn"][data-spent]:not(:disabled) { border-image: ${fra
 .card.card[data-selected="true"]::after { border-image: ${frame([[ink, 1.8], [lit, 1.4], [gold, 4], [ink, 1.6]], 5)}; }
 .card.card.card .card-bar, .card.card.card[data-card-kind] .card-bar { min-height: 42px; padding: 2px 5px 3px 1px !important; gap: 7px !important; color: ${ink}; }
 .card.card.card .card-bar:not(:has(.card-cost)) { padding-left: 7px !important; }
-${NAMES_CSS}
 .card .card-bar .display, .card .card-bar[style*="wrap"] > .display:not(.card-cost) { font-weight: 700; color: ${ink}; }
 .card.card.card .card-cost { flex: none; width: 36px !important; height: 36px !important; display: inline-grid !important; place-items: center; padding: 0 !important; line-height: 1 !important; color: ${INK.flake}; font-size: 29px !important; border-radius: 0; border-image: ${frame([[ink, 1.6], ["none", 1.8], [INK.flake, 1]])}; }
 .card.card.card[data-rarity="rare"] .card-cost { border-image: ${frame([[ink, 1.6], [gold, 3.2], [ink, 0.8]])}; }
 .card.card.card .card-cost[data-playable="false"] { opacity: 1; background: ${INK.line} !important; }
-.card:not([data-card-spine]) + [data-cant-play] { left: 8px !important; top: 8px !important; width: 36px; height: 36px; }
-[data-cant-play] path { stroke: ${ink}; stroke-width: 2; }
 .card.card.card.card > div > .card-window { overflow: hidden !important; max-height: min(var(--row, 999px), 64cqw); color: ${ink} !important; }
 /* Its frame is drawn over the picture. */
 [data-region="rack"] > span { opacity: .42 !important; }

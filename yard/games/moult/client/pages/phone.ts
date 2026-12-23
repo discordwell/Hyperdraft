@@ -7,37 +7,6 @@ const P = '[data-form="phone"]';
 
 export const PHONE_CSS = `
 ${P} .m-head h1 { font-size: 24px; }
-${P} .m-shop { display: flex; flex-direction: column; }
-${P} .m-shop > .m-head { display: none; }
-/* The rules of all ten side by side: the row under this one is cut by the shelf's foot, so it is seen that there is more. */
-${P} .m-wares { flex: 1; min-height: 0; padding: 8px 14px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.m-shelves { display: grid; grid-template: repeat(2, minmax(66px, 1fr) auto auto auto) / repeat(5, minmax(0, 1fr)); gap: 0 8px; min-height: 484px; }
-.m-ware { display: grid; grid-row: span 4; grid-template-rows: subgrid; justify-items: center; align-items: center; min-width: 0; min-height: 0; padding: 5px 5px 6px; background: none; color: ${INK.iron}; border: 1.5px solid ${INK.iron}; border-radius: 0; box-shadow: none; }
-.m-ware:nth-child(n + 6) { margin-top: 8px; }
-.m-ware:active:not(:disabled) { translate: none; box-shadow: none; }
-.m-ware:disabled { opacity: 1; border-color: ${INK.line}; } .m-ware:disabled > :not(.m-price) { visibility: hidden; }
-.m-ware-pic { place-self: stretch; contain: size; }
-/* The window is lower than the picture, and her head is at the top of nearly every one. */
-.m-ware-pic > [data-art^="card/"] { object-position: 50% 6%; }
-.m-ware[data-kind] .m-ware-pic { outline: 1.5px solid ${INK.iron}; }
-.m-ware-name { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; font-size: 16px; line-height: 1; }
-.m-ware-name i { flex: none; display: grid; place-items: center; width: 21px; height: 21px; background: var(--kind); color: ${INK.flake}; font-family: var(--font-display); font-style: normal; font-weight: 600; }
-.m-ware-name b { font-family: var(--font-display); font-weight: 600; text-wrap: balance; }
-.m-ware-says { font-size: 15px; line-height: 1.14; align-self: start; text-align: center; text-wrap: pretty; padding-bottom: 4px; }
-${P} .m-ware .m-price { font-size: 18px; } .m-ware .m-price svg { width: 19px; height: 19px; }
-.m-large { position: absolute; z-index: 3; inset: 0; border-top: 1.5px solid ${INK.line}; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 22px; padding: 8px 22px 8px 16px; box-sizing: border-box; }
-.m-large-thing.m-large-thing { position: relative; --in: 14px; } .m-large-thing > [data-art] { inset: 0; margin: auto; }
-.m-large-says { align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-width: 0; overflow-y: auto; }
-.m-large-says h2 { font-size: 27px; line-height: 1.05; } .m-large-says p { font-size: 21px; line-height: 1.25; }
-.m-large-says .m-means { margin: 0; font-size: 17px; }
-.m-large-buys { display: flex; flex-direction: column; align-items: stretch; gap: 12px; min-width: 130px; }
-${P} .m-large-buys .m-price { justify-content: center; font-size: 28px; }
-${P} .m-large-buys .m-way { min-height: 48px; font-size: 20px; text-align: center; }
-${P} .m-shop .m-price { font-size: 19px; }
-${P} .m-counter { position: static; width: auto; align-items: center; padding: 5px 14px; background: ${INK.chalk}; border-top: 1.5px solid ${INK.line}; }
-${P} .m-counter > button:first-child { min-height: 44px; padding: 4px 14px; box-shadow: none; }
-${P} .m-remove { gap: 10px; }
-${P} .m-remove > svg { width: 24px; height: 24px; }
 ${P} .m-way.m-main { padding: 6px 20px 9px; }
 
 ${P} .m-rest > .m-head { left: 16px; top: 10px; }

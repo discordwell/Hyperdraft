@@ -21,7 +21,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { CUTS, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS, WRITES_MS } from "./pages/times.ts";
+import { CUTS, INTO_HAND, SLEEPS, TAKES_MS, UPGRADE_MS, WALK_MS, WRITES_MS } from "./pages/times.ts";
 import { tradeMs } from "./pages/trade.ts";
 
 /** After the cut to its page (300) a fight waits till they have walked on; then her paint climbs, and then the hand is dealt. */
@@ -303,7 +303,10 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "cardMoved": {
       const from = ZONE[e.from];
       const to = ZONE[e.to];
-      return from === undefined || to === undefined || from === to ? [] : [{ beat: "card", uid: e.card, from, to }];
+      if (from === undefined || to === undefined || from === to) return [];
+      // One that comes into her hand is written there (hand/Entry.tsx), the next close behind it.
+      if (to === "hand") return at.level === "off" ? [] : [{ beat: "hold", ms: INTO_HAND.apart }];
+      return [{ beat: "card", uid: e.card, from, to }];
     }
     case "mech":
       return told(e, at);

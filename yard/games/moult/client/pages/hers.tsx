@@ -2,7 +2,7 @@
 // for each card, on ruled skin that goes on bare under the last of them. A card that could be hers has its place opened
 // there by a line, in lead; taken, the pen writes it.
 
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { CardFace } from "../../../../packages/shell/src/game.ts";
 import { MANNER } from "../book/manner.ts";
@@ -34,32 +34,34 @@ export function linesOf(deck: readonly Owned[], could: Owned | null): readonly L
   });
 }
 
-/** `writes`: she has taken it, and the page is held for the pen. */
-export function Hers(props: { readonly deck: readonly Owned[]; readonly could: Owned | null; readonly writes: boolean; readonly laid: Laid; readonly h: number; readonly k: number }): ReactNode {
-  const pace = usePace(), { deck, could, writes, laid: { pitch, rows, cols, colW, gap }, h, k } = props;
+/** `writes`: she has taken it, and the page is held for the pen. `told`: where there is no room but here for what is said of `could`, on a phone: whether it is being said, and what that hangs from. Its line goes to the head of the list then, and the words lie under it. */
+export function Hers(props: { readonly deck: readonly Owned[]; readonly could: Owned | null; readonly writes: boolean; readonly laid: Laid; readonly h: number; readonly k: number; readonly told: { readonly now: boolean; readonly from: RefObject<HTMLSpanElement | null> } | null }): ReactNode {
+  const pace = usePace(), { deck, could, writes, told, laid: { pitch, rows, cols, colW, gap }, h, k } = props;
   const lines = linesOf(deck, could), list = useRef<HTMLDivElement>(null), col = (i: number): number => Math.min(cols - 1, Math.floor(i / rows));
   const before = useRef<ReadonlyMap<string, number>>(new Map()), was = before.current;
   useEffect(() => { before.current = new Map(lines.map((l, i) => [l.key, col(i)])); });
-  const tall = Math.max(rows, Math.ceil(lines.length - (cols - 1) * rows)), open = lines.findIndex((l) => l.opens !== null), cut = tall > rows, seen = cut ? rows - 1 + CUT : rows;
-  // Where it lay before a place opened out of sight. A place in sight from there needs it nowhere else.
-  const lay = useRef<number | null>(null);
+  const open = lines.findIndex((l) => l.opens !== null), says = told?.now === true && open >= 0, long = Math.ceil(lines.length - (cols - 1) * rows), cut = long > rows, tall = Math.max(rows, long, says ? open + rows : 0), seen = cut ? rows - 1 + CUT : rows;
+  // Where it lay before it had to go to a place that opened, and where it went. A place in sight from there needs it nowhere else.
+  const lay = useRef<{ readonly from: number; readonly to: number } | null>(null);
   useLayoutEffect(() => {
-    if (!cut) return;
-    const el = list.current!, from = el.scrollTop, rests = lay.current ?? from, y = open * pitch, out = open >= 0 && (y < rests || y + pitch > rests + el.clientHeight);
-    lay.current = out ? rests : null;
-    el.scrollTop = out ? (Math.max(0, open - Math.floor(rows / 2)) + 1 - CUT) * pitch : rests;
-    const by = el.scrollTop - from;
+    if (!cut && told === null) return;
+    const el = list.current!;
+    const now = lay.current?.to ?? el.scrollTop, rests = lay.current?.from ?? now, y = open * pitch, out = open >= 0 && (y < rests || y + pitch > rests + el.clientHeight);
+    const to = says ? Math.max(0, open - CUT) * pitch : out ? (Math.max(0, open - Math.floor(rows / 2)) + 1 - CUT) * pitch : rests;
+    lay.current = says || out ? { from: rests, to } : null;
+    el.scrollTop = to;
+    const by = el.scrollTop - now;
     if (pace === 0 || by === 0) return;
     const goes = el.firstElementChild!.animate([{ transform: `translateY(${by}px)` }, { transform: "none" }], { duration: GOES_MS * pace, easing: "cubic-bezier(.3, .1, .3, 1)" });
     return () => goes.cancel();
-  }, [open, cut]);
+  }, [open, cut, says]);
   useWrites(list, writes, k);
   const her = pictureOf("page/her");
   return (
-    <section className="m-hers" data-region="hers" data-tip-clear="" aria-label={`Your deck, ${deck.length} cards`} style={{ height: h, ["--pitch" as string]: `${pitch}px` }}>
+    <section className="m-hers" data-region="hers" data-tip-clear={told === null ? "" : undefined} aria-label={`Your deck, ${deck.length} cards`} style={{ height: h, ["--pitch" as string]: `${pitch}px` }}>
       <span className="m-hers-initial"><img src={her} alt="" draggable={false} /></span>
       <span className="m-hers-bar"><Penwork h={h - 84 * k} k={1.35 * k} colour={MANNER.book.initial.skill} /></span>
-      <div ref={list} className="m-lines" data-cut={cut ? "" : undefined} style={{ width: cols * colW + (cols - 1) * gap, height: seen * pitch }}>
+      <div ref={list} className="m-lines" data-cut={cut || told !== null ? "" : undefined} style={{ width: cols * colW + (cols - 1) * gap, height: seen * pitch }}>
         <ul style={{ height: tall * pitch }}>
           {Array.from({ length: cols }, (_, c) => <li key={c} className="m-ruled" aria-hidden="true" style={{ left: c * (colW + gap), width: colW }} />)}
           {lines.map((l, i) => {
@@ -68,6 +70,7 @@ export function Hers(props: { readonly deck: readonly Owned[]; readonly could: O
           })}
         </ul>
       </div>
+      {told !== null && <span ref={told.from} className="m-told-from" style={{ left: MARGIN * k, width: colW, height: (1 + CUT) * pitch }} />}
     </section>
   );
 }
@@ -128,6 +131,7 @@ export const HERS_CSS = `
 .m-hers-bar { position: absolute; left: 0; top: var(--in); }
 .m-lines { position: relative; flex: none; }
 .m-lines[data-cut] { overflow: hidden auto; scrollbar-width: none; overscroll-behavior: contain; }
+.m-told-from { position: absolute; top: 0; pointer-events: none; }
 .m-lines ul { position: relative; list-style: none; margin: 0; padding: 0; }
 .m-ruled { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(180deg, transparent 0 calc(var(--pitch) - 1px), ${INK.line}66 calc(var(--pitch) - 1px) var(--pitch)); border: solid ${INK.line}66; border-width: 0 1px; }
 .m-line { position: absolute; left: 0; top: 0; box-sizing: border-box; height: var(--pitch); padding: 0 calc(.24 * var(--pitch)) 0 0; display: flex; align-items: center; font-family: var(--font-body); font-weight: 500; font-size: calc(${LETTERS} * var(--pitch)); line-height: 1; white-space: nowrap; color: ${INK.iron}; transition: transform .13s ease-out; }
