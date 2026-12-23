@@ -414,7 +414,7 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     grip: s.grip,
     closing: { turns: s.closing, next: closingHit(es, s), anyway: hadEnough(es) },
     held: s.held,
-    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, counts: s.spot.bonus || readsKinds(es.run.relics, Object.values(es.run.deck).map((c) => c.card)), trick: spotView(es, s) },
+    spot: { shape: s.spot.shape, kinds: [...s.spot.kinds], ultimate: s.spot.ultimate, bonus: s.spot.bonus, bare: s.spot.bare === true, counts: s.spot.bonus || readsKinds(es.run.relics, Object.values(es.run.deck).map((c) => c.card)), trick: spotView(es, s) },
     marks: { grabbedBy: s.grabbedBy, roped: s.roped, whistled: s.whistled, sand: s.sand, marked: s.marked, heckled: s.heckled },
     tearGrip: lineTuning(es.game).tearLoose.grip,
     stale: open ? staleKind(es, s) : null,
@@ -471,7 +471,7 @@ export function lineNarrate(view: Json, words: Words): readonly string[] {
     const asks = trick.asks.length === 0 ? "" : `    It asks for ${trick.asks.map((a) => `${KIND_WORD[a.kind].one}${a.has ? " (in the line)" : ""}`).join(", then ")}.`;
     if (trick.state === "open") out.push(`  The spot, ${SPOT_WORDS[v.spot.shape]}: ${trick.says}${trick.note === null ? "" : ` (${trick.note})`}`, `    ${trick.rule}${pays}`, ...(asks === "" ? [] : [asks]));
     else if (trick.state === "done") out.push("  The spot's trick is done.");
-  } else if (v.spot.bonus || v.spot.kinds.length > 0) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
+  } else if (!v.spot.bare) out.push(`  The spot: ${SPOT_WORDS[v.spot.shape]}, for ${kinds}.${v.spot.ultimate ? " The Ultimate bonus." : ""}${v.spot.bonus ? "" : " Its bonus is eaten."}`);
   if (v.thing !== null) out.push(`  Land on ${v.thing.name}: ${v.thing.words}`);
   if (v.marks.grabbedBy !== null) out.push("  Grabbed: you land only on the grabber. Riding on tears you loose, at a price.");
   if (v.marks.roped) out.push("  Roped: no grinds this turn.");

@@ -24,7 +24,7 @@ import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
-import { play, run } from "./spot-play.ts";
+import { asked, play, run } from "./spot-play.ts";
 import { spotOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
 
@@ -53,14 +53,12 @@ export function payMark(p: SpotPay): { readonly glyphs: readonly GlyphName[]; re
       return { glyphs: ["health"], n: `+${p.n}` };
     case "tip":
       return { glyphs: ["elite"], n: "+1" };
-    case "fewer":
-      return { glyphs: ["arrive"], n: `−${p.n}` };
     case "here":
       return { glyphs: [], n: "" };
   }
 }
 
-/** Where a pay goes on the page: her purse, her deck, her parts, her health, the map, or the sign that says who is next in. */
+/** Where a pay goes on the page: her purse, her deck, her parts, her health or the map. */
 function goesTo(p: SpotPay): string | null {
   const field = (v: string): string => `[data-value-of="${v}"]`;
   switch (p.pays) {
@@ -70,8 +68,6 @@ function goesTo(p: SpotPay): string | null {
       return field(valueField.hp(FIG.hero));
     case "tip":
       return `[data-control="${CONTROL.map}"]`;
-    case "fewer":
-      return "[data-next-in]";
     case "here":
       return null;
     default:
@@ -213,33 +209,40 @@ export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: st
   return { at: { x: Math.round((l.hero.plate.x + l.hero.plate.w + first) / 2), y: Math.round(l.hero.feet.y) }, own: false };
 }
 
-/** Keeps the things of the place where the fight has them, and plays the trick's own as it is done, at the feet of whoever it is done to. */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
-  const { trick, paid } = props;
+/**
+ * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
+ * done to. What came down on somebody stays on him; what comes again (the tram, the pram) is back in its place as her next
+ * turn begins (`turn`).
+ */
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly paid: Paid | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+  const { trick, turn, paid } = props;
   const { stage, foes } = props.l;
-  const name = rowOf(trick.key)?.thing ?? null;
+  const own = rowOf(trick.key)?.thing ?? null;
   /** Where each of them stands, as shares of the stage: who has left it is still found where he stood. */
   const stood = useRef(new Map<number, Share>());
   for (const f of foes) stood.current.set(f.uid, { x: (f.feet.x - stage.x) / stage.w, y: (f.feet.y - stage.y) / stage.h });
   const where = (uid: number | null): Share | undefined => (uid === null ? undefined : stood.current.get(uid));
   const him = where(trick.who);
+  const things = JSON.stringify(trick.things);
   useEffect(() => {
-    if (name !== null) play(name, trick.at, him);
-  }, [name, trick.at, him?.x, him?.y]);
-  const also = trick.also.map((a) => `${a.thing} ${a.at}`).join();
-  useEffect(() => {
-    for (const a of trick.also) play(a.thing, a.at);
-    // The list is new with every step: its things are played when one of them has moved.
-  }, [also]);
+    for (const [name, far] of Object.entries(trick.things)) {
+      const at = name === own ? him : undefined;
+      if (far < 1 || at !== undefined || asked.get(name)?.where === undefined) play(name, far, at);
+    }
+    // The record is new with every step: its things are set when one of them is elsewhere, or a turn begins.
+  }, [things, turn, him?.x, him?.y]);
   const when = paid === null ? null : `${paid.replay}:${paid.at}`;
   useEffect(() => {
+    const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
-    if (paid.to === null || (paid.to === 1 && trick.at < 1)) run(name, HOLD.trick / 1000, where(paid.foe));
+    if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, HOLD.trick / 1000, where(paid.foe));
     else play(name, paid.to, where(paid.foe));
     // Once a trick, by its moment.
-  }, [name, when]);
+  }, [when]);
   return null;
 }
+
+;
 
 /** Chalk round the thing the trick is done to, lit with the board. */
 function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly size: number }) {
