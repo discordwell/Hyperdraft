@@ -100,6 +100,8 @@ export type Piece = {
   readonly says?: string;
   /** How many turns each of them waits out before its own order, front first, its next hit over its head (`ThingTwo.waits`). */
   readonly waits?: readonly (0 | 1)[];
+  /** On Hard one more stands at its door from turn one, and comes in on turn two (content/hard.ts). */
+  readonly hardDoor?: true;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -124,12 +126,12 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // turn. On the same decks the room costs 11 health on Hard where it cost 15.
   { key: "a2_nets", scene: "a2-first-nets", kind: "open", things: ["security"], then: { things: ["security"], via: STAIR_TOP }, people: [RUTH_BEHIND] },
   // Two rats. 2026-12-22: there were three. On the same decks the room costs 9 health on Hard where it cost 20.
-  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], people: [RUTH_BEHIND] },
+  { key: "a2_rats", scene: "a2-first-rats", kind: "open", things: ["lab_rat", "lab_rat"], hardDoor: true, people: [RUTH_BEHIND] },
 
   // Row 2 (the bible's day 2). Three typewriters typing the same page.
-  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"] },
+  { key: "a2_typing", scene: "a2-typing", kind: "fight", things: ["typewriter", "typewriter", "typewriter"], hardDoor: true },
   // Clerks in the drawers: one shows, one hides in its drawer.
-  { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hides: ["clerk"] },
+  { key: "a2_filing", scene: "a2-filing", kind: "odd", things: ["clerk", "clerk"], hardDoor: true, hides: ["clerk"] },
   // One hand long (content/one-hand.ts): four asleep in the canteen queue, the front one badly.
   { key: "a2_canteen", scene: "a2-canteen", kind: "odd", oneHand: "feeding", things: ["specimen", "clerk", "lab_rat", "white"] },
   // One hand long (content/lift.ts): three asleep before the goods lift's doors.
@@ -139,7 +141,7 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The thing at the head of the table, and the clerk who takes the minutes. 2026-12-22: its first move called him in, and 33
   // of the players' 76 Hard runs shut it in before that, and 36 paid nothing for the room. He is there from the start now,
   // so on turn one he cuts for the aimed cards the Head leaves in the hand: on the same boards the room costs 4 health more.
-  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head", "clerk"] },
+  { key: "a2_meeting", scene: "a2-meeting", kind: "fight", things: ["head", "clerk"], hardDoor: true },
   // Row 3. In order: a clerk at his desk and one of Lab Two's rats, then one more clerk out of the back office.
   // 2026-12-22: three clerks at once and then Security; on Hard the room ended 6 of the 17 runs that met it, and cost 17
   // health on the same decks. Then two clerks and a third, which was the Filing Room's fight over again a row later. With
@@ -152,9 +154,9 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // One hand long: three asleep on the post.
   { key: "a2_post", scene: "a2-post", kind: "odd", oneHand: "lost", things: ["clerk", "lab_rat", "head"] },
   // Row 4. The typewriters on her row, and a clerk filing what they type.
-  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"] },
+  { key: "a2_desk", scene: "a2-desk", kind: "odd", things: ["typewriter", "clerk", "typewriter"], hardDoor: true },
   // What eats every sound, and two of Lab Four's small things hiding behind it.
-  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet", "specimen", "specimen"], hides: ["specimen"] },
+  { key: "a2_quiet_room", scene: "a2-quiet", kind: "odd", things: ["quiet", "specimen", "specimen"], hardDoor: true, hides: ["specimen"] },
   // The one clerk who works there, and the rats nobody else knows of. 2026-12-22: he was alone, under the desk, and on 70
   // drafted boards on Hard he cost 1 health and lost all 210 fights. He cuts for each card kept back, and each card played
   // is 2 more push for every swarm till the next turn, so what is enough today is the question from the first card.
@@ -178,12 +180,12 @@ export const ACT_TWO_PIECES: readonly Piece[] = [
   // The middle room, the hall outside the shelters: a guard and a clerk come to hold Ruth, who stands behind him.
   // 2026-12-22: no second guard after them. Every run meets this room, and on Hard it ended 11 of the 64 that did; on the
   // same decks it costs 7 health where it cost 11.
-  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], people: [RUTH_BEHIND] },
+  { key: "a2_mid", scene: "a2-mid", kind: "middle", things: ["security", "clerk"], hardDoor: true, people: [RUTH_BEHIND] },
   // The last guard post: two of her guards side by side, the Thing from the Bottom hiding behind them. 2026-12-22: no
   // third guard after them. On Hard the room ended 10 of the 53 runs that met it; on the same decks it costs 8 health
   // where it cost 15. And only the front one shoots on turn one: with both, no play of a third of the real decks lost
   // less than 7 there, and seven runs that came in with 15 health or less ended in it.
-  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], waits: [0, 1], people: [RUNNER_HIDING] },
+  { key: "a2_late", scene: "a2-late", kind: "post", things: ["security", "security"], hardDoor: true, waits: [0, 1], people: [RUNNER_HIDING] },
   // The lift to the yard: O-5 alone, and her first move calls one guard to the lift. 2026-12-22, the Hard tuning: a guard
   // stood beside her from the start as well, and she ended 42 of the 161 whole Hard runs that met her. On 24 of
   // those boards, two shuffles each, the search player beat her 67% with him there and 81% without (15 points more, 4 to

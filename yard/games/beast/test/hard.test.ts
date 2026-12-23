@@ -1,5 +1,5 @@
-// What Hard adds in the Offices and the Yard (content/hard.ts): one more at the door of each ordinary room where nobody
-// comes in later, and a harder push. Regular and Act 1 have none of it.
+// What Hard adds in the Offices and the Yard (content/hard.ts): one more at the door of the ordinary rooms that cost a
+// strong hand least, and a harder push. Regular and Act 1 have none of it.
 
 import { describe, expect, it } from "vitest";
 import type { Difficulty, GameState } from "../../../packages/core/src/index.ts";
@@ -30,15 +30,13 @@ const hits = (s: GameState): readonly number[] =>
     return move.effect.reduce((n, o) => n + (o.op === "attack" ? Number(o.amount) * Number(o.times) : 0), 0);
   });
 
-const ordinary = (kind: string): boolean => kind !== "hard" && kind !== "boss";
 const LATER = [...ACT_TWO_PIECES, ...ACT_THREE_PIECES];
-// Its two swarms get up on turn two as it is.
-const OWN = "a2_department";
 const doors = LATER.filter((p) => game.content.cases[pieceCaseId(p)]!.hardWaves !== undefined);
 
 describe("one more at the door on Hard", () => {
-  it("stands in every ordinary room of Acts 2 and 3 where nobody comes in later, and in no other", () => {
-    expect(doors.map((p) => p.key)).toEqual(LATER.filter((p) => ordinary(p.kind) && p.then === undefined && p.oneHand === undefined && p.key !== OWN).map((p) => p.key));
+  it("never stands in a hard room, a boss's, a room one hand long or one where somebody comes in later as it is", () => {
+    expect(doors.length).toBeGreaterThan(0);
+    expect(doors.filter((p) => p.kind === "hard" || p.kind === "boss" || p.then !== undefined || p.oneHand !== undefined).map((p) => p.key)).toEqual([]);
     expect(ACT_ONE_PIECES.filter((p) => game.content.cases[pieceCaseId(p)]!.hardWaves !== undefined)).toEqual([]);
   });
 

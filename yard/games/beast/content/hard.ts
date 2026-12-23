@@ -2,7 +2,8 @@
 // (content/index.ts `economy.hard`). 2026-12-23: the strongest test player won 48 of 60 runs on Hard, where the owner asks
 // for about one in four. Its decks played the same rooms again with a guard at the door and the push: 43 rooms of Act 2 cost
 // 9 health each where they cost 2, and 37 in 100 were free where 65 were; 32 of Act 3 cost 12 where they cost 5, and 28 in
-// 100 were free where 34 were. One more of a room's smallest kind in Act 3 left more of them free, not fewer.
+// 100 were free where 34 were. One more of a room's smallest kind in Act 3 left more of them free, not fewer. He stands in
+// the rooms those 60 runs mostly had for nothing (`Piece.hardDoor`), and the others are left to breathe.
 
 import type { CaseDef, EnemyId, Way } from "../../../packages/core/src/index.ts";
 import { wayId } from "../../../packages/core/src/index.ts";
@@ -15,17 +16,15 @@ const COMES_ON = 2;
 /** Where it stands until then: the far end of the room. */
 const AT_THE_DOOR: Way = { id: wayId("at_the_door"), at: { x: 0.95, lift: 0.06 } };
 
-type Room<K> = { readonly key: string; readonly kind: string; readonly things: readonly [K, ...K[]]; readonly then?: unknown; readonly oneHand?: unknown };
-/** The rooms whose own things already get up on turn two. */
-const OWN_SECOND: readonly string[] = ["a2_department"];
+type Room<K> = { readonly kind: string; readonly things: readonly [K, ...K[]]; readonly hardDoor?: true };
 
 /**
- * One more stands at the door of each ordinary room where nobody comes in later: a guard of the act, whose rule is about the
- * cards or the bars of a strong hand. Every run meets a middle room, and a second guard in Act 2's ended 11 Hard runs of
- * 64, so there it is one more of the room's own smallest kind. Null for a room with nobody at its door.
+ * Who stands at the door of a room that has somebody there: a guard of the act, whose rule is about the cards or the bars
+ * of a strong hand. Every run meets a middle room, and a second guard in Act 2's ended 11 Hard runs of 64, so there it is
+ * one more of the room's own smallest kind. Null for a room with nobody at its door.
  */
 export function atTheDoor<K extends string>(p: Room<K>, guard: K, nerve: (key: K) => number): K | null {
-  if (p.kind === "hard" || p.kind === "boss" || p.then !== undefined || p.oneHand !== undefined || OWN_SECOND.includes(p.key)) return null;
+  if (p.hardDoor !== true) return null;
   return p.kind === "middle" ? p.things.reduce((least, k) => (nerve(k) < nerve(least) ? k : least)) : guard;
 }
 

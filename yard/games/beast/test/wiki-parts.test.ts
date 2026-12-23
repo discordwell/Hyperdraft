@@ -107,8 +107,8 @@ describe("what Hard adds in Acts 2 and 3", () => {
   });
 
   it("is one more in a room, on the room's page, and said on the run's", () => {
-    const [lab, nets] = ["beast_a2_lab", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
-    expect(lab).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
+    const [typing, nets] = ["beast_a2_typing", "beast_a2_nets"].map((id) => describeWaves(game, cases.find((c) => c.id === id)!));
+    expect(typing!.filter((l) => l.startsWith("On Hard"))).toEqual([expect.stringMatching(/^On Hard, as turn 2 starts, .*: 1 Office Security comes in\./)]);
     expect(nets!.filter((l) => l.startsWith("On Hard"))).toEqual([]);
     const said = runParts(game).find((p) => p.title === "Hard")!.lines;
     expect(hardMore).toHaveLength(2);

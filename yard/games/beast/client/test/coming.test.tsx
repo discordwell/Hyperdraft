@@ -55,15 +55,15 @@ describe("a room with more to come", () => {
     expect(drawn("laundry", 712, 300, "phone")).toContain("Next: Hall Moth");
   });
 
-  // content/hard.ts: on Hard one more stands at the door of an ordinary room of Acts 2 and 3 from turn one.
+  // content/hard.ts: on Hard one more stands at the door of some rooms of Acts 2 and 3 from turn one.
   it("says when one who comes in next turn does, and shows what it first hits for by an hourglass", () => {
-    const says = 'Not in the fight yet. It comes in as your next turn starts, or once everything here is shut in. It hits for';
-    for (const page of [drawn("a2_lab", 1728, 934, undefined, "hard"), drawn("a2_lab", 712, 300, "phone", "hard")]) {
+    const says = "Not in the fight yet. He comes in as your next turn starts, or once everything here is shut in. He hits for";
+    for (const page of [drawn("a2_typing", 1728, 934, undefined, "hard"), drawn("a2_typing", 712, 300, "phone", "hard")]) {
       expect(page).toContain("Next: ");
       expect(page).toContain(says);
     }
-    expect(drawn("a2_lab", 1728, 934, undefined, "hard")).toMatch(/data-coming-hit="[^"]+"/);
-    expect(drawn("a2_lab", 1728, 934)).not.toContain("Next: ");
+    expect(drawn("a2_typing", 1728, 934, undefined, "hard")).toMatch(/data-coming-hit="[^"]+"/);
+    expect(drawn("a2_typing", 1728, 934)).not.toContain("Next: ");
   });
 
   it("says nothing of the kind in a room that holds all it will", () => {

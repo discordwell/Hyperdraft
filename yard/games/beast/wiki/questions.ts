@@ -236,7 +236,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "call-sign",
       q: "What does the door with an arrow over a thing mean?",
-      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard many do as turn two starts. A dark figure at the door is who comes next, and the number by its hourglass is what it hits for first.",
+      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure at the door is who comes next, and the number by its hourglass is what it hits for first.",
       also: ["Why did another one come in?", "What is the arrow and door sign?"],
     },
   ],

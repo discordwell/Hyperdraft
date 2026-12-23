@@ -124,6 +124,8 @@ export type Piece = {
   readonly then?: readonly { readonly things: NonEmpty<Foe>; readonly via: Way; readonly hitFirst?: 1 }[];
   /** The things that hide in it beside any that hide by their own data (synthesis 10). */
   readonly hides?: readonly Foe[];
+  /** On Hard one more stands at its door from turn one, and comes in on turn two (content/hard.ts). */
+  readonly hardDoor?: true;
   /** The room is one hand long, and which of them it is (content/one-hand.ts). */
   readonly oneHand?: OneHandRoom;
   /** The boss's one line as he comes in (2026-12-23, the coordinator: "and only his own"); content/said.ts. */
@@ -158,16 +160,16 @@ const QUEUE: Way = { id: wayId("queue"), at: 0.95 };
 export const ACT_THREE_PIECES: readonly Piece[] = [
   // The cold opens, one a run: the yard at night, the first fight. Together.
   // "Three of the Site's dogs are loose in the yard."
-  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dogs", scene: "a3-first-dogs", kind: "open", things: ["kennel_dog", "kennel_dog", "kennel_dog"], hardDoor: true, hitFirst: 1, people: [RUTH_BEHIND] },
   // "Things are coming up under the loading dock's shutters."
-  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hitFirst: 1, people: [RUTH_BEHIND] },
+  { key: "a3_dock", scene: "a3-first-dock", kind: "open", things: ["crawler", "crawler", "crawler"], hardDoor: true, hitFirst: 1, people: [RUTH_BEHIND] },
 
   // Row 2. Two walkers on the wire. 2026-12-22 (`LIGHTER`): no crawler under it and no third walker after them. Both in the
   // cage push 20, past the lowest wall that holds one, so the wall is asked of a walker shut in alone.
   // 2026-12-22, later: the second waited on turn one, and they hit for 9, 9 and 14, one at a time. That cost the
   // strongest test player 4 health, too little for this act. Now the second opens with a leg up while the first steps over twice:
   // 9, then 23, the 14 of it seen from turn one, then 9, then 14.
-  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], twoOnTwo: true, people: [RUTH_BEHIND] },
+  { key: "a3_fence", scene: "a3-fence", kind: "fight", things: ["fence_walker", "fence_walker"], hardDoor: true, twoOnTwo: true, people: [RUTH_BEHIND] },
   // Row 2: the Radio Room (an Unknown room): a guard at the set, and something in the static, hiding.
   { key: "a3_radio", scene: "a3-radio", kind: "odd", things: ["gate_guard", "crawler"], hides: ["crawler"], people: [RUTH_BEHIND] },
   // Row 2, one hand long (content/one-hand.ts): four asleep by the kennels' bowls.
@@ -198,7 +200,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 5. The extra dog, after the kennels: one dog sits with it (`LIGHTER`: two before), and no more come, for it gets up
   // when it is alone.
-  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], people: [RUTH_BEHIND] },
+  { key: "a3_extra_dog", scene: "a3-extra-dog", kind: "fight", things: ["extra_dog", "kennel_dog"], hardDoor: true, people: [RUTH_BEHIND] },
   // The Old Watchtower (an Unknown room): the Thing in the Old Wing up its stairs, and a crawler under its door. Only bars
   // that stood before this turn hold the one, and with more than 1 to spare the other slips out, so turn one asks how tall
   // a wall to leave standing for tomorrow. 2026-12-22: it was a moth and a walker, 15 in hits on turn one and nothing to
@@ -208,7 +210,7 @@ export const ACT_THREE_PIECES: readonly Piece[] = [
 
   // Row 6: the middle room, on the road outside the gate: the big one with a moth. 2026-12-22 (`LIGHTER`): no second moth
   // after them; its rule is met in the first turns.
-  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], people: [RUTH_BEHIND] },
+  { key: "a3_first_out", scene: "a3-mid", kind: "middle", things: ["runner", "big_moth"], hardDoor: true, people: [RUTH_BEHIND] },
   // The flagpole: the thing at the top and a moth round the lights. 2026-12-22 (`LIGHTER`): no second moth off the pole.
   { key: "a3_pole", scene: "a3-pole", kind: "fight", things: ["pole", "big_moth"], people: [RUTH_BEHIND] },
 
