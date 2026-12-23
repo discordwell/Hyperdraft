@@ -1136,8 +1136,10 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   // Its second bar is right under the first on a desk, its top behind that, and what is under its life begins under both.
   const [barLeft, foot] = [lifeLeft(u, u.hunterBar.x, life, false), u.hunterBar.y * u.k + life.h / 2];
   const more = second === null || u.phone ? 0 : word * 1.7 - 2;
+  // Beaten, it has no more use for them: they go out as its body goes down past them.
+  const beaten = b.playing && h.hp <= 0;
   return (
-    <>
+    <div data-beaten={beaten ? "" : undefined} style={{ opacity: beaten ? 0 : 1, transition: beaten ? "opacity .4s ease-in .25s" : undefined }}>
       {second !== null && !risen && <SecondBody second={second} rises={rises} size={word} style={u.phone ? { right: 4, top: 3, borderWidth: "1.6px", borderRadius: 99, width: SECOND_W * word } : { left: barLeft + 14, top: foot - 2, width: life.w - 28 }} />}
       <Life fig={h.fig} at={u.hunterBar} u={u} now={h.hp} after={over ? h.hp : h.after} most={h.max} hers={false} doubt={false} marks={statusesOn(h.foe)} each={h.own?.count?.each} mark={h.own?.word !== "blood" || h.own.at === null ? null : { at: h.own.at, turns: h.own.turns && !b.playing }} tip={tip as unknown as Record<string, unknown>}><Held fig={h.fig} statuses={{ ...h.foe.statuses, stung: 0 }} size={Math.round(size * 0.7)} /><StungMark fig={h.fig} n={h.stings?.n ?? stungNow(h.foe)} sinks={h.stings?.sinks === true} hers={false} size={Math.round(size * 0.72)} at={{ position: "absolute", right: 12, [u.phone ? "top" : "bottom"]: "calc(100% - 4px)" }} /></Life>
       <div style={{ position: "absolute", top: stagesAt(u, hangs(h)).t + more, ...(u.phone ? { right: 4 } : { left: kx, transform: "translateX(-50%)" }), display: "flex", flexDirection: "column", alignItems: "center", gap: 4, pointerEvents: "none", zIndex: 3 }}>
@@ -1155,7 +1157,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
         </div>
       )}
       {u.phone && !under && intents !== null && <div style={{ position: "absolute", left: kx - lifeBox(u, { moves: true, doubt: false, marks: 0 }).w / 2 - 6, top: u.hunterBar.y * u.k, transform: "translate(-100%, -50%)", zIndex: 3 }}>{intents}</div>}
-    </>
+    </div>
   );
 }
 
@@ -1216,7 +1218,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
+        {count === null || count.what === "health to go" || (count.n === 0 && then === null && (count.what === "lamps" || count.what === "eaten")) ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }
@@ -1241,8 +1243,23 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
   );
 }
 /** A long rule in one row, on a phone: a tap says all of it. */
-const FOLDED = (own: Own): string | null =>
-  own.word === "carries" ? (own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now") : own.word === "sword" ? (own.turned ? "His sword is broken" : "A guard that lives keeps his sword") : own.word === "mouth" ? (own.turned ? "Her light is out" : "Strikers stay in her mouth") : own.word === "smallest" ? (own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn") : own.word === "blood" ? (own.turned ? "His pack bites you both" : "His pack bites whoever bled") : own.word === "clasp" ? (own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on") : null;
+function FOLDED(own: Own): string | null {
+  switch (own.word) {
+    case "carries": return own.now === null ? "Its Sponge meets your biggest striker" : "It has no Sponge now";
+    case "sword": return own.turned ? "His sword is broken" : "A guard that lives keeps his sword";
+    case "mouth": return own.turned ? "Her light is out" : "Strikers stay in her mouth";
+    case "smallest": return own.turned ? `He eats the ${own.wears} smallest each turn` : "He eats the smallest each turn";
+    case "blood": return own.turned ? "His pack bites you both" : "His pack bites whoever bled";
+    case "clasp": return own.turned ? "She squeezes, and no guard stops it" : "A strike that reaches you holds on";
+    case "barrels": return "It takes your smallest each turn";
+    case "bites": return "The small ones bite your biggest";
+    case "sleeps": return own.wakes !== null ? "This wakes it" : own.until !== null ? "It grows till something wakes it" : "It is awake";
+    // While there is nothing to count, what would be.
+    case "lamps": return "Your ink strikes you next turn";
+    case "cannibal": return "It eats its own dead, and strikes more";
+    default: return null;
+  }
+}
 /** How much stronger a strike is for the arms round Maren. */
 function Sleeve(props: { readonly n: number; readonly size: number; readonly of: string }) {
   return <Tag size={props.size} tone="strike" attrs={{ "data-sleeve-of": props.of }}><Glyph name="clasp" size={Math.round(props.size * 0.9)} />+{props.n}</Tag>;

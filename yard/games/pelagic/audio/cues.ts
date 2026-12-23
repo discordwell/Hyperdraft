@@ -41,10 +41,14 @@ export const ONES = [
   // One that has had enough for this turn: off in its own ink
   "hunt.jets",
   // The run
-  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
+  "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.through", "card.better", "card.home", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
 ] as const;
 export type One = (typeof ONES)[number];
+
+/** A hunter's end (client/ends.ts `heardAs`): the blow that fells it, the way its body goes, and what lies down at last, hard or softly. */
+export const ENDS = ["end.blow", "end.over", "end.slack", "end.apart", "end.folds", "end.sleeps", "end.up", "end.lands", "end.settles"] as const;
+export type EndSound = (typeof ENDS)[number];
 
 /** What a long chain turns into (chain.ts): drops that climb for ever, a scale in one breath, and the water rising. */
 export const GATHERS = ["spray.0", "spray.1", "spray.2", "spray.3", "spray.4", "run.1", "run.2", "run.3", "run.4", "wash.1", "wash.2", "wash.3", "wash.4", "wash.5"] as const;
@@ -58,12 +62,12 @@ export const HANDS = [
 export type Hand = (typeof HANDS)[number];
 
 export type Cue = Ladder | One;
-export type PelagicSound = `${Ladder}.${Rung}` | One | Gather | Hand;
+export type PelagicSound = `${Ladder}.${Rung}` | One | EndSound | Gather | Hand;
 
 export const rungOf = (l: Ladder, rung: Rung): PelagicSound => `${l}.${rung}`;
 const rungs = (some: readonly Rung[]): PelagicSound[] => LADDERS.flatMap((l) => some.map((r) => rungOf(l, r)));
 /** Every sound, what the first turns need first: the shell draws the takes in this order, for some seconds after the first press. */
-export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...rungs(RUNGS.slice(3)), ...GATHERS];
+export const SOUNDS: readonly PelagicSound[] = [...HANDS, ...rungs(RUNGS.slice(0, 3)), ...ONES, ...ENDS, ...rungs(RUNGS.slice(3)), ...GATHERS];
 
 const LADDER_SET: ReadonlySet<string> = new Set(LADDERS);
 export const isLadder = (c: Cue): c is Ladder => LADDER_SET.has(c);
@@ -146,7 +150,6 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   "hunt-grows": "hunt.grows",
   // A kin that waits does nothing, every round it waits.
   stays: "silent",
-  fed: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
   // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
@@ -157,6 +160,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   crowds: "hunt.smells",
   smells: "hunt.smells",
   arms: "hunt.arms",
+  lamps: "hunt.arms",
+  // Heard as it goes into the mouth of its own.
+  cannibal: "hunt.eats",
+  fattens: "hunt.grows",
   // It stirs up mud and comes back with nothing.
   unfound: "hunt.mud",
   air: "hunt.air",
@@ -205,9 +212,10 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
 export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" | "picked" } = {
   cardMoved: "picked",
   shuffled: ["shuffle"],
-  cardGained: ["card.gain"],
-  cardRemoved: ["card.gone"],
-  cardUpgraded: ["card.better"],
+  // What she gets, pays and betters between two hunts is heard as it is seen to get there (client/homing.tsx).
+  cardGained: "silent",
+  cardRemoved: "silent",
+  cardUpgraded: "silent",
   handFull: ["ui.full"],
   hit: "picked",
   hp: "picked",
@@ -218,7 +226,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   encounterEnded: "picked",
   runEnded: "picked",
   gold: "picked",
-  relic: ["keepsake"],
+  relic: "silent",
   turnStarted: ["turn.start"],
   day: ["day"],
   actStarted: ["act.down"],
@@ -295,7 +303,7 @@ export function cueOf(e: GameEvent): Cue | null {
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
-      return e.delta > 0 ? "catch.in" : e.delta < 0 ? "catch.out" : null;
+      return e.delta > 0 ? "catch.in" : null;
     default:
       return null;
   }

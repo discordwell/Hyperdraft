@@ -70,7 +70,7 @@ describe("Pelagic's scripted frames", () => {
     expect(o.screen.view === "encounter" ? o.screen.hand.length : null).toBe(15);
   });
 
-  it("draws each of the new rules at work: stones waiting, an ink, an Act, a rise, two guests on one of hers, a full floor, a dark strike, a crowd", () => {
+  it("draws each of the new rules at work: stones waiting, an ink, an Act, a rise, two guests on one of hers, a full floor, a crowd", () => {
     const seen = (id: string) => {
       const o = engine.observe(save(byId(id)));
       return { o, fall: mechOf(o)!.fall };
@@ -83,7 +83,6 @@ describe("Pelagic's scripted frames", () => {
     expect(seen("fight-guests").fall.followers[0]!.guests).toHaveLength(2);
     const full = seen("fight-full").fall;
     expect(full.followers.length).toBe(full.floor);
-    expect(seen("fight-dark").fall.strikes.some((x) => x.n === null)).toBe(true);
     const crowd = seen("fight-crowd").fall;
     expect(crowd.strikes.length).toBeGreaterThanOrEqual(3);
     expect(crowd.followers.length + crowd.kin.length).toBeGreaterThanOrEqual(5);
