@@ -15,8 +15,8 @@ export type Rates = { d: number; h: number; b: number; e: number };
 
 /** What a count is in the middle of an ordinary fight, where a card's number hangs on one. */
 const USUAL: Readonly<Record<string, number>> = {
-  holds: 35, room: 14, shedNow: 8, shedLast: 14, shedMost: 20, shedFight: 38, dropped: 13, droppedFives: 2.4, droppedHalfAgain: 20, stretch: 1.3, stretchFar: 2.2, knocked: 9, knockedAll: 13, halfWorn: 7,
-  moultsNow: 0.5, moults: 2.5, moulted: 0.4, limbsLost: 1, limbsLeft: 3, limbsFight: 5, already: 0.5, cast: 12, castTens: 1.1, castHalf: 6, standing: 11, anyCast: 0.8, soft: 0.35, shelled: 0.65,
+  holds: 35, room: 14, shedNow: 8, shedLast: 15, shedMost: 22, shedFight: 45, dropped: 13, droppedFives: 2.4, droppedHalfAgain: 20, stretch: 1.3, stretchFar: 2.2, knocked: 9, knockedAll: 13, halfWorn: 7,
+  moultsNow: 0.5, moults: 2.5, moulted: 0.4, limbsLost: 1, limbsLeft: 3, limbsFight: 5, already: 0.5, cast: 14, castTens: 1.2, castHalf: 7, standing: 11, anyCast: 0.8, soft: 0.35, shelled: 0.65,
   slips: 0.3, grips: 0.7, coming: 13, hitsComing: 2, aimCracked: 0.4, numb: 0.5, came: 10, block: 14, blow: 11, blows: 13, playedThisTurn: 2, energy: 1.2, inHand: 3, exhausted: 2, turn: 3, enemies: 1.6,
 };
 /** Of a turn, how often a lasting card's answer comes. */
@@ -93,7 +93,7 @@ function add(r: Rates, effect: Effect, times: number): void {
           case "moult": r.e += times; break;
           case "slip": r.b += 7 * n * times; break;
           case "stand": r.b += 0.7 * (USUAL["cast"] ?? 0) * n * times; break;
-          case "topple": r.d += (USUAL["standing"] ?? 0) * n * 1.35 * times; break;
+          case "topple": r.d += (USUAL["cast"] ?? 0) * n * 1.35 * times; break;
           case "wear": r.b += 0.8 * (USUAL["cast"] ?? 0) * times; break;
           case "grip": r.d += 3 * n * times; break;
           case "strip": r.b -= 0.6 * n * times; break;
@@ -241,7 +241,7 @@ export function lookAhead(es: EncSim): Ahead {
   const foes = es.enc.enemies.map((e) => {
     let t = threat(es, e, s);
     if (small) t = Math.min(t, 7);
-    if (numb) t *= st.grit >= t ? 0.15 : 1 - (0.35 * st.grit) / t;
+    if (numb) t = Math.max(0.1 * t, t - 1.3 * st.grit);
     const x = e.statuses as unknown as { exposed: number; shaken: number };
     return { t, hp: toFell(es, e, s, hit + st.grit), x };
   });
@@ -267,7 +267,7 @@ export function lookAhead(es: EncSim): Ahead {
     if (st.shaken > 0) turns += 0.33 * Math.min(st.shaken, turns);
     if (st.exposed > 0) loss += 0.5 * all * Math.min(Math.max(0, st.exposed - 1), turns);
     loss += (st.bleeding * (st.bleeding + 1)) / 2;
-    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? 0.5 * s.eyes + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3) + casts * Math.min(1, turns / 2);
+    const stops = 0.85 * Math.min(shell, loss) + 0.75 * (s.stand?.hp ?? 0) + (turns > 0.6 ? (p.block >= TUNING.per ? 0.5 : 0.2) * Math.min(24, s.eyes) + 7 * (s.eyesHalf ?? []).length + 9 * (s.decoys ?? []).length : 0) + (s.stand !== null ? 4 * (s.roped ?? 0) : 0) + Math.min(s.slip, turns * foes.length) * 0.7 * Math.min(12, all / Math.max(1, foes.length)) + 0.85 * r.b * Math.max(0, turns - 0.3) + casts * Math.min(1, turns / 2);
     const short = Math.max(0, s.lost - s.spared);
     return { turns, loss: loss - stops + 2.6 * short * Math.min(1.5, turns) };
   };
