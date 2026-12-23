@@ -13,7 +13,7 @@ import { MARKS, WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
 import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
-import { FEWER, everyCardTwice, handStays, litByEveryWin } from "./deals.ts";
+import { FEWER, MORE, everyCardBurns, everyCardTwice, handStays, lightIsTaken, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
 import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
 
@@ -129,6 +129,8 @@ export type Fight = {
   /** The Block you have once your turn has ended, less what each blow has taken of it; none between the start of a turn and its end. */
   kept?: number;
   caught: number;
+  /** Flame of fallen foes that waits for the end of the card being played (`takeLight`). */
+  taken?: number;
   /** A dark lantern costs something in this fight (`darkCosts`). */
   dreads: boolean;
   free: number;
@@ -193,6 +195,13 @@ const kindle = (es: EncSim, stacks: number): void => {
   applyStatus(es, PLAYER, "grit", stacks, { ...SELF, source: { src: "case" } });
   drive(es);
 };
+
+/** Stolen Light: the Flame of those who fell is yours once the card that felled them is done, so each of its hits lands for the number on it. */
+function takeLight(es: EncSim, s: Fight): void {
+  const flame = s.taken ?? 0;
+  delete s.taken;
+  if (flame > 0) kindle(es, flame);
+}
 
 /** Keeps what happened for whoever answers it: after the words of the card being played, or at once where none is. */
 function later(es: EncSim, s: Fight, happened: Omit<Event, "seen">, seen = es.enc.piles.habits.length): void {
@@ -509,7 +518,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     stayed: {}, plays: 0, lastPlays: 99, caught: 0, dreads: darkCosts(es.game, es.run), free: 0, struck: { hit: false, hurt: false }, play: noPlay(), burning: [], queue: [], reacting: false, now: null,
   }) as unknown as Fight & Json,
   hub, sees,
-  draw: (es, s, chassis) => Math.max(0, chassis + (es.enc.turn === 1 ? drawBy(s.waiting) - (s.lit === 0 && s.dreads ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
+  draw: (es, s, chassis) => Math.max(0, chassis + (everyCardBurns(es.game) ? MORE : 0) + (es.enc.turn === 1 ? drawBy(s.waiting) - (s.lit === 0 && s.dreads ? tuned(es.game).dark : 0) : handStays(es.game) ? -FEWER : 0)),
   run: {
     init: () => ({ lit: 0, last: null }),
     close(es, s, run) {
@@ -548,7 +557,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const won = lightsAfter(es, s);
       return lights ? worth(es, won.lit) + 1.1 * won.gave + won.heals : 0;
     }
-    return leftStanding(es, s.raft > 0, holds(es, "boats")) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0);
+    return leftStanding(es, s.raft > 0, holds(es, "boats") || everyCardBurns(es.game)) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0);
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
@@ -581,7 +590,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   playedTo: (es, s, card) => {
     if (defOf(es.game, es.run, card).type === "habit") return null;
-    if (holds(es, "boats")) return "exhausted";
+    if (holds(es, "boats") || everyCardBurns(es.game)) return "exhausted";
     return s.play.back ? "hand" : null;
   },
   hitBonus: (es, _s, foe, source) => {
@@ -601,6 +610,10 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
   },
   foeFell(es, s, foe) {
     s.play.owed = owed(es);
+    if (lightIsTaken(es.game) && foe.hp <= 0) {
+      s.taken = (s.taken ?? 0) + foe.statuses.grit;
+      if (es.enc.piles.resolving === null) takeLight(es, s);
+    }
     const [times] = rules(es, "gaff");
     const to = standingOr(es, foe.uid);
     // One that leaves with its health has not fallen.
@@ -689,6 +702,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       }
       react(es, s);
       burnedWords(es, s);
+      takeLight(es, s);
     },
     turnEnd(es, s) {
       const spark = countsAsOne(es);

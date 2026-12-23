@@ -7,6 +7,7 @@ import {
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
 import { AMBUSH, MARKS, WICK } from "./kinds.ts";
+import { THEIRS, lightIsTaken } from "./deals.ts";
 import type { Waiting } from "./road.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
@@ -261,7 +262,8 @@ export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es,
 function darken(es: EncSim, e: EnemyState): void {
   const { lit, waiting, dreads } = es.enc.mech?.[WICK] as unknown as { readonly lit: number; readonly waiting: readonly Waiting[]; readonly dreads: boolean };
   const dark = Math.max(0, (roomOf(es)?.dark ?? 0) - waiting.reduce((n, w) => n + (w.from === AMBUSH ? (w.foes?.flame ?? 0) : 0), 0));
-  if (dark > 0 && lit === 0 && dreads) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", dark, { source: { src: "case" }, target: null, subject: null, paired: false });
+  const flame = (lit === 0 && dreads ? dark : 0) + (lightIsTaken(es.game) ? THEIRS : 0);
+  if (flame > 0) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", flame, { source: { src: "case" }, target: null, subject: null, paired: false });
 }
 
 /** Who comes next, said on the plate of everyone who has to fall first: "the Lamprey (130 health)", "3 more Choristers (38 health each)". */

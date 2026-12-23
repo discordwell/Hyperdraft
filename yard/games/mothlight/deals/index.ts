@@ -1,4 +1,4 @@
-// Mothlight's deals (packages/core/src/deals.ts): three other crossings, each a gift with a catch that a run on Hard plays
+// Mothlight's deals (packages/core/src/deals.ts): five other crossings, each a gift with a catch that a run on Hard plays
 // under from start to end. One file a deal, named by its file (`two-moons.ts` is "two-moons"), in the order they are
 // offered in.
 //
@@ -8,11 +8,15 @@
 // and the rules to it.
 
 import type { DealFile } from "../../../packages/core/src/index.ts";
+import { ALL_TO_ASH } from "./all-to-ash.ts";
 import { KEEP_IT_LIT } from "./keep-it-lit.ts";
 import { NOTHING_OVERBOARD } from "./nothing-overboard.ts";
+import { STOLEN_LIGHT } from "./stolen-light.ts";
 import { TWO_MOONS } from "./two-moons.ts";
 
 export const DEALS: Readonly<Record<string, DealFile>> = {
+  "all-to-ash": ALL_TO_ASH,
+  "stolen-light": STOLEN_LIGHT,
   "nothing-overboard": NOTHING_OVERBOARD,
   "two-moons": TWO_MOONS,
   "keep-it-lit": KEEP_IT_LIT,
