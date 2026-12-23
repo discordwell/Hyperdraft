@@ -29,7 +29,7 @@ export type PackNow = Moving & {
   fell: number;
   at: Pt;
   readonly fed: Set<string>;
-  /** How near his health is to where his pack goes mad, 0 to 1: they come in round him as it falls. */
+  /** How near his health is to where he cannot stop bleeding, 0 to 1: they come in round him as it falls. */
   near: number;
   readonly noses: Map<number, Nose>;
 };

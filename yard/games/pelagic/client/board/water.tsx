@@ -215,7 +215,7 @@ function Life(props: { readonly fig: string; readonly at: Pt; readonly u: Measur
   );
 }
 
-/** Where on his life Gloves' pack goes mad: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
+/** Where on his life Gloves cannot stop bleeding any more: a notch in the bar, and a fin that stands on it, as one stands out of the water. */
 function FinMark(props: { readonly at: string; readonly turns: boolean; readonly size: number }) {
   const { size, turns } = props;
   const w = Math.round(size * (turns ? 0.74 : 0.6));
