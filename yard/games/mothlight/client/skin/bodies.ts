@@ -2,7 +2,7 @@ export type Body = "crab" | "jelly" | "gull" | "ray" | "boss";
 
 /** The later foes have bodies of their own (foes/) and drawings (drawings/); one of these five stands in where either is missing. */
 const STAND_IN: Readonly<Record<string, Body>> = {
-  post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull", master: "boss", wright: "ray",
+  post: "ray", clam: "crab", sprat: "jelly", puff: "ray", seal: "ray", port: "jelly", star: "crab", snuff: "gull", master: "boss", wright: "ray", catfish: "ray",
   wax: "jelly", leech: "ray", beadle: "gull", stone: "gull", effigy: "crab", chorister: "jelly", pane: "ray", window: "ray", cantor: "gull", verger: "gull",
   bell: "boss", organ: "boss", pipe: "jelly", organist: "ray",
   drop: "jelly", angler: "ray", gloam: "jelly", urchin: "jelly", weight: "crab", lamprey: "ray", dial: "boss", mourner: "gull", nautilus: "crab",
