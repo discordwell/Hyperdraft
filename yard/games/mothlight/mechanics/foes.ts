@@ -394,9 +394,10 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
     const named = `${at.enc.enemies.some((x) => x !== e && x.enemy === e.enemy) ? "each" : "the"} ${nameOf(at, e.enemy).replace(/^The /, "")}`;
     const move = moveText(at, e, e.intent!.action);
     if (traitOf(at, e, "answers") !== undefined) return marksOf(at, then, e).find((m) => m.id === "answers")!.says;
-    if (traitOf(at, e, "dial") !== undefined) {
+    const turns = traitOf(at, e, "dial");
+    if (turns !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}.`;
+      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}. ${traitDef(turns, "").says}`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;
