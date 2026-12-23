@@ -184,6 +184,7 @@ function priced(g: Game, state: GameState, l: LegalAction, name: string, mech: F
     letsGo: (land ?? thing)?.letsGo ?? 0,
     ...((land ?? thing)?.goesOn === true ? { goesOn: true } : {}),
     ...((land ?? thing)?.longest === undefined ? {} : { longest: (land ?? thing)!.longest! }),
+    ...(land?.collected === undefined || r.won ? {} : { collects: { n: land.collected, blow: land.nextBlow ?? null } }),
     brings: land?.brings ?? false,
     wins: r.won,
     took,
