@@ -214,7 +214,9 @@ function barred(game: Game, run: RunState, stop: MapStop, x: Cost | Gain, cost: 
   if ("jar" in x) return favorsOf(run).length >= 3 ? "You have no room for a jar." : null;
   return null;
 }
-const whyNot = (game: Game, run: RunState, stop: MapStop, c: Choice): string | null => c.pays.map((p) => barred(game, run, stop, p, true)).find((w) => w !== null) ?? c.gets.map((g) => barred(game, run, stop, g, false)).find((w) => w !== null) ?? null;
+/** Her health once a choice is paid for: what it then gives is said, and weighed, from there. */
+const paid = (run: RunState, c: Choice): RunState => c.pays.reduce<RunState>((r, x) => ("health" in x ? { ...r, hp: r.hp - x.health } : "most" in x ? { ...r, maxHp: r.maxHp - x.most, hp: Math.min(r.hp, r.maxHp - x.most) } : r), run);
+const whyNot = (game: Game, run: RunState, stop: MapStop, c: Choice): string | null => c.pays.map((p) => barred(game, run, stop, p, true)).find((w) => w !== null) ?? c.gets.map((g) => barred(game, paid(run, c), stop, g, false)).find((w) => w !== null) ?? null;
 
 // ---- the trade ------------------------------------------------------------------------------------------------------
 
@@ -264,23 +266,54 @@ function settle(sim: Sim, stop: MapStop, x: Cost | Gain, cost: boolean, from: st
   return null;
 }
 
-/** About what a thing is worth in health, so the plain test player, who takes the first act listed, takes a good one. */
-function worth(run: RunState, x: Cost | Gain): number {
-  const fights = (lasts: Lasts): number => (lasts === "run" ? 20 : lasts);
-  if ("health" in x) return Math.min(x.health, "health" in x ? 99 : 0) * (run.hp * 2 <= run.maxHp ? 1.6 : 1);
-  if ("gold" in x) return x.gold / 5;
-  if ("most" in x) return x.most * 1.1;
-  if ("curse" in x) return 6;
-  if ("card" in x) return 5;
-  if ("without" in x) return 6;
-  if ("draft" in x) return x.draft === "rare" ? 13 : x.draft === "uncommon" ? 9 : 6;
-  if ("better" in x) return 5 * x.better;
-  if ("betterCard" in x) return 5;
-  if ("relic" in x || "find" in x) return 18;
-  if ("jar" in x) return 7;
-  const each = "wears" in x ? 0.55 * x.wears : "limb" in x ? 4 * x.limb : "holds" in x ? 0.25 * x.holds : "might" in x ? 3 * x.might : "cast" in x ? 0.15 * x.cast : "foesWear" in x ? 0.4 * x.foesWear : "foesMight" in x ? 4 * x.foesMight : "foesCracked" in x ? 2.5 * x.foesCracked : 1.2 * x.foesLeaking;
-  return each * fights(x.lasts);
+/** What each thing that waits in the fights ahead is worth, in health a fight for one of it (tools/events.ts `read`). Nobody a page is drawn for reads this. */
+const EACH: Readonly<Record<Effect | "curse" | "without" | "better" | "common" | "uncommon" | "rare" | "relic" | "coin", number>> = {
+  wears: 0.25, limb: 1.5, holds: 0.08, might: 1.5, cast: 0.05, foesWear: 0.2, foesMight: 2.4, foesCracked: 0.8, foesLeaking: 0.4,
+  curse: 0.8, without: 0.5, better: 0.6, common: 0.3, uncommon: 0.6, rare: 0.9, relic: 1.8,
+  // A coin, for the fights that are left once it can be spent: a relic is about 2 a fight for 170, a card 1.2 for 60.
+  coin: 0.014,
+};
+/** The fights a run still comes to, about: six an act. */
+function ahead(run: RunState, row = run.map === undefined ? 0 : (stopAt(run.map)?.row ?? 0)): number {
+  return (3 - run.act) * 6 + Math.max(0, 14 - row) * 0.42;
 }
+/** The row of the next shop there is a road to, in this act. */
+function nextShop(run: RunState): number | null {
+  const map = run.map, here = map === undefined ? null : stopAt(map);
+  if (map === undefined || here === null) return null;
+  let at = [here];
+  while (at.length > 0) {
+    at = [...new Set(at.flatMap((x) => x.to))].flatMap((id) => map.stops.filter((x) => x.id === id));
+    if (at.some((x) => x.kind === "shop")) return at[0]!.row;
+  }
+  return null;
+}
+
+/** About what a thing is worth to the run as it stands, in health, for the test players, who take the first act listed. */
+function worth(run: RunState, x: Cost | Gain, cost: boolean): number {
+  const left = ahead(run), fights = (lasts: Lasts): number => (lasts === "run" ? left : Math.min(lasts, left));
+  if ("health" in x) {
+    // The last of her health is worth more than the first, and what she has no room for is worth nothing.
+    const after = cost ? run.hp - x.health : run.hp;
+    return (cost ? x.health : Math.min(x.health, run.maxHp - run.hp)) * (after < 0.35 * run.maxHp ? 1.6 : after > 0.7 * run.maxHp ? 0.8 : 1);
+  }
+  if ("gold" in x) {
+    const shop = nextShop(run);
+    return x.gold * EACH.coin * (shop === null ? Math.max(0, (3 - run.act) * 6 - 2) : ahead(run, shop));
+  }
+  if ("most" in x) return x.most * (1 + 0.05 * left);
+  if ("better" in x) return EACH.better * x.better * left;
+  if ("curse" in x) return EACH.curse * left;
+  if ("card" in x || "without" in x) return EACH.without * left;
+  if ("draft" in x) return EACH[x.draft] * left;
+  if ("betterCard" in x) return EACH.better * left;
+  if ("relic" in x || "find" in x) return EACH.relic * left;
+  if ("jar" in x) return 7;
+  const [what, n] = Object.entries(x).find(([k]) => k !== "lasts") as [Effect, number];
+  return EACH[what] * n * fights(x.lasts);
+}
+/** What an answer gives over what it takes. */
+const worthOf = (run: RunState, c: Choice): number => c.gets.reduce((n, x) => n + worth(paid(run, c), x, false), 0) - c.pays.reduce((n, x) => n + worth(run, x, true), 0);
 
 // ---- the hub --------------------------------------------------------------------------------------------------------
 
@@ -296,9 +329,8 @@ export function roadHub(events: readonly EventDef[]): RoadHub {
       const { def, stop } = here;
       const offers = def.choices.flatMap((c, i): { readonly w: number; readonly offer: HubOffer }[] => {
         if (whyNot(game, run, stop, c) !== null) return [];
-        const say = (xs: readonly (Cost | Gain)[], cost: boolean): string => xs.map((x) => tell(game, run, stop, x, cost).text).join(". ") || "nothing";
-        const w = c.gets.reduce((n, x) => n + worth(run, x), 0) - c.pays.reduce((n, x) => n + worth(run, x), 0);
-        return [{ w, offer: { payload: payloadOf(def, i), name: `${def.name}: ${c.label}`, price: say(c.pays, true), gives: say(c.gets, false), forced: true } }];
+        const say = (xs: readonly (Cost | Gain)[], cost: boolean): string => xs.map((x) => tell(game, cost ? run : paid(run, c), stop, x, cost).text).join(". ") || "nothing";
+        return [{ w: worthOf(run, c), offer: { payload: payloadOf(def, i), name: `${def.name}: ${c.label}`, price: say(c.pays, true), gives: say(c.gets, false), forced: true } }];
       });
       const leave = { w: 0, offer: { payload: payloadOf(def, "leave"), name: `${def.name}: ${def.leave}`, price: "nothing", forced: true } satisfies HubOffer };
       return [...offers, leave].sort((x, y) => y.w - x.w).map((x) => x.offer);
@@ -415,6 +447,12 @@ export function withRoad(inner: Mechanic): Mechanic {
 
 // ---- for the page ---------------------------------------------------------------------------------------------------
 
+/** Each answer of an event as this run would weigh it here, null where it is barred; for tools/events.ts. */
+export function weighed(game: Game, state: GameState, def: EventDef): readonly (number | null)[] {
+  const { run } = state, stop = run.map === undefined ? null : stopAt(run.map);
+  return def.choices.map((c) => (stop === null || whyNot(game, run, stop, c) !== null ? null : worthOf(run, c)));
+}
+
 export type ChoiceAt = { readonly label: string; readonly pays: readonly Told[]; readonly gets: readonly Told[]; /** The action's key, or null where the run cannot take it. */ readonly key: string | null; /** Why not. */ readonly not: string | null };
 /** The event a page stands at, or null: its words, who is there, each choice as it would come out for this run now, and the way on. */
 export type EventAt = { readonly id: string; readonly name: string; readonly says: string; readonly who: PersonId | null; readonly choices: readonly ChoiceAt[]; readonly leave: { readonly label: string; readonly key: string } };
@@ -432,7 +470,7 @@ export function eventAt(game: Game, state: GameState): EventAt | null {
     id: def.id, name: def.name, says, who: def.who ?? null, leave: { label: def.leave, key: keyOf("leave") },
     choices: def.choices.map((c, i) => {
       const not = whyNot(game, run, stop, c);
-      return { label: c.label, pays: c.pays.map((x) => tell(game, run, stop, x, true)), gets: c.gets.map((x) => tell(game, run, stop, x, false)), key: not === null ? keyOf(i) : null, not };
+      return { label: c.label, pays: c.pays.map((x) => tell(game, run, stop, x, true)), gets: c.gets.map((x) => tell(game, paid(run, c), stop, x, false)), key: not === null ? keyOf(i) : null, not };
     }),
   };
 }
