@@ -15,6 +15,7 @@ import type { KeyValueStore } from "../session/save.ts";
 import { bringBack, firstPast, parseSettings, playedBefore, readLast, readSettings, readSlot, storedPast, writeLast, writePast, writeSettings } from "../session/save.ts";
 import type { Accepted } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
+import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import type { Settling } from "../ui/settle.ts";
@@ -90,6 +91,8 @@ export type StoreDeps<G extends GameShape> = {
   readonly commit?: string | null;
   /** The runs played on this page are nobody's (a page under test hooks): they count in no row and among no last runs. */
   readonly uncounted?: boolean;
+  /** Where the pointer let a card go (ui/drag.ts `DragStore.letGo`); a store with no page has none. */
+  readonly letGo?: EffectsOptions["letGo"];
 };
 
 /**
@@ -235,7 +238,7 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion) });
+    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion), ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }) });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();
@@ -347,6 +350,11 @@ export class Store<G extends GameShape> {
   };
 
   getSnapshot = (): Snapshot<G> => this.snap;
+
+  /** What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the glass (app/turn.ts). */
+  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G> } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot };
+  /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
+  turning: "goes" | "comes" | null = null;
 
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
   nameCommit(commit: string | null): void {
@@ -645,10 +653,16 @@ export class Store<G extends GameShape> {
   private holdInert(): void {
     this.inertUntil = this.deps.clock.now() + INERT_MS;
     if (this.inertTimer !== null) clearTimeout(this.inertTimer);
-    this.inertTimer = setTimeout(() => {
-      this.inertTimer = null;
-      this.emit();
-    }, INERT_MS + 10);
+    const lapses = (ms: number): void => {
+      this.inertTimer = setTimeout(() => {
+        // A page that turned meanwhile stood the clock (stage/clock.ts `stand`), and the moment lasts by as much longer.
+        const left = this.deps.clock.frozen() ? 0 : this.inertUntil - this.deps.clock.now();
+        if (left > 0) return lapses(left);
+        this.inertTimer = null;
+        this.emit();
+      }, ms + 10);
+    };
+    lapses(INERT_MS);
   }
 
   /**

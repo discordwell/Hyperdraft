@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { game } from "../content/index.ts";
 import type { Observation } from "../../../packages/core/src/index.ts";
-import type { Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import type { DesignBox, Rect, Route, StageScene, ViewProps, Views } from "../../../packages/shell/src/game.ts";
+import { unavailable } from "../../../packages/shell/src/cinema/available.ts";
+import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { moodOf } from "./skin/light.ts";
+import { moodBehind, moodOf } from "./skin/light.ts";
 import { tellsOf } from "./skin/tells.ts";
 import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { BarItem, RunBar } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -26,6 +28,8 @@ import { scaled } from "./skin/phone.ts";
 import { Reward, Study } from "./pages/offers.tsx";
 import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
+import { beaconLit } from "./shore.tsx";
+import { pipOn } from "./water.ts";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
 
@@ -142,6 +146,27 @@ export function scene(m: Model, box: Parameters<Views<Shape>["stage"]>[1], dress
   };
 }
 
+/** The pages that stand on the sea; every other has a picture of its own over it. */
+const OPEN: ReadonlySet<PageKind> = new Set(["title", "newRun", "reward"]);
+
+/**
+ * The sea behind a page between fights, with Pip on it: the fight's own stage, which so lasts from the title to the end of
+ * a run, and no page before a fight or after it is a cut to another picture. Null where it can't be drawn.
+ */
+export function behind(m: Model, box: DesignBox, page: PageKind): StageScene | null {
+  if (unavailable()) return null;
+  const o = page === "title" || page === "newRun" ? null : pageObs(m), sea = windowIn(box), pip = pipOn(page, box);
+  const study = page === "service" && o?.screen.view === "study";
+  return {
+    rect: sea,
+    mood: moodBehind(o, !OPEN.has(page) && !study, beaconLit(o)),
+    backdrop: "title",
+    figures: [{ ...pip, art: "hero", feet: { x: pip.feet.x - sea.x, y: pip.feet.y - sea.y }, weight: "medium", kind: "fighter", dark: false }],
+    acting: null,
+    bandTop: sea.h,
+  };
+}
+
 export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
@@ -159,7 +184,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
     drawers: { deck: Deck },
     route,
     over: (m) => (m.chart ? { name: "chart", view: at(ChartOpen) } : m.scene < scenePictures(pageObs(m)).length ? { name: `${SCENE_OVER}:${m.scene + 1}`, view: sceneView } : null),
-    stage: (m, box) => scene(m, box, dress),
+    stage: (m, box, page = "fight") => (page === "fight" ? scene(m, box, dress) : behind(m, box, page)),
     keys,
   };
 }
