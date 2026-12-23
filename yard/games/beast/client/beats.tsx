@@ -44,8 +44,11 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { BOSS_SLAM, slam, struck } from "../audio/cues.ts";
-import { slamOf } from "./skin/foe-bodies.ts";
+import type { BeastSound } from "../audio/cues.ts";
+import { BOSS_SLAM, COMES_SOUND, slam, struck } from "../audio/cues.ts";
+import { bodyKind, slamOf, type BodyKind } from "./skin/foe-bodies.ts";
+import { type LandsSound, LANDS_SOUND } from "../audio/kinds.ts";
+import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
 import { BOSS_DOOR, bossRoom } from "./boss-door.ts";
@@ -238,6 +241,25 @@ function swingOf(uid: number, at: At): Swing {
   const how = shown ?? (hows.length === 1 ? hows[0] : undefined);
   if (how === "reach" && STAYS.has(s?.def?.id as string)) return "sweep";
   return how === undefined ? "blow" : (SWING[how] ?? "blow");
+}
+
+/** The kind of body it is heard by, coming for him and landing on him; null for a boss, which keeps the sounds it had. */
+function heardBy(uid: number, at: At): BodyKind | null {
+  const def = standing(uid, at)?.def;
+  if (def === undefined || def.role === "boss") return null;
+  const id = (def.id as string).replace(/^beast_/, "");
+  return bodyKind(FIRST_NAMES[id] ?? id);
+}
+
+/** What it is heard as when it comes for him: its kind of body's own, else a growl. */
+const comesAs = (uid: number, at: At): BeastSound => COMES_SOUND[heardBy(uid, at) ?? ""] ?? "thing.lunge";
+
+/** What a thing's blow adds to the blow's own sound as it lands on him, by its kind of body; none outside a thing's act. */
+function landsAs(cue: EventCue, at: At): LandsSound | null {
+  const i = cue.within.findIndex((b) => b.block === "enemyAct");
+  const uid = i < 0 ? null : actorOf(cue.within[i]!, cue.within.slice(0, i), at);
+  const kind = uid === null ? null : heardBy(uid, at);
+  return kind === null ? null : (LANDS_SOUND[kind] ?? null);
 }
 
 /** Who acts in an `enemyAct` block: the k-th thing of the row as the turn stands (the core runs one a row, left to right). */
@@ -495,7 +517,7 @@ const lands = (sound: "hit.beast" | "fright.land", force: number, own: boolean, 
 const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /** The setting out for a blow, in place of its beat's own sound: the heavier the blow to come (`force`), the lower and louder. */
-const rush = (sound: "beast.leaps" | "thing.lunge", force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
+const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -579,7 +601,9 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i], i === hardest ? blowForce(l.amount) : 0))), ...rolls];
   const force = blowForce(his ? head.amount : most);
   // He sounds his horn in its face, not as he sets out for it, the lower the bigger the scare (2026-12-23).
-  const honks: readonly Beat[] = [...lands("fright.land", force, isFright(cue.event)), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
+  // The noise after his own blow is seen on each and not heard as a second one (2026-12-23), but where it is the harder.
+  const after = g.kind !== "blow" && !his && most <= PLAIN && block?.block === "play" && hisOf(block, groups, at) !== undefined;
+  const honks: readonly Beat[] = [...(after ? [] : lands("fright.land", force, isFright(cue.event))), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
   return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops, ...honks];
 }
 
@@ -945,7 +969,7 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush("thing.lunge", blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush(comesAs(uid, at), blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }
@@ -1032,7 +1056,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       // Block that gives way is a blow of its own, held and heard first; then what came through it lands (2026-12-23).
       const held = his && !lastBlow(cue) ? heldOf(e) : 0, after = held > 0 ? BREAKS : 0;
       const breaks: readonly Beat[] = held > 0 ? [{ beat: "hit", who: HERO, amount: held, blocked: true, by: null }, { beat: "sound", sound: "block.breaks", instead: true }] : [];
-      const heard: readonly Beat[] = force === 0 ? [] : lands("hit.beast", force, true, after);
+      const colour = force > 0 && e.attack ? landsAs(cue, at) : null;
+      const heard: readonly Beat[] = force === 0 ? [] : [...lands("hit.beast", force, true, after), ...(colour === null ? [] : [{ beat: "sound", sound: colour, gain: 4 * (force - 1), ...(after === 0 ? {} : { after }) } as const])];
       return [...breaks, { beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null, ...(force === 0 ? {} : { force }), ...(after === 0 ? {} : { after }) }, ...heard, ...(his ? fallsBeats(cue, at) : [])];
     }
     case "block":

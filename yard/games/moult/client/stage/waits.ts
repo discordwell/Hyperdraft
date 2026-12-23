@@ -5,11 +5,19 @@
 import type { EncounterView } from "../../../../packages/core/src/index.ts";
 import type { StatusChip } from "../../../../packages/shell/src/game.ts";
 import type { MoultView } from "../../mechanics/moult.ts";
+import type { ThingView } from "../../mechanics/things.ts";
 
 const chip = (glyph: string, n: number, title: string, tip: string, state = false): StatusChip => ({ glyph, n, title, tip, ...(state ? { shown: "none" as const } : {}) });
 const more = (n: number, one: string, many: string): string => (n === 1 ? one : many.replace("%", String(n)));
 
-export function waitingOn(v: MoultView, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
+/** Number Nine's Hinge, from the start of a fight to its end: whether it will hold, and that it has. */
+const HINGE: Readonly<Record<NonNullable<ThingView["door"]>, string>> = {
+  shuts: "End your turn now, and nothing can hit you until your next turn.",
+  ready: "Ready. End a turn with 2 energy left, and nothing can hit you until your next turn.",
+  used: "It has held once. It will not hold again in this fight.",
+};
+
+export function waitingOn(v: MoultView & Partial<ThingView>, enc: Pick<EncounterView, "nextTurn">): StatusChip[] {
   const out: StatusChip[] = [];
   if (v.due > 0) out.push(chip("wDue", v.due, "Waited long enough", `${v.due} damage lands as this turn ends, unless you moult.`));
   if (v.owed > 0) out.push(chip("wOwed", v.owed, "It can wait", `${v.owed} damage waits till the end of your next turn. A moult gets you out of it.`));
@@ -24,6 +32,7 @@ export function waitingOn(v: MoultView, enc: Pick<EncounterView, "nextTurn">): S
   if (v.halved) out.push(chip("wHalf", 1, "Behind the hurdle", "Foes do half damage this turn, as long as you stay Soft.", true));
   if (v.roped) out.push(chip("wRope", 1, "Tied to the cast", "Your attacks hit twice while the cast stands.", true));
   if (v.boundless) out.push(chip("wBoundless", 1, "No end to it", "Your shell holds any amount.", true));
+  if (v.door) out.push(chip(v.door === "used" ? "openDoor" : "door", 1, "Number Nine's Hinge", HINGE[v.door], true));
   if (enc.nextTurn.length > 0) out.push(chip("wNext", enc.nextTurn.length, "Still to come", enc.nextTurn.join(" ")));
   return out;
 }

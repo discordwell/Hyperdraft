@@ -196,6 +196,8 @@ describe("beast's cue table on the cage", () => {
     // The Loud's pops are one cue, a moment after the blow, pass along the row at 40 to 80 ms a place, and take no
     // attacker's weight.
     const loud = pops.slice(1);
+    // Regression (a listener, 2026-12-23): one Surprise! was heard to land twice, on the blow and again on its noise.
+    expect(all(laid, "sound").filter((x) => x.b.sound === "fright.land").map((x) => x.c)).toEqual([pops[0]!.c]);
     expect(new Set(loud.map((x) => x.c))).toEqual(new Set([loud[0]!.c]));
     expect(loud[0]!.c.at).toBeGreaterThan(pops[0]!.c.at);
     for (const x of loud) expect(x.b.by).toBeNull();
@@ -372,6 +374,24 @@ describe("beast's cue table on the cage", () => {
     const cell = all(laid, "defeat");
     expect(cell.map((x) => x.b.who)).toEqual([thingFigure(thing)]);
     expect(cell[0]!.c.at).toBeGreaterThan(held.at);
+  });
+
+  // Asked for 2026-12-23: "Each kind has its voice", so that with his eyes shut he knows who hit him.
+  it("lands each kind of body on him with its own sound on the blow, and a boss and what only stands with the blow's alone", () => {
+    const heard = (key: string): readonly string[] => {
+      const f = new Fight(foeFight([key], [], { hp: 200 }).s);
+      for (let n = 0; n < 6; n++) {
+        const { laid } = f.act("press");
+        const blow = all(laid, "hit").find(({ b }) => b.who === HERO && b.force !== undefined && !b.blocked);
+        if (blow === undefined) continue;
+        const lunge = all(laid, "sound").filter((x) => x.c.seq < blow.c.seq && x.b.instead).at(-1)!;
+        return [lunge.b.sound, ...beatsOf(blow.c, "sound").map((b) => b.sound).filter((s) => s !== "blow.deep")];
+      }
+      throw new Error(`${key} never hit him`);
+    };
+    const kinds = { moth: "wings", chair: "wheels", lab_rat: "paws", rats: "heap", hands: "arms", crawler: "rug", fence_walker: "legs", scp_173: "stone", guard: "person" } as const;
+    for (const [key, kind] of Object.entries(kinds)) expect(heard(key), key).toEqual([`comes.${kind}`, "hit.beast", `lands.${kind}`]);
+    for (const key of ["bear", "grey", "director"]) expect(heard(key), key).toEqual(["thing.lunge", "hit.beast"]);
   });
 
   // Regression (seen on film, 2026-12-23): he stood grinning at 0 health for a second, and then the page of the lost run came.
