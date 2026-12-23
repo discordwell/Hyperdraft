@@ -131,7 +131,7 @@ export const act1Enemies: readonly EnemyDef[] = [
   },
   { id: NEW_MAN, name: "The New Man", acts: [1], role: "bruiser", hp: 18, pattern: also(cycle([], [swig, bottle]), action(COMES_CLEAN, "Comes Clean", [fill(5)])), triggers: [] },
   wantsHis(ROAD_KID, "The Road Kid", 8, "Jostle", "fist"),
-  wantsHis(PARTNER, "The Partner", 9, "Bottle", "bottle"),
+  wantsHis(PARTNER, "The Partner", 9, "Stick", "club"),
   wantsHis(BINDLE_STIFF, "The Bindle Stiff", 11, "Punch", "fist"),
   {
     // "Lantern Up (8 Block) alternating with Club (2 Shaken on you)": the Lantern shows the Club a turn ahead.
