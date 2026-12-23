@@ -112,7 +112,6 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
   const low = !phone && piles !== undefined;
   const come = { hp: useLanded("health", health?.hp ?? 0), gold: useLanded("gold", gold), cards: useLanded("deck", cards) };
   const boards = Array.from({ length: rows }, (_, i) => ({ y: bow + (i + 1) * row - boardOf(berth), h: boardOf(berth) }));
-  const map = !low ? () => send({ kind: "local", msg: { t: "chart", open: chart?.open !== true } }) : () => send({ kind: "drawer", open: "map" });
   const el = useRows(top ?? box.size.h - h, pace);
   return (
     <div ref={el} data-region="boat" {...(phone ? { "data-tip-through": "" } : {})} {...(pace > 0 && !phone ? { "data-rides": "" } : {})} className="boat" style={{ left: x, width: w, height: h, ...(top === undefined ? { bottom: 0 } : { top }) }}>
@@ -122,7 +121,7 @@ export function Boat({ box, send, gold, cards, health, piles, chart, top }: Boat
       {piles !== undefined && !phone && PILES.map((of, i) => <Pile key={of.key} berth={berth} at={{ col: i + 1, row: 1, cols: 4 }} piles={piles} of={of} />)}
       <Thing berth={berth} at={{ col: low ? 0 : 1, row: 0 }} picture="purse" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }}><Number berth={berth} of="gold">{come.gold}</Number></Thing>
       <Thing berth={berth} at={{ col: 0, row: 1, cols: low ? 4 : 2 }} picture="deck" label={`Deck ${cards}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${cards} cards`, line: "Every card you own." }}><Number berth={berth} of="deck">{come.cards}</Number></Thing>
-      {chart !== null && <Thing berth={berth} at={{ col: 1, row: low ? 0 : 1 }} picture="chart" label="Map" control="map" onClick={map} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
+      {chart !== null && <Thing berth={berth} at={{ col: 1, row: low ? 0 : 1 }} picture="chart" label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: !chart.open } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
     </div>
   );
 }

@@ -2,6 +2,7 @@
 // on the bar is there by the same name, a relic that goes off flares and a heavy blow stirs the line, and nothing hangs
 // lower than the pages leave room for. How it moves is seen on film.
 
+import { readFileSync, readdirSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -97,6 +98,19 @@ describe("what stood on the bar", () => {
     expect(line(table(frame("fight-deal")).draw(BOXES[on]))).toContain("deal");
     expect(line(table(fight(["fold"])).draw(BOXES[on]))).not.toContain("string-deal");
   });
+});
+
+// Regression (filmed, 2026-12-23): the chart's button in a fight on a desk opened a drawer the game does not have. The page
+// lay dead under nothing until Escape was pressed.
+it("opens no drawer that is not there, and the chart over a fight, with the way back on it", () => {
+  const here = new URL("..", import.meta.url), files = readdirSync(here, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx") && !f.startsWith("test"));
+  const opened = files.flatMap((f) => [...readFileSync(new URL(f, here), "utf8").matchAll(/kind: "drawer", open: "(\w+)"/g)].map((m) => m[1]!));
+  expect(opened).toContain("deck");
+  for (const name of opened) expect.soft(Object.keys(client.views.drawers), name).toContain(name);
+  const { store } = table(frame("fight-deal")), over = () => client.views.over?.(store.getSnapshot().model)?.name;
+  expect(over()).toBeUndefined();
+  store.send({ kind: "local", msg: { t: "chart", open: true } });
+  expect(over()).toBe("chart");
 });
 
 describe("what a fight tells the line", () => {
