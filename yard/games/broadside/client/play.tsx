@@ -35,8 +35,12 @@ export const pageNow = (): Table | null => page?.table ?? null;
 
 export const MENU = "menu";
 
-/** The page's script, fetched while the title is read. */
 export const comes = () => import("./page.ts");
+/** The page's script is large: it is fetched while the title is read, so that the first press has it. */
+export const fetched = (): void =>
+  void comes().then(({ pageUrl }) => {
+    if (document.head.querySelector(`link[href="${pageUrl}"]`) === null) document.head.append(Object.assign(document.createElement("link"), { rel: "preload", as: "script", href: pageUrl }));
+  });
 
 /** `inset: 0` of the window, inside the shell's scaled box. */
 export const whole = (box: ViewProps<Shape>["box"]) => ({ position: "absolute", left: -box.offset.x / box.scale, top: -box.offset.y / box.scale, width: "100vw", height: "100dvh", border: 0, transform: `scale(${1 / box.scale})`, transformOrigin: "0 0" }) as const;
