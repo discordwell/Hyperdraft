@@ -133,7 +133,7 @@ function bench(it: Making): void {
   heap.within([0.06, TOP + 0.66, -1.0], [-0.17, -0.03, 0]).board({ color: "#6a4a3d", under: "#35221d", of: "wood", rough: 0.8 }, 2.2, 1.26, 0.05, 8).within([0, 0, 0]);
   tools(heap, TOP, "#c98a5a");
   b.add(heap.mesh(makeStuff(light)));
-  seated(seats.works, b, [-1.1, TOP + 0.62, -0.38], [0.05, 0.95, 0], 1.45);
+  seated(seats.works, b, [-0.62, TOP + 0.62, -0.34], [0.05, 0.8, 0], 1.4);
 }
 const silks = (it: Making): void => wings(it, [0.06, TOP + 0.67, -0.96], [-0.17, -0.03, 0], ["#3a1f5c", "#8a55b8", "#f0c9e6"]);
 

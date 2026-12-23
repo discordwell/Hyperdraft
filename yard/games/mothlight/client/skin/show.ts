@@ -168,6 +168,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
   let sent = false, inked = false;
   /** The places built ahead, and how far each is on, as with the bodies. */
   const ready = new Map<Place, "growing" | "built" | "sent" | "whole">();
+  /** What of the place being made ready has not been drawn yet: it is handed to the screen a part at a time, and till then is in a layer nobody sees. */
+  let unseen: THREE.Mesh[] = [];
   const at = new THREE.Vector3(), edge = { value: 1 };
   let half = 4, width = 0, height = 0;
   /** The sky as the last frame had it, and whether something of a card is still going out of it. */
@@ -288,13 +290,15 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         for (const target of [nowhere, null]) { renderer.setRenderTarget(target); renderer.compile(night.scene, night.camera); }
         renderer.setRenderTarget(null);
         if (gate === undefined) { marked(); sent = true; } else send(gate);
+        if (gate === undefined) night.build(place).root.traverse((o) => { if ("geometry" in o) { o.layers.set(1); unseen.push(o as THREE.Mesh); } });
       } else {
+        for (let n = 0; unseen.length > 0 && n < 36000;) { const o = unseen.pop()!; o.layers.set(0); n += o.geometry.getAttribute("position").count; }
         renderer.setRenderTarget(nowhere);
         night.draw(render);
         renderer.setRenderTarget(null);
       }
       night.go(was);
-      ready.set(place, step === "built" ? "sent" : "whole");
+      ready.set(place, step === "built" || unseen.length > 0 ? "sent" : "whole");
       return true;
     }
     // A page's place is let go once Pip has left it and cannot come to it next.

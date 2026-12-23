@@ -20,7 +20,7 @@ type Seat = { readonly by: keyof CovePlan; readonly x: number; readonly y: numbe
 const SEATS: Readonly<Record<1 | 2 | 3, { readonly sits: Seat; readonly sleeps: Seat; readonly works: Seat }>> = {
   1: { sits: { by: "lamp", x: -0.16, y: -0.43, size: 1.14 }, sleeps: { by: "bed", x: -0.64, y: -0.4, size: 1.04 }, works: { by: "bench", x: -0.86, y: 0.24, size: 1.01 } },
   2: { sits: { by: "lamp", x: -0.16, y: -0.43, size: 1.14 }, sleeps: { by: "bed", x: -0.7, y: -0.38, size: 1.04 }, works: { by: "bench", x: -0.86, y: 0.24, size: 1.01 } },
-  3: { sits: { by: "lamp", x: -0.1, y: -0.07, size: 0.93 }, sleeps: { by: "bed", x: -0.46, y: 0.06, size: 0.68 }, works: { by: "bench", x: -0.65, y: 0.35, size: 0.71 } },
+  3: { sits: { by: "lamp", x: -0.1, y: -0.07, size: 0.93 }, sleeps: { by: "bed", x: -0.46, y: 0.06, size: 0.68 }, works: { by: "bench", x: -0.4, y: 0.35, size: 0.69 } },
 };
 
 /** One of them on the glass, `half` to each side. */
