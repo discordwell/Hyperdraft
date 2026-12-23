@@ -1,10 +1,10 @@
-# Only Skating: Hard as it is out since 13:30 UTC on 23 December 2026 (6a1942894, played as 87ad65b9b, which has the same rules), read by 14:21 UTC
+# Only Skating: Hard as it is out since 15:01 UTC on 23 December 2026 (e956fed73, played as 9dfc4b2e5f, which has the same numbers), read by 15:26 UTC
 
-- **A strong human should win about one run in four on Hard, or somewhat more.** The test player had a fault that shows at Lord Alabaster: it took felling him for a loss and rode on, so the numbers here are too low by what that cost. The next build, without the fault, is being played now. Our strongest test player won 14 of 60 runs, so 14 to 35 in 100. On the build before (c6c737dea) it won 6 of 30.
-- **Lord Alabaster looks like the wall, but part of it is that fault.** 53 meetings, 24 runs ended, 36 health a fight; on the build before he ended 3 of 22. The bleeding of his marks is the largest part of it, about 20 health a fight. With a Bailiff at the door he costs more still, and all six runs that ended there on one blow from over half health ended by the Bailiff.
-- **The Last Park is won by whoever gets through its first half.** 15 of 29 meetings ended the run. Nine of them ended on The Receiver's very first blow, five before he had struck once. Where that first blow was small, 13 of 14 were won.
-- **That first blow is your own Block coming back.** He takes the Block you have left as he stands up and adds about half of it to his reach. So break Velvet with little Block left, or break his Block before you end the turn.
-- **Suet the Cook is right now:** 14 health and 2 of 55 meetings lost, where it was 25 and 3 of 26.
-- **One blow still ends too many good runs:** 18 of the 46 lost runs ended on one blow from over half health.
-- **What to change first:** a low first blow for the Bailiffs, a third off Lord Alabaster's marks, and a set number for The Receiver's first blow. The first and the last are in the next build.
-- How: 60 runs on Hard from 30 starts, two ways to weigh the price of blessings (8 of 30 and 6 of 30 won, not told apart), by a player that sees only what a player sees. A player with a person's habits plays the next build.
+- **A strong human should win about half the runs on Hard.** Our strongest test player won 14 of 29, so 31 to 66 in 100. On the same starts it won 8 on the build before (87ad65b9b).
+- **Somebody who plays by habit wins about one in five:** 6 of 28 runs, so 10 to 40 in 100.
+- **Lord Alabaster is a boss now and no longer a wall.** He takes 21 of the strong player's health and ended 1 of 23 meetings, where it was 36 and 11 of 23. Suet the Cook is his equal: 20 health, 2 of 27.
+- **The Last Park decides the run, for both players.** It ended 8 of 22 for the strong one and 8 of 14 for the one with habits. The bleeding takes about 26 health there. What ends it is one more blow, The Receiver's of 22 to 42 on a hand with little Block, or a Bailiff's on turn 3 or 4.
+- **One blow seldom ends a healthy run any more:** 5 of 37 lost runs, where it was 18 of 46. Four of the five were Bailiffs.
+- **Act 1 is safe and Act 2 is the long middle:** of the player with habits 2 of 28 ended in Act 1, 7 in Act 2 and 5 in Act 3.
+- **What to change first:** nothing in how hard it is.
+- How: 57 runs on Hard from the same 30 starts, by two players that see only what a player sees. Three more took over an hour or were still playing and are not counted.
