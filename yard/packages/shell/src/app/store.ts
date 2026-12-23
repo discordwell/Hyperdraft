@@ -342,6 +342,11 @@ export class Store<G extends GameShape> {
 
   getSnapshot = (): Snapshot<G> => this.snap;
 
+  /** What the page is drawn from: this store, or, while one page gives way to the next, its word of the page still on the glass (app/turn.ts). */
+  page: { readonly subscribe: (fn: () => void) => () => void; readonly getSnapshot: () => Snapshot<G> } = { subscribe: this.subscribe, getSnapshot: this.getSnapshot };
+  /** A turn of the page under way: the page that goes is still the one on the glass and takes no press, or the one that comes is live under its picture. */
+  turning: "goes" | "comes" | null = null;
+
   /** The build's commit once the file beside the page answers (main.tsx): the title is drawn again with it. */
   nameCommit(commit: string | null): void {
     if (commit === this.commit) return;
@@ -630,10 +635,16 @@ export class Store<G extends GameShape> {
   private holdInert(): void {
     this.inertUntil = this.deps.clock.now() + INERT_MS;
     if (this.inertTimer !== null) clearTimeout(this.inertTimer);
-    this.inertTimer = setTimeout(() => {
-      this.inertTimer = null;
-      this.emit();
-    }, INERT_MS + 10);
+    const lapses = (ms: number): void => {
+      this.inertTimer = setTimeout(() => {
+        // A page that turned meanwhile stood the clock (stage/clock.ts `stand`), and the moment lasts by as much longer.
+        const left = this.deps.clock.frozen() ? 0 : this.inertUntil - this.deps.clock.now();
+        if (left > 0) return lapses(left);
+        this.inertTimer = null;
+        this.emit();
+      }, ms + 10);
+    };
+    lapses(INERT_MS);
   }
 
   /**

@@ -18,6 +18,7 @@ import { behind } from "./app/later.ts";
 import { keepStills, quiet } from "./art/coming.ts";
 import { trackWikiLinks } from "./app/looks.ts";
 import { Store } from "./app/store.ts";
+import { installTurns } from "./app/turn.ts";
 import type { GameShape } from "./game.ts";
 import { clientRefusal } from "./game.ts";
 import { installHooks } from "./hooks/hooks.ts";
@@ -165,6 +166,7 @@ const goneOn = new Promise<void>((on) => {
   look();
 });
 
+installTurns(store, clock);
 const root = document.getElementById("root");
 if (root === null) throw new Error("no #root");
 void ready.then(() => {

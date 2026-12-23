@@ -186,6 +186,10 @@ body[data-page-kind="title"]:has([data-control="rules"]:not([data-region="page-r
 /* A run bar whose game reckons its row (ui/RunBar.tsx \`gap\`): no item is squeezed; the unsaved line stands in two rows. */
 [data-bar-whole] > * { flex: none; }
 [data-bar-whole] > .small { width: 190px; line-height: 1.2; }
+/* One page gives way to the next (app/turn.ts, which writes each turn's time): the picture of the page that goes takes no press from the page that comes. */
+:root { --turn-ms: 220ms; }
+::view-transition { pointer-events: none; }
+::view-transition-group(*), ::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--turn-ms); animation-timing-function: ease-out; }
 /* A picture that comes up over the one that stood in its place (cinema/later.tsx). */
 @keyframes yard-comes { from { opacity: 0; } }
 /* A card taken up comes off its place into the lean it is held at, and one nothing took flies home (ui/DragLayer.tsx). */
