@@ -112,8 +112,8 @@ export function digFrame(room: DigRoom, form: Form, px: number, reached: number)
   return { cell, frame: { w: Math.ceil(room.w / cell), h: Math.ceil(room.h / cell), sky: of(room.sky), foot: of(room.foot), reached } };
 }
 
-/** Where the sky is clear of what is left of the house and of the print by it, from the page's left, in design px (skin/lastdig.ts stands them by the sky's height). */
-export const clearOf = ({ frame, cell }: ReturnType<typeof digFrame>): number => (frame.w * 0.04 + 12 + 72 * Math.max(1, Math.round(frame.sky / 48))) * cell;
+/** Where the sky is clear of the house and the lamp by it, from the page's left, in design px (skin/lastdig.ts stands them by the sky's height). */
+export const clearOf = ({ frame, cell }: ReturnType<typeof digFrame>): number => (frame.w * 0.04 + 12 + 66 * Math.max(1, Math.round(frame.sky / 48))) * cell;
 
 /** The largest size, in px, at which `words` stand on one line in so much room: the display face's capitals are this wide at most. */
 const CAPITAL = 0.66;

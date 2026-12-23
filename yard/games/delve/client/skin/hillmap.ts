@@ -9,9 +9,9 @@
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
 import { onGrid, tallOf } from "./cast.ts";
 import type { Seat, Stop } from "./cut.ts";
-import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, footprint, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
+import { B, DEEP, PLACE, bedsOf, cellsOf, darker, foes, furnish, grid, hollowed, mid, seat, stamp, thinRock, within } from "./cut.ts";
 import { implement } from "./equipment.ts";
-import { fir, flattened } from "./land.ts";
+import { fir, house, lampPost } from "./land.ts";
 import { Raster, noise } from "./voxels.ts";
 
 /** What a room is to Wren: dug by her, one her tunnel's end touches, one further on, or one she has gone past. */
@@ -42,7 +42,7 @@ export type Hill = {
   readonly ways: readonly Way[];
   /** The room Wren stands in; null before the act's first. */
   readonly at: number | null;
-  /** Where the sky is clear of the page's words, from the picture's left: the ruin of her house lies there, where it has the height; null where it has no room. */
+  /** Where the sky is clear of the page's words, from the picture's left: her house stands there, where it has the height; null where it has no room. */
   readonly clear: number | null;
 };
 
@@ -181,7 +181,7 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     for (let x = 0; x < w; x += B) if (isOpen(x, y)) r.box(x, y, DEEP, B, B, 2, y >= top ? GROUND[PLACE[Math.max(0, act - 1)]!].course : g.course, "rock", hill.at !== null && within(seats[hill.at]!, x, y) ? -6 : -7, noise(x, y, 7));
     if (j % 2) yield;
   }
-  // The grass, and on it what is left of her house, by the mouth.
+  // The grass, and over it her house by the mouth.
   if (act === 0) {
     const mouth = shafts[0];
     for (let x = -6; x < w; x += 6) {
@@ -195,8 +195,8 @@ export function* hillMap(hill: Hill): Generator<void, Raster> {
     }
     const { clear } = hill;
     if (clear !== null && h - top >= 28) {
-      footprint(r, clear + 19, top + 2, 4, 1);
-      flattened(r, clear, top + 2, 6, 1);
+      house(r, clear, top + 2, 6, 1);
+      lampPost(r, clear + 48, top + 2, 6, 1);
     }
     for (const [i, a] of [0.04, 0.065, 0.13, 0.56, 0.62, 0.7].entries()) if (clear === null || Math.abs(w * a - clear - 24) > 50) fir(r, Math.round(w * a), top + 1, 10, 1, i, 0);
     yield;
