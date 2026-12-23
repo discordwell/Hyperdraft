@@ -26,11 +26,16 @@ const GOES_MS = 260;
 /** What the stage waits for: its canvas, until which the page draws the scene under it (stage/fallback.tsx `StageUnder`; a stage with no canvas has none), and every picture asked for. */
 const stageWaits = (): readonly string[] => (document.querySelector('[data-region="stage"]') === null || document.querySelector('[data-stage="under"]') !== null ? ["the stage"] : awaited());
 
+/** Whether the stage found nothing to draw on: a browser with no WebGL has the act's place and the figures as pictures instead (stage/fallback.tsx). */
+const undrawn = (): boolean => document.querySelector('[data-stage="fallback"]') !== null;
+
 /**
  * The page's own painting: all there is where no stage draws it, and else over the stage until that stands with its own
  * pictures, then faded off it; and her train, the same one under it, pulls out (rail/stands.ts).
  * Regression (2026-12-23, filmed on a slow line): the painted title that stands before the script gave way to flat bands
  * and boxes, for as long as the stage's pictures took to come.
+ * Regression (a look without WebGL, 2026-12-23): it faded there too, off the stage's stand-in, which has neither the land
+ * nor the moon nor where he rides. There it stays.
  */
 export function PaintedPlace(props: { readonly children: ReactNode }) {
   const staged = useStaged();
@@ -40,6 +45,7 @@ export function PaintedPlace(props: { readonly children: ReactNode }) {
     if (!staged || over !== "stands") return;
     let here = true;
     void quiet(stageWaits).then(() => {
+      if (undrawn()) return;
       stood = true;
       if (here) setOver("goes");
       else mayLeave();

@@ -37,6 +37,14 @@ import { staysFor } from "./going.ts";
 import { offerUnder } from "./offer.ts";
 import { outOver } from "./outs.tsx";
 import { workOver } from "./shed.tsx";
+import { wonLayout } from "./ends.ts";
+import { pastOf } from "./covers.ts";
+import type { FieldSeen } from "./last-field.ts";
+import { FIELD } from "./last-field.ts";
+import { picturesOver, trainBuilt } from "./pages.tsx";
+import { aspectDrawn } from "./staged.tsx";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
+import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { phoneLeverPlace, phoneTrainLayout } from "./phone/fight.tsx";
 
 /** Each act's place: the backdrop the stage draws behind the line (art keys of the finals `bg.<place>.<view>`). */
@@ -111,6 +119,8 @@ export type Running = {
   readonly over?: 1;
   /** She is near her end (beds.ts `nearEnd`): the smoke comes thin. */
   readonly low?: 1;
+  /** The last field, and who comes down into it from her train as it stops there (last-field.ts `FieldSeen`), in JSON. */
+  readonly field?: string;
   /** The kinds of the cards laid, whose carriages come as the turn ends: their pictures are fetched before; absent for none. */
   readonly laid?: string;
 };
@@ -166,11 +176,11 @@ function runningScene(box: DesignBox, page: "run", act: number, train: { readonl
   };
 }
 
-/** A figure whose whole picture stands in a box of the page: its feet where the stage finds them in that picture (front.ts `INK_OF`). */
+/** A figure whose whole picture stands in a box of the page, as it was painted: its feet where the stage finds them in that picture (front.ts `INK_OF`). */
 function pictured(id: FigureId, art: string, weight: Weight, r: Rect, rides?: FigureId): StageFigure {
   const ink = INK_OF[art as keyof typeof INK_OF];
   const k = r.w / ink.w;
-  return figure({ id, art, feet: { x: r.x + ink.feetX * k, y: r.y + ink.bottom * k }, height: (ink.bottom - ink.top) * k, box: r }, weight, "left", rides);
+  return { ...figure({ id, art, feet: { x: r.x + ink.feetX * k, y: r.y + ink.bottom * k }, height: (ink.bottom - ink.top) * k, box: r }, weight, "left", rides), bare: true };
 }
 
 /** The night of the title and of the new-run page: her train alone on Act 1's line, under the moon. */
@@ -190,12 +200,16 @@ export function titleScene(box: DesignBox): StageScene {
   return nightScene(box, "title", l, trainOf(l.pictures));
 }
 
+/** How far under his painting's lowest hoof the Devil's horse comes down at a gallop, a share of how tall he is painted: there lies his shadow. */
+const REACH = 0.06;
+
 /** The new-run page: the same train pulled on, so that its caboose stands there, and the Devil after it, far off or at its steps. */
 export function newRunScene(m: Pick<Model, "asks">, box: DesignBox): StageScene {
   const l = newRunLayout(box.size, formOf(box), m.asks === "hard");
+  const devil = pictured(FIG.devil, ART.foe("devil"), "boss", l.devil);
   return nightScene(box, "newRun", l, [
     ...trainOf(l.pictures),
-    ...(m.asks === undefined ? [] : [pictured(FIG.devil, ART.foe("devil"), "boss", l.devil)]),
+    ...(m.asks === undefined ? [] : [{ ...devil, feet: { x: devil.feet.x, y: devil.feet.y + REACH * devil.height }, lifts: { idle: REACH } }]),
   ]);
 }
 
@@ -354,6 +368,24 @@ function startScene(o: LtObs, m: Model, box: DesignBox): StageScene {
   return runningScene(box, "run", actOf(o), { cars, rail: startRail(w, h), engine, x: lo + (hi - lo - engine * units) / 2 });
 }
 
+/** The page of a run won: the last field, her train in it with everything the run built, and whoever rode with her in the grass. */
+function fieldScene(m: Model, box: DesignBox): StageScene {
+  const { rail, k, engine, cars, field, herd } = wonLayout(box.size, pastOf(box), formOf(box), (pageObs(m)?.aboard ?? []).map((a) => a.key));
+  const built = trainBuilt(m);
+  const { settings } = m.shell;
+  const seen: FieldSeen = { at: field, herd, speed: levelOf(settings.motion) === "off" ? 0 : speedFactor[settings.speed] };
+  const car = (id: FigureId, art: string, x: number, w: number): StageFigure => ({ ...figure({ id, art, feet: { x: x + w / 2, y: rail + 2 * k }, height: w / aspectDrawn(art), box: { x, y: rail, w, h: 0 } }, "medium"), bare: true });
+  return {
+    rect: { x: 0, y: 0, ...box.size },
+    backdrop: FIELD,
+    figures: [pictured(FIG.engine, ART.engine, "heavy", engine), ...built.map((art, i) => car(FIG.car(i + 1), art, cars.x + i * (cars.each + cars.gap), cars.each)), car(FIG.caboose, ART.caboose, cars.x + built.length * (cars.each + cars.gap), cars.caboose)],
+    acting: null,
+    bandTop: null,
+    elsewhere: true,
+    scenery: { page: "run", act: 1, rail, engine: 1155 * k, flatcars: built.length, heat: 0, fight: 0, field: JSON.stringify(seen) } satisfies Running,
+  };
+}
+
 /** What the stage stands on each page (StageTable.pages): one stage across the title, the run and its fights. */
 export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): StageScene | null {
   if (page === "title") return titleScene(box);
@@ -370,8 +402,11 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
     const land = landScene(m, box, lostUnder(box), false);
     const foes = new Set((m.land?.view.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number)));
     // Come back to later, with no fight seen to end here, she stands on it all the same.
-    return land === null ? null : { ...land, figures: land.figures.filter((f) => !foes.has(f.id)), scenery: { ...land.scenery, heat: 0, over: 1 } };
+    // On a phone she is the larger beside her engine: a little back in the cab, or its first post stands before her face.
+    const back = box.form === "phone" ? 0.028 * landLay(m, box, lostUnder(box)).l.engine.box.w : 0;
+    return land === null ? null : { ...land, figures: land.figures.filter((f) => !foes.has(f.id)).map((f) => (f.id === FIG.hero ? { ...f, feet: { x: f.feet.x + back, y: f.feet.y } } : f)), scenery: { ...land.scenery, heat: 0, over: 1 } };
   }
+  if (page === "ending" && o?.inner.screen.view === "over" && o.inner.screen.result === "won" && m.seamAt >= picturesOver(m).length) return fieldScene(m, box);
   // On the desk her train goes up to its strip as the page she left goes; on a phone there is no strip, and the land stays
   // till the chart is over all of it. Regression (a film, 2026-12-23): it was gone at the press, and a station went off over a bare wall.
   if ((page === "run" || page === "rest") && o !== null && m.stands === true && m.before !== undefined && (box.form === "phone" || staysFor(m.before, o) > 0)) return nearScene({ ...m, obs: m.before, shown: null }, box);

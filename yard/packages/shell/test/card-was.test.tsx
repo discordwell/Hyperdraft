@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { CardFace } from "../src/game.ts";
 import { Card } from "../src/ui/card/Card.tsx";
 import { changeIn, newIn } from "../src/ui/card/diff.ts";
+import { tiny } from "./fixture/game.tsx";
 import { render, testStore } from "./helpers.ts";
 
 const face: CardFace = { uid: 1, title: "Beam", text: "Deal 9 damage. Draw a card.", kind: "attack", rarity: "common", art: null, glyph: null, cost: 1, upgraded: true };
@@ -24,6 +25,18 @@ describe("a card against the card it was", () => {
     const html = drawn({ ...face, text: "{glyph:hit}8\u00d71/2 {glyph:guard}4 {glyph:guard}+1", was: { text: "{glyph:hit}5\u00d71/2 {glyph:guard}4", cost: 1 } });
     expect(marked(html)).toEqual(["8", "+1"]);
     expect(html).toMatch(/<span style="white-space:nowrap"><[^>]*data-glyph-group[^]*?<mark class="card-new">8<\/mark>\u00d71\/2<\/span>/);
+  });
+
+  // Regression (gfx:input explain, 2026-12-23): on the better face of a card in two parts a listener heard "too.Couple:".
+  it("keeps the space between the two parts of a card's words, marked or not", () => {
+    const text = "Play: Deal 9 damage. Lay: Deal 3 damage.";
+    const sides = (t: string) => [...t.matchAll(/(Play|Lay)(: )(.*?\.(?: |$))/g)].map((m) => ({ name: m[1]!, mark: m[2]!, text: m[3]! }));
+    const skin = { ...tiny.skin.skins[0]!, card: { sides } };
+    const { store } = testStore({ game: { ...tiny, skin: { skins: [skin], pick: () => skin } } });
+    for (const was of [undefined, { text: "Play: Deal 6 damage. Lay: Deal 2 damage.", cost: 1 }]) {
+      const html = render(store, createElement(Card, { face: { ...face, text, ...(was === undefined ? {} : { was }) }, w: 152, h: 212 }));
+      expect(html.replace(/<[^>]*>/g, "").replaceAll("\u00a0", " ")).toContain(text);
+    }
   });
 
   it("marks nothing where nothing changed, or on a card that was never another", () => {

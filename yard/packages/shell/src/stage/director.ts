@@ -313,6 +313,8 @@ export type Rig = {
   art: string;
   /** Drawn in the ground's dark ink with a pale rim: a figure past the light. */
   dark: boolean;
+  /** With no keyline round it (`StageFigure.bare`). */
+  bare: boolean;
   /** The pose it stands in at rest: the first of its poses. */
   rest: string;
   /** Every pose it has, its idle first (StageTable.poses). */
@@ -521,6 +523,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
     kind,
     art: "",
     dark: false,
+    bare: false,
     rest: "idle",
     poses: ["idle"],
     pictured: new Set(),
@@ -613,6 +616,10 @@ const SWERVE = 0.45;
  * out of the picture over `ms`, `far` times its height, tipping over by `turn` as the ground takes it `on` heights along.
  */
 const FALLS_OFF = { ms: 640, hop: 130, up: 0.1, far: 1.6, turn: 38 * (Math.PI / 180), on: 0.3 } as const;
+/** One left behind that goes past another (looks `passes`): how far nearer the eye, a share of its height, and in how long it is there, ms. */
+const PASSES_BY = { nearer: 0.14, ms: 160 } as const;
+/** One coming down from its leap at a victim (looks `leaps: true`): the share of its way home it is in the air, and how far it rises first, a share of its height. */
+const LEAPS_HOME = { air: 0.7, rise: 0.06 } as const;
 
 /** Whether a figure goes up to a victim on higher ground on its wheels, its shadow under it, rather than in a leap. */
 const swerves = (r: Pick<Rig, "looks">): boolean => r.looks.leaps === "swerves";
@@ -859,6 +866,7 @@ export class Director {
     const changed = r.art !== f.art;
     r.side = f.faces === "right" ? 1 : -1;
     r.dark = f.dark;
+    r.bare = f.bare === true;
     r.lifts = f.lifts ?? {};
     if (!changed && r.weight === f.weight) return;
     r.art = f.art;
@@ -1880,6 +1888,27 @@ export class Director {
     this.comesHome(r, t, lands);
   }
 
+  /**
+   * Down from its leap and home in one go from `t`: thrown off fast, on the ground again for the last of its way; its body
+   * straightens from `ends`, over `ms`. Regression (filmed, ask last-train, 2026-12-23): a dog came straight down where it had
+   * bitten, into the one that stood there, and ran home from it a fifth of a second later. Its blow's drawing hangs back from
+   * its feet, so with its feet at home its body was 200 px past its place, on its neighbour: its front is what comes home,
+   * and the drawing changes as it lands, its front where it was.
+   */
+  private leapHome(r: Rig, t: number, ends: number, ms?: number): void {
+    const way = Math.max(beat.back, walkMs(Math.max(r.approach, Math.abs(r.lunge.at(t))), this.width));
+    const lands = Math.min(ends, t + LEAPS_HOME.air * way);
+    const front = (pose: string): number => this.env.front?.(r.who, pose) ?? 0.3 * r.height;
+    const off = front(r.rest) - front(r.pose.at(t));
+    r.lunge.to(t, way, off, ease.soft);
+    const at = r.lunge.at(lands) - off;
+    r.lunge.set(lands, at).to(lands, t + way - lands, 0, ease.out);
+    r.pose.cut(lands, r.rest);
+    this.arc(r.leap, t, LEAPS_HOME.air * way, 0, LEAPS_HOME.rise * r.height);
+    this.comesHome(r, t, Math.max(ends, t + way));
+    this.home(r, ends, ms);
+  }
+
   /** On its way home from a blow from `t` until `at`, and the move it struck in is home when it is. */
   private comesHome(r: Rig, t: number, at: number): void {
     r.homing = at;
@@ -2330,6 +2359,11 @@ export class Director {
     if (!more && a.leap.at(t) !== 0 && springs(a)) {
       a.lunge.set(t, reach);
       this.springHome(a, recoilAt);
+      return;
+    }
+    if (!more && a.leap.at(t) !== 0 && a.looks.leaps === true && a.rides === null) {
+      a.lunge.set(t, reach);
+      this.leapHome(a, recoilAt, t + dur, homeMs);
       return;
     }
     const back = a.approach + (reach - a.approach) * (whole ? 0.44 : 0.6);
@@ -2785,6 +2819,7 @@ export class Director {
         r.leaveAt = t0 + ms;
         return;
       }
+      if (r.looks.passes === true && this.onTheWay(r, r.slot.final(), this.width)) r.dy.to(t0, PASSES_BY.ms, PASSES_BY.nearer * r.height, ease.out);
       r.slot.to(t0, ms, this.width + this.bleed.right + r.height * 0.6, ease.falls);
       // Off the figure it stood on, onto that one's ground.
       const c = r.rides === null ? undefined : this.rigs.get(r.rides);
@@ -2972,7 +3007,7 @@ export class Director {
 
   /** Whether one left behind would go through another as it slides off (looks `slides`). */
   private blocked(r: Rig): boolean {
-    return r.looks.defeat === "slides" && r.rides === null && this.onTheWay(r, r.slot.final(), this.width);
+    return r.looks.defeat === "slides" && r.looks.passes !== true && r.rides === null && this.onTheWay(r, r.slot.final(), this.width);
   }
 
   /** How long a figure left behind takes to go off the stage's right edge from where it stands, or off its ground. */

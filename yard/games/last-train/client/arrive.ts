@@ -23,6 +23,7 @@ import { panelKey, seamPictures } from "./pages.tsx";
 import { backdropOf, inShed } from "./scene.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { ART, atStation, pageObs } from "./shape.tsx";
+import { FIELD, fieldArts } from "./last-field.ts";
 import { filesIn } from "./staged.tsx";
 import { STOP_LOW, stopStaging } from "./stop.tsx";
 import { ridersAt } from "./stopnow.ts";
@@ -41,7 +42,12 @@ const WHEELS = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/ru
 /** Every act's land, and all that runs on it. */
 export const ALL_LAND: readonly string[] = [...Object.values(LAND), ...Object.values(GEAR)];
 /** The drawings a figure runs in (rail/strides.ts), if it has any: they come with its poses. */
-export const ridesIn = (art: string): readonly Picture[] => Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith(`/stride-${art.slice(art.indexOf("/") + 1)}.webp`) ? [url] : []));
+export const ridesIn = (art: string): readonly Picture[] => {
+  // The sheet with its rope apart goes before the other (rail/gear.ts `strideName`).
+  const [apart, whole] = ["-rope", ""].map((end) => Object.keys(GEAR).find((file) => file.endsWith(`/stride-${art.slice(art.indexOf("/") + 1)}${end}.webp`)));
+  const file = apart ?? whole;
+  return file === undefined ? [] : [GEAR[file]!];
+};
 
 const idle = (key: string): Picture => figureUrl(key, "idle");
 
@@ -110,6 +116,8 @@ function pageOpens(o: LtObs): readonly Picture[] {
   if (view === "study") return inShed(o) ? shed() : lineOf(act);
   // A station is drawn in code: what stands behind it is the line.
   if (atStation(o)) return lineOf(act);
+  // The last field, and whoever comes down into it.
+  if (view === "over" && o.inner.screen.result === "won") return [...pictured(FIELD), ...fieldArts(o.aboard ?? []).map(idle)];
   const stop = view === "board" ? (o.road?.stop ?? null) : null;
   if (stop === null) return [];
   // Which figures and which picture, not where they stand: any window's do.
