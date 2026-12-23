@@ -191,10 +191,6 @@ export const ODDS_SAY = {
   sums: (runs: number, points: number): string => `Worked out from the lists the game deals from. In ${runs.toLocaleString("en-US")} runs dealt by the game's own rules along the usual way, no figure was more than ${points} points off.`,
 } as const;
 
-/** The story's own pages, each behind a press that says what it will tell. */
-export const STORY_SAY = { between: "what is said between the acts", inside: "whom she meets inside the last ship", ends: "every way it can end" } as const;
-export const STORY_TITLE = "The story";
-
 /** What a hover says of a thing nobody has described yet, by what it is. */
 export const TIP_SAY = {
   part: "A part.", person: "Somebody who may come aboard.", arm: "An arm: one more place for a hand.", foe: "A ship of the siege.", signal: "Somebody is calling.", stop: "A stop on the chart.", rule: "",
@@ -237,7 +233,6 @@ export const RULES = (n: N): readonly Rule[] => [
   { id: "day", group: "sea", mark: "day", name: "Day", forms: ["days?"], short: "What falling from stop to stop and lying still cost. Each one puts out a light.", more: ["A lane takes 1 to 3 of them. The marks on it say how many."] },
   { id: "open-water", group: "sea", mark: "gate", name: "Open space", forms: ["open space"], short: "A stop she has made. Nothing is left there, and she passes it freely.", more: ["A stop she has not made cannot be passed by: getting there means making it."] },
   { id: "aboard", group: "sea", mark: "face", name: "Somebody aboard", forms: ["aboard"], short: "A person who works for her for the rest of the run. They take no rack.", more: ["A prison ship frees one, an escape pod has some to choose from, a dock has one who wants a passage.", "You can say no to whoever a prison ship or a signal brings. What the signal cost stays paid."] },
-  { id: "terrato", group: "sea", mark: "face", name: "Terrato", forms: ["terratos?"], short: "Somebody who had themselves made into a living knot of tentacles, for work in deep space.", more: ["There are dozens of them, thick and thin, and four are immense. The face is deep in the coils.", "They are at home in weightlessness and nowhere else, and enjoy every hour of it.", "Everybody stares the first time. A terrato does not mind, and will hold still for it."] },
   { id: "home", group: "sea", mark: "home", name: "Go home", forms: ["go(?:es)? home", "going home", "went home"], short: "A part leaves her for good.", more: ["Once at each dock, and it costs nothing.", "If it joined after she set out, its rack is empty again."] },
   { id: "difficulty", group: "run", mark: "hard", name: "Hard and Regular", forms: [], short: `On Regular every ship strikes for ${Math.round(n.softer * 100)}% less.`, more: ["Everything else is the same."] },
   { id: "between", group: "run", mark: "go", name: "Between two acts", forms: [], short: `${share(n.mend).replace(/^./, (c) => c.toUpperCase())} of the blood she is missing comes back.`, more: ["The next act has a chart of its own, and what was left behind is out of reach."] },

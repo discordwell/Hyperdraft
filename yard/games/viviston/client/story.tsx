@@ -1,5 +1,5 @@
-// A page of the story: a painting out of the logbook with its words beside it. Until it is painted she and the sky fill
-// its place, under her whoever is spoken of, where there is a picture of them, and what it will show is said in words.
+// A page with a painting out of the logbook. Until it is painted she and the sky fill its place, and under her whoever is
+// met there, where there is a picture of them. Nothing says what the picture shows (asked for so, 2026-12-23).
 
 import type { ReactNode } from "react";
 import { painted } from "./art.ts";
@@ -25,17 +25,17 @@ function Beside({ near: { is, id, wide }, w, h, phone }: { readonly near: Near; 
   );
 }
 
-export function StoryPage(props: Props & { readonly at: string; /** Where its painting is, once there is one (`painted`). */ readonly slot: string | null; readonly picture: string; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; readonly children: ReactNode }) {
+export function StoryPage(props: Props & { readonly at: string; /** Where its painting is, once there is one (`painted`). */ readonly slot: string | null; /** What it shows, for whoever cannot see it and has to choose by it. */ readonly picture?: string; readonly foot?: ReactNode; /** Nothing can be taken back here. */ readonly last?: boolean; readonly children: ReactNode }) {
   const { box, at, slot, picture, foot, children } = props;
   const url = slot === null ? null : painted(slot);
   const phone = isPhone(box);
   const { w, h } = box.size;
   const near = slot === null ? undefined : NEAR[slot.slice("log/".length)];
   const stand: Stand = { x: w * 0.275, y: h * (near !== undefined ? (phone ? 0.33 : 0.31) : phone ? 0.5 : 0.47), w: w * (near === undefined ? 0.49 : 0.44), band: [barOf(box), h - 4] };
-  if (url === null) return <Page {...props} at={at} bare rest={barOf(box) + (phone ? 8 : 40)} stand={stand} foot={foot}>{near !== undefined && <Beside near={near} w={w} h={h} phone={phone} />}<article className="hf-story" data-solid=""><p className="hf-seen">{picture}</p>{children}</article></Page>;
+  if (url === null) return <Page {...props} at={at} bare rest={barOf(box) + (phone ? 8 : 40)} stand={stand} foot={foot}>{near !== undefined && <Beside near={near} w={w} h={h} phone={phone} />}<article className="hf-story" data-solid="">{children}</article></Page>;
   return (
     <Page {...props} at={at} bare rest={phone ? 96 : h * 0.27} foot={foot}>
-      <article className="hf-signal hf-paper" data-solid=""><figure className="hf-scene" style={{ backgroundImage: `url("${url}")` }} role="img" aria-label={picture} /><div>{children}</div></article>
+      <article className="hf-signal hf-paper" data-solid=""><figure className="hf-scene" style={{ backgroundImage: `url("${url}")` }} {...(picture === undefined ? { "aria-hidden": true } : { role: "img", "aria-label": picture })} /><div>{children}</div></article>
     </Page>
   );
 }

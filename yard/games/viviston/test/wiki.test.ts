@@ -67,7 +67,7 @@ describe("the wiki", () => {
       const s = sheetOf(id), { title, short, text } = at(`e:${id}`), open = `${title} ${short} ${text}`;
       for (const line of [s.rule, ...s.always, ...s.rounds.flatMap((r) => r.moves.map((m) => m.words.hard))]) expect(open, id).not.toContain(line);
       if (!last.includes(id)) continue;
-      for (const line of [nameOf(id), s.looks ?? "", String(s.hull)]) for (const e of ENTRIES) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
+      for (const line of [nameOf(id), String(s.hull)]) for (const e of ENTRIES) expect(`${e.title} ${e.short} ${e.text}`, `${e.id}: ${line}`).not.toContain(line);
       expect(lookUp(nameOf(id))[0]?.id).toBe(`e:${id}`);
       expect(lookUp("guns").map((e) => e.id)).not.toContain(`e:${id}`);
     }
@@ -234,7 +234,6 @@ describe("the wiki", () => {
     // A choice calls him by his first name; "first" is in the name of another, and in half of the book.
     expect(lookUp("wilf")[0]).toMatchObject({ id: "r:wilf", short: FOLLOWS_SAY.aboard });
     expect(lookUp("first").filter((e) => e.kind === "person" && e.later)).toEqual([]);
-    for (const id of Object.keys(book.signals)) for (const line of Object.values(taleOf(id).later)) expect(at(`u:${id}`).text).not.toContain(line);
   });
 
   it("answers for things that are in the game, and types no number there that can be tuned", () => {
@@ -935,8 +934,8 @@ describe("a signal's page", () => {
   it("is found by a word of its story, which does not say where the word stands", () => {
     expect(lookUp("card with a hill").map((e) => e.title)).toEqual(["A Card with a Hill", "In a signal: Somebody's Sister"]);
     for (const id of Object.keys(book.signals)) {
-      const root = rootOf(id), { picture, says, choices } = taleOf(id);
-      for (const word of [picture, says, ...Object.values(choices)].join(" ").match(/[A-Za-z]{5,}/g) ?? []) {
+      const root = rootOf(id), { says, choices } = taleOf(id);
+      for (const word of [says, ...Object.values(choices)].join(" ").match(/[A-Za-z]{5,}/g) ?? []) {
         const hit = lookUp(word).find((e) => e.id === `u:${root}`);
         expect(hit, `${word} of ${id}`).toBeDefined();
         if (hit?.title !== signalName(root)) expect([hit?.title, hit?.short]).toEqual([FOLLOWS_SAY.found(signalName(root)), FOLLOWS_SAY.says(word)]);

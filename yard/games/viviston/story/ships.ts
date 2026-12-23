@@ -1,7 +1,7 @@
 // The ships of the Melk, the Bitaxi and the Lishanist Court (WORLD.md): eight kinds an act, nine hard ones with
 // somebody locked up in each, three bosses. A Melk ship is called by what it does, a Bitaxi ship is a bird, and a ship of
-// the Court is a word of law or office. `looks` is what is seen, one short sentence, and `does`
-// is what the ship does to her, in her words, and it is the rule the designer starts from.
+// the Court is a word of law or office. `looks` is what is seen, one short sentence, for
+// whoever paints it, and `does` what the ship does to her, the rule the designer starts from; a player reads neither.
 // `asks` is the question it puts to a ship that fights with her hands; the player never reads it. `parts` are names
 // out of TAKEN: what may be cut out of it.
 
@@ -283,9 +283,8 @@ export const BOSSES = {
     asks: "How many hands do you put on the tether, with holes in you?",
     parts: ["longNose", "dogLead", "niceGun"],
   },
-  // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter. Nobody says so before it breaks open
-  // (`seams.ts`, `inside`), but it can be seen: only two shutters are ever open, the next ones along open after them, and he
-  // goes round a hand. Everything that speaks from it speaks in one voice (`said.ts`, `departments`).
+  // One of nine hundred is left in it, the Provost, and he runs from shutter to shutter (WORLD.md). Nobody says so, but it can be
+  // seen: only two shutters are ever open, the next ones along open after them, and he goes round a hand.
   everythingInItsPlace: {
     name: "Absolute", act: 3, frees: null,
     looks: "A wall, forty kilometres long, and the warships beside it are specks. Of its ninety shutters hardly any are open.",
