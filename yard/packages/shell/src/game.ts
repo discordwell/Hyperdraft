@@ -830,7 +830,13 @@ export type Beat =
    * was): what the player has seen once this turn may go by quicker the second time. It takes no time itself. `press`: a
    * press while it runs goes straight to the next pace that says none, and what follows is still seen.
    */
-  | { readonly beat: "pace"; readonly rate: number; readonly press?: "ends" };
+  | { readonly beat: "pace"; readonly rate: number; readonly press?: "ends" }
+  /**
+   * This cue is over `ms` after it began, at the latest, whatever its other beats take, and with it its block, where it is the
+   * last: what they show runs on under what follows (a number still hangs, whoever struck is on his way home) and is cut off by
+   * nothing. It lengthens no cue, and does nothing with motion off, where every hold is only as long as it takes to read.
+   */
+  | { readonly beat: "under"; readonly ms: number };
 
 /** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
 export type SoundAsk = {

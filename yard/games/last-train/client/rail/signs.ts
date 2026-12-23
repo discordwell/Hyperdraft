@@ -15,7 +15,7 @@ const SMALL = 24;
 const BOWS = 0.22;
 const EDGE = 2.6;
 
-type Flight = { readonly from: () => Point | null; readonly to: () => Point | null; readonly at: number; readonly pace: number; readonly k: number; readonly g: Graphics; start: Point | null; end: Point | null };
+type Flight = { readonly from: () => Point | null; readonly to: () => Point | null; readonly at: number; readonly k: number; readonly g: Graphics; start: Point | null; end: Point | null };
 
 /** A glyph in white fire inside the game's plum line, its middle at 0, 1 px large. */
 function drawn(name: string): Graphics {
@@ -30,12 +30,12 @@ export class Signs {
   readonly root = new Container();
   private list: Flight[] = [];
 
-  /** `glyph` gained at `at`, `pace` ms of the stage's time to one at Normal; from a chest to its sign, both read as it goes. */
-  gained(glyph: string, at: number, pace: number, from: () => Point | null, to: () => Point | null, k: number): void {
+  /** `glyph` gained at `at`, of the stage's time; from a chest to its sign, both read as it goes. */
+  gained(glyph: string, at: number, from: () => Point | null, to: () => Point | null, k: number): void {
     const g = drawn(glyph);
     g.visible = false;
     this.root.addChild(g);
-    this.list.push({ from, to, at, pace, k, g, start: null, end: null });
+    this.list.push({ from, to, at, k, g, start: null, end: null });
   }
 
   clear(): void {
@@ -47,8 +47,9 @@ export class Signs {
     if (this.list.length === 0) return;
     if (!moving) return this.clear();
     for (const f of this.list) {
-      const age = (t - f.at) / f.pace;
-      if (age < GAIN_MS.leaves || f.start === null) f.start = f.from() ?? f.start;
+      const age = t - f.at;
+      // He may be on his way home from his blow: it goes with him, and is not left hanging over the train.
+      f.start = f.from() ?? f.start;
       if (age >= GAIN_MS.leaves) f.end ??= f.to();
       const u = over(age, GAIN_MS.leaves, GAIN_MS.lands - GAIN_MS.leaves), goes = u ** 1.6;
       const { start: a, end: b } = f;
@@ -62,7 +63,7 @@ export class Signs {
       f.g.scale.set((large + (SMALL - large) * goes) / 24);
     }
     this.list = this.list.filter((f) => {
-      const goes = t - f.at < GAIN_MS.lands * f.pace;
+      const goes = t - f.at < GAIN_MS.lands;
       if (!goes) f.g.destroy();
       return goes;
     });

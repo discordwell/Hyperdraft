@@ -109,7 +109,7 @@ describe("the cue table on the train's whistle", () => {
     const said = (i: number) => laid[i]!.beats.filter((b) => b.beat !== "pace");
     expect(said(pose1.i).slice(0, 2)).toEqual([{ beat: "scenery", cue: "pass", n: 2 }, { beat: "scenery", cue: "car", who: FIG.car(1), n: 1 }]);
     expect(laid.filter((c) => c.beats.some((b) => b.beat === "scenery" && b.cue === "ran")).map((c) => c.cue)[0]).toMatchObject({ t: "block", edge: "end", block: { block: "car", label: "2" } });
-    expect(said(pose2.i)).toMatchObject([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 200 }]);
+    expect(said(pose2.i)).toMatchObject([{ beat: "scenery", cue: "car", who: FIG.car(2), n: 2 }, { beat: "pose", who: FIG.car(2), pose: "coal_shovel" }, { beat: "hold", ms: 140 }, { beat: "under", ms: 140 }]);
     expect(laid[pose2.i]!.at).toBeGreaterThan(laid[shot1.i]!.at);
     // Heat and Drag stamp their vehicles as the step's own log tells them, each on its own cue, by its own number (the
     // architect's shape rule 1: the trunk's train module tells no Heat, the probes' stage tells each car's): Heat the
@@ -134,6 +134,25 @@ describe("the cue table on the train's whistle", () => {
       const shown = laid.filter((c) => c.at >= start.at && c.at <= ends[i]!.at && c.beats.some((b) => b.beat === "hit" || b.beat === "guard"));
       expect(shown, `carriage ${i + 1}`).toHaveLength(1);
       expect(ends[i]!.at - (shown[0]!.at + shown[0]!.dur), `after carriage ${i + 1}`).toBeLessThanOrEqual(100);
+    }
+  });
+
+  // Regression (a stranger's first game, 2026-12-23): "An ordinary end of turn runs three to four seconds."
+  it("has the lever's answer over in about two seconds with up to three carriages, each blow and each number seen before the next", () => {
+    const table = heardIn(cues);
+    for (const n of [1, 3]) {
+      let s = fightStart(game, "a1_heelers" as FightKey);
+      const hand = s.inner.screen.screen === "encounter" ? s.inner.screen.enc.piles.hand.map((h) => h.uid as unknown as number) : [];
+      const cars = [...BR, ...HB].filter((uid) => hand.includes(uid)).slice(0, n);
+      s = steps(s, [...cars.map((card, i) => layKey({ card, flatcar: i + 1 })), "endTurn:"]).state;
+      const before = engine.observe(s), r = engine.step(s, "endTurn:" as ActionKey);
+      if (!r.ok) throw new Error(r.reason);
+      const after = engine.observe(r.state);
+      const { cues: laid, total } = layoutReplay<Shape>(engine.present(s), { shown: engine.shown(r.log, before, after), panels: [] }, { engine, cues: table, obs: after, before, timing: { level: "light", reach: () => 200 } }, "normal");
+      expect(cars).toHaveLength(n);
+      expect(total, `${n} carriages`).toBeLessThanOrEqual(2250);
+      const shown = laid.filter((c) => c.beats.some((b) => b.beat === "hit" || b.beat === "guard")).map((c) => c.at);
+      for (const [i, at] of shown.slice(1).entries()) expect(at - shown[i]!, `${n} carriages, number ${i + 2}`).toBeGreaterThanOrEqual(200);
     }
   });
 

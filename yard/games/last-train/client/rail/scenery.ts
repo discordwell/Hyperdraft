@@ -229,7 +229,7 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       pass.shown(t);
       if (place(b.who) !== null) return;
       if (b.who !== FIG.hero) bearing.gains(b.who, b.glyph, b.delta, () => inPlace(b.who), marks, k);
-      if (b.delta > 0) signs.gained(b.glyph, t, b.ms === undefined ? 1 : dur / b.ms, () => chest(b.who), () => signAt(b.who, b.glyph), k);
+      if (b.delta > 0) signs.gained(b.glyph, t, () => chest(b.who), () => signAt(b.who, b.glyph), k);
     } else if (b.beat === "card") {
       const flatcar = Number(/^lay:(\d+)$/.exec(b.to)?.[1] ?? Number.NaN);
       if (Number.isNaN(flatcar)) return;

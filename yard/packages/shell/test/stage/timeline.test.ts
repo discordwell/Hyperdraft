@@ -68,6 +68,17 @@ describe("the layout", () => {
     expect(laid.cues.every((c) => c.beats.some((b) => b.beat === "sound"))).toBe(true);
   });
 
+  it("begins what follows over a cue that says so, its block over with it and its striker on his way home; not with motion off", () => {
+    const log = [...act("e1", "hero", { amount: 6 }), ...act("e2", "hero", { amount: 6 })];
+    const told: typeof fixtureCues = { ...fixtureCues, beats: (cue, at) => [...fixtureCues.beats(cue, at)].flatMap((b) => (b.beat === "hit" ? [b, { beat: "under", ms: 120 } as const] : [b])) };
+    for (const level of ["light", "off"] as const) {
+      const { cues } = layoutReplay<FxShape>(V, { shown: log, panels: [] }, { engine: fixtureEngine, cues: told, obs: V, timing: { level, reach: () => 0 } }, "normal");
+      const hit = cues.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+      const next = cues.findLast((c) => c.beats.some((b) => b.beat === "turn"))!;
+      expect([level, next.at - hit.at, hit.dur]).toEqual(level === "off" ? ["off", READ_MS, READ_MS] : ["light", 120, 120]);
+    }
+  });
+
   it("lays an attack's wind-up by its weight and a step out where its blow cannot reach, and ends its cue on its first blow", () => {
     for (const [who, lead] of [["e1", ACT_LEAD.medium], ["e2", ACT_LEAD.heavy]] as const) {
       const near = lay(act(who, "hero"));
