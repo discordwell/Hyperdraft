@@ -58,6 +58,7 @@ import { ALL_ALONG, ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { quietOf } from "./quiet.ts";
 import type { Quiet } from "./quiet.ts";
 import { GREY_MAN } from "./all-along.ts";
+import { CLOSES_ON } from "./script-lines.ts";
 import { scriptBeats } from "./script-stage.tsx";
 import { stopBeats } from "./stops.ts";
 import { ACT_LEAD, ACT_MS, CHASE, CHASE_MS, DOOR, DOOR_WINS, FALLS, FALLS_MS, WON, actNamed, goesTo, staying } from "./skin/acts.ts";
@@ -775,15 +776,21 @@ const corneredOf = (e: BeastEvent): e is Of<"status"> & { readonly unit: OnThing
  * it is the end of the turn's rule for a thing left loose, not the burst's.
  */
 function burstParts(list: readonly BeastEvent[], burstAt: number): readonly BeastEvent[] {
+  const about = (e: BeastEvent | undefined): number | null => (e !== undefined && isCage(e) && !isCage(e, "burst") ? foeOf(e) : null);
   let j = burstAt;
   while (j > 0) {
-    const e = list[j - 1]!;
-    const prev = list[j - 2];
-    if (healOf(e)) j--;
-    else if (corneredOf(e) && prev !== undefined && healOf(prev) && prev.unit.uid === e.unit.uid) j -= 2;
+    // What else is told of a thing as it is let out comes after its Cornered. Regression (the last fight, filmed whole,
+    // 2026-12-23): Creeped Out, which halves there, ended the look back, so what five got back was told before the cage opened.
+    const uid = about(list[j - 1]);
+    let k = j;
+    while (uid !== null && about(list[k - 1]) === uid) k--;
+    const e = list[k - 1], prev = list[k - 2];
+    if (e === undefined) break;
+    if (uid === null && healOf(e)) j--;
+    else if (corneredOf(e) && (uid === null || e.unit.uid === uid) && prev !== undefined && healOf(prev) && prev.unit.uid === e.unit.uid) j = k - 2;
     else break;
   }
-  return list.slice(j, burstAt);
+  return list.slice(j, burstAt).filter((e) => healOf(e) || corneredOf(e));
 }
 
 /** Whether a cue's event is a burst's own, shown on the burst's cue so the stamp lands as the thing comes out. */
@@ -791,6 +798,17 @@ function partOfBurst(cue: EventCue): boolean {
   const { list, i } = placeOf(cue);
   const burst = list.findIndex((e, k) => k > i && isCage(e, "burst"));
   return burst > i && burstParts(list, burst).includes(cue.event);
+}
+
+/** In place of a sound an event has of its own where nothing of it is seen: as low as the still room of the close (audio.ts `hush`). */
+const UNHEARD: Beat = { beat: "sound", sound: "status.counted", gain: -80, instead: true };
+/**
+ * What only makes a thing hit harder, as the script's last turn opens: nothing in the room hits any more, and the close is next.
+ * Regression (the last fight, filmed whole, 2026-12-23): seven such stamps ran over the spiders between the last blow and the close.
+ */
+function forNothing(e: Of<"status">, cue: EventCue): boolean {
+  const { list, i } = placeOf(cue);
+  return (e.status === COUNTED || e.status === CORNERED) && list.slice(i + 1).some((x) => isCage(x, "script") && x.n === CLOSES_ON);
 }
 
 /**
@@ -1174,6 +1192,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
     // A status gained slams its stamp on; one lost leaves the plate with the fold, and holds nothing.
     case "status":
+      if (e.delta > 0 && forNothing(e, cue)) return [UNHEARD];
       return e.delta <= 0 || partOfBurst(cue) ? [] : [{ beat: "status", who: whoOf(e.unit), glyph: glyphOfStatus(e.status), delta: e.delta }];
     case "hp":
       // A thing's Fright lands; his health lost to a held door is the door's hit (`held`); a thing's nerve given back by

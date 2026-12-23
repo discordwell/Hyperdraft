@@ -681,6 +681,31 @@ describe("beast's cue table on the cage", () => {
     expect(beatsOf(laid.find((c) => eventOf(c) === log[0]!.children[0])!, "status")).toEqual([{ beat: "status", who: thingFigure(b), glyph: "cornered", delta: 2 }]);
   });
 
+  // Regression (the last fight, filmed whole, 2026-12-23): with things Creeped Out in the cage, what each got back was told one by
+  // one before the cage opened, two seconds of it for five.
+  it("tells what each thing let out got back as the cage opens, also where its Creeped Out halves in between", () => {
+    const { view, obs, things } = handOpen();
+    const a = things[0]!, b = a + 1;
+    const halves = (foe: number): BeastEvent => cage("dread:halved", 5, foe);
+    const log = [block("endTurn", heal(b, 6), status(b, CORNERED, 1), halves(b), heal(a, 4), status(a, CORNERED, 2), halves(a), cage("burst", 2))];
+    const laid = layOut(view, log, obs, obs);
+    const burst = cageCue(laid, "burst");
+    expect(burst.at).toBe(0);
+    expect(beatsOf(burst, "heal").map((x) => [x.who, x.amount]).sort()).toEqual([[thingFigure(a), 4], [thingFigure(b), 6]].sort());
+    expect(beatsOf(burst, "status").map((x) => x.who).sort()).toEqual([thingFigure(a), thingFigure(b)].sort());
+    expect(laid.filter((c) => c.seq < burst.seq).flatMap((c) => c.beats)).toEqual([]);
+  });
+
+  it("stamps no count and no Cornered as the last room's script comes to its close, on whose turn nothing hits", () => {
+    const { view, obs, things } = handOpen();
+    const opens = (turn: number) => layOut(view, [block("turnStart", { e: "turnStarted", turn: 9 } as BeastEvent, status(things[0]!, COUNTED, 5), status(things[0]!, CORNERED, 2), cage("script", turn))], obs, obs);
+    expect(all(opens(7), "status").map((x) => x.b.glyph)).toEqual(["counted", "cornered"]);
+    expect(all(opens(8), "status")).toEqual([]);
+    // Nor are they heard: a status has a sound of its own, which another stands in for.
+    const heard = opens(8).filter((c) => eventOf(c)?.e === "status").map((c) => beatsOf(c, "sound"));
+    expect(heard).toEqual([0, 1].map(() => [expect.objectContaining({ gain: -80, instead: true })]));
+  });
+
   it("holds nothing for a status lost", () => {
     const { view, obs, things } = handOpen();
     const log = [block("turnStart", { e: "turnStarted", turn: 3 } as BeastEvent, status(things[0]!, CORNERED, -1))];
