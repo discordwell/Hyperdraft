@@ -833,6 +833,8 @@ export type LineView = {
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly every: boolean }[];
   /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */
   readonly sent: readonly { readonly from: number; readonly to: number }[];
+  /** What is off the first card she plays this turn and off no other: `first` energy off whichever it is (Up the Sleeve), and the whole of the first grind trick (`grind`, Wax). `full`: what each card in her hand costs once that is spent, where it is more than now. */
+  readonly once: { readonly first: number; readonly grind: boolean; readonly full: Readonly<Record<string, number>> };
 };
 
 /** The gods as a screen reads them (`observe`'s `mech.debt`, and the board's carried line). Eight places, two an act. */

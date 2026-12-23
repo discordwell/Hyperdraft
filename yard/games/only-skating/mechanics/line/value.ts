@@ -157,7 +157,7 @@ function landsNext(es: EncSim, s: LineState, tricks: number, plain: number, bar:
 function callsATurn(es: EncSim, s: LineState): number {
   if (s.called == null) return 0;
   const cards = Object.values(es.run.deck).filter((c) => c.lifetime === "run").length;
-  return (deckTricks(es)[s.called] / Math.max(1, cards)) * Math.min(es.game.content.tuning.draw, es.game.content.economy.energy);
+  return (deckTricks(es, s)[s.called] / Math.max(1, cards)) * Math.min(es.game.content.tuning.draw, es.game.content.economy.energy);
 }
 
 /** What the crowd likely adds to this line's multiplier for the next hand's tricks of the called kind, on top of those in it. */

@@ -10,7 +10,7 @@ import { STARTER, card } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { landingOf } from "../mechanics/line/landing.ts";
 import { lineOf } from "../mechanics/state.ts";
-import type { LineState } from "../mechanics/types.ts";
+import type { LineState, LineView } from "../mechanics/types.ts";
 import { LINE_EV } from "../mechanics/types.ts";
 import { FOE_STATUS } from "../mechanics/line/foes.ts";
 import { edit, endTurn, fightOf, inHand, lineIn, mechEvents, play, read } from "./helpers/fight.ts";
@@ -183,6 +183,9 @@ describe("grind", () => {
     const one = playAll(on, ["handrail"]);
     const two = playAll(one, ["handrail"]);
     expect([on, one, two].map((x) => read(game, x).enc.player.energy)).toEqual([19, 19, 18]);
+    // One of the two, whichever: each says its price, and the line that the first is free.
+    const once = (x: GameState) => (observe(game, x).screen as unknown as { mech: { line: LineView } }).mech.line.once;
+    expect([on, one].map((x) => [once(x).grind, Object.values(once(x).full)])).toEqual([[true, [1, 1]], [false, []]]);
   });
   it("Wallride: lands and its Block is still there at her next turn", () => {
     expect(blockOf(land(played(["wallride"])))).toBeGreaterThanOrEqual(12);
