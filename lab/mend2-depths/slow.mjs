@@ -41,6 +41,7 @@ if (what === 'dive') { const w = boat('Deep Lurker'), a = await at(w), d = await
 if (what === 'look') { const w = boat('Echo Repeater', 'foe') ?? s.board.foe.boats.find((i) => !s.board.cards[i].seen); const p = await at(w); await page.mouse.move(p.x, p.y); await page.mouse.down(); await page.mouse.up(); await wait(600); act = async () => { await page.mouse.down(); await page.mouse.up() } }
 if (what === 'end' || what === 'given') { const p = await mid('.t-end'); await page.mouse.move(p.x, p.y); act = async () => { await page.mouse.down(); await page.mouse.up() } }
 if (what === 'guard') { s = await now(); console.log('turn', s.turn, s.ask, s.moves.map((m) => m.id).join(' ')); const w = s.moves.find((m) => m.source && !m.why_not)?.source, p = await mid('[data-place=shot]'); await drag(await at(w), p); act = () => page.mouse.up() }
+await page.screenshot({ path: `${dir}/zaim.png` })
 await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 600)
 const n = Math.round(Number(ms) / Number(step)), told = []
 const shot = async (i) => { await page.evaluate((d) => { for (const a of document.getAnimations()) { if (a.playState === 'running') a.pause(); if (a.__on) a.currentTime = Number(a.currentTime ?? 0) + d; a.__on = true } }, Number(step)); await page.screenshot({ path: `${dir}/${String(i).padStart(3, '0')}.jpg`, type: 'jpeg', quality: 80 }) }

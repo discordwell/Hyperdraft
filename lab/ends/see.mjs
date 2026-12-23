@@ -1,8 +1,9 @@
 // see.mjs <game> desk|phone <port> <id> : opens a match that is over, shows it as it was before its last blow, lets the blow and the end come, and looks. (see-end)
 import { open, SIZES } from '~/tools/browse.mjs'
+import { listenIn } from '~/tools/film.mjs'
 import { mkdirSync, writeFileSync } from 'node:fs'
 const [, , game, size, port, id] = process.argv, base = `http://127.0.0.1:${port}`, wait = (ms) => new Promise((r) => setTimeout(r, ms))
-const { page, problems, close } = await open({ size, delay: 0 }); if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
+const { page, problems, close } = await open({ size, delay: 0 }); await listenIn(page); if (process.env.STILL) await page.emulateMedia({ reducedMotion: 'reduce' })
 await page.addInitScript((g) => { try { localStorage.setItem('hyperdraft:table:intro', JSON.stringify([g])); localStorage.setItem('hyperdraft:table:record', localStorage.getItem('hyperdraft:table:record') ?? '') } catch { /* no storage yet */ } }, game)
 await page.addInitScript(() => { if (!localStorage.getItem('hyperdraft:table:record')) localStorage.removeItem('hyperdraft:table:record') })
 // The page is told the match without its last move, then, when it stands, the rest as if they had just made it.
@@ -15,6 +16,7 @@ await page.route(`**/api/table/${id}?since=*`, async (route) => {
 })
 const said = [], tell = (s) => said.push(s)
 await page.goto(`${base}/play/${id}`); await page.waitForSelector('.t-play', { timeout: 30000 }); await wait(4500)
+await (size === 'phone' ? page.touchscreen.tap(3, SIZES[size].height - 3) : page.mouse.click(3, SIZES[size].height - 3)); await page.keyboard.press('Escape') // a page nobody has touched makes no sound
 const cdp = await page.context().newCDPSession(page), frames = [], end = '.t-ending, .t-over'
 cdp.on('Page.screencastFrame', ({ data, metadata, sessionId }) => { frames.push([metadata.timestamp * 1000, data]); cdp.send('Page.screencastFrameAck', { sessionId }).catch(() => {}) })
 await cdp.send('Page.startScreencast', { format: 'jpeg', quality: 80, maxWidth: size === 'phone' ? 390 : 864, maxHeight: 844, everyNthFrame: 1 })
@@ -22,6 +24,7 @@ await page.evaluate((end) => { new MutationObserver((_, o) => { if (document.que
 let_go(); await page.waitForSelector(end, { timeout: 45000 }).catch(() => tell('the end never came')); await wait(3500)
 await cdp.send('Page.stopScreencast'); const came = await page.evaluate(() => window.__came ?? 0); mkdirSync('frames', { recursive: true })
 let last = -1e9; for (const [t, data] of frames) { const at = Math.round(t - came); if (at < -1500 || at - last < 90) continue; last = at; writeFileSync(`frames/${String(at + 10000).padStart(5, '0')}.jpg`, Buffer.from(data, 'base64')) }
+const heard = await page.evaluate(() => (window.__film?.log ?? []).map((s) => [Math.round(s.ms - (window.__came ?? 0)), s.name])); tell(`HEARD, ms from the words: ${heard.filter(([t]) => t > -4000).sort((a, b) => a[0] - b[0]).map(([t, n]) => `${n}@${t}`).join(' ') || 'nothing'}`)
 await page.screenshot({ path: 'end.png' })
 const look = await page.evaluate(([end, W, H, phone]) => {
   const box = document.querySelector(end), out = []; if (!box) return out

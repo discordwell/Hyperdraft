@@ -75,6 +75,8 @@ SCENES = {
     # What is fed spits.
     920026: lambda: scene(("sizzle", (E,), 0), ("monsoon", (E, E, R, R), 0), bench=["bookdrop"], foe_bench=["sizzle"], hand=["temper", "firecracker"], decks=("storm", "storm")),
     920028: lambda: scene(("skyfork", (E, E), 0), ("musketeer", (), 0), bench=["bookdrop"], foe_bench=["sizzle", "downy"], hand=["temper"], decks=("storm", "dawn")),
+    # Yours falls and comes home; they use a power first.
+    920030: lambda: scene(("emberchick", (E,), 2), ("stormchaser", (E, R), 0), bench=["downy"], foe_bench=["bookdrop"], hand=["mending"], foe_hand=["temper"], decks=("dawn", "storm")),
     920020: lambda: scene(("stormchaser", (E, R), 0), ("fenwarden", (L, M), 2), bench=["bookdrop"], foe_bench=["mossling"], hand=["archive", "temper"], decks=("dawn", "storm")),
     920016: lambda: scene(None, ("stormchaser", (E, R), 0), bench=[], foe_bench=["sizzle"], hand=["emberchick", "musketeer", "downy"], decks=("dawn", "storm"), candles=(4, 3)),
 }

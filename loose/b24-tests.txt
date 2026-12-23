@@ -1,0 +1,4 @@
+3121 tests dealt:
+1040 passed in 132.24s (0:02:12)
+1041 passed in 98.83s (0:01:38)
+1039 passed, 1 skipped in 89.13s (0:01:29)

@@ -76,3 +76,50 @@ film {"frames":670,"sounds":118,"marks":32}{ "game": "pokemon", "size": "desk", 
  30   60.66s you: Play Electric Generator                                           32 pictures, 21 differ; heard: over@262, lift@406, aim@1051, drop@1832, play@1981, item@2278
  31   63.92s you: Lightning Energy to Raikou (Bench 1)                              36 pictures, 5 differ; heard: aim@243, refuse@758, press@5334, energy@5823
 == minecraft desk 14 405
+film {"frames":1554,"sounds":135,"marks":45}{ "game": "minecraft", "size": "desk", "moves": 14, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 11, "broke": false }, "pressed": 0, "previews": 26, "preview_ms": { "median": 85, "worst": 111 }, "wrong": {}}
+  0    0.00s they: Miner mines the cave: 1 iron, 1 redstone                         23 pictures, 1 differ; heard: dig@729
+  1    1.26s they: Miner plays Steve's Helper in the forest                         28 pictures, 18 differ; heard: play@34, land@1474, draw@1955, turn@1971
+  2    4.07s you: You strike their base down the hills (Bed 6 → 5)                  30 pictures, 14 differ; heard: lift@370, aim@542, aim@937, drop@1866, swing@3332
+  3    7.67s they: You strike their base down the hills (Bed 6 → 5)                 30 pictures, 14 differ; heard: knock@445
+  4    9.97s you: Craft a Torch on the front forest square of your base for 1 wood  32 pictures, 17 differ; heard: lift@329, aim@599, aim@742, aim@1134, aim@1746, day@2169, drop@3251, kindle@3733
+  5   15.53s you: Craft a Torch in the forest for 1 wood                            21 pictures, 15 differ; heard: lift@649, aim@932, aim@1505, aim@2315, drop@3095, kindle@3434
+  6   20.65s you: Play Creeper in the cave                                          25 pictures, 12 differ; heard: over@304, lift@339, aim@871, drop@2370, play@2501, rise@3325
+  7   25.29s you: End turn                                                          2 pictures, 2 differ; heard: press@341, end@483
+  8   25.80s they: Miner is thinking                                                10 pictures, 5 differ; heard: end@-29, draw@956, play@1108
+  9   26.93s they: Miner plays Strip Mine                                           14 pictures, 9 differ; heard: play@-16, dig@2501, dig@2919, dig@3209
+ 10   30.88s they: Miner plays Enchanting Table on the back cave square of their ba 15 pictures, 8 differ; heard: play@0, build@2119
+ 11   33.59s they: Miner strikes your base down the hills (your Bed 6 → 3)          30 pictures, 14 differ; heard: swing@1177, knock@1543
+ 12   36.47s they: Miner crafts an Iron Sword for 1 wood, 2 iron: their strike deal 18 pictures, 8 differ; heard: gear@120
+ 13   37.32s they: Miner crafts a Torch in the cave for 1 wood                      20 pictures, 11 differ; heard: kindle@57, draw@1014, turn@1026
+ 14   39.29s you: You strike their base down the forest (their health 20 → 19)      27 pictures, 10 differ; heard: lift@325, aim@1262, aim@3181, aim@5222, aim@6140, aim@7144, drop@7425
+ 15   47.64s they: You strike their base down the forest (their health 20 → 19)     65 pictures, 16 differ; heard: graze@347
+ 16   50.20s you: Creeper strikes out the torch in the cave (your Creeper 1 → 0)    24 pictures, 5 differ; heard: lift@214, aim@2948, drop@7970
+ 17   59.39s they: Creeper strikes out the torch in the cave (your Creeper 1 → 0)   20 pictures, 10 differ; heard: slam@1645, burn@1645, snuff@1646
+ 18   62.44s you: End turn                                                          6 pictures, 3 differ; heard: press@119, end@235, dusk@243
+ 19   62.77s they: You end the turn                                                 5 pictures, 2 differ; heard: draw@108
+ 20   62.88s they: Miner                                                            17 pictures, 7 differ; heard: draw@-1
+ 21   63.52s they: Miner strikes your base down the hills (your Bed 3 → 0; your hea 56 pictures, 18 differ; heard: swing@633, knock@2222, splinter@2655, slam@2655, hurt@3852
+ 22   68.73s they: Miner has Steve's Helper mine the forest: 3 wood                 16 pictures, 6 differ; heard: dig@186, night@1044
+ 23   69.99s they: Miner crafts a Torch on the front cave square of their base for  23 pictures, 6 differ; heard: kindle@753
+ 24   70.99s they: Miner crafts a Torch on the middle forest square of their base f 39 pictures, 13 differ; heard: fire@650, kindle@650, draw@935, turn@942
+ 25   73.38s you: You strike their base down the forest (middle forest Torch 1 → 0) 31 pictures, 9 differ; heard: lift@213, aim@1913, aim@4319, aim@7039, aim@7967
+ 26   84.52s they: You strike their base down the forest (middle forest Torch 1 → 0 15 pictures, 10 differ; heard: chip@1332, crumble@1694
+ 27   88.63s you: End turn                                                          6 pictures, 3 differ; heard: press@43, end@173
+ 28   89.54s they: Miner is thinking                                                0 pictures, 0 differ; heard: draw@9
+ 29   89.56s they: Miner strikes you in the forest (your health 18 → 13)            26 pictures, 12 differ; heard: draw@-7, swing@1461, hurt@3333
+ 30   94.21s they: Steve's Helper strikes you in the forest (your health 13 → 12)   35 pictures, 13 differ; heard: swing@278, hurt@1400, draw@2631, turn@2649
+ 31   98.55s you: You strike their base down the forest (their health 19 → 18)      26 pictures, 8 differ; heard: lift@238, aim@2501, aim@5411, aim@7550
+ 32  112.13s they: You strike their base down the forest (their health 19 → 18)     35 pictures, 12 differ; heard: swing@44, graze@1304
+ 33  115.77s you: End turn                                                          6 pictures, 2 differ; heard: press@51, end@153, day@163, dawn@164
+ 34  116.22s they: You end the turn                                                 1 pictures, 1 differ; heard: draw@19
+ 35  116.25s they: Miner                                                            29 pictures, 12 differ; heard: draw@-11
+ 36  117.36s they: Miner strikes you in the forest (your health 12 → 7)             43 pictures, 16 differ; heard: swing@413, hurt@1755
+ 37  120.40s they: Steve's Helper strikes you in the forest (your health 7 → 6)     52 pictures, 15 differ; heard: swing@178, hurt@1365, play@2215
+ 38  122.63s they: Miner plays Steve's Helper in the forest                         71 pictures, 20 differ; heard: play@-12, tight@296, land@1057, draw@1807, turn@2516
+ 39  125.58s you: You strike their forest Steve's Helper 2 (forest Steve's Helper 2 34 pictures, 13 differ; heard: lift@449, aim@2534, aim@6068
+ 40  141.13s they: You strike their forest Steve's Helper 2 (forest Steve's Helper  89 pictures, 22 differ; heard: hurt@885, graze@885
+ 41  143.92s you: End turn                                                          7 pictures, 2 differ; heard: press@73, end@197
+ 42  144.69s they: Miner is thinking                                                5 pictures, 2 differ; heard: NOTHING
+ 43  144.84s they: Miner strikes you in the forest (your health 5 → 0; they win)    13 pictures, 4 differ; heard: draw@11
+ 44  145.11s the end                                                                70 pictures, 23 differ; heard: swing@347, hurt@1648, last@1648, loss@4738
+sheets: ~/lab/film/server-look-2/23-103144

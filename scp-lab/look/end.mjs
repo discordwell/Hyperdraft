@@ -37,10 +37,10 @@ console.log('seed', seed, 'first', one.made.length, JSON.stringify(one.over))
 const id = (await make()).id, two = await play(id, one.made); console.log('second', two.last?.label, two.made?.length, JSON.stringify(two.over ?? null))
 if (two.last) {
   await page.goto(`${base}/play/${id}`); await page.waitForSelector('.scp-light[data-lit]', { timeout: 25000 }).catch(() => {}); await page.mouse.click(4, 4); await wait(9000)
-  const f = await film(page, `shots/${tag}-0`), r = await page.locator(`[data-move="${two.last.id}"]`).first().boundingBox().catch(() => null)
+  const f = await film(page, `shots/${tag}-0`), r = await page.locator(`[data-move="${two.last.id}"]`).first().boundingBox({ timeout: 1500 }).catch(() => null), t = r ? null : await page.locator(`[data-thing="${two.last.source}"]`).first().boundingBox({ timeout: 1500 }).catch(() => null)
   f.mark(two.last.label)
-  if (r) { const x = r.x + r.width / 2, y = r.y + r.height / 2; if (touch) { await page.touchscreen.tap(x, y); await wait(400); await page.touchscreen.tap(x, y) } else await page.mouse.click(x, y) } else console.log('no button')
-  if (tag.startsWith('st')) for (const [sel, name, times] of [['.scp-spread[data-burning]', 'a', [80, 200, 380, 560, 760]], ['.scp[data-won]', 'b', [150, 500, 800, 1100, 1500]]]) {
+  if (r) { const x = r.x + r.width / 2, y = r.y + r.height / 2; if (touch) { await page.touchscreen.tap(x, y); await wait(400); await page.touchscreen.tap(x, y) } else await page.mouse.click(x, y) } else if (t) { await page.mouse.move(t.x + 30, t.y + 40); await page.mouse.down(); for (let i = 1; i <= 12; i++) { await page.mouse.move(t.x + 30 + (860 - t.x) * i / 12, t.y + 40 + (330 - t.y) * i / 12); await wait(25) } await wait(200); await page.mouse.up() } else console.log('no button')
+  if (tag.startsWith('st')) for (const [sel, name, times] of [['.scp-spread[data-burning]', 'a', [80, 200, 380, 560, 760]], ['.scp[data-won]', 'b', [300, 470, 560, 900, 1150, 1400]]]) {
     await page.waitForFunction((q) => document.querySelector(q) && (window.__hold = true), sel, { timeout: 40000, polling: 'raf' }).catch(() => console.log('not there', sel))
     await wait(name === 'b' ? 100 : 0)
     console.log(await page.evaluate((q) => { const e = document.querySelector(q), k = e.firstElementChild, out = [e.outerHTML.slice(0, 300)]; for (const x of [e, k, k?.firstElementChild]) { if (!x) continue; const c = getComputedStyle(x), r = x.getBoundingClientRect(); out.push([x.className, c.width, c.position, c.rotate, c.scale, c.animationName, c.getPropertyValue('--u'), Math.round(r.width)].join(' | ')) } return out.join('\n') }, sel).catch((e) => String(e)))
@@ -50,7 +50,7 @@ if (two.last) {
     }
     await page.evaluate(() => { window.__hold = false; for (const a of document.querySelector('.scp').getAnimations({ subtree: true })) a.play() })
   }
-  await page.waitForSelector('.t-over', { timeout: 60000 }).catch(() => console.log('no end')); f.mark('the page of the end'); for (const n of [1, 2, 3, 4]) { await shot(`${tag}-0/0${n}00`); await wait(500) }; await wait(1500)
+  await page.waitForSelector('.t-over', { timeout: 40000 }).catch(() => console.log('no end')); f.mark('the page of the end'); for (const n of [1, 2, 3, 4]) { await shot(`${tag}-0/0${n}00`); await wait(500) }; await wait(1500)
   console.log(JSON.stringify(await f.end()))
 }
 console.log([...new Set(await problems())].slice(0, 8).join('\n')); await close()

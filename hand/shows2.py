@@ -9,7 +9,7 @@ for i,s in enumerate(S):
 print(f,[(r[0],r[1][0][0],len(r[1])) for r in runs])
 pick=[]
 for what,L in runs:
-    if what.startswith('left'):
+    if what.startswith('left') or what.startswith('shows') and len(L)>400:
         t0=L[0][0]; nx=-1
         for t,i in L:
             if t-t0>=nx: pick.append((f'LEFT +{t-t0} {what[5:]}',i)); nx=t-t0+90

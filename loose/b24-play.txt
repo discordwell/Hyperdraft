@@ -1,0 +1,9 @@
+mtg phone: "moves": 20, "over": null, "pressed": 32, "previews": 19, "preview_ms": { "median": 133, "worst": 207 }, "wrong": {}}
+hearthstone phone: "moves": 22, "over": null, "pressed": 116, "previews": 48, "preview_ms": { "median": 80, "worst": 154 }, "wrong": {}}
+cats desk: "moves": 12, "over": { "won": false, "cause": "7 points to 3", "turns": 10, "broke": false }, "pressed": 32, "previews": 17, "preview_ms": { "median": 87, "worst": 103 }, "wrong": {}}
+scp desk: "moves": 20, "over": null, "pressed": 45, "previews": 16, "preview_ms": { "median": 118, "worst": 542 }, "wrong": { "off the side: 24 .t-pile 1715..1945": 1, "off the side: 0 .t-pile 1972..2203": 3, "off the side: 2424 .t-pile 2998..3158": 1, "off the side: 00 .t-pile 2998..3173": 1, "off the side: 0 .t-pile 1549..1779": 2, "off the side: 2222 .t-pile 2575..2734": 1, "off the side: 11 .t-pile 2575..2749": 1, "off the side: 2222 .t-pile 2152..2312": 1, "off the side: 11 .t-pile 2152..2327": 1, "off the side: 2The Getaway TunnelEvery break-in starts .t-thing 1520..1894": 1, "off the side: 2Marsh
+pokemon phone: "moves": 22, "over": null, "pressed": 37, "previews": 25, "preview_ms": { "median": 80, "worst": 106 }, "wrong": {}}
+yugioh desk: "moves": 22, "over": null, "pressed": 33, "previews": 18, "preview_ms": { "median": 75, "worst": 87 }, "wrong": {}}
+finance phone: "moves": 20, "over": null, "pressed": 26, "previews": 19, "preview_ms": { "median": 84, "worst": 95 }, "wrong": {}}
+draft phone: "moves": 20, "over": null, "pressed": 27, "previews": 23, "preview_ms": { "median": 74, "worst": 96 }, "wrong": {}}
+clankers desk: "moves": 20, "over": null, "pressed": 66, "previews": 16, "preview_ms": { "median": 74, "worst": 80 }, "wrong": {}}

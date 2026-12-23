@@ -49,7 +49,10 @@ def torch(w):
 def warden(w):
     """Night, a Warden in the hand and somebody of both in every lane."""
     me = w.me; foe = 1 - me; night(w); plain(w, "Warden", "Zombie", "Wall"); add(w, me, "Iron Golem", "lane0"); add(w, foe, "Zombie", "lane0"); add(w, foe, "Village Guard", "lane1"); add(w, foe, "Iron Golem", "lane2"); add(w, foe, "Spider", "lane1")
-SCENES.clear(); SCENES.update({111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def warden2(w):
+    """Night, a Warden in their hand and somebody of both in every lane."""
+    warden(w); me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); w.seats[foe].mats[:] = [0, 0, 2, 1, 1]; hand(w, foe, "Warden")
+SCENES.clear(); SCENES.update({113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S

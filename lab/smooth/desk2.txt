@@ -1,0 +1,14 @@
+kindling           rest      old   116 pics/3.1s  draw   15.7  passes     2  quads  54.4  raster      0  script     0  style   0.7  paint   0.6  decode 0
+kindling           held      old    47 pics/3.1s  draw     37  passes   3.5  quads 110.6  raster    1.3  script   1.4  style   1.2  paint     2  decode 0
+kindling           turn      old   541 pics/16.9s  draw   19.8  passes   2.8  quads  71.9  raster    0.4  script   0.5  style   1.1  paint   0.9  decode 0
+kindling           long tasks in their turn old: [102,87,82,70,70,67,59,50]
+kindling           rest      new    58 pics/3.2s  draw   13.8  passes   2.1  quads  69.8  raster      0  script   0.1  style   0.6  paint   0.8  decode 0
+kindling           held      new    33 pics/3.2s  draw   18.6  passes   4.8  quads 111.5  raster      0  script   0.7  style   0.7  paint   1.4  decode 0
+kindling           turn      new   379 pics/16.9s  draw   16.2  passes   3.3  quads  95.5  raster    1.4  script   0.8  style   1.1  paint   1.1  decode 0
+kindling           long tasks in their turn new: [357,351,272,249,246,191,156,155]
+depths             rest      old    60 pics/3.1s  draw   13.8  passes     2  quads    24  raster      0  script   1.1  style   1.2  paint   0.6  decode 0
+depths             held      old   106 pics/3.2s  draw   11.6  passes     2  quads  25.9  raster      0  script   1.2  style   0.5  paint   0.5  decode 0
+depths             turn      old   217 pics/8.9s  draw   10.7  passes   2.1  quads  21.7  raster    0.5  script   1.5  style   0.7  paint   0.7  decode 0
+depths             card up   old   143 pics/5.3s  draw     11  passes     2  quads  22.8  raster    0.1  script     1  style   0.4  paint   0.6  decode 0
+depths             long tasks in their turn old: [361,286,201,198,168,149,125,121]
+depths             rest      new    69 pics/3s  draw    7.6  passes     2  quads  27.3  raster      0  script   0.7  style   0.7  paint   0.4  decode 0

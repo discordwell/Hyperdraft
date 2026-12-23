@@ -1,0 +1,18 @@
+hearthstone        rest      old   147 pics/3s  draw    8.1  passes  32.6  quads  66.4  raster      0  script     0  style   0.3  paint   0.2  decode 0
+hearthstone        held      old    52 pics/3.2s  draw   33.6  passes  47.7  quads 140.6  raster      0  script   0.8  style   0.5  paint     2  decode 0
+hearthstone        turn      old   382 pics/11.6s  draw   15.3  passes  37.2  quads  95.2  raster    0.8  script   1.2  style   0.8  paint   0.7  decode 0
+hearthstone        card up   old   285 pics/7.2s  draw   12.1  passes  36.3  quads  83.9  raster    0.6  script   0.4  style   0.5  paint   0.4  decode 0
+hearthstone        long tasks in their turn old: [94,90,76,73,69,67,67,66]
+hearthstone        rest      new    33 pics/3.1s  draw   17.4  passes  30.4  quads 119.5  raster    0.4  script   0.5  style     1  paint   1.9  decode 0
+hearthstone        held      new    41 pics/3.1s  draw   14.7  passes    39  quads  98.8  raster    0.1  script   0.7  style   0.4  paint   1.3  decode 0
+hearthstone        turn      new   129 pics/15.9s  draw   29.7  passes  35.5  quads 177.1  raster    1.4  script   3.5  style   2.1  paint   1.8  decode 0
+hearthstone        card up   new    72 pics/9.5s  draw   35.5  passes    36  quads 186.1  raster    0.9  script     2  style   1.7  paint   1.8  decode 0
+hearthstone        long tasks in their turn new: [320,250,217,213,204,193,181,176]
+yugioh             rest      old     0 pics/-Infinitys  draw      0  passes     0  quads     0  raster      0  script     0  style     0  paint     0  decode 0
+yugioh             held      old    27 pics/3.4s  draw   18.2  passes  17.3  quads  54.9  raster    2.9  script   4.9  style   2.9  paint   5.7  decode 0
+yugioh             turn      old    31 pics/3.4s  draw   44.4  passes  22.1  quads 149.5  raster    1.9  script   3.2  style   1.1  paint   0.8  decode 0
+yugioh             long tasks in their turn old: [115,83]
+yugioh             rest      new   157 pics/3s  draw    7.5  passes  11.3  quads  16.1  raster      0  script     0  style     0  paint     0  decode 0
+yugioh             held      new    51 pics/3s  draw   13.3  passes  15.6  quads  34.3  raster    0.2  script   1.8  style   1.3  paint   0.6  decode 0
+yugioh             turn      new    33 pics/2.6s  draw   22.2  passes  18.7  quads 107.8  raster    1.4  script   3.4  style   1.4  paint   1.1  decode 0
+yugioh             long tasks in their turn new: [225,175,133,69,58]

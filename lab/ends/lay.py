@@ -19,24 +19,21 @@ def play(seed):
     r = {'game': game, 'seed': seed, 'out': dataclasses.asdict(m.ended), 'log': m.log, 'setup': {**dataclasses.asdict(m.setup), 'you': 0}}
     (KEPT / f'{game}-{seed}.json').write_text(json.dumps(r)); return r
 
-def lay(r, seated=True):
-    """Its id where the server finds it, or None. Magic counts its cards by who sits there: such a match is made again with two bots, and one looks over seat 0."""
-    id = uuid.uuid4().hex[:16]; out = r['log']; log = out if how != 'gave-up' else out[:max(4, len(out) * 2 // 3)]
-    try:
-        if seated:
-            whole = Match.replay(id, setup_of(r, 0), out); won = whole.seats.index(whole.ended.winner); you = won if how == 'won' else 1 - won
-            log = log + ([f'concede:{you}'] if how == 'gave-up' else []); s = dataclasses.asdict(setup_of(r, you))
-            (FOLDER / f'{id}.json').write_text(json.dumps({'id': id, 'setup': s, 'guest': None, 'log': log, 'moves': log, 'over': False})); return id
-        m = Match.replay(id, setup_of(r, None), log)
-        if how == 'gave-up': m.concede(m.seats[0])
-        elif (m.ended.winner == m.seats[0]) != (how == 'won'): return None
-        m.setup = dataclasses.replace(m.setup, you=0); store.save(m, FOLDER); return id
-    except Exception as e: print(type(e).__name__, str(e)[:120], file=sys.stderr); return None
+def lay(r):
+    """Its id where the server finds it, or None. The same moves are made again with the person in either seat, or in none: in some games who sits there changes what the cards are called."""
+    log = r['log'] if how != 'gave-up' else r['log'][:max(4, len(r['log']) * 2 // 3)]
+    for seat in (0, 1, None):
+        id = uuid.uuid4().hex[:16]
+        try: m = Match.replay(id, setup_of(r, seat), log)
+        except Exception as e: print(game, seat, type(e).__name__, str(e)[:120], file=sys.stderr); continue
+        if how == 'gave-up' and not m.ended: m.concede(m.you)
+        if not m.ended or m.ended.winner is None or (m.ended.winner == m.you) != (how == 'won'): continue
+        m.setup = dataclasses.replace(m.setup, you=m.seats.index(m.you)); store.save(m, FOLDER); return id
 
-kept = [json.loads(f.read_text()) for f in sorted(KEPT.glob(f'{game}-*.json'), key=lambda p: random.random())]; kept = [r for r in kept if r['out']['winner']]
-id = next((i for seated in (True, False) for r in kept if (i := lay(r, seated))), None)
+kept = [json.loads(f.read_text()) for f in sorted(KEPT.glob(f'{game}-*.json'), key=lambda p: random.random())]
+id = next((i for r in kept if (i := lay(r))), None)
 for seed in range(40, 50):
     if id: break
-    r = play(seed); id = r and r['out']['winner'] and (lay(r) or lay(r, False))
+    r = play(seed); id = r and lay(r)
 if not id: sys.exit(f'no match of {game} came to an end')
 print(id)

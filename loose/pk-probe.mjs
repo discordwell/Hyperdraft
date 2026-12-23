@@ -1,3 +1,0 @@
-const base='http://127.0.0.1:8472';const api=async(p,b)=>(await fetch(base+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:undefined)).json();
-const {id}=await api('/api/table',{game:'pokemon',level:'regular',seed:3});let n=0;
-for(let i=0;i<40;i++){const s=await api(`/api/table/${id}?since=999999`);if(i<4||i%10==0)console.log(i,s.last,s.turn,!!s.over,s.moves?.length,s.moves?.[0]?.id,Object.keys(s).join());if(s.over)break;if(s.turn!=='you'){await new Promise(r=>setTimeout(r,100));continue}const c=s.moves.filter(m=>!m.why_not);const r=await api(`/api/table/${id}/move`,{move:c[0].id,at:s.last});if(i<4)console.log(r.refused,r.late,r.detail)}

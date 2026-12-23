@@ -22,6 +22,7 @@ const said = async (n) => console.log(n, '|', await page.evaluate(() => [['strip
 const deep = (d) => mid(`[data-place=depth_${d}]`)
 console.log(s.moves.filter((m) => m.why_not === null).map((m) => m.id).join(' '))
 await pic('rest'); await said('rest')
+if (what === 'surface' && !phone) { const c = await card('Escort Frigate'); await page.mouse.move(c.x, c.y - 20, { steps: 5 }); await wait(1600); await pic('hover'); await page.mouse.move(700, 600, { steps: 5 }); await wait(500) }
 if (what === 'surface') {
   await press(await card('Escort Frigate')); await pic('card'); await said('card up')
   const d0 = await deep(0)

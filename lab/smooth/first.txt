@@ -1,0 +1,10 @@
+hearthstone old shelf stood after 1293 ms; paints [["paint",660],["contentful-paint",1240],[1240,27588,""],[1364,38892,"http://127.0.0.1:8711/assets/mtg-eW6z2VXX.webp"]]
+hearthstone old shelf: rest 1/2K fonts 4/75K js 2/197K css 1/135K pictures 11/1025K | long tasks (ms@from the press) 191@488 59@428 55@683
+hearthstone old door stood after 1825 ms,: js 22/140K css 2/61K rest 1/2K api 1/14K pictures 9/231K | long tasks (ms@from the press) 121@92 107@819 84@3991 82@441 80@1302 68@1385
+hearthstone old table after 3454 ms, first card 23456 ms,: api 2/27K js 7/93K rest 9/18K sounds 1/7K pictures 8/75K | long tasks (ms@from the press) 632@1533 513@2660 282@4121 276@2165 180@4539 170@2450
+hearthstone new shelf stood after 767 ms; paints [["paint",328],["contentful-paint",916],[916,38892,"http://127.0.0.1:8712/assets/kindling-BGa6xhWH.webp"]]
+hearthstone new shelf: rest 12/2K fonts 4/75K js 30/404K css 2/171K pictures 11/1025K | long tasks (ms@from the press) 68@2864 65@308
+hearthstone new door stood after 777 ms,: js 9/137K css 1/45K api 2/27K rest 1/2K pictures 9/231K fonts 1/11K | long tasks (ms@from the press) 307@3742 280@4075 130@2948 129@520 109@4489 94@36
+hearthstone new table after 4805 ms, first card 4885 ms,: api 4/48K rest 1/2K pictures 9/75K | long tasks (ms@from the press) 863@2869 428@6058 384@174 290@558 284@6513 209@4936
+mtg old shelf stood after 789 ms; paints [["paint",452],["contentful-paint",604],[604,27588,""],[992,38819,"http://127.0.0.1:8711/assets/hearthstone-D7n4Qyfb.webp"],[1040,38892,"http://127.0.0.1:8711/assets/mtg-eW6z2VXX.webp"]]
+mtg old shelf: rest 1/2K fonts 4/75K js 2/197K css 1/135K pictures 11/1025K | long tasks (ms@from the press) 76@320

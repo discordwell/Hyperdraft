@@ -1,0 +1,7 @@
+import sys
+from pathlib import Path
+sha, checks = sys.argv[1], sys.argv[2]
+line = f"""PLAYABLE: cards/main {sha}: What they play is no slide show any more, and two games end in a picture of their own. New: 1. Their card flies out of their hand, turns over on the way, and the one you have read is the one that acts: it goes to its place, into whom it is for, or to its pile (it stood still, vanished, and something small came from elsewhere). 2. Nine Fires: won or lost is cut in leaded glass and hung before the window, and their burning takes half the time. Cats: the house that won wakes up, next door the light goes out. 3. SCP: the crew climbs the ladder to the cell you mean, and what lies there lunges, flickers or lies still. 4. Kindling: a giant in front stays solid, and every hurt flies from whoever deals it. 5. Minecraft: a Creeper hisses, swells and is gone in its bang. Pokemon: the last Prize card comes up large and turns over in the light. The draft: in a fight the table stays, and who fights steps forward and grows. Weak: 6. Ten games still end on the same sheet of paper; their own pictures come within the hour. 7. Nobody here can hear the sounds; they are only measured. ({checks})"""
+p = Path.home()/'coordinator/STATUS.md'; L = p.read_text().split('\n')
+i = next(i for i,l in enumerate(L) if l.startswith('PLAYABLE:')); L[i] = line
+p.write_text('\n'.join(L)); print(len(line))

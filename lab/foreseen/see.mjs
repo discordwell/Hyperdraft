@@ -32,8 +32,10 @@ const id = await page.evaluate(async (m) => {
 { // SKIP=n: up to so many moves are made without the page, until one that strikes is there
   const strikes = new RegExp(process.env.BLOWS ?? '^(attack|fire|strike|hit|swing)'), api = `${base}/api/table/${id}`; let made = []
   for (let k = 0; k < Number(process.env.SKIP ?? 0); k++) {
-    let p = null; for (let i = 0; i < 200; i++) { p = await (await fetch(`${api}?since=999999`)).json(); if (p.over || p.turn === 'you') break; await new Promise((r) => setTimeout(r, 100)) }
-    if (p.over) break; const all = p.moves.filter((m) => !m.why_not); if (k >= Number(process.env.LEAST ?? 0) && all.some((m) => strikes.test(m.kind))) break
+    let p = null; for (let i = 0; i < 200; i++) { p = await (await fetch(`${api}?since=999999`)).json(); if (!p.moves && i % 20 === 0) console.log(JSON.stringify(p).slice(0, 200)); if (p.over || (p.moves && p.turn === 'you')) break; await new Promise((r) => setTimeout(r, p.moves ? 100 : 1000)) }
+    if (p.over || !p.moves) break; const all = p.moves.filter((m) => !m.why_not)
+    if (process.env.LAST) { let done = null; for (const m of all.filter((m) => strikes.test(m.kind)).slice(0, 14)) { const v = await (await fetch(`${api}/preview`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move: m.id, at: p.last }) })).json(), f = v.board?.foe; const left = f && (f.life ?? f.health ?? f.workshop ?? f.capital ?? f.candles); if (typeof left === 'number') { if (left <= 0) { globalThis.lastOne = m.id; break } done = !done || left < done.left ? { left, m } : done } } if (globalThis.lastOne) break; if (done && k % 9) { made.push(done.m.kind); await fetch(`${api}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move: done.m.id, at: p.last }) }); continue } }
+    else if (k >= Number(process.env.LEAST ?? 0) && all.some((m) => strikes.test(m.kind))) break
     const rank = (m) => (/^toss|^stop|^hold|^swap|put_back|mulligan|concede/.test(m.kind) ? 10 : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((k * 7 + m.id.length * 3) % 5) / 5
     const m = [...all].sort((x, y) => rank(x) - rank(y))[0]; made.push(m.kind); await fetch(`${api}/move`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ move: m.id, at: p.last }) })
   }
@@ -93,7 +95,7 @@ for (; n < Number(count); n++) {
   s = await mine(); if (!s) { tell('the turn never came back'); break } if (s.over) break
   await wait(420)
   const rank = (m) => (new RegExp(process.env.BLOWS ?? '^(attack|fire|strike|hit|swing)').test(m.kind) ? 0 : /^toss|^stop|^hold|^swap|put_back|mulligan/.test(m.kind) ? 10 : /end|pass|done|keep/.test(m.kind) ? 9 : 2) + ((n * 7 + m.id.length * 3) % 5) / 5
-  const m = [...s.moves].sort((a, b) => rank(a) - rank(b))[0]; const fresh = !kinds.has(m.kind + m.targets.length); kinds.add(m.kind + m.targets.length)
+  const m = s.moves.find((o) => o.id === globalThis.lastOne) ?? [...s.moves].sort((a, b) => rank(a) - rank(b))[0]; const fresh = !kinds.has(m.kind + m.targets.length); kinds.add(m.kind + m.targets.length)
   if (!reel && (fresh || n % 8 === 3)) { const ids = [...new Set(s.moves.filter((o) => !/^(toss|mark|stop|swap)$/.test(o.kind)).map((o) => o.source ?? (o.targets.length === 1 && !o.placement ? o.targets[0] : null)).filter(Boolean))].filter((i) => !s.moves.some((o) => o.kind === 'mana' && o.source === i)).slice(0, 12); if (await press(ids, s.last)) continue; if (!touch) await page.mouse.move(4, 400); await wait(250) }
   const name = `play-${game}-${size}-${String(n).padStart(2, '0')}-${m.kind}`
   let way = 'board'; reel?.mark(`you: ${m.label}`); await page.evaluate((w) => window.__mark(w), `you: ${m.label}`)
