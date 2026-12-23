@@ -11,6 +11,7 @@ import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import { BAR_H, FOOT, SIDE, TAP, lineH, part, textW, wrap } from "./rect.tsx";
 import type { Page, Part } from "./rect.tsx";
 import type { PairBox } from "../pair.tsx";
+import { EAVES } from "../skin/bunkhouse.ts";
 import { GAP, phoneCardSheet, phoneHandSlots, READ_FACE_LEAST, READ_FACE_MOST, SHEET_FACE_LEAST } from "./fight.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
 
@@ -248,10 +249,20 @@ export function phoneRunLayout(size: Size, need: RunNeeds): Page & { readonly ma
 /** A way on from the rest: its stop and its kind's word under it. */
 export const WAY = { w: 76, h: 76 } as const;
 
-/** The bunk's choices on a phone: their names' type, the picture over each, and the gap between two. */
-export const NIGHT_CHOICE = { title: 16, line: 13, pic: 92, gap: 8 } as const;
+/** The bunk's choices on a phone: their names' type and their lines', the line over them and its type, the height of the words under each room, and the gap between two. */
+export const NIGHT_CHOICE = { title: 16, line: 13, head: { w: 196, px: 14 }, words: 66, gap: 8 } as const;
 
-/** The room the arrow takes between a card picked from Keld's list and its raise, on a phone. */
+/** Where the night's three choices stand, side by side: the first one's place, a `gap` between two, and at each one's foot its `words`, its room of the bunk over them (bunk.tsx `NightsOpen`). */
+export type NightRooms = Rect & { readonly gap: number; readonly words: number };
+
+/** The choices on a phone, under the bar and the line that says there is one night. */
+export function phoneNightRooms(size: Size): NightRooms {
+  const c = content(size, true);
+  const y = c.y + lineH(NIGHT_CHOICE.head.px) + 6 + GAP;
+  return { x: c.x, y, w: Math.floor(c.w / (3 + EAVES.right)) - NIGHT_CHOICE.gap, h: c.y + c.h - y, gap: NIGHT_CHOICE.gap, words: NIGHT_CHOICE.words };
+}
+
+/** The room the arrow takes between a card picked to raise and its raise, on a phone. */
 const PICKED_ARROW = 28;
 
 /** How far the tag that counts a listed card hangs under its frame, in px (bunk.tsx `NightPick`; the desk's list keeps the same). */
@@ -261,7 +272,7 @@ export const ALIKE_H = 24;
 const NIGHT_DONE = { pad: 8, words: 150 } as const;
 
 /**
- * The rest's page: the house behind, what the night did, the ways on from it, the forge in the column. While the night is
+ * The rest's page: the bunk behind, what the night did, the ways on from it, the forge in the column. While the night is
  * still to spend (`choosing`; 2026-12-22), its line and its three choices side by side stand in their place. A night spent
  * on a card (`spent`) draws the card itself over the ways on, what became of it beside it.
  */
@@ -272,11 +283,10 @@ export function phoneRestLayout(size: Size, need: { readonly choosing?: boolean;
   const c = content(size, true);
   const house = part("house", "picture", { x: 0, y: BAR_H, w: size.w, h: size.h - BAR_H }, { layer: -1 });
   if (need.choosing === true) {
-    const head: Rect = { x: c.x, y: c.y, w: c.w, h: lineH(16) + 8 };
-    const top = head.y + head.h + GAP;
-    const w = Math.floor((c.w - 2 * NIGHT_CHOICE.gap) / 3);
-    const choice = (name: string, i: number): Part => part(name, "control", { x: c.x + i * (w + NIGHT_CHOICE.gap), y: top, w, h: c.y + c.h - top }, { px: NIGHT_CHOICE.line });
-    return { size, parts: [house, ...forge.parts, ...ways.parts, part("line", "words", head, { px: 16 }), ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
+    const { gap, words, ...first } = phoneNightRooms(size);
+    const head: Rect = { x: c.x, y: c.y, w: NIGHT_CHOICE.head.w, h: first.y - GAP - c.y };
+    const choice = (name: string, i: number): Part => part(name, "control", { ...first, x: first.x + i * (first.w + gap) }, { px: NIGHT_CHOICE.line });
+    return { size, parts: [house, ...forge.parts, ...ways.parts, part("line", "words", head, { px: NIGHT_CHOICE.head.px }), ...["sleep", "sit", "burn"].map(choice)], forgeScrolls: forge.scrolls };
   }
   const slab = { w: need.ways * WAY.w + (need.ways - 1) * 12 + 20, h: WAY.h + 16 };
   const on: Rect = { x: Math.round(c.x + (c.w - slab.w) / 2), y: c.y + c.h - slab.h, w: slab.w, h: slab.h };
@@ -484,9 +494,8 @@ function morningLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRe
 
 // ---- an event ---------------------------------------------------------------------------------------------------------
 
-/** What an event's page holds: its keeper, its choices' words (a label, and what it costs and gives), or what came of one. */
+/** What an event's page holds: its choices' words (a label, and what it costs and gives), or what came of one. */
 export type EventNeeds = {
-  readonly host: boolean;
   /** Each choice drawn: its label, and its line of what it costs and gives (null for Walk on). */
   readonly choices: readonly { readonly label: string; readonly line: string | null }[];
   /** A choice taken: the page says what came of it, and Go on. */
@@ -528,9 +537,7 @@ export function phoneEventLayout(size: Size, need: EventNeeds): Page & { readonl
   const right: Rect = { x: c.x + leftW + GAP, y: c.y, w: c.w - leftW - GAP, h: c.h };
   const ways = wayParts(right, Array.from({ length: need.leftover }, (_, i) => `leftover ${i + 1}`));
   const parts: Part[] = [...ways.parts];
-  const hostW = need.host ? TAP + GAP : 0;
-  if (need.host) parts.push(part("host", "explain", { x: c.x, y: c.y, w: TAP, h: TAP }));
-  parts.push(part("heading", "words", { x: c.x + hostW, y: c.y, w: leftW - hostW, h: TAP }, { px: 18 }));
+  parts.push(part("heading", "words", { x: c.x, y: c.y, w: leftW, h: TAP }, { px: 18 }));
   const pic: Rect = { x: c.x, y: c.y + TAP + GAP, w: leftW, h: Math.round(leftW / 2) };
   parts.push(part("picture", "picture", pic));
   const textTop = pic.y + pic.h + GAP;
@@ -681,7 +688,7 @@ export function phoneTraderLayout(size: Size, need: TraderNeeds): Page & { reado
 
 /**
  * A night's list on a phone (2026-12-22; views.tsx `PhoneRest`): what to do and Back across the top, and under
- * them Keld's cards in one row, each at the read face or as tall as the room lets it be over the tag that counts it
+ * them the cards to raise in one row, each at the read face or as tall as the room lets it be over the tag that counts it
  * (`ALIKE_H`), scrolling where they are wider. A card picked takes the row's place: as it is, its raise with `picked`'s room
  * round it as a button, and what it will read beside them.
  */

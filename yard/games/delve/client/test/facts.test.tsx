@@ -368,13 +368,12 @@ describe("the screen list's frames", () => {
     }
   });
 
-  it("open a pool piece's fight on its opening line", () => {
+  it("open a pool piece's fight with nothing said over it", () => {
     const s = stateOf(FRAME.piece);
-    expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE.case);
+    expect(s.inner.screen.screen === "encounter" && s.inner.screen.enc.caseId).toBe(PIECE);
     const o = obsOf(FRAME.piece).inner.screen;
-    expect(o.view === "encounter" && o.case.id).toBe(PIECE.case);
-    // The line said over the stage as the fight opens (core StageView.line, rule 175), the pack's own (A4).
-    expect(o.view === "encounter" && o.stage.line).toMatchObject({ says: PIECE.says, narrated: true });
+    expect(o.view === "encounter" && o.case.id).toBe(PIECE);
+    expect(o.view === "encounter" && o.stage.line).toBeNull();
   });
 
   it("end a whole run won: its summary, then the credits", () => {

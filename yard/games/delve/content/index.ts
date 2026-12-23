@@ -189,8 +189,8 @@ const content: Content = {
   relics: indexById(KEEPSAKES),
   enemies: indexById(ENEMIES),
   cases: indexById(CASES),
-  // A4 (2026-12-18): the bystanders act one stages, each in a fight's picture and never in the fight.
-  people: indexById(ACT_ONE.people),
+  // Nobody stands by in a fight: every figure in its picture is in it.
+  people: {},
   leads: indexById(LEADS),
   flags: indexById(KIT_FLAGS),
   acts: [ACTS[0], { ...ACTS[1], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[2] } }, { ...ACTS[2], healAfterCase: { regular: REGULAR_HEALS, hard: HARD_HEALS[3] } }],

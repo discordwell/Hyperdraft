@@ -253,14 +253,12 @@ export function gotAt(here: EventHere): readonly Change[] {
   return c === undefined ? [] : (betOf(c)?.[m!.fell ?? 0]?.gets ?? givesOf(c));
 }
 
-/** What was said as the choice taken at an event fell: its own words, or the gamble's way's; null before one is taken. */
+/** What was said as a gamble taken at an event fell; null before one is taken, and for one whose page shows what it gave. */
 export function saidAt(here: EventHere): string | null {
   const m = here.met;
   if (m === null || m.choice === undefined) return null;
   const c = here.def.choices[m.choice];
-  if (c === undefined) return null;
-  const bet = betOf(c);
-  return bet === null ? (c.says ?? null) : (bet[m.fell ?? 0]?.says ?? null);
+  return c === undefined ? null : (betOf(c)?.[m.fell ?? 0]?.says ?? null);
 }
 
 /**

@@ -493,7 +493,7 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
     }
   });
 
-  it("draws an event's page laid out for a phone: its keeper, name and picture, each choice a finger tall with its price at rest", () => {
+  it("draws an event's page laid out for a phone: its name and picture, each choice a finger tall with its price at rest", () => {
     const s = frame(FRAME.bench);
     const ev = client.engine.observe(s).event;
     if (ev === undefined || ev.chose !== null) throw new Error("the bench's frame stands at no event waiting on its choice");
@@ -510,22 +510,18 @@ describe("the lane's new parts on a phone (delve-merge)", () => {
         // A choice that cannot be taken says why on its face: a phone has no hover for the reason.
         if (c.short !== null) expect(markup, c.label).toContain(html(c.short));
       }
-      if (ev.host !== null) {
-        const host = tagsWith(markup, { "data-host": ev.host });
-        expect(host.length, at(size)).toBe(1);
-        expect(Math.min(boxOf(host[0]!).w, boxOf(host[0]!).h), at(size)).toBeGreaterThanOrEqual(TAP);
-      }
     }
   });
 
   it("says what came of an event's choice on a phone, and Go on a finger's size", () => {
     const after = frame(FRAME.cache);
     const done = client.engine.observe(after).event;
-    if (done === undefined || done.chose === null || done.said === null) throw new Error("the cache's frame took no choice");
+    if (done === undefined || done.chose === null) throw new Error("the cache's frame took no choice");
     for (const size of TWO) {
       const { markup } = onPhone(after, size);
-      expect(textOf(markup), at(size)).toContain(html(done.said));
-      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(1);
+      if (done.said !== null) expect(textOf(markup), at(size)).toContain(html(done.said));
+      expect(tagsWith(markup, { "data-event-said": null }).length, at(size)).toBe(done.said === null ? 0 : 1);
+      if (done.said === null) expect(tagsWith(markup, { "data-gave": null }).length, at(size)).toBe(1);
       const go = tagsWith(markup, { "data-move-on": "leave" });
       expect(go.length, at(size)).toBeGreaterThan(0);
       for (const t of go) expect(boxOf(t).h, `${at(size)} ${t}`).toBeGreaterThanOrEqual(TAP);
