@@ -215,9 +215,8 @@ describe("the lines said over a fight", () => {
     expect(beats[1]![0]!.text.startsWith(CARRIED)).toBe(true);
   });
   // A4 r3 (the act-three author, 2026-12-21): the front gate's lines follow its chain (mechanics/cage/gate.ts), not the
-  // fight's turn: the Doorman's line as he lets himself out (LN696), Ruth's at the room's open door, and the script's
-  // lines by its own turn (LN699), the terminal's spinner verb among them.
-  it("say the front gate's lines by its chain's stage and the script's turn", () => {
+  // fight's turn: the Doorman's line as he lets himself out (LN696), and Ruth's at the room's open door.
+  it("say the front gate's lines by its chain's stage", () => {
     const o = opening();
     if (o.screen.view !== "encounter") throw new Error("not a fight");
     const gate = (stage: string, turn: number): BeastObs => {
@@ -232,9 +231,8 @@ describe("the lines said over a fight", () => {
     expect(text(gate("two", 1))).toBe("I am the key and guardian of the gate. Past, present, future, all are one in me.");
     expect(text(gate("two", 2))).toBe("");
     expect(text(gate("door", 1))).toBe(boss.lines![5]!.text);
-    expect(text(gate("script", 1))).toBe(["claude --dangerously-skip-permissions", "/fast", "/ultracode"].join(" "));
-    expect(text(gate("script", 3))).toContain("Cogitating…");
-    expect(captions(at(gate("script", 3), 1)).length).toBeLessThanOrEqual(CAPTION_LINES);
+    // The script's own lines come from who says them (script.test.tsx).
+    expect(text(gate("script", 1))).toBe("");
     expect(captions(at(gate("one", 0), 1))).toEqual([]);
   });
 

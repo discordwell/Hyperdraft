@@ -211,10 +211,13 @@ const tried = (ms: number, w: number): string => {
   return `translateX(${0.012 * w * by}px) rotate(${0.5 * by}deg)`;
 };
 const TRIED_MS = KEYS_AT.at(-1)! + 400;
+/** The key goes into the lock till it is first heard there, and turns over as it is heard again. */
+const keyAt = (ms: number) => ({ into: ease(ms, KEYS_AT[0] - 200, KEYS_AT[0]), turned: ease(ms, KEYS_AT[1], KEYS_AT[1] + 170) });
 
 /** The cage as a door slams that leaves it standing there: the one that wins the fight, or the Doorman's own, with his `keys` heard in it. `big` as `slamOf`. */
 export function Slammed(props: { readonly size: Size; readonly big: number; readonly keys: boolean; readonly children: ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
+  const key = useRef<HTMLDivElement>(null);
   const store = useStore();
   const moves = useMoves();
   const pace = usePace();
@@ -222,11 +225,12 @@ export function Slammed(props: { readonly size: Size; readonly big: number; read
     if (!moves) return;
     return run(store.clock, (now) => {
       const ms = now / pace;
+      if (key.current !== null) key.current.innerHTML = look.hisKey(props.size, keyAt(ms));
       if (el.current !== null) el.current.style.transform = props.keys && ms > KEYS_AT[0] ? tried(ms, props.size.w) : knocked(now, props.big, props.size.w, props.size.h);
       return props.keys ? ms < TRIED_MS : now < SHAKES.ms;
     });
   }, [store, moves]);
-  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}</div>;
+  return <div ref={el} style={{ position: "absolute", inset: 0, transformOrigin: "50% 100%" }}>{props.children}{props.keys && <div ref={key} data-his-key="" style={{ position: "absolute", inset: 0, lineHeight: 0 }} />}</div>;
 }
 
 /**

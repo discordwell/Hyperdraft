@@ -1501,6 +1501,27 @@ const openCage = (size: Size, bent: CageBent = { bow: 0, gate: 1 }): string => {
   return svg(size, `<g data-cage="open">${bars + top + base + gate + string + tag}</g>`, `0 0 ${n(w)} ${n(h)}`, "none", bent.bow !== 0);
 };
 
+/**
+ * The Doorman's own key in the lock of the cell he was shut in, from inside, in his white glove, over the cell (`cell`):
+ * `into` the lock, 0 to 1, and `turned` in it.
+ */
+const hisKey = (size: Size, o: { readonly into: number; readonly turned: number }): string => {
+  const { w, h } = size;
+  if (o.into <= 0) return "";
+  const u = Math.min(w, h * 0.8), lw = Math.max(1.5, u * 0.014);
+  const [x, y] = [w * 0.9 - 0.24 * u * (1 - o.into), h * 0.56];
+  const at = (dx: number, dy: number): readonly [number, number] => [x + dx * u, y + dy * u];
+  const lock = inked(box(w * 0.9 - 0.075 * u, y - 0.085 * u, 0.15 * u, 0.17 * u), PALETTE.steelDark, lw);
+  const round = (dx: number, dy: number, r: number): string => { const [a, b] = at(dx, dy); return `M${n(a - r * u)} ${n(b)}a${n(r * u)} ${n(r * u)} 0 1 0 ${n(2 * r * u)} 0a${n(r * u)} ${n(r * u)} 0 1 0 ${n(-2 * r * u)} 0Z`; };
+  // It turns over in the lock: its teeth, down, come up.
+  const side = Math.cos(Math.PI * o.turned);
+  const teeth = [-0.075, -0.03].map((dx) => inked(poly([at(dx, 0), at(dx + 0.03, 0), at(dx + 0.03, 0.075 * side), at(dx, 0.075 * side)]), PALETTE.lemon, lw)).join("");
+  const shaft = inked(box(at(-0.26, -0.016)[0], at(0, -0.016)[1], 0.27 * u, 0.032 * u), PALETTE.lemon, lw);
+  const bow = inked(`${round(-0.33, 0, 0.085)}${round(-0.33, 0, 0.042)}`, PALETTE.lemon, lw).replace("<path ", '<path fill-rule="evenodd" ');
+  const glove = [[-0.47, 0.02, 0.085], [-0.4, -0.035, 0.034], [-0.385, 0.012, 0.034], [-0.4, 0.056, 0.032]].map(([dx, dy, r]) => inked(round(dx!, dy! * (0.6 + 0.4 * side), r!), PALETTE.paper, lw)).join("");
+  return svg(size, lock + teeth + shaft + bow + glove, `0 0 ${n(w)} ${n(h)}`, "none");
+};
+
 /** The star that goes off behind what a full cage pays (pay.tsx `CountPay`): his pink, in the one ink line. */
 const star: Drawn = (size) => {
   const r = Math.min(size.w, size.h) / 2;
@@ -1719,6 +1740,7 @@ export const look: Look = {
     return plate === undefined || FINALS[plate.replaceAll("/", ".")] === undefined ? ART.hall : plate;
   },
   cage: openCage,
+  hisKey,
   gate,
   star,
   cell,

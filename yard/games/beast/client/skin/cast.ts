@@ -18,7 +18,7 @@ import { actGoes, buildHero, type Hero } from './hero.ts';
 import type { Room } from './places.ts';
 import type { Act, Told } from '../../../../packages/shell/src/stage/director.ts';
 import type { Stance } from './foe-acts.ts';
-import { BURSTS, FLEES, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
+import { BURSTS, FLEES, farBack, foeActOf, isShut, middleOf, standing, unstanced } from './foe-acts.ts';
 import { BODIES, SETTLES, bodyKind, flinchOf } from './foe-bodies.ts';
 import { both } from './foe-pose.ts';
 
@@ -570,6 +570,7 @@ export function makeCast(key: string, close = false): Figure {
     body.rotation.set(.1 * leant, facing * (turn + .04 * sin(idle * 1.7)), facing * (.15 * hit - .08 * leant));
     for (const motion of motions) motion(idle, leant, hit);
     if (hero !== null) return hero.act(time, act, room);
+    for (const [so, way] of ways) root.position.z -= farBack(so) * into(way, time);
     if (pose !== null) {
       // The shell finds the root as it was built every frame, and brings it home from wherever this leaves it.
       const [across, up] = middleOf(pose);

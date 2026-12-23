@@ -23,6 +23,7 @@ import type { DareEvent } from "../mechanics/dare/index.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { CageEvent, SignKind } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import type { ScriptHeard } from "../client/shape.tsx";
 import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
 
@@ -49,6 +50,8 @@ export const SOUNDS = [
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
+  // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
+  "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter",
   // The interface
   "ui.full", "ui.dud", "ui.press", "ui.shut",
 ] as const;
@@ -211,6 +214,7 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   watched: "thing.prized", fell: "thing.prized",
   faced: "thing.lunge",
   entered: null,
+  // Each line of the script is heard as it is drawn (client/script-stage.tsx), and those the replay waits for on their beats (`lineSound`).
   script: null,
   derealized: null,
   // The Hard tuning (2026-12-22): the Doorman's door swinging back on him; the Fright it and a cell give him is heard as
@@ -221,6 +225,9 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   keyHung: "keys.clink",
   keyTurned: "keys.jingle",
 };
+
+/** What is heard of the last room's lines (client/script-stage.tsx). */
+export const SCRIPT_SOUND: Readonly<Record<ScriptHeard, BeastSound>> = { opens: "term.opens", shuts: "term.shuts", his: "line.his", hers: "line.hers", types: "term.types", keys: "term.keys", enter: "term.enter" };
 
 /**
  * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,

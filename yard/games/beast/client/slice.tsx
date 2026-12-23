@@ -31,10 +31,16 @@ const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost
  * lets out everything in the cage; a dare judged is told in order; a thing whose blow lands on him has struck. A door shut is the view's (`cagedOf`), and the newest
  * observation takes over on settle.
  */
-export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats">>): CageTold | null {
+export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
+  if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
+    const line = told?.script?.turn === e.n ? told.script.line + 1 : 0;
+    return { ...(told ?? { ran: [], burst: false }), script: { turn: e.n, line, at: d.at ?? 0 } };
+  }
+  // What shows nothing of its own is told with the line before it (stage/timeline.ts), and is not yet what follows it.
+  if (told?.script !== undefined && told.script.over !== true && (d.at ?? 0) > told.script.at) return toldAfter({ ...told, script: { ...told.script, over: true } }, d);
   if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
     const { strikes, ...was } = told;
     return { ...was, struck: [...(was.struck ?? []), strikes] };

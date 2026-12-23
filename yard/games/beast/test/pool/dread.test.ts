@@ -15,6 +15,7 @@ import { cage } from "../../mechanics/cage/index.ts";
 import type { KindKey } from "../../mechanics/cage/cards.ts";
 import { STARTER, kindId } from "../../mechanics/cage/cards.ts";
 import { DREAD_KINDS } from "../../mechanics/cage/pool/dread.ts";
+import { PLAIN } from "../../content/relics.ts";
 import type { CagePort, CageState, TrophyKey } from "../../mechanics/types.ts";
 import { key } from "../../mechanics/types.ts";
 import { trophyId } from "../../content/keys.ts";
@@ -432,12 +433,13 @@ describe("P-dread: its trophies", () => {
     expect(r.said("dread:bedtime")).toHaveLength(3);
   });
 
-  it("Glow Stick: a thing a burst lets out keeps half its stack and gains 3", () => {
+  it("Glow Stick: the first thing he aims at gains 3, and one a burst lets out keeps half its stack and gains 3", () => {
     const r = room(["glow_stick"], [{ nerve: 10, push: 6 }]);
     creep(r, 1, 5);
+    expect(creepOf(r.s, 1)).toBe(5 + PLAIN.glow_stick.creep);
     runIn(r, 1);
     endOfTurn(r.s, r.port, "press", r.ctx);
-    expect(creepOf(r.s, 1)).toBe(2 + DREAD_TROPHY.glow);
+    expect(creepOf(r.s, 1)).toBe(4 + DREAD_TROPHY.glow);
   });
 
   it("Night Light: Creeped Out that lands past a thing's nerve makes no panic", () => {
@@ -546,7 +548,7 @@ describe("P-dread: in a real fight", () => {
       toHand(es, one!);
       toHand(es, two!);
       dreadOf(c).creep[key(eyes)] = { "-": 3 };
-      c.spooked.push(eyes);
+      c.spooked = [eyes];
     });
     const mark = (now: typeof s) => (cage.observe!(read(now), cageIn(now) as never) as unknown as CageView).things[0]!.family.find((m) => m.id === "creeped")!;
     expect([mark(s).lands, mark(s).tip]).toEqual([6, expect.stringContaining("Your next card also gives it 6 Fright")]);

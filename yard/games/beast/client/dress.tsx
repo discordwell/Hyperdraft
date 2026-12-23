@@ -30,8 +30,6 @@ import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
 import { pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
-import { LAST_TURN, SCRIPT } from "../content/act3/script.ts";
-import type { ScriptLine } from "../content/act3/script.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
@@ -380,27 +378,13 @@ const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[
   return { one: [[...FIGHT_LINES.get(pieceCaseId({ key: "a3_gate" }))!], []], two: [...beats([l[3]]), []], door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
 })();
 
-/** Who says a script line, by its caption's name: Claude in the terminal, the screen, or the cast. */
-const scriptBy = (l: ScriptLine): string => (l.by === "terminal" ? "Claude" : l.by === "screen" ? "On the screen" : speakerName(l.by));
-
-/**
- * A script turn's captions (content/act3/script.ts `SCRIPT`): the turn's lines whole where they stand in CAPTION_LINES at
- * once, else the first line's first beat (every line is said whole in the log: words.ts `scriptSaid`).
- */
-function scriptCaptions(turn: number): readonly Said[] {
-  const lines = SCRIPT[Math.min(turn, LAST_TURN)] ?? [];
-  const whole = lines.flatMap((l) => captionsOf(scriptBy(l), l.text).map((p, i) => ({ by: i === 0 ? p.by : null, text: p.text })));
-  if (whole.length <= CAPTION_LINES) return whole;
-  const first = lines[0];
-  return first === undefined ? [] : (beatsOf(scriptBy(first), first.text)[0] ?? []);
-}
-
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {
   const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
   const g = cage?.gate;
   if (g === undefined || g.turn < 1) return g === undefined ? null : [];
-  if (g.stage === "script") return scriptCaptions(g.turn);
+  // The script's lines come from who says them (script-stage.tsx).
+  if (g.stage === "script") return [];
   const beats = GATE_BEATS[g.stage] ?? [];
   return beats.length === 0 ? [] : beats[Math.min(g.turn, beats.length) - 1]!;
 }

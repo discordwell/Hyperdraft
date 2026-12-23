@@ -47,6 +47,8 @@ import type { CountDef, EncSim, Json } from "../../../../../packages/core/src/in
 import { faceOf } from "../../../../../packages/core/src/index.ts";
 import type { CageState, CagePort, PoolCardEv, RuleCtx, ScalesCount, ThingView, TrophyKey } from "../../types.ts";
 import { CAGE, POOL_WORDS, key } from "../../types.ts";
+import { PLAIN } from "../../../content/relics.ts";
+import { plainSaid } from "../plain.ts";
 import { BAR, FOE_HP } from "../value.ts";
 import type { CardFight } from "../value.ts";
 import type { Said, Who } from "../words.ts";
@@ -156,6 +158,9 @@ function give(g: Giver, uid: number, n: number, src: string, by: "creeped" | "do
   // A trophy that changes a number names itself where it changes it (T5 r7, looker-screen S3).
   g.port.emit(`dread:${more > 0 && by === "creeped" ? "bedtime" : by}`, total(st), uid);
 }
+
+/** A trophy gives a thing n Creeped Out, no card's (cage/plain.ts). */
+export const giveCreeped = (g: Giver, uid: number, n: number, k: TrophyKey): void => give(g, uid, n, NONE, k === "glow_stick" ? "glow" : "creeped");
 
 /**
  * The cage's `frightened` point for Fright Creeped Out landed, as for any Fright (On Camera hears it); `over` what of it the
@@ -767,27 +772,27 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: () => FOE_HP * T.doll * FIGHT.turns * FIGHT.loose,
   },
   bedtime: {
-    text: () => `Each time you give a thing Creeped Out, it gets ${T.bedtime} more.`,
+    text: () => `The thing with the most nerve starts each fight Creeped Out ${PLAIN.bedtime.creep + T.bedtime}. Creeped Out you give is ${T.bedtime} more.`,
     worth: () => FOE_HP * T.bedtime * FIGHT.ticks * FIGHT.gives * FIGHT.loose * FIGHT.makers,
   },
   glow_stick: {
-    text: () => `Each thing a burst lets out gains Creeped Out ${T.glow}.`,
+    text: () => `The first thing you aim at each fight gains Creeped Out ${PLAIN.glow_stick.creep}, and so does each a burst lets out.`,
     worth: () => FOE_HP * T.glow * FIGHT.ticks * FIGHT.bursts * FIGHT.loose,
   },
   // The panic a landing past a nerve puts on a thing, each point of which pushes the bars once it is in.
   night_light: {
-    text: () => "Creeped Out that lands past a thing's nerve makes no panic.",
+    text: () => `${plainSaid("night_light")} Creeped Out past a thing's nerve makes no panic.`,
     worth: () => BAR * FIGHT.stack * FIGHT.turns * FIGHT.past * FIGHT.makers,
   },
   // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
   blackout: {
-    text: () => "Creeped Out lands once more each turn for each Spooked on the thing.",
+    text: () => `${plainSaid("blackout")} Creeped Out lands once more each turn for each Spooked on the thing.`,
     worth: () => FOE_HP * FIGHT.stack * FIGHT.turns * FIGHT.makers * FIGHT.makers,
   },
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
   // price: a Creeped Out thing in the cage half the turns pushes more.
   found_footage: {
-    text: () => `Creeped Out past a nerve lands on the loose thing nearest its own. Price: Creeped Out things push ${T.footagePush} more.`,
+    text: () => `${plainSaid("found_footage")} Creeped Out past a nerve lands on the loose thing nearest its own. Price: Creeped Out things push ${T.footagePush} more.`,
     worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
   },
 };
