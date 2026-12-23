@@ -176,11 +176,12 @@ test('at the last of her hull there is a way back that costs something: a ship b
   const y = { ...to(R, 'yard', 2), hull: 2, steel: 2 * YARD.plates.price }, twice = press(R, y, 'plates:more', 'plates:more'), t = R.see(twice).then; assert.deepEqual([t.hull, t.steel], [2 + 2 * YARD.plates.hull, 0]); assert.deepEqual(has(R, twice, 'plates:'), ['plates:less'])
   for (let seed = 1; seed < 60; seed++) { const q = to(R, 'quiet', seed), other = has(R, q, 'next:')[0]; if (!other || q.hull < q.of) continue; assert.deepEqual(has(R, press(R, q, other), 'mend'), []); return }
 })
-test('what lies in a wreck stands on the map, it costs hull to take it and nothing to leave it, and a part she has by then is steel', () => {
+test('what lies in a wreck stands on the map, it costs hull to take it and nothing to leave it, and a part she has by then is never offered: a card lies there', () => {
   for (let seed = 1; seed < 30; seed++) for (const q of R.start(seed, 'hard').chart.rows.flat()) if (q.kind === 'wreck') assert.ok(R.isCard(q.card) || R.PARTS[q.part])
   const s = { ...to(R, 'wreck'), hull: 5 }, [price] = WRECK.looks, on = R.stopAt(s), [found] = s.here.finds; assert.deepEqual([found.part, found.card], [on.part, on.card])
   const keep = R.see(press(R, s, 'keep:0')).then, leave = R.see(press(R, s, 'leave:0')).then; assert.deepEqual([keep.hull, leave.hull], [5 - price, 5]); assert.deepEqual(has(R, { ...s, hull: price }, 'keep:0'), []); assert.deepEqual(has(R, { ...s, hull: price }, 'leave:0'), ['leave:0'])
-  const [part] = Object.keys(R.PARTS); assert.deepEqual([R.lies({ ...s, parts: [] }, { part }), R.lies({ ...s, parts: [part] }, { part })], [{ part }, { steel: WRECK.steel }])
+  const [part] = Object.keys(R.PARTS); assert.deepEqual([R.lies({ ...s, parts: [] }, { part }), R.lies({ ...s, parts: [part] }, { part })], [{ part }, { steel: WRECK.steel }], 'a map of before 23 December has no card beside it')
+  let n = 0; for (let seed = 1; seed < 30; seed++) { const t = R.start(seed, 'hard'); for (const q of t.chart.rows.flat()) if (q.part) { n++; const has = { ...t, parts: [q.part] }; assert.deepEqual(R.lies(t, q), { part: q.part }); assert.ok(R.isCard(R.lies(has, q).card)) } } assert.ok(n > 3)
 })
 test('a wreck: a look further in is paid with hull at once, and never with the last of it', () => {
   const s = { ...to(R, 'wreck'), hull: WRECK.looks[1] + 1 }, t = press(R, s, 'further'); assert.equal(t.hull, s.hull); const u = press(R, t, 'look'); assert.equal(u.hull, 1); assert.equal(u.here.shown, 2); assert.deepEqual(has(R, { ...s, hull: WRECK.looks[1] }, 'further'), [])

@@ -88,10 +88,10 @@ export function road(toy) {
   }
   /** The chart of her act is laid out, and what lies in its wrecks is known from here on. */
   function lays(s) {
-    s.chart ??= charted(s); const had = []; s.chart = { ...s.chart, rows: s.chart.rows.map((row, r) => row.map((q, l) => { if (q.kind !== 'wreck' || r + 1 <= s.at || q.part || q.card) return q; const lies = sunk(s, dice(s.seed, 'wreck', s.act, r, l), had); had.push(lies); return { ...q, ...lies } })) }
+    s.chart ??= charted(s); const had = []; s.chart = { ...s.chart, rows: s.chart.rows.map((row, r) => row.map((q, l) => { if (q.kind !== 'wreck' || r + 1 <= s.at || q.part || q.card) return q; const lies = sunk(s, dice(s.seed, 'wreck', s.act, r, l), had), card = lies.part && draw(s, dice(s.seed, 'wreck', s.act, r, l, 'card'), every, WRECK.card, { had: had.map((h) => h.card).filter(Boolean), refits: WRECK.refitted }); had.push(lies); return { ...q, ...lies, ...(card && { instead: card }) } })) }
   }
-  /** What lies in this wreck for her as she is: a part she has by now is only steel to her. */
-  const lies = (s, { part, card, steel }) => (part && !s.parts.includes(part) ? { part } : card ? { card } : { steel: steel ?? WRECK.steel })
+  /** What lies in this wreck for her as she is. A part she has by now is never offered (the lead, 2026-12-23): a card lies there `instead`, and on a map that was laid out before that day steel. */
+  const lies = (s, { part, instead, card = instead, steel }) => (part && !s.parts.includes(part) ? { part } : card ? { card } : { steel: steel ?? WRECK.steel })
   /** Which signal stands where. There are fewer of them than marks, so the same one stands twice, but as seldom as can be on one way or abreast. */
   function spread(c, die, kind, who) {
     const at = c.rows.flatMap((row, r) => row.map((q, l) => (q.kind === kind ? `${r}.${l}` : null)).filter(Boolean)), abreast = c.rows.map((_, r) => at.map((k, i) => (k.startsWith(`${r}.`) ? i : -1)).filter((i) => i >= 0)), together = new Map() // those that lie on one way or abreast, and how often: many ways pass the same ones
@@ -305,7 +305,7 @@ export function road(toy) {
       if (s.v === 8) { const { one } = s.here ?? {}; s = { ...s, v: VERSION, ...(one ? { here: { ...s.here, one: { parts: one.part ? [one.part] : [], crew: one.crew } }, want: { ...s.want, ...(s.want.one === 'part' ? { one: 'part:0' } : {}) } } : {}) } } // and one part, his own, at an end too
       if (s.fight && toy.whole(s.fight) !== s.fight) s = { ...s, fight: toy.whole(s.fight) }
       const rows = s.chart.rows.flat(), h = s.here ?? {}, f = s.fight ?? {}, ids = (...list) => list.flat().filter(Boolean).map((q) => q.id ?? q)
-      if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, s.left.filter((id) => !PARTS[id]), h.offer ?? [], h.goods ?? [], h.card, (h.finds ?? []).map((q) => q.card), rows.map((q) => q.card), [f, f.him ?? {}].flatMap((q) => [q.hand ?? [], q.deck ?? [], q.pile ?? []]).flat()).every((id) => toy.NAMES[id])) return null
+      if (s.v !== VERSION || !ids(s.deck, s.wrecked, s.taken, s.left.filter((id) => !PARTS[id]), h.offer ?? [], h.goods ?? [], h.card, (h.finds ?? []).map((q) => q.card), rows.flatMap((q) => [q.card, q.instead]), [f, f.him ?? {}].flatMap((q) => [q.hand ?? [], q.deck ?? [], q.pile ?? []]).flat()).every((id) => toy.NAMES[id])) return null
       if (!ids(s.parts, f.him?.parts ?? [], h.part, h.one?.parts ?? [], h.stock ?? [], (h.finds ?? []).map((q) => q.part), rows.map((q) => q.part)).every((id) => PARTS[id]) || !ids(rows.map((q) => q.id), s.chart.end, s.fighting).every(lineup) || !ids(rows.map((q) => q.signal), h.signal).every((id) => SIGNALS[id])) return null
       if (s.fight) toy.see(s.fight); see(s); return s.end || legal(s).length ? s : null
     } catch { return null }

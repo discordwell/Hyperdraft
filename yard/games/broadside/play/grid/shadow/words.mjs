@@ -8,6 +8,8 @@ const toneOf = (K) => (K.order ? INK.order : !K.ship ? INK.ordnance : K.fly ? IN
 const foe = (id, more = {}) => { const { name, who, text, piece, falls, acts } = given.foes[id]; return { name, who, text, piece, falls, acts, ...more } }
 
 export const NOTES = given.notes
+/** Her six bays, by their number. */
+export const BAYS = ['port bow', 'port middle', 'port stern', 'starboard bow', 'starboard middle', 'starboard stern']
 /** { id: its upgrade } */
 export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
@@ -19,7 +21,10 @@ const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
 export const WORDS = {
   title: given.title, when: ['This turn', 'Next turn', 'The turn after'], hull: 'hull', hullOne: 'hull', first: given.first, offer: given.offer, turn: given.turn, match: given.match.map((l) => l.replace('{ram}', RULES.ram).replaceAll('{cost}', RULES.ramCost)), // match: what is new against a captain
   decks: Object.fromEntries(given.decks.map((d) => [d.id, d.name])), about: Object.fromEntries(given.decks.map((d) => [d.id, d.text])),
-  cards, parts: given.parts, ground: given.ground, // ground: of each act, in a sentence
+  cards, parts: given.parts,
+  /** A part where it hangs: what works on its own bay says which one that is. (The lead, 2026-12-23.) */
+  hung(id, bay) { const w = this.parts[id], at = (t) => t?.replace('the bay it hangs at', `her ${BAYS[bay]} bay`); return w && { ...w, text: at(w.text), brief: at(w.brief) } },
+  ground: given.ground, // ground: of each act, in a sentence
   /** How a match ends that nobody wins outright, said where it is seen: v is what `see` gives. of: the last turn. half: with so much hull left he is beaten. here: said at the wall in his hull behind which nothing need be taken, and in the last three turns it stands there by itself (now). gone: what End turn says on the last turn.
    *  soon: what End turn says in the two before it, the turn as it would leave him: 'away in 3', 'beaten in 3' (the lead's words, 2026-12-23). A short fight has a last turn too, and no wall. One who stays has none of it: null. */
   half: (hull) => Math.floor(hull / 2), here: (turn) => `At this line when turn ${turn} ends, he is beaten.`, // (the lead's words, 2026-12-23, letter 42: "Down to here by turn 12 and he is beaten" was not true in turn 10)
