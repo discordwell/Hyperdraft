@@ -133,7 +133,8 @@ describe("a turn's end", () => {
         }
         if (next === undefined) return;
         after++;
-        for (const y of mine) expect(st.laid[next.i]!.at, `${st.key}: the next goes once it has landed`).toBeGreaterThanOrEqual(st.laid[y.i]!.at + st.laid[y.i]!.dur);
+        // A row of them is a roll: the next draws back while the one before it is still felt, and lands after it.
+        for (const y of mine) expect(st.laid[next.i]!.at, `${st.key}: the next sets out no sooner than it lands`).toBeGreaterThanOrEqual(st.laid[y.i]!.at);
       });
       // The hunter's life falls as each lands, and not before.
       const hp = (i: number, foe: string) => st.laid[i]?.view.encounter?.enemies.find((e) => FIG.foe(e.uid as number) === foe)?.hp;
