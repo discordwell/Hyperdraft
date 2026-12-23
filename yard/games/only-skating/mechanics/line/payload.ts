@@ -61,9 +61,20 @@ export function landable(es: EncSim, s: LineState): readonly EnemyUid[] {
 /** The thing in the row she may land on now, or null: none while a foe has her Grabbed, who is all she can land on. */
 export const landsOnThing = (es: EncSim, s: LineState): NonNullable<SpotRow["target"]> | null => (grabber(es, s) === null ? targetNow(es, s) : null);
 
-/** Why she may not ride now (whistled, with a card in the line), or null. With an empty line she can always stay on. */
+/**
+ * Whether all that lies in the line is what stayed there as she last landed: it does not land by itself, and waits for a
+ * card of hers. A line can stay for as long as she likes; what comes in after a landing falls to what she does then, and
+ * not to what is left standing. The owner, 2026-12-23: "So help figure out how to keep the fun but give it some challenge".
+ */
+export const onlyStayed = (s: LineState): boolean => holdsCard(s) && s.cards.every((c) => c.kept === true);
+/** Why such a line does not land yet. */
+export const PLAY_FIRST = "Play a card first.";
+/** Why the line does not land now, whoever she would land it on, or null. */
+export const landRefusal = (es: EncSim, s: LineState): string | null => (!holdsCard(s) ? "Your line is empty: there is nothing to land. Ride on to stay on." : mustRide(es, s) ? RIDE_FIRST : onlyStayed(s) ? PLAY_FIRST : null);
+
+/** Why she may not ride now (whistled, with a card in the line), or null. With an empty line, or one that only stayed, she can always stay on. */
 export function rideRefusal(es: EncSim, s: LineState): string | null {
-  if (!holdsCard(s)) return null;
+  if (!holdsCard(s) || onlyStayed(s)) return null;
   if (s.whistled) return "You are Whistled: you cannot ride on this turn.";
   return null;
 }
@@ -99,7 +110,7 @@ export function skateFor(es: EncSim, s: LineState): EnemyUid | null {
 function menuOf(es: EncSim): readonly string[] {
   const s = lineOfFight(es);
   if (s === null) return [payloadText({ t: "ride" })];
-  const lands = holdsCard(s) && !mustRide(es, s);
+  const lands = landRefusal(es, s) === null;
   const out = lands ? landable(es, s).map((foe) => payloadText({ t: "land", foe })) : [];
   if (lands && landsOnThing(es, s) !== null) out.push(payloadText({ t: "thing" }));
   if (rideRefusal(es, s) === null) out.push(payloadText({ t: "ride" }));
@@ -120,16 +131,16 @@ function problemOf(es: EncSim, payload: string): string | null {
     case "ride":
       return rideRefusal(es, s);
     case "thing": {
-      if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
-      if (targetNow(es, s) === null) return "There is nothing here to land on but them.";
-      if (mustRide(es, s)) return RIDE_FIRST;
+      if (holdsCard(s) && targetNow(es, s) === null) return "There is nothing here to land on but them.";
+      const refused = landRefusal(es, s);
+      if (refused !== null) return refused;
       const g = grabber(es, s);
       return g === null ? null : `${foeLabel(es, g)} has you Grabbed: you can land only on ${foeLabel(es, g)}.`;
     }
     case "land": {
-      if (!holdsCard(s)) return "Your line is empty: there is nothing to land. Ride on to stay on.";
-      if (!standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
-      if (mustRide(es, s)) return RIDE_FIRST;
+      if (holdsCard(s) && !standing(es, p.foe)) return `No foe ${p.foe} stands to land on.`;
+      const refused = landRefusal(es, s);
+      if (refused !== null) return refused;
       if (isRising(es, s, p.foe)) return `${foeLabel(es, p.foe)} is getting up: you can land on it from your next turn.`;
       if (spotOut(es, s, p.foe)) return spotOutSays(es, s, p.foe) ?? `${foeLabel(es, p.foe)} is roped off this turn.`;
       if (spotBehind(es, s, p.foe)) return `They stand before ${foeLabel(es, p.foe)}: land on one of them, and it goes on through.`;
