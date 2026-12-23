@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Game } from "../../../packages/core/src/index.ts";
+import { mostHit } from "../mechanics/debt/bailiff.ts";
 import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
 import { MANNER } from "../mechanics/debt/manner.ts";
 import { debtPrice, priceWords } from "../mechanics/debt/price.ts";
@@ -32,7 +33,12 @@ describe("a god's offer", () => {
     for (const god of KINDS)
       for (const held of [0, 2, 4, 6, 7]) {
         const price = [1, 2, 3, 4].map((act) => debtPrice(game, god, act, held, []).bailiff);
-        for (const of of ["hp", "hit"] as const) expect(price.map((p) => p[of]), `${god}, ${held} held`).toEqual(price.map((p) => p[of]).toSorted((a, b) => a - b).filter((n, i, all) => n !== all[i - 1]));
+        const more = (of: "hp" | "hit", act: number): boolean => price[act]![of] > price[act - 1]![of];
+        for (const act of [1, 2, 3]) {
+          expect(more("hp", act), `health, ${god}, ${held} held, act ${act + 1}`).toBe(true);
+          // His blow has a top (2026-12-23): with many blessings held he begins at it in two acts running.
+          expect(more("hit", act) || price[act]!.hit === mostHit(game, act + 1, god), `his hit, ${god}, ${held} held, act ${act + 1}`).toBe(true);
+        }
       }
   });
 

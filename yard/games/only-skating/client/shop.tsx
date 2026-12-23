@@ -195,7 +195,7 @@ export function TakeOutTile(props: { readonly takeOut: ShopRead["takeOut"]; read
  * The shop's page, and over it the deck a card is taken out of or the thing looked at closer: `page` draws the shelf with
  * what opens the deck and what brings a thing up. While either is open the page under it is out of reach.
  */
-export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Size; readonly top: number; readonly page: (open: () => void, look: (name: string) => void) => ReactNode }) {
+export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Size; /** The kerb's height, under it. */ readonly foot: number; readonly page: (open: () => void, look: (name: string) => void) => ReactNode }) {
   const [open, setOpen] = useState(false);
   const back = useCallback(() => setOpen(false), []);
   const t = props.shop.takeOut;
@@ -205,7 +205,8 @@ export function ShopWithDeck(props: { readonly shop: ShopRead; readonly room: Si
       <div inert={deckOpen} style={{ display: "contents" }}>
         <WithCloser room={props.room} zone={ZONE.shop} find={(name) => shelfCloser(props.shop, name)} page={(look) => props.page(() => setOpen(true), look)} />
       </div>
-      {deckOpen && <TakeOut top={props.top} zone={ZONE.remove} cards={t.deck.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), key: c.key }))} words={{ ask: "Which one goes?", gone: "It's gone for good.", take: "Take it out" }} price={<Coin n={t.price} />} onBack={back} />}
+      {/* The shell's sheet stands from `top` to its box's foot: its box is lifted by the kerb, so that it ends there. */}
+      {deckOpen && <div style={{ position: "absolute", left: 0, right: 0, top: -props.foot, height: props.room.h, zIndex: 3 }}><TakeOut top={props.foot} zone={ZONE.remove} cards={t.deck.map((c) => ({ uid: c.face.uid, face: faceOf(c.face, c.face.uid), key: c.key }))} words={{ ask: "Which one goes?", gone: "It's gone for good.", take: "Take it out" }} price={<Coin n={t.price} />} onBack={back} /></div>}
     </>
   );
 }

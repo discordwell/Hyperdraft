@@ -30,7 +30,12 @@ export const DEBT_TUNING: DebtTuning = {
   // Every act's weigh more than the last's. Act 4's were lighter than Act 3's, so the last two gifts were the cheapest of
   // all (2026-12-23, a fresh player), and a man of 600 health could be taken on beside Act 3's boss. Four of them stand at
   // the park, and a deck with eight gifts lands the Receiver's health in one or two landings: nobody was lost to them there.
-  bailiff: { hp: [20, 180, 400, 600], hit: [2, 12, 25, 30], perBlessing: 1, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
+  // `perBlessing` and `most`: as hard again for each blessing, a man who comes for the sixth opened with 150 on turn 2 of a
+  // fight in Act 3, the Carver's with 225, and doubled from there. One blow of his ended 8 of 26 lost runs of a person's
+  // habits on Hard, five of them from 55 to 72 health, 7 of 20 before that, and 4 of the strongest's first 10 (`players`,
+  // 2026-12-23); every room that lasts longer made him worse. So he is weak at first again, a quarter more for each, doubles
+  // as he did, and stops where one blow of his can't take all the health she can have.
+  bailiff: { hp: [20, 180, 400, 600], hit: [2, 12, 25, 30], most: [40, 40, 60, 60], perBlessing: 1 / 4, times: 2, door: [1, 2, 3, 4], room: { hp: [20, 60, 160, 160], hit: [2, 6, 10, 6] } },
   // 2.8 (draft-1's sizes): the Carver's hit half again as hard; the Scab's rots half her Block; the Catch's takes 1 Grip.
   manners: { cut: 1.5, rot: 0.5, grip: 1 },
   // 2.10 (LN633): two rails' Bailiffs on Velvet's account, 20 health and a hit of 3 that doubles each turn they stand.

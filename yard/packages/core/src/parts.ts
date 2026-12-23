@@ -299,7 +299,7 @@ function partOf(at: PartsAt, said: Op): PartView | null {
     case "setFlag":
       return { part: "flag", flag: op.flag, meaning: es.game.content.flags[op.flag]?.meaning ?? op.flag };
     case "reward":
-      return { part: "reward", grant: op.grant, says: grantText(es.game.content, op.grant) };
+      return { part: "reward", grant: op.grant, says: grantText(es.game, op.grant) };
     case "changeIntent":
       return { part: "hesitate" };
     case "tip":

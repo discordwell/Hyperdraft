@@ -28,7 +28,7 @@ describe("who stands in the paintings", () => {
     expect(stands("cove")).toEqual([["asleep", "awake"], ["asleep", "awake"], ["asleep", "awake"]]);
     expect(new Set(stands("won").flat())).toEqual(new Set(["lifts"]));
     expect(new Set(stands("lost").flat())).toEqual(new Set(["fallen"]));
-    const dark = all.filter(({ id }) => !["cove", "shop", "sea", "wreck", "mark"].includes(id) && !/^(won|lost)/.test(id));
+    const dark = all.filter(({ id }) => !["cove", "shop", "trader", "traderLit", "traderFire", "sea", "wreck", "mark"].includes(id) && !/^(won|lost)/.test(id));
     expect(dark.length).toBeGreaterThan(15);
     expect(dark.filter(({ svg }) => !castIn(svg)?.figures.some((f) => f.who === "pip")).map(({ id }) => id)).toEqual([]);
   });

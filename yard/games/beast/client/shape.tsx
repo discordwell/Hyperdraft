@@ -321,8 +321,9 @@ export type WasCut = { readonly card: number; readonly n: number };
  * to its place or is set down in it (door.tsx; 2026-12-23). `marks`: SCP-3125 lands on his lens (on-lens.tsx). `chalks`, `lamps`:
  * after the run he chalks a cell's door as it lights up, and the lamps come on over the line (lights-up.tsx). `horn` and
  * `knocks`: on the title he sounds his horn, or knocks on the lens (cover.tsx).
+ * `betters`: the black bar comes off a card SCP-914 has made better (black-bar.tsx).
  */
-export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | ScriptHeard; readonly step?: number };
+export type Heard = { readonly n: number; readonly what: "lands" | "shivers" | "counts" | "goes" | "sits" | "marks" | "chalks" | "lamps" | "horn" | "knocks" | "rod" | "betters" | ScriptHeard; readonly step?: number };
 /** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
 export type ClosePart = "still" | "asks" | "finger" | "down";
 /** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
@@ -416,6 +417,8 @@ export type CageTold = {
   readonly hype?: number;
   /** What came out of SCP-914 as the turn ended (mechanics/cage/foes/scp_914.ts; 2026-12-22): the card it worked on, and what it did to it. */
   readonly made?: { readonly foe: number; readonly card: number; readonly kind: MadeSign };
+  /** The card that was made better as it was played (Same Again Porridge): its black bar comes off it where it lies (fight.tsx `OutCards`). */
+  readonly better?: number;
   /** The cards SCP-106 has taken since the step began (mechanics/cage/foes/scp_106.ts; 2026-12-23), and the things that have given back all they had. */
   readonly sunk?: readonly number[];
   readonly gaveBack?: readonly number[];
@@ -1054,9 +1057,10 @@ export type PastVideo = {
 /**
  * What this device keeps across runs (`Slice.device`, under `yard.<ns>.device`): its past videos, newest last, at most
  * `VIDEOS_KEPT`; and the Site's book (screens.json: "a page a thing, in the file's flat voice, for every kind this player
- * has caged"), every kind of thing shut in on this device, by content id, in the order first shut in.
+ * has caged"), every kind of thing shut in on this device, by content id, in the order first shut in; and the scenes
+ * between acts gone through here (seam.ts `between`), by id, absent for none.
  */
-export type History = { readonly videos: readonly PastVideo[]; readonly book: readonly string[] };
+export type History = { readonly videos: readonly PastVideo[]; readonly book: readonly string[]; readonly scenes?: readonly string[] };
 
 /** The past videos a device keeps: the oldest goes when a new one would pass this. */
 export const VIDEOS_KEPT = 12;
