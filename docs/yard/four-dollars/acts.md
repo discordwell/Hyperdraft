@@ -305,7 +305,7 @@ In `yard/`: `node tools/acts/table.ts ID` says what a card or keepsake does with
 | The Mayor's Rates in Print | a caller |  | 3 |  |  |  |  | 0.9 |  |  |  | once a case |
 | Index Box | uncommon |  |  | 0.9 |  |  |  | 0.9 | 0 (46) |  | 2 of 5 |  |
 | Roll of Nickels | common |  |  |  |  |  | 1.1 | 0.9 |  |  | 0 of 4 |  |
-| Matchbook | common |  |  |  |  |  | 1.1 | 0.8 | 0 (288) |  | 2 of 2 |  |
+| Matchbook | uncommon |  |  |  |  |  | 1.1 | 0.8 | 0 (288) |  | 2 of 2 |  |
 | A Careful Man | a caller |  | 3 |  |  |  |  | 0.8 | 0.6 (125) |  |  | 1 card a turn; once a case |
 | Gold Tooth | rare |  |  | 0.7 |  |  |  | 0.7 | 0.7 (23) |  | 0 of 1 |  |
 | Dime Novel | uncommon |  |  |  |  |  | 0.8 | 0.6 |  |  |  |  |
