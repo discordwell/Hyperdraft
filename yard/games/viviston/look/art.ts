@@ -13,5 +13,5 @@ export function layer(host: HTMLElement, first = false): readonly [HTMLCanvasEle
 }
 export const hash = (s: string): number => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 /** The line of her back on the page: how far down it is at this `x`, or null where she is not. She says so herself (her.ts). */
-export const herBack: { at(x: number): number | null; /** The line of her belly. */ belly(x: number): number | null; /** Nearer to her stern than this no arm leaves her: there are her engines. */ from(): number } = { at: () => null, belly: () => null, from: () => -Infinity };
+export const herBack: { at(x: number): number | null; /** The line of her belly. */ belly(x: number): number | null; /** Nearer to her stern than this no arm leaves her: there are her engines. */ from(): number; /** Her arms stand on uprights: none of them slides along her back. */ stands?: true } = { at: () => null, belly: () => null, from: () => -Infinity };
 export const clamp = (v: number, a = 0, b = 1): number => Math.min(b, Math.max(a, v));

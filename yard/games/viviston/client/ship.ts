@@ -23,7 +23,7 @@ export type View =
 /** What there is to be seen, in places of the window. */
 export type Sees = {
   /** What is pointed at or taken up, or where she has just been struck. */ readonly near?: Spot | null;
-  /** What will strike her as this turn ends, the largest blow first: who, from where, and on which rib. None: nobody will. Left out: there is no fight, and she may get tired. */ readonly blows?: readonly { readonly by: string; readonly from: Spot; readonly to: Spot }[];
+  /** The ships that are there: the one that strikes next is the first, those that will not strike come last. `onto`: the rib that one will hit. None: they are gone. Left out: there is no fight, and she may get tired. */ readonly ships?: readonly { readonly id: string; readonly at: Spot; readonly onto?: Spot }[];
   /** It comes out of the dark, and she has eyes for nothing else. */ readonly all?: Spot | null;
 };
 /** What she is told, in the game's own words. Only what has changed is named: all else stays as it was told last. */
@@ -61,7 +61,7 @@ export type Told = {
 export type Answers = {
   /** She is still being made, and is not seen. */
   coming(): boolean;
-  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
+  /** Where a part is, by its id, or a rib: `rib:0`, where a blow lands and her wound opens; `meets:0` what stands in her open bay there and is met first, and the edge of her flank under it where nothing does; `arm:2/5` where the third of five arms grows out of her when she has uprights for them. null: she has none, or is not seen yet. `level`: where it is when no blow has moved her, for what is on its way there. */
   place(id: string, level?: boolean): Mark | null;
   /** Where an arm that hangs at this x grows out of her: the way out of her there, one long, and how dark her skin has become, 0 to 1. null: she has no body there.
    *  The x that comes back may be another one than was asked for, for a body whose arms stand in certain places only: whoever asks takes the one that comes back. */
@@ -96,6 +96,8 @@ export type HerBody = {
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
   readonly rests?: boolean;
+  /** Her containers stand in open bays, one at each rib: only the top one of a bay can be lifted, and that is the one that is taken, whichever of them is pointed at. All of them are on her, however many she has. */
+  readonly stacks?: boolean;
   /** This run ends: her hands will leave her back, and float, or where it is won be held up (asked for so, 2026-12-23). */
   readonly loosens?: (of: Observation, phone: boolean, won: boolean) => Loosens;
   /** A hand keeps this part in its fist and works with it: how far from the heel of the hand its working end is then, in halves of a palm, and whether it goes round a hull or over it and ends beyond; null: with this one a hand is bare. */

@@ -32,18 +32,18 @@ const TIRES = 0.6, NARROW = 0.42;
 /** A hand works when its palm goes faster than so many widths of an eye in a second, and for so long after. */
 const FAST = 1.5, RESTS = 0.5;
 
-type One = { x: number; y: number; open: number; aim: Spot | null; rate: number; readonly lag: number; looked: number; wakes: number; shut: number };
+type One = { x: number; y: number; open: number; aim: Spot | null; rate: number; readonly lag: number; looked: number; shown: number; wakes: number; shut: number };
 const ease = (rate: number, dt: number): number => 1 - Math.exp(-rate * dt);
 const far = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
 
 export class Gaze {
   private readonly all: One[]; private readonly kinds: readonly Kind[]; private readonly still: boolean; private readonly chance: () => number;
-  private then = 0; private hurt = -99; private stirred = 0; private died: number | null = null; private lay: Spot | null = null;
+  private then = 0; private hurt = -99; private stirred = 0; private pointed = 0; private died: number | null = null; private lay: Spot | null = null;
   private blinks: { readonly eye: number; readonly at: number } | null = null; private blinksAt = 4;
   private watch = ''; private watches = 0; private watched: readonly (number | null)[] = [];
   private own: readonly (string | null)[] = []; private known = new Set<string>(); private palms = new Map<string, Spot>(); private works: { readonly id: string; readonly at: number } | null = null;
   /** `still`: they look, and do not glide, blink or get tired. */
-  constructor(kinds: readonly Kind[], still: boolean, chance: () => number = Math.random) { this.kinds = kinds; this.still = still; this.chance = chance; this.all = kinds.map((_, i) => ({ x: 0, y: 0, open: 1, aim: null, rate: LAZY, lag: 0.25 + ((i * 0.37) % 0.9), looked: -9, wakes: 0, shut: -99 })); }
+  constructor(kinds: readonly Kind[], still: boolean, chance: () => number = Math.random) { this.kinds = kinds; this.still = still; this.chance = chance; this.all = kinds.map((_, i) => ({ x: 0, y: 0, open: 1, aim: null, rate: LAZY, lag: 0.25 + ((i * 0.37) % 0.9), looked: -9, shown: -9, wakes: 0, shut: -99 })); }
 
   struck(t: number, at: Spot, harm: number, eyes: readonly Spot[]): void {
     if (harm <= 0 || this.still) return; this.hurt = t; this.stirred = t; if (harm < HEAVY) return;
@@ -59,7 +59,7 @@ export class Gaze {
     const dt = Math.min(0.1, Math.max(0, t - this.then)), { still, kinds } = this; this.then = t; if (eyes.length < kinds.length || kinds.length === 0) return this.all;
     const near = sees?.near ?? null, all = sees?.all ?? null, ships = sees?.ships ?? [], hand = this.working(t, dt, eyes[0]!.wide), hands = this.hands(eyes);
     // The pointer is news when it has gone some way, and then every eye that has nothing better looks there in a time of its own.
-    if (pointer !== null && (this.lay === null || far(pointer, this.lay) > STIRS * eyes[0]!.wide)) { this.wakes(t, pointer, eyes); this.lay = pointer; this.stirred = t; }
+    if (pointer !== null && (this.lay === null || far(pointer, this.lay) > STIRS * eyes[0]!.wide)) { this.wakes(t, pointer, eyes); this.lay = pointer; this.stirred = this.pointed = t; }
     if (sees?.ships !== undefined || near !== null || all !== null || hand !== null) this.stirred = t;
     this.shares(t, ships, eyes);
     const quiet = t - this.stirred;
@@ -67,11 +67,11 @@ export class Gaze {
     if (!still && this.died === null && t > this.blinksAt) { const awake = this.all.flatMap((e, i) => (e.open > 0.5 ? [i] : [])); this.blinksAt = t + 4 + 6 * this.chance(); if (awake.length > 0) this.blinks = { eye: awake[Math.floor(this.chance() * awake.length)]!, at: t }; }
     this.all.forEach((e, i) => {
       const at = eyes[i]!, kind = kinds[i]!, own = kind === 'arm' ? hands[i] ?? null : null, ship = ships[this.watched[i] ?? -1];
-      const look = (to: Spot, rate: number): void => { e.aim = to; e.rate = rate; }, idly = (): void => { if (pointer !== null && (still || t - e.looked > e.lag + 0.5)) { e.looked = t; look(pointer, LAZY); } };
+      const look = (to: Spot, rate: number): void => { e.aim = to; e.rate = rate; e.shown = t; }, /* what it was shown last keeps it until the pointer is news again */ idly = (): void => { if (pointer !== null && this.pointed > e.shown && (still || t - e.looked > e.lag + 0.5)) { e.looked = t; e.aim = pointer; e.rate = LAZY; } };
       if (this.died === null) {
         if (all !== null) look(all, AT_ONCE);
         else if (kind === 'arm') { if (own !== null) look(own, AT_ONCE); }
-        else if (kind === 'side') { if (near !== null) look(near, AT_ONCE); else if (hand !== null) look(hand, AT_ONCE); else if (pointer !== null && pointer !== e.aim && (e.rate === LAZY || this.lay === pointer)) idly(); }
+        else if (kind === 'side') { if (near !== null) look(near, AT_ONCE); else if (hand !== null) look(hand, AT_ONCE); else idly(); }
         else if (ship !== undefined) { const since = t - this.watches - i * 0.12; look(!still && ship.onto != null && since > ON_SHIP && since < ON_SHIP + ON_RIB ? ship.onto : ship.at, WATCHES); }
         else if (near !== null) look(near, WATCHES); else idly();
       }

@@ -4,7 +4,7 @@ import type { Arms } from '../client/fight/arms-types.ts';
 import type { Way } from '../client/fight/blows.ts';
 import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
-import { SITS } from './flank.ts';
+import { FLANK, SITS } from './flank.ts';
 import { atWork } from './gaze.ts';
 import { toolOf } from './grips.ts';
 import { isGreat, shipOf, wreckage } from './ships.ts';
@@ -15,6 +15,7 @@ export const whale: HerBody = {
   high: 0.40,
   grasps: true,
   rests: true,
+  stacks: FLANK.bays !== undefined,
   tool: toolOf,
   sits: SITS,
   rise: () => 0,
