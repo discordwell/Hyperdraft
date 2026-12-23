@@ -32,5 +32,5 @@ export const boughtRule: RoomRule<Slow | null> = {
     },
   },
   spendLimit: (es, s, n) => (slow(es, s) ? Math.min(n, ONE) : n),
-  observe: (es, s) => (slow(es, s) ? { short: "Going slow for Benny" } : null),
+  observe: (es, s) => (slow(es, s) ? { short: "Going slow for Benny", sign: { n: 1 } } : null),
 };

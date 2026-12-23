@@ -26,7 +26,7 @@ import { dragOf, pressCard, startPress } from "./drag.ts";
 import { around, center, ease, fxOf, lerpRect } from "./fx/fx.ts";
 import { guideMarks } from "./guide.ts";
 import type { HandTag } from "./Holds.tsx";
-import { HandTagWords } from "./Holds.tsx";
+import { HandTagMark } from "./Holds.tsx";
 import type { EncounterModel, HandSlot } from "./model.ts";
 import { currentModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -268,7 +268,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         <Card face={raw} act={m.act} w={laid} h={r.h} trueSize wordless={!props.up && !wordsStand(r.w, r.h)} uid={uid} playable={playable} paired={slot.paired && props.tied !== true} onSpend={stage === undefined ? undefined : () => drag.meant(uid as CardUid) && stage()} tips faceDown={faceDown} marks={drink} lit={m.serves.lit} tip={false} typeWord={false} />
         {/* During a scry a number picks the panel's card at that place, not the hand's (keys.ts). */}
         {pending?.choice !== "scryPlace" && <SlotNo index={index} />}
-        {props.tag !== undefined && <HandTagWords tag={props.tag} />}
+        {props.tag !== undefined && <HandTagMark tag={props.tag} />}
       </div>
     </div>
   );

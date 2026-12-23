@@ -31,7 +31,7 @@ const people: readonly EnemyDef[] = [
 export const walkTuesdayHome: Fight = {
   kase: {
     id: CASE, name: "Walk Tuesday Home", act: 3, tier: "normal", street: false,
-    mech: says("They only swing at Tuesday, and your Block covers him, not you. Hit one of them, and he swings at you.", "Your Block covers Tuesday", { rule: { id: "covers", who: HIM, falls: TUESDAY_TAKEN } }),
+    mech: says("They only swing at Tuesday, and your Block covers him, not you. Hit one of them, and he swings at you.", "Your Block covers Tuesday", { pic: "beside_you" }, { rule: { id: "covers", who: HIM, falls: TUESDAY_TAKEN } }),
     place: { plate: "bg/case/walk_tuesday_home", mirror: false, ways: [] },
     opening: null,
     people: [],

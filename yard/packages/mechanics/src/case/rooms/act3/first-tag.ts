@@ -28,7 +28,7 @@ export const firstTagRule: RoomRule = {
   },
   observe: (es) => {
     const { of, writ } = dataOf(es);
-    if (progressSteps(es.enc.progress).some((x) => x.key === writ && x.filled)) return { short: "He has nothing in writing" };
+    if (progressSteps(es.enc.progress).some((x) => x.key === writ && x.filled)) return { short: "He has nothing in writing", sign: { off: true } };
     const relic = first(es);
     return { left: { n: of - (es.enc.tagged?.length ?? 0), of }, ...(relic === null ? {} : { short: `First tag: ${relicDef(es.game.content, relic).name}` }) };
   },
