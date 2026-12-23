@@ -66,16 +66,19 @@ export function turned(from: PageKind, to: PageKind): Ask | null {
   if ((from === "run" && to === "fight") || to === "ending") return null;
   if (from === "title" && to === "newRun") return ask("ui.turn");
   if (from === "newRun" && to === "title") return ask("ui.turn", { rate: 0.88 });
+  // A run begun there opens on the story's first picture.
+  if (from === "newRun" && to === "run") return ask("ui.whale");
   // A hunt is over: she comes up to what it paid.
   if (to === "reward") return ask("ui.up");
   return DEPTH[to] > DEPTH[from] ? ask("ui.down") : ask("ui.up");
 }
 
 const PICTURE = /^(intro|scene):/;
+const STORY: Readonly<Record<string, Ask>> = { "intro:1": ask("ui.hollis"), "intro:2": ask("ui.pack") };
 /** The water as what lies over a page turns: a picture of the story into the next, and off the last one down to the slope. */
 export function overTurned(from: string | null, to: string | null): Ask | null {
   if (from === null || !PICTURE.test(from)) return null;
-  return to === null ? ask("ui.down") : ask("ui.picture");
+  return to === null ? ask("ui.down") : (STORY[to] ?? ask("ui.picture"));
 }
 
 /** What a change of the page itself is heard by, where no cue tells it. */
