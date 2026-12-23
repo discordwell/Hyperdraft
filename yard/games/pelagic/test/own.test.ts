@@ -419,7 +419,7 @@ describe("the Hairy Crab", () => {
     const w = new Water({ hunt: "a3-wavers", floor: ["krill"] });
     for (const e of w.es.enc.enemies.slice(1)) foeMark(w.s, e.uid).dazzled = 2;
     const heard = saidAs(w, () => w.end([["krill", "s"]]));
-    expect([w.dealt, heard.filter((x) => x.startsWith("Krill strikes the hunter"))]).toMatchObject([0, { length: 1 }]);
+    expect([w.dealt, heard.filter((x) => /^Krill .*strikes the hunter for 0/.test(x))]).toMatchObject([0, { length: 1 }]);
   });
 });
 
