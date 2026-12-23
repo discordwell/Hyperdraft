@@ -1,19 +1,21 @@
 # Another body for her, in one go: python look/body/make.py <name> <frame.png> [<what lies over it.png> ...]
 # Out of her painted frame and the numbers that came with it, `look/body/<name>.json`: `look/art/bays-<name>.webp` and `look/body/<name>.ts`. Nothing else in the game knows a number of her.
 # The frame has clear holes, or is painted on pure green. The numbers are in points of the frame, a rectangle by its left, top, right and bottom, in any order:
+#   size    may be left out: how large the frame was when the numbers were taken. Then a larger painting of the same frame does as well
 #   places  ten rectangles, two to a column: what stands in her. Open at the top or closed, that is read from the frame
 #   across  how many containers stand beside one another in a place, two high
 #   roots   above and below: [x, y, how broad she is there], where an arm leaves her
-#   wounds  five rectangles, one to a column: where a blow opens her
+#   wounds  five rectangles, one to a column: what is free at the foot of its rib, on her strip, where a blow opens her. Between two of them stand three pieces, side by side
 #   hatch   a rectangle
-#   eyes    the panes: { outline: [[x, y], ...], sees: 'all', or the place that is watched there, as 'rib:0' or 'arm:2' }
-#   tones   may be left out: her hide where an arm leaves her, and her skin, 0 to 1 each; then they are read where her roots and her strips are
+#   eyes    { side, watch, arm }: the outlines of her panes, [[x, y], ...] each: the great one, the small ones that keep watch, and those at the roots of arms (`bench/trace.py` finds them).
+#           Whatever is painted in such a pane is taken out of it: what looks out there is drawn (`eyes.ts`). Eyes that are to stay as they are painted are left out
+#   tones   may be left out: her hide where an arm leaves her, her skin, and her strip, 0 to 1 each; then they are read at her roots, above and below, and between her wounds
 import json, sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
-WIDE = 1736
+WIDE, GLASS = 1736, (13, 7, 17)
 LOOK = Path(__file__).resolve().parent.parent
 
 def keyed(path):
@@ -36,21 +38,46 @@ def laid(frame, over):
     a, b = np.asarray(frame).astype(np.float32), np.asarray(over.convert('RGBA')).astype(np.float32); m = b[..., 3:] / 255 * (a[..., 3:] > 0)
     return Image.fromarray(np.dstack([a[..., :3] * (1 - m) + b[..., :3] * m, a[..., 3:]]).round().astype(np.uint8), 'RGBA')
 
+def glazed(picture, panes):
+    """Every pane is plain dark glass, up to its edge. Where the frame has hide at that edge none is painted, and one is let into it: the rim falls away into the dark, and its lower right takes the light."""
+    lum = np.asarray(picture.convert('RGB')).astype(np.float32) @ [0.3, 0.59, 0.11]; size = picture.size
+    def shape(q, grow=0, dx=0, dy=0):
+        mask = Image.new('L', (size[0] * 4, size[1] * 4), 0); draw = ImageDraw.Draw(mask); at = [((x + dx) * 4, (y + dy) * 4) for x, y in q]; draw.polygon(at, fill=255)
+        if grow > 0: draw.line(at + at[:2], fill=255, width=round(8 * grow), joint='curve')
+        return mask.resize(size, Image.LANCZOS)
+    for q in panes:
+        cx, cy = np.mean(q, axis=0); edge = np.median([lum[int(cy + (y - cy) * 0.86), int(cx + (x - cx) * 0.94)] for x, y in q])
+        if edge > 40:
+            for tint, a, mask in (((0, 0, 0), 0.30, shape(q, 3.4)), ((255, 178, 190), 0.4, shape(q, 1.6, 0.7, 1.1)), ((8, 3, 10), 0.72, shape(q, 1.3))):
+                picture = Image.composite(Image.composite(Image.new('RGBA', size, tint + (255,)), picture, Image.new('L', size, round(255 * a))), picture, mask)
+        picture = Image.composite(Image.new('RGBA', size, GLASS + (255,)), picture, shape(q))
+    return picture
+
 def simple(points, off):
     """The same line with as few points as keep it within so many dots."""
     if len(points) < 3: return points
     (ax, ay), (bx, by) = points[0], points[-1]; far = [abs(y - ay - (by - ay) * (x - ax) / (bx - ax)) for x, y in points]; i = int(np.argmax(far))
     return [points[0], points[-1]] if far[i] <= off else simple(points[:i + 1], off)[:-1] + simple(points[i:], off)
 
+def scaled(given, n):
+    """The numbers in the dots of a frame that is so many times as large."""
+    grow = lambda v: [grow(q) for q in v] if isinstance(v, list) else v * n
+    return {**given, **{k: grow(given[k]) for k in ('places', 'wounds', 'hatch')}, **{k: {q: grow(v) for q, v in given.get(k, {}).items()} for k in ('roots', 'eyes')}}
+
 def main():
     body = sys.argv[1]; given = json.loads((LOOK / 'body' / f'{body}.json').read_text()); frame = keyed(sys.argv[2])
     for path in sys.argv[3:]: frame = laid(frame, Image.open(path))
+    if 'size' in given:
+        n = frame.width / given['size'][0]
+        if abs(frame.height / given['size'][1] - n) > 0.01: sys.exit(f"the numbers are for a frame of {given['size']}, here is one of {frame.size}")
+        given = scaled(given, n)
     l, t, r, b = frame.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox(); s = WIDE / (r - l); high = round((b - t) * s)
     picture = frame.crop((l, t, r, b)).convert('RGBa').resize((WIDE, high), Image.LANCZOS).convert('RGBA'); solid = np.asarray(picture)[..., 3] > 127
     X, Y = lambda x: round((x - l) * s), lambda y: round((y - t) * s)
     def room(q): x0, y0, x1, y1 = X(q[0]), Y(q[1]), X(q[2]), Y(q[3]); return {'x': (x0 + x1) / 2, 'y': (y0 + y1) / 2, 'wide': x1 - x0, 'high': y1 - y0}
     root = lambda q: {'x': X(q[0]), 'y': Y(q[1]), 'wide': round(q[2] * s)}
-    pane = lambda q: {'outline': [(X(x), Y(y)) for x, y in q['outline']], 'sees': q['sees']}
+    panes = {k: [[(round((x - l) * s, 1), round((y - t) * s, 1)) for x, y in q] for q in given.get('eyes', {}).get(k, [])] for k in ('side', 'watch', 'arm')}
+    picture = glazed(picture, [q for k in panes for q in panes[k]])
     places, wounds = sorted(map(room, given['places']), key=lambda p: -p['x']), sorted(map(room, given['wounds']), key=lambda p: -p['x'])
     if len(places) != 10 or len(wounds) != 5: sys.exit(f'ten places and five wounds are needed, here are {len(places)} and {len(wounds)}')
     columns = [dict(zip(('high', 'low'), sorted(places[2 * i:2 * i + 2], key=lambda p: p['y'])), wound=wounds[i]) for i in range(5)]
@@ -65,7 +92,7 @@ def main():
         return y
     for c in columns: c['belly'] = ends(int(c['low']['x']), int(c['low']['y'] + c['low']['high'] / 2) + 4)
     colour = np.asarray(picture)[..., :3] / 255; mean = lambda spots: [round(float(v), 2) for v in np.median([colour[y, x] for x, y in spots], axis=0)]
-    tones = given.get('tones') or {'dark': mean([(q['x'], q['y'] + 12) for q in above]), 'pale': mean([(int(c['wound']['x']), int(c['wound']['y'])) for c in columns])}
+    tones = given.get('tones') or {'dark': mean([(q['x'] - 10, q['y'] + 52) for q in above]), 'pale': mean([(q['x'], q['y'] - 40) for q in below[1:]] or [(int(c['wound']['x']), int(c['low']['y'])) for c in columns]), 'strip': mean([(int(c['low']['x']), int(c['wound']['y'])) for c in columns])}
     # What does not agree with the picture is said, and written all the same.
     def part(q): x0, y0 = int(q['x'] - q['wide'] / 2), int(q['y'] - q['high'] / 2); return float(solid[max(0, y0):y0 + q['high'], max(0, x0):x0 + q['wide']].mean())
     for i, c in enumerate(columns):
@@ -80,7 +107,7 @@ def main():
     row = lambda name, all_: f'  {name}: [],\n' if not all_ else f'  {name}: [\n' + ''.join(f'    {say(q)},\n' for q in all_) + '  ],\n'
     (LOOK / 'body' / f'{body}.ts').write_text("// Written by make.py out of her painted frame and its numbers: nobody changes one here by hand.\nimport type { Painted } from '../bays.ts';\n\nexport const BODY: Painted = {\n"
         + f"  picture: 'bays-{body}', w: {WIDE}, h: {high}, across: {given['across']},\n  back: {say(back)},\n" + row('columns', columns) + '  roots: {\n  ' + row('above', above).replace('\n  ', '\n    ').rstrip() + '\n  ' + row('below', below).replace('\n  ', '\n    ').rstrip() + '\n  },\n'
-        + f"  hatch: {say(room(given['hatch']))},\n" + row('eyes', list(map(pane, given['eyes']))) + f"  tones: {say(tones)},\n}};\n")
+        + f"  hatch: {say(room(given['hatch']))},\n" + '  eyes: {\n  ' + ''.join(row(k, panes[k]).replace('\n  ', '\n    ') for k in panes).rstrip(' ') + '  },\n' + f"  tones: {say(tones)},\n}};\n")
     print(f'{WIDE} by {high} dots, {len(above)} roots above and {len(below)} below')
 
 main()
