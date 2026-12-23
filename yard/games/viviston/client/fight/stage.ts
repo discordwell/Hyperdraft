@@ -141,9 +141,9 @@ const signed = (n: number): string => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 const clone = (f: Fight): Fight => structuredClone(f);
 
 /** The first of these that is so far from all of those; else the one that is farthest from the nearest. */
-const clearest = (all: readonly Spot[], from: readonly Spot[], far: number): Spot => all.reduce((best, q) => (clear(q, from, far) > clear(best, from, far) + 1 ? q : best));
+const clearest = (all: readonly Spot[], from: readonly Spot[], far: number, half = 0): Spot => all.reduce((best, q) => (clear(q, from, far, half) > clear(best, from, far, half) + 1 ? q : best));
 /** How far this is from the nearest of those, and no more than `far`. */
-const clear = (q: Spot, from: readonly Spot[], far: number): number => Math.min(far, ...from.map((n) => Math.hypot(n.x - q.x, n.y - q.y)));
+const clear = (q: Spot, from: readonly Spot[], far: number, half = 0): number => Math.min(far, ...from.map((n) => Math.hypot(Math.max(0, Math.abs(n.x - q.x) - half), n.y - q.y)));
 /** How far a place is from the line between two others. */
 const off = (p: Spot, a: Spot, b: Spot): number => {
   const x = b.x - a.x, y = b.y - a.y, q = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y || 1)));
@@ -1389,7 +1389,7 @@ export class Stage {
     const had = this.signs;
     this.signs = new Map();
     if (this.busy) return;
-    const z = this.z, read = [...this.figures(v), ...this.titles(seen), ...this.corners(v), ...this.drifting, ...this.called.flatMap(({ x, y, half, r }) => [-0.8, -0.4, 0, 0.4, 0.8].map((q) => ({ x: x + q * half, y, r })))], others = (f: Foe): Mark[] => (this.loose(f) ? seen.filter((q) => q !== f && this.loose(q)).map((q) => ({ ...this.p(q.id), r: this.radius(q.id) })) : []);
+    const z = this.z, read = [...this.figures(v), ...this.titles(seen), ...this.corners(v), ...this.drifting, ...this.callMarks()], others = (f: Foe): Mark[] => (this.loose(f) ? seen.filter((q) => q !== f && this.loose(q)).map((q) => ({ ...this.p(q.id), r: this.radius(q.id) })) : []);
     for (const f of seen) {
       // With what is dragged let go of: who is caught then says nothing more, and who is not says it again.
       const now = foeOf(then, f.id), text = now === undefined ? null : this.o.rules.notice(then, now, end);
@@ -1409,6 +1409,7 @@ export class Stage {
   }
   /** The names over her resting hands: the middle of each, half as wide and half as high as it is. */
   private called: readonly (Mark & { readonly half: number })[] = [];
+  private callMarks(): Mark[] { return this.called.flatMap(({ x, y, half, r }) => [-0.8, -0.4, 0, 0.4, 0.8].map((q) => ({ x: x + q * half, y, r }))); }
   /** How much higher the words under a ship stand than they would, so that they lie on no name of her hands and not on what is said of a ship that clings to one: those of a large ship came down on them (asked for so, 2026-12-23). */
   private lifted: ReadonlyMap<string, number> = new Map();
   private calling(v: Fight): void {
@@ -1785,7 +1786,7 @@ export class Stage {
     this.hands(v, end?.events ?? null, about);
     this.places(t, focus, true);
     this.seeThrough(v);
-    const read = this.figures(v), had = new Map(this.incoming);
+    const read = [...this.figures(v), ...this.callMarks()], had = new Map(this.incoming);
     this.incoming.clear();
     // Those that keep their place come first: what is new finds one beside them.
     // A shot that is drawn to another rib by what is dragged takes its number along.
@@ -2341,7 +2342,7 @@ export class Stage {
     const { t, z } = this, text = this.o.rules.name(a), room = this.pitch(this.seats.among), name = this.phone ? named(t, text, room.name, NAMES_PHONE, 1) : named(t, text, room.name, NAMES.map(({ px, most }) => ({ px: fine(false, z, px), most })), 1);
     const more = (name.lines.length - 1) * name.px, lies = this.trial ? this.o.her.under(slot.x) : null;
     // Where her hands lie on her back, the name stands over the hand, and its words come when it is pointed at (asked for so, 2026-12-23).
-    const said = lies !== null && this.isPointedAt(a) ? (this.worded(this.view as Fight, a)?.lines.length ?? 0) * 1.1 * this.unders() * z + 6 * z : 0, held = lies === null ? [] : (this.view as Fight).arms.flatMap((q) => (q.on === null ? [] : [this.p(q.id)])), ship = lies === null ? undefined : foeOf(this.view as Fight, a.stuck), beside = ship === undefined ? 0 : this.radius(ship.id) / this.k + 14 + this.widest(name) / 2 / this.k, at = lies === null ? slot : clearest((ship !== undefined ? /* the ship that clings to it hangs where its name would be: beside that, or on her under the hand (asked for so, 2026-12-23) */ [[30 + beside, -84], [30 - beside, -84], [0, 62]] : this.trial ? /* over the arms, in the black (asked for so, 2026-12-23) */ [[0, -116], [84, -104], [-20, -146], [60, -146], /* on her, under the hand: where a ship in her hands hangs over it */ [0, 62]] : [[0, -88], [84, -70], [-20, -122], [60, -122]]).map(([x = 0, y = 0]) => ({ x: slot.x + x * this.k, y: lies.y + y * this.k })), /* and off the numbers of the hands that hold something */ [...held.flatMap((q) => [q, { x: q.x - 40 * z, y: q.y }, { x: q.x + 40 * z, y: q.y }]), ...(this.trial ? this.low(slot.x, ship) : []), ...(ship === undefined || lies === null ? [] : (this.view as Fight).arms.flatMap((q) => { const p = q === a || q.on !== null ? undefined : this.home.get(`slot${q.id}`); return p === undefined ? [] : [-60, 0, 60].map((x) => ({ x: p.x + x * z, y: lies.y - 116 * this.k })); }))], (ship === undefined ? 40 : 70) * z), y = lies !== null ? at.y - said : slot.y + (this.phone ? 52 : 122 * this.k) + more * 0.5;
+    const said = lies !== null && this.isPointedAt(a) ? (this.worded(this.view as Fight, a)?.lines.length ?? 0) * 1.1 * this.unders() * z + 6 * z : 0, held = lies === null ? [] : (this.view as Fight).arms.flatMap((q) => (q.on === null ? [] : [this.p(q.id)])), ship = lies === null ? undefined : foeOf(this.view as Fight, a.stuck), beside = ship === undefined ? 0 : this.radius(ship.id) / this.k + 14 + this.widest(name) / 2 / this.k, at = lies === null ? slot : clearest((ship !== undefined ? /* the ship that clings to it hangs where its name would be: beside that, or on her under the hand (asked for so, 2026-12-23) */ [[30 + beside, -84], [30 - beside, -84], [0, 62]] : this.trial ? /* over the arms, in the black (asked for so, 2026-12-23) */ [[0, -116], [84, -104], [-20, -146], [60, -146], /* on her, under the hand: where a ship in her hands hangs over it */ [0, 62]] : [[0, -88], [84, -70], [-20, -122], [60, -122]]).map(([x = 0, y = 0]) => ({ x: slot.x + x * this.k, y: lies.y + y * this.k })), /* and off the numbers of the hands that hold something */ [...held.flatMap((q) => [q, { x: q.x - 40 * z, y: q.y }, { x: q.x + 40 * z, y: q.y }]), ...(this.trial ? this.low(slot.x, ship) : []), ...(ship === undefined || lies === null ? [] : (this.view as Fight).arms.flatMap((q) => { const p = q === a || q.on !== null ? undefined : this.home.get(`slot${q.id}`); return p === undefined ? [] : [-30, 0, 30].map((x) => ({ x: p.x + x * z, y: lies.y - 116 * this.k })); }))], (ship === undefined ? 40 : 30) * z, this.trial ? this.widest(name) / 2 : 0), y = lies !== null ? at.y - said : slot.y + (this.phone ? 52 : 122 * this.k) + more * 0.5;
     const sits = this.o.rules.arm(this.view as Fight, a), top = y - more - name.px * 0.5, px = sits === null ? 0 : this.fits(`in ${sits.name}`, fine(this.phone, z), room.name);
     return { name, room, more, x: at.x, y, top: sits === null ? top : top - 1.4 * px, sits: sits === null ? null : { name: `in ${sits.name}`, px, y: top - 0.75 * px } };
   }
