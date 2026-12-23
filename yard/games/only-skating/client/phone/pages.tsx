@@ -436,7 +436,7 @@ function PhoneReward(props: Props) {
         <KerbBar {...props} />
       </>
     );
-  const r = columnRoom(props), whole = r.w === roomOf(props).w;
+  const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
   const won = m.won != null, n = choice?.choice === "card" ? choice.options.length : 0;
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
@@ -448,6 +448,7 @@ function PhoneReward(props: Props) {
   const across = n === 0 ? 0 : Math.min(WALLED.card, Math.floor((r.w - (n - 1) * PHONE.gap) / n)), tall = Math.min(high, Math.round((across * CARD.h) / CARD.w));
   const size = tall < SMALL.h || across < SMALL.w ? SMALL : { w: across, h: tall }, between = Math.min(WALLED.between, Math.floor((r.w - n * size.w) / Math.max(1, n - 1)));
   const coin = won && <FightWon coin={m.won!} boss={m.beaten ?? null} later={m.later ?? null} phone {...(beside ? { at: { right: `calc(100% + ${2 * PHONE.gap}px)`, top: "50%", translate: "0 -50%" } } : {})} />;
+  const partsW = Math.min(r.w, relics.length * PRIZE_W);
   const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
   if (choice?.choice === "thing")
     return (
@@ -457,14 +458,14 @@ function PhoneReward(props: Props) {
       </>
     );
   return (
-    <Page {...props} region="reward" way={ways} behind={<><PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="reward" /><Wall w={whole ? props.box.size.w : r.w + 2 * PHONE.edge} h={props.box.size.h - PHONE_KERB_H} top={0} {...(whole ? {} : { share: 1 })} /></>}>
+    <Page {...props} region="reward" way={ways} behind={<><PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h - PHONE_KERB_H} region="reward" /><Wall w={r.w + 2 * PHONE.edge} h={props.box.size.h - PHONE_KERB_H} top={0} holds={n > 0 ? n * size.w + (n - 1) * between : partsW} /></>}>
       {!beside && coin}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={size} gap={between} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
       {relics.length > 0 && (
         <div className="row" style={{ alignItems: "center", justifyContent: "center", gap: PHONE.gap, flexShrink: 0, maxWidth: "100%" }}>
           {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
-          <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={Math.min(r.w, relics.length * PRIZE_W)} phone />
+          <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={partsW} phone />
         </div>
       )}
       {o !== null && board > 0 && (

@@ -104,7 +104,7 @@ export function Glass(props: { readonly o: SkateObs; readonly box: DesignBox; re
           <Art artKey="thing/brass_plate" w={Math.round(p.plate[2] * kx)} h={Math.round(p.plate[3] * ky)} fit="fill" />
           <span style={{ position: "absolute", inset: `${8 * k}px`, background: "radial-gradient(closest-side, color-mix(in srgb, var(--game-brass) 78%, transparent) 55%, transparent)" }} />
         </div>
-        <div style={{ position: "relative", height: "100%", boxSizing: "border-box", padding: `${Math.round(18 * k)}px ${Math.round(p.plate[2] * kx * 0.092)}px ${Math.round(24 * k)}px`, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4 }}>
+        <div style={{ position: "relative", height: "100%", boxSizing: "border-box", padding: `${Math.round(18 * ky)}px ${Math.round(p.plate[2] * kx * 0.092)}px ${Math.round(24 * ky)}px`, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4 }}>
           <div style={{ display: "flex", alignItems: "center", gap: Math.round(24 * k), flex: 1, minHeight: 0 }}>
             <h1 style={{ margin: 0, flex: "none", fontSize: Math.max(phone ? 30 : 48, Math.round(p.title * k)), lineHeight: 0.95, color: "inherit" }}>{props.title}</h1>
             <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "flex-start", gap: phone ? 0 : 2, fontSize: line, lineHeight: 1.18 }}>{props.children}</div>
