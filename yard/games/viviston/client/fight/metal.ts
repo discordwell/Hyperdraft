@@ -7,17 +7,23 @@ import type { Casting, Part } from "./castings.ts";
 import { picture } from "./foes.ts";
 
 /** Sheets of its plates that repeat, the lightest first, each `side` pixels, `FINE` to a point; and what has been made of them: a casting for each part and each size. */
-export type Stock = { readonly people: People; readonly grime: number; readonly seams: number; readonly bolted: boolean; readonly side: number; readonly sheets: readonly Uint8ClampedArray[]; readonly made: Map<Part, Map<number, Casting>> };
+export type Stock = { readonly people: People; readonly grime: number; readonly seams: number; readonly bolted: boolean; readonly side: number; /** What it looks like from far away. */ readonly tone: string; readonly sheets: readonly Uint8ClampedArray[]; readonly made: Map<Part, Map<number, Casting>> };
 /** Null: its picture is not here yet, and nothing of the weapon is seen. */
 export type Metal = Stock | null;
 export const FINE = 2;
-/** How many milliseconds of a frame go into new metal, castings and pictures: what is not made yet is seen as it was made before, or a frame later. */
-const MOST = 4, FRAME = 14;
-let frame = -Infinity, spent = 0;
-export function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { frame = t; spent = 0; } if (spent > MOST) return null; const made = make(); spent += performance.now() - t; return made; }
+/** How many milliseconds of a frame go into new metal, castings and pictures; and how many while nobody sees the fight yet. What is not made in time is seen as it was made before, or flat in the tone of its ship. */
+const MOST = 4, HASTE = 24, FRAME = 14;
+let frame = -Infinity, spent = 0, most = MOST, refused = 0;
+export function within<T>(make: () => T): T | null { const t = performance.now(); if (t - frame > FRAME) { frame = t; spent = 0; } if (spent > most) { refused++; return null; } const made = make(); spent += performance.now() - t; return made; }
+/** Draws a thing that nobody sees until all it is made of is there: in haste until then, as performance.now() counts, and after that a little of each frame. */
+export async function whole(draw: () => void, until: number): Promise<void> {
+  for (;;) { most = performance.now() < until ? HASTE : MOST; refused = 0; try { draw(); } finally { most = MOST; } if (refused === 0) return; await new Promise((r) => setTimeout(r, FRAME + 1)); }
+}
 const cut = new Map<string, Stock>();
+/** Which picture a ship has. */
+export const slotOf = (kind: string): string => (painted(`foe/${kind}`) === null ? `foe/${standIn(kind)}` : `foe/${kind}`);
 export function metalOf(kind: string): Metal {
-  const slot = painted(`foe/${kind}`) === null ? `foe/${standIn(kind)}` : `foe/${kind}`, had = cut.get(slot); if (had !== undefined) return had;
+  const slot = slotOf(kind), had = cut.get(slot); if (had !== undefined) return had;
   const im = picture(slot), made = im === null ? null : within(() => plates(im, peopleOf(kind) ?? "melk")); if (made !== null) cut.set(slot, made); return made;
 }
 const canvas = (w: number, h: number): readonly [HTMLCanvasElement, CanvasRenderingContext2D] => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d", { willReadFrequently: true }) as CanvasRenderingContext2D]; };
@@ -62,5 +68,5 @@ function plates(im: HTMLImageElement, people: People): Stock {
     const d = t.getImageData(0, 0, s, s).data, sum = [0, 0, 0]; for (let o = 0; o < d.length; o++) if (o % 4 < 3) sum[o % 4] = (sum[o % 4] as number) + (d[o] as number); const mean = sum.map((q) => q / (s * s)), calm = Math.min(1.2, most / Math.max(1, p.rough));
     for (let o = 0; o < d.length; o++) if (o % 4 < 3) { const q = mean[o % 4] as number; d[o] = q + (((tone[o % 4] as number) - q) * 0.84) + ((d[o] as number) - q) * calm; } return d;
   });
-  return { people, grime, seams, bolted, side: s, sheets: sheets.length > 0 ? sheets : [new Uint8ClampedArray(s * s * 4).fill(64)], made: new Map() };
+  return { people, grime, seams, bolted, side: s, tone: `rgb(${tone.map((n) => Math.round(n * 0.7)).join(" ")})`, sheets: sheets.length > 0 ? sheets : [new Uint8ClampedArray(s * s * 4).fill(64)], made: new Map() };
 }

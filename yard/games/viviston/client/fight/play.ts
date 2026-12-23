@@ -47,12 +47,24 @@ function tosses(events: readonly Ev[]): Tossed {
   return { flies, along };
 }
 
+/** Until the same blow is in her, once it has gone through what stood in its way. */
+const THROUGH = 130;
+/** What does not hold is gone in the moment it is struck, and is out of her hands: for each such blow what else happens in it, and whether the rest of it goes on into her. */
+function shatters(events: readonly Ev[]): ReadonlyMap<Ev, { readonly with: readonly Ev[]; readonly on: boolean }> {
+  return new Map(events.flatMap((e, i) => {
+    if (e.t !== "block") return [];
+    const next = events.findIndex((q, k) => k > i && HITS.has(q.t)), then = events.slice(i + 1, next < 0 ? undefined : next), gone = then.findIndex((q) => q.t === "gone" && q.id === e.id), on = events[next];
+    return gone < 0 ? [] : [[e, { with: then.slice(0, gone + 1).filter((q) => q.id === e.id || (q.t === "letgo" && q.why === "gone")), on: on?.t === "wound" && on.by === e.by && on.rib === e.rib }] as const];
+  }));
+}
+
 /** `takes`: milliseconds until what comes of it: what is thrown hits, a hull that is pressed gives. `struck`: it breaks in the grip or the hit itself. `last`: with it nobody is left. */
-type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; readonly last?: Leaves };
+type Beat = { readonly at: number; readonly e: Ev; readonly takes: number; readonly struck?: true; /** What was struck did not hold. */ readonly shatters?: true; readonly last?: Leaves };
 /** In the order they were told in; what burns her may come sooner than what was told before it. */
 export function beats(events: readonly Ev[], leaves: Leaves | null = null): { readonly list: readonly Beat[]; readonly ms: number } {
   // What somebody aboard gives to a hand grows on the way there: nothing waits for that.
-  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) ? 0 : e.t === "won" ? wins(e, events) : ofItself(e); };
+  const given = new Set(gifts(events).map((g) => g.grows)), { flies, along } = tosses(events), broken = shatters(events), within = new Map([...broken].flatMap(([e, b]) => b.with.map((q) => [q, e] as const)));
+  const takes = (e: Ev): number => { const far = flies.get(e); return far !== undefined ? far + HIT : given.has(e) || along.has(e) || within.has(e) ? 0 : broken.get(e)?.on === true ? THROUGH : e.t === "won" ? wins(e, events) : ofItself(e); };
   if (events.every((e) => QUIET.has(e.t) || (TAKES[e.t] === undefined && e.t !== "won" && !flies.has(e)) || given.has(e))) return { list: [], ms: 0 };
   // What she won goes home at its own pace, however much came before it; and so she dies, one wound after another.
   const dies = events.some((e) => e.t === "lost"), slow = (e: Ev): boolean => LAST.has(e.t) || (dies && e.t === "bleed" && e.rib != null);
@@ -72,10 +84,11 @@ export function beats(events: readonly Ev[], leaves: Leaves | null = null): { re
     if (e === last) { more.push({ at, e: { t: "still", n: still }, takes: 0 }); at += still; }
     if (e.t === "lost") more.push(...DEATH.beats.map((ms, n): Beat => ({ at: at + ms, e: { t: "heart", n }, takes: 0 })), { at: at + DEATH.goes, e: { t: "goes" }, takes: 0 });
     if (far !== undefined) thrown.set(e, { at, pace });
-    const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at, e, takes: (far ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
+    const was = events.slice(0, i).findLast((q) => q.t === "hurt" && q.id === e.id), b = { at, e, takes: (far ?? own(e)) * pace, ...(e.t === "break" && (thrown.size > 0 || was?.by === "hands") ? { struck: true as const } : {}), ...(broken.has(e) ? { shatters: true as const } : {}), ...(e === last && leaves !== null ? { last: leaves } : {}) };
     at += own(e) * pace + (slow(e) ? takes(e) : 0);
     return b;
   }).map((b): Beat => { const with_ = along.get(b.e), t = with_ === undefined ? undefined : thrown.get(with_.of); return with_ === undefined || t === undefined ? b : { ...b, at: t.at + with_.after * t.pace }; });
+  for (const [i, b] of list.entries()) { const by = within.get(b.e), of = by === undefined ? undefined : list.find((q) => q.e === by); if (of !== undefined) list[i] = { ...b, at: of.at }; }
   // Whoever strikes next waits until she lies level: a heavy blow has its time (asked for so, 2026-12-23).
   let late = 0, level = 0;
   const told = [...list, ...more], moved = new Map(told.toSorted((a, b) => a.at - b.at).map((b) => { if (HITS.has(b.e.t)) late = Math.max(late, level - b.at); if (b.e.t === "wound") level = b.at + late + 1000 * weighs(b.e.n ?? 0).level * k * brisk; return [b, b.at + late] as const; }));
@@ -151,8 +164,8 @@ const setHand = (v: Fight, id: string | null | undefined, to: Partial<Hand>): vo
 const aThing = (id: string, kind: string, n: number, more: Partial<Thing>): Thing => ({ ...{ stands: false, held: 0, aim: null, bag: [], by: null, air: 0, words: null, card: null, plan: [], memo: {} }, id, kind, n, of: null, rib: null, home: null, left: null, land: null, ...more });
 
 /** `room`: milliseconds until she is struck again; null: the turn was cut short, and nothing of it moves her any more. */
-function happen({ e, takes, last }: Beat, s: Stage, v: Fight, later: readonly Beat[], room: number | null): void {
-  s.voice(last === undefined ? e : { ...e, why: last });
+function happen({ e, takes, last, shatters: broken }: Beat, s: Stage, v: Fight, later: readonly Beat[], room: number | null): void {
+  s.voice(broken === true ? { ...e, left: 0 } : last === undefined ? e : { ...e, why: last });
   const now = s.now, z = s.unit, at = s.at(), id = e.id ?? "", n = e.n ?? 0, foe = foeOf(v, id), thing = thingOf(v, id), next = s.next;
   const say = (p: Spot, text: string, color: string, up = 52): void => s.add({ k: "say", x: p.x, y: p.y - up * z, text, color, from: now, life: 1 });
   const bits = (p: Spot, color: string, many: number): void => s.add({ k: "bits", x: p.x, y: p.y, n: many, color, from: now, life: 0.75, seed: now * 7 + p.x });
@@ -219,7 +232,11 @@ function happen({ e, takes, last }: Beat, s: Stage, v: Fight, later: readonly Be
       const through = e.t === "wound", to = through ? rib : s.front(ribAt); if (!seen.has(e)) s.marks(e.by ?? "", { x: to.x, y: to.y - 34 * z }, "#ffb3a5");
       if (s.bursts(e.by ?? "")) { bits(to, "#ffb27a", 26); s.add({ k: "ring", x: to.x, y: to.y, r: 64 * z, color: "rgba(255,178,122,.5)", from: now, life: 0.35 }); }
       if (through) { open(e.now ?? (wound?.n ?? 0) + n); bits(rib, "#d2374a", 6 + Math.min(24, Math.round(1.2 * n))); s.add({ k: "say", x: rib.x, y: rib.y - 58 * z, of: { id: `w${ribAt}`, x: 0, y: -58 * z, way: { x: 0, y: -42 * z } }, text: `+${n}`, color: "#ff7a68", from: now, life: 1 }); if (room !== null) s.struck(ribAt, n, room); }
-      else { if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); } s.shake(id, 1); bits(to, "#e8dccb", 9); }
+      else {
+        if (thing !== undefined && e.t === "block") { thing.n = Math.max(0, thing.n - n); say(to, `−${n}`, "#ebe4d8", 44); }
+        if (broken === true) s.shatters(id, ribAt); else if (e.t === "block") s.checks(id, e.by ?? "", ribAt, n, thing?.n ?? foe?.hull ?? n);
+        bits(to, "#e8dccb", broken === true ? 24 : 9);
+      }
       break;
     }
     case "lob": { const from = at(e.by ?? ""); if (thing === undefined) v.things.push(aThing(id, "shell", n, { land: ribAt })); else thing.land = ribAt; stands(from, id); break; }
