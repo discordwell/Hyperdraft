@@ -178,6 +178,7 @@ const plain = {
     . . . . . . . . . . . . . . . . . . . .
     . . . . . . . . # # . . . # # . . . . .`, [[1, 'chaser', -7, -2, 0], [2, 'freighter', 8, 4, 2], [4, 'freighter', 8, -4, 2]]),
   // ------------------------------------------------ before the wall, where the road ends: ice that has come down from it lies about in ridges
+  // A Chaser and a small ship come to each: Fighters, drilled, take out a Chaser, and there was none here, so the last offer before the wall could be of no use in it (a fresh player of another toy, 2026-12-23)
   wall: at('Before the Wall', 'Ice has come down from the wall and lies in ridges. She cannot crush the Icebreaker. Whom can she pin?', `
     . . . . . . . . . . . . . . . . . . . . .
     . . . . . . . # # # . . . . . # # . . . .
@@ -189,7 +190,7 @@ const plain = {
     . . . . . . . . . . . w . . . . . . . . .
     . . . . . . . . . . . . . . . . # . . . .
     . . . . . # # . . . # # # # # # # . . . .
-    . . . . . . # . . . . . . . . . . . . . .`, [[2, 'laden', 9, -4, 2], [4, 'freighter', 8, 3, 2]]),
+    . . . . . . # . . . . . . . . . . . . . .`, [[2, 'laden', 9, -4, 2], [2, 'toll', 7, 3, 2], [4, 'chaser', -7, 3, 0]]),
   works: at('The Depot Before the Wall', 'A Depot Ship lies moored in the ice that has come down from the wall. Reach it, or let it empty itself?', `
     . . . . . . . . . . . . . . . . . . . . .
     . . . . . . . . . . # # # # # # . . . . .
@@ -200,7 +201,7 @@ const plain = {
     . . . . . . . . . . . . . . . . . . . . .
     . . . . . . . . . . . . . . . . . . . . .
     . . . . . . . . . . f . . . . . . . . . .
-    . . . . . # # # . . . . . . # # # . . . .`, [[1, 'laden', 9, 4, 2], [2, 'icebreaker', 8, 4, 2], [3, 'laden', 9, -3, 2]]),
+    . . . . . # # # . . . . . . # # # . . . .`, [[1, 'laden', 9, 4, 2], [2, 'icebreaker', 8, 4, 2], [3, 'chaser', -7, 3, 0]]),
 }
 export const FIGHTS = Object.entries(plain).map(([id, f]) => ({ id: `road.${id}`, ...f }))
 export const FIRST = ['channel', 'old', 'tail'], TRADES = [['row', 'behind', 'breaker'], ['open', 'boats', 'reach'], ['pocket', 'ferry', 'frozen']]

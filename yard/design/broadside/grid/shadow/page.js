@@ -78,7 +78,7 @@ function marks(t, future) {
     t.tag(sc.flat(from(now.me, -4.6, o * 1.5)), 0, holds ? 'full side:<br>each counts double' : 'no full side:<br>one is shot out first', `fullside${holds ? '' : ' broken'}`)
   }
   for (const q of now.foes) foe(t, q, future, goes)
-  due(t, v); falls(t, v, future)
+  due(t, v, future); falls(t, v, future)
   const open = v.me.wake.filter((w) => !has(v.me.cells, w)); if (open.length && v.note === NOTES.wake) t.tag(sc.flat(open.sort((a, b) => far(v.me, b) - far(v.me, a))[0]), 0, 'her wake', 'wake')
   const wins = next.over === 'won'; t.root.classList.toggle('wins', wins && v.note === NOTES.brink); runs(t, future); fires(t, v); out(v, wins)
 }
@@ -160,9 +160,11 @@ function foe(t, q, future, { turns: [come, later] }) {
   const more = [never && (sinks ? 'before it can be crushed' : 'crushed, if she came so far'), t.seen.turn === 1 && !q.aims && q.fires === 2 && !gone && !soon && 'fires next turn', q.kind === 'chaser' && !gone && !soon && !off && next2(future, q), !gone && (falls ? `${kinds[q.kind].falls.toLowerCase()} hits her now` : q.throws ? `throws its ice<s>, ${q.hull} left</s>` : end ? `at her ${astern(t.seen.me, end.cell) ? 'stern' : 'bow'}: no card stops it` : lands.length && q.wake && '<s>in open water: </s>only a Tug stops it'), !gone && q.again && `hit for ${q.again}, and whole again`, !gone && [next, later].some((x) => x?.events.some((e) => e.t === 'shove' && e.id === q.id && e.by === 'me')) && 'she cannot crush it', (gone ?? soon)?.lights && `${gives(gone ?? soon)} back`, !gone && next.events.some((e) => e.t === 'gone' && e.held?.some((h) => h.id === q.id)) && 'the ice will hold it', !gone && next.events.some((e) => e.t === 'state' && e.id === q.id && e.is === 'held') && !next.gone.some((e) => e.held?.some((h) => h.id === q.id)) && 'will be held', !gone && q.quiet && 'cannot fire this turn', off && q.aims && 'then breaks off', !gone && q.held && (q.held > 20 ? 'fast in the ice' : q.tow ? 'dragged along' : `held ${q.held === 1 ? 'this turn' : 'for two turns'}`)].filter(Boolean)
   t.tag(t.scene.flat(q.at), 4, `<b>${last && gone?.why !== 'crushed' ? `${last.took} of ${q.hull}` : q.hull}</b><span class="${sinks || never ? 'now' : gone || soon ? '' : q.aims ? 'now' : ''}">${said}${more.map((m) => `<em>${m}</em>`).join('')}</span><u>${kinds[q.kind].name}</u>`, `needs ${outer(t, q)}${never || sinks ? '' : gone ? ` lost ${gone.why}` : soon ? ' soon' : ''}`, true)
 }
-function due(t, v) {
-  const sc = t.scene
-  for (const q of v.comes) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span><u></u>`, `needs comes over`, true) }
+/** Who comes, and where. With this turn played ahead a mark stands where the foe will really come up: a friend may lie on its place by then, and it comes a turn sooner when nobody else is left. */
+function due(t, v, future) {
+  const sc = t.scene, now = (future?.turns[0]?.events ?? []).filter((e) => e.t === 'new' && e.due).map(({ piece: p }) => ({ kind: p.kind, in: 1, size: p.hull, cells: p.cells })), later = v.comes.filter((q) => q.in > 1 || !now.length)
+  for (const q of now) if (!v.comes.some((c) => c.in === 1 && c.kind === q.kind)) { const i = later.findIndex((c) => c.kind === q.kind); if (i >= 0) later.splice(i, 1) }
+  for (const q of [...now, ...later]) { const x = q.cells.reduce((a, c) => a + c[0], 0) / q.cells.length, y = q.cells.reduce((a, c) => a + c[1], 0) / q.cells.length; t.outline(sc.low, q.cells, FOE, q.in === 1 ? 0.95 : 0.5, { w: 2, dash: 7 }); t.tag(sc.flat([x, y]), 0, `<b>${q.size}</b><span>${kinds[q.kind].name}, ${q.in === 1 ? 'next turn' : `in ${q.in} turns`}</span><u></u>`, `needs comes over`, true) }
 }
 /** Does it hit her, as things stand? on: she lies there when it comes. off: whoever sent it is gone by then. */
 function strikes(c, { seen, turns }) {
