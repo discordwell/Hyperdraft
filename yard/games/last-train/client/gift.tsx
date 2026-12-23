@@ -170,7 +170,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
           })}
         </div>
         {touch && (
-          <span data-words="screen" style={{ position: "absolute", left: l.how.x, top: l.how.y, fontSize: l.how.px, lineHeight: 1.1, color: "var(--game-ink-bone)", textShadow: "0 0 3px var(--game-ink-plum-deep), 0 1px 2px var(--game-ink-plum-deep)", whiteSpace: "nowrap" }}>
+          <span data-words="screen" style={{ position: "absolute", left: l.how.x, top: l.how.y, fontSize: l.how.px, lineHeight: 1.1, padding: "0 .4em", borderRadius: 3, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)", whiteSpace: "nowrap" }}>
             {HOW}
           </span>
         )}
