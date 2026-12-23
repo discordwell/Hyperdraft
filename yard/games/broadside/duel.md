@@ -9,7 +9,8 @@ What makes that readable is weight. Where a ship of that mass can be in two turn
 1. **He orders first, in the open.** At the start of a turn he has laid his cards, sent his ships, said whether he fires. You see all of it on the board and then give your orders. Everything he ordered happens when the turn ends, exactly as shown.
 2. **One order of his is sealed: whether he swings, and to which side.** Where he goes this turn is certain, because he ordered it a turn ago, and is drawn like her own way. For the turn after stand three pale outlines: ahead, port, starboard. When the turn has ended the right one is certain. He does not know your swing of this turn either: he ordered before you did.
 3. **Armor.** What reaches one side of a great ship in one turn is added up, and the first of it does nothing: 2 on each long side, 4 on the bow, **0 behind**. The rest hits what lies in the bay it meets, or the hull if that bay is empty. So things have to arrive together, on one side, and whoever gets behind somebody has them. The same for her.
-4. **The ram.** A great ship is not crushed. A bow that goes into a side or into the back takes 5 off that hull, past any armor, and costs the one who rams 1. Bow against bow both have rammed, and nothing else comes of it. (At 3 each it was a trade she won against every lighter captain.) Whoever rams has lost all way and lies still the next turn. (At 6, and with nothing after it, he rammed her again the turn after, and a match was over on turn three.) The one that was hit is shoved a space, and the one that rammed stands.
+   **A bow wears.** The owner, 2026-12-23: "successive damage to the front should strip armor." In every turn in which the plates of a bow stop something, one of them is gone for the rest of the match: 4, 3, 2, 1, 0, his and hers. One a turn, however much came (`RULES.strips`); it is off from the next turn on. What Seal the Bays stops leaves the plates whole. Before, a captain who kept his bow to her could be shot at for ever.
+4. **The ram.** A great ship is not crushed. A bow that goes into a side or into the back takes 5 off that hull, past any armor, and costs the one who rams 1. Bow against bow both have rammed, and nothing else comes of it. (At 3 each it was a trade she won against every lighter captain.) Whoever rams has lost all way and lies still the next turn, and no Full Burn helps him (23 December: with it a second ram came before a swing of hers could be done). (At 6, and with nothing after it, he rammed her again the turn after, and a match was over on turn three.) The one that was hit is shoved a space, and the one that rammed stands.
 5. **Great guns** go off as both ships go, each at the first thing past its bay within four spaces. What is loaded can be seen, so nobody lies beside a loaded side of their own will.
 6. **Small ships** of his are the same cards as yours, with the same numbers and the same hull. Flights take out torpedoes and flights, his too. Whoever knows their own deck can read his board.
 7. **A match lasts eight to twelve turns.** After the twelfth he breaks off. With half his hull gone or more he is beaten, and that is a won match; if not, he gets away: no loss and nothing to take. (Before, six of ten matches against Long Fuse ended with nothing.) The captain at the end of an act does not leave; from the twelfth turn on a small ship of his joins him every second turn.
@@ -25,6 +26,7 @@ The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in
 
 **One knows him by how he moves** (the lead, 23 December). Until that day nearly all of them came down the lane beside hers for three turns and differed by their cards. Now each has three things that show at once, whatever he draws:
 - a **wish** (`wish` in his temper, `play/grid/players/wishes.mjs`): his bow looks at her, he lies across her way, his flights stay home. It is worth so many tenths of a hull to him and is never an order: where a move costs him more than that he leaves it.
+- **then**: he lies in wait, and from a turn on, or as soon as she is near enough, he has another temper. Ambush: he went along beside her behind his rubble and got away in 13 of 14 matches (23 December); now he comes the other way behind it and turns in as she goes by, and gets away in 3 of 16.
 - **nerve**: how far he counts on her going on as she goes. Without it he saw that he could ram her and did not, because she might swing. Headlong has half. That is what makes him worth reading: he commits, and she can answer.
 - a **place** to begin from which the wish shows on the first turn: Mine Belt goes before her, Blind Side begins behind her, Boarder comes in from the side, Dead Stop lies across.
 They use their Engine Telegraph and Bow Tugs too, which the search had never tried.
@@ -33,13 +35,13 @@ They use their Engine Telegraph and Bow Tugs too, which the search had never tri
 
 | Captain | His first three turns | Turn one against him | straight, toward, away |
 |---|---|---|---|
-| Headlong | Comes with his bow on her and swings into her way on turn three | Straight on. Swing when he has ordered his | 1.1, 1.9, 3.6 |
+| Headlong | Comes with his bow on her and swings into her way on turn three | Straight on. Swing when he has ordered his | 2.1, 2.4, 4.0 |
 | Long Fuse | Keeps off to one side, slow torpedoes first | Swing, either way: they come where she would have been | 3.5, 1.9, 2.0 |
 | Full Side | Loads the side she is on and comes to lie beside her | Swing, either way, so that she is not beside him on turn four | 4.6, 3.3, 3.1 |
 | Interceptor | One patrol is out, all else stays home | Swing and lay guns; send nothing out alone | 7.0, 3.9, 3.3 |
 | Held Fire | Takes his way off and waits with a full side | Swing away: never come past that side | 2.9, 0.8, 0.3 |
-| Sealed | Turns his closed side to her | Swing away, and keep what is strong for the turn after he has sealed | 3.3, 3.4, 2.1 |
-| Ambush | Goes along behind his rocks | Swing away from them | 2.4, 1.6, 1.1 |
+| Sealed | Turns his closed side to her and comes alongside | Swing away, and keep what is strong for the turn after he has sealed | 3.4, 4.1, 2.0 |
+| Ambush | Comes the other way behind his rocks, and turns into her as she goes by | Keep on, and swing toward him in turn three; never away from him | in turn three: 4.5, 3.8, 6.8 |
 | The Carrier | Two Shield Ships stand before him while his flights go out | Swing toward him: the Shield Ships cannot keep up with a bow | 8.1, 6.3, 8.3 |
 | Mine Belt | Goes before her and drops mines | Swing toward him, out of his wake | 3.4, 1.3, 3.3 |
 | Close Escort | His ships stay around him | Not toward him: let them come out | 1.1, 2.9, 0.7 |

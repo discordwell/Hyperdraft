@@ -1,6 +1,6 @@
 // The captains: who sits in the other chair of a match. ../../../duel.md says what a match is, README.md how the rules read this. Data only.
 // Every card and part is hers too, with the same numbers: what one takes after a match comes out of `deck`, and a part off `parts`. So each deck holds something worth taking, and it is what beat her there.
-// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. rubble, drift: the rubble he fights in and which way it moves, mass: the middle of the dark mass, ground.mjs.
+// name: how he fights. hull: of 12 for her on Hard. deck: ids of cards.mjs, a 2 at the end is the upgrade. at: where he lies when it begins, [ahead of her, to her starboard, face against hers: 0 her way, 2 toward her]. far: so many turns he looks ahead. foes: who is with him (road.mjs). stays: he holds the end of an act and does not get away; last: his temper from the twelfth turn on. then: { from, near, temper }: he lies in wait, and from that turn on, or as soon as she is that near, this is his temper. rubble, drift: the rubble he fights in and which way it moves, mass: the middle of the dark mass, ground.mjs.
 // temper: the weights of ../players/tempers.mjs, one of the five there and what is different in him. asks: what he asks of whoever meets him, in a sentence for a reader (../../../wiki/pages.ts).
 import { TEMPERS } from '../players/tempers.mjs'
 import { rock } from './ground.mjs'
@@ -27,11 +27,11 @@ export const CAPTAINS = [[
   { id: 'heldfire', name: 'Held Fire', hull: 6, parts: ['telegraph'], temper: like('wall', { near: 8, pull: 0.6, guns: 4, stern: 12, bow: 0, wish: { slow: 12, beyond: 8, closed: 8 } }), far: 2, at: [18, -10, 2], rubble: [...rock(7, -5), ...rock(12, 3)],
     asks: 'He goes slow and shows a full side. Hold Fire is seen a turn before, and then it fires two turns running: be before or behind him by then.',
     deck: [...n(4, 'gun'), ...n(2, 'hold', 'corvette', 'decoy'), ...n(1, 'grapple', 'guard')] },
-  { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 6, care: 16, guns: 2, stern: 14, wish: { closed: 14 } }), far: 2, at: [19, 8, 2], rubble: [...rock(8, -5), ...rock(9, 4)],
+  { id: 'sealed', name: 'Sealed', hull: 6, parts: ['plates'], temper: like('wall', { near: 4, pull: 2, care: 13, guns: 2, stern: 14, nerve: 0.3, wish: { closed: 14, along: 10 } }), far: 2, at: [17, 7, 2], rubble: [...rock(8, -5), ...rock(9, 4)],
     asks: 'Behind five of armor nothing leaves his bays: save what is strong for the turn after.',
     deck: [...n(3, 'seal'), ...n(2, 'gun', 'close', 'corvette', 'torpedo'), 'tender'] },
-  { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 9, pull: 0.3, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, far: 2, at: [13, 11, 0], rubble: [...rock(10, 6), ...rock(14, 5), ...rock(18, 6)],
-    asks: 'He goes along behind rubble, with mines before it. Go round, or send something over it first.',
+  { id: 'ambush', name: 'Ambush', hull: 5, parts: ['rack'], temper: { near: 8, pull: 0.6, ships: 1.4, stern: 14, ram: 10, nerve: 0.3, wish: { cover: 24, mined: 8 } }, then: { from: 5, near: 8, temper: like('ram', { pull: 2, care: 9, nerve: 0.5, wish: { meet: 16, facing: 8 } }) }, far: 2, at: [17, 6, 2], rubble: [...rock(5, 3), ...rock(9, 3), ...rock(13, 2)], // he went along beside her behind his rubble and got away in 13 of 14 matches
+    asks: 'He waits behind rubble with mines before it, and turns into her as she goes by. Keep on, and swing toward him, never away.',
     deck: [...n(3, 'mine', 'corvette'), ...n(2, 'grapple', 'gun'), ...n(1, 'drones', 'spread', 'layer')] },
   { id: 'carrier', name: 'The Carrier', hull: 13, parts: ['catapult', 'bunkers'], temper: like('hangar'), far: 2, at: [14, -9, 0], rubble: [...rock(6, 5), ...rock(4, -7)], stays: 1, last: LAST, foes: [[0, 'screen', 11, -6, 2], [0, 'screen', 15, -6, 2]],
     asks: 'Two Shield Ships stand between you and him, and what you fire ends there. Go through them with your bow, or come round from his other side.',

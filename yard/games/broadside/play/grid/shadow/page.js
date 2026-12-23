@@ -219,10 +219,10 @@ function armor(t, g, mine, shows) {
   if (!g.armor) return
   const { high, flat, UP } = t.scene, bad = mine ? HARM : HERS, at = { port: [0, -1], starboard: [0, 1], bow: [1, 0], stern: [-1, 0] }; let told = false
   for (const [side, [a, o]] of Object.entries(at)) {
-    const { armor: n, reached, through, hull, takes } = g.armor[side], used = Math.min(n, reached), line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
-    for (let i = 0; i < n; i++) line(0.12 + i * 0.11, i >= n - used ? 2.4 : 1.5, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 1 : 0.6)
+    const { armor: n, reached, through, hull, takes, off = 0 } = g.armor[side], used = Math.min(n, reached), goes = (d) => { for (const h of [-1, 1]) high.line([flat(from(g, a * (3.6 + d), h * 0.2)), flat(from(g, a * (3.95 + d), h * 1.45))], 2.4, bad, 1, { y: UP * 0.6 }) } /* a plate that will be gone: broken in two, and off the bow */, line = (d, w, color, k) => high.line(a ? [flat(from(g, a * (3.5 + d), -1.3)), flat(from(g, a * (3.5 + d), 1.3))] : [flat(from(g, -3.3, o * (1.5 + d))), flat(from(g, 3.1, o * (1.5 + d)))], w, color, k, { y: UP * 0.6 })
+    for (let i = 0; i < n; i++) if (i >= n - off) goes(0.12 + i * 0.11); else line(0.12 + i * 0.11, i >= n - used ? 2.4 : 1.5, i >= n - used ? bad : mine ? EDGE : PLATE, i >= n - used ? 1 : 0.6)
     if (!reached && !shows) continue
-    const spot = flat(from(g, a * 5, o * 2.5)); if (n && !mine && !told && (told = once(t, 'armor'))) t.tag(flat(from(g, a * 6.2, o * 3.6)), 0, NOTES.armor.replace('{}', n), 'armorword'); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}</i>${hull ? `<em>−${hull}</em>` : ''}${takes.length ? `<u>${takes.map(short).join(', ')}</u>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
+    const spot = flat(from(g, a * 5, o * 2.5)); if (n && !mine && !told && (told = once(t, 'armor'))) t.tag(flat(from(g, a * 6.2, o * 3.6)), 0, NOTES.armor.replace('{}', n), 'armorword'); t.tag(spot, 0, reached ? `<b>${reached}</b><i>${n}${off ? ` › ${n - off}` : ''}</i>${hull ? `<em>−${hull}</em>` : ''}${takes.length ? `<u>${takes.map(short).join(', ')}</u>` : ''}` : `<i>${n}</i>`, `armor${mine ? ' hers' : ' his'}${through ? ' through' : ''}${n ? '' : ' bare'}`)
   }
 }
 /** Where a foe's words stand: away from her rail. */
@@ -303,7 +303,7 @@ function land(what, d, t) {
   if (what === 'act') { if ((d.do === 'side' || ['move', 'turn'].includes(d.do) && d.id === 'me') && was?.bays.length) { was.bays = []; clear(); t.scene.high.clear(); t.scene.high.done() } return false }
   if (what === 'hit' && d.to === 'me' && d.card) { t.fly(d.cell, `−${d.stopped || d.dmg || ''}<i>${short(d.card)}</i>`, d.lost ? 'harm' : 'held'); if (was && d.lost) { was.bays = was.bays.map((c) => (c.bay === d.bay ? { ...c, id: null, card: null, holds: null } : c)); redraw() } return true }
   if (what === 'hit' && d.to === 'me' && was?.falls.some((c) => c.by === d.by) && !(d.bay >= 0)) { t.scene.jolt(1); t.scene.sound('deep'); return false }
-  if (what === 'hit' && d.to === 'him') { t.fly(d.cell, d.dmg ? `−${d.dmg}` : d.card ? `−${d.stopped || d.n}<i>${short(d.card)}</i>` : `<i>${d.armor ?? d.n} held</i>`, d.dmg || d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
+  if (what === 'hit' && d.to === 'him') { t.fly(d.cell, d.dmg ? `−${d.dmg}` : d.card ? `−${d.stopped || d.n}<i>${short(d.card)}</i>` : `<i>${d.armor ?? d.n} held${d.plate === undefined ? '' : ', a plate is gone'}</i>`, d.dmg || d.lost ? 'good' : 'weak'); return true } // what lay in the bay took it, or the armor did
   if (what === 'ram') { t.scene.jolt(1.3); t.scene.sound('deep'); const him = d.by === 'both' || d.to === 'him'; t.fly(d.at, `${d.by === 'both' && d.dmg !== d.cost ? '' : `−${d.dmg}`}<i>${d.by === 'both' ? 'bow to bow' : him ? 'rammed' : 'he rams you'}</i>`, `crush ram ${d.to === 'me' ? 'harm' : ''}`); return true }
   if (what === 'hit' && d.to !== 'me' && d.size) { t.fly(d.cell, `${d.took} of ${d.size}`, d.took >= d.size ? 'good' : 'weak'); return true }
   if (what === 'hit' && String(d.to)[0] === 's') { t.fly(d.cell, `−${d.dmg || d.n || 1}`, 'harm'); return true }
