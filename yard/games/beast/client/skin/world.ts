@@ -7,8 +7,6 @@ const palettes = [
   { ...DEEP_CELLS, label: "DEEP CELLS" },
   { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
   { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
-  // Nan's block, by the lamp in her cell.
-  { deep: "#21142b", steel: "#6a5262", light: "#ffc46b", signal: "#ff973e", label: "CELL ONE" },
 ] as const;
 
 type Palette = (typeof palettes)[number];
@@ -34,7 +32,7 @@ function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
 }
 
 /** The palette of the place a backdrop is of. */
-const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : /block/i.test(backdrop) ? palettes[3] : palettes[0]);
+const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0]);
 
 /** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
 type Sign = "place" | "on air" | "none";

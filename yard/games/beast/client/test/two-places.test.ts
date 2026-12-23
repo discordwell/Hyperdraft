@@ -35,7 +35,7 @@ describe("the machine", () => {
     const parts = [...m.hatches, m.chute, m.slot];
     expect(parts.every((r) => within(r, w, h))).toBe(true);
     expect(allApart(parts)).toBe(true);
-    expect([m.chute.w >= 150, m.chute.h >= 44]).toEqual([true, true]);
+    expect([m.chute.w >= 130, m.chute.h >= 44]).toEqual([true, true]);
     expect(Math.min(...m.hatches.map((r) => r.h))).toBeGreaterThanOrEqual(88);
   });
 

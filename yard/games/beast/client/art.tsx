@@ -60,9 +60,10 @@ import { story } from "../bible/story.ts";
  * build serves it. Read from the folder, so the packet's batch is drawn as soon as its finals are kept; a name kept both
  * as a PNG and a WebP draws the WebP. The pictures no page shows are left out, so nobody fetches them (2026-12-22): the
  * cards' paintings, whose cards the game draws itself (skin/stills.ts; the wiki reads its own from the folder), and the
- * figures of the Counting Man and the Porter, whose places The Grey Man and the Doorman have.
+ * figures of the Counting Man and the Porter, whose places The Grey Man and the Doorman have, and a trader the game has
+ * no more.
  */
-const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char.beast_counting,char.villain}.*"], { eager: true, query: "?url", import: "default" });
+const FILES: Readonly<Record<string, string>> = import.meta.glob(["../../../../art-runs/yard-beast/final/gloss/*.{png,webp}", "!../../../../art-runs/yard-beast/final/gloss/{card,char.beast_counting,char.villain,char.trader}.*"], { eager: true, query: "?url", import: "default" });
 
 const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
   Object.entries(FILES)
@@ -94,12 +95,12 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
  * script, they and the plates below were 858 KB of the first page (2026-12-22).
  */
 const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
-  // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
+  // Him with his camera and his thumb up, him sulking, Ruth, and the moth and the drain's hands that crowd round
   // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
   // the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading). His poses with the camera
   // in a scene of his own (`STAGED`): waving at somebody, his hand held out, hugging it.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,trader.idle,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
@@ -771,22 +772,20 @@ const face: Drawn = (size) => {
 
 /**
  * A person of the cast in a scene's stand-in where the style painted none: a coat, a head, the hair, in their own colours
- * (packet "Character colours"): Nan's lavender-grey cardigan and white bun, Ruth's slate-blue cardigan and night-blue hair.
+ * (packet "Character colours"): Ruth's slate-blue cardigan and night-blue hair.
  */
 const PEOPLE_INKS: Readonly<Record<string, { readonly coat: string; readonly hair: string }>> = {
-  trader: { coat: PALETTE.lilac, hair: PALETTE.creamLight },
   keeper: { coat: PALETTE.slate, hair: PALETTE.night },
 };
 
 /**
  * Who of the bible's cast a story picture stands where its scene gives them lines (story.ts cast ids), in the order they
- * stand from him, each as the figure the style painted for them, Nan and Ruth as themselves; the Doorman as he is
+ * stand from him, each as the figure the style painted for them, Ruth as herself; the Doorman as he is
  * drawn (skin/after_you.ts); G2, for the later acts, the Director as her fight draws her (`ROLE_ART`, in code), the office security and Gus as the Site's night
  * guard, and the Thing from the Bottom as itself. Regression class (the lookers, T7 r1 p1): a scene that draws its
  * speaker reads its lines as his.
  */
 const IN_SCENES: readonly { readonly who: string; readonly id: string }[] = [
-  { who: "trader", id: "trader" },
   { who: "keeper", id: "keeper" },
   { who: "villain", id: PORTER.slice("enemy/".length) },
   { who: "boss-2", id: DIRECTOR.slice("enemy/".length) },
@@ -994,8 +993,6 @@ function crowd(scene: string, place: string, w: number, h: number, s: number): s
  */
 type Staging = { readonly pose: "host" | "idle" | "camidle" | "camhit" | "camattack"; readonly x: number; readonly left?: true; readonly others?: readonly number[]; readonly nearer?: number };
 const STAGED: Readonly<Record<string, Staging>> = {
-  // "This is Nan", his palm out to her in her chair.
-  "a1-home": { pose: "idle", x: 0.25, others: [0.69], nearer: 1.6 },
   // Ruth has come back in at the left, by the place on the wall his camera was on; he holds it.
   "a1-shut-out": { pose: "host", x: 0.63, left: true, others: [0.28], nearer: 1.15 },
   "a1-mid": { pose: "host", x: 0.22 },
@@ -1007,13 +1004,13 @@ const STAGED: Readonly<Record<string, Staging>> = {
   // "I do mind! You're out of your cell!"
   "a1-boss": { pose: "camattack", x: 0.32 },
   "a2-call": { pose: "camidle", x: 0.27 },
-  "a2-home": { pose: "host", x: 0.24, others: [0.5, 0.69, 0.86], nearer: 1.3 },
+  "a2-home": { pose: "host", x: 0.24, others: [0.6, 0.84], nearer: 1.25 },
   // "Nobody puts Ruth in a cell but me."
   "a2-mid": { pose: "camattack", x: 0.28, others: [0.68] },
   // The office security stand before the thing they shield ("Get behind us!").
   "a2-late": { pose: "host", x: 0.22, others: [0.62, 0.84] },
   "a2-close": { pose: "host", x: 0.22, others: [0.49, 0.8] },
-  "a3-home": { pose: "host", x: 0.24, others: [0.58, 0.82], nearer: 1.25 },
+  "a3-home": { pose: "host", x: 0.24, others: [0.7], nearer: 1.25 },
   "a3-room": { pose: "camidle", x: 0.27 },
   // The Doorman's hand, held out to him, clear of whoever stands between them.
   "a3-open": { pose: "host", x: 0.27, others: [0.78] },
@@ -1026,14 +1023,13 @@ const STAGED: Readonly<Record<string, Staging>> = {
  * Offices, Act 3's Yard; `groundOf`), with the Beast's figure at the side, the people who speak in the scene beside him,
  * a voice from the shelters on the wall's loudspeaker, a room's crowd, and SCP-3125 where the packet puts it
  * (`smudgeIn`).
- * Regression (the lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Nan's and Ruth's lines read as
+ * Regression (the lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Ruth's lines read as
  * his figure's.
  */
 function panel(key: string): Drawn {
   if (key === ART.lost) return lostPanel;
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
-  if (key === ART.nan) return nanAtBars;
   const redrawn = REDRAWN[key];
   const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
   if (redrawn !== undefined && painting !== undefined) {
@@ -1063,9 +1059,8 @@ function panel(key: string): Drawn {
     const share = people.length > 2 || it === "standing" || it === "caged" ? 0.6 : 0.74;
     const s = storyScale(h, share);
     const foot = h * NEAR_FOOT;
-    // The people who speak, painted where the style kept them (Nan in her armchair, Ruth with the book),
-    // turned to him. Regression (the lookers, T7 r2, 2026-12-11): Nan was a lilac trapezoid and Ruth a
-    // blue one, though both are painted.
+    // The people who speak, painted where the style kept them (Ruth with the book), turned to him. Regression
+    // (the lookers, T7 r2, 2026-12-11): Ruth was a blue trapezoid, though she is painted.
     // Beaten, the thing's cage stands between him and the people (a3-end), so they stand a little further off.
     const step = people.length > 2 || it === "caged" ? 0.16 : 0.18;
     const first = it === "caged" ? 0.68 : people.length > 2 ? 0.52 : 0.62;
@@ -1172,26 +1167,6 @@ const endCard: Drawn = (size) => {
   const him = painted(HERO_ART, "idle", w * 0.52, h * 0.92, storyScale(h, 0.56));
   out += `<g data-who="player">${him ?? ""}</g>`;
   return svg(size, out, `0 0 ${w} ${h}`, "xMinYMax slice");
-};
-
-/**
- * Nan at the bars of Cell One (`ART.nan`): his block's plate, her painted figure from the waist up in the middle, turned
- * to him, and the cell's bars either side of the gap she holds things out through. Regression (G2 r1 p1, the
- * looker-rules and the looker-screen, 2026-12-17): her three things and her hatch were drawn on the bare page colour,
- * with no Nan and no bars.
- */
-const nanAtBars: Drawn = (size) => {
-  const { w, h } = size;
-  let out = PLATES["bg.block.home"] === undefined ? inner(hall("nan")(size)) : inner(plateOver("bg.block.home")(size));
-  // In her armchair, most of the picture's height (her figure is 0.21 of the stage's unit to his 0.47).
-  const s = storyScale(h, 1.9);
-  const nan = painted("trader", "idle", w * 0.5, h * 0.97, s, true);
-  out += `<g data-who="trader">${nan ?? person("trader", w * 0.5, h * 0.95, h / 120)}</g>`;
-  const bar = Math.max(3, Math.round(Math.min(w, h) * 0.05));
-  const gap = Math.max(w * 0.34, h * 0.8);
-  for (const x of [w * 0.06, w * 0.18, (w - gap) / 2 - bar, (w + gap) / 2, w * 0.82 - bar, w * 0.94 - bar]) out += inked(box(x, -bar, bar, h + 2 * bar), PALETTE.steel, Math.max(1, bar * 0.25));
-  out += inked(box(-bar, h * 0.06, w + 2 * bar, bar), PALETTE.steel, Math.max(1, bar * 0.25));
-  return svg(size, out, `0 0 ${n(w)} ${n(h)}`, "none");
 };
 
 /**
@@ -1313,7 +1288,6 @@ const TROPHY_DRAWN: Readonly<Record<string, string>> = {
   boombox: stroke("M28 30V20h44v10", PALETTE.ink, 4) + inked(box(10, 30, 80, 48), PALETTE.steelDark) + inked(ellipse(30, 56, 13, 13), PALETTE.steel) + inked(ellipse(70, 56, 13, 13), PALETTE.steel) + flat(ellipse(30, 56, 5, 5), PALETTE.ink) + flat(ellipse(70, 56, 5, 5), PALETTE.ink) + inked(box(42, 36, 16, 8), PALETTE.tile, 2),
   // Creepy Doll: a round head with button eyes and a stitched mouth, a frock under it.
   creepy_doll: inked("M32 92L38 58H62L68 92Z", PALETTE.lilac) + inked(ellipse(50, 38, 20, 20), PALETTE.creamLight) + flat(ellipse(42, 36, 4, 4), PALETTE.ink) + flat(ellipse(58, 36, 4, 4), PALETTE.ink) + stroke("M40 48h20M44 45v6M50 45v6M56 45v6", PALETTE.ink, 2) + stroke("M32 22q8-8 18-4q10-4 18 4", PALETTE.doorDark, 4),
-  // Bedtime Story: a book open on its spine, a crescent moon over it.
   // Incident Report (2026-12-23): the Site's folder, a sheet clipped to it, the red stamp across.
   bedtime: inked("M12 22H40L46 30H88V86H12Z", PALETTE.cream) + inked("M22 16H78V72H22Z", PALETTE.paper) + stroke("M30 28h28M30 36h38M30 44h34", PALETTE.steelDark, 2.4) + inked("M12 40H88V86H12Z", PALETTE.creamLight) + `<g transform="rotate(-9 50 63)">${stroke("M27 53h46v20H27Z", PALETTE.greaseRed, 3.4)}${stroke("M34 60h32M34 66.5h22", PALETTE.greaseRed, 3)}</g>` + stroke("M66 10v22a5 5 0 0 0 10 0V14a8 8 0 0 0-16 0v20", PALETTE.ink, 5) + stroke("M66 10v22a5 5 0 0 0 10 0V14a8 8 0 0 0-16 0v20", PALETTE.steel, 2.2),
   // Glow Stick: a bent tube in the tile's glow, its two caps.

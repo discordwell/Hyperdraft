@@ -93,7 +93,7 @@ export const ONE_HAND: readonly (readonly CaseId[])[] = roomsOf(ACTS.flatMap((a)
 export const SCENES: readonly RowScene[] = ACTS.flatMap((a) => a.scenes);
 
 /**
- * Those the acts show or give a line who are never in a fight, one of each: Ruth, Nan, Gus and the Director walk through
+ * Those the acts show or give a line who are never in a fight, one of each: Ruth, Gus and the Director walk through
  * more than one act, each under one id and one name (a person two acts name apart fails as the pack loads).
  */
 export const PEOPLE: readonly PersonDef[] = (() => {

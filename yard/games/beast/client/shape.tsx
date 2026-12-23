@@ -282,7 +282,7 @@ export type BeastObs = Observation & {
   readonly paid?: Paid;
   /**
    * The fight's bonus once it is taken in place of its prize money, by its name, and what he gave back for it: on every
-   * reward page that offered it, Nan's opening too, which has no `paid`. Absent before, and elsewhere.
+   * reward page that offered it, the opening's too, which has no `paid`. Absent before, and elsewhere.
    */
   readonly bonusTaken?: { readonly name: string; readonly gave: number };
 };
@@ -338,7 +338,7 @@ export type Local = {
   readonly history?: History;
   /** The past video open in its drawer, by its place in `history.videos`; null or absent: the list. */
   readonly video?: number | null;
-  /** His deck opened over Nan's hatch for her take-out (LN539, 2026-12-19); absent: shut. */
+  /** His deck opened over the Shop for its take-out (LN539, 2026-12-19); absent: shut. */
   readonly removing?: boolean;
   /** The room just won, behind the pages of what it pays; absent: none (a reload, or a stop since). */
   readonly won?: WonRoom;
@@ -418,7 +418,7 @@ export type Msg =
   | { readonly t: "history"; readonly history: History }
   /**
    * A5 (LN539, 2026-12-19; the owner: "card removal (should only show your deck when you click and should allow you to
-   * back out)"): his deck opened over Nan's hatch for her take-out, or shut with nothing taken out (Back, or Escape).
+   * back out)"): his deck opened over the Shop for its take-out, or shut with nothing taken out (Back, or Escape).
    */
   | { readonly t: "removing"; readonly open: boolean };
 
@@ -443,7 +443,7 @@ export type Model = {
   readonly raised?: boolean;
   readonly history?: History;
   readonly video?: number | null;
-  /** A5: his deck open over Nan's hatch for her take-out (`Local.removing`). */
+  /** A5: his deck open over the Shop for its take-out (`Local.removing`). */
   readonly removing?: boolean;
   /** The room just won (`Local.won`). */
   readonly won?: WonRoom | null;
@@ -754,12 +754,6 @@ export const ART = {
    */
   endCard: "panel/end_card",
   reading: "panel/reading",
-  /**
-   * Nan at the bars of Cell One, holding out what she has kept (screens.json "Neow (run start)", "Merchant"): over her
-   * three things and her hatch. Stood in on the nearest pictures the game has, her painted figure on his block's plate,
-   * until the 3D redo paints it (LN193, LN200).
-   */
-  nan: "panel/nan",
 } as const;
 
 /**
@@ -1011,7 +1005,7 @@ export const FRAME = {
   runAct2: "run-act2",
   /** A Rest room in Act 2 with Ruth held: his own reading, the book upside down. */
   studyHeld: "study-held",
-  /** Nan's hatch in Act 2, her prices up. */
+  /** The Shop in Act 2. */
   shopAct2: "shop-act2",
   /** Act 3's plan: its last stop the front gate, with a mark for each hard room walked past waiting there. */
   runAct3: "run-act3",

@@ -183,7 +183,7 @@ export const ACTS: Readonly<Record<string, CardAct>> = {
   winner_takes: { motion: "dare", hand: "cup", stand: "end", fly: "confetti" },
   triple_dog: { motion: "dare", hand: "bone", size: 1.2, stand: "home", fly: "none" },
 
-  // ---- Nan's
+  // ---- the Shop's
   lights_low: { motion: "lights", hand: "lampshade", stand: "end", fly: "dim" },
   knitted: { motion: "hush", hand: "spy_camera", stand: "front" },
   jumble_sale: { motion: "gift", hand: "armful", stand: "end", fly: "parcels" },
