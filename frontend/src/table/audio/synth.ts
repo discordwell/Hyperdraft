@@ -196,15 +196,18 @@ export class Synth {
     const buffer = this.ctx.createBuffer(this.tail ? 2 : 1, Math.ceil(seconds * rate), rate);
     for (let c = 0; c < buffer.numberOfChannels; c++) {
       const data = buffer.getChannelData(c);
-      let low = 0, energy = 0, shut = 0;
+      const less = Math.exp(-6.9 / data.length), rise = 0.012 * rate;
+      let low = 0, energy = 0, shut = 0, loud = 1;
       for (let i = 0; i < data.length; i++) {
-        const t = i / data.length;
-        if (i % 64 === 0) shut = 1 - Math.exp((-2 * Math.PI * dark * (1 - 0.8 * t)) / rate);
+        if (i % 64 === 0) shut = 1 - Math.exp((-2 * Math.PI * dark * (1 - (0.8 * i) / data.length)) / rate);
         low += shut * (this.rng() * 2 - 1 - low);
-        data[i] = low * Math.exp(-6.9 * t) * Math.min(1, i / (0.012 * rate));
-        energy += data[i] ** 2;
+        loud *= less;
+        const x = low * loud * (i < rise ? i / rise : 1);
+        data[i] = x;
+        energy += x * x;
       }
-      for (let i = 0; i < data.length; i++) data[i] /= Math.sqrt(energy);
+      const even = 1 / Math.sqrt(energy);
+      for (let i = 0; i < data.length; i++) data[i] *= even;
     }
     return buffer;
   }
