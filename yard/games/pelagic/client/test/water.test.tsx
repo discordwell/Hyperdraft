@@ -775,3 +775,37 @@ describe("where everyone stands", () => {
     expect(grows).toEqual([0, w.kin.length]);
   });
 });
+
+describe("a card held that has one of hers strike at once", () => {
+  const held = (floor: readonly string[], hunt = "a1-gannets"): { readonly b: Board; readonly u: Measure } => {
+    const w = new Water({ hunt, floor, hand: ["moray"] });
+    const m = modelOf({ inner: w.state, draft: NO_DRAFT, spending: false });
+    const key = m.legal.find((l) => l.action.t === "pack" && l.action.action.t === "play" && !/=f\d/.test(l.key))!.key;
+    return { b: boardOf(m, { t: "key", key })!, u: at(m).u };
+  };
+
+  it("shows whom it strikes, how hard and what comes back, and who dies of it", () => {
+    // Regression (a stranger, 2026-12-23, twice): "my ghost vanished without a question"; "he struck a gannet, not the hunter, and died from it".
+    const { b, u } = held(["krill", "ghost", "fry"]);
+    const ghost = b.fish.find((f) => f.name === "Ghost")!;
+    expect(b.swift).toEqual([{ who: ghost.id, foe: b.kin[0]!.fig, n: 0, back: 3 }]);
+    expect(ghost.dies).toBe("now");
+    const pins = restPins(b, u, restOf(b, u, new Map()), ghostsAt(b, new Map(), u));
+    expect(pins.has("swift:0") && pins.has("back:0")).toBe(true);
+    // With no kin to block, the hunter.
+    const open = held(["grouper", "krill"], "a1-shark").b;
+    expect(open.swift).toEqual([{ who: open.fish[0]!.id, foe: open.hunter!.fig, n: 2, back: 0 }]);
+  });
+
+  it("never stands who comes on top of who dies of it", () => {
+    for (const floor of [["krill", "ghost", "fry"], ["krill", "fry", "fry", "ghost", "goatfish", "fry"]]) {
+      const { b, u } = held(floor);
+      const spots = new Map();
+      const rest = restOf(b, u, spots);
+      const dead = rest.figures.get(b.fish.find((f) => f.dies === "now")!.fig)!;
+      const comes = [...ghostsAt(b, spots, u).values()];
+      expect(comes.length).toBe(floor.length < 6 ? 1 : 0);
+      for (const p of comes) expect(Math.hypot(p.x - dead.x, p.y - dead.y)).toBeGreaterThan(80);
+    }
+  });
+});
