@@ -22,19 +22,19 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'A full hand still shows every paw and heart', at: '2026-12-23T15:53:48Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
-    news: { said: 'Evolutions open large; a first lesson on the court', at: '2026-12-23T15:05:00Z' } },
+    news: { said: 'In their turn, what hits you stands out', at: '2026-12-23T17:50:45Z' } },
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'Fresh minions stay bright; fire marks who can attack', at: '2026-12-23T17:26:00Z' } },
   { id: 'mtg', name: 'Magic', line: 'You’re a wizard with twenty life. So are they. Get them to nothing first.',
     faces: ['mtg/art/Nova Hellkite', 'mtg/art/Sentinel of the Nameless City'],
-    news: { said: 'A phone shows twelve creatures a side', at: '2026-12-23T16:36:17Z' } },
+    news: { said: 'A token is spun from its maker', at: '2026-12-23T18:25:23Z' } },
   { id: 'draft', name: 'Draft', line: 'Four of you open packs. Take two cards, pass the rest, build a deck and beat the other three.',
-    news: { said: 'What a creature asks stands beside your hand', at: '2026-12-23T15:23:04Z' } },
+    news: { said: 'A card cracks when the blow lands', at: '2026-12-23T18:41:39Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.',
-    news: { said: 'Thousand-Eyes draws what it swallows into its eye', at: '2026-12-23T17:12:26Z' } },
+    news: { said: 'The strongest monsters crack the court as they land', at: '2026-12-23T17:43:44Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.',
-    news: { said: 'Who wins comes out of the land to the front', at: '2026-12-23T15:46:37Z' } },
+    news: { said: 'When a Bed breaks, the whole world stops', at: '2026-12-23T17:42:57Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.',
     news: { said: 'A large cat flattens whoever it sits on', at: '2026-12-23T16:18:34Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.',
@@ -42,15 +42,15 @@ const GAMES: readonly CardGame[] = [
     news: { said: 'Boats in your hand are known by their shape', at: '2026-12-23T16:20:30Z' } },
   { id: 'scp', name: 'SCP: Subvert', line: 'You guard the monsters, or you’re the one breaking in to steal them. Some of the cells are traps.',
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
-    news: { said: 'Your crew climbs the ladder while the guards decide', at: '2026-12-23T16:50:37Z' } },
+    news: { said: 'Guards who win lock up for the night', at: '2026-12-23T18:01:31Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.',
-    news: { said: 'Your robots keep their places as more are built', at: '2026-12-23T16:54:05Z' } },
+    news: { said: 'There is floor between the pairs that fight', at: '2026-12-23T18:15:19Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.',
     news: { said: 'After a Merger the first one is bigger', at: '2026-12-23T16:19:12Z' } },
 ];
 
 /** What the frame all of them share has brought: said over every game whose own news is older. */
-const SHARED: News = { said: 'Light shows whose turn it is', at: '2026-12-23T08:12:00Z' };
+const SHARED: News = { said: 'Piles, choices and menus are made like their game', at: '2026-12-23T18:19:57Z' };
 export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games whose board stands (`table/games/<id>/`): each has its box by that alone. */

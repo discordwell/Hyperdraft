@@ -10,35 +10,45 @@ import { useLeaving } from './useLeaving';
 import { useCarry } from './useCarry';
 import { breaksIn, moveAt, placeNumber, placesOf, type Run, type Scp } from './types';
 
-/** `gone`: up and in; until then they wait on the ladder. `rungs`: so many of them they have climbed while the guards were asked. */
+/** `gone`: up and in; until then they wait on the ladder. `rungs`: so many of them they have climbed while the guards were asked. `listens`: they have
+ *  climbed enough and hang there with an ear to what is above, and so often they have shifted their hold since. */
 export interface Climb {
   place: number;
   gone: boolean;
   rungs: number;
+  listens: number;
 }
 const WAY_MS = 230;
 /** One rung: how high it is (`low`: on a phone, where they are up after a few and go in), and how long it takes them; the next one is quicker. `apart`: from one of them to the next. */
 const RUNG = { high: 19, low: 9.5, apart: 58, ms: 235, least: 140 } as const;
+/** So many rungs, and then they let themselves down a little and listen (`down`: at a desk, where they were out of sight up there). How long until they stir again, over and over. */
+export const HANGS = { after: 8, down: 58, stirs: [900, 1700, 2300, 1500, 2700] } as const;
+/** The nth time that something happens on the ladder, from 1: how many rungs they are up, how often they have stirred, and how long until the next time. */
+export const onLadder = (n: number): { rungs: number; listens: number; ms: number } => {
+  const listens = Math.max(0, n - HANGS.after);
+  return { rungs: Math.min(n, HANGS.after), listens, ms: listens || n === HANGS.after ? HANGS.stirs[listens % HANGS.stirs.length] : Math.max(RUNG.least, RUNG.ms * 0.95 ** n) };
+};
 
-/** Rung after rung for as long as it is asked: up the ladder and out of sight, and heard after that. */
-function useRungs(asked: boolean, climbs: boolean, pan: number): number {
-  const [rungs, setRungs] = useState(0);
+/** Rung after rung while it is asked, and after some of them they hang there and listen, until the answer is there. */
+function useRungs(asked: boolean, climbs: boolean, pan: number): Pick<Climb, 'rungs' | 'listens'> {
+  const [at, setAt] = useState(0);
   useEffect(() => {
     if (!asked) return;
     let timer = 0, n = 0;
     const next = () => {
-      setRungs(++n);
-      if (n < 18) say('rung', { pan, gain: n < 9 ? -4 + 0.5 * n : 4.5 - 0.9 * n });
-      timer = window.setTimeout(next, Math.max(RUNG.least, RUNG.ms * 0.95 ** n));
+      setAt(++n);
+      const { listens, ms } = onLadder(n);
+      say(listens ? 'listens' : 'rung', { pan, gain: listens ? 0 : -4 + 0.5 * n });
+      timer = window.setTimeout(next, ms);
     };
     timer = window.setTimeout(next, 30);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [asked]);
   useEffect(() => {
-    if (!climbs) setRungs(0);
+    if (!climbs) setAt(0);
   }, [climbs]);
-  return climbs ? rungs : 0;
+  return climbs ? onLadder(at) : { rungs: 0, listens: 0 };
 }
 
 /** Where they are off to, by what is held, pointed out, announced or under way. Whoever wants no movement sees them stay. */
@@ -47,7 +57,7 @@ function useClimb(carrying: boolean): Climb | null {
   const move = carrying ? aimed : marked, to = breaksIn({ ...table, board }) ?? (move?.kind === 'run' ? move.placement : null);
   if (!sent || meant.current === null) meant.current = to === null ? null : placeNumber(to);
   const place = board.run ? placeNumber(board.run.place) : meant.current, gone = !!board.run || (sent && place !== null), climbs = place !== null && !calm && !table.lookingBack;
-  const asked = climbs && sent && !board.run, rungs = useRungs(asked, climbs, ((place ?? 2) - 2) * 0.3);
+  const asked = climbs && sent && !board.run, { rungs, listens } = useRungs(asked, climbs, ((place ?? 2) - 2) * 0.3);
   const at = climbs ? `${place} ${gone}` : null, was = useRef(at), heard = useRef(-Infinity);
   useEffect(() => {
     if (at !== null && at !== was.current && !asked && !rungs && performance.now() - heard.current > 350) { // theirs are up and gone in one go
@@ -57,7 +67,7 @@ function useClimb(carrying: boolean): Climb | null {
     was.current = at;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
-  return climbs ? { place, gone, rungs } : null;
+  return climbs ? { place, gone, rungs, listens } : null;
 }
 
 /** The corridor opens once they are in: a way in that is seen from the house waits so long for it. Yours have been on their way since you sent them. */
@@ -110,13 +120,13 @@ export function Climbs({ id, home, s, crew, nth, children }: { id: string; home:
   const { board, table } = usePlay<Scp>(), { climb, held } = crew, leads = crew.first === id;
   const goes = climb && (leads || climb.gone) ? climb : null, hangs = held?.id === id;
   const free = table.yours && board.you.side === 'thieves' && !board.run && !board.question && !table.moves.some((m) => m.source === id) && table.moves.some((m) => m.kind === 'run' && m.why_not === null);
-  const climbs = !!goes?.rungs, to = goes && rung(s, goes.place, placesOf(board)[goes.place]?.doors.length ?? 0, goes.gone && !climbs);
+  const climbs = !!goes?.rungs, hears = !!goes?.listens, to = goes && rung(s, goes.place, placesOf(board)[goes.place]?.doors.length ?? 0, goes.gone && !climbs);
   if (to && climbs && !leads) to.y += Math.max(1, nth) * RUNG.apart * (s.phone ? 0.4 : 1); // one under the other
-  if (to && climbs) Object.assign(to, s.phone ? { x: to.x + Math.min(18, Math.max(0, goes.rungs * RUNG.low - BELOW) * 0.5), y: to.y - Math.min(BELOW, goes.rungs * RUNG.low) } : { y: to.y - goes.rungs * RUNG.high });
+  if (to && climbs) Object.assign(to, s.phone ? { x: to.x + Math.min(18, Math.max(0, goes.rungs * RUNG.low - BELOW) * 0.5), y: to.y - Math.min(BELOW, goes.rungs * RUNG.low) } : { y: to.y - goes.rungs * RUNG.high + (hears ? HANGS.down : 0) });
   const style: CSSProperties | undefined = hangs ? { translate: `${held.x}px ${held.y}px` }
-    : to ? { translate: `${((to.x + (leads ? 0 : nth * 9 - 14) - (home[0] + home[2]) / 2) * s.u).toFixed(1)}px 0`, transform: `translateY(${((to.y - home[3]) * s.u).toFixed(1)}px) scale(${to.k})`, transitionDelay: leads ? undefined : `${nth * 55}ms, ${nth * 55 + (climbs ? 0 : 90)}ms`, ...(climbs && !s.phone && { filter: `brightness(${Math.max(0.12, 1 - 0.11 * goes.rungs).toFixed(2)})` }) } : undefined;
+    : to ? { translate: `${((to.x + (leads ? 0 : nth * 9 - 14) - (home[0] + home[2]) / 2) * s.u).toFixed(1)}px 0`, transform: `translateY(${((to.y - home[3]) * s.u).toFixed(1)}px) scale(${to.k})`, transitionDelay: leads ? undefined : `${nth * 55}ms, ${nth * 55 + (climbs ? 0 : 90)}ms`, ...(climbs && !s.phone && { filter: `brightness(${(hears ? 0.5 : 1 - 0.11 * goes.rungs).toFixed(2)})` }) } : undefined;
   return (
-    <span className="scp-body" data-way={hangs ? 'held' : goes ? (climbs ? 'climbs' : goes.gone ? 'in' : 'up') : undefined} data-odd={climbs && goes.rungs % 2 ? '' : undefined} data-free={free ? '' : undefined} style={style} onPointerDown={free ? (e) => crew.lift(id, e) : undefined}>
+    <span className="scp-body" data-way={hangs ? 'held' : goes ? (hears ? 'listens' : climbs ? 'climbs' : goes.gone ? 'in' : 'up') : undefined} data-odd={climbs && (goes.rungs + goes.listens) % 2 ? '' : undefined} data-free={free ? '' : undefined} style={style} onPointerDown={free ? (e) => crew.lift(id, e) : undefined}>
       {children}
     </span>
   );

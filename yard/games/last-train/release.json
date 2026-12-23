@@ -1,14 +1,14 @@
 {
- "commit": "5d816986ec442f7914a9559407ebf52176edf98a",
+ "commit": "07ed28cdba70b83499c0b99ded5f76a3fc2770e2",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T16:25:04Z",
+ "moved": "2026-12-23T17:17:02Z",
  "news": {
-  "said": "Your pick rides in",
-  "at": "2026-12-23T16:25:04Z"
+  "said": "A new opening: Human Hell",
+  "at": "2026-12-23T17:17:02Z"
  }
 }

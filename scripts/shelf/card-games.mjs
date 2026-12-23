@@ -79,8 +79,8 @@ const laidOut = (page, clip, { cuts, cards, sizes }) => page.evaluate(([clip, cu
     put(art, box.left + (box.width - w) * px, box.top + (box.height - h) * py, w, h, box);
   }
   for (const it of cuts ? document.querySelectorAll('.t-board [data-thing]') : []) {
-    const card = cards[it.dataset.thing], art = decodeURIComponent(card?.art?.replace(/^\/api\/pic\//, '') ?? ''), sheet = it.querySelector('canvas');
-    if (!sizes[art] || !sheet || !seen(sheet)) continue;
+    const card = cards[it.dataset.thing], art = decodeURIComponent(card?.art?.replace(/^\/api\/pic\//, '') ?? ''), sheet = [...it.querySelectorAll('canvas')].find(seen);
+    if (!sizes[art] || !sheet) continue;
     const cut = cuts[card.token ? `token:${card.name}` : card.name], high = (SHEET * sizes[art][1]) / sizes[art][0];
     const [cx, cy, r] = cut?.round ?? [SHEET / 2, high / 2, high / 2], [bx, by, bw] = cut?.box ?? [cx - r, cy - r, 2 * r];
     const { width, height } = it.getBoundingClientRect(), up = sheet.parentElement.getBoundingClientRect(); // it may be lifted, or lean

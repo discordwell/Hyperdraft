@@ -1,7 +1,7 @@
 /**
  * A panel over the board, sent away by a click outside it or Escape. What it is made of is the game's (`games/<id>/read.css`, on
- * `.t-sheet`, which never scrolls: `.t-sheet-body` in it does). One that belongs to a pile stands beside it, comes out of it and
- * goes back into it; any other covers a phone's foot and stands in the middle of a desk.
+ * `.t-stuff`; it never scrolls, `.t-sheet-body` in it does). One that belongs to a pile stands beside it, comes out of it and goes
+ * back into it. Any other stands in the middle of a desk and at a phone's foot, and comes out of the button of the strip that opens it.
  */
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,7 +16,7 @@ const PHONE = 700;
 /** Narrower than this a card of an open pile is not drawn, px: rather the pile is scrolled. */
 const LEAST = { desk: 150, phone: 100 };
 
-export function Sheet({ title, count, onClose, children, className = '', side, from, lies = 0 }: {
+export function Sheet({ title, count, onClose, children, className = '', side, from, lies = 0, opened }: {
   title: string;
   count?: number;
   onClose: () => void;
@@ -28,6 +28,8 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
   from?: string;
   /** So many cards lie in it (`.t-sheet-cards`), each as large as there is room for. */
   lies?: number;
+  /** The button of the strip that opens it, by its `data-opens`. */
+  opened?: string;
 }) {
   const own = useRef<HTMLDivElement>(null);
   const play = useMaybePlay();
@@ -43,7 +45,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
     return () => window.removeEventListener('resize', lay);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, lies]);
-  useOpens(own, pile, from ? 'draw' : undefined);
+  useOpens(own, () => pile() ?? (opened ? document.querySelector(`.t-strip [data-opens="${opened}"]`) : null), from ? 'draw' : undefined);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -66,7 +68,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
   };
   const sheet = (
     <div className="t-shade" data-side={side ? '' : undefined} data-from={from ? '' : undefined} onPointerDown={(e) => e.target === e.currentTarget && beside()}>
-      <div ref={own} className={`t-sheet ${from ? 't-stuff' : ''} ${className}`} data-lies={lies || undefined} data-of={from} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
+      <div ref={own} className={`t-sheet t-stuff t-large ${className}`} data-lies={lies || undefined} data-of={from} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
         <div className="t-sheet-head">
           <strong>{title}</strong>
           {count !== undefined && <span>{count}</span>}

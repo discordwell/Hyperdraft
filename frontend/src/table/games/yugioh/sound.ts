@@ -6,6 +6,7 @@
 import type { Cue, Moment, Palette, Voice } from '../../audio';
 import { bell, bubble, drone, embers, flame, glass, knock, MODES, note, shatter, splash, struck, thud } from '../../audio/stuff';
 import type { Synth } from '../../audio/synth';
+import { FALLS } from './towers';
 import { weatherOf } from './weather';
 import type { DuelBoard } from './types';
 
@@ -91,6 +92,15 @@ const voices = {
     clack(s, 0, 176, 1);
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
+  /** One of 2500 and more: the air goes before it, and then the whole court is struck. The contact is at `FALLS`. */
+  towers: voice(1250, -1, (s) => s.hall(0.9, 1000, -11, () => {
+    rush(s, 0, FALLS + 0.01, 160, 720, 0.7, 0.95);
+    thud(s, FALLS, 62, 0.5, 1);
+    thud(s, FALLS, 118, 0.26, 1);
+    clack(s, FALLS, 148, 1.3);
+    s.burst({ at: FALLS, dur: 0.13, type: 'bandpass', freq: s.vary(920, 0.08), to: 300, q: 0.6, attack: 0.0007, peak: 2.6 });
+    rubble(s, FALLS + 0.09, 0.75, 20, 230, 0.36);
+  }), 1),
   /** Something moves under a stone that lies in its hollow: it grinds along the edge, knocks against it and drops. */
   stirs: voice(520, -9, (s) => {
     drag(s, 0, 0.29, 210, 420, 0.9);
