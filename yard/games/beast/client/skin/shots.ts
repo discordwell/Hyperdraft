@@ -73,7 +73,6 @@ type Row = readonly [Kind, Partial<Omit<Shot, "kind">>?];
 /** The cards pictured in their own act; the others are in staged.ts. */
 export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for one loose thing: it jumps out of its skin
-  found_you: ["scare", { tone: 1, turn: 0.55, things: [[0.84, 0.42, 0.7]], marks: [["glow", 0.78, 0.82, 0.6]] }],
   jump_scare: ["scare", { tone: 2, marks: [["confetti", 0.74, 0.24, 0.66]] }],
   previously_on: ["scare", { tone: 3 }],
   selfie: ["scare", { tone: 1, view: 0.78, marks: [["finder", 0.5, 0.5, 1]] }],
@@ -90,7 +89,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   shout_out: ["scare", { tone: 1, marks: [["rings", 0.62, 0.5, 0.6]] }],
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   premiere: ["scare", { tone: 3, turn: 0.5 }],
-  stage_dive: ["scare", { tone: 2, at: 0.43, face: [0.42, 0.4], things: [[0.84, 0.72, 0.7]] }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
   plus_one: ["scare", { tone: 2, turn: 0.6 }],
   bring_friend: ["scare", { tone: 1, at: 0.43, view: 0.95, face: [0.4, 0.6] }],
@@ -100,7 +98,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for every loose thing: all of them do
   hello: ["scare", { tone: 1, things: EVERY }],
-  lights_out: ["scare", { dark: true, things: EVERY }],
   bump: ["scare", { tone: 3, at: 0.6, things: EVERY }],
   big_reveal: ["scare", { tone: 2, things: EVERY }],
   air_horn: ["scare", { things: EVERY, marks: [["rings", 0.6, 0.5, 0.6]] }],
@@ -111,7 +108,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   warehouse: ["scare", { tone: 1, at: 0.43, things: EVERY }],
 
   // ---- the ones that creep: a night with eyes in it
-  under_bed: ["dread"],
   trick_or_treat: ["dread", { things: EVERY, marks: [] }],
   cold_spot: ["dread", { things: EVERY, marks: [["frost", 0.6, 0.5, 0.6]] }],
   musical_chairs: ["dread", { things: EVERY, marks: [["notes", 0.62, 0.24, 0.6]] }],
@@ -174,8 +170,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for the audience: a stage, and the crowd before him
   crowd_wild: ["crowd"],
-  turn_it_up: ["crowd"],
-  hype_man: ["crowd"],
   wait_for_it: ["crowd"],
   go_viral: ["crowd", { marks: [["confetti", 0.9, 0.2, 0.7]] }],
   going_live: ["crowd", { turn: 0.5 }],
@@ -200,14 +194,12 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   prize: ["gift", { face: [0.36, 0.36] }],
   house: ["gift", { view: 0.8, things: EVERY }],
   free_samples: ["gift", { things: EVERY, face: [0.36, 0.36] }],
-  give_away: ["gift", { things: [], face: [0.46, 0.33], view: 0.72 }],
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
   // Down the Chute: an armful of odd things, and the Site's own chute to tip it into.
   jumble_sale: ["gift", { things: [], face: [0.32, 0.36], view: 0.76, marks: [["chute", 0.76, 0.6, 0.8]] }],
   giveaway: ["gift", { things: EVERY, marks: [["money", 0.72, 0.4, 0.9]] }],
 
   // ---- for the hand and the deck
-  read_rules: ["desk"],
   sneak_peek: ["desk"],
   night_shift: ["desk", { view: 0.82, face: [0.4, 0.56] }],
   bury_tape: ["desk", { turn: 0.6 }],

@@ -122,4 +122,53 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [-0.15, 0.1, -0.7], size: 1.75, looks: -0.35, stance: { yaw: -0.3, jaw: 0.3, nod: 0.2, bow: 0.2, tilt: 0.16, near: [30, -20, 20], far: [-26, -14, 34], curl: 1 }, shade: [0x3a1030, 0xfff3c8] },
     moths: [{ at: [-0.25, -0.24, 0.7], tall: 0.62, beat: 0.5, turn: [0.45] }],
   },
+  // From far down a dark hall: he stands in the lit doorway with his hand on the cord, and three pairs of eyes near us see him.
+  lights_out: {
+    kind: "scare", eye: { from: [0, -0.1, 4], to: [0, 0, 0], sees: 21 }, middle: [0.5, 0.45], burst: [0.3, 0.2], edge: null,
+    him: { at: [-0.06, -0.04, -0.31], stance: { jaw: 0.6, near: [38, 40, 20], far: [-34, -20, 10], curl: 1 }, holds: { name: "cord" }, shade: [0x1c0c26, 0xfff3c8] },
+    things: [{ name: "doorway", at: [0, 0.02, 0], shade: [0x170b20, 0x170b20] }, { name: "eyes", at: [-0.42, -0.02, 2], size: 0.8 }, { name: "eyes", at: [0.42, 0.06, 2], size: 0.65, turn: [0, 0, 0.1] }, { name: "eyes", at: [-0.3, -0.24, 2.2], size: 0.7, turn: [0, 0, 0.1] }],
+  },
+  // From the floor, straight up: he is in the air over us, belly first, and wings go every way.
+  stage_dive: {
+    kind: "scare", tone: 2, eye: { from: [0, -0.06, 1.4], to: [0, 0.05, 0], sees: 47 }, middle: [0.5, 0.45],
+    him: { at: [-0.04, 0.05, -0.08], turn: [0, 0.75, 0.1], stance: { jaw: 1, eyes: 1.2, near: [46, 26, 16], far: [-46, 20, 16], wide: 1, stepNear: -0.4, stepFar: 0.4, curl: 0.1 } },
+    moths: [{ at: [-0.72, -0.4, 0.1], tall: 0.55, turn: [Math.PI + 0.6, 0, 0.5], thrown: 0.8, shade: [0x3a1a08, 0x3a1a08] }, { at: [0.72, -0.4, 0.1], tall: 0.55, turn: [Math.PI, 0, -0.5], thrown: 0.8, shade: [0x3a1a08, 0x3a1a08] }],
+  },
+  // From behind him on the stage, looking out: his back, both fists up, and the crowd beyond.
+  hype_man: {
+    kind: "crowd", eye: { from: [0, 0, 2.6], to: [0, 0.12, 0], sees: 27 }, middle: [0.5, 0.45], crowd: "beyond",
+    him: { at: [0, 0, 0.11], turn: [Math.PI], stance: { near: [38, 48, 10], far: [-38, 48, 10], curl: 1.6, wide: 0.6 } },
+  },
+  // Close, from the side: his thumb and two fingers turn the knob past its last mark, in the red of the lamp.
+  turn_it_up: {
+    kind: "crowd", eye: { from: [0.1, 0, 1.6], to: [0.02, 0.02, 0], sees: 40 }, middle: [0.5, 0.5], crowd: "away",
+    things: [{ name: "knob", at: [0.05, -0.02, 0] }, { name: "pinch", at: [0.05, -0.02, 0.05] }],
+    lamp: { sky: 0.8, key: 0.9, spark: [[0.4, 0.3, 0.4], 0.8, 0xff4a3a] },
+  },
+  // From far off and low: the moth is small in a round spot of torch light, and his shadow is all over the wall beside it.
+  found_you: {
+    kind: "scare", tone: 1, eye: { from: [0, -0.2, 3], to: [0, 0.02, 0], sees: 26 }, middle: [0.5, 0.5], burst: [0.24, 0.66], edge: null,
+    him: { at: [-0.13, -0.02, -0.9], size: 1.75, looks: -0.9, stance: { yaw: -0.6, jaw: 1, near: [34, 44, 26], far: [-46, 30, 24], curl: 1.4 }, shade: [0x7a2a0c, 0xfff3bd] },
+    moths: [{ at: [-0.56, -0.26, 0.2], tall: 0.36, turn: [0.6], gasps: true, thrown: 0.6 }],
+    things: [{ name: "spot", at: [-0.62, -0.28, -0.6], size: 0.75 }],
+  },
+  // From the floor: the bed across the top, his eyes and his grin in the dark under it, and the moth's thin feet near us.
+  under_bed: {
+    kind: "dread", eye: { from: [0, -0.3, 2.2], to: [0, 0, 0], sees: 28 }, middle: [0.45, 0.65],
+    him: { at: [-0.2, -0.62, -0.47], size: 1.5, stance: { jaw: 0.5, tilt: 0.2, nod: -0.1 }, looks: 0.5, shade: [0x120818, 0xfff3c8] },
+    moths: [{ at: [0.4, 0.25, 0.9], tall: 0.7, turn: [0.6] }],
+    things: [{ name: "bed", at: [0, 0.0, 0.1] }],
+  },
+  // From straight above: two open hands heaped with odd things, held up to us, and his eyes behind them.
+  give_away: {
+    kind: "gift", eye: { from: [0, 1.7, 1.1], to: [0, 0.28, 0.34], sees: 34 }, middle: [0.5, 0.5],
+    him: { at: [-0.05, 0, -0.11], stance: { yaw: 0, nod: -0.5, near: [30, 14, 46], far: [-30, 14, 46], curl: 0, jaw: 0.1 }, palms: [[1.4, 0, 0], [1.4, 0, 0]] },
+    things: [{ name: "teddy", at: [-0.21, 0.3, 0.52], size: 1.2, turn: [0.2, -0.9, 0.25] }, { name: "parcel", at: [0.2, 0.3, 0.48], size: 1.25, turn: [0.4, -0.8] }, { name: "dice", at: [0.02, 0.42, 0.66], size: 0.8, turn: [0, -0.8] }, { name: "ticket", at: [0.02, 0.3, 0.42], size: 1.1, turn: [0.2, -0.9, 0.5] }],
+  },
+  // The rules fill the picture from edge to edge: his fingers on both sides, and his eyes over the top.
+  read_rules: {
+    kind: "desk", eye: { from: [0, 0.05, 2.2], to: [0, 0.05, 0], sees: 26 }, middle: [0.5, 0.45],
+    him: { at: [0, 0.13, -0.31], stance: { yaw: 0, eyes: 1.4 } },
+    things: [{ name: "rules", at: [0, -0.12, 0.4], size: 0.85 }, { name: "clasp", at: [-0.62, 0, 0.42], size: 0.9 }, { name: "clasp", at: [0.62, 0, 0.42], size: 0.9, turn: [0, 0, Math.PI] }],
+  },
 };
