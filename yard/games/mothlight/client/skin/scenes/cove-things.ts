@@ -30,20 +30,20 @@ export function boat(heap: Heap, paint: string): void {
     // Planks laid over one another from the keel up, each standing out over the one under it.
     times(N, (i) => {
       const low = i / N, high = min(1, (i + 1) / N + 0.03), s: Stuff = i === N - 1 ? { color: paint, under: "#5c4433", of: "wood", rough: 0.58 } : { ...plank, color: ["#8a5a3a", "#7f5236", "#935f3d", "#86563a", "#7a4e35"][i % 5]! };
-      heap.sheet(s, 48, 3, (u, v) => { const t = mix(-1, 1, u), k = 1 - v; return side(t, mix(high, low, k), way, 0.012 + 0.024 * (1 - (v === 0 ? 0 : k)) * 1); }, (_x, _y, _z, u, v) => [u * 3.6 + i * 2.7, v * 0.16 + i, 0.3]);
+      heap.sheet(s, 32, 2, (u, v) => { const t = mix(-1, 1, u), k = 1 - v; return side(t, mix(high, low, k), way, 0.012 + 0.024 * (1 - (v === 0 ? 0 : k)) * 1); }, (_x, _y, _z, u, v) => [u * 3.6 + i * 2.7, v * 0.16 + i, 0.3]);
       // Its lower edge, that throws the line of shadow.
-      heap.sheet(s, 48, 1, (u, v) => side(mix(-1, 1, u), low, way, v * 0.036), (_x, _y, _z, u, v) => [u * 3.6 + i * 2.7, v * 0.03 + i, 0.3]);
+      heap.sheet(s, 32, 1, (u, v) => side(mix(-1, 1, u), low, way, v * 0.036), (_x, _y, _z, u, v) => [u * 3.6 + i * 2.7, v * 0.03 + i, 0.3]);
       for (const x of [-0.72, -0.36, 0, 0.36, 0.72]) { const [a, b, c] = side(x, mix(low, high, 0.75), way, 0.036); heap.ball(brass, [a, b, c], 0.011, 0.011, 0.006, 6); }
     });
     // Within: one skin, and the ribs that hold it.
-    heap.sheet({ ...plank, color: "#6b4530" }, 40, 10, (u, v) => side(mix(-0.97, 0.99, u), 1 - v, way, -0.03), (_x, _y, _z, u, v) => [u * 3.4 + 9, v * 0.8, 0.3]);
-    for (const t of [-0.7, -0.45, -0.2, 0.05, 0.3, 0.55, 0.8]) heap.limb(pale, Array.from({ length: 8 }, (_, k): V3 => side(t, 0.1 + k * 0.128, way, -0.045)), 0.026, 10, 6);
+    heap.sheet({ ...plank, color: "#6b4530" }, 28, 7, (u, v) => side(mix(-0.97, 0.99, u), 1 - v, way, -0.03), (_x, _y, _z, u, v) => [u * 3.4 + 9, v * 0.8, 0.3]);
+    for (const t of [-0.7, -0.45, -0.2, 0.05, 0.3, 0.55, 0.8]) heap.limb(pale, Array.from({ length: 8 }, (_, k): V3 => side(t, 0.1 + k * 0.128, way, -0.045)), 0.026, 7, 5);
     // The rail over it all, broad and worn pale.
-    heap.sheet(pale, 56, 8, (u, v) => { const t = mix(-1, 1, u), a = v * TAU, [x, y, z] = side(t, 1, way, 0.012); return [x, y + 0.012 + 0.03 * sin(a), z + 0.05 * cos(a)]; }, (_x, _y, _z, u, v) => [u * 3.6, v * 0.2, 0.1], true);
+    heap.sheet(pale, 40, 6, (u, v) => { const t = mix(-1, 1, u), a = v * TAU, [x, y, z] = side(t, 1, way, 0.012); return [x, y + 0.012 + 0.03 * sin(a), z + 0.05 * cos(a)]; }, (_x, _y, _z, u, v) => [u * 3.6, v * 0.2, 0.1], true);
   }
   // Stem and keel in one bent timber, and the board that shuts her stern.
   const stem = Array.from({ length: 9 }, (_, k): V3 => { const [x, y] = side(-1, k / 8, 1); return [x - 0.02, y, 0]; });
-  heap.limb(pale, [[1.7, keel(1) - 0.03, 0], [0.8, keel(0.5) - 0.04, 0], [0, keel(0) - 0.04, 0], [-0.8, keel(-0.5) - 0.04, 0], [-1.35, keel(-0.8) - 0.03, 0], ...stem, [stem[8]![0] - 0.02, stem[8]![1] + 0.13, 0]], (t) => 0.045 + 0.012 * t, 60, 8);
+  heap.limb(pale, [[1.7, keel(1) - 0.03, 0], [0.8, keel(0.5) - 0.04, 0], [0, keel(0) - 0.04, 0], [-0.8, keel(-0.5) - 0.04, 0], [-1.35, keel(-0.8) - 0.03, 0], ...stem, [stem[8]![0] - 0.02, stem[8]![1] + 0.13, 0]], (t) => 0.045 + 0.012 * t, 40, 7);
   heap.sheet({ ...plank, color: "#7a4e35" }, 16, 8, (u, v) => { const s = 1 - v, [, , z] = side(1, s, 1, 0.02), [x, y] = side(1, s, 1); return [x + 0.012, y, mix(-z, z, u)]; }, (_x, y, z) => [z * 1.2, y, 0.4]);
   // A little deck in her bow.
   heap.sheet(pale, 14, 8, (u, v): V3 => { const t = mix(-0.98, -0.66, u), [x, y, z] = side(t, 1, 1, -0.01); return [x, y - 0.015 + 0.03 * sin(v * PI), mix(-z, z, v)]; }, (x, _y, z) => [x, z, 0.2]);
@@ -63,7 +63,7 @@ function pillow(heap: Heap, at: V3, turn: V3, w: number, d: number, high: number
     return [a * w * ear, up * high * (full * (1 - dent) + pulled), b * d * ear];
   };
   for (const up of [1, -1] as const) heap.sheet({ color: "#f2e8d6", under: "#c9bda6", of: "cloth", rough: 0.92, thin: 0.12 }, 28, 24, skin(up), (_x, _y, _z, u, v) => [u * 0.9, v * 0.7, 0], false, (u) => (abs(((u * 9) % 1) - 0.5) < 0.09 ? "#8fa6bb" : "#f2e8d6"));
-  heap.limb({ color: "#8fa6bb", of: "cloth", rough: 0.9 }, Array.from({ length: 33 }, (_, i): V3 => { const a = (i / 32) * TAU, x = cos(a), z = sin(a), k = 1 / max(abs(x), abs(z)) ** 0.86, [px, , pz] = skin(1)((x * k * 0.985 + 1) / 2, (z * k * 0.985 + 1) / 2); return [px, 0, pz]; }), 0.012, 96, 5);
+  heap.limb({ color: "#8fa6bb", of: "cloth", rough: 0.9 }, Array.from({ length: 33 }, (_, i): V3 => { const a = (i / 32) * TAU, x = cos(a), z = sin(a), k = 1 / max(abs(x), abs(z)) ** 0.86, [px, , pz] = skin(1)((x * k * 0.985 + 1) / 2, (z * k * 0.985 + 1) / 2); return [px, 0, pz]; }), 0.012, 56, 4);
   heap.within([0, 0, 0]);
 }
 const v2 = (a: number, c: number): THREE.Vector2 => new THREE.Vector2(a, c);
@@ -88,7 +88,7 @@ export function quilt(heap: Heap, from: number, to: number, under: number, cols:
   const s: Stuff = { color: "#ffffff", of: "quilt", rough: 0.9 };
   heap.sheet(s, U, V, at(0.03), (_x, _y, _z, u, v) => [u * cols, v * rows, 0]);
   // Bound all round in one cloth, and turned back at its head.
-  const bound: Stuff = { color: "#b5482e", of: "cloth", rough: 0.9 }, edge = (f: (k: number) => V3) => heap.limb(bound, Array.from({ length: 49 }, (_, i) => f(i / 48)), 0.022, 96, 6);
+  const bound: Stuff = { color: "#b5482e", of: "cloth", rough: 0.9 }, edge = (f: (k: number) => V3) => heap.limb(bound, Array.from({ length: 49 }, (_, i) => f(i / 48)), 0.022, 56, 5);
   edge((k) => at(0.022)(k, 1)); edge((k) => at(0.022)(1, k)); edge((k) => at(0.022)(0, k));
   heap.sheet({ color: "#efe3cb", under: "#cdbda0", of: "cloth", rough: 0.92, thin: 0.1 }, 12, V, (u, w): V3 => { const v = w * 0.7, [x, y, z] = at(0.03)(0, v), out = 0.045 + 0.012 * sin(v * 21); const hung = ramp(v, 0.7, 0.8); return [x + 0.17 - 0.24 * u, y + (1 - hung) * (0.028 + out * sin(u * PI) * 0.8) - 0.03 * u * (1 - hung), z + hung * (0.03 + out * sin(u * PI) * 0.8)]; }, (_x, _y, _z, u, v) => [v * 1.6, u * 0.24, 0]);
 }
@@ -144,7 +144,7 @@ function spool(heap: Heap, at: V3, color: string, size = 1, lies = false): void 
   const place = heap.place.clone();
   heap.place = place.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(k, k, k)));
   heap.turned(pale, [[0, 0], [0.07, 0], [0.074, 0.012], [0.06, 0.026], [0.036, 0.032]]).turned(pale, [[0.036, 0.158], [0.06, 0.164], [0.074, 0.178], [0.07, 0.19], [0.014, 0.19], [0.012, 0.17]]);
-  heap.turned({ color, of: "wool", rough: 0.6 }, Array.from({ length: 27 }, (_, i): [number, number] => [0.058 + 0.004 * (i % 2) - 0.006 * abs(i / 13 - 1) ** 3, 0.032 + (i / 26) * 0.126]), 0, 0, 0, 24);
+  heap.turned({ color, of: "wool", rough: 0.6 }, Array.from({ length: 13 }, (_, i): [number, number] => [0.058 + 0.004 * (i % 2) - 0.006 * abs(i / 6 - 1) ** 3, 0.032 + (i / 12) * 0.126]), 0, 0, 0, 16);
   heap.place = place;
 }
 function scissors(heap: Heap, at: V3, turn: number, size = 1): void {
@@ -273,13 +273,13 @@ export function curtains({ near, light, onFrame }: Making, dyes: readonly [strin
       return [side * x, mix(4.3, foot, v) + 0.05 * gather * sin(u * 27), 1.05 + folds + 0.3 * u - 0.12 * gather * (1 - u)];
     };
     const held = (v: number): number => 0.85 * ramp(v, 0.02, 0.4) * (1 - exp(-(((v - TIE) / 0.1) ** 2))), canvas: Stuff = { color: dyes[0], under: dyes[1], of: "cloth", rough: 0.96, thin: 0.8 };
-    heap.sheet(canvas, 96, 32, at, (_x, _y, _z, u, v) => [u * 4.6, v * 4.4, held(v)]);
+    heap.sheet(canvas, 80, 28, at, (_x, _y, _z, u, v) => [u * 4.6, v * 4.4, held(v)]);
     // Its cloths are sewn side by side, and where it tore there is a piece of another on it.
     const on = (u0: number, u1: number, v0: number, v1: number, s: Stuff, across: number, down: number) => heap.sheet(s, across, down, (u, v) => { const [x, y, z] = at(mix(u0, u1, u), mix(v0, v1, v)); return [x, y, z + 0.012]; }, (_x, _y, _z, u, v) => [mix(u0, u1, u) * 4.6 + u0, mix(v0, v1, v) * 4.4, held(mix(v0, v1, v))]);
     for (const u of [0.055, 0.2, 0.4]) on(u, u + 0.012, 0, 1, { ...canvas, color: dyes[2], thin: 0.4 }, 1, 32);
     on(0.075, 0.15, side < 0 ? 0.68 : 0.3, side < 0 ? 0.78 : 0.38, { ...canvas, color: dyes[3], under: dyes[2], thin: 0.5 }, 12, 12);
     // The rope sewn into its edge, and the lashing it is tied back with.
-    heap.rope(THINGS.rope, Array.from({ length: 60 }, (_, i): V3 => { const [x, y, z] = at(0, i / 59); return [x - side * 0.008, y, z + 0.012]; }), 0.02, 170);
+    heap.rope(THINGS.rope, Array.from({ length: 60 }, (_, i): V3 => { const [x, y, z] = at(0, i / 59); return [x - side * 0.008, y, z + 0.012]; }), 0.02, 130);
     const y0 = mix(4.3, 0.2, TIE);
     for (const k of [-1, 0, 1]) heap.rope(THINGS.rope, Array.from({ length: 15 }, (_, i): V3 => { const p = at((i / 14) * 0.7, TIE); return [p[0] - side * 0.015, y0 + k * 0.05 + 0.03 * sin(i * 0.8 + k), p[2] + 0.09]; }), 0.026, 32);
     const [kx, , kz] = at(0.12, TIE);

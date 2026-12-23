@@ -243,16 +243,16 @@ export class Heap {
   /** Two strands laid round each other. */
   rope(s: Stuff, points: readonly V3[], r: number, rows?: number): this {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), long = curve.getLength(), n = rows ?? Math.round(long / (r * 1.6)), frames = curve.computeFrenetFrames(n, false);
-    for (const side of [0, PI]) this.limb(s, Array.from({ length: n + 1 }, (_, i): V3 => { const p = curve.getPointAt(i / n), a = side + (i / n) * (long / r) * 0.42, m = frames.normals[i]!, b = frames.binormals[i]!; return [p.x + 0.52 * r * (cos(a) * m.x + sin(a) * b.x), p.y + 0.52 * r * (cos(a) * m.y + sin(a) * b.y), p.z + 0.52 * r * (cos(a) * m.z + sin(a) * b.z)]; }), r * 0.62, n, 5);
+    for (const side of [0, PI]) this.limb(s, Array.from({ length: n + 1 }, (_, i): V3 => { const p = curve.getPointAt(i / n), a = side + (i / n) * (long / r) * 0.42, m = frames.normals[i]!, b = frames.binormals[i]!; return [p.x + 0.52 * r * (cos(a) * m.x + sin(a) * b.x), p.y + 0.52 * r * (cos(a) * m.y + sin(a) * b.y), p.z + 0.52 * r * (cos(a) * m.z + sin(a) * b.z)]; }), r * 0.62, n, 4);
     return this;
   }
 
   /** Turned on a lathe, from [radius, height] points, bottom to top. */
-  turned(s: Stuff, profile: readonly (readonly [number, number])[], x = 0, y = 0, z = 0, round = 28): this {
+  turned(s: Stuff, profile: readonly (readonly [number, number])[], x = 0, y = 0, z = 0, round = 22): this {
     return this.add(new THREE.LatheGeometry(profile.map(([r, h]) => new THREE.Vector2(r, h)), round).translate(x, y, z), s, (px, py, pz) => [py, Math.atan2(pz - z, px - x) * 0.3, 0.2]);
   }
 
-  ball(s: Stuff, at: V3, wide: number, high = wide, deep = wide, fine = 20): this {
+  ball(s: Stuff, at: V3, wide: number, high = wide, deep = wide, fine = 16): this {
     return this.add(new THREE.SphereGeometry(1, fine, floor(fine * 0.6)).scale(wide, high, deep).translate(...at), s);
   }
 
