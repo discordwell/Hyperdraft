@@ -4,8 +4,12 @@
 // shows and no more. Read on the frames of the game's facts, on a desk's box and a phone's.
 // From yard/: node_modules/.bin/vitest run --config games/last-train/client/vitest.config.ts test/wiki.test.tsx
 
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LAST_STOP, cardTextAt, enemyId, relicText, topTier } from "../../../../packages/core/src/index.ts";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { compileTerms, findTerms } from "../../../../packages/wiki/src/registry.ts";
 import { playerSaid } from "../../../../packages/wiki/src/said.ts";
@@ -17,13 +21,16 @@ import { bossName, stopSaid } from "../chart.tsx";
 import { parseAskFile } from "../../../../packages/shell/src/wiki/ask.ts";
 import { questionAsked } from "../../../../packages/shell/src/wiki/questions.ts";
 import { answerLocal } from "../../../../packages/shell/src/wiki/search.ts";
+import { PageView } from "../../../../packages/shell/src/wiki/Panel.tsx";
 import { termPages } from "../../../../packages/shell/src/wiki/pages.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
+import type { Shape } from "../shape.tsx";
 import { faceOf, pageObs } from "../shape.tsx";
 import type { HandCard } from "../table.tsx";
 import { encounterOf, laysOf, playsOf, presentedHand } from "../table.tsx";
 import { cardFace, foePage, foeSigns, refusal, thingPage, trophyPage, upgradesFor, why } from "../wiki.tsx";
-import { PHONES, attr, drawnAt, onPhone, scripted } from "./page-at.tsx";
+import { PHONES, attr, drawnAt, esc, onPhone, scripted } from "./page-at.tsx";
 
 const compiled = compileTerms(terms, client.words.title);
 const ask = shellAskFile(game, "last-train", client.words.title, terms, askOwn(wikiData));
@@ -185,6 +192,31 @@ describe("a foe's page", () => {
         expect(line, `${d.name}: ${m.of}`).toBeDefined();
         expect(m.signs.every((s) => s.glyph in client.glyphs && s.glyph !== "act"), `${d.name}: ${m.of}: ${m.signs.map((s) => s.glyph).join(", ")}`).toBe(true);
       }
+  });
+
+  // Regression (a player's run on Hard, 2026-12-23): the sign said 16 and the line led with 16, beside a foe about to hit for 18.
+  it("gives a player on Hard the numbers he meets, and no others", () => {
+    const byId = new Map([file.pages, file.later ?? [], file.met ?? []].flat().map((p) => [p.id, p]));
+    const drawn = (difficulty: "regular" | "hard", id: string): string => {
+      const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+      store.newRun(difficulty, { seed: 1, intro: false });
+      return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as never }, createElement(PageView, { id, byId, tap: 44 }))).replace(/<[^>]*>/g, "");
+    };
+    let twoNumbers = 0;
+    for (const d of Object.values(game.content.enemies)) {
+      const hard = drawn("hard", `e:${d.id}`);
+      expect(hard, d.name).not.toMatch(/Health [^.]* on Hard/);
+      for (const m of foeSigns(d.id)) {
+        const line = text(`e:${d.id}`).find((l) => l.startsWith(`${m.of}: `))!;
+        const [regular, own] = line.split(" On Hard: ");
+        if (own === undefined) continue;
+        twoNumbers += 1;
+        expect(hard, d.name).toContain(esc(`${m.of}: ${own}`));
+        expect(hard, d.name).not.toContain(esc(regular!));
+        expect(foeSigns(d.id, true).find((h) => h.of === m.of)!.signs, `${d.name}: ${m.of}`).not.toEqual(m.signs);
+      }
+    }
+    expect(twoNumbers).toBeGreaterThan(10);
   });
 
   it("waits for its act, and the Devil's second half for the fall of the first", () => {

@@ -77,9 +77,9 @@ const FOES = game.content.enemies as Readonly<Record<string, EnemyDef | undefine
 export const foePage = (kind: string): string | null => (FOES[kind] === undefined ? null : `e:${kind}`);
 
 /** The signs of each of a foe's moves, for its page: the ones the fight draws over it. */
-export function foeSigns(kind: string): ReturnType<typeof moveSigns> {
+export function foeSigns(kind: string, hard = false): ReturnType<typeof moveSigns> {
   const def = FOES[kind];
-  return def === undefined ? [] : moveSigns(game.content, def);
+  return def === undefined ? [] : moveSigns(game.content, def, hard);
 }
 
 /** A fitting's wiki page by its key (`r:<key>`); null for a key the pack lacks. */
