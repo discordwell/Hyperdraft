@@ -50,8 +50,9 @@ svg text{font-family:inherit;font-weight:800;fill:var(--ink)}
 // In the air a thing is paid for with ARMS, on the floor with HANDS.
 
 const REACH = 2          // beside: at most this far from the middle of the piano
-const HOLD = { ida: 2, bo: 3 }
-const LET_GO = 2         // arms, for one hand off the piano while it is up
+const HOLD = { ida: 1, bo: 2 }  // arms, at the end of a turn in the air
+const LIFT = 2           // arms of each, to take it up
+const LET_GO = 1         // arms, for one hand off the piano while it is up
 const DROP = 8           // nerve, when an arm gives out
 const SEAL = 4           // nerve, for each seal torn by lifting
 const REST = 3           // arms back at the end of a turn standing, for each hand that did nothing
@@ -109,8 +110,8 @@ const DECKNAMES = { plain: 'Plain', keepup: 'Keep it up', leaveit: 'Leave it sta
 
 const FIGHTS = {
   first: { len: 18, people: [['aunt', 6], ['pupil', 10]] },
-  hard: { len: 19, people: [['sleeper', 5], ['bailiff', 9], ['sitter', 14]] },
-  boss: { len: 14, people: [['aunt', 6], ['porter', 15]] },
+  hard: { len: 18, people: [['sleeper', 5], ['bailiff', 9], ['sitter', 14]] },
+  boss: { len: 13, people: [['aunt', 6], ['porter', 14]] },
 }
 const FIGHTNAMES = { first: 'First', hard: 'Hard', boss: 'Boss' }
 
@@ -148,13 +149,13 @@ function deal(s, n, ev) {
 const over = (s) => s.over
 const beside = (s, p) => Math.abs(p.x - s.pos) <= REACH
 const holdCost = (s, m) => Math.max(0, HOLD[m] + s.things - s.stays.straps)
-const liftCost = (s) => 1 + s.things
+const liftCost = (s) => LIFT + s.things
 const porterHere = (s) => s.people.some((p) => p.kind === 'porter')
 const orderOf = (p, k = 0) => ORDERS[(p.n + k) % ORDERS.length]
 const wouldStand = (s) => STAND * s.stood
 
 // What one of them does next, for either state; k turns further on, as far as it is known. n: how much.
-const AUNT = [1, 5, 3], PUPIL = [1, 5], BAILIFF = [2, 7, 4], LAYS = [1, 2]
+const AUNT = [1, 5, 2], PUPIL = [2, 1], BAILIFF = [2, 7, 4], LAYS = [1, 2]
 function plan(s, p, k = 0) {
   const n = p.n + k, order = orderOf(p, k), obey = (w) => order === w ? { do: 'pleased', n: GETS } : { do: 'shout', n: DISOBEY }
   switch (p.kind) {
@@ -413,7 +414,7 @@ const GL = {
   pleased: (c) => `<path d="M0 -13v24M-12 -1h24" stroke="${c}" stroke-width="6"/>`,
 }
 GL.stamp = GL.shout
-const WORD = { shout: (n) => `nerve -${n}`, stamp: (n) => n ? `nerve -${n}` : `hears ${SOFT + 1}+`, thing: (n) => `lays ${n}`, seal: () => 'seals it', play: (n) => `plays ${n} of ${VERSES}`, sleep: (n) => `sleeps +${n}`, sit: () => 'sits on it', hang: (n) => `Bo arms -${n}`, pleased: (n) => `want +${n}` }
+const WORD = { shout: (n) => `nerve -${n}`, stamp: (n) => n ? `nerve -${n}` : `hears ${SOFT + 1}+`, thing: (n) => `lays ${n}`, seal: () => 'seals it', play: (n) => `plays ${n}/${VERSES}`, sleep: (n) => `sleeps +${n}`, sit: () => 'sits on it', hang: (n) => `Bo arms -${n}`, pleased: (n) => `want +${n}` }
 const ABOUT = {
   aunt: `Aunt wants a sideboard. Standing: she comes and lays things on it. Each makes it 1 arm heavier for both, and she wants ${GETS} more.`,
   pupil: `Pupil wants to play it. Standing: she comes and plays. After ${VERSES} verses she is content, goes, and nerve +4. The others hear it and come 2 nearer.`,
@@ -545,7 +546,7 @@ const PACE = { hold: 420, comes: 430, shout: 330, nerve: 260, thing: 480, seal: 
 async function act(key, more = false) {
   if (busy || S.over || !legal(S).some((l) => l.key === key)) return
   const from = S, { state, events } = step(S, key, true)
-  sel = null; ghost(null); busy = true; hurry = false
+  sel = null; ghost(null); tell(''); busy = true; hurry = false
   if (key === 'end' || events.some((e) => e.t === 'deal')) past = []; else past.push(S)
   document.body.style.setProperty('--ms', '300ms')
   if (key === 'end') { $('#end').textContent = 'FASTER' }

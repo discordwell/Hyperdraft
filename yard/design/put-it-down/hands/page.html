@@ -109,7 +109,7 @@ const GL = {
   pleased: (c) => `<path d="M0 -13v24M-12 -1h24" stroke="${c}" stroke-width="6"/>`,
 }
 GL.stamp = GL.shout
-const WORD = { shout: (n) => `nerve -${n}`, stamp: (n) => n ? `nerve -${n}` : `hears ${SOFT + 1}+`, thing: (n) => `lays ${n}`, seal: () => 'seals it', play: (n) => `plays ${n} of ${VERSES}`, sleep: (n) => `sleeps +${n}`, sit: () => 'sits on it', hang: (n) => `Bo arms -${n}`, pleased: (n) => `want +${n}` }
+const WORD = { shout: (n) => `nerve -${n}`, stamp: (n) => n ? `nerve -${n}` : `hears ${SOFT + 1}+`, thing: (n) => `lays ${n}`, seal: () => 'seals it', play: (n) => `plays ${n}/${VERSES}`, sleep: (n) => `sleeps +${n}`, sit: () => 'sits on it', hang: (n) => `Bo arms -${n}`, pleased: (n) => `want +${n}` }
 const ABOUT = {
   aunt: `Aunt wants a sideboard. Standing: she comes and lays things on it. Each makes it 1 arm heavier for both, and she wants ${GETS} more.`,
   pupil: `Pupil wants to play it. Standing: she comes and plays. After ${VERSES} verses she is content, goes, and nerve +4. The others hear it and come 2 nearer.`,
@@ -241,7 +241,7 @@ const PACE = { hold: 420, comes: 430, shout: 330, nerve: 260, thing: 480, seal: 
 async function act(key, more = false) {
   if (busy || S.over || !legal(S).some((l) => l.key === key)) return
   const from = S, { state, events } = step(S, key, true)
-  sel = null; ghost(null); busy = true; hurry = false
+  sel = null; ghost(null); tell(''); busy = true; hurry = false
   if (key === 'end' || events.some((e) => e.t === 'deal')) past = []; else past.push(S)
   document.body.style.setProperty('--ms', '300ms')
   if (key === 'end') { $('#end').textContent = 'FASTER' }

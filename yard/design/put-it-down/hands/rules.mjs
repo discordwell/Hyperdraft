@@ -2,8 +2,9 @@
 // In the air a thing is paid for with ARMS, on the floor with HANDS.
 
 export const REACH = 2          // beside: at most this far from the middle of the piano
-export const HOLD = { ida: 2, bo: 3 }
-export const LET_GO = 2         // arms, for one hand off the piano while it is up
+export const HOLD = { ida: 1, bo: 2 }  // arms, at the end of a turn in the air
+export const LIFT = 2           // arms of each, to take it up
+export const LET_GO = 1         // arms, for one hand off the piano while it is up
 export const DROP = 8           // nerve, when an arm gives out
 export const SEAL = 4           // nerve, for each seal torn by lifting
 export const REST = 3           // arms back at the end of a turn standing, for each hand that did nothing
@@ -61,8 +62,8 @@ export const DECKNAMES = { plain: 'Plain', keepup: 'Keep it up', leaveit: 'Leave
 
 export const FIGHTS = {
   first: { len: 18, people: [['aunt', 6], ['pupil', 10]] },
-  hard: { len: 19, people: [['sleeper', 5], ['bailiff', 9], ['sitter', 14]] },
-  boss: { len: 14, people: [['aunt', 6], ['porter', 15]] },
+  hard: { len: 18, people: [['sleeper', 5], ['bailiff', 9], ['sitter', 14]] },
+  boss: { len: 13, people: [['aunt', 6], ['porter', 14]] },
 }
 export const FIGHTNAMES = { first: 'First', hard: 'Hard', boss: 'Boss' }
 
@@ -100,13 +101,13 @@ function deal(s, n, ev) {
 export const over = (s) => s.over
 export const beside = (s, p) => Math.abs(p.x - s.pos) <= REACH
 export const holdCost = (s, m) => Math.max(0, HOLD[m] + s.things - s.stays.straps)
-export const liftCost = (s) => 1 + s.things
+export const liftCost = (s) => LIFT + s.things
 export const porterHere = (s) => s.people.some((p) => p.kind === 'porter')
 export const orderOf = (p, k = 0) => ORDERS[(p.n + k) % ORDERS.length]
 export const wouldStand = (s) => STAND * s.stood
 
 // What one of them does next, for either state; k turns further on, as far as it is known. n: how much.
-const AUNT = [1, 5, 3], PUPIL = [1, 5], BAILIFF = [2, 7, 4], LAYS = [1, 2]
+const AUNT = [1, 5, 2], PUPIL = [2, 1], BAILIFF = [2, 7, 4], LAYS = [1, 2]
 export function plan(s, p, k = 0) {
   const n = p.n + k, order = orderOf(p, k), obey = (w) => order === w ? { do: 'pleased', n: GETS } : { do: 'shout', n: DISOBEY }
   switch (p.kind) {

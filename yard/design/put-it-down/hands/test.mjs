@@ -1,6 +1,6 @@
 // node test.mjs. What must hold on any board: about 400 random fights, a second or two.
 import assert from 'node:assert/strict'
-import { start, legal, step, forecast, over, FIGHTS, DECKS, CARDS, MOVERS, SEAL } from './rules.mjs'
+import { start, legal, step, forecast, over, FIGHTS, DECKS, CARDS, MOVERS, SEAL, LET_GO, HOLD } from './rules.mjs'
 
 let r = 12345; const rnd = (n) => { r = Math.imul(r ^ r >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return (r >>> 0) % n }
 const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze) } return o }
@@ -38,11 +38,11 @@ say('turn one can be brought to no loss at all, before a card is played (boss: 1
 // The two states are paid for in two ways.
 {
   let s = start({ seed: 1, fight: 'first' }); s.hand = [{ id: 'x', card: 'no' }, { id: 'y', card: 'no' }]
-  const up = step(s, 'play:x:p0').state; assert.equal(up.arms.ida, s.arms.ida - 2); assert(!legal(up).some((l) => l.key.startsWith('play:y')), 'only one hand comes off in the air')
+  const up = step(s, 'play:x:p0').state; assert.equal(up.arms.ida, s.arms.ida - LET_GO); assert(!legal(up).some((l) => l.key.startsWith('play:y')), 'only one hand comes off in the air')
   s = step(s, 'down').state; const two = step(step(s, 'play:x:p0').state, 'play:y:p0').state; assert.equal(two.arms.ida, s.arms.ida); assert.equal(two.hands.ida, 0); assert(!legal(two).some((l) => l.key === 'lift'), 'lifting takes a hand of each')
   s = start({ seed: 1, fight: 'hard' }); s.up = false; s.seals = 2; assert.equal(step(s, 'lift').state.nerve, s.nerve - 2 * SEAL)
-  s = start({ seed: 1, fight: 'hard' }); s.arms = { ida: 1, bo: 12 }; const d = step(s, 'end'); assert(d.events.some((e) => e.t === 'drop')); assert.equal(d.state.up, false)
-  s.arms = { ida: 2, bo: 3 }; assert.equal(step(s, 'end').state.up, true, 'exactly enough is enough')
+  s = start({ seed: 1, fight: 'hard' }); s.arms = { ida: 0, bo: 12 }; const d = step(s, 'end'); assert(d.events.some((e) => e.t === 'drop')); assert.equal(d.state.up, false)
+  s.arms = { ...HOLD }; assert.equal(step(s, 'end').state.up, true, 'exactly enough is enough')
 }
 say('in the air arms, on the floor hands')
 
