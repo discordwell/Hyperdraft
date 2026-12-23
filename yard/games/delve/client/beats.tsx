@@ -22,6 +22,7 @@ import type { EnemyDef, Game, GameEvent, Observation, UnitRef, Zone } from "../.
 import { gameForRun } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Log, Swing, Weight } from "../../../packages/shell/src/game.ts";
 import { isBlock } from "../../../packages/shell/src/game.ts";
+import { STRIDE } from "../../../packages/shell/src/stage/director.ts";
 import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { cardData } from "../mechanics/course/data.ts";
@@ -508,6 +509,19 @@ function breaksOpen(e: Of<"hit">, at: At): readonly Beat[] {
   return left > 0 && brokenAt(left / most) > brokenAt(now.hp / most) ? [{ beat: "sound", sound: "course.broke", rate: 1.1 }] : [];
 }
 
+/**
+ * The Great Tor has gone to her and struck, and goes home: each of its strides is heard as it lands, each further off. Its
+ * blow holds for `from` ms before it turns, and it strides as the stage has it (`STRIDE`, director.ts).
+ */
+const TREADS = { from: 360, strides: 4 } as const;
+function treadsHome(cue: EventCue, at: At): readonly Beat[] {
+  const act = cue.within.at(-1), { list, i } = placeOf(cue);
+  if (at.level === "off" || act?.block !== "enemyAct" || list.slice(i + 1).flatMap(flat).some(isHeroHit)) return [];
+  const uid = actorOf(act, cue.within.slice(0, -1), at), d = uid === null ? undefined : actDef(uid, act, at);
+  if (uid === null || d?.id !== TOR || FROM_HOME.has(bossMove(d, flat(act), uid, at) ?? "") || wrenFalls(cue, at).length > 0) return [];
+  return Array.from({ length: TREADS.strides }, (_, k) => ({ beat: "sound", sound: "body.stone", after: TREADS.from + (k + 1) * STRIDE.ms, rate: 0.5, gain: -6 - 2 * k }));
+}
+
 /** A blow of `amount` lands, `through` of it to health: a knock and a number, what reached health, or the whole of it `blocked` when Guard and walls took it all. */
 const lands = (who: FigureId, amount: number, through: number): Extract<Beat, { readonly beat: "hit" }> => ({ beat: "hit", who, amount: through > 0 ? through : amount, blocked: amount > 0 && through <= 0, by: null });
 
@@ -800,7 +814,7 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "mech":
       return mechBeats(e, cue, at);
     case "hit":
-      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at)];
+      if (!isFoeHit(e)) return [...(cameUp(before(cue)[0]) === "holds" ? [] : [hitBeat(e, rearOf(cue))]), ...wrenFalls(cue, at), ...goesOn(cue, at), ...treadsHome(cue, at)];
       return [...(e.amount === 0 ? takesNothing(e.target.uid as unknown as number, at) : [hitBeat(e, 0)]), ...turnsRing(cue, e.target.uid as unknown as number, at), ...breaksOpen(e, at), ...goesDown(cue, e.target.uid as unknown as number, at)];
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];
