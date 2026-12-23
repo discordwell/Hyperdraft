@@ -87,6 +87,8 @@ type Count = { readonly from: number; readonly to: number; readonly at: number; 
 
 /** The step whose numbers run now, and each of them. */
 let running: { readonly step: LtObs; readonly begun: number; readonly of: Readonly<Partial<Record<keyof BarNumbers, Count>>> } | null = null;
+/** The page the bar showed last, and its health as it stood there: a step that is still told on the page it was taken on has moved it already. */
+let showed: { readonly page: LtObs; readonly hp: number } | null = null;
 
 const deckOf = (o: Observation): number => keptDeck(o.run.deck).length;
 
@@ -114,27 +116,35 @@ function rollsWith(m: Model): LtObs | null {
   return page !== null && m.before === page && m.obs !== null && m.obs !== page && gaveBy(page.inner, m.obs.inner).cards.length > 0 ? m.obs : null;
 }
 
-/** The numbers the bar shows now, and whether one is still on its way. */
-function shownNow(m: Model, has: BarNumbers): { readonly n: BarNumbers; readonly runs: boolean } {
+/**
+ * The numbers the bar shows now, and whether one is still on its way. Health is counted on from what the bar showed last.
+ * Regression (a film, 2026-12-23): at the Water it rose to 75 as she drank, fell back to the 49 before it as the page
+ * went, and counted up again.
+ */
+export function shownNow(m: Model, has: BarNumbers, pace = paceOf(m.shell), clock = performance.now()): { readonly n: BarNumbers; readonly runs: boolean } {
   const rolls = rollsWith(m);
   const page = rolls ?? pageObs(m);
   const now = rolls === null ? has : { ...has, deck: deckOf(rolls.inner) };
+  const seen = showed;
+  const shows = (n: BarNumbers, runs: boolean) => {
+    if (page !== null) showed = { page, hp: n.hp };
+    return { n, runs };
+  };
   const step = m.before;
-  if (page === null || step === undefined || step === page || step.inner.run.act !== page.inner.run.act) return { n: now, runs: false };
+  if (page === null || step === undefined || step === page || step.inner.run.act !== page.inner.run.act) return shows(now, false);
   if (running?.step !== step) {
-    const pace = paceOf(m.shell);
     // A fight's pay is counted from the health she won it with, not from what she had as its last turn began.
-    const hp = m.land !== undefined && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : step.inner.run.hp;
-    running = { step, begun: performance.now(), of: pace === 0 ? {} : countsOf(step.inner, now, hp, gaveBy(step.inner, page.inner), pace) };
+    const hp = m.land !== undefined && step.inner.screen.view === "encounter" ? m.land.view.inner.hp : seen?.page === step ? seen.hp : step.inner.run.hp;
+    running = { step, begun: clock, of: pace === 0 ? {} : countsOf(step.inner, now, hp, gaveBy(step.inner, page.inner), pace) };
   }
-  const t = performance.now() - running.begun;
+  const t = clock - running.begun;
   const of = (k: keyof BarNumbers): number => {
     const c = running!.of[k];
     // One that has changed since (health spent on the page) is what it is.
     return c === undefined || c.to !== now[k] ? now[k] : countAt(c, t);
   };
   const n = { gold: of("gold"), hp: of("hp"), deck: of("deck") };
-  return { n, runs: n.gold !== now.gold || n.hp !== now.hp || n.deck !== now.deck };
+  return shows(n, n.gold !== now.gold || n.hp !== now.hp || n.deck !== now.deck);
 }
 
 // ---- copies -----------------------------------------------------------------------------------------------------------
@@ -497,7 +507,13 @@ export function useGoings(m: Model, box: DesignBox | null, bar: RefObject<HTMLEl
 
 // ---- what comes -------------------------------------------------------------------------------------------------------
 
-/** What is drawn of a thing that comes, without the controls themselves: those stand where they will be from the first frame, so none moves under a pointer and a press on the place counts at once. */
+/** When the `i`th thing of an offer comes in, in ms after its page: how long it waits, how long it is on its way, and from when it is seen for what it is, whole and almost at its place. */
+export function arrives(i: number, by: { readonly along: boolean; readonly afterFight: boolean }, pace: number): { readonly delay: number; readonly duration: number; readonly seen: number } {
+  const [delay, duration] = [((by.afterFight ? GOES.after : 0) + GOES.apart * i) * pace, (by.along ? GOES.runs : GOES.rises) * pace];
+  return { delay, duration, seen: delay + 0.4 * duration };
+}
+
+/** What is drawn of a thing that comes, without the controls themselves: those stand where they will be from the first frame, so none moves under a pointer. */
 function drawnOf(el: Element): readonly Element[] {
   if (el instanceof HTMLButtonElement || el.querySelector("button") !== null) return [...el.children].flatMap(drawnOf);
   return [el];
@@ -506,8 +522,10 @@ function drawnOf(el: Element): readonly Element[] {
 /**
  * What a page offers comes in: each thing under `page` marked `data-comes`, one close behind another, a card up from the
  * page's foot, a carriage ("along") run in on its own rails. `key`: another offer on the same page comes in as well. What
- * is offered takes a press from its first frame, on a phone too (`data-at-once`; SKIP and LEAVE wait there, index.tsx
+ * is offered takes a press as soon as it is seen, on a phone too (`data-at-once`; SKIP and LEAVE wait there, index.tsx
  * `settleMs`), but a drag over it takes none of it, nor does the second of two quick taps on the foe that stood there.
+ * Regression (a film, 2026-12-23): a press where the last foe had stood, made 400 ms after the blow, took a card for the
+ * whole run that was not on the page yet.
  */
 export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: string): void {
   const store = useStore();
@@ -526,11 +544,14 @@ export function useComes(page: RefObject<HTMLElement | null>, m: Model, key: str
     const el = page.current;
     const pace = paceOf(m.shell);
     if (el === null || pace === 0 || m.before === undefined || m.before === pageObs(m)) return;
-    const after = m.before.inner.screen.view === "encounter" ? GOES.after : 0;
+    const afterFight = m.before.inner.screen.view === "encounter";
     el.querySelectorAll<HTMLElement>("[data-comes]").forEach((x, i) => {
       const along = x.dataset["comes"] === "along";
+      const { delay, duration, seen } = arrives(i, { along, afterFight }, pace);
+      // Its controls stand under it all the while; until it is seen a press goes by them, and no pointer lights them up.
+      for (const c of [x, ...x.querySelectorAll("button")]) c.animate([{ pointerEvents: "none" }, { pointerEvents: "none" }], { duration: seen });
       for (const part of drawnOf(x)) {
-        const comes = part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration: (along ? GOES.runs : GOES.rises) * pace, delay: (after + GOES.apart * i) * pace, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
+        const comes = part.animate([{ translate: along ? "100vw 0" : "0 42vh", opacity: along ? 1 : 0 }, { opacity: 1, offset: 0.3 }, { translate: "0 0", opacity: 1 }], { duration, delay, easing: "cubic-bezier(.16, .84, .3, 1)", fill: "backwards" });
         // On its way it lies over what stands lower, SKIP or a card, and takes no press of theirs.
         if (part instanceof HTMLElement) {
           part.style.pointerEvents = "none";

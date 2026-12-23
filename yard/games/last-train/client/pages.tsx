@@ -45,6 +45,7 @@ import { AGAIN } from "./ran.ts";
 import { castName, closingOf } from "./said.ts";
 import { trainNow } from "./road.tsx";
 import { startPage } from "./start.tsx";
+import { refuses } from "./touch.ts";
 import type { Found } from "./find.tsx";
 import { offerOf, useComes } from "./going.ts";
 import { FindPlace, findLayout, findUnder } from "./find.tsx";
@@ -129,7 +130,7 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
     );
   if (props.actionKey === null)
     return (
-      <span {...why} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
+      <span {...why} onClick={refuses} role="img" aria-label={props.why?.title ?? props.face.name} style={{ display: "block", ...NOT_YET }}>
         {card}
       </span>
     );
@@ -823,7 +824,7 @@ export function RemovalDim(props: { readonly price: number; readonly gold: numbe
   const short = props.gold < props.price;
   const tip = useTip({ title: `Removing a card costs ${props.price}`, line: short ? `You have ${props.gold}.` : "Nothing in your deck can go." });
   return (
-    <span {...tip} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
+    <span {...tip} onClick={refuses} role="img" aria-label={`Removing a card costs ${props.price}`} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", ...props.style }}>
       <Glyph name="junk" size={20} />
       <span>REMOVE A CARD</span>
       <Scrip n={props.price} />
@@ -855,7 +856,7 @@ export function SoldSlot(props: { readonly w: number; readonly h: number }) {
 export function RelicDim(props: { readonly relic: string; readonly name: string; readonly text: string; readonly why: TipWords; readonly width: number; /** The least it stands tall: the cards beside it, on a phone. */ readonly least?: number }) {
   const tip = useTip({ title: props.why.title, line: `${props.text} ${props.why.line}` });
   return (
-    <span {...tip} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
+    <span {...tip} onClick={refuses} role="img" aria-label={props.why.title} className="col" style={{ alignItems: "center", gap: 6, width: props.width, minHeight: props.least, padding: 12, ...NOT_YET, border: "var(--stroke-hair) dashed var(--line)", borderRadius: "var(--radius)" }}>
       <span style={{ width: 80, height: 80 }}>
         <Art artKey={`relic/${props.relic}`} w={80} h={80} fit="contain" />
       </span>
