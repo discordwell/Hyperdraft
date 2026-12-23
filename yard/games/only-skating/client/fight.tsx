@@ -55,7 +55,8 @@ import { HAND_PLACE, useHandOn } from "./hand-on.ts";
 import { SCUFFED } from "./scuffed.tsx";
 import { Again, againAt, besideStamp } from "./again.tsx";
 import type { Gets, LineChip } from "./line.tsx";
-import { Carried, HerLight, inTheAir, laidW, stands, teaches } from "./hand-moves.tsx";
+import { Carried, HerLight, inTheAir, stands, teaches } from "./hand-moves.tsx";
+import { laidW } from "./hand-row.ts";
 export { RAISED } from "./hand-moves.tsx";
 import { handCard, useHandKeys } from "./hand-keys.ts";
 import { Chipper, feedOf, mealOf } from "./chipper.tsx";
@@ -70,6 +71,7 @@ import { TurnedUp } from "./trace.tsx";
 import { LiftFlight } from "./lifted.tsx";
 import { SignAnswers } from "./answers.tsx";
 import { ThrownCards } from "./thrown.tsx";
+import { LetOff, saidThen } from "./let-off.tsx";
 import { PayFlight, PaysHere, SpotBoard, besideBoard, boardAt, SpotMoves, SpotThing, guardOf, wakes, wouldDo } from "./spot-board.tsx";
 import { FallenWords, FoePlate, walksOff } from "./fallen.tsx";
 import { FightKerb } from "./kerb-fight.tsx";
@@ -607,6 +609,8 @@ export function Fight(props: Props) {
   const { model: m, send, box } = props;
   const on = useHandOn();
   const touched = useRef(false);
+  /** The card the press under way went down on: its click is that card's, whatever has come under the pointer by then. */
+  const pressed = useRef<number | null>(null);
   // A press that lifted a card into a drag is no click on it: the release over its own slot (a drag let go back over
   // the hand) played the card it sprang back to (T7 r5, the fight unit's regression).
   const liftedSincePress = useRef(false);
@@ -679,7 +683,7 @@ export function Fight(props: Props) {
   handLies({ cards: held.hand.map((h) => h.uid), aim, playsOf: (uid) => playsOf(m.legal, uid), choosing: choice !== null, blocked: blocked(), pick, play: act });
   /** A press on the hand lifts the card it is on, once it moves. */
   const lift = (e: PointerEvent<HTMLDivElement>) => {
-    const uid = lies.under(e, e.pointerType === "touch"), el = uid === null ? null : handCard(uid);
+    const uid = pressed.current, el = uid === null ? null : handCard(uid);
     if (uid === null || el === null || choice !== null || (playsOf(m.legal, uid).length === 0 && feedOf(m.legal, uid) === null)) return;
     startDrag({
       uid,
@@ -713,12 +717,16 @@ export function Fight(props: Props) {
   const looked = lies.at < 0 ? null : held.hand[lies.at]!.uid;
   /** A pointer's click on the hand picks the card it is on up, or puts it back; the keys' press is the button's own (Enter), and so is a choice from the hand. */
   const clicked = (e: MouseEvent<HTMLDivElement>) => {
-    const h = e.detail === 0 ? undefined : held.hand.find((x) => x.uid === lies.under(e, touched.current));
-    if (h === undefined) return;
-    const button = handCard(h.uid)?.closest("button");
+    if (e.detail === 0) return;
+    const uid = pressed.current ?? lies.under(e, touched.current);
+    if (uid === null) return;
+    pressed.current = null;
+    const h = held.hand.find((x) => x.uid === uid), button = handCard(uid)?.closest("button");
     if (choice !== null && button?.contains(e.target as Node) === true) return;
     e.preventDefault();
     e.stopPropagation();
+    // The card pressed has left the hand since: the press is no other's.
+    if (h === undefined) return;
     if (choice !== null) return button?.click();
     // A finger's tap on a card that shows no words brings it up first, and no tap on one plays it (the shell's hand).
     const did = clickOnCard({ lifted: liftedSincePress.current, touch: touched.current, spine: lies.row.spots[0]!.narrow, aimed: aim === h.uid, plays: playsOf(m.legal, h.uid), feeds: feedOf(m.legal, h.uid) !== null });
@@ -825,8 +833,9 @@ export function Fight(props: Props) {
       <FallenWords fallen={m.fallen ?? null} at={overFallen(l, m.fallen ?? null, 0.6)} size={34} wide={box.size.w} />
       <div data-goes="all-out" style={{ display: "contents" }}>
       {held.inPlay.length > 0 && <InPlay faces={held.inPlay} fired={m.fired ?? null} phone={false} zone={ZONE.inPlay} style={at({ ...styles, w: Math.min(styles.w, until - styles.x) })} />}
+      <LetOff said={m.said} on="desk" stage={l.stage} wide={box.size.w} top={0.115} />
       {m.said != null && (
-        <div data-said={m.said.ev} style={{ ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
+        <div data-said={m.said.ev} style={{ ...saidThen(m.said, "desk"), ...at(saidUnder(saidRect(l, box), held.inPlay.length)), display: "flex", justifyContent: "center", alignItems: "flex-start", pointerEvents: "none", zIndex: "var(--z-live)" }}>
           <Captions lines={saidLines(m.said, mech)} />
         </div>
       )}
@@ -857,6 +866,7 @@ export function Fight(props: Props) {
           {...on.zone}
           onPointerDownCapture={(e) => {
             touched.current = e.pointerType === "touch";
+            pressed.current = lies.under(e, touched.current);
             liftedSincePress.current = false;
             if (!touched.current || lies.row.spots[0]?.narrow === true) on.pressing();
           }}
