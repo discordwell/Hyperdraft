@@ -37,8 +37,9 @@ export function fightScene(room: Element | null, bout: Bout, at: Layout, { best,
     if (last && hard > 0.3) burst(layer, { ...flies, shape: 'spark', n: Math.round(2 + 6 * hard), ink: ['#fff6d8', '#ffd978'], wide: 170, far: (110 + 130 * hard) * px, sinks: 10 * px, size: 0.55 * Math.max(0.6, px), ms: 420 });
     if (last && hard > 0.2) burst(layer, { x: to.x, y: to.y - 6 * px, way: -90, wide: 170, shape: 'puff', n: Math.round(2 + 4 * hard), ink: ['#fbf4e2', '#e6d6ba'], far: 80 * px, sinks: -12 * px, size: 0.8 * Math.max(0.6, px), ms: 620, after: ms + bout.hold + 250 });
     shakes(room, (last ? 1 + 8 * hard : 1.6) * Math.max(0.6, px), way, ms);
-    heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -5 + 5 * hard : -6.5, pan, theirs }]);
-    if (last && hard > 0.78) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
+    const slams = last && hard > 0.78; // a slam is a whole blow by itself; only how a fluffy one strikes is heard with it
+    if (slams) heard.push(['slam', { after: ms * on, gain: -6 + 6 * hard, pan, theirs }]);
+    if (!slams || breed === 'fluffy') heard.push([breed === 'fluffy' ? 'flop' : 'hit', { after: ms * on, gain: last ? -5 + 5 * hard : -6.5, pan, theirs }]);
   });
   const decided = bout.hits[bout.hits.length - 1];
   heard.push([hard > 0.7 ? 'yowl' : 'mew', { after: decided * on + 0.05, pan: panOf(to.x, at), theirs, gain: -2 + 2 * hard }]);
