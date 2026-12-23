@@ -189,15 +189,15 @@ describe("the Last Park, fought directly (the pack's game)", () => {
 
   it("puts on the one who hits her the Block that hit leaves her, and the Receiver comes out wearing it", () => {
     const closing = closingHit(read(game, held(0)), lineIn(game, held(0)));
-    const s = endTurn(game, held(closing + PARK_LEVEL.regular.arm + 30), "ride").state;
-    expect([read(game, s).enc.player.block, first(s).block, first(s).hits]).toEqual([0, 30, [PARK_LEVEL.regular.arm + INTEREST.n + 15]]);
+    const s = endTurn(game, held(closing + PARK_LEVEL.regular.arm + 20), "ride").state;
+    expect([read(game, s).enc.player.block, first(s).block, first(s).hits]).toEqual([0, 20, [PARK_LEVEL.regular.arm + INTEREST.n + 10]]);
     const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
     const out = endTurn(game, lined, `land:${read(game, s).enc.enemies[0]!.uid}`).state;
     // The landing that brings it out takes that Block down first.
     const { deals } = (observe(game, lined).screen as unknown as { mech: { line: { lands: { landing: { deals: number } }[] } } }).mech.line.lands[0]!.landing;
-    expect([first(out).name, first(out).block]).toEqual(["The Receiver", 30 - deals]);
+    expect([first(out).name, first(out).block]).toEqual(["The Receiver", 20 - deals]);
     // Half the Block it wears is on its hit, less what the landing broke off it.
-    expect(first(out).hits).toEqual([PARK_LEVEL.regular.reach + 2 * INTEREST.n + (30 - deals) / 2]);
+    expect(first(out).hits).toEqual([PARK_LEVEL.regular.reach + 2 * INTEREST.n + (20 - deals) / 2]);
     // A hit her Block does not stop leaves nothing to take.
     expect(first(endTurn(game, held(3), "ride").state).block).toBe(0);
   });

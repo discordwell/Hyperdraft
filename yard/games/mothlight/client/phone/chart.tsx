@@ -134,11 +134,11 @@ export function PhoneChart(props: ChartProps & { /** The way back from a chart h
         </svg>
         <Lighthouse act={act} at={beacon} lit={lit} moving={props.moving} />
         {map.stops.map((s) => (
-          <Stop key={s.id} stop={s} word={map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
+          <Stop key={s.id} stop={s} word={(s.kind === "dark" && s.been === undefined ? s.name : undefined) ?? map.kinds[s.kind] ?? s.kind} boss={s.kind === LAST_STOP ? wordsOf(s, map, road, act).title : null} at={spots[s.id]!} side={pressOf(box)} actionKey={lit ? undefined : props.open[s.id]} here={s.id === map.at} picked={s.id === picked}
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onPress={(k) => (k !== undefined && picked === s.id ? sail(s.id, k, true) : setPicked(s.id))} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: glide, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={44} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
+          <div className="road-bob"><PipMark high={44} lit={props.lantern.lit > 0} {...(high ? { left: -33, top: 16 } : { left: Math.max(0, 36 - pip.x), top: -5 })} /></div>
           {props.note != null && <span role="status" className="ph-note" style={noteFrom(pip, props.note, map.stops.filter((s) => s.id !== map.at).map((s) => ({ at: spots[s.id]!, word: props.open[s.id] === undefined ? "" : (map.kinds[s.kind] ?? s.kind) })), box)}>{props.note}</span>}
         </div>
       </div>

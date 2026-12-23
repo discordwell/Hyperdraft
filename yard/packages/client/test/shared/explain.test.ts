@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { EXPLAIN_DEPTH, IN_GRACE_MS, IN_HOVER_MS } from "../../../shell/src/ui/explain.ts";
 import { StoreContext } from "../../src/shared/app/context.tsx";
 import type { Held, Press, TipWords } from "../../src/shared/ui/Tip.tsx";
-import { TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
+import { TIP_HAND_MS, TIP_PRESS_MS, Tips, pageOf, tips as pageTips } from "../../src/shared/ui/Tip.tsx";
 import { TipLayer, placeBeside, placeByRow, placeTip } from "../../src/shared/ui/TipLayer.tsx";
 import { cardWords } from "../../src/shared/ui/card/words.ts";
 import { printedCard } from "../../src/shared/wiki/pages.ts";
@@ -47,6 +47,45 @@ function press(doc: FakeDoc, lands: (sel: string) => unknown, pointerType: strin
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
+
+describe("a word on a card that stands up under the mouse", () => {
+  const mouse = (clientX: number, clientY: number) => ({ pointerType: "mouse", clientX, clientY });
+  const pointed = () => {
+    const { tips } = page();
+    const over = (title: string, word: boolean) => {
+      const h = held(tips, title);
+      return { id: h.id, el: h.el, words: () => h.words, anchor: () => h.el, reduced: false, word };
+    };
+    return { tips, card: over("Shot of Rye", false), word: over("Drink", true), next: over("Energy", true) };
+  };
+
+  // Regression: a hand's card stood up as it was pointed at and took the word away from under the mouse, whose tip never came.
+  it("says what it is at the first try, though the card took it away from under the mouse", () => {
+    const { tips, card, word, next } = pointed();
+    tips.hover(card);
+    tips.hover(word);
+    tips.moved(mouse(50, 50));
+    tips.unhover(word.id, mouse(50, 50));
+    tips.hover(next);
+    tips.moved(mouse(52, 51));
+    vi.advanceTimersByTime(TIP_HAND_MS);
+    expect(titles(tips)).toEqual(["Drink"]);
+    tips.moved(mouse(80, 50));
+    expect(titles(tips)).toEqual([]);
+    vi.advanceTimersByTime(TIP_HAND_MS);
+    expect(titles(tips)).toEqual(["Energy"]);
+  });
+
+  it("is left as any other when the mouse moves on", () => {
+    const { tips, card, word } = pointed();
+    tips.hover(card);
+    tips.hover(word);
+    tips.moved(mouse(50, 50));
+    tips.unhover(word.id, mouse(50, 70));
+    vi.advanceTimersByTime(TIP_HAND_MS);
+    expect(titles(tips)).toEqual([]);
+  });
+});
 
 describe("a held explanation", () => {
   it("stays as the pointer moves: a hover or a focus elsewhere opens nothing in its place", () => {

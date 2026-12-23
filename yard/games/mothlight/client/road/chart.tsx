@@ -211,7 +211,7 @@ export function Chart(props: ChartProps): ReactNode {
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onGo={sail} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
-          <div className="road-bob"><PipMark high={82} top={-10} /></div>
+          <div className="road-bob"><PipMark high={82} top={-10} lit={props.lantern.lit > 0} /></div>
           {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: Math.max(-146, 80 - pip.y), transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
         <header style={{ position: "absolute", left: NAME.left, top: NAME.top, textShadow: shadowText }}>

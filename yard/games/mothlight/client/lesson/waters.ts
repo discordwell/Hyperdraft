@@ -53,7 +53,8 @@ const steps = (): readonly Step<Water>[] => [
   },
   {
     over: "",
-    state: water("reef", 1, 27, "beam", "fold", "fold"),
+    // A foe that only strikes, now and in the turn after.
+    state: water("pier", 0, 40, "beam", "fold", "fold"),
     ...asks(() => "End your turn with exactly 1 energy.", "Play two cards, then end your turn."),
     moves: /^(play:|end$)/,
     // The end of the turn is all it asks for.
@@ -70,7 +71,8 @@ const steps = (): readonly Step<Water>[] => [
     given: (now) => now.won || now.hand === 0,
     then: [],
     good: (now) => now.won && now.lit,
-    answer: `Your lantern stays lit: ${flameOf(1)} Flame next fight.`,
+    // Two strangers looked for this light in their run's first fight (2026-12-23).
+    answer: "In a run, your lantern then stays lit.",
   },
 ];
 

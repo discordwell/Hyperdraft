@@ -48,8 +48,6 @@ export function corners(size: Size): { readonly battery: Rect; readonly money: R
   };
 }
 
-/** The gap between the cards of a hand of `many` or more: what the corner at its left took of the row, they give of their gaps. */
-export const HAND = { tight: 2, many: 7 } as const;
 /** What the hand's band gives the corner at its left, and takes back of the turn's end at its right, so that a hand hangs as wide as it did. */
 export const handSides = (size: Size): { readonly left: number; readonly right: number } => ({ left: sideOf(size) + TAPE.w + 6, right: size.w < 1200 ? 36 : 8 });
 

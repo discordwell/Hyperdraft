@@ -45,7 +45,6 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { windowWhole } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
-import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
@@ -69,7 +68,7 @@ import { cageLine } from "../mechanics/cage/words.ts";
 import { byFlags, moreAhead } from "./behind.ts";
 import { namesOf } from "./cage.tsx";
 import { CAPTION_LINES, captionsOf, speakerName } from "./dress.tsx";
-import { CHALK, PALETTE, TAG_ABOVE, loudOf, withoutLoud } from "./skin.tsx";
+import { CHALK, PALETTE, TAG_ABOVE, loudOf, useRead, withoutLoud } from "./skin.tsx";
 import { DEEP_CELLS } from "./skin/brush.ts";
 import { aheadLine } from "./cage.tsx";
 import type { FaceMark, PictureAt } from "./fight.tsx";
@@ -98,15 +97,16 @@ import { TraysIn, lampOver, trayCards, traysOf } from "./trays.tsx";
 import { RaisedFace, raisedOf } from "./raised.tsx";
 import { chapterAct, rowScenes, seamPictures } from "./seam.ts";
 import { StripEnd } from "./black-bar.tsx";
-import { InHerHands, StudyCard, studyPlace, studyFit, studyRows } from "./study.tsx";
+import { ASPECT, LIST, ListFace } from "./list.tsx";
+import { InHerHands, StudyCards, studyLay } from "./study.tsx";
 import type { BeastObs, GlyphName, Model, Msg, Paid, Shape } from "./shape.tsx";
 import { ART, CONTROL, DRAWER, HERO, VALUE, ZONE } from "./shape.tsx";
 import type { CardNumber } from "./table.tsx";
 import { cardNumbers, faceOf, forThisFight, pileCards, raisedNumbers } from "./table.tsx";
 import { thingAttr } from "./wiki.tsx";
 import { useSaid } from "./phone/words.tsx";
-import { TAP } from "./phone/rect.tsx";
-import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
+import { SAID_TAB, TAP } from "./phone/rect.tsx";
+import { PhoneBar, PhoneCardTabs, PhoneMapDrawer, PhonePileDrawer, PhonePinnedBlock, PhoneRest, PhoneReward, PhoneRun, PhoneShop, PhoneStudy, SaidTab, PHONE_BLOCK, PHONE_CONTRACT_W, drawerBodyW } from "./phone/views.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page's props with its game's dress (null: plain), as `viewsOf` hands them. */
@@ -115,8 +115,6 @@ type Dressed = Props & { readonly dress: Dress | null };
 /** The inset of a page's body in its window. */
 const PAD = 16;
 const GAP = 12;
-/** A card's height over its width, as the shell's frame draws a hand card (120 by 170). */
-export const ASPECT = 170 / 120;
 
 /** The page's observation: the one presented (a step's first, until a cut). */
 const pageObs = (m: Model): BeastObs | null => m.shown ?? m.obs;
@@ -397,7 +395,8 @@ function SmallFace(props: { readonly card: CardFaceView; readonly uid: number; r
 
 /** On a card in a drawer that a thing has made something else of for this fight (2026-12-22): its hover says what. */
 export function ThisFight(props: { readonly tag: string; readonly style?: CSSProperties }) {
-  return <span data-this-fight={props.tag} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", height: 16, padding: "0 5px", borderRadius: 3, border: "1.5px solid var(--ink)", background: PALETTE.lemon, color: PALETTE.ink, fontSize: 11, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, ...props.style }}>{props.tag}</span>;
+  const px = useRead()(11);
+  return <span data-this-fight={props.tag} aria-hidden="true" className="display" style={{ display: "inline-flex", alignItems: "center", height: Math.round(px + 5), padding: "0 5px", borderRadius: 3, border: "1.5px solid var(--ink)", background: PALETTE.lemon, color: PALETTE.ink, fontSize: px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", zIndex: 3, ...props.style }}>{props.tag}</span>;
 }
 
 /**
@@ -1214,8 +1213,8 @@ const IN_THE_DARK = { position: "absolute", inset: 0, zIndex: 3, overflow: "hidd
 
 /**
  * His deck opened over the Shop for its take-out, on the desk and on a phone (LN539, 2026-12-19): the shell's `TakeOut`,
- * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. A card
- * stands in the deck as it does in his drawer, its rules behind its hover (`SmallFace`), and whole once it is picked.
+ * a card picked and then taken out by one button, Back, Escape or a press outside with no prize money spent. The deck
+ * is a list (list.tsx): each card's words whole in it, equal ones once, and the one pointed at large beside it.
  * Round 1's drag of a card onto the button is gone with the page it was on: no button stands before a card is picked, and
  * a drag over the deck scrolls it on a phone.
  */
@@ -1223,8 +1222,7 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
   const { o, parts } = props;
   const g = gameAt(o);
   const anyOut = parts.remove.some((c) => c.k !== null);
-  const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), view: c.card }));
-  const cardOf = (uid: number) => cards.find((c) => c.uid === uid)!;
+  const cards = parts.remove.map((c) => ({ uid: c.uid, face: faceOf(c.card, c.uid, o), key: c.k, why: keptWhy(c.card, c.k, anyOut, g), copy: `${c.card.card} ${c.card.tier}` }));
   return (
     // The machine stands in the dark behind it, in the page's own window.
     <div style={{ ...IN_THE_DARK, borderRadius: props.radius ?? 0 }}>
@@ -1236,16 +1234,11 @@ export function TakeOutDeck(props: { readonly o: Observation; readonly parts: Pi
         top={props.top}
         onBack={() => props.send({ kind: "local", msg: SHUT_TAKE_OUT })}
         onTaken={(uid) => {
-          const { face } = cardOf(uid), at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
+          const { face } = cards.find((c) => c.uid === uid)!, at = document.querySelector("[data-take-out-large]")?.getBoundingClientRect() ?? null, [w, h] = [200, 279];
           props.onTaken({ name: face.title, card: { w, h, from: at, face: <Card face={face} w={w} h={h} zone="chute" /> } });
         }}
-        draw={({ uid, face, why }, at) =>
-          at.large ? (
-            <Card face={face} w={at.w} h={at.h} zone={at.zone} tips />
-          ) : (
-            <SmallFace card={cardOf(uid).view} uid={uid} o={o} w={at.w} h={at.h} zone={at.zone} selected={at.selected} {...(why == null ? {} : { does: why })} />
-          )
-        }
+        list={{ sizes: LIST, tabLeast: SAID_TAB.least, tab: (c, at) => <SaidTab face={c.face} n={at.n} selected={at.selected} /> }}
+        draw={({ face }, at) => (at.large ? <Card face={face} w={at.w} h={at.h} zone={at.zone} tips /> : <ListFace face={face} n={at.n ?? 1} at={at} zone={at.zone} selected={at.selected} />)}
       />
     </div>
   );
@@ -1388,29 +1381,19 @@ function Study(props: Dressed) {
   const parts = useStood(props.model, studyParts(props.model));
   const stop = stopNow(props.model);
   const places = useStudyPlaces(parts.cards, pageObs(props.model));
-  const list = useRef<HTMLDivElement | null>(null);
   return (
     <Page {...props} region="study">
       {(room, o) => {
         const work = workOf(o);
         const reading = ruthHeld(o) && work === "upgrade" ? readingSize(room) : null;
-        const size = studyFit(places.length, { w: room.w, h: room.h - 44 - 40 - 3 * GAP - (reading === null ? 0 : reading.h + GAP) });
+        const lies = { w: room.w, h: room.h - 44 - 40 - 2 * GAP - (reading === null ? 0 : reading.h + GAP) };
         return (
           <>
             {reading !== null && <Reading w={reading.w} h={reading.h} n={studyAll(o)} />}
             <Heading glyph={PAGE_WORK[work].glyph} words={studyHeading(studyLeft(o), studyAll(o), work)} />
-            <div ref={list} style={{ width: "100%", display: "flex", justifyContent: "center", ...(size.scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
-              <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "center", flex: "none", flexWrap: "wrap", alignSelf: "flex-start", ...studyRows(size) }}>
-                {places.map((c) => (
-                  <span key={c.uid} {...studyPlace(c.uid)} style={{ display: "flex", flex: "none" }}>
-                    <StudyCard card={c.card} uid={c.uid} o={o} k={c.k} made={c.made} w={size.w} h={size.h} />
-                  </span>
-                ))}
-              </div>
-            </div>
-            <ScrollMore list={list} name="study" bare />
+            <StudyCards places={places} o={o} room={lies} at={stop?.on === "betters" || stop?.on === "tears" ? stop.card : null} />
             <Plain legal={parts.plain} back={o.screen.view === "study" && o.screen.back === true} finish={finishWords(studyLeft(o), studyAll(o), work)} />
-            <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} w={size.w} h={size.h} />
+            <InHerHands stop={stop} o={o} better={betterOf(stop, parts.cards)} {...studyLay(lies, work === "upgrade").large} />
           </>
         );
       }}
@@ -1777,14 +1760,16 @@ function Ending(props: Dressed) {
  * there is more (the shell's ScrollMore). Regression (the player of whole runs, 2026-12-22): sixteen kinds stood 72 wide
  * over half an empty drawer, names broken in three and chips over the pictures.
  */
-export const deckFit = (n: number, boxH: number): ReturnType<typeof fitCards> => {
-  const whole = fitCards(n, DECK_W, Math.max(240, boxH - DECK_HEAD), 104, 6);
-  return whole.w >= DECK_LEAST ? whole : { w: DECK_LEAST, h: Math.round(DECK_LEAST * TALL), perRow: Math.floor((DECK_W + 6) / (DECK_LEAST + 6)) };
+export const deckFit = (n: number, boxH: number, boxW = 0): ReturnType<typeof fitCards> => {
+  const w = Math.max(DECK_W, Math.min(DECK_WIDE, Math.floor(boxW * 0.34) - 28));
+  const whole = fitCards(n, w, Math.max(240, boxH - DECK_HEAD), 114, 6);
+  return whole.w >= DECK_LEAST ? whole : { w: DECK_LEAST, h: Math.round(DECK_LEAST * TALL), perRow: Math.floor((w + 6) / (DECK_LEAST + 6)) };
 };
 /** The narrowest a card's face stands in the deck's drawer: its name in two lines, its picture and its chips each in its own room. */
 export const DECK_LEAST = 96;
-/** The deck drawer's column, the raised toggle's row, and what the drawer's title, the toggle and its margins take of the window's height, in design px. */
+/** The deck drawer's column in the narrowest window and in one of 1130 px and more (the shell's `drawerWidth`), the raised toggle's row, and what the drawer's title, the toggle and its margins take of the window's height, in design px. */
 const DECK_W = 320;
+const DECK_WIDE = 356;
 const TOGGLE_H = 36;
 export const DECK_HEAD = 150 + TOGGLE_H + TAG_ABOVE + 2;
 
@@ -1836,7 +1821,7 @@ function Deck(props: Props) {
       </>
     );
   }
-  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0));
+  const size = deckFit(groups.length, props.box.size.h - (dealt ? RUN_DEAL_H : 0), props.box.size.w * props.box.scale);
   const on = props.model.raised === true;
   // The toggle stands only where some card has a raised face to show: with none it would change nothing.
   const any = groups.some(({ card: c }) => raisedOf(c, c.uid, o) !== null);
@@ -1876,7 +1861,7 @@ function PileDrawer(props: Props & { readonly pile: "draw" | "discard" }) {
         {PILE_EMPTY[props.pile]}
       </p>
     );
-  const size = deckFit(groups.length, props.box.size.h);
+  const size = deckFit(groups.length, props.box.size.h, props.box.size.w * props.box.scale);
   return (
     <div className="row" data-zone={ZONE.deck} data-pile-drawer={props.pile} style={{ gap: 6, marginTop: TAG_ABOVE + 2, width: evenRow(groups.length, size.perRow) * (size.w + 6) - 6 }}>
       {groups.map(({ card: c, n }) => (

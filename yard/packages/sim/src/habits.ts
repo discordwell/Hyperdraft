@@ -36,9 +36,10 @@
 // act's lowest share. A player that likes all cards alike (a game whose cards its table cannot tell apart) passes by
 // chance, at the same share.
 //
-// A ROLL is keyed by the screen it is made on (the run as the player sees it, its place on the map or board included) and
-// the salt, so a run plays the same way twice, and another salt plays the seed another way. Like every bot, it never
-// sees the seed. `bold` rolls nothing.
+// A ROLL is keyed by the screen it is made on (`placeAt`: where the run stands, what it holds and what it may do there)
+// and the salt, so a run plays the same way twice, and another salt plays the seed another way. It is keyed by no word a
+// screen says, so a start played on two builds goes the same way up to what the later one does differently: keyed by all of
+// the screen, a card told in other words made it another run. Like every bot, it never sees the seed. `bold` rolls nothing.
 //
 // A kit file: it runs in builds from before it, on their own players.
 
@@ -253,6 +254,12 @@ export type HabitsMore = {
 
 const NOTHING: Offered = { gifts: [], backs: [] };
 
+/** What a roll is keyed by: numbers and ids alone, none of the screen's words. */
+const placeAt = ({ run, screen, legal }: Observation): number =>
+  mixString(
+    JSON.stringify([run.act, run.day, run.hp, run.maxHp, run.gold, run.deck.map((c) => [c.card, c.tier]), run.relics.map((r) => r.relic), run.map?.at ?? null, screen.view, legal.map((l) => l.key)]),
+  );
+
 /** Players made for what a run knew, kept while there are few: the first fights of every run start from the same nothing. */
 const MOST_KEPT = 16;
 
@@ -299,8 +306,8 @@ export class HabitBot implements Bot {
   decide(obs: Observation, model: PublicModel): Decision {
     this.meetings?.see(obs);
     if (obs.screen.view === "encounter") return this.fight(obs, model);
-    let screen: number | null = null;
-    const roll: Roll = (choice) => unit(mix((screen ??= mixString(JSON.stringify(obs))), this.salt, mixString(choice)));
+    let place: number | null = null;
+    const roll: Roll = (choice) => unit(mix((place ??= placeAt(obs)), this.salt, mixString(choice)));
     const takes = this.who.everywhere === true && this.who.gift !== undefined;
     // A trade is made where the player under it would make one, of all it could do there; the habits have their say on the rest.
     const trades = takes ? tradesAt(obs, model) : new Set<LegalAction>();

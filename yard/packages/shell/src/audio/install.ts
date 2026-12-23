@@ -62,7 +62,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   const audio = store.game.audio;
   if (!playable(audio)) return null;
   const player = new AudioPlayer<G>(audio, world, store.getSnapshot().shell.settings);
-  audio.bedHand?.({ sink: (dB, after) => player.giveWay(dB, after), end: (over) => player.endBeds(over), again: () => player.beginAgain(), play: (a) => player.onPage(a) });
+  audio.bedHand?.({ sink: (dB, after, ms) => player.giveWay(dB, after, ms), end: (over) => player.endBeds(over), again: () => player.beginAgain(), play: (a) => player.onPage(a) });
   // A fault in sound never stops the replay the other listeners draw: it is noted, and the cue goes on.
   store.replayer.subscribe((d) => {
     try {
@@ -74,6 +74,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
       player.noteError(`cue ${d.seq}: ${String(e)}`);
     }
   });
+  store.replayer.onPress?.((p) => player.onPress(p));
   let on: PageKind | null = null;
   let under: string | null = null;
   let shows: ModelOf<G> | null = null;

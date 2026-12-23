@@ -4,7 +4,7 @@
 import type { CardDef, CaseDef, EnemyDef } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
 import { GRUB, GRUB_BITES, PAST } from "../../mechanics/beasts.ts";
-import { aside, bang, beast, does, fight, move, over, past, strikes, winds } from "./kit.ts";
+import { aside, bang, beast, does, fight, move, or, over, past, strikes, winds } from "./kit.ts";
 
 const acts = [2] as const;
 /** The suits of the Queue from the front: what each holds, and hits for. */
@@ -127,19 +127,21 @@ export const left2: CardDef[] = [
 /**
  * Beetles, Drill, Panels and Door open on a blow, and what they do quietly comes later: nearly every room was quiet on turn 1 and struck on
  * turn 2, so that to wait with the moult was a rule and no question (2026-12-23). Cellar, Corners and Tank opened so too kill a slow deck.
+ * Of the rest the Men, the Chinches, and Earwig and Chinch have one way to open: each of them makes one move until something happens.
+ * The Earwig and Blackbeetle have one too: the eggs hatch on turn 3, and the beetle's two bites look alike.
  */
 export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"),
-  fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"),
-  fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"),
-  fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"),
+  or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"),
+  or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"),
+  or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"),
+  or(fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"), "dubber", "sabre_wasp"),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),
-  fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@drill"),
-  fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"),
-  fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"),
+  or(fight(2, "a2_panels", "Chinch and Sabre Wasp", "normal", "chinch", "sabre_wasp@drill"), "chinch", "sabre_wasp"),
+  or(fight(2, "a2_corners", "Long-legs and Blackbeetle", "normal", "long_legs@line", "blackbeetle@feelers"), "long_legs@reaches", "blackbeetle@bites"),
+  or(fight(2, "a2_door", "Two Chuckers-out", "normal", "chucker_out@boots", "chucker_out@boots"), "chucker_out@waves", "chucker_out@boots"),
   fight(2, "a2_clutch", "Earwig and Chinch", "normal", "earwig", "chinch"),
-  fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"),
+  or(fight(2, "a2_locks", "Dubber and Chucker-out", "normal", "dubber", "chucker_out"), "dubber@picks", "chucker_out@boots"),
   fight(2, "a2_cavity", "Earwig and Blackbeetle", "normal", "earwig", "blackbeetle"),
   fight(2, "a2_thumb", "Thumb-splitter", "elite", "thumb_splitter@folds"),
   fight(2, "a2_queue", "The Queue", "elite", ...suits),

@@ -11,7 +11,7 @@ const read = (n: number): string => `max(14px, ${u(n)})`;
 export const STALL_CSS = `
 .m-stall { position: relative; width: 100%; }
 .m-stall > * { position: absolute; }
-.m-pask { width: auto; max-width: none; user-select: none; }
+.m-pask { width: auto; max-width: none; }
 .m-board { background-size: auto 100%; }
 .m-cord, .m-peg { pointer-events: none; overflow: visible; } .m-cord { left: 0; top: 0; }
 .m-peg path { fill: #cf9a57; stroke: ${INK.iron}; stroke-width: 1.8; stroke-linejoin: round; }
@@ -62,8 +62,8 @@ ${D} .m-lies:hover:not(:disabled) > .m-lies-on { translate: 0 ${u(-7)}; }
 .m-stall > .m-foot { left: auto; right: ${u(28)}; top: auto; bottom: ${u(30)}; }
 
 ${P} .m-shop { display: flex; flex-direction: column; }
-/* The heads of the things on the board stand over the foot: it is seen that there is more. */
-${P} .m-wares { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+/* It rests on the cards or on the board, and between the two ways on hangs the leaf that says there is more. */
+${P} .m-wares { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
 ${P} .m-hung.m-hung { padding: 13px 7px 5px 8px; }
 ${P} .m-hung-head { gap: 5px; margin: 0; min-height: 30px; }
 ${P} .m-hung-head > b { font-size: 16px; line-height: 1; }
@@ -78,13 +78,16 @@ ${P} .m-lies-says > b { font-size: 17px; }
 ${P} .m-lies-says > [data-words] { font-size: 16px; line-height: 1.13; margin-top: 2px; }
 ${P} .m-lies-says > .m-price { margin-top: 4px; }
 ${P} .m-shop .m-price { font-size: 19px; }
-${P} .m-counter { display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 5px; }
+${P} .m-cord, ${P} .m-lies { scroll-snap-align: start; } ${P} .m-lies { scroll-margin-top: 2px; }
+${P} .m-counter { flex: none; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; padding: 2px 14px 5px; }
+.m-counter > [data-scroll-more] { flex: 1; order: 1; min-width: 0; margin: 0 10px; } .m-counter > .m-main { order: 2; }
+.m-counter > [data-scroll-more] > button, .m-counter > [data-scroll-more] > button:is(:hover, :active) { background-size: min(100%, 320px) auto; } .m-counter > [data-scroll-more] > button > b { left: calc(50% + 24px); top: 19px; }
 ${P} .m-counter > button:not(.m-main) { min-height: 44px; padding: 4px 6px; background: none !important; border: none !important; color: ${INK.iron}; opacity: 1 !important; }
 .m-counter > .m-main { margin-left: auto; }
 .m-counter .m-remove { gap: 10px; } .m-counter .m-remove > .m-slip { display: none; }
 .m-counter .m-remove > .m-halved { width: 30px; height: 32px; }
 .m-counter .m-remove > b { font-size: 19px; border-bottom: 2px solid ${fillet.gold}; } .m-counter button:disabled .m-remove > b { border-color: transparent; }
-.m-counter .m-remove > .m-price { margin-right: 3em; }
+.m-counter .m-remove:has(> .m-price[data-short]) { margin-right: 3em; }
 
 /* One of them large, on a phone: a card as an entry, a thing in a frame of its own. */
 .m-large { position: absolute; z-index: 3; inset: 0; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 22px; padding: 8px 22px 8px 16px; box-sizing: border-box; }

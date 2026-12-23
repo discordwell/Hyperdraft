@@ -9,7 +9,7 @@ import { whoLine } from "../event.tsx";
 import { Chosen } from "./choice.tsx";
 import { Bare } from "./entry.tsx";
 import type { Props } from "./page.tsx";
-import { actNow, Heading, Page, onPhone, pageObs } from "./page.tsx";
+import { actNow, Heading, Page, onPhone, pageObs, relicsOf } from "./page.tsx";
 import { WhereAt } from "./where.tsx";
 
 /** What the choice just made did, while its page is open. */
@@ -26,7 +26,7 @@ export function After(props: Props) {
       <WhereAt box={props.box} act={actNow(props.model)} id={at.id} />
       <Heading line={who === null && at.after === null ? undefined : <>{who}{at.after !== null && <span data-words="story">{at.after}</span>}</>}>{at.name}</Heading>
       <Bare />
-      <Chosen came={at} phone={onPhone(props.box)} />
+      <Chosen came={at} relics={relicsOf(props.model)} phone={onPhone(props.box)} />
       <div className="m-foot">
         <button type="button" ref={go} className="m-way" data-control="go-on" data-move-on="event" onClick={() => props.send({ kind: "local", msg: { t: "walkedOn" } })}>
           Go on

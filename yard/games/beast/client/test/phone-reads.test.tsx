@@ -93,7 +93,7 @@ describe("a keyword's meaning under a finger", () => {
   // Fault 1 (the beast-phone verifier, r1): the card's sheet and the band over the hand drew their words plain and the
   // sheet's face drew its keywords without their words, so no keyword's meaning (Frighten, Loud, bar, door...) could be
   // read anywhere on a phone.
-  it("marks every keyword in the band over the hand and in the card's sheet, face and words, each with its meaning", () => {
+  it("marks every keyword in the band over the hand and on the card's sheet, each with its meaning", () => {
     const store = framed("fight");
     const o = engine.observe(record("fight").save as never) as BeastObs;
     const hand = encounterOf(o)?.hand as unknown as readonly (CardFaceView & { readonly uid: number })[] | undefined;
@@ -104,14 +104,13 @@ describe("a keyword's meaning under a finger", () => {
       const band = between(drawn(store, PHONE), "data-band-line", 'data-control="band-close"');
       expect(band, `the band over ${card.name}`).not.toBe("");
       const sheet = drawn(store, PHONE, () => createElement(PhoneSheet, { room: { x: 0, y: 0, ...PHONE }, card, uid: card.uid, o, close: () => {} }));
-      const face = between(sheet, "data-sheet-face", "data-sheet-words");
-      const words = between(sheet, "data-sheet-line", 'data-control="sheet-close"');
-      for (const [where, part] of [["band", band], ["sheet's face", face], ["sheet's words", words]] as const) {
+      const face = between(sheet, "data-sheet-face", 'data-control="sheet-close"');
+      for (const [where, part] of [["band", band], ["sheet", face]] as const) {
         for (const k of keywords(part)) expect(k.words, `${card.name}: ${k.name} in its ${where}`).toBeTruthy();
       }
-      if (keywords(band).length > 0 && keywords(face).length > 0 && keywords(words).length > 0) read++;
+      if (keywords(band).length > 0 && keywords(face).length > 0) read++;
     }
-    expect(read, "a hand card with a keyword in its band, its sheet's face and its sheet's words").toBeGreaterThan(0);
+    expect(read, "a hand card with a keyword in its band and on its sheet").toBeGreaterThan(0);
   });
 });
 

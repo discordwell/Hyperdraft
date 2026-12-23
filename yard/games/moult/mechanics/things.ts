@@ -462,7 +462,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const c = carried(r);
         const cord = run === undefined ? 0 : (c.trophies ?? 0) * held(game, run, "trophy");
         const cover = run !== undefined && fight === undefined && held(game, run, "cover") > 0 && (c.wore ?? 0) > 0;
-        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight, if Shell still on from last turn is in it` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
+        return [inner.run?.carried?.(game, r, fight, run) ?? "", cord > 0 ? `${cord} more Might from the first moult of a fight; it needs Shell from last turn in it` : "", cover ? `walks in wearing ${TUNING.wears - held(game, run, "lighter") + (c.wore ?? 0)}` : ""].filter((x) => x !== "").join("; ") || null;
       },
     },
     hub: shop,
@@ -516,7 +516,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const on = (of: ThingRule): boolean => (relics ?? now?.run.relics ?? []).some((r) => holds(game, r as RelicId, of));
       const played = card.type !== "habit" && !("favor" in card && card.favor === true);
       const none = (on("rasp") && played) || (on("bed") && card.type !== "habit" && fight !== null && abed(fight, fight.enc.mech![MOULT]!) && !said.includes("next two turns"));
-      const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/straight after it gain half of what you shed, \d+ at least/, "gain 0 Shell") : said;
+      const words = on("grease") ? reword(said, GREASY) : none ? reword(said, RASPED) : on("bed") ? said.replace(/gain \d+ Shell straight after/, "gain 0 Shell").replace(/gain back half the Shell you shed, \d+ at least/, "gain 0 Shell") : said;
       if (fight === null || uid === null || ("favor" in card && card.favor === true) || fight.enc.piles.hand.find((h) => h.uid === uid)?.free === true) return words;
       const face = faceOf(fight.game, fight.run, uid);
       return face !== null && byLimb(fight, fight.enc.mech![MOULT]!, uid, face) ? `${words} Costs a limb.` : words;

@@ -4,11 +4,13 @@
 // He is asked one thing at a time: first the hand, one scene in six manners (1 to 6); then, in the hand he took, the thing the
 // game is about in six designs (7 to 12); then the fight, the map, one card and the people. Six orders that told one scene
 // in full came back as one drawing coloured six times, and its "warships" as ships at sea (2026-12-23). So every thing in an
-// order is told by its parts and by what it must not be taken for, and every picture is seen by somebody who was told
-// nothing before he sees it: his page holds only what they saw rightly.
+// order is told by its parts and by what it must not be taken for. A picture is on his page as soon as it is painted, marked
+// new; what somebody who was told nothing takes it for stands under it when they have said it (the owner's side, 2026-12-23:
+// to hold one back only costs them that). Nothing more is painted in its hand before they saw it rightly, or he liked it.
 //
 // All of it stands in art-runs/yard-<id>/world/: a page and a list of orders for each of the three. A picture's file is named
-// for its order as well as its number, so other words paint beside the older pictures and never over them.
+// for its order as well as its number, so other words paint beside the older pictures and never over them. Every set after
+// that (the people, the cards) is a table, and is judged on one sheet (run/picture-set.ts).
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -19,9 +21,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { isGameId } from "../../packages/core/src/manifest.ts";
 import { withWorld, worldOf } from "../run/own.ts";
-import { paste, sizeOf, writeKey, writeSheet } from "../run/world-page.ts";
+import { NOTHING_WRITTEN, Refused, oneLine, refuse, samey, setJobs, tableOf, textOf } from "../run/picture-set.ts";
+import { paste, sizeOf, writeKey, writeSet, writeSheet } from "../run/world-page.ts";
 
-export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
+export const about = "--game <id> --scene <file> | --take <number> | --right|--wrong \"<number>: <what they saw>\" | --set <table> | --place <picture> --at x,y,w,h: one scene in six manners, then the thing the game is about in six designs, then four pictures in that hand, each seen by somebody told nothing before he sees it (`pnpm yard picture` says the rest)";
 
 /** The most words of a paragraph, of a thing's line, and of his sentences beside them: a painter keeps no more. */
 const MOST = { scene: 150, thing: 45, his: 60 };
@@ -33,13 +36,22 @@ const USAGE = `usage: pnpm yard picture --game <id>, and one of
                                     - <its name>: <its parts>; no <what it must not be taken for>
                                   The first line is the thing the game is about: say what is always true of it, not its whole
                                   shape. The others: every thing in the scene that somebody made
-  --take <1 to 6>                 in the hand of that picture, the thing the game is about in six designs, pictures 7 to 12
+  --take <1 to 6>                 in the hand of that picture, the thing the game is about in six designs, pictures 7 to 12.
+                                  One that was seen rightly; or any that he took himself, with --liked
   --take <7 to 12>                that picture is the game's key picture (games/<id>/key.png), and the fight, the map, one card
                                   and the people are painted in its hand, pictures 13 to 16
   --right "<number>: <words>"     what somebody who was told nothing, and was shown that picture alone, says it is and where;
-  --wrong "<number>: <words>"     and whether that is the thing. As often as there are pictures. When all are answered, his
-                                  page is written, with those that were seen rightly. Mend the words for the others and
-                                  make the same call again: only they are painted again
+  --wrong "<number>: <words>"     and whether that is the thing. As often as there are pictures. It stands on his page then.
+                                  Mend the words for the wrong ones and make the same call again: only they are painted
+  --set <table>                   every set after that, the people, the cards, the foes: a table with a row for each picture,
+                                    | name | is | does | eye | distance | moment | light | format | brush |
+                                  "is" tells a body by what it is for ("changed for work in free fall, four enormous arms,
+                                  always bracing or moving, never in a heap"), not by what it is made of ("a living knot of
+                                  tentacles" came back as a heap of roots). "does" is what it does in the game: whoever sees
+                                  the picture half guesses the rule. A format that begins with "cut out" has no ground. A
+                                  column that says one thing more than four times (what stands before a cell's first comma)
+                                  is not ordered; where that is meant, a line under the table: same <column>: <why>. The
+                                  pictures come back on one sheet, first in black, then in colour, to be judged as a set
   --place <picture> --at x,y,w,h  a finished picture in the key picture at its place, in the key picture's pixels
 
 with --scene:
@@ -63,7 +75,7 @@ with any of them:
   --ask "<question>"  what had to be invented, as a question to him under the page (up to three)
 
   --orders            writes the list of orders and paints nothing: for a machine with no painter, where every try takes minutes
-                      to fail. They are painted elsewhere, and the same call without it goes on from there
+                      to fail. They are painted elsewhere; the same call again puts on his page what is there by then
 
 A call made again paints only what is missing or was seen wrongly.`;
 
@@ -94,7 +106,7 @@ const SIGHTS: readonly string[] = [
   "The fight as the game's screen shows it, from far enough off that everyone and everything on both sides is in it whole, and easy to tell apart when small. One wide picture, 16 by 9, painted to its edges, its bottom quarter quiet. The fight: {scene}",
   "The map of the whole way: where it begins, where it ends, a dozen or so places to stop at between them, and the ways that part and meet again, made as a thing that would exist in this world. One wide picture, 16 by 9, painted to its edges.",
   "One card of the game, upright, 5 by 7, seen straight on and whole: the frame that all its cards will have, and in it one blow of a fight, close, and nothing else of that fight. The places for its name and its words are there, and empty. The fight: {scene}",
-  "Four or five who live in this world, people or whatever else lives there, side by side and whole from head to foot, no two alike in shape, face or bearing, on one plain ground. One wide picture, 16 by 9.",
+  "Four or five who live in this world, people or whatever else lives there, each whole and busy with what they do there all day, no two alike in shape, face or bearing, none of them looking at us. One wide picture, 16 by 9.",
 ];
 
 /**
@@ -103,8 +115,6 @@ const SIGHTS: readonly string[] = [
  */
 const PICTURED = /\b(?:(?:war|battle|space|star|air|gun)?ships?|destroyers?|cruisers?|frigates?|carriers?|vessels?|(?:gun)?boats?|submarines?|fleets?|decks?|bridges?|masts?|sterns?|bows?|turrets?|cannons?|stations?|fighters?|bombers?|jets?|(?:air)?planes?|rockets?|shuttles?|tanks?|trains?|castles?|fortress(?:es)?|towers?|cathedrals?|armou?rs?|knights?|robots?|mechs?)\b/gi;
 const UNLIKE = /\b(?:no|not|nor|never|neither|nothing|without)\b/i;
-
-const NOTHING_WRITTEN = "nothing in the picture is written or an interface: no words, letters or numbers, no buttons, bars or panels.";
 
 /** One picture of a batch (tools/art/codex_image.py), its files by their paths from the list. */
 type Job = { readonly prompt: string; readonly out: string; readonly key: false; readonly refs?: readonly string[] };
@@ -131,18 +141,7 @@ type Round = { readonly order: Order; readonly jobs: readonly Job[]; readonly sa
 /** world/page.json; `key` is what key.png was made of. */
 type Kept = { readonly [R in RoundName]?: Round } & { readonly key?: string };
 
-class Refused extends Error {}
-const refuse = (why: string): never => {
-  throw new Refused(why);
-};
-
 const count = (s: string): number => s.split(/\s+/).filter(Boolean).length;
-const oneLine = (s: string): string => s.trim().replace(/\s+/g, " ");
-
-function textOf(file: string): string {
-  if (!existsSync(file)) return refuse(`there is no file ${file}`);
-  return readFileSync(file, "utf8").trim() || refuse(`${file} is empty`);
-}
 
 function linesOf(file: string): readonly string[] {
   const lines = textOf(file).split("\n").map(oneLine).filter(Boolean);
@@ -259,13 +258,19 @@ const TITLES: { readonly [R in RoundName]: string } = { six: "one scene, painted
 
 const listed = (ns: readonly number[]): string => (ns.length < 2 ? ns.join("") : `${ns.slice(0, -1).join(", ")} and ${ns.at(-1)}`);
 
+/** Paints what is missing of a list of orders, and says itself what went wrong. */
+function paint(yard: string, list: string): void {
+  const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list], { stdio: "inherit" });
+  if (ran.error !== undefined) throw ran.error;
+}
+
 export async function picture(yard: string, argv: readonly string[]): Promise<number> {
   const one = { type: "string" } as const;
   const more = { type: "string", multiple: true } as const;
   const yes = { type: "boolean" } as const;
   const { values: o } = parseArgs({
     args: [...argv],
-    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, place: one, at: one, orders: yes, help: yes },
+    options: { game: one, scene: one, message: one, his: more, manners: one, designs: one, once: yes, usual: more, take: one, sights: one, right: more, wrong: more, ask: more, set: one, place: one, at: one, liked: yes, orders: yes, help: yes },
   });
   if (o.help === true || argv.length === 0) {
     console.log(USAGE);
@@ -290,6 +295,32 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
     if (!(await paste(key, o.place, { x, y, w, h }, to))) return refuse(`${o.place} is not a picture that a browser can show`);
     console.log(`In its place: ${to}`);
     return 0;
+  }
+
+  if (o.set !== undefined) {
+    if (!existsSync(key)) return refuse(`${id} has no key picture yet, and every set is painted in its hand: \`--take <7 to 12>\` makes it`);
+    const table = tableOf(o.set);
+    const often = samey(table);
+    if (often.length > 0) return refuse(`${o.set} would come back as one picture painted ${table.rows.length} times:\n${often.map((l) => `  ${l}`).join("\n")}\nGive them other places, moments, lights. Where it is meant (they stand in a row in the fight), a line under the table: same <column>: <why>`);
+    const name = basename(o.set, extname(o.set));
+    const sets = join(world, "sets");
+    const jobs = setJobs(table, name, readFileSync(key));
+    const list = join(sets, `${name}.json`);
+    mkdirSync(sets, { recursive: true });
+    writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
+    const missing = (): readonly string[] => jobs.filter((j) => !existsSync(join(sets, j.out))).map((j) => j.row);
+    if (missing().length > 0) {
+      if (o.orders === true) console.log(`Orders for ${missing().length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+      else paint(yard, list);
+    }
+    const lost = missing();
+    const code = lost.length > 0 && o.orders !== true ? 1 : 0;
+    if (code === 1) console.error(`yard picture: not painted: ${lost.join(", ")}; the lines above say why. The same call paints what is missing. The orders are in ${list}`);
+    if (lost.length === jobs.length) return code;
+    const sheet = join(sets, `${name}.jpg`);
+    await writeSet(sheet, jobs.flatMap((j, i) => (lost.includes(j.row) ? [] : [{ n: i + 1, file: join(sets, j.out), cut: j.transparent === true }])));
+    console.log(`The set on one sheet, first in black, then in colour, numbered as in the table: ${sheet}\nShow it to somebody who has seen none of them: which neighbours could swap heads and nobody would notice? Change the row of one of the two, and the same call paints that one again`);
+    return code;
   }
 
   if ((o.ask?.length ?? 0) > 3) return refuse("three questions at most: he answers three, and not ten");
@@ -325,10 +356,8 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
   else if (o.take !== undefined) {
     const at = /^\d+$/.test(o.take) ? numbered(Number(o.take)) : null;
     if (at?.round === "four") return refuse("the last four are looked at, and none of them is taken");
-    if (at === null || kept[at.round]!.saw[at.i]?.right !== true) {
-      const his = (["six", "designs"] as const).flatMap((r) => (kept[r]?.saw ?? []).flatMap((s, i) => (s?.right === true ? [ROUNDS[r] + i] : [])));
-      return refuse(his.length === 0 ? "nothing is on his page yet to take: --scene <file> comes first, then what somebody saw in each picture" : `picture ${o.take} is not on his page: ${listed(his)}`);
-    }
+    if (at === null) return refuse(`picture ${o.take} is not painted`);
+    if (kept[at.round]!.saw[at.i]?.right !== true && o.liked !== true) return refuse(`nobody who was told nothing has seen rightly what picture ${o.take} is, and more would be painted like it. Ask one (--right "${o.take}: <what they said>"), or, where he took it himself: --liked`);
     const { out } = kept[at.round]!.jobs[at.i]!;
     from = { file: out, is: createHash("sha256").update(readFileSync(join(world, out))).digest("hex") };
     name = at.round === "six" && kept.six!.order.designs === undefined ? "designs" : "four";
@@ -393,42 +422,33 @@ export async function picture(yard: string, argv: readonly string[]): Promise<nu
       if (his[0] !== oneLine(message)) console.log('If he says it better elsewhere, stop this now and give those words with --his "<his words>": given later, they paint it all again');
     }
     writeFileSync(list, `${JSON.stringify(jobs, null, 1)}\n`);
-    if (o.orders === true) {
-      console.log(`Orders for ${numbers((s) => !painted(s.job)).length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
-      return 0;
-    }
-    const ran = spawnSync("python3", [join(yard, "tools/art/codex_image.py"), "batch", list], { stdio: "inherit" });
-    if (ran.error !== undefined) throw ran.error;
+    if (o.orders === true) console.log(`Orders for ${numbers((s) => !painted(s.job)).length} pictures: ${list}. Each comes back at the path its order names, from that folder`);
+    else paint(yard, list);
   }
   const lost = numbers((s) => !painted(s.job));
-  if (lost.length > 0) console.error(`yard picture: ${lost.length === 1 ? "picture" : "pictures"} ${listed(lost)} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same call paints what is missing. The orders are in ${list}: painted elsewhere, each goes to its \`out\` beside that list, and the same call goes on from there`);
-  if (lost.length === slots.length) return 1;
+  const code = lost.length > 0 && o.orders !== true ? 1 : 0;
+  if (code === 1) console.error(`yard picture: ${lost.length === 1 ? "picture" : "pictures"} ${listed(lost)} ${lost.length === 1 ? "is" : "are"} not painted; the lines above say why. The same call paints what is missing. The orders are in ${list}: painted elsewhere, each goes to its \`out\` beside that list, and the same call goes on from there`);
+  if (lost.length === slots.length) return code;
 
-  // Nobody has looked at these yet: he is not shown them.
-  const unseen = numbers((s) => painted(s.job) && s.saw === null);
-  if (unseen.length > 0) {
-    // The paths in the game's own folder tell what it is.
-    const bare = mkdtempSync(join(tmpdir(), "pictures-"));
-    for (const n of unseen) cpSync(join(world, jobs[n - ROUNDS[name]]!.out), join(bare, `${n}.png`));
-    console.log(`Not for him yet. Show each of these alone to somebody who has been told nothing, and ask: what is this, and where is it?\n${unseen.map((n) => `  ${join(bare, `${n}.png`)}`).join("\n")}\nThen, for each: --right "<number>: <what they said>", or --wrong where that is not the thing`);
-    return lost.length > 0 ? 1 : 0;
-  }
-  const wrong = numbers((s) => s.saw?.right === false);
-  if (wrong.length > 0) console.log(`Not on his page: ${wrong.map((n) => `${n} ("${slots[n - ROUNDS[name]]!.saw!.said}")`).join(", ")}. Mend the words that did it, and make the call that painted ${wrong.length === 1 ? "it" : "them"} again: only ${wrong.length === 1 ? "that one is" : "those are"} painted`);
-  const shown = numbers((s) => s.saw?.right === true);
-  if (shown.length === 0) {
-    console.log("None was seen rightly, so there is nothing to show him");
-    return 1;
-  }
   const html = join(world, `${name}.html`);
   const jpg = await writeSheet(html, {
     title: `${id}: ${TITLES[name]}`,
     his, asks,
     ...(name === "four" ? { key: order.from!.file } : {}),
-    pictures: shown.map((n) => ({ n, file: jobs[n - ROUNDS[name]]!.out, said: slots[n - ROUNDS[name]]!.saw!.said })),
+    pictures: numbers((s) => painted(s.job)).map((n) => ({ n, file: jobs[n - ROUNDS[name]]!.out, said: slots[n - ROUNDS[name]]!.saw?.said ?? null })),
   });
-  console.log(`His page: ${html}\nThe same as one picture: ${jpg}`);
-  return lost.length > 0 ? 1 : 0;
+  console.log(`His page, for him now: ${html}\nThe same as one picture: ${jpg}`);
+
+  const unseen = numbers((s) => painted(s.job) && s.saw === null);
+  if (unseen.length > 0) {
+    // The paths in the game's own folder tell what it is.
+    const bare = mkdtempSync(join(tmpdir(), "pictures-"));
+    for (const n of unseen) cpSync(join(world, jobs[n - ROUNDS[name]]!.out), join(bare, `${n}.png`));
+    console.log(`Meanwhile, show each of these alone to somebody who has been told nothing, and ask: what is this, and where is it?\n${unseen.map((n) => `  ${join(bare, `${n}.png`)}`).join("\n")}\nThen, for each: --right "<number>: <what they said>", or --wrong where that is not the thing. It stands on his page then`);
+  }
+  const wrong = numbers((s) => painted(s.job) && s.saw?.right === false);
+  if (wrong.length > 0) console.log(`Taken for something else: ${wrong.map((n) => `${n} ("${slots[n - ROUNDS[name]]!.saw!.said}")`).join(", ")}. Mend the words that did it, and make the call that painted ${wrong.length === 1 ? "it" : "them"} again: only ${wrong.length === 1 ? "that one is" : "those are"} painted`);
+  return code;
 }
 
 export async function main(argv: readonly string[]): Promise<number> {

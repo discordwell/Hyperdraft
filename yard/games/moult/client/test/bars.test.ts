@@ -31,10 +31,10 @@ it.each(Object.keys(game.content.cases as object))("under its own beast: %s", (c
   }
 });
 
-it.each([[1280, 720], [1366, 768], [1440, 810], [1728, 934]])("her health is clear of her Shell and of the foes' at %i px (it stood over the end of \"15 of 30\", 2026-12-23)", (w, h) => {
+it.each([[1280, 720], [1366, 768], [1440, 810], [1728, 934]])("her health is over her Shell and clear of the foes' at %i px (it stood over the end of \"15 of 30\", 2026-12-23)", (w, h) => {
   for (const caseId of Object.keys(game.content.cases as object)) {
     const enc = fight(caseId), { shell, figures: [her, ...foes] } = layoutOf(boxOf(w, h), enc, enc.enemies);
-    expect(her!.plate.x).toBeGreaterThan(shell.x + shell.w);
+    expect(her!.plate.y + her!.plate.h).toBeLessThan(shell.y);
     expect(her!.plate.x + her!.plate.w).toBeLessThan(Math.min(...foes.map((f) => f.plate.x)));
   }
 });

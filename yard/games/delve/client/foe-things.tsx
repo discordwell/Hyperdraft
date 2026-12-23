@@ -12,6 +12,7 @@ import type { CourseView, WallsHit } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import { INK } from "./skin.tsx";
 import { menOn } from "./foe-looks.ts";
+import { isPhone } from "./phone/fight.tsx";
 import { foeThing, shield, type FoeThing } from "./skin/foe-things.ts";
 import { blockAt, cellAt, type CourseBox, type FightLayout } from "./table.tsx";
 
@@ -23,15 +24,23 @@ const CRAWLER = .0165;
 const MAN = .5, MAN_BARE = { tall: .56, foot: .41 }, MAN_MARK = .5;
 /** How strongly he is drawn where he will step: over a card that is dimmed for him. */
 const MAN_COMES = .72;
+/** A cell of the hole under a wall, so that the wall is in sight over it, and of what comes out of it: a Miner's pick, a Hound's head. */
+const UNDER = { hole: .02, pick: .015, head: .0185 };
 /** How strongly a thing is drawn where it will be. */
 const FAINT = .42;
 
 type Layer = "behind" | "front";
 /** One thing: what it is, whose, the block it is over, and where its foot stands, in blocks from the cell's left and from `from` down (`hangs`: `hangsAt`). */
-type Thing = { readonly key: string; readonly thing: FoeThing; readonly block: number; readonly layer: Layer; readonly x: number; readonly y: number; readonly from: "cell" | "face" | "hangs"; readonly over?: boolean; /** Where it will be after its foe's move. */ readonly faint?: boolean; readonly cell?: number; /** How high it stands, of its cell; and how far down it its foot is, where that is not as `from` has it. */ readonly tall?: number; readonly foot?: number; /** It came down in the turn being replayed. */ readonly falls?: true; /** Its foe has fallen in the turn being replayed, and it goes. */ readonly goes?: true; /** It opens in the turn being replayed, as the one who makes it gets under it. */ readonly opens?: true };
+type Thing = { readonly key: string; readonly thing: FoeThing; readonly block: number; readonly layer: Layer; readonly x: number; readonly y: number; readonly from: "cell" | "face" | "hangs"; readonly over?: boolean; /** Where it will be after its foe's move. */ readonly faint?: boolean; readonly cell?: number; /** How high it stands, of its cell; and how far down it its foot is, where that is not as `from` has it. */ readonly tall?: number; readonly foot?: number | "floor"; /** It came down in the turn being replayed. */ readonly falls?: true; /** Its foe has fallen in the turn being replayed, and it goes. */ readonly goes?: true; /** It opens in the turn being replayed, as the one who makes it gets under it. */ readonly opens?: true };
 
+/** A foe under a wall of hers this turn, and not over it: a Miner who digs there, and the Hound that goes in after him. */
+const isUnder = (f: CourseView["foes"][number]): boolean => typeof f.mines === "number";
 /** The blocks a Hound's head is over: the marks of each stand from its left. */
-export const headsOver = (course: Pick<CourseView, "foes">): ReadonlySet<number> => new Set(course.foes.flatMap((f) => (f.ask === "hound" && f.at !== undefined ? [f.at] : [])));
+export const headsOver = (course: Pick<CourseView, "foes">): ReadonlySet<number> => new Set(course.foes.flatMap((f) => (f.ask === "hound" && f.at !== undefined && !isUnder(f) ? [f.at] : [])));
+/** The blocks where a foe comes up from under the wall that stands there: the hole is at its foot, in front, and the marks are under it. */
+export const holesIn = (course: Pick<CourseView, "foes">): ReadonlySet<number> => new Set(course.foes.flatMap((f) => (f.at !== undefined && isUnder(f) ? [f.at] : [])));
+/** How far down its cell the floor of a hole is, on the desk and on a phone, whose chips need the room over it: the marks stand under it. */
+const FLOOR = { desk: .8, phone: .93 };
 
 /** The strip at a cell's top where the chips of what stands there are, in two rows where the block is narrow (course.tsx `Built`). */
 export const CHIPS_H = 46;
@@ -80,6 +89,8 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       case "hound": {
         // It looks over what is there from behind it, and comes down over it with its teeth.
         const bites = done(f.uid, "bite");
+        // 2026-12-23, as asked: "the player must see BEFORE the blow that the Hound goes in after the Miner". Its head comes out of his hole.
+        if (isUnder(f)) return [{ key, thing: bites ? "hound-bites" : "hound", block: at, layer: "front", x: bites ? .5 : .66, y: 0, from: "cell", foot: "floor", cell: bites ? CELL : UNDER.head, over: true }];
         const where = high(at) ? ({ from: "cell", y: bites ? .43 : .27 } as const) : ({ from: "face", y: bites ? .3 : .15 } as const);
         return [{ key, thing: bites ? "hound-bites" : "hound", block: at, layer: bites ? "front" : "behind", x: bites ? .66 : .74, ...where, ...(bites ? { over: true } : {}) }];
       }
@@ -90,9 +101,13 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       // The crack it comes up through, gone once it is up: the stone it leaves lies there.
       case "delver":
         return done(f.uid, "bursts") ? [] : [{ key, thing: "crack", block: at, layer: "front", from: "face", x: .5, y: .12, ...(cracks === undefined ? {} : { opens: true }) }];
-      // It is out of the block once it has struck. Under a wall it is behind it, so the wall's health is read over it.
-      case "household":
-        return done(f.uid, "pick") ? [] : [{ key, thing: "pick", block: at, layer: typeof f.mines === "number" ? "behind" : "front", from: "face", x: .4, y: .2 }];
+      // It is out of the block once it has struck. Under a wall it comes out of the hole at the wall's foot, on her side of it.
+      case "household": {
+        const out = done(f.uid, "pick");
+        if (!isUnder(f)) return out ? [] : [{ key, thing: "pick", block: at, layer: "front", from: "face", x: .4, y: .2 }];
+        const hole = { block: at, layer: "front", from: "cell", y: 0, foot: "floor", over: true } as const;
+        return [{ ...hole, key: `${key}-hole`, thing: "hole", x: .5, cell: UNDER.hole }, ...(out ? [] : [{ ...hole, key, thing: "pick-under", x: .22, cell: UNDER.pick } as const])];
+      }
       // The slab his staff has cracked, until his blow is up through it; then the one he cracks for the next, as his staff comes down.
       case "stowe": {
         const sets = signs.findLast((s) => s.foe === f.uid && s.kind === "sets")?.on, block = sets !== undefined && "block" in sets ? sets.block : done(f.uid, "heaves") || done(f.uid, "holds") ? undefined : at;
@@ -264,7 +279,7 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
           const d = foeThing(t.thing), chips = t.from === "hangs" && !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null;
           const cell = Math.min(t.tall === undefined ? c.block * (t.cell ?? CELL) : (t.tall * c.cell) / d.h, chips ? (c.cell - CHIPS_H) / d.h : Infinity);
           const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
-          const foot = t.foot !== undefined ? t.foot * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
+          const down = t.foot === "floor" ? FLOOR[isPhone(props.l) ? "phone" : "desk"] : t.foot, foot = down !== undefined ? down * c.cell - d.y * cell : t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
           const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
           return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: t.thing === "man" ? 4 : 3 } : {}), ...(t.faint === true ? { opacity: t.thing === "man" ? MAN_COMES : FAINT } : {}), ...(t.goes === true ? OVER : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: `calc(var(--t-slow) * ${t.thing === "slab" ? 1.4 : 2})` } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
         })}

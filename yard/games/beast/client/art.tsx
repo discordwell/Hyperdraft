@@ -672,8 +672,16 @@ function silhouette(key: string): Drawn {
   return (size) => svg(size, d.body, d.box);
 }
 
-/** The stand-in's drawing for a figure key, by its family. */
+const drawings = new Map<string, Drawing>();
+/** The stand-in's drawing for a figure key, drawn once: a page asks how wide a fallen person lies at every place he could lie (2026-12-23). */
 function drawingOf(key: string): Drawing {
+  let d = drawings.get(key);
+  if (d === undefined) drawings.set(key, (d = drawingFor(key)));
+  return d;
+}
+
+/** A figure key's drawing, by its family. */
+function drawingFor(key: string): Drawing {
   const l = lookOf(key);
   const role = fallenRoleOf(key);
   if (role !== null) return fallen(l, role);
@@ -1729,10 +1737,13 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_cell_nine: "nine",
 };
 
-/** A fight's own room's plate key, where the case has a room and the style a plate of it; else null (the hall). */
+/**
+ * A fight's own room by its place's key, or null for the hall. The stage builds it by that key (skin/rooms/), with a flat
+ * plate of it or without.
+ */
 export function roomOf(caseId: string): string | null {
   const room = ROOMS[caseId];
-  return room === undefined || FINALS[`bg.cells.${room}`] === undefined ? null : `bg/cells/${room}`;
+  return room === undefined ? null : `bg/cells/${room}`;
 }
 
 /**

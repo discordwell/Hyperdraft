@@ -40,7 +40,7 @@ const takeWords = (slots: readonly string[]): string => {
 
 /** The pays back in the board's words, as rewardText writes them. */
 const inWords = (v: LeadView): string =>
-  v.pays.map((p) => and([...(p.goldRange !== undefined ? [`${p.goldRange.min} to ${p.goldRange.max} gold`] : p.gold > 0 || !(p.card || p.relic || p.gives !== undefined) ? [`${p.gold} gold`] : []), ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...(p.owes === undefined ? [] : ["a favor"]), ...(p.gives ?? []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
+  v.pays.map((p) => and([...(p.goldRange !== undefined ? [`$${p.goldRange.min} to $${p.goldRange.max}`] : p.gold > 0 || !(p.card || p.relic || p.gives !== undefined) ? [`$${p.gold}`] : []), ...(p.relic ? ["a relic"] : []), ...(p.card ? ["a card"] : []), ...(p.owes === undefined ? [] : ["a favor"]), ...(p.gives ?? []), ...p.takes.map((t) => takeWords(t.slots))])).join(" or ");
 
 /** An elite's gold: a range, and the middle of it for what reads one number. */
 const ELITE_GOLD = { gold: 34, goldRange: { min: 28, max: 40 } };
@@ -61,10 +61,10 @@ describe("a lead's pays", () => {
   it("an elite pays gold, a relic and its take, one choice of a power, a rare and 3 at elite odds; soured, the take alone", () => {
     const fresh = shown(board(3, [{ lead: A1_9, lastDay: 5 }]), A1_9);
     expect(fresh.pays).toEqual([{ ...ELITE_GOLD, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "elite", "elite", "elite"] }] }]);
-    expect(fresh.reward).toBe("28 to 40 gold, a relic and a card of 5: a power, a rare and 3 at elite odds");
+    expect(fresh.reward).toBe("$28 to $40, a relic and a card of 5: a power, a rare and 3 at elite odds");
     const soured = shown(board(3, [{ lead: A1_9, lastDay: 5, soured: true }]), A1_9);
     expect(soured.pays).toEqual([{ ...ELITE_GOLD, relic: true, card: false, takes: [{ tier: "power", slots: ["power", "rare", "rare"] }] }]);
-    expect(soured.reward).toBe("28 to 40 gold, a relic and a card of 3: a power and 2 rares");
+    expect(soured.reward).toBe("$28 to $40, a relic and a card of 3: a power and 2 rares");
   });
 
   // Trunk check B, defect 1: the take offers a power first, whatever its rarity (the maintainer's ruling, 2026-12-07,

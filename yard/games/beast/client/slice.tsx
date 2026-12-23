@@ -16,6 +16,8 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { BOSSES_LATER } from "./acts.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, withScenes, writeHistory } from "./history.tsx";
 import { playing, seamAt, seamOf, unseen } from "./seam.ts";
+import { scriptTurn } from "./script-shots.ts";
+import { LEAVES } from "./skin/acts.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
 import { HERO, isMade } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, DareTold, Healed, Local, PastVideo, Shape, WasCut, WonRoom } from "./shape.tsx";
@@ -54,6 +56,7 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   for (const b of d.beats ?? []) if (b.beat === "arrive" && b.by?.pose === "allAlong") return { ...(told ?? { ran: [], burst: false }), lamps: "out", lampsAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "sound" && b.sound.startsWith("tape.")) return { ...(told ?? { ran: [], burst: false }), quiet: "tape", quietAt: d.at ?? 0 };
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
+  for (const b of d.beats ?? []) if (b.beat === "pose" && b.pose === LEAVES) return { ...(told ?? { ran: [], burst: false }), gate: "leaves" };
   // The replay waits as a fight ends only for how it is won (beats.tsx `wonBeats`).
   if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), won: true };
   if (d.cue.t !== "event") return told;
@@ -218,6 +221,7 @@ export const slice: Slice<Shape> = {
     video: i.local.video ?? null,
     removing: i.local.removing ?? false,
     won: i.local.won ?? null,
+    script: i.local.script ?? null,
   }),
   update: (local, msg, obs) => {
     switch (msg.t) {
@@ -273,8 +277,10 @@ export const slice: Slice<Shape> = {
     // His deck shuts over the Shop with any step: a card taken out, or a buy, leaves its page as it now is (LN539).
     const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, won: before, ...kept } = local;
     const won = wonAfter(step, before);
+    const script = scriptTurn(step.after);
     return {
       ...kept,
+      ...(script === null || script === scriptTurn(step.before) ? {} : { script }),
       aim: null,
       over: null,
       rest: healed,

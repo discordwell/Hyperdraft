@@ -38,7 +38,7 @@ import { foeFight, playIn } from "../../test/helpers/foe-fight.ts";
 import { DRESS, INKS, JOKE } from "../dress.tsx";
 import { CAGE_BODY } from "../shares.ts";
 import { engine } from "../engine.tsx";
-import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot, oneWayTip } from "../fight.tsx";
+import { figureLine, Fight, LENS, cageNow, captionBoxes, captionsAt, cardClick, fitLines, cellDrawn, deadLine, dropKey, endTurnKey, fightKeys, holdKey, lensOn, lensSpot } from "../fight.tsx";
 import { lastCaseOf } from "../behind.ts";
 import { look } from "../art.tsx";
 import { gestures, handCard } from "../gestures.tsx";
@@ -794,7 +794,7 @@ describe("Hype in a deck that reads none", () => {
 
 describe("a card with one play", () => {
   // Regression (T7 r10 p1, looker-first-timer 1 and looker-screen 3, 2026-12-15): it took no click, single or double, and
-  // only a drag or Enter played it; its tooltip said only its name.
+  // only a drag or Enter played it.
   const click = { keyboard: false, choosing: false, plays: [{ target: null }], picked: false } as const;
   it("is picked up by a click and put back by the next, and Enter plays it at once", () => {
     expect(cardClick(click)).toBe("aim");
@@ -810,11 +810,6 @@ describe("a card with one play", () => {
     expect(cardClick({ ...click, plays: [{ target: 7 }, { target: 8 }, { target: 9 }], picked: true })).toBe("drop");
     expect(cardClick({ ...click, choosing: true })).toBe("pass");
     expect(cardClick({ ...click, plays: [] })).toBe("pass");
-  });
-  it("says how a click plays it, and on what", () => {
-    expect(oneWayTip("Duck", false, null).line).toBe("Drag it into the room, or click it and then the room.");
-    expect(oneWayTip("Surprise!", false, "Hall Moth").line).toBe("Drag it onto Hall Moth, or click it and then Hall Moth.");
-    expect(oneWayTip("Duck", true, null).line).toBe("Click the room to play it, or the card to put it back.");
   });
   it("picked up, is played by a click on the cage or on him, which carry its key", () => {
     const s = example();
@@ -1003,7 +998,13 @@ describe("the gesture table", () => {
   // card, then presses the take-out control, which carries the key once the card is picked; never one click on a card.
   it("makes a removal through the Shop's offer, the card's pick and the take-out control, never a single click", () => {
     const removal = { key: "removeCard:7" as ActionKey, action: { t: "removeCard", card: 7 } } as unknown as Parameters<typeof gestures>[0];
-    expect(gestures(removal, o)).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] });
+    const at = (view: string) => ({ screen: { view }, run: { deck: [{ uid: 3, card: "duck", tier: 1 }, { uid: 7, card: "duck", tier: 0 }, { uid: 9, card: "duck", tier: 0 }] } }) as unknown as Parameters<typeof gestures>[1];
+    const out = { kind: "click", at: '[data-action-key="removeCard:7"]', via: [`[data-control="${TAKE_OUT.open}"]`, '[data-control="pick-out:7"]'] };
+    expect(gestures(removal, at("fence"))).toEqual(out);
+    // Equal cards stand there once, and the first of them is taken for any.
+    expect(gestures({ key: "removeCard:9" as ActionKey, action: { t: "removeCard", card: 9 } } as unknown as Parameters<typeof gestures>[0], at("fence"))).toEqual(out);
+    // Regression (2026-12-23): on a page a room paid, a card is taken out of the list there, and the Shop's offer is not on it.
+    expect(gestures(removal, at("study"))).toEqual({ kind: "click", at: '[data-action-key="removeCard:7"]' });
   });
 });
 
@@ -1089,6 +1090,8 @@ describe("the Doorman's moves on his plate", () => {
   // run had walked past was coming in on the next turn.
   it("shows who All Doors Open lets in, first in line, and nobody where no one waits", () => {
     const open = [{ part: "mech", id: "cage", ev: "open", n: 3, text: "" }];
+    const calls = (n: number) => chips([{ part: "call", arrivals: Array.from({ length: n }, () => "beast_moth") }], []).map((c) => [c.glyph, c.n]);
+    expect([calls(1), calls(2)], "one is the sign itself").toEqual([[["call", null]], [["call", 2]]]);
     expect(chips(open, ["SCP-173", "SCP-096"])).toEqual([{ glyph: "call", n: null, times: 1, tip: "All Doors Open: SCP-173 comes in, unless three things are out already." }]);
     expect(chips(open, [])).toEqual([]);
   });
@@ -1111,9 +1114,9 @@ describe("a card's face on the cage", () => {
     expect(cardGlyph(o, face("lights_out"))).toBe("loud");
     expect(cardGlyph(o, face("hundred_days"))).toBe("cell");
     // Duck's calm says its half; a calm that takes it all has no number (LN743), and what it pays is by the panic.
-    expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "panic"]]);
-    expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "panic"]]);
-    expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "panic"]]);
+    expect(cardNumbers(o, face("duck")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["block", "5", null], ["calm", "½×", "push"]]);
+    expect(cardNumbers(o, face("hold_still")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["bars", "4", null], ["bars", "½×", "push"]]);
+    expect(cardNumbers(o, face("mic_drop")).map((x) => [x.glyph, chipNumber(x), x.per ?? null])).toEqual([["calm", "", null], ["draw", "1/8", "push"]]);
     expect(cardNumbers(o, face("surprise"))).toEqual([{ glyph: "scare", n: 5 }]);
   });
 

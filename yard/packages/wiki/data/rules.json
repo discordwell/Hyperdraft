@@ -512,7 +512,7 @@
     {
       "n": 27,
       "section": "2.3",
-      "text": "The game places your spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.",
+      "text": "A card you let go on a step puts its symbols there. The game places all your other spent symbols and wilds to finish the most steps, then to leave the most progress on the steps left open, ties going to the leftmost step, so the order you pick cards in never matters.",
       "order": false,
       "terms": [],
       "cites": []

@@ -152,7 +152,7 @@ describe("the glyphs", () => {
     for (const name of DRAWN) {
       const g = glyphs[name];
       expect(g.svg, name).toMatch(/<(path|circle)\b/);
-      expect(g.title, name).toMatch(/^[A-Z][a-z]+( [A-Za-z]+)*$/);
+      expect(g.title, name).toMatch(/^[A-Z][a-z]+(,? [A-Za-z]+)*$/);
     }
     const pictures = DRAWN.map((nm) => glyphs[nm].svg);
     expect(new Set(pictures).size).toBe(pictures.length);

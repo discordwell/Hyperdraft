@@ -104,7 +104,7 @@ export function NewRunMenu() {
       {/* What the run starts with, over the choice that starts it. */}
       <div className="row new-run-start" style={{ gap: 18, alignItems: "center" }}>
         <Fact sym="heart" n={economy.maxHp} tone="paper" size={24} tip={{ page: "t:hp", title: `${economy.maxHp} HP`, line: "" }} />
-        <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `${economy.startGold} gold`, line: "" }} />
+        <Fact sym="coin" n={economy.startGold} tone="paper" size={24} tip={{ title: `$${economy.startGold}`, line: "" }} />
         <Fact sym="deck" n={deck} tone="paper" size={24} tip={{ page: "t:deck", title: `${deck} cards`, line: "" }} />
       </div>
       {variants.length > 1 && (

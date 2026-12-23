@@ -1,7 +1,7 @@
 // An Observation as plain text for a person or a model player (bible part 3
 // Tier 2). Unit: protocol (U7).
 
-import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, Words, ThingView } from "@yard/core";
+import type { AnswerView, BoardView, CardFaceView, ChassisPart, MapView, MovesView, CardView, EncounterView, EndingPanel, FenceCardView, FenceView, HandCardView, HubView, IntentView, IntroData, Observation, OfferedFaceView, RewardView, OptionalStepView, StatusDef, StatusKey, StatusTable, StepView, StopView, Words, ThingView } from "@yard/core";
 import { andList, answerThing, beatWord, behindLine, blockWord, cagedWord, cardLabel, cardsForSale, goldBounds, goldText, healthWord, heroHealthWord, joinedLine, midSentence, moneyWord, payWithoutZero, pluralOf, relicWord, ruleCited, secondWhen, statusNameIn, statusSaid, studyBackWord, sumSaid, thingSaid, UNKNOWN_STOP, exhibitSaid } from "@yard/core";
 import { actionNames, foeName, hubName, settingLine, vocabularyOf } from "./names.ts";
 import type { Vocabulary } from "./names.ts";
@@ -165,12 +165,13 @@ function byThen(i: IntentView, table: StatusTable, w: Pick<Words, "statusCounts"
   return [...new Set(i.parts.flatMap((p) => (p.part === "hit" ? p.byThen.map((b) => `${b.on === "you" ? "your" : "its"} ${said(b.status, b.stacks)}`) : [])))];
 }
 
-/** What stops his move, after it: " (a boot stops it)"; "" when nothing does. Said for a hidden intent too, as the slot shows on the page. */
-function stoppedBy(a: AnswerView | undefined, w: Words): string {
+/** What stops his move, after it: " (a boot stops it)"; "" when nothing does. `now`: what of it can be given now. Said for a hidden intent too, as the slot shows on the page. */
+function stoppedBy(stop: StopView | undefined, now: AnswerView | undefined, w: Words): string {
+  const a = now ?? stop;
   if (a === undefined) return "";
-  const thing = answerThing(a, w), cannot = a.open ? "" : ", and you cannot now";
+  const thing = answerThing(a, w), cannot = now === undefined || now.open ? "" : ", and you cannot now";
   if (a.symbol !== null && a.does !== undefined) return ` (${thing}: ${a.does.name.toLowerCase()}${cannot})`;
-  const orCard = a.symbol === null && a.cards.length > 0 ? `${a.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : null;
+  const orCard = now !== undefined && now.symbol === null && now.cards.length > 0 ? `${now.afford ? "" : ", which you have not got"}; so does the dearest card in your hand, for him to keep` : null;
   return ` (${thing} ${a.symbol === "lips" ? "stop" : "stops"} it${orCard ?? cannot})`;
 }
 
@@ -182,7 +183,7 @@ function stoppedBy(a: AnswerView | undefined, w: Words): string {
  * under V34f an enemy's intent is hidden.
  */
 function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainEnd: string | null = null, answer?: AnswerView): string {
-  if (hidden) return `intent hidden${stoppedBy(answer, names.words)}`;
+  if (hidden) return `intent hidden${stoppedBy(undefined, answer, names.words)}`;
   if (i === null) return "does nothing";
   // A move lost, in the game's words for it (Words.hesitates, HG): "loses its next move".
   if (i.hesitate && names.words.hesitates !== undefined) return names.words.hesitates;
@@ -192,7 +193,7 @@ function intent(i: IntentView | null, hidden: boolean, names: Vocabulary, plainE
   if (i.nothing !== null) return `“${i.text}” does nothing now${i.nothing === "noEffect" && plainEnd !== null ? ` ${plainEnd}` : ""}: ${nothing(i.nothing, names.words)}${ruleCited(names.words, "rule 155")}`;
   // The intent's text already carries its numbers ("Two Swings 7x2"); "The Peacoat arrives" reads "intends the Peacoat arrives".
   const counts = byThen(i, names.statuses, names.words);
-  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${stoppedBy(answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
+  return `intends ${midSentence(i.text)}${counts.length === 0 ? "" : ` (counts ${counts.join(" and ")} by then${names.words.ruleNumbers ? ", rule 47" : ""})`}${stoppedBy(i.stop, answer, names.words)}${i.second === undefined ? "" : `; ${secondWhen(i.second.when, i.second.step, i.second.but)} and it is ${midSentence(i.second.text)} instead`}`;
 }
 
 function step(s: StepView | OptionalStepView, n: string, open: boolean): string {
@@ -364,7 +365,8 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
     // Rule 54 (2026-12-06, BRIEF 5.8): one just in sits out this enemy turn, and its intent is its move in the one after.
     // V34f hides every enemy's intent; a module may hide one enemy's (ask T3-contract 6).
     const shown = intent(e.intent, v.intentsHidden || e.intentHidden === true, names, plainEnd, e.answer);
-    const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : shown;
+    const after = e.next === undefined ? "" : `; next turn: ${intent(e.next, false, names)}`;
+    const move = e.justIn ? `just in, does not act this turn${rule(w, 54)}; next turn: ${shown}` : `${shown}${after}`;
     // A foe that is a creature with a body of its own ("1/5"; core mechanic.ts `foeBody`) is said by it, and by its Block
     // only with some; one no card can touch, by neither.
     const body = e.body ?? `${healthWord(w)} ${e.hp}/${e.maxHp}`;
@@ -378,10 +380,12 @@ function encounter(v: EncounterView, flagMeanings: Readonly<Record<string, strin
   // Those lying beaten who get up again (core engine/down.ts).
   for (const d of v.down ?? []) lines.push(`  ${foeName(d, everyone, w, d.cast === null ? d.name : `${d.cast} (${d.name})`)}: down; gets up as turn ${d.up} starts, with ${d.hp} of ${d.maxHp} ${healthWord(w)}`);
   // Rule 179: the tell, the wave that comes in at the end of this enemy turn.
-  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}`;
+  // What one of them comes in to do is said with it, where it is a move told ahead.
+  const comesTo = (v.scene.tell?.arrivals ?? []).map((a) => (a.first === undefined ? "" : `; next turn ${a.name}: ${intent(a.first, false, names)}`)).join("");
+  const tell = v.scene.tell === null ? "" : `; then ${midSentence(v.scene.tell.text)} at the end of the enemy turn${rule(w, 179)}${comesTo}`;
   // HG (ask T5-chassis-text 3): a game none of whose Scenes act prints no Scene, only what comes in (chassis.ts unusedParts).
   if (uses("scene")) lines.push(`Scene: ${v.scene.name}; ${intent(v.scene.intent, false, names, plainEnd)}${tell}`);
-  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn ${midSentence(v.scene.tell.text)}${rule(w, 179)}.`);
+  else if (v.scene.tell !== null) lines.push(`At the end of the enemy turn ${midSentence(v.scene.tell.text)}${rule(w, 179)}${comesTo}.`);
   lines.push(...stageLines(v, w));
   for (const d of statusesNoted(v, names.statuses, w)) if (known === undefined || !known.has(statusNoteKey(d.id))) lines.push(`Note: ${statusNote(d, w)}`);
   // V34f: the enemies' hits are not known, so neither is Incoming; the Scene still shows on its own line. A module that

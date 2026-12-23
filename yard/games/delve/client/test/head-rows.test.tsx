@@ -59,10 +59,7 @@ const styled = (tag: string, k: string): number => Number(new RegExp(`(?:^|[;"])
 function drawn(markup: string): Drawn[] {
   return [...markup.matchAll(/<div data-head-of="([^"]*)" data-head-scale="([\d.]+)"[^>]*>/g)].flatMap((m): Drawn[] => {
     const fig = m[1]!;
-    // Its middle: its own, or in its line's room (fight.tsx `headOver`), the room's left and its place in it.
-    const room = new RegExp(`<div data-line-room="${fig}"[^>]*>`).exec(markup)?.[0];
-    const held = new RegExp(`<div data-head-room="${fig}"[^>]*>`).exec(markup)?.[0];
-    const x = held !== undefined && room !== undefined ? styled(room, "left") + styled(held, "left") : styled(m[0], "left");
+    const x = styled(m[0], "left");
     const rest = markup.slice(m.index);
     const tag = new RegExp(`<div[^>]*data-intent-of="${fig}"[^>]*>`).exec(rest)?.[0];
     if (tag === undefined) return [];
@@ -127,7 +124,8 @@ describe("the foes' intents beside each other", () => {
   // Regression (2026-12-22): with a lamp lit, the King's marks (hurt, his Stand in the Dark had five: a hit, past walls,
   // Guard, Rise and a mend) lay over the numbers of the miners beside him, on every phone and at a desk of 1024 by 768.
   // Three at most since 2026-12-23, as the first hit of each move stands on the block his staff cracked. With no crack in
-  // the course all four of a move's marks stand over his head, as they did: his four moves are tried so too.
+  // the course all four of a move's marks stood over his head: his four moves are tried so too. Two at most since the evening
+  // of that day, as asked: "Above a head only what the foe is about to do (its blow and number, or its one sign)".
   it("draws each of the King's moves clear of the miners beside him, at every phone's size and the desk's, for eight turns", () => {
     const eight = kingsTurns(8);
     const turns = [...eight, ...eight.slice(0, 4).map(uncracked)];
@@ -158,10 +156,9 @@ describe("the foes' intents beside each other", () => {
             for (const g of r.glyphs) expect(lists, `${r.fig}'s ${g}`).toContain(glyphTitle(g));
           }
         });
-    // The test met every move he has, and the longest row he can have.
+    // The test met every move he has, and the longest row he can have: a blow of two numbers.
     expect(met).toEqual(new Set(game.content.enemies["delve_stowe" as EnemyId]!.pattern.actions.map((a) => a.name)));
-    expect(longest).toBe(4);
-    expect(joined).toBeGreaterThan(0);
+    expect(longest).toBe(2);
   });
 
   it("draws every staged fight's intents clear of each other", () => {

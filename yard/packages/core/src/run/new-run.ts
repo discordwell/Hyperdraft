@@ -38,10 +38,21 @@ export type Profile = {
   readonly deals?: DealBook;
   /** The run each case was last met in, by its number (deal.ts): what was met goes to the bottom of its pile. Absent before there was a deal. */
   readonly met?: MetCases;
+  /** The fights the last run opened with, first to last (`OPENED` of them at most), a run given up included: the next one deals others (deal.ts `Deal.opened`). */
+  readonly opened?: readonly CaseId[];
 };
 
 /** A player who has never played. */
 export const NEW_PROFILE: Profile = { runsPlayed: 0, coldOpensSeen: [] };
+
+/** How many of a run's first fights the next run does not deal in the same days. */
+export const OPENED = 3;
+
+/** The profile once this run is over or left for another: what it opened with. */
+export function withOpened<P extends Profile>(profile: P, state: GameState): P {
+  const now = state.screen.screen === "encounter" ? state.screen.enc.caseId : state.run.lastEncounter?.case;
+  return { ...profile, opened: [...new Set([...state.run.closed, ...(now === undefined ? [] : [now])])].slice(0, OPENED) };
+}
 
 /** The profile once a run has started on this cold open, played to its end or not: it is the last of those seen. */
 export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P {
@@ -54,7 +65,7 @@ export function withOpenStarted<P extends Profile>(profile: P, open: CaseId): P 
  */
 export function profileAfterRun(profile: Profile, state: GameState, game?: Game): Profile {
   const runsPlayed = profile.runsPlayed + 1;
-  const next: Profile = { ...withOpenStarted(profile, state.run.coldOpen), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
+  const next: Profile = { ...withOpened(withOpenStarted(profile, state.run.coldOpen), state), runsPlayed, met: { ...profile.met, ...Object.fromEntries(metIn(state).map((c) => [c, runsPlayed])) } };
   const deals = game === undefined ? [] : dealsOf(game);
   if (deals.length === 0) return next;
   const result = state.screen.screen === "over" ? state.screen.result : null;
@@ -94,6 +105,8 @@ function lifetimeOf(def: CardDef): CardLifetime {
   return def.leaves;
 }
 
+const foesIn = (game: Game, c: CaseId): readonly string[] => (game.content.cases[c]?.enemies ?? []).map((e) => e.enemy);
+
 /**
  * Act 1's cold-open variant (rules 150, 161): the one a seeded replay names;
  * else, for a player who has started no run, the act's `firstRun` where it has one; else, with a profile, the first listed that the player has not seen, and
@@ -109,7 +122,13 @@ export function coldOpenFor(game: Game, setup: Pick<RunSetup, "seed" | "difficul
   const first = game.content.acts[0].firstRun;
   if (first !== undefined && profile !== undefined && profile.runsPlayed === 0 && profile.coldOpensSeen.length === 0) return first;
   if (opens.length === 1) return opens[0];
-  if (profile !== undefined) return opens.find((c) => !profile.coldOpensSeen.includes(c)) ?? profile.coldOpensSeen.find((c) => opens.includes(c))!;
+  if (profile !== undefined) {
+    // The run after the very first opens on other foes than it did: its opening is one of these made smaller.
+    // Regression (2026-12-23, a stranger's first two runs): both opened with the same people in the same place.
+    const last = profile.coldOpensSeen.at(-1), stood = last !== undefined && last === first ? new Set(foesIn(game, last)) : null;
+    const unseen = opens.filter((c) => !profile.coldOpensSeen.includes(c));
+    return unseen.find((c) => stood === null || !foesIn(game, c).some((f) => stood.has(f))) ?? unseen[0] ?? profile.coldOpensSeen.find((c) => opens.includes(c))!;
+  }
   const forced = setup.forced?.[rngKeys.coldOpen()];
   if (forced !== undefined && forced.forced !== "index") throw new Error(`forced roll ${rngKeys.coldOpen()} is a ${forced.forced}, not an index`);
   const at = forced?.forced === "index" ? forced.index : rollBelow(setup.seed, rngKeys.coldOpen(), 0, opens.length);
@@ -138,7 +157,7 @@ export function initialRun(game: Game, setup: RunSetup): RunState {
     // Rule 135.
     ...(setup.difficulty === "hard" ? [{ card: content.hardJunk, upgraded: false }] : []),
   ];
-  const deal = setup.deal ?? dealFor(game, { seed: setup.seed, difficulty: setup.difficulty, ...(setup.profile === undefined ? {} : { runsPlayed: setup.profile.runsPlayed, ...(setup.profile.met === undefined ? {} : { met: setup.profile.met }) }) });
+  const deal = setup.deal ?? dealFor(game, { seed: setup.seed, difficulty: setup.difficulty, ...(setup.profile === undefined ? {} : { runsPlayed: setup.profile.runsPlayed, ...(setup.profile.met === undefined ? {} : { met: setup.profile.met }), ...(setup.profile.opened === undefined ? {} : { opened: setup.profile.opened }) }) });
   const run: RunState = {
     seed: setup.seed,
     forced: { ...setup.forced },

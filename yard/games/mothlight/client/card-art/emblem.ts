@@ -57,7 +57,7 @@ const own: Readonly<Partial<Record<Does, readonly [keyof typeof marks, keyof typ
   burn: ["flame", "fire"], burnUpTo: ["flame", "fire"], burnHand: ["flame", "fire"], burnTop: ["flame", "fire"],
   firefly: ["wing", "dusk"], brighter: ["wing", "dusk"], back: ["wing", "dusk"], twice: ["bell", "dusk"],
   drop: ["shell", "ice"], raft: ["shell", "ice"], wave: ["waves", "ice"], spring: ["waves", "sea"], calm: ["hush", "sea"],
-  bleed: ["drop", "dusk"], bleedAll: ["drop", "dusk"], sting: ["drop", "dusk"], give: ["storm", "dusk"], giveAll: ["storm", "dusk"], spread: ["storm", "dusk"],
+  bleed: ["drop", "dusk"], bleedAll: ["drop", "dusk"], sting: ["drop", "dusk"], giveAll: ["storm", "dusk"], spread: ["storm", "dusk"],
 };
 
 // A scaler takes the color of its resource, so related cards keep the same light.

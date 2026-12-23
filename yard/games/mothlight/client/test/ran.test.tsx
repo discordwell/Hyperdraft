@@ -16,7 +16,7 @@ import { memoryStore, writePast } from "../../../../packages/shell/src/session/s
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
-import { Title } from "../pages/title.tsx";
+import { NewRun, Title } from "../pages/title.tsx";
 
 it("says on a lost run's ending what beat Pip and what it did to his wins in a row, and starts the next on its difficulty", () => {
   const storage = memoryStore();
@@ -60,4 +60,19 @@ it("puts a new run first on the title once the saved run is won, and Continue fi
   expect(buttons({ kind: "none" })).toEqual([["New run", true]]);
   expect(buttons({ kind: "ok" })).toEqual([["Continue", true], ["New run", false]]);
   expect(buttons({ kind: "ok", won: true })).toEqual([["New run", true], ["See the ending", false]]);
+});
+
+// Pressed at once, New run opened on another coast with its buttons elsewhere, and all of it moved as the sea was drawn (seen 2026-12-23).
+it("lays the page a run is set out from over the title's own picture until the sea is drawn", () => {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: memoryStore(), replayer: fakeReplayer });
+  for (const [size, form] of [[{ w: 1728, h: 934 }, "desk"], [{ w: 844, h: 390 }, "phone"]] as const) {
+    const b = boxFor(size, form);
+    if (!b.ok) throw new Error("no box");
+    const draw = (page: typeof Title) => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b.box }, createElement(page, { box: b.box, model: store.getSnapshot(), send: () => {} } as never))));
+    const picture = (html: string) => /<div class="title-still".*?class="title-pip"[^>]*>/s.exec(html)?.[0];
+    const html = draw(NewRun as typeof Title);
+    expect(html).toMatch(/data-region="new-run"[^>]* data-sea=""/);
+    expect(picture(html)).toBeDefined();
+    expect(picture(html)).toBe(picture(draw(Title)));
+  }
 });

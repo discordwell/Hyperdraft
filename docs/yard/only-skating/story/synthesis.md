@@ -459,13 +459,12 @@ the wall inside the dome's door, and the Deep End's old pump room, on the way to
 whoever is with her say a few words there. Every road crosses it, so what is said there is true of every run.
 
 **The run's opening choice.** At the first home, the stash under the rail holds three things left by earlier skaters,
-drawn at random, of which she takes one (LN545, LN551), and beside them two more wrapped in a page with DON'T written
-on it, which she may take as well or leave. The wrapped ones are the gods' first offer (mechanic synthesis 2.7), each
-a dark god's power given first and paid later. The pack, the screen list's mark and `test/story.test.ts` hold this
-count (T4 round 4).
+drawn at random, of which she takes one (LN545, LN551). After her second fight, on the way on, there are two more wrapped
+in a page with DON'T written on it, which she may take as well or leave. The wrapped ones are the gods' first offer
+(mechanic synthesis 2.7), each a dark god's power given first and paid later. The pack, the screen list's mark and
+`test/story.test.ts` hold this count.
 
-**Act 1's home says nothing about the stash,** so it reads whichever order the engine plays them in (ask
-`T7-home-order`).
+**Velvet's scene, Act 1's home, plays over the gods' first offer,** wherever it stands, so it names no place.
 
 ### 6.5 The gods' offer, what it does to her, and the way out (LN262, LN564, LN577)
 

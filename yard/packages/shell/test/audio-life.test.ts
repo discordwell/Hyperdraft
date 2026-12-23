@@ -158,6 +158,63 @@ describe("the shell's sound on a phone", () => {
   });
 });
 
+// Regression (Pelagic, 2026-12-23): a file counted as there before it played, so on a slow line the last page's music was
+// gone in 2.6 s and the next still on its way: silence.
+describe("the last page's music while the next is on its way", () => {
+  /** Files that come when they are let: `come` by its name, or `refuse`. */
+  class Line extends RecordingWorld {
+    readonly come = new Map<string, () => void>();
+    readonly refuse = new Map<string, () => void>();
+    override element(files: readonly string[]): HTMLMediaElement | null {
+      const el = super.element(files), name = files[0]!;
+      if (el === null) return null;
+      const play = el.play.bind(el);
+      return Object.assign(el, { play: () => new Promise<void>((ok, no) => (this.come.set(name, () => void play().then(ok)), this.refuse.set(name, () => no(new Error("NotSupportedError"))))) });
+    }
+  }
+  const started = async () => {
+    const world = new Line(), p = page(world);
+    p.press();
+    await flush();
+    p.store.newRun("regular");
+    await flush();
+    return { ...p, world };
+  };
+
+  it("goes on until the next one's file plays, and then gives way to it", async () => {
+    const p = await started();
+    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
+    p.world.come.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual(["fight.webm"]);
+    // From one file to the next as well.
+    p.player.setBeds(["hard"]);
+    await flush();
+    expect(p.player.probe().beds.filter((b) => b.playing).map((b) => b.id)).toEqual(["fight"]);
+    p.world.come.get("hard.webm")!();
+    await flush();
+    expect(p.player.probe().beds).toEqual([{ id: "hard", playing: true, error: null }]);
+  });
+
+  it("goes on past a page left before its own came, to the one after it", async () => {
+    const p = await started();
+    p.store.toTitle();
+    await flush();
+    p.world.come.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([BEDS.home]);
+    expect(p.world.started.filter((s) => s.loop), "and it never began anew").toHaveLength(1);
+  });
+
+  it("ends where the browser will not play the next one's file at all", async () => {
+    const p = await started();
+    p.world.refuse.get("fight.webm")!();
+    await flush();
+    expect(p.world.bedsHeard()).toEqual([]);
+    expect(p.player.probe().errors).toEqual(["bed fight: Error: NotSupportedError"]);
+  });
+});
+
 describe("a track and the page's pictures", () => {
   // Regression (the kit, 2026-12-22): on the owner's line, 80 KB a second, the press that opened a page of paintings also
   // started a track of 2.5 MB beside them, and the paintings came at half the speed.
