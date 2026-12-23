@@ -863,7 +863,7 @@ Registration day, the school in the Ninth Ward · a room of its own, `case/one_o
 *Five people have to get through the door, and no two of them are the same.*
 
 - **Says:** "Every Repeater votes a dead man every turn. If more of the living have voted, a card leaves your deck." Beside End Turn, the count: "The living 3, the dead 2".
-- **Who:** Honest Abe Zucker, ward heeler, 48, who is registering the graveyard. Two Repeaters (22, 15) are at the desk already. In turn he stands you a drink (1 Drunk) and, when no Repeater is left, votes one: the same man in a new hat. A Flatfoot on T3. **As each of your turns ends every Repeater on his feet votes,** and a Repeater put down has never voted, not once. Each of the five through the door is a vote for the living.
+- **Who:** Honest Abe Zucker, ward heeler, 48, who is registering the graveyard. Two Repeaters (22, 12) are at the desk already. In turn he stands you a drink (1 Drunk) and, when no Repeater is left, votes one: the same man in a new hat. A Flatfoot on T3. **As each of your turns ends every Repeater on his feet votes,** and a Repeater put down has never voted, not once. Each of the five through the door is a vote for the living.
 - **Asks:** *Five voters*, one each of boot, lens, lips, key and book. Then together *Strike the dead from the list*, book or lens 3, and *Walk them out past Zucker*, boot or lips 3.
 - **Pays:** 14 to 20 gold and a card. When more of the living have voted, you strike a name of your own: remove a card. When the dead have it, nothing more.
 - **Rewards:** mixed hands, and Hunch.
