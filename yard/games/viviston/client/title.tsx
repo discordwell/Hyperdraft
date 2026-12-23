@@ -15,6 +15,7 @@ import type { Shape } from "./engine.ts";
 import { USUAL, engine, nameOf } from "./engine.ts";
 import { book } from "../content/game.ts";
 import type { Difficulty } from "../rules/types.ts";
+import { Greets } from "./greets.tsx";
 import { Her, within } from "./her-layer.tsx";
 import { lastLook } from "./last.ts";
 import { Mark } from "./marks.tsx";
@@ -57,13 +58,15 @@ export function Title({ box, model, send }: Props) {
   const body = useMemo(() => (waits === null ? startBody(other) : bodyOf(waits)), [waits, other]);
   // The last run is over, and its ship lies far off.
   const last = useMemo(() => (over ? lastLook() : null), [over]);
+  const view = phone ? within(box, 104, h - (store.recordNotice ? 74 : 58), 0.7) : within(box, 222, h - 104);
   const start = (difficulty: Difficulty): void => send({ kind: "newRun", difficulty, variant: way });
   const press = (difficulty: Difficulty): void => (saved || runs !== null ? send({ kind: "local", msg: { m: "sure", difficulty } }) : start(difficulty));
   return (
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page="title" style={{ width: w, height: h } as CSSProperties}>
       <Water place="title" />
       {last !== null && <img className="hf-last" src={last} alt="" />}
-      <Her {...body} size={box} view={phone ? within(box, 104, h - (store.recordNotice ? 74 : 58), 0.7) : within(box, 222, h - 104)} />
+      <Her {...body} size={box} view={view} />
+      <Greets arms={body.arms} racks={body.racks} long={view.w * box.scale} />
       <div className="hf-title">
         <Name />
         <p className="hf-hook">{other === undefined ? TITLE_WORDS.hook : TITLE_WORDS.begins(other.map(nameOf))}</p>

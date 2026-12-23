@@ -9,19 +9,24 @@ import type { Act, Card, Face, Foe, Part, SeenFoe, State, Thing, ThingKind } fro
 export { fill };
 
 const INSTEAD = "Instead:";
+const waysOf = (p: Part, way: Face) => (way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]]);
 /** A part's words as it is, or grown one way, or both. What a way says stands under the part's own words, or in their place. */
 export function textOf(p: Part, way: Face): string {
-  const ways = way === null ? [] : way === "both" ? [p.own, p.metal] : [p[way]];
+  const ways = waysOf(p, way);
   // What says "Instead:" stands first, in the place of the part's own words, and what the other way says comes after it.
-  const instead = ways.find((w) => w?.text.startsWith(INSTEAD) === true), said = [instead?.text.slice(INSTEAD.length) ?? p.text, ...ways.flatMap((w) => (w === undefined || w === instead ? [] : [w.text]))].join(" ");
+  const instead = ways.find((w) => w?.text.startsWith(INSTEAD) === true), own = [instead?.text.slice(INSTEAD.length) ?? p.text, ...ways.flatMap((w) => (w === undefined || w === instead ? [] : [w.text]))].join(" ");
+  return said(p, way, own.trim());
+}
+/** Any text about a part with the numbers it has as it is, or grown one way, or both. */
+export function said(p: Part, way: Face, text: string): string {
   let n = { ...p.n };
   let { grip, places } = p;
-  for (const w of ways) if (w) {
+  for (const w of waysOf(p, way)) if (w) {
     n = { ...n, ...w.n };
     grip = way === "both" ? Math.max(grip, w.grip ?? grip) : (w.grip ?? grip);
     places = way === "both" ? Math.min(places, w.places ?? places) : (w.places ?? places);
   }
-  return fill(said.trim(), { ...n, grip, places });
+  return fill(text, { ...n, grip, places });
 }
 
 const KIND: Readonly<Record<ThingKind, string>> = { crate: "Container", wreck: "Wreck", shell: "Missile", plate: "Plate", gun: "Weapon", scrap: "Scrap" };

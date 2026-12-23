@@ -1,7 +1,7 @@
 // What a card shows of itself: the words on it that open, and the steps it plays.
 
 import { describe, expect, test, vi } from "vitest";
-import { momentOf, bits, meaning } from "../client/steps/explain.ts";
+import { momentOf, bits, meaning, OPENS } from "../client/steps/explain.ts";
 import { alone, stand, ups, written } from "../client/steps/place.ts";
 import type { Frame } from "../client/steps/play.ts";
 import { steps, stepsNow } from "../client/steps/play.ts";
@@ -37,6 +37,13 @@ describe("held and caught", () => {
     expect(n).toBeGreaterThan(20);
     for (const word of ["held", "caught"]) expect(meaning(word)?.says).toBeTruthy();
     expect(meaning("held")?.says).not.toBe(meaning("caught")?.says);
+  });
+  // A player pointed at "wreck" on two cards, and nothing opened: the wiki has it among the words of the way, not of the fight (2026-12-23).
+  test("every word that is marked on a card opens, and says something", () => {
+    const seen = new Set<string>();
+    for (const [whose, text] of texts) for (const { word } of bits(text)) if (word !== null) { seen.add(word); expect(meaning(word)?.says, `${word} on ${whose}`).toBeTruthy(); }
+    for (const word of OPENS) expect(meaning(word)?.says, word).toBeTruthy();
+    expect(seen).toContain("wreck");
   });
   test("a card's text is the same with its words marked", () => {
     for (const [, text] of texts) expect(bits(text).map((b) => b.text).join("")).toBe(text);

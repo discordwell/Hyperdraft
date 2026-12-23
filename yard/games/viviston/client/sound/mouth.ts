@@ -5,13 +5,14 @@
 import type { GameAudio, Settings, SoundAsk } from "../../../../packages/shell/src/game.ts";
 import { namespaceOf } from "../../../../packages/shell/src/game.ts";
 import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/install.ts";
-import { AudioPlayer, browserWorld } from "../../../../packages/shell/src/audio/player.ts";
+import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
-import type { Sound } from "./index.ts";
-import { SAID, SOUND, begin, hand, tell } from "./index.ts";
+import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
 import { mix } from "./kit.ts";
+import type { Sound } from "./sounds.ts";
+import { SAID, needs, world } from "./sounds.ts";
 import { blowOf } from "./strikes.ts";
 import { varied } from "./varied.ts";
 import type { People } from "../peoples.ts";
@@ -26,10 +27,8 @@ const CHOICES: ReadonlySet<string> = new Set(["signal", "aboard", "arm", "parts"
 if (typeof window !== "undefined") {
   // Its limiter stands lower than the shell's: what the two of them play is added up outside of both.
   const audio: GameAudio<Shape> = { sounds: SAID, beds: {}, mix: { ...SOUND.mix, truePeak: -3 }, bed: () => null };
-  const player = (mouth = new AudioPlayer<Shape>(audio, browserWorld(), settings()));
+  const player = (mouth = new AudioPlayer<Shape>(audio, world(), settings()));
   pageShown((on) => player.shown(on));
-  // Once the page has drawn itself.
-  setTimeout(() => void begin(), 1500);
   windowPresses(() => player.unlock());
   // A press on a button of the page: undo, or an act of the run. What comes of the act is heard after it (heard.ts).
   // Asked before the page answers it: the page it was pressed on may be gone afterwards.
@@ -52,6 +51,7 @@ export function say(sound: Sound, { rate = 1, step, dip = 0, ...how }: How = {})
   if (mouth === null || document.hidden) return;
   const set = settings();
   mouth.setSettings(set);
+  needs(sound);
   mouth.onCue({ cue: { t: "panel", panel: sound, edge: "start" }, beats: [], at: 0, dur: 0, seq: 0, snap: false, replay: 0 }, [{ sound, from: "event", ...how, rate: step === undefined ? varied(sound, rate, how.after) : rate * STEP ** step }], 0);
   if (dip > 0 && set.effects > 0) hand?.sink(dip, how.after);
 }
@@ -131,6 +131,8 @@ export const sound = {
   grip: (how: Whose = {}): void => theirs("grip", how),
   /** `harm`: what it took off the hull. */
   squeeze: (harm = 6, how: Whose = {}): void => theirs("squeeze", { gain: [-5, -2, 0][size(harm, 5, 12) - 1]!, ...how }),
+  /** It closes on nothing. */
+  closes: (how?: How): void => say("closes", how),
   letGo: (how?: How): void => say("letGo", how),
   /** Her wrist is struck aside with something flat and heavy: whoever does it means her to wait. */
   knocks: (how?: How): void => say("knocks", how),
@@ -201,6 +203,17 @@ export const sound = {
   hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
+  // What happens at a signal (client/signals/heard.ts).
+  jolt: (how?: How): void => say("jolt", how),
+  knock: (how?: How): void => say("knock", how),
+  ajar: (how?: How): void => say("ajar", how),
+  fuse: (how?: How): void => say("fuse", how),
+  tick: (how?: How): void => say("tick", how),
+  trinket: (how?: How): void => say("trinket", how),
+  halves: (how: How = {}): void => say("halves", { dip: 3, ...how }),
+  taut: (how?: How): void => say("taut", how),
+  winds: (how?: How): void => say("winds", how),
+  bump: (how: How = {}): void => say("bump", { dip: 3, ...how }),
   // The radio.
   radio: (how?: How): void => say("radio", how),
   /** One word: a quarter of the city is about to burn a ship. */

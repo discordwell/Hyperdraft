@@ -12,6 +12,7 @@ import type { Fought, Model, PageEvent, Shape } from "./engine.ts";
 import { FIGHT, engine } from "./engine.ts";
 import { FightPage, board } from "./fight.tsx";
 import { Handbook } from "./handbook/over.tsx";
+import { afterHer } from "./her-layer.tsx";
 import { Over } from "./her-page.tsx";
 import { LessonPage, useLesson } from "./lesson/page.tsx";
 import { fresh, letGo, update } from "./local.ts";
@@ -25,7 +26,7 @@ import { PortPage } from "./dock-page.tsx";
 import { AboardPage, ArmPage, FurtherPage, GraveyardPage, HomePage, PartsPage, QuietPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
 import { behindOf, meetsLast } from "./say.ts";
 import { heard } from "./sound/heard.ts";
-import { SOUND } from "./sound/index.ts";
+import { SOUND, begin } from "./sound/index.ts";
 import { sound } from "./sound/mouth.ts";
 import { skins } from "./theme.ts";
 import { listen } from "./steps/open.ts";
@@ -54,7 +55,8 @@ function dress(): void {
   listen();
   softly();
   answers(sound);
-  setTimeout(() => { fetchAhead(); spare(readAhead()); }, 1500);
+  // Her hands come first of what waits for her.
+  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(); }, 1500));
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
@@ -126,8 +128,8 @@ export default defineGame<Shape>({
     beats(cue, at) {
       if (cue.t !== "event") return [];
       // She sails while the days go by.
-      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null)];
-      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null)];
+      if (cue.event.e === "sailed") return [{ beat: "hold", ms: sails(cue.event.days) + ARRIVED }, ...heard(cue.event, at.before ?? null, at.obs)];
+      if (cue.event.e !== "fought") return [...heard(cue.event, at.before ?? null, at.obs)];
       const ms = board.ms(cue.event);
       return ms > 0 ? [{ beat: "hold", ms }] : [];
     },

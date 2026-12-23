@@ -1,7 +1,7 @@
 // Nothing is heard twice alike in a row: a sound is played a little faster or slower than it was the last time. What would
 // be wrong at another pitch has takes instead, two at the least, which the player gives in turn.
 
-import type { Sound } from "./index.ts";
+import type { Sound } from "./sounds.ts";
 
 /** What has notes of the song in it, which would be out of tune with the bed. */
 const TUNED: ReadonlySet<Sound> = new Set<Sound>(["letGo", "wound", "shut", "seal", "eat", "grow", "aboard", "home", "day", "word", "choice", "absolute"]);
@@ -18,7 +18,7 @@ const within = (rate: number): number => Math.max(LOW, Math.min(HIGH, rate));
 export function varied(id: Sound, rate: number = 1, after: number = 0, now: number = performance.now() + after): number {
   if (steady(id)) return rate;
   const was = last.get(id);
-  if (was !== undefined && now - was.at < MOMENT) return was.rate;
+  if (was !== undefined && Math.abs(now - was.at) < MOMENT) return was.rate;
   let by = 1;
   if (was !== undefined) {
     // Anywhere but near the last time: what is left under it, and over it.
