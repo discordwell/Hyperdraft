@@ -214,7 +214,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 58, dark: true,
-    turns: [[grow(1)], [heavy(9, "beckon"), light(5)], [light(6), heavy(6)], [heavy(11), light(4)], [light(7), light(4)]],
+    turns: [[grow(1)], [heavy(9, "beckon"), light(5)], [light(6), heavy(5)], [heavy(10), light(4)], [light(7), light(4)]],
     frenzy: [[light(6), light(3), heavy(9, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
   "a2-first-teeth": { name: "Daggertooth", health: 72,
@@ -235,7 +235,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Many hits, of any size: eleven of 4 end it.
   "a2-oarfish": { name: "Oarfish", health: 44,
     own: { word: "cap", most: 4, says: "Each hit on it takes 4 health at most." },
-    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(6)], [light(8), light(6)], [heavy(12), light(6)], [light(8), light(7)]],
+    turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(6)], [heavy(12), light(5)], [light(8), light(6)]],
     frenzy: [[light(8), heavy(11)]] },
   // Whom to stand in front of: they leave her alone and go for the best thing she has, every turn, until something small is in their way.
   "a2-cookies": { name: "Cookiecutters", health: 62,
@@ -243,9 +243,9 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(7), light(4)], [heavy(11), light(5)], [light(8), light(6)], [heavy(12), light(6)]],
     frenzy: [[light(9), heavy(10)]] },
   // Whether to pay now or later: it strikes hardest first, and again on turn 5, so the turns between are hers to strike in. (Nothing grows on turn 1.)
-  "a2-blackfish": { name: "Blackfish", health: 70,
+  "a2-blackfish": { name: "Blackfish", health: 68,
     own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
-    turns: [[rest("Circle")], [light(13), light(6)], [light(10), light(5)], [light(5), light(3)], [light(15), light(8)], [light(12), light(6)], [light(6), light(4)]],
+    turns: [[rest("Circle")], [light(13), light(5)], [light(10), light(4)], [light(5), light(3)], [light(14), light(8)], [light(12), light(6)], [light(6), light(4)]],
     frenzy: [[light(16), light(9)]] },
   // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
   "a2-fangtooth": { name: "Fangtooth", health: 86,
