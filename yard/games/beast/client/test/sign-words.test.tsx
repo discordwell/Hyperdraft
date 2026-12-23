@@ -58,7 +58,7 @@ const sentences = (s: string): number => s.split(/(?<=[.!?]["â€]?)\s+(?=[A-Z"â€
 type Seen = { readonly frame: string; readonly said: string };
 const stands: Seen[] = [];
 const behind: (Seen & { readonly title: string })[] = [];
-/** The signs that explain and that no pointer reaches, since what they stand in lets every press through. */
+/** His trophies on a desk that no pointer reaches, since the corner they stand in lets every press through. A card's badges are answered through their card. */
 const passed: Seen[] = [];
 
 beforeAll(() => {
@@ -81,7 +81,7 @@ beforeAll(() => {
           for (const a of m[3]!.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)) attrs[a[1]!] = a[2] ?? "";
           attrs["#press"] = /pointer-events:\s*(\w+)/.exec(attrs["style"] ?? "")?.[1] ?? open.at(-1)?.["#press"] ?? "auto";
           open.push(attrs);
-          if (attrs["data-tip"] !== undefined && attrs["#press"] === "none") passed.push({ frame: at, said: plain(attrs["data-tip"]) });
+          if (form === "desk" && attrs["data-tip"] !== undefined && attrs["#press"] === "none" && open.some((a) => a["data-region"] === "relics")) passed.push({ frame: at, said: plain(attrs["data-tip"]) });
           if (attrs["data-tip-line"] !== undefined) behind.push({ frame: at, title: plain(attrs["data-tip"] ?? ""), said: plain(attrs["data-tip-line"]) });
         }
       }
@@ -98,7 +98,7 @@ describe("the words of a sign", () => {
 
   // Regression (2026-12-23): on a desk no trophy of his could be pointed at, on any page: the corners of the viewfinder let
   // every press through to the page, and the trophies in them had not been told to take theirs.
-  it("are reached by a pointer", () => {
+  it("are reached by a pointer on every trophy he holds", () => {
     expect([...new Set(passed.map((x) => `${x.frame.replace(/^.* on/, "on")}: ${x.said}`))]).toEqual([]);
   });
 

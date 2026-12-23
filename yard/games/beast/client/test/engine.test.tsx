@@ -230,7 +230,9 @@ describe("each end's offer is what its press does", () => {
     };
     const plain = shut([]);
     expect(plain).toMatchObject({ said: 0, stood: 0 });
-    expect(plain.line).toContain("The cell takes every bar");
+    // What a door does to the bars is said where it leaves some; and those it shut in are not the ones that move next.
+    expect(plain.line).toMatch(/^The door shuts on two\. Then the rest /);
+    expect(plain.line).not.toContain("bar");
     const lock = shut(["padlock"]);
     expect(lock.half).toBeGreaterThan(1);
     expect(lock).toMatchObject({ said: lock.half, stood: lock.half });
