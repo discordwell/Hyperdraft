@@ -199,6 +199,8 @@ export type CardInDeck = {
   way: Way | null;
   /** It has grown its other way as well. */
   both?: true;
+  /** Which berth in her bays it stands in, counted from the first that is taken. It keeps it for as long as it is aboard, whatever else is cut loose. Left out: it takes no rack, or an older build saved it (`berthsOf`). */
+  berth?: number;
   /** Where it joined her: `start`, a foe's id, `port`, `quiet`, `graveyard`, or a signal's id. All but `start` take a rack. */
   readonly from: string;
 };
