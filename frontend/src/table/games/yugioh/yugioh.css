@@ -23,8 +23,8 @@
 
 /* ---- hollows and cords */
 .yg-pits, .yg-cords { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.yg-pits { opacity: .42; transition: opacity .22s; } /* hollows are seen when there is something to put in them */
-.yg-court:is([data-picks], [data-lands], [data-asked]) .yg-pits { opacity: 1; }
+.yg-pits g { opacity: 0; transition: opacity .22s; } /* hollows are seen when there is something to put in them */
+.yg-court:is([data-lays], [data-lands]) .yg-pits g, .yg-pits g[data-open] { opacity: 1; }
 .yg-bed { fill: rgb(38 42 66 / .2); }
 .yg-bank { fill: rgb(24 28 52 / .34); }
 .yg-lit { fill: none; stroke: rgb(255 252 240 / .6); stroke-width: 1.6; stroke-linejoin: round; }
@@ -35,7 +35,8 @@
 .yg-court:has(> .yg-sky [data-kind=storm] [data-wide]) .yg-back:nth-child(odd) .yg-body { animation-delay: -.09s; }
 @keyframes yg-rattle { from { translate: -1px calc(-5 * var(--s)); rotate: -1.6deg; } to { translate: 2px calc(-13 * var(--s)); rotate: 1.9deg; } }
 .yg-pits g[data-open] .yg-bed { fill: rgb(20 22 48 / .55); stroke: var(--yg-gold); stroke-width: 2.5; }
-.yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .16s; }
+.yg-cords path { fill: none; stroke-width: calc(9 * var(--s)); stroke-linecap: round; stroke: #6d2b6b; opacity: .8; transition: opacity .2s .4s; }
+.yg-cords path[data-slack] { opacity: 0; transition: opacity .12s; } /* the one it holds is away, striking: it lies there again when that one is home */
 .yg-cords path[data-tone=spell] { stroke: #17706d; }
 
 /* ---- a block */
