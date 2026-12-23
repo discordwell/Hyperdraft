@@ -4,7 +4,7 @@
 // face it draws with before the first layout (game.ts `FontSet.load`, ui/fonts.ts `loadFaces`).
 
 import { describe, expect, it } from "vitest";
-import { loadFaces } from "../src/ui/fonts.ts";
+import { loadFaces, withPageFaces } from "../src/ui/fonts.ts";
 
 describe("the page's faces", () => {
   it("are each asked for before the start waits on the set, and one that fails leaves the fallback", async () => {
@@ -24,5 +24,25 @@ describe("the page's faces", () => {
     await loadFaces(fonts, faces);
     expect(asked).toEqual(faces);
     expect(readyAfter).toBe(faces.length);
+  });
+});
+
+describe("a face the page has already", () => {
+  type Has = Pick<FontFace, "family" | "weight" | "style" | "unicodeRange" | "status">;
+  const face = (family: string, weight: string, more: Partial<Has> = {}): FontFace => ({ family, weight, style: "normal", unicodeRange: "U+0-10FFFF", status: "loaded", ...more }) as FontFace;
+
+  // Regression (2026-12-23, filmed): declared a second time by the script, it had yet to come, and the title's words blinked.
+  it("goes in no second time, however an engine writes its name and weight, and any other goes in", async () => {
+    const held = new Set([face('"A Face"', "400"), face("A Face", "bold"), face("Gone", "400", { status: "error" })]);
+    const asked: string[] = [];
+    const fonts = withPageFaces(Object.assign(held, { load: (what: string) => (asked.push(what), Promise.resolve([])), ready: Promise.resolve() }) as unknown as FontFaceSet);
+    for (const f of [face("A Face", "normal"), face("A Face", "700"), face("A Face", "400", { style: "italic" }), face("A Face", "400", { unicodeRange: "U+30-39" }), face("Gone", "400")]) fonts.add(f);
+    expect([...held].slice(3).map((f) => [f.family, f.weight, f.style, f.unicodeRange])).toEqual([
+      ["A Face", "400", "italic", "U+0-10FFFF"],
+      ["A Face", "400", "normal", "U+30-39"],
+      ["Gone", "400", "normal", "U+0-10FFFF"],
+    ]);
+    await loadFaces(fonts, ["400 16px A Face"]);
+    expect(asked).toEqual(["400 16px A Face"]);
   });
 });

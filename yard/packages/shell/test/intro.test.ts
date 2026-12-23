@@ -10,6 +10,7 @@ import { IntroPanel, introLayout, linesRoom } from "../src/app/Intro.tsx";
 import { INTRO_OPEN } from "../src/app/store.ts";
 import { boxFor } from "../src/layout/screens.ts";
 import { introScreenOf } from "../src/page.ts";
+import { memoryStore } from "../src/session/save.ts";
 import { tiny } from "./fixture/game.tsx";
 import { boxAt, render, tagsWith, testStore } from "./helpers.ts";
 
@@ -36,6 +37,22 @@ describe("the run's introduction", () => {
     store.toTitle();
     expect(store.getSnapshot().shell.intro).toBe(false);
   });
+});
+
+// A critic of ten games' films and a lead, 2026-12-23: it stood before every new run, between the player and his first card.
+it("opens by itself until a run is behind him; from then on the new-run page has it for who asks", () => {
+  const { store } = testStore({ game: withIntro, storage: memoryStore() });
+  const drawn = () => [store.getSnapshot().shell.screen, store.getSnapshot().shell.intro];
+  store.newRun("regular", { seed: 1 });
+  expect([drawn(), store.story]).toEqual([["game", true], false]);
+  store.closeIntro();
+  store.newRun("regular", { seed: 2 });
+  expect([drawn(), store.story]).toEqual([["game", false], true]);
+  store.openNewRun();
+  store.openIntro();
+  expect(drawn()).toEqual(["newRun", true]);
+  store.introOn();
+  expect(drawn()).toEqual(["newRun", false]);
 });
 
 // Asks T2-intro-pictures (the second and third games' story stages, 2026-12-10; BRIEF 5.24, the owner: "Give me an
