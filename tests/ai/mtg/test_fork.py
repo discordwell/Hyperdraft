@@ -70,7 +70,7 @@ def play_until(game, bots, stop, trace=None, timing=None):
         t_apply = time.perf_counter()
         assert result.ok, (action.id, result.reason)
         if trace is not None:
-            trace.append(action.id)
+            trace.append((legal.index(action), action.label))   # its place, for a token made after a fork has an id of its own
         if timing is not None:
             timing["legal"].append((t_legal - t) * 1000)
             timing["apply"].append((t_apply - t_choose) * 1000)
@@ -180,12 +180,14 @@ def test_a_fork_taken_at_a_decision_plays_on_as_the_original(where):
         digests.append(digest(g))
         return g.state.turn_number >= start + 2
 
-    play_until(game, bots, note, trace=trace)
+    if play_until(game, bots, note, trace=trace) is None:   # the match ended inside the two turns
+        digests.append(digest(game))
     assert trace
-    for k, action_id in enumerate(trace):
+    for k, (place, label) in enumerate(trace):
         assert digest(copy) == digests[k], f"the fork differs before its action {k}"
         d = PORT.decision(copy)
-        action = next(a for a in PORT.legal(copy, d) if a.id == action_id)
+        action = PORT.legal(copy, d)[place]
+        assert action.label == label
         assert PORT.apply(copy, action).ok
     assert digest(copy) == digests[len(trace)]
 
