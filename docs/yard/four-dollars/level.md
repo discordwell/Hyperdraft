@@ -51,12 +51,12 @@ These are far fewer than thirty, and they do not show that Hard is where it shou
 
 **The last blow and the newcomers, 2026-12-23.** Both settings play on from the same first fights of Act 2, on Hard. Before is that day's build without either.
 
-| Who plays | Won before | Won with the last blow |
-| --- | --- | --- |
-| The strongest | 2 of 7 | 4 of 7 |
-| A person's habits | 2 of 6 | 3 of 6 |
+| Who plays | Won before | With the last blow | With both, on seven of these starts |
+| --- | --- | --- | --- |
+| The strongest | 2 of 7 | 4 of 7 | 2 of 4 |
+| A person's habits | 2 of 6 | 3 of 6 | 2 of 3 |
 
-Neither made a run harder to win that one can see in thirteen runs, so no hit was raised with them. The strongest stands near half. A person's habits stand near half too, and a third is wanted. In the ordinary cases of Act 2 the strongest lost 5.8 health a fight before and 7.7 with the last blow (31 fights each), and in those of Act 3 14.5 and 13.0 (24 each). Seventy fights of Act 3 were then played on the same boards without and with the newcomers' tricks and the three men at it on turn 1: 10.9 health a fight without, 10.6 with, one fight lost of the seventy. They change what you do in a turn and not what a fight costs.
+So few runs cannot show whether either makes a run harder to win, and no hit was raised with them. The strongest stands near half. A person's habits stand near half too, and a third is wanted. In the ordinary cases of Act 2 the strongest lost 5.8 health a fight before and 7.7 with the last blow (31 fights each), and in those of Act 3 14.5 and 13.0 (24 each). Seventy fights of Act 3 were then played on the same boards without and with the newcomers' tricks and the three men at it on turn 1: 10.9 health a fight without, 10.6 with, one fight lost of the seventy. They change what you do in a turn and not what a fight costs.
 
 What each hard case of Act 3 takes from the strongest now, on six boards each: The Bailiff Calls 0, The Undertaker 1, The Other Mr. Sloane 6, The Quiet House 8, The Athenaeum Choir 9, Every Death in Harrow 14, Ashworth's Mirrors 15, The Croupier 29. The first two are the ones to give more to, and the Croupier the one to leave alone.
 
