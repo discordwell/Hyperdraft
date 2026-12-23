@@ -1663,6 +1663,15 @@ export type DealRules = {
   readonly draws?: { readonly first: number; readonly later: number };
   /** Every card costs nothing to play. */
   readonly playsFree?: true;
+  /** Your Drunk is never less than this in a case, however it is brought down. */
+  readonly drunkAtLeast?: number;
+  /** An Attack card that does not miss does all it says twice. */
+  readonly landsTwice?: true;
+  /**
+   * There is no energy: a card costs so much gold for each point, and what gives energy gives as much for each. In a
+   * fight the energy a player has is the gold he has (engine/energy.ts `inPurse`).
+   */
+  readonly goldForEnergy?: number;
   /**
    * There are no relics. In place of one somebody owes you a favor, drawn so that nobody comes twice until everybody has:
    * so many as the run starts, after a case by its tier, and one for any other relic somebody would give. `rack`: how

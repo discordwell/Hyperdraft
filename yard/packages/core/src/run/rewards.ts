@@ -30,6 +30,7 @@ import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
+import { inPurse } from "../engine/energy.ts";
 import { favorsOf, gainFavor, nextToOwe, rackOf } from "../engine/favors.ts";
 import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
@@ -64,6 +65,7 @@ export function gainGold(sim: Sim, delta: number): void {
   const run = sim.state.run;
   run.gold += delta;
   sim.log.emit({ e: "gold", delta, after: run.gold });
+  inPurse(sim);
 }
 
 /**

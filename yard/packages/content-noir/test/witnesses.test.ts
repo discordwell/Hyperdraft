@@ -8,7 +8,7 @@ import type { Action, CaseDef, Game, GameState } from "@yard/core";
 import { continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
-import { POST, attackCard, caseOf, caseShape, enc, end, gameWith, play, start, symbolsGoal } from "./verify/helpers.ts";
+import { POST, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, skill, start, symbolsGoal } from "./verify/helpers.ts";
 
 const opened = (id: string, n = 1): GameState => newRun(shipped, { seed: seed(n), difficulty: "hard", tuning: `deal-${id}` });
 const gameOf = (s: GameState): Game => gameForRun(shipped, s.run);
@@ -228,5 +228,76 @@ describe("Fingers Farrow", () => {
     expect(idle.filter((id) => isOffered(g, id))).toEqual([]);
     const relics = Object.values(content.relics).filter((r) => JSON.stringify(r).includes("energyPerTurn"));
     expect(relics.filter((r) => isOffered(g, r.id)).map((r) => r.id)).toEqual([]);
+  });
+});
+
+/** An attack that is never marked, one that is weak enough to count, and a card that gives energy. */
+const TAP = attackCard("verify_tap", ["boot"], [damage(3)], 1);
+const GIN = skill("verify_gin", ["lips"], [{ op: "gainEnergy", n: 3 }], 0);
+const paid = gameWith({ cases: [QUIET, HARD, BARE], cards: [TAP, GIN] });
+const telling = (id: string): Game => withNamedTuning({ ...paid, tunings: { ...shipped.tunings!, base: paid.content } }, `deal-${id}`);
+
+describe("Old Tuesday", () => {
+  const game = telling("old-tuesday");
+  const hp = (s: GameState): number => enc(s).enemies[0]!.hp;
+
+  it("a case starts and stays at five Drunk, whatever would sober him up", () => {
+    let s = start(game, { case: "verify_quiet", deck: Array<string>(12).fill("verify_tap") });
+    for (let i = 0; i < 3; i++) {
+      expect([enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([5, 5]);
+      s = end(game, s);
+    }
+  });
+
+  it("an attack that lands does all it does twice and says so before it is played; one marked to miss does nothing", () => {
+    let hits = 0;
+    let misses = 0;
+    let s = start(game, { case: "verify_quiet", deck: Array<string>(12).fill("verify_tap") });
+    for (let turn = 1; turn <= 8; turn++) {
+      const v = observe(game, s).screen;
+      if (v.view !== "encounter") throw new Error(v.view);
+      for (const c of v.hand) {
+        const did = hp(s) - hp(play(game, s, c.uid as number, 1));
+        expect([c.miss, c.twice, did]).toEqual(c.miss === "misses" ? ["misses", undefined, 0] : [null, true, 6]);
+        if (did === 0) misses += 1;
+        else hits += 1;
+      }
+      s = end(game, s);
+    }
+    expect(Math.min(hits, misses)).toBeGreaterThan(5);
+  });
+});
+
+describe("Big Sal", () => {
+  const game = telling("big-sal");
+  const rich = (gold: number): GameState => edit(start(game, { case: "verify_quiet", deck: [...Array<string>(4).fill("verify_tap"), "verify_gin"] }), (s) => {
+    s.run.gold = enc(s).player.energy = gold;
+  });
+
+  it("a card costs two gold a point, what gives energy gives two gold a point, and what is left is kept", () => {
+    let s = rich(5);
+    const v = observe(game, s).screen;
+    const of = (id: string) => enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === (id as never))!.uid as number;
+    expect(v.view === "encounter" ? [v.paysGold, v.energy, v.hand.map((c) => c.cost).sort()] : null).toEqual([true, 5, [0, 2, 2, 2, 2]]);
+    s = play(game, s, of("verify_tap"), 1);
+    s = play(game, s, of("verify_tap"), 1);
+    expect([s.run.gold, enc(s).player.energy, legalActions(game, s).some((l) => l.action.t === "play" && l.action.card === (of("verify_tap") as never))]).toEqual([1, 1, false]);
+    s = play(game, s, of("verify_gin"));
+    expect([s.run.gold, enc(s).player.energy]).toEqual([7, 7]);
+    s = end(game, s);
+    expect([s.run.gold, enc(s).player.energy]).toEqual([7, 7]);
+  });
+
+  it("with no gold the turn can still be ended and cards spent on the case", () => {
+    const s = rich(0);
+    const boot = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === ("verify_tap" as never))!.uid as number;
+    expect(caseShape(end(game, s, [boot]))[0]).toBe("1/3");
+  });
+
+  it("offers nothing that counts unused energy or gives more of it every turn", () => {
+    const g = gameOf(opened("big-sal"));
+    const odd = [...Object.values(content.cards).filter((c) => JSON.stringify(c).includes('"count":"energy"')), ...Object.values(content.relics).filter((r) => /"(energyPerTurn|energyCarry|missPaid)"|"count":"energy"/.test(JSON.stringify(r)))].map((x) => x.id);
+    expect(odd.length).toBeGreaterThan(5);
+    expect(odd.filter((id) => isOffered(g, id))).toEqual([]);
   });
 });
