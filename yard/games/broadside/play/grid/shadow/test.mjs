@@ -309,6 +309,14 @@ test('her bow has a tube and his has one: one torpedo a turn and nothing else, s
   const s = at(2, false); them(s, () => shipIn(s, 'boat', cell(s.him, 5, 1))); s.him.ships[0].on = 'him'; s.him.ships[0].keep = [3, 2]; assert.equal(press(s, 'his:', 'card:torpedo:bow', 'end').tube, null, 'a Pod held the tube')
 })
 
+test('drilled Bombers are loaded and fueled again one space beside her, without a bay or an order, and nobody else is', () => { // the lead, 2026-12-23: two loads were taken 53 of 54 times
+  for (const his of [false, true]) for (const [card, o, load, fuel] of [['bombers2', 2, 1, 4], ['bombers2', 3, 0, 2], ['bombers', 2, 0, 2]]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 16); Object.assign(s.him, { ships: [], hand: [], parts: [] })
+    const put = (q) => { shipIn(q, card, cell(q, 0, o)); Object.assign(q.ships[0], { load: 0, fuel: 3 }) }; if (his) them(s, () => put(s)); else put(s)
+    const ready = press(s, 'his:'), next = press(ready, 'end'), [p] = his ? next.him.ships : next.ships; assert.deepEqual([p.load, p.fuel], [load, fuel], `${card} at ${o}`); if (!his) assert.equal(rules.see(ready).ships[0].does, load ? 'Loads beside her' : card === 'bombers' ? 'Empty: it loads aboard' : 'Empty: it loads aboard or beside her')
+  }
+})
+
 test('a drilled Torpedo runs on over what it breaks, hers and his, and ends at what holds; what is told of it is what comes', () => { // the lead, 2026-12-23: that it turned once was taken 4 of 81 times
   for (const his of [false, true]) for (const [card, first, second, stand, hit] of [['torpedo2', 'corvette', 'frigate', 1, 2], ['torpedo2', 'frigate', 'corvette', 2, 1], ['torpedo', 'corvette', 'frigate', 1, 1]]) {
     const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1, still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 16); Object.assign(s.him, { ships: [], hand: [], still: 1 })
