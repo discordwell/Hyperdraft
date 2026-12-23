@@ -59,7 +59,8 @@ function landed(events: readonly EventBlock[]): Landed {
     if (!drawn && e.e === "hp" && e.unit.unit === "player") lost -= e.delta;
   };
   walk(events, false);
-  return { hits, lost };
+  // More health than he had is no loss: a case closed gives him some back.
+  return { hits, lost: Math.max(0, lost) };
 }
 
 /**
