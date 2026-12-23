@@ -6,7 +6,7 @@ import { pageSounds } from "../../src/audio/pages.ts";
 import { handSounds } from "../../src/audio/hand.ts";
 import { toldSounds } from "../../src/audio/told.ts";
 
-const OFFICE: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, refused: null, read: 0, session: 1 };
+const OFFICE: Page = { screen: "board", hub: "office", lead: null, drawer: null, phase: null, picture: null, act: null, shop: false, ask: null, resting: false, picked: null, noes: 0, read: 0, session: 1 };
 const from = (was: Partial<Page>, now: Partial<Page>) => pageSounds({ ...OFFICE, ...was }, { ...OFFICE, ...now }).map((h) => h.sound);
 
 describe("a page", () => {
@@ -31,7 +31,7 @@ describe("a page", () => {
   });
 
   it("refuses in a sound", () => {
-    expect(from({}, { refused: "That is no longer possible." })).toEqual(["ui.no"]);
+    expect(from({ noes: 1 }, { noes: 2 })).toEqual(["ui.no"]);
   });
 });
 
@@ -43,7 +43,7 @@ describe("the clip", () => {
   it("is heard as a card goes in, comes out, and is sent back", () => {
     expect(heard(hand([]), hand([4]))).toEqual(["card.clip"]);
     expect(heard(hand([4]), hand([]))).toEqual(["card.unclip"]);
-    expect(heard(hand([4, 5]), hand([4], 2, "Rye returned: spend limit"))).toEqual(["ui.lock"]);
+    expect(heard(hand([4, 5]), hand([4], 2, "Rye went back to your hand: a spend slot closed."))).toEqual(["ui.lock"]);
     expect(heard(hand([4, 5]), hand([], 2))).toEqual([]);
   });
 });

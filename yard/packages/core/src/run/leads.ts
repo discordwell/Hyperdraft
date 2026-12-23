@@ -15,14 +15,14 @@ import { startEncounter } from "../engine/encounter.ts";
 import { favorDef } from "../engine/favors.ts";
 import { caseEffects, caseSlots, caseSteps, enemiesOfCase, opsIn } from "../query.ts";
 import type { OfferSlot } from "./economy.ts";
-import { economyValue, goldMid, goldText, offerSlots, paidGold, wayGold } from "./economy.ts";
+import { economyValue, goldMid, offerSlots, paidGold, wayGold } from "./economy.ts";
 import { leadDays, leadLifespan } from "./difficulty.ts";
 import { hasFlag, setFlag } from "./flags.ts";
 import { OPENINGS, dealtAct, midpointsOf } from "./deal.ts";
 import { dealJob, hasOwnKind, jobDef, takeJob, waysOf } from "./jobs.ts";
 import { gainGold } from "./rewards.ts";
 import { grantText } from "../ops/reward.ts";
-import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
+import { relicWord, sumSaid, wordsOf } from "../text/words.ts";
 import { article } from "../text/grammar.ts";
 
 /** Rule 120: the midpoint is day 4's new lead. */
@@ -800,8 +800,8 @@ function underDeal(game: Game, pay: LeadPay, kase: PaidCase, soured: boolean, wa
   if (relics !== undefined) {
     // A card it promises by name is gold here, and an ordinary case's own card is a relic.
     const promised = [...kase.onClose.flatMap((op) => (op.op === "reward" ? [op.grant] : [])), ...(way?.gives ?? [])].filter((g) => g.grant === "card");
-    const names = promised.map((g) => grantText(game.content, g));
-    const gives = [...(pay.gives ?? []).filter((g) => !names.includes(g)), ...(promised.length === 0 ? [] : [`${relics.gold * promised.length} gold more`])];
+    const names = promised.map((g) => grantText(game, g));
+    const gives = [...(pay.gives ?? []).filter((g) => !names.includes(g)), ...(promised.length === 0 ? [] : [`${sumSaid(wordsOf(game), relics.gold * promised.length)} more`])];
     const { gives: _gives, picks: _picks, ...rest } = pay;
     return { ...rest, card: false, takes: [], relic: pay.relic || (kase.tier === "normal" && pay.card), ...(gives.length === 0 ? {} : { gives }) };
   }
@@ -814,7 +814,7 @@ function underDeal(game: Game, pay: LeadPay, kase: PaidCase, soured: boolean, wa
 /** One way's pay over what its case would pay by its tier; named by how it is come by where there is more than one. `run`: null for what it pays anybody. */
 function payOfWay(game: Game, run: RunState | null, pay: LeadPay, w: PayWay, named: boolean): LeadPay {
   const picks = (w.gives ?? []).reduce((n, g) => n + (g.grant === "more" && g.of === "picks" ? g.n : 0), 1);
-  const gives = (w.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game.content, g));
+  const gives = (w.gives ?? []).filter((g) => g.grant !== "more").map((g) => grantText(game, g));
   return {
     // Gold paid as the way is taken is no fight's pay (rewards.ts `caseGold`).
     ...withoutGold(pay), ...goldPay(w.upFront === true || run === null ? wayGold(run ?? {}, w) : heldPay(game, run, wayGold(run, w))), card: pay.card && w.card, relic: pay.relic || w.relic === true,
@@ -846,7 +846,7 @@ export function rewardOf(game: Game, run: RunState, kase: PaidCase, soured: bool
     joined ||= joins;
     return [{ tier: op.grant.tier, slots: offerSlots(game, run, op.grant.tier, joins ? kase.tier : undefined) }];
   });
-  const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game.content, op.grant)] : []));
+  const heard = kase.onClose.flatMap((op) => (op.op === "reward" && op.grant.grant === "nextLead" ? [grantText(game, op.grant)] : []));
   return { ...goldPay(heldPay(game, run, tierGold(game, run, kase.tier, kase.goldTimes, stop?.gold))), relic: paysRelic(game, kase.tier), card: !soured && !joined, takes, ...(heard.length === 0 ? {} : { gives: heard }) };
 }
 
@@ -873,7 +873,7 @@ export function payText(game: Game, pay: LeadPay, more: readonly string[] = []):
   // The game's own words for its money and its relic, "gold" and "relic" where it gives none (ask beast T4-money-words).
   const w = wordsOf(game);
   const gold = pay.goldRange ?? pay.gold;
-  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic || pay.gives !== undefined) ? [] : [`${goldText(gold)} ${moneyWord(w)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
+  const parts = [...(gold === 0 && (pay.says !== undefined || pay.card || pay.relic || pay.gives !== undefined) ? [] : [`${sumSaid(w, gold)}${pay.upFront === true ? " as you take it" : ""}`]), ...(pay.relic ? [article(relicWord(w))] : []), ...(pay.card ? [pay.picks === undefined ? "a card" : `${pay.picks} cards`] : []), ...(pay.owes === undefined ? [] : ["a favor"]), ...(pay.gives ?? []), ...more, ...pay.takes.map((t) => takeText(t.slots))];
   return parts.length < 2 ? (parts[0] ?? "nothing") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]!}`;
 }
 
@@ -883,7 +883,7 @@ export function jobPayText(game: Game, id: JobId, act: number): string | null {
   const ways = def.pays?.[act - 1];
   if (ways === undefined) return null;
   const text = ways.map((w) => `${ways.length > 1 ? `${w.says}: ` : ""}${payText(game, payOfWay(game, null, { gold: 0, card: true, relic: false, takes: [] }, w, ways.length > 1))}`).join("; ");
-  const kinds = (def.inKind ?? []).map((g) => grantText(game.content, g));
+  const kinds = (def.inKind ?? []).map((g) => grantText(game, g));
   return kinds.length === 0 ? text : `${text}, and one of these: ${kinds.join(", ")}`;
 }
 

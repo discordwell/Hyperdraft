@@ -6,7 +6,7 @@ import { box, cord, egg, loft, plate, ring, rod, type Pt } from '../materials.ts
 import { chain } from '../monuments.ts';
 import { P } from '../palette.ts';
 import type { SpotSet } from '../spot.ts';
-import { leaned, push, sheet, words, type Clock, type Group } from '../front-parts.ts';
+import { leaned, push, sheet, turned, words, type Clock, type Group } from '../front-parts.ts';
 
 const set: SpotSet = {
   ground: 'street',
@@ -19,8 +19,26 @@ const set: SpotSet = {
     loft(earth, 0x7a5638, [[-352, 46, 30, 30], [-318, 120, 54, 20], [-256, 226, 78, 6], [-170, 340, 96, -8], [-84, 432, 108, 0], [-26, 470, 112, 0], [-6, 476, 112, 0], [-3, 440, 100, 0]], 1, .035, 22, 10);
     loft(earth, P.shadow, [[-196, 316, 99], [-150, 372, 106], [-120, 402, 109], [-104, 414, 108]], 1, .04, 8, 10);
     loft(earth, P.scrap, [[-60, 452, 114], [-38, 470, 117], [-24, 474, 116]], 1, .03, 4, 10);
-    // Its rim: thrown up in lumps, pressed flat where she goes.
-    for (let i = 0; i<30; i++) { const a = -470+i*32; if (a>-330 && a<270) continue; egg(earth, i%2 ? 0x7a5638 : 0x5d4630, a, -4+r()*12, r()*30-10, 30+r()*16, 17+r()*12, 30, (r()-.5)*.6); }
+    // Its mouth, tipped a little our way: the far lip stands up behind her, and one looks down into the round of it, bench
+    // under bench to the water at the bottom.
+    const mouth = new T.Group(); mouth.position.set(0, 100, -64); mouth.rotation.x = .92; earth.add(mouth);
+    const dish = new T.Group(); dish.scale.z = .275; mouth.add(dish);
+    turned(dish, 0x7a5638, [[330, -250], [424, -170], [466, -80], [482, -8], [474, 6], [460, 2]], 30);
+    ([[460, 2, 0x8a6442], [404, -34, 0x5d4630], [330, -72, 0x7a5638], [244, -108, 0x4c3a2a], [150, -138, 0x382c22]] as const).forEach(([q, h, dye], i, all) => {
+      const [q2, h2] = all[i+1] ?? [40, -152]; turned(dish, dye, [[q, h], [q2+22, h2+16], [q2, h2]], 30);
+      if (i > 0) cord(mouth, i%2 ? 0xa9845a : 0x8a6442, Array.from({ length: 25 }, (_, a): Pt => { const t = a/24*Math.PI*2; return [q*Math.cos(t), h+4, q*.275*Math.sin(t)]; }), 3.4, false);
+    });
+    egg(mouth, 0x6f8f98, 6, -132, 2, 138, 5, 37); egg(mouth, 0xa8c4c6, -34, -127, -8, 48, 3, 9);
+    // What the road ran on, and one of its lamps, still in the far side of it.
+    for (const a of [-26, 26]) rod(mouth, P.rubbed, [230+a, -10, -96], [150+a*.8, -108, -34], 6); for (let i = 0; i<4; i++) box(mouth, P.bark, 214-i*18, -24-i*22, -88+i*13, 90, 8, 12);
+    // The storm drain of the same road, cut off short, with its iron flap still shut.
+    const drain = k.pin(.292, .465, 2.99); rod(drain, P.stone, [14, -4, -150], [0, 0, -8], 96, 96); rod(drain, P.pewter, [0, 0, -10], [0, 0, 4], 98, 98);
+    const flap = new T.Group(); flap.rotation.x = Math.PI/2; drain.add(flap); turned(flap, P.iron, [[86, 0], [86, 9], [80, 12], [0, 12]], 30);
+    for (const s of [-1, 1]) { box(drain, P.shadow, s*34, 84, 14, 20, 34, 12, 3); rod(drain, P.rubbed, [s*34-14, 98, 18], [s*34+14, 98, 18], 6); }
+    const post = new T.Group(); post.position.set(-232, 128, -120); post.rotation.z = .34; earth.add(post); rod(post, P.iron, [0, -40, 0], [0, 150, 0], 7, 5); rod(post, P.iron, [0, 148, 0], [40, 166, 0], 4); loft(post, P.shadow, [[146, 20, 20], [160, 8, 8]], 1, 0, 0, 8).position.x = 44;
+    for (let i = 0; i<34; i++) { const t = i/34*Math.PI*2, s = Math.sin(t); if (s>.55 && Math.cos(t)>-.75 && Math.cos(t)<.62) continue; egg(mouth, i%3 ? 0x7a5638 : 0x5d4630, 474*Math.cos(t), 4+r()*8, 131*s, 28+r()*20, 17+r()*13, 20, 0); }
+    // Its rim before us: thrown up in lumps, pressed flat where she goes.
+    for (let i = 0; i<30; i++) { const a = -470+i*32; if (Math.abs(a)>380 || a>-330 && a<270) continue; egg(earth, i%2 ? 0x7a5638 : 0x5d4630, a, -4+r()*12, r()*30-10, 30+r()*16, 17+r()*12, 30, (r()-.5)*.6); }
     // Roots, a drain cut through with what was in it still coming out, rails, boots, a door.
     for (let i = 0; i<13; i++) { const a = -300+i*48+r()*20, b = -150-190*(1-(a/360)**2)*(.4+r()*.6); cord(earth, P.bark, [[a, b, 74], [a+(r()-.5)*36, b-36-r()*26, 82], [a+(r()-.5)*60, b-80-r()*70, 76]], 3.4+r()*2); }
     rod(earth, P.iron, [96, -128, 70], [188, -150, 132], 34, 34); ring(earth, P.rubbed, 190, -150, 134, 34, 7).rotation.set(.2, 1.1, 0); rod(earth, P.fissure, [186, -150, 130], [192, -151, 135], 29);
@@ -40,7 +58,7 @@ const set: SpotSet = {
 
     // ---- four chains to one hook, and the hook on a beam that goes off over their heads ----
     const rig = k.pin(.178, .02, 2.6), links: T.Group[] = [];
-    for (const [a, b, z] of [[-438, -566, 40], [438, -566, 40], [-270, -548, -90], [270, -548, -90]] as const) {
+    for (const [a, b, z] of [[-430, -530, 40], [430, -530, 40], [-286, -418, -100], [286, -418, -100]] as const) {
       const at = new T.Group(); rig.add(at); at.position.set(a, b, z); const up = Math.hypot(a*.86, b+60); at.rotation.z = Math.atan2(a*.86, -(b+60));
       const run = k.part(at); chain(run, 0, 0, 0, Math.ceil(up/28)+1, 13.4); links.push(run);
       const eye = ring(rig, P.iron, a, b-8, z, 22, 8); eye.rotation.y = .5; box(rig, P.iron, a, b-34, z, 42, 26, 20);

@@ -34,7 +34,7 @@ ${ART} > .card-window > [data-art] { position: absolute; max-width: none; object
 ${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !important; }
 .card .card-text { padding: 0 5px !important; line-height: 1.12; text-wrap: balance; }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
-.kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
+.kw { border-bottom: none; }
 `;
 
 const PAGE = `

@@ -23,6 +23,7 @@ import { BARE, LookAt, PartPicture, WithCloser } from "./closer.tsx";
 import type { Fit } from "../mechanics/line/fit.ts";
 import { FitStrip, fitsOf } from "./fit.tsx";
 import { PageLife } from "./living-page.tsx";
+import { Tail } from "./kerb.tsx";
 import { GODS_INK, GiftCell, GodsHead, TRAY_HEAD, TrayHead, blessingCloser, deckTricks, offerParts } from "./offer.tsx";
 import type { Shape, SkateObs } from "./shape.tsx";
 import { ART, offerOf } from "./shape.tsx";
@@ -78,15 +79,15 @@ export function Person(props: { readonly who: Omit<(typeof HOME_PEOPLE)[keyof ty
   return <HomePerson id={p.id} pose={p.pose} who={p.who} shadow={p.shadow} shows={p.shows} w={w} h={props.h} box={{ top: props.feet - props.h, left: Math.round(props.x - w * p.body) }} />;
 }
 
-/** What a page of the two sellers measures, in its own room under the bar: the way out's band, a tray's height on a desk, the page's edge and the room between the trays; and on a phone, the strip each seller stands in. */
-const DESK = { way: 92, tray: 356 + TRAY_HEAD.desk, edge: 28, between: 52, wide: 300 } as const;
-const HAND = { way: 56, edge: 8, between: 8, seller: 92 } as const;
+/** What a page of the two sellers measures, in its own room over the kerb: what stays bare under the trays, a tray's height on a desk, the page's edge and the room between the trays; and on a phone, the strip each seller stands in. */
+const DESK = { way: 34, tray: 356 + TRAY_HEAD.desk, edge: 28, between: 52, wide: 300 } as const;
+const HAND = { way: 6, edge: 8, between: 8, seller: 92 } as const;
 
 /** The first parts and the first gifts, each on its seller's side, and the one way past both. */
-export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The run bar's height, over it. */ readonly top: number }) {
-  const { o, parts, legal, top } = props;
+export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly { readonly relic: string; readonly name: string; readonly text: string }[]; readonly legal: readonly Legal<Shape>[]; readonly room: { readonly w: number; readonly h: number }; /** The kerb's height, under it. */ readonly foot: number }) {
+  const { o, parts, legal } = props;
   const phone = useForm() === "phone";
-  const w = props.room.w, h = props.room.h - top;
+  const w = props.room.w, h = props.room.h - props.foot;
   const listed = offerOf(o);
   const { blessings: gifts, walk } = offerParts(listed);
   const keep = (relic: string): ActionKey | null => legal.find((l) => l.action.t === "takeRelic" && l.action.relic === relic)?.key ?? null;
@@ -117,7 +118,8 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
       zone="offer"
       find={(key) => blessingCloser(offer, key) ?? partClose(key)}
       page={(look) => (
-        <div data-region="reward" style={{ position: "absolute", left: 0, top, width: w, height: h, overflow: "hidden" }}>
+        <>
+        <div data-region="reward" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden" }}>
           <div data-region="home" aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
             <Art artKey={ART.home} w={w} h={h} fit="cover" />
             <PageLife on="reward" />
@@ -134,10 +136,11 @@ export function Sellers(props: { readonly o: SkateObs; readonly parts: readonly 
               <GodsHead gods={o.gods} act={o.run.act} gifts={gifts.length} phone={phone} />,
               gifts.map((g, i) => <GiftCell key={g.id} id={g.id} view={g.view} gods={o.gods} act={o.run.act} deck={offer.deck} wide={giftsW / gifts.length} phone={phone} first={i === 0} onLook={look} />),
             )}
-          <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: at.way, display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }}>
-            <WayOut leave={leave} walk={walk} phone={phone} />
-          </div>
         </div>
+        <Tail>
+          <WayOut leave={leave} walk={walk} />
+        </Tail>
+        </>
       )}
     />
   );
@@ -225,7 +228,7 @@ function PartCell(props: PartsProps & { readonly part: Part; readonly first: boo
  * turned down first, and the parts as soon as the page takes an action again; without that the gifts would come after
  * her on to the map. A press that only skipped what was playing turns nothing down, and leaves nothing.
  */
-function WayOut(props: { readonly leave: ActionKey | null; readonly walk: ActionKey | null; readonly phone: boolean }) {
+function WayOut(props: { readonly leave: ActionKey | null; readonly walk: ActionKey | null }) {
   const store = useStore();
   const { shell } = useSnap();
   const { leave, walk } = props;
@@ -238,7 +241,7 @@ function WayOut(props: { readonly leave: ActionKey | null; readonly walk: Action
   }, [going, quiet, walk, leave, store]);
   const tip = useTip({ title: "Walk on", line: "Take none of them." });
   return (
-    <ActionButton actionKey={walk ?? leave} tip={tip} control="walk-on" moveOn="leave" onPressed={() => setGoing(walk !== null)} style={{ pointerEvents: "auto", minWidth: props.phone ? 150 : 220, minHeight: props.phone ? PHONE.tap : 54, textTransform: "none", ...(props.phone ? {} : { fontSize: "var(--fs-xl)" }) }}>
+    <ActionButton actionKey={walk ?? leave} tip={tip} control="walk-on" moveOn="leave" onPressed={() => setGoing(walk !== null)}>
       Walk on
     </ActionButton>
   );

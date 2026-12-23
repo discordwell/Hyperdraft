@@ -9,7 +9,8 @@
  * by placeNote itself.
  */
 export const KEEP_CLEAR = [
-  '[data-region="run-bar"]',
+  '[data-region="run-bar"]:not(.his)',
+  ".his > *",
   '[data-region="caption"]',
   '[data-region="day-line"]',
   ".hot-label",

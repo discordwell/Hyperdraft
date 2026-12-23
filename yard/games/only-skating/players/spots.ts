@@ -28,6 +28,7 @@ import { publicModel } from "../../../packages/sim/src/index.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, fight } from "../content/keys.ts";
 import { rowOf } from "../mechanics/line/spots.ts";
+import { wholeSave } from "../mechanics/saved.ts";
 import { bailiffsStanding } from "../mechanics/state.ts";
 import type { CaseLine, SpotNow } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
@@ -99,7 +100,8 @@ function due(g: Game, state: GameState): readonly number[] {
 
 /** A fight as it opens, from the run as it stood at another's door. */
 export function startOn(g: Game, key: string, run: GameState["run"]): GameState {
-  const state: GameState = { schema: SCHEMA, contentHash: contentHash(g.content), run: structuredClone(run), screen: { screen: "board" } };
+  // A board an earlier build kept is made whole, as a saved run is.
+  const state = wholeSave(g, { schema: SCHEMA, contentHash: contentHash(g.content), run: structuredClone(run), screen: { screen: "board" } });
   const sim = { game: g, state, log: createLog(false) };
   startEncounter(sim, { caseId: fight(key) as CaseId, soured: false, street: null });
   finishEndedEncounters(sim);
