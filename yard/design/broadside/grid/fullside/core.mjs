@@ -231,11 +231,11 @@ function hitGun(s, S, g, n, by, who) {
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
-const PAYS = 5, DOORS = 5, GALLERY = 4, MAST = 3, BOW = 3
+const PAYS = 5, DOORS = 5, GALLERY = 6, MAST = 3, BOW = 4
 function pay(s, p, before) { if (s.pays && !!CARDS[s.pays].first === before && !s.over && s.pieces.includes(p)) hit(s, p, PAYS, 'trap'); return s.pieces.includes(p) }
 
 // ---------------------------------------------------------------- her turn: three orders, and a side fires when she likes
-export const value = (s, c) => CARDS[c.card].count(s, c)
+export const value = (s, c) => CARDS[c.card].count(s, c) + (has(s, 'magazine') && [s.guns.L, s.guns.R].some((l) => l[SEAT.magazine.row] === c) ? 1 : 0)
 export const count = (s, S) => s.guns[S].reduce((n, c) => n + (c?.ready ? value(s, c) : 0), 0)
 
 /** Fighters have something to take from it. A Freighter does not shoot, it comes on. */
