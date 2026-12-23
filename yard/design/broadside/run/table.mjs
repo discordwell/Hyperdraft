@@ -7,10 +7,10 @@ export const REGULAR = { mended: 2, wallMends: 1, foes: 0.9 }
 
 /** The first stop of a road comes before row 1 and the wall after the last row; neither is counted in `rows`. `holds`: what the free rows hold, in every run the same. */
 export const ROADS = [
-  { id: 'harbor', name: 'The Harbor', where: 'in the Harbor', abreast: 3, rows: 9, crossings: 0.7, hardFrom: 4, engines: 1, places: 3,
+  { id: 'harbor', name: 'The Harbor', where: 'in the Harbor', abreast: 3, rows: 9, crossings: 0.85, hardFrom: 4, engines: 1, places: 3,
     first: 'fight', last: ['quiet', 'works', 'quiet'], holds: { fight: 8, hard: 3, hail: 5, wreck: 1, quiet: 2, works: 2 }, falseFlags: 0,
     pages: ['about', 'astern', 'over', 'stand'], end: 'The Harbormaster' },
-  { id: 'cracks', name: 'The Cracks', where: 'in the Cracks', abreast: 4, rows: 9, crossings: 0.7, hardFrom: 2, engines: 4, places: 5,
+  { id: 'cracks', name: 'The Cracks', where: 'in the Cracks', abreast: 4, rows: 9, crossings: 0.85, hardFrom: 2, engines: 4, places: 5,
     first: null, last: ['quiet', 'quiet', 'quiet', 'quiet'], holds: { fight: 11, hard: 4, hail: 9, wreck: 3, quiet: 2, works: 3 }, falseFlags: 3, // of the nine flags on the chart
     pages: ['anchor', 'roll', 'drift', 'makeWay'], end: 'The Press' },
   { id: 'mile', name: 'The Last Mile', where: 'on the Last Mile', abreast: 2, rows: 6, crossings: 0.8, hardFrom: 1, engines: 8, places: 7,
@@ -19,6 +19,8 @@ export const ROADS = [
 ]
 /** No way through a chart passes more fights than this one after another, hard ones counted; and none passes two of these running. */
 export const RUNNING = { fights: 3, never: ['hard', 'works', 'quiet', 'wreck'] }
+/** An order with one answer is a click and no order. No way through a chart has two of them running, and none has more than this in all. (Until 23 December it was 4 of the 8 after her quay, up to six; a fresh player: "from quiet water only one way on, so ordering was not a choice here".) */
+export const ALONE = { most: 3 }
 /** An order on the chart that is taken back brings so many petitions. (One until 23 December: quiet water answered it with a watch that was left over, and a fresh player called it almost nothing. Two take the day a card would be drilled in.) */
 export const TAKEN_BACK = { petitions: 2 }
 
@@ -39,14 +41,17 @@ export const FIGHT = {
   goodwill: 1, // for each district still at work
   mended: 1,
   offer: { how: 'choose', draws: [{ pool: 'their trade', times: 2, odds: ODDS, luck: 'old' }, { pool: 'another trade', times: 1, odds: ODDS, luck: 'old' }], improved: [0, 0.25, 1] },
+  again: { price: 10, more: 10 }, // goodwill for three others instead of the three that lie there, and what each further time at the same stop costs more
   petition: { atMost: 0.5, brings: 1 }, // a fight that ends with this share of her districts or less; never at a wall
   people: 60, // aboard, for each size of a foe
 }
+/** No offer shows a card that was refused at one of the last so many. Where a trade has nothing else, it comes back drilled. */
+export const REFUSED = 2
 export const HARD = {
   goodwill: 2, mended: 1, offer: { how: 'given', draws: [{ pool: 'machine' }] }, // the one the chart has shown on its deck
-  captain: { how: 'given', draws: [{ pool: 'any trade', odds: { seldom: 70, old: 30 } }], improved: FIGHT.offer.improved }, // the one order its captain teaches; it may be left
+  captain: { how: 'given', draws: [{ pool: 'her trade', odds: { seldom: 70, old: 30 } }], improved: FIGHT.offer.improved }, // the one order its captain teaches; it may be left
 }
-export const WALL = { goodwill: 2, mends: 0.5, districts: DISTRICTS.wall, offer: { how: 'choose', draws: [{ pool: 'hall', times: 3 }] } }
+export const WALL = { goodwill: 2, stoves: 1, mends: 0.5, districts: DISTRICTS.wall, offer: { how: 'choose', draws: [{ pool: 'hall', times: 3 }] } }
 export const WRECK = { how: 'found', odds: { old: 45, machine: 25, spares: 30 }, spares: 3, looks: [0, 2, 3] } // `spares`: so many districts back. `looks`: what each look costs in districts
 export const QUIET = { watches: 3, mend: { watches: 1, districts: 2 }, answer: { watches: 1 }, drill: { watches: 2 } }
 export const WORKS = { machines: 3, price: { small: 40, great: 60 }, page: 30, strike: 20, more: 10 }
@@ -106,7 +111,7 @@ export const SHIPS = { tug: ['Tug', 'Tug', 'Tug'], fighters: ['Fighters', 'Fight
 const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`
 /** What the page says of prices and gains. (The lead, 2026-12-22: a turn's actions are called orders in the fights, so here they are card, rare card, part, small ship, district, goodwill. "An order" for a card is said only by people.) */
 const COSTS = {
-  districts: (n) => many(n, 'district'), goodwill: (n) => `${n} goodwill`, petition: () => 'A petition: a card for the deck that does nothing', carry: () => 'A place in the deck: the crate, which does nothing until it is handed over',
+  districts: (n) => many(n, 'district'), goodwill: (n) => `${n} goodwill`, petition: () => 'A petition: a card that does nothing until quiet water answers it', carry: () => 'A place in the deck: the crate, which does nothing until it is handed over',
   next: (how) => `The next fight: ${NEXT[how]}`, now: (how) => `This fight: ${NEXT[how]}`,
 }
 const GIVES = {
