@@ -76,7 +76,7 @@ export function cardData(card: CardDef): CardData | null {
 // ---- a foe -----------------------------------------------------------------------------------------------------------
 
 const TOWN_HARD = (x: unknown): boolean => isObj(x) && some(x["hp"]) && whole(x["step"]) && whole(x["shell"]);
-const TOWN = (x: unknown): boolean => isObj(x) && typeof x["model"] === "string" && TOWN_HARD(x) && optional(x, "harder", whole) && optional(x, "most", some) && optional(x, "mends", (y) => y === true) && optional(x, "shells", (y) => y === true) && optional(x, "hard", TOWN_HARD);
+const TOWN = (x: unknown): boolean => isObj(x) && typeof x["model"] === "string" && TOWN_HARD(x) && optional(x, "harder", whole) && optional(x, "hard", TOWN_HARD);
 /** Another foe a foe brings or becomes: its kind, its health, and on Hard. */
 const OTHER = (x: unknown): boolean => isObj(x) && typeof x["foe"] === "string" && some(x["hp"]) && optional(x, "hard", some) && optional(x, "strength", some);
 
@@ -93,6 +93,7 @@ const FOE: Readonly<Record<Exclude<keyof FoeData, "at">, readonly [(x: unknown) 
   calls: [OTHER, "a foe and a health of 1 or more"],
   then: [OTHER, "a foe and a health of 1 or more"],
   keeps: [(x) => typeof x === "string", "a foe"],
+  mends: [(x) => x === true, "true"],
   twice: [(x) => x === true, "true"],
 };
 

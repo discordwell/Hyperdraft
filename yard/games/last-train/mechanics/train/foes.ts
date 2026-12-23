@@ -78,11 +78,11 @@ function sendOff(ctx: TrainCtx, helpers: readonly FoeView[]): void {
   ctx.port.sendOff(helpers.map((f) => f.uid));
 }
 
-/** Whether a foe that moves `twice` moves again now: once, in a turn nobody threw the lever in. Asked after each of its moves. */
+/** Whether a foe that moves `twice` moves again now: once a turn. Asked after each of its moves. */
 export function movesAgain(ctx: TrainCtx, foe: number): boolean {
-  const { used, highballed } = ctx.s.turn;
+  const { used } = ctx.s.turn;
   const key = `twice:${foe}`;
-  if (foeOwn(ctx, foe)?.twice !== true || highballed > 0 || used[key] !== undefined) return false;
+  if (foeOwn(ctx, foe)?.twice !== true || used[key] !== undefined) return false;
   used[key] = 1;
   return true;
 }

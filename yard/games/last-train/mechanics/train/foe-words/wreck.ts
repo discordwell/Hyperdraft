@@ -103,6 +103,5 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   // What comes is met, not told: the page of what comes says it, once it has stood before the player.
   then: { says: () => "When it falls, the fight isn't over." },
   keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
-  // A Highball by a card counts: whoever threw it, the train runs.
-  twice: { says: () => "A turn you don't Highball or go Wide open, it moves twice." },
+  twice: { says: () => "It makes two moves each turn." },
 };

@@ -105,14 +105,14 @@ export const ACT2_FOES = {
   // grown: 285, shells of 11, and models of 28 and 7 more each that cost it nothing, 2 harder each. small: 300, shells of 8,
   // models of 23 and 10 more each, none harder
   company_town: {
-    name: "The Company Town", role: "boss", hp: 460, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 38, step: 9, shell: 15, harder: 3 } },
-    cycle: [move("Production Line", null, [word("town", 15)])],
+    name: "The Company Town", role: "boss", hp: 560, data: { at: "alongside", role: "town", town: { model: "town_model", hp: 40, step: 5, shell: 10, harder: 3 }, mends: true },
+    cycle: [move("Production Line", null, [word("town", 10)])],
   },
   // Its health is the Town's to set as it builds it. The Town's factory carriage, a Model T, with a cow pun; the story's
   // Town still calls each a model. It is `inWay`: a carriage's single hits land on it before the Town. It grows while it
   // stands. grown: 28; 6, 7. small: 23; 8, 8
   town_model: {
-    name: "Model T-Bone", role: "regular", hp: 38, data: { at: "ahead", role: "model", inWay: true },
+    name: "Model T-Bone", role: "regular", hp: 40, data: { at: "ahead", role: "model", inWay: true },
     cycle: [move("Stamp", "club", [hit(11)], 2), move("Crush the Back Carriage", "club", [onCar(11, "car:rear")], 2)],
   },
 } as const satisfies FoeRows;

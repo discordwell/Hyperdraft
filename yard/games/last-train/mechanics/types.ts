@@ -156,14 +156,15 @@ export type FoeRole = "hangman" | "hook" | "town" | "model" | "devil" | "herd";
  *   foe stands (the Devil, aboard), with what that foe starts with. One a fight.
  * - `keeps`: the foe its `hook` takes carriages for: it holds what it took until it falls, and that foe has Strength for
  *   each held (`hangmanStep`). A foe with the part `hook` holds what it took for the `hangman`, and says no `keeps`.
- * - `twice`: a turn that ends with no Highball and no Wide open thrown in it, it moves twice (foes.ts `movesAgain`).
+ * - `mends`: as it moves, each `model` still standing is back at full health, for as much of its own (the Company Town).
+ * - `twice`: it makes two moves each turn, one after the other (foes.ts `movesAgain`; the Devil).
  */
 export type FoeData = {
   readonly at: Trouble;
   readonly smoke?: true;
   readonly inWay?: true;
   readonly role?: FoeRole;
-  readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number; readonly harder?: number; readonly most?: number; readonly mends?: true; readonly shells?: true; readonly hard?: { readonly hp: number; readonly step: number; readonly shell: number } };
+  readonly town?: { readonly model: string; readonly hp: number; readonly step: number; readonly shell: number; readonly harder?: number; readonly hard?: { readonly hp: number; readonly step: number; readonly shell: number } };
   readonly air?: true;
   readonly pricks?: number;
   readonly mad?: number;
@@ -172,6 +173,7 @@ export type FoeData = {
   readonly then?: { readonly foe: string; readonly hp: number; readonly hard?: number; readonly strength?: number };
   readonly keeps?: string;
   readonly twice?: true;
+  readonly mends?: true;
 };
 
 /** A case's train data: its trouble mark (L23, ask T2-trouble-mark for the chart), and the boss fight whose close brings the back car home (LN286). */
@@ -193,9 +195,8 @@ export type FoeCar = "rear" | "front" | "third" | "middle" | "newest" | "hardest
  * - `drag`: lay n Drag. `board:<car>`: board the named car, or the nearest without a boarder (n unused, 0).
  * - `hook`: the foe's hook takes the rearmost car's card, and holds it until it falls (n unused). `pull`: the Devil pulls off the car that hurt
  *   him most last run, its card to the discard pile (n unused).
- * - `town`: the Company Town's move: fewer than `townModels` of its models standing, it builds the next out of its own
- *   health, else (or with too little left for it) it shells Daisy and the rearmost car for n each. Its words say both, so
- *   what is shown is what happens.
+ * - `town`: the Company Town's move: fewer than `townModels` of its models standing, and health enough left, it builds the
+ *   next out of its own; and whether it built or not it shells Daisy and the rearmost car for n each.
  * - `light:<car>`: sets the named car alight, for one turn end (n unused).
  * - `tip`: destroys the carriage it stands on. `cut`: your back carriage falls, unless you Highball this turn. `kick`: kicks
  *   loose the carriage it stands on and steps to the next toward the front; from the front one it throws the brake for n, a

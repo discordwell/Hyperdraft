@@ -105,20 +105,25 @@ export const ACT3_FOES = {
     cycle: [move("Chain One", null, [word("hook")]), move("Slip Stitch", "hook", [hit(8)], 1)],
   },
   // ---- the boss ----
+  // He makes two moves each turn, and a move that hits comes with one that does not, but where his order's odd length puts
+  // two of them in one turn: that turn is the one to have Block for, and his page says when it comes. His hand on the brake
+  // asks for the lever, his hat for a big turn kept a turn.
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 410, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 400, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 460, data: { at: "alongside", role: "devil", twice: true, then: { foe: "devil_aboard", hp: 440, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(33)], 3),
-      move("Hand on the Brake", "reach", [drag(1), hit(25)], 3),
-      move("Reach", "reach", [word("pull"), hit(28)], 3),
-      move("Sixty Miles an Hour", "reach", [hit(19, 2)], 3),
+      move("Ride", "reach", [hit(30)], 3),
+      move("Hand on the Brake", null, [drag(1)], 3),
+      move("Reach", "reach", [word("pull"), hit(24)], 3),
+      move("Sixty Miles an Hour", "reach", [hit(13, 2)], 3),
+      move("Tip His Hat", null, [block(20)], 3),
     ],
   },
   // On the train, walking up it: every carriage between him and the cab is a move more before he has the brake, which is
-  // the fight. Its health is the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
+  // the fight. He climbs onto the back one as he comes (foes.ts `roomEmpties`). Its health is the first half's to say
+  // (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 400, data: { at: "aboard", twice: true },
-    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(27)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(17, 2)], 4)],
+    name: "The Devil, Aboard", role: "boss", hp: 440, data: { at: "aboard", twice: true },
+    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(24)], 4), move("Take a Seat", null, [block(20)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(14, 2)], 4)],
   },
 } as const satisfies FoeRows;
