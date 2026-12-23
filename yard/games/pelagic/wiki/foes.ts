@@ -237,7 +237,7 @@ function ownMore(own: OwnRule, first: Turn, tails: boolean): string[] {
   if (own.word === "races") return ["They go for the food as you end your turn, before any of yours eats or strikes. What sinks after that lies there for your next turn, and theirs. A meal does not tap them, so they may block that same turn, as big as it made them."];
   if (own.word === "crowds") return ["They are counted once, as its turn begins: one that sank on a strike or left is not there, and one that sinks on guard was. A strike is that much stronger on a guard too."];
   if (own.word === "lights") return ["A Lightfish strikes every turn, so your guards can bite it, and it blocks only on the turn it comes. One that is Dazzled does not shine. Tricks, Vents and Sting find the hunter as ever, and a kin that blocks is struck as ever."];
-  if (own.word === "barrels") return ["Its first strike each turn that takes health off you does it, at once: if your smallest was to guard a later strike, nobody guards that. The Pram is a 3/3 whatever it was, and leaves its food. What reaches you of a kin's strike makes no Pram."];
+  if (own.word === "barrels") return ["Its first strike each turn that takes health off you does it, at once: if your smallest was to guard a later strike, nobody guards that. The Pram is a 3/3 whatever it was, and leaves its food. While two of them stand it takes nobody. What reaches you of a kin's strike makes no Pram."];
   if (own.word === "buried") return ["Tricks, Vents and Sting find it as ever."];
   return [];
 }

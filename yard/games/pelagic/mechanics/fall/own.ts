@@ -348,9 +348,9 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     },
   },
   barrels: {
-    // At once, and once a turn: one that was to guard a later strike of the same turn guards nothing.
+    // At once, and once a turn: one that was to guard a later strike of the same turn guards nothing. With so many of them out it takes nobody.
     reached: ({ es, s, e, own }) => {
-      const f = s.flags[REACHED] === 1 ? null : smallest(es, s);
+      const f = s.flags[REACHED] === 1 || standing(es, own.kin) >= own.most ? null : smallest(es, s);
       s.flags[REACHED] = 1;
       if (f === null) return;
       const was = lastOf(es, s, f);

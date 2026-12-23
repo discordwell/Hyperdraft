@@ -149,20 +149,20 @@ describe("the Hooded Seal", () => {
     const w = asleep();
     const [striker, guard] = w.s.followers.map((f) => f.id) as [number, number];
     expect([own(w).now, comes(w)]).toEqual(["It is asleep.", []]);
-    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([15, 7]);
+    expect(comes(w, [{ follower: striker, kind: "s" }])).toEqual([16, 9]);
     // One may be set before a strike that only the other's order brings, whichever is said first, and it stands there.
     expect(fallEndTurn.problem(w.es, `${guard}:g>h`)).toBeNull();
     const heard = saidAs(w, () => w.end([["grouper", "s"], ["rockfish", "g>h"]]));
-    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 7, "It is awake.", [9, 7, 4]]);
+    expect([heard.includes("The hunter wakes."), w.hurt, own(w).now, comes(w)]).toEqual([true, 9, "It is awake.", [10, 8, 5]]);
   });
 
   it("wakes by itself on turn 5, and never strikes on turn 1", () => {
     const w = asleep();
     while (w.es.enc.turn < 5) alone(w.end());
-    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [15, 7]]);
+    expect([w.es.enc.turn, w.hurt, own(w).now, comes(w)]).toEqual([5, 0, "It is awake.", [16, 9]]);
     const first = alone(new Water({ hunt: "a2-seal", first: "set", floor: ["grouper^1"] }));
     first.end([["grouper", "s"]]);
-    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [15, 7]]);
+    expect([first.hurt, first.dealt > 0, comes(first)]).toEqual([0, true, [16, 9]]);
   });
 
   // Regression (a blind player, 2026-12-22): the Cracked Stone's 1 for each source laid woke it on turn 1, and its plate
@@ -331,6 +331,16 @@ describe("the Pram Bug", () => {
     const [krill, a, b] = w.s.followers.map((f) => f.id);
     w.take({ t: "endTurn", payload: `${krill}:g>h,${a}:g>h,${b}:g>h2` });
     expect([w.kin, w.floor.length]).toEqual([["kin-barrel-2 3/3"], 2]);
+  });
+
+  it("takes nobody while two of its Prams stand", () => {
+    const w = new Water({ hunt: "a2-phronima", floor: ["krill", "krill", "krill", "krill"] });
+    const left = [1, 2, 3].map(() => {
+      const crosses = endAhead(w.es, "")!.crosses.length;
+      w.end();
+      return [crosses, w.kin.length, w.floor.length];
+    });
+    expect(left).toEqual([[1, 1, 3], [1, 2, 2], [0, 2, 2]]);
   });
 });
 

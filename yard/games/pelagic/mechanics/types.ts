@@ -340,7 +340,7 @@ export type FallFoe = {
  * - `tires`: its strikes are weaker each turn, as its turns are written.
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
  * - `barrels`: the first strike of its own each turn that takes health off her sinks her smallest, which stands with it as a
- *   kin, `kin`, while there is room.
+ *   kin, `kin`, while it has fewer than `most` of them.
  * - `crowds`: each of its strikes is 1 stronger for each follower of hers that stands there as the hunt's turn begins.
  * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
@@ -395,7 +395,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "lights"; readonly from: number }
   | { readonly word: "tires" }
   | { readonly word: "holds"; readonly at: number }
-  | { readonly word: "barrels"; readonly kin: string }
+  | { readonly word: "barrels"; readonly kin: string; readonly most: number }
   | { readonly word: "races" }
   | { readonly word: "bites" }
   | { readonly word: "sword" }

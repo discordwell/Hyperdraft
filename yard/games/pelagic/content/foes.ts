@@ -269,7 +269,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     frenzy: [[swallow, light(8), heavy(9), light(2)]] },
   // No strike let through: each that reaches her costs her the smallest she has, and that one stands opposite.
   "a2-phronima": { name: "Pram Bug", health: 86,
-    own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "If a strike of its reaches you, your smallest becomes its Pram." },
+    own: { word: "barrels", kin: kinKey("kin-barrel", 2), most: 2, says: "If a strike of its reaches you, your smallest becomes its Pram." },
     turns: [[grow(1)], [light(7), light(5)], [light(9), light(7)], [light(8), light(7), light(4)], [light(10), light(8)], [light(8), light(7), light(5)]],
     frenzy: [[light(9), heavy(8), light(3)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is

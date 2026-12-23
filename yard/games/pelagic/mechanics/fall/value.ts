@@ -819,9 +819,9 @@ function playedOut(es: EncSim, a: Ahead, price: number, lot: Lot, holds = 0): Ou
     }
     fallen.length = 0;
     // Her smallest is its Pram where a strike of its own reached her.
-    if (barrel !== null && reached && mine.length > 0) {
+    if (own?.word === "barrels" && barrel !== null && reached && mine.length > 0 && kin.length < own.most) {
       sinks(mine.reduce((x, y) => (y.power + y.toughness < x.power + x.toughness ? y : x)));
-      if (kin.length < a.floor) kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
+      kin.push({ power: foeOf(es.game, barrel.id)?.power ?? 0, health: barrel.hp, pattern: patternRead(es, barrel.id), taken: 0, tapped: false, shell: 0 });
     }
     if (h.rakes > 0) for (const b of [...mine]) if (b.toughness <= h.rakes) sinks(b);
     growth += h.grows;
