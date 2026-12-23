@@ -14,6 +14,7 @@ import type { DesignBox } from "../../../packages/shell/src/game.ts";
 import { painted } from "./art.ts";
 import { PartStamp, PartTile } from "./card.tsx";
 import { CHART_CSS, partWide, partsRoom } from "./chart-css.ts";
+import type { Cost } from "../fight/cost.ts";
 import { useCost, useReckoning } from "./cost.ts";
 import { Craft } from "./craft.tsx";
 import { groupName, nameOf } from "./engine.ts";
@@ -335,6 +336,12 @@ const passed = (stop: SeenStop): string => {
   return stop.kind === "hard" ? `${STOPS.hard.name.toLowerCase()}, ${who}` : who.charAt(0).toLowerCase() + who.slice(1);
 };
 
+/** What the fight there will about cost her; its line is kept free until that is known. */
+function Costs({ of }: { readonly of: Cost | "soon" }) {
+  const [says, warns] = of === "soon" ? ["\u00a0", ""] : CHART.costs(of);
+  return <p>{says}{says !== "" && warns !== "" && " "}{warns !== "" && <span className="hf-bad">{warns}</span>}</p>;
+}
+
 /** What stands at the stop that is pointed at, and what going there costs. */
 function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: DesignBox; readonly stop: SeenStop | null; readonly obs: Observation; readonly phone: boolean; readonly touch: boolean; readonly left: boolean; readonly send: Props["send"] }) {
   const begins = obs.begins.map((b) => beginWords[b]).filter((x) => x !== undefined);
@@ -383,7 +390,7 @@ function Told({ box, stop, obs, phone, touch, left, send }: { readonly box: Desi
         {halt !== undefined && <p className="hf-bad">{CHART.first(passed(halt))}</p>}
         {/* What the drift gives and how hard a prison ship hits is said however far off they lie: a way is planned before it is gone. */}
         {stop.kind === "quiet" && <p className="hf-good">{CHART.heals(healBy(book, obs.rules), obs.bloodMax - stop.after.blood)}</p>}
-        {cost !== null ? <p className={cost === "dies" ? "hf-bad" : undefined}>{cost === "soon" ? "\u00a0" : CHART.costs(cost)}</p> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
+        {cost !== null ? <Costs of={cost} /> : stop.kind === "hard" && !phone ? <p>{CHART.hits}</p> : halt === undefined && stop.group === null && <p>{stopLine(stop.kind, obs.act)}</p>}
         {starts.length > 0 && <p>{starts.map((b) => <em key={b}>{b}. </em>)}</p>}
         {touch && stop.open && <Go k={`go:${stop.id}`}>{CHART.go}</Go>}
       </section>
