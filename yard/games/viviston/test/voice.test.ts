@@ -61,8 +61,8 @@ test("a container is put away with another sound than a wreck, once, as it stand
   expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" })).toEqual([]);
   expect(names({ t: "stow", id: "c1", rib: 2, arm: "a1" }, { t: "stowed", id: "c1", rib: 2, arm: "a1" })).toEqual(["box"]);
   expect(names({ t: "stow", id: "k4", rib: 2, arm: "a1" }, { t: "stowed", id: "k4", rib: 2, arm: "a1" })).toEqual(["wreck"]);
-  // What is hers after a fight comes in by itself.
-  expect(names({ t: "stow", id: "k4" })).toEqual(["wreck"]);
+  // What a rule puts there is there at once; what her hands hold as the fight is won stays in them.
+  expect([names({ t: "stow", id: "k4", rib: 2 }), names({ t: "stow", id: "k4" })]).toEqual([["wreck"], []]);
 });
 test("a missile taken out of its flight is the one's who sent it, and is taken once", () => {
   const v = voice(), there = [foe("f1", "picket"), foe("f3", "turretA")];

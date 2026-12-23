@@ -367,7 +367,7 @@ const COURT = {
 // ---------------------------------------------------------------------------
 
 /** So long after it is said, the wake of one that arrives strikes her: it has its place then. s */
-export const ARRIVES = 0.6;
+export const ARRIVES = 0.5;
 export const THEM = {
   /** Something fast on a shield: one short crack, that stops dead. */
   stops: {
