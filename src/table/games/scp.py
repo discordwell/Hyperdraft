@@ -71,8 +71,8 @@ def unseen(s: Any) -> dict[str, Any]:
 
 def lies(s: Any, heat: int, known: int = -1) -> list[dict[str, Any]]:
     """What a laid card takes from the thieves at this heat if it is a lie, the worst first: ``known`` alone, or else every
-    trap among what is ``left`` and, as one without a name, all the other cards that are no monsters. An open door they
-    have not seen is among those by its number only: a name less would tell what stands there."""
+    trap among what is ``left`` and, as one without a name, all the other cards that are no monsters: by their names one
+    could tell which are missing, and so what stands open and unseen before a cell."""
     def takes(c: int, n: int, **card: Any) -> dict[str, Any]:
         cards = s.lie_takes(c, heat)
         saved = s.bought_off(cards)
