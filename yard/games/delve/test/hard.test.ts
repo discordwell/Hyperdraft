@@ -14,7 +14,7 @@ import { game } from "../content/index.ts";
 import { RISE } from "../content/statuses.ts";
 import { FOES, shutBlocks } from "../mechanics/course/foes/index.ts";
 import { SPEAR } from "../mechanics/course/foes/watch.ts";
-import { SHOCK } from "../mechanics/course/foes/eel.ts";
+import { SHOCK, SHOCK_HARDER } from "../mechanics/course/foes/eel.ts";
 import { LIT, LIT_MOST } from "../mechanics/course/foes/hungry.ts";
 import { RING } from "../mechanics/course/foes/shell.ts";
 import type { KindKey } from "../mechanics/course/kinds.ts";
@@ -50,8 +50,8 @@ const COUNTED: Readonly<Record<string, Readonly<Record<string, (n: number, rise:
   bear: { Swipe: (n, rise) => 4 * (n + rise) },
   // Two harder for each ore it has dug, one a turn over the six turns.
   noonman: { Strike: (n, rise) => n + rise + 12, "Two Blows": (n, rise) => 2 * (n + rise + 12) },
-  // One hit, for each block of the caves' five.
-  eel: { Shock: (n, rise) => 5 * n + rise },
+  // One hit, for each block of the caves' five, on Hard at a harder fight's number.
+  eel: { Shock: (n, rise, on) => 5 * (on === "hard" ? SHOCK_HARDER : n) + rise },
   // One more blow for each card over or under his number, three at most.
   foreman: { Drive: (n, rise) => 3 * (n + rise), Sweep: (n, rise) => 3 * (n + rise), Bellow: (n, rise) => 3 * (n + rise) },
   // One for each light in the sack, up to his most.
