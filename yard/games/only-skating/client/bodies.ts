@@ -112,7 +112,8 @@ export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   crater_attendant: { ...attendant, dust: { color: 0xaba59a, much: 0.3 } },
   deep_attendant: { ...attendant, coat: 0x828b9b },
   mummer: { body: "mummer", tall: 1, reach: { left: 0.44, right: 0.4 } },
-  oathless: { body: "oathless", tall: 1, reach: { left: 0.45, right: 0.42 } },
+  // His sword on his shoulder, and trailing behind him.
+  oathless: { body: "oathless", tall: 1, reach: { left: 0.45, right: 0.52 } },
 };
 
 /** The row of whoever is drawn under a key (`enemy/brute`, `player~spin`), or null. */
