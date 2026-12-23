@@ -30,7 +30,7 @@ export const CARD_GAMES: readonly CardGame[] = [
     news: { said: 'A scry shows both cards at once', at: '2026-12-22T23:13:00Z' } },
   { id: 'yugioh', name: 'Yu-Gi-Oh!', line: 'You’re a duelist, and they’ve laid a card face down. Attack anyway, or say what it is and break it.', old: true,
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
-    news: { said: 'Messenger of Peace may be let go', at: '2026-12-22T23:30:00Z' } },
+    news: { said: 'Five decks, closer to even', at: '2026-12-23T03:40:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
     news: { said: 'Hard takes the win it holds.', at: '2026-12-22T14:55:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',

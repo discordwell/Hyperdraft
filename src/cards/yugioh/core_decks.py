@@ -124,12 +124,12 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
     DuelDeck("burn", "Burn", "Few of them may attack, and everything they own costs them life points.",
              "Lava Golem", _cards("""
         3 Stealth Bird
-        1 Des Koala
+        2 Des Koala
         1 Marshmallon
         3 Giant Germ
         2 Lava Golem
         3 Solar Flare Dragon
-        2 Cannon Soldier
+        3 Cannon Soldier
         1 Spirit Reaper
         2 Chain Strike
         1 Pot of Greed
@@ -140,11 +140,11 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Mystical Space Typhoon
         1 Secret Barrel
         1 Nightmare Wheel
-        2 Compulsory Evacuation Device
+        1 Compulsory Evacuation Device
         1 Ojama Trio
         1 Gravity Bind
         1 Magic Cylinder
-        2 Dimension Wall
+        1 Dimension Wall
         1 Ceasefire
         1 Mirror Force
         1 Ring of Destruction
@@ -157,14 +157,14 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         3 The White Stone of Legend
         3 Luster Dragon
         3 Blizzard Dragon
-        2 Spear Dragon
+        3 Spear Dragon
         3 Masked Dragon
         1 Decoy Dragon
         1 Dragon's Mirror
         3 Ancient Rules
         3 Trade-In
         2 Cards of Consonance
-        2 Stamping Destruction
+        1 Stamping Destruction
         1 Pot of Greed
         1 Graceful Charity
         1 Heavy Storm

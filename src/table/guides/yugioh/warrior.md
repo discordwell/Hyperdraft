@@ -1,18 +1,18 @@
 ## The plan
 
-Win the short match. Up to turn 12 you win half of them, from turn 18 on one in three. Attack from your second turn on, and spend your cards on what stands in the way.
+Win the short match. Up to turn 12 you win 56 in a hundred, from turn 18 on 37. Attack from your second turn on, and spend your cards on what stands in the way.
 
 It is clearing the way that wins, not the size of the crowd: Marauding Captain and The A. Forces together won no more than either alone.
 
 ## What to keep
 
-The best cards in a first hand are Snatch Steal, Nobleman of Crossout, Smashing Ground and Bottomless Trap Hole. Reinforcement of the Army fetches the one you need: Elemental HERO Stratos, who brings another along, or Exiled Force against one big monster.
+The best cards in a first hand are Nobleman of Crossout, Smashing Ground, Heavy Storm and Snatch Steal. Reinforcement of the Army fetches the one you need: Elemental HERO Stratos, who brings another along, or Exiled Force against one big monster.
 
 Hold one Warrior back once you have three on the field: a sweeping trap must not take them all.
 
 ## Lines
 
-Elemental HERO Stratos takes Elemental HERO Wildheart from the deck. With Wildheart on the field the second Stratos destroys a spell or trap instead.
+Elemental HERO Stratos takes Elemental HERO Wildheart from the deck. With Wildheart on the field the second Stratos destroys a spell or trap instead. Matches in which both came were won seven in ten.
 
 Wildheart attacks first when they have traps set: nothing they turn up stops him, and after their Torrential Tribute he is the only one standing.
 
@@ -30,12 +30,12 @@ D.D. Warrior Lady banishes the monster she fights whether she wins or loses: sen
 
 ## Against Goat Control
 
-By turn 11 you win three in four, from turn 16 on they do. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it. Amazoness Swords Woman and Bottomless Trap Hole do little here.
+Your hardest match. Even up to turn 12, from turn 16 on they win two in three. Thousand-Eyes Restrict eats your best; then Exiled Force destroys it. The A. Forces and Goblin Attack Force do little here.
 
 ## Against Burn
 
-Your hardest match. Nobleman of Crossout on whatever they set, Heavy Storm for the locks.
+Win it early: up to turn 11 you win seven in ten, from turn 16 on one in four. Nobleman of Crossout on whatever they set, Mystical Space Typhoon and Heavy Storm for the locks.
 
 ## Against Dragons
 
-Bottomless Trap Hole and Smashing Ground for the big one. Call of the Haunted is your weakest card here.
+Nobleman of Crossout on what they set, D.D. Warrior Lady, Bottomless Trap Hole or Smashing Ground for the big one.
