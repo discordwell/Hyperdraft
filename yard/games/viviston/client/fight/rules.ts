@@ -5,6 +5,7 @@ import { ARMS } from "../../content/arms.ts";
 import { CARDS, PARTS } from "../../content/cards.ts";
 import { KINDS } from "../../content/foes.ts";
 import { book, tongue } from "../../content/game.ts";
+import { PEOPLE } from "../../content/people.ts";
 import type { Asked, Door } from "../../fight/door.ts";
 import { Fight as Engine, RULES, can, copy, forecast, guess, keys as legal, step } from "../../fight/engine.ts";
 import type { Arm, Did, State } from "../../fight/types.ts";
@@ -306,6 +307,13 @@ export const rules: Rules = {
     return best;
   },
   next(f) { let it = nexts.get(f); if (it === undefined) nexts.set(f, (it = begins(f))); return it; },
+  // Asked for so by the lead, 2026-12-23: her bet stands where the player decides.
+  bet(f) {
+    if (!state(f).people.some((p) => p.id === "sunny")) return null;
+    const { by, late } = PEOPLE.sunny.fight.n, who = "Sunny";
+    if (f.turn <= by) return { says: `${who} pays if we win by turn ${by}`, lost: false };
+    return f.turn <= late ? { says: `Bet lost. ${who} takes a container if we don't win by turn ${late}`, lost: true } : { says: `Bet lost. ${who} takes a container`, lost: true };
+  },
   dark: RULES.dark,
   dims: (f) => rules.ends(f).events.some((e) => e.t === "dark"),
   over(f) {
