@@ -158,3 +158,6 @@ export const PRESS_LEAD_MS = 300;
 
 /** A skip's first press plays the rest at this many times speed. */
 export const SKIP_RATE = 4;
+
+/** A lesson's stage given to the run's first fight, ms at Normal: whoever stands there runs off, and then nobody is there. */
+export const CLEARS = { offMs: 300, emptyMs: 200 } as const;

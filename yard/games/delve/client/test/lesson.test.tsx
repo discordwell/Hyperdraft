@@ -11,6 +11,8 @@ import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts
 import { ManualClock } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { LESSON_ROWS, LESSON_STEPS } from "../../content/lesson.ts";
 import { kindId } from "../../mechanics/course/kinds.ts";
+import { downIn, type HandDown } from "../fight.tsx";
+import { handSinksAfter } from "../foe-looks.ts";
 import client from "../index.tsx";
 import { boards } from "../lesson.ts";
 import type { Shape } from "../shape.tsx";
@@ -88,6 +90,29 @@ describe("Delve's lesson", () => {
     expect(store.getSnapshot().shell.boards).toEqual({ at: 1, of: 6, wrong: 0 });
     expect(told.length).toBeGreaterThan(3);
     expect(told).not.toContain(false);
+  });
+
+  it("holds the next board's cards up, after the hand went down as the one before was won", async () => {
+    const clock = new ManualClock(), store = fresh(memoryStore(), clock, "normal"), now = () => store.getSnapshot().shell.session;
+    store.openBoards();
+    for (const [card, at] of LESSON_ROWS.lay) expect(store.press(KEY.lay(uidOf(store, kindId(card)), at))).toBeNull();
+    for (let i = 0; i < 200; i++) clock.advance(16);
+    let won: HandDown | null = null;
+    store.replayer.subscribe((d) => {
+      const after = handSinksAfter(d.beats);
+      if (after !== null) won = { after, session: now() };
+    });
+    expect(store.press(KEY.work)).toBeNull();
+    const down: boolean[] = [];
+    for (let i = 0; i < 1000 && store.getSnapshot().shell.boards?.at === 0; i++) {
+      if (won !== null) down.push(downIn(won, now()) !== null);
+      clock.advance(16);
+      await Promise.resolve();
+    }
+    expect(store.getSnapshot().shell.boards?.at).toBe(1);
+    expect(down.length).toBeGreaterThan(3);
+    expect(down).not.toContain(false);
+    expect(downIn(won, now())).toBeNull();
   });
 
   it("opens the same board again after a wrong try, and rings the move after two", () => {
