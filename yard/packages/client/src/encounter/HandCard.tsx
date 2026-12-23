@@ -169,7 +169,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
         // 2026-12-04): a press on the symbol band selected the card and put PLAY under the pointer. Its name stays in
         // sight above them, and why it cannot be played is said over its picture, whichever half was pressed.
         <>
-          {reason !== null && controls === "foot" && <div style={{ ...row, top: ctlTop }}>{reason}</div>}
+          {reason !== null && controls === "foot" && <div style={{ ...row, left: big.x - r.x, width: big.w, top: ctlTop }}>{reason}</div>}
           <div className="row enc-controls" data-card-controls={uid} data-words="prompt" data-controls-at={controls} style={{ ...row, ...(controls === "top" ? { top: ctlTop } : { bottom: RAISED.rise + 3 }) }}>
             {control.kind === "play" && (
               <ActionButton keyboardOnly actionKey={control.key} style={{ flex: 1 }}>

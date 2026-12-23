@@ -38,7 +38,7 @@ export function placeAt(row: readonly (readonly [CardUid, Rect])[], p: Point, up
   return null;
 }
 
-/** How far each card stands aside for the one that is up: its neighbours a little, further where they overlap, and there the next ones half as far. */
+/** How far each card stands aside for the one that is up: its neighbours a little, further where they overlap, and the next ones half as far. */
 export function asideOf(row: readonly (readonly [CardUid, Rect])[], up: CardUid | null): ReadonlyMap<CardUid, number> {
   const out = new Map<CardUid, number>();
   const i = row.findIndex(([uid]) => uid === up);
@@ -50,7 +50,7 @@ export function asideOf(row: readonly (readonly [CardUid, Rect])[], up: CardUid 
     const by = Math.min(RAISED.most, RAISED.aside + overlap);
     out.set(next[0], side * by);
     const further = row[i + 2 * side];
-    if (overlap > 0 && further !== undefined) out.set(further[0], (side * by) / 2);
+    if (further !== undefined) out.set(further[0], (side * by) / 2);
   }
   return out;
 }

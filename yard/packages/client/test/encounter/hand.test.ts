@@ -56,7 +56,7 @@ describe("the hand", () => {
     // The clear strip under a risen card is still its own.
     expect(placeAt(row, { x: 170, y: 500 + 210 + RAISED.rise }, uid(0))).toBe(uid(0));
     // Side by side the neighbours make a little room; overlapped as much as they overlap, and the next ones half of it.
-    expect([...asideOf(row, uid(1))]).toEqual([[uid(0), -14], [uid(2), 14]]);
+    expect([...asideOf(row, uid(1))]).toEqual([[uid(0), -14], [uid(2), 14], [uid(3), 7]]);
     expect([...asideOf(at(140), uid(1))]).toEqual([[uid(0), -24], [uid(2), 24], [uid(3), 12]]);
     expect(asideOf(at(60), uid(1)).get(uid(2))).toBe(RAISED.most);
     expect(placeAt(at(60), { x: 170, y: 600 }, uid(0))).toBe(uid(1));

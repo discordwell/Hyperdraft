@@ -17,18 +17,18 @@ export const ENCOUNTER_CSS = `
 .enc-panel { background: var(--panel); box-shadow: 0 0 0 6px var(--panel); border-radius: var(--radius); }
 /* The card under the pointer grows from its foot and rises, and the ones beside it move aside: quick to come, softer to
    go. --pace is 1 at Normal and 0 with motion off (shared/app/pace.ts). */
-.enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace, 1)) cubic-bezier(0.16, 0.8, 0.3, 1); }
-.enc-hand-card > .enc-lift { transform-origin: 50% 100%; transition: transform calc(140ms * var(--pace, 1)) cubic-bezier(0.2, 0.7, 0.3, 1); }
-.enc-hand-card[data-up="true"] > .enc-lift { transform: translateY(-${RAISED.rise}px) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace, 1)); }
+.enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-hand-card > .enc-lift { transform-origin: 50% 100%; transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1); }
+.enc-hand-card[data-up="true"] > .enc-lift { transform: translateY(-${RAISED.rise}px) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
 /* The strip that is clear under a risen card is still the card's. */
 .enc-hand-card[data-up="true"] > .enc-lift::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: ${RAISED.rise + 4}px; }
 /* Pressed, its frame and its controls come out from behind it. */
 @keyframes enc-frame-out { from { outline-offset: calc(-1 * var(--stroke-heavy)); } }
 @keyframes enc-controls-out { from { clip-path: inset(0 50%); } to { clip-path: inset(0 -6px); } }
-.enc-controls { animation: enc-controls-out calc(90ms * var(--pace, 1)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-controls { animation: enc-controls-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-phone-controls > span > button { flex: 1; }
 .enc-phone-tab .enc-slot-no { left: 2px; top: 2px; }
-.enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-frame-out calc(90ms * var(--pace, 1)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+.enc-hand-card[data-selected="true"] > .enc-lift > .enc-card { outline: var(--stroke-heavy) solid var(--spot); outline-offset: 2px; animation: enc-frame-out calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-hand-card:focus-visible > .enc-lift > .enc-card { outline: 3px solid var(--paper); outline-offset: 3px; }
 /* A slot number is a badge on its card's top-left corner, 6 px above the card (layout/encounter.ts SLOT_NO), and
    lifts with it. Regression (2026-12-03, VERIFY-client-b defects 1 and 2): a row of numbers over the cards took the
