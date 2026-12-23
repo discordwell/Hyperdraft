@@ -292,6 +292,7 @@
   .dp-sun b { font-size: 16px; }
   .dp-hand.t-hand { left: 12px; right: 12px; height: 112px; bottom: 92px; }
   .dp-hand .t-hand-card { bottom: auto; }
+  .dp-face-boat img[data-slim] { translate: -17% -50%; } /* only the left half of a card is seen here: its tower lies in it */
   .t-play[data-watching] .dp-hand { transform: translateY(26px); }
   .dp-hand .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), -46px) scale(1.4); }
   .dp-purse { left: 10px; bottom: 10px; gap: 12px; }
