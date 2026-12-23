@@ -115,6 +115,9 @@ export interface GameModule<B extends Board = Board> {
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
   Picture?: ComponentType<{ you: string; foe: string }>;
+  /** Paints that picture ahead, where the game draws it itself: the shelf stands until it is done, and the box that was pressed opens into the
+   * picture and not into the ground. Whoever pressed waits for it: end it yourself when it takes long. */
+  paints?: () => Promise<unknown>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
   /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
@@ -156,6 +159,9 @@ export interface GameModule<B extends Board = Board> {
   /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
    * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
   reads?: (step: Step<B>) => boolean;
+  /** How long what this step of theirs brought is still at it on the board (a creature is woven, a tower falls), as a part of the pace:
+   * your turn is not called before that. Default: only what it took of yours is looked at, for a moment. */
+  leaves?: (step: Step<B>, before: B) => number;
   /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
   Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
   /** The last page in the game's own stuff, over its own board, which stays lit. It comes when `ends` is over, together with the sound of the end.

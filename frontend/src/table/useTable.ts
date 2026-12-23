@@ -87,7 +87,7 @@ export interface Table<B extends Board = Board> {
 const comes = (page: Omit<Page, 'steps'>): boolean => !page.over && (page.turn === 'foe' || page.guest?.name === null);
 
 /** `game` reads its own beats; null while it is still loading, and until then nothing goes on. */
-export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about' | 'reads' | 'dies'> | null): Table<B> {
+export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, game?: Pick<GameModule, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'> | null): Table<B> {
   const [page, setPage] = useState<Omit<Page<B>, 'steps'> | null>(null);
   const [steps, setSteps] = useState<Step<B>[]>([]);
   const [shown, setShown] = useState(-1);
@@ -168,7 +168,7 @@ export function useTable<B extends Board = Board>(id: string, pace = PACE_MS, ga
   const next = steps[shown + 1] as Step<B> | undefined;
   const others = useCallback((s: Step | undefined) => s?.by === 'foe' || (watch && s?.by === 'you'), [watch]);
   const going = useRef<{ by: Step['by']; parts: number }>({ by: null, parts: 0 }); // how long one side has been told without a break
-  const told = useMemo(() => (!next || !current ? null : tellingOf(steps, next.n, (game ?? {}) as Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies'>, {
+  const told = useMemo(() => (!next || !current ? null : tellingOf(steps, next.n, (game ?? {}) as Pick<GameModule<B>, 'beat' | 'about' | 'reads' | 'dies' | 'leaves'>, {
     others,
     read: (name, text) => wasRead(gameId, name, text),
     waited: next.by === null || next.by === going.current.by ? going.current.parts : 0,

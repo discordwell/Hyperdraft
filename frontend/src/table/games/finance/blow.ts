@@ -42,6 +42,15 @@ export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing &
   return { dealt, weight, ...timing(weight, beatMs) };
 }
 
+/** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
+export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
+
+/** What an order throws has got there after this long at the usual pace. */
+export const FLIES_MS = 350;
+/** How long a Trader that comes is filled with air, by what it costs; and from when on it hangs there and may act, its way down with it. */
+export const fillsMs = (cost: number): number => 430 + 60 * Math.min(7, cost);
+export const comesMs = (cost: number): number => 300 + 0.62 * fillsMs(cost);
+
 /** Whether a side is out by what it has lost. */
 export const endsIt = (board: FinanceBoard, seat: 'you' | 'foe', lost: number): boolean => board[seat].capital - lost <= 0;
 

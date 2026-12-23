@@ -145,7 +145,7 @@ function Framed({ table, game, pace, setPace }: { table: Table; game: GameModule
           {covered && <i className="t-covered" hidden />}
           <Turns />
           <Motion />
-          <Sounds covered={covered} opens={opens} />
+          <Sounds covered={covered} opens={opens} ends={ended !== 'no'} />
           {page.guest?.name && <Said guest={page.guest} watch={page.watch} />}
           {!covered && <YourTurn table={table} game={game} opens={opens} />}
           <Announce />

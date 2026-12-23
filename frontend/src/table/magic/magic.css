@@ -190,8 +190,8 @@
 @keyframes mx-flash { 0% { opacity: 1; scale: .5; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.2; } }
 /* Torn in two (Blows.tsx): the frame's own grey end stays away. */
 .t-moving > .mx-unit[data-gone=dies] { filter: none !important; opacity: 1 !important; scale: 1 !important; }
-.t-moving > .mx-unit[data-torn=on] > :not(.mx-half) { visibility: hidden; }
-.mx-half { position: absolute; inset: 0; filter: drop-shadow(1.5px 0 0 #fff6e2) drop-shadow(-1.5px 0 0 #fff6e2); } .mx-half > * { visibility: visible; }
+:is(.t-moving > .mx-unit[data-torn=on], .mx-unit[data-down]) > :not(.mx-half) { visibility: hidden; } .mx-unit[data-down] { pointer-events: none; }
+.mx-half { position: absolute; inset: 0; transform-origin: 50% 92%; filter: drop-shadow(1.5px 0 0 #fff6e2) drop-shadow(-1.5px 0 0 #fff6e2); } .mx-half > * { visibility: visible; }
 /* A light goes by outside as the turn passes over. */
 .mx-passes { top: 0; bottom: 0; left: 0; width: 60%; opacity: 0; pointer-events: none; z-index: 3; background: linear-gradient(100deg, transparent 10%, #fff3d02e 38%, #fff6dc55 50%, #fff3d02e 62%, transparent 90%); }
 
@@ -222,7 +222,7 @@
 .mx-spill::before { content: '↑'; } .mx-spill[data-to=you]::before { content: '↓'; }
 
 .mx-tie { --tie: min(56px, var(--w, 120px) * .26); position: relative; z-index: 3; display: flex; justify-content: space-around; width: 100%; height: 0; }
-.mx-tie i { position: relative; top: calc(var(--tie) / -2); width: min(12px, var(--tie) / 4); height: var(--tie); border: 3px solid var(--mx-paper); border-radius: 8px; background: var(--t-aim); box-shadow: 0 2px 6px rgb(0 0 0 / .4); }
+.mx-tie i { position: relative; top: calc(var(--tie) / -2); width: min(12px, var(--tie) / 4); height: var(--tie); border: 3px solid var(--mx-paper); border-radius: 8px; background: var(--t-aim); box-shadow: 0 2px 6px rgb(0 0 0 / .4); transition: opacity .15s; } .mx-tie i[data-off] { opacity: 0; }
 
 /* ---- the stack */
 .mx-stack { right: 26px; top: 40cqh; z-index: 12; display: flex; flex-direction: column; align-items: flex-end; width: 176px; transform: translateY(-50%); }

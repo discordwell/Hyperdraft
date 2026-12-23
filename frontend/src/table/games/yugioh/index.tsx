@@ -66,7 +66,7 @@ function about(card: Card, id: string, board: DuelBoard) {
   else if (card.why_not && card.yours) said.push(`${card.why_not}.`);
   const [atk, def] = card.printed ?? [], now = card.atk !== atk || card.def !== def;
   return {
-    glance: card.hidden, // a back never needs to be read
+    glance: card.hidden || card.kind === 'monster', // a back never needs to be read; a monster you know already goes on standing there
     text: said.filter(Boolean).join('\n'),
     line: [lineOf(card), card.hidden || card.kind !== 'monster' ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: [card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
@@ -98,6 +98,12 @@ function tell(step: Step<DuelBoard>, before: DuelBoard): string {
   }
 }
 
+/** A card of theirs that is there to be read. Not one that is only laid face-down, and not one you have had in your own hand. */
+export function reads({ source, board }: Pick<Step<DuelBoard>, 'source' | 'board'>): boolean {
+  const card = source ? board.cards[source] : undefined;
+  return !card || (!card.hidden && !Object.entries(board.cards).some(([id, c]) => id !== source && c.yours && !c.hidden && c.name === card.name));
+}
+
 export default defineGame<DuelBoard>({
   id: 'yugioh',
   name: 'Yu-Gi-Oh!',
@@ -121,7 +127,7 @@ export default defineGame<DuelBoard>({
   wiki: true,
   tell,
   beat,
-  reads: (step) => !step.source || !step.board.cards[step.source]?.hidden,
+  reads,
   modeName,
   pickWord,
   ends: (steps) => {

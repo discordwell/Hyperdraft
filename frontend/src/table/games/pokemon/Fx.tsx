@@ -1,7 +1,8 @@
 /** What happens inside a move, one thing after another: a coin, a blow, a Knock Out, a Prize card taken, the cards the other side shows. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { pic, usePlay } from '../../kit';
-import { ENDS_MS, TURNED_MS } from './arrive';
+import { say } from '../../audio';
+import { COMMON_MS, ENDS_MS, TURNED_MS, growthOf, usedAsItCame } from './arrive';
 import { dust } from './Lands';
 import { layers, painted } from './pictures';
 import { END, HAUNT, acted, draw, stageOf, still, strikeOf, type Spot, type Strike } from './strikes';
@@ -12,11 +13,11 @@ const mid = (r: DOMRect) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 
 
 const LASTS = 1150;
 /** At the contact everything stands still for a moment, a great blow longer than a small one. */
-const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
+export const holds = (n: number) => (n >= 150 ? 80 : n > 50 ? 60 : 40);
 /** How hard a blow is, 0 to 1: what it does to the picture goes by this. */
-const weight = (n: number) => Math.min(1, n / 260);
+export const weight = (n: number) => Math.min(1, n / 260);
 /** When what is Knocked Out meets the ground (`pk-fall`, and `fall` in sound.ts). */
-const FELL_MS = 420;
+export const FELL_MS = 420;
 const READ = 2600; // cards off the top of your deck, none of which you could take: nothing else shows what they were
 const FOUND = 1900; // nothing was found: the same, in a few words
 
@@ -26,7 +27,7 @@ const LAID_OUT: ReadonlySet<PkBeat['kind']> = new Set(['look', 'find', 'recover'
 /** Each is drawn until it has run out, also when the next has begun; but only one lies in the middle at a time. */
 export function Fx() {
   const { table } = usePlay<PokemonBoard>();
-  const { coming, beat, beats, beatMs, shows } = table;
+  const { coming, beat, beats, beatMs, shows, step, lookingBack, pace = COMMON_MS } = table;
   const [on, setOn] = useState<{ key: string; beat: PkBeat; ms: number }[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
   useLayoutEffect(() => {
@@ -42,6 +43,19 @@ export function Fx() {
     }, wins(seen) ? ms + ENDS_MS + 900 : Math.max(seen.kind === 'look' ? READ : seen.kind === 'nothing' ? FOUND : LASTS, ms * END));
     timers.current.add(timer);
   }, [coming, beat, beats.length]);
+  const last = useRef(step);
+  useLayoutEffect(() => { // an Ability that is used by one that has just evolved
+    const was = last.current, use = step && usedAsItCame(step);
+    last.current = step;
+    if (!step || !was || !use || step.n !== was.n + 1 || lookingBack || step.undoes !== null || still()) return;
+    const { comes, glows, stands, home } = growthOf(step.board.cards[use.by ?? '']), k = Math.min(pace / COMMON_MS, step.by === 'you' ? 1 : 9), key = `came ${step.n}`, ms = 0.32 * pace * (strikeOf(use.name, use.type).runs ?? 1);
+    const after = (ms: number, then: () => void) => { const timer = setTimeout(() => { timers.current.delete(timer); then(); }, ms); timers.current.add(timer); };
+    after((comes + glows + stands + home) * k, () => {
+      setOn((all) => [...all, { key, beat: use, ms }]);
+      say(`cast${use.type ?? 'Colorless'}`, { theirs: step.by === 'foe', pan: step.by === 'foe' ? 0.35 : -0.35 });
+      after(ms * END, () => setOn((all) => all.filter((x) => x.key !== key)));
+    });
+  }, [step, lookingBack, pace]);
   const held = shows?.id;
   useLayoutEffect(() => {
     if (held) setOn((was) => (was.some((x) => LAID_OUT.has(x.beat.kind)) ? was.filter((x) => !LAID_OUT.has(x.beat.kind)) : was));

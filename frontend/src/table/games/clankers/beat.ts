@@ -1,5 +1,6 @@
 /** The rules' own log of a move, read as what is seen of it: two robots that hit each other, what goes on into the workshop. */
 import type { Beat, Step, Who } from '../../types';
+import { isShot } from './strike';
 import { isPart, other, type Clankers, type Robot } from './types';
 
 interface Told {
@@ -35,8 +36,8 @@ export interface Blow {
   broken?: string[];
   /** Nobody goes for this hit, a card throws it: out of the robot that wears the card, out of the workshop whose program it is, or a machine does. */
   thrown?: string;
-  /** One of several blows in a row on the same workshop: the how manieth, and of how many. */
-  volley?: { nth: number; of: number };
+  /** One of several blows in a row on the same workshop: the how manieth, of how many, and who strikes after it. */
+  volley?: { nth: number; of: number; next: string[] };
   /** Overtime: the press over the workshops does it. */
   press?: boolean;
 }
@@ -64,6 +65,11 @@ function volleyed({ winds, hits, gives, arrives }: Clock, { nth, of }: NonNullab
   const more = Math.min(130, ms * 0.13), holds = Math.min(90, ms * 0.1);
   return { winds: winds + more, hits: hits + more, gives: gives + more + holds, arrives: arrives + more + holds, ends: Math.max(ms, 700) };
 }
+/** Over the line and up to the other workshop is far for one that goes by hand, and one that shoots out of a crowd steps out of it first: they are given the time to be seen. */
+const farther = (c: Clock, shoots: boolean): Clock => {
+  const more = c.ends * 0.14;
+  return { ...c, winds: c.winds + (shoots ? more : 0), hits: c.hits + more, gives: c.gives + more, arrives: c.arrives + more };
+};
 /** How long each of `of` blows in a row takes, in ms at the usual pace: faster and faster, and then the last. */
 export const volleyOf = (nth: number, of: number): number => (nth === of - 1 ? 1000 : Math.max(215, 600 * 0.77 ** nth));
 /** What the frame makes of one that says it lasts 1, the `nth` of its kind in a row, on somebody's workshop (`pace.ts`). */
@@ -74,9 +80,32 @@ export const isBlow = (b: Beat | null, board: Clankers): b is Beat & Blow => !!b
   && (sideOf(board, b.source) !== null || b.source === board.you.core || b.source === board.foe.core);
 /** The clock of any beat. `board`: as it was before it. What nobody strikes for, and nobody throws, is there at once. */
 export function timesOf(b: Beat & Blow, board: Clankers, ms: number): Clock {
-  const clock = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms);
+  const plain = b.volley ? volleyed(clockOf(ms), b.volley, ms) : clockOf(ms), shoots = !!b.source && isShot(styleOf(board, b.source));
+  const clock = b.kind === 'blow' && b.source && sideOf(board, b.source) && (b.volley ? ownClock(b.volley) : !shoots) ? farther(plain, shoots) : plain;
   if (b.kind === 'repair') return { ...clock, winds: 0, hits: 0, gives: 0, arrives: 0 };
   return b.thrown || b.press || isBlow(b, board) ? clock : { ...clock, winds: 0, hits: 0, gives: clock.gives - clock.hits, arrives: clock.arrives - clock.hits };
+}
+
+/** The first of a row sets out as its blow begins, and so does the last, which is waited for; the others are on their way before. */
+const ownClock = ({ nth, of }: Pick<NonNullable<Blow['volley']>, 'nth' | 'of'>): boolean => nth === 0 || nth === of - 1;
+/** How long one of a row is seen to come before it strikes, in ms at the usual pace. */
+const COMES = 470;
+/** What the frame makes of `volleyOf`, for the blows of a row beside each other: one that says less than 1 strikes where the eye is already, and gets .82 of it. */
+const told = (nth: number, of: number): number => volleyOf(nth, of) * (nth > 0 && volleyOf(nth, of) <= PACED(nth) ? 0.82 : 1);
+/** One of a row that sets out while others still strike: when, in ms from the beginning of the beat on the screen, and how long before its own beat begins. */
+export interface SetsOut { wait: number; lead: number; /** How long its own beat will have. */ takes: number }
+/** Who of a row is on its way, or sets out, during this beat, which has `ms`. `quick`: 1 at the usual pace, less on a faster one. */
+export function setsOut({ volley }: Blow, ms: number, quick = 1): Map<string, SetsOut> {
+  const out = new Map<string, SetsOut>();
+  if (!volley) return out;
+  const { nth, of, next } = volley, real = ms / told(nth, of);
+  let begins = ms;
+  next.forEach((id, i) => {
+    const its = nth + 1 + i, takes = told(its, of) * real, wait = Math.max(0, begins - Math.max(0, COMES * quick - clockOf(takes).hits));
+    if (wait < ms && !ownClock({ nth: its, of })) out.set(id, { wait, lead: begins - wait, takes });
+    begins += takes;
+  });
+  return out;
 }
 
 const name = (board: Clankers, id: string | undefined): string => {
@@ -150,7 +179,7 @@ export function beat(raw: Record<string, unknown>, board: Clankers, step: Step<C
       const row = by && nth >= 0 ? (step.beats as unknown as Told[]).filter((x) => x.what === 'workshop' && x.side === e.side && !!x.by && !x.goes_on && !!sideOf(step.board, x.by)) : [];
       const at = row.indexOf(e), had = row.slice(0, Math.max(0, at)).reduce((n, x) => n + x.amount!, board[e.side].workshop);
       const falls_ = row.findIndex((_, i) => row.slice(0, i + 1).reduce((n, x) => n + x.amount!, 0) >= had); // the one that brings it down is the last
-      const volley = row.length > 2 && at >= 0 ? { nth: at, of: falls_ < 0 ? row.length : falls_ + 1 } : undefined;
+      const of = falls_ < 0 ? row.length : falls_ + 1, volley = row.length > 2 && at >= 0 ? { nth: at, of, next: row.slice(at + 1, of).map((x) => x.by!) } : undefined;
       let run = 0; // so many of these came right before it
       while (volley && (step.beats[nth - run - 1] as unknown as Told | undefined)?.what === 'workshop') run++;
       return {
