@@ -163,6 +163,9 @@ const giant = (card: unknown, own: boolean) => { const way = comingOf(card); ret
 /** A blow of theirs, by whom it falls on: the frame knows your mobs by their cards, but you only by this word, and gives what
  * falls on you its time. Without it the last blows of a long turn met you with no wind-up (`pace.ts`). */
 const onYou = (by: Who) => (by === 'foe' ? { on: 'you' } : {});
+/** Another of what they have just built (a Torch beside a Torch) goes on with it: one row of them, and not one deed after the other. */
+export const goesOn = (step: Step<McBoard>, last: Step<McBoard>): boolean | undefined => (
+  [step, last].every((s) => s.kind === 'craft' && s.by === 'foe') && step.source === last.source) || undefined;
 /** What needs no telling when it is your own. */
 const QUIET = /^(come|step|torch|gain|wear)$/;
 
@@ -190,6 +193,8 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
   if (told) return null;
   /** What the same blow does all around. */
   const round = { blast: !!gone, beside: Object.fromEntries(beside.map((l) => [l.id!, l.n ?? 1])) };
+  /** Who throws the torch that is lit now: the mob that brought it, or the player. */
+  const throws = (who: Who) => (board.lanes.some((l) => l[who].mobs.includes(step.source ?? '')) ? step.source! : figure(who));
   const off = { ...Object.fromEntries(beside.map((l) => [`${l.id}.health`, l.left])), ...(gone && without(board, gone)) };
   const tnt = step.kind === 'play' && [board, step.board].some((b) => b.cards[step.source ?? '']?.name === 'TNT Blast') ? id : undefined;
   const lasts = goesOn ? GOES_ON : own && /^(strike|hit)$/.test(step.kind) ? DONE : undefined;
@@ -254,12 +259,12 @@ function beatOf(raw: Record<string, unknown>, board: McBoard, step: Step<McBoard
     const card = step.board.cards[id];
     const does = step.beats.slice(step.beats.indexOf(raw as Beat) + 1).some((then) => !QUIET.test(String((then as Raw).is)));
     if (!card || !log.place || (own && !does)) return null;
-    return { kind: 'come', lasts: giant(card, own) ?? (does ? COMES[own ? 0 : 1] : undefined), set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
+    return { kind: 'come', ...(card.name === 'Torch' && { source: throws(side) }), lasts: giant(card, own) ?? (does ? COMES[own ? 0 : 1] : undefined), set: { [`cards.${id}`]: card, ...into(board, id, side, log.place), ...(own && { 'you.hand': board.you.hand.filter((one) => one !== id) }) } };
   }
   if (own) return null; // your own building and mining is there at once
   switch (is) {
     case 'step': return { kind: 'step', set: { ...without(board, id), ...into(board, id, board.cards[id]?.side ?? 'foe', `lane${lane}`) } };
-    case 'torch': return { kind: 'light', good: true, set: { [`lanes.${lane}.torch`]: true, [`lanes.${lane}.lit`]: !board.clock.fog } };
+    case 'torch': return { kind: 'light', source: throws(step.by ?? 'foe'), good: true, set: { [`lanes.${lane}.torch`]: true, [`lanes.${lane}.lit`]: !board.clock.fog } };
     case 'gain': return {
       kind: 'gain', targets: [step.kind === 'work' && step.source ? step.source : figure(side)], words: /mine|work/.test(step.kind) ? undefined : words(log.mats ?? {}), good: true, // what is dug flies out of the ground
       set: { ...(step.kind === 'mine' ? { [`${side}.stands`]: step.board[side].stands } : {}), [`${side}.materials`]: step.board[side].materials },
