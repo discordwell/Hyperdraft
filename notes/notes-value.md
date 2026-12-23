@@ -441,3 +441,10 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 4. Words by the tuning's number (rules, terms, wiki, bible, rules.md). sim:loops again: three pieces stay, two are told.
 5. No switches (from, spare are only on scratch). Rules tests, client tests that hold a hand, one look by mouse at turns 2 to 5.
 LAND draw + first raise as soon as step 2 holds, BEFORE the twenty runs. One board line with old against new by act. If my counts speak against something: say so on the board and take the better way.
+### 20:40 three cards + first raise: built and measured on ~/wt/flow (pelagic/flow), NOT YET LANDED
+- Tools: value-tools/raise.ts (hunt costs, --rule, --spec to write strikes over without a commit), raiseread.py OLD NEW; /tmp/flow/raise.sh, c2.sh (all hunts of Acts 2, 3 on w1), boss.sh NAME SPEC n from "1 2 3 s t u" (bosses here, s t u = starter alone with the keepsakes of the runs).
+- Fresh seeds 92000, 10 fights a hunt, old (two a turn) against new: Act 2 ordinary 12.0 -> 9.9, hard 17.6 -> 17.7; Act 3 ordinary 9.1 -> 8.0, hard 16.1 -> 17.8. Bosses on 93000: Broadbill 15.8, Gloves 15.4, Glim 35.9 (30.8 on 91000), Holdfast 28.2, Carmine 39.1. Starter alone: Act 1 24 of 24 won, Glim 6 of 12 lost, Holdfast 0 of 12, Carmine 12 of 12 lost.
+- Hagfish: "Your strikers and guards come back slimed: half power until they eat." Guards slimed too (own.ts, value.ts): slimed before the last turn in 10 of 10 (6 of 10 old).
+- sim:loops: one chain as before (Mermaid's Purse + White Glove + Splitting Star+), no chain of two.
+- Found on the way: the text game said strikers out of their order (payload.ts nameOf); mended with a test.
+- A made-up hunt of the tests draws two (test/helpers/hunt.ts withHunt), so card rows do not move with the tuning.

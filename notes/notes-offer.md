@@ -60,3 +60,10 @@ inPlace (types.ts) writes orders by follower, but those that eat, those that str
 
 ## 12. The turns (stranger1.md 2), 19:08 to 19:24
 One bead a turn up to the frenzy, full behind us, this turn's white, then the three fins, lit once it is there with what it has grown since (+1, +2, from Act 3 +2, +4). An open eye stands at the turn a sleeper wakes by itself. Dashed beads where its own rule may bring the frenzy sooner. A boss whose turned hunt has no frenzy has no row then.
+
+## 13. Four to six that strike (the lead, 19:27), a card held, two strikes that differ
+- Decided: a crowd is read as a page is. Two ranks, three above and the rest below, from the top left in the order sent; all past the ink's places and before the hunter; every number under its body. Their currents begin where the rank ends, so none runs over a neighbour. Three above is kept while they fit, so who stands already does not move when the next one comes. Where many are held by kin of their own the ranks part elsewhere (2 and 4, 4 and 2) and then all are drawn smaller, down to 0.6.
+- `client/board/stand.ts`: `ranks`, `Stand` (place, size, its kin's place, where the open water begins), `roomIn`. The old "beside" plates of a crowd are gone. Regression test: "stands four to six that strike past the ink's places ...", every size of both forms, up to six kin at them on a desk and three on a phone.
+- Not solved: six that are all held, on a phone. There is no room for twelve numbers in two ranks; the row begins over the ink's last place then.
+- A held play: the others wear the price and the light they will have after it (Nip held: Scraps goes from 0 to 1).
+- MATH writes "11 first + 7" where the Bill Chip makes the first of two the harder; two alike stay "7 x2".
