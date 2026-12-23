@@ -2,7 +2,7 @@
 // step and draws what comes back, and writes no run down itself. The rules are play/run/road.mjs and nothing is worked
 // out here a second time. Needs no page, so a recorded run is played again through it in Node.
 
-import { fight, run } from "../content/index.ts";
+import { fight, run } from "../content/run.ts";
 import type { Run } from "../play/run/road.mjs";
 import { VERSION } from "../play/run/road.mjs";
 import type { RunMark } from "../../../packages/protocol/src/runlog/marks.ts";
@@ -81,7 +81,8 @@ export const engine: Engine<Shape> = {
     if (state.place === "fight" && s.place !== "fight") log.push({ e: "begun", id: state.fighting ?? "" });
     if (state.end !== null) log.push({ e: "end", won: state.end === "won" });
     // The page's own rule for Undo (table.js `press`): an order can be taken back until the turn ends or a card is drawn.
-    log.push({ e: "now", back: s.place === "fight" && state.place === "fight" && key !== "end" && !events.some((e) => e.t === "draw") });
+    // What a captain has ordered comes as a key too, `his:...`, and is not the player's to take back.
+    log.push({ e: "now", back: s.place === "fight" && state.place === "fight" && !/^(end|his)\b/.test(key) && !events.some((e) => e.t === "draw") });
     return { ok: true, state, action: { key, kind: key.split(":")[0]! }, log };
   },
   present: () => null,
