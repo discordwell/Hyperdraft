@@ -24,6 +24,7 @@ import { figureAt } from "../stage/figure-box.ts";
 import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { Settling } from "../ui/settle.ts";
 import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
+import { pageHeld } from "./held.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
 import { standsAt } from "./stands.ts";
@@ -609,7 +610,7 @@ export class Store<G extends GameShape> {
 
   /** Whether a press is a skip now: a replay the player did not start is playing (§6.10). */
   interceptsInput(): boolean {
-    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel";
+    return this.replayer.busy() && this.replayer.kind() === "other" && this.wait?.for !== "panel" && !pageHeld();
   }
 
   private isInert(): boolean {

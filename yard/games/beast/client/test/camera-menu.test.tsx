@@ -11,7 +11,7 @@ import type { GameShape, Rect, Settings } from "../../../../packages/shell/src/g
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { memoryStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
-import { BARS, barsAt, barsOf, closeAt, formOf } from "../camera-menu.tsx";
+import { BARS, barsAt, barsOf, closeAt, formOf, headAt } from "../camera-menu.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 
@@ -75,5 +75,12 @@ describe("the settings as his camera's menu", () => {
     expect(closeAt({ x: 200, y: 400, w: 150, h: 42 }, form, size, false)).toEqual(corner);
     const phone = boxOf(844, 390, "phone").size, small = closeAt({ x: 800, y: 4, w: 36, h: 36 }, formOf(phone, true, 7, 4), phone, true);
     expect(small).toEqual({ x: 796, y: 0, w: 44, h: 44 });
+    // In the middle of the bar, where a viewfinder has it: the menu's name goes beside it.
+    for (const [w, h] of [[844, 390], [667, 375], [740, 360], [932, 430]] as const) {
+      const { size: s } = boxOf(w, h, "phone"), f = formOf(s, true, 7, 4), key: Rect = { x: s.w - 220, y: 0, w: 44, h: 48 };
+      expect(closeAt(key, f, s, true)).toEqual(key);
+      const name = headAt(f, key);
+      expect([meet(name, key), inside(name, s.w, s.h)]).toEqual([false, true]);
+    }
   });
 });

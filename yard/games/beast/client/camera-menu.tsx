@@ -82,8 +82,11 @@ export function closeAt(button: Rect | null, form: Form, size: Size, phone: bool
   if (button === null) return corner;
   const w = Math.max(button.w, phone ? 44 : 0), h = Math.max(button.h, phone ? 44 : 0);
   const on: Rect = { x: Math.max(0, Math.min(size.w - w, button.x + (button.w - w) / 2)), y: Math.max(0, Math.min(size.h - h, button.y + (button.h - h) / 2)), w, h };
-  return [form.head, ...form.rows, ...form.ways].some((r) => meet(r, on)) ? corner : on;
+  return [...form.rows, ...form.ways].some((r) => meet(r, on)) ? corner : on;
 }
+
+/** Where the menu's name stands: beside the close, where that button stands on it. */
+export const headAt = (form: Form, close: Rect): Rect => (meet(form.head, close) ? { ...form.head, x: close.x + close.w + 6 } : form.head);
 
 const place = (r: Rect): CSSProperties => ({ left: r.x, top: r.y, width: r.w, height: r.h });
 
@@ -244,7 +247,7 @@ function Angles({ size, phone, not }: { readonly size: Size; readonly phone: boo
 }
 
 /** The control of a line the keys stand on: the value that is on, the volume, or the way out itself. */
-const controlOf = (line: HTMLElement): HTMLElement => line.querySelector<HTMLElement>("[role=radio][aria-checked=true], input, [role=radio]") ?? line;
+const controlOf = (line: HTMLElement): HTMLElement => line.querySelector<HTMLElement>("[role=radio][aria-checked=true], input") ?? line;
 
 function Way({ way, at, phone, line }: { readonly way: SettingWay; readonly at: Rect; readonly phone: boolean; readonly line: object }) {
   return (
@@ -259,7 +262,7 @@ function Way({ way, at, phone, line }: { readonly way: SettingWay; readonly at: 
 }
 
 export function CameraMenu({ box }: ViewProps<Shape>) {
-  const store = useStore(), { rows, ways } = useSettings(), { settings } = useSnap().shell, { size } = box;
+  const store = useStore(), { rows, ways } = useSettings(), { settings, busy } = useSnap().shell, { size } = box;
   const phone = box.form === "phone", form = formOf(size, phone, rows.length, ways.length);
   const level = store.clock.frozen() ? "off" : levelOf(settings.motion);
   const root = useRef<HTMLDivElement>(null), [lit, setLit] = useState<string>(rows[0]!.id);
@@ -269,7 +272,8 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
   const close = () => store.openDrawer(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
-    root.current?.focus();
+    // The keys stand on the line that is lit from the first, so one of them goes on from it and a reader says it.
+    controlOf(root.current!.querySelector<HTMLElement>("[data-line]")!).focus({ preventScroll: true });
     return () => focusQuietly(opener);
   }, []);
   // Where the button that opens it stands on this page, in the page's own measure.
@@ -277,8 +281,8 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
     const menu = root.current!.getBoundingClientRect(), b = document.querySelector('[data-control="settings"]')?.getBoundingClientRect(), k = menu.width / size.w;
     setButton(b === undefined || b.width === 0 || !(k > 0) ? null : { x: (b.left - menu.left) / k, y: (b.top - menu.top) / k, w: b.width / k, h: b.height / k });
   }, [size.w, size.h, box.scale]);
-  // The picture stands still, and moves as much as is set while that line is lit.
-  const moves = lit === "motion";
+  // The picture stands still, and moves as much as is set while that line is lit; a blow on its way waits even then.
+  const moves = lit === "motion" && !busy;
   useEffect(() => (moves ? undefined : holdPage(store.clock, root.current!)), [moves, store]);
 
   const row = rows.find((r) => r.id === lit), way = ways.find((w) => w.id === lit);
@@ -297,8 +301,7 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
     if (line === undefined || (down === 0 && right === 0)) return;
     e.preventDefault();
     e.stopPropagation();
-    // The first key after the page has opened stands on the line that is lit: the keys are at none yet.
-    if (down !== 0) return controlOf(lines[line.contains(document.activeElement) ? (i + down + lines.length) % lines.length : i]!).focus();
+    if (down !== 0) return controlOf(lines[(i + down + lines.length) % lines.length]!).focus();
     controlOf(line).focus();
     if (row?.slides !== undefined) {
       const now = barsOf(row.slides.at), to = Math.max(0, Math.min(BARS, now + right));
@@ -333,7 +336,7 @@ export function CameraMenu({ box }: ViewProps<Shape>) {
       <style>{CSS}</style>
       <i className="cam-dim" aria-hidden="true" />
       <Angles size={size} phone={phone} not={shuts} />
-      <h2 style={place(form.head)}>
+      <h2 style={place(headAt(form, shuts))}>
         <span aria-hidden="true" />
         Settings
       </h2>

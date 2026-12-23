@@ -2,7 +2,9 @@
 
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { holdPage, lived } from "../src/app/held.ts";
+import { routeKey } from "../src/app/keys.ts";
 import { BrowserClock, ManualClock } from "../src/stage/clock.ts";
+import { testStore } from "./helpers.ts";
 
 const menu = {} as Element;
 const moves = () => {
@@ -44,4 +46,16 @@ it("leaves a page alone whose clock a test holds", () => {
   const dust = moves();
   holdPage(new ManualClock(), menu, () => [dust] as unknown as Animation[])();
   expect(dust.playState).toBe("running");
+});
+
+it("gives a press and Space to the menu while a foe's replay stands under it, and the replay plays on after", () => {
+  const { store } = testStore({ speed: "normal" }), space = { key: " ", repeat: false, metaKey: false, altKey: false, ctrlKey: false, shiftKey: false, target: null, preventDefault: vi.fn() };
+  store.newRun("regular", { seed: 1, mode: "fixture" });
+  store.press("end");
+  expect(store.interceptsInput()).toBe(true);
+  const go = holdPage(new BrowserClock(), menu, () => []);
+  expect([store.interceptsInput(), routeKey(store, space), store.getSnapshot().shell.busy]).toEqual([false, false, true]);
+  expect(space.preventDefault).not.toHaveBeenCalled();
+  go();
+  expect([store.interceptsInput(), routeKey(store, space)]).toEqual([true, true]);
 });

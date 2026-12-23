@@ -13,6 +13,9 @@ let holds = 0;
 /** The browser's time at `ms` (`performance.now()`, a frame's own) less all the time the page was held. */
 export const lived = (ms: number): number => (since === null ? ms : Math.min(ms, since)) - away;
 
+/** Whether a menu holds the page: a press or Space is the menu's then, and hurries no replay on that stands under it. */
+export const pageHeld = (): boolean => since !== null;
+
 /** What moves by itself in a document: all but what is in `menu`. */
 const movingUnder = (menu: Element): readonly Animation[] =>
   document.getAnimations().filter((a) => a.playState === "running" && !menu.contains((a.effect as KeyframeEffect | null)?.target ?? null));
