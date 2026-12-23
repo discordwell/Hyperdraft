@@ -2132,7 +2132,7 @@ export class Stage {
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     t.globalAlpha = this.legible;
     const was = this.rest?.state.blood ?? after;
-    if (after !== v.blood || was !== after) this.then(t, `→${after}`, was, after, true, x + 46 * z + wide, y + 4 * z, 38 * z, after < v.blood ? OURS : C.good, "left");
+    if (after !== v.blood || was !== after) this.then(t, `→${after}`, was, after, true, x + (this.phone ? 38 : 46) * z + wide, y + 4 * z, (this.phone ? 28 : 38) * z, after < v.blood ? OURS : C.good, "left"); // On a phone her first hand is close by.
     const none = [0, 0] as const, [least, more] = this.busy || v.over !== null ? none : (this.o.rules.next(then)?.bleeds ?? none), [low, high] = this.rest === null ? [least, more] : (this.o.rules.next(v)?.bleeds ?? none);
     // Over the sum stands what makes it, a line each, and over that what is still to come: three numbers that did not add up stood there (asked for so, 2026-12-23).
     // Each line has its own place, whether the one under it is there or not, and her first hand stands clear of all of them (`across`): they changed places with every hand (asked for so, 2026-12-23).
