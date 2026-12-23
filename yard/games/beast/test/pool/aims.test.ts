@@ -16,6 +16,7 @@ import { jitteryOn } from "../../mechanics/cage/ops/marks.ts";
 import { onCameraOf } from "../../mechanics/cage/ops/show.ts";
 import { kitOf, statusNames, turnStartRules } from "../../mechanics/cage/rules.ts";
 import { cageCardWorth } from "../../mechanics/cage/value.ts";
+import { TROPHY_NUMBERS } from "../../content/relics.ts";
 import { POOL_WORDS, key } from "../../mechanics/types.ts";
 import type { TrophyKey } from "../../mechanics/types.ts";
 import { T, terms } from "../../wiki/terms.ts";
@@ -120,7 +121,7 @@ describe("each hit of a card that hits more than once is a card aimed at its thi
     const r = room([BIG, BIG], ["prop_box"]);
     r.s.spooked.push(1);
     // Spooked also takes the card's Loud 1 once more.
-    expect(answered(r)).toBe(3 * 2 + 1);
+    expect(answered(r)).toBe(3 * (TROPHY_NUMBERS.prop_box.base + TROPHY_NUMBERS.prop_box.fright) + 1);
   });
 
   it("On Camera pays Hype for every hit, and a card that hits once still pays once", () => {
