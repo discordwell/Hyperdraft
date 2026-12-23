@@ -178,7 +178,9 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
 - A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
   aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
   takes longer is not made longer. A card aimed at one foe is held before them while the wind-up lasts and strikes with the blow
-  (`strikesAt` in `src/stage/fx/fx.ts`). It lies where it acted for 150 ms, past the blow's own stop, and then goes to its pile.
+  (`strikesAt` in `src/stage/fx/fx.ts`). Where your figures wind up long, `handMoves: { waits: "hand" }` has it wait raised in the
+  hand instead and set off so that it lands with the blow. It lies where it acted for 150 ms, past the blow's own stop, and
+  then goes to its pile.
   Nothing waits for that way, and the player's next action does not cut it short. A card that lies in no pile fades into whom it
   acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
@@ -203,6 +205,8 @@ from the last one. Nothing is asked for.
   an undo, with motion off and at Instant.
 - `data-value-waits` on an element holds the numbers inside it at what they said. Take it off and they count: money that comes in
   coin by coin starts with the first coin. The page is not idle until it is off.
+- `data-value-said` on an element is for numbers the page said before they came true, as what a held card would do: they stand at
+  once, for they are no news.
 - A number your page counts itself is left to it. `GameClient.counts` gives other times, or `false`.
 
 On a plate, what a blow took stands pale on the bar and then runs out, and Block's shield opens its own room beside the health.

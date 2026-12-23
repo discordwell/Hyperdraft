@@ -15,20 +15,25 @@ import { HAND_TALLEST, HAND_WORDS, pictureLeast } from "./table.tsx";
 /** The largest size the shell's face lays words out at (Card.tsx `TEXT_SIZES`); larger ones are that grown (stickers.ts `--words-grow`), and the face, asked for a hair less, fits itself again. */
 const FACE_WORDS = 16;
 
-/** How high a card of that cost stands in a place `h` high. */
-const standsAt = (h: number, cost: CardProps["face"]["cost"]): number => Math.min(HAND_TALLEST, Math.round(h * tallBy(cost)));
+/**
+ * How high a card of that cost stands in a place `h` high. `up`: it is looked at, and grows from its foot, so a dear one is
+ * no taller there than the rest: grown, it would stand behind the landing signs (line.tsx `landRect`).
+ */
+export const standsAt = (h: number, cost: CardProps["face"]["cost"], up = false): number => Math.min(up ? h : HAND_TALLEST, Math.round(h * tallBy(cost)));
 
 /** Where its top is in that place: it stands on the place's foot. */
-export const cardTop = (h: number, cost: CardProps["face"]["cost"]): number => h - standsAt(h, cost);
+export const cardTop = (h: number, cost: CardProps["face"]["cost"], up = false): number => h - standsAt(h, cost, up);
 
 /** Where a stamp on it lies: on the left of its picture, under the cut of its edge, clear of the wheel its cost stands in. */
-export const stampTop = (h: number, cost: CardProps["face"]["cost"]): number => cardTop(h, cost) + Math.round(h * 0.08);
+export const stampTop = (h: number, cost: CardProps["face"]["cost"], up = false): number => cardTop(h, cost, up) + Math.round(h * 0.08);
 
-/** `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
-export function HandFace({ counts, ...given }: CardProps & { readonly counts?: number | undefined }) {
+/** `upright`: it is looked at, and lies straight. `counts`: how much of itself it counts for, where that is less than the whole (scuffed.tsx). */
+export function HandFace({ upright, counts, ...given }: CardProps & { readonly upright?: boolean; readonly counts?: number | undefined }) {
   // The dearer it is the taller, standing on the same line as its neighbours.
-  const h = standsAt(given.h, given.face.cost), props = { ...given, h };
-  const lies = { top: cardTop(given.h, given.face.cost), "--askew": given.zone === "peek" ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
+  const h = standsAt(given.h, given.face.cost, upright), props = { ...given, h };
+  // Its button lays it out in a column, which would make one taller than its place as low as that (2026-12-23: every card
+  // of cost 2 or more hung a finger's width over the others' foot).
+  const lies = { flex: "none", top: cardTop(given.h, given.face.cost, upright), "--askew": upright === true ? "0deg" : `${askew(given.face.uid)}deg` } as CSSProperties;
   const id = `${props.face.title}|${props.face.upgraded}|${props.w}|${props.h}`;
   const [fit, setFit] = useState({ id, words: HAND_WORDS[0] as number });
   const words = fit.id === id ? fit.words : HAND_WORDS[0];

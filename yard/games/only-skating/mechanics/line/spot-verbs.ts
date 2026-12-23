@@ -7,7 +7,7 @@ import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
 import { bailiffsStanding, debtsOwed } from "../state.ts";
-import type { ActMark, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
+import type { ActMark, HitCards, Kind, Landing, LineCard, LineState, SpotArrival, SpotDid, SpotMoved, SpotNow, SpotPay, SpotSign } from "../types.ts";
 import { LINE, LINE_EV } from "../types.ts";
 import { loseHealth } from "./effects.ts";
 import { numberWord } from "./say.ts";
@@ -41,8 +41,8 @@ export type SpotHeard = { readonly ev: string; readonly n: number; readonly told
  * A boss's row names him (`boss`): the spot keeps its bonus by kind beside it, and when he is down it is over, whoever
  * stood with him goes home, and the landing that fells him says so.
  */
-/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. */
-export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean };
+/** The health of each time he still gets back up, the next one first, and of all of them in the fight together. `up`: he stands at the first of them already, and would only be back at it if he fell again now. `says`: how long he goes on getting up, for one whom no count but the place itself stops. */
+export type Rises = { readonly yet: readonly number[]; readonly whole: number; readonly up?: boolean; readonly says?: string };
 
 /** What stands now, where it is no good to her: past what the trick asks for, or what the next step costs. */
 export type BadNews = { readonly bad: string };
@@ -106,8 +106,8 @@ export type SpotRow = {
   readonly outSays?: (at: SpotAt, uid: number) => string;
   /** Others stand before him: she can't name him, but a landing on them runs on to him. */
   readonly behind?: (at: SpotAt, uid: number) => boolean;
-  /** Whom the place has get back up when he falls, whatever felled him, and no landing keeps him down. Null for one it has no say in. */
-  readonly rises?: (at: SpotAt, enemy: EnemyId) => Rises | null;
+  /** Whom the place has get back up when he falls, whatever felled him, and no landing keeps him down. Null for one it has no say in. `felled`: whom the landing being reckoned has gone through before him, who still stand on the board. */
+  readonly rises?: (at: SpotAt, enemy: EnemyId, felled: readonly number[]) => Rises | null;
   /** One of them has made his move and still stands; `took`: the health it took off her. */
   readonly acted?: (at: SpotAt, uid: number, took: number) => void;
   /** The Block he puts up stays on him. */
@@ -148,7 +148,7 @@ export type SpotRow = {
   readonly chalked?: (at: SpotAt) => readonly (number | null)[];
   /** The kinds of trick it asks for, in order, and whether the line has each; and whom the thing on the stage is at now. */
   readonly asks?: (at: SpotAt) => readonly { readonly kind: Kind; readonly has: boolean }[];
-  readonly who?: (at: SpotAt) => number | null;
+  readonly who?: (at: SpotAt) => readonly number[];
   readonly worth?: (at: SpotAt) => number;
   /** The health of those it has still to bring in, each as he comes. The test player owes it from the first turn, so that having one come costs it nothing. */
   readonly brings?: (at: SpotAt) => number;
@@ -156,7 +156,7 @@ export type SpotRow = {
 
 /** What a place does to her, and the sentence that says it before: on the button, or on the sign of who is next in. */
 /** `noHit`: it is health lost, and Block does not stop it. `hit`: what a landing costs is a hit, and Block does. */
-export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true };
+export type SpotBlow = { readonly n: number; readonly says: string; readonly noHit?: true; readonly hit?: true; /** Where it is cards that hit her: how many of the landing's, and how many still in her hand. */ readonly cards?: HitCards };
 
 // ---- what it pays --------------------------------------------------------------------------------------------------------
 

@@ -328,9 +328,9 @@ export const spotBehind = (es: EncSim, s: LineState, uid: number): boolean => {
 };
 
 /** What the place has him get back up with when he falls; null where it has no say. */
-export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId): Rises | null => {
+export const spotRises = (es: EncSim, s: LineState, enemy: EnemyId, felled: readonly number[] = []): Rises | null => {
   const at = openAt(es, s);
-  return at?.row.rises?.(at, enemy) ?? null;
+  return at?.row.rises?.(at, enemy, felled) ?? null;
 };
 
 /** The health of those the place has still to bring in. */
@@ -441,7 +441,7 @@ export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
     pays: still !== null ? [] : ((open ? row.paysNow?.(at) : undefined) ?? row.pays),
     chalked: open ? (row.chalked?.(at) ?? []) : [],
     asks: open ? (row.asks?.(at) ?? []) : [],
-    who: open ? (row.who?.(at) ?? null) : null,
+    who: open ? (row.who?.(at) ?? []) : [],
   };
 }
 

@@ -119,7 +119,7 @@ const GROWS: Readonly<Partial<Record<CardKey, readonly CountKey[]>>> = {
   call_it_a_night: ["spent"],
   blindside: ["spent"],
   barricade: ["foes"],
-  primo: ["otherFlips"],
+  primo: ["otherFlipsTurn"],
   getting_warmer: ["landings"],
   noise_complaint: ["linePoints"],
   curl_up: ["spent"],

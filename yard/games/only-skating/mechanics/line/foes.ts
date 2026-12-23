@@ -133,14 +133,14 @@ export const FOE_EV = {
   freed: "freed",
   /** Lost Property ate a card out of her hand; n: its uid. */
   ate: "ate",
-  /** Old No's sign went up against a kind; n: the kind's place in `KINDS`. */
-  signed: "signed",
   /** A foe she felled got back up; n: the health it has. */
   gotUp: "gotUp",
   /** A foe she felled would have got back up, and the landing keeps it down; n: the kinds of trick that takes. */
   staysDown: "staysDown",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
+  /** Whoever is against the kind of trick she has just played (`about.foe`) hits her for it; n: the hit, before her Block. */
+  against: "against",
   /** The Receiver keeps the cards of the landing that put it down; n: how many. */
   kept: "kept",
   /** It hits her with them, and with those in her hand, one after another (`Thrown`); n: the health they take together. */
