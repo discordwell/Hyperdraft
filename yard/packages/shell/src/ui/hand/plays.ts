@@ -85,6 +85,11 @@ export type HandCard = {
    * it has some, are then what else can be done with it, each at its own place and never on the open table.
    */
   readonly why?: string | undefined;
+  /**
+   * The page still draws a turn the game's legal actions are no longer for (a pass that wins the fight, the newest turn's
+   * cards dealt into it): the card can go nowhere yet, and nothing says it can't be paid for, so it is not struck out.
+   */
+  readonly waits?: boolean | undefined;
   /** The game's own words for the card's tooltip, in the place of the hand's: how it is played, or why it can't be. */
   readonly tip?: TipWords;
   /** What its cost mark claims playing it takes (page.ts `Says`). */
@@ -194,7 +199,7 @@ export function dropCard(card: Playable, spots: readonly Spot[], over: string | 
   const spot = spots.find((s) => s.id === over) ?? onlyPlace(card, spots);
   if (spot === null && card.why !== undefined) return { t: "back", why: card.why };
   if (spot === null) return spots.length === 0 ? BACK : up(held.marked);
-  if (spot.does.t === "shut") return BACK;
+  if (spot.does.t === "shut") return { t: "back", why: spot.does.word };
   // A card that may be let go with nothing marked is not spent by its first drop: it stays up and shows what it can take.
   if (spot.does.t === "go" && !held.up && held.marked.length === 0) return up();
   return pressSpot(card, spot, held.marked);
@@ -240,4 +245,26 @@ export function outcome(card: Playable, spots: readonly Spot[], over: string | n
   if (spot === null) return { over: null, key: null };
   const then = dragged ? dropCard(card, spots, over, held) : pressSpot(card, spot, held.marked);
   return { over: spot.name, key: then.t === "play" ? then.key : null };
+}
+
+/** The way an arrow key points, on the page: its steps along and down. */
+export const ARROWS: Readonly<Record<string, readonly [dx: number, dy: number]>> = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] };
+
+/**
+ * The place an arrow goes to from the one at `from`: the nearest that way, one off to its side counting for further. Along,
+ * it keeps to places more beside than over or under it, and past the last goes round to the other end; up or down it stops
+ * there (null). Regression (a player's look, 2026-12-22): the places were gone through in the order they were made, so Down
+ * from the last foe went up to the first carriage. Pure.
+ */
+export function placeThatWay(places: readonly Rect[], from: number, [dx, dy]: readonly [dx: number, dy: number]): number | null {
+  const mid = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+  const at = mid(places[from]!);
+  const others = places.flatMap((r, i) => {
+    const [x, y] = [mid(r).x - at.x, mid(r).y - at.y];
+    const [on, off] = [x * dx + y * dy, Math.abs(x * dy) + Math.abs(y * dx)];
+    return i === from || Math.abs(on) < 1 || (dx !== 0 && off > Math.abs(on)) ? [] : [{ i, on, cost: on + 2 * off }];
+  });
+  const least = (of: typeof others): number | null => (of.length === 0 ? null : of.reduce((a, b) => (b.cost < a.cost ? b : a)).i);
+  const ahead = others.filter((o) => o.on > 0);
+  return ahead.length > 0 || dx === 0 ? least(ahead) : least(others);
 }

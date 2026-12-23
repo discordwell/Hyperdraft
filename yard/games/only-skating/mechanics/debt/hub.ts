@@ -28,7 +28,6 @@ import type { Blessing, BlessingId, Debt, DebtRun, Offer, OfferPlace } from "../
 import { DEBT, DEBT_EV } from "../types.ts";
 import { godsMayShow } from "../line/boards.ts";
 import { blessingDef, blessingsOf } from "./blessings.ts";
-import { said, toldAs } from "./observe.ts";
 import { debtPrice, priceWords } from "./price.ts";
 import { debtRunInit } from "./run.ts";
 import { debtTuning } from "./tuning.ts";
@@ -221,7 +220,7 @@ function take(sim: Sim, r: DebtRun, o: Offer, id: BlessingId): DebtRun {
   const blessing: Blessing = { id, god, act, debt: r.nextId };
   const debt: Debt = { id: r.nextId, god, blessing: id, act, from: o.place.at };
   if (id === "regrowth") raiseMostHealth(sim, t.blessings.regrowth?.["maxHp"] ?? 0);
-  emitMech(sim, DEBT, DEBT_EV.taken, r.owed.length + 1, () => toldAs(said(`taken/${god}`)));
+  emitMech(sim, DEBT, DEBT_EV.taken, r.owed.length + 1);
   return { ...r, blessings: [...r.blessings, blessing], owed: [...r.owed, debt], nextId: r.nextId + 1, offer: { ...o, taken: [...o.taken, id] } };
 }
 
@@ -243,7 +242,7 @@ export const debtHub: HubActs<DebtRun> = {
     const o = offerAt(game, run, mine, place);
     if (payload === WALK_ON) {
       const ended: Offer = { ...o, ended: true };
-      emitMech(sim, DEBT, DEBT_EV.refused, 1, () => toldAs(said(`refused/act-${run.act}`)));
+      emitMech(sim, DEBT, DEBT_EV.refused, 1);
       return record({ ...mine, offer: ended }, answered(Number(run.act), ended));
     }
     return take(sim, mine, o, payload.slice(TAKE.length) as BlessingId);

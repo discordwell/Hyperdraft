@@ -99,8 +99,8 @@ const blockUp = (n: number): string => `+${n} Block`;
 const some = (n: number, one: string, many = `${one}s`): string => `+${n} ${n === 1 ? one : many}`;
 const fxSays = (fx: readonly Clause[], t: LineTuning): string => fx.map((c) => clauseWords(c, true)).join(" ");
 
-/** The foes lose their turn as she first rides past them, and as a line goes on past them again. */
-const WHISTLE: readonly Clause[] = [{ on: "firstRide", do: [{ act: "flinch", n: 1 }] }, { on: "secondRide", do: [{ act: "flinch", n: 1 }] }];
+/** The foes lose their turn as a line goes on past them again; their first one is lost as the fight opens (ride.ts `fightOpens`). */
+const WHISTLE: readonly Clause[] = [{ on: "secondRide", do: [{ act: "flinch", n: 1 }] }];
 
 /** What a hit takes comes back twice over as Block, before the next one of their turn. */
 const KNEE_PADS: readonly Clause[] = [{ on: "hurt", do: [{ act: "block", n: 2, per: "lost" }] }];
@@ -278,7 +278,7 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   provosts_whistle: {
     suits: (c) => rides(c.card),
-    says: () => "Every foe loses its turn the first time you ride on in a fight, and the second time on any line.",
+    says: () => "Every foe loses its turn on the first turn of a fight, and when a line rides on a second time.",
     did: () => "They lose their turn",
     worth: (w) => 0.9 * w.hits,
     reads: ["ride"],
@@ -441,6 +441,14 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
     says: () => "You are only offered the kind you hold most of, and cards of no kind.",
     did: () => "Only those",
     worth: (w) => 0.8 * w.card,
+  },
+  velvet_rope: {
+    suits: (c) => rides(c.card),
+    says: () => "The first time you ride on in a fight, nobody closes in, and the foe in front does nothing.",
+    did: () => "Nobody past it",
+    // The first closing in, and one foe's hit.
+    worth: (w) => Math.min(1, w.rides) * 14,
+    reads: ["closing-in", "ride"],
   },
   heavy_wheels: {
     suits: (c, h) => trickNow(c, h) && costOf(c) >= 2,

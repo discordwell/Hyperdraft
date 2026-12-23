@@ -170,8 +170,8 @@ function yoursHit(es: EncSim, on: EnemyUid | null): void {
   }
 }
 
-/** A debt let go by a feat: owed no more, the owner's line said once with the feat that paid it named, and its Bailiff on her side from now on. */
-function letGo(es: EncSim, s: DebtState, id: number, feat: string): void {
+/** A debt let go by a feat, or by a place (line/spots2.ts, the Bought): owed no more, the owner's line said once with the feat that paid it named, and its Bailiff on her side from now on. */
+export function letGo(es: EncSim, s: DebtState, id: number, feat: string): void {
   const debt = s.owed.find((d) => d.id === id);
   if (debt === undefined) return;
   s.owed = s.owed.filter((d) => d.id !== id);

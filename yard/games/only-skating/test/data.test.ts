@@ -98,7 +98,7 @@ describe("the line's data", () => {
 
   /** The gate's mechanic.contract on a game: its faults, none when it passes. */
   const contract = async (game: Game): Promise<readonly { readonly code: string }[]> => {
-    const check = (await import("../../../harness/checks/mechanic/contract.check.ts")).default;
+    const check = (await import("../../../packages/lint/src/mechanic/contract.ts")).default;
     const v = await check.run(game, { gameId: "only-skating", plan, root: fileURLToPath(new URL("../../..", import.meta.url)), stamp: {} as never, workers: 1, plant: null });
     return v.state === "pass" ? [] : ((v as { readonly faults?: readonly { readonly code: string }[] }).faults ?? [{ code: v.state }]);
   };
@@ -112,8 +112,8 @@ describe("the line's state", () => {
   it("opens empty at the case's spot, the closing-in count at 0", () => {
     const s = lineState(fixture, plantFight(FX.ramp, STARTER));
     expect([s.cards, s.trickPoints, s.plainPoints, s.bar, s.closing, s.held, s.grip]).toEqual([[], 0, 0, emptyBar(), 0, 0, 0]);
-    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true });
-    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true });
+    expect(s.spot).toEqual({ shape: "ramp", kinds: ["flip"], ultimate: false, bonus: true, trick: null });
+    expect(lineState(fixture, plantFight(FX.park, STARTER)).spot).toEqual({ shape: "bowl", kinds: ["spin", "grind", "hands", "flip"], ultimate: true, bonus: true, trick: null });
   });
 
   it("a fight whose case carries no line data is a floor of spin", () => {

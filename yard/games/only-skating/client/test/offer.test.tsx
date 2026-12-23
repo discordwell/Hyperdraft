@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { GameState, HubView, Observation } from "../../../../packages/core/src/index.ts";
 import { legalActions, newRun, observe, seed, step } from "../../../../packages/core/src/index.ts";
 import { greedyPolicy, rand } from "../../../../packages/sim/src/bot.ts";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import { game } from "../../content/index.ts";
 import { bailiffFor } from "../../mechanics/debt/bailiff.ts";
 import { blessingDef } from "../../mechanics/debt/blessings.ts";
@@ -18,7 +18,7 @@ import { askWords, waysToPay } from "../../mechanics/feats.ts";
 import { BLESSINGS, KINDS } from "../../mechanics/types.ts";
 import { CLOSER } from "../closer.tsx";
 import client from "../index.tsx";
-import { DEAL_RULE, HELD_RULE, ONCE_RULE, TWICE_RULE, dealLines, godName, godsLine, offerParts } from "../offer.tsx";
+import { DEAL_RULE, HELD_RULE, ONCE_RULE, TWICE_RULE, dealLines, godName, offerParts } from "../offer.tsx";
 import type { SkateObs } from "../shape.tsx";
 import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
@@ -108,10 +108,8 @@ describe("the gods' offer", () => {
     }
   });
 
-  it("says the gods' line for every act, and draws it over the offer", () => {
-    for (const a of game.content.acts) expect(godsLine(a.act), `act ${a.act}`).not.toBeNull();
-    const html = unescape(renderState(client, reward, [1024, 768]));
-    expect(html).toContain(godsLine(1)!);
+  it("says who offers, over the offer", () => {
+    expect(unescape(renderState(client, reward, [1024, 768]))).toContain("The dark gods");
   });
 
   // T7 r5 (unit pages; packet-vigil.md section 6, LN612): the bar holds her blessings as one mark a god with how many of

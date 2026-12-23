@@ -1,9 +1,9 @@
-// What a press and a key may never do to a card of the hand (ui/hand/Hand.tsx), by mouse and keys on the fight's screen at
-// 1728 by 934. Regressions (three games played by hand, 2026-12-22): the picture of a card that was up let
-// a press through to the table behind it, which played the card; Enter played a card pressed earlier in the place of the
-// one a number had picked up; Space, which skips an animation, played a card that had been put back; two quick presses
-// picked two cards for a question; a foe stood lit for a card that nothing aimed at it; and a card pointed at after any
-// key was not shown.
+// What a press and a key may never do to a card of the hand, the shared one (ui/hand/Hand.tsx) or one a game draws itself,
+// by mouse and keys on the fight's screen at 1728 by 934. Regressions (three games played by hand, 2026-12-22): the picture
+// of a card that was up let a press through to the table behind it, which played the card; Enter played a card pressed
+// earlier in the place of the one a number had picked up; Space, which skips an animation, played a card that had been put
+// back (on 2026-12-23 also in three games that draw their own hand); two quick presses picked two cards for a question; a
+// foe stood lit for a card that nothing aimed at it; and a card pointed at after any key was not shown.
 
 import type { Page } from "@playwright/test";
 import { expect, test } from "@playwright/test";
@@ -34,18 +34,34 @@ async function open(page: Page, ids: readonly string[]): Promise<() => Promise<v
 }
 
 const settle = (page: Page) => page.evaluate(() => (window as unknown as Win).__yard.settled());
-const uids = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-hand-card]")].map((e) => Number(e.dataset["handCard"])));
+/**
+ * The hand as it lies, each card once, with a point of it that is in sight. The shared hand wraps a card in a mark of its
+ * own, which also says that it cannot be played; in a hand a game draws itself there is the card, in a button that is off.
+ */
+const cards = (page: Page) =>
+  page.evaluate(() => {
+    const held = new Map<number, At & { readonly uid: number; readonly can: boolean }>();
+    for (const e of document.querySelectorAll<HTMLElement>('[data-hand-card], [data-card-zone="hand"][data-card-uid]')) {
+      const uid = Number(e.dataset["handCard"] ?? e.dataset["cardUid"]);
+      if (held.has(uid)) continue;
+      const b = e.getBoundingClientRect();
+      const can = e.dataset["cant"] === undefined && e.closest('button:disabled, button[aria-disabled="true"]') === null;
+      held.set(uid, { uid, can, x: b.x + Math.min(b.width / 2, 40), y: b.y + b.height * 0.6 });
+    }
+    return [...held.values()];
+  });
+const uids = async (page: Page) => (await cards(page)).map((c) => c.uid);
 const up = (page: Page) => page.evaluate(() => Number(document.querySelector('[data-zone="hand"] [data-card-uid][data-selected]')?.getAttribute("data-card-uid") ?? "0") || null);
 const large = (page: Page) => page.evaluate(() => document.querySelector("[data-peek] [data-card]")?.getAttribute("data-card") ?? null);
 const lit = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-spot]")].filter((e) => getComputedStyle(e).borderStyle === "solid").length);
 /** The cards that can be picked up, by their place in the row. */
-const liftable = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("[data-hand-card]")].flatMap((e, i) => (e.dataset["cant"] === undefined ? [i] : [])));
-
+const liftable = async (page: Page) => (await cards(page)).flatMap((c, i) => (c.can ? [i] : []));
 /** The middle of the part of the `i`th card that is in sight. */
-async function card(page: Page, i: number): Promise<At> {
-  const b = (await page.locator("[data-hand-card]").nth(i).boundingBox())!;
-  return { x: b.x + Math.min(b.width / 2, 40), y: b.y + b.height * 0.6 };
-}
+const card = async (page: Page, i: number): Promise<At> => (await cards(page))[i]!;
+/** Whether the hand is the shared one: only that one takes numbers, and draws the card in hand large over its row. */
+const isShared = async (page: Page) => (await page.locator("[data-hand]").count()) > 0;
+/** The picture of the card that is up: the large one, or in a hand a game draws itself the card where it lies. */
+const picture = async (page: Page) => (await page.locator((await isShared(page)) ? "[data-peek]" : '[data-zone="hand"] [data-card-uid][data-selected]').boundingBox())!;
 
 const press = async (page: Page, at: At) => {
   await page.mouse.move(at.x, at.y, { steps: 3 });
@@ -62,7 +78,7 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
       const before = await uids(page);
       await press(page, await card(page, i));
       await expect.poll(() => up(page), `card ${i + 1}`).toBe(before[i]);
-      const b = (await page.locator("[data-peek]").boundingBox())!;
+      const b = await picture(page);
       await press(page, { x: b.x + b.width / 2, y: b.y + b.height * part });
       await expect.poll(() => up(page), `card ${i + 1}, pressed at ${part} of its picture`).toBeNull();
       await settle(page);
@@ -72,6 +88,7 @@ test("a press anywhere on the picture of the card that is up puts it back, and p
 
 test("a number picks a card up and Enter plays that one, whichever was pressed before", async ({ page }) => {
   const load = await open(page, ["fight"]);
+  test.skip(!(await isShared(page)), "the game's own hand takes no numbers");
   const can = await liftable(page);
   for (const i of can.slice(0, 4)) {
     await load();
@@ -109,7 +126,7 @@ test("Space never plays a card: one put back, one lifted and brought back, or on
   await settle(page);
   expect(await uids(page), "lifted and brought back").toEqual(before);
   await load();
-  for (const how of ["pressed", "picked by its number"]) {
+  for (const how of ["pressed", ...((await isShared(page)) ? ["picked by its number"] : [])]) {
     if (how === "pressed") await press(page, at);
     else await page.keyboard.press(String((await liftable(page))[0]! + 1));
     await page.keyboard.press("Space");
@@ -117,6 +134,20 @@ test("Space never plays a card: one put back, one lifted and brought back, or on
     expect(await uids(page), how).toEqual(before);
     if ((await up(page)) !== null) await page.keyboard.press("Escape");
   }
+});
+
+test("quick presses on a card never play it", async ({ page }) => {
+  const load = await open(page, ["fight"]);
+  const before = await uids(page);
+  for (const i of (await liftable(page)).slice(0, 3))
+    for (const clickCount of [2, 3]) {
+      await load();
+      const at = await card(page, i);
+      await page.mouse.move(at.x, at.y, { steps: 3 });
+      await page.mouse.click(at.x, at.y, { clickCount });
+      await settle(page);
+      expect(await uids(page), `card ${i + 1}, ${clickCount} presses`).toEqual(before);
+    }
 });
 
 test("two quick presses pick one card for a question", async ({ page }) => {
@@ -150,6 +181,7 @@ test("the next card up has no place lit that nothing points at", async ({ page }
 
 test("a card pointed at after a key is shown large", async ({ page }) => {
   await open(page, FULL);
+  test.skip(!(await isShared(page)), "the game's own hand draws no card large over its row");
   const names = await page.evaluate(() => [...document.querySelectorAll("[data-hand-card] [data-card]")].map((e) => e.getAttribute("data-card")));
   const at = await card(page, 7);
   for (const key of ["Escape", "2"]) {

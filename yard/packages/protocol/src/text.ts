@@ -276,6 +276,7 @@ function marks(h: HandCardView, v: EncounterView): string {
   const out: string[] = [];
   if (h.miss === "misses") out.push("[misses this turn]");
   if (h.miss === "paid") out.push(`[marked to miss: +${v.drinking.relief.missPaid} energy to hit]`);
+  if (h.health !== undefined) out.push(`[you are short of energy: playing it takes ${h.health} health too]`);
   if (h.deadSymbols.length > 0) out.push(`[dead symbols: ${h.deadSymbols.join(", ")}${v.drinking.relief.deadSpendsWild ? "; spends as 1 wild" : ""}]`);
   if (h.struck !== undefined) out.push(`[dead this turn: ${h.struck.join(", ")}]`);
   return out.length === 0 ? "" : ` ${out.join(" ")}`;
@@ -519,7 +520,8 @@ function hiddenAhead(m: MapView): number {
         grew = true;
       }
   }
-  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.been === undefined && reach.has(s.id)).length;
+  // One a module names is not hidden from this run.
+  return m.stops.filter((s) => s.kind === UNKNOWN_STOP && s.name === undefined && s.been === undefined && reach.has(s.id)).length;
 }
 
 /**
@@ -583,6 +585,7 @@ export function mapLines(m: MapView, w: Pick<Words, "money" | "relic" | "unknown
   // What a hidden stop may hold, where the game says it (ask beast T7-unknown-ahead), so a route through one is planned.
   const may = w.unknownHolds === undefined ? "" : `: ${hidden === 1 ? "it" : "each"} may be ${w.unknownHolds}`;
   if (hidden > 0) lines.push(`  ${hidden} ${hidden === 1 ? "stop is" : "stops are"} ${(m.kinds[UNKNOWN_STOP] ?? "unknown").toLowerCase()} until reached${may}.`);
+  if (m.owes !== undefined) lines.push(...m.owes.map((x) => `  ${x}`));
   return lines;
 }
 

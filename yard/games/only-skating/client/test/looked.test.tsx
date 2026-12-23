@@ -55,7 +55,7 @@ import type { Model, Shape, SkateObs } from "../shape.tsx";
 import { CONTROL, FIG, HUB, godGlyph, mechOf } from "../shape.tsx";
 import { godsOfRun } from "../turn.tsx";
 import { AIMING, blessingOfGod, handUid as uidInHand, lay as layIn, lineData, owing as owingRun, tricksOf } from "./pack.tsx";
-import { answerOf, saidAt } from "../slice.tsx";
+import { saidAt } from "../slice.tsx";
 import { sceneSpeakers, standIn } from "../standins.tsx";
 import { JUST_IN, WAITS_CHIP, debtChip, intentOf, layoutOf, presentedHand, saidRect } from "../table.tsx";
 import { lossLine, viewsOf } from "../views.tsx";
@@ -122,7 +122,7 @@ describe("a moment of the gods", () => {
     const bailiff = { ev: "bailiff" as const, n: 1 };
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: "e2" } as never]), bailiff)).toBe(bailiff);
     expect(saidAt(at({ e: "turnStarted" } as unknown as GameEvent, [{ beat: "turn", who: FIG.hero } as never]), bailiff)).toBeNull();
-    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said, answer: null }).said).toBeNull();
+    expect(client.slice.onSettle!(engine.observe(troopers()), { aim: null, rest: null, scene: 0, said }).said).toBeNull();
   });
 
   it("is laid on the let-go's own cue in a 720 that ends the fight, and his Bailiff's coming over after it, before the page cuts", () => {
@@ -386,8 +386,7 @@ describe("the pages between fights", () => {
   // Rules 8, screen 8, first-timer 16: the ending was "You lost" and TITLE on bare slate.
   // T2 r3 (2026-12-19): the story keeps no line for a lost run's page as such (story 8.5; LN494: "She got further than
   // most." is cut). T7 r5 (unit pages; LN555, ask T2-client-pins): the loss is told by act, and an act's loss says its
-  // line where the story keeps one (`loss/act-3`, an Attendant's; `loss/act-4`, the gods'), which the client had never
-  // drawn. A won run's page says none.
+  // line where the story keeps one (`loss/act-4`, the gods'), which the client had never drawn. A won run's page says none.
   it("draw the ending over the act's place, a lost run saying its act's line where the story keeps one", () => {
     const lost = frame("ending-lost");
     const won = page(frame("ending-won"));
@@ -406,9 +405,7 @@ describe("the pages between fights", () => {
         expect(m, `act ${act}`).toContain(`data-loss-act="${act}"`);
       }
     }
-    expect(story.strings?.find((x) => x.path === "loss/act-3")).toBeDefined();
-    expect(lossLine(3)!.by).toMatch(/Attendant/);
-    expect(lossLine(4)?.by ?? "The dark gods").toBe("The dark gods");
+    expect(lossLine(4)!.by).toBe("The dark gods");
     for (const s of story.strings ?? []) if (s.path.startsWith("loss/")) expect(words(won)).not.toContain(s.text);
   });
 
@@ -465,25 +462,6 @@ describe("the pages between fights", () => {
     expect(at).toBeGreaterThan(0);
     expect(tagsWith(run.slice(at), "data-glyph").map((t) => t.value).some((g) => g.startsWith("face-"))).toBe(true);
   });
-
-  // Rules 9: the gods' answers were written and never shown. Since T2 round 4 (LN624) a blessing taken is answered by its
-  // own god (`gods/taken/<kind>`; ask T2-gods-answer, taken here), and the offer walked past by the act's.
-  it("say the gods' answer to their offer while it still stands", () => {
-    // The stash: since T5 (finding 15) the first fight's card screen holds no offer.
-    const s = frame("stash");
-    const store = storeOf(s);
-    const m = store.getSnapshot().model;
-    const act = m.obs!.run.act;
-    const refused = story.strings!.find((x) => x.path === `gods/refused/act-${act}`)!.text;
-    expect(words(view(store, client.views.reward, { ...m, answer: { t: "refused" } }))).toContain(refused);
-    expect(words(view(store, client.views.reward, m))).not.toContain(refused);
-    const taken = story.strings!.find((x) => x.path === "gods/taken/grind")!.text;
-    expect(words(view(store, client.views.reward, { ...m, answer: { t: "taken", god: "grind" } }))).toContain(taken);
-    const id = blessingOfGod("grind");
-    expect(answerOf({ t: "mech", id: "debt", payload: `take:${id}` } as never, HUB.take(id))).toEqual({ t: "taken", god: "grind" });
-    expect(answerOf({ t: "mech", id: "debt", payload: "walk" } as never, HUB.walk)).toEqual({ t: "refused" });
-    expect(answerOf({ t: "endTurn", payload: "ride" } as never, "endTurn:ride")).toBeNull();
-  });
 });
 
 // ---- the pictures -----------------------------------------------------------------------------------------------------------
@@ -491,11 +469,11 @@ describe("the pages between fights", () => {
 describe("the stand-in pictures", () => {
   // Rules 5, screen 7, first-timer 9: every scene's picture was the skyline and Scuff alone.
   it("draw who speaks in a scene beside Scuff, and never the dark gods", () => {
-    expect(sceneSpeakers("a1-home")).toEqual(["villain", "mentor"]);
-    expect(sceneSpeakers("a1-mid")).toEqual(["attendant", "lord"]);
+    expect(sceneSpeakers("a1-home")).toEqual(["mentor", "villain"]);
+    expect(sceneSpeakers("a1-mid")).toEqual(["lord"]);
     const nested = (svg: string | null) => (svg ?? "").match(/<svg x="/g)?.length ?? 0;
     expect(nested(standIn("scene/a1-home", "idle"))).toBe(2);
-    expect(nested(standIn("scene/a1-mid", "idle"))).toBe(2);
+    expect(nested(standIn("scene/a1-mid", "idle"))).toBe(1);
     expect(nested(standIn("panel/intro_zine", "idle"))).toBe(1);
   });
 
