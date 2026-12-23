@@ -1,4 +1,4 @@
-# Delve!: the next Hard, five rooms and The Mason moved (0f7dd59db, not out yet), read by 15:54 UTC on 23 December 2026
+# Delve!: the next Hard, five rooms and The Mason moved (0f7dd59db, not out yet), read by 15:53 UTC on 23 December 2026
 
 - **A strong human should still win between a quarter and a bit over half of the runs on Hard.** Our strongest test player, which chooses its cards by trial fights and looks three turns ahead, won 13 of 30. On the same 30 starts it won 15 on the build before (c6684d0e7), so the two cannot be told apart.
 - **A player with a person's habits still wins almost nothing:** 2 of 30, from 1. Hard no longer opens with the wolves, and it now loses 5 runs in Act 1, from 9.
