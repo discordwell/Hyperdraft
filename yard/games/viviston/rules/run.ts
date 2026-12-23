@@ -403,14 +403,14 @@ class Work {
       s.tally.lostTo = group;
       this.tell({ what: "lost", id: group, rank });
       this.say(dark);
-      return this.end(false);
+      return this.end(false, result.wounds);
     }
     s.tally.won[rank]++;
     this.log.push({ e: "fightWon", group, rank, turns: result.turns });
     this.tell({ what: "won", id: group, rank });
     if (rank === "boss" && s.act === book.numbers.acts) {
       this.say(dark);
-      return this.end(true);
+      return this.end(true, []);
     }
 
     s.place = { at: rank === "boss" ? "seam" : "chart" };
@@ -428,9 +428,9 @@ class Work {
     if (rank === "hard") this.moment("hardWon");
   }
 
-  end(won: boolean): void {
+  end(won: boolean, wounds: readonly number[]): void {
     this.s.asks = [];
-    this.s.place = { at: "end", won };
+    this.s.place = { at: "end", won, wounds };
     this.log.push({ e: "end", won });
   }
 

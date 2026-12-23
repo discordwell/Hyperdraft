@@ -661,6 +661,24 @@ test("a gun that loads says what it will fire and when, caught or not, and one t
   expect(await at({ hull: 5 })).toEqual(["✕"]);
 });
 
+test("what a gun will fire next turn has one place at its ship, whatever holds the ship and whatever is dragged past it", async () => {
+  // It looked for a free place in every picture, and hopped about the ship (asked for so, 2026-12-23).
+  const gun = { kind: "picket", hull: 30, acts: [{ t: "load", n: 16, in: 1 }, { t: "graze", n: 1, always: true }] as Act[] }, other = { kind: "bailiff", hull: 30, acts: [{ t: "shot", n: 9, rib: 2 }] as Act[] };
+  for (const [w, h, phone] of [[1728, 934, false], [844, 390, true]] as const) for (const row of [[other, gun, other], [other, gun, other, other, other]]) {
+    const at: Spot[] = [];
+    for (const on of [{}, { a0: "f2" }, { a0: "f2", a1: "f2" }, { a0: "f2", a1: "f2", a2: "f2" }]) {
+      const s = board({ hand: ["palm:1", "palm:2", "palm:1", "palm:3"], foes: row, on, turn: 3 }), stage = up(w, h, phone, false), seen = stage as unknown as { p(id: string): Spot };
+      await lies(stage, s);
+      let t = 20_000;
+      const look = (): void => { for (let i = 0; i < 20; i++) frame?.((t += 50)); const q = written.find((x) => x.s === "next turn") as Written, f = seen.p("f2"); at.push({ x: q.x - f.x, y: q.y - f.y }); };
+      look(); const from = seen.p("a3"), to = seen.p("f1");
+      stage.down(from); stage.move({ x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 }); stage.move(to); look(); stage.cancel(); look();
+      stage.dispose();
+    }
+    for (const k of ["x", "y"] as const) expect(Math.max(...at.map((q) => q[k])) - Math.min(...at.map((q) => q[k])), `${w}, ${row.length} ships, ${k}`).toBeLessThan(4);
+  }
+});
+
 test("a ship that was caught before the drag shows no shot in it, and one that the drag catches shows it pale", async () => {
   for (const on of [{ a0: "f1" }, {}]) {
     const s = board({ hand: ["palm:9", "palm:2"], foes: [{ kind: "picket", hull: 90, acts: [{ t: "shot", n: 13, rib: 2 }] }], on, turn: 3 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; incoming: ReadonlyMap<string, Spot> };
@@ -1695,6 +1713,44 @@ test("a fight begins with its ships flying in: what is written on them waits unt
     stage.move({ ...(seen.home.get("a0") as Spot) }); expect(stage.canTake).toBe(true); stage.leave();
     for (let i = 0; i < 80; i++) frame?.((now += 16));
     expect([off() < 10, ...has("17", "6", "+6", "8", `${s.blood}`)], `turn ${turn}`).toEqual([true, true, true, true, true, true]);
+    stage.dispose();
+  }
+});
+
+test("a boss comes after a moment of nothing, is there with all that is written of it, in half the time to whom has met it, and a press cuts that short", async () => {
+  const said: string[] = [], s = { ...board({ hand: ["palm:8"], foes: [{ kind: "usualChannels", hull: 50, acts: [{ t: "shot", n: 9, rib: 2 }] }], turn: 1 }), rank: "boss" } as unknown as Fight, has = (...all: string[]): boolean[] => all.map((what) => written.some((q) => q.s === what)), name = rules.who("usualChannels");
+  let pace = 1;
+  for (const cut of [null, 200, 900, 1700]) for (const phone of [false, true]) {
+    said.length = 0;
+    const stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { p(id: string): Spot; pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot>; o: { say: (e: Ev) => void } }, what = `cut at ${cut}, ${phone ? "phone" : "desk"}`;
+    seen.o.say = (e) => void said.push(e.t);
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms * pace; now < end; ) frame?.((now += 16)); }, off = (): number => Math.abs((seen.pos.get("f1") as Spot).y - (seen.home.get("f1") as Spot).y);
+    const there = (): void => { expect([off() < 12, ...has("50", "9", "+9", "8")], what).toEqual([true, true, true, true, true]); expect(said.filter((t) => t === "hushed" || t === "pushes"), what).toEqual(["hushed", "pushes"]); };
+    runs(100);
+    expect([seen.p("f1").y < 0, ...has("50", "9", "+9", "8", name)], what).toEqual([true, false, false, false, true, false]);
+    if (cut === null) {
+      // Nothing is written of it while it comes, and its name never stands larger than any ship's.
+      runs(1700); expect([seen.p("f1").y > 0, ...has("50", "9", name)], what).toEqual([true, false, false, false]);
+      runs(1000); const names = written.filter((q) => q.s === name); expect([names.length, names.every((q) => q.w < 200)], what).toEqual([phone ? 0 : names.length || 1, true]);
+    } else {
+      runs(cut); const hand = { ...seen.p("a0") };
+      stage.hurry(); stage.down(hand); stage.move({ x: hand.x + 30, y: hand.y - 60 }); frame?.((now += 16));
+      expect(stage.holding, what).toBe(true); stage.cancel(); runs(500 / pace);
+    }
+    there(); stage.dispose(); pace = 0.5;
+  }
+});
+
+test("whoever comes with a boss is out of the picture at first, and in its place with it", async () => {
+  for (const foes of [["properDistance", "cable"], ["everythingInItsPlace", "station", "station", "station", "station"]]) for (const phone of [false, true]) {
+    const s = { ...board({ hand: ["palm:8"], foes, turn: 1 }), rank: "boss" } as unknown as Fight, stage = up(phone ? 844 : 1728, phone ? 390 : 934, phone, false), seen = stage as unknown as { pos: ReadonlyMap<string, Spot>; home: ReadonlyMap<string, Spot> }, what = `${foes[0]}, ${phone ? "phone" : "desk"}`;
+    stage.show({ see: s, next: s, played: null, clock: () => null, legal: new Set(keys(K, s as unknown as State)) });
+    await opens(stage);
+    let now = 1000; const runs = (ms: number): void => { for (const end = now + ms; now < end; ) frame?.((now += 16)); };
+    runs(200); expect(s.foes.filter((f) => (seen.pos.get(f.id) as Spot).y > 0).map((f) => f.id), what).toEqual([]);
+    runs(2900); expect(s.foes.filter((f) => { const q = seen.pos.get(f.id) as Spot, to = seen.home.get(f.id) as Spot; return Math.hypot(q.x - to.x, q.y - to.y) > 14; }).map((f) => f.id), what).toEqual([]);
     stage.dispose();
   }
 });
