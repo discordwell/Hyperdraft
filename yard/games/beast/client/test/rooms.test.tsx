@@ -18,7 +18,7 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
-import { STUDY_LEAST } from "../study.tsx";
+import { LISTED } from "../study.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { publicModel } from "../../../../packages/sim/src/index.ts";
@@ -184,8 +184,8 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
     expect(html2text(reading)).toContain(`aria-label="${said.title}"`);
     expect(reading).toContain(`data-tip-line="${said.line}"`);
     // The same cards, each still its control.
-    expect(count(reading, "data-was=")).toBe(count(free, "data-was="));
-    expect(count(reading, "data-was=")).toBeGreaterThan(0);
+    expect(count(reading, 'data-action-key="upgrade:')).toBe(count(free, 'data-action-key="upgrade:'));
+    expect(count(reading, 'data-action-key="upgrade:')).toBeGreaterThan(0);
     // His reading is no control.
     expect(/<button[^>]*data-reading/.test(reading)).toBe(false);
   });
@@ -193,18 +193,18 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
   // Regression (G2 r1 integrator, 2026-12-17): a deck of 23 on Ruth's page at 1024 by 768, under his reading, laid its
   // cards 72 wide and Duck's rules stood 28 px past their box (screen.clipping, frame study-held).
   it("draws a crowded page's cards no smaller than their words are read at, in a list that scrolls", () => {
-    const state = PAGES.get("study")!;
-    const o = obsOf(state);
-    if (o.screen.view !== "study") throw new Error("no study page");
-    const ups = o.screen.upgrades;
-    const crowded = { ...held(o), screen: { ...o.screen, upgrades: Array.from({ length: 23 }, (_, i) => ({ ...ups[i % ups.length]!, uid: 5000 + i })) } } as unknown as BeastObs;
+    const state = structuredClone(PAGES.get("study")!);
+    const kinds = Object.values(game.content.cards).filter((c) => c.type !== "junk").slice(0, 23);
+    (state.run as { deck: unknown }).deck = Object.fromEntries(kinds.map((c, i) => [5000 + i, { uid: 5000 + i, card: c.id, tier: 0, lifetime: "run", origin: String(5000 + i) }]));
+    const crowded = held(obsOf(state));
     const study = viewsOf(null).services["study"]!;
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
       const markup = renderView(state, study, modelOf(crowded), w, h);
       const each = [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
-      expect(each, `${w}`).toEqual(Array.from({ length: 23 }, () => STUDY_LEAST));
+      expect(each, `${w}`).toHaveLength(23);
+      expect(Math.min(...each), `${w}`).toBeGreaterThanOrEqual(LISTED.least);
       expect(count(markup, "data-rules-hover"), `${w}`).toBe(0);
-      expect(markup, `${w}`).toMatch(/overflow-y:auto[^>]*><div[^>]*data-zone="study"/);
+      expect(markup, `${w}`).toMatch(/data-study-list=""[^>]*overflow-y:auto/);
     }
   });
 

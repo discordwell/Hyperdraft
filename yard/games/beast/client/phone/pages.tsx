@@ -399,24 +399,34 @@ export function phoneTraySheet(room: Rect, things: number): { readonly faces: re
 /** A card of the deck as a tab (the deck's drawer, Ruth's page): its name in two lines at 12 px, its marks. */
 export const DRAWER_TAB = { least: 128, h: 56 } as const;
 
-/** Tabs of `n` cards in columns of `body`, as many rows as stand whole; the rest scroll in it. */
-function tabGrid(body: Rect, n: number, layer: number, inside: string): { readonly parts: Part[]; readonly cols: number; readonly scrolls: boolean } {
-  const cols = Math.max(1, Math.floor((body.w + GAP) / (DRAWER_TAB.least + GAP)));
-  const w = Math.floor((body.w - (cols - 1) * GAP) / cols);
-  const fit = Math.max(0, Math.floor((body.h + GAP) / (DRAWER_TAB.h + GAP)));
-  const parts: Part[] = [];
-  for (let k = 0; k < Math.min(n, cols * fit); k++) parts.push(part(`card ${k + 1}`, "control", { x: body.x + (k % cols) * (w + GAP), y: body.y + Math.floor(k / cols) * (DRAWER_TAB.h + GAP), w, h: DRAWER_TAB.h }, { in: inside, layer, px: 12 }));
-  return { parts, cols, scrolls: n > cols * fit };
+/** A card of a list that says its words: its least width, and what its name, its words and its sides take. */
+export const SAID_TAB = { least: 250, name: 14, words: 15, side: 8, count: 44 } as const;
+/** What a list says of a card. */
+export type Said = { readonly title: string; readonly text: string };
+
+/** Cards with their words whole, in columns of a list `w` wide, each as tall as the tallest of its row, however far that scrolls (as asked, 2026-12-23: every card of a list is read without a press). */
+export function saidTabs(cards: readonly Said[], w: number): { readonly tabs: readonly Rect[]; readonly h: number } {
+  const cols = Math.max(1, Math.floor((w + GAP) / (SAID_TAB.least + GAP))), tabW = Math.floor((w - (cols - 1) * GAP) / cols);
+  const room = tabW - 2 * SAID_TAB.side - 4;
+  const tall = cards.map((c) => Math.max(TAP, 12 + wrap(c.title, SAID_TAB.name, room - SAID_TAB.count, "display").lines * lineH(SAID_TAB.name) + wrap(c.text, SAID_TAB.words, room).lines * lineH(SAID_TAB.words)));
+  const tabs: Rect[] = [];
+  let y = 0;
+  for (let at = 0; at < cards.length; at += cols) {
+    const h = Math.max(...tall.slice(at, at + cols));
+    for (let k = 0; k < Math.min(cols, cards.length - at); k++) tabs.push({ x: k * (tabW + GAP), y, w: tabW, h });
+    y += h + GAP;
+  }
+  return { tabs, h: Math.max(0, y - GAP) };
 }
 
 // ---- Ruth's page ------------------------------------------------------------------------------------------------------
 
 /**
- * Ruth's page (a card made better): the heading, the cards of the deck she can make better as tabs (a tap raises the
- * card as it will be, the card as it was beside it, and MAKE BETTER), and in the column his own reading while she is
- * held, and the ways on (SKIP, SKIP THE REST, BACK).
+ * Ruth's page (a card made better): the heading, the cards of the deck she can make better with their words (a tap raises
+ * the card as it is, the card it becomes beside it, and MAKE BETTER), and in the column his own reading while she is
+ * held, and the ways on (SKIP, SKIP THE REST, BACK). `tabs`: every card's place in the list, from the list's own top.
  */
-export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; readonly cards: number; readonly reading: boolean; readonly ways: number }): Page & { readonly scrolls: boolean } {
+export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; readonly cards: readonly Said[]; readonly reading: boolean; readonly ways: number }): Page & { readonly scrolls: boolean; readonly tabs: readonly Rect[]; readonly tall: number } {
   const col = column(size);
   const ways = wayParts(col, Array.from({ length: need.ways }, (_, k) => `way ${k + 1}`));
   const parts: Part[] = [...phoneBar(size, need.bar).parts, ...ways.parts];
@@ -426,10 +436,12 @@ export function phoneStudyLayout(size: Size, need: { readonly bar: BarNeeds; rea
   }
   const c = content(size, true);
   parts.push(part("heading", "words", { x: c.x, y: c.y, w: c.w, h: 32 }, { px: 18 }));
-  parts.push(part("cards", "area", { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP }));
-  const g = tabGrid({ x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP }, need.cards, 0, "cards");
-  parts.push(...g.parts);
-  return { size, parts, scrolls: g.scrolls };
+  const body: Rect = { x: c.x, y: c.y + 32 + GAP, w: c.w, h: c.h - 32 - GAP };
+  parts.push(part("cards", "area", body));
+  const { tabs, h: tall } = saidTabs(need.cards, body.w);
+  // Those in sight before it is scrolled.
+  parts.push(...tabs.flatMap((r, k) => (r.y + r.h <= body.h ? [part(`card ${k + 1}`, "control", { ...r, x: body.x + r.x, y: body.y + r.y }, { in: "cards", px: SAID_TAB.name })] : [])));
+  return { size, parts, scrolls: tall > body.h, tabs, tall };
 }
 
 // ---- the scene, the rest just taken, the ending, the title -------------------------------------------------------
