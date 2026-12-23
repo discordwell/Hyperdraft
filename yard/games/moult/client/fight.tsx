@@ -42,6 +42,7 @@ import { nameOf } from "./pages/entry.tsx";
 import { usePace } from "./pages/goes.tsx";
 import { rulesOf, useMeanings } from "./pages/meaning.tsx";
 import { ALL, aimed as aimedAt, alone, did, dry, laid, meant, named, spoken, usePasses, would } from "./stage/castnow.ts";
+import { wouldWear } from "./stage/worth.ts";
 import { quiet } from "./stage/quiet.ts";
 import type { Over } from "./overhead.ts";
 import { GAP as BESIDE, MISSES, SAYS, SWELLS, boxOf, overHeads } from "./overhead.ts";
@@ -380,8 +381,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const hardens = useSyncExternalStore(dry.subscribe, dry.get, dry.get);
   const signed = useSyncExternalStore(meant.subscribe, meant.get, meant.get);
   // The Shell the card pointed at would leave her in: her body and the bar show it.
-  const pointed = heldUid ?? read, plays = pointed === null || m.shown !== null ? undefined : m.legal.find((x) => x.action.t === "play" && (x.action.card as unknown as number) === pointed), worn = encounterOf(m.obs)?.block ?? 0;
-  const wears = plays === undefined ? undefined : (m.obs as Tried | null)?.wears?.[plays.key as string], adds = wears === undefined || wears <= worn ? null : wears, most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
+  const adds = wouldWear(m, heldUid ?? read), most = viewOf(encounterOf(m.obs) ?? {})?.holds ?? 30;
   useEffect(() => {
     would.set(adds === null ? null : adds / Math.max(1, most));
     return () => would.set(null);
@@ -540,7 +540,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       <Tags faces={enc.habits.map((h) => faceOf(h))} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
-      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
+      {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} lodger={o.run.relics.some((r) => (r.relic as string) === "lodger")} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {
         if (climbs(e)) return null;

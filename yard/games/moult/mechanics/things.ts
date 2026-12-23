@@ -11,7 +11,7 @@ import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT, pearls } from "./kinds.ts";
 import type { Fight, MoultView } from "./moult.ts";
 import { keptOf } from "./beasts.ts";
-import { TUNING, mightOf, moultCost, twiceOver } from "./moult.ts";
+import { TUNING, fightOf, mightOf, moultCost, twiceOver } from "./moult.ts";
 import { eventAt } from "./road.ts";
 import type { Way } from "../content/cards/index.ts";
 
@@ -181,7 +181,7 @@ const held = (game: Game, run: Pick<RunState, "relics">, of: ThingRule): number 
 const holds = (game: Game, r: RelicId, of: ThingRule): boolean => game.content.relics[r]?.passives.statics.some((s) => s.mod === "mech" && s.id === MOULT && s.of === of) === true;
 
 /** The Might that health lost since the last moult will be worth in the next one, on top of its Shell. */
-const apronMight = (es: EncSim, s: Fought, shed: number, beside?: number): number => mightOf(es, s, shed + s.things.lost, TUNING.per, beside) - mightOf(es, s, shed, TUNING.per, beside);
+const apronMight = (es: EncSim, s: Fought, shed: number, beside?: number, per: number = TUNING.per): number => mightOf(es, s, shed + s.things.lost, per, beside) - mightOf(es, s, shed, per, beside);
 
 /** The Might of the hard fights won with the cord on. */
 const trophyMight = (es: EncSim): number => (has(es, "broken") ? 0 : (((es.run.mech?.[MOULT] ?? {}) as Carried).trophies ?? 0) * sum(es, "trophy"));
@@ -261,7 +261,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     goesAfter: (es, s, n) => void (s.broke !== undefined && dealHit(es, SELF.source, PLAYER, { unit: "enemy", uid: s.broke.foe }, n, false)),
     apron: (_es, s, n) => void (s.things.lost += n),
     apronPays(es, s, _n, ctx) {
-      const might = apronMight(es, s, s.shedLast, s.oldShed);
+      const might = apronMight(es, s, s.shedLast, s.oldShed, s.tightShed ?? TUNING.per);
       s.things.lost = 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },
@@ -349,19 +349,24 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   function eased<T>(es: EncSim, ask: () => T): T {
     const p = es.enc.player;
     const energy = free(es) ? moultCost(es) : 0;
-    const block = bareMoult(es) ? sum(es, "shoehorn") : 0;
+    const block = bareMoult(es) ? sum(es, "shoehorn") : 0, s = fightOf(es)!, { old, idle } = s;
     p.energy += energy;
     p.block += block;
+    if (block > 0) Object.assign(s, NEW);
     try {
       return ask();
     } finally {
       p.energy -= energy;
       p.block -= block;
+      Object.assign(s, { old, idle });
     }
   }
+  /** What is lent was not on last turn, and has not paid yet, whatever she wore before it. */
+  const NEW = { old: 0, idle: 0 } as const;
   /** Moults with nothing on, as if in the Shell the Shoehorn stands in for. */
   function unshod(es: EncSim, go: () => void): void {
     es.enc.player.block = sum(es, "shoehorn");
+    Object.assign(fightOf(es)!, NEW);
     go();
   }
   const bareMoult = (es: EncSim): boolean => es.enc.player.block === 0 && has(es, "shoehorn");
@@ -692,12 +697,12 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const at = of(s);
       const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
       const shell = es.enc.player.block;
-      const gives = mightOf(es, at, bareMoult(es) ? sum(es, "shoehorn") : shell), kept = keptOf(es, gives);
-      const might = kept + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 && view.old > 0 ? trophyMight(es) : 0);
+      const lent = bareMoult(es) ? sum(es, "shoehorn") : 0, gives = mightOf(es, at, lent + shell), kept = keptOf(es, gives), hurt = apronOn(es) ? at.things.lost : 0, cord = at.moults === 0 && view.old > 0 ? trophyMight(es) : 0;
+      const might = kept + (hurt > 0 ? apronMight(es, at, lent + shell) : 0) + cord;
       // Said while she can still change it: with a Plate on, the hurdle is no use to her and the blow is whole.
       const halved = view.halved || (shell === 0 && at.wedge === 0 && has(es, "wedge"));
       const mine: ThingView = { door: !has(es, "hinge") ? null : at.things.shut || shuts(es, at) ? "shuts" : at.things.held ? "used" : "ready", brief: at.things.brief };
-      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept }, ...mine } as unknown as Json;
+      return { ...view, halved, better: view.better + pegged(es, at), shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might, taken: gives - kept, lent, hurt, cord }, ...mine } as unknown as Json;
     },
   };
 }
