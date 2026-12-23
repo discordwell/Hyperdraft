@@ -60,7 +60,7 @@ export function clientRefusal(client: { readonly id: string; readonly ns: string
  * on one site share none (the site's build refuses two games whose storage prefixes meet). `run.` is a prefix: one key
  * a kept run.
  */
-export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", reached: "reached", stood: "stood" } as const;
+export const KEY = { save: "save", aside: "aside", settings: "settings", last: "last", past: "past", player: "player", runs: "runs", run: "run.", outbox: "outbox", tried: "tried", device: "device", lesson: "lesson", reached: "reached", stood: "stood" } as const;
 
 export const storageKey = (ns: Namespace, name: string): string => `yard.${ns}.${name}`;
 
@@ -241,7 +241,12 @@ export type ShellState = {
   readonly intro: boolean;
   /** While it is drawn, the screen of it drawn now, from 0 (an intro of one page of words has one). */
   readonly introAt: number;
+  /** The lesson on the page (GameClient.lesson): the step it is at, how often that was tried wrong; absent or null outside it. */
+  readonly lesson?: LessonNow | null;
 };
+
+/** Where the lesson stands: its step from 0, of how many, and the wrong tries at it. */
+export type LessonNow = { readonly at: number; readonly of: number; readonly wrong: number };
 
 /** The one input path. Every press a view makes is one of these, sent to the shell's store. */
 export type Input<Msg> =
@@ -263,6 +268,8 @@ export type Input<Msg> =
   | { readonly kind: "newRun"; readonly difficulty: Difficulty; readonly variant: string | null; readonly again?: true }
   /** Opens one of the game's starts (Engine.starts) by its name. */
   | { readonly kind: "start"; readonly name: string }
+  /** Opens the game's lesson (GameClient.lesson) at its first step, or leaves it for where the player came from. */
+  | { readonly kind: "lesson"; readonly open: boolean }
   | { readonly kind: "continue" }
   | { readonly kind: "title" };
 
@@ -1648,6 +1655,13 @@ export type GameClient<G extends GameShape> = {
    * skipped at any step and never returns unasked (Settings can ask for it again). Absent: no guide.
    */
   readonly tutorial?: readonly TutorialStep<G>[];
+  /**
+   * The first steps, played before a browser's first run (app/Lesson.tsx): small boards of the game's own, each one thing
+   * to do, said in one sentence and done by doing it. They open over the run just begun, once on a device and only for
+   * somebody who has not played; Settings opens them again; SKIP ends them at any moment. Nothing in them is saved or
+   * counted. Absent: no lesson.
+   */
+  readonly lesson?: readonly LessonStep<G>[];
   /** What the in-game wiki draws with the game's own parts (`WikiParts`); absent, its pages are words alone. */
   readonly wiki?: WikiParts<G>;
   /**
@@ -1723,6 +1737,33 @@ export type TutorialStep<G extends GameShape = GameShape> = {
   readonly clear?: string;
   when?(seen: TutorialSeen<G>): boolean;
   done(seen: TutorialSeen<G>): boolean;
+};
+
+/** The most words a step of the lesson says. */
+export const LESSON_WORDS = 8;
+/** After this many wrong tries a step shows its move (`LessonSeen.shown`). */
+export const LESSON_TRIES = 2;
+
+/** What a step of the lesson reads to say what to touch. */
+export type LessonSeen<G extends GameShape = GameShape> = {
+  readonly model: ModelOf<G>;
+  readonly obs: ObsOf<G> | null;
+  readonly input: "mouse" | "touch" | "keys";
+  /** It was tried wrong `LESSON_TRIES` times: the whole move is shown. */
+  readonly shown: boolean;
+};
+
+/**
+ * One step of the lesson (`GameClient.lesson`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
+ * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
+ * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
+ * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
+ */
+export type LessonStep<G extends GameShape = GameShape> = {
+  readonly start: string;
+  says(input: LessonSeen<G>["input"]): string;
+  at(seen: LessonSeen<G>): readonly string[];
+  came(step: Committed<G>): boolean | null;
 };
 
 /** What a refused action's Why sends as the fight's state (the ask endpoint's `state`, kind "why"): small, the game's own words. */
