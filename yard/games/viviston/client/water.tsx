@@ -28,10 +28,10 @@ function Far({ place, act }: { readonly place: Place; readonly act: number }): R
         const near = i / dead;
         const w = 90 + near ** 2 * 420 + r() * 80;
         const [x, y] = [((i * 0.618 + 0.1) % 1) * 1700 - 50 - w / 2, 60 + r() * 620 - w * 0.1];
-        return <g key={i} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 300} ${w / 2} ${w * 0.4})`} className="hulk" style={{ opacity: 0.35 + near * 0.4 }}><image href={craftOf(DEAD[(i * 5 + act) % DEAD.length] as string) ?? undefined} width={w} height={w * 0.6} /></g>;
+        return <image key={i} href={craftOf(DEAD[(i * 5 + act) % DEAD.length] as string) ?? undefined} width={w} height={w * 0.6} transform={`translate(${x} ${y}) rotate(${(r() - 0.5) * 300} ${w / 2} ${w * 0.4})`} className="hulk" style={{ opacity: 0.35 + near * 0.4 }} />;
       });
     }
-    if (place === "signal") return <g><defs><radialGradient id="hf-halo"><stop offset="0" stopColor="var(--game-chalk)" stopOpacity=".55" /><stop offset=".2" stopColor="var(--game-cold)" stopOpacity=".16" /><stop offset="1" stopColor="var(--game-cold)" stopOpacity="0" /></radialGradient></defs><circle cx="1290" cy="168" r="46" className="halo call" /><circle cx="1290" cy="168" r="1.9" className="call" /></g>;
+    if (place === "signal") return <g><defs><radialGradient id="hf-halo"><stop offset="0" stopColor="var(--game-chalk)" stopOpacity=".55" /><stop offset=".2" stopColor="var(--game-cold)" stopOpacity=".16" /><stop offset="1" stopColor="var(--game-cold)" stopOpacity="0" /></radialGradient></defs><circle cx="1290" cy="168" r="46" className="halo call" /><circle cx="1290" cy="168" r="2.4" className="lamp call" /></g>;
     return null;
   }, [place, act]);
 }
