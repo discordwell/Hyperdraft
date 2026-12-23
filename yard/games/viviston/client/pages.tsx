@@ -66,7 +66,7 @@ export function WrecksPage(props: Props) {
   const cardH = h - top - (phone ? 98 : page.wrecks.some((x) => elseOf(x.parts.length) === "column") ? 358 : 324);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
-      <Head under={left.length === 0 ? null : <><span className="hf-do">{WRECKS.choose(page.feasts)}</span><Exchange obs={obs} room={page.graft} /></>}>{WRECKS.title(left.length)}</Head>
+      <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(left.length)}</Head>
       <Holding arms={obs.arms} edge={(top - 12) * box.scale + box.offset.y} />
       <div className="hf-wrecks">
         {page.wrecks.map((x, i) => (
@@ -453,6 +453,7 @@ export function SeamPage(props: Props) {
   return (
     <StoryPage {...props} at="seam" slot={obs.containers === 0 ? null : wayOf(obs)} foot={<Go k="on" will={{ blood: obs.blood + page.mends }}>{SEAM.on}</Go>}>
       <h1>{CHART.act[obs.act]}</h1>
+      <p>{SEAM.brings(obs.containers)}</p>
       {page.mends > 0 && <b className="hf-good hf-mends">{SEAM.mends(page.mends)}</b>}
     </StoryPage>
   );

@@ -108,7 +108,6 @@ export const CHART = {
 
 export const WRECKS = {
   title: (n: number): string => (n === 0 ? "Her hands are empty" : n === 1 ? "Choose one thing" : "Choose one thing for each wreck"),
-  choose: (feasts: boolean): string => (feasts ? "Graft a part, or eat it and strip it." : "Graft a part, eat it, or strip it."),
   graft: "Graft",
   eat: "Eat",
   strip: "Strip",
@@ -119,7 +118,7 @@ export const WRECKS = {
 export const ROOM = {
   takes: (n: number): string => `A part takes a rack for good. ${n === 1 ? "One is" : `${n} are`} free.`,
   overboard: "No rack is free. You say what is cut loose for it.",
-  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free. What you press is cut loose.`, lost: "We hold more than she has racks for. What you press is cut loose.", goes: "Cut loose", container: "A container",
+  title: "What goes?", waits: (name: string): string => `${name} needs a rack, and none is free: what you press is cut loose.`, lost: "We hold more than she has racks for: what you press is cut loose.", goes: "Cut loose", container: "A container",
 } as const;
 
 /**
@@ -128,7 +127,7 @@ export const ROOM = {
  */
 export const ABOARD = {
   title: (n: number): string => (n === 1 ? "Take them aboard?" : "Who comes aboard?"),
-  under: (from: Unasked, n: number, refuse: boolean): string => [n > 1 ? "One of them can." : "", n > 1 || refuse ? "Whoever we leave is not met again." : "", from === "signal" ? "What we paid stays paid." : ""].filter((x) => x !== "").join(" "),
+  under: (from: Unasked, n: number, refuse: boolean): string => (n > 1 || refuse ? `${n > 1 ? "One of them can, and whoever" : "Whoever"} we leave is not met again${from === "signal" ? ", and what we paid stays paid" : ""}.` : ""),
   does: "Does", costs: "Costs", nothing: "Nothing.",
   yes: (name: string): string => `${name} comes aboard`,
   nobody: { act: "Nobody comes aboard", name: "Nobody" },
@@ -136,7 +135,7 @@ export const ABOARD = {
 export const ARM = {
   title: "Which arm does she grow?",
   /** `more`: each of them brings a hand more every turn; those of the second boss have their own rules for that, on their cards. */
-  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn. The ${nth} to come sits there, or swaps with any empty one.` : `A ${nth} arm. An empty hand moves into it for nothing, if it fits.`; },
+  under: (arms: number, more: boolean): string => { const nth = ["fifth", "sixth", "seventh", "eighth"][arms - 5] ?? `${arms}th`; return more ? `A ${nth} arm, and a hand more each turn.` : `A ${nth} arm: an empty hand moves into it for nothing, if it fits.`; },
 } as const;
 export const PARTS = { grow: "What shall we grow?", signal: "Take one", none: "None of them" } as const;
 export const FURTHER = {
@@ -145,7 +144,7 @@ export const FURTHER = {
   can: ["Can grow further into", "or into"],
   pays: (d: number, price: number): string => [d > 0 ? `It takes ${days(d)}` : "", price > 0 ? `${d > 0 ? "and costs" : "It costs"} ${boxes(price)}` : ""].filter((x) => x !== "").join(" ") + (d > 0 || price > 0 ? "." : ""),
 } as const;
-export const HOME = { title: "Which part goes home?", frees: "One that joined on the way leaves its rack free. Those from the start have none.", bye: "Goes home" } as const;
+export const HOME = { title: "Which part goes home?", frees: "Only a part that joined on the way leaves a rack free.", bye: "Goes home" } as const;
 export const PORT = {
   title: "A dock", leave: "Undock",
   // It stands under the trader's name and has no verb: some of them are one ("The Nerve Surgeon") and some are many ("The Volunteers").
@@ -168,6 +167,8 @@ export const GRAVES = {
 export const SIGNAL = { leave: "Go on", /** Beside choices, "Go on" did not say that it takes none of them (2026-12-23). */ none: "None of these" } as const;
 export const SEAM = {
   mends: (n: number): string => `+${n} blood`, on: "Go on",
+  /** The end of an act is a picture and the count of what came this far (asked for so, 2026-12-23). */
+  brings: (n: number): string => `${boxes(n)} aboard`,
   /** In place of what the lights do to the last ship (`CITY.fires` in wiki/words.ts). */
   dark: "No light is left to burn the last ship.",
 } as const;
@@ -175,9 +176,9 @@ export const END = {
   won: "Delivered", lost: "Lost",
   /** Under her small picture. */
   before: "As she set out",
-  /** Player seven, 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number } | null): string => `Against ${amid(who)}.${near === null ? "" : ` It had ${near.left} of ${near.of} left.`}`, beat: (who: string, n: number): string => `We got past ${amid(who)} with ${n} blood left.`,
-  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} lost with her`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or struck`,
-  aboard: "Still aboard", nobody: "Nobody", home: "Parts gone home", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
+  /** Player seven, 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number } | null): string => `Against ${amid(who)}.${near === null ? "" : ` It had ${near.left} of ${near.of} left.`}`,
+  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} lost with her`, lights: (n: number): string => `${lights(n)} still lit`,
+  aboard: "Still aboard", nobody: "Nobody", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `We bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`,
 } as const;
 export const HER = { title: "Her", close: "Close", hint: "Right-click a part to see both ways it can grow.", deck: (n: number): string => `${n} parts` } as const;
