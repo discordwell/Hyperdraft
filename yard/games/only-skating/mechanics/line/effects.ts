@@ -15,11 +15,11 @@ import { card, part } from "../../content/keys.ts";
 import { blessingWorks, blessingsCounted, debtsLetGo, lineOf } from "../state.ts";
 import type { ActKey, BarRead, Clause, CountKey, Do, IfKey, Kind, LineCard, LineState, Moment, Purse, StandKey, StayKey, TimesPart } from "../types.ts";
 import { KINDS, LINE, LINE_EV, barSize, emptyBar, kindsOn } from "../types.ts";
-import { blessingSize, holds, spotPays, symbolBlock, symbolParts, timesOf, timesParts } from "./bar.ts";
-import { countedFx } from "./boards.ts";
+import { blessingSize, holds, spotPays, symbolBlock, symbolParts, symbolsHere, timesOf, timesParts } from "./bar.ts";
+import { countedFx, countsTimes } from "./boards.ts";
 import { POOL } from "./cards.ts";
 import { crowdPart } from "./crowd.ts";
-import { cardFxOf } from "./data.ts";
+import { cardFxOf, cardLineOf } from "./data.ts";
 import { doAgain } from "./cardop.ts";
 import { FOE_STATUS, setStacks } from "./foes.ts";
 import { spinsLost } from "./habits.ts";
@@ -787,7 +787,11 @@ export const IFS: Readonly<Record<IfKey, { readonly said: string; readonly so: (
 export function clausesOf(es: EncSim, uid: CardUid): readonly Clause[] {
   const card = es.run.deck[uid];
   if (card === undefined) return [];
-  return countedFx(es.game, cardFxOf(defOf(es.game, es.run, uid))?.fx[card.tier > 0 ? 1 : 0] ?? NONE);
+  const def = defOf(es.game, es.run, uid);
+  const fx = cardFxOf(def)?.fx[card.tier > 0 ? 1 : 0] ?? NONE;
+  if (fx.length === 0 || countsTimes(es.game, true) === 1) return fx;
+  const line = cardLineOf(es.game, def);
+  return countedFx(es.game, fx, line !== null && barSize(symbolsHere(es, lineOf(es)!, line, card.tier)) > 0);
 }
 const NONE: readonly Clause[] = [];
 

@@ -94,7 +94,7 @@ describe("observing the wine cellar", () => {
       [4, "Punch 9", punch(9)],
     ]);
     expect(v.scene.intent?.text).toBe("1 Sewer Rat arrives");
-    expect(v.incoming).toEqual({ total: 0, afterBlock: 0, bySource: [], unknown: [] });
+    expect(v.incoming).toEqual({ total: 0, afterBlock: 0, lost: 0, bySource: [], unknown: [] });
   });
 
   it("rule 47: turn 2 starts with incoming 15; after Sweet Talk's 2 Shaken the Goon shows Punch 6, and Duck's 5 Block takes most of it", () => {
@@ -106,7 +106,7 @@ describe("observing the wine cellar", () => {
     expect(intents(end)).toEqual([[4, "Punch 6", punch(6)], [5, "Bite 3", bite(3)]]);
     expect(end.block).toBe(5);
     // Duck's Block goes to the Goon's hit, the first to land.
-    expect(end.incoming).toEqual({ total: 9, afterBlock: 4, bySource: [{ actor: 4, total: 6, afterBlock: 1 }, { actor: 5, total: 3, afterBlock: 3 }], unknown: [] });
+    expect(end.incoming).toEqual({ total: 9, afterBlock: 4, lost: 4, bySource: [{ actor: 4, total: 6, afterBlock: 1 }, { actor: 5, total: 3, afterBlock: 3 }], unknown: [] });
   });
 
   it("rule 47: turn 3 shows the Goon still Shaken (Punch 6) beside three rats", () => {
@@ -118,7 +118,7 @@ describe("observing the wine cellar", () => {
       [6, "Bite 3", bite(3)],
       [7, "Bite 3", bite(3)],
     ]);
-    expect(v.incoming).toEqual({ total: 15, afterBlock: 15, bySource: [{ actor: 4, total: 6, afterBlock: 6 }, ...[5, 6, 7].map((actor) => ({ actor, total: 3, afterBlock: 3 }))], unknown: [] });
+    expect(v.incoming).toEqual({ total: 15, afterBlock: 15, lost: 15, bySource: [{ actor: 4, total: 6, afterBlock: 6 }, ...[5, 6, 7].map((actor) => ({ actor, total: 3, afterBlock: 3 }))], unknown: [] });
   });
 
   it("rules 85-88: the window is on screen during and after a scry, and the draw takes its front (line B's Snoop)", () => {

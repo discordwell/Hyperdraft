@@ -96,7 +96,7 @@ export const RUN_CSS = `
 .lead-marks .fact { background: var(--paper); border: var(--stroke-hair) solid var(--ink); border-radius: 50%; padding: 3px; }
 .lead-marks .fact[data-tone="hot"] { background: var(--mark); color: var(--paper); --cut: var(--mark); }
 /* Every lead's picture the same shape, so the titles beside each other line up (hub look, defect 15). */
-.lead-pics { position: relative; flex: 0 1 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
+.lead-pics { position: relative; flex: 0 100 auto; aspect-ratio: 5 / 4; min-height: 64px; display: flex; gap: 4px; }
 /* A card with no speech (its title says it: Big Sal's card, the Packard) gives the room to its picture, not to a cream
    gap under the title (the words build's lookers, 2026-12-09: "Card body EMPTY"). */
 .lead-face[data-silent="true"] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; }
@@ -106,18 +106,24 @@ export const RUN_CSS = `
    and the ring's left arc stands in the margin it leaves. */
 .lead-title[data-pencil="true"] { padding-left: 10px; margin-top: 4px; }
 .pencil { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.lead-hook { display: block; flex: none; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-hook { display: block; flex: 0 1 auto; min-height: 1lh; overflow: hidden; font-family: var(--font-type); font-size: var(--fs-md); line-height: 1.35; }
+.lead-hook > span { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .lead-facts { flex: none; display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; padding-top: 7px; border-top: var(--stroke-hair) solid var(--ink); min-height: 34px; }
 /* The kind of lead it is, stamped on its picture, and what that changes, under what was said. */
 .job-stamp { position: absolute; right: 6px; bottom: 7px; z-index: 1; padding: 2px 7px 1px; transform: rotate(-4deg); background: var(--paper); color: var(--mark); border: 2px solid var(--mark); border-radius: 2px; font-family: var(--font-display); font-size: 17px; line-height: 1.1; text-transform: uppercase; letter-spacing: var(--track-display); pointer-events: none; }
 .lead-job { flex: none; font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 /* How ready a hard case is, over its facts. */
 .lead-ready { flex: none; display: flex; align-items: center; gap: 2px 8px; flex-wrap: wrap; font-family: var(--font-body); font-size: 15px; }
-.lead-pays, .pay { display: inline-flex; align-items: center; gap: 6px; }
+.lead-pays, .pay, .pay-gets, .lead-fate { display: inline-flex; align-items: center; gap: 6px; }
+.pay-gets { flex-wrap: wrap; row-gap: 0; }
+.lead-fate { margin-left: auto; }
 /* More than one way to be paid: a line each, the way it comes about on the left and what it pays on the right. */
 .lead-pays[data-ways="true"] { flex: 1 0 100%; flex-direction: column; align-items: stretch; gap: 2px; }
-.lead-pays[data-ways="true"] .pay-way:first-child { margin-right: auto; }
-.pay-way { font-size: 13px; margin-right: 4px; }
+.lead-pays[data-ways="true"] { order: 1; }
+.lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
+.lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
+.pay-says, .pay-way, .pay-more { font-size: 13px; line-height: 1.2; }
+.pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
 .hint-disc .fact { width: 30px; height: 30px; justify-content: center; border-radius: 50%; background: var(--spot); color: var(--on-spot); --cut: var(--spot); border: var(--stroke-hair) solid var(--ink); }
@@ -130,7 +136,9 @@ export const RUN_CSS = `
 .by-day[data-last="true"] { color: var(--mark); }
 .lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 .day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
-.lead-go { flex: none; display: flex; gap: 6px; }
+.lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
+.lead-foot:empty { display: none; }
+.lead-go { flex: 1; min-width: 0; display: flex; gap: 6px; }
 .lead-go button { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: var(--fs-xl); }
 .lead[data-must="true"] .lead-body { box-shadow: 0 0 0 var(--stroke-heavy) var(--spot); }
 .more-leads { position: absolute; z-index: 5; display: flex; justify-content: flex-end; gap: 6px; }
@@ -231,6 +239,19 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+/* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
+@media (min-width: 1600px) {
+  .over-days[data-acts="true"] { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
+  .over-days[data-acts="true"] .day-tile { padding: 3px; gap: 2px; }
+}
+/* Who finished him, or whoever came home with him. */
+.end-people { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 18px; margin-block: auto; }
+.end-face { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.end-face figcaption { font-family: var(--font-display); font-size: var(--fs-lg); letter-spacing: 0.04em; text-transform: uppercase; }
+[data-form="phone"] .end-people { flex-wrap: nowrap; justify-content: flex-start; gap: 8px; }
+[data-form="phone"] .end-face { flex-direction: row; }
+/* On a phone several stand in one row, their names a tap away. */
+[data-form="phone"] .end-face:not(:only-child) figcaption { display: none; }
 .day-tile { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 4px; background: var(--ground); border: var(--stroke-hair) solid var(--line); border-radius: var(--radius); }
 .day-tile:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .day-pic { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 2px; }
@@ -301,6 +322,10 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="phone"] .btn-big { min-height: 48px; }
 [data-form="phone"] .reward-grid { grid-template-columns: 176px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding: 8px; gap: 12px; }
 [data-form="phone"] .reward-receipt { grid-row: 1 / -1; max-width: none; }
+/* Nothing on the receipt: what is offered has the whole width. */
+[data-form="phone"] .reward-grid:has(> .reward-receipt:empty) { grid-template-columns: minmax(0, 1fr); }
+[data-form="phone"] .reward-receipt:empty { display: none; }
+[data-form="phone"] .reward-receipt:empty ~ .reward-foot { grid-column: 1; }
 [data-form="phone"] .reward-grid .receipt { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 6px; padding: 10px 10px 16px; clip-path: var(--receipt-edge); }
 [data-form="phone"] .reward-grid .receipt-head { width: 56px; height: 56px; }
 [data-form="phone"] .reward-grid .receipt .display { font-size: var(--fs-lg) !important; }
@@ -327,7 +352,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
    RUN and TITLE stand on the screen (unit hermark-phone, verify r1: TITLE ran 27 px past the foot of a 390 window). */
 [data-form="phone"] .over-grid { grid-template-columns: 280px minmax(0, 1fr); gap: 16px; padding: 12px; }
 [data-form="phone"] .over-grid > section:first-child { overflow-y: auto; gap: 10px !important; }
-[data-form="phone"] .over-ending { width: auto !important; height: 112px; flex: none; align-self: flex-start; }
+[data-form="phone"] .over-ending { width: auto !important; height: 78px; flex: none; align-self: flex-start; }
 /* A day's tile on a phone is some 55 px within its padding: what the case cost and what its close healed stand closer and
    smaller there. Regression (2026-12-21, at 750 by 340): "−7 +5" ran over both edges of its tile. */
 [data-form="phone"] .day-hp { gap: 2px; justify-content: space-evenly; }
@@ -428,20 +453,32 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .draft-relics .nm { font-size: var(--fs-lg); }
 [data-form="phone"] .draft-relics .tx { font-size: var(--fs-sm); }
 [data-form="phone"] .draft-foot .deck-strip { gap: 10px; }
-/* The case file on a phone (hub/Office.tsx CaseFile): a lead's picture, name and words scroll inside its card, over its
-   facts and FOLLOW, which stay where a finger meets them (verify r1: the words ran under the facts and past the card). */
-[data-form="phone"] .lead-body { padding: 8px 8px 10px; gap: 6px; }
-[data-form="phone"] .lead-face { overflow-y: auto; overscroll-behavior: contain; gap: 6px; }
-[data-form="phone"] .lead-pics { flex: none; min-height: 56px; aspect-ratio: 2 / 1; }
-[data-form="phone"] .lead-title { font-size: var(--fs-lg); }
-[data-form="phone"] .lead-hook { font-size: var(--fs-sm); }
-[data-form="phone"] .lead-facts { gap: 4px 6px; }
-/* Three to pick one of, in the room a card reward has: its name first, then its picture; what is said waits for the board. */
-[data-form="phone"] .lead[data-pick] .lead-title { order: -1; font-size: var(--fs-md); }
-[data-form="phone"] .lead[data-pick] :is(.lead-hook, .lead-job, .lead-ready, .pay-way) { display: none; }
-[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] { flex: none; }
-[data-form="phone"] .lead[data-pick] .lead-pays[data-ways="true"] .pay:not(:last-child) { display: none; }
-[data-form="phone"] .lead[data-pick] .lead-pics { flex: 1 1 auto; aspect-ratio: auto; min-height: 0; }
+/* A lead's card on a phone: a band of its picture with whoever brought it, its name whole, as many lines of what they say
+   as there is room for, its pay, and at the foot what it asks and how long it waits beside FOLLOW. Nothing scrolls. */
+[data-form="phone"] .lead-body { padding: 8px 8px 9px; gap: 5px; }
+[data-form="phone"] .lead-face { gap: 4px; }
+[data-form="phone"] .lead-pin { left: auto; right: 6px; transform: none; }
+[data-form="phone"] .lead-pics { flex: 1 1 50px; min-height: 34px; aspect-ratio: auto; }
+[data-form="phone"] .lead-corner-at { width: auto; max-width: none; height: calc(100% + 4px); max-height: 76px; flex-direction: row; }
+[data-form="phone"] .lead-corner { width: auto; height: 100%; }
+[data-form="phone"] .lead-corner-at[data-thing="true"] { max-height: 46px; }
+[data-form="phone"] .lead-marks .fact { padding: 1px; }
+[data-form="phone"] .job-stamp { right: 4px; bottom: 4px; font-size: 13px; padding: 1px 5px 0; }
+[data-form="phone"] .lead-title { font-size: var(--fs-lg); line-height: 1; }
+[data-form="phone"] .lead-title[data-pencil="true"] { margin: 6px 6px 5px; }
+[data-form="phone"] .lead-hook { flex-shrink: 100; font-size: 12px; line-height: 1.3; }
+[data-form="phone"] :is(.lead-job, .lead-shut) { font-size: 12px; line-height: 1.2; }
+[data-form="phone"] .lead-ready { font-size: 12px; gap: 0 6px; }
+[data-form="phone"] .lead-facts { gap: 2px 6px; padding-top: 4px; min-height: 0; }
+[data-form="phone"] .lead-pays[data-ways="true"] :is(.pay, .pay-gets) { column-gap: 4px; }
+[data-form="phone"] :is(.pay-says, .pay-way, .pay-more) { font-size: 12px; line-height: 1.1; }
+[data-form="phone"] .lead-when { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; flex: none; width: 46px; }
+[data-form="phone"] .lead-when .day-pips { gap: 2px; }
+[data-form="phone"] .lead-when .day-pip { width: 7px; height: 7px; }
+[data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
+[data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
+[data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
+[data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
 
 /* Title rain (SPEC §7.9). */
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }

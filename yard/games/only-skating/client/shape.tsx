@@ -34,7 +34,7 @@ import { LAST_STOP } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Form, Legal, Point, Rect, Send, ShellState, StageScene, View as PageView } from "../../../packages/shell/src/game.ts";
 import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import type { PartPop } from "./pops.tsx";
-import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotShape } from "../mechanics/types.ts";
+import type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, Landing, LineView, RunTally, SpotPay, SpotShape } from "../mechanics/types.ts";
 import type { Held } from "../mechanics/line/parts.ts";
 import { BLESSINGS, KINDS, parsePayload } from "../mechanics/types.ts";
 import type { Chance } from "./chance.ts";
@@ -44,23 +44,27 @@ import type { PartyId } from "../bible/story.ts";
 import { parties } from "../bible/story.ts";
 import { FIGHTS } from "../content/keys.ts";
 import { PARK } from "../content/park.ts";
+import type { Country, SpotId } from "./spots.ts";
+import { LEVELS, SPOTS, SPOT_IDS, plateOfSpot, spotOf, spotOfFight, spotOfPlate } from "./spots.ts";
 
 export type { BarRead, BlessingId, Debt, DebtView, EndPrice, Kind, LandPrice, LineView, PartyId, SpotShape };
 export { KINDS };
 
 // ---- keys ---------------------------------------------------------------------------------------------------------------
 
-/** The pack's ends of the turn (mechanics/line/payload.ts): a landing on a foe, a ride (an empty line's too), a skate with Velvet. */
+/** The pack's ends of the turn (mechanics/line/payload.ts): a landing on a foe or on the spot's thing, a ride (an empty line's too), a skate with Velvet. */
 export const END = {
   land: (uid: number): ActionKey => `endTurn:land:${uid}` as ActionKey,
+  /** The line landed on the spot's thing (its trick's `target`), which is no foe. */
+  thing: "endTurn:thing" as ActionKey,
   ride: "endTurn:ride" as ActionKey,
   skate: (uid: number): ActionKey => `endTurn:skate:${uid}` as ActionKey,
 } as const;
 
-export type EndKind = "land" | "ride" | "skate";
+export type EndKind = "land" | "thing" | "ride" | "skate";
 
 /** An end of the turn read back from its key (types.ts `parsePayload`), or null for any other key. */
-export function readEnd(key: string): { readonly t: "land" | "skate"; readonly foe: number } | { readonly t: "ride" } | null {
+export function readEnd(key: string): { readonly t: "land" | "skate"; readonly foe: number } | { readonly t: "ride" | "thing" } | null {
   if (!key.startsWith("endTurn:")) return null;
   return parsePayload(key.slice("endTurn:".length));
 }
@@ -102,13 +106,15 @@ export type Took = { readonly uid: number; readonly hp: number; readonly falls: 
 export type End = {
   readonly key: ActionKey;
   readonly kind: EndKind;
-  /** The foe a landing or a skate names; null for a ride. */
+  /** The foe a landing or a skate names; null for a ride, and for a landing on the spot's thing. */
   readonly foe: number | null;
   /** Its name, the pack's (`Observation.endTurnNames`). */
   readonly name: string;
   /** The line's words for it: the landing's items and what it lets go, or the ride's whole price (LN502). */
   readonly words: string;
-  /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`); null for a ride or a skate. */
+  /** The spot's trick, where this end does it: its name, and what comes of it. */
+  readonly trick?: { readonly name: string; readonly says: string };
+  /** A landing: what it deals before any foe's Block (`LandPrice.landing.deals`), or what each of them gets of one on the spot's thing; null for a ride or a skate. */
   readonly deals: number | null;
   /** A landing: each kind it lands four or more of, an Ultimate (LN509), in `KINDS` order. */
   readonly ultimates: readonly Kind[];
@@ -179,6 +185,9 @@ export type Landed = { readonly foe: number | null; readonly replay: number; rea
 /** A foe felled that gets back up, or is kept down, as it happens (slice.tsx `onCue`; `fallen.tsx`): `up`: the health he rises with, null for one kept down; and when, on which replay's clock. */
 export type Fallen = { readonly uid: number; readonly up: number | null; readonly replay: number; readonly at: number };
 
+/** The spot's trick done, as it happens (slice.tsx `onCue`; spot-board.tsx): what it paid, and when, on which replay's clock. */
+export type Paid = { readonly pays: readonly SpotPay[]; readonly replay: number; readonly at: number };
+
 /** What the gods answer when the last act on their offer took a blessing (by its god: `gods/taken/<kind>`) or walked on (`gods/refused/act-<n>`). */
 export type Answer = { readonly t: "taken"; readonly god: Kind } | { readonly t: "refused" };
 
@@ -202,7 +211,7 @@ export type Beaten = { readonly enemy: string; readonly name: string };
  * hand is on the stage (line/hand.ts), and nothing is said over it. `best`: the run's biggest landing; `left`: the boss
  * who stood as the run was lost (end.tsx).
  */
-export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what Nibs says of a run just lost (hindsight.ts). */ readonly road?: Road; readonly nibs?: string | null };
+export type Local = { readonly aim: number | null; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly said: Said | null; readonly landed?: Landed | null; readonly fallen?: Fallen | null; /** The spot's trick, done in the step replayed. */ readonly paid?: Paid | null; readonly answer: Answer | null; readonly seam?: readonly SeamPicture[] | null; readonly won?: number | null; readonly turned?: readonly Turned[]; readonly beaten?: Beaten | null; readonly told?: string | null; readonly ending?: EndingKey | null; readonly fired?: Fired | null; readonly pops?: readonly PartPop[]; readonly greeted?: boolean; readonly best?: Best | null; readonly left?: Left | null; /** The act so far, and what Nibs says of a run just lost (hindsight.ts). */ readonly road?: Road; readonly nibs?: string | null };
 
 /**
  * The story's ending a run won in the Last Park plays (bible `a4-free`, the secret one, for a run that chose Skate with
@@ -228,6 +237,7 @@ export type Model = {
   readonly said?: Said | null;
   readonly landed?: Landed | null;
   readonly fallen?: Fallen | null;
+  readonly paid?: Paid | null;
   readonly answer?: Answer | null;
   readonly seam?: readonly SeamPicture[] | null;
   readonly won?: number | null;
@@ -303,16 +313,18 @@ export const foeOfFigure = (id: FigureId): number | null => (/^e([1-9][0-9]*)$/.
 export const PLACES = ["holy-ground", "no-mans-land", "deep-end", "home", "last-park", "pump-room", "undercity"] as const;
 export type Place = (typeof PLACES)[number];
 
-/** A place a fight stands in: every place but the home and the pump room. */
-export type FightPlace = Exclude<Place, "home" | "pump-room">;
+/** A place a fight stands in: a spot of its own (spots.ts), or its act's place, which is every place but the home and the pump room. */
+export type FightPlace = Country | SpotId;
 
 /**
  * Each place's plate, by its art key. The 2D stage and every page picture draw it by vigil's final (the art run's name
  * for `bg/city/stair` is `bg.city.stair`); the Theatre's world is chosen by the same key (`StageScene.backdrop`), which
  * client/skin/world.ts maps to its place. A case has no plate of its own: 44 `bg.case.*` keys have nothing (the art
- * handoff), and a fight stands in its act's place.
+ * handoff), and a fight stands in its act's place. A spot's key (spots.ts) is its set's alone: with no 3D it is drawn by
+ * its country's plate (`flatPlate`).
  */
-export const PLATE: Readonly<Record<Place, string>> = {
+export const PLATE: Readonly<Record<Place | SpotId, string>> = {
+  ...(Object.fromEntries(SPOT_IDS.map((id) => [id, plateOfSpot(id)])) as Record<SpotId, string>),
   "holy-ground": "bg/city/stair",
   "no-mans-land": "bg/front/trench",
   "deep-end": "bg/dome/pool",
@@ -322,13 +334,24 @@ export const PLATE: Readonly<Record<Place, string>> = {
   undercity: "bg/city/drain",
 };
 
+/** The picture a backdrop is drawn by where nothing is built of it: a spot's is its country's plate, any other its own. */
+export function flatPlate(key: string): string {
+  const spot = spotOfPlate(key);
+  return spot === null ? key : PLATE[spotOf(spot).in];
+}
+
+/** The place a spot's sky and skyline are of; a place that is no spot is its own. */
+export const countryOf = (place: FightPlace): Country => (place in SPOTS ? spotOf(place as SpotId).in : (place as Country));
+
 /**
- * The place a fight stands in: the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
+ * The place a fight stands in: the spot that is its own (spots.ts), else the Last Park's case (content/park.ts `PARK`) its own, the undercity's its storm drain, else its act's. A caller holds
  * the case's id as core keys it, with its dashes made underscores (content/keys.ts `fight`: "a4_park"), so the id is
  * compared with its dashes put back (ask T7-park-place).
  */
 export function placeOfFight(act: number, caseId: string): FightPlace {
   const key = caseId.replace(/_/g, "-");
+  const spot = spotOfFight(key);
+  if (spot !== null) return spot;
   if (key === PARK || act >= 4) return "last-park";
   if (FIGHTS[key]?.under === true) return "undercity";
   return act <= 1 ? "holy-ground" : act === 2 ? "no-mans-land" : "deep-end";
@@ -353,13 +376,7 @@ export type Share = { readonly x: number; readonly y: number };
  */
 export type SetLevels = { readonly hero: Share; readonly floor: number; readonly perches: readonly Share[] };
 
-export const SET: Readonly<Record<FightPlace, SetLevels>> = {
-  "holy-ground": { hero: { x: 0.165, y: 0.613 }, floor: 0.733, perches: [{ x: 0.638, y: 0.683 }] },
-  "no-mans-land": { hero: { x: 0.165, y: 0.639 }, floor: 0.74, perches: [{ x: 0.85, y: 0.654 }] },
-  "deep-end": { hero: { x: 0.165, y: 0.625 }, floor: 0.728, perches: [{ x: 0.63, y: 0.654 }] },
-  "last-park": { hero: { x: 0.157, y: 0.56 }, floor: 0.726, perches: [{ x: 0.38, y: 0.524 }, { x: 0.817, y: 0.54 }] },
-  undercity: { hero: { x: 0.165, y: 0.625 }, floor: 0.735, perches: [{ x: 0.85, y: 0.668 }] },
-};
+export const SET: Readonly<Record<FightPlace, SetLevels>> = { ...LEVELS, ...SPOTS };
 
 /**
  * From a contact to `StageFigure.feet` (packet section 4): the shell centres a figure over the point it is given, so the
@@ -427,10 +444,11 @@ export const ZONE = {
   chipper: "chipper",
 } as const;
 
-/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it). */
+/** Drop targets (`data-drop`): a play with no foe, a foe (an aimed card, and the line to land), the Wood Chipper (a card to feed it), the spot's thing (the line to land). */
 export const DROP = {
   stage: "stage",
   chipper: "chipper",
+  thing: "thing",
   foe: (uid: number): string => `e${uid}`,
 } as const;
 
@@ -483,6 +501,7 @@ export const VALUE = {
   blessingsOf: (god: Kind): string => `blessings:${god}`,
   restHeal: "rest-heal",
   lands: (uid: number): string => `lands:e${uid}`,
+  landsThing: "lands:thing",
 } as const;
 
 /**

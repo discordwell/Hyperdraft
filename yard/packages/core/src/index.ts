@@ -48,6 +48,7 @@ export * from "./engine/statuses.ts";
 export * from "./engine/intents.ts";
 export { swingAt } from "./ops/turnAround.ts";
 export { turned } from "./ops/playsYours.ts";
+export { nextToTag, tieTag } from "./ops/tag.ts";
 export * from "./engine/triggers.ts";
 export * from "./engine/interpreter.ts";
 export * from "./engine/zones.ts";
