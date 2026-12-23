@@ -19,6 +19,7 @@ import type { Dress } from "./dress.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import type { Model } from "./shape.tsx";
 import { thingFigure } from "./shape.tsx";
+import { floorOf } from "./skin/brush.ts";
 import { Corridor } from "./skin/site.tsx";
 import { cagedOf, encounterOf, fightLayout, pageObs, sceneOf, standOf, standing } from "./table.tsx";
 
@@ -40,7 +41,7 @@ const BLUR = 3, COMES = 600;
  * Regression (2026-12-23): it went over into the skin's blue and then the bar's green, so the room ended at a line across
  * the page and half the page was bare.
  */
-const MELTS = 96, GROUND = "#0b1a26";
+const MELTS = 96;
 
 /** The model as the page drew the last of the fight just won, or null with none behind the page: none at the storeroom, which is another room. */
 export function wonModel(m: Model): Model | null {
@@ -132,7 +133,7 @@ function writtenOn(page: Element, pane: Element, w: number): Written | null {
  * The window a page stands in, `place`'s picture in it or none over the stage, and the shade over that. `page`: the page
  * itself, beside this one's layer, by its selector. `foot`: how far down the picture goes. `comes`: the shade comes up.
  */
-function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; readonly comes: boolean }) {
+function Pane(props: { readonly at: Rect; readonly radius: number | string; readonly page: string; readonly place: string | null; readonly foot: number; /** The backdrop of the room whose floor goes on under it. */ readonly ground?: string | undefined; readonly comes: boolean }) {
   const { at, foot } = props;
   const pane = useRef<HTMLDivElement>(null);
   const [written, setWritten] = useState<Written | null>(null);
@@ -146,7 +147,7 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
   return (
     <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
-      {foot < at.h && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${GROUND} ${MELTS}px)` }} />}
+      {foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
       <div data-shade="" style={{ ...over, top: 0, height: at.h, background: shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
     </div>
   );
@@ -163,13 +164,14 @@ export function RoomBehind(props: { readonly model: Model; readonly dress: Dress
   // Of the board's pages the Rest room alone has a place behind it (views.tsx `RestPage`).
   const view = pageObs(props.model)?.screen.view;
   // The room's picture ends where the stage does; a place's fills the window.
-  const stage = won === null ? null : (sceneOf(won, box)?.rect ?? null);
+  const scene = won === null ? null : sceneOf(won, box);
+  const stage = scene?.rect ?? null;
   const foot = stage === null ? at.h : Math.min(at.h, stage.y + stage.h - at.y);
   return (
     // Its own layer, so nothing in it comes over the page; the stage is under it, where the shade's blur reads it.
     <div data-region="behind" data-behind={won === null ? "place" : "won"} aria-hidden="true" style={BEHIND}>
       {won !== null && <RoomWon won={won} dress={dress} box={box} />}
-      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} comes={won !== null && moves} />
+      <Pane at={at} radius={dress?.frame.radius ?? 0} page={`[data-region="${view === "board" ? "rest" : view}"]`} place={won === null ? placeOfStop(props.model) : null} foot={foot} ground={scene?.backdrop} comes={won !== null && moves} />
     </div>
   );
 }

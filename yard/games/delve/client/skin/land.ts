@@ -27,7 +27,9 @@ export function lampPost(r: Raster, x: number, y: number, z: number, u = 1, lit 
   if (lit) r.lives("lamp",x-3*u,y+9*u,z-3*u,6*u,6*u,6*u);
 }
 
-export function house(r: Raster, x: number, y: number, z: number, u: number) {
+/** Her house; not `lit`, its windows are dark. */
+export function house(r: Raster, x: number, y: number, z: number, u: number, lit = true) {
+  const pane = lit ? I.lamp : I.slateDeep;
   const put = (a: number, b: number, c: number, w: number, h: number, d: number, ink: string,
     grain: Parameters<Raster["box"]>[7] = "grain", light = 0) =>
     r.box(x+a*u,y+b*u,z+c*u,w*u,h*u,d*u,ink,grain,light,a+b);
@@ -39,11 +41,11 @@ export function house(r: Raster, x: number, y: number, z: number, u: number) {
   put(8,0,-2,4,8,1,I.oak);
   put(11,3,-3,1,1,1,I.brass,"steel");
   for (const i of [3,14]) {
-    put(i,4,-1,3,4,1,I.lamp,"glass");
+    put(i,4,-1,3,4,1,pane,"glass");
     put(i-1,3,-2,5,1,2,I.wood);
     r.lives("window",x+i*u,y+4*u,z-u,3*u,4*u,u);
   }
-  put(20,4,4,1,4,4,I.lamp,"glass");
+  put(20,4,4,1,4,4,pane,"glass");
   for (let j=0;j<4;j++) {
     for (let i=0;i<4-j;i++) put(j*3-2+6*i,12+j*2,-2,6,2,16,I.copper,"bed",-2+j%2);
   }
@@ -198,13 +200,13 @@ export function pillar(r: Raster, x: number, y: number, z: number, height: numbe
   for (const k of [0,6,height-16,height-10]) r.box(x-2,y+k,z-2,16,5,16,k%12 ? I.brass : I.granite,"bed",-2);
 }
 
-// The gate has a recessed door, separate jambs and a projecting keystone.
-export function gate(r: Raster, x: number, y: number, z: number, u: number) {
+// The gate has a recessed door, separate jambs and a projecting keystone. `jumps`: how far its bars are up as something knocks behind it.
+export function gate(r: Raster, x: number, y: number, z: number, u: number, jumps = 0) {
   for (let j=-4;j<4;j++) {
     const h=34-4*Math.floor(Math.abs(j+.5));
     r.box(x+j*5*u,y,z,5*u,h*u,4*u,I.wine,"grain",j%2-1,j);
     r.box(x+j*5*u,y+h*u,z-2*u,5*u,6*u,8*u,I.slate,"bed",0,j);
-    for (const k of [4,15]) r.box(x+j*5*u,y+k*u,z-u,5*u,2*u,2*u,I.iron,"steel",-2);
+    for (const k of [4,15]) r.box(x+j*5*u,y+(k+jumps)*u,z-u,5*u,2*u,2*u,I.iron,"steel",-2);
   }
   for (const j of [-1,1]) for (let i=0;i<4;i++)
     r.box(x+(j<0?-26:20)*u,y+6*i*u,z-3*u,6*u,6*u,10*u,I.slate,"rock",-i%2,i);
@@ -244,16 +246,16 @@ function hall(r: Raster) {
   }
 }
 
-/** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it, `hole` where the hole behind her takes the place of the first; how far each lights the floor; the lamp she wears, where she stands on the stage (cells from its left and up from its foot); and `also`, what else burns in it: where, and how far it lights. */
-export type Lamps = { readonly burning: number; readonly none?: true; readonly hole?: true; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number }; readonly also?: readonly (readonly [x: number, y: number, z: number, reach: number])[] };
+/** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it, `hole` where the hole behind her takes the place of the first; how far each lights the floor, and by how much at most; the lamp she wears, where she stands on the stage (cells from its left and up from its foot); and `also`, what else burns in it: where, and how far it lights. */
+export type Lamps = { readonly burning: number; readonly none?: true; readonly hole?: true; readonly reach?: number; readonly most?: number; readonly hers?: { readonly u: number; readonly v: number }; readonly also?: readonly (readonly [x: number, y: number, z: number, reach: number])[] };
 
 /** Where the three stand, and the light they throw on whatever is drawn after them. */
-function lamps(r: Raster, ground: string, depth: number, { burning, none, hole, reach = 34 }: Lamps) {
+function lamps(r: Raster, ground: string, depth: number, { burning, none, hole, reach = 34, most }: Lamps) {
   const at = (none ? [] : [.02,.255,.945]).map((f,i) => {
     const {x,z}=groundAt(r,f*r.w-9, i!==1 ? 19 : 6*(depth-1), 4);
     return {x:x+6,z:z+6,y:i!==1 ? 12 : 1};
   }).slice(hole ? 1 : 0);
-  at.forEach(({x,y,z}, i) => { if (i < burning) r.lamp(x,y+12,z,reach); });
+  at.forEach(({x,y,z}, i) => { if (i < burning) r.lamp(x,y+12,z,reach,most); });
   return () => at.forEach(({x,y,z}, i) => {
     r.box(x-6,0,z-6,12,y,12,ground,"bed",-2,x);
     lampPost(r,x,y,z,1,i < burning);

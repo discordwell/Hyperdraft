@@ -29,14 +29,15 @@ function vault(r: Raster, threshold: number, title: boolean) {
 // even at the narrowest design width (1024 by 768).
 export const titleHero = { x: .73, y: .846, height: .47 };
 
-export function entrance(w: number, h: number) {
+/** `jumps`: how far the gate's bars are up, in its cells. */
+export function entrance(w: number, h: number, jumps = 0) {
   const r=land(w,h);
   const c = Math.round(w*titleHero.x);
   const marks = [Math.round(w*.49),Math.round(w*.949)].map(a=>groundAt(r,a,17,1));
   for (const {x,z} of marks) r.lamp(x,24,z,43);
   vault(r,16,true);
   const {x,z}=groundAt(r,c,74,1);
-  gate(r,x,0,z,2);
+  gate(r,x,0,z,2,jumps);
   for (const a of [-68,56]) pillar(r,x+a,-16,z-5,112);
   for (const {x,z} of marks) lampPost(r,x,0,z,2);
   return r.contact();

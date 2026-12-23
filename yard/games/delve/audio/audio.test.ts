@@ -2,6 +2,8 @@
 // beds by place and the credits made from them. The report's own rules (peaks, loudness, licences, hashes) are
 // tools/audio/report.ts's, run by `pnpm audio:report --game delve`.
 
+import { execFileSync } from "node:child_process";
+import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
@@ -9,7 +11,7 @@ import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
-import { auditCues } from "../../../tools/audio/report.ts";
+import { auditCues, builtHere } from "../../../tools/audio/report.ts";
 import { foeId } from "../content/foes.ts";
 import { RAVENOUS, RISE } from "../content/statuses.ts";
 import { nightBeats } from "../client/nights.ts";
@@ -286,6 +288,27 @@ describe("the beds", () => {
       expect(b.sha256, b.id).toMatch(/^[0-9a-f]{64}$/);
       expect(b.seconds, b.id).toBeGreaterThan(30);
     }
+  });
+
+  // Regression (2026-12-23, from a film of the game): the music sank away at every turn-round, in a fight too: the meadow's by
+  // 49 dB and the stair's by 38, where each track fades out and begins softly.
+  test("no bed falls 10 dB under its own middle level as it turns round, but the harp, whose every phrase ends that low", () => {
+    const [run, hop] = [RATE, RATE / 10];
+    /** The level of each second of `x`, a tenth of a second apart, dB. */
+    const levels = (x: Float32Array): number[] => Array.from({ length: Math.floor((x.length - run) / hop) + 1 }, (_, i) => 10 * Math.log10(x.subarray(i * hop, i * hop + run).reduce((a, v) => a + v * v, 0) / run + 1e-12));
+    // The beds are built and not kept in git, so a checkout with none has none to hear.
+    for (const b of BEDS.filter((x) => x.id !== "home" && builtHere(audio, x))) {
+      const raw = execFileSync("ffmpeg", ["-v", "error", "-i", join(audio.bedDir!, `${b.file}.webm`), "-f", "f32le", "-ac", "1", "-ar", String(RATE), "-"], { maxBuffer: 1 << 30 });
+      const x = new Float32Array(new Uint8Array(raw).buffer), span = 12 * RATE, turned = new Float32Array(2 * span);
+      turned.set(x.subarray(-span), 0);
+      turned.set(x.subarray(0, span), span);
+      const middle = levels(x).sort((p, q) => p - q)[Math.floor((x.length - run) / hop / 2)]!;
+      expect(Math.min(...levels(turned)) - middle, b.id).toBeGreaterThan(-10);
+    }
+  });
+
+  test("a track that fades out is a loop whose end lies six seconds under its beginning", () => {
+    expect(BEDS.flatMap((b) => (b.cut.kind === "loop" ? [[b.id, b.cut.xfade, b.cut.seconds === b.seconds]] : []))).toEqual([["meadow", 6, true], ["stair", 6, true], ["ending", 6, true]]);
   });
 });
 

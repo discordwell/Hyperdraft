@@ -129,6 +129,9 @@ export const HURLS = "hurls";
 export const FELLED = "felled";
 /** The blow that takes Wren's last health throws her down, and she lies where it did (2026-12-23; skin/struck.ts `fallenBody`). */
 export const WREN_FALLS = "wren-falls";
+/** The blow that fells the last foe of a fight, and that he is down and the fight won, `n` ms on (2026-12-23). */
+export const LAST_BLOW = "last-blow";
+export const FIGHT_WON = "fight-won";
 /** A stone of a wall of Wren's hits the beat's `who`: it flies out of the block `n`, where the wall stands, and lands as the hit does. */
 export const STONE_FROM = "stone-from";
 /**
@@ -146,6 +149,14 @@ export const KING_CRASHES = "king-crashes";
  * before it lands"): he drives its foot into the floor, and the blow runs under it to the block it cracked (the beat's `n`)
  * and up through it at her, or under what of hers holds it there; and as his act ends it comes down once more and cracks the next.
  */
+/**
+ * He comes out of his own gate (2026-12-23, as asked: "It opens, he stands in it, his name, then his words. That is his entrance, and no slide."):
+ * it is open, his staff is down on the sill, he sets out, and he is in his place (ms after his cue starts), a step of his in between every `step`.
+ */
+export const KING_COMES = "king-comes";
+export const COMES = { open: 460, stands: 640, goes: 1240, step: 400, home: 2440, ms: 2600 } as const;
+/** One of his men who will step onto her course for a notch just passed looks up, at the notch and not when he steps (2026-12-23, as asked: "the one it calls is seen to answer it"). */
+export const KING_NOTCH = "king-notch";
 export const KING_HEAVES = "king-heaves";
 export const KING_HELD = "king-held";
 export const KING_SETS = "king-sets";

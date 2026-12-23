@@ -24,6 +24,7 @@ import type { Game, Line, Observation } from "../../../packages/core/src/index.t
 import type { Speaker } from "../../../packages/lint/src/story/types.ts";
 import type { BarDress, DesignBox, DressItem, Frame, ProgressLine } from "../../../packages/shell/src/game.ts";
 import { ATTR, CAPTION_WORDS } from "../../../packages/shell/src/page.ts";
+import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -32,10 +33,11 @@ import { pieceCaseId, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { CAGE } from "../mechanics/types.ts";
 import type { GateStage } from "../mechanics/types.ts";
-import { gameAt } from "./acts.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import { DEEP_CELLS } from "./skin/brush.ts";
 import { BAR_H } from "./table.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 
@@ -86,6 +88,8 @@ export const INKS = {
    * (G1 r2, 2026-12-17; art.outline).
    */
   shade: `${PALETTE.ink}4D`,
+  /** What is still to come on the progress bar: the dark the hand lies on, so that only the filled part speaks. */
+  coming: DEEP_CELLS.deep,
 } as const;
 
 // ---- the window -------------------------------------------------------------------------------------------------------
@@ -353,10 +357,19 @@ function whoSays(l: Line): string {
 }
 
 /** The lines said over the fight now: the room's one line over its first turn, then nothing; the front gate's by its chain. */
-export function captions(m: Pick<Model, "obs" | "shown" | "view">): readonly Said[] {
+export function captions(m: Pick<Model, "obs" | "shown" | "view" | "told"> & Partial<Pick<Model, "shell">>): readonly Said[] {
   const o: BeastObs | null = m.shown ?? m.obs;
   if (o === null || o.screen.view !== "encounter") return [];
+  // The gate's two great moments are said as they are seen, and not once the step has played to its end.
+  // What the Doorman says in his open cell a bubble says there (script-stage.tsx `GateSays`), and a line said is not said
+  // twice (asked for so, 2026-12-23): it stands here only where no bubble comes up, with nothing told or nothing moving.
+  const settings = m.shell?.settings;
+  if (m.told?.gate === "open" || m.told?.gate === "changes" || m.told?.gate === "free") return [];
+  if (gateOf(o)?.stage === "two" && settings !== undefined && settings.speed !== "instant" && levelOf(settings.motion) !== "off") return [];
+  if (m.told?.gate === "in" || m.told?.gate === "there") return GATE_BEATS.part?.[0] ?? [];
   const gate = gateCaptions(o);
+  // What SCP-3125's part says goes with it, as the door shuts on it (2026-12-23): its last line stood on until its turn had been told.
+  if (partIsShut(o, m.view)) return [];
   if (gate !== null) return gate;
   return m.view?.encounter?.turn === 1 ? (FIGHT_LINES.get(o.screen.case.id) ?? []) : [];
 }
@@ -376,10 +389,27 @@ const GATE_BEATS: Readonly<Partial<Record<GateStage, readonly (readonly Said[])[
   return { one: [[...FIGHT_LINES.get(pieceCaseId({ key: "a3_gate" }))!], []], two: [...beats([l[3]]), []], door: beats([l[5]]), part: beats([l[6], l[7], l[8]]) };
 })();
 
+/** Whether the room's part is shut in by what the page has told of the step, though the step's first observation has it standing. */
+export const partIsShut = (o: BeastObs, view: Model["view"]): boolean => {
+  const part = o.screen.view === "encounter" ? o.screen.enemies.find((e) => e.enemy === BOSSES_LATER.enemies.scp3125) : undefined;
+  return part !== undefined && view?.encounter != null && !view.encounter.enemies.some((e) => e.uid === part.uid);
+};
+
+/** The cards SCP-3125's field gives back as the door shuts on its part: all it took that he has not drawn again; none before. */
+export function givenBack(m: Pick<Model, "obs" | "shown" | "view">): readonly number[] {
+  const o: BeastObs | null = m.shown ?? m.obs;
+  if (o === null || o.screen.view !== "encounter" || !partIsShut(o, m.view)) return [];
+  const taken = (o.screen.mech?.[CAGE] as { readonly gate?: { readonly taken?: readonly number[] } } | undefined)?.gate?.taken ?? [];
+  const has = new Set<number>([...o.screen.hand, ...o.screen.exhausted].map((c) => c.uid as unknown as number));
+  return taken.filter((uid) => !has.has(uid));
+}
+
+const gateOf = (o: BeastObs): { readonly stage: GateStage; readonly turn: number } | undefined =>
+  o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined)?.gate : undefined;
+
 /** The front gate's captions by its chain (the cage's `gate` view), or null in any other fight. */
 function gateCaptions(o: BeastObs): readonly Said[] | null {
-  const cage = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: GateStage; readonly turn: number } } | undefined) : undefined;
-  const g = cage?.gate;
+  const g = gateOf(o);
   if (g === undefined || g.turn < 1) return g === undefined ? null : [];
   // The script's lines come from who says them (script-stage.tsx).
   if (g.stage === "script") return [];
@@ -441,7 +471,7 @@ export function Timeline(props: { readonly share: number; readonly width: number
   const dark = Math.round((props.width * Math.min(props.coming ?? 0, parts)) / parts);
   return (
     <span {...{ [ATTR.dress]: "item" }} data-timeline={share.toFixed(2)} data-timeline-held={ahead.toFixed(2)} data-chapters={parts} aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H / 2, width: props.width, height: TIMELINE_H, pointerEvents: "none", display: "block", background: INKS.steelRing, borderTop: `1px solid ${INKS.line}`, borderBottom: `1px solid ${INKS.line}`, boxSizing: "border-box" }}>
-      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.line }} />}
+      {dark > 0 && <span data-chapters-coming={props.coming} style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: dark, background: INKS.coming }} />}
       <span style={{ position: "absolute", left: played, top: 0, bottom: 0, width: loaded, background: INKS.chalkLight }} />
       <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: played, background: INKS.chalk }} />
       {Array.from({ length: parts - 1 }, (_, i) => (

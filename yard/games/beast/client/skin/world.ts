@@ -1,15 +1,7 @@
 import * as THREE from "three";
-import { brush, DEEP_CELLS, randomSource } from "./brush.ts";
+import { PLACES, brush, placeInks, randomSource } from "./brush.ts";
 import { containment } from "./containment.ts";
 import { CONTAINMENT } from "./drawn-room.ts";
-
-const palettes = [
-  { ...DEEP_CELLS, label: "DEEP CELLS" },
-  { deep: "#15162e", steel: "#424275", light: "#a599ff", signal: "#ffca64", label: "OFFICES" },
-  { deep: "#111a32", steel: "#345771", light: "#61ffda", signal: "#ff7546", label: "THE YARD" },
-] as const;
-
-type Palette = (typeof palettes)[number];
 
 /**
  * The wall's texture's share of its full 3840 by 1080 on a phone (the YARD kit, beast stage 2, 2026-12-19): a phone's
@@ -31,19 +23,16 @@ function wallCanvas(k = onPhone() ? PHONE_WALL : 1) {
   return paint;
 }
 
-/** The palette of the place a backdrop is of. */
-const paletteOf = (backdrop: string): Palette => (/yard|a3|act.?3/i.test(backdrop) ? palettes[2] : /office|a2|act.?2/i.test(backdrop) ? palettes[1] : palettes[0]);
-
 /** What the sign over the wall's door says: the place's name, that he is on air, or no sign at all. */
 type Sign = "place" | "on air" | "none";
 
 /** The wall of a place, painted: 3840 by 1080, or `k` of it. */
 export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanvasElement {
-  const palette = paletteOf(backdrop);
+  const palette = placeInks(backdrop);
   const paint = wallCanvas(k);
   const { deep, steel, light, signal, label } = palette;
-  const outside = palette === palettes[2];
-  const offices = palette === palettes[1];
+  const outside = palette === PLACES[2];
+  const offices = palette === PLACES[1];
   const random = randomSource([...backdrop].reduce((sum, char) => sum * 31 + char.charCodeAt(0) | 0, 17));
   const tau = Math.PI * 2;
   const { rect, shade, glow, text, caution } = brush(paint, palette);
@@ -154,7 +143,7 @@ export function paintedWall(backdrop: string, sign: Sign, k?: number): HTMLCanva
     rect(-240, row, 480, 4, "#020b1866");
     rect(-240, row + 4, 480, 2, "#d4faff13");
   }
-  text(`0${palettes.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
+  text(`0${PLACES.indexOf(palette) + 1}`, 0, 31, 174, "#cef7ff40");
   rect(-8, -240, 16, 480, deep);
   rect(-2, -240, 4, 480, light);
   glow(0, 0, 80, 340, light + "64");
@@ -250,7 +239,7 @@ const shafts = `
 export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group; animate(time: number): void } {
   if (backdrop === CONTAINMENT) return containment(wallCanvas());
   const root = new THREE.Group();
-  const palette = paletteOf(backdrop);
+  const palette = placeInks(backdrop);
   const clock = { value: 0 };
   const uniforms = { lightTint: { value: new THREE.Color(palette.light) }, signalTint: { value: new THREE.Color(palette.signal) }, clock };
   const plane = new THREE.PlaneGeometry();
@@ -292,7 +281,7 @@ export function makeWorld(backdrop: string, title: boolean): { root: THREE.Group
       girder(side * offset, 3.84, -3.74, .59, .088, .12, tube).rotation.z = -.35 * side;
       girder(side * (offset + .29), 4.06, -3.73, .07, .07, .07, warning);
     }
-    if (palette !== palettes[2]) {
+    if (palette !== PLACES[2]) {
       for (const offset of [4.3, 9.1]) {
         girder(offset * side, 3.72, -2.9, .36, .2, 5.4, black);
         girder(offset * side, 3.61, -2.9, .13, .04, 5.16, tube);

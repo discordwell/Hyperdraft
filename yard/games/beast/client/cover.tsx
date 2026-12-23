@@ -72,6 +72,8 @@ const PHONE_DISC = 64;
 /** The Beast's picture's box over its height (char.player.idle, 986 by 925), and the share of it his figure spans. */
 const HERO_ASPECT = 986 / 925;
 const HERO_SPAN = 0.43;
+/** The words' column on the desk: its share of the page's width, and the most it takes. */
+const COLUMN = { share: 0.44, most: 760 } as const;
 /** Where the hall's floor meets his feet, as a share of the page's height (bg.block.home: the cream floor's middle). */
 const FEET = 0.68;
 
@@ -201,7 +203,7 @@ export function Cover(props: ViewProps<Shape>) {
   const history = props.model.history ?? NO_HISTORY;
   const { w: W, h: H } = props.box.size;
   const edge = Math.round(Math.max(16, W * 0.03));
-  const cardW = Math.min(760, Math.round(W * 0.44));
+  const cardW = Math.min(COLUMN.most, Math.round(W * COLUMN.share));
   const him = Math.round(H * 0.56);
   const boxW = Math.round(him * HERO_ASPECT);
   // On a phone the card is laid out for a finger (phone/pages.tsx `phoneTitleLayout`): the title on one line at most 30
@@ -219,9 +221,13 @@ export function Cover(props: ViewProps<Shape>) {
   // The joke stands beside New Run, or under the disc in room of its own at the page's foot, so that every control keeps
   // its place. A phone's card has no room beside New Run or below it, so the joke is left out there.
   const chalkRoom = saved || phone !== null ? 0 : 36;
+  // What stops growing at some width is said in CSS: the page before the script (the shell's app/early.ts) stands between
+  // the widths it was drawn at, and a bend between two of them stood elsewhere there. Regression (2026-12-23): at 1920 by
+  // 970 the column and his picture stood 4 and 5.5 px off, and moved as the script came.
+  const columnW = `min(${COLUMN.most}px, ${COLUMN.share * 100}%)`;
   const card: CSSProperties =
     phone === null || phoneCard === null
-      ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: cardW, gap: 14, color: LETTERS }
+      ? { position: "absolute", left: edge, bottom: Math.round(H * 0.06) - chalkRoom, width: columnW, gap: 14, color: LETTERS }
       : { position: "absolute", left: phoneCard.x, bottom: FOOT, width: phoneCard.w, maxHeight: H - 2 * FOOT, overflowY: "auto", gap: 6, padding: "12px 16px", boxSizing: "border-box", color: LETTERS };
   // A desk's name goes over as many lines as it has long words, each whole on the wall left of his raised hand.
   const longest = Math.max(...words.title.split(" ").map((x) => x.length));
@@ -251,14 +257,15 @@ export function Cover(props: ViewProps<Shape>) {
     );
   // The gate's heading on its one line keeps left of his raised hand as the name does.
   const gateSize = phone !== null ? 22 : `min(var(--fs-title), ${Math.floor((W / 2 - H * 0.13 - edge) / (GATE_WORDS.title.length * LETTER))}px)`;
-  const cardIn = phoneCard ?? { x: edge, y: 0, w: atGate && !asks ? GATE_CARD_W : cardW, h: 0 };
+  const beside = phoneCard !== null ? { x: phoneCard.x, w: `${phoneCard.w}px` } : { x: edge, w: atGate && !asks ? `${GATE_CARD_W}px` : columnW };
   // He stands clear of the cover's card, on the hall's floor.
-  const centre = Math.min(W - edge - boxW * HERO_SPAN, Math.max(W * 0.6, cardIn.x + cardIn.w + 20 + boxW * HERO_SPAN));
+  const reach = Math.round(boxW * HERO_SPAN);
+  const himLeft = `calc(min(100% - ${edge + reach}px, max(60%, ${beside.x + 20 + reach}px + ${beside.w})) - ${boxW / 2}px)`;
   return (
     <div data-region={asks ? undefined : "title"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <div aria-hidden="true" data-region="cover-picture" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
         <Art artKey={ART.home} w={W} h={H} fit="cover" />
-        <div style={{ position: "absolute", left: Math.round(centre - boxW / 2), top: Math.round(H * FEET) - him, width: boxW, height: him }}>
+        <div style={{ position: "absolute", left: himLeft, top: Math.round(H * FEET) - him, width: boxW, height: him }}>
           <Art artKey={`char/${HERO_ART}/idle`} w={boxW} h={him} fit="contain" style={{ objectPosition: "bottom" }} />
         </div>
         {/* Regression (the facts pass, T7 r10, 2026-12-14): on a page whose clock is held (the frames and facts passes

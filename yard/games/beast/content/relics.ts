@@ -122,7 +122,7 @@ export const TROPHY_NUMBERS = {
    * gave 4 Block at each door, to every deck alike. For every 5 bars it was worth twice what any other trophy is to a deck
    * that builds its bars; for every 2 that deck lost next to nothing in a Hard room.
    */
-  hard_hat: { base: 2, block: 1, per: 10 },
+  hard_hat: { block: 1, per: 10 },
   /**
    * Night-Vision Camera: the bars a thing that runs in puts up for each Creeped Out on it. 2026-12-22 (the trophies round):
    * it showed the intents of things that hide, which most rooms have none of. A Creeped Out deck has Fright to spare and no
@@ -202,16 +202,17 @@ export const TROPHY_NUMBERS = {
 export type PlainUse = {
   /**
    * What brings it: a fight's start, its second turn's, every turn's; a thing that runs in; a door shut, or each thing one
-   * shuts in; a card aimed; a card played, or one that makes a noise; a calm; a fight won, or won with no health lost; each
-   * kind of thing shut in for the first time this run.
+   * shuts in; a card aimed; a card played, one that makes a noise, a Quiet one, or one that puts up bars; a fight won, or won
+   * with no health lost; each kind of thing shut in for the first time this run.
    */
-  readonly on: "fight" | "second" | "turn" | "runIn" | "door" | "caught" | "aim" | "card" | "noise" | "calm" | "won" | "unhurt" | "found";
+  readonly on: "fight" | "second" | "turn" | "runIn" | "door" | "caught" | "aim" | "card" | "noise" | "quiet" | "bars" | "won" | "unhurt" | "found";
   /** The first in a fight or in a turn alone. */
   readonly once?: "fight" | "turn";
   readonly block?: number;
   /** That much Block for each loose thing. */
   readonly each?: "loose";
   readonly bars?: number;
+  readonly hype?: number;
   readonly draw?: number;
   readonly heal?: number;
   readonly money?: number;
@@ -225,7 +226,7 @@ export type PlainUse = {
   readonly to?: "it" | "one" | "others";
 };
 
-/** Each a draft number. Hard Hat's, Night-Vision Camera's, The Padded Cage's, The Tally Wall's, Prop Box's, Studio Audience's, Velvet Rope's, Gaffer Tape's and the Chalk's stand with their own rule's. */
+/** Each a draft number. Night-Vision Camera's, The Padded Cage's, The Tally Wall's, Prop Box's, Studio Audience's, Velvet Rope's, Gaffer Tape's and the Chalk's stand with their own rule's. */
 export const PLAIN = {
   biscuit: { on: "fight", heal: 2 },
   ring_light: { on: "door", money: 1 },
@@ -242,7 +243,12 @@ export const PLAIN = {
   pleaser: { on: "fight", block: 2, each: "loose" },
   double: { on: "unhurt", money: 3 },
   whistle: { on: "card", once: "fight", bars: 3 },
-  laugh_track: { on: "calm", block: 2 },
+  // 2026-12-23, the same day: Laugh Track, Hard Hat, Mixed Bag and Donation Box, with the Chalk and Velvet Rope, still did
+  // something in under half the fights, and a player would call them duds. Each does it with cards every deck holds, or at once.
+  laugh_track: { on: "quiet", once: "turn", fright: 2 },
+  hard_hat: { on: "bars", block: 2 },
+  mixed_bag: { on: "fight", block: 4, bars: 4, hype: 4 },
+  donation_box: { on: "won", money: 2 },
   catch_release: { on: "caught", heal: 1 },
   foam_finger: { on: "aim", once: "turn", fright: 2, to: "it" },
   teleprompter: { on: "second", draw: 2 },
