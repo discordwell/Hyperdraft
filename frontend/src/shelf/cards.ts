@@ -39,7 +39,7 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
     news: { said: 'Polish: the land is there when you arrive', at: '2026-12-23T06:51:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
-    news: { said: 'Polish: cats crouch and strike. Five houses have new cats', at: '2026-12-23T07:10:00Z' } },
+    news: { said: 'Polish: cats crouch and strike. Five houses have new cats', at: '2026-12-23T07:39:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
     faces: ['card/depths/submarine_fleet/pack_leader_u_99.png', 'card/depths/submarine_fleet/light_carrier_shoho.png'],
     news: { said: 'Polish: hear the torpedo leave, and feel it land', at: '2026-12-23T07:05:00Z' } },
