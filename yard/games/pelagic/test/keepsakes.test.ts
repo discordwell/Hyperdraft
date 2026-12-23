@@ -377,10 +377,10 @@ describe("each keepsake is of use before she has found a card for it", () => {
 
 // The owner's rule, 2026-12-23: a pair that breaks the game keeps its strength, and its halves are met far apart. The other half
 // of each is a card of Act 1's first pages: Vampire Squid for the Inkwell, a swarm for the Hollow Stone, Orange Roughy for the
-// Lantern Shard, the Kettle for the Warm Stone, Nine Brains for the Ambergris, the Pelican Eel for the Crossed Spines.
+// Lantern Shard, the Kettle for the Warm Stone, Nine Brains for the Ambergris, the Sunken Log for the Crossed Spines.
 it("the second half of a pair that breaks the game is in no offer before Act 2", () => {
   const run = initialRun(game, { deck: [], seed: seed(1), difficulty: "regular", forced: {}, hp: 80, gold: 0, relics: [], flags: [] });
   const offered = (act: 1 | 2 | 3): readonly string[] => relicPool(game, Object.assign(run, { act }), ["common", "uncommon", "rare"]);
-  const late = ["ambergris", "crossed_spines", "hollow_stone", "inkwell", "lantern_shard", "sunken_log", "warm_stone"];
+  const late = ["ambergris", "crossed_spines", "hollow_stone", "inkwell", "lantern_shard", "warm_stone"];
   expect([1, 2, 3].map((act) => late.filter((k) => offered(act as 1 | 2 | 3).includes(k)))).toEqual([[], late, late]);
 });
