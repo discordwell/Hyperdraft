@@ -10,6 +10,7 @@ if (wanted && typeof document !== 'undefined') { document.documentElement.datase
 export const whale: HerBody = {
   high: 0.40,
   grasps: true,
+  rests: true,
   rise: () => 0,
   *preparing() { /* a few pictures, and nothing to make */ },
   make(host, how) {
@@ -24,7 +25,7 @@ export const whale: HerBody = {
     const behind = canvas(), front = canvas(); /* what lies behind a held thing lies behind all things of the fight */ host.prepend(behind); host.append(front);
     // The shields are nobody's body: they are drawn as before, over the arms.
     const shields = makeArms(host, () => null); let it: Arms | null = null, size: Parameters<Arms['size']> | null = null, last: Parameters<Arms['draw']> | null = null, gone = false;
-    void import('../painted/arms.ts').then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
+    void import('./arms.ts').then(async (m) => { it = await m.armsOn(behind, front); if (gone) return; if (size !== null) it.size(...size); /* a page that stands still asks only once */ if (last !== null) it.draw(...last); }, (e: unknown) => console.warn('her arms did not come', e));
     return {
       draw(arms, now, calm, over) { last = [arms, now, calm, over]; it?.draw(arms, now, calm); shields.draw([], now, calm, over); },
       size(...all) { size = all; it?.size(...all); shields.size(...all); },

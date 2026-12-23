@@ -37,4 +37,4 @@ const BITES: ReadonlySet<string> = new URLSearchParams(globalThis.location?.sear
 /** What a kind of ship strikes with; null for one that does not, and for one that is not known. */
 export const weaponOf = (kind: string): Weapon | null => { const w = WEAPON.get(kind) ?? null; return w !== null && BITES.has(kind) ? "ram" : w; };
 /** What it takes something of ours with, or stops it with; null: it takes nothing. */
-export const takesOf = (kind: string): Takes | null => TAKES.get(kind) ?? null;
+export const takesOf = (kind: string): Takes | null => (BITES.has(kind) ? null : (TAKES.get(kind) ?? null));

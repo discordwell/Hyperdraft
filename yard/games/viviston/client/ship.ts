@@ -69,6 +69,8 @@ export type HerBody = {
   arms(host: HTMLElement): Arms;
   /** Each of her hands on a ship has a place of its own on the hull (`fight/grasp.ts`), and does not stand round it with the others. */
   readonly grasps?: boolean;
+  /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */
+  readonly rests?: boolean;
   /** How high she is for her length, arms and all; and how much higher she stands when she has come so far, 0 to 1. */
   readonly high: number;
   rise(far: number): number;
