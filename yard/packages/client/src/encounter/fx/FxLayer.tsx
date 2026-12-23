@@ -34,10 +34,10 @@ function FlyingCard(props: { readonly it: Extract<Item, { kind: "card" }>; reado
       </div>
     );
   // Scale the face rather than re-flowing it, so a shrinking card keeps its print.
-  const base = it.keys[0]!.r;
+  const base = it.size;
   const k = r.w / Math.max(1, base.w);
   return (
-    <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, transform: `scale(${k}) rotate(${p.rot ?? 0}deg)`, transformOrigin: "0 0" }}>
+    <div data-fx="card" data-fx-uid={it.uid} style={{ ...style, width: base.w, height: base.h, left: r.x + (r.w - base.w) / 2, top: r.y + (r.h - base.h) / 2, transform: `rotate(${p.rot ?? 0}deg) scale(${k})` }}>
       <Card face={face} act={props.act} w={base.w} h={base.h} trueSize />
       {burnt > 0 && <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "var(--ink)" }} />}
     </div>

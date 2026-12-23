@@ -5,11 +5,12 @@
 // named (a cold open, a boss, a street case walked to) shows its name over the
 // first frame for a moment as the hand is dealt (BUILD-WORDS W3: no case card).
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { CaseName as Named } from "../shared/app/store.ts";
 import type { Frame } from "../shared/layout/screens.ts";
 import { RunBar } from "../shared/ui/RunBar.tsx";
+import { tips } from "../shared/ui/Tip.tsx";
 import type { StageScene } from "../stage/scene.ts";
 import { roomIntentOf, sceneOf } from "../stage/scene.ts";
 import { StageCanvas } from "../stage/StageCanvas.tsx";
@@ -54,6 +55,9 @@ import { aimOf, clearTags, hpCuts, playAfter, sentOff, statusGhosts } from "./ta
 import { WayChips, sceneIntent } from "./WayChips.tsx";
 import { comingRewrites } from "./band.ts";
 
+/** A foe on the page: his figure, his plate and his chips. */
+const FOES = "[data-enemy-hit], [data-enemy-uid], [data-intent-of]";
+
 export function EncounterScreen(props: { readonly frame: Frame }) {
   const store = useStore();
   const snap = useSnap();
@@ -71,10 +75,15 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
   const m = encounterModel(snap, props.frame, store.game.content, away, rowK);
   const session = store.currentSession();
   if (m !== null) {
-    fx.setScene(m.enc, m.faceOf, m.playPoint, m.playBehind);
+    fx.setScene(m.enc, m.faceOf, m.augieHand, m.layout.card);
     rememberModel(store, m);
   }
   const settled = m !== null && m.live && !snap.busy;
+  // Nobody's words open over a deed as it is played.
+  useEffect(() => {
+    tips.hush(snap.busy ? FOES : null);
+    return () => tips.hush(null);
+  }, [snap.busy]);
   // The plan of ending the turn now with the staged spend (core's endTurnPlan): the chips, the arrival's chips, the
   // ghost pips and END TURN read it once the screen is settled (while a replay runs the chips are the intents it
   // presents); the heart tag and the hatch read the newest one throughout, as Incoming did.

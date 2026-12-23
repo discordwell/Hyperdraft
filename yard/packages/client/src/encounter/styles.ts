@@ -18,6 +18,8 @@ export const ENCOUNTER_CSS = `
 /* The card under the pointer grows from its foot and rises, and the ones beside it move aside: quick to come, softer to
    go. --pace is 1 at Normal and 0 with motion off (shared/app/pace.ts). */
 .enc-hand-card { touch-action: none; transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
+/* The row closes up behind a card that has left it. One on its way in is moved by its flight. */
+.enc-hand-card:not([data-arriving]) { transition: transform calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1), left calc(160ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); }
 .enc-hand-card > .enc-lift { transform-origin: 50% 100%; transition: transform calc(140ms * var(--pace)) cubic-bezier(0.2, 0.7, 0.3, 1); }
 .enc-hand-card[data-up="true"] > .enc-lift { transform: translateY(-${RAISED.rise}px) scale(${RAISED.k}); transition-duration: calc(90ms * var(--pace)); }
 /* The strip that is clear under a risen card is still the card's. */
@@ -83,6 +85,13 @@ export const ENCOUNTER_CSS = `
   position: absolute; pointer-events: none; border: var(--stroke-heavy) dashed var(--paper);
   display: flex; align-items: flex-start; justify-content: center; z-index: var(--z-preview);
 }
+/* Where a card can go slides in from its own edge as the card is lifted, and the ring on the one it will hit closes on him. */
+.enc-zone-play { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, 22px; }
+.enc-zone-band { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 0, -22px; }
+.enc-zone-clip { animation: enc-zone-in calc(90ms * var(--pace)) cubic-bezier(0.16, 0.8, 0.3, 1); --from: 30px, 0; }
+@keyframes enc-zone-in { from { transform: translate(var(--from)); } }
+[data-aim-solid] { transform-box: fill-box; transform-origin: center; animation: enc-ring-closes calc(90ms * var(--pace)) cubic-bezier(0.3, 0, 0.9, 0.6); }
+@keyframes enc-ring-closes { from { transform: scale(1.25); } }
 .enc-zone[data-hot="true"] { border-style: solid; border-color: var(--spot); }
 .enc-zone-label {
   margin-top: 10px; padding: 2px 14px; background: var(--ink); color: var(--paper);

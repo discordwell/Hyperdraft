@@ -74,13 +74,10 @@ export type EncounterModel = {
   readonly maxHpOf: (uid: number) => number | null;
   /** The observation is the encounter now (not a still picture after it ended). */
   readonly live: boolean;
-  /** Where a played card hangs while it resolves: high between Augie's reach and the intents, at three quarters of hand size. */
+  /** The free place on the stage a card that needs nobody is played to (the tutorial's arrow): high between Augie's reach and the intents. */
   readonly playPoint: Rect;
-  /**
-   * Where a played Attack hangs instead: as high, behind Augie's back, where he stood, since he goes into the gap to
-   * strike (the join's look, defect 3: the Jab hung over his face as he drew back for his blow); null with no room there.
-   */
-  readonly playBehind: Rect | null;
+  /** Where Augie's hand is as he stands, for a page whose stage does not draw him. */
+  readonly augieHand: Point;
   /**
    * Augie's step as presented (the fold's `augie`: the step he last put symbols on, or the first of a beat that opened
    * since), and its spot and pose from the observation's steps (encounter v2 2.6; ui-v2 D14).
@@ -173,9 +170,8 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     inPlay: pv.habits.length,
   });
   const { layout, lying } = splitRow(whole, row);
-  // The play point (SPEC §8.4): a played card hangs high on the stage at three quarters of hand size, in the
-  // gap between Augie's reach and the first enemy's slot, under the Scene's chips and the intent lane, so it never
-  // covers the pose it causes or an intent. On a spot that leaves no such gap, it hangs behind his back.
+  // The play point (SPEC §8.4): high on the stage, in the gap between Augie's reach and the first enemy's slot, under the
+  // Scene's chips and the intent lane. On a spot that leaves no such gap, behind his back.
   const pw = layout.card.w * PLAY_SCALE;
   const ph = layout.card.h * PLAY_SCALE;
   const reach = layout.augie.feet.x + layout.augie.height * 0.55;
@@ -199,7 +195,7 @@ export function encounterModel(snap: Snapshot, frame: Frame, content: Content, a
     maxHpOf: (uid) => known(uid)?.maxHp ?? null,
     live,
     playPoint: { x: px, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph },
-    playBehind: behind > layout.stage.x + 8 ? { x: behind, y: layout.scene.y + layout.scene.h + 8, w: pw, h: ph } : null,
+    augieHand: { x: layout.augie.feet.x + (augie.faces === "left" ? -1 : 1) * layout.augie.height * 0.25, y: layout.augie.feet.y - layout.augie.height * 0.62 },
     augie,
     extras: extrasOf(layout, snap, enc, content),
   };
@@ -233,7 +229,7 @@ function extrasOf(layout: EncounterLayout, snap: Snapshot, enc: EncounterView, c
   ];
 }
 
-/** The played card's size at the play point, against a hand card's. */
+/** The play point's size, against a hand card's. */
 const PLAY_SCALE = 0.75;
 
 const drawn = new WeakMap<object, EncounterModel>();

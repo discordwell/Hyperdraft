@@ -26,6 +26,13 @@ import { encounterCues, encounterMarkCues } from "../cues.ts";
 import type { FxRequest } from "../cues.ts";
 import { stepsOf } from "../beats.ts";
 import { StageClock } from "../../stage/clock.ts";
+import { stageReach } from "../../stage/reach.ts";
+import { dragOf } from "../drag.ts";
+
+/** A played card in Augie's hand, against its size in yours. */
+const IN_HAND = 0.33;
+
+type Size = { readonly w: number; readonly h: number };
 
 export type Point = { readonly x: number; readonly y: number };
 
@@ -33,7 +40,8 @@ export type Point = { readonly x: number; readonly y: number };
 export type Key = { readonly t: number; readonly r: Rect; readonly rot?: number };
 
 export type Item =
-  | { readonly kind: "card"; readonly id: string; readonly uid: CardUid; readonly face: CardFaceView | null; readonly keys: Key[]; until: number; burn?: { readonly from: number; readonly to: number }; mini: boolean }
+  /** `size`: the size its face is printed at, which `keys` scale. */
+  | { readonly kind: "card"; readonly id: string; readonly uid: CardUid; readonly face: CardFaceView | null; readonly size: Size; readonly keys: Key[]; until: number; burn?: { readonly from: number; readonly to: number }; mini: boolean; /** It ends in Augie's hand, wherever that has gone. */ readonly toHand?: true }
   | { readonly kind: "token"; readonly id: string; readonly sym: CardSymbol; readonly keys: Key[]; until: number; step: StepKey | null; lands: number; lost: boolean }
   | { readonly kind: "stamp"; readonly id: string; readonly text: string; readonly at: Rect; readonly from: number; readonly until: number; readonly size: "sm" | "lg" }
   | { readonly kind: "pop"; readonly id: string; readonly text: string; readonly at: Point; readonly from: number; readonly until: number; readonly dir: "up" | "down" }
@@ -152,8 +160,8 @@ export class EncounterFx {
   private readonly time: StageClock;
   /** Cards in flight from the clip this replay: the hand row leaves them out (staging was cleared at the press). */
   readonly spending = new Set<CardUid>();
-  /** The card at the play point, by uid. */
-  private resolving = new Map<CardUid, string>();
+  /** The cards played and in Augie's hand, by uid. */
+  private readonly resolving = new Set<CardUid>();
   readonly seen: Seen = { temporary: new Set(), pairs: new Set(), rewritten: new Set() };
   private readonly listeners = new Set<() => void>();
   /** The newest encounter observation, for names, step texts and faces. */
@@ -162,24 +170,33 @@ export class EncounterFx {
   private tray: Pool = { symbols: [], wilds: 0 };
   private trayMoved: CardSymbol[] = [];
   private faceOf: (uid: number) => CardFaceView | null = () => null;
-  private playPoint: Rect | null = null;
-  /** Where a played Attack hangs: behind Augie's back, since he goes into the gap to strike (encounter/model.ts `playBehind`). */
-  private playBehind: Rect | null = null;
+  /** Augie's hand as he stands, for a page whose stage does not draw him, and the size of a card in yours. */
+  private hand: Point | null = null;
+  private size: Size = { w: 0, h: 0 };
 
   constructor(store: Store, locate: Locate = domLocate) {
     this.store = store;
     this.locate = locate;
     this.time = new StageClock(store.clock, store.timeline);
     store.timeline.subscribe((d) => this.onCue(d));
-    store.timeline.onSettle(() => this.letGo());
+    store.timeline.onSettle(() => {
+      dragOf(store).caught(null);
+      this.letGo();
+    });
   }
 
   /** The screen tells the effects what it draws now. */
-  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, playPoint: Rect, playBehind: Rect | null = null): void {
+  setScene(enc: EncounterView, faceOf: (uid: number) => CardFaceView | null, hand: Point, size: Size): void {
     this.enc = enc;
     this.faceOf = faceOf;
-    this.playPoint = playPoint;
-    this.playBehind = playBehind;
+    this.hand = hand;
+    this.size = size;
+  }
+
+  /** A card in Augie's hand, where the stage draws it now. */
+  private inHand(): Rect | null {
+    const at = stageReach(this.store).get()?.hand() ?? this.hand;
+    return at === null ? null : around(at, this.size.w * IN_HAND, this.size.h * IN_HAND);
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -248,6 +265,10 @@ export class EncounterFx {
     this.store.clock.loop(() => {
       const t = this.now();
       this.items = this.items.filter((it) => it.until > t);
+      for (const it of this.items) {
+        const hand = it.kind === "card" && it.toHand === true ? this.inHand() : null;
+        if (hand !== null && it.kind === "card") it.keys[it.keys.length - 1] = { ...it.keys[it.keys.length - 1]!, r: hand };
+      }
       for (const [uid, a] of this.arrivals) if (t >= a.t1) this.arrivals.delete(uid);
       this.bump();
       if (this.items.length === 0 && this.arrivals.size === 0) {
@@ -305,36 +326,25 @@ export class EncounterFx {
     const dur = Math.max(1, lasts);
     switch (req.fx) {
       case "play": {
-        const from = this.locate(`[data-hand-uid="${req.uid}"]`);
-        const face = this.faceOf(req.uid);
-        const attack = face !== null && this.store.game.content.cards[face.card as CardId]?.type === "attack";
-        const to = (attack ? this.playBehind : null) ?? this.playPoint;
+        // From where it was let go, or out of its place in the hand; gone into his hand as the deed begins.
+        const thrown = dragOf(this.store).caught(req.uid);
+        const from = thrown?.r ?? this.locate(`[data-hand-uid="${req.uid}"] > .enc-lift`) ?? this.locate(`[data-hand-uid="${req.uid}"]`);
+        const to = this.inHand();
         if (from === null || to === null) return;
-        const id = this.id("play");
-        this.resolving.set(req.uid, id);
-        this.items.push({ kind: "card", id, uid: req.uid, face: this.faceOf(req.uid), keys: [{ t: t0, r: from }, { t: t0 + dur, r: to }], until: Number.POSITIVE_INFINITY, mini: false });
+        this.resolving.add(req.uid);
+        this.items.push({ kind: "card", id: this.id("play"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys: [{ t: t0, r: from, rot: thrown?.rot ?? 0 }, { t: t0 + dur, r: to, rot: 0 }], until: t0 + dur, mini: false, toHand: true });
         return;
       }
       case "leave": {
-        // A card leaves the play point for a pile, the IN PLAY rail, or burns.
-        const id = this.resolving.get(req.uid);
-        const it = this.items.find((x) => x.id === id);
-        if (it === undefined || it.kind !== "card") return;
-        this.resolving.delete(req.uid);
-        const here = poseAt(it.keys, t0).r;
-        if (req.to === "exhausted") {
-          it.burn = { from: t0, to: t0 + dur };
-          it.keys.push({ t: t0, r: here });
-          it.until = t0 + dur;
-          return;
-        }
-        const target = this.locate(req.to === "habits" ? "[data-region=in-play]" : `[data-pile="${req.to}"]`) ?? this.locate("[data-pile=discard]");
-        if (target === null) {
-          it.until = t0;
-          return;
-        }
-        it.keys.push({ t: t0, r: here }, { t: t0 + dur, r: around(center(target), here.w * 0.25, here.h * 0.25) });
-        it.until = t0 + dur;
+        // The deed is done: out of his hand to a pile or the IN PLAY rail, or it burns there.
+        if (!this.resolving.delete(req.uid)) return;
+        const here = this.inHand();
+        if (here === null) return;
+        const burns = req.to === "exhausted";
+        const target = burns ? { ...here, y: here.y - here.h } : (this.locate(req.to === "habits" ? "[data-region=in-play]" : `[data-pile="${req.to}"]`) ?? this.locate("[data-pile=discard]"));
+        if (target === null) return;
+        const small = burns ? 1.4 : 0.8;
+        this.items.push({ kind: "card", id: this.id("leave"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys: [{ t: t0, r: here }, { t: t0 + dur, r: around(center(target), here.w * small, here.h * small) }], until: t0 + dur, mini: false, ...(burns ? { burn: { from: t0, to: t0 + dur } } : {}) });
         return;
       }
       case "draw": {
@@ -350,11 +360,11 @@ export class EncounterFx {
         const keys = from !== null
           ? [{ t: t0, r: from }, { t: t0 + dur, r: around(center(to), from.w * 0.4, from.h * 0.4) }]
           : [{ t: t0, r: around(center(pile!), 60, 84) }, { t: t0 + dur / 2, r: around({ x: (center(pile!).x + center(to).x) / 2, y: center(to).y }, 150, 210) }, { t: t0 + dur, r: around(center(to), 60, 84) }];
-        this.items.push({ kind: "card", id: this.id("taken"), uid: req.uid, face: this.faceOf(req.uid), keys, until: t0 + dur, mini: false });
+        this.items.push({ kind: "card", id: this.id("taken"), uid: req.uid, face: this.faceOf(req.uid), size: this.size, keys, until: t0 + dur, mini: false });
         return;
       }
       case "back": {
-        const from = this.locate(`[data-enemy-uid="${req.by}"]`) ?? this.playPoint;
+        const from = this.locate(`[data-enemy-uid="${req.by}"]`) ?? this.inHand();
         if (from !== null) this.arrivals.set(req.uid, { from, t0, t1: t0 + dur, faceDown: false });
         return;
       }
@@ -373,7 +383,7 @@ export class EncounterFx {
           const face = this.faceOf(uid);
           if (at === null) continue;
           const lifted = { ...at, y: at.y - 14 };
-          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, keys: [{ t: t0, r: at, rot: -4 }, { t: t0 + dur, r: lifted, rot: 0 }], until: Number.POSITIVE_INFINITY, mini: true });
+          this.items.push({ kind: "card", id: `spend:${uid}`, uid, face, size: this.size, keys: [{ t: t0, r: at, rot: -4 }, { t: t0 + dur, r: lifted, rot: 0 }], until: Number.POSITIVE_INFINITY, mini: true });
           for (const sym of face?.symbols ?? []) {
             const i = left.indexOf(sym);
             if (i === -1) continue;

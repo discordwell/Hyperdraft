@@ -108,8 +108,8 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
   const pending = m.live ? m.enc.pending : null;
   const choosing = pending !== null && pending.choice !== "scryPlace";
   const selected = snap.selected === uid;
-  // Hidden while it is carried, and while it springs back from a drop nothing took.
-  const dragging = drag.get()?.uid === uid || drag.getBack()?.uid === uid;
+  // Hidden while it is carried, while it springs back from a drop nothing took, and once it is let go to be played.
+  const dragging = drag.holds(uid as CardUid);
   const marks = guideMarks(snap);
 
   if (slot.staged) {
@@ -155,6 +155,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
       data-card-uid={uid}
       data-hand-uid={uid}
       data-staged="false"
+      data-arriving={arrival !== null ? "true" : undefined}
       data-selected={selected ? "true" : undefined}
       data-up={props.up || selected ? "true" : undefined}
       data-pulls={props.pulls === true ? (dragging || selected ? "now" : "true") : undefined}
@@ -217,7 +218,7 @@ export function HandCard(props: { /** It stands up, under the pointer or selecte
           const box = e.currentTarget.getBoundingClientRect();
           pressY.current = ((e.clientY - box.top) * r.h) / Math.max(1e-9, box.height);
           if (choosing) return;
-          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r);
+          startPress(store, () => currentModel(store), uid as CardUid, "hand", e.nativeEvent, r, props.up || selected ? big : r);
         }}
         onClick={() => {
           if (drag.swallowClick) return;
