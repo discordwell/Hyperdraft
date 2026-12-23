@@ -210,7 +210,7 @@ const voices = {
   }),
 
   // ---- the turns, and the ends
-  begin: voice(1500, -5, (s) => s.hall(1.2, 1200, -12, () => {
+  begin: voice(1500, -5, (s) => s.hall(0.8, 1200, -11, () => {
     thud(s, 0, 104, 0.4, 0.6);
     struck(s, { at: 0, f: 156, peak: 0.9, ring: 1.7, modes: [1, 1.48, 2.03, 2.61, 3.4, 4.6], dull: 0.95 });
     s.burst({ at: 0.03, dur: 0.9, type: 'bandpass', freq: 420, to: 900, q: 0.8, attack: 0.25, peak: 0.16 });

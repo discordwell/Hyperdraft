@@ -405,9 +405,16 @@ function LookedAt({ moves }: { moves: Move[] }) {
   );
 }
 
+/** What asks stands as it is while your answer is on its way: it does not go out and come back. */
+export function useStays(asks: ReactNode): ReactNode {
+  const { busy } = usePlay().table, was = useRef(asks);
+  if (!busy) was.current = asks;
+  return was.current;
+}
+
 /** A question the game asks, with the answers that are on no card. */
-export function Asked() {
-  const { board, table, card } = usePlay<MagicBoard>();
+export const Asked = () => useStays(asked(usePlay<MagicBoard>()));
+function asked({ board, table, card }: Play<MagicBoard>): ReactNode {
   const { ask } = board;
   if (!table.yours || !ask || !['choice', 'target', 'divide', 'mulligan'].includes(ask.kind)) return null;
   const words = table.moves.filter((m) => ['choose', 'mark', 'keep', 'mulligan'].includes(m.kind) && !m.targets.length);
@@ -536,7 +543,7 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [comes]);
   return (
-    <div className="mx" data-dress={dress} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
+    <div className="mx" data-dress={dress} data-busy={table.busy ? '' : undefined} data-fight={now ? '' : undefined} data-active={board.active} data-asked={board.ask?.kind} data-lost={table.over && !table.lookingBack && table.over.won !== null ? (table.over.won ? 'foe' : 'you') : undefined}>
       <Ground board={board} colours={{ you: colours('you'), foe: colours('foe') }} />
 
       <div className="mx-far" data-window="down">
