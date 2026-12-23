@@ -29,7 +29,7 @@ import type { State } from "../fight/types.ts";
 import { pilot } from "../players/run.ts";
 import type { RunState } from "../rules/types.ts";
 
-const { known } = book.door as Door, six = steps();
+const { known } = book.door as Door, six = steps(), /** The second one with an edge and a hammer, which waits for the table of the ships' numbers. */ two = steps(true)[1] as Step<State>;
 /** What whoever learns is asked to do in each step, one after the other. */
 const RIGHT = [["grab:a0:f1", END, END], ["grab:a0:c8", END], ["grab:a0:f1", "grab:a1:f1", "grab:a2:f1", END], ["throw:f1:f2"], ["grab:a0:w2", END, END], ["drop:a0", END]] as const;
 const open = (l: Step<State>, s: State): string[] => keys(known, s).filter((k) => opens(l, s, k));
@@ -39,7 +39,7 @@ const press = (l: Step<State>, s: State, key: string): State => { expect(open(l,
 afterAll(() => { vi.resetModules(); });
 
 describe("the six steps", () => {
-  it.each(six.map((l, i) => [l.over, l, RIGHT[i] as readonly string[]] as const))("%s: what is asked for ends well, and says something at every step of the way", (_over, l, right) => {
+  it.each([...six.map((l, i) => [l.over, l, RIGHT[i] as readonly string[]] as const), ["Cover, two blows", two, RIGHT[1]] as const])("%s: what is asked for ends well, and says something at every step of the way", (_over, l, right) => {
     let s = l.state;
     for (const key of right) { expect(told(l, s)).toMatchObject({ waits: key === END ? "end" : "order", good: null }); s = press(l, s, key); }
     const { text, waits, good } = told(l, s);
@@ -47,7 +47,7 @@ describe("the six steps", () => {
     expect(text).not.toMatch(/undefined|NaN|null/);
   });
 
-  it.each(six.map((l) => [l.over, l] as const))("%s: no open order leads to where nothing is open, and each way it can go wrong has its reason", (_over, l) => {
+  it.each([...six.map((l) => [l.over, l] as const), ["Cover, two blows", two] as const])("%s: no open order leads to where nothing is open, and each way it can go wrong has its reason", (_over, l) => {
     const seen = new Set<string>(), ways: State[] = [l.state];
     for (let s = ways.pop(); s !== undefined; s = ways.pop()) {
       const is = JSON.stringify(s);
@@ -88,6 +88,17 @@ describe("the container", () => {
     expect(told(cover, at(struck), at(struck))).toMatchObject({ waits: "end" });
     // It is let go of first: over the right rib it does not stand there yet.
     expect(told(cover, at(others[0] as number), at(struck))).toMatchObject(away);
+  });
+});
+
+describe("an edge and a hammer in one turn", () => {
+  it("says of both what they do: the container keeps the wound out, and the hammer takes blood once and leaves none", () => {
+    const [edge, hammer] = two.state.foes.map((f) => f.acts[0]!.n!) as [number, number], held = press(two, two.state, "grab:a0:c8"), after = press(two, held, END);
+    expect(told(two, two.state).text).toBe(`An edge comes for ${edge}, a hammer for ${hammer}. Drag the hand onto a container.`);
+    expect(told(two, press(two, held, "put:c8:1")).text).toBe("Drag it in front of the edge.");
+    expect(told(two, held).text).toBe("The hammer gets through. End the turn.");
+    expect(told(two, after)).toMatchObject({ good: true, text: `The container took the blow. The hammer took ${hammer} blood, and leaves no wound.` });
+    expect([two.state.blood - after.blood, after.wounds.every((w) => w.n === 0)]).toEqual([hammer, true]);
   });
 });
 
