@@ -1004,8 +1004,11 @@ function Reward(props: Dressed) {
         const cellH = shut.length === 0 ? 0 : rewardCellH({ h: room.h - bonusH });
         const size = rewardSize(parts.cards.length, { w: room.w, h: room.h - bonusH - cellH });
         const across = parts.cards.length * (size.w + 2 * STILL.edge + STILL.gap) - STILL.gap;
+        // The cells he filled, and what they paid, side by side over the cards they gave.
+        const heads = shut.flat().length, aside = cellH > 0 && across >= 760;
+        const cellW = aside ? Math.min(across - 460, Math.round(heads * cellH * 1.15) + shut.length * 12) : across;
         const pay = o !== null && (o.paid !== undefined || healed > 0 || more !== null) && (
-          <div style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 12, maxWidth: "100%" }}>
+          <div style={{ flex: "none", display: "flex", alignItems: "center", justifyContent: aside ? "flex-end" : "center", flexWrap: "wrap", gap: 12, maxWidth: aside ? across - cellW - GAP : "100%" }}>
             {more !== null && <span style={{ ...ON_PICTURE, padding: "6px 16px" }}><Heading glyph={more.glyph} words={more.words} /></span>}
             {o.paid !== undefined && <span style={{ ...ON_PICTURE, padding: "8px 18px" }}><CellsPaid paid={o.paid} told={justPaid(props.model)} /></span>}
             {healed > 0 && <WonHeal heal={healed} hp={o.run.hp} most={o.run.maxHp} />}
@@ -1014,11 +1017,16 @@ function Reward(props: Dressed) {
         return (
         <>
           {o !== null && parts.trophies.length > 0 && <Storeroom things={parts.trophies} stop={stop} sign={lockerSign(o)} label={head?.words ?? ""} w={room.w} h={room.h - NEXT_H - GAP - (o.paid === undefined ? 0 : PAID_H + 16 + GAP) - bonusH} form="desk" />}
-          {pay}
+          {!aside && pay}
           {parts.cards.length > 0 && (
             <div ref={cards} className="col" role="group" aria-label={head?.words ?? ""} {...(stop === null ? {} : { "data-taking": "" })} style={{ flex: "none", position: "relative", alignItems: "center", gap: 8 }}>
               <StillLook moves={moves} />
-              {cellH > 0 && <CardsCell shut={shut} cards={parts.cards.length} w={across} h={cellH} />}
+              {cellH > 0 && (
+                <div style={{ flex: "none", width: across, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <CardsCell shut={shut} cards={parts.cards.length} w={cellW} h={cellH} />
+                  {aside && pay}
+                </div>
+              )}
               <CardRows zone={ZONE.reward} o={o} cards={parts.cards} size={size} still />
             </div>
           )}
