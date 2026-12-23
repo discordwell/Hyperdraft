@@ -8,10 +8,8 @@ import { SEWN, SKINS, markOf, stripOf } from "./leather.ts";
 
 const TABS = ["deck", "map", "rules", "settings"] as const;
 const k = (n: number): string => `calc(${n} * var(--k))`;
-/** The last page has no bar: the shell puts its own way to the rules there, which is the same tab. */
-const LAST = 'body:has(.m-end) [data-region="page-rules"]';
 /** A tab wherever it stands: on the shell's bar, which gives two of them, and over a drawer. */
-const on = (tab: Tab, tail = ""): string => [`[data-region="run-bar"] > [data-control="${tab}"]${tail}`, ...(tab === "rules" ? [`${LAST} > [data-control="rules"]${tail}`] : [])].join(", ");
+const on = (tab: Tab, tail = ""): string => `[data-region="run-bar"] > [data-control="${tab}"]${tail}`;
 const all = (tail = ""): string => TABS.map((t) => on(t, tail)).join(", ");
 /** The page it opens is the one she is on. */
 const open = (tab: Tab): string => [on(tab, '[aria-pressed="true"]'), `body[data-page-over="drawer:${tab}"] [data-region="run-bar"] > [data-control="${tab}"]`, ...(tab === "rules" ? [`[data-region="app"]:has([data-region="wiki"]) [data-region="run-bar"] > [data-control="rules"]`] : [])].join(", ");
@@ -66,7 +64,6 @@ ${on("rules", "::after")}, ${on("settings", "::after")} { font-size: ${k(15.5)};
 
 /* In the lesson there is nothing to go to but the lesson: it is not the shell's, whose rule goes by another name. */
 [data-region="app"]:has([data-region="guide"][data-step]) [data-region="run-bar"] > :is(button) { visibility: hidden; }
-${LAST} { position: static !important; display: block; }
 
 /* What the shell has to say now and then: a tuning other than the game's own, and that nothing is being kept. */
 [data-region="run-bar"] > :is([data-variant], .small) { position: absolute; left: calc(var(--f-left) + ${k(20)}); top: ${k(6)}; }
@@ -96,9 +93,6 @@ ${P} .m-margin[data-in="fight"] .m-purse { display: flex; align-items: center; g
 
 /* End turn keeps its corner under the thumb, on a piece of vellum over the cover's edge. */
 ${P} [data-region="fight"] [data-region="band"] > .row { background: ${INK.chalk}; }
-
-/* On the last page it stands at the picture's foot, over nobody. */
-${phone(`${LAST} > [data-control="rules"]`)} { top: auto; bottom: 14px; }
 
 /* A drawer lies on the leaf: her margin and the tabs stay in sight round it. */
 [data-region^="drawer-"]:not([data-region="drawer-settings"], [data-region="drawer-credits"]) { left: var(--f-left, 0px) !important; right: var(--f-right, 0px) !important; width: auto !important; }

@@ -73,8 +73,8 @@ function foeRect(f: Placed): Rect {
   return { x, y: top, w: to - x, h: (f.face === undefined ? foot : Math.max(foot, f.feet.y)) - top };
 }
 
-/** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`), and a row's height with its gap. */
-const markWide = (c: PlateModel["statuses"][number]): number => 33 + (c.shown === "none" ? 0 : 1 + 10.5 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
+/** A mark's width on a plate, with its number: the shell's (ui/plate/PlateParts.tsx `ChipFace`) at the size it has on this page (book/sheet.ts), and a row's height with its gap. */
+const markWide = (c: PlateModel["statuses"][number]): number => 36 + (c.shown === "none" ? 0 : 1 + 12.3 * (String(c.n).length + (c.shown === "adds" ? 1 : 0))), ROW = 31;
 /** Where a plate stands: a second row of marks lifts it, and so does a foe's Shell, which is taller than its numbers: its foot is never on the hand. */
 function plateRect(r: Rect, { statuses: marks, block }: PlateModel): Rect {
   let rows = 1, at = 0;

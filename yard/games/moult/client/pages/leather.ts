@@ -52,6 +52,7 @@ const MARKS: Readonly<Record<Tab, string>> = {
 const inked = (d: string, colour: string): string => `fill="${colour}" fill-rule="evenodd">${d.replaceAll('"C"', `"${colour}"`)}</g>`;
 const mark = ({ mark, pressed }: Skin, d: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g transform="translate(.6 .8)" opacity=".75" ${inked(d, pressed)}<g ${inked(d, mark)}</svg>`;
 
-const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+/** Its brackets too: the title drawn before the script takes a `url(` within an address for one of its own, and empties it (packages/shell/node/early.ts). */
+const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg).replaceAll("(", "%28").replaceAll(")", "%29")}")`;
 export const stripOf = (tab: Tab, w: number, h: number, k: number): string => url(strip(SKINS[tab], w, h, k));
 export const markOf = (tab: Tab): string => url(mark(SKINS[tab], MARKS[tab]));
