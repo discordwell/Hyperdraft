@@ -13,18 +13,13 @@ import { actionKey, indexById, legalAction, newRun, observe, relicId, seed, step
 import type { Game, GameState, RelicDef } from "../../../packages/core/src/index.ts";
 import { leans } from "../content/cards/index.ts";
 import type { Way } from "../content/cards/index.ts";
-import { rule } from "../content/cards/kit.ts";
 import { game as real } from "../content/index.ts";
-import { asks, relic } from "../content/relics.ts";
-import { thing } from "../mechanics/things.ts";
+import { asks } from "../content/relics.ts";
 import type { Pilot } from "./run.ts";
 import { PILOTS } from "./run.ts";
 
-/** Relics that are only thought of, to be weighed before they are put in: `--things try_a,try_b`. */
+/** Relics that are only thought of (`relic`, content/relics.ts), to be weighed before they are put in: `--things try_a,try_b`. */
 const TRIES: RelicDef[] = [
-  relic("try_belt0", "Belt, no price", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }]),
-  relic("try_belt1", "Belt, a card fewer", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("fewer", 1)]),
-  relic("try_belt3", "Belt, a full shell less", "boss", "", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, rule("holds", -10)]),
 ];
 const game: Game = { ...real, content: { ...real.content, relics: { ...real.content.relics, ...indexById(TRIES) } } };
 

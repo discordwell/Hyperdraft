@@ -51,8 +51,6 @@ export type ThingRule =
   | "grease"
   /** A card she has not the energy for costs a limb in its place (Crabber's Nippers). */
   | "nippers"
-  /** Half her Shell is gone as her turn starts (Long Belt). */
-  | "sheds"
   /** Every card she has or gets is upgraded (Broken Bolt). */
   | "awake"
   /** The most health she can have is n less from the day after she takes it (Broken Bolt). */
@@ -488,7 +486,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const open = es.enc.piles.hand.map((h) => h.uid).filter((uid) => !kept.includes(uid) && defOf(es.game, es.run, uid).type !== "junk");
       return open.length === 0 ? kept : [...kept, open.reduce((a, b) => (cost(b) > cost(a) ? b : a))];
     },
-    keepsBlock: (es, s) => { const kept = inner.keepsBlock!(es, s); return has(es, "sheds") ? Math.floor(kept / 2) : kept; },
     offerTier: (game, run, r, tier) => (held(game, run, "awake") > 0 ? 1 : (inner.offerTier?.(game, run, r, tier) ?? tier)),
     offer: {
       now: (es) => (has(es, "contract") ? 0 : es.game.content.economy.offerSize),
