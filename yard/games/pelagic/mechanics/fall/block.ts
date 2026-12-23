@@ -372,7 +372,7 @@ function meets(es: EncSim, s: FallState, e: EnemyState, g: Follower, n: number, 
     if (o.threads > 0) sting(es, s, g, o.threads, cause, foe);
   });
   delete s.flags["gape"];
-  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g, s.flags[COMES] ?? 0, o.sword);
+  if (!kin && es.enc.outcome === null) ownHears(es, s, "met", g, s.flags[COMES] ?? 0, o.sword, s.flags["turn.strikes"] === 1);
   return o.through === null ? 0 : Math.max(0, n - shell - room - o.through);
 }
 

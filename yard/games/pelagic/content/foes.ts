@@ -22,7 +22,7 @@ import type { ActionDef, EnemyDef, Json, Op } from "../../../packages/core/src/i
 import { actionId, enemyId } from "../../../packages/core/src/index.ts";
 import { idOf } from "../mechanics/fall/data.ts";
 import { FALL_TUNING } from "../mechanics/fall/tuning.ts";
-import { IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
+import { GOES_UP, IN_DARK, strikesLeft } from "../mechanics/fall/own.ts";
 import { numberWord } from "../mechanics/fall/words.ts";
 import type { Family, FallFoe, HitFlag, OwnRule } from "../mechanics/types.ts";
 import { FALL } from "../mechanics/types.ts";
@@ -67,7 +67,7 @@ const sword = (n: number): Strike => heavy(n, "through", "sword");
 /** It swallows her biggest follower whole. */
 const swallow: Move = { does: "swallow", n: 0 };
 const rest = (called: string): Move => ({ does: "rest", n: 0, called });
-/** After its strikes it goes up to breathe, and the hunt is won. */
+/** After its strikes it goes up to breathe, and the hunt is won: the last turn of one that is out of breath. */
 const air: Move = { does: "air", n: 0 };
 const rested = (called: string): Turn => [rest(called)];
 
@@ -363,14 +363,14 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // How to stand seven turns, not how to win: few decks can take so much health off it in the time. It frenzies on its last
   // two, short of breath.
   "a3-goosebeak": { name: "Goosebeak", health: 240,
-    own: { word: "breath", at: 7, says: "After turn 7 it must go up for air, and you win." },
+    own: { word: "breath", at: 7, says: "A guard that lives through its first strike costs it a breath." },
     turns: [[grow(1)], [light(9), light(6)], [heavy(15), light(8)], [light(9), light(7), light(5)], [heavy(16), light(8), light(5)]],
     // Out of breath it strikes with all it has: a strike more on each, and the last turn is the worst there is.
-    frenzy: [[heavy(14), light(8), light(6), light(4)], [heavy(17), light(9), light(7), light(5), air]] },
+    frenzy: [[heavy(14), light(8), light(6), light(4)], [heavy(17), light(9), light(7), light(5)]] },
   // Bodies, not size, and which of them for which arm: any will do for the first, the second takes her smallest by itself,
   // the third goes on past a thin one, and the last is the worst and eats what it sinks.
   "a3-phantom": { name: "Phantom Jelly", health: 136, how: "reach",
-    own: { word: "ribbons", of: 4, says: "Each turn one more of its four arms comes down." },
+    own: { word: "ribbons", of: 4, says: "Each turn one more arm comes down, unless you ink." },
     turns: [[grow(1)], RIBBONS.slice(0, 2) as unknown as Turn, RIBBONS.slice(0, 3) as unknown as Turn, RIBBONS, RIBBONS, RIBBONS],
     frenzy: [RIBBONS] },
   // A small body each turn that she can spare, and small ones of his left alive for him, until he falls. Then none of his, two
@@ -437,11 +437,15 @@ export function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
   // One that strikes once more for each that struck, for each cloud she inked or for each it ate: a form of each turn for every number of them.
   const more = own?.word === "arms" || own?.word === "lamps" || own?.word === "cannibal" ? own : null;
   const armed = more === null ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: more.most }, (_, i) => actionOf(`${id}_x${i + 1}`, [...t, ...made([{ arms: light, lamps: lamp, cannibal: eaten }[more.word](more.each)], i + 1)] as unknown as Turn, h.how)) : []));
+  // One whose arms come down one a turn: each turn with fewer of them down. One that holds its breath: each turn as its last.
+  const strikes = (t: Turn): number => t.filter((m) => m.does === "strike").length;
+  const fewer = own?.word !== "ribbons" ? [] : written.flatMap(([id, t]) => Array.from({ length: Math.max(0, strikes(t) - 1) }, (_, i) => actionOf(`${id}_x${i + 1}`, t.slice(0, i + 1) as unknown as Turn, h.how)));
+  const last = own?.word !== "breath" ? [] : written.flatMap(([id, t]) => (strikes(t) === 0 ? [] : [actionOf(`${id}_${GOES_UP}`, [...t, air] as unknown as Turn, h.how)]));
   // One that sleeps: whichever turn it wakes on, the turns it has awake.
   const woken = h.turns.flatMap((_, i) => (i === 0 ? [] : (h.awake ?? []).map((t, k) => actionOf(`turn_${i + 1}_w${k + 1}`, t, h.how))));
   const { answers } = h.turned ?? {};
   const answered = answers === undefined ? [] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? [actionOf(`${id}_${IN_DARK}`, [...t, ...frenzied(answers)] as unknown as Turn, h.how)] : []));
-  const forms = most === 1 ? [...armed, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
+  const forms = most === 1 ? [...armed, ...fewer, ...last, ...woken, ...answered] : written.flatMap(([id, t]) => (t.some((m) => m.does === "strike") ? Array.from({ length: most }, (_, i) => actionOf(`${id}_x${i + 1}`, made(t, i + 1), h.how)) : []));
   // A turn that eats and strikes, over an empty fall: the strike alone.
   const dry = written.flatMap(([id, t]) => {
     const left = t.filter((m) => m.does !== "eat");
