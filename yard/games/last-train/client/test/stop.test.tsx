@@ -180,6 +180,21 @@ describe("a stop on its page", () => {
     expect(held).toBeGreaterThan(20);
   });
 
+  // Regression (a player's run, 2026-12-23): Death's "A rare card or a fitting" was read as what he gives.
+  it("a price in words says that it is taken", () => {
+    let held = 0;
+    for (const [name, s] of stops(PLAY)) {
+      const words = [...new Set(asks(s).ways.map((w) => w.asks))].filter((x) => x !== "" && askedMark(x) === null);
+      for (const [form, size] of BOXES) {
+        const markup = told(at(s, form, size).markup);
+        // The card his bill goes on is shown beside the choices, and not said again on them.
+        for (const x of words) expect(markup, `${name} on ${form} ${size.w}x${size.h}`).toContain(esc(`Takes ${x.split(" on ")[0]!}`));
+      }
+      held += words.length;
+    }
+    expect(held).toBeGreaterThan(0);
+  });
+
   it("the Devil's offers show the card his bill goes on, whole, with what he takes said once", () => {
     for (const act of [1, 2] as const) {
       const s = standing("unknown", { act, stands: "deal", cards: ["steam_hammer", "cowhand", "coal_shovel"] });
