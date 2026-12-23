@@ -32,7 +32,7 @@ import { TERM } from "../content/term-ids.ts";
 import { terms } from "../wiki/terms.ts";
 import { FALL } from "../mechanics/types.ts";
 import { frame, spots } from "../skin/unknowns/frame.ts";
-import { RunBar, barHeight } from "./bar.tsx";
+import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { betterThan, faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
@@ -181,7 +181,7 @@ function Water(props: { readonly m: Model; readonly o: Observation | null; reado
   const h = props.box.size.h - props.top;
   return (
     <div aria-hidden="true" data-region="water-behind" style={{ position: "absolute", left: 0, top: props.top, width: w, height: h, overflow: "hidden", pointerEvents: "none", opacity: props.behind?.lit === true ? 1 : 0.28 }}>
-      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} />
+      <Place art={props.behind?.art ?? placeOf(props.o)} w={w} h={h} level={levelOf(props.m.shell.settings.motion)} lit={props.behind?.lit === true} lost={lostNow(props.m)} />
     </div>
   );
 }
@@ -228,7 +228,7 @@ export function StopPage(props: { readonly m: Model; readonly box: DesignBox; re
       <Water m={props.m} o={o} box={props.box} top={barHeight(props.box, o)} behind={props.behind} />
       {met !== undefined && (
         <div aria-hidden="true" data-region="met" style={{ ...at(met.picture), overflow: "hidden" }}>
-          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} />
+          <Place art={met.art} w={met.picture.w} h={met.picture.h} level={levelOf(props.m.shell.settings.motion)} lit={met.dim !== true} lost={lostNow(props.m)} />
           <Spots piece={met.piece} w={met.picture.w} h={met.picture.h} />
           <i data-dim={met.dim === true ? "on" : ""} style={{ position: "absolute", inset: 0, background: "var(--ink)", opacity: met.dim === true ? 0.72 : 0, transition: "opacity 260ms ease-out" }} />
         </div>

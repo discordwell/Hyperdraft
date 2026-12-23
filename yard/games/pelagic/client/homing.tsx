@@ -286,7 +286,7 @@ const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-
 /** The bar's number for a value, and the mark beside it. */
 const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`:is([data-region="run-bar"],[data-her-plate]) [data-value-of="${value}"]`);
 
-/** The mark of a value: what goes to it and comes from it is a copy of this. The catch's is in the net on the line (line.tsx), her heart on her plate (plate.tsx), and on a phone both are in the bar. */
+/** The mark of a value: what goes to it and comes from it is a copy of this. The catch's is in the net on the line (line.tsx), an arm's curl on her plate (plate.tsx), and on a phone both are in the bar. */
 const markOf = (app: HTMLElement, value: string): Element | null => app.querySelector(value === VALUE.gold ? '[data-tied] [data-glyph="catch"]' : '[data-her-plate] [data-glyph="health"]') ?? valueOf(app, value)?.previousElementSibling ?? null;
 /** What gives as something comes to a mark, or leaves it: the net it is in, or the mark itself. */
 const touched = (mark: Element): Element => mark.closest("[data-tied]")?.querySelector("[data-net]") ?? mark;
@@ -409,7 +409,7 @@ function paid(g: Going, n: number, thing: Box): { readonly at: number; readonly 
 
 // ---- what she gets and what she loses ---------------------------------------------------------------------------------------
 
-/** The health she gets back comes out of her where she lies, as the bar's own hearts, one behind another, and goes into the bar's, which has so much more of it with each. */
+/** The health she gets back comes out of her where she lies, as arms' curls like the one beside her number, one behind another, and goes into that, which has so much more of it with each. */
 function healed(g: Going, at: number, n: number, her: Box): void {
   const glyph = markOf(g.app, VALUE.hp);
   let heart = glyph === null ? null : boxOf(g.app, glyph);
@@ -464,7 +464,7 @@ function healed(g: Going, at: number, n: number, her: Box): void {
 
 /** When what a choice costs her in health is felt. */
 const FELT = 130;
-/** It hurts: the picture gives, she is lit red where she is, what it took stands over her a moment, and the bar's heart has it less. Returns when it is over. */
+/** It hurts: the picture gives, she is lit red where she is, what it took stands over her a moment, and her number has it less. Returns when it is over. */
 function hurt(g: Going, n: number, her: Box): number {
   const glyph = markOf(g.app, VALUE.hp);
   const hard = Math.min(1, 0.5 + n / 16);
