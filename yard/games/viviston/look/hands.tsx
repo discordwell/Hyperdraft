@@ -72,7 +72,7 @@ const holdsOf = (things: readonly InHand[], arms: number): readonly Hold[] => [
   ...things.filter((t) => t.arm === null).map((t): Hold => ({ arm: -1, has: [t] })),
 ];
 /** How large the picture of a hand is for how high the thing in it is. */
-const sizeOf = (t: InHand, hand: Painted): number => (t.palm === true ? Math.min(1.12, Math.max(0.58, t.thing.w / 330)) : t.whole !== null ? (t.thing.h * 1.5) / hand.h : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
+const sizeOf = (t: InHand, hand: Painted): number => (t.palm === true ? Math.min(1.12, Math.max(0.52 * (t.thing.h / 200), t.thing.w / 330)) : t.whole !== null ? (t.thing.h * 1.5) / hand.h : t.thing.h * (t.waits === true ? 0.0025 : 0.0019));
 /** What is long in its picture stands lower, clear of the words over it. */
 const sinksBy = (t: InHand): number => (t.whole === null ? 0 : Math.max(0, t.whole.hand.pinch.y * sizeOf(t, t.whole.hand) - 0.57 * t.thing.h));
 /** How an arm stood in the last picture. */

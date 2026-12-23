@@ -29,11 +29,19 @@ type Goal = "side" | "gone";
 const GOALS = ["side", "gone"] as const satisfies readonly Goal[];
 
 /** Where each of `n` stands, how large, and where the words are: beside one alone, over each of several. `aspects`: how broad their pictures are for their height. */
-function layOf({ w, h }: { readonly w: number; readonly h: number }, aspects: readonly number[]): readonly { readonly thing: Sized; readonly words: CSSProperties }[] {
-  const n = aspects.length;
+function layOf({ size: { w, h }, form }: Pick<Props["box"], "size" | "form">, aspects: readonly number[]): readonly { readonly thing: Sized; readonly words: CSSProperties }[] {
+  const n = aspects.length, phone = form === "phone";
   if (n === 1) {
-    const high = h * 0.42, wide = Math.min(w * 0.33, high * (aspects[0] as number)), left = w * 0.6;
-    return [{ thing: { x: w * 0.375, y: h * 0.505 - wide / (aspects[0] as number) / 2, w: wide, h: wide / (aspects[0] as number) }, words: { left, top: h * 0.14, width: w - left - 90 } }];
+    const high = h * 0.42, wide = Math.min(w * 0.33, high * (aspects[0] as number)), left = w * (phone ? 0.53 : 0.6);
+    return [{ thing: { x: w * 0.375, y: h * 0.505 - wide / (aspects[0] as number) / 2, w: wide, h: wide / (aspects[0] as number) }, words: { left, top: h * 0.14, width: w - left - (phone ? 24 : 90) } }];
+  }
+  // On a phone there is no room over them: the words stand beside each.
+  if (phone) {
+    const gap = 10, col = Math.min(330, (w - 20 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2;
+    return aspects.map((aspect, i) => {
+      const from = left + i * (col + gap), wide = Math.min(col * 0.34, h * 0.33 * aspect), high = wide / aspect;
+      return { thing: { x: from + col * 0.18, y: h * 0.52 - high / 2, w: wide, h: high }, words: { left: from + col * 0.37, top: 46, width: col * 0.63 } };
+    });
   }
   const gap = 36, col = Math.min(520, (w - 120 - gap * (n - 1)) / n), left = (w - col * n - gap * (n - 1)) / 2;
   return aspects.map((aspect, i) => {
@@ -75,7 +83,7 @@ export function AskedPage(props: Props) {
 }
 function Asked(props: Props & { readonly page: AskOf<"aboard"> }): ReactNode {
   const { box, model, send, page: { who, from } } = props, k = box.scale, { w, h } = box.size, refuse = model.legal.has("nobody" as ActionKey);
-  const laid = layOf(box.size, useAspects(who)), [near, nears] = useState<string | null>(null), took = useRef<string | null>(null);
+  const laid = layOf(box, useAspects(who)), [near, nears] = useState<string | null>(null), took = useRef<string | null>(null);
   /** On the screen: her side, and below her the words that nobody comes. */
   const where = (): Readonly<Record<Goal, Sized>> | null => { const on = onHer(); return on === null ? null : { side: on.side, gone: { x: box.offset.x + w * 0.5 * k, y: box.offset.y + h * 0.94 * k, w: w * 0.3 * k, h: h * 0.07 * k } }; };
   const { carried, at, root, thing, place, page: pressed } = useCarry<Goal>({
