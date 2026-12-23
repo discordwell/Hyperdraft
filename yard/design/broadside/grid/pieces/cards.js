@@ -125,14 +125,55 @@ export const PICTURES = {
   fighters(q) { q.eye([0, 60, 250], [10, 0, 144], 27); q.boat('freighter', { x: 14, z: 132, turn: 3.05, k: 0.9 }); flight(q, 1.6, [[-24, 150, -0.1], [2, 156, -0.05], [26, 152, 0.1], [50, 142, -0.9], [-38, 160, -0.2]]) },
   /** two with their loads, and one load that has come down */
   bombers(q) { q.eye([-10, 44, 230], [4, 6, 136], 28); q.boat('bombers', { x: -16, z: 142, turn: -0.15, k: 1.5, run: 1 }); q.boat('freighter', { x: 26, z: 118, turn: 2.9, k: 1.3, warm: 0.6 }); q.plume(20, 118, 40, 0.4, 0.5); q.burst([20, 8, 120], 14, true, 40, OUT[1]) },
-  /** they all come home, to the crane at her bow */
-  rollCall(q) { q.eye([90, 120, 200], [196, 8, 40], 44, 0.34); q.boat('tug', { x: 214, z: 46, turn: -2.8, k: 1.7, run: 1 }); flight(q, 2.6, [[238, 12, 3.0], [186, 82, -2.4], [246, 60, -2.9], [222, 78, -2.7]]) },
+  /** every small ship that is out comes back to one gun, and what each of them brings goes out of it in one shot */
+  rollCall(q) {
+    q.eye([-64, 110, 214], [2, 0, 108], 36, 0.24); q.sit = { full: (g) => (g.x === 0 ? 1 : 0.3) }; const to = [-20, 8, 88]
+    for (const [x, z] of [[-60, 108], [-52, 130], [-24, 138], [8, 144]]) { const a = Math.atan2(to[2] - z, to[0] - x); q.boat('fighter', { x, z, turn: a, k: 1.6, run: 1 }); q.streak([x + Math.cos(a) * 8, 4, z + Math.sin(a) * 8], to, 5, GOLD, 0.9, 0.5) }
+    q.glow(to, 26, HOT, 1.2, { core: 0.5 }); q.streak(to, [54, 9, 112], 20, GOLD, 0.9, 0.4); q.streak([-10, 8, 92], [54, 9, 112], 9, HOT, 1.1, 0.5); q.glow([54, 9, 112], 30, HOT, 1.1, { core: 0.4 })
+  },
   /** her small ships side by side, before a gun that fires past them */
   escort(q) { q.eye([-60, 40, 200], [10, 5, 120], 30); q.boat('tug', { x: 14, z: 112, turn: -0.1, k: 1.4, run: 1 }); flight(q, 1.5, [[-14, 126, -0.1], [34, 128, -0.1]]); q.boat('torpedo', { x: 4, z: 140, turn: -0.1, k: 1.6, run: 1, y: 0.6 }); q.glow([-10, 7.6, 86], 16, GOLD, 1, { core: 0.5 }); q.bolt([-10, 7.6, 86], [44, 9, 100], 2.4) },
   /** a small ship that holds its lamp on a big one */
   spotter(q) { q.eye([-10, 110, 210], [10, 2, 130], 28); q.boat('freighter', { x: 30, z: 122, turn: 2.4, k: 1.4, warm: 0.2 }); q.boat('tug', { x: -20, z: 134, turn: -0.2, k: 1.5 }); for (const d of [-16, -8, 0, 8, 16]) q.streak([-16, 8, 134], [44, 3, 124 + d], 7, GOLD, 0.3, 0.2); q.glow([30, 4, 123], 30, GOLD, 0.6, { core: 0 }) },
-  /** a lamp out on the ice, and all the little ones turn to it */
-  beacon(q) { q.eye([0, 60, 230], [8, 4, 130], 30); q.boat('tug', { x: 8, z: 130, turn: 0.4, k: 1.3 }); q.glow([8, 14, 130], 14, HOT, 1.3, { core: 0.6 }); q.glow([8, 14, 130], 60, GOLD, 0.8, { core: 0 }); for (const a of [0.2, 1.2, 2.2, 3.3, 4.3, 5.4]) q.boat('toll', { x: 8 + Math.cos(a) * 34, z: 130 + Math.sin(a) * 26, turn: a + Math.PI, k: 0.9 }) },
+  /** one small ship goes off by itself, and all the little ones turn to it. Nobody looks at her */
+  beacon(q) { q.eye([-16, 64, 236], [8, 4, 124], 31); q.boat('tug', { x: 10, z: 136, turn: 0.35, k: 1.9, run: 1 }); for (const [x, z] of [[-34, 122], [-14, 108], [14, 104], [42, 110], [60, 128], [-30, 150]]) q.boat('toll', { x, z, turn: Math.atan2(136 - z, 10 - x), k: 1.15 }) },
+  /** a small ship sits on the back of a big one, and its smoke says where */
+  sitsOn(q) { q.eye([-34, 70, 196], [12, 6, 122], 27); q.plume(26, 110, 44, 0.5, 0.55, true, 11); q.boat('freighter', { x: 14, z: 122, turn: 0.25, k: 2.1 }); q.boat('fighter', { x: 4, z: 120, y: 7, turn: 0.5, k: 1.3 }); q.glow([26, 9, 112], 12, GOLD, 1, { core: 0.3 }) },
+  /** nobody is aboard: it runs into the side of a big one */
+  emptyBoat(q) { q.eye([-46, 40, 196], [12, 6, 124], 27); q.boat('freighter', { x: 34, z: 118, turn: 1.9, k: 1.5, lean: 0.16 }); q.boat('tug', { x: 4, z: 128, turn: -0.22, k: 1.7, run: 1, dark: 1, pitch: 0.12 }); q.burst([22, 7, 124], 15, true, 46, [-0.3, 0.8, 0.3]); q.streak([-60, 2, 142], [-12, 2, 131], 4, COLD.lamp, 0.6, 0.5) },
+  /** from every side at once, and all of them on one */
+  allTogether(q) { q.eye([-10, 92, 236], [8, 4, 128], 31); q.boat('freighter', { x: 10, z: 128, turn: 2.8, k: 1.6, warm: 1, lean: 0.2 }); flight(q, 1.6, [[-32, 118, 0.25], [-24, 144, -0.45], [12, 158, -1.57], [48, 146, -2.6], [54, 120, 2.95]]); for (const [x, z] of [[-6, 124], [2, 136], [22, 134]]) q.burst([x + 2, 8, z - 4], 9, true, 18, OUT[1], x + 20) },
+  /** all that can float leaves her side at once */
+  boatsAway(q) { q.eye([-60, 100, 220], [8, 4, 116], 32); q.boat('tug', { x: 14, z: 116, turn: 0.9, k: 1.7, run: 1 }); flight(q, 1.7, [[-34, 116, 1.5], [-16, 134, 1.3], [38, 122, 0.8], [56, 106, 0.6], [40, 146, 0.95]]) },
+  // ------------------------------------------------ what Full Side brings to the road
+  /** five guns of a side, and in all five the same */
+  allFive(q) { q.eye([-46, 104, 214], [6, 4, 100], 33); q.sit = { full: () => 1 }; for (let i = -2; i <= 2; i++) { q.glow([i * 22, 8, 86], 15, HOT, 1, { core: 0.5 }); q.streak([i * 22, 8, 86], [i * 22, 8, 122], 9, GOLD, 1, 0.45); q.streak([i * 22, 8, 98], [i * 22, 8, 122], 4, HOT, 1.1, 0.3); q.glow([i * 22, 8, 122], 13, HOT, 1, { core: 0.5 }) } },
+  /** three are away, and one more goes after them */
+  followOn(q) { q.eye([-60, 46, 176], [12, 8, 106], 31); for (const [i, x] of [-22, 0, 22].entries()) q.bolt([x - 6, 7.6, 100], [x + 18 + i * 3, 7.6, 134 - i * 4], 2.6, GOLD, 0.7); q.glow([-26, 7.6, 86], 22, HOT, 1.1, { core: 0.5 }); q.bolt([-26, 7.6, 86], [-14, 7.6, 102], 5, GOLD, 0.8) },
+  /** through one, through the next, and on */
+  through(q) {
+    q.eye([-60, 54, 190], [14, 7, 114], 30); q.boat('icebreaker', { x: 2, z: 104, turn: 1.75, k: 1.5, dark: 1, lean: 0.25, warm: 1 }); q.boat('icebreaker', { x: 36, z: 119, turn: 1.95, k: 1.5, dark: 1, lean: -0.2, warm: 1 })
+    q.glow([-34, 8, 88], 16, GOLD, 1, { core: 0.5 }); q.bolt([-34, 8, 88], [74, 8, 136], 4.4, GOLD, 0.9); for (const [x, z] of [[4, 105], [38, 120]]) q.burst([x, 9, z], 10, true, 26, [0.7, 0.5, 0.3], x)
+  },
+  /** the guns still smoke, and the next load hangs before them on its chains already */
+  quickHands(q) {
+    q.eye([-44, 34, 160], [6, 13, 88], 28); q.sit = { full: () => 0.2 }; for (const x of [-20, 6, 32]) { q.plume(x - 9, 90, 18, 0.7, 0.22, true, x + 60); q.chain([[x, 44, 88], [x, 17, 91]], 0.3); for (const y of [9, 16.4]) q.bar([x, y, 91], [8, 1.4, 6]); for (const d of [-3.6, 3.6]) q.bar([x + d, 12.7, 91], [1.2, 7, 6]); q.glow([x, 12.7, 93], 6, HOT, 1.4, { core: 0.6 }); q.glow([x, 12.7, 94], 17, GOLD, 0.6, { core: 0 }) }
+  },
+  /** from the ice before her: all of her stands behind the one shot */
+  wholeWeight(q) { q.eye([86, 9, 202], [2, 32, 78], 38); q.sit = { full: () => 0.5 }; q.glow([0, 9, 86], 26, HOT, 1.1, { core: 0.4 }); q.streak([0, 9, 86], [40, 11, 148], 17, GOLD, 0.9, 0.5); q.streak([10, 9, 102], [40, 11, 148], 8, HOT, 1.1, 0.4); q.glow([40, 11, 148], 20, HOT, 1, { core: 0.4 }); q.heap(26, -50, 100, 90, 34, 8, 1.7) },
+  /** it has been hit before, and more than once. Behind it a gun waits */
+  oldPlate(q) {
+    q.eye([-52, 30, 150], [4, 8, 66], 25); q.sit = { full: (g) => (g.x === 0 ? 0 : 1) }; q.bar([0, 6.5, 66], [50, 19, 2.4], [0, 0, 0.05]); for (const y of [-2.6, 15.6]) q.bar([0, y, 67.6], [52, 2.4, 3], [0, 0, 0.05]); for (const [x, r] of [[-20, 0.12], [22, -0.08]]) q.bar([x, 6.5, 67.8], [3, 19, 1.6], [0, 0, r])
+    for (const [x, y, k] of [[-11, 10, 1], [3, 4, 1.3], [14, 11, 0.85]]) { q.iron(new T.TorusGeometry(4, 1.2, 5, 11), [x, y, 67.4], k, [0.2, 0.3, x], 0.05); q.glow([x, y, 67.2], 6.5 * k, '#ff7a30', 1.3, { core: 0.15 }); q.glow([x, y, 69], 14 * k, '#ff5a2a', 0.6, { core: 0 }) }
+  },
+  /** one gun is gone from the row, and it is there that the shot comes out */
+  fillsTheGap(q) { q.eye([-44, 36, 156], [8, 7, 94], 30); q.sit = { full: (g) => (g.x === 0 ? 0 : 1), dark: [2] }; q.plume(-6, 74, 44, 0.5, 0.45, true, 8); for (const x of [-17, 9]) q.glow([x, 9, 84], 11, '#ff5a2a', 1, { core: 0.2 }); q.glow([-4, 8, 86], 17, HOT, 1.1, { core: 0.5 }); q.bolt([-4, 8, 86], [34, 8, 118], 4) },
+  /** the shot that takes it is not yet over when it fires for all of them */
+  lastWord(q) { q.eye([-50, 52, 178], [10, 6, 98], 31); q.sit = { full: () => 0.1, house: 0.4, dark: [2, 3] }; q.streak([-60, 70, 170], [-14, 10, 88], 4, COLD.drive, 1.2, 0.2); q.burst([-14, 10, 88], 13, false, 60, [-0.2, 0.8, 0.4]); q.glow([-10, 9, 91], 18, HOT, 1.1, { core: 0.4 }); q.streak([-10, 9, 91], [44, 9, 120], 15, GOLD, 0.9, 0.4); q.bolt([-10, 9, 91], [44, 9, 120], 5) },
+  /** three of hers burn, and the fourth counts them */
+  reckoning(q) { q.eye([-90, 76, 214], [8, 8, 94], 33); q.sit = { full: (g) => (g.x === 0 ? 1 : 0), dark: [0, 1, 4, 5], house: 0.4 }; for (const x of [-52, -26, 60]) { q.plume(x, 72, 66, 0.5, 0.6, true, x + 90); q.glow([x, 11, 82], 15, '#ff5a2a', 1.1, { core: 0.2 }) } q.glow([4, 8, 88], 22, HOT, 1.2, { core: 0.5 }); q.streak([4, 8, 88], [40, 8, 134], 16, GOLD, 0.9, 0.4); q.bolt([4, 8, 88], [40, 8, 134], 5) },
+  /** three have fired at her, and each has its answer already */
+  everybodyPays(q) { q.eye([-20, 96, 232], [8, 6, 112], 33); q.sit = { full: () => 1 }; for (const [x, z, t] of [[-32, 126, -1.2], [10, 136, -1.6], [52, 124, -2]]) { q.boat('chaser', { x, z, turn: t, k: 1.7, warm: 1, lean: 0.35, dark: 1 }); q.streak([x + 6, 8, z - 6], [x * 0.8 + 8, 12, 80], 2.4, COLD.drive, 1, 0.3); q.glow([x * 0.8 - 6, 8, 86], 12, GOLD, 1, { core: 0.5 }); q.bolt([x * 0.8 - 6, 8, 86], [x - 2, 8, z - 5], 3.4, GOLD, 0.7); q.burst([x - 2, 8, z - 4], 11, true, 26, OUT[1], x + 60) } },
   // ------------------------------------------------ what moves them
   /** a chain from her side, and the ship that has to come along with it */
   winch(q) { q.eye([10, 42, 240], [4, 9, 90], 28); q.boat('icebreaker', { x: 28, z: 108, turn: -2.6, lean: 0.2, k: 1.2, run: 1 }); q.chain(q.hang([-32, 18, 57], [9, 6, 100], 1), 0.8) },
