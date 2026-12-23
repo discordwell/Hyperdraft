@@ -94,7 +94,7 @@ export function rowOf(board: McBoard, places: Places, who: Who, n: number): { mo
   // On a wide screen a player who has struck stands in one row with the mobs, at its front; one who mines stands at the ground's pile.
   const all = ids.length + (out && !mined && !places.phone ? 1 : 0);
   return {
-    crowd: all > (places.w <= 380 ? 1 : 2), // two plates with their signs have no air between them on the narrowest phones
+    crowd: all > (places.tight ? 1 : 2),
     mobs: ids.map((id, i) => ({ id, at: places.mob(who, n, i, all, out) })),
     player: out ? places.out(who, n, mined, ids.length) : null,
   };

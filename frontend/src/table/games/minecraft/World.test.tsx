@@ -254,3 +254,11 @@ it('a card in the hand of a phone says each kind it costs once, with how many of
   vi.stubGlobal('innerHeight', 934);
   expect(said()).toEqual(['name']);
 });
+
+it('a square of a base that lets monsters in says so, and one that is lit or built on says nothing', async () => {
+  const base = world.you.base.map((square, q) => ({ ...square, lit: q !== 0 && q !== 7 }));
+  await open({ ...page, steps: [{ ...page.steps[0], board: { ...world, clock: { ...world.clock, now: 'night', next: 'day' }, you: { ...world.you, base } } }] });
+  const says = (q: number) => document.querySelector(`[data-place="sq${q}"]`)!.getAttribute('title');
+  expect(says(0)).toMatch(/^Dark and empty: a monster can come here\./);
+  expect([says(1), says(7)]).toEqual([null, null]);
+});

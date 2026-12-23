@@ -14,6 +14,8 @@ export interface Places {
   w: number;
   h: number;
   phone: boolean;
+  /** Two side by side have no room for the signs beside their numbers. */
+  tight: boolean;
   L: Layout;
   cam: Camera;
   /** Where the painting of the empty land lies that stands there first. */
@@ -23,6 +25,8 @@ export interface Places {
   mob(who: Who, lane: number, i: number, n: number, joined?: boolean): P3;
   /** Where a mob's numbers stand: on a wide screen all in one line along the front of the lane, on a tall one at its own feet (null). */
   line(lane: number): number | null;
+  /** Where the ground ends and the foot of the page begins, with the hand in it. */
+  foot: number;
   /** Numbers stand no lower than this: under it lie the buttons. */
   floor: number;
   node(who: Who, lane: number): P3;
@@ -82,6 +86,8 @@ function paintedBox(w: number, h: number): Box {
   return { left: (w - of.w * k) / 2, top: isPhone(w) ? (h - of.h * k) * MIDDLE : h - of.h * k, width: of.w * k, height: of.h * k };
 }
 
+/** Board and all: a phone on its side. Numbers are smaller there (minecraft.css, at 500 px of the whole window). */
+const LOW = 460;
 /** A window this narrow is seen from behind your own base. */
 export const isPhone = (w: number) => w < 700;
 /** A phone, held upright or on its side: cards are too small there for their names (minecraft.css asks the same of the window). */
@@ -98,6 +104,7 @@ export function placesOf(w: number, h: number): Places {
       return camera({ ...o, cy: h + 3 - camera(o).project(foot)[1] });
     })();
   const set = phone ? PHONE : DESK;
+  const foot = phone ? h : cam.project(L.at(L.cx, L.H[2], L.d))[1];
   const along = (who: Who, x: number) => (who === 'you' ? x : L.lane - x) / L.lane;
   const lift = (p: P3, cells: number): P3 => [p[0], p[1] + cells / U, p[2]];
   /** Four corners of a piece of ground, at its foot and `high` cells up, seen from here. */
@@ -110,7 +117,7 @@ export function placesOf(w: number, h: number): Places {
     return hull([...ground, ...far]);
   };
   return {
-    w, h, phone, L, cam, size: set.size, painted: paintedBox(w, h),
+    w, h, phone, tight: phone ? w <= 380 : h <= LOW, L, cam, size: set.size, painted: paintedBox(w, h),
     square: (who, q) => L.square(side(who), q),
     mob: (who, lane, i, n, joined = false) => {
       const rows = phone && joined ? PHONE.joined : set.mobs;
@@ -118,7 +125,8 @@ export function placesOf(w: number, h: number): Places {
       const [x, v] = row[Math.min(i, row.length - 1)];
       return L.spot(lane, along(who, x), v);
     },
-    line: (lane) => (phone ? null : cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1]),
+    line: (lane) => (phone ? null : Math.min(cam.project(L.spot(lane, 0.5, [1, 1, 0.68][lane]))[1], foot - (h <= LOW ? 20 : 26))),
+    foot,
     floor: phone ? h - 192 : h,
     node: (who, lane) => (phone ? L.spot(lane, along(who, who === 'you' ? 7 : 6), lane === 1 ? 0.13 : 0.2) : L.spot(lane, along(who, 15), 0.24)),
     home: (who) => (phone ? L.spot(1, along(who, 4), 0.62) : L.spot(1, along(who, 2), 0.8)),
