@@ -262,6 +262,7 @@ export function Smash({ board, hall, places, cores, struck }: { board: Clankers;
           begin(after(wait, weld(mount ? { x: at.x - w / 2 + mount.x, y: at.y - h + mount.y } : middle, hall.phone ? 40 : 84, at.y)));
           if (nth < 4) say('weld', { after: wait, gain: -5, pan: pan(at.x), theirs });
         }
+        if (sleeps && nth < 4) say('end', { after: wait, gain: -4, pitch: -3, pan: pan(at.x), theirs }); // its motors run down
         if (got || stronger || sleeps) feels(one, sleeps ? 1 : 0.5, wait, false);
       }
     }
