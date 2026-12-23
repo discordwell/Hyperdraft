@@ -53,7 +53,7 @@ import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fa
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { CAGE_BODY, HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HUDDLE, cagedSpots, lastRoom, lineUp, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -445,6 +445,10 @@ export const atTheDoor = (cage: Pick<CageView, "things"> | null): number | null 
 /** How much nearer the cage he stands for it, in his own heights. */
 const DOOR_STEP = 0.4;
 
+/** How tall the first in the spiders' line stands beside him, and how wide a share of the floor each behind it has at the most (shares.ts `lineUp`). */
+const LINED_TALL = 0.64;
+const LINED_MOST = 108;
+
 /** How a row's room is shared (shares.ts), read here and by the phone's layout. */
 export { sharesOf };
 
@@ -531,8 +535,10 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // The fallen lie past the last home (`fallenColumn`); none in the last rooms, whose far end is the desk's (`lastRoom`).
   const rowW = to - from + GAP;
   const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0));
-  const widths = sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
-  const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+  // The spiders' line (shares.ts `lineUp`): the first as large as the floor under the captions holds it, the last one's sign under the cells.
+  const line = rowRoom(i).last !== "script" ? null : lineUp(i, row, { from: from - GAP / 2, to: to + GAP / 2, least: 86 + GAP, most: LINED_MOST, tall: Math.min(heroH * LINED_TALL, tallest, ...row.map(styled)), under: ground - ceiling - INTENT_H - 12 });
+  const widths = line === null ? sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true)) : row.map((uid) => line.get(uid)!.share);
+  const starts = widths.map((_, k) => line?.get(row[k]!)!.start ?? from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
   // The share of a home its thing has: all but what a card beside it takes.
   const shares = widths.map((x, k) => x - besideWide(i.oneHand, row[k]!));
   const middles = row.map((uid, k) => ({ uid, x: starts[k]! + shares[k]! / 2 }));
@@ -563,7 +569,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, back - ceiling - INTENT_H - 12), size(uid).air, back);
+    const at = line?.get(uid);
+    const s = at === undefined ? stand(thingFigure(uid), x, Math.min(styled(uid), whole, back - ceiling - INTENT_H - 12), size(uid).air, back) : stand(thingFigure(uid), at.x, at.height, 0, ground - at.lift);
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;

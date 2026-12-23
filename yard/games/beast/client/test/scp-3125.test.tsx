@@ -60,6 +60,38 @@ describe("inside SCP-3125's room", () => {
     }
   });
 
+  // Regression (2026-12-23): five spiders stood side by side at one size, so nothing showed that four of them wait behind the first.
+  it("stands the spiders in one line, the first largest and nearest, and as it goes into the cage each of the others steps up a place", () => {
+    for (const size of [{ w: 1728, h: 934 }, { w: 1280, h: 720 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT]) for (const star of [true, false]) {
+      const phone = size.w < 1024;
+      const result = boxFor(size, phone ? "phone" : "desk");
+      if (!result.ok) throw new Error("no fight box");
+      const spiders = star ? [11, 12, 13, 14] : [11, 12, 13, 14, 15];
+      const roster = [9, ...(star ? [10] : []), ...spiders];
+      const at = (stands: LayoutInput["stands"], who = roster) => {
+        const input: LayoutInput = { box: result.box, framed: null, roster: who, sizes: new Map(who.map((u) => [u, sizeOf(`beast_a3_${u === 9 ? "terminal" : u === 10 ? "portal" : "spider"}`)])), stands, cells: [], fallen: [] };
+        const l = phone ? phoneFightLayout(input) : layoutFrom(input);
+        return (uid: number) => ({ ...l.stands.get(thingFigure(uid))!, box: l.things.find((t) => t.uid === uid)!.box, plate: l.lines.get(uid)! });
+      };
+      const of = at(new Map());
+      const where = `${size.w} by ${size.h}, ${star ? "the star open" : "the star shut"}`;
+      for (const [k, uid] of spiders.entries()) {
+        const s = of(uid);
+        if (k === 0) continue;
+        const before = of(spiders[k - 1]!);
+        expect(s.height, `${where}: ${uid} smaller`).toBeLessThan(before.height);
+        expect(s.feet.y, `${where}: ${uid} further back`).toBeLessThan(before.feet.y);
+        expect(s.feet.x, `${where}: ${uid} to the right, as the cards say`).toBeGreaterThan(before.feet.x);
+        expect(s.box.x + s.box.w - (before.box.x + before.box.w), `${where}: ${uid} seen past the one before`).toBeGreaterThan(s.box.w / 2);
+        expect(meets(s.plate, before.plate), `${where}: ${uid}'s plate`).toBe(false);
+      }
+      const after = at(new Map([[11, "cage"]]));
+      for (const [k, uid] of spiders.slice(1).entries()) expect(after(uid).feet, `${where}: ${uid} steps up`).toEqual(of(spiders[k]!).feet);
+      // The first of them alone stands where it stands with all the others behind it.
+      expect(at(new Map(), roster.filter((u) => u <= 11))(11).feet, `${where}: alone`).toEqual(of(11).feet);
+    }
+  });
+
   it("keeps the tear behind the row, the laptop clear at the front and every spider over its own plate", () => {
     const sizes = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }, ...PHONE_SIZES, PHONE_NARROW, PHONE_SHORT];
     for (const size of sizes) for (const count of [1, 2, 3, 4, 5]) {
@@ -94,7 +126,9 @@ describe("inside SCP-3125's room", () => {
       }
       for (const uid of spiders) {
         const plate = l.lines.get(uid)!;
-        expect(Math.abs(plate.x + plate.w / 2 - stand(uid).feet.x)).toBeLessThan(1);
+        // The first stands wider than its plate where that is narrow; every other over the middle of its own.
+        if (uid === spiders[0]) expect(stand(uid).feet.x > plate.x && stand(uid).feet.x < plate.x + plate.w).toBe(true);
+        else expect(Math.abs(plate.x + plate.w / 2 - stand(uid).feet.x)).toBeLessThan(1);
         expect(plate.y).toBeGreaterThanOrEqual(stand(uid).feet.y);
         expect(plate.w).toBeGreaterThanOrEqual(phone ? 44 : 86);
         if (phone && count >= 3 && plate.w < 96) expect(plate.y - stand(uid).feet.y).toBeGreaterThanOrEqual(24);
