@@ -51,7 +51,7 @@ export const relics = [
   relic("whale", "Whalebone", "uncommon", "When your Block stops a whole attack, gain 2 Flame.", [rule("whale", 2)]),
   relic("warmnest", "Warm Nest", "uncommon", "Whenever you play a Cocoon, put a Firefly in your hand.", [on("played", [firefly], exactly(own("cocoon"), 1))]),
   relic("float", "Glass Float", "uncommon", "After a turn of 3 cards or fewer, gain 1 more energy.", [more(1, { cond: "compare", of: own("lastPlays"), atMost: 3 })]),
-  relic("table", "Tide Table", "uncommon", "When your turn ends, gain 2 Block, and 5 more for each thing set for next turn.", [turnEnd([block(scale(own("lines"), 2, 5))])]),
+  relic("table", "Tide Table", "uncommon", "When your turn ends, gain 4 Block, and 4 more for each thing set for next turn.", [turnEnd([block(scale(own("lines"), 4, 4))])]),
   relic("chime", "Wind Chime", "uncommon", "When your turn ends, deal 2 damage to every foe for each card you played.", [turnEnd([sweep(just(plays, 2))])]),
   relic("lamp", "Salt Lamp", "uncommon", "Whenever you gain Flame, every foe gets 3 Bleeding.", [on("flame", [status("bleeding", 3, "allEnemies")])]),
   relic("doublewick", "Double Wick", "rare", "2 energy counts as 1, but not as you win. Whenever the wick catches, gain 3 Block.", [rule("asOne", 2), on("catch", [block(3)])]),
