@@ -22,7 +22,7 @@ const rows: readonly Row[] = [
   { case: "the_mayors_special", who: "", move: "strikes_it_from_the_record", answer: "book", step: "into_his_own_microphone", placed: 2, left: 0 },
   { case: "coffee_in_the_jungle_act3", who: "man_at_the_fire", move: "answers_for_tuesday", answer: "lips", step: "ask_tuesday_about_him", more: 2 },
   { case: "after_hours_at_lindauers", who: "dummy_in_the_door", move: "stands_in_the_doorway", answer: "lens", step: "the_night_gate", more: 2 },
-  { case: "the_funhouse", who: "", move: "turns_the_glass_round", answer: "lens", step: "which_one_is_the_door", left: 1, turned: ["book", "boot", "lips"] },
+  { case: "the_funhouse", who: "", move: "turns_the_glass_round", answer: "lens", step: "which_one_is_the_door", turned: ["book", "boot", "lips"] },
   { case: "the_undertaker", who: "", move: "nails_it_shut", answer: "key", step: "the_one_thats_nailed_shut", more: 2 },
   { case: "the_ashworth_house_bell_candle", who: "", move: "shuts_a_window", answer: "lips", step: "open_the_windows", left: 0, last: true },
 ];

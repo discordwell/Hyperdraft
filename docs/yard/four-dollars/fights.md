@@ -1134,7 +1134,7 @@ The department store, the street windows · plate `district/lantern_row`
 *The mannequins only move when you're not looking.*
 
 - **Says:** "They come a step nearer every turn. Each lens you pitch holds one of them still, and a scry holds them all."
-- **Who:** two mannequins in evening clothes and one in your coat, 80 each, *get up*. The one in your coat stands in the doorway on T1, and every other turn after it: the open step asks 2 more (*answer: lens*); between that he hits for 16. The two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
+- **Who:** three mannequins in evening clothes, 80 each, *get up*. One stands in the doorway on T1, and every other turn after it: the open step asks 2 more (*answer: lens*); between that he hits for 16. The other two are two steps off; two more come out of the window on T3. As your turn ends each one you are not looking at takes a step, and at arm's length hits for 16. A lens you pitch holds one, the nearest first; a scry holds the lot. The feet under each say how many steps off he is, and the whole row stands nearer as they come.
 - **Asks:** *The night gate*, key or boot 6, then *Through Housewares*, boot or lips 6. No lens: a lens only holds them.
 - **Pays:** 16 to 28 gold and a card.
 - **Rewards:** scry. And a man on the floor is not walking.
@@ -1293,7 +1293,7 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 *After every third turn you and he change places: your health for his.*
 
 - **Says:** "As every third turn ends, you change places with him: his health is yours, and yours is his."
-- **Who:** the man in the glass, 80, with your face pulled long. T1 he turns the glass round: *Which one is the door* takes the symbols it did not, and loses 2 (*answer: lens*). T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through the third turn a chip over the street shows the health you would have, red when it is less than yours, yellow when it is more.
+- **Who:** the man in the glass, 80, with your face pulled long. T1 he turns the glass round: *Which one is the door* takes the symbols it did not (*answer: lens*). T2 12, T3 16, and round again. A Faceless Guest on T4. As turns 3 and 6 end, after everyone has swung, you trade: your health for his. What is over your full health is lost. One lying beaten is worth the health he would stand up with, and stands. All through the third turn a chip over the street shows the health you would have, red when it is less than yours, yellow when it is more.
 - **Asks:** together *Which one is the door*, lens or key 6, and *Break the rest*, boot or key 6.
 - **Pays:** 16 to 28 gold and a card.
 - **Breaks:** hitting a man because he is there. Every point you take off him before the trade is a point you will be missing after it.
@@ -1365,8 +1365,8 @@ The House of Mirrors, Lakeside Park, shut for the winter · plate `case/under_cr
 | The Wire Chief | Cyril Voss | pulls your plug as he rings: 3 off *Your own line* | key |
 | The Mayor's Special | Mayor Hale | strikes it from the record: 20, and 3 off the book | book |
 | Coffee in the Jungle | the New Man, from turn 1 | answers for Tuesday: 2 more | lips |
-| After Hours at Lindauer's | the One in Your Coat, from turn 1 | stands in the doorway: 2 more on the open step | lens |
-| The Funhouse | the Man in the Glass, from turn 1 | turns the glass round: the door takes the symbols it did not, and 2 come off | lens |
+| After Hours at Lindauer's | the One in the Doorway, from turn 1 | stands in the doorway: 2 more on the open step | lens |
+| The Funhouse | the Man in the Glass, from turn 1 | turns the glass round: the door takes the symbols it did not | lens |
 | The Undertaker | Amos Crale, from turn 1 | nails the box shut: 2 more | key |
 | The Ashworth House | Ashworth | shuts a window: 10, and 3 off *Open the windows* | lips |
 

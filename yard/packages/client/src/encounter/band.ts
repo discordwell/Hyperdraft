@@ -327,7 +327,8 @@ export function comingRewrites(m: { readonly enc: EncounterView }, intents: read
   const parts = intents.flatMap((i) => (i === null || i.hesitate || i.nothing !== null ? [] : i.parts));
   for (const p of [...parts, ...(tell?.onIn ?? [])]) {
     if (p.part !== "rewrite") continue;
-    const n = p.back !== undefined ? (p.back === 0 ? null : -p.back) : p.grows ?? rewriteDelta(p, steps);
+    const by = p.back !== undefined ? -p.back : p.grows ?? rewriteDelta(p, steps);
+    const n = by === 0 ? null : by;
     out.set(p.step, n === null && !out.has(p.step) ? null : (out.get(p.step) ?? 0) + (n ?? 0));
   }
   return out;

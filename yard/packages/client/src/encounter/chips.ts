@@ -9,7 +9,7 @@
 // table (theme/symbols.ts) filled from the same observation, so the glyph and
 // the sentence cannot say two things.
 
-import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, TellView } from "@yard/core";
+import type { EncounterView, EnemyId, IfClearedView, IntentView, PartView, StatusId, Statuses, StepView, Sym, TellView } from "@yard/core";
 import { EVERYTHING, STATUSES, SYMBOLS, orList } from "@yard/core";
 import type { ChipFamily } from "../shared/ui/Sym.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -40,6 +40,8 @@ export type Chip = {
   readonly riders: readonly Rider[];
   /** Who comes in, one face for each kind. */
   readonly faces: readonly EnemyId[];
+  /** The symbols a step takes from now on, where a move turns it round. */
+  readonly takes?: readonly Sym[];
   readonly tip: TipWords;
   /** For the truth checks (e2e/displayed.ts): the hit as it lands, before Block. */
   readonly hit: { readonly perHit: number; readonly hits: number } | null;
@@ -280,7 +282,8 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
         const on = `"${step?.name ?? p.name}"`;
         const off = p.upTo === undefined ? null : p.upTo >= EVERYTHING ? `Everything on ${on} comes off.` : `${p.upTo} ${p.upTo === 1 ? "comes" : "come"} off ${on}.`;
         const line = [...(off === null ? [] : [off]), ...(off !== null && own === 0 && !turned(p, step) ? [] : [said + counts])].join(" ");
-        out.push(plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line }));
+        const chip = plain("case", p.upTo !== undefined ? (p.upTo < EVERYTHING ? signed(-p.upTo) : p.back! > 0 ? signed(-p.back!) : "all") : own === null || own === 0 ? null : signed(own), { title: `${i.name} · Rewrite`, line });
+        out.push(turned(p, step) && to?.goal === "symbols" ? { ...chip, takes: to.accepts } : chip);
         break;
       }
       case "swap":

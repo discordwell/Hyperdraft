@@ -16,9 +16,9 @@ const EVERY = 3;
 const waits: readonly ActionDef[] = Array.from({ length: EVERY - 1 }, (_, i) => action(`you_change_places_in_${EVERY - 1 - i}`, `You change places in ${EVERY - 1 - i}`, []));
 const trade = action("you_change_places", "You Change Places", [{ op: "trade", with: GLASS }]);
 
-/** The way out, and what is left of what you had worked out about it when the glass turns: it is the other way round, so it takes what it did not. */
+/** The way out. When the glass turns it is the other way round, so it takes what it did not. */
 const DOOR = "which_one_is_the_door";
-const turns = stoppedBy({ symbol: "lens" }, action("turns_the_glass_round", "Turns the Glass Round", [{ op: "rewriteStep", step: { step: "key", key: stepKey(DOOR) }, to: { grow: 0, back: 2, turned: true } }]));
+const turns = stoppedBy({ symbol: "lens" }, action("turns_the_glass_round", "Turns the Glass Round", [{ op: "rewriteStep", step: { step: "key", key: stepKey(DOOR) }, to: { grow: 0, turned: true } }]));
 const whatYouDo = action("does_what_you_do", "Does What You Do", [attack(12)], "fist");
 
 const people: readonly EnemyDef[] = [
