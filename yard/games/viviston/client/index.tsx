@@ -98,7 +98,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? (AT_HER.hands ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};
