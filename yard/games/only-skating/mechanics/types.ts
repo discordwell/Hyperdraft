@@ -402,11 +402,12 @@ export type LineRun = { readonly bar: Bar | null; readonly notches: Notches; rea
 export type RunTally = { readonly did: Bar; readonly turn: number; readonly first: number };
 /**
  * What whoever came up out of the undercity with her has done (`line/company.ts`), its cards by uid: the symbols the worms
- * have eaten; her best landing since the Inspector came, and the tricks he has had made out again, and
+ * have eaten; her last landing since the Inspector came (`before`), the cards he has turned into free copies of a last trick, and
  * those of them she has not played yet (`fresh`); the card Lost Property holds for her, and the turns it has waited.
  */
-export type Company = { readonly eaten: Bar; readonly best: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
-export type Waits = { readonly uid: number; readonly turns: number };
+export type Company = { readonly eaten: Bar; readonly before: number; readonly stamped: readonly number[]; readonly fresh?: readonly number[]; readonly waits?: Waits | null };
+/** `out`: she has played it in this fight, and has it every turn of it. */
+export type Waits = { readonly uid: number; readonly turns: number; readonly out?: true };
 /** Points a card has for good past the printed ones, by its uid. */
 export type Notches = Readonly<Record<string, number>>;
 
@@ -720,13 +721,12 @@ export type LineView = {
   /** The points each of her cards has for good past the printed ones. */
   readonly notches: Notches;
   /**
-   * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); her best landing, and
-   * the tricks made out again for it, by uid, and those not played yet, free; the card that waits and for how many turns it has, and the
-   * one that will if her turn ends now.
+   * Whoever came up with her: the symbols eaten and whether the next card she plays is (`feeds`); what
+   * the landing before was worth, the cards the Inspector has turned into her tricks, by uid, free for good, and those not played since; the card Lost Property holds and for how many turns, and the one it takes if her turn ends now.
    */
-  readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly best: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string }) | null; readonly takes: number | null };
-  /** The trick she would have one more of for a landing that beats her best: the line's last; null where there is none, or nobody to make it out. */
-  readonly beats: string | null;
+  readonly company: { readonly eaten: BarRead; readonly feeds: boolean; readonly before: number; readonly stamped: readonly number[]; readonly fresh: readonly number[]; readonly waits: (Waits & { readonly name: string }) | null; readonly takes: number | null };
+  /** What a landing that beats the one before it makes of the line: its last trick, and the card, its first, that turns into a free copy of it; null where there is none, or nobody to stamp it. */
+  readonly beats: { readonly last: string; readonly first: { readonly uid: number; readonly name: string } } | null;
   /** The foes whose shown hit is harder the next time with nothing done about it (`line/grows.ts`): what each hit of it will be then, and whether that is every turn or each time the move comes round. */
   readonly grows: readonly { readonly uid: number; readonly to: number; readonly every: boolean }[];
   /** Each Bailiff who hits another foe in her place (the Crossed Ledger), and who he hits. */

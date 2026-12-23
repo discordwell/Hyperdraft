@@ -98,6 +98,7 @@ export function houseFor(kinds: readonly HouseKind[]): CaseDef {
   return {
     id: houseId(kinds), name: "The Ashworth House", act: 3, tier: "boss", street: false,
     mech: says(`The house hits you every turn, ${A_TURN} harder each time.`, `The house: ${A_TURN} harder each turn`),
+    goesOn: "His fall doesn't end it: you're behind the glass, and you still have to get back.",
     place: chamber,
     opening: null,
     people: [],

@@ -163,7 +163,7 @@ describe("the Lamp-eater on the page", () => {
     for (const box of ["desk", "phone"] as const) {
       const page = render(s, box);
       expect(page, box).toContain('data-sign="eats"');
-      expect(page, box).toContain("Each turn it eats your newest light and grabs you. With none to eat, it grabs twice as hard.");
+      expect(page, box).toContain("Each turn it eats your newest light and grabs you; with none, twice as hard. Each light in it adds 4 to its blow, up to 8.");
       expect(page, box).toContain("This turn it uses Feed instead.");
       expect(page, box).not.toContain("Next is Reach.");
     }
@@ -218,5 +218,30 @@ describe("the Lamp-thief on the page", () => {
       return (["desk", "phone"] as const).flatMap((box) => [...render({ ...s, inner }, box).matchAll(/One card for (\d+) shakes a light loose/g)].slice(0, 1).map((x) => x[1]!));
     };
     expect([asks({}), asks({ asks: 80 }), asks({ n: 0 })]).toEqual([["40", "40"], ["80", "80"], []]);
+  });
+});
+
+// As asked on 2026-12-22: "the row must show where each Hound stands next turn before he commits a card."
+describe("a Stone Hound on the page", () => {
+  const next = (s: DelveState, box: "desk" | "phone") => [...render(s, box).matchAll(/data-marks-at="(\d+)".*?(?=data-marks-at=|data-laid=|$)/gs)].filter((m) => m[0].includes("bites there next turn")).map((m) => Number(m[1]) + 1);
+
+  it("has a mark over the block it runs on to, over what is laid there too, and none once the row will fell it", () => {
+    for (const box of ["desk", "phone"] as const) {
+      expect(next(laid([{ key: "hound" }, { key: "hound" }], [null]), box), box).toEqual([2, 3]);
+      expect(next(laid([{ key: "hound", hp: 1 }, { key: "hound" }], [null, "pick", "brace"]), box), box).toEqual([3]);
+    }
+  });
+});
+
+describe("the Shell-Beast on the page", () => {
+  it("wears its rings, and each card its shut shell stops wears the ring it breaks and what the blow loses by it", () => {
+    const row = (cards: Row): DelveState => {
+      const s = laid([{ key: "shell", move: "Snap" }], cards);
+      return { ...s, inner: edit(s.inner, (_es, c) => void (Object.values(c.foes!)[0]!.n = 2), game) };
+    };
+    expect([row(["pick"]), row(["pick", "pick"])].map((s) => head(s)[0])).toEqual([["hit", 30 + 12], ["hit", 30 + 6]]);
+    for (const box of ["desk", "phone"] as const) {
+      expect([...render(row(["pick", "pick"]), box).matchAll(/data-sign="ring" data-sign-n="([^"]+)"/g)].map((m) => m[1]), box).toEqual(["−6"]);
+    }
   });
 });

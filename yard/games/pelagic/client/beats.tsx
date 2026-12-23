@@ -402,6 +402,8 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
         // What it grows by eating is told as it eats.
         return fish === null || e.n <= 0 || cause?.by === "rule" ? [] : [own(lv, "swell", fish, { n: e.n })];
       case FALL_EV.becomes:
+      case FALL_EV.fused:
+      case FALL_EV.borrows:
         return fish === null ? [] : [own(lv, "swell", fish)];
       case FALL_EV.hurt:
         return fish === null ? [] : [own(lv, "hurt", fish, { to: by, n: e.n })];

@@ -100,7 +100,8 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
             <RulesText text={up.says} size={phone ? 13 : 16} tips />
           </p>
         )}
-        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" onPressed={onBack} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
+        {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={onBack} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
           {up.take}
         </ActionButton>
         <UiButton control={WAY_BACK} tip={back} onClick={onBack} style={{ textTransform: "none", minHeight: PHONE.tap }}>

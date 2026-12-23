@@ -47,7 +47,8 @@ const ROOMS_TWO: ReadonlySet<string> = new Set(["wine_cellar two_rats", "the_old
  * called at once (notes/tune-summons.notes.md).
  */
 const KEEPS: Readonly<Record<string, number>> = { boss: 2 };
-const keeps = (e: EnemyDef): number => KEEPS[e.role] ?? 1;
+/** And the Butler, who fights nobody himself: a key keeps his hand off the bell. */
+const keeps = (e: EnemyDef): number => (e.id === "butler" ? 2 : (KEEPS[e.role] ?? 1));
 
 /** Every call that breaks the count, as sentences. */
 function countFaults(c: Content): string[] {
@@ -82,17 +83,17 @@ describe("one call brings one person, and no room's head count runs away (BRIEF 
     expect(countFaults(content)).toEqual([]);
   });
 
-  it("finds Act 1's calls: Big Sal's Goon, the Professor's Pickpocket, the Nightbird's Mack, the Ragman's Debtors and three rooms' rats", () => {
+  it("finds Act 1's calls: Big Sal's Goon, the Professor's Pickpocket, the Nightbird's Mack, the Ragman's Debtors, the Butler's Goon and two rooms' rats", () => {
     const seen = calls(content).filter((k) => k.acts.includes(1)).map((k) => `${k.where} ${k.count}x${k.enemy} up to ${k.upTo}`);
     expect([...new Set(seen)].sort()).toEqual([
       "big_sal call_the_boys 1xgoon up to 1",
+      "butler reaches_for_the_bell 1xgoon up to 2",
       "nightbird whistle 1xmack up to 1",
       "nightbird whistle_again 1xmack up to 1",
       "professor class_is_in_session 1xpickpocket up to 1",
       "ragman call_in_a_debt 1xdebtor up to 2",
       "ragman open_the_ledger 1xdebtor up to 2",
       "rats_in_the_coal_cellar_act1 rats 1xsewer_rat up to 4",
-      "the_gray_homburg rats 1xsewer_rat up to 4",
       "wine_cellar one_rat 1xsewer_rat up to 4",
       "wine_cellar two_rats 2xsewer_rat up to 4",
     ]);
@@ -139,6 +140,6 @@ describe("one call brings one person, and no room's head count runs away (BRIEF 
     };
     const changed: Content = { ...content, cases: { ...content.cases, [cellar.id]: uncapped } };
     expect(countFaults(changed)).toContain("wine_cellar one_rat: brings sewer_rat with no cap");
-    expect(largestRows(changed, 1).get(cellar.id)!).toBeGreaterThan(ACT1_LARGEST_ROW);
+    expect(largestRows(changed, 1).get(cellar.id)!).toBeGreaterThan(largestRows(content, 1).get(cellar.id)!);
   }, 60_000);
 });

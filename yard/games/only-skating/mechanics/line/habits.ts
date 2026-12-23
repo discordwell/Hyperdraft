@@ -58,14 +58,14 @@ export const getsUpTrait: TraitDef = { id: "gets_up", name: "Gets Back Up", says
 export const UP_SAYS = { up: getsUpTrait.name, down: `${capitalize(numberWord(KEEPS_DOWN))} kinds: down for good` } as const;
 
 /** The health a foe of `maxHp` that falls for the first time gets back up with: half of it, or 0 for one that stays down. Under Encore everybody does, but for Velvet and what's in her. */
-export function secondPart(es: EncSim, enemy: EnemyId, maxHp: number): number {
-  const d = foeLineOf(es.game, enemy);
+export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: number): number {
+  const d = foeLineOf(game, enemy);
   if (d?.getsUp === true) return Math.ceil(maxHp / 2);
-  return isEncore(es.game) && d?.role !== "velvet" && d?.role !== "receiver" ? Math.ceil(maxHp * encoreUp(es.run.act)) : 0;
+  return isEncore(game) && d?.role !== "velvet" && d?.role !== "receiver" ? Math.ceil(maxHp * encoreUp(act)) : 0;
 }
 
 /** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es, e.enemy, e.maxHp));
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
 
 /** The foes the case set out with, one by one: the health each came with, what it gets back up with, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
@@ -76,7 +76,7 @@ export function ownFoes(es: EncSim): { readonly uid: number; readonly max: numbe
     if (slot === undefined) return [];
     const on = es.enc.enemies.find((e) => (e.uid as number) === i + 1);
     const max = on?.maxHp ?? enemyMaxHp(es.game, es.run, enemyDef(es.game.content, slot.enemy));
-    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es, slot.enemy, max), on }];
+    return max <= 0 ? [] : [{ uid: i + 1, max, back: secondPart(es.game, es.run.act, slot.enemy, max), on }];
   });
 }
 

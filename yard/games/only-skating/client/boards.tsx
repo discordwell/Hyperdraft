@@ -226,10 +226,13 @@ export function BoardMark(props: { readonly mark: DealMark; readonly size: numbe
   );
 }
 
+/** What a player who has met none of them is told: they are lent on Hard. */
+export const ON_HARD = "Win on Hard, and Wheels lends you one of her boards.";
+
 export const BOARDS_DRESS: DealDress = {
   Card: Board,
   Mark: BoardMark,
   widest: 507,
   told: (mark) => wonWords(mark.won, keptNow()[mark.deal.id]),
-  words: { wall: "Boards", one: "board", none: { title: "Your own board", line: "The run as you know it." }, again: { none: " on your own board", on: (name) => ` on ${name}` } },
+  words: { wall: "Boards", closed: ON_HARD, one: "board", none: { title: "Your own board", line: "The run as you know it." }, again: { none: " on your own board", on: (name) => ` on ${name}` } },
 };

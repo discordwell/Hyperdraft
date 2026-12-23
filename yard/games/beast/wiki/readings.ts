@@ -21,7 +21,7 @@ export const READINGS: Readings = {
   },
   // It is found on 1:1 and its dial turns a setting a turn, so it is there on turns 1, 6 and 11. What he aimed at is in no
   // state but the thing's own record of it.
-  "On 1:1 it copies: aim at it that turn and a Wrong Copy walks out.": (at) => at.enc.turn % 5 === 1 && cageAt(at).foes?.[at.uid]?.own?.["aimed"] === 1,
+  "On 1:1 a Wrong Copy walks out, if you aimed at it that turn.": (at) => at.enc.turn % 5 === 1 && cageAt(at).foes?.[at.uid]?.card !== undefined,
   // Whether he ever aimed a card at it is in no state but the thing's own record of it.
   "It sobs for 4. Once you aim a card at it, it runs at you for 12 every turn.": (at) => cageAt(at).foes?.[at.uid]?.spent === true,
   // The Fright of one turn alone is in no state but the thing's own record of it.

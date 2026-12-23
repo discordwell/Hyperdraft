@@ -29,7 +29,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Shape } from "../shape.tsx";
 import { ZONE } from "../shape.tsx";
-import { PICK_LIFT, Peek, handTipAnchor, keepPlaces, liftOf, peekOf, placesKey } from "../fight.tsx";
+import { PICK_LIFT, Peek, besideLoud, handTipAnchor, keepPlaces, liftOf, nextPlace, peekOf, placesKey, turnOver } from "../fight.tsx";
 import { placeTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { SLOT, framedOf, layoutFrom, revealed } from "../table.tsx";
 
@@ -230,6 +230,18 @@ describe("the peek over the hand", () => {
 // hand's places were kept by the room and turn alone, so `pick-hundred` (three cards in the moths' room on turn 1) kept
 // the seven slots an earlier frame of that room and turn had laid: drawn as a fan at 1024 and 1280, A Hundred Days
 // picked under its own peek. A new session (a run, a save, a frame) lays its hand afresh; an undo keeps the places.
+// Regression (2026-12-22): at 1280 the Loud chip lay over the edge of Thumbnail Face's sign and of Speaker Stack's.
+describe("a card's sign under its Loud chip", () => {
+  it("stands clear of the chip and inside its picture, and in its middle where there is room for both", () => {
+    for (const [picture, sign, chip] of [[110, 35, 61], [110, 48, 59], [155, 48, 104], [90, 40, 44]] as const) {
+      const right = (picture + sign) / 2 - besideLoud(picture, sign, chip);
+      expect(right, `${picture} wide`).toBeLessThan(chip);
+      expect(right - sign, `${picture} wide`).toBeGreaterThan(0);
+    }
+    expect(besideLoud(155, 40, 106)).toBe(0);
+  });
+});
+
 describe("the hand's places", () => {
   it("are laid afresh in a new session on the same room and turn, and kept through the session", () => {
     const seven = keepPlaces(null, placesKey(1, "beast_moths", 1), [1, 2, 3, 4, 5, 6, 7]);
@@ -239,5 +251,33 @@ describe("the hand's places", () => {
     const same = keepPlaces(seven, placesKey(1, "beast_moths", 1), [5, 1, 6]);
     expect(same.at.get(1)).toBe(0);
     expect(same.at.get(6)).toBe(5);
+  });
+
+  it("of a hand of one card are two by turns: the next card turns over beside the one played, never under a second click", () => {
+    const first = turnOver(null, "t1", [1]);
+    expect([first.at.get(1), nextPlace(first)]).toEqual([0, 1]);
+    // The card played is on its way, and the page draws the hand without it first.
+    const away = turnOver(first, "t1", []);
+    expect(nextPlace(away)).toBe(1);
+    const second = turnOver(away, "t1", [2]);
+    expect([second.at.get(2), nextPlace(second)]).toEqual([1, 0]);
+    expect(turnOver(turnOver(second, "t1", [2]), "t1", [3]).at.get(3)).toBe(0);
+    expect(turnOver(second, "t2", [4]).at.get(4)).toBe(0);
+  });
+
+  // Regression (a first-time player, shot-0250, 2026-12-22): Packed House's draw went to the row's end, behind a hole two
+  // cards wide.
+  it("let a card drawn in the turn fill a place left earlier, and never the one the card just played left", () => {
+    const key = placesKey(1, "beast_rats", 1);
+    let at = keepPlaces(null, key, [1, 2, 3, 4, 5]);
+    at = keepPlaces(at, key, [1, 2, 4, 5], 3);
+    at = keepPlaces(at, key, [1, 2, 5], 4);
+    at = keepPlaces(at, key, [1, 2, 5, 9], 4);
+    expect([1, 2, 9, 5].map((uid) => at.at.get(uid))).toEqual([0, 1, 2, 4]);
+    // With that one place alone empty, the next goes to the end, not under the pointer.
+    at = keepPlaces(at, key, [1, 2, 5, 9, 10], 4);
+    expect(at.at.get(10)).toBe(5);
+    // The one played before it, taken back into the hand, finds its place taken and stands at the first that is free.
+    expect(keepPlaces(at, key, [1, 2, 5, 9, 10, 3], null).at.get(3)).toBe(3);
   });
 });

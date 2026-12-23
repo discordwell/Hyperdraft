@@ -44,8 +44,8 @@ function modelOf(s: GameState): Model {
     shown: null,
     view: null,
     legal: legalActions(game, s).map((l) => ({ key: actionKey(l.action) as string as ActionKey, action: { t: "pack", action: l.action } as const })),
-    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: 0, removal: false, kept: null, went: null },
-    shell: { drawer: null } as unknown as ShellState,
+    local: { hand: null, arms: [], laid: 0, act: null, pick: null, scene: null, removal: false, kept: null, went: null },
+    shell: { drawer: null, settings: { motion: "off" } } as unknown as ShellState,
   };
 }
 
@@ -296,6 +296,13 @@ describe("the ending", () => {
       expect(words).toEqual([said]);
     }
     expect(ENDING_SAID.lost).toMatch(/health ran out/);
+  });
+
+  it("has Old Hollis say his line of Carmine in the won run's picture, where the window shows him", () => {
+    const hollis = (m: typeof won, box: typeof DESK) => drawn(box, createElement(views.ending!, { model: m, box, send })).includes('data-region="hollis"');
+    expect(hollis(won, { ...DESK, size: { w: 1728, h: 934 } })).toBe(true);
+    expect(hollis(lost, { ...DESK, size: { w: 1728, h: 934 } })).toBe(false);
+    expect(hollis(won, { ...DESK, size: { w: 1024, h: 768 } })).toBe(false);
   });
 
   it("plays the won run's ending pictures over its page first, where the content gives them", () => {

@@ -138,18 +138,17 @@ function hitLine(p: Extract<PartView, { part: "hit" }>, riders: readonly Rider[]
   return `${base} It also puts ${and(riders.map((r) => `${r.stacks} ${STATUS_NAME[r.status]}`))} on you.`;
 }
 
-/**
- * Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. `text` is the action as
- * written, so an arrival's cap shows ("Call the Boys: 1 Goon arrives, up to 2 Goons").
- */
+/** Rule 155 (the maintainer's decision 1): why an action would do nothing now, in words. Its name is the tooltip's title already. */
 function nothingLine(i: IntentView): string {
   switch (i.nothing) {
     case "falls":
       return "It will not live to act. Nothing this turn.";
     case "closes":
       return "The case closes before it acts. Nothing this turn.";
-    default:
-      return `${i.text}. Nothing this turn.`;
+    default: {
+      const says = i.text.startsWith(`${i.name}: `) ? i.text.slice(i.name.length + 2) : i.text;
+      return `${says.charAt(0).toUpperCase()}${says.slice(1)}. Nothing this turn.`;
+    }
   }
 }
 
@@ -204,8 +203,10 @@ export function intentChips(i: IntentView, ctx: IntentContext): Chip[] {
       case "arrives":
       case "call": {
         const count = p.arrivals.reduce((n, a) => n + a.count, 0);
-        const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
-        out.push({ ...plain("board", String(count), count === 0 ? { title: i.name, line: nothingLine(i) } : { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
+        // Nobody comes, so nobody is announced: with nothing else in the move, he is shown doing nothing.
+        if (count === 0) break;
+        const names = and(p.arrivals.filter((a) => a.count > 0).map((a) => a.said));
+        out.push({ ...plain("board", String(count), { title: `${i.name} · ${names} ${count === 1 ? "comes" : "come"} in`, line: words("arrive", { names }).line }), faces: [...new Set(p.arrivals.map((a) => a.enemy))] });
         break;
       }
       case "cuff":
@@ -320,7 +321,7 @@ export function comingChip(i: IntentView): Chip {
  */
 export function tellChip(tell: TellView): Chip {
   const count = tell.arrivals.reduce((n, a) => n + a.count, 0);
-  const names = and(tell.arrivals.map((a) => `${a.count} ${a.name}${a.count === 1 ? "" : "s"}`));
+  const names = and(tell.arrivals.map((a) => a.said));
   const n = tell.upTo !== null ? `≤${count}` : String(count);
   return { family: "board", sym: "arrive", times: null, n, byThen: null, nothing: false, riders: [], faces: [...new Set(tell.arrivals.map((a) => a.enemy))], tip: { title: tell.text, line: words("arrive", { names }).line, page: "t:tell" }, hit: null };
 }

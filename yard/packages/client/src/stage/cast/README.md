@@ -79,6 +79,7 @@ under the ones before it. What comes after `body` hangs behind him.
 | `under` | Outlines where the part goes on hidden behind what lies over it, for the rare one that the tool ends too soon (a coat's edge behind a hand, Ashworth in `idle`). `body` takes this key too |
 | `near` | How far from the limb's line of joints it may reach, in pixels. It trims `polys` too, so raise it for a wide leg |
 | `unlike` | Outlines whose pixels the hidden cloth is not made from: a belt, a strap, a corselet that would smear down a leg |
+| `only` | `true`: the part goes on hidden where its `under` is drawn and nowhere else. A thing in the hand (`propA`, `propB`) then also keeps one straight line, leaning back from the hand behind what lies over it: a mallet across his shoulders swings out unbent. The third joint of that arm is then the middle of the fist |
 
 With `"in": []` and `polys`, a part is what you draw and nothing else: the cure for a thin pole, or a sleeve the clicks never
 find. `"body": {"in": [[x, y]]}` keeps the small loose piece under each click on him (a coat's tail between his legs, a collar

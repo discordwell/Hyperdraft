@@ -77,7 +77,7 @@ const offerW = (props: Props): number => Math.round(Math.max(OFFER_LEAST, props.
  * A page of the run on a phone: the bar, and under it the page's own part in a column that scrolls down where it holds
  * more than the box shows, with the gods' offer in a column of its own at its right while it stands.
  */
-function Page(props: Props & { readonly region: string; readonly map?: boolean; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode }) {
+function Page(props: Props & { readonly region: string; readonly map?: boolean; readonly children: ReactNode; readonly align?: CSSProperties["justifyContent"]; readonly behind?: ReactNode; /** Its way on, held at the column's foot out of the list that scrolls, so it is in sight on every phone. */ readonly foot?: ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
   const o = pageObs(props.model);
   const offer = offerStands(o, props.model);
@@ -91,6 +91,7 @@ function Page(props: Props & { readonly region: string; readonly map?: boolean; 
           {props.children}
         </div>
         <ScrollMore list={list} name={props.region} />
+        {props.foot !== undefined && <div style={{ flex: "none", padding: PHONE.edge, paddingTop: 0 }}>{props.foot}</div>}
       </div>
       {offer && o !== null && <OfferColumn {...props} o={o} w={side} />}
     </>
@@ -450,8 +451,11 @@ function PhoneReward(props: Props) {
   // One under another, their pictures as small as lets every part and Leave stand in the page at once.
   const tile = Math.floor((r.h - top - PHONE.tap - relics.length * PHONE.gap) / Math.max(1, relics.length)) - PART_FRAME;
   const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
+  const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
+  // Parts one under another run past the page's foot: Leave is not among what is scrolled to.
+  const footed = relics.length > 1 && !across;
   return (
-    <Page {...props} region="reward" behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
+    <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
       {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
       {won && m.told != null && <ToldLine text={m.told} />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
@@ -470,7 +474,7 @@ function PhoneReward(props: Props) {
           ))}
         </div>
       )}
-      <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />
+      {!footed && ways}
     </Page>
   );
 }

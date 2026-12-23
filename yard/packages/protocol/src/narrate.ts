@@ -444,8 +444,12 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
     const k = uids.filter((u) => nameless.has(u)).length;
     return [...uids.filter((u) => !nameless.has(u)).map((u) => n.card(u as CardUid)), ...(k === 0 ? [] : [`${k} unseen ${k === 1 ? "card" : "cards"}`])].join(by);
   };
-  /** A module's sentence about a card nobody has seen, with no name in it. */
-  const unnamed = (told: string | undefined, card: CardUid): string => capital((told ?? "").replace(before.run.deck.find((c) => c.uid === card)?.name ?? "", "an unseen card"));
+  /** A module's sentence about a card nobody has seen, with no name, tier or number of it. */
+  const unnamed = (told: string, card: CardUid): string => {
+    const name = before.run.deck.find((c) => c.uid === card)?.name;
+    const at = name === undefined ? -1 : told.indexOf(name);
+    return at < 0 ? told : capital(`${told.slice(0, at)}an unseen card${told.slice(at + name!.length).replace(/^( \([a-z ]+\))?( #\d+)?/, "")}`);
+  };
   const { words: w, statuses } = vocabularyOf(after.words === undefined ? before : after);
   // Rule 77's HP loss names the status that took it: the game's one that does damage over time (or each, if several).
   const overTime = statusKit(statuses).byBehaviour.overTime.map((id) => statusNameIn(statuses, id)).join(" or ");
@@ -627,6 +631,8 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       }
       case "defeated": {
         const how = defeatHow(e);
+        // Who has it now says so in its own words.
+        if (how === "taken") break;
         const down = e.up !== undefined;
         lines.push(`${n.enemy(e.enemy)} ${how === "fled" ? "flees" : how === "caged" ? cagedWord(w) : down ? `goes down, and gets up as turn ${e.up} starts` : "is defeated"}.`);
         break;
@@ -707,10 +713,10 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
         break;
       }
       case "relic":
-        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43); an elite's is chosen of two on the
-        // reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
+        // A relic a step's reward gives as the case closes is drawn, not chosen (rule 43), unless the case names it; an elite's
+        // is chosen of two on the reward screen since the maintainer's ruling 23 (2026-12-04), as a boss's of three (rules 100, 101).
         // The game's word for a relic (ask beast T7-relic-word: "Relic: The Biscuit Tin." where the game says trophy).
-        lines.push(within.includes("encounterEnd") ? `${capital(relicWord(w))}, drawn at random: ${n.relic(e.relic)}.` : `${capital(relicWord(w))}: ${n.relic(e.relic)}.`);
+        lines.push(`${capital(relicWord(w))}${e.drawn === true ? ", drawn at random" : ""}: ${n.relic(e.relic)}.`);
         break;
       case "relicWorn":
         lines.push(`${n.relic(e.relic)} is used up.`);
@@ -800,7 +806,7 @@ export function narrate(events: readonly EventBlock[], before: Observation, afte
       case "mech":
         // A module's public event (core mechanic.ts emitMech), in the module's own words where it gives some (`tell`). An
         // event its module tells as "" is a quiet mark for the log's readers and says no line (last-train's `firing`, T5 r2).
-        if (e.told !== "") lines.push(nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
+        if (e.told !== "") lines.push(e.told !== undefined && nameless.has(e.about?.card ?? -1) ? unnamed(e.told, e.about!.card!) : (e.told ?? `${e.by}: ${e.ev}${e.n === 1 ? "" : ` ${e.n}`}.`));
         break;
       case "piece":
         // Rules 190-192: a piece goes into the kit (a case's find, the carried chalk, the boss's top-up), and an elite's

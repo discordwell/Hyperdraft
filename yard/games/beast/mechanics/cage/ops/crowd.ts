@@ -43,7 +43,7 @@ import type { CardFight } from "../value.ts";
 import { BAR, FOE_HP, moneyWorth } from "../value.ts";
 import type { Said, Who } from "../words.ts";
 import { numberWord } from "../words.ts";
-import type { Family, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
+import type { Family, PushTold, Quantity, TrophyRule, WordAct, WordNow } from "./family.ts";
 import { familyOf } from "./index.ts";
 
 /** The family's fight state (`CageState.fam.crowd`), plain JSON. */
@@ -113,10 +113,14 @@ function makeGuest(st: CrowdState, uid: number): void {
 const guestsHere = (s: CageState, port: WordAct["port"]): number => port.things().filter((th) => guestsOf(s, th.uid) > 0).length;
 
 /** A thing's push with Clown Car's and Velvet Rope's shares taken off (each rounded down). */
-function pushIn(push: number, guests: number, ctx: RuleCtx): number {
+function pushIn(push: number, guests: number, ctx: RuleCtx, told?: PushTold): number {
   let p = push;
-  if (ctx.r.clown_car) p = Math.floor((p * (100 - T.clownCar)) / 100);
-  if (ctx.r.velvet_rope && guests > 0) p = Math.floor((p * T.velvetRope) / 100);
+  const now = (by: TrophyKey, n: number): void => {
+    if (n !== p) told?.(by, n - p);
+    p = n;
+  };
+  if (ctx.r.clown_car) now("clown_car", Math.floor((p * (100 - T.clownCar)) / 100));
+  if (ctx.r.velvet_rope && guests > 0) now("velvet_rope", Math.floor((p * T.velvetRope) / 100));
   return p;
 }
 
@@ -648,7 +652,7 @@ export const crowd: Family = {
       s.bars += x;
       port.emit("crowd:helped", x, th.uid);
     },
-    push: ({ s, ctx, th, push }) => pushIn(push, guestsOf(s, th.uid), ctx),
+    push: ({ s, ctx, th, push, told }) => pushIn(push, guestsOf(s, th.uid), ctx, told),
     heads: ({ s, ctx, th, heads }) => heads + guestsOf(s, th.uid) * perGuest(ctx),
     holdPrice: ({ ctx, price }) => (ctx.r.clown_car ? price * T.clownPrice : price),
     // A thing caged takes its guests into its cell: the state keeps none for a thing gone from the board.

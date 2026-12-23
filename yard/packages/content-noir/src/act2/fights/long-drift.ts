@@ -18,7 +18,7 @@ export const longDrift: Fight = {
   kase: {
     id: DRIFT, name: "The Long Drift", act: 2, tier: "normal", street: false,
     mech: says(`Nobody until turn ${HERE}. Then five men at once.`, "They're coming", { rule: { id: "far_off" } }),
-    place: { plate: "bg/case/section_four", mirror: true, ways: [] },
+    place: { plate: "bg/case/the_long_drift", mirror: false, ways: [] },
     opening: { who: { by: "person", person: OLD_SANDHOG }, says: "Hear the boots? That's five. You've got till they're here." },
     people: [{ who: OLD_SANDHOG, at: 0.08 }],
     enemies: [],
@@ -26,9 +26,9 @@ export const longDrift: Fight = {
     scene: { name: "Number Nine, a Mile In", pattern: null },
     beats: [
       together(
-        step("shore_it", "Shore it", [symbols(5, "boot", "key")], { at: 0.24, pose: "key" }),
+        step("shore_it", "Shore it", [symbols(4, "boot", "key")], { at: 0.24, pose: "key" }),
         step("find_the_seam", "Find the seam", [symbols(4, "lens", "lips")], { at: 0.32, pose: "lens" }),
-        step("copy_the_marks", "Copy the marks", [symbols(4, "book", "lens")], { at: 0.36, pose: "book" }),
+        step("copy_the_marks", "Copy the marks", [symbols(3, "book", "lens")], { at: 0.36, pose: "book" }),
       ),
     ],
     optional: null, rival: null, onClose: [], followUps: [],

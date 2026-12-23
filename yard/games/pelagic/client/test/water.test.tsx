@@ -101,8 +101,8 @@ const laden = crowds.map((_, i): PgState => {
   return { inner: w.state, draft: NO_DRAFT, spending: false };
 });
 
-/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. Few of the sim's fights meet one, so each such hunter is set out too, alone and with a kin that strikes. */
-const lampless = ["a2-first-lamp", "a2-red", "a2-giant"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "moray", "krill"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
+/** Turns against a hunter whose strike is dark: its next move hidden, and the turn read by the engine as such. Few of the sim's fights meet one, so each such hunter is set out too, alone and with a kin that strikes, over a floor with no light of its own (a Glow follower shows the strike). */
+const lampless = ["a2-first-lamp", "a2-red", "a2-giant"].flatMap((hunt) => [[], ["kin-squid-2"]].map((kin): PgState => ({ inner: new Water({ hunt, floor: ["grouper", "rockfish", "sea-cucumber"], hand: ["nip"], kin, food: 3 }).state, draft: NO_DRAFT, spending: false })));
 const dark = [...turns, ...lampless].filter((s) => (engine.observe(s).screen as { readonly enemies?: readonly { readonly intentHidden?: boolean }[] }).enemies?.some((e) => e.intentHidden === true) === true && mechOf(engine.observe(s))!.fall.followers.length > 0);
 
 /** A kin of the sim's, for a board that has none. */
@@ -200,7 +200,7 @@ describe("a fish let go", () => {
       fish.forEach((f, i) => {
         expect(press(String(i + 1), m)).toEqual({ kind: "local", msg: { t: "pick", follower: f.id } });
         const picked: Model = { ...m, local: { ...m.local, pick: f.id } };
-        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["r", "r"], ["g", "g"]] as const) {
+        for (const [letter_, kind] of [["a", "s"], ["w", "w"], ["e", "e"], ["g", "g"]] as const) {
           // One that may strike or eat and still guard keeps what it does as a guard is put to it.
           const ways = t.choices[f.id]!.filter((c) => c.key !== null && (c.order.kind === kind || (kind === "g" && c.order.guards !== undefined)));
           const got = press(letter_, picked);
@@ -658,6 +658,19 @@ describe("the hunt's turn, before END TURN is pressed (the player of 2026-12-22)
       const r = engine.step(s, key);
       if (!r.ok) throw new Error(r.reason);
       expect(boardOf(modelOf(r.state))!.fish.at(-1)!.fresh, `card ${card} let go`).toBe(sleeps);
+    }
+  });
+
+  it("wait where she sent them while a card is held over one, so the card finds it there", () => {
+    // Regression (2026-12-22): lifting the Argonaut sent the fish it is for home from its strike, and the card let go on it fell on open water.
+    for (const kind of ["s", "e"] as const) {
+      const w = new Water({ hunt: "a1-shark", floor: ["lanternfish"], hand: ["argonaut"], food: 3 });
+      w.s.mana = { glow: 3, drift: 3, heat: 0, any: 0 };
+      const id = w.s.followers[0]!.id;
+      const s: PgState = { inner: w.state, draft: { ...NO_DRAFT, orders: [{ follower: id, kind }] }, spending: false };
+      const key = `play:1>f${id}` as ActionKey;
+      expect(engine.step(s, key).ok).toBe(true);
+      expect(boardOf(modelOf(s), { t: "key", key })!.fish[0]).toMatchObject({ order: { kind }, leaves: true });
     }
   });
 

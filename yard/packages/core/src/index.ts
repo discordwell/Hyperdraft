@@ -63,7 +63,7 @@ export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
 export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 
 export { coreOps } from "./ops/index.ts";
-export { hesitate, resume, showMove } from "./ops/changeIntent.ts";
+export { hesitate, resume, showAgain, showMove } from "./ops/changeIntent.ts";
 export { attackNow } from "./ops/attack.ts";
 export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";
@@ -79,6 +79,7 @@ export * from "./run/leads.ts";
 export * from "./run/deal.ts";
 export * from "./run/jobs.ts";
 export * from "./run/callers.ts";
+export * from "./run/door.ts";
 export { nobodyComes } from "./run/worn.ts";
 export * from "./run/difficulty.ts";
 export * from "./run/rewards.ts";

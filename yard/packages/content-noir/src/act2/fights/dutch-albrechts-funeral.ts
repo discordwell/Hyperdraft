@@ -34,8 +34,8 @@ const stands = action("hat_in_hand", "Hat in Hand", []);
 const mourner = (id: EnemyId, name: string, hp: number, comes: ActionDef, swings: readonly ActionDef[]): EnemyDef =>
   ({ id, name, acts: [2], role: "bruiser", hp, triggers: [], pattern: untilRuled(butNot([OTTO], until("anyHit", comes, action("mourns", "Mourns", [apply("grit", 1, self)]))), comes, stands, ...swings) });
 
-const comesShooting = action("comes_for_you_shooting", "Comes for You", [attack(3, 3)], "gun");
-const comesSwinging = action("comes_for_you_swinging", "Comes for You", [attack(8)], "club");
+const comesShooting = action("comes_for_you_shooting", "Comes for You", [attack(2, 3)], "gun");
+const comesSwinging = action("comes_for_you_swinging", "Comes for You", [attack(6)], "club");
 
 export const dutchAlbrechtsFuneral: Fight = {
   kase: {

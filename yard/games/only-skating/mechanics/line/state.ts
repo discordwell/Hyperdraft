@@ -24,7 +24,8 @@ export function initLine(es: EncSim, kept: LineRun | null = null): LineState {
   const t = lineTuning(es.game);
   const kase = caseLineOf(es.game, es.enc.caseId) ?? NO_SPOT;
   const ultimate = kase.ultimate === "always";
-  const company = kept?.company ?? NO_COMPANY;
+  // A run an earlier build saved between fights may lack what whoever came with her keeps today (core `continueRetired` sees to one saved in a fight).
+  const company = { ...NO_COMPANY, ...kept?.company };
   const bar = fightStarts(kept);
   return {
     cards: [],

@@ -366,7 +366,7 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
   if (with_.waits?.uid === (h.uid as number)) return { glyph: "put_by", says: `\u00d7${with_.waits.turns + 1}` };
   if (with_.takes === (h.uid as number)) return { glyph: "put_by", says: null };
   if (with_.feeds) return { glyph: "worm", says: null };
-  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: with_.fresh.includes(h.uid as number) ? "Free" : null } : null;
+  return with_.stamped.includes(h.uid as number) && def?.type !== "junk" ? { glyph: "stamped", says: "Free" } : null;
 }
 
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */

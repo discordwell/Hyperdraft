@@ -3,10 +3,13 @@
 import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { buildWiki } from "../src/build.ts";
+import { foesOf } from "../src/cases.ts";
 import { slugOf } from "../src/glossary.ts";
 import { loadSource, wikiGame } from "../src/game.ts";
 import { buildModel } from "../src/model.ts";
+import { foesSaid } from "../src/plan/words.ts";
 import { loadNoExample, loadRules } from "../src/rules.ts";
+import { esc } from "../src/site/html.ts";
 
 const result = buildWiki(wikiGame, { seeds: 20 });
 const model = buildModel(loadSource(), loadRules(), loadSource().examples, loadNoExample());
@@ -67,9 +70,9 @@ describe("intent icons (defect 3: the chips had no name, tooltip, link or key)",
     }
   });
 
-  // The words table (2026-12-09) cut the line under the eight weapons' titles ("{n} damage to you, before your Block."):
+  // The words table (2026-12-09) cut the line under the weapons' titles ("{n} damage to you, before your Block."):
   // the name says it (BUILD-WORDS W7).
-  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach"]);
+  const TITLE_ONLY = new Set(["fist", "knife", "club", "hook", "bite", "bottle", "gun", "reach", "hatchet"]);
   it("the Keywords page keys every icon an enemy shows, each with its name and line, or its name alone where that says it", () => {
     const page = html("glossary.html");
     expect(page).toContain('id="intents"');
@@ -120,7 +123,11 @@ describe("people (defect 5)", () => {
   it("gives everyone a picture, a figure or the place they are painted into where there is no portrait", () => {
     expect(page).not.toContain("pic-none");
     // Art top-up 4 painted the trapped sandhog, who was the place he is painted into (Section Four) before.
-    for (const id of ["driver", "men_in_the_forms", "old_sandhog", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+    for (const id of ["driver", "men_in_the_forms", "trapped_sandhog", "foreman"]) expect(page, id).toContain(`data-art="person/${id}"`);
+  });
+  // Regression (2026-12-22): whoever was painted a face after the first cast stood in a figure drawn as small as a face.
+  it("shows whoever has a face of their own by it", () => {
+    for (const id of ["frankie", "madame_zofia", "mr_laszlo"]) expect(page, id).toContain(`data-art="bust/${id}"`);
   });
 
   it("lists you, your client and every name a fight shows with a portrait", () => {
@@ -212,6 +219,17 @@ describe("tabs and spoilers (defects 12 and 16)", () => {
     expect(page).toContain("<h2>Act 1</h2>");
     expect(page).toContain(`<summary><span class="stamp">Spoiler</span> Act ${last}:`);
     expect(page).not.toContain('<summary><span class="stamp">Spoiler</span> Act 1:');
+  });
+
+  // Regression (2026-12-22, hyperdraft's readers of Delve!): the tile of a fight said its name and its kind alone.
+  it("names the foes of each fight with their health on its tile", () => {
+    const page = html("cases/index.html");
+    for (const c of model.cases) {
+      const tile = new RegExp(`<a href="[^"]*${c.slug}\\.html" class="tile-case">[\\s\\S]*?</a>`).exec(page)![0];
+      const foes = foesOf(noir, c.def);
+      if (foes.length === 0) expect(tile, c.slug).not.toContain("tc-foes");
+      else expect(tile, c.slug).toContain(`<span class="tc-foes">${foesSaid(c.def.name, foes, { health: "HP", named: (f) => esc(f.name), say: esc })}</span>`);
+    }
   });
 
   it("says rule for one rule", () => {

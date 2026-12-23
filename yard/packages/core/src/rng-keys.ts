@@ -99,6 +99,9 @@ export const rngKeys = {
   deal: (act: ActNo, place: string) => key(`deal/a${act}/${place}`),
   /** What a caller's answer gives (content `Callers`), by the caller. */
   caller: (id: string, what: "cards" | "relics" | "favor" | "cut") => key(`caller/${id}/${what}`),
+  /** Who has not been to the office door yet and comes next (content `Door`), and what one of a morning has that is rolled. */
+  doorOrder: (act: ActNo) => key(`door/a${act}`),
+  door: (act: ActNo, day: number) => key(`door/a${act}/${day}`),
   /** Rule 161: Act 1's cold-open variant when no profile chooses it. */
   coldOpen: () => key("coldOpen"),
   /** Rules 166, 167: whether the Attack card at `place` (from 0) in rule 13's draw of `turn` misses. */

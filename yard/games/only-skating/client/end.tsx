@@ -22,7 +22,7 @@ import { EndLine } from "../../../packages/shell/src/ui/Past.tsx";
 import { isBlock } from "../../../packages/shell/src/game.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { game } from "../content/index.ts";
-import { Meant } from "./boards.tsx";
+import { Meant, ON_HARD } from "./boards.tsx";
 import { cardLanding } from "./playback.ts";
 import type { EndingKey, Shape, SkateObs } from "./shape.tsx";
 import { mechOf } from "./shape.tsx";
@@ -147,9 +147,6 @@ const inside = (name: string): string => name.replace(/^The /, "the ");
 
 /** The ending's one press to the next run, won or lost; ui/Again.tsx says the difficulty after it. */
 export const AGAIN_WORDS = "Drop in again";
-
-/** What a won run on Regular is told of: her boards are lent on Hard. */
-const ON_HARD = "Win on Hard, and Wheels lends you one of her boards.";
 
 /** Which of its pictures a won ending's page keeps beside its words. */
 const KEPT: Readonly<Record<EndingKey, number>> = { "a4-down": 2, "a4-free": 3 };

@@ -106,11 +106,11 @@ const SCALES_SAID = {
   // reader. A part that words its reader otherwise says so in its report, and the integrator moves the words here.
   // A3 r1's integrator (P-dread's report): Contagious copies all of it; the better faces say "three quarters of".
   "its Creeped Out": /\bfor each Creeped Out on it\b|\b(?:double|twice|half|all|one and a half times|three quarters(?: of)?|a third of|a quarter of|three times) its Creeped Out\b/i,
-  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn it all into\b|\ball Creeped Out lands\b/i,
+  "Creeped Out on what is loose": /\bthe Creeped Out on every loose thing\b|\bturn all Creeped Out into\b|\ball Creeped Out lands\b/i,
   "Fright on what is loose": /\b(?:half|three quarters(?: of)?|a third of|a quarter of) its Fright\b/i,
   // 2026-12-22: Slam the Door's better face reads the heads its own door shut in.
   "heads in the cage": /\bfor each head (?:in the cage|shut in)\b/i,
-  "the push of each runner": /\b(?:half|three quarters of|a third of|a quarter of|puts up) its push\b/i,
+  "the push of each runner": /\b(?:half|three quarters of|a third of|a quarter of|puts up) its push\b|\bthe push it drives in\b/i,
   // A3 r1's integrator (P-show's report; the fixer's F1): Live Stream reads the stacks on loose things.
   "On Camera things": /\bfor each thing On Camera\b|\bfor each On Camera (?:on a loose thing|out there)\b/i,
   "Starstruck on it": "for each Starstruck on it",
@@ -211,8 +211,9 @@ export const plan: Plan = {
     // its fifteen), counted here so the plan and the pack agree.
     enemies: 8 + 10 + 16 + 19,
     // 2026-12-22: Act 1's 30, a run's first fight being one small thing at a time (two rooms more).
-    // 2026-12-22: and the two rooms one hand long, a case an act (content/one-hand.ts).
-    encounters: 30 + 19 + 17 + 2 * 3,
+    // 2026-12-22: and the rooms one hand long (content/one-hand.ts): two with a case an act, Room for One More in two acts, the lift in two and the
+    // Copy Room in one.
+    encounters: 30 + 19 + 17 + 2 * 3 + 2 + 2 + 1,
   },
   mechanics: { defining: "cage", risk: "dare" },
   // Section 7, and the pool (A3 r1 synthesis, 2026-12-17): six systems that multiply.

@@ -141,10 +141,17 @@ class WithoutBot implements Bot {
   }
 }
 
+/** The player who walks past the gods' gifts and no other: the harness's own walks past a boss's part too, now that one may be left. */
+const partsTaken = (inner: Bot): Bot => ({
+  name: inner.name,
+  reset: () => inner.reset(),
+  decide: (obs, model) => inner.decide({ ...obs, legal: obs.legal.filter((l) => l.action.t !== "leaveRelic") }, model),
+});
+
 export const playerOf = (row: string): Bot => {
   const { player, part: named, gives } = armOf(row);
   const inner = makeBot(gameOf(row), specOf(player));
-  const bot = kindCards.has(player) ? new KindBot(inner, player) : inner;
+  const bot = kindCards.has(player) ? new KindBot(inner, player) : player === "giftless" ? partsTaken(inner) : inner;
   return named === null || gives ? bot : new WithoutBot(bot, named);
 };
 

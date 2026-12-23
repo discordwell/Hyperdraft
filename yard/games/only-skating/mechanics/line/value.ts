@@ -123,7 +123,7 @@ const waiting = (es: EncSim): readonly { readonly enemy: EnemyId; readonly hp: n
 
 /** The health that is still to be got back up with, by the foes standing and by those of the rooms to come: owed from the first turn, so meeting one of them costs nothing. */
 const toRise = (es: EncSim, s: LineState): number =>
-  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es, e.enemy, e.hp), 0);
+  es.enc.enemies.reduce((n, e) => n + (e.hp > 0 ? getsUpWith(es, s, e) : 0), 0) + waiting(es).reduce((n, e) => n + secondPart(es.game, es.run.act, e.enemy, e.hp), 0);
 
 /** The health of the foes still to come: those a cleared room brings in, the one in Velvet, and the second part of each that gets back up. */
 const toCome = (es: EncSim, s: LineState): number => inVelvet(es) + toRise(es, s) + waiting(es).reduce((n, e) => n + e.hp, 0);
@@ -245,13 +245,14 @@ export function lineWonValue(es: EncSim, s: LineState): number {
   return takenOut(es, s);
 }
 
-/** The fights a card taken out of the deck would still have been in. */
-const FIGHTS_AHEAD = 7;
+/** The fights a run still has before it from the middle of each act, which a card taken out of the deck would have been in: six or seven an act, and none after the last park. */
+const FIGHTS_AHEAD: Readonly<Record<number, number>> = { 1: 16, 2: 11, 3: 7, 4: 0 };
+const fightsAhead = (es: EncSim): number => FIGHTS_AHEAD[es.run.act] ?? 0;
 
 function companyGives(es: EncSim, s: LineState): number {
   const w = usualFight(lineTuning(es.game));
   const before = lineRunOf(es.run)?.company ?? NO_COMPANY;
-  return FIGHTS_AHEAD * companyWorth(es, s, before, w) + waitsWorth(es, s, w);
+  return fightsAhead(es) * companyWorth(es, s, before, w) + waitsWorth(es, s, w);
 }
 
 /** What the fight has cost the run beside her health, in health: coin her cards took, and the cards the Wood Chipper and the worms did, by what they were to her deck: a gain where the deck is better without it; less what whoever came up with her has done for the fights after it. */
@@ -259,7 +260,7 @@ function takenOut(es: EncSim, s: LineState): number {
   const coin = (s.paid === 0 ? 0 : -COIN_HP * s.paid) + (noCompany(s.company) ? 0 : companyGives(es, s));
   if ((s.lost ?? []).length === 0) return coin;
   const left = Object.values(es.run.deck).filter((c) => c.lifetime === "run").map((c) => ({ card: c.card, upgraded: c.tier > 0 }));
-  return coin + FIGHTS_AHEAD * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
+  return coin + fightsAhead(es) * (lineDeckWorth(es.game, left) - lineDeckWorth(es.game, [...left, ...s.lost]));
 }
 
 // ---- progress ---------------------------------------------------------------------------------------------------------

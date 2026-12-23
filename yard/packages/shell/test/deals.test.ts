@@ -40,13 +40,13 @@ const dealt: GameClient<TinyShape> = {
 };
 
 /** A page whose save keeps this book, on a player who started his last run on Hard. */
-const after = (deals: Book) => {
+const after = (deals: Book, game: GameClient<TinyShape> = dealt) => {
   const storage = memoryStore();
-  testStore({ game: dealt, storage }).store.newRun("hard");
+  testStore({ game, storage }).store.newRun("hard");
   const key = storageKey(tiny.ns, "save");
   const env = JSON.parse(storage.getItem(key)!) as { readonly profile: P };
   storage.setItem(key, JSON.stringify({ ...env, profile: { ...env.profile, deals } }));
-  return testStore({ game: dealt, storage }).store;
+  return testStore({ game, storage }).store;
 };
 const LOST: Book = { open: false, won: {} };
 const WON: Book = { open: true, won: {} };
@@ -75,6 +75,19 @@ describe("the new-run page of a game with deals", () => {
     expect(tagsWith(markup, { "data-deal-mark": "", "data-tip": "Not met yet" })).toHaveLength(4);
     expect(tagsWith(markup, { "data-control": "start" })).toHaveLength(1);
     for (const d of LIST) expect(markup).not.toContain(d.name);
+  });
+
+  it("has one line in the wall's place for a game that gives one, until he has met a deal or is offered one", () => {
+    const line = "Win on Hard for a deal.";
+    const game: GameClient<TinyShape> = { ...dealt, views: { ...dealt.views, deals: { ...PLAIN_DEALS, words: { ...PLAIN_DEALS.words, closed: line } } } };
+    const markup = page(after(LOST, game));
+    expect(markup).toContain(line);
+    expect(markup).not.toContain("data-deal-mark");
+    // Its room is kept on Regular, as the wall's is.
+    expect(page(testStore({ game, storage: memoryStore() }).store)).toMatch(/<span class="small" aria-hidden="true" style="visibility:hidden">Win on Hard for a deal\./);
+    const won = page(after(WON, game));
+    expect(won).not.toContain(line);
+    expect(laid(won)).toHaveLength(3);
   });
 
   // Regression (a first player of the second game, 2026-12-22): the words of a mark on the wall stood on REGULAR and HARD.

@@ -33,8 +33,8 @@
 //   goes under the ground, and comes up through a block of the course (2026-12-22, course/foes/delver.ts). Under the
 //   orchard, and at the burrow's end.
 // - Root Gnawer: a small beast of the dark that chews roots and timber props. It brings down what has stood longest on the
-//   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). In Marl's old diggings, and where
-//   Tansy's mule is cornered.
+//   course, and with nothing there it bites (2026-12-22, course/foes/gnawer.ts). Once the dark has drawn in it does both.
+//   In Marl's old diggings, and where Tansy's mule is cornered.
 
 import type { ActionDef, ActionId, EnemyDef, EnemyId, HowDone, Op, PickOption } from "../../../../packages/core/src/index.ts";
 import { actionId, enemyId } from "../../../../packages/core/src/index.ts";
@@ -76,6 +76,8 @@ const WOLF: EnemyId = enemyId("delve_wolf");
 
 const ROLL = move("Roll", "earth", hit(9, 1, "reach"));
 const SETTLE = move("Settle", null, guard(4), rise(1));
+/** The Root Gnawer's own rule does it (course/foes/gnawer.ts). */
+const FELLS: Op = { op: "mech", id: COURSE, ev: "fells", n: 1 };
 const FACE_IN = move("Face In", null, guard(6), rise(1));
 
 const FOES = {
@@ -93,7 +95,7 @@ const FOES = {
   dam: { name: "Den Mother", role: "regular", hp: 28, night: true, snaps: 4, cycle: [move("Snarl", null, riseOn(2, WOLF)), move("Bite", "bite", hit(7)), move("Tear", "bite", hit(3, 2))] },
   // A fight saved while it dug in, its third move until 2026-12-22, goes on with a Heave.
   delver: { name: "Great Digger", role: "regular", hp: 28, night: false, cycle: [move("Heave", "fist", hit(15)), move("Break Ground", "earth", hit(8, 1, "reach"))], asides: [move("Heave", "fist", hit(15))] },
-  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, { op: "mech", id: COURSE, ev: "fells", n: 1 })] },
+  gnawer: { name: "Root Gnawer", role: "regular", hp: 16, night: true, cycle: [move("Gnaw", "bite", hit(7))], asides: [move("Bring Down", null, FELLS), move("Bring Down and Bite", "bite", FELLS, hit(7))] },
 } as const satisfies Record<string, Foe>;
 
 export type ActOneFoeKey = keyof typeof FOES;

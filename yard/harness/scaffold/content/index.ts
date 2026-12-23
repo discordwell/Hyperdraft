@@ -160,4 +160,4 @@ const statuses: StatusTable = CLASSIC_STATUSES;
 const words: Words = { ...CHASSIS_WORDS, health: "health", foeNumbers: "twins", notesOnIntent: true, statusEnds: "ends", hits: "reached", opening: "Before you set out, take one:" };
 
 /** The game, as the manifest's `pack.export` names it. */
-export const game: Game = { content, rules, statuses, words };
+export const game: Game = { content, anyBuild: true, rules, statuses, words };
