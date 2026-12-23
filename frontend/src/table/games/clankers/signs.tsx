@@ -22,13 +22,16 @@ const CUT: Record<string, string> = {
   8: 'M2.6 1Q1.2 1 1.2 2.6V3.2Q1.2 4.8 2.6 4.9M3.4 1Q4.8 1 4.8 2.6V3.2Q4.8 4.8 3.4 4.9M2.6 5Q1 5.1 1 6.8V7.2Q1 9 2.6 9M3.4 5Q5 5.1 5 6.8V7.2Q5 9 3.4 9',
   9: 'M1.1 7.4Q1.2 9 2.9 9 5 9 5 7V2.9Q5 1 3.4 1M2.6 1Q1 1 1 2.9V3.6Q1 5.5 2.8 5.5H3.9',
   '+': 'M.9 5H5.1M3 2.9V7.1',
+  x: 'M1 3 5 7M5 3 1 7',
   '?': 'M1 3Q1 1 3 1Q5 1 5 3Q5 4.2 3.8 5Q3 5.5 3 6.8M3 8.2V9.8',
 };
-const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, '-': 6.6 };
+const WIDE: Record<string, number> = { 1: 4.9, '+': 5.6, x: 5.8, '-': 6.6 };
+/** How wide a number is drawn that is ten high. */
+export const wideOf = (n: number | string): number => [...String(n)].reduce((sum, c) => sum + (WIDE[c] ?? 6.4), 0) - 0.5;
 
 export function Digits({ n, high, ink, thick = 1.95, edge }: { n: number | string; high: number; ink: string; thick?: number; /** Its outline, all round. */ edge?: { ink: string; wide: number } }) {
   const text = String(n), k = high / 10;
-  const wide = [...text].reduce((sum, c) => sum + (WIDE[c] ?? 6.4), 0) - 0.5;
+  const wide = wideOf(n);
   let x = 0;
   const all = [...text].map((c) => {
     const at = x;

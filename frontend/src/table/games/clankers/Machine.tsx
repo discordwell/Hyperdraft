@@ -2,6 +2,7 @@
 import { Fragment, memo, useId, type CSSProperties, type ReactNode } from 'react';
 import { Thing, usePlay, pic } from '../../kit';
 import { bodyOf, cutOf, hangOf, type Mount } from './art';
+import { Does, doesWide } from './does';
 import { isPart, type Card, type Clankers, type Robot } from './types';
 import { Sign, SMALL_HEX, SMALL_SAW } from './signs';
 
@@ -148,16 +149,16 @@ function Cart({ w, h, unit }: { w: number; h: number; unit: string }) {
   );
 }
 
-/** The two numbers of each part, on the part. */
-export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost }: MachineProps) {
+/** What each part does and its two numbers, on the part. */
+export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost, own }: MachineProps & { /** Whoever touches them, or points at them, touches the part (`data-thing`), or is told what it is (`data-look`). */ own?: (id: string) => 'thing' | 'look' }) {
   if (!tag) return null;
   const all = bolted(robot, parts, w, h, way);
-  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: card.power && card.body !== undefined ? 4.9 : 2.6 }));
+  const pairs = all.map(({ card, x, y }) => ({ x, y: y + tag * 0.2, wide: (card.power && card.body !== undefined ? 4.9 : 2.6) + doesWide(card) }));
   const at = apart(pairs, tag, w);
   return (
     <>
       {all.map(({ id, card }, i) => (
-        <span key={id} className="clk-duo" style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
+        <span key={id} className="clk-duo" {...(own && { [`data-${own(id)}`]: id })} style={{ left: `${at[i].x}${unit}`, top: `${at[i].y}${unit}`, fontSize: `${tag}${unit}` }}>
           <Duo card={card} gone={lost?.has(id)} />
         </span>
       ))}
@@ -165,11 +166,12 @@ export function Tags({ robot, parts, w, h, way, unit = 'px', tag = 14, lost }: M
   );
 }
 
-/** Power and body of one card, side by side. A part that brings no power shows only its body. */
+/** What a part does (`does.tsx`), and power and body of one card, side by side. A part that brings no power shows only its body. */
 export function Duo({ card, gone }: { card: Card; gone?: boolean }) {
   if (card.body === undefined) return null;
   return (
     <>
+      <Does card={card} />
       {(!!card.power || !isPart(card)) && <Sign kind="blade" n={card.power} />}
       <Sign kind="nut" n={gone ? 0 : card.body} gone={gone} />
     </>
@@ -202,11 +204,14 @@ export function Pips({ robot, parts, lost, extra }: { robot: Robot; parts: reado
 export const partsOf = (board: Clankers, robot: Card): { id: string; card: Card }[] =>
   (robot.parts ?? []).flatMap((id) => (board.cards[id] ? [{ id, card: board.cards[id] }] : []));
 
+/** Whether something can be done with a part now, by itself. */
+export function useHandled(): (id: string) => boolean {
+  const { standing } = usePlay();
+  return (id) => !/^(no)?$/.test(standing(id) ?? '');
+}
+
 /** A part on a robot in play: one that can be moved, chosen or taken off is a thing of its own; the others only tell what they are. `fights`: its robot is out of its place, and the frame does not move the part after it. */
 export function usePart(fights: boolean): MachineProps['part'] {
-  const { bind, standing } = usePlay(), own = fights ? '' : undefined;
-  return (id, box, inside) => {
-    const now = standing(id);
-    return now === null || now === 'no' ? <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-own-way={own}>{inside}</span> : <Thing {...box} id={id} data-own-way={own}>{inside}</Thing>;
-  };
+  const { bind } = usePlay(), handled = useHandled(), own = fights ? '' : undefined;
+  return (id, box, inside) => (handled(id) ? <Thing {...box} id={id} data-own-way={own}>{inside}</Thing> : <span {...box} ref={bind(`thing:${id}`)} data-look={id} data-own-way={own}>{inside}</span>);
 }

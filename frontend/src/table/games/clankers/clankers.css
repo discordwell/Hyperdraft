@@ -44,6 +44,10 @@
 .clk-ring path { fill: none; stroke: #fffdf4; stroke-width: .13; stroke-linecap: round; filter: drop-shadow(0 0 .04em rgb(40 34 40 / .7)); }
 .clk-duo { position: absolute; display: flex; line-height: 0; transform: translate(-50%, -50%); white-space: nowrap; }
 .clk-duo .clk-sign + .clk-sign { margin-left: -.02em; }
+.clk-does { display: block; flex: none; overflow: visible; margin: .05em -.1em 0 0; filter: drop-shadow(0 .14em .08em rgb(24 26 34 / .42)); }
+.clk-does[data-idle] { opacity: .5; } /* used this turn, or not outermost */
+:is(.clk-item, .clk-sheet-in, .clk-lying) .clk-does { position: absolute; right: 0; bottom: 100%; margin: 0 0 .06em; } /* where there is no room beside the numbers */
+:is(.t-read-text, .clk-plate[data-order] > p) .clk-does { display: inline-block; vertical-align: -.24em; margin: .3em .35em 0 0; font-size: .58em; filter: none; }
 
 /* ---- robots. The figure stands in the row of its feet; every number lies over every figure. */
 .clk .t-thing { border-radius: 0; }
@@ -69,8 +73,9 @@
 .clk-marks { position: absolute; inset: 0; z-index: calc(1000 + var(--row)); pointer-events: none; }
 .clk-tags { z-index: var(--row); }
 .clk-tags[data-quiet] { opacity: 0; }
+.clk-tags:not([data-quiet]) > :is([data-thing], [data-look]) { pointer-events: auto; }
 .clk-robot:is([data-aimed], [data-held]) .clk-tags { opacity: 1; }
-@media (hover: hover) { .clk-robot:has(.clk-whole:hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover) .clk-tags { z-index: 1001; opacity: 1; } .clk-robot:has(.clk-whole:hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
+@media (hover: hover) { .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-fig { z-index: 1000; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-tags { z-index: 1001; opacity: 1; } .clk-robot:has(.clk-whole:hover, .clk-tags :hover) .clk-marks:not(.clk-tags) { z-index: 1890; } }
 .clk-sums { position: absolute; left: 50%; display: flex; align-items: center; justify-content: center; width: 0; height: 0; line-height: 0; }
 .clk-sums > .clk-live { position: absolute; top: -1.2em; pointer-events: auto; }
 .clk-sums > .clk-live:first-child { left: calc(-1 * var(--spread) - 1.2em); }
@@ -372,7 +377,7 @@
 @keyframes clk-dash { to { stroke-dashoffset: -35; } }
 @keyframes clk-swing { 0% { rotate: -3deg; } 50% { rotate: 2deg; } }
 
-@media (max-width: 700px) {
+@media (max-width: 700px) and (min-height: 501px) {
   .clk-bench .clk-hand { right: 0; left: 0; bottom: calc(var(--s) * 92px); }
   .clk-bench .t-hand-card { height: calc(var(--s) * 96px); bottom: 0; }
   .clk-bench .t-hand-card[data-raised] { transform: translate(var(--up-x), -30%) scale(1.45); }
@@ -387,6 +392,7 @@
   .clk-core .clk-will[data-side='-1'].t-then { transform: translate(-1.16em, -1.34em) scale(.76); }
   .clk-item > .clk-price { font-size: calc(var(--s) * 12px); }
   .clk-item > .clk-duo { right: auto; left: 0; font-size: calc(var(--s) * 11px); } /* the next card lies over its right side */
+  .clk-item .clk-does { right: auto; left: 0; }
   .clk-print-box { --print: calc(var(--s) * 9px); width: calc(var(--s) * 84px); height: calc(var(--s) * 84px); }
   .clk-gauge { right: auto; left: calc(var(--s) * 10px); top: auto; bottom: calc(var(--s) * 24px); }
   .clk-gauge small { font-size: calc(var(--s) * 13px); }
@@ -397,5 +403,16 @@
   .clk-box-of-buttons .t-button.t-undo { font-size: 12px; }
   .clk-box-of-buttons .t-button.clk-all { flex: 0 0 62px; height: 100%; font-size: 14px; order: 1; }
   .clk-box-of-buttons .t-end { order: 2; }
+}
+/* A phone on its side: the hall of the desk, a third as large. What a finger presses and what one reads keep a size of their own. */
+@media (max-height: 500px) {
+  .clk-bench .clk-hand { right: 336px; }
+  .clk-gauge { right: 284px; top: 5px; } .clk-gauge small { font-size: 11px; top: 100%; }
+  .clk-left { right: 244px; bottom: 12px; }
+  .clk-bench .clk-box-of-buttons { top: 4px; right: 6px; width: 230px; height: calc(100% - 12px); max-height: 62px; padding: 7px; display: flex; flex-direction: row; gap: 6px; border-radius: 12px; }
+  .clk-box-of-buttons .t-button, .clk-box-of-buttons:has(.clk-all) .t-button:not(.clk-all) { height: 100%; padding: 0 6px; border-radius: 8px; }
+  .clk-box-of-buttons .t-button.t-end { flex: 1; order: 2; font-size: 16px; }
+  .clk-box-of-buttons .t-button.t-undo { flex: 0 0 44px; font-size: 12px; }
+  .clk-box-of-buttons .t-button.clk-all { flex: 0 0 52px; order: 1; height: 100%; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) { .clk-saw, .clk-chalk path { animation: none !important; } }

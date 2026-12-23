@@ -10,7 +10,7 @@ import { fades } from './fades';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
 import { across, grownFor, inPack, sizeOf, type Hall, type Lying, type Meets, type Spot, type Way } from './layout';
-import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
+import { Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, useHandled, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
 import { inFront, isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
 import SAID from './said.json';
@@ -31,7 +31,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   home?: Way;
 }) {
   const play = usePlay<Clankers>();
-  const part = usePart(!!meets);
+  const part = usePart(!!meets), handled = useHandled();
   const { table, hold, aim, asked } = play;
   const robot = (board.cards[id] ?? play.preview?.board.cards[id]) as Robot | undefined;
   const beat = struck?.blow ? struck.beat : null;
@@ -102,6 +102,8 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
   const box = { w: px(w), h: px(h) };
   const tag = phone ? (w < 46 ? 0 : Math.max(7.2, spot.r * 0.54)) : spot.r < 19 ? (w < 84 ? 0 : 10.5) : Math.max(11.5, spot.r * 0.46);
 
+  const marked = tag > 0 && !spot.behind; // the part that holds it shows the same lock itself
+
   // What the part in your hand costs here, where it is not the same everywhere.
   const held = hold?.source ? board.cards[hold.source] : undefined;
   const prices = held?.cost_on && Object.values(held.cost_on), price = held?.cost_on?.[id];
@@ -114,13 +116,13 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, meets
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
       <span ref={fig} className="clk-fig"><Machine robot={robot} parts={parts} w={box.w} h={box.h} way={way} lost={seen.lost} part={ghost ? undefined : part} /></span>
-      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} /></span>}
+      {tag > 0 && <span className="clk-marks clk-tags" data-quiet={spot.behind ? '' : undefined}><Tags robot={robot} parts={parts} w={box.w} h={box.h} way={way} tag={px(tag)} lost={seen.lost} own={ghost ? undefined : (id) => (handled(id) ? 'thing' : 'look')} /></span>}
       <span className="clk-marks">
         <span className="clk-sums" style={{ fontSize: px(spot.r), '--spread': `${spot.spread}em`, top: box.h - px(phone ? 3 : 6) } as CSSProperties}>
           <Live of={`${id}.power`} kind="blade" n={robot.power} next={power} off={tired} turns={!!robot.may_attack || robot.sent} side={-1} label="power" late={struck?.clock.gives ?? 0} fades={less('power')} />
           <Pips robot={robot} parts={parts} lost={seen.lost} extra={coming && isPart(coming) ? coming : undefined} />
           <Live of={`${id}.body`} kind="nut" n={robot.body} next={body} gone={gone} label="body" late={struck?.clock.gives ?? 0} fades={less('body')} />
-          {(robot.stays_exhausted_next_turn || robot.held_by) && <Lock why={robot.held_by ? `held by ${robot.held_by}` : 'stays exhausted next turn'} />}
+          {(robot.stays_exhausted_next_turn || (robot.held_by && !marked)) && <Lock why={robot.held_by ? `held by ${robot.held_by}` : 'stays exhausted next turn'} />}
           {dear && <Sign kind="dial" n={price} className="clk-dear" />}
         </span>
       </span>
@@ -264,7 +266,7 @@ export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
   const paid = coming?.by === 'foe' && coming.board.active === 'foe' ? Math.min(board.foe.compute, coming.board.foe.compute) : board.foe.compute;
   const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 148;
   return (
-    <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: (phone ? 9.5 : 19) * s }}>
+    <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: Math.max(9.5, (phone ? 9.5 : 19) * s) }}>
       <span ref={bind('zone:foe.hand')} title={`${foe.hand_size} cards in their hand`}><Papers n={foe.hand_size} /></span>
       <span ref={bind('zone:foe.library')} title={`${foe.library} cards left in their deck`}><Crate n={foe.library} /></span>
       {board.active === 'foe' && board.phase !== 'mulligan' && <TheirDial n={paid} />}
