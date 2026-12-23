@@ -50,6 +50,14 @@ describe("a turn without end", () => {
     expect(endless(free, "k13", "k13", "k12")).toEqual(["k12", "k13", "k13"]);
   });
 
+  // Harrow's Jimmy, found by hand, 2026-12-23: the search had begun every turn with nothing spent before it.
+  it("is one that lives on two cards spent the turn before", () => {
+    const back = applyOverrides(probe1, { tuning: [], content: [{ path: ["cards", "k13", "base"], value: { cost: 0, keywords: [], effect: [{ op: "takeBack", free: true }] } }] });
+    expect(back.content.cards["k12" as CardId]).toMatchObject({ base: { cost: 1 } });
+    expect(endless(back, "k13", "b_look", "k12")).toEqual(["b_look", "k12", "k13"]);
+    expect(endless(back, "b_look", "k12")).toBeNull();
+  });
+
   // Found by hand in Only Skating, 2026-12-23: the search had left out every round that costs health.
   it("is told where each round costs health and the damage is enough for the first boss before the health is gone, and not where it is too little", () => {
     const paid = (health: number): LoopFinder => new LoopFinder(applyOverrides(probe1, { tuning: [], content: [

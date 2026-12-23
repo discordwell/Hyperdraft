@@ -30,3 +30,21 @@ it.each(FIGHTS)("%s: what is told comes", (id) => {
     state = went.state;
   }
 });
+
+// Loy in the Victualler said "it eats you for 50" and took 63, and a Deer Ked that stayed on said 5 a turn and took 4 (2026-12-23):
+// a sign that names a blow has its number written beside the move's own.
+const NAMED: readonly (readonly [foe: string, rule: string, number: string, move: string])[] = [
+  ["ked", "stays", "n", "drinks"], ["antlion", "pit", "bite", "jaws"], ["victualler", "cooks", "eats", "eats"], ["loy_victualler", "cooks", "eats", "eats"],
+  ["master_gunner", "loads", "n", "fires"], ["master_gunner", "lit", "n", "fires"], ["headsman", "worst", "n", "sways"], ["petitioner", "begs", "n", "sucks"],
+  ["sac", "roots", "n", "feeds"], ["kings_leg", "scratches", "n", "scratches"], ["kings_tongue", "orders", "guards", "swells_g"],
+  ["lord_claw", "levers", "n", "pulls"], ["lord_legs", "levers", "n", "pulls"], ["lord_head", "levers", "n", "pulls"],
+];
+it.each(NAMED)("%s, %s: the %s it names is what its %s takes", (foe, is, number, move) => {
+  const def = game.content.enemies[foe as never]!, rules = (def.mech!["moult" as never] as unknown as { readonly rules: readonly Readonly<Record<string, unknown>>[] }).rules;
+  const blows = def.pattern.actions.find((m) => (m.id as string) === move)!.effect.flatMap((op) => (op.op === "attack" ? [op.amount] : []));
+  expect(blows).toContain(rules.find((r) => r["is"] === is)![number]);
+});
+it("and no foe that cooks her is left out of these", () => {
+  const cooks = Object.values(game.content.enemies).filter((e) => JSON.stringify(e.mech ?? {}).includes('"is":"cooks"')).map((e) => e.id as string);
+  expect(NAMED.filter(([, is]) => is === "cooks").map(([foe]) => foe)).toEqual(cooks);
+});
