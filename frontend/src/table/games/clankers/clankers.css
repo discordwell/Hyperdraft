@@ -248,6 +248,7 @@
 .clk-plate[data-order] > b { font-size: 1.6em; justify-content: center; }
 .clk-plate[data-order] > p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-align: center; text-wrap: balance; }
 .clk-plate[data-asks] span { font-weight: 700; line-height: 1.15; text-align: center; text-wrap: balance; }
+.clk-plate[data-asks] span > b { display: block; margin-bottom: .3em; font: 700 1.5em/1.08 var(--t-display); }
 .clk-clock { z-index: 1880; display: grid; justify-items: center; gap: .2em; translate: -50% -50%; }
 .clk-clock small { white-space: nowrap; padding: .1em .5em .16em; border-radius: .3em; background: #2a2624; color: #fff6e2; font: 700 max(12px, .55em)/1.1 var(--t-display); }
 .clk-clock[data-on] small { background: #b3300f; }

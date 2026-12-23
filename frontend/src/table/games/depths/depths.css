@@ -111,7 +111,6 @@
 .dp-goes { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
 .dp-goes > .dp-face { position: absolute; left: 0; top: 0; } /* the stage carries it (`carry`) */
 .t-table[data-game=depths]:has(.dp[data-own-spent]) .t-moving > .t-hand-card { display: none; } /* it has gone there already, and not to the wrecks */
-.t-table[data-game=depths]:has(.dp[data-gone-in]) :is(.t-announce-card, .t-announce-card ~ .t-line) { visibility: hidden; }
 .dp-order { width: 58px; height: 58px; border-radius: 1px; box-shadow: 0 0 0 2px #d9cfb4, 0 5px 14px rgb(1 5 9 / .5); }
 .dp .dp-order[data-acting] { scale: 1.12; }
 .dp-flag { display: flex; align-items: center; gap: 8px; font: 400 19px/1 var(--dp-face); text-transform: uppercase; text-shadow: 0 1px 5px #06202a; }

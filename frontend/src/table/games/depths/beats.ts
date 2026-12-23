@@ -104,7 +104,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     const card = raw.source as string, by = step.by, is = step.board.cards[card];
     if (!by || !is) return null;
     const side = board[by], { to, into } = goesTo(step, board, by, raw), [torpedoes, sonar] = is.price ?? [0, 0];
-    return { kind: 'goes', card, to, into, says: null, acts: by === 'you', lasts: GOES[by], set: { // theirs is still read as it goes: so it is not `down`, and its place there is empty (`data-gone-in`); and it is paid for as it leaves the hand
+    return { kind: 'goes', card, to, into, says: null, targets: [to], acts: by === 'you', down: true, lasts: GOES[by], set: { // it is paid for as it leaves the hand
       [`${by}.torpedoes`]: Math.max(0, side.torpedoes - torpedoes), [`${by}.sonar`]: Math.max(0, side.sonar - sonar),
       ...(by === 'you' ? { 'you.hand': side.hand.filter((id) => id !== card) } : { 'foe.hand_size': side.hand_size - 1 }),
       ...(into === 'orders' ? { cards: { ...board.cards, [card]: is }, [`${by}.standing`]: [...side.standing, card] } : {}),

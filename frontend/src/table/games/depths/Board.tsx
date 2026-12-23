@@ -242,9 +242,8 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   };
 
   // The stage hears first what happened, then how things stand.
-  const goneIn = table.beats.some((b) => b.kind === 'goes'); // the card is no longer where it was held up
-  const raised = goneIn ? null : table.shows?.id ?? null; // from where a card is held up, its boats go in
-  const told = useRef<{ beat: unknown; step: number | null; raised: string | null }>({ beat: null, step: null, raised: null });
+  const up = document.querySelector('.t-announce-face')?.getBoundingClientRect(); // read before the frame takes the card away: from there its boats go in, wherever it was on its way
+  const told = useRef<{ beat: unknown; step: number | null; raised: 'you' | 'foe' | null }>({ beat: null, step: null, raised: null });
   useLayoutEffect(() => {
     const s = stage.current ??= new Stage(sea.current!, live.current!, still(), say, (id, by) => says(root.current!, stage.current!, id, by));
     const n = table.step?.n ?? null;
@@ -264,15 +263,12 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
       else if (beat.kind === 'found') s.ping(flag(sideOf(board, beat.to!) === 'you' ? 'foe' : 'you'), beat.to!);
       if (beat.answer) s.answer(beat.answer.by, beat.answer.at, table.beatMs, beat.answer.blow);
     }
-    if (raised !== null && raised !== told.current.raised) {
-      const at = document.querySelector('.t-announce-face')?.getBoundingClientRect();
-      if (at?.width) s.raise({ who: table.coming?.by === 'you' ? 'you' : 'foe', at: { x: at.left + at.width / 2, y: at.top + at.height / 2 } });
-    }
+    if (up?.width && told.current.raised) s.raise({ who: told.current.raised, at: { x: up.left + up.width / 2, y: up.top + up.height / 2 } });
     const step = table.step;
     if (step && told.current.step !== null && n !== told.current.step && step.kind === 'play' && step.by && step.beats.every((b) => /^(play|draw|charge)$/.test(b.kind))) s.signal(step.by);
-    told.current = { beat, step: n, raised };
+    told.current = { beat, step: n, raised: !table.shows ? null : table.coming?.by === 'you' ? 'you' : 'foe' };
     s.set(view);
-    if (raised === null) s.raise(null);
+    if (!table.shows) s.raise(null);
   });
   // Whoever fires winds up while that is on its way: mine as soon as I let go, theirs while it is said.
   const winds = held?.sent && held.can.fire && held.target ? held.id : table.coming?.kind === 'fire' && !table.beats.length ? table.coming.source ?? table.coming.beats[0]?.source ?? null : null;
@@ -329,7 +325,7 @@ export function Board({ board, table }: BoardProps<DepthsBoard>) {
   const s = m.phone ? 27 : 38;
   return (
     <div
-      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-gone-in={goneIn ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
+      ref={root} className="dp" data-own-blow="" data-own-light="" data-own-spent={(table.coming ?? table.step)?.kind === 'play' ? '' : undefined} data-phone={m.phone ? '' : undefined} data-held={mine ? 'boat' : held ? 'card' : undefined} data-shot={shot ? '' : undefined} data-lost={lost ? '' : undefined}
       onPointerOver={(e) => point(e.pointerType === 'mouse' ? e.target as Element : null)} onPointerLeave={() => point(null)}
       style={{ '--s': `${s}px`, '--s0': `${s}px`, '--water': `${m.water}px`, '--hand': `${m.H - m.hand}px`, '--card': `${m.phone ? 104 : 158}px` } as CSSProperties}
     >
