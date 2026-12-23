@@ -348,7 +348,7 @@ void main(){
   // she holds them in her, and light that has been on her comes to them: they are counted, so they are never quite black
   vec3 col = base*(SUN*kl*sh*.355 + amb(N)*ao + vec3(.110,.088,.082)*ao*(.5+.5*sat(dot(N,V))));
   col += spec(N,V,sunDir,rough,vec3(.04))*SUN*sh*.8 + brim(nv,kl*sh)*.4;
-  col += vState.y*C(1.,.90,.78)*(.08+.5*pow(1.-nv,2.)); if (spot > .5) col = vec3(dot(col,vec3(.3,.5,.2)))*vec3(.30,.34,.42);
+  col += vState.y*C(1.,.90,.78)*(.08+.5*pow(1.-nv,2.)); if (spot > .5 && abs(vTag.y-spot) > .5) col = vec3(dot(col,vec3(.3,.5,.2)))*vec3(.30,.34,.42);
   outColor = vec4(film(col),1.);
 }`;
 

@@ -3,10 +3,10 @@
 
 import { painted } from "../art.ts";
 import { standIn } from "../peoples.ts";
-import { PAINTS } from "../theme.ts";
+import { boxPaint, paintNumber } from "../racks.ts";
 import { C } from "./ink.ts";
 
-const PAINT = PAINTS[2] ?? PAINTS[0];
+const PAINT = boxPaint(2);
 
 type P = readonly (readonly [number, number])[];
 /** Outlines in a box from -1 to 1, bow down. Every ship is the same left and right but for one thing that is not. */
@@ -72,9 +72,10 @@ export function wreck(g: CanvasRenderingContext2D, kind: string, r: number): voi
   g.restore();
 }
 
-/** A shipping container from its side. */
+/** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
 export function box(g: CanvasRenderingContext2D, paint: string | null, w: number): void {
-  const h = w * 0.62, x = -w / 2, y = -h / 2;
+  const h = w * 0.64, x = -w / 2, y = -h / 2, im = picture(`box/${paintNumber(paint ?? PAINT)}`);
+  if (im !== null) { g.drawImage(im, x, y, w, h); return; }
   g.fillStyle = paint ?? PAINT; g.fillRect(x, y, w, h);
   const shade = g.createLinearGradient(0, y, 0, y + h); shade.addColorStop(0, "rgba(255,255,255,.26)"); shade.addColorStop(0.25, "rgba(255,255,255,.04)"); shade.addColorStop(1, "rgba(10,14,20,.45)");
   g.fillStyle = shade; g.fillRect(x, y, w, h);
