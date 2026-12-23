@@ -17,6 +17,7 @@ import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { gameAt } from "./acts.ts";
 import { bossRoom } from "./boss-door.ts";
+import { HEART, HEART_BED, lowness } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
@@ -50,14 +51,15 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
 export const BOSSES: ReadonlySet<string> = PACK_BOSSES;
 
 /**
- * Where the run stands for its bed: its act, and whether the fight under way holds a boss. The game is the one the
+ * Where the run stands for its bed: its act, whether the fight under way holds a boss, and what lies over it: SCP-3125's field, or his heart while he is low. The game is the one the
  * observation's run is stepped against (acts.ts `gameAt`).
  */
 export function bedAt(o: BeastObs): BedAt {
   const enemies = gameAt(o).content.enemies as Readonly<Record<string, { readonly role: string } | undefined>>;
   const boss = o.screen.view === "encounter" && o.screen.enemies.some((e) => enemies[e.enemy]?.role === "boss");
   const gate = o.screen.view === "encounter" ? (o.screen.mech?.[CAGE] as { readonly gate?: { readonly stage: string } } | undefined)?.gate : undefined;
-  return { act: o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : {}) };
+  const low = o.screen.view === "encounter" && lowness(o.run.hp, o.run.maxHp) > 0;
+  return { act: o.run.act, boss, ...(gate?.stage === "part" ? { who: FIELD } : low ? { who: HEART } : {}) };
 }
 
 /** Each of `Heard`'s, and how it sounds: a price counted, higher than the one before. */
@@ -112,7 +114,7 @@ const FIELD_BED: AudioBed = {
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   return {
     sounds: SOUND_TABLE,
-    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED },
+    beds: { ...(beds as Readonly<Record<string, AudioBed>>), [FIELD]: FIELD_BED, [HEART]: HEART_BED },
     event: (e) => soundOf(e, BOSSES),
     beat: beatSoundOf(HERO),
     touch: (what, on) => asked(touchSound(what, on.kind)),
@@ -120,7 +122,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     bed: (page, where) => {
       const id = bedFor(page, where);
       const own = beds[id] === undefined ? [] : [id];
-      if (page === "fight" && where.who === FIELD) return [...own, FIELD];
+      if (page === "fight" && (where.who === FIELD || where.who === HEART)) return [...own, where.who];
       return own[0] ?? null;
     },
     // How one page becomes the next is heard as what his camera does (turns.ts; 2026-12-23), and so is each picture of a

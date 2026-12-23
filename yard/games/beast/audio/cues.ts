@@ -43,7 +43,7 @@ export const SOUNDS = [
   // Prize money and dares
   "cash.register", "cash.double", "coins.in", "coins.out", "dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat",
   // His body
-  "hit.beast", "hit.blocked", "block.up", "heal",
+  "hit.beast", "hit.blocked", "blow.deep", "block.breaks", "block.up", "heal",
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
@@ -273,6 +273,19 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
 
 /** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
+
+/** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
+const RINGS = 0.4;
+
+/**
+ * What a blow that gets through sounds like, his scare or theirs on him, by how much it takes (`force`: client/beats.tsx
+ * `blowForce`, by which it is drawn): the larger it is, the lower and louder it falls, and a heavy one has the room under
+ * it ring on. Every one was the same take, 3 as 30 (2026-12-23).
+ */
+export function struck(sound: "hit.beast" | "fright.land", force: number): readonly (SoundAsk & { readonly sound: BeastSound })[] {
+  const own = { sound, rate: 1.15 - 0.35 * force, gain: 4 * (force - 1) } as const;
+  return force < RINGS ? [own] : [own, { sound: "blow.deep", rate: 1.2 - 0.35 * force, gain: 12 * (force - 1) }];
+}
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
