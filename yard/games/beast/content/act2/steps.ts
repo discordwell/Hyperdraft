@@ -43,5 +43,5 @@ export const ACT_TWO_STEPS: readonly ActTwoStep[] = [
   { piece: "a2_white_room", name: "Give it its hundredth day", does: "Shut both in without either getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "gold" } },
   { piece: "a2_desk", name: "Read what she wrote about you", does: "Shut both typewriters and the clerk in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "a2_quiet_room", name: "Sit in the quiet for a minute", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
-  { piece: "a2_department", name: "See what's ringed for tonight", does: "Shut it in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
+  { piece: "a2_department", name: "See what's ringed for tonight", does: "Shut all three in without one getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
 ];
