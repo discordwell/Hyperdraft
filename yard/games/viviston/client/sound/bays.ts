@@ -10,12 +10,12 @@ import { line } from "./kit.ts";
 import type { People } from "../peoples.ts";
 import { bolts, engine, flurry, grind, near, shutters, sings, skin, tock, tone } from "./them.ts";
 
-/** Seconds in which the doors run, all of them, from the first plate to the lock. */
-const RUNS = 0.5;
-/** A plate of worn steel, thicker than a hand, falls against the one before it: it lies in her hide on both sides, so it is dull, and still before the next one falls. */
-function plate(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
-  thud(b, at, low, low * 0.7, 0.085, loud, out);
-  slab(b, at + 0.002, low * 1.72, 0.5 * loud, out, 0.035);
+/** The doors are ten leaves. Leaf n lies, or stands, at n times so many seconds: half a second in all. */
+const LEAVES = 10, EACH = 0.05, RUNS = LEAVES * EACH;
+/** A leaf of worn steel, thicker than a hand, falls against the one before it: it lies in her hide on both sides, so it is dull, and still before the next one falls. */
+function leaf(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
+  thud(b, at, low, low * 0.7, 0.07, loud, out);
+  slab(b, at + 0.002, low * 1.72, 0.5 * loud, out, 0.028);
 }
 /** An empty container is a box of thin steel: what strikes it is dull, and a moment later all of its air answers. */
 function box(b: Bench, at: number, loud: number, out: AudioNode, off = 1): void {
@@ -35,14 +35,14 @@ function comes(b: Bench, out: AudioNode, loud = 1): void {
 }
 
 export const HOLD = {
-  /** A fight begins, and the doors along her back run shut from her head to her tail: a row of heavy plates that fall into one another, each a little lower than the one before, and the last is the lock. Felt more than heard, and below the music. No door of a house, no squeak, no bell (asked for so, 2026-12-23). */
+  /** A fight begins, and the doors along her back run shut from her head to her tail: ten heavy leaves that fall into one another, each a little lower than the one before, and the last is the lock, a small knock through her. Felt more than heard, and below the music. No door of a house, no squeak, no bell (asked for so, 2026-12-23). */
   "doors.shut": {
     bus: "effects", takes: 3, ms: 1300, level: -10,
     draw: (b, take, out) => {
-      const g = b.filter("lowpass", 900, 0.6, near(b, 0.1, out)), n = 7 + (take % 2), f = 1 + (take - 1) * 0.04;
-      // What runs in its bed between the plates, and goes away from her head with them.
+      const g = b.filter("lowpass", 900, 0.6, near(b, 0.1, out)), f = 1 + (take - 1) * 0.04;
+      // What moves in its bed between the leaves, and goes away from her head with them.
       gust(b, [[0, 0], [0.06, 0.14], [RUNS * 0.85, 0.12], [RUNS, 0]], "lowpass", [[0, 210 * f], [RUNS, 95 * f]], 0.8, g);
-      for (let i = 0; i < n; i++) plate(b, 0.012 + ((RUNS - 0.075) * i) / (n - 1) + b.between(-0.005, 0.005), 148 * f * 0.45 ** (i / (n - 1)), (0.8 + 0.03 * i) * b.between(0.9, 1.08), g);
+      for (let i = 1; i < LEAVES; i++) leaf(b, EACH * i + b.between(-0.004, 0.004), 156 * f * 0.42 ** ((i - 1) / (LEAVES - 2)), (0.8 + 0.02 * i) * b.between(0.9, 1.08), g);
       // The lock: all of her back is one piece from here on.
       thud(b, RUNS, 60 * f, 31, 0.44, 1.25, g);
       slab(b, RUNS + 0.002, 98 * f, 0.5, g, 0.12);
@@ -51,12 +51,12 @@ export const HOLD = {
   },
   /** It is won, and they open again: a breath of air as the lock lets go, and the same row the other way round, from her tail to her head, lighter, each a little higher and further off than the one before (asked for so, 2026-12-23). */
   "doors.open": {
-    bus: "effects", takes: 3, ms: 1100, level: -11.5,
+    bus: "effects", takes: 3, ms: 1100, level: -13,
     draw: (b, take, out) => {
-      const g = b.filter("lowpass", 1000, 0.6, near(b, 0.12, out)), n = 7 + (take % 2), f = 1 + (take - 1) * 0.04;
+      const g = b.filter("lowpass", 1000, 0.6, near(b, 0.12, out)), f = 1 + (take - 1) * 0.04;
       gust(b, [[0, 0], [0.05, 0.5], [0.16, 0.26], [0.42, 0]], "bandpass", [[0, 330 * f], [0.12, 560 * f], [0.42, 380 * f]], 0.8, g);
       thud(b, 0, 48 * f, 66, 0.13, 0.7, g);
-      for (let i = 0; i < n; i++) plate(b, 0.085 + ((RUNS - 0.085) * i) / (n - 1) + b.between(-0.005, 0.005), 72 * f * 2.15 ** (i / (n - 1)), (0.72 - 0.045 * i) * b.between(0.9, 1.08), g);
+      for (let i = 1; i <= LEAVES; i++) leaf(b, EACH * i + b.between(-0.004, 0.004), 70 * f * 2.25 ** ((i - 1) / (LEAVES - 1)), (0.74 - 0.03 * i) * b.between(0.9, 1.08), g);
     },
   },
   /** A container is let down into its cubicle: one lower edge of it touches first, then all of it stands, steel on steel, and she has its weight. Nobody drops it. */

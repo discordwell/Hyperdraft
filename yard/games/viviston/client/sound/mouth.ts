@@ -236,7 +236,7 @@ export const sound = {
   leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
   rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
-  /** The blast doors along her back run shut as a fight begins, or open when it is won: said as the first plate moves; half a second each way (asked for so, 2026-12-23). */
+  /** The blast doors along her back run shut as a fight begins, or open when it is won: said as the first of its ten leaves moves; the nth has come to rest at n times 50 ms, both ways (asked for so, 2026-12-23). */
   doors: (shut: boolean, how?: How): void => say(shut ? "doors.shut" : "doors.open", how),
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
   sits: (how?: How): void => say("piece.sits", how),
