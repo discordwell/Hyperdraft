@@ -645,7 +645,7 @@ export function Water(props: Props) {
       <WorkingLook goes={mathGoes} settings={m.shell.settings} />
       {!b.playing && b.fish.map((f) => (math || heldId === f.id || f.cut !== null) && <FishMath key={f.id} f={f} nth={math && ordered.length > 1 ? ordered.indexOf(f.id) + 1 : 0} at={pin} k={k} size={small} />)}
       <MarenLife m={m} board={b} u={u} />
-      {b.hunter !== null && <HunterLife board={b} u={u} />}
+      {b.hunter !== null && <HunterLife board={b} u={u} telling={m.shell.replayKind !== null} />}
     </div>
 
     {/* The hand as a place: lit while one that may rise is held, with an empty place at its end that says what its card then costs. */}
@@ -1138,7 +1138,7 @@ function Named(props: { readonly name: string; readonly u: Measure }) {
   return <span data-named aria-hidden="true" className="display" style={{ position: "absolute", left: 10, bottom: "100%", fontSize: letter(u, 17, 11), fontWeight: 800, lineHeight: 1.25, letterSpacing: ".04em", whiteSpace: "nowrap", color: "var(--paper)", pointerEvents: "none", textShadow: PLATE.name }}>{props.name}</span>;
 }
 
-function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
+function HunterLife(props: { readonly board: Board; readonly u: Measure; /** A step is being told, the first cards dealt. */ readonly telling: boolean }) {
   const { board: b, u } = props;
   const h = b.hunter!;
   const size = letter(u, 27, 15);
@@ -1160,7 +1160,7 @@ function HunterLife(props: { readonly board: Board; readonly u: Measure }) {
   const life = lifeBox(u, { moves: false, doubt: false, marks: 0 });
   const word = ruleLetter(u);
   const over = fallen(b);
-  const rule = h.own === null || over ? null : <OwnRule own={h.own} boss={h.boss} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
+  const rule = h.own === null || over ? null : <OwnRule own={h.own} boss={h.boss} telling={props.telling} size={word} width={folds(b, u) ? null : u.phone && b.lanes.filter((l) => byHunter(l.ref)).length < 3 ? Math.max(life.w, word * 17.5) : life.w} />;
   const meal = h.eats === null ? null : <Meal eats={h.eats} size={letter(u, 16, 11.5)} />;
   const second = v?.second ?? null;
   const rises = second !== null && h.own?.turns === true && !b.playing;
@@ -1242,10 +1242,19 @@ function Meal(props: { readonly eats: EatView; readonly size: number }) {
   );
 }
 
+/** Whether a boss has come in and her first cards are not all dealt yet. */
+function useWaits(telling: boolean): boolean {
+  const [waits, set] = useState(false), looming = useLooming() !== null;
+  const now = looming || (waits && telling);
+  if (now !== waits) set(now);
+  return now;
+}
+
 /** The rule that is true in this hunt alone, whole, and what it counts by its side. With no `width` it is one row: what is so now, or the rule where that is short; a tap says the rest. */
-function OwnRule(props: { readonly own: Own; /** A boss's is one line of it, and how its fight turns; what is left out is told whoever points at it. */ readonly boss: boolean; readonly size: number; readonly width: number | null }) {
+function OwnRule(props: { readonly own: Own; /** A boss's is one line of it, and how its fight turns; what is left out is told whoever points at it. */ readonly boss: boolean; readonly telling: boolean; readonly size: number; readonly width: number | null }) {
   const { count, then, wakes, turns } = props.own;
   const { says, now, later } = plateOf(props.own, props.boss);
+  const waits = useWaits(props.telling);
   const tip = useTip({ title: "Its own rule", line: [props.own.says, props.boss ? props.own.now : now, props.own.later].filter((x) => x !== null).join(" ") });
   if (props.width === null) {
     const short = shortRule(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
@@ -1259,8 +1268,8 @@ function OwnRule(props: { readonly own: Own; /** A boss's is one line of it, and
     <span {...(props.boss ? tip : {})} data-region="own-rule" className="display" style={{ display: "flex", flexDirection: "column", gap: ".25em", ...(props.boss ? { width: "min-content", minWidth: props.width } : { width: props.width }), padding: ".3em .7em", boxSizing: "border-box", borderRadius: 10, fontSize: props.size, fontWeight: 650, lineHeight: 1.2, textWrap: "balance", textAlign: "center", background: "var(--ink)", color: "var(--paper)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
       <span style={props.boss && says.length * props.size * 0.7 <= props.width * 1.12 ? { whiteSpace: "nowrap" } : undefined}>{says}</span>
       {now !== null && <span style={{ fontWeight: 800, color: "var(--game-hunt)" }}>{now}</span>}
-      {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. */}
-      {later !== null && <span data-own-later="" data-turns={turns ? "" : undefined} style={{ margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
+      {/* The owner, 2026-12-21, of each of the three bosses: how its fight will turn stands here from turn 1, and lights up when this turn does it. As it comes in it is the other sentence alone (2026-12-23), and this one's place is kept. */}
+      {later !== null && <span data-own-later="" data-waits={waits ? "" : undefined} data-turns={turns ? "" : undefined} style={{ opacity: waits ? 0 : 1, transition: waits ? undefined : "opacity calc(.4s * var(--pace, 1)) ease-out", margin: ".1em -.7em -.3em", padding: ".25em .7em .3em", borderTop: "1.6px solid var(--game-hunt)", borderRadius: "0 0 8px 8px", ...(turns ? { background: "var(--game-hunt)", color: "var(--ink)", fontWeight: 800 } : { color: "var(--game-hunt)" }) }}>{later}</span>}
       {count !== null && count.what !== "health to go" && (
         <span style={{ display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: "0 .5em", fontWeight: 800, whiteSpace: "nowrap", color: "var(--game-hunt)", fontVariantNumeric: "tabular-nums" }}>
           {count.of !== null && <Pips n={count.n} of={count.of} then={then ?? count.n} />}
