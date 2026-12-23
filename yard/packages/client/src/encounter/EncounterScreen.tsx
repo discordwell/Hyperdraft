@@ -153,7 +153,7 @@ export function EncounterScreen(props: { readonly frame: Frame }) {
       <DragLayer m={m} spendable={spendable} parked={parked} reduced={reducedMotion} />
       {snap.inspect !== null && <EncounterInspect m={m} target={snap.inspect} />}
       <EncounterTeach m={m} />
-      <LabelLayer />
+      <LabelLayer phone={m.layout.phone === true} />
       {snap.caseName !== null && <CaseName named={snap.caseName} rect={m.layout.stage} />}
     </div>
   );

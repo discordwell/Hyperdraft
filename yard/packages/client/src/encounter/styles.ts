@@ -65,7 +65,7 @@ export const ENCOUNTER_CSS = `
 .enc-pays-list .enc-pays-way { margin-right: auto; padding-right: 0.5em; }
 .enc-pays[data-pays="not"] { opacity: 0.5; }
 .enc-pays[data-pays="now"] .enc-pays-way { color: var(--spot-on-ink); font-weight: 700; }
-.enc-pays .pay-owes { font-size: 0.88em; white-space: nowrap; }
+.enc-pays .pay-owes { font-size: 0.97em; white-space: nowrap; }
 /* What a foe does instead if you provoke him (SecondMove.tsx): small, beside the move he shows. */
 .enc-second { display: inline-flex; flex-direction: column; align-items: center; background: var(--panel); --cut: var(--panel); color: var(--paper); border: 2px dashed var(--paper); font-family: var(--font-display); line-height: 1; white-space: nowrap; }
 /* What the band plays (Tune.tsx), chalked on the board over the dance floor. */
@@ -147,7 +147,7 @@ export const ENCOUNTER_CSS = `
 .enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(15 * var(--u)); line-height: 1; white-space: nowrap; }
+.enc-tile-name { font-size: calc(15.5 * var(--u)); line-height: 1; white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }

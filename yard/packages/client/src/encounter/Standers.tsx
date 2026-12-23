@@ -90,7 +90,7 @@ function Stander(props: { readonly m: EncounterModel; readonly e: Extra; readonl
 /** Two people nearer than this on a phone, and their names would run into each other. */
 const CROWDED = 84;
 
-const nameSize = (m: EncounterModel): number => 13 * Math.max(1, m.layout.u);
+const nameSize = (m: EncounterModel): number => (m.layout.phone === true ? 13 : 15.5) * Math.max(1, m.layout.u);
 
 /**
  * A first meeting's name under its feet; on a phone set right of the left column where it would stand under the piles

@@ -229,7 +229,15 @@ button[data-danger="true"] { background: var(--hot); color: var(--on-hot); borde
 /* Between the fights nothing on a big screen is read under 15 px: the pages, the drawers and the run bar take the small
    sizes up to one. The cards on them keep their own, set to their faces. */
 [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 14.5px; --fs-xs: 14.5px; --fs-sm: 14.5px; --fs-md: 15px; }
+/* The owner's list, 2026-12-23: "Nothing under 16", at 1728 wide. A card's own small words are set for the size it is seen at. */
+@media (min-width: 1600px) {
+  [data-form="desk"], [data-form="desk"] :is(.run-screen, .hub, .drawer, [data-region="run-bar"]) { --fs-2xs: 16px; --fs-xs: 16px; --fs-sm: 16px; --fs-md: 16px; }
+  [data-form="desk"] :is(.lead-job, .lead-ready, .lead-shut, .by-day, .pay-says, .pay-way, .pay-more, .called-rule, .pin-job, .day-strip span) { font-size: 16px; }
+}
 [data-form="desk"] :is(.enc-card, .face[data-card]) { --fs-2xs: ${skin.fontSize["2xs"]}px; --fs-xs: ${skin.fontSize.xs}px; --fs-sm: ${skin.fontSize.sm}px; --fs-md: ${skin.fontSize.md}px; }
+@media (min-width: 1600px) {
+  [data-form="desk"] .enc-card { --fs-2xs: calc(16px / var(--face-k, 1)); --fs-xs: calc(16px / var(--face-k, 1)); --fs-sm: calc(16px / var(--face-k, 1)); --fs-md: calc(16px / var(--face-k, 1)); }
+}
 .small { font-size: var(--fs-xs); }
 .region { position: absolute; overflow: hidden; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }

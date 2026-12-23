@@ -81,7 +81,7 @@ function BandPanel(props: { readonly m: EncounterModel; readonly band: Band; rea
     const el = ref.current;
     if (el === null) return;
     const k = Math.min(1, box.w / Math.max(1, el.offsetWidth));
-    if (named && phone && el.querySelector(".enc-tile-name") !== null && 15 * u * k < PHONE.text - 0.01) {
+    if (named && phone && el.querySelector(".enc-tile-name") !== null && 15.5 * u * k < PHONE.text - 0.01) {
       setNameless(shape);
       return;
     }

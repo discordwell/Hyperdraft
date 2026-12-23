@@ -462,6 +462,10 @@ const TRAY_RIM = 2;
 /** The gap between two cards of the hand, and between two of a hand too big to stand at a card's full width. */
 const HAND_GAP = 12;
 const HAND_GAP_FULL = 6;
+/** How much wider than on a page of 1440 a card is at most. */
+const WIDER_CARD = 24;
+/** And the clip, so that the rule over END TURN is read at 16 px on its line (Says.tsx `SaysShort`). */
+const WIDER_CLIP = 44;
 /** The narrowest a hand's card is drawn: every one of the pool's texts fits a card this wide, whole, at its least size. */
 export const HAND_CARD_LEAST = 92;
 /**
@@ -550,7 +554,8 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
   const caseBand = rect(0, bottom(runBar), W_, tabFoot - bottom(runBar));
 
   // The hand sits on the screen's foot; its slot numbers stand over the cards, and the bottom band starts there.
-  const card = { w: x(N.card.w, W.card.w), h: y(N.card.h, W.card.h) };
+  // On a wide page a card is wider, so that its words are read at 16 px and it keeps some of its picture (Card.tsx).
+  const card = { w: x(N.card.w, W.card.w) + Math.min(WIDER_CARD, more / 10), h: y(N.card.h, W.card.h) };
   const handBottom = H_ - 8;
   const cardY = handBottom - 4 - card.h;
   const tableTop = cardY - SLOT_NO - GAP;
@@ -678,10 +683,11 @@ function deskEncounterLayout(f: Frame, c: EncounterCounts): EncounterLayout {
 
   const bandRect = (t: { readonly x: number; readonly w: number }, wide: { readonly x: number; readonly w: number }) => rect(x(t.x, wide.x), tableTop, x(t.w, wide.w), handBottom - tableTop);
   // Past 1440 the hand has the added width, and what stands right of it moves with the right edge.
-  const hand = bandRect(N.hand, { ...W.hand, w: W.hand.w + more });
+  const wider = Math.min(WIDER_CLIP, more);
+  const hand = bandRect(N.hand, { ...W.hand, w: W.hand.w + more - wider });
   const handCards = handCardRects(hand, cardY, card, c.hand);
 
-  const clip = bandRect(N.clip, { ...W.clip, x: W.clip.x + more });
+  const clip = bandRect(N.clip, { x: W.clip.x + more - wider, w: W.clip.w + wider });
   const slot = { w: x(N.slot.w, W.slot.w), h: y(N.slot.h, W.slot.h) };
   const clipSlots = spendSlotRects(clip, slot, c.spendSlots);
   const et = { w: x(N.endTurn.w, W.endTurn.w), h: y(N.endTurn.h, W.endTurn.h) };
