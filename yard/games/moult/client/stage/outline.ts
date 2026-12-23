@@ -101,5 +101,7 @@ export const tallOf = (foe: string): number => TALL[named(foe)] ?? SIZES[named(f
 /** How far a foe stands out before its feet and behind them, for its height: its painted picture's, else its outline's. */
 export function reachOf(foe: string): readonly [before: number, behind: number] {
   const id = named(foe), pic = PICTURES[`foe/${id}/rest`], p = pic ?? standIn(`foe/${id}/rest`), wide = (p.w / p.h) * p.tall;
-  return (pic === undefined ? REACH[id] : undefined) ?? [wide * p.foot[0], wide * (1 - p.foot[0])];
+  // A painting has bare paper at its sides. An outline has none, and two of them side by side would be one dark shape.
+  const bare = pic === undefined ? 0.04 : 0;
+  return (pic === undefined ? REACH[id] : undefined) ?? [wide * p.foot[0] + bare, wide * (1 - p.foot[0]) + bare];
 }
