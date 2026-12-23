@@ -174,8 +174,8 @@ function laid(stops: readonly TapeStop[], h: number, least: number) {
 
 /** The bars of his own cell and its foot, from his feet, in his heights: his face, from -0.28 to 0.14, is free between the middle two. */
 const CELL = { bars: [-0.46, -0.32, 0.18, 0.4], foot: 0.05, tall: 1.03, side: 0.035 } as const;
-/** His own cell over him where he stands at the first cage, `most` px to the right at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). */
-function LockedUp(props: { readonly x: number; readonly y: number; readonly tall: number; readonly most: number }) {
+/** His own cell over him where he stands at the first cage, `most` px to the right and `floor` px down at most, with the lock the Site speaks of and he asks about (asked for so, 2026-12-23). */
+function LockedUp(props: { readonly x: number; readonly y: number; readonly tall: number; readonly most: number; readonly floor: number }) {
   const { tall } = props, side = CELL.side * tall, lock = tall * 0.17;
   const bars = CELL.bars.map((b) => Math.min(props.x + b * tall, props.most - side - 2));
   const left = bars[0]! - side, w = bars.at(-1)! + side - left, h = CELL.tall * tall;
@@ -194,7 +194,7 @@ function LockedUp(props: { readonly x: number; readonly y: number; readonly tall
     };
   }, []);
   return (
-    <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: props.y + CELL.foot * tall - h, width: w, height: h, zIndex: 2, animation: "beast-cell-falls 260ms cubic-bezier(.5, 0, .9, .5)" }}>
+    <div ref={own} data-locked-up="" style={{ position: "absolute", left, top: Math.min(props.floor, props.y + CELL.foot * tall) - h, width: w, height: h, zIndex: 2, animation: "beast-cell-falls 260ms cubic-bezier(.5, 0, .9, .5)" }}>
       <DrawnBox svg={look.bareCell({ w, h }, bars.map((b) => (b - left) / w))} w={w} h={h} style={{ position: "absolute", inset: 0 }} />
       <svg aria-hidden="true" viewBox="0 0 40 50" width={lock * 0.8} height={lock} style={{ position: "absolute", left: bars[2]! - left - lock * 0.4, top: h * 0.56 }}>
         <path d="M10 24V14a10 10 0 0 1 20 0v10" fill="none" stroke={PALETTE.ink} strokeWidth="9" />
@@ -311,6 +311,8 @@ export function useTape(m: Model, box: DesignBox, w: number, send: Send<Shape>):
 export const woundBack = (dress: Dress | null, tape: Tape | null): Dress | null =>
   dress === null || tape === null || tape.at === "still" ? dress : { ...dress, bar: (o) => { const bar = dress.bar(o); return { ...bar, ...(bar.progress === undefined ? {} : { progress: { ...bar.progress, parts: bar.progress.parts.map(() => 0) } }) }; } };
 
+/** Once the tape has halted the line is where it goes to: a width on its way would go on without this. */
+const LINE_STANDS = `[data-tape-line] [data-dress="progress"] span { transition: none; }`;
 /** How that line goes back: an act's part empties while the tape is in that act. */
 function lineCss(tape: Tape, ms: number): string {
   const { strip, far } = tape, mid = far - (far - strip.wide) / 2;
@@ -353,7 +355,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
   );
   return (
     <div data-region="scene" data-tape={tape.at} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", boxSizing: "border-box" }}>
-      <style>{tape.at === "back" && speed !== null ? STYLES + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : STYLES}</style>
+      <style>{tape.at === "back" && speed !== null ? STYLES + lineCss(tape, tapeTimes(strip.at.length, speed).runs) : halted ? STYLES + LINE_STANDS : STYLES}</style>
       {/* The room's floor goes on under the words to the window's foot, as it does under the hand in a fight. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, right: 0, top: top + h - MELTS, bottom: 0, zIndex: 1, background: `linear-gradient(transparent, ${floor.near} ${MELTS}px, ${floor.far})` }} />
       <div data-region="scene-picture" style={{ position: "absolute", left: 0, right: 0, top: 0, height: props.h, overflow: "hidden" }}>
@@ -368,7 +370,7 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
                   {strip.acts.map((a) => (
                     <div key={a.act} data-tape-hall={a.act} style={{ position: "absolute", left: a.from, top: 0, width: a.to - a.from, height: h, overflow: "hidden" }}>
                       <Hall place={look.corridor(a.act)} w={a.to - a.from} h={h} />
-                      <div style={{ position: "absolute", inset: 0, background: PALETTE.ink, opacity: SHADE.hall }} />
+                      <div style={{ position: "absolute", inset: 0, background: "#000", opacity: SHADE.hall }} />
                     </div>
                   ))}
                   {strip.at.map((s, i) => <StopOn key={i} stop={s.stop} x={s.x} h={h} />)}
@@ -377,10 +379,10 @@ export function Rewind(props: { readonly tape: Tape; readonly model: Model; read
               </>
             )}
           </div>
-          {halted && hero !== null && <LockedUp x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} />}
-          {!halted && <div ref={tape.shade} style={{ position: "absolute", inset: 0, zIndex: 2, background: PALETTE.ink, opacity: 0 }} />}
+          {halted && hero !== null && <LockedUp x={hero.feet.x - at.x} y={hero.feet.y - at.y} tall={hero.height} most={l!.cage.x - at.x} floor={props.h} />}
+          {!halted && <div ref={tape.shade} style={{ position: "absolute", left: 0, right: 0, top: 0, height: top + h, zIndex: 2, background: `linear-gradient(#000 ${top + h - MELTS}px, transparent)`, opacity: 0 }} />}
           {!halted && <Sign on={tape.at} />}
-          {parts !== undefined && <PhoneLine parts={parts} />}
+          {!halted && parts !== undefined && <PhoneLine parts={parts} />}
         </div>
         {halted && props.over}
       </div>
