@@ -233,7 +233,7 @@ function shipsOf(s, a, g, hers = true) {
       cells, foes: idle ? [] : [...s.foes.filter((f) => besideFoe(p, f, to)).map(fid), ...(s.him ? s.him.ships.filter((q) => q.bay === null && nearest(p, (x, y) => Math.abs(q.x - x) + Math.abs(q.y - y) === 1, to)).map(sid) : [])], bays: idle ? [] : homes(s, p, to),
       him: idle || !s.him ? [] : PARTS_OF.filter((at) => nearest(p, (x, y) => partOf(s.him, x, y) === at, to)),
     }
-  })
+  }).map((q) => { const K = CARDS[q.card]; return { ...q, idle: hers && !q.sent && q.bay === null && !q.work.length && !q.rests && !!(K.hits || K.shoves || K.boards) && !(K.loads && !q.load) && q.foes.length + q.him.filter((at) => !K.boards || typeof at === 'number' /* a Pod takes hold of a bay, not of a bow */).length > 0 } }) // idle: it is out, does nothing this turn as things stand, and there is somebody it could get to and work on. To send it costs no order
 }
 /** What reaches foe f this turn as things stand, and from whom. */
 function reachedBy(a, f) {
