@@ -13,7 +13,7 @@ export const lights = (n: number): string => s(n, "light");
 export const TITLE_WORDS = {
   hook: "You are a freighter made of four hundred people, and you have a delivery for a city under siege.",
   fresh: "New run",
-  regular: { title: "Regular", line: "The siege hits more softly." },
+  regular: { title: "Regular", line: "The siege strikes more softly." },
   hard: { title: "Hard", line: "The game as it is meant." },
   go: { title: "Continue", line: "Go on with the run you left." },
   waits: (hard: boolean, act: number, day: number): string => `${hard ? "Hard" : "Regular"}, act ${act}, day ${day}`,
@@ -28,11 +28,11 @@ export const BAR = {
   blood: { title: "Blood", line: "At nothing she dies. Eating wrecks brings it back, and so does the drift." },
   racks: { title: "Racks", line: "Each holds a container, or a part that joined her. A new part takes a free one. When none is free, you say what is cut loose for it." },
   // The lead, 2026-12-22: the lights say both ways in numbers, what each does for us and what fewer of them cost.
-  lights: { title: "Lights", line: (n: number, dark: number): string => (n <= 0 ? `No light of Viviston is left. None fires for us in the last fight, and each day costs ${dark} blood.` : `${lights(n)} of Viviston. In the last fight each fires 1 for us, every turn. One goes out each day.`) },
+  lights: { title: "Lights", line: (n: number, dark: number): string => (n <= 0 ? `No light of Viviston is left. None burns the last ship for us, and each day costs ${dark} blood.` : `${lights(n)} of Viviston. In the last fight each burns the last ship for 1, every turn. One goes out each day.`) },
   // The lead, 2026-12-22: "The siege tightens", with these marks and this effect: the mark we are past, and the next.
-  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `The siege tightens: ${marks.map((m, i) => `with ${m.lights === 0 ? "none" : `${m.lights} or fewer`}${i === 0 ? " their shots hit" : ","} ${m.harder} harder`).join("; ")}.`,
+  siege: (marks: readonly { readonly lights: number; readonly harder: number }[]): string => `The siege tightens: ${marks.map((m, i) => `with ${m.lights === 0 ? "none" : `${m.lights} or fewer`}${i === 0 ? " their blows are" : ","} ${m.harder} larger`).join("; ")}.`,
   // The lead, 2026-12-22: "their shots +2", apart from the lights, which are ours.
-  shots: (n: number): string => `their shots +${n}`,
+  shots: (n: number): string => `their blows +${n}`,
   day: "Day",
   her: { title: "Her", line: "All of her: every part, and both ways it can grow." },
   wiki: { title: "The wiki", line: "Every part, person, ship and stop, with the odds." },
@@ -75,7 +75,7 @@ export const CHART = {
   act: ["The Approach", "The Cordon", "The Shadow"],
   // The lead, 2026-12-22: by the city the count, and the one line that says whose lights they are.
   city: (n: number): string => `Viviston, ${lights(n)}`,
-  fires: (n: number): string => (n <= 0 ? "None is left to fire for us." : n === 1 ? "It fires for us in the last fight." : "Each fires for us in the last fight."),
+  fires: (n: number): string => (n <= 0 ? "None is left to burn the last ship for us." : n === 1 ? "It burns the last ship for us." : "Each burns the last ship for us."),
   first: (name: string): string => `The way there passes ${name}. She stops there first.`,
   arrive: (n: number): string => (n === 0 ? "no days" : days(n)),
   left: (n: number): string => `${lights(n)} left`,
@@ -83,14 +83,14 @@ export const CHART = {
   relit: (n: number): string => `and ${n} for what we carry`,
   bleeds: (n: number): string => `No light is left to lose: it costs ${n} blood instead.`,
   dark: (n: number): string => `The city is dark. Every day costs ${n} blood now.`,
-  harder: (n: number): string => `and their shots hit ${n} harder`,
+  harder: (n: number): string => `and their blows are ${n} larger`,
   /** Of a prison ship. Of the runs that fought one, the worst tenth lost 23 to 60 of 70 blood, by which one it was (players/run.ts). */
-  hits: "It hits hard, and can take half our blood.",
+  hits: "It strikes hard, and can take half our blood.",
   // Asked for by the lead, 2026-12-22: what a day in the drift gives, and at the last ship its hull and what the city fires.
   /** `lacks`: what she could still take when she gets there. */
   heals: (n: number, lacks: number): string => (lacks <= 0 ? `A day there gives ${n} blood. We lack none.` : lacks < n ? `A day there gives ${n} blood. We lack ${lacks}.` : `A day there gives ${n} blood.`),
   hull: (n: number): string => `It has ${n} hull.`,
-  with: (n: number): string => (n <= 0 ? "If we go now, no light is left to fire with us." : `If we go now, the city fires ${n} a turn with us.`),
+  with: (n: number): string => (n <= 0 ? "If we go now, no light is left to burn the last ship with." : `If we go now, the city burns the last ship for ${n} a turn.`),
   carries: "May carry",
   each: "Each wreck you hold",
   shows: (n: number): string => `graft one of ${n} parts`,
@@ -170,7 +170,7 @@ export const END = {
   won: "Delivered", lost: "Lost",
   wonLine: "Viviston has let us in, and somebody is at the dock counting containers.",
   /** Player seven, 2026-12-22: "it does not say how near it was, which is what I want to know most". */ lostLine: (who: string, near: { readonly left: number; readonly of: number } | null): string => `Against ${who}.${near === null ? "" : ` It had ${near.left} of ${near.of} left.`}`, beat: (who: string, n: number): string => `We got past ${who} with ${n} blood left.`,
-  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or shot`,
+  arrived: (n: number): string => `${boxes(n)} arrived`, carried: (n: number): string => `${boxes(n)} still in her racks`, lights: (n: number): string => `${lights(n)} still lit`, thrown: (n: number): string => `${boxes(n)} thrown, or struck`,
   aboard: "Still aboard", nobody: "Nobody but us", home: "Parts gone home", again: (hard: boolean): string => `Once more, ${hard ? "Hard" : "Regular"}`,
   bled: (n: number, wounds: number): string => `We bled ${n} on the last turn${wounds === 0 ? "" : wounds === 1 ? ", out of one wound" : `, out of ${wounds} wounds`}.`, title: "Title", /** `where` she was lost; null when she arrived. */ days: (n: number, where: string | null): string => `${n === 1 ? "day" : "days"}, ${where === null ? "to Viviston" : `as far as ${where}`}`, day: (n: number): string => `Day ${n}`,
 } as const;
@@ -178,7 +178,7 @@ export const HER = { title: "Her", close: "Close", hint: "Right-click a part to 
 export const PAIR = { now: "Now", own: "Grown our way", metal: "Grown the metal's way", none: "It does not grow further." } as const;
 export const FIGHT = { end: { title: "End the turn", line: "Then they do what they said they would." },
   /** From the turn on which each end of a turn puts a light out, the button says so, and what that costs (asked for so by the lead, 2026-12-22). */
-  dims: { mark: "A light goes out", line: (last: boolean): string => `Then they do what they said they would, and a light goes out in Viviston. That's one mirror fewer to fire with us${last ? "" : " in the last fight"}.` },
+  dims: { mark: "A light goes out", line: (last: boolean): string => `Then they do what they said they would, and a light goes out in Viviston. That's one mirror fewer to burn them with${last ? "" : " in the last fight"}.` },
   // These titles were asked for so by the lead, 2026-12-22.
   take: { title: "Take what we hold", line: "They're all gone. What our hands hold comes along, and the rest drifts off." },
   in: { title: "Go in", line: "There's nobody left in the way." }, lost: { title: "This ends us", line: "We've not enough blood left to see the end of the turn. Hold a wound, or get out of the way of something." }, note: "A plain stand-in: the real fight goes here." } as const;

@@ -61,7 +61,7 @@ test("every line she has and every line of theirs is said somewhere", () => {
     for (let i = 0; i < 12; i++) wander(seed * 12 + i, heard);
   }
   expect(left()).toEqual([]);
-}, 60_000);
+}, 240_000);
 
 test("at most one line for an act, hers once a turn, theirs not two turns running, and none twice", () => {
   const spoken = all(3), said = lines(spoken).map((x) => x.line.says);

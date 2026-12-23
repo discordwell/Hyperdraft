@@ -1,20 +1,28 @@
 // Turns the pictures of the others' ships into what the fight draws them from: for each a colour (WebP with alpha) and a relief of four grey tiles: normal x, normal y, height, and how far a place glows
 // by itself (engines, a garden behind glass, a shutter that is open).
-//   node craft.mjs <folder of the painted ones> <folder of the modelled ones> [id ...]       Never two at once: all write `art/index.json`.
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+//   node craft.mjs <folder of the paintings> [id ...]       Never two at once: all write `art/index.json`.
+import { existsSync, readdirSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 import { blur, clamp, close, filled, inflate, load, put, resize, smooth, tiles, trimmed } from './pix.mjs';
 import { CRAFT } from './craft-list.mjs';
+import { shape } from './shapes.mjs';
 
-const [painted, modelled, ...only] = process.argv.slice(2);
-if (modelled === undefined) throw new Error('say where the pictures are');
+const [painted, ...only] = process.argv.slice(2);
+if (painted === undefined) throw new Error('say where the pictures are');
 /** The long side of a picture, and the room left round the ship in it, in pixels, and how many of them there may be in all. */
 const LONG = 1000, ROOM = 26, MOST = 560000;
-const file = (id) => [join(modelled, `${id}.png`), join(painted, `${CRAFT[id].picture ?? id}.webp`)].slice(...(CRAFT[id].modelled ? [0, 1] : [1])).find((f) => existsSync(f)) ?? null;
+/** The largest are drawn three times as large. */
+const VAST = { long: 1700, most: 1250000 };
+/** The last painting of it. Under its own id only those with a number are of the three peoples. */
+function file(id) {
+  const stem = join(painted, CRAFT[id].picture ?? `craft/${id}`), at = dirname(stem), name = basename(stem), all = existsSync(at) ? readdirSync(at) : [];
+  const n = Math.max(CRAFT[id].picture === undefined || !all.includes(`${name}.webp`) ? 0 : 1, ...all.map((f) => (f.startsWith(`${name}-`) ? Number(/^(\d+)\.webp$/.exec(f.slice(name.length + 1))?.[1] ?? 0) : 0)));
+  return n === 0 ? null : join(at, n === 1 ? `${name}.webp` : `${name}-${n}.webp`);
+}
 
 /** Cropped to what is there, with a little room round it, and lighter in the dark: they are small, and stand before the night. */
-function taken(from, lift) {
-  const crop = trimmed(from), [w, h] = crop.split(/[x+]/).map(Number), k = Math.min(1, (LONG - 2 * ROOM) / Math.max(w, h), Math.sqrt(MOST / (w * h))), W = Math.round((w * k) / 4) * 4, H = Math.round((h * k) / 4) * 4, p = load(from, W, H, crop), m = ROOM + (ROOM & 1), o = { w: W + 2 * m, h: H + 2 * m };
+function taken(from, lift, long = LONG, most = MOST) {
+  const crop = trimmed(from), [w, h] = crop.split(/[x+]/).map(Number), k = Math.min(1, (long - 2 * ROOM) / Math.max(w, h), Math.sqrt(most / (w * h))), W = Math.round((w * k) / 4) * 4, H = Math.round((h * k) / 4) * 4, p = load(from, W, H, crop), m = ROOM + (ROOM & 1), o = { w: W + 2 * m, h: H + 2 * m };
   o.d = new Uint8ClampedArray(o.w * o.h * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4, j = ((y + m) * o.w + x + m) * 4; for (let c = 0; c < 3; c++) o.d[j + c] = 255 * (p.d[i + c] / 255) ** lift; o.d[j + 3] = 255 * smooth(0.03, 0.97, p.d[i + 3] / 255); }
   return o;
@@ -49,8 +57,10 @@ function relief(p, form) {
 function lamps(hot, L, w, h, k) { const near = blur(hot, w, h, 5 * k); return hot.map((x, i) => clamp(Math.max(x, smooth(0.10, 0.3, near[i]) * smooth(0.5, 0.75, L[i])))); }
 
 for (const id of only.length > 0 ? only : Object.keys(CRAFT)) {
-  const it = CRAFT[id], from = it === undefined ? null : file(id); if (it === undefined) throw new Error(`no ship is called ${id}`);
-  if (from === null) { console.log(id, 'has not come'); continue; }
-  const p = taken(from, it.lift ?? 0.78); put('foe', id, p, relief(p, it.form), { glows: true, gun: it.gun ?? [0.5, 0.5], ...(it.marks ? { marks: it.marks } : {}) }, { most: 90 });
+  const it = CRAFT[id]; if (it === undefined) throw new Error(`no ship is called ${id}`);
+  const from = it.shape === undefined ? file(id) : null; if (from === null && it.shape === undefined) { console.log(id, 'has not come'); continue; }
+  const vast = it.vast === true || (it.size ?? 1) > 2, drawn = it.shape === undefined ? null : shape(...it.shape), p = drawn?.p ?? taken(from, it.lift ?? 0.78, ...(vast ? [VAST.long, VAST.most] : []));
+  const facts = Object.fromEntries(['size', 'hold', 'marks'].flatMap((k) => (it[k] === undefined ? [] : [[k, it[k]]])));
+  put('foe', id, p, drawn?.relief ?? relief(p, it.form), { glows: true, gun: it.gun ?? [0.5, 0.5], ...facts }, { most: vast ? 230 : 90 });
 }
 close();

@@ -34,6 +34,8 @@ export type Reach = {
   readonly limp: number;
   /** Pointed at, or picked up, 0 to 1. */
   readonly lit: number;
+  /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
+  readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
 };
 
 export type Arms = {
