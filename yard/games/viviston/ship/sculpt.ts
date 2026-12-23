@@ -1,6 +1,6 @@
 // The hand that models: limbs, sacs, slabs and barrels put down as forms of the field, in the frame of the part they belong to;
 // and the two things too fine for the field, threads and membranes, made as surfaces of their own.
-import { AT, FORM, LAYER, STATION, STRIDE } from './field.ts';
+import { AT, FORM, Field, LAYER, STATION, STRIDE, bounds } from './field.ts';
 
 export type V3 = readonly [number, number, number];
 export const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -93,6 +93,22 @@ export class Sculpt {
     f[AT.ink] = o.ink ?? 0; f[AT.u0] = o.u0 ?? 0; f[AT.u1] = o.u1 ?? o.u0 ?? 0;
     this.forms.push(f);
     return f;
+  }
+
+  private felt: { readonly n: number; readonly box: Float32Array; readonly field: Field } | null = null;
+  /** Where a line from inside her comes out at last, of all that is grown so far, every fold of it; null: it does not. */
+  leaves(from: V3, to: V3): V3 | null {
+    const N = 48, n = this.forms.length;
+    if (this.felt?.n !== n) {
+      const forms = [...this.forms].filter((f) => f[AT.layer] !== LAYER.CRATE).sort((a, b) => a[AT.layer]! - b[AT.layer]!), field = new Field(N); field.prims = new Float32Array(forms.length * STRIDE); forms.forEach((f, i) => field.prims.set(f, i * STRIDE)); field.tables = Float32Array.from(this.tables);
+      this.felt = { n, box: bounds(field.prims), field };
+    }
+    const { box, field } = this.felt, near: number[] = [], lo = from.map((v, i) => Math.min(v, to[i]!)), hi = from.map((v, i) => Math.max(v, to[i]!));
+    for (let i = 0; i < box.length / 6; i++) { const b = i * 6; if (lo.every((v, a) => v <= box[b + 3 + a]!) && hi.every((v, a) => v >= box[b + a]!)) near.push(i); }
+    const x = new Float32Array(N), y = new Float32Array(N), z = new Float32Array(N), d = new Float32Array(N); for (let i = 0; i < N; i++) [x[i], y[i], z[i]] = mix(from, to, i / (N - 1)) as [number, number, number];
+    field.run(Uint16Array.from(near), near.length, N, x, y, z, d, false, true);
+    for (let i = N - 2; i >= 0; i--) if (d[i]! < 0 && d[i + 1]! >= 0) return mix(from, to, (i + d[i]! / (d[i]! - d[i + 1]!)) / (N - 1));
+    return null;
   }
 
   /** A limb through points, with a thickness at each. */
