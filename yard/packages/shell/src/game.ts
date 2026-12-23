@@ -584,6 +584,8 @@ export type Replay<G extends GameShape> = {
   readonly panels: readonly string[];
   /** The step's first observation (Committed.before), or none (a replay no step made): the cue table's `at.before`. */
   readonly before?: ObsOf<G> | null;
+  /** Its first cue comes this long after its start (ms at Normal), on a stage that stands already: no cut of it is made (a run whose first fight waited under the lesson). */
+  readonly after?: number;
 };
 
 export type Settled = { readonly replay: number; readonly foldOk: boolean; readonly mismatch: string | null };
@@ -904,7 +906,7 @@ export type StageScene = {
    * in the picture: its light, its weather. The shell's stage reads none of them.
    */
   readonly mood?: Readonly<Record<string, number>>;
-  /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`): a train's heat, its act. */
+  /** What the game's own drawing on the stage reads of the scene (`StageTable.scenery`, and the 3D stage's `Cinema.makeWorld`): a train's heat, its act, the name on a sign. */
   readonly scenery?: Readonly<Record<string, string | number>>;
   /**
    * The page covers the stage whole: it is kept as it stands and draws nothing until a scene is shown again (a game
@@ -1055,6 +1057,8 @@ export type StageProps = {
    * closes, and its figures come in then (stage/driver.ts `place`).
    */
   readonly under?: boolean;
+  /** The first lesson is over, and its things run off the stage: the run's first fight comes in once they have (stage/driver.ts `place`). */
+  readonly clears?: boolean;
   /** Told the stage's api once it draws, and null when it goes (or WebGL is missing and the fallback draws). */
   readonly onApi: (api: StageApi | null) => void;
   /**
@@ -1216,7 +1220,7 @@ export type PlateModel = {
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
   /**
-   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * Block as something the player looks at would make it (a card under the pointer), as the game draws it in
    * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
    */
   readonly blockThen?: ReactNode;

@@ -131,6 +131,10 @@ ${cornerStyle}
 .paid { display: flex; flex-direction: column; gap: ${u(4)}; align-items: flex-start; }
 .paid-row { display: flex; align-items: center; justify-content: flex-start; gap: ${u(10, 5)}; font-family: var(--font-display); font-size: ${u(34, 17)}; line-height: 1; }
 .paid-row i { display: block; width: ${u(68, 32)}; height: ${u(68, 32)}; }
+.paid-row i[data-counted] { display: flex; align-items: center; width: auto; min-width: ${u(68, 32)}; }
+.paid-row i[data-counted] b { display: block; width: ${u(40, 20)}; height: ${u(40, 20)}; }
+.paid-row i[data-counted] b + b { margin-left: ${u(-8, -4)}; }
+.paid-row i[data-counted] b:nth-child(even) { translate: 0 ${u(9, 4)}; }
 
 /* Things to choose, standing on the quay with their words under them */
 .things { display: flex; justify-content: center; gap: ${u(18, 6)}; width: 100%; }
