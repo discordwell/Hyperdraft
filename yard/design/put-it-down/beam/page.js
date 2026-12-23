@@ -19,7 +19,7 @@ function onBeam(h, p) {                                  // the top of the beam 
   const t = (p + 0.5) / PLACES, a = angle(h)
   return [G.L + t * (G.R - G.L) + Math.sin(a) * G.thick, yOf(h[0]) + t * (yOf(h[1]) - yOf(h[0])) - Math.cos(a) * G.thick]
 }
-const ground = (e, slot) => [e ? G.R + G.u * (3 + slot * 2.2) : G.L - G.u * (3 + slot * 2.2), G.floorY]
+const ground = (e, slot) => [e ? G.R + G.u * (3.55 + slot * 2.1) : G.L - G.u * (3.55 + slot * 2.1), G.floorY]
 
 function viewOf(s) {
   const v = { h: s.h.slice(), floor: s.floor.slice(), who: {} }, n = [0, 0]
@@ -76,7 +76,6 @@ function arms(e, s, end) {
   for (let i = 0; i < Math.max(have, STRENGTH[e]); i++) o += `<circle cx="${x0 + i * c + c / 2}" cy="${y + c * 1.5}" r="${c / 2 - 2}" fill="${i < have ? (e ? HER : HIM) : 'none'}" stroke="${e ? HER : HIM}" stroke-width="2" ${i < have ? '' : 'opacity=".35"'}/>`
   return o
 }
-function wedge(x, y, n, u) { let o = ''; for (let i = 0; i < n; i++) o += `<path d="M${x + (i - n / 2) * u * 0.42} ${y}h${u * 0.34}v${-u * 0.3}z" fill="#8a8272"/>`; return o }
 function piece(v, w, lost, more) {
   const u = G.u, [x, y] = spot(v, w), a = w.place >= -0.5 && !w.xy ? angle(v.h) * 180 / Math.PI : (w.rot ?? 0), flip = (w.place < 0 ? w.side === 0 : false) ? -1 : 1
   let o = `<g opacity="${w.a}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${a.toFixed(1)}) scale(${flip} 1)">${body(w.kind, u, w.weight)}${w.loose ? `<circle cx="0" cy="${-u}" r="${u * 1.25}" fill="none" stroke="${INK}" stroke-width="2" stroke-dasharray="4 5"/>` : ''}</g>`
@@ -119,7 +118,7 @@ function trails(events, h, v) {                        // how far each will slid
 const losses = (ev) => { const m = {}; for (const e of ev) if (e.t === 'lose') m[e.id] = (m[e.id] ?? 0) + e.n; return m }
 
 function paint() {
-  const v = view, u = G.u; let o = ''
+  let v = view, o = ''; const u = G.u
   // the stair: down on his side, up on hers
   const st = (n, dir) => { let d = ''; for (let i = 0; i < n; i++) d += dir < 0 ? `h${-u * 1.1}v${u * 0.5}` : `h${u * 1.1}v${-u * 0.5}`; return d }
   const wl = G.L - u * 7.6, wr = G.R + u * 7.6
@@ -130,8 +129,10 @@ function paint() {
     if (drag?.end != null && drag.n) { const r = many(S, drag.keys); shown = r.state; evs = r.events } else if (hover) { try { const r = step(S, hover); shown = r.state; evs = r.events } catch { hover = null } }
   }
   const s = shown ?? base, f = quiet && !s.end ? step(s, 'end') : null, now = evs ? losses(evs) : {}, then = f ? losses(f.events) : {}
+  const was = v.h
+  if (shown) v = { ...v, h: shown.h, floor: shown.floor }   // a card one looks at tips the piano as a hand on it does
   o += planks(v) + piano(v.h)
-  if (shown && !drag && (shown.h[0] !== v.h[0] || shown.h[1] !== v.h[1])) o += piano(shown.h, INK)
+  if (shown && drag?.end == null && (was[0] !== v.h[0] || was[1] !== v.h[1])) o += piano(was, '#8a8272')
   if (f) { const g = [f.state.h[0], f.state.h[1]]; if (g[0] !== s.h[0] || g[1] !== s.h[1]) o += piano(g, f.state.end === 'lost' ? RED : '#8a6a1c') }
   o += mover(0, v.h[0]) + mover(1, v.h[1])
   for (const w of Object.values(v.who)) if (w.kind === 'box') o += piece(v, w)
@@ -275,4 +276,4 @@ addEventListener('resize', () => { measure(); show() })
 /*LESSON*/
 measure(); let taught = false; try { taught = !!localStorage.getItem('beam-taught') } catch { }
 if (taught) begin(); else teach(0)
-window.toy = { teach, get S() { return S }, set(o, seed) { Object.assign(opt, o); $('fight').value = opt.fight; $('deck').value = opt.deck; begin(seed) }, geo: () => G, end: endX, y: yOf, onBeam, get view() { return view } }
+window.toy = { teach, go, get busy() { return busy }, get S() { return S }, set(o, seed) { Object.assign(opt, o); $('fight').value = opt.fight; $('deck').value = opt.deck; begin(seed) }, geo: () => G, end: endX, y: yOf, onBeam, get view() { return view } }

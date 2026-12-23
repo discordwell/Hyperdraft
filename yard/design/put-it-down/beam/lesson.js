@@ -6,7 +6,7 @@ const STEPS = [
   { say: 'As far as he slides, so much it costs him. Send him the long way.', h: [4, 4], who: [['sitter', 1, 8]], ok: (ev) => lost(ev, 1) >= 7 },
   { say: 'A box slides before he does. Run it into him.', h: [4, 4], who: [['sitter', 2, 7], ['box', 7]], ok: (ev) => ev.some((e) => e.t === 'slide' && e.hit === 1) },
   { say: 'She stands on the floor. What falls off at her end falls on her.', h: [4, 4], who: [['piler', -1, 9, 1], ['box', 1]], ok: (ev) => lost(ev, 1) > 0 },
-  { say: 'A square is weight, a dot is strength. Each red square sinks that end by one, and an end on the floor is lost. End the turn and still stand.', h: [2, 4], who: [['sitter', 0, 30, -1, 4]], hand: ['brace:0', 'heave:1'], end: true, ok: (ev, s, keys) => keys.includes('end') && s.end !== 'lost' },
+  { say: 'A square is weight, a dot is strength. Each red square sinks that end by one, and an end on the floor is lost. End the turn and still stand.', h: [2, 3], who: [['sitter', 0, 30, -1, 4]], hand: ['brace:0', 'heave:1'], end: true, ok: (ev, s, keys) => keys.includes('end') && s.end !== 'lost' },
   { say: 'On a slope they hang from the low end and nothing slides them off. Throw him far, bring it back level, then end the turn.', h: [4, 4], who: [['sitter', 0, 30]], hand: ['hoist:0', 'heave:1'], end: true, ok: (ev, s, keys, b) => keys.includes('end') && b.h[0] === b.h[1] && b.who[0].pat <= 25 },
 ]
 function teach(i) {
