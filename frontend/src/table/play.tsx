@@ -57,6 +57,17 @@ function straight(points: Way['points']): boolean {
 
 const letGo = (was: Grip | null): Grip => (was === 'drag' || was === null ? 'click' : was);
 const NOTHING: Hold = { source: null, picked: [] };
+/** The answers laid out for a question that comes again and again, in the order they were laid. `made`: how many were due when they
+ * began to be made, and what the button said. */
+interface Plan { on: readonly string[]; made: { due: number; word: string } | null }
+const NO_PLAN: Plan = { on: [], made: null };
+const counted = (ids: readonly string[]): ReadonlyMap<string, number> => {
+  const many = new Map<string, number>();
+  for (const id of ids) many.set(id, (many.get(id) ?? 0) + 1);
+  return many;
+};
+const NO_LAID: ReadonlyMap<string, number> = new Map();
+const NONE_LEFT = 'None left: take one back first';
 
 /** Clicked before the last move had come back: a thing, or the button of a move. */
 interface Early { id: string; as: 'thing' | 'move'; touch: boolean; at: number }
@@ -82,6 +93,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
   const [mark, setMark] = useState<Spot | null>(null); // the answer pointed out when nothing is held
   const [inHand, setInHand] = useState(true); // what is held comes from the hand
   const [gathered, setGathered] = useState<ReadonlySet<string>>(NONE); // the cards marked for `game.gathers`
+  const [plan, setPlan] = useState<Plan>(NO_PLAN); // for `game.lays`
   const markedAt = useRef(0); // when it was, or what is held was taken up
   const shownAt = useRef<{ spot: Spot; x: number; y: number } | null>(null); // where a finger last aimed what is held
   const askedAt = useRef(0); // when the board that asks this came up
@@ -163,8 +175,8 @@ export function PlayProvider({ game, table, children, strip, over }: {
     if (!table.yours && !table.busy && !made) clear(); // what was made stays until the board that shows it
   }, [table.yours, table.busy, made, clear]);
 
-  const counted = useRef(0);
-  const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++counted.current }), []);
+  const noted = useRef(0);
+  const note = useCallback((words: string | null, at: string | null = null) => setNotes(words === null ? null : { words, at, n: ++noted.current }), []);
   useLayoutEffect(() => setNotes((was) => (was?.words === NOT_YET ? was : null)), [n]); // it was about the board before
   useEffect(() => {
     if (!notes) return;
@@ -214,6 +226,49 @@ export function PlayProvider({ game, table, children, strip, over }: {
   useLayoutEffect(() => {
     if (table.yours && !moves.some(gathers)) setGathered(NONE);
   }, [table.yours, moves, gathers]);
+
+  // What is laid out counts against the step on the screen: while it is being made, each step has one less left to come.
+  const stood = table.lookingBack ? undefined : table.step?.board;
+  const due = (stood && game.lays?.(stood, NO_LAID)?.due) || 0;
+  const left = useMemo(() => (!due ? [] : !plan.made ? plan.on : plan.on.slice(plan.made.due - due)), [plan, due]);
+  const laid = useMemo(() => (left.length ? counted(left) : NO_LAID), [left]);
+  const laying = useMemo(() => {
+    const now = due ? game.lays!(stood!, laid) : null;
+    return now && { ...now, word: plan.made?.word ?? now.word, going: plan.made !== null };
+  }, [due, game, stood, laid, plan.made]);
+  const steps = table.steps.length, settled = plan.made !== null && !table.busy && table.step?.n === steps - 1;
+  useLayoutEffect(() => setPlan((was) => (was.made ? was : NO_PLAN)), [steps]); // another question, or the same asked anew
+  useLayoutEffect(() => {
+    if (settled) setPlan(NO_PLAN);
+  }, [settled]);
+  const lay = useCallback((id: string | null, back = false) => {
+    const s = live.current;
+    if (!s.laying || s.laying.going || s.sent) return;
+    if (!back && id !== null && s.left.length >= s.due) note(NONE_LEFT, thing(id));
+    else setPlan(({ on, made }) => {
+      if (!back) return id === null || on.length >= s.due ? { on, made } : { on: [...on, id], made };
+      const at = id === null ? on.length - 1 : on.lastIndexOf(id);
+      return { on: on.filter((_, i) => i !== at), made };
+    });
+  }, [note]);
+  /** The answer that a thing is to a question that is laid out. */
+  const laysOn = useCallback((id: string | null): Move | undefined =>
+    (id === null || !live.current.laying ? undefined : live.current.moves.find((m) => can(m) && m.source === null && m.targets.length === 1 && m.targets[0] === id)), []);
+  const { line } = table;
+  const makeLaid = useCallback(() => {
+    const s = live.current;
+    if (!s.laying?.ready || s.laying.going || s.sent || !s.table.yours) return;
+    const stop = s.left.length < s.due ? s.moves.find((m) => m.kind === 'stop' && can(m)) : undefined;
+    const ids = [...s.left.map((id) => laysOn(id)!.id), ...(stop ? [stop.id] : [])];
+    if (!ids.length) return;
+    setPlan({ on: s.left, made: s.laying });
+    void line(ids).then((why) => {
+      if (why) {
+        note(why);
+        setPlan(NO_PLAN);
+      }
+    });
+  }, [line, note, laysOn]);
 
   // Seen once the board has drawn itself with this in hand: a place it has nothing for is a way to choose instead.
   const source = hold?.source ?? null;
@@ -267,11 +322,12 @@ export function PlayProvider({ game, table, children, strip, over }: {
   /** The move that is looked at; and where what is still to be chosen lies nowhere on the board, the last of the ways too. */
   const [aimed, orElse] = useMemo((): [Move | null, Move | null] => {
     if (rested) return [rested, null];
+    if (laying) return [null, null]; // what is laid shows on the board already
     if (ways || aim === null) return [lone ?? (ways ? null : stopOf(hold, asked)), null];
     const got = answer(moves, hold ?? NOTHING, aim, nowhere);
     const lie = got?.kind === 'more' ? unseen(got.hold) : null;
     return got?.kind === 'move' ? [got.move, null] : lie ? [lie[0], lie[lie.length - 1]] : [null, null];
-  }, [rested, ways, aim, moves, hold, nowhere, unseen, lone, asked]);
+  }, [rested, laying, ways, aim, moves, hold, nowhere, unseen, lone, asked]);
   const fires = useMemo(() => {
     const got = replies && hold && by === 'tap' && !sent && !ways && aim !== null ? answer(moves, hold, aim, nowhere) : null;
     return lone ?? (got?.kind === 'move' ? got.move : null);
@@ -341,7 +397,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
 
   // ------------------------------------------------------------------------------------------- pointer and keys
   const now = {
-    table, moves, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, lone, board, raised, looking,
+    table, moves, questionOf, rested, hold, by, aim, mark, marked, goal, inHand, asked, ways, lone, board, raised, looking, laying, left, due,
     get sent() { return sent || underWay.current !== null; },
   };
   const live = useRef(now);
@@ -411,7 +467,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       const under = [...q.spots.keys()].find((s) => s.startsWith('place:') && within(el(s), x, y));
       if (under) return under;
     }
-    if (athome(x, y)) return null;
+    if (athome(x, y) || top.closest('[data-meant]')) return null; // marked so, a place that will not have it is no way to the one beside it
     if (near || (held && hasThings(q))) {
       let best: [number, Spot] | null = null;
       for (const spot of q.spots.keys()) {
@@ -456,6 +512,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
       return;
     }
     if (gather(id)) return;
+    if (laysOn(id)) {
+      if (at > askedAt.current) lay(id); // one on its way before the question was seen is no answer to it
+      return;
+    }
     if (s.ways) {
       const other = id !== null && id !== s.hold?.source && s.moves.some((m) => m.source === id && m.why_not === null);
       if (other) take(id);
@@ -526,7 +586,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       if (why) note(why, no?.spot ?? thing(id!));
       else if (id !== null && touch && !s.hold) look(id, true);
     }
-  }, [drop, give, make, pick, keep, gather, note, look, spotAt, athome, refusedUnder, nowhere, el]);
+  }, [drop, give, make, pick, keep, gather, laysOn, lay, note, look, spotAt, athome, refusedUnder, nowhere, el]);
 
   // What was clicked early has its turn, one at a time.
   const { yours } = table;
@@ -729,9 +789,10 @@ export function PlayProvider({ game, table, children, strip, over }: {
         pressed.current = null; // a button still down no longer holds it
         drop();
         setLooking(null);
-      } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && s.table.undo.can) {
+      } else if (e.key.toLowerCase() === 'z' && (e.ctrlKey || e.metaKey) && (s.left.length || s.table.undo.can)) {
         e.preventDefault();
-        void s.table.undo.take();
+        if (s.left.length) lay(null, true);
+        else void s.table.undo.take();
       } else if (e.key === 'Enter' || e.key === ' ') {
         const at = document.activeElement;
         if (at?.closest('button, a, dialog, [role=dialog]')) return;
@@ -748,6 +809,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
         if (s.sent || s.table.busy) {
           if (id !== null) keep(id, 'thing', true);
         } else if (gather(id)) return;
+        else if (laysOn(id)) lay(id);
         else if (s.asked.spots.has(spot)) give(spot);
         else if (id !== null && id === s.hold?.source && s.asked.spots.has(TABLE)) give(TABLE);
         else if (usable(id)) pick(id!, 'tap', null);
@@ -781,7 +843,7 @@ export function PlayProvider({ game, table, children, strip, over }: {
       window.removeEventListener('pointercancel', cancel);
       window.removeEventListener('keydown', key);
     };
-  }, [mount, drop, give, pick, tap, keep, gather, note, look, spotAt, athome, refusedUnder]);
+  }, [mount, drop, give, pick, tap, keep, gather, laysOn, lay, note, look, spotAt, athome, refusedUnder]);
 
   // A card that asks for a target only once it is there ("when it enters, exile a creature") was let go on one already.
   useEffect(() => {
@@ -807,13 +869,13 @@ export function PlayProvider({ game, table, children, strip, over }: {
   }, [bind]);
 
   const value = useMemo<Play>(() => ({
-    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
+    game, table, board, hold, by, sent, asked, aim, aimed, preview: seen, ways, beside, marked, fires, gathered, laid, laying, queued: early.length > 0, raised, looking, notes, pointer, pressedAt, landed,
     zone,
     card: (id) => board.cards[id] ?? seen?.board.cards[id],
     standing: (id) => (sent ? null : standingOf(moves, hold, id, asked)),
     open: (spot) => !sent && (asked.spots.has(spot) || (goal !== null && spot === place(goal))),
-    make, makeAll, rest, drop, note, look, bind, el, keys, stands,
-  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, fires, goal, gathered, early, raised, looking, notes, moves, make, makeAll, rest, drop, note, look, bind, el, keys, stands]);
+    make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands,
+  }), [game, table, board, zone, hold, by, sent, asked, aim, aimed, seen, ways, beside, marked, fires, goal, gathered, laid, laying, early, raised, looking, notes, moves, make, makeAll, lay, makeLaid, rest, drop, note, look, bind, el, keys, stands]);
 
   return (
     <Here.Provider value={value}>

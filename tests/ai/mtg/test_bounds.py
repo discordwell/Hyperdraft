@@ -1,7 +1,7 @@
 """No board makes a Magic decision endless: what is looked at has a fixed bound, however many creatures and cards there are.
 
-The table asks for the list of moves for a bot too, inside the server that every other match runs in. On 2026-12-23 four
-flyers and a creature on the ground attacking ten creatures of the bot's stopped it for an hour and a half."""
+The table asks for the list of moves for a bot too, inside the server that every other match runs in. Until 2026-12-23 four
+flyers and a creature on the ground attacking seven creatures of the bot's took it 25 seconds, and ten an hour and more."""
 from __future__ import annotations
 
 import random

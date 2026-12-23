@@ -115,7 +115,7 @@ GLOSSARY = (
     ("Capital", "What you live on. At {ZERO} you are out.", "test_the_start_and_the_end_as_the_wiki_tells_it"),
     ("Cash", "What you spend on cards. It fills up every turn, {ONE} more each time, up to {CASH_MOST}.", "test_a_turn_as_the_wiki_tells_it"),
     ("Debt", "Borrowed on a Trader: {ONE} Cash at once, and {ONE} more Attack while it hangs there. It costs the Rate every turn, and {ONE} Capital if "
-     "the Trader dies.", "test_borrowing_as_the_wiki_tells_it"),
+     "the Trader dies. From your next turn {ONE} Cash pays it back.", "test_borrowing_as_the_wiki_tells_it"),
     ("Credit", "How much Debt a Trader can carry.", "test_borrowing_as_the_wiki_tells_it"),
     ("Rate", "What each Debt costs you when you end your turn. The next {AHEAD} days are known.", "test_the_bill_as_the_wiki_tells_it"),
     ("Attack", "What it hits for. Every Debt on it is {ONE} more.", "test_an_attack_as_the_wiki_tells_it"),

@@ -8,7 +8,7 @@ At night, a horror inside their base is worth more than two in the lanes. Sleep-
 
 Hollowed Villager on the first turn is your best opening. Fog Roll for a day turn or for a base full of torches: until your next turn everything is dark, and you may come in anywhere. Drag to the Dark for their biggest mob, on the turn it stands in a dark lane. Herobrine for the night they feel safe: every torch goes out, and Beacon and Furnace break with them.
 
-Lost Soul is the key to a lane they keep lit. It comes into the light too, guard or no guard, and puts out the torch of its lane, so what you play after it comes in there. Keep one for the day they light the cave, and play it on a turn on which you can pay for the next monster too: a new torch costs them 1 wood.
+Lost Soul is the key to a lane they keep lit. It comes into the light too, guard or no guard, and puts out the torch of its lane, so what you play after it comes in there. Keep one for the day they light the cave, and play it on a turn on which you can pay for the next monster too: a new torch costs them 1 wood. When they strike it down it brings you a card.
 
 ## Lines
 
