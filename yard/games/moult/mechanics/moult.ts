@@ -25,6 +25,8 @@ export type Fight = {
   holds: number; cap: number | null;
   /** Shell shed this turn, in the last moult, in the biggest and in all of the fight; moults this turn and this fight; of the turn's own, how many are used. */
   shedNow: number; shedLast: number; shedMost: number; shedFight: number; moultsNow: number; moults: number; own: number;
+  /** Shell still on her from last turn: what she wore when their turn ended. How much of the last moult's was that. */
+  old: number; oldShed: number;
   /** What the card being played cost her: a card in the hand is worded with its own price here (`asPaid`), so what asks this in `hitBonus` shows in its number. */
   price: number;
   /** Shell and health knocked off her since her last turn ended. */
@@ -146,12 +148,22 @@ function answer(es: EncSim, s: Fight): void {
 
 // ---- the moult ------------------------------------------------------------------------------------------------------
 
+/** Of `n` Shell coming off her, how much is still on from last turn. What she put on since comes off first. */
+const oldOf = (es: EncSim, s: Fight, n: number = es.enc.player.block): number => {
+  const worn = es.enc.player.block, old = Math.min(s.old ?? 0, worn);
+  return Math.min(old, Math.max(0, n - (worn - old)));
+};
 /** The Might that `n` Shell is worth, at 1 for every `per`. */
 const worth = (n: number, per: number = TUNING.per): number => Math.floor(n / per);
-/** The Might a moult of `n` Shell gives now. */
-export function mightOf(es: EncSim, s: Fight, n: number, per: number = TUNING.per): number {
+/** The Might of half her Shell shed for it. */
+function halfWorth(es: EncSim, s: Fight, per: number): number {
+  const half = Math.floor(es.enc.player.block / 2);
+  return worth(half + oldOf(es, s, half), per);
+}
+/** The Might a moult of `n` Shell gives now; `old` of it is still on from last turn, and counts double. */
+export function mightOf(es: EncSim, s: Fight, n: number, per: number = TUNING.per, old: number = oldOf(es, s)): number {
   if (holdsRule(es, "broken") || (s.moults === 0 && holdsRule(es, "borrowed"))) return 0;
-  return worth(n, Math.min(per, s.tightPer ?? per)) * Math.max(1, ...rules(es, "rate"));
+  return worth(n + old, Math.min(per, s.tightPer ?? per)) * Math.max(1, ...rules(es, "rate"));
 }
 const inHandSides = (es: EncSim): Side[] => es.enc.piles.hand.map((h) => sideOf(es, h.uid));
 
@@ -218,10 +230,13 @@ const eyesOf = (s: Fight, shed: number): number => s.eyes + s.eyesHalf.reduce((n
 function moult(es: EncSim, s: Fight, per: number = TUNING.per, { more = 0, keep = false }: { readonly more?: number; readonly keep?: boolean } = {}): void {
   const worn = es.enc.player.block;
   const shed = worn + more;
-  const might = mightOf(es, s, shed, per);
+  const old = oldOf(es, s);
+  const might = mightOf(es, s, shed, per, old);
   const back = s.lost;
   if (!keep) loseBlock(es, PLAYER, worn - Math.min(worn, sum(es, "keeps")));
   s.shedLast = shed;
+  s.oldShed = old;
+  s.old = 0;
   s.shedNow += shed;
   s.shedFight += shed;
   s.shedMost = Math.max(s.shedMost, shed);
@@ -396,8 +411,8 @@ const DOES: { readonly [K in Does | "fallOn" | "fallOnAll"]: (es: EncSim, s: Fig
     if (whyStuck(es, s) === null) moult(es, s, n);
   },
   shedHalf(es, s, n) {
+    const might = halfWorth(es, s, n);
     const shed = loseBlock(es, PLAYER, Math.floor(es.enc.player.block / 2));
-    const might = worth(shed, n);
     s.shedNow += shed;
     s.shedFight += shed;
     if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
@@ -645,8 +660,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   health: (es) => es.run.hp,
   mightNow: (_es, s) => s.gained,
   mightAtThree: (es, s) => (whyStuck(es, s) === null ? mightOf(es, s, es.enc.player.block, 3) : 0),
-  halfAtFive: (es) => worth(Math.floor(es.enc.player.block / 2)),
-  halfAtThree: (es) => worth(Math.floor(es.enc.player.block / 2), 3),
+  halfAtFive: (es, s) => halfWorth(es, s, TUNING.per),
+  halfAtThree: (es, s) => halfWorth(es, s, 3),
   came: (_es, s) => s.now?.n ?? 0,
 };
 
@@ -719,11 +734,12 @@ export function twiceOver(es: EncSim, effect: Effect): Effect {
 /** Takes the Shell a card cost beside the energy paid for it. */
 function paid(es: EncSim, s: Fight, card: CardUid, cost: number): void {
   const face = faceOf(es.game, es.run, card)!;
-  const took = loseBlock(es, PLAYER, Math.min(...rules(es, "pays")) * lacks(es, card, face, cost));
+  const price = Math.min(...rules(es, "pays")) * lacks(es, card, face, cost), old = oldOf(es, s, price);
+  const took = loseBlock(es, PLAYER, price);
   if (took === 0 || !holdsRule(es, "paysShed")) return;
   s.shedNow += took;
   s.shedFight += took;
-  const might = worth(took);
+  const might = worth(took + old);
   if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...SELF, source: { src: "case" } });
 }
 /** The fight with a card's Shell already taken, for the words of a card that is paid for so. */
@@ -769,7 +785,8 @@ function nextOfSlab(es: EncSim, s: Fight): void {
 
 /** What the fight's page shows of it (client). */
 export type MoultView = {
-  readonly holds: number; readonly shell: number; readonly soft: boolean;
+  /** `old`: how much of her Shell is still on from last turn. */
+  readonly holds: number; readonly shell: number; readonly old: number; readonly soft: boolean;
   /** The turn's own moult: why it cannot be done now, or null; what it costs, in energy and in health; what it would give; who would smell it. */
   readonly moult: { readonly why: string | null; readonly cost: number; readonly health: number; readonly might: number; readonly left: number; readonly smells: readonly EnemyUid[]; readonly after: number };
   readonly limbs: number; readonly lost: number; readonly fewer: number;
@@ -792,7 +809,7 @@ export const viewOf = (enc: { readonly mech?: Readonly<Record<string, Json>> | u
 
 export const RULES = [
   { id: "moult.shell", text: `What is left of your Shell stays on from turn to turn. A shell holds ${TUNING.holds}; what goes over is lost.` },
-  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back.` },
+  { id: "moult.moult", text: `Once a turn, for ${TUNING.cost} energy, moult: shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed, your shell holds ${TUNING.grows} more, and lost limbs grow back. Shell still on from last turn counts double.` },
   { id: "moult.smell", text: "Foes smell a moult. One that was going to do anything but attack goes for you instead." },
   { id: "moult.limb", text: "Each limb you have lost is one card fewer drawn each turn. A moult grows them all back. You start with four and never lose the last." },
   { id: "moult.cast", text: "The cast is the last shell you shed. It does nothing by itself; some cards use it. Stood up in front of you, it takes the hits first." },
@@ -827,7 +844,7 @@ const mechanic: Mechanic<Fight & Json> = {
     firstHand(es);
     return {
       holds: TUNING.holds + sum(es, "holds"), cap: null,
-      shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
+      shedNow: 0, shedLast: 0, shedMost: 0, shedFight: 0, moultsNow: 0, moults: 0, own: 0, old: 0, oldShed: 0, knocked: 0, hurt: 0, lost: 0, spared: 0, lostFight: 0,
       cast: 0, stand: null, roped: 0, eyes: 0, eyesHalf: [], slip: 0, decoys: [], grips: [], held: [], elbows: [], smelt: [], busy: [], waiters: [], strikes: null,
       again: 0, twice: 0, anyAgain: 0, size: 0, milk: [], softAttacks: 0, swings: 1, lacked: 0, ending: false, staying: false, carry: 0,
       oil: false, wedge: 0, dropped: 0, stuffed: 0, hung: 0, grown: 0, better: 0, chin: false, holding: [], raps: {}, met: {}, metEver: {}, waits: [], tight: 0, tightPer: null,
@@ -1019,7 +1036,7 @@ const mechanic: Mechanic<Fight & Json> = {
   firesTurnEnd: true,
   hooks: {
     turnStart(es, s) {
-      Object.assign(s, { shedNow: 0, moultsNow: 0, gained: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
+      Object.assign(s, { old: es.enc.turn > 1 ? es.enc.player.block : 0, shedNow: 0, moultsNow: 0, gained: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
         better: 0, chin: false, holding: [], raps: {}, met: {}, front: null, doubled: [], waiters: s.waiters.map((w) => ({ ...w, now: false })), turned: [], due: s.due + s.owed, dueHurts: s.waiting === 2, owed: 0, waiting: 0 });
       readHealth(es, s);
       for (const times of s.halfway.splice(0)) climbs(es, "halfMoult", times * s.knocked);
@@ -1123,7 +1140,7 @@ const mechanic: Mechanic<Fight & Json> = {
   wonValue: () => 0,
   turnsLeft: (es) => Math.min(6, Math.max(1, es.enc.enemies.reduce((n, e) => n + e.hp + e.block, 0) / ([20, 38, 65][es.run.act - 1] ?? 65))),
   observe: (es, s): Json => ({
-    holds: holdsNow(s), shell: es.enc.player.block, soft: soft(es),
+    holds: holdsNow(s), shell: es.enc.player.block, old: oldOf(es, s), soft: soft(es),
     moult: { why: whyNotMoult(es, s), cost: moultCost(es), health: whyNotMoult(es, s) === null ? moultHealth(es, s) : 0, might: mightOf(es, s, es.enc.player.block), left: ownMoults(es, s), smells: smellers(es), after: Math.min(es.enc.player.block, sum(es, "keeps")) + eyesOf(s, es.enc.player.block) },
     limbs: limbsOf(s), lost: s.lost, fewer: missing(s), cast: s.cast, stand: s.stand, eyes: eyesOf(s, es.enc.player.block), slip: s.slip, grips: s.grips.map(({ foe, n, might }) => ({ foe, n: takes(es, foe, n, SELF.source, might === true) })),
     moults: s.moults, moultsNow: s.moultsNow, shedMost: s.shedMost, smelt: s.smelt, halved: s.wedge === 1,

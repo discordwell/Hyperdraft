@@ -91,6 +91,11 @@ describe("the lesson", () => {
     for (const w of all[2]!.ways) for (const s of w.seen) expect(enc(s).incoming.total > 0).toBe(enc(s).turn > 1);
   });
 
+  it("3: the 20 she kept on make 8 Might, and would have made 4 the turn before", () => {
+    for (const w of right(3)) expect(might(w.seen.at(-1)!)).toBe(8);
+    for (const w of wrong(3)) expect(might(w.seen.at(-1)!)).toBe(enc(w.seen.at(-1)!).turn === 1 ? 4 : 8);
+  });
+
   it("4: Topple does the 20 in the empty shell and 4 for her Might", () => {
     for (const w of right(4)) {
       const [start, after] = w.seen as [Seen, Seen];

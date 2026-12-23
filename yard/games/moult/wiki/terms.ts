@@ -20,6 +20,7 @@ const word = (id: string, name: string, short: string, page: readonly string[] =
 
 const WORDS: readonly GameTerm[] = [
   word("moult", "Moult", `Shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed.`, [
+    "Shell still on from last turn counts double.",
     `Once a turn you can moult for ${TUNING.cost} energy. Cards can make you moult as well, and those do not use up the turn's own.`,
     `Your shell holds ${TUNING.grows} more for the rest of the fight. Every limb you have lost grows back.`,
     "Foes smell it. One that was going to do anything but attack goes for you instead.",

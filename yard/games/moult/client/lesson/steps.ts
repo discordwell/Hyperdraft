@@ -64,9 +64,9 @@ export const STEPS: readonly Step[] = [
     name: "When",
     begins: () => about(fight("a1_trapjaw", ["plate", "cut"], 20), "spent"),
     now: (s) =>
-      s.turn === 1 ? (s.soft ? { ...END, open: ["cut"] } : { says: "It strikes next turn, not in this one. Moult now.", does: ["moult"], open: ["end", "cut"] })
-      : s.turn > 2 ? (s.hurt ? { ends: "wrong", says: "You stood there Soft, with the Plate in your hand." } : { ends: "right", says: "Moult in the turns nobody hits you." })
-      : !s.soft && s.has("plate") ? { ends: "wrong", says: "You held on, and now it strikes." }
+      s.turn === 1 ? (s.soft ? { ends: "wrong", says: "4 Might. Next turn the same Shell makes 8." } : { says: "Nothing hits you this turn. Keep your Shell on and press End turn.", does: ["end"], open: ["moult", "cut"] })
+      : s.turn > 2 ? (s.hurt ? { ends: "wrong", says: "You stood there Soft, with the Plate in your hand." } : { ends: "right", says: "What stands through their turn is worth double." })
+      : !s.soft && s.has("plate") ? { says: "Shell still on from last turn counts double. Moult now.", does: ["moult"], open: ["cut"] }
       : s.has("plate") ? { says: "Put the Plate on before it strikes.", does: ["plate"], open: ["end", "cut"] }
       : { ...END, open: ["cut"] },
   },

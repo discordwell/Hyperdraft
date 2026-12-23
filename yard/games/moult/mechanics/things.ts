@@ -169,7 +169,7 @@ const held = (game: Game, run: Pick<RunState, "relics">, of: ThingRule): number 
 const holds = (game: Game, r: RelicId, of: ThingRule): boolean => game.content.relics[r]?.passives.statics.some((s) => s.mod === "mech" && s.id === MOULT && s.of === of) === true;
 
 /** The Might that health lost since the last moult will be worth in the next one, on top of its Shell. */
-const apronMight = (es: EncSim, s: Fought, shed: number): number => mightOf(es, s, shed + s.things.lost) - mightOf(es, s, shed);
+const apronMight = (es: EncSim, s: Fought, shed: number, old?: number): number => mightOf(es, s, shed + s.things.lost, TUNING.per, old) - mightOf(es, s, shed, TUNING.per, old);
 
 /** The Might of the hard fights won with the cord on. */
 const trophyMight = (es: EncSim): number => (has(es, "broken") ? 0 : (((es.run.mech?.[MOULT] ?? {}) as Carried).trophies ?? 0) * sum(es, "trophy"));
@@ -248,7 +248,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     apron: (_es, s, n) => void (s.things.lost += n),
     apronPays(es, s, _n, ctx) {
       // The moult has counted itself by now, so a first moult that gives no Might gives none for this either.
-      const might = mightOf(es, { ...s, moults: s.moults - 1 }, s.shedLast + s.things.lost) - mightOf(es, { ...s, moults: s.moults - 1 }, s.shedLast);
+      const might = apronMight(es, { ...s, moults: s.moults - 1 }, s.shedLast, s.oldShed);
       s.things.lost = 0;
       if (might > 0) applyStatus(es, PLAYER, "grit", might, { ...ctx, source: SMELLED });
     },

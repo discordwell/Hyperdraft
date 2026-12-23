@@ -9,7 +9,7 @@ import type { BeastData } from "../mechanics/beasts.ts";
 import { drawsBack, stillToCome } from "../mechanics/beasts.ts";
 import { MOULT } from "../mechanics/kinds.ts";
 import type { Fight } from "../mechanics/moult.ts";
-import { TUNING, holdsRule, moultCost } from "../mechanics/moult.ts";
+import { TUNING, holdsRule, mightOf, moultCost } from "../mechanics/moult.ts";
 
 /** Each turn: damage with no Might, how often Might counts in it, Shell, and energy's worth of anything else. */
 export type Rates = { d: number; h: number; b: number; e: number };
@@ -321,7 +321,8 @@ export function lookAhead(es: EncSim): Ahead {
   };
   const now = from(st.grit, p.block, 0, thins);
   if (p.block < TUNING.per || shut) return now;
-  const out = from(st.grit + Math.floor(p.block / TUNING.per), 0, 0.33 * moultCost(es), 1);
+  // What stands on her then is still on from last turn, all of it.
+  const out = from(st.grit + mightOf(es, s as never, p.block, TUNING.per, p.block), 0, 0.33 * moultCost(es), 1);
   return out.loss < now.loss ? out : now;
 }
 

@@ -153,7 +153,7 @@ describe("a word means what it says and no more", () => {
       return { moult: might(done(at("cut"), "mech")), broken: might(done(done(at("letthem cut"), "letthem"), "endTurn")), half: might(done(at("half cut"), "half")) };
     });
     expect(plain!.broken).toBeGreaterThan(0);
-    expect(abed).toEqual({ ...plain!, moult: 3 * plain!.moult });
+    expect(abed).toEqual({ ...plain!, moult: 2 * plain!.moult });
   });
   it.each(["buckram", "takedoor", "climb"])("Can't Keep a Thing On sees the Shell of %s, plain and upgraded", (id) => {
     for (const card of [id, `${id}+`]) {
