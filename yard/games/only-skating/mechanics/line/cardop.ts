@@ -26,6 +26,7 @@ import { ANSWER_FIRST, crowdAsks, crowdCount, ofTheCall } from "./crowd.ts";
 import { cardLineOf, heavyPoints, isPlain, pointsAt } from "./data.ts";
 import { hushedNow, trickAgainstSign, trickTooMany } from "./habits.ts";
 import { partDid } from "./parts.ts";
+import { KIND_WORD } from "./say.ts";
 import { spotDrawn, spotJoined, spotMinds, spotNumbers, spotPlayed, spotStops } from "./spots.ts";
 import { playCounts, shareNext, shareNow, shareOf, worn, wornBar, wornOps } from "./stale.ts";
 import { lineTuning } from "./tuning.ts";
@@ -286,14 +287,15 @@ function idle(es: EncSim, s: LineState, card: CardUid, face: CardFace): string |
 /** The most foes the stage has room for: past it, nobody else walks in on a card's word. */
 const STAGE_HOLDS = 6;
 
-/** Why a card cannot be played now: a grind trick on a roped turn, a Bailiff called to a full stage, or a card that would do nothing at all. */
+/** Why a card cannot be played now: a trick of the kind roped off, a Bailiff called to a full stage, or a card that would do nothing at all. */
 export function lineCanPlay(es: EncSim, s: LineState, card: CardUid, face: CardFace): string | null {
   if (crowdAsks(es, s)) return ANSWER_FIRST;
   const called = bailiffsCalled(face);
   if (called > 0 && es.enc.enemies.length + called > STAGE_HOLDS) return `There is no room for ${numberWord(called)} more.`;
   const at = dataOf(es, card);
   if (at === null) return es.run.deck[card] === undefined || defOf(es.game, es.run, card).type === "habit" ? null : idle(es, s, card, face);
-  if (s.roped && symbolsHere(es, s, at.d, at.tier).grind > 0) return "Roped: no grinds this turn.";
+  const off = s.ropedOff ?? "grind";
+  if (s.roped && symbolsHere(es, s, at.d, at.tier)[off] > 0) return `Roped: no ${KIND_WORD[off].many} this turn.`;
   if (isPony(es.game) && s.tricksThisTurn > 0 && printsNow(es, s, card)) return ONE_A_TURN;
   if (skinned(es) && printsNow(es, s, card)) return NO_SKIN;
   return null;

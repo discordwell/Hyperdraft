@@ -30,7 +30,7 @@ import { landPrice, ridePrice, thingPrice } from "./observe.ts";
 import { armOut, bringReceiver, dropsKept, heldUp, isRising, keepsLanding, velvetOf, weigh } from "./park.ts";
 import { hatPays, partBlock, partDid } from "./parts.ts";
 import { closeInAnyway, grabber, payHeld, rideOn } from "./ride.ts";
-import { landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
+import { bringingIn, landCost, landCosts, spotBehind, spotLands, spotNow, spotOut, spotOutSays, spotTurnEnds, targetNow } from "./spots.ts";
 import type { ThingNow } from "./spots.ts";
 import { freshLine } from "./state.ts";
 import { lineTuning } from "./tuning.ts";
@@ -316,9 +316,10 @@ function landOn(es: EncSim, s: LineState, foe: EnemyUid, mid?: { readonly all: b
   if (before !== null && holds8x4(bar)) s.doubled = true;
   const whole = wholeFight(es);
   const rose = s.rising === true;
+  const lands = thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing);
   // What it costs her at the place is what the button said: asked before the blow, which may fell whoever it hangs on or bring in the next.
-  const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, thing === undefined ? landingOf(es, s, foe) : landingOf(es, s, null, thing));
-  const landing: Landing = thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe);
+  const asked = mid?.all === true && thing === undefined ? null : landCosts(es, s, lands);
+  const landing: Landing = bringingIn(es, s, lands, () => (thing !== undefined ? dealThing(es, s, thing) : mid?.all === true ? dealAll(es, s) : deal(es, s, foe)));
   // Each part of hers that counted in the landing is seen to; one that multiplies says the points it brought.
   for (const i of landing.items) if (i.by !== undefined) partDid(es, i.by, i.by === "gods_wheels" ? Math.round(landing.deals * (1 - 1 / i.n)) : i.n);
   // Whoever was landed on owes her nothing more (the Crossed Ledger).
@@ -463,6 +464,8 @@ export function lineTurnEnd(es: EncSim, s: LineState, end: TurnEnd): void {
   if (es.enc.outcome === null && holds(es, "cargo_shorts")) partDid(es, "cargo_shorts", es.enc.piles.hand.length);
   s.whistled = false;
   s.roped = false;
+  delete s.ropedOff;
+  delete s.hushed;
   s.heckled = false;
   s.lifted = [];
 }
