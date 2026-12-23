@@ -59,9 +59,9 @@ const wet = (x, z) => !!water?.cells.some(([a, b]) => Math.abs(x - a) < water.S 
 
 /** how: 'lies' was there before the fight, 'met' her hull has just come to it, 'rises' comes up where she has been, 'gives' breaks under her weight while she lies still */
 function plate(x, z, how, late = 0, big = 1) {
-  if (all.length >= MOST) return; const r = (n) => chance(x, z, n), of = r(1), size = big > 1 || of > 0.95 ? 2 : of > (still1 ? 0.30 : 0.72) ? 1 : 0, s = (size === 2 ? 6.5 + 6.5 * r(16) : size ? 2.7 + 2.6 * r(16) : 1.1 + 1.3 * r(16)) * (still1 && !size ? 2 : 1) * Math.sqrt(big)
+  if (all.length >= MOST) return; const r = (n) => chance(x, z, n), of = r(1), size = big > 1 || of > (still1 ? 0.95 : 0.925) ? 2 : of > (still1 ? 0.30 : 0.72) ? 1 : 0, s = (size === 2 ? 6.5 + 9 * r(16) ** 1.6 : size ? 2.7 + 2.6 * r(16) : 1.1 + 1.3 * r(16)) * (still1 && !size ? 2 : 1) * Math.sqrt(big)
   const p = { x, z, vx: 0, vz: 0, s, k: size ? Math.floor(r(2) * 2) : 2, tone: r(3), turn: r(4) * 6.28, spin: 0, lay: r(5), high: r(6), way: r(7) < 0.72 ? 1 : -1, load: 0, work: 0, nx: 1, nz: 0, how, t0: clock + late, under: r(8) < 0.42 ? 5 + 26 * r(9) : 1e9, dives: null, far: 0, warm: 0, lit: 0 }
-  if (how === 'lies') p.load = r(10) ** 1.5 * 0.8; all.push(p); return p
+  if (how === 'lies') p.load = size === 2 ? 0.45 + 0.5 * r(10) : r(10) ** 1.5 * 0.85; all.push(p); return p
 }
 /** every place on the ice near her, on a net that lies still */
 function* near(at, reach) { const c = Math.cos(at.a), n = Math.sin(at.a), w = (178 + reach) * Math.abs(c) + (66 + reach) * Math.abs(n), h = (178 + reach) * Math.abs(n) + (66 + reach) * Math.abs(c); for (let i = Math.floor((at.x - w) / G); i <= (at.x + w) / G; i++) for (let j = Math.floor((at.z - h) / G); j <= (at.z + h) / G; j++) { const x = (i + 0.15 + 0.7 * chance(i, j, 11)) * G, z = (j + 0.15 + 0.7 * chance(i, j, 12)) * G, dx = x - at.x, dz = z - at.z, u = dx * c + dz * n, v = -dx * n + dz * c; if (Math.abs(u) < 178 + reach && Math.abs(v) < 66 + reach) yield [key(i, j), x, z, u, v] } }
@@ -109,7 +109,7 @@ const lean = (p, u, v, c, n) => { if (!p) return; const [, a, b] = out(u, v); p.
 function settle(at, dt, dx, dz, by, feel) {
   const c = Math.cos(at.a), n = Math.sin(at.a), slow = Math.exp(-dt * 1.3), rest = Math.exp(-dt * 0.16)
   for (const p of all) {
-    if (clock < p.t0) continue; const X = p.x - at.x, Z = p.z - at.z, [d, a, b] = out(X * c + Z * n, -X * n + Z * c), nx = a * c - b * n, nz = a * n + b * c, on = p.load * p.lay ** 1.3, C = 3 + (p.s > 6 ? 0.95 : 0.35) * p.s + 21 * on
+    if (clock < p.t0) continue; const X = p.x - at.x, Z = p.z - at.z, [d, a, b] = out(X * c + Z * n, -X * n + Z * c), nx = a * c - b * n, nz = a * n + b * c, on = p.load * p.lay ** 1.3, C = 1.5 + (p.s > 6 ? 0.8 : 0.35) * p.s + 19 * on
     if (p.blown && clock > p.blown) { p.blown = 0; const f = 16 + 60 * p.tone ** 2; p.vx = nx * f; p.vz = nz * f; p.load *= 0.3; p.spin += (p.high - 0.5) * 0.5; p.how = 'blown' }
     if (p.how !== 'gives' && d < C && p.dives === null) {
       const by1 = C - d, hx = dx - Z * by, hz = dz + X * by; p.x += nx * by1 + 0.30 * hx; p.z += nz * by1 + 0.30 * hz; p.work += by1; const turn = Math.min(1, by1 * 0.10); p.nx += (nx - p.nx) * turn; p.nz += (nz - p.nz) * turn; p.load += (1 - p.load) * (1 - Math.exp(-by1 * 0.030)); if (dt > 0) { p.vx = clamp(nx * by1 / dt * 0.25, -14, 14); p.vz = clamp(nz * by1 / dt * 0.25, -14, 14) } p.spin += (p.high - 0.5) * by1 * 0.02
