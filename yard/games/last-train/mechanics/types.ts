@@ -473,7 +473,8 @@ export type RoadAsk = { readonly of: "siding" | "repent" | "sell" | "favour"; re
 
 /**
  * What the stops between the fights keep of the run (mechanics/road/). Every field absent is nothing yet.
- * - `act`, `stands`: what stands at each Unknown stop of this act's chart, by stop, dealt once as the act starts. `deals`: how
+ * - `act`, `stands`: what stands at each Unknown stop of this act's chart, by stop, dealt once as the act starts, and what
+ *   stood there where she has answered it. `deals`: how
  *   many times he has stood at one with an offer.
  * - `met`: each stop answered and how, once a run: "a1-points/trust", "a1-points/on" for one left as it was.
  * - `answered`: the stop last answered, "<act>:<stop>", which lists nothing more. `ask`: what it still waits to be told.

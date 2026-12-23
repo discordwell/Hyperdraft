@@ -11,7 +11,7 @@ import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { TRAIN } from "../mechanics/types.ts";
 import type { BerthSet, Fallen, Local, Lost, LtEvent, Made, Shape, Won } from "./shape.tsx";
 import { game } from "../content/index.ts";
-import { berthOfPayload, isTakes, troubleOf } from "./shape.tsx";
+import { berthOfPayload, cardKind, isTakes, troubleOf } from "./shape.tsx";
 import { crewSays } from "./start.tsx";
 
 const NONE: Local = { aim: null, rest: null, seamAt: 0 };
@@ -41,15 +41,30 @@ export function wonBy(before: Shape["obs"], after: Shape["obs"], shown: Log<LtEv
   const end = all.findIndex((e) => e.e === "encounterEnded" && (e as Extract<GameEvent, { e: "encounterEnded" }>).result === "victory");
   if (end < 0) return null;
   let gold = 0;
+  let tab = 0;
   let heal = 0;
+  const fittings: string[] = [];
   for (const e of all.slice(end + 1)) {
-    if (e.e === "gold") gold += (e as Extract<GameEvent, { e: "gold" }>).delta;
+    if (e.e === "gold") {
+      const { delta } = e as Extract<GameEvent, { e: "gold" }>;
+      if (delta > 0) gold += delta;
+      else tab -= delta;
+    }
+    else if (e.e === "relic") fittings.push((e as Extract<GameEvent, { e: "relic" }>).relic as unknown as string);
     else if (e.e === "hp") {
       const h = e as Extract<GameEvent, { e: "hp" }>;
       if (h.unit.unit === "player" && h.cause === "heal") heal += h.delta;
     }
   }
-  return { fight: before.inner.screen.case.name, gold, heal };
+  return { fight: before.inner.screen.case.name, gold, heal, ...(tab === 0 ? {} : { tab }), ...(fittings.length === 0 ? {} : { fittings }), ...(before.fight == null ? {} : { train: rode(before) }) };
+}
+
+/** What rides on each carriage of a fight, cards laid for the turn's end too. */
+function rode(o: Shape["obs"]): Won["train"] & {} {
+  return o.fight!.train.flatcars.map((f) => {
+    const uid = f.card?.uid ?? o.lays.find((l) => l.flatcar === f.flatcar)?.card;
+    return uid === undefined ? { kind: null, billed: false } : { kind: cardKind(o.inner, uid), billed: o.billed?.includes(uid) === true };
+  });
 }
 
 /**

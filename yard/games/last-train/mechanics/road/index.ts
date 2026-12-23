@@ -36,9 +36,11 @@ export const seesUnknown = (game: Game, run: RunState, _r: TrainRun | null, stop
 export function owes(game: Game, run: RunState, r: TrainRun | null): string[] {
   const { bills = [], tab = 0, late } = roadOf(r);
   return [
+    // Regression (a player's run, 2026-12-23): four carriages stood where five had, and nothing said so or that it comes back.
+    ...(r?.backCar === "taken" ? ["The Hangman took your back carriage. Beat him, and you have it back."] : []),
     ...bills.map((uid) => `The Devil has a bill of sale on a card of yours. ${billWords(game, run, [uid])}`),
-    ...(tab > 0 ? [`You owe the Company Store ${tab} ${money(game)}, and what you earn pays it first.`] : []),
-    ...(late === true ? ["You are late: the next plain fight you come to is a hard one."] : []),
+    ...(tab > 0 ? [`You owe the Company Store ${tab} ${money(game)}, and what you earn from now on pays it first.`] : []),
+    ...(late === true ? ["The next plain fight you come to is a hard one."] : []),
     ...allOwed(game, r),
   ];
 }
@@ -66,6 +68,8 @@ export const roadHub: HubActs<TrainRun> = {
     if (key === "deal") return { name: titleOf(`a${run.act}-deal`)!, says: "the Devil, with two offers" };
     // One of each name: a choice worded by what the run did is one choice.
     if (key !== null) return { name: titleOf(key)!, says: [...new Map(EVENTS[key].choices.map((c) => [c.key, c.name])).values()].join(", or ") };
+    // Regression (a player's run, 2026-12-23): the last Water had turned into a fight, and nothing said whose or why.
+    if (roadOf(r).laid?.[stop.id]?.why === "tab") return { name: "The Repossession men, for what you owe the Company Store. Beat them, and you owe it nothing", says: "the Repossession men" };
     // The Lookout has seen the Trestle Gang, and says which stop it is.
     return stop.case === fight(CAST_FIGHTS.trestle_gang) && (r?.riders ?? []).includes("lookout") ? { name: titleOf("a3-saws")!, says: "the Trestle Gang, by what the Lookout saw" } : null;
   },

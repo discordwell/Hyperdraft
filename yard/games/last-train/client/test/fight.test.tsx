@@ -24,6 +24,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
+import { foeDataOf } from "../../mechanics/train/data.ts";
 import { aimOf } from "../../mechanics/train/aim.ts";
 import { turnAhead } from "../../mechanics/train/forecast.ts";
 import { layPayload, liftPayload } from "../../mechanics/train/lays.ts";
@@ -109,10 +110,11 @@ function look(s: LtState): LtObs {
       highball: ahead(HIGHBALL),
       wide: null,
       pulls: { highball: { energy: highballCost(ctx), cinders: 0, why: legal.some((l) => l.key === HIGHBALL) ? null : "Not now." }, wide: { energy: 3, cinders: 0, why: "Not now." } },
-      unreached: {},
+      makes: { passes: 1, alight: 2, turns: 1 }, unreached: {},
       fewerCinders: 0,
       aim: aimOf(ctx),
       aimed: [],
+      foes: Object.fromEntries(enc.enemies.map((e) => [String(e.enemy), foeDataOf(game, e.enemy, o.run.difficulty)])),
     },
   };
 }

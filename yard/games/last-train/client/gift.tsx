@@ -18,7 +18,8 @@ import { BAR_H } from "./chart.tsx";
 import { FACE_LEAST, FACE_RATIO } from "./faces.ts";
 import { OfferedCard, Plain, UnderStrip, picturedOf, picturesOver } from "./pages.tsx";
 import { GAP } from "./phone/rect.tsx";
-import { phoneGiftLayout } from "./phone/pages.tsx";
+import { phoneGiftLayout, phoneSeamPanel } from "./phone/pages.tsx";
+import { PhoneScenePanel } from "./phone/scene.tsx";
 import { castName } from "./said.ts";
 import type { Model, Shape } from "./shape.tsx";
 import { ZONE, pageObs } from "./shape.tsx";
@@ -104,8 +105,14 @@ function Ways(props: { readonly gift: Gift; readonly px?: number }) {
 function GiftScene(props: Props & { readonly gift: Gift; readonly picture: ScenePicture }) {
   const { gift, picture, box } = props;
   const level = levelOf(props.model.shell.settings.motion);
+  // On a phone the cards leave his picture the size of a stamp, so he comes aboard first, in a picture as large as every other
+  // scene's, and holds them out on the next page with his last line. Regression (a player's look, 2026-12-23): the ox who
+  // rides with her all run was met in a thumbnail.
   if (box.form === "phone") {
-    const L = phoneGiftLayout(box.size, picture.lines, gift.cards.length);
+    const last = { ...picture, lines: picture.lines.slice(-1) };
+    const met = picture.lines.length < 2 || props.model.seamAt >= picturesOf(props.model).length;
+    if (!met) return <PhoneScenePanel rect={phoneSeamPanel(box.size)} pictures={[{ ...picture, lines: picture.lines.slice(0, -1) }, last]} n={0} level={level} onGo={() => props.send({ kind: "local", msg: { t: "seam" } })} />;
+    const L = phoneGiftLayout(box.size, last.lines, gift.cards.length);
     return (
       <div data-region="scene-over" style={{ position: "absolute", inset: 0 }}>
         <div data-region="scene" style={{ ...at(L.panel), borderRadius: 12, overflow: "hidden", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))" }}>
@@ -114,7 +121,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Scene
             {picture.front}
           </div>
           <div data-scene-lines="" style={{ ...at(L.words), overflowY: "auto", ["--fs-lg" as string]: `${L.px}px`, ["--fs-sm" as string]: `${L.namePx}px` }}>
-            <Captions lines={picture.lines} words="story" by={{ words: "screen" }} />
+            <Captions lines={last.lines} words="story" by={{ words: "screen" }} />
           </div>
           <div style={{ ...at(L.go), display: "flex", alignItems: "center" }}>
             <div style={{ flex: 1 }}>
