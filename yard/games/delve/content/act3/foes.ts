@@ -135,7 +135,7 @@ export const GREAT_BLOW = "The Great Blow";
 const STANDS_IN_THE_DARK = move("Stand in the Dark", "reach", unless("warmth", reach([10, 14])), guard(30));
 
 /** The Lamp-thief's sack: the lights in it as he comes in, what his Snatch strikes for each, how many blows at most, what one card must take from him to shake one loose, and what each light shaken loose adds to that. */
-export const THIEF = { opens: [3, 5], snatch: [8, 12], most: [4, 5], shakes: [30, 40], step: [0, 40] } as const;
+export const THIEF = { opens: [3, 5], snatch: [8, 12], most: [4, 3], shakes: [30, 40], step: [0, 40] } as const;
 
 /** The pick the King's Miner lays on the course: what it strikes for, more a tier, and the most it can be (mechanics/course/foes/household.ts). */
 export const MINERS_PICK = { from: [12, 18], tier: [4, 6], most: [30, 30] } as const satisfies Record<string, Num>;

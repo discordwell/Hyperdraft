@@ -4,8 +4,6 @@
 // from one card: 40, 80, 120", every other move of his is the Snatch, and the number he asks now stands on his sack.
 // 2026-12-23, as asked ("make what each already is weigh more"): on Hard he comes in with five lights and not three. The
 // strongest player shook one loose in each of the first two Works, and his first Snatch had one light to strike with or two.
-// And each of the five is a blow of the Snatch, so one shaken loose is one blow less (as asked: it "reads at a glance"); it was
-// three at most, and with five in the sack the first two shaken loose changed nothing.
 
 import type { Json } from "../../../../../packages/core/src/index.ts";
 import type { Built, FoeState, HeldLight } from "../../types.ts";
