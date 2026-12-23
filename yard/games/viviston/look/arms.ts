@@ -21,7 +21,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const rests = on === null && Math.abs(dy) < 1.2 * r.size, want = rests ? (dir > 0 ? 0.10 : Math.PI - 0.10) : on === null ? (dy > 0 ? Math.PI / 2 - dir * 0.35 : Math.atan2(dy, dx)) : holds ? Math.atan2(on.y - palm.y, on.x - palm.x) : Math.PI / 2 + dir * 0.6;
     const old = was.get(r.id), step = old === undefined || calm ? 1 : clamp((now - old.t) * 9), turn = old === undefined ? 0 : Math.atan2(Math.sin(want - old.aim), Math.cos(want - old.aim)), aim = old === undefined ? want : old.aim + turn * step;
     const flip = Math.cos(aim) < 0 ? 1 : -1, c = Math.cos(aim), z = Math.sin(aim), ax = (H.wrist[0] - H.palm[0]) * s, ay = (H.wrist[1] - H.palm[1]) * s * flip, wrist = { x: palm.x + c * ax - z * ay, y: palm.y + z * ax + c * ay };
-    const root = { x: r.root.x - (r.out?.x ?? 0) * 0.30 * r.size, y: r.root.y - (r.out?.y ?? -1) * 0.30 * r.size }, gap = away(root, wrist), thin = (s * H.half) / ARM.wrist, k = Math.max(thin, gap / (ARM.w * 1.5)), long = Math.max(ARM.w * thin * 0.92, gap * 1.10);
+    const deep = 34 / 42 * r.size, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep }, gap = away(root, wrist), thin = (s * H.half) / ARM.wrist, k = Math.max(thin, gap / (ARM.w * 1.5)), long = Math.max(ARM.w * thin * 0.92, gap * 1.10);
     // The elbow is up, over the line from her back to the wrist; reaching far it is nearly straight.
     const up = wrist.x >= root.x ? -1 : 1, side = old === undefined || calm ? up : old.side + clamp(up - old.side, -(now - old.t) * 7, (now - old.t) * 7), l1 = long * (ARM.elbow / ARM.w), l2 = long - l1, a = clamp((gap * gap + l1 * l1 - l2 * l2) / (2 * Math.max(1, gap)), -l1, l1), b = Math.sqrt(Math.max(0, l1 * l1 - a * a)) * side, ux = (wrist.x - root.x) / Math.max(1, gap), uy = (wrist.y - root.y) / Math.max(1, gap);
     was.set(r.id, { side, aim, t: now });
@@ -40,7 +40,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     for (let i = 0; i + 1 < all.length; i++) {
       const a = all[i]!, b = all[i + 1]!, x = b.x - a.x, y = b.y - a.y, l = Math.hypot(x, y); if (l < 0.01) continue; const c = x / l, z = y / l, o = all[Math.min(all.length - 1, i + 2)]!, bend = Math.abs(Math.atan2(c * (o.y - b.y) - z * (o.x - b.x), c * (o.x - b.x) + z * (o.y - b.y)));
       // It grows out of her: broad there, and going over into her skin.
-      const t = a.u / ARM.w, broad = p.arm * (1 + 0.45 * Math.max(0, 1 - t / 0.18) ** 2 - 0.16 * clamp((t - 0.74) / 0.26)), more = 0.7 + bend * p.arm * ARM.wrist * 1.1; g.globalAlpha = clamp(t / 0.10 + 0.08);
+      const t = a.u / ARM.w, broad = p.arm * (1 + 0.45 * Math.max(0, 1 - t / 0.18) ** 2 - 0.16 * clamp((t - 0.74) / 0.26)), more = 0.7 + bend * p.arm * ARM.wrist * 1.1; g.globalAlpha = clamp(t / 0.13);
       g.setTransform(d * c, d * z, -d * z * way, d * c * way, d * a.x, d * a.y); g.drawImage(arm, a.u, 0, Math.max(1, b.u - a.u), ARM.h, -more / 2, -ARM.mid * broad, l + more, ARM.h * broad);
     }
     const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = HANDS[p.hand]; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); g.drawImage(hands[p.hand], -H.palm[0], -H.palm[1]); g.filter = 'none';

@@ -22,7 +22,7 @@ export async function corvettesOn(over: HTMLCanvasElement, all: Hulls): Promise<
   const mine = (q: Hull): boolean => KINDS.has(q.kind) && q.ghost !== true;
   // No two beside one another are the same.
   const ship = (q: Hull): Ship => { let n = which.get(q.id); if (n === undefined) which.set(q.id, (n = which.size)); return SHIPS[n % SHIPS.length]!; };
-  const size = (q: Hull): number => (q.r * (FAR + (HELD - FAR) * (near.get(q.id) ?? 0))) / 1111, turned = (q: Hull): number => TURN + q.lean * 0.6;
+  const size = (q: Hull): number => (q.r * (FAR + (HELD - FAR) * (near.get(q.id) ?? 0))) / 1111, turned = (q: Hull): number => TURN - 0.06 * (near.get(q.id) ?? 0) + q.lean * 0.6;
   const put = (q: Hull, [x, y]: readonly [number, number]): Spot => { const s = ship(q), k = size(q), a = (x - s.mid[0]) * k, b = (y - s.mid[1]) * k, c = Math.cos(turned(q)), z = Math.sin(turned(q)); return { x: q.at.x + a * c - b * z, y: q.at.y + a * z + b * c }; };
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art.get(name)!, x, y);
 
