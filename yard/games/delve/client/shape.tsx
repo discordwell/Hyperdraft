@@ -24,7 +24,7 @@
 import type { CaseId, EnemyId, Action, CardView, Game, GameEvent, GameState, HubView, IntentView, Observation, Profile, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Drawn, FigureId, Legal, Rect, Send, ShellState, StageScene } from "../../../packages/shell/src/game.ts";
 import type { Counted, Fire, Lift, Struck } from "../mechanics/course/forecast.ts";
-import type { FoeName } from "../mechanics/course/names.ts";
+import type { FoeNow } from "../mechanics/course/names.ts";
 import type { CourseView } from "../mechanics/course/words.ts";
 import type { DigOn } from "../mechanics/course/digon.ts";
 import type { Dig } from "../mechanics/course/dug.ts";
@@ -165,11 +165,10 @@ export type DelveObs = {
   /** On the reward of a fight won: which fight it was, and the last foe it names (slabs.tsx); absent on every other page. */
   readonly won?: { readonly fight: CaseId; readonly last: EnemyId | null };
   /**
-   * In a fight: every foe that has come into it, the fallen too, with the one name it keeps there from the fight's first
-   * line to its last (mechanics/course/names.ts; ADDENDUM-16 item 2): the log's, its plate's and its figure's hover's.
-   * Absent off a fight.
+   * In a fight: every foe that has come into it, the fallen too, by its name on this page (mechanics/course/names.ts
+   * `namesNow`): the log's, its plate's and its figure's hover's. Absent off a fight.
    */
-  readonly foes?: readonly FoeName[];
+  readonly foes?: readonly FoeNow[];
 };
 
 /**

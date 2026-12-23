@@ -33,7 +33,7 @@ import { FOE_RULES, askOf, countsRow, foesCount, foesEnter, foesReady, hasOf, he
 import { blocksBack, drawLength, heldCards } from "./foes/holds.ts";
 import { trodden } from "./foes/steps.ts";
 import { passesOn, takesAdrift } from "./passon.ts";
-import { cardName, coursePort, emitAbout, foeName, strikeFromBehind } from "./port.ts";
+import { cardName, coursePort, emitAbout, foeNow, strikeFromBehind } from "./port.ts";
 import { grown, grownInto, payloadOf, rowName, rowOf, rowProblem, rowRead, standPairs, swapped } from "./row.ts";
 import { courseScales } from "./scales.ts";
 import { goesBeside, temperStep, temperTiers } from "./standing.ts";
@@ -384,7 +384,7 @@ function observe(es: EncSim, s: Json): Json {
   // A block a foe holds is shut and not frozen (2026-12-22, the King's Miner: the page drew frost under his pick).
   const holder = (i: number): string | null => {
     const by = shutBy(c, i);
-    return by === null ? null : foeName(es, by);
+    return by === null ? null : foeNow(es, by);
   };
   const blocks: BlockView[] = at.map((b, i) => ({
     at: i,

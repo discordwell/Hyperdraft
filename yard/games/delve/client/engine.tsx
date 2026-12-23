@@ -20,9 +20,9 @@ import { bossFoe, bossName, grewView, waitsView } from "../mechanics/noise/index
 import { digOnHere } from "../mechanics/course/digon.ts";
 import { digOf, dugHere } from "../mechanics/course/dug.ts";
 import { oreOf, plainPay, plainPayWords } from "../mechanics/course/forge.ts";
-import type { Came } from "../mechanics/course/names.ts";
+import type { Came, FoeName } from "../mechanics/course/names.ts";
 import { signIn, startsFire } from "../mechanics/course/forecast.ts";
-import { foeNames, namesIn } from "../mechanics/course/names.ts";
+import { foeNames, namesIn, namesInStep, namesNow, renamed } from "../mechanics/course/names.ts";
 import { oreWonBy, oreWonOf } from "../mechanics/course/ops/dig.ts";
 import { payloadOf, rowOf } from "../mechanics/course/row.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -444,16 +444,19 @@ const fellOf = (g: Game, s: DelveState, o: Observation): Pick<DelveObs, "fell"> 
 const digSeen = (g: Game, state: GameState): Pick<DelveObs, "dig" | "dug"> =>
   state.screen.screen === "over" ? { dig: digOf(g, state.run) } : state.screen.screen === "board" ? { dug: dugHere(g, state.run) } : {};
 
-/** In a fight, each foe that has come into it by the one name it keeps there (names.ts). */
-const foesOf = (g: Game, state: GameState): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesIn(g, state.screen.enc) } : {});
+/** The foes that stand on a page, from the left. */
+const standingOn = (o: Observation): readonly number[] => (o.screen.view === "encounter" ? o.screen.enemies.map((e) => e.uid as unknown as number) : []);
+
+/** In a fight, each foe that has come into it by its name on this page (names.ts). */
+const foesOf = (g: Game, state: GameState, o: Observation): Pick<DelveObs, "foes"> => (state.screen.screen === "encounter" ? { foes: namesNow(namesIn(g, state.screen.enc), standingOn(o)) } : {});
 
 /**
- * Each foe's one name in a step's lines (names.ts): its fight's newest page's. A step that ended the fight ends on a page
- * with none, so its names are the fight's page before it and each foe that came in during the step, which neither page
- * shows (a wave that comes in as the room clears, felled by the rest of the Work).
+ * Each foe that a step's lines may name, by the engine's one name for it (names.ts `foeNames`): its fight's newest page's.
+ * A step that ended the fight ends on a page with none, so its names are the fight's page before it and each foe that came
+ * in during the step, which neither page shows (a wave that comes in as the room clears, felled by the rest of the Work).
  */
-function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid: number) => string | null {
-  let foes = after.foes ?? before.foes ?? [];
+function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): readonly FoeName[] {
+  let foes: readonly FoeName[] = (after.foes ?? before.foes ?? []).map((f) => ({ ...f, name: f.line }));
   if (after.foes === undefined && before.foes !== undefined && before.inner.screen.view === "encounter") {
     const came: Came[] = [...before.foes];
     walk(blocksOf(log), (e) => {
@@ -462,7 +465,14 @@ function namedIn(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): (uid:
     });
     foes = foeNames(gameForRun(game, before.inner.run.tuning === null ? {} : { tuning: before.inner.run.tuning.name }), before.inner.screen.case.id, came);
   }
-  return (uid) => foes.find((f) => f.uid === uid)?.name ?? null;
+  return foes;
+}
+
+/** A step's lines in the game's words, each foe by its name on the page before it (names.ts `namesInStep`). */
+function linesOf(log: Log<DelveEvent>, before: DelveObs, after: DelveObs): string[] {
+  const foes = namedIn(log, before, after);
+  const names = namesInStep(before.foes ?? [], standingOn(before.inner), foes);
+  return narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: (uid) => foes.find((f) => f.uid === uid)?.name ?? null }).map((l) => renamed(l, names));
 }
 
 // ---- the engine ------------------------------------------------------------------------------------------------------
@@ -644,7 +654,7 @@ function observed(s: DelveState, reads: "all" | "forecast"): DelveObs {
   const g = gameOf(s);
   const inner = observe(g, s.inner);
   const turn = turnOf(g, s.inner, s.row, reads, inner);
-  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
+  const o: DelveObs = { inner, row: s.row, ore: oreOf(s.inner.run.mech?.[COURSE] ?? null), turn, legal: legalOf(inner, s.row, turn), next: nextFight(g, s.inner, inner), paid: paidOf(g, s.inner), ...(hubAtOf(s.inner)?.screen === "reward" ? { heals: { n: healAfterCase(g, s.inner.run), byAct: new Set(g.content.acts.map((a) => fightHeal(g.content, a.act)[s.inner.run.difficulty])).size > 1 } } : {}), ...fellOf(g, s, inner), ...digSeen(g, s.inner), ...eventOf(g, s), ...kitOf(g, s.inner), ...wonOf(g, s.inner), ...foesOf(g, s.inner, inner), ...atBossOf(g, s.inner), ...atNextOf(g, s.inner), ...headsOf(g, s.inner), ...faceOf(g, s.inner) };
   seen.set(o, { state: s, ifs: new Map() });
   return o;
 }
@@ -736,7 +746,7 @@ export const engine: Engine<Shape> = {
   name: nameOf,
   // The log a player reads says when a turn starts with a rule, not its number (the owner: "I don't want a timer").
   narrate: (log, before, after) => [
-    ...narrate(packBlocks(log), before.inner, after.inner, { turns: "rule", foeName: namedIn(log, before, after) }),
+    ...linesOf(log, before, after),
     ...rowEvents(log).flatMap((e) => rowLine(e, before) ?? []),
   ],
   own: (a) => a.t === "lay" || a.t === "lift" || a.t === "move" || (a.t === "inner" && OWN.has(a.action.t)),

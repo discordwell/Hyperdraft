@@ -159,14 +159,6 @@ export function crossed(elite: boolean) {
   return m.project();
 }
 
-// Three individual stones in the Guard sign. The shell also uses the sign
-// as Brace's picture at the forge and in the small intent above a foe.
-export function guardStone() {
-  const m = new Model();
-  m.add(I.guard,0,0,0,7,7,6);
-  return m.project();
-}
-
 export function farHit() {
   const m = new Model();
   m.add(I.rose,0,0,0,4,4,4);

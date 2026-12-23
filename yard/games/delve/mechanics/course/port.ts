@@ -9,7 +9,7 @@ import { SNAP, cardData, frontOf, isNight, snapsOf } from "./data.ts";
 import { cameLate } from "./foes/arrive.ts";
 import { foesInWork, getsIn, saysSnap } from "./foes/index.ts";
 import { atPoint } from "./keepsakes.ts";
-import { namesIn } from "./names.ts";
+import { namesIn, namesNow } from "./names.ts";
 import { poolPort } from "./ops/index.ts";
 import { behindHits } from "./ops/row.ts";
 import { courseTuning } from "./tuning.ts";
@@ -37,6 +37,11 @@ const countsEdges = (es: EncSim, card: number | undefined): boolean => {
 /** A foe by the one name it keeps through the fight, as the log, its plate and its hover name it (names.ts). */
 export function foeName(es: EncSim, foe: number): string {
   return namesIn(es.game, es.enc).find((f) => f.uid === foe)?.name ?? `foe ${foe}`;
+}
+
+/** The same foe as a page at rest names it (names.ts `namesNow`), for the words a page itself holds: why a block is shut. */
+export function foeNow(es: EncSim, foe: number): string {
+  return namesNow(namesIn(es.game, es.enc), es.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number)).find((f) => f.uid === foe)?.name ?? foeName(es, foe);
 }
 
 /**
