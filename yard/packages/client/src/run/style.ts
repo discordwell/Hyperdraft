@@ -122,7 +122,7 @@ export const RUN_CSS = `
 .lead-pays[data-ways="true"] { order: 1; }
 .lead-pays[data-ways="true"] .pay { flex-wrap: wrap; justify-content: space-between; gap: 0 6px; }
 .lead-pays[data-ways="true"] .pay-gets { justify-content: flex-end; margin-left: auto; }
-.pay-says, .pay-way, .pay-more { font-size: 13px; line-height: 1.2; }
+.pay-says, .pay-way, .pay-more { font-size: 14.5px; line-height: 1.2; }
 .pay-more { align-self: flex-start; text-decoration: underline dotted; text-underline-offset: 3px; }
 .pay-or { display: inline-block; width: 2px; height: 18px; background: var(--ink); transform: skewX(-18deg); margin: 0 3px; }
 .hint-disc { display: inline-flex; flex: none; }
@@ -176,7 +176,8 @@ export const RUN_CSS = `
 .receipt-optional { display: inline-flex; gap: 6px; align-items: center; padding: 2px 6px; border: var(--stroke-hair) dashed var(--ink); border-radius: 4px; }
 /* An elite's or a boss's portrait heads its receipt (BUILD-WORDS W6): whose take the cards are. */
 .receipt-head { display: block; flex: none; width: 112px; height: 112px; align-self: center; overflow: hidden; border: var(--stroke) solid var(--ink); background: var(--paper); }
-.stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); letter-spacing: 0.12em; padding: 2px 10px; border: var(--stroke) solid currentColor; transform: rotate(-4deg); align-self: flex-start; }
+/* The stamp the fight brings down (ui/ClosedStamp.tsx), smaller. */
+.stamp-big { display: inline-block; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; padding: 0.08em 0.3em; background: var(--hot); color: var(--on-hot); border: 0.05em solid var(--hot); outline: 0.035em solid var(--on-hot); outline-offset: -0.085em; transform: rotate(-4deg); align-self: flex-start; }
 .offer { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .relic-offer { display: flex; flex-direction: column; }
 
@@ -189,6 +190,7 @@ span.ware[data-cannot="true"] > :first-child { filter: grayscale(0.7) brightness
 span.ware[data-cannot="true"]:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
 .relic-face { display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 100%; flex: 1; padding: 14px; background: var(--paper); color: var(--on-paper); border-radius: var(--radius); text-align: left; }
 .relic-face .emblem { width: 72px; height: 72px; align-self: center; }
+.reward-grid .relic-offer .emblem { width: 150px; height: 150px; }
 .relic-face .nm { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; text-transform: uppercase; text-align: center; }
 .relic-face .tx { font-family: var(--font-body); font-size: 16px; line-height: 1.35; }
 .piece-offers { display: flex; align-items: stretch; justify-content: center; gap: 20px; max-width: 100%; }
@@ -231,7 +233,8 @@ button.ware-remove { color: var(--paper); }
 .picked-up-behind { position: absolute; inset: 0; z-index: var(--z-dialog); background: var(--ink); opacity: 0.6; }
 .picked-up { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 24px; gap: 18px; }
 .study-head { align-items: center; gap: 18px; padding: 12px 16px; border-bottom: var(--stroke-hair) solid var(--paper); flex-wrap: nowrap; }
-.study-head .count-pip { width: 20px; height: 20px; }
+.study-head .count-sym { display: inline-flex; color: var(--paper); --cut: var(--ground); }
+.study-head .count-sym[data-on="false"] { filter: brightness(0.35); }
 .study-grid[data-closed="true"] .study-slot { filter: brightness(0.6) saturate(0.6); }
 .study-head h1 { line-height: 1; }
 .study-slot { position: relative; display: flex; justify-content: center; }
@@ -239,9 +242,18 @@ button.ware-remove { color: var(--paper); }
 button.study-card { padding: 4px; margin: 0; background: transparent; border: var(--stroke-hair) solid transparent; min-width: 0; min-height: 0; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); }
 button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot); outline-offset: 0; }
 .plus-stamp { position: absolute; right: 4px; top: -8px; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--spot); color: var(--on-spot); border: var(--stroke) solid var(--ink); transform: rotate(-8deg); }
+/* The stamp coming down on the card in his hand (Stamped.tsx). */
+.stamping { position: absolute; transform-origin: 0 0; }
+.stamping .plus-stamp { right: 12px; top: -14px; width: 84px; height: 84px; animation: plus-falls calc(var(--fall) * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) calc(var(--falls) * var(--pace)) backwards; }
+@keyframes plus-falls { from { visibility: hidden; scale: 1.8; } 1% { visibility: visible; } }
 .plus-stamp .fact { color: var(--on-spot); --cut: var(--spot); }
 
 /* The summary (SPEC §7.8, screen R4): the run as a row of days, the deck, the relics. */
+/* The act's card: its painting comes up, and its number slides in from the side it stands at. */
+.act-card { animation: act-comes calc(240ms * var(--pace)) linear; }
+@keyframes act-comes { from { opacity: 0; } }
+.act-word { animation: act-word calc(160ms * var(--pace)) var(--ease-out) calc(80ms * var(--pace)) backwards; }
+@keyframes act-word { from { translate: -140% 0; } }
 .over-days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 /* A run past its first act: an act to a row, so its deck and its relics stand on the page under it. */
 @media (min-width: 1600px) {
@@ -278,6 +290,30 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
    by 1080 the three cards sat 208 px right of centre; the tidy look: at 1280 by 800, held at 240, 53 px). */
 .reward-grid { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(190px, 1fr) auto minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 16px 24px; padding: 16px; }
 .reward-receipt { min-height: 0; overflow-y: auto; max-width: 288px; }
+/* The page as it comes: the receipt from below, under the stamp; what is offered face down, and turned over down the row
+   (TurnUp.tsx). As he chooses: what he takes flies (Flights.tsx), and the rest drop off the page. */
+.reward-receipt { animation: from-below calc(240ms * var(--pace)) var(--ease-out) backwards; }
+[data-region="options"] > * { animation: from-below calc(200ms * var(--pace)) var(--ease-out) backwards; }
+@keyframes from-below { from { translate: 0 100vh; } }
+.turn-up { position: relative; display: flex; flex-direction: column; flex: 1; align-self: stretch; }
+.turn-face { display: flex; flex-direction: column; flex: 1; animation: turns-up calc(var(--turn-back) * var(--pace)) var(--ease-out) calc((var(--turn-at) + var(--turn-back)) * var(--pace)) backwards; }
+@keyframes turns-up { from { scale: 0 1; } }
+.turn-back { position: absolute; inset: 0; display: grid; place-items: center; background: var(--back); color: var(--on-back); border: var(--stroke) solid var(--paper); border-radius: var(--radius-card); animation: turns-away calc(var(--turn-back) * var(--pace)) var(--ease-in) calc(var(--turn-at) * var(--pace)) both; }
+.turn-back::before { content: ""; width: 20%; aspect-ratio: 10 / 14; background: currentColor; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+@keyframes turns-away { to { scale: 0 1; visibility: hidden; } }
+.flies { display: block; }
+.flights { position: absolute; inset: 0; z-index: calc(var(--z-flight) + 1); pointer-events: none; }
+[data-flown], [data-bought] .ware > :not(.price) { visibility: hidden; }
+.flying-coin { position: absolute; visibility: hidden; color: var(--spot); transform: translate(-50%, -50%) scale(1.4); filter: drop-shadow(0 3px 0 color-mix(in srgb, var(--ink) 60%, transparent)); }
+.sold .stamp-big { transform: rotate(-9deg); font-size: calc(var(--fs-xl) * 1.5); }
+.sold .stamp-big[data-falls="true"] { animation: sold-falls calc(110ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) backwards; }
+@keyframes sold-falls { from { scale: 1.8; } }
+[data-goes] > :not([data-taken]) { animation: drops-off calc(140ms * var(--pace)) var(--ease-in) calc(25ms * var(--nth, 0) * var(--pace)) forwards; }
+@keyframes drops-off { to { translate: 0 110vh; rotate: 5deg; } }
+[data-goes] button:disabled { background: transparent; border-style: solid; }
+/* Under the pointer the card lifts in its button, which stays where it is, so a press on its lower edge goes on being one. */
+.offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
+@media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .fence-grid { position: absolute; inset: 0; display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 16px; }
 .fence-shelves { gap: 18px; justify-content: center; }
@@ -421,6 +457,15 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .called-rule { font-size: 13.5px; line-height: 1.3; align-self: start; }
 [data-form="phone"] .won-sheet { position: absolute; inset: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 10px; }
 [data-form="phone"] .won-sheet > button { position: sticky; bottom: 0; align-self: flex-start; background: var(--ink); }
+/* Room 9 out of the dark: the bulb catches, goes, and holds. A press goes on through it. */
+.bulb-on { position: absolute; inset: 0; z-index: 2; pointer-events: none; animation: bulb-on calc(620ms * var(--pace)) step-end both; }
+@keyframes bulb-on { 0% { opacity: 1; } 48.5% { opacity: 0.25; } 57% { opacity: 0.94; } 68% { opacity: 0.2; } 74% { opacity: 0.7; } 82% { opacity: 0.12; } 100% { opacity: 0; } }
+/* The statement comes down the page line by line, as it is typed. */
+.typed-row { animation: typed-row calc(110ms * var(--pace)) linear calc(var(--at, 0ms) * var(--pace)) backwards; }
+@keyframes typed-row { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+/* The paper lands on the page. */
+.paper-drops { animation: paper-drops calc(320ms * var(--pace)) cubic-bezier(0.5, 0, 0.8, 0.6) backwards; }
+@keyframes paper-drops { from { translate: 0 -110vh; rotate: -16deg; } }
 /* Room 9's two ways on: the next run, large and lit, and the statement of the last. Room 9 shows no act's colour. */
 .room9-next { flex: none; display: flex; flex-direction: row-reverse; align-items: flex-start; gap: 16px; margin-top: 10px; }
 .room9-proved { display: block; margin-top: 4px; }
@@ -522,13 +567,12 @@ ${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `.front-side[data-comes] > .front-menu > :
 .run-screen [data-coming] { animation: yard-coming 700ms ease-in-out infinite alternate; }
 @keyframes yard-coming { to { opacity: 0.55; } }
 
-/* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned, a lead lifted as it is followed. */
+/* One-shot effects for a step's cues (SPEC §8): a lead pinned, the day's page turned. */
 @keyframes yard-pin { from { transform: translateY(-36px) rotate(-2deg); opacity: 0; } 60% { opacity: 1; } to { transform: none; opacity: 1; } }
 @keyframes yard-turn { from { transform: rotateX(80deg); } to { transform: none; } }
 @keyframes yard-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
 [data-anim="on"] .lead[data-arrived="true"] { animation: yard-pin var(--t-slow) var(--ease-snap) both; }
 [data-anim="on"] .cal-day[data-today="true"][data-turned="true"] { animation: yard-turn var(--t-beat) var(--ease-out) both; transform-origin: top; }
-[data-anim="on"] .lead[data-lifting="true"] { transform: translateY(-14px) scale(1.04); transition: transform var(--t-slow) var(--ease-out); z-index: 2; }
 [data-anim="on"] .rise { animation: yard-rise var(--t-slow) var(--ease-out) both; }
 
 /* A rare offered is a find (shared/ui/card/rarity.tsx Find; the owner, 2026-12-06, BRIEF 5.14): gold rays behind the
