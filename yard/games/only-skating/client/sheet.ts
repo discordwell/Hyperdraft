@@ -80,11 +80,12 @@ ${NEW_RUN} button[data-control="start"]:not([data-deal]) { ${PLATE}; width: 340p
 `;
 
 /**
- * Whatever is a sentence is set in lines of one length, so that none ends on two words by themselves (the owner's nits,
- * 2026-12-23), and no line of a page on a desk stands under 16 px (lead, 2026-12-23).
+ * Whatever is a sentence is set in the letters of a card's rule, also in a box of the poster's, and in lines of one length,
+ * so that none ends on two words by themselves (the owner's nits, 2026-12-23); and no line of a page on a desk stands under 16 px (lead, 2026-12-23).
  */
 const letters = `
 [data-form] { text-wrap-style: balance; }
+[data-words="rules"], [data-region="wants-out"] span:not(.display) { font-family: var(--font-body); letter-spacing: normal; }
 [data-form="desk"] .small { font-size: 16px; }
 [data-form="desk"] :is([data-words="rules"], [data-road-sign], [data-region="wants-out"] span:not(.display)) { --fs-sm: 16px; }
 `;
