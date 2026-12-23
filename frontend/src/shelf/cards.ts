@@ -32,7 +32,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['ygo/89631139.jpg', 'ygo/2460565.jpg'],
     news: { said: 'Polish: Dark Hole opens the floor and takes them', at: '2026-12-23T09:56:00Z' } },
   { id: 'kindling', name: 'Kindling', line: 'You’ve got six candles. Feed small creatures until they’re enormous: each one that falls puts candles out.',
-    news: { said: 'Polish: a charm you play burns over the table', at: '2026-12-23T09:44:00Z' } },
+    news: { said: 'Polish: a creature about to fall is torn first', at: '2026-12-23T10:30:00Z' } },
   { id: 'pokemon', name: 'Pokémon', line: 'You’re a trainer. Raise something small into something huge and knock theirs out.', old: true, yields: 'kindling',
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Polish: their cards show their pictures at once', at: '2026-12-23T09:45:00Z' } },

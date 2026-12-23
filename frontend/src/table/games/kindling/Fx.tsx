@@ -231,7 +231,7 @@ function show(beat: Beat, s: Stage) {
       const floor = at.y + at.h / 2;
       const w = Math.min(at.w * 0.7, 120 * unit);
       const down = 170 * quick;
-      s.add(<span className="kin-lands" style={{ left: px(at.x), top: px(floor), '--w': px(w), '--dx': px(from.x - at.x), '--dy': px(from.y - floor), '--k': Math.min(2.2, Math.max(0.5, from.w / w || 1)).toFixed(2), animationDuration: `${(down / 0.4).toFixed(0)}ms` } as CSSProperties}><Slip id={b.id} card={cardOf(b.id)} size="hand" /></span>, down / 0.4);
+      s.add(<span className="kin-lands" style={{ left: px(at.x), top: px(floor), '--w': px(w), '--dx': px(from.x - at.x), '--dy': px(from.y - floor), '--k': Math.min(who === 'you' ? 2.2 : 5, Math.max(0.5, from.w / w || 1)).toFixed(2), animationDuration: `${(down / 0.4).toFixed(0)}ms` } as CSSProperties}><Slip id={b.id} card={cardOf(b.id)} size="hand" /></span>, down / 0.4);
       s.add(<Dust x={at.x} y={floor} w={Math.max(at.w, 90 * unit)} delay={down} />, down + 620);
       run(bodyOf(el), STANDS_UP, { duration: 400 * quick, delay: down + 20, fill: 'backwards' });
       numbersCome(el, down + 230 * quick);

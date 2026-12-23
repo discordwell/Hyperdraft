@@ -1,6 +1,6 @@
 /** A creature on the table: cut paper on its feet, with its heart, what it hits for, its cups of light, and what is the matter with it. */
 import type { CSSProperties } from 'react';
-import { Place, Thing, usePlay } from '../../kit';
+import { Place, Thing, usePlay, useSeen, wayOf } from '../../kit';
 import { place, thing } from '../../kit/acting';
 import type { Who } from '../../types';
 import { measure, paper, shadow, turned } from './figures';
@@ -30,6 +30,7 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const play = usePlay<KinBoard>();
   const plan = usePlan();
   const c = play.card(id);
+  const heart = useSeen(ghost ? undefined : `${id}.health`);
   if (!c?.form) return null;
   const half = plan.half[who];
   const front = spot === 'front';
@@ -55,7 +56,8 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
   const health = known(c.health) ?? 0;
   const falls = play.preview?.fate(id)?.kind === 'dies' || (then !== undefined && (known(then.health) ?? 1) <= 0);
   const left = falls ? 0 : known(then?.health) ?? health;
-  const most = known(then?.full_health) ?? c.full_health ?? c.health ?? 1;
+  const beats = known(heart.now as Card['health']) ?? health; // the true one, until the blow has come
+  const change = falls ? null : heart.then ?? heart.went, will = change && known(change.to as Card['health']);
   const struck = play.aimed?.kind === 'attack' && left < health;
   const room = plan.cup.room[front ? 'front' : 'bench'];
   const rows = front ? (cups.length > 6 ? 2 : 1) : cups.length > 4 ? 2 : 1;
@@ -98,9 +100,10 @@ export function Kin({ id, who, spot, ghost = false, onPoint }: {
       <span className="kin-cups" data-rows={rows} style={{ ...off(front ? plan.cups[0] : 0, front ? plan.cups[1] : plan.under.cups), width: u(room), '--c': u(cup) } as CSSProperties}>
         {cups.map((l, i) => <Cup key={i} of={l.of} state={l.state} empty={l.state === 'asked'} />)}
       </span>
-      <span className="kin-at" data-then={left !== health ? '' : undefined} ref={ghost ? undefined : play.bind(`stat:${id}.health`)} data-good="up"
+      <span className="kin-at" data-then={falls || heart.then ? '' : undefined} data-came={heart.came ? '' : undefined} ref={ghost ? undefined : play.bind(`stat:${id}.health`)} data-good="up"
         style={{ ...off(front ? out * plan.heart[0] : best ? out * plan.under.apart : 0, front ? plan.heart[1] : plan.under.heart), '--s': u(num) } as CSSProperties}>
-        <Heart share={left / Math.max(1, most)}>{falls ? '×' : left}</Heart>
+        <Heart share={beats / Math.max(1, c.full_health ?? health)} then={falls ? 0 : will == null ? undefined : will / Math.max(1, known(then?.full_health) ?? c.full_health ?? will)}>{falls ? '×' : beats}</Heart>
+        {change && <em className="kin-will" data-way={wayOf(change)} data-went={heart.then ? undefined : ''}>{will ?? '?'}</em>}
       </span>
       {(front ? attacks : best ? [best] : []).map((a, i, { length }) => (
         <span key={i} className="kin-at" data-then={a.damage !== now[attacks.indexOf(a)]?.damage ? '' : undefined}
