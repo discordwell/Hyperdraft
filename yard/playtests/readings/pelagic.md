@@ -1,10 +1,10 @@
-# Pelagic: the build of 23 December 2026 with two new bosses and Act 2's hard hunts made lighter (fbd4bc0d8b, not hosted), read by 08:55 UTC
+# Pelagic: the build of 23 December 2026 with four new rules in Act 2's hunts (4712e29ba, not hosted), read by 09:44 UTC
 
-- **A strong human should win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 16 of 30 runs, so 36 to 70 in 100. On the build before (628b47384) it won 15 of the same 30.
-- **A player with a person's habits wins more than before:** 11 of 30, so 22 to 54 in 100, where it had won 5.
-- **The careful road is still a trap:** 3 of 30 won, 5 before. It passes by the hard hunts and comes to Act 3 without what they pay.
-- **Act 2's hard hunts are now right.** They take 11 to 18 of 80 health where they took 25 to 35. Two ordinary hunts there are still dear: Cold Squid, 13 to 28 health, and Round Holes, 15 to 25.
-- **The wall has moved to Act 3.** Its hard hunts take 20 to 37 health and ended 12 of 63 meetings; Four Ribbons is the dearest, at 26 to 42. Carmine, the last boss, takes 22 of the bold player and ended 10 of 39 meetings on all three roads.
-- **The two new bosses cost what the old ones do.** In Act 1 Gloves takes 7 to 10 health and Broadbill 6 to 18. In Act 2 Mother Holdfast takes 21 to 23, Auntie Glim 13 to 15 on two roads and 36 on the careful one.
-- **What to change first:** a fifth off Act 3's hard hunts, Four Ribbons first, and Cold Squid and Round Holes a step down.
+- **A strong human should still win about half the runs on Hard.** Our strongest test player, going boldly over the map, won 17 of 30 runs, so 39 to 73 in 100. On the build before (fbd4bc0d8b) it won 16 of the same 30.
+- **A player with a person's habits is now thrown out of Act 2:** 4 of 30 won, where 11 of the same runs were won before, and 19 of the 26 lost runs ended there. The careful road is a trap as before, 4 of 30.
+- **Two of the four new rules are good questions.** Cold Squid costs less than before for the bold player (9 of 80 health) and more for the others (19 and 28). A Little Lamp takes 8 to 17.
+- **The other two are only heavy.** Round Holes takes 23 to 28 health and Don't Wake It 17 to 23, on all three roads alike. The four rooms together ended 22 of 198 meetings, where they had ended 8 of 216.
+- **The bosses of Act 2:** Auntie Glim takes 23 to 30 health and ended 4 of 22 meetings; Mother Holdfast takes 19 to 22 and ended 7 of 37.
+- **Act 3's hard hunts came down, two of them too far:** The One That Hasn't Eaten takes 9 health from the bold player (29 before) and Eleven Arms 1 (22 before). Four Ribbons at 22 is right. Carmine, the last boss, takes 27 to 37 and ended 10 of 35 meetings.
+- **What to change first:** Round Holes and Don't Wake It a quarter to a third down, with their rules kept, and half of what the two light hunts of Act 3 lost given back.
 - How: 90 runs on Hard from the same 30 starts, by players that see only what a player sees. The hosted build is older and much softer.

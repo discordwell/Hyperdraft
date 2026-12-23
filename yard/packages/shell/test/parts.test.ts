@@ -78,6 +78,14 @@ describe("a card", () => {
     }
   });
 
+  it("draws no foot on a card its game has nothing to stand there for, whose words have its height", () => {
+    const some: Skin = { ...tinySkin, card: { band: (f) => (f.kind === "skill" ? null : "2/3") } };
+    const { store } = testStore({ game: { ...tiny, skin: { skins: [some], pick: () => some } } });
+    const at = (kind: string) => render(store, createElement(Card, { face: face({ kind }), w: 152, h: 212 }));
+    expect(at("attack")).toContain('class="card-band"');
+    expect(at("skill")).toBe(render(testStore().store, createElement(Card, { face: face({ kind: "skill" }), w: 152, h: 212 })));
+  });
+
   // Regression (ask delve T7-card-metal, 2026-12-11): an uncommon or rare face was stroked in its rarity's ink over the
   // game's frame, so a game whose frame is its card's metal could not draw it.
   it("strokes the frame in the game's ink where its skin keeps the frame, and marks the rarity by the corner alone", () => {

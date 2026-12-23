@@ -650,11 +650,12 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.footfall(0.24, 0.6, s.vary(470, 0.06));
     knock(s, 0.24, 150, 0.1, 0.28);
   }, 2),
-  // Back to the map: a breath of air going up, and the board of stone under it set down.
-  "page.out": fx(420, -9, (s) => {
-    s.burst({ at: 0, dur: 0.26, type: "bandpass", freq: 260, to: 720, q: 0.9, attack: 0.08, peak: 0.6 });
-    knock(s, 0.2, 230, 0.08, 0.6);
-    grit(s, 0.21, 0.12, 7, 700, 2200, [-20, -10]);
+  // Back to the map: a breath of air drawn down into the hill, and the place set home in its room as it gets there
+  // (client/turns.ts: 380 ms, small by 300).
+  "page.out": fx(520, -9, (s) => {
+    s.burst({ at: 0, dur: 0.34, type: "bandpass", freq: 760, to: 240, q: 0.9, attack: 0.12, peak: 0.6 });
+    knock(s, 0.3, 230, 0.08, 0.6);
+    grit(s, 0.31, 0.12, 7, 700, 2200, [-20, -10]);
   }, 2),
 
   // ---- The interface

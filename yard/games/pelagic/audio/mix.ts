@@ -12,8 +12,8 @@ import type { AudioMix } from "../../../packages/shell/src/game.ts";
 export const MIX = {
   busPeak: { effects: -6, ui: -14 },
   momentaryUnderPeak: 12,
-  truePeak: -11.2,
-  gain: { master: -0.5, music: -12.5, effects: 0, ui: 0 },
+  truePeak: -2,
+  gain: { master: 9.5, music: -8.5, effects: 0, ui: 0 },
   giveWay: 0,
   // One water gives way to another; it is never cut.
   crossfadeMs: 2600,

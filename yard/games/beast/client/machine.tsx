@@ -3,10 +3,11 @@
 // for. The chute beside them, DISPOSAL, is the Site's and bolted on: it takes a card out of his deck. The sign is its only word.
 
 import type { ReactNode } from "react";
-import { useRef } from "react";
 import type { Brush, Pen } from "./skin/brush.ts";
 import { DEEP_CELLS, randomSource } from "./skin/brush.ts";
 import { Painted } from "./skin/painted.tsx";
+import type { Does } from "./vending.tsx";
+import { Working } from "./vending.tsx";
 
 type Rect = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
@@ -24,10 +25,11 @@ type Front = {
   readonly hatches: readonly Rect[];
   /** Where the button that takes a card out goes: the chute's flap, under its sign. */
   readonly chute: Rect;
-  /** The dark plate under the coin slot. */
+  /** The dark plate under the coin slot, and the slot's own slit. */
   readonly slot: Rect;
+  readonly slit: Rect;
 };
-type Plan = Front & {
+export type Plan = Front & {
   /** The measure everything thin is drawn in: 1 on a desk's full height. */
   readonly u: number;
   readonly body: Rect;
@@ -62,6 +64,7 @@ function plan(w: number, h: number, n: number): Plan {
   const slotY = Math.round(y + window.h * 0.62);
   const ventsY = Math.round(slotY + 46 * u + window.h * 0.12);
   return {
+    slit: { x: right + side / 2 - 17 * u, y: slotY - 22 * u, w: 34 * u, h: 6 * u },
     u, body, foot, window, plate, hatches: Array.from({ length: n }, (_, i) => cell(i)),
     chute: { x: plate.x + rim, y: plate.y + signH + rim, w: plate.w - 2 * rim, h: plate.h - signH - 2 * rim },
     slot: { x: right, y: slotY, w: side, h: Math.round(small ? 24 : 46 * u) },
@@ -73,39 +76,33 @@ function plan(w: number, h: number, n: number): Plan {
 
 /** Where things go on a machine `w` by `h` that holds `n` trays. */
 export function machineInside(w: number, h: number, n = 5): Front {
-  const { window, hatches, chute, slot } = plan(w, h, n);
-  return { window, hatches, chute, slot };
+  const { window, hatches, chute, slot, slit } = plan(w, h, n);
+  return { window, hatches, chute, slot, slit };
 }
-
-const SWINGS = "@keyframes beast-machine-flap{0%,100%{transform:perspective(600px) rotateX(0)}30%{transform:perspective(600px) rotateX(-58deg)}62%{transform:perspective(600px) rotateX(9deg)}82%{transform:perspective(600px) rotateX(-7deg)}}";
-const SWING_MS = 520;
 
 /**
  * The machine: `children` over its hatches, `slot` on the plate under the coin slot, `chute` over the chute's flap. `n`:
- * how many trays; `lamps`: each hatch's light. As a tray is sold its lamp goes out and the flap at the foot swings,
- * unless `still` (his motion is off).
+ * how many trays; `lamps`: each hatch's light; `shut`: the chute has had its card, and its flap is down. `does`: what it
+ * is doing now, in its own coins and coils (vending.tsx).
  */
-export function Machine(props: { readonly w: number; readonly h: number; readonly n?: number; readonly lamps?: readonly Lamp[]; readonly children: ReactNode; readonly slot: ReactNode; readonly chute: ReactNode; readonly still?: boolean }) {
-  const { w, h } = props;
+export function Machine(props: { readonly w: number; readonly h: number; readonly n?: number; readonly lamps?: readonly Lamp[]; readonly children: ReactNode; readonly slot: ReactNode; readonly chute: ReactNode; readonly shut?: boolean; readonly does?: Does | null }) {
+  const { w, h, shut = false } = props;
   const n = props.n ?? props.lamps?.length ?? 5;
   const p = plan(w, h, n);
   const lamps = Array.from({ length: n }, (_, i): Lamp => props.lamps?.[i] ?? "lit");
-  const sold = lamps.filter((l) => l === "out").length;
-  const soldAsHeCame = useRef(sold);
-  const swings = sold > soldAsHeCame.current && props.still !== true;
   const at = (r: Rect) => ({ position: "absolute", left: r.x, top: r.y, width: r.w, height: r.h }) as const;
   return (
     <div data-machine="" style={{ position: "relative", width: w, height: h, flex: "none" }}>
-      <Painted w={w} h={h} of={`machine ${lamps.join(" ")}`} draw={(b, pen) => front(b, pen, p, lamps, w, h)} />
+      <Painted w={w} h={h} of={`machine ${lamps.join(" ")} ${shut}`} draw={(b, pen) => front(b, pen, p, lamps, shut, w, h)} />
       {p.mouth !== null && (
-        <div key={sold} aria-hidden="true" data-flap="" style={{ ...at(p.mouth), transformOrigin: "50% 0", ...(swings ? { animation: `beast-machine-flap ${SWING_MS}ms ease-out` } : {}) }}>
-          <style>{SWINGS}</style>
+        <div aria-hidden="true" data-flap="" style={{ ...at(p.mouth), transformOrigin: "50% 0" }}>
           <Flap w={p.mouth.w} h={p.mouth.h} u={p.u} />
         </div>
       )}
       <div data-window="" style={at(p.window)}>{props.children}</div>
       <div data-slot="" style={at(p.slot)}>{props.slot}</div>
       <div data-chute="" style={at(p.chute)}>{props.chute}</div>
+      {props.does != null && <Working p={p} does={props.does} />}
     </div>
   );
 }
@@ -120,7 +117,7 @@ function Flap(props: { readonly w: number; readonly h: number; readonly u: numbe
 const BLACK = ["#2a3240", "#141a24", "#0b0f17", "#06090f"] as const;
 const WARM = "#ffce86";
 
-function front(b: Brush, pen: Pen, p: Plan, lamps: readonly Lamp[], w: number, h: number): void {
+function front(b: Brush, pen: Pen, p: Plan, lamps: readonly Lamp[], shut: boolean, w: number, h: number): void {
   const { u, body } = p;
   // It stands on the floor, on four feet.
   if (p.mouth !== null) {
@@ -142,7 +139,7 @@ function front(b: Brush, pen: Pen, p: Plan, lamps: readonly Lamp[], w: number, h
   b.rect(body.x + body.w - 8 * u, 20 * u, 2 * u, body.h - 40 * u, light + "3c");
   worn(b, body, u);
   for (const [i, r] of p.hatches.entries()) hatch(b, r, u, lamps[i] ?? "lit");
-  chute(b, p);
+  chute(b, p, shut);
   keypad(b, p);
   if (p.vents !== null) vents(b, p.vents, u);
   if (p.mouth !== null) mouth(b, p.mouth, u);
@@ -182,12 +179,28 @@ function hatch(b: Brush, r: Rect, u: number, lamp: Lamp): void {
     b.shape(b.shade(r.y + r.h - d, r.y + r.h, ...shelf), [r.x, r.y + r.h], [r.x + d, r.y + r.h - d], [r.x + r.w - d, r.y + r.h - d], [r.x + r.w, r.y + r.h]);
     b.rect(r.x + r.w * 0.08, r.y, r.w * 0.84, 5 * u, tube);
     if (glow !== null) b.glow(r.x + r.w / 2, r.y, r.w * 0.62, r.h * 0.6, glow);
+    for (const x of COILS) coil(b, r, r.x + r.w * x, u, lamp);
   });
   if (lamp === "lit") b.glow(r.x + r.w / 2, r.y + r.h + 4 * u, r.w * 0.5, 14 * u, WARM + "44");
 }
 
+/** Where the coils stand that push a tray's things out, in shares of the hatch's width, and how wide a coil is, in the same. */
+export const COILS = [0.264, 0.736] as const;
+export const COIL_R = 0.17;
+
+/** A coil of wire going back into its hatch, seen from before it. */
+function coil(b: Brush, r: Rect, x: number, u: number, lamp: Lamp): void {
+  const inks = lamp === "out" ? ["#0b1017", "#1a222d", "#36424f"] : ["#2a1a12", "#6b5236", "#d9c49a"];
+  for (let k = 6; k >= 0; k--) {
+    const far = 0.9 ** k, wide = r.w * COIL_R * far, y = r.y + r.h - 9 * u - wide - (1 - far) * r.h * 0.28;
+    const ring = Array.from({ length: 33 }, (_, i) => [x + Math.cos((i / 32) * 2 * Math.PI) * wide, y + Math.sin((i / 32) * 2 * Math.PI) * wide] as const);
+    b.stroke("#05070b99", 6.5 * u * far, ...ring);
+    b.stroke(k > 3 ? inks[0]! : k > 0 ? inks[1]! : inks[2]!, 3.6 * u * far, ...ring);
+  }
+}
+
 /** The Site's own: a plate of steel bolted over the last hatch, warning paint round the flap, a red sign. */
-function chute(b: Brush, p: Plan): void {
+function chute(b: Brush, p: Plan, shut: boolean): void {
   const { u, plate: r, chute: c } = p;
   b.rect(r.x - 6 * u, r.y - 6 * u, r.w + 14 * u, r.h + 16 * u, "#01030899");
   b.round(r.x - 4 * u, r.y - 4 * u, r.w + 8 * u, r.h + 8 * u, 5 * u, "#040d16");
@@ -203,9 +216,14 @@ function chute(b: Brush, p: Plan): void {
   b.caution(c.x - tape, c.y + c.h, c.w + 2 * tape, tape);
   b.rect(c.x, c.y, c.w, c.h, b.shade(c.y, c.y + c.h, "#010307", "#07131d", "#0f2a3b"));
   b.glow(c.x + c.w / 2, c.y + c.h, c.w * 0.5, c.h * 0.5, signal + "30");
-  // The flap, fallen open towards him.
-  const lip = c.h * 0.24;
-  b.shape(b.shade(c.y + c.h - lip, c.y + c.h, "#2e5a6e", "#82adbd"), [c.x + 14 * u, c.y + c.h - lip], [c.x + c.w - 14 * u, c.y + c.h - lip], [c.x + c.w, c.y + c.h], [c.x, c.y + c.h]);
+  // The flap, held up open towards him, or down over the hole.
+  const lip = c.h * 0.2;
+  if (shut) chuteFlap(b, c, u);
+  else {
+    b.shape(b.shade(c.y, c.y + lip, "#24485a", "#82adbd"), [c.x, c.y], [c.x + c.w, c.y], [c.x + c.w + 7 * u, c.y + lip], [c.x - 7 * u, c.y + lip]);
+    b.rect(c.x - 7 * u, c.y + lip, c.w + 14 * u, 3 * u, "#c9e2ea");
+    b.rect(c.x, c.y + lip + 3 * u, c.w, 14 * u, b.shade(c.y + lip, c.y + lip + 17 * u, "#010307", "#01030700"));
+  }
   for (const px of [0.04, 0.96]) {
     const x = r.x + r.w * px, y = top + signH / 2;
     b.oval(x, y + 1.5 * u, 7 * u, 7 * u, "#04101b");
@@ -214,8 +232,18 @@ function chute(b: Brush, p: Plan): void {
   }
 }
 
+/** The chute's flap over all of its hole, hinged at its top. */
+export function chuteFlap(b: Brush, c: Rect, u: number): void {
+  b.rect(c.x, c.y, c.w, c.h, "#03101a");
+  b.rect(c.x + 2 * u, c.y + 2 * u, c.w - 4 * u, c.h - 4 * u, b.shade(c.y, c.y + c.h, "#3f6d81", "#2b5164", "#1f4051"));
+  b.rect(c.x + 2 * u, c.y + 2 * u, c.w - 4 * u, 2 * u, "#a9cbd7");
+  b.round(c.x + c.w * 0.3, c.y + c.h - 17 * u, c.w * 0.4, 8 * u, 4 * u, "#0a1c28");
+  b.rect(c.x + c.w * 0.31, c.y + c.h - 9 * u, c.w * 0.38, 1.6 * u, "#9cc0cd");
+  for (const x of [0.12, 0.88]) b.round(c.x + c.w * x - 13 * u, c.y - 2 * u, 26 * u, 9 * u, 4 * u, "#6f98a8");
+}
+
 function keypad(b: Brush, p: Plan): void {
-  const { u, pad, slot } = p;
+  const { u, pad, slot, slit } = p;
   // Its window and four rows of keys, as high as the pad: five and a quarter keys and their gaps.
   const step = Math.min(pad.h / 5.35, (pad.w * 0.84) / 3), key = step * 0.82, wide = step * 3 - (step - key);
   const x = pad.x + pad.w / 2, left = x - wide / 2, high = key * 1.1 + step * 4.1;
@@ -237,7 +265,7 @@ function keypad(b: Brush, p: Plan): void {
   b.round(slot.x - 2 * u, top, slot.w + 4 * u, slot.h + 46 * u, 7 * u, "#010308");
   b.round(slot.x, top + 2 * u, slot.w, slot.h + 42 * u, 6 * u, b.shade(top, slot.y + slot.h, "#e3cf9a", "#a8854a", "#5f4522"));
   b.round(x - 24 * u, top + 10 * u, 48 * u, 22 * u, 5 * u, "#3a2812");
-  b.round(x - 17 * u, top + 18 * u, 34 * u, 6 * u, 3 * u, "#050302");
+  b.round(slit.x, slit.y, slit.w, slit.h, 3 * u, "#050302");
   b.round(slot.x + 5 * u, slot.y, slot.w - 10 * u, slot.h - 2 * u, 4 * u, "#0d0a08");
 }
 
