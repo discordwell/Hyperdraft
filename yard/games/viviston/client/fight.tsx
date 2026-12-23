@@ -15,6 +15,8 @@ import { brings } from "../look/needs.ts";
 import { wanted } from "../look/wanted.ts";
 import { rules } from "./fight/rules.ts";
 import type { Fight } from "./fight/seam.ts";
+import { untouched } from "./fight/seam.ts";
+import type { Told } from "./ship.ts";
 import { under } from "./her-layer.tsx";
 import { fights } from "../look/stand.ts";
 import { Mark } from "./marks.tsx";
@@ -42,8 +44,7 @@ export type BoardProps = {
 /** She, her hands and the ships come out of the dark together, once all of them are there: over the empty page it lay black for a second (asked for so, 2026-12-23). What speaks of them comes with them, and the note last: "End the turn" and a note stood on the black page for seconds (asked for so, 2026-12-23). Never longer than this, ms. */
 const LONGEST = 8000;
 /** `of`: the run as it is; what its fight cannot be seen without has been asked for before (`look/needs.ts`). */
-function Dark({ of }: { readonly of: Props["model"]["obs"] }) {
-  const [up, lift] = useState(false);
+function Dark({ of, up, lift }: { readonly of: Props["model"]["obs"]; readonly up: boolean; readonly lift: (up: boolean) => void }) {
   useEffect(() => {
     let frame = 0, there = false;
     const t0 = performance.now();
@@ -59,6 +60,14 @@ function Dark({ of }: { readonly of: Props["model"]["obs"] }) {
   useLayoutEffect(() => { if (!wanted || up) return; document.body.dataset["dark"] = ""; return () => { delete document.body.dataset["dark"]; }; }, [up]);
   return !wanted ? null : <i className="hf-dark" data-up={up} aria-hidden="true" />;
 }
+/** So long after the dark begins to go she is seen well enough, ms. */
+const SEEN = 260;
+/** As a fight begins she comes out of the dark with the doors of her back open, and they fall shut; one that goes on has them shut (asked for so, 2026-12-23). The great one of the last act comes in a sound of its own. */
+function useDoors(fight: Fight | null, up: boolean): Pick<Told, "open" | "swings"> {
+  const [begins] = useState(() => fight !== null && untouched(fight)), [shut, falls] = useState(!begins);
+  useEffect(() => { if (!up || shut) return; const t = setTimeout(() => falls(true), SEEN); return () => clearTimeout(t); }, [up, shut]);
+  return { open: !shut, swings: begins && (fight?.foes.some((f) => f.kind === "usualChannels") === true ? "unheard" : true) };
+}
 /** `ms`: how long an act plays before the page goes on. */
 export const board: { ms(step: Fought, before: BoardProps["see"] | null): number } = { ms };
 
@@ -71,6 +80,7 @@ export function FightPage(props: Props) {
   // No hand has an order left but to let go or to be pulled elsewhere, which costs nothing: the button is what comes next (asked for so by the lead, 2026-12-23).
   const orders = [...model.legal].flatMap((k) => (k.startsWith(FIGHT) ? [k.slice(FIGHT.length).split(":")[0] ?? ""] : [])), spent = over === null && orders.includes("end") && orders.every((verb) => ["end", "drop", "put", "sit"].includes(verb));
   const end = useTip({ ...words, ...(dims ? { line: WORDS.dims.line((fight.city ?? 0) > 0) } : {}), key: "Space" });
+  const [up, clears] = useState(false), doors = useDoors(fight, up);
   const [lifted, lift] = useLifted(), down = useSetDown(fight, model.obs?.containers ?? 0, isPhone(box));
   // What the board shows at this moment, and what will be different when the turn ends: the bar goes by it while she fights.
   // What her blood comes to is said large on the board, and would push the whole bar about.
@@ -81,7 +91,7 @@ export function FightPage(props: Props) {
   const phone = isPhone(box);
   const { w, h } = box.size;
   return (
-    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
+    <Page {...props} model={{ ...model, purse: fighting(model.purse, live?.now ?? null) }} {...(live === null ? {} : { goes: live.goes })} at="fight" stand={fights(box)} without="touch" bare doors={doors} hidden={down.length === 0 ? lifted : [...lifted, ...down]} foot={<ActionButton actionKey={`${FIGHT}end`} className={spent ? "hf-go hf-next" : "hf-go"} control="end-turn" moveOn="end-turn" tip={end}>{dims ? <span className="hf-dims">{words.title}<small>{WORDS.dims.mark}</small></span> : words.title}<Mark name="go" size={18} /></ActionButton>}>
       <Board
         see={page.fight}
         obs={model.obs}
@@ -96,7 +106,7 @@ export function FightPage(props: Props) {
         lifted={lift}
         living={(now, { blood: _, ...goes }) => tell({ now, goes })}
       />
-      <Dark of={model.obs} />
+      <Dark of={model.obs} up={up} lift={clears} />
       {/* Her blood, and what it comes to: no card stands on it, not even that of Undo right under it. */}
       <i data-tip-clear="" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: h * (phone ? 0.14 : 0.09), width: w * (phone ? 0.175 : 0.23), height: h * (phone ? 0.31 : 0.175), pointerEvents: "none" }} />
     </Page>
