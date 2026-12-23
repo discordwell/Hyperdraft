@@ -42,7 +42,7 @@ export const NAMED_KEEPSAKES: Readonly<Record<string, NamedKeepsake>> = {
   "mussel-shell": keepsake("Mussel Shell", "common", "+8 maximum health, and heal 8.", "run: maxhp+8"),
   "small-net": waits("run", keepsake("Small Net", "common", "Your deck may be two cards smaller.", "run: least-2")),
   "fishing-float": keepsake("Fishing Float", "common", "As a fight opens, take one of the top four cards of your deck.", "fight: look(4)"),
-  "tide-table": keepsake("Tide Table", "common", "On your fourth turn of each fight, draw two more cards.", "starts if turn==4: draw(2)"),
+  "tide-table": keepsake("Tide Table", "common", "On your third turn of each fight, draw two more cards.", "starts if turn==3: draw(2)"),
   "ships-bell": keepsake("Ship's Bell", "common", "The first follower you cast each fight costs 1 less and is Quick.", "static first_less: 1"),
   spyglass: waits("run", keepsake("Spyglass", "uncommon", "Each offer shows a fourth card that goes with your deck.", "run: offer+1 leaning")),
   purse: waits("run", keepsake("Purse", "uncommon", "Every third time you pass a card, practise one of your cards.", "run: passes%3==0: practise(1)")),

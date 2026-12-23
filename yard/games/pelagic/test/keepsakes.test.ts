@@ -34,8 +34,8 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     w.take(four[0]!.action);
     expect(w.hand).toHaveLength(had + 1);
   } }]],
-  // On your fourth turn of each fight, draw two more cards.
-  "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
+  // On your third turn of each fight, draw two more cards. (These fights are set out on turn 2.)
+  "tide-table": [[{}, (w) => w.end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2) }], [{}, (w) => w.end().end(), { also: (w) => expect(w.hand).toHaveLength(2 + 2 + 2) }]],
   // The first follower you cast each fight costs 1 less and is Quick.
   "ships-bell": [[{ hand: ["rockfish", "moray"] }, (w) => w.cast("rockfish"), { paid: 1 }], [{ hand: ["rockfish", "rockfish"] }, (w) => w.cast("rockfish").cast("rockfish"), { paid: 1 + 2 }], [{ hand: ["rockfish"] }, (w) => w.cast("rockfish").end([["rockfish", "s"]]), { dealt: 2 }]],
   // Each fight starts with a source from your deck laid. (The two she may lay on turn 1 come on top of it.)
