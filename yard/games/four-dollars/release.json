@@ -1,14 +1,14 @@
 {
- "commit": "abfba33b38f7243c344e39516b0dcde4ff39b16c",
+ "commit": "38f299e0f347678dd675141dbbccab61c99ccb90",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T22:20:44Z",
+ "moved": "2026-12-23T22:27:46Z",
  "news": {
-  "said": "The last step sets cards off",
-  "at": "2026-12-23T22:20:44Z"
+  "said": "A room's rule folds into a sign",
+  "at": "2026-12-23T22:27:46Z"
  }
 }
