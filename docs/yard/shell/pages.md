@@ -141,8 +141,10 @@ shell moves it there (`src/ui/hand/moves.ts`). It reads marks that are there alr
 - A card with a move of its own (`transition: left`, an animation of its `transform`) is left to it.
 - A card played goes from where it is seen to whom it acts on (140 ms), then on to its pile (200 ms). It goes to those its blow is
   aimed at, or to whom its first effect names, or to whoever plays it. That effect lands as the card is there; a wind-up that
-  takes longer is not made longer. Nothing waits for the way to the pile, and the player's next action does not cut it short. A
-  card that lies in no pile fades into whom it acted on; one that comes back to the hand flies back.
+  takes longer is not made longer. A card aimed at one foe is held before them while the wind-up lasts and strikes with the blow
+  (`strikesAt` in `src/stage/fx/fx.ts`). It lies where it acted for 150 ms, past the blow's own stop, and then goes to its pile.
+  Nothing waits for that way, and the player's next action does not cut it short. A card that lies in no pile fades into whom it
+  acted on; one that comes back to the hand flies back.
 - Your own `card` beat out of the hand still counts. One to a pile says which pile. One to any other zone, a place in play, is
   your flight, and it sets out at the press. A game that draws such flights itself says `handMoves: { plays: 0 }`.
 - A card UNDO gives back to the hand goes home in 170 ms, from where it lay on the page, or out of the discard pile where it

@@ -567,7 +567,9 @@ export type CardPlayed = {
   readonly by: FigureId | null;
   /** When it is there, ms after the play's cue on the replay's clock; no effect of it lands sooner. */
   readonly there: number;
-  /** When it goes on: as its first effect lands, or as the hand has it back. */
+  /** When its first effect lands, and whether that is a blow; null for a play with none. */
+  readonly acts: { readonly at: number; readonly blow: boolean } | null;
+  /** When it goes on: a moment after its first effect has landed, or as the hand has it back. */
   readonly leaves: number;
   /** Where it ends, by the name a `card` beat gives it: a pile, or the hand; null for a card that lies in neither. */
   readonly to: string | null;
