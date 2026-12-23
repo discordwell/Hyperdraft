@@ -10,7 +10,7 @@ import type { Over } from "../overhead.ts";
 import { boxOf, overHeads } from "../overhead.ts";
 import { PICTURES } from "../stage/pictures.ts";
 import type { Placed } from "../table.tsx";
-import { encounterOf, enemyId, intentOf, landing, layoutOf } from "../table.tsx";
+import { encounterOf, enemyId, intentOf, landing, layoutOf, meansAt } from "../table.tsx";
 import { fights } from "./fights.ts";
 
 /** Where the face is in a foe's picture, from brow to chin: shares of its width from the left and of its height from the top. */
@@ -51,6 +51,14 @@ describe.each([["desk", 1366, 768], ["desk", 1440, 810], ["desk", 1728, 934], ["
         for (const b of boxes) if (b.r !== r) expect(meet(box, b.box), `on ${b.r.id}, ${says(r)}`).toBe(false);
         // The King's leg has none.
         for (const { e, f } of foes) if ((e.enemy as string) !== "kings_leg") expect(meet(box, faceOf(e.enemy as string, f)), `on the face of ${f.id} ${e.enemy}, ${says(r)}`).toBe(false);
+      }
+      // What the words of a card mean is told at the foot of the picture on a desk: it hid the first of three beasts whole (2026-12-23).
+      if (!phone) for (const mid of [0.05, 0.5, 0.95]) {
+        const means = meansAt(l, l.hand.x + l.hand.w * mid, boxes.map((b) => b.box));
+        expect(means.w, "room to read it in").toBeGreaterThan(230);
+        expect(means.x, "in the picture").toBeGreaterThan(pic.x + rim);
+        for (const { e, f } of foes) expect(means.x + means.w, `clear of ${f.id} ${e.enemy}`).toBeLessThan(f.feet.x - f.before);
+        for (const b of boxes) expect(means.x + means.w, `clear of the sign of ${b.r.id}`).toBeLessThan(b.box.x);
       }
     }
   });
