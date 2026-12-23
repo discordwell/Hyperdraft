@@ -16,7 +16,7 @@ import type { Hull, Hulls } from "./hulls-types.ts";
 import { makeHulls, piece } from "./hulls.ts";
 import { C, NAMES, NAMES_PHONE, drop, fold, font, named, pitch, quote, speech, under, whole, write } from "./ink.ts";
 import { city, ray } from "./city.ts";
-import { gifts, Givers } from "./given.ts";
+import { type Gift, gifts, Givers } from "./given.ts";
 import type { Playing } from "./play.ts";
 import { play } from "./play.ts";
 import { Seats } from "./seats.ts";
@@ -109,6 +109,7 @@ export type Fx =
   | { readonly k: "beam"; readonly a: Spot; readonly b: Spot; readonly n: number; readonly color: string; readonly from: number; readonly life: number }
   | { readonly k: "ray"; readonly a: Spot; readonly b: Spot; readonly r: number; readonly from: number; readonly life: number }
   | { readonly k: "bits"; readonly x: number; readonly y: number; readonly n: number; readonly color: string; readonly from: number; readonly life: number; readonly seed: number }
+  | { readonly k: "dust"; readonly x: number; readonly y: number; readonly from: number; readonly life: number; readonly seed: number }
   | { readonly k: "drops"; readonly x: number; readonly y: number; readonly n: number; readonly from: number; readonly life: number }
   | { readonly k: "ring"; readonly x: number; readonly y: number; readonly r: number; readonly color: string; readonly from: number; readonly life: number };
 
@@ -244,7 +245,7 @@ export class Stage {
       this.hears(s, was.see, over === null || to.over !== null ? to : { ...to, over });
       if (s.played.key === "end") this.voice({ t: "ends", n: s.played.events.filter((e) => ["wound", "block", "blank", "lob"].includes(e.t)).length });
       this.view = clone(this.playing.ms > 0 ? was.see : s.see);
-      if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); for (const g of gifts(s.played.events)) this.gives(g.who, g.thing); this.playing = null; }
+      if (this.playing.ms === 0) { for (const e of s.played.events) this.voice(e); for (const g of gifts(s.played.events)) this.gives(g); this.playing = null; }
     } else {
       // Taken back before its first picture, it never begins: nothing is waited for, and on a slow machine that was a dead fight of many seconds (player two, 2026-12-22).
       const undone = (s.played?.n ?? 0) < this.played;
@@ -711,6 +712,7 @@ export class Stage {
       }
       q.shake = Math.max(0, q.shake - dt * 3.4); q.seen = this.now;
     }
+    for (const g of this.givers.caught(this.now)) this.grows(g);
     for (const [id, q] of this.pos) if (q.seen !== this.now && this.now - q.seen > 1.2) this.pos.delete(id);
     if (pace.ratio() !== this.dots) this.sharp();
     this.draw(v);
@@ -744,7 +746,16 @@ export class Stage {
     return { x: found.x - p.x, y: found.y - p.y };
   }
   /** Somebody aboard puts this thing into a hand of hers. */
-  gives(who: string, thing: string): void { this.givers.add(who, this.o.rules.took(this.view as Fight, `q${who}`), thing, this.at()(thing), this.now, this.o.calm); }
+  gives(g: Gift): void { this.givers.add(g, this.o.rules.took(this.view as Fight, `q${g.who}`), this.at()(g.thing), this.now, this.o.calm); if (this.o.calm) this.grows({ ...g, by: false }); }
+  /** Whether the number of this has still to jump. */
+  owes(id: string): boolean { return this.givers.owed(id) !== 0; }
+  /** It is caught: chalk flies off the palm (asked for by the lead, 2026-12-23), and what the rules let it grow by is seen on it. */
+  private grows({ thing, more, by }: { readonly thing: string; readonly more: number; readonly by: boolean }): void {
+    if (thingOf(this.view as Fight, thing) === undefined) return;
+    const { x, y } = this.p(thing), { now, z } = this;
+    if (by) this.add({ k: "dust", x, y, from: now, life: 1.1, seed: now * 7 + x });
+    if (more !== 0) this.add({ k: "say", x, y: y - 52 * z, text: `+${more}`, color: C.good, from: now, life: 1 });
+  }
   /** Whether a hand can throw this at once because somebody has just given it to it. */
   private quick(v: Fight, id: string): boolean { return !this.busy && this.given.get(id) === v.turn && this.moves.some((m) => m.verb === "throw" && m.who === id); }
   /** Says once that a ship is held fast. No event of the rules says it: it is what the hands on it add up to. */
@@ -1235,7 +1246,7 @@ export class Stage {
     // Its edge shows through the hands that lie on it.
     if (quick && q.kind !== "crate") { t.strokeStyle = C.lamp; t.lineWidth = 2.4 * z; t.beginPath(); t.arc(p.x + j.x, p.y + j.y, 42 * z, 0, 7); t.stroke(); }
     if (held && q.kind === "crate") { t.strokeStyle = this.onto === q.id || quick ? C.lamp : C.bone; t.lineWidth = (this.onto === q.id ? 4 : 2.2) * z; t.strokeRect(p.x + j.x - 49 * z, p.y + j.y - 30 * z, 98 * z, 60 * z); }
-    write(t, q.n, p.x + j.x, p.y, 34 * z);
+    write(t, q.n - this.givers.owed(q.id), p.x + j.x, p.y, 34 * z);
     if (left !== q.n) write(t, left > 0 ? `→${left}` : "✕", p.x + 22 * z, p.y - 2 * z, 26 * z, left > q.n ? C.good : "#ffb3a5", "left", left > 0 ? "serif" : "sans");
     if (typeof q.land === "string") {
       // Where it comes down, and when.
@@ -1427,10 +1438,11 @@ export class Stage {
     const list = [...v.arms].sort((a, b) => Number(this.grab?.hand === a.id) - Number(this.grab?.hand === b.id));
     // Between two bodies of hers there is nothing they could grow out of.
     this.stood ||= this.o.her.under(this.rib(2).x) !== null;
-    const sits = (who: string): Spot | null => { const at = this.o.her.place(`person:${who}`); return at === null || at.r <= 0 ? null : { x: at.x, y: at.y }; };
+    // One more of hers: it leaves her as the others do, under the place of whoever it is.
+    const sits = (who: string): (Spot & Pick<Reach, "out" | "tone">) | null => { const at = this.o.her.place(`person:${who}`); if (at === null || at.r <= 0) return null; const side = this.o.her.under(at.x); return side === null ? { x: at.x, y: at.y } : { x: side.x, y: side.y, out: { x: side.nx, y: side.ny }, tone: side.tone }; };
     const away = this.stood && this.o.her.under(this.rib(2).x) === null, bow = this.rib(0), stern = this.rib(4); if (!away) this.aura.look(`${Math.round(this.w)} ${Math.round(this.h)} ${this.away}`, bow, stern, this.now);
     const mine = away ? null : this.aura.drawn(bow, stern, [...(this.hulls?.slugs?.() ?? []), ...v.things.flatMap((q): Touch[] => { if (q.kind !== "shell" || typeof q.land !== "number" || handsOn(v, q.id).length > 0) return []; const p = this.p(q.id), way = this.points(q); return [{ at: { x: p.x + Math.cos(way) * 26 * z, y: p.y + Math.sin(way) * 26 * z }, way, size: 25 * z, hand: false, in: 0.30, hard: 0.6 }]; })], this.now);
-    this.arms.draw(away ? [] : [...list.map(reach), ...this.givers.arms(this.now, sits, 26 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
+    this.arms.draw(away ? [] : [...list.map(reach), ...this.givers.arms(this.now, sits, 30 * z, 44 * z)], this.now, calm, [...(this.hulls?.shields?.() ?? []), ...(mine === null ? [] : [mine])]);
     // What it was told to do waits for the next turn: where it will go, and that it is not there yet. Where this turn's end is the fight's, there is none.
     for (const a of this.o.rules.over(v) === null ? v.arms : []) {
       const m = a.waits == null ? null : moveOf(a.waits), to = m === null ? null : this.spot(m), p = this.p(a.id);
@@ -1696,6 +1708,13 @@ export class Stage {
           const s = Math.sin(e.seed + i * 12.9898) * 43758.5453, u = s - Math.floor(s), d = Math.sin(e.seed * 3 + i * 78.233) * 12543.11, w = d - Math.floor(d), way = u * 6.283, x = Math.cos(way), y = Math.sin(way);
           const far = (14 + 150 * w * w) * z, now = far * (1 - (1 - q) ** 3), was = Math.max(0, now - far * 0.3 * (1 - q) ** 2), grain = (0.7 + 2.1 * ((u * 17.3) % 1) ** 3) * z;
           t.globalAlpha = faint * (1 - q) * (0.35 + 0.65 * ((w * 9.7) % 1)); t.lineWidth = grain; t.beginPath(); t.moveTo(e.x + x * was, e.y + y * was); t.lineTo(e.x + x * now, e.y + y * now + 0.01); t.stroke();
+        }
+      } else if (e.k === "dust") {
+        // It goes out quickly, thins, and drifts on the way it went: nothing falls out here.
+        for (let i = 0; i < 13; i++) {
+          const u = Math.abs(Math.sin(e.seed + i * 12.9898) * 43.7585) % 1, w = Math.abs(Math.sin(e.seed * 3 + i * 78.233) * 12.5431) % 1, way = u * 6.283, far = (12 + 44 * w) * (1 - (1 - q) ** 4) * z, r = (7 + 15 * ((u * 7.7) % 1) + 16 * q) * z, x = e.x + Math.cos(way) * far + 26 * q * z, y = e.y + Math.sin(way) * far * 0.8 - 14 * q * z, soft = t.createRadialGradient(x, y, 0, x, y, r);
+          soft.addColorStop(0, "rgba(240,238,230,.5)"); soft.addColorStop(0.5, "rgba(236,234,226,.2)"); soft.addColorStop(1, "rgba(236,234,226,0)");
+          t.globalAlpha = faint * (1 - q) ** 1.6 * (0.45 + 0.55 * w); t.fillStyle = soft; t.beginPath(); t.arc(x, y, r, 0, 7); t.fill();
         }
       } else if (e.k === "drops") for (let i = 0; i < e.n; i++) { const s = Math.min(1, Math.max(0, q * 1.35 - i * 0.05)); if (s > 0 && s < 1) { t.globalAlpha = faint * (1 - s); drop(t, e.x + Math.sin(i * 7.3 + e.from) * 24 * z, e.y + 130 * s * s * z, 6 * z); } }
       else { t.globalAlpha = faint * (1 - q); t.strokeStyle = e.color; t.lineWidth = 7 * z * (1 - q) + 1; t.beginPath(); t.arc(e.x, e.y, e.r * (1.5 - 0.5 * ease(q)), 0, 7); t.stroke(); }

@@ -373,17 +373,18 @@ describe("junho", () => {
   it("puts the wreck of the ship a throw breaks into an empty hand, which throws it at the next ship in the same turn, and so on, as his card says", () => {
     let s = board({ hand: ["palm", "palm", "palm"], foes: [{ hull: 6, pull: 99 }, { hull: 5, pull: 99 }, POST], crates: 1, on: { a0: "c0" }, turn: 2, people: ["junho"] });
     for (const [key, hand] of [["throw:c0:f1", "a1"], ["throw:k4:f2", "a2"]] as const) { s = press(s, key); expect(inHand(s, hand)?.kind).toBe("wreck"); }
-    expect(press(s, `throw:${held(s, "a2")}:f3`).foes.map((f) => f.hull)).toEqual([100 - 6]);
-    expect(tongue.personGives("junho")).toContain("can throw it at once");
+    // Each wreck was a 6, and is 5 larger.
+    expect(press(s, `throw:${held(s, "a2")}:f3`).foes.map((f) => f.hull)).toEqual([100 - 11]);
+    expect(tongue.personGives("junho")).toContain("grows by 5 and lands in an empty hand, which can throw it at once");
   });
   it("catches the same one once a turn, on a Lap twice, and next turn again", () => {
     const s = press(press(board(four), "drop:a0"), "drop:a2");
-    expect([held(s, "a3"), ask(s).adrift().map((x) => x.id)]).toEqual([null, ["c0"]]);
+    expect([held(s, "a3"), ask(s).adrift().map((x) => x.id), thing(s, "c0")?.n]).toEqual([null, ["c0"], 7 + 5]);
     const t = end(press(board(four), "drop:a0"));
     expect(ask(press(t, "drop:a2")).adrift()).toEqual([]);
     let l = lap({ hand: ["palm", "palm", "palm", "palm"], foes: [POST], crates: 1, on: { a1: "c0" } }, "junho");
     for (const hand of ["a1", "a2"]) l = press(l, `drop:${hand}`);
-    expect(held(l, "a3")).toBe("c0");
+    expect([held(l, "a3"), thing(l, "c0")?.n]).toEqual(["c0", 7 + 10]);
     expect(ask(press(l, "drop:a3")).adrift()).toHaveLength(1);
   });
   it("gives it to a hand that has let go already, when there is no other, but not to the one just opened to be rid of it", () => {
