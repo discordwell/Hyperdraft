@@ -12,7 +12,8 @@ import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { type Place, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
-import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, moverAt, play, settle, shadeAt } from "../client/moving.ts";
+import { type Painted, figureOf, whole } from "../client/art.tsx";
+import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
 import { HUE, INK } from "../client/skin.tsx";
 import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, isThing, kindOf, turnOver } from "./beam.ts";
 import { door, readKey } from "./door.ts";
@@ -70,6 +71,11 @@ function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; 
 /** One of the two, flat for now. A picture of him takes the place of the drawing in the box, and the box goes on moving as it does. */
 function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; readonly floor: number; readonly glide: string }) {
   const { l, e, h } = props;
+  const holds = holdsOf(e);
+  if (holds.length > 0) {
+    const at = holdAt(l, e, h, props.floor);
+    return <>{holds.map((p, i) => <div key={i} aria-hidden="true" data-hold={`${e}-${i}`} style={{ position: "absolute", left: 0, top: 0, width: p.w, height: p.h, pointerEvents: "none", zIndex: 1, transformOrigin: `${p.hand![0]}px 100%`, transform: at.box[i], opacity: at.way === i ? 1 : 0, transition: `transform ${props.glide}` }}><img className={IDLE.mover} src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>)}</>;
+  }
   const wide = WIDE[e], tall = TALL[e], x = 60;
   const now = moverAt(l, e, h, props.floor);
   const d = `M${x - wide / 2} 44h${wide}l6 ${tall - 104}l-4 60h-${wide * 0.36}l-6 -44l-6 44h-${wide * 0.36}l-6 -60Z`;
@@ -131,14 +137,29 @@ function Scale(props: { readonly l: Lay; readonly e: End; readonly weigh: Then["
   );
 }
 
-const Figure = ({ w }: { readonly w: Body }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}><Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /></div>;
+/** Which picture of him it is: what he does in this moment, or how he waits. `gone`: he walks off. */
+export function wayOf(w: Body, ev: Ev | null, gone = false): readonly string[] {
+  if (gone) return ["walks", "stands"];
+  if (ev?.t === "slide" && ev.uid === w.uid) return ["slides"];
+  if (ev !== null && "lost" in ev && ev.lost[w.uid] !== undefined && w.place < 0) return ["hit", "stands"];
+  if (w.plan?.do === "hang") return ["hangs", "stands"];
+  if (ev?.t === "act" && ev.uid === w.uid) return ev.does === "put" ? ["empty", "stands"] : ev.does === "tug" ? ["tugs", "stands"] : ev.does === "walk" || ev.does === "run" ? ["walks", "stands"] : w.place >= 0 ? ["sits", "stands"] : ["stands"];
+  return w.place >= 0 ? ["sits", "stands"] : ["stands"];
+}
+/** A cut-out stands with its feet in the middle of the box's foot, as large as it is. `flip`: it was painted going to the left. */
+const Cut = ({ p, flip = false }: { readonly p: Painted; readonly flip?: boolean }) => <img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: (BODY - p.w) / 2, bottom: -3, width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
+const picOf = (w: Body, ev: Ev | null, gone = false): Painted | null => figureOf(w.id, ...wayOf(w, ev, gone));
+/** How far his head is over the box he stands in. */
+const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h ?? BODY) - BODY);
+
+const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | null; readonly gone?: boolean }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} flip={ev?.t === "slide" && ev.uid === w.uid && ev.dir > 0} />))(picOf(w, ev, gone))}</div>;
 /** Somebody where he will be, pale. */
-const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.32, pointerEvents: "none", zIndex: 2 }}><Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /></div>;
+const Pale = ({ w, spot }: { readonly w: Body; readonly spot: Spot }) => <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.32, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.turn === 0 && w.place < 0 ? "stands" : "sits", "stands"))}</div>;
 /** One who is gone after this moment, and is still seen to go. */
-const Goer = ({ w }: { readonly w: Body }) => (
+const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
     <div data-shade={w.uid} style={SHADE} />
-    <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%" }}><Figure w={w} /></div>
+    <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%" }}><Figure w={w} ev={ev} gone={ev?.t === "go"} /></div>
   </div>
 );
 const SHADE = { position: "absolute", left: 0, top: 0, width: BODY, height: 12, borderRadius: "50%", background: INK.lacquer, opacity: 0.22, transformOrigin: "50% 50%" } as const;
@@ -147,7 +168,7 @@ const CHIP = { background: INK.ivory, color: INK.lacquer, borderRadius: 12, padd
 const SAYS = { position: "relative", display: "flex", flexDirection: "column", alignItems: "center", background: INK.ivory, color: INK.lacquer, borderRadius: 14, boxShadow: `0 2px 0 ${INK.shade}` } as const;
 const TAIL = { position: "absolute", left: "50%", bottom: -9, width: 0, height: 0, marginLeft: -3, borderLeft: "5px solid transparent", borderRight: "9px solid transparent", borderTop: `11px solid ${INK.ivory}` } as const;
 
-function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** He says it in words too. */ readonly aloud: boolean }) {
+function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: Spot | null; readonly left: number; readonly will: string; readonly glide: string; /** He says it in words too. */ readonly aloud: boolean; readonly ev: Ev | null }) {
   const { w, spot } = props;
   const k = kindOf(w);
   const tip = useTip({ title: k.name, line: `Wants it ${w.want}. Weighs ${w.weight}${k.grip < 9 ? ` and slides at a slope of ${k.grip}` : ""}. ${props.will}` }, { page: `e:${w.id}` });
@@ -156,10 +177,10 @@ function Person(props: { readonly w: Body; readonly spot: Spot; readonly then: S
     <div data-body={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2 }}>
       {props.then !== null && Math.abs(props.then.x - spot.x) + Math.abs(props.then.y - spot.y) > 6 && <Pale w={w} spot={props.then} />}
       <div aria-hidden="true" data-shade={w.uid} style={{ ...SHADE, transform: shadeAt(now), transition: glide }} />
-      <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} /></div>
+      <div data-box={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(now), transition: glide }}><Figure w={w} ev={props.ev} /></div>
       <div {...tip} data-chip={w.uid} style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transform: chipAt(now), transition: glide, pointerEvents: "auto", display: "flex", justifyContent: "center", alignItems: "flex-start" }}>
         {!isThing(w) && (
-          <span style={{ ...SAYS, marginTop: props.aloud ? -30 : -8 }}>
+          <span style={{ ...SAYS, marginTop: (props.aloud ? -30 : -8) - over(w, props.ev) }}>
             {props.aloud && <span style={{ fontSize: 16, lineHeight: 1, padding: "7px 12px 0", whiteSpace: "nowrap" }}>Put it down!</span>}
             <span className="display" data-number={w.uid} style={{ ...CHIP, position: "relative" }}>
               {props.left < w.want ? <>{w.want}<span style={{ color: "var(--hot)" }}> {"→"} {props.left === 0 ? "home" : props.left}</span></> : w.want}
@@ -177,6 +198,20 @@ const WILL: Readonly<Record<string, string>> = {
   on: "Gets on.", hang: "It sloped too steeply to get on when the turn began: hangs from it.", put: "Puts a crate on, and goes round to the other end.", walk: "Goes three places towards the higher end.", run: "Runs to the other end.",
   settle: "Settles down: 1 heavier.", jump: "Jumps: 2 more weight this turn.", tug: "Goes to the end that hung lower when the turn began, and pulls at it.", rise: "Its floor comes up 1 under her end.", open: "Lets somebody out.",
 };
+
+/** How far down the painted landing its floor begins, and how wide it is for its height. */
+const GROUND = { from: 0.77, wide: 16 / 9 } as const;
+/** The landing as it is painted, set so that its floor begins where theirs does; under it the floor goes on. */
+function Landing(props: { readonly l: Lay; readonly w: number }) {
+  const url = whole("bg.fight");
+  if (url === null) return null;
+  const { l, w } = props, h = w / GROUND.wide;
+  return (
+    <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: 2000, overflow: "hidden", pointerEvents: "none", background: INK.slab }}>
+      <img src={url} alt="" draggable={false} style={{ position: "absolute", left: 0, top: l.floor - GROUND.from * h, width: w, height: h, maxWidth: "none" }} />
+    </div>
+  );
+}
 
 export function Board(props: { readonly shown: Shown; /** `tried`, while the player can act. */ readonly then: Then | null; readonly rect: Rect; readonly glides: boolean; readonly prefix: string; readonly look: (key: string | null) => void; readonly press: (key: string) => void }) {
   const { fight: f, ev } = props.shown;
@@ -222,7 +257,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
   });
   return (
     <div ref={root} data-region="board" className={props.glides ? IDLE.on : undefined} style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-      <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />
+      <Landing l={l} w={props.rect.w + 2 * props.rect.x} />
+      {whole("bg.fight") === null && <div aria-hidden="true" style={at({ x: props.rect.x - 40, y: l.floor, w: props.rect.w + 80, h: FOOT + 500 }, { background: INK.slab, borderTop: `4px solid ${INK.shade}` })} />}
       {ENDS.map((e) => (f.floor[e] > 0 || (was !== null && was.floor[e] > 0)) && <div key={e} aria-hidden="true" data-floor={e} style={at({ x: e === 0 ? l.x[0] - 300 : l.x[1] - 60, y: l.floor - TOP * l.u, w: 360, h: TOP * l.u }, { clipPath: `inset(0 0 0 0)`, overflow: "hidden", pointerEvents: "none" })}><div style={{ height: "100%", background: INK.seam, borderTop: `6px solid ${INK.brass}`, transform: `translateY(${(TOP - f.floor[e]) * l.u}px)` }} /></div>)}
       {then !== null && now === f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} floor={f.floor[e]} glide={glide} />)}
@@ -230,8 +266,8 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {ENDS.map((e) => <Ladder key={e} l={l} e={e} f={now === f ? f : { ...f, h: now.h, arms: now.arms }} end={end} prefix={props.prefix} look={props.look} />)}
       {ENDS.map((e) => <Scale key={e} l={l} e={e} weigh={then?.weigh ?? (ev?.t === "weigh" ? ev : null)} f={now} down={then !== null && end.h[e] <= end.floor[e]} />)}
-      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={now === f ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={f.turn === 1} will={w.plan === null ? "" : (WILL[w.plan.do] ?? "")} glide={glide} />)}
-      {goers.map((w) => <Goer key={w.uid} w={w} />)}
+      {f.who.map((w) => <Person key={w.uid} w={w} spot={spotOf(l, now === f ? f : { ...f, h: now.h }, w)} then={now === f ? later(w) : (() => { const x = now.who.find((y) => y.uid === w.uid); return x === undefined ? null : spotOf(l, now, x); })()} left={then?.left[w.uid] ?? w.want} aloud={f.turn === 1} ev={ev} will={w.plan === null ? "" : (WILL[w.plan.do] ?? "")} glide={glide} />)}
+      {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && (now === f ? end : now).who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, now === f ? end : now, x)} />)}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
       {then !== null && ENDS.map((e) => <div key={e} aria-hidden="true" data-end={e} {...drag(e)} style={at({ x: l.x[e] - 30, y: yOf(l, now.h[e]) - THICK / 2 - 30, w: 60, h: 60 }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width="26" height="34" viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg></div>)}

@@ -1,13 +1,27 @@
-// Every place a picture will stand, by its key, and the flat shape that stands there until it does. A picture is put in
-// FINALS under its file's name, the key with each slash a dot: `"foe.rat": new URL("<file>", import.meta.url).href`.
+/// <reference path="../../../packages/shell/node_modules/vite/client.d.ts" />
+// Every place a picture will stand, by its key, and the flat shape that stands there until it does. A picture lies in ../art under its
+// key, each slash a dot (`foe.boy.webp`), put there by ../art/take_in.py, which writes down how large it stands on the board (sizes.json).
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { artErrors } from "../../../packages/shell/src/art/resolve.ts";
+import SIZES from "../art/sizes.json" with { type: "json" };
 import { CARDS } from "../fight/cards.ts";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./skin.tsx";
 
-const FINALS: Readonly<Record<string, string>> = {};
+const FINALS: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(import.meta.glob<string>("../art/*.webp", { eager: true, query: "?url", import: "default" })).map(([path, url]) => [path.slice(path.lastIndexOf("/") + 1, -5), url]));
+/** `hand`: where it holds on, from its left edge and over its feet. */
+type Size = { readonly w: number; readonly h: number; readonly hand?: readonly [number, number] };
+export type Painted = Size & { readonly url: string };
+/** A picture that is cut out, with its size on the board; null while it is not painted. */
+export function painted(name: string): Painted | null {
+  const [url, size] = [FINALS[name], (SIZES as Readonly<Record<string, Size>>)[name]];
+  return url === undefined || size === undefined ? null : { url, ...size };
+}
+/** Somebody as he stands now: `sits` on the lid, `slides`, `stands` on the landing, and what else he was painted doing. The first that is there. */
+export const figureOf = (id: string, ...ways: readonly string[]): Painted | null => ways.map((way) => painted(`foe.${id}.${way}`)).find((x) => x !== null) ?? painted(`foe.${id}`);
+/** A picture that fills a page, or null. */
+export const whole = (name: string): string | null => FINALS[name] ?? null;
 
 const fill = (d: string, ink: string): string => `<path d="${d}" fill="${ink}"/>`;
 const line = (d: string, ink: string, w = 5): string => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -57,7 +71,7 @@ function card(id: string): Drawn {
 const room: Drawn = (size) => svg(size.w, size.h, "0 0 160 90", `<rect width="160" height="90" fill="${INK.wall}"/>${fill("M0 44h160v34H0Z", INK.band)}${fill("M0 42h160v2H0Z", INK.linen)}${fill("M0 76h160v14H0Z", INK.slab)}${fill("M118 0h42v76h-42Z", INK.sky)}${fill("M118 58q20-10 42-3v21h-42Z", INK.far)}${fill("M12 22h20v54H12Z", INK.rust)}`, "xMidYMid slice");
 
 export const art: ArtTable = {
-  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? null,
+  picture: (key) => FINALS[key.replaceAll("/", ".")] ?? (key.startsWith("foe/") ? (figureOf(key.slice(4), "sits", "stands")?.url ?? null) : null),
   figure: () => null,
   standIn: (key) => (key in SHAPES ? shape(SHAPES[key]!) : key.startsWith("card/") ? card(key.slice(5)) : /^(?:bg|map|panel)\//.test(key) ? room : empty(key)),
 };

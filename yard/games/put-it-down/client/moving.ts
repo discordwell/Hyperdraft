@@ -5,6 +5,7 @@
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
 import { BODY, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
 import { PRESS, passes, when } from "../fight/times.ts";
+import { type Painted, painted } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
@@ -41,6 +42,19 @@ export function moverAt(l: Lay, e: End, h: number, floor: number, knee = 0, back
   };
 }
 
+/** The four ways each of the two was painted holding it, the lowest first; none where one is missing. */
+const HOLDS = ["low", "hip", "shoulder", "high"] as const;
+export const holdsOf = (e: End): readonly Painted[] => ((all) => (all.every((x): x is Painted => x?.hand !== undefined) ? all : []))(HOLDS.map((way) => painted(`mover.${e}.${way}`)));
+/** The painted one: which of the four, at this height, and how he is stretched so that his hands are at the piano's end. */
+export function holdAt(l: Lay, e: End, h: number, floor: number, knee = 0, back = 0): { readonly way: number; readonly box: readonly string[] } {
+  const s = e === 0 ? 1 : -1, ground = l.floor - floor * l.u, up = Math.max(18, ground - yOf(l, h) + 4);
+  const all = holdsOf(e);
+  const off = (x: Painted): number => Math.abs(Math.log(up / x.hand![1]));
+  const way = all.reduce((best, x, i) => (off(x) < off(all[best]!) ? i : best), 0);
+  // The hands lie under the very end of it.
+  const x = l.x[e] + s * 14;
+  return { way, box: all.map((p) => ((sy) => `translate(${x - p.hand![0]}px, ${ground - p.h}px) rotate(${-s * back * 0.6}deg) scale(${1 + (1 - sy) * 0.22}, ${sy})`)((up / p.hand![1]) * (1 - 0.12 * knee))) };
+}
 
 const FRAME = 1000 / 60;
 /** The first frame at or after a time: a number falls on the frame its blow lands on. */
@@ -126,6 +140,7 @@ export function play({ root, air, l, was, drawn, shown, pace, glides }: Playing)
   for (const e of ENDS) {
     film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
     film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
+    holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)))));
     if (was.floor[e] !== now.floor[e]) film(root.querySelector(`[data-floor="${e}"] > div`), ms, (t) => ({ transform: `translateY(${(TOP - moves.floor(t)[e]) * l.u}px)` }));
   }
   const carry = (b: Body, over: number, own: boolean, box: Element | null, shade: Element | null, pose: (t: number) => Pose): void => {
