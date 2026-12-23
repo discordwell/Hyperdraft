@@ -37,10 +37,10 @@ export const open = (s) => (sealed(s) ? { ...s, him: { ...s.him, helm: null } } 
 export function veiled(s) { const c = clone(open(s)); if (!c.him) return c; const h = c.him; h.deck = [...h.deck, ...h.hand.map((q) => q.id)].sort(); h.held = h.hand.length; h.hand = []; if (sealed(s)) h.orders++; c.seed = 1; return c }
 
 /** He takes his place. far: so many turns he looks ahead. at: [ahead of her, to her starboard, face against hers]; m, a: how the seed has turned and moved everything that is there (`stand`), him with it. */
-export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', stays = 0, far = 3, last = null, then = null, chase = null, orders = RULES.orders }) {
+export function seat(s, [m, a], { hull = 12, deck, parts = [], at = [17, 5, 2], temper = '', name = '', great = '', form = 1, stays = 0, far = 3, last = null, then = null, chase = null, orders = RULES.orders }) {
   const [t, o, f] = at, [x, y] = cell(s, t, o * m + a), face = (s.face + (m < 0 && f % 2 ? 4 - f : f)) % 4
   s.him = { x, y, face, lights: hull, lightsMax: hull, parts, speed: RULES.ahead, dash: 0, rung: 0, orders, crew: orders, still: 0, helm: null, fire: 0, bays: Array(6).fill(null), tube: null, guns: Array(6).fill(null), shut: Array(6).fill(null), shuts: Array(6).fill(null), ships: [], gone: [], dead: [], hand: [], deck: shuffle(s, deck.slice()), pile: [], again: 0, rerun: 0, tugged: 0, stuck: 0, seal: 0, aim: 0, aimed: 0, took: {}, worn: 0, grip: 0 }
-  s.mates = []; s.chair = 0; s.captain = { name, great, temper, stays, far, last, then, chase, deck: deck.slice() }; s.waits = 1
+  s.mates = []; s.chair = 0; s.captain = { name, great, form, temper, stays, far, last, then, chase, deck: deck.slice() }; s.waits = 1
   them(s, () => draw(s, RULES.hand))
 }
 
@@ -149,7 +149,7 @@ function pushed(s, way, bow, had) {
 /** Where the one in the other chair can lie after the turn after this one, as things stand: only what is possible for anybody who has seen what was spent in the open. at: where he lies after this turn { x, y, face, still }.
  *  mine: her own, by what she has ordered and still can. sweeps: every space it passes over on that way, for what lies there is crushed; reckoned in the middle of the board, for two turns on she may lie outside the window. */
 export function cone(s, at, mine = false) {
-  if (at.grip) { const then = { ...(mine ? s : s.him), ...at, dash: 0, mass: s.mass }, cells = footprint(then, 0); return [{ by: 0, cells, sweeps: cells }] } // held: it lies where it lies, unless it breaks the Grapple (also)
+  if (at.grip) { const [dx, dy] = at.drawn ?? [0, 0], then = { ...(mine ? s : s.him), ...at, x: at.x + dx, y: at.y + dy, dash: 0, mass: s.mass }, cells = footprint(then, 0); return [{ by: 0, cells, sweeps: cells }] } // held: it lies where it lies, or where a refitted Grapple draws it, unless it breaks the Grapple (also)
   const own = mine ? s : s.him, h = !!s.chair === mine ? { ...own, speed: hunts(s, own.speed, mine ? s.him.speed : s.speed, s.turn + 1) } : own, can = s.shown && !mine ? [h.helm?.in > 1 ? h.helm.by : 0] /* looked back on: his sealed swing is open (../board/back.js) */ : mine ? (s.helm ? [s.helm.in > 1 ? s.helm.by : 0] : s.stuck || s.orders <= 0 ? [0] : [-1, 0, 1]) : h.helm && !sealed(s) ? [0] : h.stuck || (sealed(s) ? h.orders + 1 : h.orders) <= 0 ? [0] : [-1, 0, 1].filter((by) => !quick({ ...h, mass: s.mass }, by)) /* near the mass that swing is seen, and comes at once */, then = { ...h, ...at, dash: 0, mass: s.mass }
   return can.map((by) => ({ by, cells: footprint(then, by), sweeps: passes(course({ ...then, x: MIDDLE[0], y: MIDDLE[1], mass: s.mass && [s.mass[0] - then.x + MIDDLE[0], s.mass[1] - then.y + MIDDLE[1]] }, by).swept).map(([x, y]) => [x - MIDDLE[0] + then.x, y - MIDDLE[1] + then.y]) }))
 }
