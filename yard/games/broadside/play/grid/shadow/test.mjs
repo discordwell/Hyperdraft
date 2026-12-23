@@ -161,6 +161,23 @@ test('a mine under a great ship brings what its card says, past the armor of the
   assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)
 })
 
+test('a bow loses one of its plates in every turn in which they stop something, his and hers, and the page says it before the turn ends', () => { // the owner, 2026-12-23: "successive damage to the front should strip armor."
+  for (const who of ['him', 'me']) {
+    const own = (s) => (who === 'me' ? s : s.him), bow = (s) => rules.see(s)[who].armor.bow
+    const shoot = (s, n) => { const [x, y] = cell(own(s), 5, 0); s.rubble = []; s.torps = n ? [{ id: s.next++, kind: 'torpedo', card: 'torpedo', mine: who === 'me' ? 0 : 1, x, y, face: (own(s).face + 2) % 4, n, run: 3, turns: 3, hull: 1 }] : []; return s }
+    const begin = (parts = []) => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); [s.him.x, s.him.y] = cell(s, 0, 16); s.him.face = s.face; for (const q of [s, s.him]) { q.lights = q.lightsMax = 40; q.bays = Array(6).fill(null); q.hand = []; q.deck = []; q.pile = []; q.parts = [] } own(s).parts = parts; s.captain = { ...s.captain, stays: 1 }; return s }
+    let s = begin()
+    for (const [left, hull] of [[4, 0], [3, 1], [2, 2], [1, 3], [0, 4], [0, 4]]) {
+      shoot(s, 4); const a = bow(s), was = own(s).lights; assert.deepEqual([a.armor, a.of, a.off, a.hull], [left, 4, left ? 1 : 0, hull], `${who}, ${left} left`)
+      s = rules.now(press(s, 'end')); assert.equal(was - own(s).lights, hull); shoot(s, 0)
+    }
+    s = rules.now(press(shoot(begin(), 0), 'end')); assert.equal(bow(s).armor, 4, 'nothing came, nothing is gone')
+    s = begin(['ram']); assert.deepEqual([bow(s).armor, bow(s).of], [2, 2]); s = press(shoot(s, 1), 'end'); assert.equal(bow(s).armor, 1)
+    const old = shoot(begin(), 4); delete old.worn; delete old.him.worn; assert.equal(bow(press(old, 'end')).armor, 3, 'a fight that was saved before goes on')
+    s = shoot(begin(), 3); own(s).seal = 1; assert.equal(bow(s).off, 0, 'what the shutters stop leaves the plates whole'); s = shoot(begin(), 4); own(s).seal = 1; assert.equal(bow(s).off, 1)
+  }
+})
+
 test('a swing that a ram stops is told as stopped, and one that comes is told as coming', () => { // the lead, 23 December: "She swings to port" stood there, and she never swung
   let said = 0
   for (const [ahead, off, by, face] of [[4, 3, 1, 0], [4, -3, -1, 0], [9, 0, -1, 2], [7, 1, 1, 2], [11, 0, -1, 2]]) {

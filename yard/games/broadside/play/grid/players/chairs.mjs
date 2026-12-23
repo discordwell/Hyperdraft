@@ -8,10 +8,10 @@ import { G } from './game.mjs'
 const { D } = C
 /** Where a great ship lies after this turn: the same thing, further on. It turns about its middle, and the mass of act 3 stops it. */
 const next = (a, mass = null) => { const [by, go] = C.barred(mass, a, a.helm?.in === 1 ? a.helm.by : 0, a.helm?.in === 1 ? 0 : C.pace(a)), [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, still: a.still ? a.still - 1 : 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
-/** The armor that something flying one way meets, by that way against her face: from behind, on a side, on the bow, on a side. */
-const { stern, port, bow, starboard } = C.RULES.armor, armor = [stern, port, bow, starboard]
+/** The armor that something flying one way meets on this great ship, by that way against its face: from behind, on a side, on the bow, on a side. A bow wears. */
+const FACED = ['stern', 'port', 'bow', 'starboard'], armor = (q, way) => C.platesOf(q, FACED[way])
 /** The parts of a great ship a small one can lie beside: its bays, its bow, its stern. */
-const WHERE = [0, 1, 2, 3, 4, 5, 'bow', 'stern'], SIDES = [{ side: 'stern', armor: stern, where: ['stern'] }, { side: 'port', armor: port, where: [0, 1, 2] }, { side: 'starboard', armor: starboard, where: [3, 4, 5] }, { side: 'bow', armor: bow, where: ['bow'] }]
+const WHERE = [0, 1, 2, 3, 4, 5, 'bow', 'stern'], SIDES = [{ side: 'stern', where: ['stern'] }, { side: 'port', where: [0, 1, 2] }, { side: 'starboard', where: [3, 4, 5] }, { side: 'bow', where: ['bow'] }]
 /** Can ship p get beside that part of the other: { there: it is there already }, or null. to: what ways() gave for it. */
 const besideHim = (s, where, to, p) => (partOf(s.him, p.x, p.y) === where ? { there: true } : nearest(p, (x, y) => partOf(s.him, x, y) === where, to) ? { there: false } : null)
 const rel = (a, x, y) => { const [dx, dy] = D[a.face], p = x - a.x, q = y - a.y; return [p * dx + q * dy, q * dx - p * dy] }
@@ -40,7 +40,7 @@ function flies(s, p) {
 }
 export const M = { ...G, flies, turned, swap, blind, mixed, next, armor, WHERE, besideHim, rel, lays, D,
   him: (s) => s.him, ships: (s, mine) => (mine ? s.ships : s.him.ships), torps: (s, mine) => s.torps.filter((p) => !!p.mine === !!mine && p.kind === 'torpedo'),
-  sides: () => SIDES,
+  sides: (s) => SIDES.map((q) => ({ ...q, armor: C.platesOf(s.him, q.side) })),
   /** The key with which p comes to side q of the other, `to` being what ways() gives for it: '' when it is there, null when it cannot: beside an empty bay before a full one, for there it is the hull that is hit. */
   reaches: (s, p, q, to) => { const l = q.where.map((w) => ({ w, at: besideHim(s, w, to, p) })).filter((e) => e.at); if (!l.length) return null; const e = l.find((e) => e.at.there) ?? l.find((e) => typeof e.w === 'number' && !s.him.bays[e.w]) ?? l[0]; return e.at.there ? '' : `him:${e.w}` },
   on: (a, x, y) => { const [t, o] = rel(a, x, y); return Math.abs(t) <= 3 && Math.abs(o) <= 1 },
