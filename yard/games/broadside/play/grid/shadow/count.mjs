@@ -5,7 +5,7 @@
 //   node grid/shadow/count.mjs pairs  [act=1] [plain=charge] [fight=...] [seeds=1] [more=4] [top=12]     every two cards or parts together, in the middle deck of an act: ../players/pairs.mjs
 //   node grid/shadow/count.mjs wide   [fight=...] [seeds=8] [by=1,2,4]     is the search wide enough? the same fights with every step of it so many times as wide
 //   node grid/shadow/count.mjs hows   '[{"care":12},{"care":24}]' [fight=...] [seeds=8]     the same fights, each {} another way to look: what turn() takes. Short: one line each, against the first
-// Also: from=1 (first seed), cores=4, add=tug,tug and less=gun (to the deck), how={"care":20} (what turn() takes), out=file (a line of JSON for each fight or run, written as it ends)
+// Also: from=1 (first seed), cores=4, time=55 (seconds after which it begins no new fight and tells what it has: whole rounds only, so that everybody has played the same), add=tug,tug and less=gun (to the deck), how={"care":20} (what turn() takes), out=file (a line of JSON for each fight or run, written as it ends)
 import { appendFileSync } from 'node:fs'
 import { isMainThread } from 'node:worker_threads'
 import { fileURLToPath } from 'node:url'
@@ -73,22 +73,26 @@ const ways = (l) => { const o = {}; for (const r of l) if (r.won) { const w = Ob
 const row = (l) => `costs ${f1(mean(l.map(cost))).padStart(4)}, lost ${String(pc(l.filter((r) => !r.won).length, l.length)).padStart(3)}, ${f1(mean(l.map((r) => r.turns)))} turns, first turn ${f1(mean(l.map((r) => r.first)))}${l.some((r) => r.stalled) ? `, ${l.filter((r) => r.stalled).length} never end` : ''}; won by ${ways(l)}; ${pc(again(l), 1)} of 100 turns like the one before`
 
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
+  const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, time: 55, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
   const all = [...R.ROAD.lineups, ...R.LINEUPS].map((l) => l.id), wants = list(o.fight), of = (act) => { const F = R.ROAD.fights; return R.ROAD.acts ? R.ROAD.acts[act - 1].fights : [...F.first, ...F.trades.flat(), ...R.ROAD.hard.map((h) => h.id), ...R.ROAD.last] }
   const fights = wants.length ? all.filter((id) => wants.some((w) => id === w || id.endsWith(`.${w}`))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))]
   let first = [...(R.DECKS[o.deck ?? 'first'] ?? Object.values(R.DECKS)[0])]; for (const id of list(o.less)) first.splice(first.indexOf(id), 1); first.push(...list(o.add))
   const seeds = Array.from({ length: +o.seeds }, (_, i) => +o.from + i), t0 = Date.now()
-  const go = async (jobs) => { const out = await pool(fileURLToPath(import.meta.url), jobs, +o.cores, (r, j) => { if (o.out) appendFileSync(o.out, `${JSON.stringify({ ...j, ...r })}\n`) }); console.log(`(${jobs.length} in ${Math.round((Date.now() - t0) / 1000)} s; a turn ${Math.round(mean(out.flatMap((r) => r.stops ?? [r]).map((r) => r.ms / r.turns)))} ms, the longest ${Math.round(Math.max(...out.flatMap((r) => r.stops ?? [r]).map((r) => r.longest)))})`); return out }
+  /** Plays them, `round` jobs at a time belonging together: what is not whole when the time is up is left out of jobs and answers alike. */
+  const go = async (jobs, round) => {
+    const out = await pool(fileURLToPath(import.meta.url), jobs, +o.cores, (r, j) => { if (o.out) appendFileSync(o.out, `${JSON.stringify({ ...j, ...r })}\n`) }, t0 + 1000 * o.time), all = jobs.length, i = [...jobs.keys()].find((k) => !out[k]) ?? all, whole = i - (i % round)
+    jobs.length = out.length = whole; const each = out.flatMap((r) => r.stops ?? [r]); console.log(`(${whole} of ${all} in ${Math.round((Date.now() - t0) / 1000)} s; a turn ${Math.round(mean(each.map((r) => r.ms / r.turns)))} ms, the longest ${Math.round(Math.max(0, ...each.map((r) => r.longest)))})`); return out
+  }
   if (what === 'fights' || what === 'wide') {
-    const whos = what === 'wide' ? list(o.by).map((w) => ({ who: o.who, how: { ...how, wide: +w }, name: `${w} wide` })) : list(o.who).map((who) => ({ who, how, name: who })), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => whos.map(({ who, how }, w) => ({ job: 'fight', who, how, lineup, deck: first, seed, w })))), out = await go(jobs)
+    const whos = what === 'wide' ? list(o.by).map((w) => ({ who: o.who, how: { ...how, wide: +w }, name: `${w} wide` })) : list(o.who).map((who) => ({ who, how, name: who })), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => whos.map(({ who, how }, w) => ({ job: 'fight', who, how, lineup, deck: first, seed, w })))), out = await go(jobs, whos.length * fights.length)
     const pick = (f) => out.filter((_, i) => f(jobs[i])); console.log(`${first.length} cards: ${first.join(' ')}`)
     for (const id of fights.length > 1 ? [...fights, null] : fights) for (const [w, { name }] of whos.entries()) console.log(`${(id ?? 'ALL').replace('road.', '').padEnd(12)} ${name.padEnd(8)} ${row(pick((j) => j.w === w && (!id || j.lineup === id)))}`)
     for (const [w, { name }] of whos.entries()) { const l = pick((j) => j.w === w), say = (k) => Object.entries(added(l, k)).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${f1(n / l.length)}`).join(', '); console.log(`${name}: laid a fight: ${say('laid')}\n  did something: ${say('did')}\n  ships lost: ${say('lost')}`) }
   } else if (what === 'hows') {
-    const jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => hows.map((h, w) => ({ job: 'fight', who: o.who, how: h, lineup, deck: first, seed, w })))), out = await go(jobs), of = (w) => out.filter((_, i) => jobs[i].w === w), base = of(0)
+    const jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => hows.map((h, w) => ({ job: 'fight', who: o.who, how: h, lineup, deck: first, seed, w })))), out = await go(jobs, hows.length), of = (w) => out.filter((_, i) => jobs[i].w === w), base = of(0)
     for (const [w, h] of hows.entries()) { const l = of(w), d = l.map((r, i) => cost(base[i]) - cost(r)), m = mean(d); console.log(`${JSON.stringify(h).padEnd(30)} ${w ? `saves ${f1(m).padStart(4)} (${f1(Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length))} either way)` : `${l.length} fights`.padEnd(28)}, ${row(l)}, ${Math.round(mean(l.map((r) => r.ms / r.turns)))} ms a turn`) }
   } else if (what === 'runs') {
-    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed })))), out = await go(jobs)
+    const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed })))), out = await go(jobs, list(o.who).length * plans.length)
     for (const who of list(o.who)) {
       const mine = out.filter((_, i) => jobs[i].who === who), stops = mine.flatMap((r) => r.stops), kinds = [...new Set(stops.map((q) => q.kind))]
       console.log(`${who}: ${pc(mine.filter((r) => r.end === 'won').length, mine.length)} of 100 won, ${mine.length} runs; by plan ${plans.map((p) => { const l = mine.filter((r) => r.plan === p); return `${p} ${pc(l.filter((r) => r.end === 'won').length, l.length)}` }).join(', ')}`)
@@ -97,7 +101,7 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
       for (const id of [...new Set(stops.map((q) => q.id))].sort()) { const l = stops.filter((q) => q.id === id); console.log(`    ${id.replace('road.', '').padEnd(12)} ${String(l.length).padStart(3)} times, ${row(l)}`) }
     }
   } else if (what === 'cards') {
-    const cards = list(o.cards).length ? list(o.cards) : Object.keys(R.ROAD.cards), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => [null, ...cards].map((c) => ({ job: 'fight', who: o.who, how, lineup, deck: c ? [...first, ...Array(+o.copies).fill(c)] : first, c, seed })))), out = await go(jobs), of = (c) => out.filter((_, i) => jobs[i].c === c), none = of(null)
+    const cards = list(o.cards).length ? list(o.cards) : Object.keys(R.ROAD.cards), jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => [null, ...cards].map((c) => ({ job: 'fight', who: o.who, how, lineup, deck: c ? [...first, ...Array(+o.copies).fill(c)] : first, c, seed })))), out = await go(jobs, cards.length + 1), of = (c) => out.filter((_, i) => jobs[i].c === c), none = of(null)
     console.log(`Without any: ${row(none)}`)
     for (const { c, d, e, l } of cards.map((c) => { const l = of(c), d = l.map((r, i) => cost(none[i]) - cost(r)), m = mean(d); return { c, l, d: m, e: Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length) } }).sort((a, b) => b.d - a.d)) console.log(`${c.padEnd(11)} saves ${f1(d).padStart(5)} of 12 (${f1(e)} either way), laid ${f1(mean(l.map((r) => r.laid[c] ?? 0)))} times, did something ${f1(mean(l.map((r) => r.did[c] ?? 0)))} times, never in ${pc(l.filter((r) => !r.laid[c]).length, l.length)} of 100 fights`)
   } else if (what === 'pairs') {

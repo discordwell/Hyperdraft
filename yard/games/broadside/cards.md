@@ -48,17 +48,17 @@ First deck, 12 cards: Fighters 2, Corvette 2, Pusher 1, Torpedo 3, Gun 3, Boardi
 
 ## Parts (they are no cards; each gives something and takes something)
 
-Two rules above this list (the owner, 23 December: "artifacts can have downsides they generally shouldn't be one-trick-combo-ponies"; "a few combos that are just good are fine"). **Each part is good by itself in most decks**, and what it does with one certain card is on top of that. **A pair that breaks the game stays as strong as it is, and its halves are met far apart:** by act, by how rare, behind a hard fight, by price. `from` in `play/grid/shadow/cards.mjs` says in which act a thing can first be met.
+The owner, 23 December: each part is good by itself in most decks, and what it does with one certain card is on top of that. A pair that breaks the game stays as strong as it is, and its two pieces are met far apart: `from` in `play/grid/shadow/cards.mjs` says in which act a thing can first be met.
 
 | Part | Gives | Takes | From act |
 |---|---|---|---|
 | Second Hangar | Seven ships out, and each has 1 more hull | Four cards in hand | 2 |
 | Long Tanks | Every ship goes one space further, fuel lasts two turns longer | A hit on a bay costs hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
-| Ram | Every foe right beside her when she has gone takes 2, one she only pushes aside takes 6 | A hit on her bow costs double | 1 |
+| Ram | Every foe right beside her when she has gone takes 2, one she only shoves aside takes 6 | A hit on her bow costs double | 1 |
 | Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 2 more | They run one space a turn less | 1 |
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
-| Repair Crew | A bay that was hit can be used the same turn | Foundries cost more | 1 |
+| Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |
 
 Cards from act 2 on: Again, Recall, Run Again, Destroyer, Long Gun, Swing Now. Everything else from act 1.
