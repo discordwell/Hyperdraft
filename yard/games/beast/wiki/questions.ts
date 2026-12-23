@@ -16,7 +16,7 @@
 // ask that the hosted ask refused or answered thinly, or that its page answered wrongly (the same day).
 
 import type { Question } from "../../../packages/wiki/src/registry.ts";
-import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardNerve, hardPays, hardTrophies, healsAFight, listedOr, manyHits, numberWord, readMakes, removal, restHeals, share, waiting } from "./pack.ts";
+import { acts, actsNamed, bagFree, bossesBefore, bossHeals, burstShare, cage, cardName, cardSays, cellOf, dare, doorPrice, exampleNerve, hardAnAct, hardCard, hardMore, hardNerve, hardPays, hardTrophies, healsAFight, listedOr, manyHits, numberWord, readMakes, removal, restHeals, share, waiting } from "./pack.ts";
 
 /** The Fright the example of a thing's line has: any number short of its nerve. */
 const SOME_FRIGHT = 10;
@@ -236,7 +236,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "call-sign",
       q: "What does the door with an arrow over a thing mean?",
-      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones.",
+      a: "The door with an arrow means the thing calls one more thing into the fight on its next move. Some rooms also send more in, once you shut in the first ones, and on Hard some do as turn two starts. A dark figure at the door is who comes next, and the number by its hourglass is what it hits for first.",
       also: ["Why did another one come in?", "What is the arrow and door sign?"],
     },
   ],
@@ -357,7 +357,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     {
       id: "hard-differs",
       q: "What is different on Hard?",
-      a: `On Hard, each boss and each Hard fight's big thing has ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it.`,
+      a: `On Hard, each boss and each Hard fight's big thing has ${hardNerve} more nerve. Your deck starts with ${hardCard}, a card that can't be played. After an act's boss you heal ${bossHeals("hard")} your missing health, not all of it. ${hardMore.join(" ")}`,
       also: ["How much harder is Hard?", "What does Hard change?"],
     },
   ],

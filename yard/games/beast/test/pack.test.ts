@@ -22,6 +22,7 @@ import { CARDS as POOL_CARDS } from "../content/pool/skeleton.ts";
 import { KIND_KEYS, STARTER, cardDefOf, kindId } from "../mechanics/cage/cards.ts";
 import { cagePort } from "../mechanics/cage/port.ts";
 import type { KindKey } from "../mechanics/cage/cards.ts";
+import { HARD_PUSH } from "../content/hard.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning, ThingData, TrophyKey } from "../mechanics/types.ts";
@@ -292,7 +293,7 @@ describe("the probe pack", () => {
   it("states the chassis's fields off, the better face as tier 1, a played card kept out, Starstruck a quarter softer, and both modules' tunings", () => {
     const t = game.content.tuning as BeastTuning;
     expect([t.spendLimit, t.draw, t.topTier, t.starterTier, t.playedStaysOut, t.shakenBps]).toEqual([0, 5, 1, 0, true, 7500]);
-    expect(t.mech).toEqual({ cage: CAGE_TUNING, dare: DARE_TUNING });
+    expect(t.mech).toEqual({ cage: { ...CAGE_TUNING, hardPush: HARD_PUSH }, dare: DARE_TUNING });
     expect(t.runWorth).toBeUndefined();
   });
 
