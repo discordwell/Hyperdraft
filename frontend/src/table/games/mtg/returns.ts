@@ -11,7 +11,9 @@ import { manaOf } from './cut';
 import { sewn } from './flights';
 import { coloursOf } from './threads';
 
-const SIDES = ['you', 'foe'] as const, WAITS = 'waits-for-its-thread';
+const SIDES = ['you', 'foe'] as const;
+/** What keeps a blossom shut away until its thread is there. */
+const waits = new WeakMap<Element, Animation>();
 /** ms after it begins to come undone: when the first end leaves it, and how long each is on its way. */
 const LEAVES = 110, RUNS = 330;
 
@@ -24,25 +26,26 @@ export const laidDown = (before: MagicBoard, now: MagicBoard): string[] => {
 /** Lays the body of such a land where the frame lays all that is gone, and keeps its blossom shut away until `runsHome`. To be called before `Blow` looks for the dead. */
 export function useReturns(): void {
   const { board, el, table: { lookingBack } } = usePlay<MagicBoard>();
-  const was = useRef<{ board: MagicBoard; bodies: Map<string, { body: HTMLElement; rect: DOMRect }> }>({ board, bodies: new Map() });
+  const was = useRef<{ board: MagicBoard; bodies: Map<string, { body: HTMLElement; rect: DOMRect; lies: boolean }> }>({ board, bodies: new Map() });
   if (was.current.board !== board) { // the page is not drawn anew yet: it still stands there
-    const down = still() || lookingBack ? [] : laidDown(was.current.board, board);
-    was.current = { board, bodies: new Map(down.flatMap((id) => { const body = el(`thing:${id}`), rect = body?.getBoundingClientRect(); return body?.matches('.ty-fig') && rect?.width ? [[id, { body, rect }] as const] : []; })) };
+    const down = still() || lookingBack ? [] : laidDown(was.current.board, board), lies = was.current.board.turn !== board.turn;
+    was.current = { board, bodies: new Map(down.flatMap((id) => { const body = el(`thing:${id}`), rect = body?.getBoundingClientRect(); return body?.matches('.ty-fig') && rect?.width ? [[id, { body, rect, lies }] as const] : []; })) };
   }
   useLayoutEffect(() => {
     const { bodies } = was.current, over = document.querySelector('.t-moving');
     was.current = { board, bodies: new Map() };
-    for (const [id, { body, rect }] of over ? bodies : []) {
+    for (const [id, { body, rect, lies }] of over ? bodies : []) {
       const rest = copyOf(body), blossom = el(`thing:${id}`);
       if (!blossom?.matches('.ty-land')) continue;
       rest.dataset.gone = 'dies';
       rest.dataset.land = id;
+      if (lies) rest.dataset.lies = ''; // nobody struck it: it is only heard softly
       Object.assign(rest.style, { position: 'fixed', left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px`, margin: '0', transform: 'none', zIndex: '1' });
       over!.append(rest);
       setTimeout(() => rest.remove(), 1600);
       blossom.dataset.ownWay = ''; // the frame slides nothing over there
       setTimeout(() => delete blossom.dataset.ownWay, 60);
-      blossom.animate?.([{ opacity: 0 }, { opacity: 0 }], { duration: 2000, id: WAITS });
+      waits.set(blossom, blossom.animate([{ opacity: 0 }, { opacity: 0 }], 2000));
     }
     // One board, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -55,6 +58,7 @@ export function runsHome(rest: HTMLElement, blossom: HTMLElement | null, after: 
   const home = table.getBoundingClientRect(), from = rest.getBoundingClientRect(), to = blossom.getBoundingClientRect(), x = from.left + from.width / 2 - home.left, y = from.top + from.height * 0.62 - home.top, there = after + LEAVES + RUNS;
   const dx = to.left + to.width / 2 - home.left - x, dy = to.top + to.height / 2 - home.top - y, dye = LAND[manaOf(land)[0] ?? 'C'].petals, colours = [dye[0], coloursOf(rest.querySelector<HTMLCanvasElement>('.ty-on'))[0], dye[1]]; // it is a flower again already, and seen on a dark ground
   bits?.add(colours.map((colour, i) => ({ ...sewn(x + (i - 1) * 12, y - i * 16, { dx: dx - (i - 1) * 12, dy: dy + i * 16, high: Math.min(120, Math.hypot(dx, dy) * 0.16) }, RUNS, colour, i === 1 ? 4 : 6), after: after + LEAVES + i * 70 })));
-  for (const a of blossom.getAnimations()) if (a.id === WAITS) a.effect?.updateTiming({ duration: Number(a.currentTime ?? 0) + there });
+  const wait = waits.get(blossom);
+  wait?.effect?.updateTiming({ duration: Number(wait.currentTime ?? 0) + there });
   opens(blossom, there, bits, table, land);
 }

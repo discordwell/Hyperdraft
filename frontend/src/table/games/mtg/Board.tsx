@@ -10,9 +10,11 @@ import type { BoardProps } from '../../module';
 import { Controls, Hand, MoveButton, Painting, Pile, Place, Skull, Thing, usePlay, type Play } from '../../kit';
 import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
+import type { Point } from '../../kit/drift';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Uses, drawn, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
 import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
+import { boundFor, goesOn, goingsOf, takesOver, useHeldUp, type Going } from '../../magic/held';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
 import { doesOf } from './blows';
@@ -27,7 +29,7 @@ import type { Dye } from './cloth/dye';
 import { crownOf } from './cloth/plants';
 import { dyesOf, manaOf, sizeOf } from './cut';
 import { laidDown } from './returns';
-import { banners, abreast, outside, cluster, inTwo, layout, line, rows, type Body, type Layout, type Spot } from './layout';
+import { banners, abreast, outside, cluster, inTwo, layout, line, rows, under, type Body, type Layout, type Spot } from './layout';
 
 const SIDES = ['foe', 'you'] as const;
 const DESK = layout(1728, 894);
@@ -195,6 +197,16 @@ function useStands(l: Layout, fight: Combat | null, mode: Mode): { stands: Stand
     for (const [id, spot] of line(bodies(board, lane.blockers, l, !foeUp), row, 24, 4).spots) stands.push({ id, who: foeUp ? 'you' : 'foe', ghost: false, count: 1, fights: true, spot });
   });
   return { stands, lanes };
+}
+
+/** While they hold a card up nobody stands under it. */
+function useStandsClear(own: { current: HTMLElement | null }, l: Layout, fight: Combat | null, mode: Mode): ReturnType<typeof useStands> {
+  const { card } = usePlay<MagicBoard>(), over = useHeldUp(), box = over && own.current?.getBoundingClientRect(), stood = useStands(l, fight, mode);
+  const headsOf = (who: Who) => stood.stands.filter((s) => s.who === who).reduce((least, { id, spot: { x, y, k } }) => ({ left: Math.min(least.left, x - Math.max(44, (sizeOf(card(id)).w * k) / 2)), top: Math.min(least.top, y - sizeOf(card(id)).h * k) }), { left: Infinity, top: Infinity });
+  const at = (px: number, from: number) => (px - from) / l.u;
+  const room = over && box ? under(l, { left: at(over.left, box.left), right: at(over.left + over.width, box.left), top: at(over.top, box.top), foot: at(over.top + over.height, box.top) }, { you: headsOf('you'), foe: headsOf('foe') }) : l;
+  const clear = useStands(room, fight, mode);
+  return room === l ? stood : clear;
 }
 
 interface Scene {
@@ -365,17 +377,39 @@ function Banners({ lanes, fight, shown, short, bare }: { lanes: Lane[]; fight: C
 
 const nth = (n: number) => ['1st', '2nd', '3rd'][n - 1] ?? `${n}th`;
 
-/** Where one of theirs is held up in this moment. It is asked before the page is drawn anew. */
-function heldUp(id: string, l: Layout): string | null {
-  const face = document.querySelector<HTMLElement>(`.t-announce-card[data-card="${CSS.escape(id)}"] .t-announce-face`), home = document.querySelector('.ty')?.getBoundingClientRect(), r = face && upright(face);
-  return r?.width && home ? `translate(${u((r.left + r.width / 2 - home.left) / l.u - 80)}, ${u((r.top + r.height / 2 - home.top) / l.u - 109)}) scale(${(r.width / l.u / 160).toFixed(3)})` : null;
+/** Where one of theirs is held up, where it is bound, and what its face is doing. */
+interface Read { at: string; goal: Point | null; stirs: Going[] }
+/** As it is in this moment: it is asked before the page is drawn anew. */
+function heldUp(id: string, l: Layout): Read | null {
+  const box = document.querySelector<HTMLElement>(`.t-announce-card[data-card="${CSS.escape(id)}"]`), face = box?.querySelector<HTMLElement>('.t-announce-face'), home = document.querySelector('.ty')?.getBoundingClientRect();
+  if (!box || !face || !home) return null;
+  const r = upright(face);
+  if (!r.width) return null;
+  return { at: `translate(${u((r.left + r.width / 2 - home.left) / l.u - 80)}, ${u((r.top + r.height / 2 - home.top) / l.u - 109)}) scale(${(r.width / l.u / 160).toFixed(3)})`, goal: boundFor(box), stirs: goingsOf(face) };
 }
 
 /** Spells and abilities on their way; of several, in which order they will happen. */
 function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] }) {
-  const { board, table, card } = usePlay<MagicBoard>(), asks = table.yours || table.lookingBack;
-  // One of theirs stays where it was read, and goes to its place or at its victim from there. When it is for you to answer it, it lies before you.
-  const read = useRef(new Map<string, string | null>());
+  const { board, table, card, el } = usePlay<MagicBoard>(), asks = table.yours || table.lookingBack;
+  // One of theirs goes on from where it was read, and into its place or at its victim from there. When it is for you to answer it, it lies before you.
+  const read = useRef(new Map<string, Read | null>()), hung = useRef(new Map<string, Animation>());
+  useLayoutEffect(() => {
+    for (const { id } of board.stack) {
+      const lies = el(`thing:${id}`), up = read.current.get(id), goes = hung.current.get(id);
+      if (!lies || still() || typeof lies.animate !== 'function') continue;
+      if (up?.goal && !goes) {
+        hung.current.set(id, goesOn(lies, up.goal, { board, el }));
+        takesOver(lies.querySelector('.ty-face'), up.stirs);
+      } else if (!up && goes) { // now it is asked: from where it is it comes before you
+        const was = lies.getBoundingClientRect();
+        goes.cancel();
+        lies.querySelector('.ty-face')?.getAnimations().forEach((a) => a.cancel());
+        const is = lies.getBoundingClientRect(), k = is.width / lies.offsetWidth;
+        lies.animate([{ transform: `translate(${(was.left - is.left) / k}px, ${(was.top - is.top) / k}px)` }, { transform: 'translate(0, 0)' }], { duration: 350, easing: 'cubic-bezier(.2, .8, .25, 1)', composite: 'add' });
+        hung.current.delete(id);
+      }
+    }
+  });
   for (const it of board.stack) {
     if (asks) read.current.set(it.id, null);
     else if (!read.current.has(it.id)) read.current.set(it.id, it.by === 'foe' && it.kind === 'spell' ? heldUp(it.id, l) : null);
@@ -394,7 +428,7 @@ function Stack({ l, full, stands }: { l: Layout; full: boolean; stands: Stand[] 
         const c = it.card ? card(it.card) : undefined, k = spot.k * [1, 0.88, 0.8, 0.74][Math.min(3, i)], { does, n } = doesOf(it, c);
         return (
           <Thing key={it.id} id={it.id} className="ty-item" data-by={it.by} data-next={i ? undefined : ''} label={it.name}
-            style={{ zIndex: 20 - i, transform: read.current.get(it.id) ?? `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
+            style={{ zIndex: 20 - i, transform: read.current.get(it.id)?.at ?? `translate(${u(first + i * step - 80)}, ${u(spot.y - 109)}) scale(${k.toFixed(3)}) rotate(${[-1.5, 1.2, 2.6, 3.5][Math.min(3, i)]}deg)` }}>
             <Face id={it.id} card={c} size="unit" />
             {stack.length > 1 && <span className="ty-nth">{nth(i + 1)}</span>}
             {it.kind !== 'spell' && <span className="ty-ability">{withSigns(it.text.replace(/ ?\([^)]*\)/g, ''))}</span>}
@@ -499,7 +533,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   // While the blows fall, what they were foreseen to do stays until each is felt.
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
-  const { stands, lanes, mode, fight: flown } = useScene(board, { ...useStands(l, fight, now), fight, mode: now }, lands ?? 0);
+  const { stands, lanes, mode, fight: flown } = useScene(board, { ...useStandsClear(own, l, fight, now), fight, mode: now }, lands ?? 0);
   // Where they block and nobody asks you, a creature comes undone by the blow, and nothing of it is told before.
   const told = useForetold(fight), hit = useFelt().struck, falls = fallsOf(board, striking && fight ? null : then, told ? shown : null, struck, game.dies!, told ? [] : (fight?.result?.dies ?? []).filter((id) => hit.has(id)));
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);

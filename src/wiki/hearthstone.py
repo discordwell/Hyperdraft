@@ -28,7 +28,7 @@ def constants() -> dict[str, object]:
         "LIFE": C.LIFE, "HAND": _WORDS[C.HAND_MAX], "BOARD": _WORDS[C.BOARD_MAX], "HEARTH": _WORDS[C.HEARTH_MAX], "FIRE": C.FIRE,
         "DRAWS": _WORDS[C.DRAWS], "DEALT_FIRST": _WORDS[C.OPENING[0]], "DEALT_SECOND": _WORDS[C.OPENING[1]],
         "DECK": len(decks.deck(CLASSES[0]).cards), "COPIES": _WORDS[max(n for cards in LISTS.values() for n in cards.values())],
-        "LESS": Def.mellow, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
+        "LESS": C.MELLOW, "LATE": C.LATE_FIRE, "ZERO": 0, "ONE": 1, "TWO": 2, "THREE": 3,
     }
 
 

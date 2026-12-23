@@ -252,7 +252,7 @@
 .yg-face-name { padding: 2.4cqw 3cqw 2.8cqw; background: rgb(28 33 64 / .88); color: #fff6e2; font: 600 8.6cqw/1.08 var(--t-font); text-align: center; text-wrap: balance; }
 
 /* ---- the hand */
-.yg-hand { position: absolute; z-index: 8; transition: transform .3s; }
+.yg-hand { position: absolute; z-index: 8; transition: transform .3s, translate .2s, opacity .2s; }
 .yg-hand .t-hand { height: 100%; }
 .yg-hand .t-hand-card { aspect-ratio: 1 / 1.32; bottom: auto; top: calc(4 * var(--s)); border-radius: 0; }
 .yg-held { display: block; }
@@ -437,6 +437,9 @@
 .yg-tray[data-few] { width: fit-content; min-width: 428px; }
 .yg-tray[data-few] .yg-tray-head { flex-wrap: wrap; width: 0; min-width: 100%; }
 .yg-tray[data-few] :is(.yg-tray-cards, .yg-tray-cards section > div) { justify-content: center; }
+.yg-tray[data-small] { max-width: min(1280px, calc(100% - 16px)); }
+.yg-tray[data-small] .yg-tray-cards section > div { gap: 14px; }
+.yg-tray[data-small] .yg-pick { width: 86px; } .yg-tray[data-small] .yg-answer-name { font-size: 13px; }
 .yg-tray[data-beside] { left: auto; right: 12px; top: 8px; max-width: 428px; max-height: calc(100% - 8px - 150 * var(--s)); transform: none; }
 .yg-tray[data-aside] { top: 0; max-height: none; transform: translate(-50%, 8px); }
 .yg-tray[data-aside] .yg-tray-cards { display: none; }
@@ -449,12 +452,13 @@
 .yg-tray-cards { display: flex; flex-wrap: wrap; gap: 14px 30px; }
 .yg-tray-cards section > div { display: flex; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
 .yg-tray-cards small { opacity: .7; }
-.yg-pick { width: 116px; border-radius: 0; }
+.yg-pick { width: 116px; border-radius: 0; touch-action: pan-y; }
 .yg-pick::after { display: none; }
 .yg-pick .yg-face { box-shadow: 0 0 0 3px var(--yg-gold), 0 4px 0 3px var(--front); }
 .yg-pick:hover .yg-face, .yg-pick[data-aimed] .yg-face { box-shadow: 0 0 0 5px #ffe08a, 0 4px 0 5px var(--front); }
 .yg-pick .yg-answer-name { margin-top: 9px; padding: 0; background: none; color: inherit; font-size: 14px; }
 .yg-asks { position: absolute; left: 50%; top: var(--yg-river); z-index: 17; display: flex; align-items: center; gap: .7em; transform: translate(-50%, -50%); white-space: nowrap; } /* on the river, where nobody stands */
+.yg-asks > span { display: contents; }
 
 /* ---- their cards nobody has seen */
 .yg-unknown { display: flex; flex-wrap: wrap; gap: 18px 40px; width: min(1180px, calc(100vw - 60px)); } @media (max-width: 700px) { .t-table .yg-unknown { gap: 14px; width: 100%; } .t-table .yg-unknown figure { width: 98px; } }
@@ -479,6 +483,7 @@
 .t-table:has(.yg-door) .t-start:active { transform: translateY(6px); }
 .t-table:has(.yg) .t-strip-name { padding-top: 3px; font: 400 20px/1 Nib, var(--t-display); text-transform: uppercase; }
 @media (max-width: 700px) { .t-table:has(.yg) .t-strip-name { font-size: 14.5px; } }
+@media (max-width: 380px) { .t-table:has(.yg) .t-strip:has(.t-strip-said:not(:empty)) .t-strip-name { display: none; } } /* "Your answer" whole: the name goes, as in every game where the words need its room */
 .t-table:has(.yg) .t-note { padding: .5em .8em .36em; border-radius: 0; background: #f3ecdf; color: #1c2140; font: 400 21px/1.1 Nib, var(--t-font); text-transform: uppercase; box-shadow: inset 0 0 0 1px #fffaf0, 0 6px 0 #cabda8, 0 12px 12px rgb(20 20 50 / .38); }
 .t-table:has(.yg-door) .t-level .t-button:not([aria-checked=true]) { background: rgb(247 241 227 / .16); color: #f7f1e3; }
 .t-table:has(.yg-door) :is(.t-seat-face, .t-seat-deck) { border-radius: 3px; }
@@ -503,22 +508,15 @@
 @media (prefers-reduced-motion: reduce) { .yg-back .yg-body { animation: none !important; } .yg-dusk, .yg-shade path, .yg-fight[data-by] .yg-big:is(:first-child, :last-child)[data-ends] { transition: none; } .yg-water { display: none; } .t-table:has(.yg) .t-banner { animation: none; } }
 
 /* ---- a phone */
-.yg[data-phone] .yg-question { inset: auto 0 24px; justify-items: center; padding: 0 8px; }
+.yg[data-phone] .yg-question { inset: auto 0 clamp(10px, calc(var(--yg-under) * .09), 24px); grid-template-columns: minmax(0, 1fr); justify-items: center; padding: 0 8px; }
 .yg[data-phone] .yg-shown { --shown: 128px; }
 .yg[data-phone] .yg-guessed { font-size: 34px; }
 .yg[data-phone] .yg-verdict[data-shown] .yg-guessed { top: 12px; }
 .yg[data-phone] .yg-stops { font-size: 13px; }
 .yg[data-phone] .yg-question .yg-says { max-width: 100%; text-align: center; }
 .yg[data-phone] .yg-answers { gap: 12px; max-width: 100%; }
-.yg[data-phone] .yg-answer { width: 104px; }
-.yg[data-phone] .yg-question[data-many] .yg-answer { width: 78px; }
-.yg[data-phone] .yg-question .t-undo[aria-disabled=true] { display: none; }
+.yg[data-phone] .yg-answer { flex: 0 1 clamp(64px, calc(var(--yg-under) * .39), 104px); min-width: 0; }
 .yg-question .yg-controls { margin-bottom: 22px; flex-direction: column; align-items: stretch; }
-.yg[data-phone] .yg-question .yg-controls .t-end { width: 108px; height: 137px; font-size: 22px; }
-.yg[data-phone] .yg-question .t-undo { width: auto; }
-.yg[data-phone] .yg-question .yg-controls .t-undo[data-back] { width: 100%; height: 40px; font-size: 16px; }
-.yg[data-phone] .yg-question .yg-controls:has([data-back]) { gap: 13px; }
-.yg[data-phone] .yg-question .yg-controls:has([data-back]) .t-end { height: 84px; }
 .yg[data-phone] .yg-controls .t-end { width: 92px; height: 100%; padding: 0 6px; font-size: 18px; box-shadow: 0 6px 0 #131f52, 0 10px 10px rgb(20 20 50 / .4); }
 .yg[data-phone] .yg-controls .t-end[data-quiet] { box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
 .yg[data-phone] .yg-controls .t-undo { width: 50px; padding: 4px; font-size: 13px; box-shadow: 0 6px 0 #cabda8, 0 10px 10px rgb(20 20 50 / .38); }
@@ -537,7 +535,28 @@
 .yg[data-phone] .yg-pad { z-index: 5; }
 .yg[data-phone] .yg-court[data-lands] .yg-block[data-ghost] { z-index: 6; }
 .yg[data-phone] .yg-pad-top { place-content: end center; padding-bottom: 6px; background: rgb(255 208 98 / .2); }
-.yg[data-phone] .yg-question[data-many] .yg-answers { flex-wrap: wrap; row-gap: 8px; }
+/* A finger's question, on a phone and on its side: letting it be and putting back share one place, firing has its own over it, and
+ * nothing that comes there means the opposite of what one has just touched there. */
+.yg:is([data-phone], [data-short]) .yg-question { --big: clamp(56px, calc(var(--yg-under) * .34), 84px); --fires: 44px; }
+.yg[data-short] .yg-question { --big: 62px; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls { flex: none; flex-direction: column-reverse; gap: 10px; min-height: min(138px, calc(var(--yg-under) - 110px)); margin-bottom: 8px; } /* as high as with both, where there is room: nothing moves at a touch */
+.yg[data-short] .yg-question .yg-controls { min-height: 116px; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls:not(:has([data-back])) { flex-direction: column; justify-content: flex-end; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls :is(.t-end, .t-undo[data-back]) { width: 108px; height: var(--big); padding: 0 6px; font-size: 22px; text-wrap: balance; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls .t-undo { width: 108px; height: var(--fires); }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls .t-undo[data-back] span { display: none; }
+.yg:is([data-phone], [data-short]) .yg-question .yg-controls:has([data-back]) .t-end { height: var(--fires); }
+/* Four or five that can answer: they stand over the two, side by side. */
+.yg[data-phone] .yg-question[data-many] { --big: 54px; --fires: 54px; }
+.yg[data-phone] .yg-question[data-many] .yg-answers { flex-wrap: wrap; gap: 14px 8px; }
+.yg[data-phone] .yg-question[data-many] .yg-answer { flex-basis: calc(100% / (var(--n) - 1) - 8px); max-width: 74px; }
+.yg[data-phone] .yg-question[data-many] .yg-controls:is(*, :has([data-back])) { flex: 0 0 100%; flex-direction: row-reverse; justify-content: center; }
+.yg[data-phone] .yg-question[data-many] .yg-controls .t-button { width: 150px !important; }
+/* What it costs stands behind your piles, where your buttons are gone, and not on the words. */
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] :is(.yg-loss, .yg-danger) { left: 57.5vw; top: 0; bottom: auto; font-size: 27px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-danger { font-size: 20px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you] .yg-more { left: auto; right: calc(100% - 100vw + 12px); top: 36px; font-size: 17px; }
+.yg[data-phone] .yg-court[data-asked] .yg-life[data-side=you]:has(.yg-loss, .yg-danger) { z-index: 3; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: min(20cqw, calc(68cqw / max(1, var(--n, 1) - 1))); padding: .16em .14em .08em; } /* as large as what the next card leaves to see */
 .yg[data-phone] .yg-held .yg-chip[data-tone=attack] .yg-sign { display: none; }
 /* while its weather goes over a phone, the card in the middle steps aside: it would lie over all it is about */
@@ -553,18 +572,27 @@
 .yg[data-phone] .yg-pick { width: 92px; }
 /* Over your hand, or over your monsters when a card of the hand is asked for. */
 .yg[data-phone] .yg-asks { top: auto; bottom: 14px; transform: translateX(-50%); flex-wrap: wrap; gap: .2em .5em; font-size: 15px; justify-content: center; width: calc(100% - 16px); white-space: normal; text-align: center; }
+.yg[data-phone] .yg-asks .t-button { min-height: 44px; padding-inline: 1.3em; }
+/* One of two things said in words, and the first touch says it: two slabs, large and well apart, where your hand was. */
+.yg:is([data-phone], [data-short]) .yg-asks[data-words] { display: grid; grid-template-columns: 1fr 1fr; gap: 13px 14px; bottom: clamp(14px, calc(var(--yg-under) * .15), 40px); padding: 0; background: none; box-shadow: none; }
+.yg:is([data-phone], [data-short]) .yg-asks[data-words] > span { display: block; grid-column: 1 / -1; justify-self: center; padding: .55em .9em .4em; background: #f3ecdf; box-shadow: inset 0 0 0 1px #fffaf0, 0 5px 0 #cabda8, 0 10px 8px rgb(20 20 50 / .36); font-size: 17px; }
+.yg:is([data-phone], [data-short]) .yg-asks[data-words] .t-button { height: clamp(64px, calc(var(--yg-under) * .85 - 62px), 137px); padding: 6px 12px; font-size: 23px; line-height: 1.06; white-space: normal; text-wrap: balance; }
+.yg[data-short] .yg-asks[data-words] { top: auto; bottom: 20px; width: 440px; transform: translateX(-50%); text-align: center; }
+.yg[data-short] .yg-asks[data-words] .t-button { height: 66px; font-size: 19px; }
+.yg[data-short] .yg-tray-head { gap: 6px 12px; } .yg[data-short] .yg-tray-head :is(strong, span:not(.yg-tray-ways)) { font-size: 18px; }
+.yg:is([data-phone], [data-short]) .yg-court[data-words] .yg-hand { translate: 0 70%; opacity: 0; pointer-events: none; }
 .yg[data-phone] .yg-asks[data-hand-asked] { bottom: calc(100% - var(--yg-line) + 8px); }
 /* It ends above Undo and the button that says yes. */
 .yg[data-phone] .yg-tray { top: 0; width: calc(100% - 12px); max-height: calc(var(--yg-room) - 16px); padding: 12px; transform: translate(-50%, 6px); }
 .yg[data-phone] .yg-tray[data-clear] { top: var(--yg-from); }
-/* There it has the room of your hand and no more: each name stands beside its card. */
-.yg[data-phone] .yg-tray[data-clear] section { flex: 1; }
-.yg[data-phone] .yg-tray[data-clear] .yg-pick { display: flex; align-items: center; gap: 12px; width: calc(50% - 8px); }
-.yg[data-phone] .yg-tray[data-clear] .yg-pick .yg-face { flex: none; width: 84px; }
-.yg[data-phone] .yg-tray[data-clear] .yg-answer-name { margin: 0; text-align: left; }
+/* One row that a finger slides along, so that the field is still seen. */
+.yg[data-phone] .yg-tray-cards { flex-wrap: nowrap; gap: 18px; margin: 0 -12px; padding: 0 16px 4px; overflow: auto hidden; scrollbar-width: none; }
+.yg[data-phone] .yg-tray-cards section > div { flex-wrap: nowrap; gap: 14px; }
+.yg[data-phone] .yg-tray .yg-pick { flex: none; touch-action: pan-x; }
 .yg[data-phone] .yg-tray-head { flex-wrap: wrap; gap: 7px 12px; }
-.yg[data-phone] .yg-tray-head strong { flex: 1; font-size: 21px; }
-.yg[data-phone] .yg-tray-head > span:not(.yg-tray-ways) { order: 1; flex-basis: 100%; }
+.yg[data-phone] .yg-tray-head :is(strong, span:not(.yg-tray-ways)) { font-size: 18px; }
+.yg[data-phone] .yg-tray-cards section:only-child > small { display: none; }
+.yg[data-phone] .yg-tray-cards section > div { padding-top: 3px; } .yg[data-phone] .yg-tray .yg-answer-name { margin-top: 8px; font-size: 13px; }
 
 /* ---- the last blow: the loser's half of the court breaks */
 .yg-ruin { position: absolute; inset: 0; z-index: -2; pointer-events: none; }

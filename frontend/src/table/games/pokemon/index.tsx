@@ -1,5 +1,5 @@
 /** Pokémon: the printed cards on a court that a Stadium card changes. Your Pokémon stand on the left, theirs on the right. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { slug } from '../../kit/Inspect';
 import { defineGame, type BoardProps, type FaceProps } from '../../module';
 import { Controls, Painting, Pile, Place, Thing, usePlay } from '../../kit';
@@ -15,7 +15,7 @@ import { PokemonHand } from './Hand';
 import { Lands } from './Lands';
 import { fallen, lays, worth } from './lay';
 import lesson from './lesson.json';
-import { Mon, Scan, abilityAimed, ready } from './Mon';
+import { Mon, Scan, abilityAimed } from './Mon';
 import { lateOf, Stir } from './Meadow';
 import { decksAhead } from './pictures';
 import { still } from './strikes';
@@ -42,7 +42,8 @@ function Face({ card, size }: FaceProps<Card>) {
 function Prizes({ who, side }: { who: Who; side: Side }) {
   const { bind, preview, board, laid, laying } = usePlay<PokemonBoard>();
   const left = board.turn ? side.prizes_left : 0;
-  const [isNew] = useState(() => !introSeen('pokemon')); // nobody has taught it: neither the lesson nor a match before
+  const [isNew] = useState(() => !introSeen('pokemon')); // nobody has taught it: neither the lesson nor a match before. It is said until the first turn of one's own is over
+  const early = board.turn < 2 || (board.turn === 2 && board.whose_turn === 'you');
   useEffect(() => { if (board.turn) markIntro('pokemon'); }, [board.turn]);
   const then = preview?.change(`${who}.prizes_left`);
   const goes = laying && who === 'you' ? worth(board, fallen(board, laid)) : then && typeof then.to === 'number' ? left - then.to : 0;
@@ -52,7 +53,7 @@ function Prizes({ who, side }: { who: Who; side: Side }) {
         <span key={i} data-left={i < left ? '' : undefined} data-goes={i < left && i >= left - goes ? '' : undefined}>{i < left && <Back />}</span>
       ))}
       {board.turn > 0 && <b>{left}</b>}
-      {who === 'you' && isNew && (!board.turn || left === PRIZES) && <em>One for each Pokémon you Knock Out, and six win</em>}
+      {who === 'you' && isNew && early && <em>One for each Pokémon you Knock Out, and six win</em>}
     </div>
   );
 }
@@ -112,19 +113,21 @@ function TheirHand({ side }: { side: Side }) {
   );
 }
 
-/** What this turn still allows once: it lies there until it is used. */
+/** What this turn still allows once: it lies there until it is used, and has the rim of what can be done as long as you hold what it takes. */
 function Once({ side }: { side: Side }) {
-  const { preview, board } = usePlay<PokemonBoard>();
+  const { preview, board, table: { moves } } = usePlay<PokemonBoard>();
+  const kept = useRef(moves); // there are none while a move is being shown, and in a question they are its answers
+  if (moves.length && !board.ask) kept.current = moves;
   if (board.whose_turn !== 'you') return <div className="pk-once" data-out="" />;
   const inHand = side.hand.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
   const inPlay = [side.active, ...side.bench].flatMap((id) => (id && board.cards[id]?.energy) || [])[0]?.type;
   const thrown = side.discard.map((id) => board.cards[id]).find((c) => c?.kind === 'Energy')?.type;
   const energy: Type = inHand ?? inPlay ?? thrown ?? 'Colorless';
-  const all: [string, string, ReactNode][] = [
-    ['energy_attached_this_turn', 'Attach one Energy', <Bead key="e" type={energy} />],
-    ['supporter_played_this_turn', 'Play one Supporter', <PersonSign key="p" />],
-    ['stadium_played_this_turn', 'Play one Stadium', <FlagSign key="f" />],
-    ['retreated_this_turn', 'Retreat once', <SwapSign key="s" />],
+  const all: [string, string, ReactNode, (m: Move) => boolean][] = [
+    ['energy_attached_this_turn', 'One Energy a turn, from your hand onto one of your Pokémon', <Bead key="e" type={energy} />, (m) => m.kind === 'energy'],
+    ['supporter_played_this_turn', 'One Supporter a turn', <PersonSign key="p" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Supporter'],
+    ['stadium_played_this_turn', 'One Stadium a turn', <FlagSign key="f" />, (m) => m.kind === 'play' && board.cards[m.source!]?.kind === 'Stadium'],
+    ['retreated_this_turn', 'Once a turn your Active Pokémon can go back to the Bench, for its Retreat Cost', <SwapSign key="s" />, (m) => m.kind === 'retreat'],
   ];
   const front = side.active ? board.cards[side.active] : undefined;
   const stays = !!front && (!!front.notes?.includes("Can't retreat") || !!front.conditions?.some((c) => /^(Asleep|Paralyzed)$/.test(c)));
@@ -134,9 +137,10 @@ function Once({ side }: { side: Side }) {
       : key === 'retreated_this_turn' && stays ? `${front!.name} can't retreat this turn` : null);
   return (
     <div className="pk-once" aria-label="Once this turn">
-      {all.map(([key, words, sign]) => (
-        <span key={key} data-used={side[key] || no(key) ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={side[key] ? `${words}: done` : no(key) ?? words}>{sign}</span>
-      ))}
+      {all.map(([key, words, sign, is]) => {
+        const used = !!side[key] || !!no(key), can = !used && kept.current.some((m) => m.why_not === null && is(m));
+        return <span key={key} data-used={used ? '' : undefined} data-can={can ? '' : undefined} data-uses={preview?.change(`you.${key}`) ? '' : undefined} title={`${words}. ${side[key] ? 'Done for this turn.' : no(key) ? `${no(key)}.` : can ? 'You still can.' : 'Not now.'}`}>{sign}</span>;
+      })}
     </div>
   );
 }
@@ -259,17 +263,6 @@ function tell(step: Step<PokemonBoard>, before: PokemonBoard): string {
   }
 }
 
-/** Over "End turn": what an attack would cut off, or what is still left undone. */
-function reminder(board: PokemonBoard): string | null {
-  const { you, cards } = board;
-  const active = you.active ? cards[you.active] : undefined;
-  const attacks = active?.attacks?.filter(ready) ?? [];
-  const energy = !you.energy_attached_this_turn && you.hand.some((id) => cards[id]?.kind === 'Energy');
-  if (attacks.some((a) => !a.nothing)) return energy ? 'Energy first, then attack' : 'Attack to end your turn';
-  if (energy) return 'No Energy attached yet';
-  return attacks[0]?.nothing ?? null;
-}
-
 const Show = ({ cards, children, place = '' }: { cards: [string, string][]; children?: ReactNode; place?: string }) => (
   <div className="pk-intro">
     <Scenery name={place} />
@@ -290,6 +283,7 @@ export default defineGame<PokemonBoard>({
   fonts: 'https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700;800;900&display=swap',
   Picture: () => <div className="pk-door"><Scenery name="" /></div>,
   Board: Table,
+  dealsItself: true,
   Face,
   terms: TERMS,
   plain: ['Energy', 'Bench', 'Active Pokémon', 'Prize card', 'Supporter', 'Stadium', 'Knocked Out', 'Knocks Out', 'Weakness', 'Ability'],
@@ -307,13 +301,12 @@ export default defineGame<PokemonBoard>({
     terms: [(card.prizes ?? 1) > 1 ? 'ex' : '', card.tera ? 'Tera' : '', card.ace_spec ? 'ACE SPEC' : ''].filter(Boolean),
   }),
   heavy: (card) => (card?.hp ? Math.min(1, card.hp / 330) : 0.15), // a grown Pokémon goes down harder than a small one, and a card of paper hardly
-  reminder,
   lesson,
   greets: true, // what is won stands under the Prize cards the first time, and the rest is said over the big button
   intro: [
     {
       title: 'Energy stays, and one more comes each turn',
-      text: 'Drag Energy onto a Pokémon. When an attack has all of its beads, pull it at theirs.',
+      text: 'Drag Energy onto a Pokémon. When an attack has all of its beads, pull it at theirs. That ends your turn.',
       picture: (
         <Show cards={[['pokemon/sv1-244', 'left'], ['pokemon/sv8pt5-165', 'right']]}>
           <span className="pk-intro-beads"><Bead type="Lightning" /><Bead type="Lightning" /><Bead type="Colorless" /></span>
@@ -333,7 +326,7 @@ export default defineGame<PokemonBoard>({
   // What their card or Ability asks them is one deed with it. Your blow has its time all the same.
   goesOn: (step, last) => (step.by === 'foe' && last.by === 'foe' && /^(pick|part|stop)$/.test(step.kind) && /^(play|ability|stadium|pick|part)$/.test(last.kind) ? true : undefined),
   // An evolution is seen to its end; who comes to the front has come there; and Energy lies on its Pokémon before that one attacks with it.
-  leaves: (step, before, next) => Math.max(growsFor(before, step.board, step), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
+  leaves: (step, before, next) => Math.max(growsFor(before, step.board, step, !next || next.kind === 'turn'), /^(retreat|promote)$/.test(step.kind) ? DOWN_MS : 0, next?.kind === 'attack' && energyCame(before, step.board).length ? BEAD_MS + 90 : 0) / COMMON_MS,
   turnName: (board) => (board.turn ? `Turn ${board.turn}` : 'Setting up'),
   whose: (board) => (board.turn ? board.whose_turn : null),
   banner: (board) => (board.turn ? 'Your turn' : null),

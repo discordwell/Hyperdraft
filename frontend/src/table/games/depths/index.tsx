@@ -3,7 +3,7 @@ import { Painting } from '../../kit';
 import { slug } from '../../kit/Inspect';
 import { Board } from './Board';
 import { beat, goesOn, leaves, tell } from './beats';
-import { DEPTH_NAMES, canFire, isBoat, sideOf, type Card, type DepthsBoard } from './board';
+import { DEPTH_NAMES, isBoat, sideOf, type Card, type DepthsBoard } from './board';
 import { Face } from './Face';
 import { Ending } from './Ending';
 import { DoorSea, Hidden, Path } from './Screens';
@@ -13,12 +13,6 @@ import TERMS from './terms.json';
 import './depths.css';
 import './read.css';
 import './lesson.css';
-
-/** What stands by the button that ends the turn: how many boats could still fire. */
-function reminder({ you, cards }: DepthsBoard): string | null {
-  const n = you.boats.filter((id) => canFire(cards[id])).length;
-  return n ? `${n} ${n === 1 ? 'boat' : 'boats'} can still fire` : null;
-}
 
 const reaches = (c: Card) => (c.top === undefined || c.floor === undefined ? '' : c.top === c.floor ? `${DEPTH_NAMES[c.top]} only` : `${DEPTH_NAMES[c.top]} to ${DEPTH_NAMES[c.floor]}`);
 const paid = ([t, s]: readonly [number, number]) => [t && `${t} ${t === 1 ? 'Torpedo' : 'Torpedoes'}`, s && `${s} Sonar`].filter(Boolean).join(' and ') || 'nothing';
@@ -44,6 +38,7 @@ export default defineGame<DepthsBoard>({
     '--t-can': '#f3dc9a', '--t-aim': '#f1ead3', '--t-turn-foe': '#b8602a', '--t-good': '#2b7c6e', '--t-bad': '#a3301c', '--t-radius': '3px', '--t-card-w': '150px',
     '--t-font': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif", '--t-display': "'Iowan Old Style', 'Palatino Linotype', Palatino, P052, Georgia, serif",
   },
+  drifts: 'floats', // under water
   Board,
   Face,
   Ending,
@@ -83,5 +78,4 @@ export default defineGame<DepthsBoard>({
   pickWord: (move) => ({ guard: 'Guard', look: 'Look' }[move.kind] ?? move.label), // the button is round, and what is meant is ringed
   banner: (board) => (board.shot ? null : 'Your turn'),
   yourMove: (board) => (board.active === 'you' ? 'Your turn' : 'They fire'),
-  reminder,
 });

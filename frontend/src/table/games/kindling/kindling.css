@@ -252,6 +252,8 @@
 .kin-piles[data-who=foe] .t-pile-count { font-size: calc(14 * var(--u)); min-width: calc(22 * var(--u)); padding: 0 4px; }
 .kin-matches { position: absolute; left: calc(246 * var(--u)); bottom: calc(52 * var(--u)); width: calc(128 * var(--u)); height: calc(60 * var(--u)); }
 .kin-matches > span { position: absolute; left: calc(var(--i) * 5 * var(--u)); top: calc(var(--i) * 17 * var(--u)); width: 100%; rotate: calc(-13deg + var(--i) * 7deg); filter: drop-shadow(0 3px 2px #2a224066); transition: opacity .3s; }
+.kin-matches[data-who=foe] { left: 69%; top: 78.6%; bottom: auto; width: calc(104 * var(--u)); height: calc(48 * var(--u)); scale: -1 1; }
+.kin-matches[data-who=foe] > span { top: calc(var(--i) * 13 * var(--u)); }
 .kin-matches > span[data-goes] { opacity: .35; }
 .kin-matches > span[data-comes] { opacity: .6; }
 .kin-match { display: block; width: 100%; overflow: visible; }
@@ -440,6 +442,8 @@
   .kin .t-hand-card:is([data-raised], [data-held=tap]) { transform: translate(var(--up-x), 0) scale(1.14); transform-origin: 50% 100%; }
   .kin-matches { left: calc(82 * var(--u)); bottom: calc(130 * var(--u)); width: calc(68 * var(--u)); height: calc(34 * var(--u)); }
   .kin-matches > span { left: calc(var(--i) * 3 * var(--u)); top: calc(var(--i) * 9 * var(--u)); }
+  .kin-matches[data-who=foe] { left: 82%; top: 39.4%; width: calc(58 * var(--u)); height: calc(26 * var(--u)); }
+  .kin-matches[data-who=foe] > span { top: calc(var(--i) * 7.5 * var(--u)); }
   .kin-tools { right: calc(8 * var(--u)); bottom: calc(126 * var(--u)); width: calc(172 * var(--u)); }
   .kin-tools .t-controls .t-button { min-height: 0; font-size: calc(14 * var(--u)); padding: 0 0 1px; }
   .kin-tool-pictures { padding-bottom: calc(16 * var(--u)); }
@@ -454,9 +458,6 @@
   .kin-verb { font-size: calc(12 * var(--u)); }
   .kin-bare { width: calc(116 * var(--u)); font-size: calc(12.5 * var(--u)); }
 }
-/* The reminder lies on the cloth beside the bell: over it, it would cover the lights on the bench. */
-.kin .t-reminder { right: calc(116 * var(--u)); top: 0; bottom: auto; max-width: none; padding: 2px 8px; white-space: nowrap; }
-.kin:not([data-wide]) .t-reminder { right: calc(150 * var(--u)); top: calc(10 * var(--u)); width: 80px; padding: 2px 5px; font-size: 10.5px; white-space: normal; text-wrap: balance; }
 
 /* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */
 .kin-story { width: 100%; font-size: 17px; }

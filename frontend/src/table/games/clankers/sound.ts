@@ -223,12 +223,11 @@ const voices = {
     steel(s, 0, 294, 0.4, 0.9);
     knock(s, 0, 900, 0.5);
   }, 1),
-  deal: v(900, -9, (s) => {
-    for (let i = 0; i < 6; i++) {
-      iron(s, i * 0.1, s.between(330, 620), 0.08, 0.6);
-      knock(s, i * 0.1, s.between(900, 1500), 0.8, 0.014);
-    }
-  }, 1),
+  dealt: v(230, -12, (s) => { // one of the first hand is put down on the bench
+    scrape(s, 0, 0.05, 1500, 2300, 0.3);
+    iron(s, 0.05, s.between(330, 620), 0.09, 0.7);
+    knock(s, 0.05, s.between(900, 1500), 0.8, 0.014);
+  }),
   begin: v(1700, -5, (s) => s.hall(1, 1500, -13, () => {
     thud(s, 0, 110, 0.2, 0.8);
     iron(s, 0, 220, 0.3, 0.7);

@@ -249,7 +249,7 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       if (waits) flares(gone.querySelector<HTMLElement>('.ty-lift'), after - (SPELL.felt - SPELL.lands), after, 1.9);
       if (after) setTimeout(() => (gone.dataset.unravels = 'on'), after);
       else gone.dataset.unravels = 'on';
-      if (nth++ < 3) say('unravel', { after: after / 1000, pan: (mid / window.innerWidth) * 1.2 - 0.6 });
+      if (nth++ < 3) say('unravel', { after: after / 1000, gain: 'lies' in gone.dataset ? -7 : 0, pan: (mid / window.innerWidth) * 1.2 - 0.6 });
       if (gone.dataset.land) runsHome(gone, el(`thing:${gone.dataset.land}`), after, bits.current, own.current!.parentElement!, card(gone.dataset.land));
       bits.current?.add(unravel(on, { x: r.left - home.left, y: r.top - home.top, w: r.width, h: r.height, torn: 'doom' in gone.dataset ? 0.42 : 1, after, k }));
     }

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { played } from '../../beats';
 import { insideOf } from '../../Log';
+import { PACE_MS, tellingOf } from '../../pace';
 import type { Step } from '../../types';
 import { beat, inOrder } from './beat';
+import { bangsOf } from './blow';
 import finance from './index';
 import sound from './sound';
 import type { FinanceBoard } from './types';
@@ -65,6 +67,54 @@ describe('what happened inside a move', () => {
     expect(told.map(({ beat: b }) => b.says)).toEqual(['Your Stag, your Bull Calf and their Fox die', 'loses 3 Capital for the Debt of your Stag and your Bull Calf', 'loses 1 Capital for the Debt of their Fox']);
     expect(told[0].beat.owes).toEqual([{ id: 'stag', n: 1 }, { id: 'calf', n: 2 }, { id: 'fox', n: 1 }]);
     expect([told[0].board.you.floor, told[0].board.foe.floor, told[1].board.you.capital]).toEqual([[], [], 17]);
+  });
+  // A critic, 2026-12-23: the Crash on which the match turned fell apart into five small ones, 4.7 s, because their Vulture ate after each; in between
+  // a dove hung there for 2.4 s with 0 Health and a groundhog for 3.5 s with -1, alive and smiling.
+  describe('a Crash', () => {
+    /** `dying` of yours with 1 Debt each, by turns with theirs, and those who live on dead ones, as the rules tell it: one after another, each with all it sets off. */
+    const crash = (dying: number, by: 'you' | 'foe', eaters: string[] = ['vulture'], theirs = 0) => {
+      const ids = Array.from({ length: dying }, (_, i) => `d${i}`), side = (i: number) => (i < theirs ? 'foe' : 'you'), body = (id: string, who: string, health: number, debt = 0) => [id, { name: id, called: who === 'foe' ? `their ${id}` : id, side: who, kind: 'trader', attack: 2, health, debt }];
+      const card = { name: 'Crash', kind: 'order', draw: 'crash', cost: 4 }, all = Object.fromEntries([...ids.map((id, i) => body(id, side(i), 2, 1)), ...eaters.map((id) => body(id, 'foe', 9))]);
+      const was = { ...before, cards: all, you: { ...before.you, floor: ids.filter((_, i) => side(i) === 'you') }, foe: { ...before.foe, floor: [...eaters, ...ids.filter((_, i) => side(i) === 'foe')], hand_size: 3, cash: 6 } } as unknown as FinanceBoard;
+      const beats = [{ what: 'cash', seat: by, n: -4 }, { what: 'play', id: 'crash', seat: by, aims: [] }, ...[...ids, ...eaters].map((id) => ({ what: 'hurt', id, n: 3 })), { what: 'dead', ids },
+        ...ids.flatMap((id, i) => [{ what: 'leave', id, to: 'discard', debt: 1 }, { what: 'capital', seat: side(i), n: -1, why: 'due', by: id }, ...eaters.map((e) => (e === 'grizzly' ? { what: 'capital', seat: 'you', n: -3, why: 'Grizzly', by: e } : { what: 'grow', id: e, attack: 1, health: 1 }))])];
+      const end = { ...was, cards: { ...Object.fromEntries(eaters.map((id) => [id, all[id]])), crash: card }, you: { ...was.you, floor: [], discard: ids }, foe: { ...was.foe, floor: eaters } } as unknown as FinanceBoard;
+      const steps = [{ n: 0, by: null, kind: 'deal', source: null, targets: [], placement: null, beats: [], undoes: null, label: '', board: was }, { n: 1, by, kind: 'play', source: 'crash', targets: [], placement: null, undoes: null, label: '', beats, board: end }] as unknown as Step<FinanceBoard>[];
+      const told = tellingOf(steps, 1, { beat, about: finance.about, dies: finance.dies }, { others: (s) => s?.by === 'foe', read: () => true, waited: 0 });
+      return { told: told.inside, ms: told.beats.map((b) => Math.round(b * PACE_MS)) };
+    };
+    it('is one thing: they are struck, they all burst, one tear, and whoever eats is told of all of it once', () => {
+      const { told } = crash(4, 'foe');
+      expect(told.map(({ beat: b }) => b.kind)).toEqual(['throw', 'hurt', 'burst', 'capital', 'grow']);
+      const [, hurt, burst, tear, sum] = told;
+      expect([hurt.beat.goes, burst.beat.burst]).toEqual([['d0', 'd1', 'd2', 'd3'], ['d0', 'd1', 'd2', 'd3']]);
+      expect([burst.beat.eats, burst.board.you.floor]).toEqual([[{ id: 'vulture', of: 4 }], []]);
+      expect([tear.beat.says, tear.board.you.capital]).toEqual(['loses 4 Capital for the Debt of your d0, your d1, your d2 and your d3', 16]);
+      expect([sum.beat.says, sum.board.cards.vulture.health]).toEqual(['Their vulture gets +4/+4', 9 - 3 + 4]);
+    });
+    it('is over in about 2.4 s, however many die and whoever eats', () => {
+      for (const by of ['you', 'foe'] as const) for (const n of [3, 5, 8, 15]) for (const eaters of [['vulture'], ['vulture', 'grizzly']]) for (const theirs of [0, 2]) {
+        const { told, ms } = crash(n, by, eaters, theirs), all = ms.reduce((a, b) => a + b, 0), burst = told.findIndex(({ beat: b }) => b.kind === 'burst');
+        expect(all, `${n} die, ${by} play it, ${eaters} beside them: ${ms}`).toBeLessThan(2600);
+        expect(ms[burst - 1]).toBeLessThan(320); // nobody hangs there alive with nothing left
+        const at = bangsOf(told[burst].beat, ms[burst]), apart = at.slice(1).map((t, i) => t - at[i]);
+        expect(Math.max(...apart)).toBeLessThan(215);
+        expect(ms[burst] - at[at.length - 1]).toBeGreaterThan(230); // the slips of the last one get there with the others
+      }
+    });
+    it('takes what the dead owe and what others take for them in one tear', () => {
+      const { told } = crash(3, 'foe', ['grizzly']);
+      expect(told.map(({ beat: b }) => b.kind)).toEqual(['throw', 'hurt', 'burst', 'capital']);
+      expect(told[2].beat.owes).toEqual([{ id: 'd0', n: 1 }, { id: 'd1', n: 1 }, { id: 'd2', n: 1 }, { id: 'grizzly', n: 9, to: 'you' }]);
+      expect([told[3].beat.says, told[3].beat.lost]).toEqual(['loses 12 Capital: 3 for the Debt of your d0, your d1 and your d2, 9 to their grizzly', 12]);
+    });
+  });
+  it('has who is insured stay as the others burst, and what comes out of the dead come at once', () => {
+    const roach = (id: string) => ({ name: 'Baby Roach', called: id, side: 'you', kind: 'trader', attack: 1, health: 1, debt: 0, token: true }), end = { ...before, cards: { ...before.cards, stag: { ...before.cards.stag, health: 4 }, t1: roach('Baby Roach'), t2: roach('Baby Roach 2') }, you: { ...before.you, floor: ['stag', 't1', 't2'] }, foe: { ...before.foe, floor: [] } };
+    const beats = [...['stag', 'calf', 'fox'].map((id) => ({ what: 'hurt', id, n: 9 })), { what: 'dead', ids: ['stag', 'calf', 'fox'] }, { what: 'insured', id: 'stag' }, { what: 'leave', id: 'calf', to: 'discard', debt: 0 }, { what: 'come', id: 't1', seat: 'you' }, { what: 'leave', id: 'fox', to: 'discard', debt: 0 }, { what: 'come', id: 't2', seat: 'you' }];
+    const told = played({ n: 1, by: 'you', kind: 'play', source: null, undoes: null, beats, board: end } as unknown as Step<FinanceBoard>, before, beat);
+    expect(told.map(({ beat: b }) => [b.kind, b.goes ?? b.burst ?? b.comes ?? b.targets])).toEqual([['hurt', ['calf', 'fox']], ['insured', ['stag']], ['burst', ['calf', 'fox']], ['come', ['t1', 't2']]]);
+    expect([told[1].board.cards.stag.health, told[3].board.you.floor, told[3].beat.says]).toEqual([4, ['stag', 't1', 't2'], 'gets Baby Roach and Baby Roach 2']);
   });
   // Whale was let go over the street and was not there until it had sent the others home, 2026-12-23.
   it('has a Trader that is played stand there before what it does, as it came', () => {

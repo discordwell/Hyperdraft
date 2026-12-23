@@ -268,6 +268,15 @@ export function foamStrip(m: Metrics, scale: number): { c: HTMLCanvasElement; h:
   return { c, h, at: mid };
 }
 
+/** One cloud of ink, soft all round. */
+export function inkBlot(): HTMLCanvasElement {
+  const c = canvas(160, 160), g = c.getContext('2d')!, G = g.createRadialGradient(80, 80, 0, 80, 80, 80);
+  for (const [at, a] of [[0, 0.62], [0.35, 0.46], [0.7, 0.14], [1, 0]]) G.addColorStop(at, `rgba(1,8,15,${a})`);
+  g.fillStyle = G;
+  g.fillRect(0, 0, 160, 160);
+  return c;
+}
+
 /** What nobody has found: one shape for all of them, so that it tells nothing but where. The bow is to the right. */
 export function gloomShape(w: number): HTMLCanvasElement {
   const h = Math.round(w * 0.42);

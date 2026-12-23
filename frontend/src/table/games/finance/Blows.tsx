@@ -2,13 +2,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
-import { still } from '../../kit/motion';
+import { fromNow, still } from '../../kit/motion';
 import { imageOf, picture, sprite } from './art';
 import { fly, spray } from './bits';
 import { letsLoose } from './Breath';
-import { blowOf, FLIES_MS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
+import { blowOf, FLIES_MS, SWELLS, gives, landsIn, letGo, path, wayOf, type Way } from './blow';
 import { Slip, Star } from './signs';
-import { POPS, SWELLS, type Stood } from './Sky';
+import type { Burst, Stood } from './Sky';
 import { list, type FinanceBoard } from './types';
 
 const MARKS: Record<Way, JSX.Element> = {
@@ -45,7 +45,7 @@ const THERE = 0.62; // of its flight: what is thrown has got there, and is press
 /** What is painted on an order goes to what it is for: the scissors to the string, the gavel down on the table, the phone to every debtor. It is there after `ms`; where nothing may move it only shows there. */
 function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, goals: DOMRect[], ms: number) {
   const base = box.getBoundingClientRect(), s = sprite(draw);
-  goals.forEach((goal, i) => {
+  goals.forEach((goal, i) => { // at many they are thrown closer together: they all strike in one moment
     const it = new Image();
     it.src = s.src;
     it.style.aspectRatio = `${s.w} / ${s.h}`;
@@ -55,7 +55,7 @@ function hurl(box: HTMLElement, draw: string, start: DOMRect, painted: boolean, 
     fly(box, it, still() ? [{ translate: to, opacity: 0 }, { translate: to, opacity: 1, offset: 0.2 }, { translate: to, opacity: 1, offset: 0.75 }, { translate: to, opacity: 0 }] : [
       { translate: from, scale: String(as), rotate: '0deg', opacity: i ? 0 : 1 }, { translate: from, scale: String(as * 1.14), rotate: '-14deg', opacity: 1, offset: 0.22, easing: 'cubic-bezier(.6,0,.9,.6)' },
       { translate: to, scale: '1.05', rotate: '10deg', opacity: 1, offset: THERE }, { translate: to, scale: '1.3 .84', rotate: '4deg', opacity: 1, offset: 0.72 }, { translate: to, scale: '1.15', rotate: '0deg', opacity: 0 },
-    ], { duration: ms / THERE, delay: i * 45 });
+    ], { duration: ms / THERE, delay: i * Math.min(45, 150 / goals.length) });
   });
 }
 
@@ -69,7 +69,7 @@ export function Throws() {
     const by = (sprung ? beat?.by : coming?.by) === 'foe' ? 'foe' : 'you', ms = Math.max(200, Math.min(sprung ? FLIES_MS : 480, beatMs));
     const lets = () => {
       const card = still() ? undefined : outOfCard(draw, el(`zone:${by}.discard`)), start = card ?? el(by === 'foe' ? 'thing:foe' : 'place:home')?.getBoundingClientRect();
-      const goals = list(beat?.at).slice(0, 8).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []);
+      const goals = list(beat?.at).slice(0, 16).flatMap((id) => el(`thing:${id}`)?.getBoundingClientRect() ?? []);
       if (own.current && start) hurl(own.current, draw, start, !!card, goals, ms);
     };
     if (!sprung) return lets();
@@ -107,37 +107,47 @@ export function Throws() {
 }
 
 /** Debt goes home: a red slip for each Capital it costs, from the balloon that owes it to the banner that pays; and the bang of
- *  one that bursts, larger the more it owed. They end by themselves: a slip lands as the next beat takes the Capital off. */
-export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> }) {
+ *  one that bursts, larger the more it owed. They end by themselves: a slip lands as the next beat takes the Capital off. Of a whole string of
+ *  bangs each is higher and harder than the last, the slips of all of them gather in the air and go into the banner together, and the last is the
+ *  greatest thing that is heard in a match. */
+export function Dues({ stood, burst }: { stood: MutableRefObject<Map<string, Stood>>; burst: Burst | null }) {
   const { table: { beat, beats, beatMs, coming }, el } = usePlay<FinanceBoard>();
   const own = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const box = own.current, base = box?.getBoundingClientRect();
     if (!beat) return;
-    const paid = (Array.isArray(beat.owes) ? beat.owes : []) as { id: string; n: number }[], due = Math.min(6, paid.reduce((sum, o) => sum + o.n, 0));
+    const paid = (Array.isArray(beat.owes) ? beat.owes : []) as { id: string; n: number; to?: string }[], due = Math.min(6, paid.reduce((sum, o) => sum + o.n, 0));
     const side = beat.to === 'you' ? -0.55 : 0.55, flight = Math.max(170, Math.min(470, beatMs * 0.8)), apart = Math.min(240, beatMs * 0.35); // the first is there before the Capital goes, at any pace
-    list(beat.burst).forEach((id, i) => { // the more it owed, the louder
-      const owed = stood.current.get(id)?.debt ?? 0;
-      say('fall', { after: ((still() ? 0 : SWELLS) + i * POPS) / 1000, gain: Math.min(4, owed) - 3, pan: side / 2 });
-      if (!i) say('gasp', { after: 0.2, gain: Math.min(4, owed) - 4 });
+    const ids = burst?.ids ?? [], last = ids.length - 1, string = last > 0 && beat.pair !== true, bangs = burst?.at ?? [], wide = base?.width || 1;
+    ids.forEach((id, i) => { // the more it owed, the louder
+      const at = stood.current.get(id), owed = at?.debt ?? 0, after = (still() ? bangs[i] - SWELLS : bangs[i]) / 1000, pan = string && at ? ((at.x + at.w / 2) / wide - 0.5) * 1.2 : side / 2;
+      if (string && i === last) say('boom', { after, pan: pan / 2, gain: Math.min(3, ids.length - 3) });
+      else say('fall', { after, pan, ...(string ? { gain: -3 + 3 * i / last, pitch: Math.min(7, i * 1.5) } : { gain: Math.min(4, owed) - 3 }) });
+      if (!i && !string) say('gasp', { after: 0.2, gain: Math.min(4, owed) - 4 });
     });
-    for (let i = 0; i < due; i++) say('slip', { after: ((still() ? 0 : flight - 25) + i * Math.min(45, apart / due)) / 1000, gain: -i, pan: side });
+    const there = beatMs - 25; // of a string: all of it is at the banner
+    for (let i = 0; i < due; i++) say('slip', { after: (string ? there - 30 + i * 14 : (still() ? 0 : flight - 25) + i * Math.min(45, apart / due)) / 1000, gain: string ? 2 : -i, pan: side });
     if (!box || !base || typeof box.animate !== 'function' || still()) return;
-    const [slip, star] = [...box.children] as HTMLElement[];
+    const [slip, star, light] = [...box.children] as HTMLElement[];
     const send = (what: HTMLElement, frames: Keyframe[], timing: KeyframeAnimationOptions) => {
       const it = what.cloneNode(true) as HTMLElement;
       it.hidden = false;
       fly(box, it, frames, timing);
     };
     const street = box.closest<HTMLElement>('.fi'), u = street ? parseFloat(getComputedStyle(street).getPropertyValue('--u')) || 1 : 1;
-    list(beat.burst).forEach((id, i) => {
+    ids.forEach((id, i) => {
       const at = stood.current.get(id);
       if (!at || !street) return;
-      const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, size = Math.min(2.8, at.w / 130 * (1 + at.debt * 0.09)), wait = SWELLS + i * POPS;
-      send(star, [{ translate: middle, scale: size * 0.35, opacity: 0 }, { translate: middle, scale: size * 0.5, opacity: 1, offset: 0.04 }, { translate: middle, scale: size * 1.05, opacity: 1, offset: 0.22, easing: 'ease-out' }, { translate: middle, scale: size * 1.35, rotate: '12deg', opacity: 0 }], { duration: 330, delay: wait });
-      spray(box, 'paper', { ...spot, n: 7 + Math.min(8, at.debt * 2), size: 12 * u, speed: 560 * u, gravity: 800, wait, ms: 950 });
+      const spot = { x: at.x + at.w / 2, y: at.y + at.h / 2 }, middle = `${spot.x}px ${spot.y}px`, wait = bangs[i], ends = string && i === last, large = !string ? 1 : ends ? 1.9 : 1.2 + 0.35 * i / last;
+      const size = Math.min(string ? 5 : 2.8, at.w / 130 * (1 + at.debt * 0.09) * large);
+      send(star, [{ translate: middle, scale: size * 0.35, opacity: 0 }, { translate: middle, scale: size * 0.5, opacity: 1, offset: 0.04 }, { translate: middle, scale: size * 1.05, opacity: 1, offset: 0.22, easing: 'ease-out' }, { translate: middle, scale: size * 1.35, rotate: '12deg', opacity: 0 }], { duration: ends ? 420 : 330, delay: wait });
+      if (string) send(light, [{ translate: middle, scale: ends ? 2.6 : 1.3, opacity: 0 }, { translate: middle, scale: ends ? 3 : 1.5, opacity: ends ? 1 : 0.75, offset: 0.06, easing: 'ease-out' }, { translate: middle, scale: ends ? 3.4 : 1.7, opacity: 0 }], { duration: ends ? 380 : 210, delay: wait });
+      spray(box, 'paper', { ...spot, n: ends ? 18 : 7 + Math.min(8, at.debt * 2), size: 12 * u, speed: (ends ? 860 : 560) * u, gravity: 800, wait, ms: 950 });
       letsGo(box, spot, at.h, u, wait);
-      if (!i) {
+      if (string) {
+        shakes(street, i % 2 ? 0.7 : -0.7, -1, (ends ? 13 : 3 + 4 * i / last) * u, wait);
+        if (!i || ends) cheer(street, wait + 40, ends ? 3 : 1);
+      } else if (!i) {
         shakes(street, 0, -1, Math.min(9, 2 + at.debt * 1.5) * u, wait);
         cheer(street, wait + 40, at.debt >= 3 ? 2 : 1);
       }
@@ -161,18 +171,29 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
       letsGo(box, from, at.h, u, 60);
     });
     if (!paid.length) return;
-    const owes = paid, all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all);
+    const owes = paid, all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all), gathers = (bangs[last] ?? 0) + 50;
     let k = 0;
-    for (const { id, n } of owes) {
+    for (const { id, n, to: whom } of owes) {
       const now = el(`thing:${id}`)?.getBoundingClientRect(), was = stood.current.get(id);
       const at = now ? { x: now.left - base.left, y: now.top - base.top, w: now.width, h: now.height } : was;
-      const goal = el(`thing:${was?.who ?? String(beat.to)}`)?.getBoundingClientRect(); // two who die of one another owe two banners
+      const goal = el(`thing:${whom ?? was?.who ?? String(beat.to)}`)?.getBoundingClientRect(); // two who die of one another owe two banners
       if (!at || !goal) continue;
       const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
+      const waits = string ? bangs[ids.indexOf(id)] ?? bangs[0] : 0; // what somebody else takes for it goes from him, from the first bang on
       for (let i = 0; i < Math.max(1, Math.round(n * most / all)); i++, k++) {
-        const from = { x: at.x + at.w * (0.3 + 0.4 * ((i * 0.38) % 1)), y: at.y + at.h * (now ? 0.92 : 0.5) };
+        const from = { x: at.x + at.w * (0.3 + 0.4 * ((i * 0.38) % 1)), y: at.y + at.h * (now ? 0.92 : 0.5) }, turn = ((k * 53) % 50) - 25;
+        if (string) {
+          const sets = waits + (ids.includes(id) ? i * 22 : (gathers - waits) * i / n), lasts = Math.max(90, there - sets), up = Math.min(0.72, Math.max(0.3, (gathers - sets) / lasts));
+          const near = { x: to.x + (box.offsetWidth / 2 - to.x) * (0.24 + 0.05 * (k % 4)), y: to.y + (((k * 37) % 9) - 4) * 13 * u };
+          send(slip, [
+            { translate: `${from.x}px ${from.y}px`, scale: '.5', rotate: '0deg', opacity: 0, easing: 'steps(1, start)' }, { translate: `${from.x}px ${from.y}px`, scale: '.6', rotate: '0deg', opacity: 1, offset: 0.01, easing: 'cubic-bezier(.1,.7,.3,1)' },
+            { translate: `${near.x}px ${near.y - 16 * u}px`, scale: '1.25', rotate: `${turn}deg`, opacity: 1, offset: up * 0.8, easing: 'ease-in-out' },
+            { translate: `${near.x + (near.x - to.x) * 0.12}px ${near.y}px`, scale: '1.2', rotate: `${-turn}deg`, opacity: 1, offset: up, easing: 'cubic-bezier(.6,0,1,.6)' },
+            { translate: `${to.x}px ${to.y + ((k % 5) - 2) * 9 * u}px`, scale: '1', rotate: `${turn / 2}deg`, opacity: 1 },
+          ], { duration: lasts, delay: sets });
+          continue;
+        }
         const over = { x: from.x + (to.x - from.x) * 0.3 + ((k * 37) % 60) - 30, y: Math.min(from.y, to.y + 60) - 50 - (k * 23) % 50 };
-        const turn = ((k * 53) % 50) - 25;
         send(slip, [
           { translate: `${from.x}px ${from.y}px`, scale: '.5', rotate: '0deg', opacity: 0.9 },
           { translate: `${over.x}px ${over.y}px`, scale: '1.2', rotate: `${turn}deg`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.6,0,1,.7)' },
@@ -182,7 +203,7 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat && `${coming?.n}.${beats.length}`]);
-  return <div ref={own} className="fi-dues" aria-hidden><span hidden><Slip /></span><span hidden><Star /></span></div>;
+  return <div ref={own} className="fi-dues" aria-hidden><span hidden><Slip /></span><span hidden><Star /></span><i className="fi-blaze" hidden /></div>;
 }
 
 /** Its string is left hanging in the air, and falls. */
@@ -356,7 +377,7 @@ function swings(banner: HTMLElement, x: number, dealt: number, lands: number, ho
 
 /** The whole street gives a jolt, the way the blow went. */
 export function shakes(street: HTMLElement, ux: number, uy: number, px: number, wait: number) {
-  street.animate([1, -0.7, 0.45, -0.25, 0].map((k, i) => ({ translate: `${ux * px * k}px ${uy * px * k}px`, offset: [0.12, 0.34, 0.56, 0.78, 1][i] })), { duration: 170 + px * 12, delay: wait });
+  fromNow(street.animate([1, -0.7, 0.45, -0.25, 0].map((k, i) => ({ translate: `${ux * px * k}px ${uy * px * k}px`, offset: [0.12, 0.34, 0.56, 0.78, 1][i] })), { duration: 170 + px * 12, delay: wait }));
 }
 
 /** The crowd jumps up. */
