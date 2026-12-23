@@ -14,7 +14,9 @@ export const NEAR_CSS = `
 [data-ware]:is([aria-pressed="true"], :focus-visible) [data-ticket] [data-glow] { opacity: 1; }
 @media (hover: hover) { [data-ware]:hover:not(:disabled) [data-ticket] [data-glow] { opacity: 1; } }
 [data-ware]:is(:hover, :focus-visible, [aria-pressed="true"]) { z-index: 2; }
-[data-ware]:focus-visible { outline: none; box-shadow: none; }
+[data-ware]:is(:hover, :focus-visible):not(:disabled) { outline: none; box-shadow: none; }
+/* Her goods roll off as they stood, though none can be pressed (theme/css.ts draws a control that takes no press faint). */
+[data-goods][inert] button { opacity: 1; }
 /* A price hangs on two bolts. Pressed while it can't be paid, one lets go: the tag swings down on the other, hangs, and snaps back; nothing else moves (the shell's shake of the whole thing: theme/css.ts). */
 :is([data-ware], span[data-why-not]) > [data-tag]::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 7px 50%, var(--game-ink-steel) 0 2px, var(--game-ink-plum-deep) 2.4px 3.4px, transparent 3.8px), radial-gradient(circle at calc(100% - 7px) 50%, var(--game-ink-steel) 0 2px, var(--game-ink-plum-deep) 2.4px 3.4px, transparent 3.8px); }
 [data-form="phone"] :is([data-ware], span[data-why-not]) > [data-tag]::after { background: radial-gradient(circle at 5.5px 50%, var(--game-ink-steel) 0 1.4px, var(--game-ink-plum-deep) 1.8px 2.4px, transparent 2.8px), radial-gradient(circle at calc(100% - 5.5px) 50%, var(--game-ink-steel) 0 1.4px, var(--game-ink-plum-deep) 1.8px 2.4px, transparent 2.8px); }

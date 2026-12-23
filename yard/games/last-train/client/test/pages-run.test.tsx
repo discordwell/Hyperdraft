@@ -374,6 +374,8 @@ describe("her deck laid out, as the window is dragged", () => {
           expect(l.face.w, where).toBeGreaterThanOrEqual(FACE_LEAST.w);
           if (n <= 14) expect(l.rolls, where).toBeNull();
           if (n >= 24) expect(l.rolls, where).not.toBeNull();
+          // What rolls ends over BACK.
+          if (l.rolls !== null) expect(l.rolls.r.y + l.rolls.r.h, where).toBeLessThanOrEqual(l.back.y);
           for (const [i, a] of l.cards.entries()) {
             expect(a.x, where).toBeGreaterThanOrEqual(0);
             expect(a.x + a.w, where).toBeLessThanOrEqual(box.size.w);

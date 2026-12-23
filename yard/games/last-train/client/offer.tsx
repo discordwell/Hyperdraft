@@ -251,7 +251,7 @@ function Healed(props: { readonly won: Won; readonly o: Observation; readonly l:
   const tip = useTip({ title: `Healed ${heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[run.difficulty]} after each fight, up to her full health.` });
   const strap: CSSProperties = { position: "absolute", bottom: "100%", width: h * 0.14, height: h * 0.44, background: "var(--game-ink-steel)", border: `${props.phone ? 1 : 2}px solid ${DEEP}`, boxSizing: "border-box" };
   return (
-    <span {...tip} data-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>
+    <span {...tip} data-page-head="" data-paid="health" role="img" aria-label={`Healed ${heal}`} style={{ position: "absolute", left: x, top: y, display: "inline-flex", alignItems: "center", ...(props.phone ? aFinger(h) : {}) }}>
       <span className="display" style={{ position: "relative", height: h, boxSizing: "border-box", display: "inline-flex", alignItems: "center", gap: px * 0.3, padding: `0 ${px * 0.55}px`, background: DEEP, border: `${props.phone ? 1 : 2}px solid var(--game-ink-plum-light)`, borderRadius: props.phone ? 4 : 7, color: "var(--game-ink-bone)", fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}>
         <span aria-hidden="true" style={{ ...strap, left: "18%" }} />
         <span aria-hidden="true" style={{ ...strap, right: "18%" }} />
@@ -272,7 +272,7 @@ function Closing(props: { readonly won: Won; readonly L: OfferLay; readonly rail
   if (lines.length === 0) return null;
   const px = L.phone ? 12.5 : 22 * Math.max(0.8, L.s);
   return (
-    <div data-head="" style={{ position: "absolute", right: L.phone ? 8 : 40, ...(L.phone ? { top: props.rail + 10 } : { top: 46 }), display: "flex", flexDirection: "column", alignItems: "flex-end", gap: L.phone ? 4 : 8 }}>
+    <div data-page-head="" style={{ position: "absolute", right: L.phone ? 8 : 40, ...(L.phone ? { top: props.rail + 10 } : { top: 46 }), display: "flex", flexDirection: "column", alignItems: "flex-end", gap: L.phone ? 4 : 8 }}>
       {lines.map((l) => (
         <Say key={l.text} mouth={{ side: L.phone ? "above" : "below", at: 28, toward: "left" }} style={{ fontSize: px }}>
           <p data-said="close" data-words="story" style={{ margin: 0 }}>

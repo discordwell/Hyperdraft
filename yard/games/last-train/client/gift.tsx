@@ -100,7 +100,7 @@ export function giftLay(box: DesignBox, n: number, says: readonly string[]): Gif
   const px = Math.max(16, 26 * s);
   const size = plateSize(says, px, 460 * s, { x: 36, y: 26 });
   const plate = { x: Math.min(w - 12 - size.w, 1290 * u), y: Math.max(top + 10 * s, ox.y - 60 * s - size.h), ...size };
-  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, 196 * u, 256, 69), player, ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, leave, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
+  return { ...near, cards, folk: { stoker: stands(FOLK.stoker, Math.max(0, Math.min(196 * u, x0 - 0.86 * 256 * k)), 256, 69), player, ox }, says: { ...plate, px, mouth: Math.max(10, ox.x + ox.w * MOUTH.x - plate.x) }, leave, how: { x: cards[0]?.x ?? 0, y: h - foot + 8, px: 18 } };
 }
 
 type Props = ViewProps<Shape>;
@@ -170,7 +170,7 @@ function GiftScene(props: Props & { readonly gift: Gift; readonly picture: Story
           })}
         </div>
         {touch && (
-          <span data-words="screen" style={{ position: "absolute", left: l.how.x, top: l.how.y, fontSize: l.how.px, lineHeight: 1.1, color: "var(--game-ink-bone)", textShadow: "0 0 3px var(--game-ink-plum-deep), 0 1px 2px var(--game-ink-plum-deep)", whiteSpace: "nowrap" }}>
+          <span data-words="screen" style={{ position: "absolute", left: l.how.x, top: l.how.y, fontSize: l.how.px, lineHeight: 1.1, padding: "0 .4em", borderRadius: 3, background: "var(--game-ink-plum)", color: "var(--game-ink-bone)", whiteSpace: "nowrap" }}>
             {HOW}
           </span>
         )}

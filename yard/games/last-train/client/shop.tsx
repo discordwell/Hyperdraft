@@ -182,12 +182,14 @@ function Sold(props: { readonly name: string; readonly x: number; readonly y: nu
 function CardWare(props: { readonly face: CardFaceView; readonly uid: number; readonly r: Rect; readonly tag: number; readonly price: number; readonly gold: number; readonly actionKey: ActionKey | null; readonly sold: boolean; readonly phone: boolean }) {
   const { face, r, price, gold } = props;
   const can = props.actionKey !== null;
-  const buy = useTip({ title: `Buy ${face.name} for ${price}`, line: `${props.phone ? kindSays(face.type) : ""}It goes into your deck.` });
-  const short = useTip({ title: `${face.name} costs ${price}`, line: `You have ${gold}.` });
+  const card = useRef<HTMLSpanElement>(null);
+  const over = { anchor: () => card.current };
+  const buy = useTip({ title: `Buy ${face.name} for ${price}`, line: `${props.phone ? kindSays(face.type) : ""}It goes into your deck.` }, over);
+  const short = useTip({ title: `${face.name} costs ${price}`, line: `You have ${gold}.` }, over);
   if (props.sold) return <Sold name={face.name} x={r.x + r.w / 2} y={r.y + props.tag} />;
   const inside = (
     <>
-      <span data-forward="" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h, ["--rises" as string]: props.phone ? "-4px" : "-18px" }}>
+      <span ref={card} data-forward="" style={{ position: "absolute", left: 0, top: 0, width: r.w, height: r.h, ["--rises" as string]: props.phone ? "-4px" : "-18px" }}>
         <Card face={faceOf(face, props.uid)} w={r.w} h={r.h} zone={ZONE.shop} tips kindWord={false} pick />
       </span>
       <PriceTag n={price} can={can} {...costs(price, can ? [props.actionKey!] : [])} style={{ position: "absolute", left: "50%", top: props.tag, translate: "-50% 0" }} />

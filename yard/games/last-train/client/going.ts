@@ -618,6 +618,33 @@ export function useTakenOver(scene: RefObject<HTMLElement | null>, offers: reado
 }
 
 /**
+ * Her deck, laid out at a stop (bench.tsx), goes back into the bar as she shuts it or has let a card of it go, and the
+ * stop's own page comes. On her way to the chart it runs off with the car it lies on (`leave`).
+ */
+export function usePutBack(bench: RefObject<HTMLElement | null>): void {
+  const store = useStore();
+  useLayoutEffect(() => {
+    const el = bench.current;
+    return () => {
+      const m = store.getSnapshot().model as unknown as Model;
+      const [app, pace, now, deck] = [appOf(), paceOf(m.shell), pageObs(m), valueAt(VALUE.deck)];
+      if (el === null || app === null || pace === 0 || now === null || deck === null || kindOf(m) !== "stop") return;
+      const lost = m.before === undefined ? [] : gaveBy(m.before.inner, now.inner).lost;
+      const to = standsAt(deck, app);
+      const cards = [...el.querySelectorAll<HTMLElement>("[data-from-deck]")].filter((x) => {
+        const at = standsAt(x, app);
+        return at.x > 0 && at.x < app.offsetWidth && at.y > 0 && at.y < app.offsetHeight && !lost.some((u) => x.querySelector(`[data-card-uid="${u}"]`) !== null);
+      });
+      const each = cards.map((x) => ({ ...held(x, app), faint: getComputedStyle(x.parentElement!).opacity }));
+      each.forEach(({ box, at, faint }, i) => {
+        app.append(box);
+        gone(box, box.animate([{ translate: "0 0", scale: 1, opacity: faint }, { opacity: faint, offset: 0.7 }, { translate: `${to.x - at.x}px ${to.y - at.y}px`, scale: 0.12, opacity: 0 }], { duration: GOES.comes * 0.75 * pace, delay: Math.min(14, 95 / each.length) * i * pace, easing: "cubic-bezier(.55, 0, .8, .45)", fill: "both" }));
+      });
+    };
+  }, []);
+}
+
+/**
  * A rider picked up trots to the train over her, leaps, and what she stands on there dips under her; she goes with the
  * page she stands on. Regression (a film, 2026-12-23): she was cut away with the page, and stood small on the train of
  * the next one.
@@ -735,11 +762,12 @@ function leave(page: NonNullable<Lifted["page"]>, app: HTMLElement, bar: HTMLEle
   let under: Element = bar;
   while (under.parentElement !== null && under.parentElement !== app) under = under.parentElement;
   app.insertBefore(copy, under.parentElement === app ? under : null);
-  // She pulls out: what stood on rails stays behind at the pace it had, the shed's wall stands, the page's own words are gone at once. The chart opens over it (`useOpens`), and waits for it as well.
+  // She pulls out: what stood on rails stays behind at the pace it had, the shed she leaves goes by the other way, the page's own words are gone at once. The chart opens over it (`useOpens`), and waits for it as well.
   const ms = (how === "passes" ? GOES.runs : GOES.opens) * pace;
   const rolls = { duration: ms, delay: stays, easing: "cubic-bezier(.6, 0, .8, .5)", fill: "both" } as const;
   const goes = [...copy.querySelectorAll<HTMLElement>("[data-rolls], [data-lies]")].filter((x) => x.parentElement?.closest("[data-rolls]") === null).map((x) => x.animate([{ translate: "0 0" }, { translate: "-108vw 0" }], rolls));
-  for (const x of copy.querySelectorAll<HTMLElement>("[data-head]")) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" });
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-wall]")) goes.push(x.animate([{ translate: "0 0" }, { translate: "104vw 0" }], { ...rolls, easing: "cubic-bezier(.7, 0, .8, .5)" }));
+  for (const x of copy.querySelectorAll<HTMLElement>("[data-page-head]")) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * pace, fill: "both" });
   // The lever that was pulled goes over with the page it was pulled on, from where the hand let go of it.
   for (const x of pulled ? copy.querySelectorAll<SVGElement>("[data-arm]") : []) {
     const from = Number(/rotate\(([\d.]+)/.exec(x.getAttribute("transform") ?? "")?.[1] ?? 0);

@@ -63,7 +63,7 @@ function wide(words: string, px: number): number {
 }
 
 /** Lines said one after another by one speaker stand in one plate. */
-export function plates(lines: readonly Said[]): readonly { readonly by: string | null; readonly says: readonly string[] }[] {
+function plates(lines: readonly Said[]): readonly { readonly by: string | null; readonly says: readonly string[] }[] {
   const out: { readonly by: string | null; readonly says: string[] }[] = [];
   for (const l of lines) {
     const last = out.at(-1);
@@ -98,8 +98,8 @@ export function plateSize(says: readonly string[], px: number, most: number, pad
   return { w: Math.ceil(w + pad.x) + 2, h: Math.ceil(lines * px * 1.2 + (says.length - 1) * px * 0.35 + pad.y) };
 }
 
-/** Where a plate stands over `area`, how large its type is and where its corner is drawn out; `i`: how many plates came before it. */
-export function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, area: Size, phone: boolean, s: number) {
+/** Where a plate stands over `area` if its speaker says no more than it, how large its type is and where its corner is drawn out; `i`: how many plates came before it. */
+function plateAt(p: StoryPicture, said: { readonly by: string | null; readonly says: readonly string[] }, i: number, area: Size, phone: boolean, s: number) {
   const { by, says } = said;
   const t = PLATE[phone ? "phone" : "desk"];
   const k = phone ? Math.max(1, s) : s;
@@ -117,6 +117,30 @@ export function plateAt(p: StoryPicture, said: { readonly by: string | null; rea
   return { px, named, w, h, left, top, mouth: { side: mouth.side, at, toward: right ? "left" : "right" } as const };
 }
 
+/**
+ * The plates of a painting over `area`, in the order they are said, none on another. Where one speaks again after an answer,
+ * or two speak from one place, the later plate stands at the mouth and the earlier goes to the nearest place free that is
+ * read before it: over it, or to its left. Moved off its mouth, a plate is drawn out to none. Regression (a look at the
+ * pages, 2026-12-23): the Devil's second line stood over his first, and half of what he offers could not be read.
+ */
+export function platesOver(p: StoryPicture, area: Size, phone: boolean, s: number) {
+  const out = plates(p.lines).map((said, i) => ({ ...said, ...plateAt(p, said, i, area, phone, s) }));
+  const gap = phone ? 2 : 6 * s;
+  const foot = phone ? 58 : 100 * s;
+  for (let i = out.length - 2; i >= 0; i--) {
+    const [own, later] = [out[i]!, out.slice(i + 1)];
+    const free = (x: number, y: number): boolean => later.every((b) => x >= b.left + b.w || b.left >= x + own.w || y >= b.top + b.h || b.top >= y + own.h);
+    if (free(own.left, own.top)) continue;
+    const xs = [own.left, ...later.flatMap((b) => [b.left - gap - own.w, b.left, b.left + b.w + gap])].filter((x) => x >= EDGE && x + own.w <= area.w - EDGE);
+    const ys = [own.top, ...later.flatMap((b) => [b.top - gap - own.h, b.top + b.h - own.h, b.top + b.h + gap])].filter((y) => y >= 0 && y + own.h <= area.h - foot);
+    const readLate = (x: number, y: number): number => later.filter((b) => y + own.h > b.top && !(x + own.w <= b.left && y < b.top + b.h)).length;
+    const far = ([x, y]: readonly [number, number]): number => Math.abs(x - own.left) + 2 * Math.abs(y - own.top) + 1000 * readLate(x, y);
+    const at = xs.flatMap((x) => ys.map((y) => [x, y] as const)).filter(([x, y]) => free(x, y)).sort((a, b) => far(a) - far(b))[0];
+    if (at !== undefined) out[i] = { ...own, left: at[0], top: at[1], ...(at[0] === own.left && Math.abs(at[1] - own.top) < 14 ? {} : { mouth: undefined }) };
+  }
+  return out;
+}
+
 /** What is said, `i` plates in, `ms` after the painting began to come. */
 const SAID = { first: 0.55, each: 160 } as const;
 
@@ -125,9 +149,7 @@ function Spoken(props: { readonly picture: StoryPicture; readonly area: Size; re
   const { area, ms } = props;
   return (
     <>
-      {plates(props.picture.lines).map((said, i) => {
-        const { by, says } = said;
-        const { px, named, w, h, left, top, mouth } = plateAt(props.picture, said, i, area, props.phone, props.s);
+      {platesOver(props.picture, area, props.phone, props.s).map(({ by, says, px, named, w, h, left, top, mouth }, i) => {
         const comes: CSSProperties = ms === 0 ? {} : { animation: `lt-said ${Math.round(ms * 0.45)}ms cubic-bezier(.2, .8, .3, 1) ${Math.round(ms * SAID.first + i * SAID.each * (ms / GOES.closes))}ms both` };
         return (
           <div key={i} {...{ [ATTR.caption]: "" }} style={{ position: "absolute", left, ...(mouth?.side === "above" ? { top } : { bottom: area.h - top - h }), transformOrigin: mouth === undefined ? undefined : `${mouth.at}px ${mouth.side === "below" ? "100%" : "0"}`, ...comes }}>

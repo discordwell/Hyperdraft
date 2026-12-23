@@ -21,6 +21,7 @@ import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { paceOf, usePutBack } from "./going.ts";
 import { BerthMark, BillOn } from "./marks.tsx";
 import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
@@ -102,6 +103,7 @@ export function Bench(props: {
   const works = props.works;
   useOpenedByPress();
   useArrives(page, props.model, "bench", props.car === false || comeTo(props.model));
+  usePutBack(page);
   const going = works === undefined ? (things.find((t) => t.uid === picked && t.key !== null) ?? null) : null;
   const at = going === null ? null : L.cards[things.indexOf(going)]!;
   const { back } = props;
@@ -126,6 +128,15 @@ export function Bench(props: {
   useEffect(() => {
     if (byKey.current && going !== null) take.current?.querySelector("button")?.focus({ preventScroll: true });
     byKey.current = false;
+  }, [picked]);
+  // Picked where it is cut by the edge, the card comes whole into sight, with the button under it.
+  useEffect(() => {
+    if (at === null || L.rolls === null) return;
+    const { r, along } = L.rolls;
+    const el = list.current!;
+    const [from, to, now, room] = along ? [at.x - 8, at.x + at.w + 8, el.scrollLeft, r.w] : [at.y - 26 * L.s, at.y + at.h + 50 * L.s, el.scrollTop, r.h];
+    const goes = to > now + room ? to - room : from < now ? from : null;
+    if (goes !== null) el.scrollTo?.({ [along ? "left" : "top"]: goes, behavior: paceOf(props.model.shell) === 0 ? "auto" : "smooth" });
   }, [picked]);
   // The second of two quick presses that took a card, or shut the deck, presses nothing that stands there now.
   const once = (e: MouseEvent<HTMLElement>) => {
@@ -152,7 +163,7 @@ export function Bench(props: {
           <NearCar r={L.car} />
         </div>
       )}
-      <div data-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
+      <div data-page-head="" style={{ position: "absolute", left: L.title.x, top: L.title.y, display: "flex", flexDirection: "column", alignItems: "flex-start", gap: L.phone ? 0 : 8 * L.s, zIndex: 1, pointerEvents: "none" }}>
         <span style={{ display: "flex", alignItems: "center", gap: ".6em", fontSize: Math.max(12, L.title.px / 2.4) }}>
           <CutTitle px={L.title.px}>{props.title}</CutTitle>
           <span style={{ pointerEvents: "auto" }}>{props.price}</span>
@@ -167,7 +178,11 @@ export function Bench(props: {
             {things.map(kind)}
             {!L.phone && taking}
           </Rolls>
-          {!L.rolls.along && <ScrollMore list={list} name={props.zone} bare />}
+          {!L.rolls.along && (
+            <div style={{ position: "absolute", left: "50%", top: L.back.y, translate: "-50% 0" }}>
+              <ScrollMore list={list} name={props.zone} bare />
+            </div>
+          )}
         </>
       )}
       {(L.rolls === null || L.phone) && taking}
@@ -199,7 +214,7 @@ function BackWay(props: { readonly L: BenchLay; readonly back: Parameters<typeof
   if (back.key === null) return null;
   const r = back.onward === true ? L.on : L.back;
   const style: CSSProperties = { ...placed(r), width: "auto", minWidth: r.w, padding: "0 .8em", minHeight: 0, fontSize: L.phone ? 18 : Math.round(27 * L.s), whiteSpace: "nowrap" };
-  const attrs = { ...press(back.onward === true ? "choice" : "back"), "data-head": "" };
+  const attrs = { ...press(back.onward === true ? "choice" : "back"), "data-page-head": "" };
   // On a phone the button that takes a card has the lower right corner: a way on goes to the left of it for as long.
   const side: CSSProperties = back.onward === true ? { ...style, left: "auto", right: `calc(100% - ${r.x + r.w}px)` } : style;
   return (
@@ -221,17 +236,20 @@ function BackWay(props: { readonly L: BenchLay; readonly back: Parameters<typeof
 function Kind(props: { readonly t: Laid; readonly r: Rect; readonly zone: string; readonly phone: boolean; readonly s: number; readonly picked: boolean; readonly works: TipWords | undefined; readonly onPick: (e: MouseEvent) => void }) {
   const { t, r, phone, s } = props;
   const { face } = t;
-  const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, { focusable: false });
-  const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." });
-  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, { focusable: false });
+  // Over the card where it has come forward, not over its name.
+  const card = useRef<HTMLSpanElement>(null);
+  const over = { focusable: false, anchor: () => card.current };
+  const tip = useTip(props.works ?? { title: `${face.title}${face.upgraded ? "+" : ""}`, line: face.text }, over);
+  const why = useTip({ title: face.title, line: t.why ?? "It stays in your deck." }, { anchor: over.anchor });
+  const picks = useTip({ title: face.title, line: "Pick it out. Nothing goes until you say so." }, over);
   const rise = { ["--rises" as string]: phone ? "-8px" : `${-Math.round(20 * s)}px` };
   const inside = (
-    <span data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
+    <span ref={card} data-forward="" data-from-deck="" {...(props.picked ? { "data-take-out-large": "" } : {})} style={{ position: "relative", display: "block", width: r.w, height: r.h, ...rise }}>
       {t.uid < 0 ? <Fitting face={face} w={r.w} h={r.h} phone={phone} /> : <Card face={face} w={r.w} h={r.h} zone={props.zone} pick tips={!phone} kindWord={false} />}
       {t.billed === true && <BillOn h={r.h} tips={false} />}
       <Count n={t.n} style={{ position: "absolute", right: phone ? 0 : 4, top: phone ? -9 : -Math.round(16 * s), ...(!phone && r.w < 180 ? { fontSize: 18, top: -18 } : {}) }} />
       {t.berth !== undefined && <BerthMark flatcar={t.berth} name={face.title} short={phone} at={{ left: 6, bottom: phone ? -8 : -12 }} />}
-      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -10 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
+      {t.foot !== undefined && !props.picked && <span style={{ position: "absolute", left: "50%", top: r.h + (phone ? -4 : 5 * s), translate: "-50% 0" }}>{t.foot}</span>}
     </span>
   );
   if (t.key === null)
