@@ -72,15 +72,30 @@ function Cover() {
 }
 let stood = false;
 
-/** A game's drawing that trips must not leave a blank page: it says so, and loading the page again brings the match back. */
-class Whole extends Component<{ children: ReactNode }, { tripped: boolean }> {
-  state = { tripped: false };
+const TRIPS = 2; // so often within a while it stands up by itself
+const A_WHILE_MS = 10_000;
+
+/** A game's drawing that trips must not leave a blank page: the table is laid anew by itself, once what tripped it has gone by. One
+ * that trips again and again says so, and loading the page again brings the match back. */
+class Whole extends Component<{ children: ReactNode }, { tripped: boolean; lies: boolean }> {
+  state = { tripped: false, lies: false };
+  private trips: number[] = [];
+  private stands: ReturnType<typeof setTimeout> | undefined;
   static getDerivedStateFromError = () => ({ tripped: true });
   componentDidCatch() {
     void anewIfOld(); // an older page may not know what a newer server tells it
+    const now = Date.now();
+    this.trips = [...this.trips.filter((at) => now - at < A_WHILE_MS), now];
+    if (this.trips.length > TRIPS) return this.setState({ lies: true });
+    clearTimeout(this.stands);
+    this.stands = setTimeout(() => this.setState({ tripped: false }), 500 * this.trips.length);
+  }
+  componentWillUnmount() {
+    clearTimeout(this.stands);
   }
   render() {
     if (!this.state.tripped) return this.props.children;
+    if (!this.state.lies) return <Waiting />;
     return <Plain title="The table tripped. Your match is kept."><button type="button" className="t-button t-main" onClick={() => location.reload()}>Pick it up</button></Plain>;
   }
 }
