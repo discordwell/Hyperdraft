@@ -143,10 +143,14 @@ export function mixAdds(t: LineTuning, bar: BarRead): number {
 export function timesParts(t: LineTuning, bar: BarRead, spins: number, spinSpot: boolean, more: readonly TimesPart[] = []): readonly TimesPart[] {
   const kinds = kindsOn(bar).length;
   const own = (what: TimesPart["what"]): number => more.reduce((n, p) => n + (p.what === what ? p.adds : 0), 0);
+  const from = (what: TimesPart["what"]): Pick<TimesPart, "from"> => {
+    const all = more.flatMap((p) => (p.what === what ? (p.from ?? []) : []));
+    return all.length === 0 ? {} : { from: all };
+  };
   const parts: readonly TimesPart[] = [
     { what: "tricks", n: barSize(bar), adds: t.adds.perTrick * barSize(bar), of: { ...bar } },
-    { what: "spin", n: spins, adds: spinTimes(t, spins, spinSpot) - 1 + own("spin") },
-    { what: "kinds", n: kinds, adds: (t.adds.kinds[kinds] ?? 0) + own("kinds") },
+    { what: "spin", n: spins, adds: spinTimes(t, spins, spinSpot) - 1 + own("spin"), ...from("spin") },
+    { what: "kinds", n: kinds, adds: (t.adds.kinds[kinds] ?? 0) + own("kinds"), ...from("kinds") },
     ...more.filter((p) => p.what !== "spin" && p.what !== "kinds"),
   ];
   return parts.filter((p) => p.adds !== 0);

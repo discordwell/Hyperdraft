@@ -410,6 +410,8 @@ export type LineState = {
   shuffled: boolean;
   /** What cards add to this line's multiplier, until it is landed. */
   mult: number;
+  /** Which card or part gave how much of `mult`, by uid or key; absent, nothing yet. */
+  gave?: Readonly<Record<string, number>>;
   /** Wind Ups waiting for this turn's next spin trick. */
   windUps: number;
   /** Rides on this line so far, the one under way included: turns ended with a card in it and no landing (Long Way Round, Trench Wheels). */
@@ -569,7 +571,17 @@ export type LandingItem = {
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number; /** `tricks`: how many there are of each kind. */ readonly of?: BarRead };
+export type TimesPart = {
+  readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "styles" | "hand" | "cards" | "crowd" | "most";
+  readonly n: number;
+  readonly adds: number;
+  /** `tricks`: how many there are of each kind. */
+  readonly of?: BarRead;
+  /** What cards and parts bring of it by their own words, each by its name. What is left of `adds` is so for anybody. */
+  readonly from?: readonly Gives[];
+};
+/** A card or part of hers (`key`, by which its picture is found) and what it adds to the multiplier. */
+export type Gives = { readonly key: string; readonly name: string; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
