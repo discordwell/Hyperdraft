@@ -126,7 +126,7 @@ export type Blows = { readonly n: number; readonly times: number };
  * after a moult now. `otherwise`: the fight as it would stand if she had no Shell on, or, where she has none,
  * had some, and the foes whose move would then be another.
  */
-export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
+export type Tried = Observation & { /** Of a card that strikes a foe more than once with the same blow: how hard, and how many times. */ readonly blows?: Readonly<Record<string, Readonly<Record<number, Blows>>>>; readonly otherwise?: Otherwise | null; readonly tries?: Readonly<Record<string, Readonly<Record<number, number>>>>; readonly counts?: readonly Count[]; readonly climb?: EncounterView | null; /** While cards are asked for out of the hand: the Shell she gains by giving none, one, two of them and so on. */ readonly given?: readonly number[] | null; /** The event the run stands at (event.tsx). */ readonly event?: EventAt | null };
 
 /**
  * The fight as it would stand if she moulted now, played on a copy: every foe's new intent, what is then coming, and what
@@ -159,6 +159,25 @@ function otherwiseOf(state: GameState): Otherwise | null {
   if (now.view !== "encounter") return null;
   const foes = was.enemies.filter((e) => { const other = now.enemies.find((x) => x.uid === e.uid)?.intent ?? null; return other !== null && e.intent !== null && other.name !== e.intent.name; }).map((e) => e.uid as number);
   return foes.length === 0 ? null : { enc: now, foes };
+}
+
+/** The keys of a question asked of the hand ("Stuff in any cards"). */
+const ANSWERS = /^(chooseCard:|doneChoosing$)/;
+
+/** The Shell each number of cards given would come to, as far as the question goes: played on copies. */
+function givenOf(state: GameState): readonly number[] | null {
+  if (state.screen.screen !== "encounter" || state.screen.enc.pending === null) return null;
+  const g = played(state), out: number[] = [];
+  const shellOf = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.player.block : 0);
+  for (let s = state; ; ) {
+    const legal = observe(g, s).legal, next = legal.find((l) => l.action.t === "chooseCard"), done = legal.find((l) => l.action.t === "doneChoosing");
+    const over = s.screen.screen !== "encounter" || s.screen.enc.pending === null;
+    const end = over || done === undefined ? null : step(g, s, done.action);
+    out.push(shellOf(end?.ok === true ? end.state : s) - shellOf(state));
+    const r = over || next === undefined ? null : step(g, s, next.action);
+    if (r === null || !r.ok) return out;
+    s = r.state;
+  }
 }
 
 function countsOf(state: GameState): readonly Count[] {
@@ -205,7 +224,7 @@ export const engine: Engine<Shape> = {
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
-  observe: (state) => ({ ...observe(played(state), state), ...triesOf(state), counts: countsOf(state), climb: climbOf(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
+  observe: (state) => ({ ...observe(played(state), state), ...triesOf(state), counts: countsOf(state), climb: climbOf(state), given: givenOf(state), otherwise: otherwiseOf(state), event: eventAt(played(state), state) }) as Observation,
   // END TURN is offered with nothing spent. Spending cards as a turn ends is a mechanic of the chassis's first game, for
   // cards with symbols; the scaffold's cards have none, so a spend changes nothing, and the template draws no control
   // for it (every action offered has its control: packages/shell/gfx/run.ts). A game whose cards spend draws it.
@@ -232,6 +251,12 @@ export const engine: Engine<Shape> = {
   narrate: (log, before, after) => narrate(asBlocks(log), before, after, { turns: "rule" }),
   own: (action) => OWN.has(action.t) || isMoult(action),
   undoable: (action, log) => (UNDOABLE.has(action.t) || isMoult(action)) && !walk(asBlocks(log), (e) => reveals(e, isMoult(action))),
+  // The cards given to a card that asks for them go back into the hand with it, at one press.
+  undoSpan: (keys) => {
+    let from = keys.length - 1;
+    while (from > 0 && ANSWERS.test(keys[from]!)) from--;
+    return { steps: keys.length - from, named: from };
+  },
   ended: (log) => {
     let out: "won" | "lost" | null = null;
     walk(asBlocks(log), (e) => {

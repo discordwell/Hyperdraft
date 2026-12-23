@@ -76,6 +76,8 @@ export function JarFace(props: { readonly card: HandCard; readonly id: string; r
     <Lifts up={props.up} by={[wide ? 30 : 0, wide ? 0 : -16]}>
       <span
         data-jar={props.id}
+        data-card-uid={props.card.uid}
+        data-card-zone="hand"
         style={{ position: "absolute", inset: 0, right: props.up && wide ? -42 : 0, boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: wide ? "flex-start" : "center", gap: 6, padding: wide ? "0 6px 0 7px" : 0, background: "var(--paper)", color: "var(--ink)", border: "2px solid var(--ink)", outline: props.up ? "4px solid var(--focus)" : "none", opacity: props.can ? 1 : 0.6, boxShadow: props.up ? "0 10px 14px var(--ink)" : "none" }}
       >
         <Vessel id={props.id} size={Math.min(30, spot.h - 16)} />

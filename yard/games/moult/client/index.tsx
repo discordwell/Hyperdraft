@@ -20,6 +20,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine } from "./hard.ts";
 import { game } from "../content/index.ts";
 import { audio, heard } from "./audio.ts";
+import { GIVE } from "./stage/Give.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { INTRO } from "./intro.ts";
 import { installLook } from "./look.ts";
@@ -80,6 +81,9 @@ const client: GameClient<Shape> = {
     const a = l.action;
     if (a.t === "play") return { kind: "drag", from: `[data-card-uid="${a.card}"]`, to: a.target === null ? '[data-drop="stage"]' : `[data-drop="e${a.target}"]` };
     if (a.t === "endTurn" && l.key === endTurnKey(obs.legal.map((x) => ({ key: x.key as never, action: x.action })))) return { kind: "click", at: '[data-control="end-turn"]' };
+    // Cards asked for out of the hand are marked there, and one button gives them.
+    if (a.t === "chooseCard") return { kind: "steps", steps: [{ kind: "click", at: `[data-hand-card="${a.card}"]` }, { kind: "click", at: GIVE }] };
+    if (a.t === "doneChoosing") return { kind: "click", at: GIVE };
     // The deck opens on its own button, and the card is picked before it is taken.
     // Copies stand as one there.
     if (a.t === "removeCard") {

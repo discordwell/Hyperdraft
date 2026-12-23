@@ -41,6 +41,8 @@ import { useMeanings } from "./pages/meaning.tsx";
 import { alone, spoken } from "./stage/castnow.ts";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
+import type { Going, Question } from "./stage/Give.tsx";
+import { GIVE_CSS, GIVEN, GiveButton, Given, askOf, goes, useMarked } from "./stage/Give.tsx";
 import { BIG, CastPlate, Shelled } from "./stage/Moult.tsx";
 import { AGAIN, AT_A_FOE, EmptyPlaces, JarFace, JarSays, LIFTS_CSS, Lifts, jarCard, rackPlaces, spotIn } from "./stage/Rack.tsx";
 import { BAR_H, HAND_LAY, HERO, countField, encounterOf, enemyId, enemyPlate, faceOf, handSpots, heroPlate, intentOf, landing, layoutOf, presentedHand, standing, traitChips } from "./table.tsx";
@@ -70,16 +72,6 @@ export function costSays(cost: number | null, ways: readonly Way[], enc: { reado
   return { what: "costs", of: "energy", n: cost, on: ways.map((w) => w.key) };
 }
 
-/**
- * What a hand card says while the engine waits on a choice from the hand (a card to put on top, to exhaust): the card
- * picked leaves the hand, on the action that picks it, which the generated sweep holds to the step (ask
- * A1-says-unclaimed: a control whose action moves a card said nothing the page could be held to). None when it is no
- * answer to the choice.
- */
-export function choiceSays(uid: number, chosen: ActionKey | null): Says | null {
-  return chosen === null ? null : { what: "leaves", of: `card:${uid}`, n: null, on: [chosen] };
-}
-
 /** END TURN with nothing spent. */
 export function endTurnKey(legal: readonly Legal<Shape>[]): ActionKey | null {
   return legal.find((l) => l.action.t === "endTurn" && l.action.payload === "")?.key ?? null;
@@ -96,15 +88,6 @@ function Counter(props: { /** What it would be after a moult, while the moult is
       {props.onOpen !== undefined && <button type="button" data-control={`open-${props.zone}`} aria-label={`Open the ${props.title.toLowerCase()}`} onClick={props.onOpen} style={{ position: "absolute", inset: 0, background: "transparent", border: "none", minHeight: 0, minWidth: 0, cursor: "pointer" }} />}
     </span>
   );
-}
-
-/**
- * What the hand is asked while the engine waits on a pick from it: what to pick and how many are left. DONE takes END
- * TURN's place while the engine lets the player stop.
- */
-function askOf(choice: { readonly choice: "topdeck" | "exhaustFromHand"; readonly remaining: number }): string {
-  const cards = choice.remaining === 1 ? "a card" : `${choice.remaining} cards`;
-  return choice.choice === "topdeck" ? `Put ${cards} on top of your draw pile` : "Pick cards to stuff in. They are gone for this fight.";
 }
 
 /** A foe where its figure stands: pointing at it says what its plate says. */
@@ -196,23 +179,19 @@ function Meanings(props: { readonly text: string; readonly right: boolean }) {
 const LARGER = 1.42;
 
 /** A card in the hand as the shell draws it: up, it stands out of its row; one that can't be played has its cost struck through. */
-function InHand(props: { readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState }) {
-  const { card, spot, state } = props;
+function InHand(props: { /** It is marked, to be given: what it says so. */ readonly goes?: string | null; readonly peek: "more" | "less" | null; readonly card: HandCard; readonly spot: HandSpot; readonly state: CardState }) {
+  const { card, spot, state } = props, words = props.goes ?? (state.up ? (card.answer === undefined ? AT_A_FOE : AGAIN) : null);
   const cant = card.answer === undefined && !state.playable && card.face.cost !== null;
   return (
-    <Lifts up={state.up} by={[0, -9]}>
-    <span data-then={props.peek ?? undefined} style={{ position: "absolute", inset: 0, display: "block" }}>
-      {spot.w < HAND_LAY.whole ? (
-        <Card face={{ ...card.face, text: "" }} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} />
-      ) : (
-        <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={state.up} kindWord={false} says={card.says} textLeast={13} tips />
-      )}
+    <Lifts up={words !== null} by={[0, props.goes != null ? -14 : -9]}>
+    <span data-then={props.peek ?? undefined} data-goes={props.goes ?? undefined} style={{ position: "absolute", inset: 0, display: "block" }}>
+      <Card face={card.face} w={spot.w} h={spot.h} zone="hand" playable={state.playable} selected={words !== null} kindWord={false} says={card.says} textLeast={13} tips />
       {cant && (
         <svg data-cant-play="" aria-hidden="true" width={26} height={26} viewBox="0 0 24 24" style={{ position: "absolute", left: 7, top: 7, pointerEvents: "none", overflow: "visible" }}>
           <path d="M3 21 21 3" stroke="var(--hot)" strokeWidth={3.5} fill="none" />
         </svg>
       )}
-      {state.up && <span data-region="waits" className="display" style={{ position: "absolute", left: 0, right: 0, top: spot.h * 0.33, padding: "5px 4px", background: "var(--focus)", color: "var(--ink)", fontSize: 17, lineHeight: 1.1, textAlign: "center" }}>{card.answer === undefined ? AT_A_FOE : AGAIN}</span>}
+      {words !== null && <span data-region="waits" className="display" style={{ position: "absolute", left: 0, right: 0, top: spot.h * 0.33, padding: "5px 4px", background: "var(--focus)", color: "var(--ink)", fontSize: 17, lineHeight: 1.1, textAlign: "center" }}>{words}</span>}
     </span>
     </Lifts>
   );
@@ -244,6 +223,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [peeking, setPeek] = useState(false);
   // The card the mouse is on.
   const [read, setRead] = useState<number | null>(null);
+  // The cards marked to be given to a card that asks for them, and those just given, on their way.
+  const pending = encounterOf(m.obs)?.pending ?? null;
+  const picks = useMarked(m.shell.revision, pending !== null && pending.choice !== "scryPlace" ? pending.remaining : 0);
+  const [going, setGoing] = useState<readonly Going[]>([]);
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get);
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
   const dress = props.dress ?? null;
@@ -265,9 +248,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
   const held = presentedHand(m)!;
   const hero = placed(HERO);
-  // A choice from the hand the engine waits on (a card to put on top, to exhaust): the hand's cards answer it.
-  const choice = enc.pending !== null && enc.pending.choice !== "scryPlace" ? enc.pending : null;
-  const done = m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null;
+  // A choice from the hand the engine waits on (a card to put on top, to stuff in): the hand's cards are marked for it.
+  const choice: Question | null = enc.pending !== null && pending !== null && enc.pending.choice !== "scryPlace" ? { choice: enc.pending.choice, remaining: enc.pending.remaining, done: m.legal.find((x) => x.action.t === "doneChoosing")?.key ?? null } : null;
+  const keyFor = (uid: number): ActionKey | null => m.legal.find((x) => x.action.t === "chooseCard" && (x.action.card as unknown as number) === uid)?.key ?? null;
+  const marked = choice === null ? [] : picks.marked.filter((u) => keyFor(u) !== null);
   // While the moult is pointed at each card says what it would say after it, what changes marked.
   const grown = new Map((then?.hand ?? []).flatMap((c) => {
     const h = held.hand.find((x) => x.uid === c.uid);
@@ -279,8 +263,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const cards = held.hand.map((h): HandCard => {
     const ways = choice === null ? waysOf(m.legal, h.uid) : [];
     if (choice === null) return { uid: h.uid, face: grown.get(h.uid)?.face ?? faceOf(h), ways, why: ways.length > 0 || enc.unused?.includes("energy") === true ? undefined : (tooDear(h.cost, v?.energy ?? enc.energy) ?? (h as { readonly why?: string | null }).why ?? undefined), says: costSays(h.cost, ways, enc) };
-    const answer = m.legal.find((x) => x.action.t === "chooseCard" && x.action.card === h.uid)?.key ?? null;
-    return { uid: h.uid, face: faceOf(h), ways, answer, says: choiceSays(h.uid, answer) };
+    return { uid: h.uid, face: faceOf(h), ways, ...(keyFor(h.uid) === null ? { answer: null } : { gives: [GIVEN] }), says: null };
   });
   // What is picked up and needs no foe is used by a second press on itself, as well as by one on the table.
   const again = (c: HandCard): HandCard => (c.uid === m.aim && c.answer === undefined && c.why === undefined && c.ways.length === 1 && c.ways[0]!.at === TABLE ? { ...c, answer: c.ways[0]!.key } : c);
@@ -295,6 +278,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const heldWays = heldUid === null ? [] : waysOf(m.legal, heldUid);
   const tries = (o as Tried).tries;
   const jarCards = rack.map((r) => jarCard(r, choice === null ? waysOf(m.legal, r.card.uid as unknown as number) : [])).map(again);
+  /** The marked cards as they stand in the row, to be drawn on their way out of it. */
+  const goingOf = (): readonly Going[] => marked.flatMap((uid) => {
+    const i = cards.findIndex((c) => c.uid === uid), card = cards[i], s = spots[i];
+    return card === undefined || s === undefined ? [] : [{ uid, rect: { x: l.hand.x + s.x, y: l.hand.y + s.y - 14, w: s.w, h: s.h }, draw: <InHand card={{ ...card, face: { ...card.face, uid: -1 }, says: null }} spot={s} state={{ playable: true, up: false }} peek={null} /> }];
+  });
   // A card pointed at, or gone to by the keys or a finger: the hand's own face again, larger.
   const large = (card: HandCard, state: CardState) => {
     // Picked up, it stands in its row, and what stands over the row can be read.
@@ -311,10 +299,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       </span>
     );
   };
-  const reading = read === null || inHand != null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
+  // Every card in the row can be read as it stands, and one drawn large would hide which are marked.
+  const reading = read === null || inHand != null || choice !== null ? null : [...cards, ...jarCards].find((c) => c.uid === read) ?? null;
   return (
     <div data-region="fight" data-won={won ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
-      <style>{`${LIFTS_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
+      <style>{`${LIFTS_CSS} ${GIVE_CSS} @keyframes comes-late { from { opacity: 0; } } [data-then="less"] .card-new { color: var(--hot); } [data-then] .card-new { font-size: 1.2em; } [data-region="fight"] > * { transition: opacity .28s ease-out; } [data-region="fight"][data-won] > * { opacity: 0 !important; pointer-events: none; }`}</style>
       {/* What a blow comes to is said by the stage, over whoever took it (stage/numbers.ts): the shell's own, at the plate, stands off the page. */}
       {[HERO, "cast", ...enemies.map((e) => enemyId(e.uid))].map((id) => <span key={id} data-numbers-of={id} aria-hidden="true" style={{ position: "absolute", left: -4000, top: 0, width: 8, height: 8 }} />)}
       <RunBar
@@ -392,10 +381,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         </div>
         <div className="row" style={{ position: "absolute", right: 20, bottom: 24, alignItems: "center", gap: 10, pointerEvents: "auto" }}>
           <UndoButton />
-          {done !== null ? (
-            <ActionButton actionKey={done} moveOn="done" control="done-choosing" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
-              DONE
-            </ActionButton>
+          {choice !== null ? (
+            <GiveButton q={choice} keys={marked.map((u) => keyFor(u)!)} inHand={cards.length} shell={(o as Tried).given ?? null} send={(key) => send({ kind: "act", key })} onGive={() => setGoing(goingOf())} />
           ) : (
             <ActionButton actionKey={end} moveOn="end-turn" control="end-turn" style={{ minWidth: 140, minHeight: 64, fontSize: "var(--fs-xl)" }}>
               {dress?.endTurn === undefined ? (
@@ -419,22 +406,25 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         cards={[...cards.map(again), ...jarCards]}
         ring={heldWays.some((w) => w.at === TABLE) ? TABLE_RING : FOE_RING}
         up={m.aim}
-        onUp={(card) => send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
+        onUp={(card) => choice !== null ? card !== null && picks.press(card) : send({ kind: "local", msg: card === null ? { t: "drop" } : { t: "aim", card } })}
+        onGive={(card) => !marked.includes(card) && picks.press(card)}
         row={l.hand}
         spots={[...spots, ...rack.map((_, i) => spotIn(jars[i] ?? jars[jars.length - 1]!, l.hand))]}
         draw={(card, spot, state) => (
           <span onPointerEnter={(e) => { if (e.pointerType === "mouse") setRead(card.uid); }} onPointerLeave={() => setRead((r) => (r === card.uid ? null : r))} style={{ position: "absolute", inset: 0 }}>
-            {jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} peek={grown.get(card.uid)?.is ?? null} />}
+            {jarred.has(card.uid) ? <JarFace card={card} id={jarred.get(card.uid)!} spot={spot} up={state.up} can={state.playable} /> : <InHand card={card} spot={spot} state={state} peek={grown.get(card.uid)?.is ?? null} goes={choice !== null && marked.includes(card.uid) ? goes(choice) : null} />}
           </span>
         )}
         look={(card, state) => {
-          if (read === null) return large(card, state);
+          if (read === null && choice === null) return large(card, state);
           return null;
         }}
         table={{ rect: l.ground, says: "the table" }}
-        ask={choice === null ? undefined : askOf(choice)}
-        places={enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
+        places={choice !== null ? [{ name: GIVEN, says: "the table", rect: l.ground }] : enemies.map((e) => ({ name: enemyId(e.uid), says: e.name, rect: foeRect(placed(enemyId(e.uid))) }))}
       />
+      {/* The question stands over the button that answers it, clear of every plate. */}
+      {choice !== null && <p role="status" data-region="choice" data-words="prompt" className="plate" style={{ position: "absolute", right: 20, width: 210, boxSizing: "border-box", bottom: box.size.h - l.hand.y - l.hand.h + 92, margin: 0, padding: "9px 12px 11px", fontSize: 18, lineHeight: 1.25, textAlign: "center", textWrap: "balance", borderColor: "var(--focus)", pointerEvents: "none" }}>{askOf(choice)}</p>}
+      {going.length > 0 && <Given cards={going} to={{ x: hero.feet.x, y: hero.feet.y - hero.height * 0.55 }} onGone={() => setGoing([])} />}
       {reading !== null && large(reading, { playable: reading.answer !== undefined ? reading.answer !== null : reading.ways.length > 0, up: false })}
     </div>
   );
