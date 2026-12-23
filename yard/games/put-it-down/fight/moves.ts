@@ -32,7 +32,8 @@ export function spotOf(l: Lay, f: { readonly who: readonly Body[]; readonly h: T
   const row = f.who.filter((x) => x.place < 0 && x.side === w.side && kindOf(x).way !== "lift");
   const i = row.findIndex((x) => x.uid === w.uid);
   const lift = f.who.some((x) => kindOf(x).way === "lift") && w.side === 1;
-  const step = Math.min(116, 330 / Math.max(1, row.length));
+  // However many they are, the last of them still stands on the landing.
+  const step = Math.min(116, (l.x[0] - 178 - l.edge[0] - 1.6 * BODY) / Math.max(1, row.length - 1));
   return { x: w.side === 0 ? l.x[0] - 178 - i * step : l.x[1] + 178 + i * step, y: l.floor - (lift ? f.floor[1] * l.u : 0), turn: 0 };
 }
 

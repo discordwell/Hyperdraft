@@ -17,10 +17,11 @@ const semis = (n: number): number => 2 ** (n / 12);
 // ---- what the sounds are made of ------------------------------------------------------------------------------------
 
 /** A string struck by a felt hammer: a little stiff, so its partials lie wide. `sour`: one of its three strings has slipped. */
-function struck(s: Synth, at: number, f: number, o: { readonly dur?: number; readonly peak?: number; readonly dark?: number; readonly sour?: boolean; readonly hammer?: number } = {}): void {
-  const { dur = 1.5, peak = 1, dark = 1, sour = false, hammer = 0.35 } = o;
-  const strings = sour ? [0, -34, 9] : [-0.7, 0.9];
-  for (let n = 1; n <= 9; n++) {
+function struck(s: Synth, at: number, f: number, o: { readonly dur?: number; readonly peak?: number; readonly dark?: number; readonly sour?: boolean; readonly hammer?: number; readonly thin?: boolean } = {}): void {
+  const { dur = 1.5, peak = 1, dark = 1, sour = false, hammer = 0.35, thin = false } = o;
+  // One among many needs one string and fewer partials to be heard, and a tenth of the time to draw.
+  const strings = thin ? [0] : sour ? [0, -34, 9] : [-0.7, 0.9];
+  for (let n = 1; n <= (thin ? 5 : 8); n++) {
     const p = f * n * Math.sqrt(1 + 0.0005 * n * n);
     if (p > 9500) break;
     for (const cents of strings) s.tone({ type: "sine", freq: p * 2 ** (cents / 1200), at, dur: dur / (1 + 0.42 * (n - 1)), peak: (peak * (n === 2 ? 0.8 : 1)) / n ** (0.75 + dark * 0.6) / strings.length, attack: 0.002 });
@@ -29,7 +30,7 @@ function struck(s: Synth, at: number, f: number, o: { readonly dur?: number; rea
   s.tone({ type: "sine", freq: 130, to: 88, at, dur: 0.07, peak: peak * hammer * 0.6, attack: 0.001 });
 }
 /** Keys side by side, all at once. */
-const cluster = (s: Synth, at: number, f: number, steps: readonly number[], o: Parameters<typeof struck>[3]): void => steps.forEach((n, i) => struck(s, at + i * 0.004, f * semis(n), o));
+const cluster = (s: Synth, at: number, f: number, steps: readonly number[], o: Parameters<typeof struck>[3]): void => steps.forEach((n, i) => struck(s, at + i * 0.004, f * semis(n), { thin: true, ...o }));
 /** A box of wood, knocked on. */
 function wood(s: Synth, at: number, f: number, peak = 1, dur = 0.14): void {
   s.modal(at, [{ f, decay: dur, amp: peak }, { f: f * 1.63, decay: dur * 0.6, amp: peak * 0.5 }, { f: f * 2.71, decay: dur * 0.35, amp: peak * 0.3 }]);
@@ -143,7 +144,7 @@ const PATCHES: Readonly<Record<string, Patch>> = {
 
   // Somebody goes home; a word; the last of them.
   goes: fx(900, -9, (s) => { struck(s, 0, s.vary(392, 0.003), { dur: 0.7, dark: 1.5, hammer: 0.1 }); struck(s, 0.16, s.vary(523.25, 0.003), { dur: 0.7, dark: 1.5, hammer: 0.1 }); }),
-  "goes.last": fx(3000, -2, (s) => [130.81, 196, 261.63, 329.63, 392, 523.25].forEach((f, i) => struck(s, i * 0.085, s.vary(f, 0.002), { dur: 2.6 - i * 0.2, peak: 0.7, dark: 1.2, hammer: 0.2 })), 2),
+  "goes.last": fx(3000, -2, (s) => [130.81, 196, 261.63, 329.63, 392, 523.25].forEach((f, i) => struck(s, i * 0.085, s.vary(f, 0.002), { dur: 2.6 - i * 0.2, peak: 0.7, dark: 1.2, hammer: 0.2, thin: true })), 2),
   word: fx(260, -7, (s) => { const f = s.vary(262, 0.04); for (const t of [0, 0.075]) s.modal(t, [{ f: f * (t === 0 ? 1.19 : 1), decay: 0.11, amp: 0.9 }, { f: f * 4, decay: 0.03, amp: 0.3 }]); }),
 
   // It is on the floor: everything it has, at once.
@@ -152,10 +153,10 @@ const PATCHES: Readonly<Record<string, Patch>> = {
     thump(s, 0, 74, 25, 0.9, 1.3);
     wood(s, 0, 96, 1, 0.4);
     s.burst({ at: 0, dur: 0.09, type: "lowpass", freq: 3800, attack: 0.0006, peak: 1 });
-    for (let i = 0; i < 26; i++) struck(s, 0.004 + s.rng() * 0.045, 41.2 * semis(i * 2 + (i % 3)), { dur: 5.8 - i * 0.13, peak: 0.34 - i * 0.006, dark: 0.7, hammer: 0.12 });
+    for (let i = 0; i < 26; i++) struck(s, 0.004 + s.rng() * 0.045, 41.2 * semis(i * 2 + (i % 3)), { dur: 5.8 - i * 0.13, peak: 0.34 - i * 0.006, dark: 0.7, hammer: 0.12, thin: true });
     s.grains({ at: 0.12, span: 0.6, count: 9, dur: [0.02, 0.05], freq: [200, 1200], q: 4, db: [-18, -8] });
   }, 1),
-  won: fx(4200, 0, (s) => [65.41, 130.81, 196, 261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => struck(s, i * 0.07, f, { dur: 3.6 - i * 0.16, peak: 0.6, hammer: 0.25 })), 1),
+  won: fx(4200, 0, (s) => [65.41, 130.81, 196, 261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => struck(s, i * 0.07, f, { dur: 3.6 - i * 0.16, peak: 0.6, hammer: 0.25, thin: true })), 1),
 };
 
 // ---- a card's own note ----------------------------------------------------------------------------------------------
@@ -251,7 +252,10 @@ export function cueOf(e: PageEvent, before: ObsOf<Shape> | null, level: MotionLe
     return said(e.what === "upgraded" ? [{ ...noteOf(e.id, 0), gain: -3 }, { ...note, after: 520 }] : e.what === "added" ? [{ ...note, gain: -4 }] : [{ sound: "stuck" }]);
   }
   if (e.e === "artifact") return said([{ sound: "crate.on" }]);
-  if (e.e === "end") return e.won ? said([{ sound: "won" }]) : [];
+  // A cue without a beat would begin with the last moment of the fight and wipe it off the board: these wait till it is over.
+  const after: Beat = { beat: "hold", ms: 0 };
+  if (e.e === "now") return [after];
+  if (e.e === "end") return [after, ...(e.won ? said([{ sound: "won" }]) : [])];
   if (e.e !== "moment") return [];
   const { shown } = e, { ev } = shown;
   if (ev === null) return [];
