@@ -9,6 +9,8 @@ import { pageShown, windowPresses } from "../../../../packages/shell/src/audio/i
 import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
+import type { People as Make } from "../../look/pieces.ts";
+import { bayOf } from "./bays.ts";
 import type { Bite } from "./bites.ts";
 import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
@@ -148,7 +150,7 @@ const THERE: { readonly [K in Answer]?: readonly (How & { readonly id: Sound })[
   "rentedArm.hire": [{ id: "clasp" }],
   "usher.gun": [{ id: "falls.iron", dip: 5 }], "usher.tea": [{ id: "clasp", gain: -3, rate: 0.93 }],
   // A container is set down on the ship that sleeps, and nobody is to wake of it.
-  "asleep.blanket": [{ id: "rack", gain: -4, rate: 0.85 }],
+  "asleep.blanket": [{ id: "box.stands", gain: -4, rate: 0.85 }],
   "sister.own": [{ id: "cases" }], "sister.wilf": [{ id: "hollow" }], "sister.look": [{ id: "palm" }],
 };
 function there(deed: string): void { for (const { id, ...how } of THERE[deed as Answer] ?? []) say(id, how); }
@@ -231,9 +233,15 @@ export const sound = {
   /** She holds her breath: somebody is about to strike. */
   brace: (how?: How): void => say("brace", how),
   // Her containers.
-  leaves: (how?: How): void => say("leaves", how),
+  leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
-  rack: (how?: How): void => say("rack", how),
+  rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
+  /** A hatch in her hide opens, or shuts: said as its leaves begin to move, which takes them a quarter of a second (asked for so, 2026-12-23). */
+  hatch: (open: boolean, how?: How): void => say(open ? "hatch.opens" : "hatch.shuts", how),
+  /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
+  sits: (how?: How): void => say("piece.sits", how),
+  /** The third piece is in: both hatches of the bay beside it open for good, and the machine in it begins to run. Said as they begin to move; they stand at 0.42 s, and it runs at 1.4 (asked for so, 2026-12-23). */
+  bay: (whose: Make, how: How = {}): void => say(bayOf(whose), { dip: 6, ...how }),
   /** A craft pushes off from the station, so many ms from now. */
   undocks: (after: number): void => say("undocks", { after: Math.max(0, after - PUSH * 1000) }),
   /** She throws. */
