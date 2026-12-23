@@ -1,14 +1,14 @@
 {
- "commit": "57a8d428b209b1ae287ce8ad99dd7eae26ca8ace",
+ "commit": "9f90fec14f176e58630b47934bf025d05ff49348",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T08:23:06Z",
+ "moved": "2026-12-23T10:11:34Z",
  "news": {
-  "said": "Whoever owes you one pays once",
-  "at": "2026-12-23T08:23:06Z"
+  "said": "A first lesson, in six turns",
+  "at": "2026-12-23T10:11:34Z"
  }
 }

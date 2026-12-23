@@ -31,6 +31,7 @@
 .mc .mc-body:is([data-aimed], [data-struck], :hover) { z-index: 5; }
 .mc-body:is([data-held=drag], [data-held=click]) .mc-plate { visibility: hidden; }
 .mc .t-fate { background: none; font-size: 58px; color: var(--bone); filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 3px 0 var(--ink)); }
+.t-table:has(.mc) [data-gone] .t-fate { display: none; } /* it has come true */
 .t-table:has(.mc[data-carry]) :is(.t-held, .t-line:not([data-quiet])) { display: none; }
 
 /* ---- numbers: a blade and a heart, each with its number beside it */

@@ -7,8 +7,8 @@ export interface Voice {
   /** How long is drawn, its ring included. */
   ms: number;
   /** How far under the loudest blow, by measured loudness and not by what `draw` happens to give: 0 the loudest, -3 a common
-   * blow, -8 a card laid down, -20 what the pointer does. Draw at any loudness; a sharp first moment is rounded off, so that it
-   * does not hold the rest down. One step is 1.4 dB (`player.ts`, which has the one number for all of it). */
+   * blow, -9 a card laid down, -20 what the pointer does. Draw at any loudness; a sharp first moment is rounded off, so that it
+   * does not hold the rest down. One step is 1.25 dB (`player.ts`, which has the one number for all of it). */
   level: number;
   /** Takes, each with its own seed, so that what is heard often is never twice the same. */
   variants?: 1 | 2 | 3;
@@ -22,7 +22,7 @@ export interface Room {
   seconds: number;
   /** Drawn this much longer; what rings past the end is laid over the beginning. `air` and `hum` cross over in it. Default 3. */
   tail?: number;
-  /** A room stands at -14 (one hears where one is; 20 dB under a common blow) to -20 (hardly there, 3 dB less). */
+  /** A room stands at -18 (one hears where one is; more than 20 dB under a common blow) to -24 (hardly there, 3 dB less). */
   level: number;
   /** In two channels: `s.from(pan, …)` puts things to the left and right. */
   draw(s: Synth): void;
@@ -36,6 +36,8 @@ export interface Cue {
   after?: number;
   gain?: number;
   pan?: number;
+  /** Semitones higher or lower: blow after blow of one row climbs. */
+  pitch?: number;
   touch?: string;
 }
 

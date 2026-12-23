@@ -121,6 +121,14 @@ const voices = {
     motor(s, 0, 0.2, s.vary(84, 0.06), s.vary(150, 0.05), 0.9, 0.02);
     s.burst({ at: 0.05, dur: 0.16, type: 'bandpass', freq: 700, to: 1700, q: 0.8, attack: 0.09, peak: 0.7 });
   }),
+  scrap: v(230, -12, (s) => { // a handful of bolts leaves the workshop
+    s.burst({ at: 0, dur: 0.18, type: 'bandpass', freq: 600, to: 1500, q: 0.8, attack: 0.05, peak: 0.8 });
+    for (let i = 0; i < 7; i++) steel(s, 0.01 + i * 0.022 + s.between(0, 0.012), s.between(900, 2300), s.between(0.03, 0.06), s.between(0.25, 0.6));
+  }),
+  spray: v(230, -13, (s) => { // the sprinkler: water under pressure, and drops that fly off it
+    s.burst({ at: 0, dur: 0.19, type: 'bandpass', freq: 3200, to: 1900, q: 0.6, attack: 0.012, peak: 1 });
+    s.grains({ at: 0.03, span: 0.17, count: 22, dur: [0.004, 0.014], freq: [1400, 4600], q: 2.5, db: [-14, -3] });
+  }),
   graze: v(280, -7, (s) => {
     iron(s, 0, s.vary(470, 0.07), 0.2, 0.8);
     knock(s, 0, 1900, 0.8, 0.016);
@@ -246,7 +254,7 @@ const voices = {
 const SEEN = /^(clash|blow|shot|off|break|repair)$/;
 const MOVES: Record<string, Cue[] | null> = {
   weld: null, yard: null, climb: null, build: null, down: null, fight: null, hold: null,
-  send: [{ voice: 'rev' }], send_all: [{ voice: 'rev' }, { voice: 'rev', after: 0.13, gain: -3 }],
+  send_all: [{ voice: 'rev' }, { voice: 'rev', after: 0.13, gain: -3 }],
   'back under': [{ voice: 'back' }], keep: null,
   run: [{ voice: 'spark' }], act: [{ voice: 'spark' }], 'set up': [{ voice: 'clunk', after: 0.12 }],
 };
@@ -298,6 +306,11 @@ export default {
     return Math.min(you.workshop, foe.workshop) <= 9 || overtime.turns_until <= 1 ? ['hall', 'press'] : ['hall'];
   },
   hears(m) {
+    // One after another they set out: each motor comes in a little higher over the last; one that is called back runs down.
+    const sent = (m.step.board.attack?.lanes.length ?? 1) - 1;
+    if (m.is === 'move' && m.step.kind === 'send') return [{ voice: 'rev', pitch: Math.min(8, sent * 0.8), gain: Math.min(2, sent * 0.3 - 1) }];
+    if (m.is === 'move' && m.step.kind === 'back') return [{ voice: 'rev', pitch: -6, gain: -5 }];
+    if (m.is === 'move' && m.step.kind === 'run' && m.theirs) return null; // once it has been read (`Crane.tsx`)
     if (m.is === 'move') return m.step.kind in MOVES ? MOVES[m.step.kind] : m.theirs && m.step.kind === 'end' ? null : undefined; // your turn rings at once
     if (m.beat ? SEEN.test(m.beat.kind) : /^(weld|yard|climb|build|down|send|send_all|back|fight|block)$/.test(m.step.kind)) return m.usual.filter((cue) => cue.voice === 'draw');
     return m.beat || !/^(run|act|pick)$/.test(m.step.kind) ? undefined : m.usual.filter((cue) => !/^(graze|hit|slam|hurt|heal)$/.test(cue.voice)); // it hits nobody when no beat says so

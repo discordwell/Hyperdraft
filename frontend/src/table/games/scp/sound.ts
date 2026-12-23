@@ -141,9 +141,10 @@ const voices: Record<string, Voice> = {
     boot(s, 0.02, 0.6);
     splash(s, 0.2, 0.26, 1100, 460, 0.5, 2);
   }),
-  heat: v(640, -8, (s) => { // the lamps behind the curtain take
-    flame(s, 0, 0.5, 105);
-    for (const f of [220, 332]) s.chain(s.osc('triangle', f, 0.03, 0.55, f * 1.26), s.swell(0.03, 0.14, 0.08, 0.32, 0.16));
+  heat: v(480, -10, (s) => { // the lamps behind the curtain take; heard more often than anything here
+    flame(s, 0, 0.36, s.vary(105, 0.06));
+    const f = s.vary(220, 0.04);
+    for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
   }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);
@@ -269,12 +270,12 @@ const rooms = {
       s.from(-0.35, () => s.air({ type: 'bandpass', freq: 480, q: 1.1, peak: 0.168, sways: { times: 5, by: 0.4, moves: 0.16 } }));
       s.from(0.45, () => s.air({ type: 'bandpass', freq: 1150, q: 1.6, peak: 0.056, sways: { times: 9, by: 0.6, moves: 0.2 } }));
       s.air({ type: 'lowpass', freq: 210, q: 0.5, peak: 0.16, sways: { times: 3, by: 0.4 } });
-      for (const [at, pan] of [[8.5, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.05], [0.21, 0.04], [0.5, 0.08]] as const) tube(s, at + late, peak); });
+      for (const [at, pan] of [[3.4, 0.7], [29, -0.6]] as const) s.from(pan, () => { for (const [late, peak] of [[0, 0.1], [0.21, 0.08], [0.5, 0.15]] as const) tube(s, at + late, peak); });
       s.hall(1.5, 700, -3, () => s.from(0.5, () => { for (let i = 0; i < 5; i++) boot(s, 18 + i * 0.7 + s.between(0, 0.06), 0.13 - 0.02 * i); }));
       s.from(-0.2, () => s.strew(32, (at) => bubble(s, at, s.between(260, 620), s.between(0.02, 0.08))));
       s.hall(1.8, 1500, -4, () => s.strew(16, (at) => {
         const f = s.between(680, 1500);
-        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.06, 0.2) }));
+        s.from(s.between(-0.8, 0.8), () => s.tone({ type: 'sine', freq: f, to: f * s.between(1.3, 1.7), at, dur: s.between(0.05, 0.1), attack: 0.003, peak: s.between(0.12, 0.38) }));
       }));
       s.hall(2.4, 500, -2, () => s.strew(2, (at) => s.from(s.between(-0.7, 0.7), () => iron(s, at, s.between(130, 170), 0.8, 0.1)))); // a door, far off
     },
@@ -318,9 +319,15 @@ function ofMove({ step, before, after, usual, theirs }: Moment<Scp>): Cue[] {
   }
 }
 
+/** Somebody has looked behind a curtain, or had it drawn aside for good: what hangs there is known, and was not. */
+const bared = (before: Scp, after: Scp): Cue[] => {
+  const seen = ({ cards }: Scp, id: string | null) => id !== null && known(cards[id]);
+  return after.cells.some(({ card }, i) => card !== null && before.cells[i]?.card === card && seen(after, card) && !seen(before, card)) ? [{ voice: 'curtain' }] : [];
+};
+
 function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
   const drawn = usual.filter((cue) => cue.voice === 'draw');
-  if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : drawn;
+  if (!beat) return step.kind === 'draw' || SELF.has(step.kind) ? [] : [...drawn, ...bared(before, after)];
   if (SELF.has(String(beat.kind))) return [];
   switch (beat.kind) {
     case 'back': return [{ voice: 'away', pan: -0.3 }];
@@ -329,7 +336,7 @@ function ofBeat({ step, beat, before, after, usual }: Moment<Scp>): Cue[] {
     case 'money': return [...purse(before, after, 'you'), ...purse(before, after, 'foe')].slice(0, 1);
     case 'wreck': return [{ voice: 'wreck' }];
     case 'lost': return [{ voice: 'lost' }];
-    default: return usual;
+    default: return [...usual, ...bared(before, after)];
   }
 }
 

@@ -26,7 +26,7 @@ export function Dealt() {
     const court = document.querySelector<HTMLElement>('.yg-court');
     if (!court || table.step?.n !== 0 || table.coming || still() || typeof court.animate !== 'function') return;
     let frame = 0;
-    const covered = () => !!document.querySelector('.t-intro');
+    const covered = () => !!document.querySelector('.t-covered');
     const begin = () => {
       frame = requestAnimationFrame(() => { // everything has its place by then
         deal();
@@ -39,7 +39,7 @@ export function Dealt() {
       begin();
     });
     court.dataset.deals = '';
-    if (covered()) watch.observe(document.body, { childList: true, subtree: true }); // the first pages lie over it
+    if (covered()) watch.observe(document.body, { childList: true, subtree: true }); // the first pages lie over it, or the page before
     else begin();
     return () => {
       watch.disconnect();

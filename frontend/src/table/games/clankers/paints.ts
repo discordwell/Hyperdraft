@@ -224,8 +224,8 @@ export function shot(a: At, b: At, lob: boolean, takes: number, u: number): Pain
   };
 }
 
-/** Scrap thrown from one point to another in `takes` seconds: a handful that spreads on its way and comes together where it hits. */
-export function salvo(a: At, b: At, takes: number, u: number, seed: number): Paint {
+/** Scrap thrown from one point to another in `takes` seconds: a handful that spreads on its way and comes together where it hits. Or water, out of a sprinkler. */
+export function salvo(a: At, b: At, takes: number, u: number, seed: number, wet = false): Paint {
   const R = dice(seed), pieces = Array.from({ length: 7 }, (_, i) => ({
     r: (11 + R() * 11) * u, spin: (R() - 0.5) * 46, shape: i % 3, ink: ['#8d8a86', '#c98f3c', '#5f6b74'][i % 3], from: i * 0.045, high: (R() - 0.35) * 150 * u, x: (R() - 0.5) * 40 * u, y: (R() - 0.5) * 50 * u,
   }));
@@ -237,16 +237,16 @@ export function salvo(a: At, b: At, takes: number, u: number, seed: number): Pai
       if (q <= 0) continue;
       const at = (o: number) => ({ x: mix(a.x, b.x + p.x, o), y: mix(a.y, b.y + p.y, o) - Math.sin(o * Math.PI) * p.high }), way = q ** 1.35, tail = at(Math.max(0, way - 0.13)), now = at(way);
       g.save();
-      g.globalAlpha = 0.55;
+      g.globalAlpha = wet ? 0.85 : 0.55;
       g.lineCap = 'round';
-      g.strokeStyle = '#ffd98a';
+      g.strokeStyle = wet ? '#8fd3ea' : '#ffd98a';
       g.lineWidth = p.r * 0.7;
       g.beginPath();
       g.moveTo(tail.x, tail.y);
       g.lineTo(now.x, now.y);
       g.stroke();
       g.restore();
-      bit(g, { ...p, to: () => ({ ...now, lies: false }) }, t, 9);
+      if (!wet) bit(g, { ...p, to: () => ({ ...now, lies: false }) }, t, 9);
     }
     return true;
   };
@@ -430,6 +430,47 @@ export function grit(from: number, to: number, top: number, floor: number, heavy
 }
 
 /** The whole hall is lit for the picture that stands. */
+/** The press of overtime: it comes down out of the roof onto the workshop at `at` (the upper edge of what stands there), stands on it, and goes up again. */
+export const ram = (at: At, u: number, hits: number, holds: number): Paint => (g, t) => {
+  const stays = hits + holds + 0.16, up = 0.7;
+  if (t >= stays + up) return false;
+  const down = t < hits ? 0.12 * Math.min(1, t / (hits * 0.5)) + 0.88 * Math.max(0, (t - hits * 0.4) / (hits * 0.6)) ** 2.4 : t < stays ? 1 : 1 - ((t - stays) / up) ** 2;
+  const y = mix(-20 * u, at.y + 26 * u, down) + (t > hits && t < stays ? Math.sin(t * 190) * 1.6 * u : 0), half = 128 * u, thick = 58 * u;
+  g.save();
+  g.translate(at.x, y);
+  g.lineWidth = 4 * u;
+  g.strokeStyle = '#14191a';
+  for (const [x, w, ink] of [[-70, 26, '#59666a'], [70, 26, '#59666a'], [0, 52, '#747f7e']] as const) { // its rods, up into the roof
+    g.fillStyle = ink;
+    g.fillRect((x - w / 2) * u, -y - 60 * u, w * u, y + 60 * u - thick);
+    g.strokeRect((x - w / 2) * u, -y - 60 * u, w * u, y + 60 * u - thick);
+    g.fillStyle = 'rgba(255,250,236,.45)';
+    g.fillRect((x - w / 2 + 5) * u, -y - 60 * u, 5 * u, y + 60 * u - thick);
+  }
+  g.beginPath();
+  g.rect(-half, -thick, half * 2, thick);
+  g.fillStyle = '#394345';
+  g.fill();
+  g.stroke();
+  g.fillStyle = 'rgba(255,250,236,.3)';
+  g.fillRect(-half + 5 * u, -thick + 5 * u, half * 2 - 10 * u, 5 * u);
+  g.beginPath();
+  g.rect(-half + 2 * u, -24 * u, half * 2 - 4 * u, 20 * u);
+  g.fillStyle = '#f1c13f';
+  g.fill();
+  g.clip();
+  g.fillStyle = '#26201c';
+  for (let x = -half - 30 * u; x < half + 30 * u; x += 42 * u) {
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.lineTo(x + 21 * u, 0);
+    g.lineTo(x + 47 * u, -28 * u);
+    g.lineTo(x + 26 * u, -28 * u);
+    g.fill();
+  }
+  g.restore();
+  return true;
+};
 export const flash = (w: number, h: number, bright: number, holds: number): Paint => (g, t) => {
   if (t >= holds + 0.09) return false;
   g.save();

@@ -49,7 +49,7 @@ interface Live {
   force: number;
   dir: [number, number];
   /** Let go by the pointer here: from there it comes down to its place, or goes into its blow. */
-  let?: { at: P3; size: number; t: number };
+  let?: { at: P3; size: number; t: number; ms: number };
   /** The last of its lives is gone, or its player's is: it falls and lies there. */
   down?: number;
   /** Its player has won: since when it jumps for joy. */
@@ -65,8 +65,12 @@ const HOLD = 65; // the picture of the contact stands still
 const BACK = 270;
 const LAST_HOLD = 170; // the last blow of all stands longer
 const MEETS = [170, 460] as const; // ms from the start, whatever the beat
+const BRIGHT = (much: number) => [1.6, 1.6, 1.6, much]; // what is made shines when it is hit
+const SORE = (much: number) => [1.5, 0.1, 0.08, much]; // and who lives goes red
 const GIVES = 320; // who is hit gives way and comes back
+const LIFTS = 120; // taken up, until it is at the pointer
 const DROPS = 210; // let go by the pointer, until it stands
+const STEPS_OUT = 300; // out of its card, until it stands
 const LANDS = 0.5; // so much of its coming is the fall; the rest is what the ground does to it
 const COMES = 420;
 /** What is dug comes out of the ground so long after the pick is swung, one after another, is up, and is in the purse. */
@@ -178,7 +182,7 @@ export class Stage {
   private slow = 0;
   private dpr = 1;
   private pointer: { x: number; y: number } | null = null;
-  private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; at?: P3; size?: number; stays?: boolean } | null = null;
+  private held: { id: string; dx: number; dy: number; x: number; y: number; px: number; py: number; lean: number; since: number; at?: P3; size?: number; stays?: boolean } | null = null;
   private wish = { dx: 0, dy: 0 };
   private whole = false; // the land lies there in its present light
   /** Who stands on the land can be seen; the land itself is the painting of it until `onReady`. */
@@ -248,8 +252,9 @@ export class Stage {
     this.worker.postMessage({ is: 'light', sky: { sunDir: sky.sunDir, sunCol: sky.sunCol, skyUp: sky.skyUp, skySide: sky.skySide, ground: sky.ground }, torches: view.lamps, solid: view.solid });
   }
 
-  /** How things stand now. What was there before goes where it stands now, comes or leaves. Told is who goes how. */
-  show(view: View): Map<string, Goes> {
+  /** How things stand now. What was there before goes where it stands now, comes or leaves. Told is who goes how. `out`: who has
+   * been held up as a card, over which point: it comes down out of that. */
+  show(view: View, out: { id: string; x: number; y: number } | null = null): Map<string, Goes> {
     const goes = new Map<string, Goes>();
     const before = this.view;
     const t = now();
@@ -258,14 +263,16 @@ export class Stage {
     if (!before) this.skies = [want, want, 0];
     else if (before.hour !== view.hour) this.skies = [this.sky(t), want, t];
     const ids = new Set(view.actors.map((a) => a.id));
-    const falls = !calm() && [...this.live].some(([id, l]) => !ids.has(id) && !l.gone && !l.leaves && l.a.fade !== 0.55 && l.a.as !== 'thing');
+    const falls = !calm() && [...this.live].some(([id, l]) => !ids.has(id) && !l.gone && !l.leaves && l.act?.blow !== 'blast' && l.a.fade !== 0.55 && l.a.as !== 'thing');
     for (const a of view.actors) {
       const was = this.live.get(a.id);
       if (!was || was.gone) {
-        this.live.set(a.id, { a, from: a.at, moved: 0, by: GOES, born: before && !a.fade ? t : -1e6, hurt: 0, force: 0, dir: [0, 0] });
+        const card = out?.id === a.id && before && a.as !== 'monster' && this.places && !calm() ? this.overPage(a, out.x, out.y) : null;
+        const after = card ? STEPS_OUT : COMES * LANDS;
+        this.live.set(a.id, { a, from: a.at, moved: 0, by: GOES, born: before && !a.fade && !card ? t : -1e6, hurt: 0, force: 0, dir: [0, 0], let: card ? { ...card, t, ms: STEPS_OUT } : undefined });
         if (before && !a.fade) {
-          if (a.as !== 'monster') this.lands(a, t + COMES * LANDS);
-          goes.set(a.id, { after: COMES * LANDS, ms: 140, by: null });
+          if (a.as !== 'monster') this.lands(a, t + after);
+          goes.set(a.id, { after, ms: 140, by: null });
         }
       } else {
         if (!near(was.a.at, a.at)) {
@@ -281,7 +288,7 @@ export class Stage {
     }
     for (const [id, l] of this.live) {
       if (ids.has(id) || l.gone) continue;
-      if (l.a.fade === 0.55 || calm()) this.live.delete(id);
+      if (l.a.fade === 0.55 || calm() || l.act?.blow === 'blast') this.live.delete(id); // it went up in its own blast
       else {
         l.gone = t;
         if (l.a.as === 'thing') this.burst(l.a.at, coloursOf(l.a.fig, 26), 1);
@@ -293,13 +300,24 @@ export class Stage {
     return goes;
   }
 
+  /** Over a point of the page, near the eye: where a figure hangs there, and how large it is. */
+  private overPage(a: Actor, x: number, y: number): { at: P3; size: number } {
+    const { cam, phone } = this.places!;
+    const { eye } = cam;
+    const ray = cam.ray(x, y);
+    const by = phone ? 0.78 : 0.8;
+    const d = (Math.hypot(eye[0] - a.at[0], eye[1] - a.at[1], eye[2] - a.at[2]) * by) / Math.hypot(...ray);
+    const size = a.size * by * 1.14;
+    return { at: [eye[0] + ray[0] * d, eye[1] + ray[1] * d - 0.62 * size, eye[2] + ray[2] * d], size };
+  }
+
   /** A match begins: these two come down onto the land, one after the other. */
   enter(ids: string[]) {
     if (calm()) return;
     ids.forEach((id, i) => {
       const l = this.live.get(id);
       if (!l) return;
-      l.born = now() + 160 + i * 190;
+      l.born = now() + 300 + i * 190; // once the page has been turned
       this.lands(l.a, l.born + COMES * LANDS);
     });
     this.wake(1400);
@@ -317,7 +335,7 @@ export class Stage {
     this.wish = { dx, dy };
     if (id !== this.held?.id) {
       this.letGo();
-      this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0 } : null;
+      this.held = id && pointer ? { id, dx: 0, dy: 0, x: pointer.x, y: pointer.y, px: pointer.x, py: pointer.y, lean: 0, since: now() } : null;
     }
     this.pointer = pointer;
     if (this.held) this.held.stays = false;
@@ -332,7 +350,7 @@ export class Stage {
   private letGo() {
     const { held } = this;
     const l = held && this.live.get(held.id);
-    if (l && held.at && !calm()) l.let = { at: held.at, size: held.size!, t: now() };
+    if (l && held.at && !calm()) l.let = { at: held.at, size: held.size!, t: now(), ms: DROPS };
     this.held = null;
   }
 
@@ -380,6 +398,7 @@ export class Stage {
         this.flashes.push({ at: mix(from, to, 0.55), born: t + hits, lasts: HOLD + 90, r: 0.3 + forceOf(back) * 0.6, col: [1, 0.8, 0.62], a: 0.4 + forceOf(back) * 0.4 });
       }
     }
+    if (by && !met && blow === 'blast') this.boom([by.a.at[0], by.a.at[1] + 0.5, by.a.at[2] + 0.1], t + hits);
     this.wake(t - now() + hits + HOLD + BACK + 700);
   }
 
@@ -653,7 +672,7 @@ export class Stage {
         }
       }
       if (l.let) {
-        const k = (t - l.let.t) / DROPS;
+        const k = (t - l.let.t) / l.let.ms;
         if (k < 1) { at = mix(l.let.at, at, k * k); size = l.let.size + (size - l.let.size) * k; how = 'held'; }
         else if (k < 1.7) press(squash, Math.sin(((k - 1) / 0.7) * Math.PI) * (0.08 + a.weight * 0.12));
         else l.let = undefined;
@@ -719,8 +738,9 @@ export class Stage {
         }
       }
       const since = t - l.hurt;
-      const swells = l.act?.blow === 'blast' && l.act.to && Math.floor((t - l.act.at) / 60) % 2;
-      const flash = swells ? 0.6 : since >= 0 && since < HOLD + 70 ? (0.5 + l.force * 0.4) * Math.min(1, 1 - (since - HOLD) / 70) : 0;
+      const swells = l.act?.blow === 'blast' && Math.floor((t - l.act.at) / 60) % 2;
+      const sore = 1 - Math.max(0, since - HOLD) / (a.as === 'thing' ? 70 : 240);
+      const flash = swells ? BRIGHT(0.6) : since < 0 || sore <= 0 ? undefined : a.as === 'thing' ? BRIGHT(0.32 * sore) : SORE((0.5 + l.force * 0.35) * sore);
       if (since >= 0 && since < HOLD + GIVES && !quiet) { // the picture stands for a moment, and then it gives way
         const k = Math.max(0, (since - HOLD) / GIVES);
         const gives = Math.sin(Math.sqrt(k) * Math.PI) * (a.as === 'thing' ? 0.35 : 1);
@@ -734,6 +754,7 @@ export class Stage {
         up *= 1 - k;
       }
       const joy = l.cheers === undefined ? -1 : (t - l.cheers) / 340;
+      if (joy >= 0 && how === 'sit') how = 'stand';
       if (joy >= 0 && joy < 4 && !calm()) up += Math.abs(Math.sin(joy * Math.PI)) * (0.42 - a.weight * 0.16);
       const hand = this.held?.id === id ? this.held : null;
       if (hand) {
@@ -750,14 +771,11 @@ export class Stage {
         const pull = Math.max(-26, Math.min(26, ((hand.px - was) / Math.max(8, gap)) * 22));
         hand.lean += (pull - hand.lean) * Math.min(1, gap / 90);
         const { lean } = hand;
-        const ray = places.cam.ray(hand.px + hand.dx, hand.py + hand.dy);
-        const { eye } = places.cam;
-        const near0 = places.phone ? 0.78 : 0.8;
-        const d = Math.hypot(eye[0] - a.at[0], eye[1] - a.at[1], eye[2] - a.at[2]) * near0;
-        const len = Math.hypot(...ray);
-        size *= near0 * 1.14;
-        at = [eye[0] + (ray[0] / len) * d, eye[1] + (ray[1] / len) * d - 0.62 * size, eye[2] + (ray[2] / len) * d];
-        up = 0;
+        const over = this.overPage(a, hand.px + hand.dx, hand.py + hand.dy);
+        const lifted = quiet ? 1 : ease(Math.min(1, (t - hand.since) / LIFTS)); // it comes up off the ground, and is not there at once
+        size += (over.size - size) * lifted;
+        at = mix(at, over.at, lifted);
+        up *= 1 - lifted;
         hand.at = at;
         hand.size = size;
         how = 'held';
@@ -775,9 +793,10 @@ export class Stage {
       const pose = { ...poseOf(a.fig, how, sways ? s + a.at[0] * 3 : 0) };
       if (float && pose.wingL && sways) this.beat(pose, s);
       if (tip) pose.root = { r: [pose.root?.r?.[0] ?? 0, pose.root?.r?.[1] ?? 0, tip], t: pose.root?.t };
-      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: !!hand }));
-      if (a.shadow && !l.gone && !hand) blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: a.shadow * (1 - Math.min(0.5, up * 0.4)), rz: a.shadow * 0.8, a: 0.52 * fade });
-      if (hand) blobs.push({ at: [a.at[0], a.at[1] + 0.012, a.at[2]], rx: 0.3, rz: 0.24, a: 0.4 });
+      const air = !!hand || ((!!l.let || !!l.act?.from) && at[1] - a.at[1] > 0.4); // near the eye still, on its way out of the hand
+      items.push(...a.fig.items([at[0], at[1] + up, at[2]], yaw, pose, { size, squash, tint: a.tint, flash, fade: fade < 1 ? Math.max(0, fade) : undefined, lifted: air }));
+      if (a.shadow && !l.gone && !air) blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: a.shadow * (1 - Math.min(0.5, up * 0.4)), rz: a.shadow * 0.8, a: 0.52 * fade });
+      if (air) blobs.push({ at: [a.at[0], a.at[1] + 0.012, a.at[2]], rx: 0.3, rz: 0.24, a: 0.4 });
     }
     // what flies about
     this.bits = this.bits.filter((b) => t < b.born + b.lasts);

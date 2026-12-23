@@ -1,14 +1,14 @@
 {
- "commit": "019c16e716d2dbdc5ecdde32f73956c638e569e2",
+ "commit": "4b9e7d8de7d78055851037b265d4bd56e684e949",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T08:26:05Z",
+ "moved": "2026-12-23T10:15:09Z",
  "news": {
-  "said": "polish: every blow is heard",
-  "at": "2026-12-23T08:26:05Z"
+  "said": "polish: a new title page",
+  "at": "2026-12-23T10:15:09Z"
  }
 }
