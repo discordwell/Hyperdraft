@@ -158,7 +158,7 @@ describe("The Breakwater Light", () => {
   const s = deck("jab");
   const lit = (x: GameState): number[] => view(x).enemies.flatMap((e) => ((e.traits ?? []).some((t) => t.id === "in_the_light") ? [e.uid as number] : []));
   // What each man's swing comes to.
-  const [BOTTLE, GUN, HOOK] = [5, 8, 6];
+  const [BOTTLE, GUN, HOOK] = [4, 6, 6];
   const can = (x: GameState, foe: number): boolean => accepted(noir, x, { t: "play", card: view(x).hand[0]!.uid, target: foe as never });
   const hitOne = (x: GameState, foe: number): GameState => play(noir, x, view(x).hand[0]!.uid as number, foe);
   // A quiet first turn, and the light is on the first of them.

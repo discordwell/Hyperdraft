@@ -52,7 +52,7 @@ export const royce: BossFight = {
   ],
   case: {
     id: CASE, name: "Captain Royce", act: 1, tier: "boss", street: false,
-    mech: says("Play Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It, and he doesn't swing", { rule: { id: "signed", paper: STATEMENT } }),
+    mech: says("Every other turn he hands you a paper. Sign It, and he puts the stick down. What you sign stays in your deck, and it's read out at the end.", "Sign It, and he doesn't swing", { rule: { id: "signed", paper: STATEMENT, pen: SIGN_IT } }),
     place: { plate: "bg/case/captain_royce", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: ROYCE }, says: "Sit down, Augie. You signed for me every Friday." },
     people: [{ who: DOT, at: { x: 0.86, lift: 0.03 } }],

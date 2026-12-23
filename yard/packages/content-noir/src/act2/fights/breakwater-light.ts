@@ -16,8 +16,8 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 const man = (id: EnemyId, name: string, hp: number, swing: ActionDef, named = false): EnemyDef => ({ id, name, acts: [2], role: "bruiser", hp, ...(named ? { named: true as const } : {}), triggers: [], pattern: cycle([], [swing]) });
 
 const people: readonly EnemyDef[] = [
-  man(CREWMAN, "Bootlegger", 26, action("throws_a_bottle", "Throws a Bottle", [attack(5)], "bottle")),
-  man(GUNMAN, "Torpedo", 30, action("shoots_at_your_voice", "Shoots at Your Voice", [attack(4, 2)], "gun")),
+  man(CREWMAN, "Bootlegger", 26, action("throws_a_bottle", "Throws a Bottle", [attack(4)], "bottle")),
+  man(GUNMAN, "Torpedo", 30, action("shoots_at_your_voice", "Shoots at Your Voice", [attack(3, 2)], "gun")),
   man(NYE, "Captain Nye", 44, action("the_boathook", "The Boathook", [attack(6)], "club"), true),
 ];
 
@@ -33,7 +33,7 @@ export const breakwaterLight: Fight = {
     scene: { name: "The Breakwater", pattern: null },
     beats: inOrder(
       step("the_boats_name", "The boat's name", [symbols(4, "lens", "book")], { at: 0.36, pose: "lens", subject: { thing: "the boat past the wall", at: 0.77 } }),
-      step("the_lamp_room_door", "The lamp room door", [symbols(4, "key", "boot")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the lamp room door", at: 0.1 } }),
+      step("the_lamp_room_door", "The lamp room door", [symbols(5, "key", "boot")], { at: 0.2, pose: "boot", faces: "left", subject: { thing: "the lamp room door", at: 0.1 } }),
     ),
     // Held for one turn, and open again the next (mechanics case/rooms/act2/beam.ts).
     optional: { key: stepKey("hold_the_lamp"), name: "Hold the lamp", goal: symbols(1, "lens"), reward: [], does: "the light stays on the man it is on, and off you, for a turn", asked: true },

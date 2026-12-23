@@ -7,11 +7,13 @@
 
 import type { Statuses, TraitView } from "@yard/core";
 import { STATUSES } from "@yard/core";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { skin } from "../shared/theme/skin.ts";
 import { STATUS_SYMBOL, SYMBOL_PAGE, words } from "../shared/theme/symbols.ts";
 import type { PartAttrs } from "../shared/ui/Sym.tsx";
 import { STATUS_CHIP_H, StatusChip, Sym, TraitChip } from "../shared/ui/Sym.tsx";
+import { useFontsIn } from "../shared/ui/fonts.ts";
 import type { TipWords } from "../shared/ui/Tip.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { TERMS, termPage } from "../shared/wiki/terms.ts";
@@ -117,26 +119,50 @@ export function RowChip(props: { readonly sym: Parameters<typeof Sym>[0]["name"]
   );
 }
 
+/** The smallest a row of marks is drawn to stay one row; past it they take a second, and the plate grows up over the shoes (place.ts `plateAt`). */
+const MARKS_LEAST = 0.62;
+
+/**
+ * The scale at which a row of marks keeps to one line in `room` pixels: 1 while they fit. It measures them at full size
+ * whenever what is in the row, the room or a face of type changes (`of`).
+ */
+function useOneLine(room: number | null, of: string): { readonly ref: RefObject<HTMLSpanElement | null>; readonly k: number } {
+  const ref = useRef<HTMLSpanElement>(null);
+  const fonts = useFontsIn();
+  const key = `${of}@${Math.round(room ?? 0)}|${fonts}`;
+  const [fit, setFit] = useState<{ readonly key: string; readonly k: number } | null>(null);
+  useLayoutEffect(() => {
+    const natural = ref.current?.offsetWidth ?? 0;
+    if (fit?.key !== key) setFit({ key, k: room === null || natural <= room ? 1 : Math.max(MARKS_LEAST, (room / natural) * 0.995) });
+  }, [key, room, fit?.key]);
+  return { ref, k: fit?.key === key ? fit.k : 1 };
+}
+
 /**
  * The status row (ui-v2 D6): each status now with its count, and, with `ghost`, a play preview's count beside the
- * chip it changes. `extra` follows (Augie's Drunk chip and marks).
+ * chip it changes. `extra` follows (Augie's Drunk chip and marks). It keeps to one line in `room`, all of it smaller
+ * together where it has to: a second line under a man lay on the hand and hid what its cards cost. With no `room` it wraps (the inspector).
  */
-export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly reduced: boolean; readonly extra?: ReactNode; readonly exposedFresh?: boolean; readonly justIn?: boolean; readonly traits?: readonly TraitView[] }) {
+export function StatusRow(props: { readonly statuses: Statuses; readonly ghost?: Partial<Statuses> | null; readonly u: number; readonly room: number | null; readonly reduced: boolean; readonly extra?: ReactNode; readonly extras?: string; readonly exposedFresh?: boolean; readonly justIn?: boolean; readonly traits?: readonly TraitView[] }) {
   const ghost = props.ghost ?? {};
+  const traits = props.traits ?? [];
+  const { ref, k } = useOneLine(props.room, `${traits.map((t) => `${t.id}${t.n ?? ""}`).join()}|${STATUSES.map((s) => `${props.statuses[s]}${ghost[s] ?? ""}`).join()}|${props.exposedFresh === true}|${props.extras ?? ""}|${props.u}`);
   return (
-    <span data-status-row="true" style={{ display: "flex", flexWrap: "wrap", gap: 4 * props.u, minHeight: STATUS_CHIP_H * props.u, alignItems: "center" }}>
-      {(props.traits ?? []).map((t) => (
-        <TraitPart key={`trait-${t.id}`} trait={t} u={props.u} reduced={props.reduced} />
-      ))}
-      {STATUSES.flatMap((s) => {
-        const now = props.statuses[s];
-        const then = ghost[s];
-        return [
-          ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} justIn={props.justIn === true} />] : []),
-          ...(then !== undefined && then !== now ? [<StatusPart key={`${s}-ghost`} status={s} n={then} ghost u={props.u} reduced={props.reduced} />] : []),
-        ];
-      })}
-      {props.extra}
+    <span data-status-row="true" style={{ display: "block", minHeight: STATUS_CHIP_H * props.u, ...(props.room === null ? {} : { width: props.room }) }}>
+      <span ref={ref} style={{ display: "inline-flex", flexWrap: props.room !== null && k > MARKS_LEAST ? "nowrap" : "wrap", gap: 4 * props.u, alignItems: "center", ...(props.room === null ? {} : k === 1 ? { width: "max-content" } : { width: props.room / k, zoom: k }) }}>
+        {traits.map((t) => (
+          <TraitPart key={`trait-${t.id}`} trait={t} u={props.u} reduced={props.reduced} />
+        ))}
+        {STATUSES.flatMap((s) => {
+          const now = props.statuses[s];
+          const then = ghost[s];
+          return [
+            ...(now > 0 ? [<StatusPart key={s} status={s} n={now} ghost={false} u={props.u} reduced={props.reduced} fresh={s === "exposed" && props.exposedFresh === true} justIn={props.justIn === true} />] : []),
+            ...(then !== undefined && then !== now ? [<StatusPart key={`${s}-ghost`} status={s} n={then} ghost u={props.u} reduced={props.reduced} />] : []),
+          ];
+        })}
+        {props.extra}
+      </span>
     </span>
   );
 }
