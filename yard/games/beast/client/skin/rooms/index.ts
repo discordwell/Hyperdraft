@@ -3,6 +3,7 @@ import type { RoomName } from "../brush.ts";
 import type { Room } from "../room.ts";
 import { boiler_room } from "./boiler.ts";
 import { burned } from "./burned.ts";
+import { chamber } from "./chamber.ts";
 import { cloakroom } from "./cloakroom.ts";
 import { corner } from "./corner.ts";
 import { crates } from "./crates.ts";
@@ -39,4 +40,5 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
+  chamber,
 };

@@ -1782,6 +1782,8 @@ export const ROOMS: Readonly<Record<string, string>> = {
   beast_a3_bowls: "kennels",
   beast_a3_storm_drains: "storm_drains",
   beast_a3_dock: "dock",
+  // 2026-12-23: the corridor before its chamber, half mopped.
+  beast_room_173: "chamber",
 };
 
 /**
