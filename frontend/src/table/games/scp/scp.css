@@ -40,6 +40,7 @@
 .scp .scp-chalk .t-then, .scp-near .t-then { color: var(--tape); }
 .scp-near[data-side=guards] .t-then { color: #fff0a0; }
 .scp-red .t-then { color: #ff1f45; }
+.scp .t-stat:has(> .t-then[data-went]) > .t-now { display: none; } /* it has come true, and is not said twice */
 /* What chance decides is no forecast: such a move says what it risks (`Stake`), not a row of question marks. */
 .scp .t-stat[data-change=unsure] .t-then, .scp .t-fate[data-kind=perhaps], .scp-cell .t-fate { display: none; }
 .scp .t-stat[data-change=unsure] .t-now { font-size: inherit; opacity: 1; }
@@ -131,6 +132,8 @@
 
 /* ---- the drain */
 .t-table:has(.scp) .t-float { font-size: calc(46 * var(--u, 1px)); -webkit-text-stroke-width: 5px; }
+.t-table:has(.scp) .t-float[data-of$='you.money'] { margin-top: calc(-58 * var(--u, 1px)); } /* over the coin */
+.t-table:has(.scp) .t-float[data-of$='.heat'] { margin-top: calc(-92 * var(--u, 1px)); } /* over the flame, its number and the name, not on them */
 .scp-person img { position: absolute; left: 50%; bottom: 0; height: 100%; width: auto; max-width: none; translate: -50% 0; filter: drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .55)); pointer-events: none; }
 .scp-person[data-theirs] img { filter: brightness(.72) saturate(.8) drop-shadow(0 calc(6 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / .6)); }
 /* off to a cell: along the drain first, then up its ladder; and down again before they go home (`Climb`) */
@@ -213,8 +216,8 @@
 .scp-struck { left: 50%; top: 62%; animation: scp-rises .5s backwards; }
 @keyframes scp-rises { from { transform: translateY(calc(60 * var(--u))); } }
 /* the lamps behind the curtain have been turned up: the light comes from below and is gone */
-.scp-heats { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(75% 85% at 50% 100%, rgb(255 226 214 / .95), rgb(255 74 104 / .7) 38%, rgb(255 30 80 / 0)); animation: scp-heats .85s; }
-@keyframes scp-heats { 0% { opacity: 0; transform: translateY(40%); animation-timing-function: cubic-bezier(.1, .7, .4, 1); } 18% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.scp-heats { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: radial-gradient(75% 85% at 50% 100%, rgb(255 226 214 / .95), rgb(255 74 104 / .7) 38%, rgb(255 30 80 / 0)); transform-origin: 50% 100%; /* it climbs in the cell, and is not seen under it */ animation: scp-heats .85s; }
+@keyframes scp-heats { 0% { opacity: 0; transform: scaleY(.45); animation-timing-function: cubic-bezier(.1, .7, .4, 1); } 18% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes scp-kindles { 0% { transform: scale(.2, .1); } 45% { transform: scale(1.5, 1.35); } }
 @keyframes scp-flares { 0% { opacity: 0; transform: scale(.2); } 22% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes scp-dies { 0% { transform: none; } 30% { transform: scale(1.5, 1.4); } 100% { transform: scale(.1, .05); opacity: 0; } }
@@ -235,7 +238,8 @@
 .scp-near .scp-controls[data-waits] { visibility: hidden; } /* they are on their way in: what can be done there is shown there */
 .scp-reminder { display: block; min-height: 1em; margin-top: calc(8 * var(--u)); text-align: center; font-size: calc(16 * var(--u)); opacity: .85; }
 
-.t-table:has(.scp) .t-announce-words { margin-top: 16px; border-radius: 4px; }
+@media (min-width: 701px) { .t-table:has(.scp) .t-announce-card { top: 50%; translate: 0 -54%; } } /* under their shelf */
+@media (min-width: 701px) { .t-table:has(.scp) .t-announce-words { margin-top: 16px; } } .t-table:has(.scp) .t-announce-words { border-radius: 4px; }
 
 /* whoever steps into the drain is seen in the water */
 .scp-person::before { content: ''; position: absolute; left: 50%; bottom: calc(-7 * var(--u)); width: 96%; height: calc(22 * var(--u)); margin-left: -48%; border: calc(2 * var(--u)) solid rgb(226 250 244 / .8); border-radius: 50%; box-shadow: inset 0 0 0 calc(5 * var(--u)) rgb(226 250 244 / .0), inset 0 0 0 calc(7 * var(--u)) rgb(226 250 244 / .45); opacity: 0; pointer-events: none; animation: scp-ripple .95s .12s cubic-bezier(.1, .6, .4, 1); }
@@ -700,6 +704,7 @@
 .scp[data-phone] .scp-answers { gap: calc(8 * var(--u)); }
 .scp[data-phone] .scp-answers .scp-tape { padding-inline: .7em; min-height: calc(36 * var(--u)); }
 .t-table:has(.scp[data-phone]) .t-float { font-size: 27px; -webkit-text-stroke-width: 4px; }
+.t-table:has(.scp[data-phone]) .t-float:is([data-of$='.heat'], [data-of$='you.money']) { margin-top: -26px; }
 .t-table:has(.scp[data-phone]) .t-strip-name { display: none; }
 .t-play[data-holding] .scp[data-phone] .scp-stake { inset: 0; padding: 0; background: rgb(30 5 12 / .8); }
 .scp[data-phone] .scp-card[data-size=hand] .scp-card-foot b { font-size: 11.5cqw; }
