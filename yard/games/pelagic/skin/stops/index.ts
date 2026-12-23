@@ -18,12 +18,12 @@ const filled = ({ w, h }: Size): Size => { const high = h < 480 ? 700 : 1000; re
 const filling = (size: Size, art: (w: number, h: number) => string): Drawing => { const f = filled(size); return { ...f, body: art(f.w,f.h) } }
 
 /**
- * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`; `shop-1`, `treasure-1`; or
+ * The picture of a place she stops at, by its name: `rest-1`, `rest-1-full`, `rest-1-sleep`, `rest-1-empty`; `shop-1`, `treasure-1`; or
  * `fallen-` and the key of a hunt, for where its hunter went down (a key of no hunt still has its act's), with `-aside` where
  * cards stand between the two of them; none for any other.
  */
 export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
-  const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep))?$/.exec(name)
+  const rest = /^rest-([123])(-full)?(?:-(sleep|practise|asleep|empty))?$/.exec(name)
   if (rest) {
     const body = restArt(acts[Number(rest[1])-1]!,(rest[3] ?? 'whole') as Part,rest[2] !== undefined)
     return () => ({ ...frame, body })

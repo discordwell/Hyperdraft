@@ -1161,7 +1161,7 @@ export class Scene {
         return;
       }
       case "mad": {
-        // His own blood is too much for them. The cloud of it bursts, the water goes red out of him to its edges, and he
+        // He cannot stop bleeding. The cloud of it bursts, the water goes red out of him to its edges, and he
         // draws in his white fins, and never holds them out again.
         const { pack } = this.boss;
         pack.burst = this.clock;
