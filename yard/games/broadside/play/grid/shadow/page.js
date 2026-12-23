@@ -107,7 +107,7 @@ function marks(t, future) {
   if (!t.over) foes = new Map(v.foes.map((q) => [q.id, { ...q, size: q.size ?? q.hull }]))
   const now = future.seen, turn = future.turns[0]
   if (now.him) captain(t, now.him, turn)
-  ahead(t, future); plan(t, future, idles(t, now)); crossed = signs(t, future, t.seen.ships?.some((q) => q.id === t.held) ? undefined /* it says itself what it does, where it is held */ : remains(t)); stopping(t); could(t); meets(t, now, turn)
+  ahead(t, future); plan(t, future, idles(t, now)); crossed = signs(t, future, t.seen.ships?.some((q) => q.id === t.held) ? undefined /* it says itself what it does, where it is held */ : remains(t)); stopping(t, future); could(t); meets(t, now, turn)
   const shot = new Map(); for (const h of turn.shots.flatMap((s) => s.hits).concat(turn.bumps)) if (h.to === 'me' && h.bay >= 0 && (h.dmg || h.lost)) shot.set(h.bay, { lost: h.lost || shot.get(h.bay)?.lost })
   const leaves = (c) => ({ ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
   const first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)
@@ -326,7 +326,7 @@ function could(t) {
 }
 /** A card or a ship in hand, or under the pointer: what it can stop lights up, and the bays from which it does. That is what the card does, and no advice. (The lead, 2026-12-23: a run was lost to a torpedo with Fighters in hand.)
  *  And what comes, or End turn when it costs hull: each of hers that can still stop it lights up, and nothing says which. */
-function stopping(t) {
+function stopping(t, future) {
   const { low, high, flat, UP } = t.scene, uid = t.held ?? t.near ?? asked(t)?.id, bays = t.seen.me.bays, cards = new Map() /* true: it is lost for it */, bright = (cells, w = 4, lost = false) => t.outline(high, cells, HERS, lost ? 0.7 : 1, { w: lost ? 2 : w, y: UP + 0.5, dash: lost ? 7 : 0 })
   if (uid) {
     const ways = comes(t).flatMap((q) => q.by.filter((d) => mine(d, uid)).map((d) => ({ ...d, id: q.id }))), at = new Map()
@@ -339,8 +339,9 @@ function stopping(t) {
     }
   } else if (t.focus || t.atEnd) {
     if (t.atEnd) for (const q of lazy(t)) t.outline(low, [q.cell], HERS, 1, { w: 6, y: 1.6, wash: 0.3 })
-    // "up to −8": who of his could bring it, and how much each (the lead's letter 29, 2026-12-23)
-    if (t.atEnd && t.seen.him) for (const { id, n } of t.seen.later?.by ?? []) { const him = t.seen.him, guns = id === 'guns' && him.bays.filter((c) => c.holds === 'gun' && !c.shut), q = guns ? { at: him.at, cells: guns.flatMap((c) => c.cells) } : id === 'ram' ? { at: from(him, 3, 0), cells: [-1, 0, 1].map((o) => from(him, 3, o)) } : bodies(t.seen).find((b) => b.id === id); if (!q?.cells?.length) continue; const up = guns || id === 'ram'; t.outline(up ? high : low, q.cells, HARM, 1, { w: 5, y: up ? UP + 0.5 : 1.6, wash: 0.3 }); t.tag(flat(q.at), up ? UP + 6 : 4, `up to <b>−${n}</b>`, 'most', true) }
+    // who of his could bring more next turn, and how much each (the lead's letters 29 and 42, 2026-12-23)
+    const sure = new Set((future.turns[1]?.events ?? []).filter((e) => e.t === 'hit' && e.to === 'me').map((e) => (cards[e.by] ? 'guns' : e.by)).concat(future.turns[1]?.events.some((e) => e.t === 'ram') ? 'ram' : [])) /* it is on its way already, and is told as that */
+    if (t.atEnd && t.seen.him) for (const { id, n } of t.seen.later?.by ?? []) if (!sure.has(id)) { const him = t.seen.him, guns = id === 'guns' && him.bays.filter((c) => c.holds === 'gun' && !c.shut), q = guns ? { at: him.at, cells: guns.flatMap((c) => c.cells) } : id === 'ram' ? { at: from(him, 3, 0), cells: [-1, 0, 1].map((o) => from(him, 3, o)) } : bodies(t.seen).find((b) => b.id === id); if (!q?.cells?.length) continue; const up = guns || id === 'ram'; t.outline(up ? high : low, q.cells, HARM, 1, { w: 5, y: up ? UP + 0.5 : 1.6, wash: 0.3 }); t.tag(flat(q.at), up ? UP + 6 : 4, `could bring <b>${n}</b>`, 'most', true) }
     const ways = comes(t).filter((q) => (q.id === 'guns' ? 'him' : q.id) === t.focus || t.atEnd && q.hurts > 0).flatMap((q) => q.by).filter((d) => !(d.lost && d.keys.length > 1)).sort((a, b) => a.lost - b.lost), lit = new Set() // what stops it before what is lost for it: a bay and a card are lit once
     for (const d of ways) { if (d.ship) { const p = t.seen.ships.find((q) => q.id === d.ship); if (p) t.outline(low, [p.cell], HERS, d.lost ? 0.7 : 1, { w: d.lost ? 2 : 5, y: 1.6, dash: d.lost ? 7 : 0 }) /* where it lies, and not over it */ } const c = d.card ?? (d.keys[0] === 'fire' && 'fire'); if (c && !cards.has(c)) cards.set(c, d.lost); if (d.bay !== undefined && !lit.has(d.bay)) { lit.add(d.bay); bright(bays[d.bay].cells, 4, d.lost) } }
   }
@@ -467,8 +468,8 @@ function undone(t, f, now) {
   let hull = f.seen.me.hull; const out = []; for (const s of q.sides.filter((s) => s.n).sort((a, b) => b.n - a.n)) { if (hull <= 0) break; hull -= s.n; out.push(s.side.startsWith('falls') ? (kinds[s.side.slice(6)]?.falls ?? kinds[s.side.slice(6)]?.name) : `${[...new Set(s.by)].map((k) => some(s.by.filter((b) => b === k))).join(' and ')} at ${/^(port|star)/.test(s.side) ? s.side : `her ${s.side}`}`) }
   return [out.join(', '), now && live?.state === t.state && live.all.length && 'something can still stop it'].filter(Boolean)
 }
-/** Under End turn: what the END after this one costs, so that it is said on the phone too, where the rows do not stand. With a captain there also the most he can bring with what is out and loaded. (The lead, 2026-12-23: "next turn −1, up to −8"; a fresh player had read −1, and it was 7.) */
-const then = (f) => { const q = losses(f)[1], most = f.seen.later?.most ?? 0; return q?.lost ? 'next turn lost' : most > (q?.n ?? 0) ? `next turn ${q?.n ? `−${q.n}, ` : ''}up to −${most}` : q?.n ? `next turn −${q.n}` : '' }
+/** Under End turn, on the second line: what is on its way already and will strike at the END after this one if nobody gives another order; nothing where nothing is. What he COULD bring is no number there: no guess at that came true, and it stands on whoever could bring it (stopping). (The lead's words, 2026-12-23, letter 42: "already coming: −6", "already coming: her end".) */
+const then = (f) => { const q = losses(f)[1]; return q?.lost ? 'already coming: her end' : q?.n ? `already coming: −${q.n}` : '' }
 /** Who keeps her from going or from swinging, at this END and at the one after: [now, next]. Rammed, she lies still a turn; his hull or the dark mass can lie where hers would come. */
 const held = (f) => { if (!f.seen.him && !f.seen.mass) return []; return [0, 1].map((i) => { const was = i ? f.turns[0]?.state : f.state, by = was?.grip && !f.turns[i]?.events.some((e) => e.id === 'me' && (e.t === 'go' || e.t === 'turn')) ? (i ? null : 'the Grapple') /* two turns, and the board shows it: said once */ : was?.still === 1 && !was.dash ? 'the ram' : f.turns[i]?.events.find((e) => e.t === 'held' && e.id === 'me')?.by; return by === 'him' ? f.seen.him.name || 'the captain' : by === 'mass' ? 'the dark mass' : by }) }
 const band = (t, c, k) => { const { low } = t.scene; for (const q of c.cells) low.hatch(t.scene.poly(q), HARM, (c.in === 1 ? 0.8 : 0.55) * k, 0.66); t.outline(low, c.cells, HARM, k, { w: k === 1 ? 3.6 : 2, dash: c.in === 1 ? 0 : 9, y: 0.82 }) }
@@ -585,7 +586,7 @@ const thinks = (s) => new Promise((done) => {
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders this turn', e); done('his:') } }
   more()
 })
-const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, meets: straight, sign, knows, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (t, f) => lazy(t, f.seen).length, taps, flank, told, flies, near, takes, finds, undone, quiet, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, form = (id) => { const c = CARDS[id]; return !c || c.order ? 'plate' : c.torp || /^(mine|decoy)/.test(id) ? 'tube' : c.ship ? 'ship' : 'mount' } /* what a lift of the hand looks like: ../board/lift.js */, options = { host, form, meets: straight, sign, knows, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, taps, flank, told, flies, near, takes, finds, undone, quiet, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */

@@ -72,7 +72,7 @@
 @media(prefers-reduced-motion:reduce){.tag.idling s{animation:none}}
 
 .tag.able{min-width:30px;height:28px;padding:0 8px;border-radius:15px;border:2px solid #fff;box-sizing:border-box;background:#8ff0c8;color:#06231a;font:700 22px/24px "Barlow Condensed";text-align:center;z-index:3}.tag.able.long{font-size:18px;border-radius:6px}.tag.able i{font-style:normal;font-size:17px}
-.tb .tb-end em.idle{color:#8d0f1e}
+
 .phone .tag.idling s{border-width:2px}.phone .tag.able{min-width:22px;height:20px;padding:0 5px;border-width:1px;font-size:16px;line-height:18px}.phone .tag.able.long,.phone .tag.able i{font-size:13px}
 /* While a card or a ship is taken up no label takes a press from what is lit under it, and "×2" is away until the reach is. (A fresh player, 2026-12-23: a press meant for a lit square hit it, and an order was spent.) */
 .carrying .tag button{pointer-events:none}.carrying .tag.work button{display:none}.carrying :is(.tb-left,.tb-right){pointer-events:none}.carrying :is(.tb-left,.tb-right) button{pointer-events:auto}
@@ -81,7 +81,7 @@
 /* what strikes a small one adds up at it (climbs, page.js) */.tag.fly.sum{margin-top:-48px;z-index:5}.tag.fly.sum span{animation:none;font-size:26px;white-space:nowrap}.phone .tag.fly.sum{margin-top:-26px}.phone .tag.fly.sum span{font-size:17px}
 /* "×2" beside a number: all of it is the button. (Letter 29, 2026-12-23: "the left half did nothing.") */
 @media(hover:hover){.tag.work button:hover{background:#06231a;color:#fff}}.tag.work button::before{content:"";position:absolute;inset:-4px}
-.tag.most{padding:3px 7px;border-radius:5px;background:var(--harm);color:#fff;font:600 16px/1.1 Barlow;white-space:nowrap;z-index:3}.tag.most b{font:700 21px/1 "Barlow Condensed"}.phone .tag.most{font-size:12px;padding:2px 5px}.phone .tag.most b{font-size:15px}
+/* what he could do and has not begun: dashed, as all that is not certain is */.tag.most{padding:3px 7px;border-radius:5px;background:#2a0b14;outline:2px dashed var(--harm);color:#fff;font:600 16px/1.1 Barlow;white-space:nowrap;z-index:3}.tag.most b{font:700 21px/1 "Barlow Condensed"}.phone .tag.most{font-size:12px;padding:2px 5px}.phone .tag.most b{font-size:15px}
 /* No word under 16 px on a wide window. (The list of 2026-12-23, 16: "Words of 13 to 15 px.") */
 @media(min-width:1600px){.tb:not(.phone) :is(.tag.when,.tag.soon,.tag.soon i,.tag.armor i,.tag.armor em.plate small,.tag.armor u.none,.tag.needs span,.tag.runs i,.tag.runs s,.tag.chip i,.tag.chip em,.tb-hull small,.outs,.piles,.piles span,.piles b,.piles small){font-size:16px!important}.tb:not(.phone) .spread .card :is(footer,p,p.brief,p.all,kbd){font-size:16px}.tb:not(.phone) .tag.armor i{min-width:23px;height:26px;line-height:22px}.tb:not(.phone) .tag.runs s{min-width:20px;line-height:20px}.tb:not(.phone) .tb-hand button.piles{max-width:160px}}
 /* what a great ship loses stands at the hole (holed, page.js): 40 px for two of her marks */.tag.fly.hole{margin-top:0;z-index:5}.tag.fly.hole span{animation:none;font-size:40px;line-height:1;white-space:nowrap;-webkit-text-stroke:5px #0a0f1a;paint-order:stroke fill;text-shadow:none}.tag.fly.hole i{font-size:22px}.tag.fly.hole.harm{color:#fff}.tag.fly.hole.harm span{-webkit-text-stroke-color:#5c0d1a}.phone .tag.fly.hole span{font-size:26px;-webkit-text-stroke-width:4px}.phone .tag.fly.hole i{font-size:15px}
