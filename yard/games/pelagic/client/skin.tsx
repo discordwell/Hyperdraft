@@ -113,11 +113,14 @@ function band(face: CardFace, small?: boolean, at?: SlotAt) {
 }
 
 /**
- * What the shell's Card does not do yet for a title on a row of its own under the cost (ui/card/name.ts `own`): it keeps
+ * What a tooltip says of itself stands at 16 px too on a desk, where the shell keeps it a step under its words.
+ *
+ * And what the shell's Card does not do yet for a title on a row of its own under the cost (ui/card/name.ts `own`): it keeps
  * clear of the last of four pearls; and one long word in a hand of eleven ("Siphonophore+"), too wide at the last step,
  * stands whole, a step smaller and its letters closer.
  */
 const SHEET = `
+[data-form="desk"] :is([data-tip-hold-key], [data-tip-hold-mouse], [data-upgrades] > .small) { font-size: var(--fs-xs) !important; }
 [data-form="desk"] .card-bar[style*="flex-wrap: wrap"] [data-card-name] { margin-right: 2px; }
 [data-form="desk"] [data-hand-card] [data-fit-name='9'] { font-size: 13px; letter-spacing: -0.07em !important; }
 `;
