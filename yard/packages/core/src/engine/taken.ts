@@ -1,5 +1,5 @@
 // A card of yours that somebody holds (docs/yard/four-dollars/fights.md, part 4): out of every pile and face up beside
-// him, until he gives it back, goes down or leaves. What comes back comes to your hand, costs nothing and stays there
+// him, until he gives it back, goes down or leaves (or another picks it up there, `FoeRules.heir`). What comes back comes to your hand, costs nothing and stays there
 // until you use it, so it is worth the same whether he drops it in your turn or as it ends.
 // Who takes one, and when, is the fight's own rule. Unit: engine (U1).
 
@@ -38,4 +38,9 @@ export function giveBack(es: EncSim, by?: EnemyUid): void {
     const back = es.enc.piles.hand.find((h) => h.uid === card);
     if (back !== undefined) back.free = true;
   }
+}
+
+/** What one held of yours another picks up, to keep it if he did. */
+export function handOn(es: EncSim, from: EnemyUid, to: EnemyUid): void {
+  for (const t of (es.enc.taken ?? []).filter((x) => x.by === from)) toTaken(es, t.card, to, t.keeps);
 }
