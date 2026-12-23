@@ -58,7 +58,7 @@ import { DiscFace } from "./dress.tsx";
 import { glyphs } from "./glyphs.tsx";
 import { Leaving } from "./one-hand.tsx";
 import { CHALK, PALETTE } from "./skin.tsx";
-import { ENDS, ENDS_UNDER, countedWhy, endDisc, endTurnColumn, statusLine } from "./table.tsx";
+import { ENDS, ENDS_UNDER, countedWhy, encounterOf, endDisc, endTurnColumn, statusLine } from "./table.tsx";
 import { FORFEIT } from "./beats.tsx";
 import { filled, rising, useRises, useMoves, useStanding } from "./door.tsx";
 import type { BeastObs, CageCountsProps, CagePlateProps, CageThing, CageTurn, CageView, DoorForecast, CardPick, DareChipsProps, DareView, EndOffer, EndsProps, FamilyMark, FoeSign, GlyphName, PlayPreview, SignMark, ThingAfter, ThingLineProps, DareTold } from "./shape.tsx";
@@ -1339,10 +1339,15 @@ export const nothingLeft = (hand: readonly { readonly playable: boolean }[], the
  */
 export function FreeCards(props: { readonly n: number; readonly inControl?: "wide" | "narrow" }) {
   const tip = useTip({ title: "Every card is free", line: "You can play your whole hand, every turn." });
+  const hand = encounterOf(useSnap().obs as BeastObs | null)?.hand.length ?? 0;
   if (props.n === 0) return null;
+  // Of how many, and that they can be played: "5 CARDS FREE" was read as a price alone, and whether it was the whole hand was a guess (a first look, 2026-12-23).
+  const [lead, words] = props.inControl === "narrow" ? ["", " FREE"] : hand > props.n ? ["", ` OF ${hand} FREE TO PLAY`] : [hand > 1 ? "ALL " : "", " FREE TO PLAY"];
   return (
-    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1 }), whiteSpace: "nowrap", flex: "none" }}>
-      <span data-value-of={VALUE.free}>{props.n}</span> {props.inControl === "narrow" ? "" : props.n === 1 ? "CARD " : "CARDS "}FREE
+    <span {...(props.inControl === undefined ? tip : {})} data-free-cards={String(props.n)} className="display" style={{ ...(props.inControl === undefined ? { fontSize: 16, lineHeight: 1.25 } : { fontSize: 11, lineHeight: 1, letterSpacing: 0 }), whiteSpace: "nowrap", flex: "none" }}>
+      {lead}
+      <span data-value-of={VALUE.free}>{props.n}</span>
+      {words}
     </span>
   );
 }

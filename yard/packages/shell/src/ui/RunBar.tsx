@@ -153,7 +153,7 @@ export function PageRules(props: { readonly stop?: boolean; readonly plan?: bool
  * The variant the run plays, when it is not the game's default (BUILD.md V1; BRIEF 5.11): a mark, its title the
  * tooltip's. A run with a deal shows the deal's own mark and name in its place, its face the tooltip's.
  */
-function VariantMark(props: { readonly name: string | null; readonly named: boolean }) {
+export function VariantMark(props: { readonly name: string | null; readonly named: boolean }) {
   const deal = useStore().deal();
   return deal === null ? <TuningMark name={props.name} /> : <DealInBar deal={deal} named={props.named} />;
 }
