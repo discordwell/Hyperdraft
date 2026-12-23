@@ -74,10 +74,14 @@ export type Hulls = {
   shields?(): readonly Shield[];
   /** Its bow, or where else its weapon is made fast, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
+  /** Where it lies in the last picture, from bow to stern, if no sign of its own is to lie on it. */
+  along?(id: string): readonly Spot[];
   /** The painted ship of this kind, for its shadow; null: there is none. */
   outline?(kind: string): HTMLImageElement | null;
   /** Draws what this ship strikes a hand aside with, over that hand; false: the board does. */
   shoots?(id: string, over: CanvasRenderingContext2D): boolean;
+  /** What of a ship that strikes lies before the hand it has between its blades, drawn over that hand. */
+  before?(id: string, over: CanvasRenderingContext2D): void;
   /** How a kind moves that is painted striking; null: its weapon is drawn by the board. */
   way?(kind: string): Way | null;
   /** A ship that strikes lies over that place in the last picture, or one is out beside which nothing is read; `but`: whoever has its hand on that one, it stays. */

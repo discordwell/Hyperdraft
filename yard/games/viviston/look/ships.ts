@@ -1,7 +1,7 @@
 // Which ship looks how: from the kind in the rules to its pictures and its numbers. The fight, the chart and "Hers now" all ask here; how it is drawn is in corvettes.ts.
 
 import type { Way } from '../client/fight/blows.ts';
-import { BITES, CUTS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, RAKES, SLIDES, SNIPS, STAYS, STOOPS, SWINGS } from './moves.ts';
+import { BEATS, BITES, CUTS, FLAYS, GOES_OFF, HOOKS, KNOCKS, LETS_GO, LOOMS, RAKES, SLIDES, SNIPS, STAYS, STOOPS, SWINGS } from './moves.ts';
 
 export type P = readonly [number, number];
 /** What a ship is laid together of. */
@@ -16,6 +16,8 @@ type Made =
   | { readonly t: 'row'; readonly rest: string; readonly from: number; readonly to: number; readonly y: number; readonly high: number; readonly one: number; readonly again: { readonly x: number; readonly teeth: number } }
   /** One picture whose point goes into her, so long. */
   | { readonly t: 'lance'; readonly rest: string; readonly point: number }
+  /** One picture with a fan of blades before it, which spread from `root` on, about the height `y`; it folds and beats. */
+  | { readonly t: 'fan'; readonly rest: string; readonly root: number; readonly y: number }
   /** One picture of two blades that stand open about a round joint; they shut by so much, in radians. */
   | { readonly t: 'shears'; readonly rest: string; readonly hinge: P; readonly round: number; readonly shuts: number }
   /** A bow of two halves that swing open: the ship at rest, its bow alone as it stands open and where that lies, and round what each half turns. */
@@ -52,7 +54,7 @@ const RAIDERS = [
 ] as const;
 
 const whole = (rest: string, strikes: string | null, way: Way, more: Omit<Ship, 'made' | 'way'>): Ship => ({ made: { t: 'whole', rest, strikes }, way, ...more });
-const BITAXI = { turn: -0.05, flame: 'fire-blue' } as const;
+const BITAXI = { turn: -0.15, flame: 'fire-blue' } as const;
 /** By their ids in the rules. */
 const OWN: Readonly<Record<string, Ship>> = {
   // Slick: a blade that lies on its side, a row of teeth along all of its lower edge.
@@ -79,9 +81,11 @@ const OWN: Readonly<Record<string, Ship>> = {
   usualChannels: { made: { t: 'rake', rest: 'harrow', open: 'harrow-rake', at: [2, 6], hinges: [[470, 338], [512, 345]] }, way: RAKES, w: 1504, mid: [440, 430], bow: [150, 342], fires: [[1494, 308, 40], [1494, 360, 40]], thick: 430, left: { bow: 'harrow-bow', bowAt: [-2, 219], hull: 'harrow-hull', hullAt: [208, -2] }, great: { turn: -0.21, dark: 0.5, tine: 'harrow-tine', root: [236, 470], gate: [716, 436], plates: [[285, 165], [455, 135]] }, long: { far: 12.6, held: 12.6 } },
   // The second act: the Bitaxi, pale spars and green glass, level and still, with one small blue-white flame.
   // Peregrine: a lance as long as all the rest of it.
-  kettle: { made: { t: 'lance', rest: 'peregrine', point: 148 }, way: STOOPS, w: 1240, mid: [622, 100], bow: [2, 100], fires: [[1236, 96, 54]], ...BITAXI, glass: [880, 96], thick: 100, left: { x: 640, hulls: [[100, 74]] }, long: { far: 6.6, held: 6.6 } },
+  kettle: { made: { t: 'lance', rest: 'peregrine', point: 148 }, way: STOOPS, w: 1240, mid: [622, 100], bow: [2, 100], fires: [[1236, 96, 54]], ...BITAXI, glass: [880, 96], thick: 100, left: { x: 640, hulls: [[100, 74]] }, long: { far: 6.2, held: 6.4 } },
   // Shrike: two blades about a joint.
-  cutter: { made: { t: 'shears', rest: 'shrike', hinge: [816, 83], round: 46, shuts: 0.093 }, way: SNIPS, w: 1100, mid: [552, 84], bow: [330, 84], fires: [[1096, 59, 50], [1096, 104, 50]], ...BITAXI, glass: [760, 84], thick: 150, left: { x: 740, hulls: [[84, 90]] }, long: { far: 5.7, held: 5.9 } },
+  cutter: { made: { t: 'shears', rest: 'shrike', hinge: [816, 83], round: 46, shuts: 0.093 }, way: SNIPS, w: 1100, mid: [552, 84], bow: [330, 84], fires: [[1096, 59, 50], [1096, 104, 50]], ...BITAXI, glass: [760, 84], thick: 150, left: { x: 740, hulls: [[84, 90]] }, long: { far: 5.2, held: 5.6 } },
+  // Lyrebird: twelve blades spread like a fan, and hardly any ship behind them.
+  bouncer: { made: { t: 'fan', rest: 'lyrebird', root: 850, y: 292 }, way: BEATS, w: 1240, mid: [560, 205], bow: [30, 240], fires: [[1236, 305, 54]], ...BITAXI, glass: [980, 298], thick: 200, left: { x: 700, hulls: [[290, 150]] }, long: { far: 5.6, held: 5.6 } },
   // Ambush: every plate shut, five blades in their slots.
   seenAndNotHeard: { made: { t: 'blades', rest: 'ambush', strikes: 'ambush-strikes', at: [[416, 454], [580, 620], [744, 788], [907, 950], [1070, 1114]] }, way: LOOMS, w: 1500, mid: [752, 202], bow: [4, 204], fires: [[1492, 103, 84], [1492, 175, 84], [1492, 251, 84]], thick: 290, left: { x: 690, hulls: [[200, 306]] }, long: { far: 7.6, held: 7.6 } },
 };
@@ -95,7 +99,7 @@ export const isPainted = (kind: string): boolean => kind in OWN || LIKE_RAIDERS.
 /** All of it as it hangs there quietly, for a page: one or more pictures of the same size, the lowest first. */
 export const forPage = ({ made }: Ship): readonly string[] => (made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.page] : [made.rest]);
 /** What it is laid together of on the board. */
-const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : made.t === 'row' ? [made.rest] : [made.rest, ...(made.strikes === null ? [] : [made.strikes])]);
+const parts = ({ made }: Ship): readonly string[] => (made.t === 'rake' ? [made.rest, made.open] : made.t === 'jaws' ? [made.body, made.beak, made.jaw] : made.t === 'tool' ? [made.hull, made.tool, ...(made.line === null ? [] : [made.line])] : 'strikes' in made && made.strikes !== null ? [made.rest, made.strikes] : [made.rest]);
 export const isBeaten = (left: Ship['left']): left is Beaten => typeof left !== 'string' && 'bow' in left;
 const lies = (left: Ship['left']): readonly string[] => (typeof left === 'string' ? [left] : isBeaten(left) ? [left.bow, left.hull] : []);
 /** Every picture that is asked for before the first of them is drawn. */

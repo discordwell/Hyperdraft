@@ -23,6 +23,14 @@ const WIDE = 0.17;
 const TORN = { thick: 158, x: 240, y: 159, wide: 0.74, high: 0.88 } as const;
 export const turnedBy = ([x, y]: P, a: number): P => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
+type Shears = Extract<Ship['made'], { t: 'shears' }>;
+/** One of two blades, the upper (-1) or the lower, turned about the joint; a little of it lies under that. */
+function blade(g: G, im: HTMLImageElement, { hinge: [x, y], shuts }: Shears, open: number, side: 1 | -1): void {
+  const w = im.width, h = im.height; g.save(); g.translate(x, y); g.rotate(side * shuts * open); g.translate(-x, -y); g.beginPath(); g.rect(-w, side < 0 ? -h : y, x + 16 + w, side < 0 ? h + y : 2 * h); g.clip(); g.drawImage(im, 0, 0); g.restore();
+}
+/** The blade that lies before what the two of them cut. */
+export const paintFront = (g: G, art: Art, made: Shears, open: number): void => { blade(g, art(made.rest), made, open, 1); };
+
 function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, out, white = 0, grown, load }: Stands): void {
   const part = (name: string, x = 0, y = 0): void => g.drawImage(art(name), x, y);
   const loaded = ([x, y]: P): void => { if (load == null) return; g.save(); g.translate(x, y); g.rotate(load.turn); g.scale(load.size, load.size); load.draw(g); g.restore(); };
@@ -68,11 +76,16 @@ function whole(g: G, art: Art, { made, tanks, mid, hangs }: Ship, { open, runs, 
     case 'lance': {
       if (open < 0.01) { part(made.rest); return; } const im = art(made.rest), from = made.point * open; g.save(); g.beginPath(); g.rect(from, -im.height, im.width, 3 * im.height); g.clip(); part(made.rest); g.restore(); return;
     }
+    case 'fan': {
+      if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), { root, y } = made, STRIP = 6;
+      // From its root on it is narrower or wider, and bent up or down, the more the farther out: laid down in narrow strips.
+      g.drawImage(im, root, 0, im.width - root, im.height, root, 0, im.width - root, im.height);
+      for (let x = 0; x < root; x += STRIP) { const far = (root - x) / root, out = far * far * (3 - 2 * far), high = 1 + (open < 0 ? 0.62 : 0.16) * open * out, w = Math.min(STRIP, root - x); g.drawImage(im, x, 0, w, im.height, x, y - y * high + 150 * open * far * far, w + 0.7, im.height * high); }
+      return;
+    }
     case 'shears': {
-      if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge, w = im.width, h = im.height;
-      // Each blade turns about the joint, a little of it under the joint and what is behind that.
-      for (const side of [1, -1] as const) { g.save(); g.translate(x, y); g.rotate(side * made.shuts * open); g.translate(-x, -y); g.beginPath(); g.rect(-w, side < 0 ? -h : y, x + 16 + w, side < 0 ? h + y : 2 * h); g.clip(); part(made.rest); g.restore(); }
-      g.save(); g.beginPath(); g.rect(x, -h, 2 * w, 3 * h); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore(); return;
+      if (Math.abs(open) < 0.01) { part(made.rest); return; } const im = art(made.rest), [x, y] = made.hinge; blade(g, im, made, open, -1); blade(g, im, made, open, 1);
+      g.save(); g.beginPath(); g.rect(x, -im.height, 2 * im.width, 3 * im.height); g.moveTo(x + made.round, y); g.arc(x, y, made.round, 0, 7); g.clip(); part(made.rest); g.restore(); return;
     }
     case 'rake': {
       const rest = art(made.rest), was = g.globalAlpha, on = clamp(open / 0.24), [[ux, uy], [lx, ly]] = made.hinges, [ax, ay] = made.at, far = rest.width, high = rest.height; if (on <= 0) { part(made.rest); return; }

@@ -55,5 +55,7 @@ const QUICK = 0.12, AWAY = 0.34, SWIFT = { sets: SETS, stays: QUICK, home: 0.62,
 export const STOOPS = way(1.5, (t) => ({ ...stoops(t, 0.09), open: up(-0.01, 0.05, t) * (1 - up(QUICK, QUICK + 0.08, t)), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
 /** The Shrike opens its two blades a little wider on the way, has the wrist between them, and shuts. */
 export const SNIPS = way(1.5, (t) => ({ ...stoops(t, 0), open: t < 0 ? -0.4 * up(-0.5, -0.2, t) * (1 - fall(-0.06, 0, t, 1)) + fall(-0.06, 0, t, 1) : 1 - up(0.3, 0.6, t), bite: up(-0.02, 0.02, t) * (1 - up(0.1, 0.2, t)) }), SWIFT);
+/** The Lyrebird stays far: it folds its fan up over itself, and beats once with all of it, flat on (asked for so, 2026-12-23). `open`: 0 as it hangs there, down to -1 folded, 1 spread and through. */
+export const BEATS = way(0, (t) => ({ near: t < 0 ? -0.05 * up(-0.7, -0.2, t) * (1 - fall(-0.16, 0, t, 1)) : 0.035 * up(0, 0.06, t) * (1 - up(0.2, 0.7, t)), open: t < 0 ? -up(-0.7, -0.24, t) * (1 - fall(-0.17, 0, t, 1.6)) + fall(-0.17, 0, t, 1.6) : 1.12 - 0.12 * up(0, 0.08, t) - up(0.18, 0.62, t) }), { stays: 0.2, home: 0.5, still: true });
 /** It stays where it is: what it does is done by others, or at its own place. */
 export const STAYS = way(0.05, () => ({ near: 0 }));
