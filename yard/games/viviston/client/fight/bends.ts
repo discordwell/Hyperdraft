@@ -11,6 +11,8 @@ type Burst = { readonly at: Spot; readonly from: number; readonly pieces: readon
 
 /** Seconds the pieces are seen, and how far on they are in the picture of the contact itself: it is no whole box any more. */
 const LIFE = 1.15, BEGUN = 0.035;
+/** The outline of a container that is painted pressed in, from its left end to its right: along it, and half as high as it is there, in shares of its width. */
+const PRESSED = [[-0.5, 0.165], [-0.28, 0.155], [-0.16, 0.12], [-0.05, 0.085], [0.05, 0.085], [0.16, 0.12], [0.24, 0.15], [0.5, 0.165]] as const;
 /** Dots for each pixel of the canvas in the copies. */
 const FINE = 2;
 const clamp = (x: number): number => Math.max(0, Math.min(1, x));
@@ -26,16 +28,16 @@ export class Bends {
   /** How deep it is pressed in there, in shares of its height. */
   deep(id: string, u: number): number { return Math.min(0.5, (this.dents.get(id)?.all ?? []).reduce((n, d) => n + d.deep * Math.exp(-(((u - d.at) / 0.17) ** 2)), 0)); }
   /** Draws it round 0,0 as it is now. `key`: what it looks like, for its copy is kept. */
-  draw(g: CanvasRenderingContext2D, id: string, key: string, w: number, h: number, paint: Paint, now: number, calm: boolean): void {
+  draw(g: CanvasRenderingContext2D, id: string, key: string, w: number, h: number, paint: Paint, now: number, calm: boolean, /** It is painted pressed in, too. */ crushed: Paint | null = null): void {
     const it = this.dents.get(id); if (it === undefined) return paint(g);
-    if (it.copy?.key !== `${key} ${w}`) it.copy = { key: `${key} ${w}`, c: this.dented(id, w, h, paint) };
+    if (crushed === null && it.copy?.key !== `${key} ${w}`) it.copy = { key: `${key} ${w}`, c: this.dented(id, w, h, paint) };
     // For a moment it is pressed together, and springs back as far as it still can.
     const t = now - it.at, gives = calm ? 0 : 0.24 * Math.exp(-t * 11) * Math.cos(t * 19);
-    g.save(); g.translate(0, h / 2); g.scale(1 + 0.35 * gives, 1 - gives); g.drawImage(it.copy.c, -w / 2, -h, w, h); g.restore();
+    g.save(); g.translate(0, h / 2); g.scale(1 + 0.35 * gives, 1 - gives); if (crushed !== null) { g.translate(0, -h / 2); crushed(g); } else if (it.copy !== null) g.drawImage(it.copy.c, -w / 2, -h, w, h); g.restore();
   }
   /** The line round it, for whoever draws its edge. */
-  edge(t: CanvasRenderingContext2D, id: string, x: number, y: number, w: number, h: number): void {
-    t.beginPath(); if (!this.dents.has(id)) return void t.rect(x - w / 2, y - h / 2, w, h);
+  edge(t: CanvasRenderingContext2D, id: string, x: number, y: number, w: number, h: number, crushed = false): void {
+    t.beginPath(); if (crushed && this.dents.has(id)) { const side = PRESSED.map(([u, v]) => [x + u * w, v * w] as const); side.forEach(([X, Y], i) => { if (i === 0) t.moveTo(X, y - Y); else t.lineTo(X, y - Y); }); side.toReversed().forEach(([X, Y]) => t.lineTo(X, y + Y)); return void t.closePath(); } if (!this.dents.has(id)) return void t.rect(x - w / 2, y - h / 2, w, h);
     t.moveTo(x - w / 2, y + h / 2); for (let i = 0; i <= 24; i++) { const u = i / 24 - 0.5; t.lineTo(x + u * w, y - h / 2 + this.deep(id, u) * h); } t.lineTo(x + w / 2, y + h / 2); t.closePath();
   }
   private dented(id: string, w: number, h: number, paint: Paint): HTMLCanvasElement {

@@ -12,7 +12,7 @@ type Place = { readonly x: number; readonly y: number; readonly r: number };
 
 export async function makeHer(host: HTMLElement, { still }: { readonly still: boolean }): Promise<Her> {
   const [canvas, g] = layer(host); canvas.dataset['her'] = 'coming';
-  const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]];
+  const [whale, ...boxes] = await Promise.all([F.picture, 'box-0', 'box-1', 'box-2', 'box-3', 'box-4', 'box-5'].map(picture)) as [HTMLImageElement, ...HTMLImageElement[]], cut = await picture('wound-small');
   const bright = document.createElement('canvas'); bright.width = F.w; bright.height = F.h; light(bright.getContext('2d')!, whale);
   let view: View | null = null, parts: readonly Part[] = [], racks = 16, soon: Promise<void> | null = null, dead: Told['dead'] = null, k = 0, ox = 0, oy = 0, w = 0, h = 0;
   let blow = { t: -9, harm: 0 }, died = -9; const wounds = [0, 0, 0, 0, 0], places = new Map<string, Place>();
@@ -56,7 +56,7 @@ export async function makeHer(host: HTMLElement, { still }: { readonly still: bo
     const shade = g.createLinearGradient(0, floor - up * H, 0, floor); shade.addColorStop(0, 'rgba(14,4,16,.72)'); shade.addColorStop(0.35, 'rgba(14,4,16,.12)'); shade.addColorStop(0.8, 'rgba(14,4,16,.05)'); shade.addColorStop(1, 'rgba(14,4,16,.45)'); g.fillStyle = shade; g.fillRect(x - 60, floor - up * H - 30, across * W + 120, up * H + 40);
     g.restore();
     g.drawImage(bright, 0, 0, F.w, F.h);
-    wounds.forEach((o, i) => { if (o > 0.01) gash(g, F.lanes[i]!, o, i); });
+    wounds.forEach((o, i) => { if (o > 0.01) { /* it lies askew as it is painted, 520 dots from end to end, and gapes the more the worse it is */ const [x, y] = F.lanes[i]!, s = (76 + 96 * o) / 520; g.save(); g.translate(x, y); g.scale(s, s * (1.3 + 1.3 * o)); /* its rim is her own skin, wherever it opens: it only shades it, with a little of its own light */ for (const [how, much] of [['multiply', 1], ['source-over', 0.24]] as const) { g.globalCompositeOperation = how; g.globalAlpha = much; g.drawImage(cut, -cut.width / 2, -cut.height / 2); } g.restore(); } });
     for (const q of parts) { const s = q.lit && q.kind !== 'container' ? places.get(q.id) : undefined; if (s === undefined) continue; g.lineWidth = 3 / k; g.strokeStyle = `rgba(255,214,140,${0.9 * (q.lit ?? 0)})`; g.beginPath(); g.arc(s.x, s.y, s.r * 1.25, 0, 7); g.stroke(); }
     canvas.dataset['her'] = 'here';
   }
@@ -93,11 +93,3 @@ function light(g: CanvasRenderingContext2D, her: HTMLImageElement): void {
   g.globalCompositeOperation = 'destination-in'; g.drawImage(her, 0, 0, F.w, F.h);
 }
 
-/** An open wound: a long torn mouth in her flank, dark within. */
-function gash(g: CanvasRenderingContext2D, [x, y]: readonly [number, number], open: number, seed: number): void {
-  const long = 34 + 46 * open, wide = 5 + 17 * open, n = 12, r = (i: number): number => hash(`${seed}.${i}`) - 0.5;
-  const mouth = (more: number): void => { g.beginPath(); for (const side of [1, -1]) for (let i = 0; i <= n; i++) { const t = side > 0 ? i / n : 1 - i / n, bulge = Math.sin(Math.PI * t) ** 0.7; g.lineTo((t - 0.5) * 2 * (long + more), side * (wide * bulge * (1 + 0.6 * r(i + (side > 0 ? 0 : 40))) + more * bulge)); } g.closePath(); };
-  g.save(); g.translate(x, y); g.rotate(-0.32); g.lineJoin = 'round';
-  for (const [more, css] of [[8, '#5d2c45'], [5, '#b0707e'], [2.5, '#6b1c33'], [0, '#2c0615']] as const) { mouth(more); g.fillStyle = css; g.fill(); }
-  g.restore();
-}
