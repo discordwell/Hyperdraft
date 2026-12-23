@@ -35,7 +35,7 @@ export const footAt = (i: number, many: number, side: 'back' | 'under' = 'back')
 /** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back; but never beyond the first pane by her tail or the one before the stone of her brow, and from there it leans. Where the others rest in a row over her back it comes up between two of them (asked for so, 2026-12-23). `i` and `many`: its seat, and `seat` where its foot is when it rests; `hand`: where its hand is, and `over` how high over her line. */
 export const slides = (i: number, many: number, seat: number, hand: number, over: number, u: number): number => {
   const room = (footAt(1, many) - footAt(0, many)) * LONG * u, far = over < 40 * u ? 74 * u : Math.max(30 * u, 0.42 * over), to = hand - Math.max(-far, Math.min(far, hand - seat)), at = ARRANGED.free === 'back' && Math.abs(to - seat) > 0.3 * room ? seat + (Math.round((to - seat) / room - 0.8) + 0.8) * room : to, is = footAt(i, many);
-  return Math.max(seat + (0.15 - is) * LONG * u, Math.min(seat + (0.86 - is) * LONG * u, at));
+  /* two of them never come up in the one place */ const least = 0.15 + 0.035 * i, most = 0.86 - 0.035 * (many - 1 - i); return Math.max(seat + (least - is) * LONG * u, Math.min(seat + (most - is) * LONG * u, at));
 };
 /** Where there are so many that they would stand in one another, all of them are smaller together: 1 as they are (asked for so, 2026-12-23). */
 export const smaller = (many: number): number => Math.max(0.72, Math.min(1, (((FEET.under.to - FEET.under.from) / Math.max(1, many)) * LONG) / 84));
