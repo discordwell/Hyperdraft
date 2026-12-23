@@ -50,11 +50,12 @@ export function open(f: Fight, rules: Rules): { readonly rib: number; readonly n
   return all.sort((a, b) => b.n - a.n)[0] ?? null;
 }
 /** What is new on the board now and has never been spoken of: the first of these. */
-/** `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. */
-export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map()): Line | null {
+/** `dropped`: the ships that let go of what they had taken as they were caught this turn, and the thing. `fewer`: a container she had is gone. */
+export function line(f: Fight, rules: Rules, dragging: string | null, dropped: ReadonlyMap<string, string> = new Map(), fewer = false): Line | null {
   const all: (Line | null)[] = [];
   const say = (what: string, thing: { readonly id: string } | string | undefined, text: string): void => { if (thing !== undefined && !known(what)) all.push({ what, at: typeof thing === "string" ? thing : thing.id, text }); };
-  const held = (id: string): boolean => handsOn(f, id).length > 0, rib = f.wounds.reduce((worst, w, i) => (w.n > (f.wounds[worst]?.n ?? 0) && !held(`w${i}`) ? i : worst), -1);
+  // Of a wound that is struck this turn the drop in it says another number than what it bleeds now: the note waits for one of which both are the same (asked for so, 2026-12-23).
+  const held = (id: string): boolean => handsOn(f, id).length > 0, comes = rules.ends(f).state.wounds, rib = f.wounds.reduce((worst, w, i) => (w.n > (f.wounds[worst]?.n ?? 0) && !held(`w${i}`) && comes[i]?.n === w.n ? i : worst), -1);
   // What has been done once needs no words any more (asked for so by the lead, 2026-12-22).
   if (f.wounds.some((_, i) => held(`w${i}`))) for (const what of WOUND) learnt(what);
   if (f.foes.some((x) => x.kind === "cable" && held(x.id))) learnt("cable");
@@ -108,6 +109,8 @@ export function line(f: Fight, rules: Rules, dragging: string | null, dropped: R
   say("drifts", f.things.find((x) => x.kind === "wreck" && !held(x.id)), "It drifts off. Hold it.");
   // When this end of the turn wins it, what she holds is hers, whatever slips (2026-12-22).
   say("slips", rules.ends(f).state.over === "won" ? undefined : f.arms.find((a: Hand) => a.on !== null && a.grip <= 1), "This hand slips when the turn ends.");
+  // Whether it is clever or a loss to throw one was said nowhere (asked for so, 2026-12-23). In the last fight they have lit their lights already.
+  say("cargo", fewer && (f.city ?? 0) === 0 ? (f.things.find((x) => x.kind === "crate" && x.home !== null) ?? END) : undefined, BAR.cargo(rules.relights));
   say("half", f.foes.find((x) => { const p = rules.pull(f, x), g = rules.gripOn(f, x.id); return p !== null && g > 0 && g < p && !rules.caught(f, x); }), "Fill the ring to catch it.");
   // What ends it is the breaking, not the catching: a small ship is worth sinking early (asked for so by the lead, 2026-12-22).
   const rakes = f.foes.filter((x) => rules.ends(f).events.some((e) => e.t === "act" && e.act === "graze" && e.by === x.id));

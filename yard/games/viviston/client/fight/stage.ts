@@ -56,7 +56,7 @@ import { momentOf } from "../steps/explain.ts";
 import { lastBy } from "../steps/by.ts";
 import type { Frame } from "../steps/play.ts";
 import { stepsNow } from "../steps/play.ts";
-import { RIBS, benched, caughtIn, foeOf, handOf, handsOn, holds, isWound, meets, moveOf, thingOf, untouched } from "./seam.ts";
+import { RIBS, benched, caughtIn, crates, foeOf, handOf, handsOn, holds, isWound, meets, moveOf, thingOf, untouched } from "./seam.ts";
 import { does } from "./foretell.ts";
 import { Entry } from "./entry.ts";
 import { quick } from "../move/pace.ts";
@@ -162,8 +162,6 @@ const ASIDE = 330;
 const FARTHEST = 430;
 /** How far over her back the middle of a caught ship is at least, on trial: in the lesson, whose words take room above, it sank onto her (asked for so, 2026-12-23). */
 const HELD = 150;
-/** So much larger is what bleeds next turn when it is half of what she has or more. */
-const GRAVE = 26 / 21;
 /** Seconds a turn may wait to begin its playing. */
 const LONGEST = 2.5;
 /** Seconds the board stands still as a ship breaks. */
@@ -340,6 +338,8 @@ export class Stage {
   }
   /** When the board last became another one. */
   private shifted = 0;
+  /** The containers she had as this fight began, or as she set out if those were more. */
+  private cargo = 0;
   show(s: Shown): void {
     const was = this.shown;
     this.shown = s;
@@ -348,6 +348,7 @@ export class Stage {
     this.outlook = null;
     this.moves = [...s.legal].flatMap((k) => moveOf(k) ?? []);
     if (was === null && s.see.rank === "boss" && !this.o.calm) { const big = [...s.see.foes].sort((a, b) => b.max - a.max)[0]; if (big !== undefined && !this.painted(big.kind)) this.past.ready(big.kind, big.id); }
+    if (was === null) this.cargo = Math.max(this.o.rules.cargo, crates(s.see));
     if (was === null) { this.arrives ||= !this.o.calm && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) this.legible = 0; }
     if (s.played !== null && was !== null) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
@@ -601,7 +602,7 @@ export class Stage {
     }
     for (let r = 0; r < RIBS; r++) { const p = this.rib(r); at.set(`w${r}`, { x: p.x, y: p.y }); }
     // Her hands: the empty ones hang under her, the others are at what they hold.
-    // The first of them has its fingertips clear of the lines over her blood.
+    // The first of them has its fingertips clear of the numbers of her blood.
     const across = (seat: number, among: number): number => { const { step } = this.pitch(among), mid = this.w * (this.phone ? 0.47 : this.o.her.rests === true ? 0.51 : 0.48), first = mid - ((among - 1) / 2) * step; if (this.trial) { const { from, to } = this.along(); return (from + to) / 2 + (seat - (among - 1) / 2) * step; } return (this.phone ? first : Math.max(first, 352 * this.z)) + seat * step; }, low = this.h - (this.phone ? 74 : 210 * this.k);
     const row = this.seats.lay(v.arms.map((a) => a.id), v.turn, this.trial ? (seat, among) => across(seat, among) <= this.along().to : (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.pile(true).x - 40 * this.z, (seat, among) => across(seat, among) + this.pitch(among).name / 2 < this.ends());
     for (const a of v.arms) at.set(`slot${a.id}`, { x: across(row.seat(a.id), row.among), y: low });
@@ -855,7 +856,7 @@ export class Stage {
   private keptBy: Spot = { x: 0, y: 0 };
   /** The blows whose number stands under a ship and not at a rib of hers. */
   private readonly afar = new Set<string>();
-  /** Where the marks of each wound were put last: "lost2", "grown2", and "row2" for the two in one line. */
+  /** Where the marks of each wound were put last: "grown2". */
   private readonly anchors = new Map<string, Spot>();
   private put(id: string, at: () => Spot): Spot { const p = this.stays(id) ?? at(); this.anchors.set(id, p); return p; }
   private stays(id: string): Spot | undefined { const p = this.grab === null ? undefined : this.kept.get(id), at = this.rib(2); return p === undefined || this.afar.has(id) ? p : { x: p.x + at.x - this.keptBy.x, y: p.y + at.y - this.keptBy.y }; }
@@ -1289,13 +1290,11 @@ export class Stage {
     // "next turn" is read over a hand that has to wait.
     for (const a of v.arms) if (a.waits != null) { const { x, y, half, px } = this.wait(v, a); for (const q of [-0.7, 0, 0.7]) out.push({ x: x + q * half, y, r: 0.8 * px }); }
     v.wounds.forEach((w, i) => { if (w.n > 0) { const p = this.p(`w${i}`); out.push({ ...p, r: 27 * z }); } });
-    out.push(...this.grown.values(), ...this.lost.values(), ...this.bled.values(), ...this.named, ...this.foot, ...this.later, ...[...this.signs.values(), ...(this.left?.at == null ? [] : [this.left.at])].flatMap((at) => this.boards(at)));
+    out.push(...this.grown.values(), ...this.bled.values(), ...this.named, ...this.foot, ...[...this.signs.values(), ...(this.left?.at == null ? [] : [this.left.at])].flatMap((at) => this.boards(at)));
     return out;
   }
-  /** The "+7" beside each open wound that is hit again, as drawn last. */
+  /** The number at each rib where a wound will open, as drawn last. */
   private readonly grown = new Map<number, Mark>();
-  /** The same of what each wound bleeds as the turn ends. */
-  private readonly lost = new Map<number, Mark>();
   /** Where it stands under what drifts when it is gone, as drawn last. */
   private readonly drifting: Mark[] = [];
   /** The names of two things that can be done at one place, as drawn last. */
@@ -1677,7 +1676,8 @@ export class Stage {
     this.drifting.length = 0; this.load = null;
     this.golds = {}; for (const q of v.things) this.thing(g, t, q, end?.state ?? null, about !== null && !about.has(q.id) ? 0.5 : 1);
     this.gilds();
-    for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end?.events ?? null, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
+    this.grave = end !== null && end.state.over === null && rules.ends(end.state).state.over === "lost";
+    for (let r = 0; r < RIBS; r++) this.wound(t, v, r, end, about !== null && !about.has(`w${r}`) ? 0.4 : 1);
     weapons();
     this.quills.draw(t, this.now, z, (id) => { const f = foeOf(v, id), p = this.p(id); if (f === undefined) return null; const b = this.bow(f); return { x: p.x + b.x * 0.35, y: p.y + b.y * 0.35 }; }, (id) => metalOf(foeOf(v, id)?.kind ?? "picket"), (id) => this.hulls?.shoots?.(id, t) ?? false);
     this.hauls.loose(new Set(v.arms.flatMap((a) => (a.stuck == null ? [] : [a.id])))); for (const a of v.arms) { const f = foeOf(v, a.stuck); if (f !== undefined && /* one that is painted holds it itself */ !this.painted(f.kind)) this.hauls.tie(g, t, a.id, this.wrist(a.id), this.p(f.id), this.now, z, metalOf(f.kind)); }
@@ -1704,7 +1704,7 @@ export class Stage {
     if (!busy) this.warned = fresh.map((w) => ({ ...w, at: this.incoming.get(w.id) ?? w.to }));
     // She is dead: of all that is written only the empty drop stays.
     if (this.hushed) { this.hers(t, v, then, end?.state ?? null); this.piles(t, v); t.save(); t.globalCompositeOperation = "destination-in"; t.fillStyle = `rgba(0,0,0,${this.legible})`; t.fillRect(-this.w, -this.h, 3 * this.w, 3 * this.h); t.restore(); }
-    t.save(); this.blood(t, v, then, end?.state ?? null); t.restore();
+    t.save(); this.blood(t, v, end?.state ?? null); t.restore();
     if (!this.hushed) this.hers(t, v, then, end?.state ?? null);
     this.living(v, end?.state ?? null);
     if (!this.hushed) this.piles(t, v);
@@ -2032,47 +2032,47 @@ export class Stage {
     if (drifts) for (let i = 0; i <= (q.left ?? 0); i++) { t.fillStyle = C.bone; t.beginPath(); t.arc(p.x + (i - (q.left ?? 0) / 2) * 13 * z, p.y + 48 * z, 3.4 * z, 0, 7); t.fill(); }
     t.restore();
   }
-  private wound(t: CanvasRenderingContext2D, v: Fight, r: number, events: readonly Ev[] | null, alpha: number): void {
-    const z = this.z, w = v.wounds[r]!, p = this.rib(r), adds = events?.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, bleeds = events?.find((e) => e.t === "bleed" && e.rib === r)?.n ?? 0;
-    const rest = this.rest?.events ?? null, added = rest === null ? adds : rest.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0), bled = rest === null ? bleeds : (rest.find((e) => e.t === "bleed" && e.rib === r)?.n ?? 0);
-    const grows = (at: Spot, px: number, align: CanvasTextAlign = "center"): void => this.then(t, `+${adds}`, added, adds, false, at.x, at.y, px, "#ffb3a5", align), bleed = (x: number, y: number): void => this.then(t, bleeds > 0 ? `−${bleeds}` : "shut", bled, bleeds, false, x, y, (bleeds > 0 ? 28 : 22) * z, bleeds > 0 ? "#ff9384" : C.good, "left");
-    this.grown.delete(r); this.lost.delete(r);
-    if (this.grab === null) for (const id of ["grown", "lost", "row"]) this.anchors.delete(`${id}${r}`);
-    const many = handsOn(v, `w${r}`).length > 1, next = v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.rib(i)] : []));
+  /** What each open wound was said to come to before the turn began to play: that stays its number until the turn is over. */
+  private readonly promised = new Map<number, number>();
+  /**
+   * At a rib stands one number, behind a drop: how large the wound is once this turn has ended, for so much it bleeds in every turn after it; "shut" where it closes.
+   * What goes this turn is the arrow at her blood. What it has now, a plus for what comes on top and a minus for what goes stood here, and this turn could not be told from the next (asked for so, 2026-12-23).
+   */
+  private wound(t: CanvasRenderingContext2D, v: Fight, r: number, end: Tried | null, alpha: number): void {
+    const z = this.z, w = v.wounds[r]!, p = this.rib(r), rest = this.rest ?? end, adds = (it: Tried | null): number => it?.events.reduce((n, e) => n + (e.t === "wound" && e.rib === r ? (e.n ?? 0) : 0), 0) ?? 0, struck = adds(end), was = adds(rest);
+    if (end !== null) { if (w.n > 0) this.promised.set(r, end.state.wounds[r]!.n); else this.promised.delete(r); }
+    const size = end?.state.wounds[r]!.n ?? this.promised.get(r) ?? w.n, before = rest?.state.wounds[r]!.n ?? size;
+    this.grown.delete(r); if (this.grab === null) this.anchors.delete(`grown${r}`);
     t.save(); t.globalAlpha = alpha;
     if (w.n > 0) {
       const a = (30 + Math.min(34, w.n * 1.7)) * z, b = (15 + Math.min(20, w.n)) * z, c = t.createRadialGradient(p.x, p.y, 0, p.x, p.y, a);
       c.addColorStop(0, "#2c0310"); c.addColorStop(0.55, "#8d0f28"); c.addColorStop(0.86, "#d2374a"); c.addColorStop(1, "rgba(210,55,74,0)");
       // She opens there herself; where she is not drawn, a plain red mouth.
       if (this.o.her.place("rib:0") === null) { t.fillStyle = c; t.beginPath(); t.moveTo(p.x - a * 1.15, p.y); t.quadraticCurveTo(p.x - a * 0.2, p.y - b * 1.7, p.x + a * 1.15, p.y - b * 0.2); t.quadraticCurveTo(p.x + a * 0.1, p.y + b * 1.8, p.x - a * 1.15, p.y); t.fill(); }
-      write(t, w.n, p.x, p.y, 38 * z);
-      if (events !== null && many) {
-        // One line beside it: what comes on top, and what is left of it.
-        const more = adds > 0 || added > 0, wide = more ? 54 * z : 0, from = more ? 66 : 44, near = [...v.arms.filter((a) => a.on !== `w${r}`).map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...next];
-        const free = (q: Spot): number => Math.min(clear(q, near, 44 * z), clear({ x: q.x + wide + 26 * z, y: q.y }, near, 44 * z));
-        const at = this.put(`row${r}`, () => [[from, 0], [from, 44], [from, -42], [-40, 66], [-40, 104], [-40, -56], [-54 - from - wide / z, 0]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })).reduce((best, q) => (free(q) > free(best) + 1 ? q : best)));
-        if (more) { grows(at, 28 * z, "left"); this.grown.set(r, { x: at.x + 22 * z, y: at.y, r: 24 * z }); }
-        this.lost.set(r, { x: at.x + wide + 26 * z, y: at.y, r: 26 * z });
-        if (bleeds > 0) { drop(t, at.x + wide + 4 * z, at.y - z, 9 * z); bleed(at.x + wide + 18 * z, at.y); }
-        else bleed(at.x + wide, at.y);
-      } else if (events !== null) {
-        const at = this.put(`lost${r}`, () => clearest([[74, 45], [74, 18], [74, -30], [10, 62], [10, 102]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), [...v.arms.map((a) => this.p(a.id)), ...next], 44 * z)), x = at.x - 24 * z, { y } = at;
-        this.lost.set(r, { ...at, r: 26 * z });
-        if (bleeds > 0) { drop(t, x, y - z, 9 * z); bleed(x + 14 * z, y); if (!this.o.calm && Math.random() < 0.012 * bleeds) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 }); }
-        else bleed(x - 4 * z, y);
-      }
+      if (end !== null && !this.o.calm && Math.random() < 0.012 * (end.events.find((e) => e.t === "bleed" && e.rib === r)?.n ?? 0)) this.add({ k: "drops", x: p.x, y: p.y + b, n: 1, from: this.now, life: 0.9 });
     }
     // One that is stopped by the act in the hand says so where it would have landed.
-    if (adds > 0 || added > 0) {
+    if (struck > 0 || was > 0) {
       t.globalAlpha = alpha * this.legible;
-      t.strokeStyle = adds > 0 ? C.hurt : C.good; t.lineWidth = 3.4 * z; if (this.o.her.rests === true) { /* on trial the rib itself reddens */ const glow = t.createRadialGradient(p.x, p.y, 6 * z, p.x, p.y, 58 * z), css = adds > 0 ? "226,40,48" : "120,220,150"; glow.addColorStop(0, `rgba(${css},.62)`); glow.addColorStop(0.55, `rgba(${css},.30)`); glow.addColorStop(1, `rgba(${css},0)`); t.fillStyle = glow; t.beginPath(); t.ellipse(p.x, p.y, 58 * z, 58 * z, 0, 0, 7); t.fill(); } else { t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]); }
-      if (w.n > 0 && many && events !== null) { t.restore(); return; }
-      // In its middle, or beside the wound's number; above that where the next wound along writes what it bleeds; and on no hand's number.
-      const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...this.lost.values(), ...next], beside = [[-62, (v.wounds[r + 1]?.n ?? 0) > 0 ? -38 : 40], [-62, -38], [-14, -46], [38, -44], [-62, 2], [-92, 14], [66, -30], [0, 62]];
-      const at = { ...this.put(`grown${r}`, () => clearest((w.n > 0 ? beside : [[0, 0], [-44, 0], [44, 0], ...beside]).map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 24 * z };
-      this.grown.set(r, at); grows(at, (w.n > 0 ? 28 : 36) * z);
+      t.strokeStyle = struck > 0 ? C.hurt : C.good; t.lineWidth = 3.4 * z;
+      if (this.o.her.rests === true) { /* on trial the rib itself reddens */ const glow = t.createRadialGradient(p.x, p.y, 6 * z, p.x, p.y, 58 * z), css = struck > 0 ? "226,40,48" : "120,220,150"; glow.addColorStop(0, `rgba(${css},.62)`); glow.addColorStop(0.55, `rgba(${css},.30)`); glow.addColorStop(1, `rgba(${css},0)`); t.fillStyle = glow; t.beginPath(); t.ellipse(p.x, p.y, 58 * z, 58 * z, 0, 0, 7); t.fill(); }
+      else { t.setLineDash([8 * z, 7 * z]); t.lineDashOffset = this.o.calm ? 0 : -this.now * 14 * z; t.beginPath(); t.ellipse(p.x, p.y, 54 * z, 33 * z, 0, 0, 7); t.stroke(); t.setLineDash([]); }
+    }
+    if (w.n > 0) this.drips(t, size, before, p, "shut");
+    else if (struck > 0 || was > 0) {
+      const near = [...v.arms.map((a) => this.p(a.id)), ...v.things.flatMap((q) => (q.home === null ? [this.p(q.id)] : [])), ...v.wounds.flatMap((q, i) => (i !== r && q.n > 0 ? [this.rib(i)] : []))];
+      const at = { ...this.put(`grown${r}`, () => clearest([[0, 0], [-44, 0], [44, 0], [-62, 40], [-62, -38], [-14, -46], [38, -44], [-92, 14], [66, -30], [0, 62]].map(([x = 0, y = 0]) => ({ x: p.x + x * z, y: p.y + y * z })), near, 44 * z)), r: 27 * z };
+      this.grown.set(r, at); this.drips(t, size, before, at, "0");
     }
     t.restore();
+  }
+  /** Whether she is dead when the turn after this one ends, if nothing is done in it: the numbers of her wounds are red then. */
+  private grave = false;
+  /** So much bleeds in each turn, from the next one on: a drop and a number, both in the middle of `at`. `none`: what stands there for nought. */
+  private drips(t: CanvasRenderingContext2D, n: number, was: number, at: Spot, none: string): void {
+    const z = this.z, px = 38 * z, r = 7.5 * z, text = n > 0 ? `${n}` : none; if (n <= 0) { this.then(t, text, was, n, false, at.x, at.y, 26 * z, C.good); return; }
+    t.font = font(px); const left = at.x - (t.measureText(text).width - 3 * r) / 2, x = left - 2 * r;
+    drop(t, x, at.y, 1.4 * r, "rgba(9,16,18,.82)"); drop(t, x, at.y, r, C.hurt); this.then(t, text, was, n, false, left, at.y, px, this.grave ? C.hurt : C.chalk, "left");
   }
   /** The names of the arms that are not plain, each under its place, as marks: what a drag says hid two of them on a phone, once any hand could sit in every arm (2026-12-23). */
   private armNames(v: Fight): Mark[] {
@@ -2149,7 +2149,7 @@ export class Stage {
     if (this.busy) return;
     const id = this.grab?.by ?? focus;
     if (id === null) return;
-    const dim = this.grab === null ? 0.4 : 1, all = this.legalFor(id), struck = this.targets(this.view as Fight);
+    const dim = this.grab === null ? 0.4 : 1, all = this.legalFor(id), struck = this.targets(this.view as Fight), up = handOf(this.view as Fight, id), fits = up !== undefined && this.o.rules.forHand(up);
     // The rib that is struck is the brightest, also beside the one under the hand (asked for so, 2026-12-23).
     if (this.o.her.rests === true && this.grab !== null && all.some((m) => /^r\d$/.test(m.to ?? ""))) for (const r of struck) this.kindles(`rib:${r}`, this.column(this.mouse) === r ? 1 : 0.85);
     for (const m of all) {
@@ -2168,7 +2168,10 @@ export class Stage {
       }
       const hot = m.key === this.aimed, { verb, to } = m, harm = ["throw", "strike"].includes(verb) || to[0] === "f", z = this.z;
       t.save(); t.globalAlpha = (hot ? 1 : 0.62) * dim; t.strokeStyle = hot ? "#ffffff" : harm ? "#f2b7a6" : C.lagoon; t.lineWidth = (hot ? 5 : 2.4) * z;
-      if (!hot) t.setLineDash([7 * z, 9 * z]);
+      // One whose gift is for a hand: the hands light up for it, and all else it can take hold of steps back (asked for so, 2026-12-23).
+      const lights = fits && verb !== "pass" && handOf(this.view as Fight, to) !== undefined;
+      if (fits && !hot) { t.globalAlpha = (lights ? 1 : 0.3) * dim; if (lights) { t.strokeStyle = C.lamp; t.lineWidth = 4 * z; } }
+      if (!hot && !lights) t.setLineDash([7 * z, 9 * z]);
       t.beginPath();
       if (/^r\d$/.test(to) && this.o.her.rests === true) this.kindles(`rib:${to.slice(1)}`, this.grab === null ? 0.2 : /* half of what it was, so that the eye goes to the one that is struck (asked for so, 2026-12-23) */ hot ? 0.3 : 0.12);
       else if (/^r\d$/.test(to)) {
@@ -2319,9 +2322,8 @@ export class Stage {
     // Only the arrow, as beside a hull: what it had before stood between two other hands and read as theirs, "34→8".
     write(t, "→", at.x - t.measureText(`${will}`).width / 2 - 2 * this.z, at.y, px * 0.62, color, "right");
   }
-  /** What this turn opens bleeds in the next, and the number of this turn alone hides it: so that one stands beside it (asked for so by the lead, 2026-12-22). */
-  private later: readonly Mark[] = [];
-  private blood(t: CanvasRenderingContext2D, v: Fight, then: Fight, end: Fight | null): void {
+  /** What she has, and an arrow to what she has when this turn has ended; none where nothing changes. What the turn after takes stands at her wounds (`wound`): with it up to five numbers stood here, and nobody could tell which went when (asked for so, 2026-12-23). */
+  private blood(t: CanvasRenderingContext2D, v: Fight, end: Fight | null): void {
     const z = this.z, x = this.phone ? 30 : 66 * z, y = this.h - (this.phone ? 78 : 130 * z), after = end?.blood ?? v.blood;
     // The end of her must not look like any other number (asked for so by the lead, 2026-12-22).
     const lost = end?.over === "lost";
@@ -2331,31 +2333,7 @@ export class Stage {
     if (lost) { write(t, "→0", x + 34 * z, y - 60 * z, 58 * z * (this.o.calm ? 1 : 1 + 0.07 * Math.sin(this.now * 6)), "#ffffff", "left"); return; }
     t.globalAlpha = this.legible;
     const was = this.rest?.state.blood ?? after;
-    const told = after !== v.blood || was !== after, hue = after < v.blood ? OURS : C.good;
-    if (told && this.trial) this.then(t, `→${after}`, was, after, true, x + 34 * z, y - 52 * z, 38 * z, hue, "left");
-    else if (told) this.then(t, `→${after}`, was, after, true, x + (this.phone ? 38 : 46) * z + wide, y + 4 * z, (this.phone ? 28 : 38) * z, hue, "left"); // On a phone her first hand is close by.
-    const none = [0, 0] as const, [least, more] = this.busy || v.over !== null ? none : (this.o.rules.next(then)?.bleeds ?? none), [low, high] = this.rest === null ? [least, more] : (this.o.rules.next(v)?.bleeds ?? none);
-    // Over the sum stands what makes it, a line each, and over that what is still to come: three numbers that did not add up stood there (asked for so, 2026-12-23).
-    // Each line has its own place, whether the one under it is there or not, and her first hand stands clear of all of them (`across`): they changed places with every hand (asked for so, 2026-12-23).
-    this.later = [];
-    // On trial it is one line: what she has after this turn, and behind it what the turn after that takes. Two results stood over one another there, and nobody knew which was true (asked for so, 2026-12-23).
-    if (this.trial) {
-      if (more <= 0 && high <= 0) return;
-      const at = y - 52 * z, px = 21 * z, loss = `−${least < more ? `${least} to ${more}` : more}`; t.save(); t.font = font(38 * z); const wide = told ? t.measureText(`→${after}`).width + 9 * z : 0; t.restore();
-      this.then(t, told ? `then ${loss}` : `${loss} next turn`, (low + high) / 2, (least + more) / 2, false, x + 34 * z + wide, at + (told ? 5 * z : 0), px, 2 * more >= after ? C.hurt : "#ff9384", "left");
-      this.later = [0, 1, 2, 3, 4].map((i) => ({ x: x + 34 * z + wide + i * px, y: at, r: 0.75 * px })); return;
-    }
-    const small = this.phone ? 12 : 21 * z, left = x + 34 * z, row = (n: number): number => y - 34 * z - (0.6 + 1.25 * n) * small, keep = (at: number, px: number): void => { this.later = [...this.later, ...[0, 1, 2, 3, 4, 5].map((i) => ({ x: left + i * px, y: at, r: 0.75 * px }))]; };
-    const burn = v.foes.some((f) => grazes(f) > 0) ? 1 : 0;
-    if (this.fate !== null && end !== null && v.over === null) {
-      const { events } = this.fate.end, sum = (t: string, wound: boolean): number => events.reduce((n, e) => n + (e.t === t && (e.rib != null) === wound ? (e.n ?? 0) : 0), 0);
-      const lines = [[0, -sum("bleed", false), "burning"], [burn, -sum("bleed", true), "wounds"], [burn + 1, sum("drink", false), "back"]] as const;
-      for (const [n, by, word] of lines) if (by !== 0) { write(t, `${by < 0 ? "−" : "+"}${Math.abs(by)} ${word}`, left, row(n), small, by < 0 ? OURS : C.good, "left"); keep(row(n), small); }
-    }
-    if (more > 0 || high > 0) {
-      const grave = 2 * more >= after, px = grave && !this.phone ? small * GRAVE : small, at = row(burn + 2), word = `${more > 0 ? "−" : ""}${least < more ? `${least} to ${more}` : more} next turn`;
-      drop(t, left - 0.75 * px, at, 0.34 * px); this.then(t, word, (low + high) / 2, (least + more) / 2, false, left, at, px, grave ? C.hurt : C.bone, "left"); keep(at, px);
-    }
+    if (after !== v.blood || was !== after) this.then(t, `→${after}`, was, after, true, x + (this.phone ? 38 : 46) * z + wide, y + 4 * z, (this.phone ? 28 : 38) * z, after < v.blood ? OURS : C.good, "left"); // On a phone her first hand is close by.
   }
   /** How many hands are still to come and how many are spent, and who aboard can do something. */
   private piles(t: CanvasRenderingContext2D, v: Fight): void {
@@ -2419,7 +2397,7 @@ export class Stage {
     if (this.busy || this.legible < 1 || this.cleared !== null || s.see.over !== null) { this.o.note(null); return; }
     if (this.refusal !== null) { this.speak(v, this.refusal); return; }
     // The line about what is new. It goes for good when it is pressed away, or when what it is about has passed.
-    const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))));
+    const now = line(v, this.o.rules, this.grab?.id ?? null, new Map([...this.dropped].flatMap(([id, { what, turn }]) => (turn === v.turn ? [[id, what] as const] : []))), crates(v) < this.cargo);
     if (this.said !== null && this.grab === null && !stays(this.said, now, v.turn)) { learnt(this.said.what); this.said = null; }
     this.said = this.said !== null ? asNow(this.said, now) : now === null || known(now.what) ? null : { ...now, turn: null };
     // Beside a piece that is still under way it would run along.

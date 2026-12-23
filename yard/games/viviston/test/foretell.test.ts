@@ -21,8 +21,10 @@ const number = (text: string, before: RegExp): number => { const m = before.exec
 test("a wound of 5 under a hand of 3 bleeds 2, in words too", () => {
   const s = board({ hand: ["palm"], foes: ["picket"], wounds: { 2: 5 }, on: { a0: "w2" } });
   expect(says(s, "w2")).toContain("Bleeds 2 ");
+  expect(says(board({ hand: ["palm"], foes: [{ acts: [{ t: "shot", n: 10, rib: 2 }] }], wounds: { 2: 5 } }), "w2")).toBe("Bleeds 5 as the turn ends. Then a blow opens it by 10, to 15.");
+  expect(says(board({ hand: ["palm"], foes: [4, 6].map((n) => ({ acts: [{ t: "shot" as const, n, rib: 2 }] })), wounds: { 2: 5 } }), "w2")).toBe("Bleeds 5 as the turn ends. Then blows open it by 10, to 15.");
   const card = rules.tell(s as unknown as Fight, "w2");
-  expect(`${card?.words} ${card?.now}`).toMatch(/^ Bleeds 2 as the turn ends\.$/);
+  expect(`${card?.words} ${card?.now}`).toBe(" The hand closes 3 of it. Bleeds 2 as the turn ends.");
 });
 
 test("whatever has been done, the cards say what the end of the turn then does", () => {
@@ -149,20 +151,11 @@ test("a shot nobody knows the aim of is told where a Reading Lamp draws it to", 
   expect(ship).not.toContain("nobody knows");
   expect(ship).toContain("7 is stopped, 3 gets through");
   expect(rules.tell(f, "c0")?.now).toContain("Stops 7 this turn. Then it is gone.");
-  // 3 from the rib, and what the ship scrapes off her in its next turn.
-  expect(rules.next(f)?.bleeds).toEqual([3 + KINDS["seenAndNotHeard"]!.n["graze"]!, 3 + KINDS["seenAndNotHeard"]!.n["graze"]!]);
 });
 test("once the first shot has broken what the Lamp holds, nobody knows where the second comes", () => {
   const s = unseen(1), f = s as unknown as Fight, [one, two] = f.foes[0]!.acts;
   expect([rules.aims(f, f.foes[0]!, one!), rules.aims(f, f.foes[0]!, two!)]).toEqual([0, null]);
   expect(rules.tell(f, "f1")?.now).toMatch(/1 is stopped, 4 gets through\..*nobody knows where/);
-});
-test("what still bleeds in the next turn is a number only when it is known, and otherwise from the least to the most", () => {
-  const costs = new Set<number>(), s = board({ hand: ["palm"], foes: [{ kind: "seenAndNotHeard", acts: [{ t: "shot", rib: null, n: 9, always: true }] }], crates: 1, turn: 3, blood: 50 }), f = step(K, s, "grab:a0:c0").state;
-  const told = rules.next(f as unknown as Fight)?.bleeds;
-  for (let dice = 1; dice <= 60; dice++) costs.add(forecast(K, step(K, { ...f, dice: dice * 7919 }, "end").state).events.reduce<number>((n, e) => n + ((e as Ev).t === "bleed" ? ((e as Ev).n ?? 0) : 0), 0));
-  expect(costs.size).toBeGreaterThan(1);
-  expect(told).toEqual([Math.min(...costs), Math.max(...costs)]);
 });
 test("the hands to come say why it is not certain how many do", () => {
   const at = (deck: string[]): string => { const f = board({ hand: ["palm"], deck, foes: ["picket"], turn: 2 }) as unknown as Fight; return rules.tell(f, "d")?.words ?? ""; };
