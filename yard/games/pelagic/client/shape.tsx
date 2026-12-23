@@ -22,7 +22,7 @@
 import type { Action, CardFaceView, GameEvent, GameState, Observation, Profile, SettingView, View } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, FigureId, Legal, Rect, ShellState } from "../../../packages/shell/src/game.ts";
 import { SECOND_BOSSES } from "../bible/story.ts";
-import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PlateNumbers } from "../mechanics/fall/observe.ts";
+import type { Body, EatView, FallView, FollowerView, HunterView, KinView, MealView, PackView, PlateNumbers } from "../mechanics/fall/observe.ts";
 import type { StrikePart, StrikerAhead } from "../mechanics/fall/block.ts";
 import type { DeckView } from "../mechanics/fall/home.ts";
 import type { CardKind, Colour, FallPayload, KinBlock, ManaCost, OrderKind, RingAhead, StingAhead, StrikeRef, Thing, Told, Way as PlayWay } from "../mechanics/types.ts";
@@ -133,6 +133,9 @@ export type Outcome = {
   /** Who of hers goes into the hunter's mouth, and what it eats as the hunt's turn begins, in that order (observe.ts `EndView`). */
   readonly enters: readonly number[];
   readonly meals: readonly MealView[];
+  /** Whom each of a boss's pack goes for, by who has bled when it strikes; and the kin still to come once the hunt's turn has ended. */
+  readonly pack: readonly PackView[];
+  readonly arrivals: FallView["arrivals"];
   /** Each foe that shows Eat: how much it gets (0: nothing is left for it by then), and what it becomes. */
   readonly eats: readonly EatView[];
   /** What the hunt's strikes that show take from Maren, all together. */

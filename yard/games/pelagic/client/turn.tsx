@@ -412,6 +412,8 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     }),
     enters: end?.enters ?? [],
     meals: end?.meals ?? [],
+    pack: end?.pack ?? [],
+    arrivals: end?.arrivals ?? [],
     eats: end?.eats ?? [],
     reaches: end?.reaches ?? 0,
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),

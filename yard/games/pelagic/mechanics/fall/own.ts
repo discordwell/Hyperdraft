@@ -59,11 +59,13 @@ type Moments = {
  *
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
  * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it;
- * `bled` is the health each of the two has lost this turn, where his pack goes by it.
+ * `at` is the health it turns at, where it turns at one and has not yet; `bled` is the health each of the two has lost this
+ * turn, where his pack goes by it.
  */
 export type OwnView = {
   readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly inside: readonly string[]; readonly until: number | null;
   readonly later: string | null; readonly turned: number | null; readonly holder: { readonly f: number; readonly n: number } | null;
+  readonly at: number | null;
   readonly bled: { readonly her: number; readonly him: number } | null;
 };
 type Word<R> = {
@@ -572,6 +574,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
     word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null,
     inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: swordOf(s),
+    at: turned === null && r.word.later !== undefined && "at" in r.at.own ? onHealth(es, r.at.e, r.at.own.at) : null,
     bled: r.word.goesAt === undefined ? null : { her: s.ledger.turn.bled, him: s.ledger.turn.hunterbled },
   };
 }
@@ -600,6 +603,12 @@ export function ownBack(es: EncSim, s: FallState): { readonly turn: number; read
   const turn = (s.flags[BARE] ?? es.enc.turn + 1) + 1;
   // One that was to come as her next turn starts is a turn later for the ink.
   return { turn: turn === es.enc.turn + 1 && blotted(es, s) ? turn + 1 : turn, kin: own.kin };
+}
+/** The kin that come as its fight turns, and the turn they come on; null for a rule that brings none, before it turns and once they have come. */
+export function ownBrings(es: EncSim, s: FallState): { readonly turn: number; readonly kin: readonly string[] } | null {
+  const own = ownNow(es, s)?.at.own;
+  const turn = s.flags[TURNED];
+  return own?.word !== "blood" || turn === undefined || turn <= es.enc.turn ? null : { turn, kin: Array.from({ length: own.more }, () => own.kin) };
 }
 /** Whether no strike of this one finds the hunter now, or reaches it. */
 export function ownHides(es: EncSim, s: FallState, f: Follower): boolean {
