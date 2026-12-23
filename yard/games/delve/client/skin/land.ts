@@ -144,7 +144,7 @@ export function heights(r: Raster, day: boolean, red = false, ridge: Ridge | nul
 }
 
 /** Her house on its headland over the water, with its fir, at a share `u` of its first size. */
-function headland(r: Raster, a: number, v: number, u: number) {
+export function headland(r: Raster, a: number, v: number, u: number) {
   const {x,z}=groundAt(r,a,v,4), s=10*u;
   for (let i=-2;i<=2;i++) for (let j=-1;j<=1;j++) {
     const high = (Math.abs(i)===2 ? 9 : 14)*u;
