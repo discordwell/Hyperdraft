@@ -221,7 +221,7 @@ describe("LN32 (3); looker-screen S10, Rubble, S11, S21; looker-first-timer F10:
     const text = renderObservation(observe(game, hardStart()));
     expect(text).toMatch(/^Hand \(each card is laid on the course, and fires when you Work\):$/m);
     expect(text.match(/\[cannot play: /g) ?? []).toHaveLength(1);
-    expect(text).toMatch(/Rubble #\d+: Hard adds it to your deck\. It takes up a place in your hand, and nothing removes it from your deck\. \[cannot play: Rubble is never laid\]/);
+    expect(text).toMatch(/Rubble #\d+: Hard adds it to your deck\. It takes a place in your hand, and nothing removes it from your deck\. \[cannot play: Rubble is never laid\]/);
   });
 
   it("Guard is the one word for Block on delve's screens, and Incoming names the walls; the first game's word is unchanged", () => {

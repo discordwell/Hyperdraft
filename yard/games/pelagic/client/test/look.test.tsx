@@ -209,7 +209,6 @@ describe("art made in Node", () => {
     }
     const swarm = art.standIn("panel/intro_3")({ w: 1440, h: 900 });
     reused(swarm, "dart");
-    reused(swarm, "scout");
   });
 
   it("shows the same low ridge as the opening fight on the Bottom's map", () => {

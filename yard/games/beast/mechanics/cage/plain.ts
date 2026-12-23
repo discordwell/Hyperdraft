@@ -4,9 +4,9 @@
 //
 // What each gives and when is data (content/relics.ts `PLAIN`), and this family gives it, at the points of ops/family.ts:
 // one place acts, whatever the trophy. A trophy's words are its rule's, in one sentence or two, and read the same data. The
-// uses that change a number on the way (Hard Hat's, Tally Wall's, The Padded Cage's push) stand with their trophy's rule.
+// uses that change a number on the way (Tally Wall's, The Padded Cage's push) stand with their trophy's rule.
 
-import type { Game, Json } from "../../../../packages/core/src/index.ts";
+import type { EncSim, Game, Json } from "../../../../packages/core/src/index.ts";
 import { emitMech } from "../../../../packages/core/src/index.ts";
 import { trophyId } from "../../content/keys.ts";
 import type { PlainUse } from "../../content/relics.ts";
@@ -17,6 +17,7 @@ import type { Family, PointCtx, Points } from "./ops/family.ts";
 import { giveCreeped } from "./ops/dread.ts";
 import { famOf } from "./ops/index.ts";
 import { giveJittery } from "./ops/marks.ts";
+import { PUTS_BARS } from "./now.ts";
 import { BAR, BLOCK, FOE_HP, moneyWorth } from "./value.ts";
 
 /** What the plain uses keep in a fight (`CageState.fam.plain`): those given already that come once a fight or once a turn, and his health as it began. */
@@ -54,7 +55,8 @@ function give(k: TrophyKey, u: PlainUse, p: PointCtx, it?: ThingView): void {
     if (peek(s)?.[u.once].includes(k) === true) return;
     famOf(s, "plain")[u.once].push(k);
   }
-  const tell = (n: number, uid?: number): void => port.emit(`plain:${k}`, n, uid);
+  // Mixed Bag's Block and bars are said with its Hype, in one line.
+  const tell = (n: number, uid?: number): void => (u.hype === undefined ? port.emit(`plain:${k}`, n, uid) : undefined);
   const block = (u.block ?? 0) * (u.each === "loose" ? kit.loose().length : 1);
   if (block > 0) {
     tell(block);
@@ -64,6 +66,7 @@ function give(k: TrophyKey, u: PlainUse, p: PointCtx, it?: ThingView): void {
     s.bars += u.bars;
     tell(u.bars);
   }
+  if (u.hype !== undefined) kit.addHype(u.hype, `plain:${k}`);
   if (u.draw !== undefined) {
     tell(u.draw);
     if (u.on === "second") port.draw(u.draw);
@@ -97,6 +100,15 @@ const giveAll = (on: PlainUse["on"], p: PointCtx, it?: ThingView): void => {
   for (const [k, u] of heldOn(p.ctx.r, on)) give(k, u, p, it);
 };
 
+/** The money each trophy's plain use pays as a fight is won (`close`), and the reward page names it by (index.ts `extra`). */
+export function plainPays(es: EncSim, s: CageState, r: RuleCtx["r"]): readonly { readonly trophy: TrophyKey; readonly n: number }[] {
+  const before = new Set(((es.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []).flatMap((c) => c.kinds));
+  const found = new Set(s.cells.flatMap((c) => c.kinds).filter((x) => !before.has(x))).size;
+  const health = peek(s)?.health ?? null;
+  const times = (on: PlainUse["on"]): number => (on === "won" || (on === "unhurt" && health !== null && es.run.hp >= health) ? 1 : on === "found" ? found : on === "door" ? s.cells.length : 0);
+  return USES.flatMap(([trophy, u]) => (r[trophy] && u.money !== undefined && times(u.on) > 0 ? [{ trophy, n: u.money * times(u.on) }] : []));
+}
+
 /** The card that would bring a fight's first use is paid by the trophy's own rule: the first is spent, and no later card is it. */
 const spend = (on: PlainUse["on"], p: PointCtx): void => {
   for (const [k, u] of heldOn(p.ctx.r, on)) if (u.once !== undefined && peek(p.s)?.[u.once].includes(k) !== true) famOf(p.s, "plain")[u.once].push(k);
@@ -119,23 +131,23 @@ const at: Points = {
   door: (p) => {
     for (const [k, u] of heldOn(p.ctx.r, "caught")) give(k, { ...u, ...(u.heal === undefined ? {} : { heal: u.heal * p.cell.kinds.length }) }, p);
   },
-  calmed: (p) => giveAll("calm", p),
+  // The Stick of Chalk is out as a fight starts, as after a door on one (rules.ts `loud`).
+  init: ({ s, ctx }) => {
+    if (ctx.r.chalk) s.chalk.ready = ctx.t.chalk;
+  },
   // Party Popper's and Whistle's first card, where that card is not one their rule pays already.
   afterNoise: (p) => (p.big ? spend : giveAll)("noise", p),
-  played: (p) => (p.landed < p.ctx.t.bigLoud ? giveAll : spend)("card", p),
+  played: (p) => {
+    (p.landed < p.ctx.t.bigLoud ? giveAll : spend)("card", p);
+    if (p.card?.words?.some((w) => PUTS_BARS.has(w)) === true) giveAll("bars", p);
+    if (p.landed > 0 || heldOn(p.ctx.r, "quiet").length === 0) return;
+    giveAll("quiet", p);
+    p.kit.runIn();
+  },
   close: ({ es, s, ctx, won }) => {
-    if (!won) return 0;
-    const before = new Set(((es.run.mech?.[CAGE] as unknown as CageRun | undefined)?.cells ?? []).flatMap((c) => c.kinds));
-    const found = new Set(s.cells.flatMap((c) => c.kinds).filter((x) => !before.has(x))).size;
-    const health = peek(s)?.health ?? null;
-    let paid = 0;
-    for (const [k, u] of USES) {
-      if (!ctx.r[k] || u.money === undefined) continue;
-      const n = u.on === "won" || (u.on === "unhurt" && health !== null && es.run.hp >= health) ? u.money : u.on === "found" ? u.money * found : u.on === "door" ? u.money * s.cells.length : 0;
-      if (n > 0) emitMech(es, CAGE, `plain:${k}`, n);
-      paid += n;
-    }
-    return paid;
+    const pays = won ? plainPays(es, s, ctx.r) : [];
+    for (const { trophy, n } of pays) emitMech(es, CAGE, `plain:${trophy}`, n);
+    return pays.reduce((sum, x) => sum + x.n, 0);
   },
 };
 
@@ -152,6 +164,7 @@ export function plainSaid(k: keyof typeof PLAIN): string {
       if (u.fright !== undefined) return `As each fight starts, every loose thing takes ${u.fright} Fright.`;
       if (u.spook !== undefined) return "Each fight starts with one thing Spooked.";
       if (u.creep !== undefined) return `Each fight starts with every thing Creeped Out ${u.creep}.`;
+      if (u.hype !== undefined) return `Each fight starts with ${u.block} Block, ${u.bars} bars and ${u.hype} Hype.`;
       if (u.jitter !== undefined) return `Each fight starts with every thing Jittery ${u.jitter}.`;
       return `Each fight starts with ${u.block} Block${u.each === "loose" ? " for each loose thing" : ""}.`;
     case "second":
@@ -167,6 +180,8 @@ export function plainSaid(k: keyof typeof PLAIN): string {
     case "aim":
       if (u.draw !== undefined) return `The first card you aim ${first} draws you ${cards(u.draw)}.`;
       return u.to === "others" ? `Each turn's first aimed card gives other loose things ${u.fright} Fright.` : `Each turn's first aimed card frightens ${u.fright} more.`;
+    case "quiet":
+      return `Each turn's first Quiet card gives every loose thing ${u.fright} Fright.`;
     case "won":
       return `Each fight you win pays ${u.money} prize money more.`;
     case "unhurt":
@@ -185,6 +200,7 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
   if (!ev.startsWith("plain:") || u === undefined) return null;
   const name = TROPHIES[k].name;
   const it = names[0] ?? "a thing";
+  if (u.hype !== undefined) return `${name}: ${u.block} Block, ${u.bars} bars and ${n} Hype.`;
   if (u.block !== undefined) return `${name}: you gain ${n} Block.`;
   if (u.bars !== undefined) return `${name}: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
   if (u.draw !== undefined) return `${name}: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
@@ -197,12 +213,15 @@ function line(ev: string, n: number, names: readonly string[]): string | null {
 }
 
 /** How often each comes in the fight the trophies' worths are sized on (value.ts `A_FIGHT`: three turns, two doors, 1.5 things loose, 2.5 run-ins). */
-const TIMES: Readonly<Record<PlainUse["on"], number>> = { fight: 1, second: 0.9, turn: 3, runIn: 2.5, door: 2, caught: 2.5, aim: 6, card: 1, noise: 1, calm: 1, won: 1, unhurt: 0.5, found: 1.2 };
+const TIMES: Readonly<Record<PlainUse["on"], number>> = { fight: 1, second: 0.9, turn: 3, runIn: 2.5, door: 2, caught: 2.5, aim: 6, card: 1, noise: 1, quiet: 3, bars: 3, won: 1, unhurt: 0.5, found: 1.2 };
 const LOOSE = 1.5;
 /** A drawn card stands for the starter's Surprise!. */
 const DRAWN = 5;
 /** The panic a thing runs in with: a card's Fright past the nerve it had left. */
 const PANIC = 2;
+
+/** A point of Hype for a deck that may read none. */
+const HYPE = 0.3;
 
 /** What a trophy's plain use is worth a fight, in health: the run policy adds it to its rule's worth. */
 export function plainWorth(game: Game, k: TrophyKey): number {
@@ -211,7 +230,7 @@ export function plainWorth(game: Game, k: TrophyKey): number {
   const times = u.once === "fight" ? 1 : u.once === "turn" ? Math.min(3, TIMES[u.on]) : TIMES[u.on];
   const reach = u.to === "it" || u.to === "one" ? 1 : u.to === "others" ? 0.7 : LOOSE;
   const each =
-    (u.block ?? 0) * (u.each === "loose" ? LOOSE + 0.5 : 1) * BLOCK + (u.bars ?? 0) * BAR + (u.draw ?? 0) * DRAWN * FOE_HP + (u.heal ?? 0) + (u.calm === undefined ? 0 : PANIC * BAR) + (u.money ?? 0) * moneyWorth(game) +
+    (u.block ?? 0) * (u.each === "loose" ? LOOSE + 0.5 : 1) * BLOCK + (u.bars ?? 0) * BAR + (u.hype ?? 0) * HYPE * FOE_HP + (u.draw ?? 0) * DRAWN * FOE_HP + (u.heal ?? 0) + (u.calm === undefined ? 0 : PANIC * BAR) + (u.money ?? 0) * moneyWorth(game) +
     ((u.fright ?? 0) + (u.creep ?? 0) * 1.5 + (u.jitter ?? 0) * 3 + (u.spook ?? 0) * 2) * reach * FOE_HP;
   return each * times;
 }

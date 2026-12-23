@@ -49,6 +49,8 @@ export const SOUNDS = [
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
   "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
+  // SCP-3125's room: the star, what comes out of it, and what lets go at the end
+  "star.tears", "star.shuts", "spider.comes", "spider.gone",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
@@ -284,6 +286,9 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
 /** The pack's bosses, by enemy id. The client adds what it draws beyond the pack (its fixture's later bosses). */
 export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.enemies).filter((e) => e.role === "boss").map((e) => e.id as string));
 
+/** What comes into SCP-3125's room by a move of its own (client/skin/room-acts.ts), by its id. Their going is a beat's (client/beats.tsx). */
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes" };
+
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {
   if (status === CORNERED) return "status.cornered";
@@ -332,7 +337,7 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      return bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive";
+      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;

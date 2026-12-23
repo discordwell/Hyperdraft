@@ -5,7 +5,6 @@
 import type { CSSProperties } from "react";
 import { useRef } from "react";
 import type { Size } from "../../../packages/shell/src/game.ts";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -18,6 +17,7 @@ import { ease, leap } from "./skin/foe-pose.ts";
 import { jumps, kept, useStop } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
 import { STOPS } from "./stops.ts";
+import { TrophyPicture } from "./trophy-picture.tsx";
 import type { TrophyOffered } from "./views.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 
@@ -44,7 +44,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", ...(props.out ? { opacity: 1 } : {}) };
   const picture = (
     <span aria-hidden="true" data-thing="trophy" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
-      <Art artKey={`relic/${t.relic}`} w={at.thing} h={at.thing} fit="contain" style={{ width: at.thing, height: at.thing }} />
+      <TrophyPicture relic={t.relic} side={at.thing} />
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };

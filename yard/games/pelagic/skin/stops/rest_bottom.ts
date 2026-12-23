@@ -3,7 +3,7 @@ import { hoops } from '../story/bones.ts'
 import { snow } from '../story/end.ts'
 import type { Den, Place } from './rest.ts'
 import { covered, practice, sleeper, turned } from './places.ts'
-import { bottle } from './things.ts'
+import { bottle, bound } from './things.ts'
 
 const warm = '#ffc27a', bone = ['#f3e6cf','#fffaf0'] as const
 
@@ -39,7 +39,7 @@ export const bottom: Place = {
     define('worms',actor('tube_worms','bottom',0,0,230)) + use('worms',176,690) + use('worms',890,716,.84,0,true),
   lamp: (d: Den) => stroke('M782 240V302',line(),10) + stroke('M782 240V302','#d9c9b0',5) + (d.asleep ? '' : glow(782,372,300,280,'#fff3d0',.8)) + at(782,352,bottle,6,1.2),
   sleep: d => sleeper('bottom',{ shell: bone, shut: '#d3c1a8', rib: '#a48f86', soft: ['#8a4a52','#c77f78'], cover: felt },d),
-  practise: d => practice('bottom',{ hoops: ['#fff6e4','#c8463f'], cord: '#d9c9b0', lift: long() },d),
+  practise: d => practice('bottom',{ hoops: bound.bottom, cord: '#d9c9b0', lift: long() },d),
   before: () => gradient('rib',['#fff6da','#eaddc4','#bda9a8']) + rib(1) + rib(-1) + shape('M466 168C480 144 580 144 596 168C604 186 590 208 530 210C470 208 458 186 466 168Z',coat('#eaddc4','#fff6da'),7) +
     actor('scaly_snail','bottom',290,868,110) + food(866,880,18) + food(920,896,14) + actor('squat_lobster','bottom',1770,836,170,{ flip: true }) + food(1690,880,18),
 }

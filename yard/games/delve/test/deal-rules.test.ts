@@ -14,6 +14,7 @@ import { forgeMenu } from "../mechanics/course/forge.ts";
 import type { Kind, KindKey } from "../mechanics/course/kinds.ts";
 import { KINDS, STARTER, kindId } from "../mechanics/course/kinds.ts";
 import { rowOf } from "../mechanics/course/row.ts";
+import { COURSE_TUNING } from "../mechanics/course/tuning.ts";
 import { cardText } from "../mechanics/course/words.ts";
 import type { Entry } from "./helpers/course-fixture.ts";
 import { courseEvents, courseIn, deckOf, edit, foeAt, raise, read, work } from "./helpers/course-fixture.ts";
@@ -316,7 +317,7 @@ describe("Pass It Down", () => {
   it("every card that says one of the two words says the other, and no card else changes a word", () => {
     expect(says("shim", dealt)).toContain("Every card to the right gains 2 tiers.");
     expect(says("cairn", dealt)).toContain("The next card gains a tier.");
-    expect(says("temper", dealt)).toContain("If the next card is an edge, it gains 2 tiers per edge it counts as.");
+    expect(says("temper", dealt)).toContain(`If the next card is an edge, it gains a tier, then ${COURSE_TUNING.temperPer} more per edge it counts as each Work.`);
     expect(says("brace", dealt)).toContain("If a card to the right digs, Guard 6 more.");
     for (const c of Object.values(dealt.content.cards)) {
       if (dealt.content.notOffered?.includes(c.id) === true) continue;
@@ -333,8 +334,10 @@ describe("Pass It Down", () => {
   });
 
   it("Temper lifts the next card alone, twice where it counts as two edges, and nothing where it is no edge", () => {
-    expect(fires([{ stands: "temper" }, "pick", "pick"])).toEqual([[1, 1], [3, 1], [1, 1]]);
-    expect(fires([{ stands: "temper" }, "sledge", "pick"])).toEqual([[1, 1], [5, 1], [1, 1]]);
+    // 2026-12-23: a Temper that stands lifts by one tier, and its step for each edge.
+    const per = COURSE_TUNING.temperPer;
+    expect(fires([{ stands: "temper" }, "pick", "pick"])).toEqual([[1, 1], [2 + per, 1], [1, 1]]);
+    expect(fires([{ stands: "temper" }, "sledge", "pick"])).toEqual([[1, 1], [2 + 2 * per, 1], [1, 1]]);
     expect(fires([{ stands: "temper" }, "brace", "pick"])).toEqual([[1, 1], [1, 1], [1, 1]]);
   });
 

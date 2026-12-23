@@ -1,6 +1,5 @@
-// The Lamp-thief (mechanics/course/foes/thief.ts; 2026-12-22): "He takes your brightest light each turn. The first card
-// each Work to do 40 shakes one loose. Each one shaken loose makes the next take 40 more." Each turn is played as it was
-// shown (`asShown`).
+// The Lamp-thief (mechanics/course/foes/thief.ts, his line in `says`; 2026-12-22). Each turn is played as it was shown
+// (`asShown`).
 
 import { describe, expect, it } from "vitest";
 import type { CourseState } from "../mechanics/types.ts";
@@ -130,7 +129,7 @@ describe("the Lamp-thief takes the brightest light each turn", () => {
 
   // The design's own fight against him (its fight 20), turn 1.
   it("Chisel and Hail strike for 48 a hit, and the Chisel, the first, shakes one light out", () => {
-    const f = fight([{ kind: "moonstone", tier: 2 }, { kind: "lightroom", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "hail", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }]);
+    const f = fight([{ kind: "moonstone", tier: 2 }, { kind: "lightroom", tier: 2 }, { kind: "chisel", tier: 2 }, { kind: "hail", tier: 2 }, { kind: "wall", tier: 2 }, { kind: "brace", tier: 2 }], { len: 7 });
     const turn = asShown(f);
     expect(turn.signs.filter((x) => x.kind === "shakes").map((x) => x.on)).toEqual([{ card: uid(f, 2) }]);
     expect([turn.hits.reduce((a, [, n]) => a + n, 0), sack(turn.next, f)]).toEqual([144, 3]);
