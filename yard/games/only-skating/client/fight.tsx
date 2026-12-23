@@ -85,7 +85,7 @@ import { knowsPlaying } from "./played.ts";
 import { Foretold, Num, WOULD_FRAMES, wouldCome, wouldPace } from "./num.tsx";
 import { costWith, doesNothing, endThen, fallsWith, landsWith, useWould } from "./would.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs } from "./shape.tsx";
+import type { FightLayout, FightMech, Keys, LineView, Said, Shape, SkateObs, Wiped } from "./shape.tsx";
 import { CONTROL, DROP, END, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
 import type { PartKey } from "../content/keys.ts";
 import { KINDS } from "../mechanics/types.ts";
@@ -479,15 +479,15 @@ export function stampOf(h: Pick<HandCard, "card" | "tier" | "uid" | "health">, m
 /** What the parts she holds, on this fight's ground, change of a card in her hand. */
 export const herOf = (o: Pick<SkateObs, "run" | "screen">, mech: FightMech | null): Her => ({ relics: o.run.relics.map((r) => r.relic as string), spot: mech?.line.spot.kinds[0] ?? null, notches: mech?.line.notches ?? {}, worn: mech?.line.worn ?? {}, ...(o.screen.view === "encounter" ? { energy: o.screen.energy } : {}) });
 
-/** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line. */
-export function lineChips(v: LineView, o: SkateObs): LineChip[] {
+/** The cards of the line as its chips draw them, each with the kind its card is filed under and what it does from the line; `wiped`: those a foe has taken off it by now, whichever of a card lies there last. */
+export function lineChips(v: LineView, o: SkateObs, wiped: Wiped = []): LineChip[] {
   const played = gameForRun(game, o.run.tuning === null ? {} : { tuning: o.run.tuning.name });
-  return v.cards.map((c) => {
+  return v.cards.map((c, i) => {
     const held = o.run.deck.find((d) => (d.uid as number) === c.uid);
     const def = held === undefined ? undefined : game.content.cards[held.card as keyof typeof game.content.cards];
     const does = def === undefined ? null : cardFxOf(def);
     const says = countedFx(played, (does === null ? [] : wornFx(does.fx, c.stale ?? 1)[held!.tier > 0 ? 1 : 0]), !c.plain).filter((x) => x.on !== "play").map((x) => clauseWords(x, false));
-    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, ...(c.into === undefined ? {} : { into: c.into }), kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), art: held === undefined ? null : look.cardArt(held.card as string), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }) };
+    return { uid: c.uid, name: c.name, points: c.points, plain: c.plain, ...(c.into === undefined ? {} : { into: c.into }), kind: def === undefined ? null : (kindOf(def) ?? (c.plain ? null : (v.spot.kinds[0] ?? null))), art: held === undefined ? null : look.cardArt(held.card as string), ...(says.length === 0 ? {} : { says: says.join(" ") }), ...(c.stale === undefined ? {} : { stale: c.stale }), ...(c.framed === undefined ? {} : { framed: framerOf(o, c.framed) }), ...(wiped.includes(c.uid) && !v.cards.slice(i + 1).some((x) => x.uid === c.uid) ? { wiped: true as const } : {}) };
   });
 }
 
@@ -803,7 +803,7 @@ export function Fight(props: Props) {
         );
       })}
       {takes !== null && <StageTake card={aimName} actionKey={takes} rect={l.stage} touch={false} says={teach} />}
-      {mech !== null && <Line line={mech.line} then={would?.then.line ?? null} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={lineChips(mech.line, o)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
+      {mech !== null && <Line line={mech.line} then={would?.then.line ?? null} gets={gets} same={looksAt} asks={<AsksElsewhere debt={mech.debt} then={would?.then.debts ?? null} px={17} />} cards={lineChips(mech.line, o, m.wiped)} turn={o.turn} rect={l.line} asksAt={l.hero.feet.x + l.hero.height * 0.5} to={l.hero.plate.x + l.hero.plate.w} gripSaid={speaksOfGrip(held.hand)} dealt={dealt} land={act} blocked={blocked} />}
       {trick !== null && <SpotBoard trick={trick} place={enc.case.name} lit={wouldDo(o.turn, trick)} then={would?.then.spot} paid={m.paid ?? null} wide={box.size.w} top={0} foes={l.foes} />}
       <div data-goes="all-out" style={{ display: "contents" }}>
       {trick !== null && <SpotMoves trick={trick} turn={enc.turn} lit={m.shell.replayKind !== "other" && wakes(o.turn, trick, would?.then.spot)} next={mechOf(m.obs)?.line.spot.trick ?? null} paid={m.paid ?? null} landed={m.landed ?? null} guard={guardOf(trick.key, enc.enemies, v?.encounter?.enemies)} l={l} />}
