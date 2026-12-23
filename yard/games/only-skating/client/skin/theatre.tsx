@@ -49,7 +49,7 @@ function fightCast(key: string, mode: Step, rank: number) {
 }
 
 /** How a Bailiff who is paid goes: the share of it he takes to turn his back, the steps he walks off in, how far that is in his heights, and how he rocks over each foot. */
-const GOES = { turn: .2, steps: 6, far: 3.6, up: .022, rock: .035 };
+const GOES = { turn: .16, steps: 6, far: 2.3, up: .022, rock: .035 };
 
 /** He turns his back and walks off to the side he came in from, as he walked in, a step at a time; once off he stays off. */
 function leaving(rig: Pick<Cast, 'animate' | 'plays'>, root: Group): Pick<Cast, 'animate' | 'plays'> {

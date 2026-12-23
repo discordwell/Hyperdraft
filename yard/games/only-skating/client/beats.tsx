@@ -212,7 +212,7 @@ const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
 const UP_AFTER = 50;
 
 /** A Bailiff who is paid hears the line begun, and is out of the picture this long after he turns. */
-const PAID = { after: 700, ms: 1500 } as const;
+const PAID = { after: 700, ms: 2000 } as const;
 
 /**
  * The end of a felled foe that has one of its own. It is laid on what fells it, never on its `defeated`: every beat of a
