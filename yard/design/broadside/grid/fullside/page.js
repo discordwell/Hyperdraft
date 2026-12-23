@@ -43,7 +43,8 @@ function marks(t, future) {
       for (const line of shot.lines) { t.outline(sc.high, [line.from], '#fff3cf', 1, { w: 4, y: sc.UP + 0.6 }); for (const c of line.cells) sc.low.poly(sc.poly(c, 0.96), '#ffe39a', 0.32, 0.5) }
       for (const q of v.foes.concat(v.small)) if (shot.gone.includes(q.id)) t.tag(sc.flat(q.at), 16, '✕', 'doom')
       for (const h of through(v, shot)) { const q = v.foes.find((o) => o.id === h.to); t.tag(sc.flat(q.at), 0, `${h.shot} flies on`, 'weak') }
-      for (const h of shot.hits) { const q = !h.dmg && v.foes.find((o) => o.id === h.to); if (q) t.tag(sc.flat(q.at), 0, `${h.stopped} is not enough for ${q.hull}`, 'weak') }
+      // one mark for each, with the strongest shot that meets it, and what is left of one that had to go through somebody. (A person, 2026-12-23, did not see why their 8 had become a 5: a tug of 3 lay before the Chain.)
+      for (const q of v.foes) { const most = Math.max(0, ...shot.hits.filter((h) => !h.dmg && h.to === q.id).map((h) => h.stopped)); if (most) t.tag(sc.flat(q.at), 0, `${most}${most < v.me.power[side] ? ` left of ${v.me.power[side]}` : ''} is not enough for ${q.hull}`, 'weak') }
     }
   }
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
