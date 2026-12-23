@@ -2,7 +2,7 @@
 // shell draws from table.tsx `sceneOf`. The packet's section 4 and the mechanic page's sections 2 to 4:
 //
 // - the run bar (bar.tsx), Scuff's plate under her feet with her marks and the debts' crack, each foe's plate with its
-//   statuses and what it holds of hers, its intent over its head as glyph and number, and its landing mark at its feet
+//   statuses and what it holds of hers, its intent over its head as glyph and number, and its landing under its health
 //   (at the Last Park, Skate with her beside Velvet's while it is listed);
 // - the line under her plate (line.tsx): the bar of four kinds, Grip and the counter; dragged onto a foe to land it, every
 //   foe it can land on ringed while it is held (LN503);
@@ -779,9 +779,9 @@ export function Fight(props: Props) {
             )}
             <FoePlate leaves={walksOff(m.said, uid)} fallen={m.fallen ?? null} rising={risesAgain(mech, uid)} plate={aimed} name={name(uid)} rect={f.plate} high={l.kerb.stone} clear actionKey={k} style={ringed ? { ...OWN_LAYER, ...AIMED_LOOK } : OWN_LAYER} />
             {/* Not while their turn replays: the next turn's marks stood at a foe's place as he lunged at her (T7 r2, looker-screen 7). */}
-            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} then={then === undefined ? undefined : then.then} rect={landRect(f, l.kerb.y)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
-            {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f, l.kerb.y)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
-            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f, l.kerb.y)} />}
+            {end !== undefined && legal.has(end.key) && m.shell.replayKind !== "other" && <LandMark end={end} nth={nth} aimed={k !== null} then={then === undefined ? undefined : then.then} rect={landRect(f.plate)} foeHp={e.hp} name={name} hp={m.obs?.run.hp ?? null} ringed={lineHeld} ready={ready} />}
+            {end === undefined && <LandComes then={landsWith(would, `endTurn:land:${uid}`)} rect={landRect(f.plate)} foeHp={e.hp} hp={m.obs?.run.hp ?? null} />}
+            {mech !== null && mech.line.notYet !== null && m.shell.replayKind !== "other" && <NotYet why={mech.line.notYet} rect={landRect(f.plate)} />}
           </div>
         );
       })}

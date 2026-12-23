@@ -295,7 +295,7 @@ export function costWith(w: Would | null, uid: number): number | null {
 }
 
 /**
- * What a landing on this foe would come to once the card is played, where the line is empty and none stands at his feet
+ * What a landing on this foe would come to once the card is played, where the line is empty and none stands under his health
  * yet; null where there is none then either, or nothing of it can be known.
  */
 export function landsWith(w: Would | null, key: string): EndNumbers | null {
