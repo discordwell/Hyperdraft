@@ -355,7 +355,7 @@ export const LOAD: Family<
         if (a.to === "hand") ctx.port.cinders(a.n);
         else ctx.s.turn.thrown += a.n;
       },
-      says: (a) => clause(a.to === "hand" ? `put ${cinders(a.n)} in your hand` : `throw ${cinders(a.n)} onto your next draw`),
+      says: (a) => clause(a.to === "hand" ? `put ${cinders(a.n)} in your hand` : `throw ${cinders(a.n)} into your next hand`),
       worth: (a) => -a.n,
     },
     destroy: {

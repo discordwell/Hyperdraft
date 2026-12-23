@@ -127,7 +127,7 @@ function ashShown(path: string, is: Json): string | null {
     case "cinders":
       return is === 0 ? "There is no Cinder in your hand or your draw pile." : `${count(is as number, "Cinder")} ${is === 1 ? "is" : "are"} in your hand and draw pile.`;
     case "owed":
-      return is === 0 ? "No Cinder is still to land." : `${count(is as number, "Cinder")} will land on your next draw.`;
+      return is === 0 ? "No Cinder is still to land." : `${count(is as number, "Cinder")} will land in your next hand.`;
     case "burns":
       return is === true ? "A Cinder still in your hand as your turn ends burns you." : "A Cinder still in your hand as your turn ends stays there.";
     default:

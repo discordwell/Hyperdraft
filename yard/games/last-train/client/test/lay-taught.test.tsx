@@ -99,9 +99,9 @@ describe("a highball played from the hand", () => {
   // and the keyword gave the whistle's cost and time alone, which a highball from the hand does not have.
   it("says the Cinders it throws, none from the better card, and its word's page says what a card's own highball costs and when it runs", () => {
     const line = (coupled: number, tier = 0, fewer = 0) => handLine({ target: null, lays: 0, highball: true, cinders: handCinders("open_her_up", tier, coupled, fewer), coupled, plays: 1, aimed: false });
-    expect(line(3)).toContain("Its Highball activates the 3 carriages coupled now, and throws 2 Cinders onto your next draw.");
-    expect(line(1)).toContain("Its Highball activates the carriage coupled now, and throws 1 Cinder onto your next draw.");
-    for (const none of [line(3, 1), line(2, 0, 1)]) expect(none).toContain("coupled now, and throws no Cinder onto your next draw.");
+    expect(line(3)).toContain("Its Highball activates the 3 carriages coupled now, and throws 2 Cinders into your next hand.");
+    expect(line(1)).toContain("Its Highball activates the carriage coupled now, and throws 1 Cinder into your next hand.");
+    for (const none of [line(3, 1), line(2, 0, 1)]) expect(none).toContain("coupled now, and throws no Cinder into your next hand.");
     expect(said("highball")).toContain("It throws one Cinder for every two carriages that activated, rounded up");
     expect(said("highball")).toContain(`It costs ${trainTuning(game).highball} energy`);
     expect(said("highball")).toContain("Playing Open Her Up is a Highball too: at once, for the card's own cost.");

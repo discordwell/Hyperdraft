@@ -62,10 +62,11 @@ export const TRAIN_TELLS: Readonly<Record<string, (ev: MechEvent, words: Words, 
   burnUp: (ev, _w, card) => `${cardOn(ev, card)} burns up.`,
   cows: (ev, _w, card) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} aboard ${named(ev, card) ? `${card} on carriage ${flatcarOf(ev)}` : flatcarOf(ev) === null ? "a carriage" : `carriage ${flatcarOf(ev)}`}.`,
   cab: (ev) => `${ev.n === 1 ? "A cow climbs" : `${ev.n} cows climb`} into the cab.`,
-  throw: (ev) => `${cinders(ev.n)} thrown onto your next draw.`,
+  throw: (ev) => `${cinders(ev.n)} thrown into your next hand.`,
   burned: () => "A Cinder burns.",
   // What they cost is the ash's to say, next.
-  held: (ev) => `You still held ${cinders(ev.n)} as your turn ended.`,
+  // The ash says what they do (ash/index.ts `burned`). Told here too, it read "You still held 1 Cinder as your turn ended. The Cinder you held burns you."
+  held: () => "",
   later: (ev) => `You draw ${ev.n === 1 ? "1 more card" : `${ev.n} more cards`} next turn.`,
   laterEnergy: (ev) => `You have ${ev.n} more energy next turn.`,
   // The health it takes is the chassis's next line (whistle.ts): this says only why.

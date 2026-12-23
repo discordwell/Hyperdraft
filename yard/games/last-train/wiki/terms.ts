@@ -301,7 +301,7 @@ export const terms: GameTerms = {
       name: "Highball",
       kind: "keyword",
       forms: ["[Hh]ighball(?:s|ed|ing)?", "HIGHBALL"],
-      short: `One more pass as you end your turn, for ${t.highball} energy. Drag holds no carriage back in it, and is gone after it. It throws a Cinder onto your next draw for every ${numberWord(ash.per)} carriages that activated, rounded up. A card that calls one has it at once, for the card's own cost.`,
+      short: `One more pass as you end your turn, for ${t.highball} energy. Drag holds no carriage back in it, and is gone after it. It throws a Cinder into your next hand for every ${numberWord(ash.per)} carriages that activated, rounded up. A card that calls one has it at once, for the card's own cost.`,
       page: [
         `It costs ${LEVER.highball}.`,
         "It runs after the cards you laid have coupled, and before the foes act.",
@@ -368,10 +368,10 @@ export const terms: GameTerms = {
       name: "Cinder",
       kind: "keyword",
       forms: ["Cinders?"],
-      short: `A dead card: it can't be played. Thrown onto your next draw, it lands on top of your draw pile as your next turn starts. Still in your hand as your turn ends, it burns and costs you ${ash.burn} health. Burned, it is gone.`,
+      short: `A dead card: it can't be played. Thrown into your next hand, it lands on top of your draw pile as your next turn starts. Still in your hand as your turn ends, it burns and costs you ${ash.burn} health. Burned, it is gone.`,
       page: [
-        `A Highball throws one for every ${numberWord(ash.per)} carriages that activated in it. ${cardsWith("throw")} throw them too, onto your next draw or into your hand.`,
-        "Thrown onto your next draw, they land at the start of your next turn, before you draw, so each one takes the place of a card.",
+        `A Highball throws one for every ${numberWord(ash.per)} carriages that activated in it. ${cardsWith("throw")} throw them too, into your next hand or into the one you hold.`,
+        "Thrown into your next hand, they land at the start of your next turn, before you draw, so each one takes the place of a card.",
         `One still in your hand as your turn ends burns before the foes act, and costs you ${ash.burn} health (${fittingNumber("asbestos_gloves", "softCinders")} with ${fit("asbestos_gloves")}).`,
         `You can lay one for ${t.layFloor}. It becomes a dead carriage and doesn't burn you. If that carriage is destroyed, the Cinder goes to your discard pile and you can draw it again.`,
         `${cardsWith("burn")} burn Cinders in your hand for something good, and those cost you no health.`,
@@ -404,7 +404,7 @@ export const terms: GameTerms = {
       short: `Your Block goes, Cinders land, your energy fills up, you draw ${draws} cards, and the train makes its pass.`,
       page: [
         "1. The Block you have left is gone.",
-        "2. Cinders thrown onto your next draw land on top of your draw pile.",
+        "2. Cinders thrown into your next hand land on top of your draw pile, before you draw.",
         `3. Your energy goes back to ${eco.energy}, and any your train gave you as last turn ended is added.`,
         `4. You draw ${draws} cards, and any your train drew you as last turn ended.`,
         "5. The train makes its pass, so a carriage that draws or gives energy helps you this turn.",
