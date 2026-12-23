@@ -51,6 +51,10 @@ one person again, with knees. Hardly anybody does. A body of ours is flesh: skin
 **She is a whale who carries cargo and has arms like harbour cranes,** and nothing of her looks put together out of human bodies (the owner, 2026-12-23: "I don't like the 'human bodies making up the ship' aesthetic."). Her arms grow
 out of her back in one piece with her, massive at the root, her own hide down to the wrist; only from there on is it a hand. At rest an arm stands, the elbow high, the hand hanging, ready. Whoever guards a rib does it from below, the
 forearm along her flank. In her ribs lies cargo and nothing else: whoever travels with her is a guest, and is shown beside her, never as a part of her.
+**Her hold is open** (the owner, 2026-12-23: "to really get the harbor crane look you have to see how they could be hauling cargo, and that works better if you have large exposed areas where they can clearly reach in and take the cargo."
+And, of the design chosen: "I like the five open bays, although they should be open to space at the 'back' and have a horizontal rib in the center because this all does need support, and our ship needs somewhere to put the upgrades that
+visually replace cargo capacity."). Five bays, one at each rib, a level rib through the middle of them; one sees through her into space. What has joined her stands in a bay where a container stood, metal set in her hide like a tooth in a gum.
+**Her head is more of a ship** (the owner, 2026-12-23: "instead of being a whale with a whale mouth the ship should have more ship parts (and eyes) but that is extremely evocative of a whale."): no mouth, several eyes, each looking at something of its own.
 
 **How a person of ours is thought out.** The owner's words, 2026-12-23; the people and the word in them stay as they are: "some people are going
 to go for efficiency, like Doctor Weight (a xenosurgeon who has extremely precise fingers). A few terratos, people who have adapted themselves to
