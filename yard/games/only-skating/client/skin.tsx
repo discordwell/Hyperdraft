@@ -18,6 +18,7 @@
 import type { Skin, SkinSet } from "../../../packages/shell/src/game.ts";
 import { loadFaces } from "../../../packages/shell/src/ui/fonts.ts";
 import type { Kind } from "./shape.tsx";
+import { CardSigns } from "./signs.tsx";
 import { DISPLAY, PALETTE } from "./skin/inks.ts";
 
 export { PALETTE };
@@ -90,6 +91,8 @@ const kebab = (s: string): string => s.replace(/[A-Z0-9]/g, (c) => `-${c.toLower
 export const vigil: Skin = {
   id: "vigil",
   title: "Vigil",
+  // The kinds of trick a card lays on the line, by their signs.
+  card: { pinned: (symbols, h) => <CardSigns symbols={symbols} h={h} /> },
   tokens: {
     ink: PALETTE.ink,
     // The words on the page are bone on its dark; a light thing's words are its dark.
