@@ -71,3 +71,5 @@ for (const script of SCRIPTS.filter((s) => only === undefined || only.some((w) =
   const rows = [...t.started.map((s) => ({ at: s.at, say: `  ${s.sound}${s.gain === 0 ? "" : ` ${s.gain > 0 ? "+" : ""}${s.gain} dB`}`.padEnd(32) + (stand?.(s) ?? "") + (s.what === "played" ? "" : `  ${s.what}`) + `  ${s.from}` })), ...t.pressed.map((p) => ({ at: p.at, say: `PRESS ${p.key}` }))].sort((x, y) => x.at - y.at);
   for (const r of rows) console.log(`${r.at.toFixed(3).padStart(8)}  ${r.say}`);
 }
+// The client it played keeps its clocks running, and Node waits for them for good.
+process.exit(0);

@@ -4,17 +4,21 @@
 
 import { PHONE } from "./phone.ts";
 import type { Size } from "./screens.ts";
+import { hisPlaces } from "./his.ts";
 
 /** A card face's design size (skin.card.wide) and the smallest size its fitted rules text takes (Card.tsx TEXT_SIZES). */
 export const FACE = { w: 152, h: 212, least: 11, first: 13 } as const;
 
+/** What his leaf takes of a phone's width, and his tabs of its height. */
+const HIS = hisPlaces({ w: 844, h: 390 }, "phone");
+
 /**
- * `bar`: the run bar's height on a phone (RunBar draws it a tap tall). `pad`: the page's padding. `gap`: between the
+ * `beside`: the column of his leaf and his block. `bar`: the height of his tabs. `pad`: the page's padding. `gap`: between the
  * page's columns and rows. `receipt`: the reward's receipt column. `foot`: the reward's foot (the deck strip and SKIP).
  * `ware`: what an offer's button adds to its face (run/Reward.tsx OFFER_WARE). `offerGap`: between two offers. `rosa`:
  * the Fence's host column. `shelfGap`: between two of the Fence's cards.
  */
-export const RUN_PHONE = { bar: PHONE.tap, pad: 8, gap: 12, receipt: 176, foot: 48, ware: 16, offerGap: 12, rosa: 148, shelfGap: 8 } as const;
+export const RUN_PHONE = { beside: HIS.column, bar: HIS.head, pad: 8, gap: 12, receipt: 176, foot: 48, ware: 16, offerGap: 12, rosa: 148, shelfGap: 8 } as const;
 
 /** The least scale a face is drawn at on a phone: its first text size is then still PHONE.rules. */
 export const PHONE_FACE_LEAST = Math.ceil((PHONE.rules / FACE.first) * 1000) / 1000;
@@ -35,7 +39,7 @@ export function phoneRewardFaceScale(box: Size, n: number): number {
   const P = RUN_PHONE;
   const tall = (box.h - P.bar - 2 * P.pad - P.foot - P.gap - P.ware) / FACE.h;
   if (n <= 0) return down(tall);
-  const room = box.w - 2 * P.pad - P.receipt - P.gap;
+  const room = box.w - P.beside - 2 * P.pad - P.receipt - P.gap;
   const wide = (room - (n - 1) * P.offerGap - n * P.ware) / (n * FACE.w);
   return down(Math.max(PHONE_FACE_LEAST, Math.min(tall, wide)));
 }
@@ -43,7 +47,7 @@ export function phoneRewardFaceScale(box: Size, n: number): number {
 /** Whether `n` offers at `k` run past the reward's row (it then scrolls sideways). */
 export function phoneRewardOverflows(box: Size, n: number, k: number): boolean {
   const P = RUN_PHONE;
-  const room = box.w - 2 * P.pad - P.receipt - P.gap;
+  const room = box.w - P.beside - 2 * P.pad - P.receipt - P.gap;
   return n * (FACE.w * k + P.ware) + (n - 1) * P.offerGap > room + 0.5;
 }
 
@@ -53,7 +57,7 @@ export function phoneRewardOverflows(box: Size, n: number, k: number): boolean {
  */
 export function phoneFenceShelf(box: Size): { readonly cols: number; readonly k: number } {
   const P = RUN_PHONE;
-  const shelf = box.w - 2 * P.pad - P.rosa - P.gap;
+  const shelf = box.w - P.beside - 2 * P.pad - P.rosa - P.gap;
   for (let cols = 6; cols >= 2; cols--) {
     const k = (shelf - (cols - 1) * P.shelfGap) / (cols * FACE.w);
     if (k >= 1) return { cols, k: down(Math.min(1.15, k)) };
