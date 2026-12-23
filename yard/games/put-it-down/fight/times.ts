@@ -25,6 +25,9 @@ export const passes = (i: number, far: number): number => (i / far) ** (1 / 2.1)
 export const PRESS = { first: 420, each: 170, most: 6 } as const;
 /** Whoever hung from an end lets go of it so long after the weights began to count: when the last rung has burst. */
 export const letsGo = (ev: Extract<Ev, { t: "weigh" }>): number => ((most) => (most === 0 ? 90 : PRESS.first + PRESS.each * (most - 1) + 320))(Math.min(PRESS.most, Math.max(...ev.short)));
+/** With the last of them gone, nobody wants it put down any more, and they put it down: from when to when. Her end comes to the floor a little after his. */
+export const setsDown = (ev: Ev | null): { readonly from: number; readonly to: number } | null => ((ev?.t !== "go" && ev?.t !== "lift") || ev.last !== true ? null : ev.t === "go" ? { from: 1080, to: 1600 } : { from: 1600, to: 2120 });
+export const HERS_LATER = 90;
 /** How much later each of several goes home. */
 export const GO_EACH = 130;
 
@@ -71,7 +74,7 @@ export function when(ev: Ev | null): When {
         case "opens": return plain(180, 420, 760);
       }
       break;
-    case "go": return ev.last === true ? plain(420, 420, 1900) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
+    case "go": return ev.last === true ? plain(420, 420, 2450) : plain(160, 160, 620 + GO_EACH * (ev.uids.length - 1));
     case "tell": return ev.music === true ? plain(60, 180, 620) : plain(60, 140, 480);
     case "crack": return plain(60, 140, 420);
     // It goes at `wind`, is over the end at `at`, and on the floor at `land`.

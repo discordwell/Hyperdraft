@@ -10,7 +10,7 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { Hand, placeLook } from "../../../packages/shell/src/ui/hand/Hand.tsx";
 import { layHand } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
-import type { HandCard } from "../../../packages/shell/src/ui/hand/plays.ts";
+import { type HandCard, TABLE } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
@@ -210,8 +210,8 @@ export function FightPage(props: Props) {
           const it = <Key face={{ ...card.face, uid: -1 }} w={RAISED.w} h={RAISED.h} zone="peek" playable={how.playable} selected={how.up || how.picked} tips />;
           return place !== null ? it : <div style={{ position: "absolute", left: (w - RAISED.w) / 2, top: Math.max(BAR_H, top - RAISED.h - 8), zIndex: 9 }}>{it}</div>;
         }}
-        // Held over somebody it hangs below him, small: his face and what will be left stay in sight.
-        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 62, h: 84, above: 26 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : { w: 130, h: 175, above: 8 })}
+        // Held over the piano it hangs under the pointer, so that what comes of it is seen over the lid. Held over somebody it hangs below him, small: his face and what will be left stay in sight.
+        heldOver={(place) => (on !== null ? (place.startsWith("who-") ? { w: 52, h: 70, above: -70 - 34 } : { w: 62, h: 84, above: 26 }) : place.startsWith("who-") ? { w: 96, h: 128, above: -128 - 84 } : place === TABLE ? { w: 96, h: 128, above: -128 - 24 } : { w: 130, h: 175, above: 8 })}
         ghost={on === null ? { w: 96, h: 128 } : { w: 62, h: 84 }}
       />
     </div>

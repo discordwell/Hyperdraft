@@ -5,14 +5,13 @@
 import { type Body, ENDS, type End, type Fight, type Shown, TOP, isThing } from "../fight/beam.ts";
 import { BACK, boardAt, standing } from "../fight/lid.tsx";
 import { BODY, CABIN, type Grip, type Lay, type Pose, THICK, type Two, goesHome, movesOf, tilt, yOf } from "../fight/moves.ts";
-import { PRESS, falls, passes, when } from "../fight/times.ts";
+import { HERS_LATER, PRESS, falls, passes, setsDown, when } from "../fight/times.ts";
 import { type Painted, figureOf, painted, shapeOf } from "./art.tsx";
 import { INK } from "./skin.tsx";
 
 /** The classes of what moves by itself, while the board says it may (`on`). */
 export const IDLE = { on: "pid-on", body: "pid-body", mover: "pid-mover", piano: "pid-piano", rests: "pid-rests", waits: "pid-waits", stuck: "pid-stuck" } as const;
 const STYLE = `
-@keyframes pid-late { from { visibility: hidden } }
 @keyframes pid-breathe { to { scale: 1.014 .972 } }
 @keyframes pid-shift { 0%, 38% { rotate: 0deg; translate: 0 } 44%, 60% { rotate: 2.6deg; translate: 3px 0 } 66%, 82% { rotate: -1.8deg; translate: -2px 0 } 90%, 100% { rotate: 0deg; translate: 0 } }
 @keyframes pid-bear { to { scale: 1.012 .982 } }
@@ -85,6 +84,9 @@ export function holdAt(l: Lay, e: End, h: number, floor: number, knee = 0, back 
   }) };
 }
 
+/** One of the two with nothing in his hands: he stands beside the end of the piano that is on the floor. */
+export const gladAt = (l: Lay, e: End, floor: number, p: Painted, up = 0, squash = 0): string => `translate(${l.x[e] + (e === 0 ? -1 : 1) * 46 - p.w / 2}px, ${l.floor - floor * l.u - p.h - up}px) scale(${1 + squash * 0.5}, ${1 - squash})`;
+
 const FRAME = 1000 / 60;
 /** The first frame at or after a time: a number falls on the frame its blow lands on. */
 const onFrame = (t: number): number => Math.ceil(t / FRAME) * FRAME;
@@ -125,7 +127,7 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
   waits = waits.filter(({ a }) => a.playState === "running");
   for (const a of running) a.cancel();
   running = [];
-  const w = when(ev), moves = movesOf(l, was, drawn, shown, gripOf);
+  const w = when(ev), sets = setsDown(ev), moves = movesOf(l, was, drawn, shown, gripOf);
   const find = (mark: string): HTMLElement | null => root.querySelector<HTMLElement>(`[${mark}]`);
   const film = (el: Element | null, ms: number, at: (t: number) => Keyframe, own = false): Animation | null => {
     if (el === null) return null;
@@ -137,7 +139,8 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
     running.push(a);
     // Then it is where the page has it, but for the end that is still coming down (`settle`) and the one that lies on the floor.
     // And whoever hangs from an end hangs there until the next moment takes him on.
-    if (ev.t !== "weigh" && now.who.every((x) => x.hung !== true) && !(ev.t === "tip" && ev.sink === true)) a.onfinish = () => a.cancel();
+    // And with nobody left the piano stays on the floor until the page goes.
+    if (ev.t !== "weigh" && sets === null && now.who.every((x) => x.hung !== true) && !(ev.t === "tip" && ev.sink === true)) a.onfinish = () => a.cancel();
     return a;
   };
   /** A thing of the air: there for as long as it moves. */
@@ -214,10 +217,18 @@ export function play({ root, air, l, was, drawn, shown, pace, quick, q, glides }
   // The water in the bowl stays level, and swings a little after the piano has stopped.
   film(find("data-water"), ms, (t) => ({ transform: `rotate(${-tilt(l, moves.h(t)) + (t < w.at || ev.t !== "tip" ? 0 : 5 * Math.sin((t - w.at) / 28) * Math.max(0, 1 - (t - w.at) / 260))}deg)` }));
   if (ev.t === "thing") film(find(`data-thing="${ev.id}"`), ms, (t) => ((u) => ({ transform: `translateY(${-26 * 4 * u * (1 - u)}px) scale(${1 + 0.35 * Math.sin(u * Math.PI)})` }))(Math.max(0, Math.min(1, (t - w.wind) / 340))));
+  if (sets !== null) {
+    film(find("data-level"), ms, (t) => ({ opacity: 1 - Math.max(0, Math.min(1, (t - sets.from) / 120)) }));
+    film(find("data-won"), ms, (t) => ((u) => ({ transform: `translateX(-50%) scale(${u >= 1 ? 1 : 0.6 + 0.4 * u + 0.22 * Math.sin(u * Math.PI)})`, opacity: u > 0 ? 1 : 0 }))(Math.max(0, Math.min(1, (t - sets.to - HERS_LATER) / 240))));
+    for (const e of ENDS) dust(l.x[e] + (e === 0 ? 40 : -40), l.floor - now.floor[e] * l.u, sets.to + HERS_LATER * e, 52);
+  }
   for (const e of ENDS) {
+    const glad = sets === null ? null : painted(`mover.${e}.glad`), free = glad === null ? Infinity : sets!.to + HERS_LATER * e + 150;
     film(find(`data-mover="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).box }));
     film(find(`data-arm="${e}"`), ms, (t) => ({ transform: moverAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)).arm }));
-    holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)))));
+    holdsOf(e).forEach((_, i) => film(find(`data-hold="${e}-${i}"`), ms, (t) => ((at) => ({ transform: at.box[i]!, opacity: at.way === i && t < free ? 1 : 0, easing: "step-end" }))(holdAt(l, e, moves.h(t)[e], moves.floor(t)[e], moves.knee(e, t), moves.back(e, t)))));
+    // It is down: he straightens up from it, and is glad.
+    if (glad !== null) film(find(`data-glad="${e}"`), ms, (t) => ((u) => ({ transform: gladAt(l, e, moves.floor(t)[e], glad, 26 * 4 * u * (1 - u), t < free ? 0.2 : 0.2 * Math.max(0, 1 - (t - free) / 110)), opacity: t < free ? 0 : 1, easing: "step-end" }))(Math.max(0, Math.min(1, (t - free - 260) / 300))));
     if (was.floor[e] !== now.floor[e]) film(root.querySelector(`[data-floor="${e}"] > div`), ms, (t) => ({ transform: `translateY(${(TOP - moves.floor(t)[e]) * l.u}px)` }));
   }
   if (ev.t === "lift") {

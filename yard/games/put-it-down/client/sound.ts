@@ -8,7 +8,7 @@ import { soundsFrom } from "../../../packages/shell/src/audio/shared.ts";
 import type { Synth } from "../../../packages/shell/src/audio/synth.ts";
 import { ENDS, type Ev, type Fight, type Shown } from "../fight/beam.ts";
 import { CARDS } from "../fight/cards.ts";
-import { GO_EACH, PRESS, passes, when } from "../fight/times.ts";
+import { GO_EACH, HERS_LATER, PRESS, passes, setsDown, when } from "../fight/times.ts";
 import type { PageEvent, Shape } from "./engine.ts";
 import { FIGHT } from "./engine.ts";
 
@@ -201,6 +201,9 @@ function playedIn(shown: Shown, before: ObsOf<Shape> | null): SoundAsk[] {
   return card === undefined ? [] : [noteOf(card.id, card.level)];
 }
 
+/** Nobody is left: his end comes to the floor, and hers, and the last chord with it. */
+const putDown = (ev: Ev): SoundAsk[] => ((sets) => (sets === null ? [] : [{ sound: "end.down", after: sets.from, rate: 0.8, gain: -4 }, { sound: "held", after: sets.to - 140, rate: 0.8, gain: 9 }, { sound: "held", after: sets.to + HERS_LATER - 140, rate: 0.95, gain: 9 }, { sound: "goes.last", after: sets.to + HERS_LATER }]))(setsDown(ev));
+
 function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
   const { wind, at, land } = when(ev);
   switch (ev.t) {
@@ -244,13 +247,13 @@ function heardIn(ev: Ev, shown: Shown): SoundAsk[] {
     case "lift":
       switch (ev.does) {
         // The bell, the doors, and it goes.
-        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...(ev.last === true ? [{ sound: "goes.last", after: land }] : [])];
+        case "goes": return [{ sound: "note.5", gain: -4 }, { sound: "note.5", after: 170, rate: semis(-4), gain: -5 }, { sound: "lift.opens", after: 60, rate: 0.9 }, { sound: "lift.rises", after: at, rate: 0.8 }, ...putDown(ev)];
         case "comes": return [{ sound: "lift.rises", after: wind }, { sound: "note.5", after: at, gain: -5 }, { sound: "lift.opens", after: at }];
         case "rises": return [{ sound: "lift.rises" }];
         case "opens": return [{ sound: "lift.opens" }];
       }
       break;
-    case "go": return ev.last === true ? [{ sound: "goes.last", after: 260 }, ...steps(9, 900, 115, 0, 1.6)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
+    case "go": return ev.last === true ? [{ sound: "goes", after: 200 }, ...steps(9, 900, 115, -3, 1.6), ...putDown(ev)] : ev.uids.flatMap((_, i): SoundAsk[] => [{ sound: "goes", after: i * GO_EACH, rate: semis(2 * i) }, ...steps(7, wind + 330 + i * GO_EACH, 118, -2, 2)]);
     case "tell": return ev.music === true ? [-9, -5, -2].map((n, i): SoundAsk => ({ sound: "note.3", after: 40 + i * 90, rate: semis(n), gain: -3 })) : [{ sound: "word", after: at - 40 }];
     case "thing": return [{ sound: "note.5", after: wind, rate: semis(3), gain: -8 }, { sound: "note.5", after: at, rate: semis(10), gain: -8 }];
     case "cake": return [{ sound: "slips", after: wind }, { sound: "over", after: at }, { sound: "fall", after: land, rate: 0.75 }, { sound: "slips", after: land + 40, rate: 0.6 }];

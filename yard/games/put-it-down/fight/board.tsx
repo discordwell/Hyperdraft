@@ -15,7 +15,7 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive } from "../client/alive.tsx";
 import { type Painted, figureOf, painted, whole } from "../client/art.tsx";
-import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, hasten, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
+import { IDLE, TALL, WIDE, boxAt, chipAt, gladAt, grandAt, hasten, holdAt, holdsOf, moverAt, play, settle, shadeAt } from "../client/moving.ts";
 import { HUE, INK } from "../client/skin.tsx";
 import { BAR_H } from "../client/parts.tsx";
 import { DRAG_RUNG, type Fit, TAP, WHOLE } from "../client/phone.ts";
@@ -27,7 +27,6 @@ import { Skateboard, Things } from "./lid.tsx";
 import { Cabin, Doors } from "./lift.tsx";
 import { Pipes, Rope, hasRope } from "./rope.tsx";
 import { APART, OVER, type Says, type Talk, talks } from "./talks.ts";
-import { when } from "./times.ts";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Spot, THICK, type Two, cabinIn, lain, layIn, spotOf, stand, tilt, yOf } from "./moves.ts";
 
 const named = (w: Body): string => `who-${w.uid}`;
@@ -97,8 +96,8 @@ function Mover(props: { readonly l: Lay; readonly e: End; readonly h: number; re
   const { l, e, h } = props;
   const holds = holdsOf(e);
   if (holds.length > 0) {
-    const at = holdAt(l, e, h, props.floor);
-    return <>{holds.map((p, i) => <div key={i} aria-hidden="true" data-hold={`${e}-${i}`} style={{ position: "absolute", left: 0, top: 0, width: p.w, height: p.h, pointerEvents: "none", zIndex: 1, transformOrigin: `${p.hand![0]}px 100%`, transform: at.box[i], opacity: at.way === i ? 1 : 0, transition: `transform ${props.glide}` }}><img className={IDLE.mover} src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>)}</>;
+    const at = holdAt(l, e, h, props.floor), glad = painted(`mover.${e}.glad`);
+    return <>{glad !== null && <div aria-hidden="true" data-glad={e} style={{ position: "absolute", left: 0, top: 0, width: glad.w, height: glad.h, pointerEvents: "none", zIndex: 1, transformOrigin: "50% 100%", transform: gladAt(l, e, props.floor, glad), opacity: 0 }}><img src={glad.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%" }} /></div>}{holds.map((p, i) => <div key={i} aria-hidden="true" data-hold={`${e}-${i}`} style={{ position: "absolute", left: 0, top: 0, width: p.w, height: p.h, pointerEvents: "none", zIndex: 1, transformOrigin: `${p.hand![0]}px 100%`, transform: at.box[i], opacity: at.way === i ? 1 : 0, transition: `transform ${props.glide}` }}><img className={IDLE.mover} src={p.url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", animationDelay: `${-1.3 * e}s` }} /></div>)}</>;
   }
   const wide = WIDE[e], tall = TALL[e], x = 60;
   const now = moverAt(l, e, h, props.floor);
@@ -466,7 +465,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {then !== null && f.lift !== null && end.floor[1] > now.floor[1] && <div data-rises="" aria-hidden="true" style={{ position: "absolute", left: l.x[1] - 60, top: l.floor - end.floor[1] * l.u, width: 200, height: 0, borderTop: `4px dashed ${end.down === 1 ? "var(--hot)" : INK.ivory}`, zIndex: 3, pointerEvents: "none" }}><span className="display" style={{ position: "absolute", left: 66, top: -13, ...larger(fit, "0 50%"), padding: "1px 9px", borderRadius: 7, background: INK.ivory, color: INK.lacquer, fontSize: 16, lineHeight: 1.25, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 5 }}><Glyph name="up" size={18} />{end.floor[1] - now.floor[1]}</span></div>}
       {goers.map((w) => <Goer key={w.uid} w={w} ev={ev} />)}
       {then !== null && soon.who.filter((x) => f.who.every((w) => w.uid !== x.uid)).map((x) => <Pale key={x.uid} w={x} spot={spotOf(l, soon, x)} />)}
-      {(ev?.t === "go" || ev?.t === "lift") && ev.last === true && <div className="display" data-won="" style={{ /* The lift has gone down first, or the last of them is on his way. */ ...(props.glides ? { animation: `pid-late 1ms linear ${(ev.t === "lift" ? when(ev).land : 1000) * k}ms both` } : {}), position: "absolute", left: "50%", top: Math.max(bar + 12, l.floor - TOP * l.u - LEG - THICK - 96), transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}
+      {(ev?.t === "go" || ev?.t === "lift") && ev.last === true && <div className="display" data-won="" style={{ position: "absolute", left: "50%", top: Math.max(bar + 12, l.floor - TOP * l.u - LEG - THICK - 96), transform: "translateX(-50%)", padding: "10px 34px", borderRadius: 14, background: INK.lacquer, color: INK.lamp, border: `3px solid ${INK.lamp}`, fontSize: 44, lineHeight: 1.2, whiteSpace: "nowrap", zIndex: 6 }}>ALL GONE HOME</div>}
       {then !== null && stuck !== null && <Stops l={l} h={now.h[stuck.e]} stuck={stuck} fit={fit} />}
       <div ref={air} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }} />
       {then !== null && ENDS.filter((e) => f.tied !== e).map((e) => <div key={e} aria-hidden="true" data-end={e} data-tip-clear="" {...drag(e)} style={at({ x: l.x[e] + (e === 0 ? 44 : -44) - grip / 2, y: yOf(l, now.h[e]) - THICK / 2 - grip / 2, w: grip, h: grip }, { zIndex: 4, pointerEvents: "auto", borderRadius: "50%", cursor: "ns-resize", touchAction: "none", background: HUE[e], border: `4px solid ${INK.ivory}`, boxShadow: `0 3px 8px ${INK.shade}`, display: "flex", alignItems: "center", justifyContent: "center" })}><svg width={26 * (grip / 60)} height={34 * (grip / 60)} viewBox="0 0 26 34"><path d="M13 0l11 13H2ZM13 34l11-13H2Z" fill={INK.ivory} /></svg>{phone !== undefined && <span style={{ position: "absolute", inset: -11 / fit.k, borderRadius: "50%" }} />}</div>)}

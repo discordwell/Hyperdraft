@@ -36,3 +36,30 @@ test("one who has settled has no sign, and says so", () => {
   expect(meansOf(f, w.uid)).toBeNull();
   expect(willOf(f, w.uid)).toBe("Sits, and is as heavy as he gets.");
 });
+
+test("two who mean to do different things never wear the same sign", () => {
+  const signs = new Map<string, string>();
+  for (const id of Object.keys(KINDS).filter((k) => KINDS[k]!.thing !== true && k !== "lift")) for (const place of [-1, 1]) for (const h of [[5, 5], [6, 3], [3, 6]] as const) for (let n = 1; n < 6; n++) {
+    const f = landing(h, []), w = add(f, id, 0);
+    w.place = place, w.n = n;
+    plan(f);
+    const means = meansOf(f, w.uid);
+    if (means === null) continue;
+    // How heavy it makes an end, and on which side of it he stands, is no other deed.
+    const says = willOf(f, w.uid);
+    expect([means.glyph, signs.get(means.glyph) ?? says]).toEqual([means.glyph, says]);
+    signs.set(means.glyph, says);
+  }
+  expect(signs.size).toBeGreaterThan(6);
+});
+
+test("whoever hangs from an end hangs there until the weights have counted, and then stands on the floor", () => {
+  const f = landing([1, 6], []), w = add(f, "sitter", 0);
+  w.place = -1;
+  w.plan = { do: "on", end: 0 };
+  const log: Shown[] = [];
+  turnOver(f, log);
+  const at = (t: string) => log.findIndex(({ ev }) => ev?.t === t);
+  expect(log.slice(at("act"), at("weigh")).every(({ fight }) => fight.who[0]!.hung === true)).toBe(true);
+  expect(log.slice(at("weigh")).some(({ fight }) => fight.who[0]?.hung === true)).toBe(false);
+});

@@ -3,7 +3,7 @@
 // leaned, squashed and turned round, and never bent, so any picture can stand in it. When things happen is said by times.ts.
 
 import { type Body, ENDS, type End, type Fight, PLACES, type Shown, TOP, halfOf, inLift, kindOf, under as underOf } from "./beam.ts";
-import { GO_EACH, PRESS, falls, letsGo, when } from "./times.ts";
+import { GO_EACH, HERS_LATER, PRESS, falls, letsGo, setsDown, when } from "./times.ts";
 
 export const THICK = 62;
 /** Its legs, wheels and all: an end at 0 stands on them. */
@@ -95,7 +95,7 @@ export function goesHome(l: Lay, was: Fight, w: Body, i: number, last: boolean):
   const from = { x: w.place >= 0 ? s.x + out * 80 : s.x, y: w.place >= 0 ? l.floor + 14 : s.y };
   const to = out < 0 ? l.edge[0] : l.edge[1];
   const long = Math.abs(to - from.x);
-  const ms = down + (last ? 1900 - 420 - (w.place >= 0 ? 320 : 0) : Math.max(620, Math.min(1500, long / 0.62)));
+  const ms = down + (last ? 1480 - (w.place >= 0 ? 320 : 0) : Math.max(620, Math.min(1500, long / 0.62)));
   return {
     ms,
     pose(t) {
@@ -162,12 +162,13 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
   };
   const down = ev?.t === "tip" && ev.sink === true ? ENDS.filter((e) => now.h[e] <= now.floor[e]) : [];
 
-  const lies = lain(now);
+  const lies = lain(now), sets = setsDown(ev);
   const h = (t: number): Two => {
     const each = (e: End): number => {
       const to = lies[e], from = drawn[e];
       const dip = dips.reduce((n, d) => n + (d.e === e ? d.by * give(t, d.at, d.ms) : 0), 0);
       if (ev?.t === "weigh") return weighs(e, t);
+      if (sets !== null) return ((end) => mix(from, now.floor[e], falls(part(t, sets.from + 90 * e, end))) + 0.22 * give(t, end, 260, 2))(sets.to + HERS_LATER * e);
       if (down.includes(e)) return t < at ? mix(to + LAST, to, falls(part(t, wind, at))) + 0.03 * Math.sin(t / 9) * part(t, 0, wind) * (t < wind ? 1 : 0) : to + 0.2 * arc(part(t, at, at + 150)) * (t < at + 150 ? 1 : 0);
       if (ev?.t !== "tip") return mix(from, to, smooth(part(t, 0, 120))) - dip;
       if (Math.abs(to - from) < 0.05) return ev.from[e] === ev.to[e] ? to : to + 0.16 * Math.sign(ev.to[e] - ev.from[e]) * give(t, 0, w8.ms, 2);
@@ -188,14 +189,14 @@ export function movesOf(l: Lay, was: Fight, drawn: Two, m: Shown, grip: Grip = (
     if (ev?.t === "tip" && !down.includes(e)) k = ev.to[e] > ev.from[e] ? 0.9 * smooth(part(t, 0, wind)) * (1 - soft(part(t, wind, at))) : ev.to[e] < ev.from[e] ? 0.45 * give(t, at, w8.ms - at, 2) : 0;
     if (down.includes(e)) k = 1;
     // Nobody left who wants it put down: the two take a breath, she a little after him.
-    if (ev?.t === "go" && ev.last === true) k = 0.55 * arc(part(t, 1240 + 90 * e, 1640 + 90 * e));
+    if (sets !== null) k = 0.5 * arc(part(t, sets.to + HERS_LATER * e, sets.to + HERS_LATER * e + 420));
     if (down.length > 0 && !down.includes(e)) k = Math.max(0, 0.8 * ring(t, at, 420));
     for (let i = 0; i < pressed(e); i++) k = Math.max(k, 0.95 * (1 - 0.6 * part(t, PRESS.first + PRESS.each * i + 60, w8.ms)) * part(t, PRESS.first + PRESS.each * i - 10, PRESS.first + PRESS.each * i + 50) * (1 - part(t, w8.ms - 200, w8.ms) * (now.h[e] <= now.floor[e] ? 0 : 1)));
     for (const d of dips) if (d.e === e) k = Math.max(k, Math.min(0.8, d.by * 1.6) * Math.max(0, give(t, d.at, d.ms, 1)) * 2);
     return flex[e] === true ? Math.max(k, 0.8 * arc(part(t, 0, 260))) : k;
   };
   // Whoever let it touch the floor sits down behind it.
-  const back = (e: End, t: number): number => (down.includes(e) ? 16 * soft(part(t, at, at + 180)) + 5 * ring(t, at, 300) : ev?.t === "tip" && ev.to[e] > ev.from[e] ? 7 * arc(part(t, 0, at)) : flex[e] === true ? 6 * arc(part(t, 0, 300)) : ev?.t === "go" && ev.last === true ? 9 * arc(part(t, 1240 + 90 * e, 1640 + 90 * e)) : pushes === e ? 11 * arc(part(t, 0, wind)) - 15 * arc(part(t, wind, wind + 240)) : 0);
+  const back = (e: End, t: number): number => (down.includes(e) ? 16 * soft(part(t, at, at + 180)) + 5 * ring(t, at, 300) : ev?.t === "tip" && ev.to[e] > ev.from[e] ? 7 * arc(part(t, 0, at)) : flex[e] === true ? 6 * arc(part(t, 0, 300)) : sets !== null ? 9 * arc(part(t, sets.to + HERS_LATER * e, sets.to + HERS_LATER * e + 420)) : pushes === e ? 11 * arc(part(t, 0, wind)) - 15 * arc(part(t, wind, wind + 240)) : 0);
 
   const slides = (b: Body, t: number, H: Two): Pose => {
     if (ev?.t !== "slide" || before === undefined) return stand(onLid(l, H, b.place));
