@@ -1,8 +1,11 @@
 // Every player of the game by name: player('looks', how)(state) -> the keys of a turn, without 'end'.
 import { G } from './game.mjs'
 import { turn } from './looks.mjs'
+import { answer } from './captain.mjs'
+import { veiled } from '../shadow/duel.mjs'
 import { DULL } from './dull.mjs'
-export const PLAYERS = { looks: (s, how) => turn(G, s, how), ...Object.fromEntries(Object.entries(DULL).map(([name, f]) => [name, (s) => f(G, s)])) }
+/** `looks` against a captain sits in her chair of the match (match.mjs) and knows what a person there would know. */
+export const PLAYERS = { looks: (s, how) => (s.him ? { keys: answer(veiled(s)) } : turn(G, s, how)), ...Object.fromEntries(Object.entries(DULL).map(([name, f]) => [name, (s) => f(G, s)])) }
 /** A whole turn: when a card came up that nobody could know, the rest is thought over again with it in the hand. */
 export function player(who, how) {
   const f = PLAYERS[who]; if (!f) throw new Error(`no player ${who}: ${Object.keys(PLAYERS).join(', ')}`)
