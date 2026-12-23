@@ -10,7 +10,7 @@ reason behind a rule or a number. What was taken out, code and pages, is at the 
 | `BUILD.md` | the units the shared parts were built in (X1 to X5, S1, E1, V1) |
 | `X4-contract.md` | the contract a game's own mechanic is written against: still true, and `packages/lint` holds a game to it |
 | `X5-shell.md` | what the shell draws and what a game's client gives it; the newer page is [shell/README.md](../shell/README.md) |
-| `WORDS.md` | how the words a player reads are written: still true |
+| `WORDS.md` | ten rules on the words a player reads, by number: still true, and short |
 | `audit-players.md` | the ways of finding what cards are worth (A to H) that `packages/discover` is built on |
 | `design-generic.md` | the words, statuses and days off a game states for itself (A.2 to A.6) |
 | `owner-ledger.md` | the rows L1 to L144 and P1 to P19 that comments name: his words, by number |

@@ -7,8 +7,8 @@
 //   walk    whole runs by weak players, by the rules alone (packages/sim/bin/walk-run.ts)
 //   build   the page and the wiki build as the site builds them, from a copy out of git (site-copy.ts); where only the tree
 //           itself builds, that is said and its own build is played
-//   pages   the first pages of the page sweep draw (first-pages.ts); with them, as advice, what the game's words, credits,
-//           sound and scenes lack (page-advice.ts)
+//   pages   the first pages of the page sweep draw (first-pages.ts); with them, as advice, what the game's words, credits
+//           and sound lack (page-advice.ts)
 //   run     one run is played in a browser to an ending (loops/page-run.ts)
 //   touch   each card is played once in a browser, and what it asks is answered (loops/touch.ts --asks): a run meets a
 //           few of a game's cards, and one whose question the page never draws ends the game of whoever plays it

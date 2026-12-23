@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Manifest } from "../../packages/core/node/manifest.ts";
 import type { Game } from "../../packages/core/src/index.ts";
 import { testDir } from "../../packages/tmp/src/test.ts";
-import { type Source, creditsAdvice, scenesAdvice, soundAdvice, sourcesOf, wordsAdvice } from "../run/page-advice.ts";
+import { type Source, creditsAdvice, soundAdvice, sourcesOf, wordsAdvice } from "../run/page-advice.ts";
 import { game as stub } from "../scaffold/content/index.ts";
 
 const root = testDir("yard-page-advice-");
@@ -18,21 +18,13 @@ const put = (path: string, text: string): void => {
 };
 const withContent = (over: object): Game => ({ ...stub, content: { ...stub.content, ...over } }) as Game;
 
-describe("what a game's words, sound and scenes lack", () => {
+describe("what a game's words and sound lack", () => {
   it("names a word of the workshop where a player reads it", () => {
     expect(wordsAdvice(stub)).toEqual([]);
     const [id, foe] = Object.entries(stub.content.enemies)[0]!;
     const said = wordsAdvice(withContent({ enemies: { ...stub.content.enemies, [id]: { ...foe, name: "Provost (draft)" } } }));
     expect(said.map((f) => f.path)).toEqual([`enemies.${id}.name`]);
     expect(said[0]!.message).toContain('"Provost (draft)" holds a state of the build');
-  });
-
-  it("names two acts with nothing shown between them, and none that a closing, an opening or a scene on the map joins", () => {
-    const act = stub.content.acts[0]!;
-    const acts = (over: readonly object[]) => over.map((o, i) => ({ ...act, act: i + 1, ...o }));
-    expect(scenesAdvice(withContent({ acts: acts([{}, {}, { opening: [[{}]] }]) })).map((f) => f.message)).toEqual([expect.stringMatching(/^its content shows no scene between acts 1 and 2 \(/)]);
-    expect(scenesAdvice(withContent({ acts: acts([{ closing: [[{}]] }, {}]) }))).toEqual([]);
-    expect(scenesAdvice(withContent({ acts: acts([{}, {}]), map: { scenes: [{ act: 2, row: 0 }] } }))).toEqual([]);
   });
 
   it("says a client gives the page no sound only where the game has a table of it", () => {

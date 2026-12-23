@@ -28,7 +28,7 @@ async function firstPages(gameId: string): Promise<{ readonly swept: SweepOut; r
   // Advice that cannot be read is a line of its own, never a page that failed.
   const advice = await Promise.resolve()
     .then(() => pageAdvice(m, game, r.client, r.also!.creditsMarkup(r.client)))
-    .catch((e: unknown) => [{ code: "page.advice", path: m.client!, message: `its words, credits, sound and scenes could not be read: ${thrown(e)}` }]);
+    .catch((e: unknown) => [{ code: "page.advice", path: m.client!, message: `its words, credits and sound could not be read: ${thrown(e)}` }]);
   return { swept, advice };
 }
 
