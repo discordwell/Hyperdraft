@@ -71,7 +71,7 @@ export type Wears = {
 };
 /** What hangs on a Bailiff's hook, one god's each, by its name in his file: he goes without the others, and the rails' own, who are no god's, with none. */
 const SIGNS = { spin: "sign-spin", grind: "sign-grind", hands: "sign-hands", flip: "sign-flip" } as const;
-const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.27, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
+const bailiff = (of: keyof typeof SIGNS | null): Wears => ({ body: "bailiff", tall: 1, reach: { left: 0.31, right: 0.56 }, crest: 1.1, without: Object.entries(SIGNS).flatMap(([god, sign]) => (god === of ? [] : [sign])) });
 /** Whose body each foe has, and she (`player`) once she has one. */
 export const WHOSE: Readonly<Partial<Record<string, Wears>>> = {
   brute: { body: "brute", tall: 0.966 },
