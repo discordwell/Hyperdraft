@@ -15,7 +15,7 @@ import { foesAhead } from "../ahead.ts";
 import type { Shape } from "../engine.tsx";
 import client from "../index.tsx";
 import { namesOf } from "../keeper.tsx";
-import { COMES, makeRises, risen, risesIn } from "../skin/rise.ts";
+import { COMES, makeRises, risen, fromTheSea } from "../skin/rise.ts";
 import { HERO, encounterOf, enemyId } from "../table.tsx";
 import { scene } from "../views.tsx";
 
@@ -138,7 +138,7 @@ describe("a keeper's name", () => {
 describe("the way up", () => {
   it("begins under the water and ends where each stands, for every keeper that comes out of it", () => {
     const arts = keepers.flatMap((c) => foesIn(c.id)).map((id) => `enemy/${id}`);
-    expect(arts.filter((art) => !risesIn(art))).toEqual([]);
+    expect(arts.filter((art) => !fromTheSea(art))).toEqual([]);
     for (const art of arts) {
       expect([art, risen(art, 0)!.under]).toEqual([art, 1]);
       const last = risen(art, 2 * COMES.up)!;
@@ -156,9 +156,9 @@ describe("the dark it comes out of", () => {
     r.moved(-5040);
     expect(r.dark(0)).toBeGreaterThan(0.8);
     r.rises("e1", COMES.dark - 40);
-    expect(r.there(COMES.dark + 100, "e1")).toBe(false);
+    expect(r.there(COMES.dark + 100, "e1") || r.there(COMES.dark - 40 + COMES.again, "e1")).toBe(false);
     expect(r.dark(COMES.dark + 2 * COMES.up)).toBe(0);
-    expect(r.there(COMES.dark + COMES.up, "e1") && r.there(0, "hero")).toBe(true);
+    expect(r.there(COMES.dark + COMES.all, "e1") && r.there(0, "hero")).toBe(true);
     expect(r.moving(COMES.dark + COMES.all)).toBe(true);
     expect(r.moving(COMES.dark + 3 * COMES.up)).toBe(false);
   });
