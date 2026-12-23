@@ -224,6 +224,15 @@ describe("a turn of the lesson that comes again", () => {
     expect([asked(fourth), missed(fourth)]).toEqual(["lay", null]);
   });
 
+  it("is offered once the turn has played out, not while it plays", () => {
+    const s = begun(page(memoryStore()), 2);
+    s.setSettings({ speed: "normal" });
+    expect(s.press(ways(s).endTurn!)).toBeNull();
+    expect([s.getSnapshot().shell.busy, missed(s)]).toEqual([true, null]);
+    s.settleNow();
+    expect(missed(s)).toBe("lay");
+  });
+
   it("is offered for energy left while a card could still be played at a foe", () => {
     const s = begun(page(memoryStore()), 1);
     act(s, ways(s).lay);

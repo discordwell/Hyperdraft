@@ -184,7 +184,8 @@ function lessonShown(i: Parameters<Slice<Shape>["model"]>[0]): Pick<Shape["model
   const off = l === undefined || i.shell.mode !== "run" || (i.profile.runsPlayed > 0 && l.again !== true);
   if (off) return {};
   const { missed: _kept, ...rest } = l;
-  const missed = missNow(l, i.turnAt ?? null);
+  // Not while the turn plays out: the ticket comes with the next one.
+  const missed = i.local.ending === undefined ? missNow(l, i.turnAt ?? null) : null;
   return { lesson: { ...rest, step: i.local.step ?? null, ...(missed === null ? {} : { missed }) } };
 }
 

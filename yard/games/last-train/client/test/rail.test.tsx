@@ -63,6 +63,18 @@ describe("how fast the train goes", () => {
     expect(travel.pace).toBeCloseTo(1, 3);
   });
 
+  it("rolls back as a turn comes again, and runs on, with a speed every blur can be drawn from", () => {
+    const travel = new Travel();
+    for (let t = 0; t < 4000; t += 16) travel.step(16);
+    const was = travel.way;
+    travel.back();
+    for (let t = 0; t < 400; t += 16) (travel.step(16), expect(travel.quick).toBeGreaterThanOrEqual(1));
+    expect(was - travel.way).toBeGreaterThan(300);
+    for (let t = 0; t < 2000; t += 16) (travel.step(16), expect(travel.quick).toBeGreaterThanOrEqual(1));
+    expect(travel.pace).toBeCloseTo(1, 3);
+    expect(travel.way).toBeGreaterThan(was);
+  });
+
   it("runs quicker while the turn's cars fire, and settles by itself where nothing says they are done", () => {
     const travel = new Travel();
     travel.car();
