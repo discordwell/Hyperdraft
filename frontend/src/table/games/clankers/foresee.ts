@@ -21,6 +21,9 @@ export interface Foreseen {
 
 const robotsOf = (board: Clankers): string[] => [...board.you.robots, ...board.foe.robots].filter((id) => typeof id === 'string');
 
+/** Once it is over nothing lies ahead, however the last fight stood when somebody gave up in it. */
+export const NOTHING: Foreseen = { body: new Map(), power: new Map(), lost: new Set(), shop: {}, attack: null, if: {} };
+
 /** A match begun before 23 December 2026 may stand on a board that does not say it. */
 const atTheEnd = (attack: Attack): number => attack.workshop_at_the_end_of_the_turn ?? attack.workshop_after;
 
