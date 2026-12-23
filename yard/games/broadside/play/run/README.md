@@ -10,7 +10,7 @@ Three acts. Each is a map of stops and an end, and each kind of stop gives in it
 | Fight | chosen | one of three cards, all of the kind the map shows; or none. Steel |
 | Captain | one thing | he is known before he is met: his ship, his deck, his parts. Beaten, he leaves one thing or none: his part that stands beside him on the map, one card of three, uncommon or rare, or his yard crew, which mends her. Steel comes anyway. Whoever gets away, he or she, leaves steel and no choice (`away`) |
 | Signal | a deal | two to four choices with their price and what they give, one of them for nothing |
-| Wreck | found | one thing unseen, and more for hull |
+| Wreck | seen on the map | a card (rare, refitted) or a part for hull, and more for more hull, unseen |
 | Cover | spent | hours: mend, refit a card, clear a jam, break up a ship for hull |
 | Foundry | bought | for steel: parts, plates, a ship lost for good built again, a card struck off |
 | End of an act | one thing | the captain who holds it and never gets away. As with any captain, and the rarest of his deck come first; no crew, for she is whole again, and the next map lies open |

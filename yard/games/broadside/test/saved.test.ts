@@ -165,6 +165,30 @@ describe("a run an earlier build saved", () => {
     const card = inFight.deck[0]!;
     for (const gone of [{ ...inFight, deck: ["gone", ...inFight.deck] }, { ...inFight, parts: ["gone"] }, { ...inFight, chart: { ...inFight.chart, end: "gone" } }, { ...inFight, fight: JSON.parse(JSON.stringify(inFight.fight).replaceAll(`"${card}"`, '"gone"')) }]) expect(openEnvelope<Shape>(left(gone as Run), now).kind).toBe("stale");
   });
+  // The owner, 2026-12-23: "successive damage to the front should strip armor". A run saved before that has no plates gone.
+  it("goes on in the middle of a match with every plate on both bows, and loses them from then on", () => {
+    type Bow = { readonly me: { readonly armor: { readonly bow: { readonly armor: number } } }; readonly him: { readonly armor: { readonly bow: { readonly armor: number } } } };
+    const bows = (s: Run) => { const v = fight.see(s.fight!) as unknown as Bow; return [v.me.armor.bow.armor, v.him.armor.bow.armor]; };
+    const before = (s: Run): Run => { const { worn: _, him, ...f } = copy(s.fight) as unknown as Record<string, unknown>; const { worn: __, ...h } = him as Record<string, unknown>; return { ...copy(s), fight: { ...f, him: h } as unknown as Run["fight"] }; };
+    let fewest = 9;
+    for (let seed = 1; seed < 40 && fewest > 2; seed++) {
+      let is = played((s) => s.end !== null || (s.place === "fight" && (s.fight as Partial<Match>).captain !== undefined), seed).state;
+      if (is.end !== null) continue;
+      const o = openEnvelope<Shape>(left(before(is)), now);
+      expect(o.kind).toBe("ok");
+      if (o.kind !== "ok") return;
+      let was = o.envelope.state;
+      expect(bows(was)).toEqual(bows(is));
+      for (let turn = 0; turn < 10 && is.place === "fight"; turn++) {
+        const his = `his:${captain(fight.veiled(fight.turned(is.fight!))).join(";")}`;
+        for (const key of [his, "end"]) [is, was] = [run.step(is, key).state, run.step(was, key).state];
+        if (is.place !== "fight") break;
+        expect(bows(was), `seed ${seed}, turn ${turn}`).toEqual(bows(is));
+        fewest = Math.min(fewest, ...bows(was));
+      }
+    }
+    expect(fewest, "no plate ever went").toBeLessThan(4);
+  });
   it("is refused when it is over", () => {
     expect(engine.migrateSave!({ ...inFight, place: "end", end: "lost", fight: null }, "a", "b")).toBeNull();
   });

@@ -3,7 +3,7 @@ declare module "*.woff2" {
   const url: string;
   export default url;
 }
-declare module "*.webp" {
+declare module "*.webp?inline" {
   const url: string;
   export default url;
 }

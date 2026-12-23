@@ -263,6 +263,12 @@ test('what a side hits is told when the guns of that bay have fired, one bay aft
   const before = press(press(s, 'his'), 'fire'), side = acts(rules.step(before, 'end').events, bodies(rules.see(before))).find((a) => a.do === 'side' && a.id === 'me'), hits = side.does.filter((d) => d.t === 'hit')
   assert.deepEqual(hits.map((d) => [Math.round(d.f * side.lines.length), d.open]), [[2, true], [5, true], [7, true]]); assert.deepEqual(side.lines.map((l) => l.bay), [3, 3, 4, 4, 4, 5, 5])
 })
+test('a small ship that is lost while it shoots shoots in the same moment, and is not on the board again after it', () => { // 2026-12-23: two Corvettes shot at each other, the one that was lost first stood up again to shoot and stayed there until the turn was over
+  const s = rules.start(5, 'match.headlong'), h = s.him, corvette = (id, y) => ({ id, kind: 'corvette', card: 'corvette', x: s.x, y, face: 0, hull: 2, of: 2, go: 3, fuel: null, load: 0, guard: 0, sent: 0, on: null, keep: [0, 2], bay: null, prey: null, boarded: 0, age: 1, struck: 0 })
+  Object.assign(s, { helm: null, rubble: [], ships: [corvette(901, s.y + 4)] }); Object.assign(h, { helm: null, face: 2, x: s.x, y: s.y + 12, hand: [], deck: [], dash: 0, ships: [corvette(902, s.y + 5)] })
+  const before = press(s, 'his'), told = acts(rules.step(before, 'end').events, bodies(rules.see(before))), work = told.filter((a) => a.do === 'work'), ends = (a) => a.does.filter((d) => d.t === 'gone').map((d) => d.id)
+  assert.equal(work.length, 1); assert.deepEqual([work[0].id, work[0].same.id].sort(), ['s901', 's902']); assert.deepEqual([...ends(work[0]), ...ends(work[0].same)].sort(), ['s901', 's902']); assert.deepEqual([...work[0].does, ...work[0].same.does].map((d) => d.f), [1, 1, 1, 1])
+})
 test('a great ship that is lost, his or hers, is told as the last thing of the turn and lies there afterwards', () => { // the lead and two players, 2026-12-23: a beaten captain was simply gone, and her own end was not told at all
   for (const who of ['him', 'me']) {
     const s = rules.start(3, 'match.headlong'), h = s.him, [a, b] = who === 'him' ? [s, h] : [h, s]; s.helm = null; s.rubble = []; a.face = 0; b.face = 1; b.x = a.x + 6; b.y = a.y; b.lights = 1; b.still = 2 // one bow goes into the other's side
