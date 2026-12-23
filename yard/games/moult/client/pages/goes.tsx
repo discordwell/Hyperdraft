@@ -21,7 +21,7 @@ export function usePace(): number {
 /** What stands on the page as `data-goes`, and the part of the bar it goes to. */
 type Going = { readonly what: string; readonly to: string };
 /** The parts of the bar, by what is kept there. */
-export const BAR = { jars: '[data-region="jars"] .m-thing[data-empty]', strip: ".m-strip", deck: '[data-control="deck"]', purse: '[data-region="run-bar"] [data-value-of="gold"]', health: '[data-region="run-bar"] [data-value-of^="hp"]' } as const;
+export const BAR = { jars: '[data-region="jars"] .m-thing[data-empty]', strip: ".m-next", deck: '[data-control="deck"]', purse: '[data-region="run-bar"] [data-value-of="gold"]', health: '[data-region="run-bar"] [data-value-of^="hp"]' } as const;
 
 /** What the run has now that the page does not show yet. */
 function going(was: Observation, is: Observation): readonly Going[] {

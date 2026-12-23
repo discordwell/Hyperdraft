@@ -17,6 +17,7 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { PLACES } from "../../content/tracks.ts";
 import { promised } from "../../mechanics/things.ts";
+import { wholeOf } from "./frame.ts";
 import type { Props } from "./page.tsx";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
@@ -41,7 +42,7 @@ const KINDS = ["fight", "hard", "event", "shop", "rest", "chest"] as const;
 
 /** How far down the page the lower edge of the boss's picture is, and how much of it lies under the first stops; and the middle of the map across it. */
 const HANGS = 206, FOOT = 134;
-const middleOf = (room: Room): number => room.w / 2 + 182 * room.u;
+const middleOf = ({ w, u }: Room): number => Math.min(w / 2 + 182 * u, w - 626 * u);
 /** Where the map is: beside the counts, or on a phone up to the boss. */
 const rectOf = ({ w, h, u, phone }: Room): Rect => (phone ? { x: 6, y: 5, w: w - 152, h: h - 10 } : { x: middleOf({ w, h, u, phone }) - 610 * u, y: 10 * u, w: 1220 * u, h: h - 24 * u });
 
@@ -182,7 +183,7 @@ export function Chart({ map, act, relics, open, room, to = null, live = false }:
       ))}
       <Walker at={map.at === null ? null : spots.get(map.at)!} root={phone ? { x: 35, y: room.h / 2 + 20 } : { x: mid, y: room.h - 44 * u }} to={to === null ? null : { road: `${map.at ?? "root"}>${to}`, at: spots.get(to)! }} clear={map.stops.filter((s) => s.id !== map.at).map((s) => spots.get(s.id)!)} u={phone ? 0.62 : u} />
       <aside className="m-ahead" data-tip-clear="">
-        <h1 style={phone ? undefined : { fontSize: Math.min(60, 520 / name.length) * u }}>{name}</h1>
+        <h1>{name}</h1>
         {!phone && (
           <>
             <p>{pointed !== null ? "On the roads through there:" : kept.length > 0 ? "On the roads you marked:" : map.at === null ? `On the roads up to ${theOf(last.name)}:` : "On the roads ahead:"}</p>
@@ -329,8 +330,8 @@ export function RunMapPage(props: Props & { readonly open: Readonly<Record<strin
 export function MapSheet(props: Props) {
   const o = props.model.obs;
   if (o?.run.map === undefined) return null;
-  const room = roomFor(props.box);
+  const room = roomFor(props.box), whole = wholeOf(props.box).size.h;
   // What the sheet's own head leaves it.
-  const h = onPhone(props.box) ? props.box.size.h - 46 : room.h - 60;
+  const h = whole - (onPhone(props.box) ? 54 : 76);
   return <div style={{ position: "relative", height: h }}><Chart map={o.run.map} act={o.run.act} relics={o.run.relics.map((r) => r.relic)} open={{}} room={{ ...room, h }} /></div>;
 }

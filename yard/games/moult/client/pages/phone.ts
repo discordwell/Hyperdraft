@@ -7,15 +7,6 @@ const P = '[data-form="phone"]';
 
 export const PHONE_CSS = `
 ${P} .m-head h1 { font-size: 24px; }
-${P} .m-strip { gap: 8px; }
-${P} .m-waits { gap: 4px; }
-${P} .m-owed { gap: 3px; padding: 0 5px 5px; }
-${P} .m-owed svg { width: 18px; height: 18px; }
-${P} .m-owed b + svg { display: none; }
-${P} .m-owed b { font-size: 16px; }
-${P} .m-owed i { left: 5px; right: 5px; gap: 2px; }
-${P} .m-owed s { width: 5px; }
-
 ${P} .m-shop { display: flex; flex-direction: column; }
 ${P} .m-shop > .m-head { display: none; }
 /* The rules of all ten side by side: the row under this one is cut by the shelf's foot, so it is seen that there is more. */
@@ -85,7 +76,7 @@ ${P} .m-term > svg { width: 20px; height: 20px; }
 ${P} .m-term[data-of="thing"] { grid-template-columns: 34px 1fr; }
 ${P} .m-term[data-of="thing"] [data-words] { font-size: 1em; }
 ${P} .m-term[data-of="thing"] > :first-child { width: 34px !important; height: 34px !important; }
-${P} .m-event > .m-foot { position: fixed; right: 14px; bottom: 8px; min-height: 0; }
+${P} .m-event > .m-foot { position: fixed; right: calc(var(--f-right) + 14px); bottom: 8px; min-height: 0; }
 ${P} .m-event .m-foot .m-way { min-height: 44px; }
 ${P} .m-done { grid-column: 1 / 3; width: 560px; padding: 8px 16px 12px; gap: 9px 14px; }
 ${P} .m-done > b { font-size: 18px; padding-bottom: 6px; }

@@ -24,6 +24,7 @@ import { tallOf } from "./stage/outline.ts";
 import { NextShell } from "./stage/NextShell.tsx";
 import { CAST_AT, grown, inPit, pitOf } from "./stage/told.ts";
 import { backBy, fromAbove, loomsBy, reachOf, risesOf, signOf } from "./stage/reach.ts";
+import { frameOf } from "./pages/frame.ts";
 import { phoneLayout, rowOf } from "./stage/phone.tsx";
 import { SUIT, inSuit, lordAt, lordOf, onKnees } from "./stage/suit.ts";
 import { waitingOn, waitingOnFoe } from "./stage/waits.ts";
@@ -95,6 +96,8 @@ const EDGE = 48;
 const RIM = 20;
 /** How far figures in a row may stand before one another before all of them are made smaller, shares of their width. */
 const LAPS = [0.95, 0.82] as const;
+/** How far a row may step nearer to her for its bars. */
+const STEPS_OVER = 64;
 /** In a row too long for the page, the least one that stands upright is drawn at. */
 const MAN_KEEPS = 0.84;
 /** Her height, a share of the page's: the measure every beast is sized against (stage/pictures.ts `TALL`). */
@@ -118,14 +121,14 @@ type Foe = { readonly uid: number; readonly enemy: string };
 export const began = (caseId: string): readonly Foe[] => ((game.content.cases as Readonly<Record<string, { readonly enemies: readonly { readonly enemy: string }[] } | undefined>>)[caseId]?.enemies ?? []).map((e, i) => ({ uid: i + 1, enemy: e.enemy }));
 /**
  * The fight's layout for a box and the foes standing now, left to right. `framed`: the window the page stands in and
- * the bar's height over it, for a game with a frame (dress.tsx); without one, the whole page under the bar. The stage
+ * the bar's height over it, for a game with a frame (dress.tsx); without one, the leaf in its binding (pages/frame.ts). The stage
  * is all of the window: the hand lies on its ground.
  */
 export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly EnemyView[], framed: { readonly window: Rect; readonly bar: number } | null = null): Layout {
   if (box.form === "phone") return phoneLayout(box, foes, began(enc.case.id as string));
-  const { w: W, h: H } = box.size;
-  const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
-  const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
+  const { w: W } = box.size;
+  const page = frameOf(box), bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? page.head };
+  const win: Rect = framed?.window ?? page.leaf;
   const { w } = win;
   const bandTop = win.y + win.h - BAND_H;
   const ground = bandTop - UNDER.ground;
@@ -189,6 +192,9 @@ export function layoutOf(box: DesignBox, enc: EncounterView, foes: readonly Enem
     placed.set(e.uid, { ...p, plate: { ...p.plate, x: px, w: pw } });
     return px - GAP;
   }, rack.x + rack.w / 2 - 34);
+  // Where that has left a bar beside its beast, all of the row steps over to its bars, as far as there is ground before her.
+  const beside = Math.min(STEPS_OVER, Math.max(0, ...sized.map((e) => ((p) => p.feet.x - p.before - (p.plate.x + p.plate.w / 2))(placed.get(e.uid)!))));
+  if (beside > 0) for (const [uid, p] of placed) placed.set(uid, { ...p, feet: { ...p.feet, x: Math.round(p.feet.x - beside) }, intent: { ...p.intent, x: Math.round(p.intent.x - beside) } });
   const suit = row.find((e) => e.enemy === SUIT);
   if (suit !== undefined) for (const e of alive) if (inSuit(e.enemy, all)) placed.set(e.uid, lordAt(enemyId(e.uid), e.enemy, placed.get(suit.uid)!, onKnees(foes)));
   return {

@@ -1,0 +1,192 @@
+// The binding round every page of a run (frame.ts): in her margin her health, her purse, her jars, what waits for her and
+// her relics, sewn on; at the page's head the act and the number of the leaf; at the fore-edge the tabs of the deck, the
+// map, the rules and the settings. The shell's own run bar gives the last two, and is itself no box here.
+
+import type { ReactNode } from "react";
+import type { FavorView, Observation } from "../../../../packages/core/src/index.ts";
+import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
+import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import type { ViewProps } from "../../../../packages/shell/src/game.ts";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
+import { RULES_TIP, RunBar, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
+import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
+import { openWiki } from "../../../../packages/shell/src/wiki/store.ts";
+import { game } from "../../content/index.ts";
+import type { Shape } from "../engine.tsx";
+import { HERO } from "../table.tsx";
+import type { Frame } from "./frame.ts";
+import { frameOf, roomFrom, wholeOf } from "./frame.ts";
+import { useCounted } from "./goes.tsx";
+import { grownOf } from "./kept.tsx";
+import type { Tab } from "./leather.ts";
+import { useTipOn } from "./meaning.tsx";
+import { moreOf } from "./more.ts";
+import { SewnOn } from "./sewn.tsx";
+import { COIN, SLEEPS, TRADES } from "./times.ts";
+import { tradeOf, tradedAt } from "./trade.ts";
+import { Waiting, marksOf } from "./waiting.tsx";
+
+/** How many jars she has places for. */
+const PLACES = 3;
+type Box = ViewProps<Shape>["box"];
+type Run = Observation["run"];
+
+/** `fight`: her jars are at hand on the page already, and on a phone her margin is the column of all that is hers. `map`: the page is the map itself. */
+export function Binding(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { readonly fight?: boolean; readonly map?: boolean; /** She sleeps: her health goes up to what it will be. */ readonly asleep?: boolean }) {
+  const o = props.model.shown ?? props.model.obs, fight = props.fight === true, f = frameOf(wholeOf(props.box));
+  // Gold is paid at once, whatever is still on its way for it; what a won fight paid comes in as its page opens.
+  const purse = (fight ? o : (props.model.obs ?? o))?.run.gold ?? 0, paid = fight ? 0 : (moreOf(o).paid?.gold ?? 0);
+  const trade = tradeOf(props.model), gold = useCounted(purse, purse - paid, COIN.after + COIN.goes, tradedAt(trade, "gold"));
+  const has = props.model.view?.hp ?? o?.run.hp ?? 0, moves = props.asleep === true || trade !== null;
+  const mends = useCounted(moves ? (props.model.obs?.run.hp ?? has) : has, has, 0, trade === null ? SLEEPS.heals : tradedAt(trade, "health"), trade === null ? SLEEPS.healing : TRADES.gets);
+  if (o === null) return null;
+  const { run } = o, hp = moves ? mends : has;
+  // What healed her is said by her health, where the number changes: the fight she won, on the page after it, and a rest on the map (there it had been read as what a road pays; players, 2026-12-23).
+  const healed = props.map === true ? (props.model.rest?.heal ?? 0) : fight ? 0 : (moreOf(o).paid?.healed ?? 0);
+  const opens = (drawer: string) => () => props.send({ kind: "drawer", open: drawer });
+  return (
+    <>
+      <Sizes box={props.box} />
+      <RunBar
+        style={{ display: "contents" }}
+        left={
+          <>
+            <aside className="m-margin" data-in={fight ? "fight" : undefined} data-form={f.phone ? "phone" : "desk"}>
+              <Health hp={hp} run={run} healed={healed} />
+              <Purse gold={gold} run={run} fight={fight} />
+              {!fight && <Jars jars={run.favors ?? []} {...(f.phone ? { onAll: opens("relics") } : {})} />}
+              <Hers o={o} f={f} fight={fight} onAll={opens("relics")} />
+            </aside>
+            {!f.phone && <header className="m-running">{props.map !== true && <span>{game.content.acts.find((a) => a.act === run.act)?.name}</span>}</header>}
+            {!f.phone && <b className="m-folio" aria-label={`Stop ${leafOn(run)}`}>{leafOn(run)}</b>}
+            <i className="m-fore" aria-hidden="true" />
+          </>
+        }
+        right={
+          <>
+            <Tabbed tab="deck" word="Deck" n={run.deck.length} onClick={opens("deck")} tip={{ title: `Your deck, ${run.deck.length} cards`, line: "" }} />
+            {run.map !== undefined && <Tabbed tab="map" word="Map" open={props.map === true} {...(props.map === true ? {} : { onClick: opens("map") })} tip={{ title: "The map", line: "" }} />}
+          </>
+        }
+        variant={run.tuning?.name ?? null}
+      />
+    </>
+  );
+}
+
+/** The frame's sizes for what stands in it or beside it: the drawers and the wiki are no children of a page. */
+export const Sizes = (props: { readonly box: Box }): ReactNode => { const box = wholeOf(props.box); return <style>{sizes(frameOf(box), roomFrom(box.size))}</style>; };
+const sizes = (f: Frame, from: number): string => `:root { --k: ${f.k}px; --f-from: ${from}px; --f-left: ${f.margin}px; --f-right: ${f.edge}px; --f-top: ${f.head}px; --f-leaves: ${f.leaves}px; --f-board: ${f.board}px; ${Object.entries(f.tabs).map(([id, t]) => `--f-top-${id}: ${t.top}px; --f-w-${id}: ${t.w}px; --f-h-${id}: ${t.h}px;`).join(" ")} }`;
+
+/** The number of the leaf: the stop she is at, counted through all the acts. */
+function leafOn(run: Run): number {
+  const { map, act } = run, row = map?.stops.find((s) => s.id === map.at)?.row;
+  return (act - 1) * ((map?.rows ?? 0) + 1) + (row === undefined ? 1 : row + 1);
+}
+
+function Health(props: { readonly hp: number; readonly run: Run; readonly healed: number }) {
+  const { hp, run, healed } = props, back = game.content.economy.healAfterCase[run.difficulty];
+  const tip = useTip({ title: `Health ${hp} of ${run.maxHp}`, line: `At 0 the run is over. ${back === 0 ? "A won fight gives none back." : `A won fight gives ${back} back.`}` });
+  return (
+    <span {...tip} className="m-heart" role="img" aria-label={`Health ${hp} of ${run.maxHp}`}>
+      <Glyph name="health" size={38} />
+      <b data-value-of={valueField.hp(HERO)}>{hp}<i><s>/</s>{run.maxHp}</i></b>
+      {healed > 0 && <b className="m-healed" role="status" aria-label={`Healed ${healed}`}>+{healed}</b>}
+    </span>
+  );
+}
+
+function Purse(props: { readonly gold: number; readonly run: Run; readonly fight: boolean }) {
+  const { run } = props, tip = useTip({ title: `${run.gold} gold`, line: props.fight ? "Spent between fights." : "Spent at a shop." });
+  return (
+    <span {...tip} className="m-purse" role="img" aria-label={`Gold ${run.gold}`}>
+      <Glyph name="gold" size={34} />
+      <b data-value-of="gold">{props.gold}</b>
+    </span>
+  );
+}
+
+/** Her jars and the empty places for more. On a phone they are one thing to a finger, and a press opens all she carries. */
+function Jars(props: { readonly jars: readonly FavorView[]; readonly onAll?: () => void }) {
+  const { jars, onAll } = props, words = { title: jars.length === 0 ? "Room for a jar" : jars.map((j) => j.name).join(", "), line: jars.length === 0 ? JAR : "" }, tip = useTip(words);
+  const all = [...jars.map((j, i) => <Jar key={`${j.favor}:${i}`} jar={j} />), ...Array.from({ length: Math.max(0, PLACES - jars.length) }, (_, i) => <NoJar key={i} />)];
+  if (onAll === undefined) return <span data-region="jars" className="m-jars">{all}</span>;
+  return <button type="button" {...tip} data-region="jars" className="m-jars" data-control="relics" aria-label={`Jars, ${jars.length}`} {...(jars.length === 0 ? {} : { onClick: onAll })}>{all}</button>;
+}
+const JAR = "A jar is used once, on your turn, and costs nothing. Shops sell them, and beasts leave them.";
+
+function Jar({ jar }: { readonly jar: FavorView }) {
+  const tip = useTipOn({ title: jar.name, line: jar.text }, jar.text);
+  return <span {...tip} role="img" aria-label={`${jar.name}: ${jar.text}`} className="m-thing"><Art artKey={`jar/${jar.favor}`} w={40} h={40} fit="contain" /></span>;
+}
+
+function NoJar() {
+  const tip = useTip({ title: "Room for a jar", line: JAR });
+  return <span {...tip} role="img" aria-label="Room for a jar" className="m-thing" data-empty=""><Glyph name="potion" size={26} /></span>;
+}
+
+/** What waits for her and her relics: each by itself as long as there is room for all of them, else the relics are one badge with their number, and a press opens them. */
+function Hers(props: { readonly o: Observation; readonly f: Frame; readonly fight: boolean; readonly onAll: () => void }) {
+  const { o, f, fight } = props, { relics } = o.run, waits = fight ? 0 : marksOf(moreOf(o).owed).length;
+  const cells = roomIn(f, fight), all = relics.length + (f.phone ? waits : 0) <= cells, last = relics[relics.length - 1];
+  // Where they do not fit two by two on a desk they stand three by three.
+  const small = !f.phone && relics.length + 2 * waits > cells;
+  return (
+    <>
+      {!fight && <Waiting of={o} />}
+      {relics.length > 0 && (
+        <span data-region="relics" className="m-badges" data-small={small ? "" : undefined}>
+          {all || !f.phone
+            ? relics.map((r, i) => <Badge key={r.relic} art={`relic/${r.relic}`} name={r.name} says={r.text} page={`r:${r.relic}`} n={grownOf(o.run, r.relic)} nth={i} />)
+            : <All n={relics.length} art={`relic/${last!.relic}`} onClick={props.onAll} />}
+          {all && <i className="m-next" aria-hidden="true" />}
+        </span>
+      )}
+      {relics.length === 0 && <i className="m-next" aria-hidden="true" />}
+    </>
+  );
+}
+/** How many of them there is room for: on a phone's page one under the other, in its fight three in a row under her health. */
+const roomIn = (f: Frame, fight: boolean): number => (f.phone ? (fight ? 2 : Math.floor((f.leaf.h - 172) / 45)) : 2 * Math.floor((f.leaf.h / f.k - 330) / 53));
+
+function Badge(props: { readonly art: string; readonly name: string; readonly says: string; readonly page: string; readonly n: string | undefined; readonly nth: number }) {
+  const tip = useTipOn({ title: props.name, line: props.says }, props.says, { page: props.page });
+  return (
+    <span {...tip} role="img" aria-label={`${props.name}${props.n === undefined ? "" : `, ${props.n}`}: ${props.says}`} className="m-thing" style={{ rotate: `${[-3, 2, -1, 3, 1][props.nth % 5]}deg` }}>
+      <SewnOn art={props.art} size={48} />
+      {props.n !== undefined && <b>{props.n}</b>}
+    </span>
+  );
+}
+
+function All(props: { readonly n: number; readonly art: string; readonly onClick: () => void }) {
+  const tip = useTip({ title: `Your relics, ${props.n}`, line: "" });
+  return <button type="button" {...tip} className="m-thing m-next" data-control="relics" aria-label={`Relics, ${props.n}`} onClick={props.onClick}><SewnOn art={props.art} size={48} /><b>{props.n}</b></button>;
+}
+
+/** A tab at the fore-edge with its word on it; `open`: the page it leads to is the one she is on. */
+function Tabbed(props: { readonly tab: Tab; readonly word: string; readonly n?: number; readonly tip: TipWords; readonly open?: boolean; readonly onClick?: () => void }) {
+  const tip = useTip(props.tip), { tab, word, n } = props;
+  return (
+    <button type="button" {...tip} className="m-tab" data-control={tab} aria-label={n === undefined ? word : `${word}, ${n}`} aria-pressed={props.open === true ? true : undefined} onClick={props.onClick}>
+      {n !== undefined && <b data-value-of={tab}>{n}</b>}
+      <span>{word}</span>
+    </button>
+  );
+}
+
+/** The tabs once more, over a drawer that lies on the leaf: the open one shuts it, another opens its own in its place. */
+export function TabsOver(props: { readonly box: Box; readonly open: string; readonly deck: number }) {
+  const store = useStore(), go = (name: string) => () => store.openDrawer(name);
+  return (
+    <nav className="m-tabs-over" data-region="run-bar">
+      <Tabbed tab="deck" word="Deck" n={props.deck} open={props.open === "deck"} onClick={go("deck")} tip={{ title: "Your deck", line: "" }} />
+      <Tabbed tab="map" word="Map" open={props.open === "map"} onClick={go("map")} tip={{ title: "The map", line: "" }} />
+      <Tabbed tab="rules" word="Rules" onClick={() => openWiki()} tip={RULES_TIP} />
+      <Tabbed tab="settings" word="Settings" onClick={go(SETTINGS_DRAWER)} tip={SETTINGS_TIP} />
+    </nav>
+  );
+}

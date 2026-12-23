@@ -1,0 +1,56 @@
+// The tabs at the fore-edge: a strip of dyed calfskin each, cut by hand, sewn through the leaf's edge with a few stitches of
+// linen, its mark and its edge pressed in with a warm tool. Drawn once as the page is loaded; nothing here moves.
+
+import { INK } from "../inks.ts";
+
+export type Tab = "deck" | "map" | "rules" | "settings";
+/** A tab's place, in px of its form: how far down it stands, how far it stands out, and how high it is. */
+export type Cut = { readonly top: number; readonly w: number; readonly h: number };
+
+type Skin = { readonly dye: string; readonly lit: string; readonly deep: string; readonly mark: string; readonly pressed: string; readonly seed: number };
+/** Madder, moss, weld and calf as it comes from the tanner. The mark is gold on a dark skin, and burnt into a pale one. */
+export const SKINS: Readonly<Record<Tab, Skin>> = {
+  deck: { dye: "#7c3b2b", lit: "#93503b", deep: "#57251a", mark: "#f7dfa6", pressed: "#3d170f", seed: 3 },
+  map: { dye: "#454f2f", lit: "#5b663f", deep: "#30371f", mark: "#f7dfa6", pressed: "#1f2513", seed: 11 },
+  rules: { dye: "#c19a4e", lit: "#d3af67", deep: "#96732f", mark: "#241409", pressed: "#ecd296", seed: 23 },
+  settings: { dye: "#c1946a", lit: "#d3ac84", deep: "#93693f", mark: "#241409", pressed: "#e8c9a2", seed: 37 },
+};
+
+/** How far a tab lies in over the leaf, where it is sewn. */
+export const SEWN = 14;
+const THREAD = "#efe0bd";
+
+/** The same numbers every time, from -1 to 1. */
+const dice = (seed: number): (() => number) => {
+  let n = seed * 7919;
+  return () => ((n = (n * 48271) % 2147483647) / 2147483647) * 2 - 1;
+};
+const at = (n: number): string => n.toFixed(1);
+
+/** The strip as a picture `w` by `h`; `k`: how heavy its lines are. */
+function strip({ dye, lit, deep, pressed, seed }: Skin, w: number, h: number, k: number): string {
+  const r = dice(seed), j = (by: number): number => r() * by * k, x = 8 * k, R = w - 1.5 * k, B = h - 1.5 * k, T = 1.5 * k;
+  const c1 = (9 + r() * 3) * k, c2 = (12 + r() * 4) * k;
+  const cut = (d: number): string => {
+    const q = dice(seed + 1), e = (by: number): number => q() * by * k, l = x + d * 0.4, right = R - d, top = T + d, foot = B - d;
+    return `M${at(l)} ${at(top + e(1.2))}C${at(l + w * 0.3)} ${at(top + e(1.6))} ${at(right - w * 0.35)} ${at(top + e(1.6))} ${at(right - c1)} ${at(top + 1.5 * k)}Q${at(right - 1 * k)} ${at(top + 2 * k)} ${at(right - 1.4 * k)} ${at(top + c1)}C${at(right + e(1.6))} ${at(h * 0.36)} ${at(right + e(1.8))} ${at(h * 0.66)} ${at(right - 0.6 * k)} ${at(foot - c2)}Q${at(right - 1 * k)} ${at(foot - 1.5 * k)} ${at(right - c2)} ${at(foot - 0.6 * k)}C${at(right - w * 0.4)} ${at(foot + e(1.4))} ${at(l + w * 0.3)} ${at(foot + e(1.4))} ${at(l)} ${at(foot + e(1))}Z`;
+  };
+  const many = h / k > 84 ? 4 : 3, stitches = Array.from({ length: many }, (_, i) => {
+    const y = h * ((i + 0.62) / (many + 0.24)) + j(2), a = [1.5 * k, y + 2.4 * k + j(0.8)], b = [15 * k + j(1), y - 2.4 * k + j(0.8)];
+    return `<path d="M${at(a[0]!)} ${at(a[1]!)}L${at(b[0]!)} ${at(b[1]!)}" stroke="${INK.iron}" stroke-width="${at(3.6 * k)}"/><path d="M${at(a[0]!)} ${at(a[1]!)}L${at(b[0]!)} ${at(b[1]!)}" stroke="${THREAD}" stroke-width="${at(2 * k)}"/>`;
+  }).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs><linearGradient id="s"><stop offset="0" stop-color="${deep}"/><stop offset=".1" stop-color="${deep}"/><stop offset=".2" stop-color="${lit}"/><stop offset=".55" stop-color="${dye}"/><stop offset=".9" stop-color="${dye}"/><stop offset="1" stop-color="${deep}"/></linearGradient><filter id="g" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency="${at(0.3 / k)} ${at(0.5 / k)}" numOctaves="3" seed="${seed}"/><feColorMatrix values="0 0 0 0 .1  0 0 0 0 .05  0 0 0 0 0  0 0 0 -2.6 1.5"/><feComposite in2="SourceGraphic" operator="in"/></filter></defs><path d="${cut(0)}" fill="url(#s)"/><path d="${cut(0)}" filter="url(#g)" opacity=".34"/><path d="${cut(0)}" fill="none" stroke="${INK.iron}" stroke-width="${at(1.7 * k)}" stroke-linejoin="round"/><path d="${cut(5 * k)}" fill="none" stroke="${pressed}" stroke-width="${at(1 * k)}" opacity=".62"/><g fill="none" stroke-linecap="round">${stitches}</g></svg>`;
+}
+
+/** What is pressed into each: two cards, a sheet folded in three, a question, a key. */
+const MARKS: Readonly<Record<Tab, string>> = {
+  deck: "M8 2H20.6V18.2H18.6V4H8ZM3.4 5.8H16.6V22H3.4Z",
+  map: "M2 5L8 2.4V19L2 21.6ZM9.4 2.4L14.6 5V21.6L9.4 19ZM16 5L22 2.4V19L16 21.6Z",
+  rules: "M6.6 8.6C6.6 4.6 9 2 12.4 2C15.8 2 18 4.2 18 7.4C18 11 14 11.6 13.6 15.4H10.4C10.4 10.6 14.4 10.6 14.4 7.6C14.4 6 13.6 5 12.2 5C10.6 5 9.8 6.2 9.8 8.6ZM12 17.6L14.4 20L12 22.4L9.6 20Z",
+  settings: "M7 7.2A4.8 4.8 0 1 1 6.99 7.2ZM7 10A2 2 0 1 0 7.01 10ZM11 10.6H22.4V17.4H19.6V13.4H17.8V16.2H15V13.4H11Z",
+};
+const mark = ({ mark, pressed }: Skin, d: string): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${d}" transform="translate(.7 .9)" fill="${pressed}" opacity=".75" fill-rule="evenodd"/><path d="${d}" fill="${mark}" fill-rule="evenodd"/></svg>`;
+
+const url = (svg: string): string => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+export const stripOf = (tab: Tab, w: number, h: number, k: number): string => url(strip(SKINS[tab], w, h, k));
+export const markOf = (tab: Tab): string => url(mark(SKINS[tab], MARKS[tab]));
