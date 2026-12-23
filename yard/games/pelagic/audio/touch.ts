@@ -42,13 +42,13 @@ const PRESSES: readonly (readonly [RegExp, Ask | null])[] = [
   [/^(continue|new-run|choose-run|to-title|intro-continue|scene-continue|finishStudy|leaveFence)$|^(travel|offDuty|mech:fall:way):/, ask("ui.go")],
   [/^(takeCard|buyCard|takeRelic|buyRelic|upgrade|mech:fall:practice):/, ask("ui.lift")],
   [/^scryPlace:/, null],
-  [/^(stone|spend):/, ask("ui.put")],
+  // It is heard again as it lands in the pool.
+  [/^stone:/, ask("ui.lift", { rate: 1.18 })],
+  [/^spend:/, ask("ui.put")],
 ];
 const SMALL = ask("ui.press");
 /** What she is offered, as it comes to its place in the water, each after the first a little higher; and as it lands where it went (client/offered.tsx `landed`). */
 const LANDS: readonly (readonly [RegExp, (id: string) => Ask])[] = [
-  // A pearl that falls into its stone is laid there.
-  [/^hole:/, () => ask("ui.put", { rate: 1.18 })],
   [/^shows:/, (id) => ask("ui.put", { rate: 1.3 + 0.14 * Number(id.slice(6)), gain: -5 })],
   [/^lands:(hand|pool)$/, () => ask("ui.put", { rate: 1.12 })],
   [/^lands:/, () => ask("ui.back", { rate: 0.8, gain: -3 })],
@@ -58,7 +58,7 @@ const LANDS: readonly (readonly [RegExp, (id: string) => Ask])[] = [
 export const HOMING = "homing:";
 
 /** A fish is a bigger thing in the hand than a card, and a pearl a smaller one. */
-const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^(stone|hole):/.test(on.id) ? { rate: 1.18 } : {});
+const heldRate = (on: Touched): Omit<SoundAsk, "sound"> => (on.id.startsWith("follower:") ? FISH : /^stone:/.test(on.id) ? { rate: 1.18 } : {});
 const FISH = { rate: 0.86 } as const;
 
 /** A thing's size under the pointer, by how low its bubble is: what ends her turn, a card, a follower, a control. */
@@ -78,6 +78,7 @@ export function turned(from: PageKind, to: PageKind): Ask | null {
   if ((from === "run" && to === "fight") || to === "ending") return null;
   if (from === "title" && to === "newRun") return ask("ui.turn");
   if (from === "newRun" && to === "title") return ask("ui.turn", { rate: 0.88 });
+  if (from === "title" && to === "run") return ask("ui.slope");
   // A run begun there opens on the story's first picture.
   if (from === "newRun" && to === "run") return ask("ui.whale");
   // A hunt is over: she comes up to what it paid.
@@ -87,10 +88,10 @@ export function turned(from: PageKind, to: PageKind): Ask | null {
 
 const PICTURE = /^(intro|scene):/;
 const STORY: Readonly<Record<string, Ask>> = { "intro:1": ask("ui.hollis"), "intro:2": ask("ui.pack") };
-/** The water as what lies over a page turns: a picture of the story into the next, and off the last one down to the slope. */
+/** The water as what lies over a page turns: a picture of the story into the next, and off the last one down to the slope, whose stops come up one below another. */
 export function overTurned(from: string | null, to: string | null): Ask | null {
   if (from === null || !PICTURE.test(from)) return null;
-  return to === null ? ask("ui.down") : (STORY[to] ?? ask("ui.picture"));
+  return to === null ? ask("ui.slope") : (STORY[to] ?? ask("ui.picture"));
 }
 
 /** What a change of the page itself is heard by, where no cue tells it. */
