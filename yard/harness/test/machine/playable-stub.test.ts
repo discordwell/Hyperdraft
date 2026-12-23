@@ -39,12 +39,6 @@ describe("the shell's stub", () => {
     const undo = node("loops/page-run.ts", "--game", "stub", "--plant", "undo", "--out", planted);
     expect(undo.status, undo.stdout + undo.stderr).toBe(1);
     expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).finding).toMatchObject({ kind: "stuck", what: expect.stringContaining("UNDO, END TURN no longer answers to its button or the e key") });
-
-    // Regression (2026-12-23): a page built four minutes before its rules were read played another run than the copy it was
-    // held to. The copy died, the page's own run went on, and the game was called unplayable: no ending drawn.
-    const other = node("loops/page-run.ts", "--game", "stub", "--plant", "other-run", "--out", planted);
-    expect(other.status, other.stdout + other.stderr).toBe(0);
-    expect((JSON.parse(readFileSync(planted, "utf8")) as PageRun).logged).toContainEqual(expect.stringContaining("the page plays another run than the rules do"));
   }, 900_000);
 
   // A card whose question the page never answered (2026-12-20), and one that sprang back from the open table with one foe

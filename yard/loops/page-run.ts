@@ -13,7 +13,7 @@
 // to begin (`data-control="new-regular"`), and an action whose gesture its page does not name (a drag on a canvas) is
 // taken through the page's own hook: the page still has to draw what comes of it, and says at the end how many there were.
 //
-//   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel|undo|other-run]
+//   node loops/page-run.ts --game ID [--seed N] [--out FILE] [--plant refused-action|panel|undo]
 //
 // The first act of a turn that can be taken back is: UNDO pressed, the page as it was before the act, the act made again.
 // A page may stand still after that and after nothing else, until something changes: whether its turn still ends is asked
@@ -144,9 +144,7 @@ function plantUndoDead(): void {
   };
   for (const kind of ["keydown", "pointerdown", "mousedown", "click"]) addEventListener(kind, hear, true);
 }
-/** The page is opened on another seed than the copy plays, as one built from other rules plays another run. In the page itself nothing is planted. */
-const plantOtherRun = (): void => undefined;
-const PLANTS: Readonly<Record<string, () => void>> = { "refused-action": plantRefusedAction, panel: plantPanel, undo: plantUndoDead, "other-run": plantOtherRun };
+const PLANTS: Readonly<Record<string, () => void>> = { "refused-action": plantRefusedAction, panel: plantPanel, undo: plantUndoDead };
 
 /**
  * Plays the run in the page. `newPick` starts the player afresh, so it plays as it played on the engine alone. `absent`
@@ -190,7 +188,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     try {
       // With motion on, the figures' breath redraws the stage every frame: 90 ms each with no graphics card, and a card
       // played takes fifty frames.
-      await startRun(page, url, { seed: plant === plantOtherRun ? seed + 1 : seed, difficulty: "regular", resting: true });
+      await startRun(page, url, { seed, difficulty: "regular", resting: true });
     } catch (x) {
       if (!(x instanceof PageDied)) return await found("stuck", `the page did not start a run: ${words(x)}`);
       logged.push(`page error: ${words(x)}`);
@@ -245,11 +243,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       return (await settled()) ? null : { why: "refused", said: "the page took it and the run did not move" };
     };
     const act = own ? makeOwn : make;
-    /**
-     * Where the page's run and the rules' own part: the first thing they say differently, or null. The page is built
-     * minutes before the rules are read here, and in a folder many work in they may have changed between: a page built from
-     * the older ones was called a page with no ending, because the copy had died of a blow that was lighter there (2026-12-23).
-     */
+    /** Where the page's run and the rules' own part: the first thing they say differently, or null. A game on core is held to this by `pnpm full`. */
     const parts = async (): Promise<string | null> => {
       const there = await page.evaluate(() => JSON.stringify((window as unknown as Win).__yard.observation()));
       const here = JSON.stringify(e.observe(s));
@@ -257,10 +251,6 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
       return d === null ? null : `${d.path}: ${JSON.stringify(d.page)?.slice(0, 60)} in the page, ${JSON.stringify(d.engine)?.slice(0, 60)} by the rules`;
     };
     let parted = false;
-    const part = (d: string, when: string): void => {
-      parted = true;
-      logged.push(`the page plays another run than the rules do from the same seed, so no recorded run of it can be read back: ${when}, ${d}. A page built before the rules were last changed is one way, an order the build changes another (the names of an \`import *\`)`);
-    };
     const canUndo = async (): Promise<boolean> => (await page.locator(UNDO).count()) > 0;
     let undone = 0;
     /**
@@ -281,12 +271,9 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
     };
     const lacks = new Set<string>();
     const pickHere = lastPick(seed);
-    const first = await parts();
-    if (first !== null) part(first, "from the start");
     while (n < CAP) {
       if (parted) {
         // The page plays another run than the copy here: from now on it is asked what it offers.
-        if ((await kindOf(page)) === "ending") return { n, hooked, undone, result: "over", logged, notes, finding: null };
         const key = pickHere(e.legal((await page.evaluate(() => (window as unknown as Win).__yard.observation())) as Parameters<E["legal"]>[0]));
         if (key === null) return await found("stuck", "no action is offered and the run is not over");
         const no = await act(key);
@@ -294,6 +281,7 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         n++;
         last = key;
         await heard();
+        if ((await kindOf(page)) === "ending") return { n, hooked, result: "over", logged, notes, finding: null };
         continue;
       }
       let turn: readonly ActionKey[];
@@ -332,11 +320,6 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
         n++;
         last = key;
         await heard();
-        const d = await parts();
-        if (d !== null) {
-          part(d, `after ${key}, action ${n}`);
-          break;
-        }
         const ended = e.ended(r.log);
         if (ended !== null) {
           const k = await kindOf(page);
@@ -349,6 +332,12 @@ async function play(browser: Browser, url: string, client: Client, seed: number,
           const { wrong, stops } = await takeBack(key, before);
           if (stops !== null) return await found("stuck", stops);
           if (wrong !== null) logged.push(wrong);
+        }
+        const d = own ? await parts() : null;
+        if (d !== null) {
+          parted = true;
+          logged.push(`the page plays another run than the rules do from the same seed, so no recorded run of it can be read back: after ${key}, action ${n}, ${d}. An order the build changes is one way (the names of an \`import *\`)`);
+          break;
         }
         if (key !== chosen) break; // off the player's plan: it plans again from here
       }
