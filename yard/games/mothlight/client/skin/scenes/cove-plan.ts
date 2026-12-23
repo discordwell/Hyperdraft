@@ -20,3 +20,9 @@ export const SEATS: Readonly<Record<1 | 2 | 3, { readonly sits: Seat; readonly s
   2: { sits: { by: "lamp", x: 0, y: -0.52, size: 0.95 }, sleeps: { by: "bed", x: -0.5, y: -0.35, size: 0.95 }, works: { by: "bench", x: -1.0, y: -0.42, size: 0.95 } },
   3: { sits: { by: "lamp", x: 0, y: -0.52, size: 0.95 }, sleeps: { by: "bed", x: -0.5, y: -0.35, size: 0.95 }, works: { by: "bench", x: -1.0, y: -0.42, size: 0.95 } },
 };
+
+/** One of them on the glass, `half` to each side. */
+export function seatOn(place: string, half: number, does: "sits" | "sleeps" | "works"): { readonly x: number; readonly y: number; readonly size: number } {
+  const seat = SEATS[Number(place.at(-1)) as 1 | 2 | 3][does];
+  return { x: planOf(half)[seat.by] + seat.x, y: seat.y, size: seat.size };
+}

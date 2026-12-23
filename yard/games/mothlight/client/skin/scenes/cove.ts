@@ -84,14 +84,15 @@ export function makeCove(act: 1 | 2 | 3): Elsewhere {
       glow: (): Glow => ({ x: flame.x, y: flame.y + cove.water, z: flame.z, reach: 6.2, power: 1.0 * burn, color: light.warm.value }),
     },
     set(f) {
-      const { time, doing, half, eye } = f, plan = planOf(half), in_ = 1 - doing.comes;
+      const { time, doing, half } = f, plan = planOf(half), in_ = 1 - doing.comes;
       // He turns the lantern low to sleep: it is not put out.
       const flicker = 1 + 0.035 * sin(time * 11.3) + 0.03 * sin(time * 17.9 + 1) + 0.02 * sin(time * 5.1);
       burn = mix(1, 0.17, ramp(doing.sleeps, 0.45, 1)) * flicker * (1 - f.dark);
-      near.position.set(0.35 * in_, 0, -1.1 * in_);
+      // Coming in, he sails round to it: the sea and the sky stay, and it slides in before them from where he was heading.
+      near.position.set(2.1 * half * in_, 0, -1.6 * in_);
       light.clock.value = time;
       light.power.value = burn;
-      for (const [g, x, z] of [[bed, plan.bed, -0.5], [lamp, plan.lamp, -0.2], [bench, plan.bench, -0.8]] as const) g.position.x = eye.x * 0 + (x * (EYE - z)) / EYE;
+      for (const [g, x, z] of [[bed, plan.bed, -0.5], [lamp, plan.lamp, -0.2], [bench, plan.bench, -0.8]] as const) g.position.x = (x * (EYE - z)) / EYE;
       swings.rotation.z = 0.035 * sin(time * 1.05) + 0.018 * sin(time * 1.73 + 1);
       swings.rotation.x = 0.02 * sin(time * 0.87 + 2);
       swings.updateWorldMatrix(true, false);

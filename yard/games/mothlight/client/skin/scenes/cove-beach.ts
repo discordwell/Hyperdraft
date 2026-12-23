@@ -210,7 +210,8 @@ function sail({ near, light, onFrame }: Making): void {
     near.add(g);
     return { g, side };
   });
-  onFrame(({ half, doing }) => { for (const { g, side } of sides) g.position.x = side * ((half - 4.625) * 0.8 - 2.4 * (1 - doing.comes)); });
+  // It is drawn aside as he comes in, from where the picture ends and not with what stands under it.
+  onFrame(({ half, doing }) => { for (const { g, side } of sides) g.position.x = side * ((half - 4.625) * 0.8 + 2.4 * (1 - ramp(doing.comes, 0.25, 1))) - near.position.x; });
 }
 
 /** Floats of the harbour's glass, washed up and kept: one hung from the bench's end, two in the sand. */

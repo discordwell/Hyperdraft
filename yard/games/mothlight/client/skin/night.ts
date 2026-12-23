@@ -482,7 +482,7 @@ export function makeNight(act: number, beacons: number) {
       heaven.moon.value.set(x / EYE, y / EYE, size / EYE, 0);
     }
     const within = here === null ? null : build(here), open = within === null || within.back === undefined, cover = open ? f.cover : 0;
-    if (within !== null && open) heaven.moon.value.set(skies.at[0] / EYE, (skies.at[1] - HORIZON) / EYE, skies.size / EYE, 0);
+    if (within !== null && open) heaven.moon.value.lerp(new THREE.Vector4(skies.at[0] / EYE, (skies.at[1] - HORIZON) / EYE, skies.size / EYE, 0), (f.doing ?? DOING).comes);
     heaven.clock.value = f.time;
     heaven.cover.value = cover;
     heaven.blood.value = f.blood;
@@ -554,7 +554,7 @@ export function makeNight(act: number, beacons: number) {
     // Under the whole eclipse the lights behind you are embers: Pip's is the only one.
     const drowned = 1 - 0.86 * Math.max(0, cover - 0.8) * 5;
     fars.forEach((b, i) => {
-      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning && within === null ? live * drowned : 0;
+      const a = f.time * 0.42 + b.phase, toYou = Math.max(0, Math.cos(a)) ** 14, on = b.burning && open ? live * drowned : 0;
       b.glow.scale.setScalar(6.5 + 9 * toYou);
       b.glow.material.opacity = on * (0.5 + 0.5 * toYou);
       b.star.scale.set(2.2 + 7 * toYou, 2.2 + 1.5 * toYou, 1);

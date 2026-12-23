@@ -26,7 +26,7 @@ export type RoadView = {
   readonly omens: readonly { readonly text: string; readonly sums: readonly Sum[]; readonly bad: boolean }[];
   readonly choice: ChoiceView | null;
   /** The last answer given to such a choice, and the stop it was given at. */
-  readonly given: { readonly stop: string; readonly answer: string } | null;
+  readonly given: { readonly act: number; readonly stop: string; readonly answer: string } | null;
   /** Who waits at each fight the run knows of, and who comes after, by stop: always the beacon's, the others by the lantern's light. */
   readonly foes: Readonly<Record<string, string>>;
   /** The choice at each dark stop the lantern has shown, by stop. */

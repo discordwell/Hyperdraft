@@ -15,6 +15,7 @@ import type { Pen } from "./pen.ts";
 import { makePen, tint } from "./pen.ts";
 import { makePip } from "./pip.ts";
 import type { Doing, Guest, Place } from "./places.ts";
+import { DOING } from "./places.ts";
 import type { Silk } from "./silk.ts";
 import { makeShell } from "./silk.ts";
 import { makeFoe, placeOf } from "./foes.ts";
@@ -297,7 +298,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       return true;
     }
     // A page's place is let go once Pip has left it and cannot come to it next.
-    for (const p of ready.keys()) if (!wanted.includes(p) && p !== night.place() && night.build(p).hosts !== undefined) {
+    for (const p of ready.keys()) if (!wanted.includes(p) && night.build(p).hosts !== undefined) {
+      if (p === night.place()) night.go(null);
       const root = night.drop(p);
       if (root !== null) release(root as THREE.Group);
       ready.delete(p);
@@ -340,7 +342,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
     const { time, flame, caught, alive } = l;
     const within = l.within ?? null, inside = within !== null && within.way >= 1, host = inside ? night.build(within.place).hosts ?? null : null;
     let guest: Guest | null = null;
-    if (host !== null) ground = host.water;
+    if (host !== null) ground += (host.water - ground) * (l.doing ?? DOING).comes;
     const here = new Set(stands.map((s) => s.id));
     for (const [id, a] of cast) if (!here.has(id)) {
       release(a.group);
@@ -546,8 +548,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
 
   return {
     size, sail, draw, prepare, half: () => half,
-    /** Whether a page's place is all there. */
-    has: (place: Place): boolean => ready.get(place) === "whole",
+    /** The places that are all there. */
+    places: (): readonly Place[] => [...ready].flatMap(([p, step]) => (step === "whole" ? [p] : [])),
     /** Whether what is asked of it now is drawn. */
     awake: (): boolean => { if (asleep && asked && compiled()) asleep = false; return !asleep; },
     wake() { asleep = false; },

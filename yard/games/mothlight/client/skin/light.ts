@@ -12,8 +12,11 @@ export const CATCHES = 1;
 /** Where the sea is seen: under a fight, behind an open page, or not at all, under a page that covers it. */
 export const PAGE = { fight: 0, open: 1, covered: 2 } as const;
 
-/** The scene's word for whom the next stops hold, whose bodies are to be ready (ahead.ts). */
-export const AHEAD = "ahead";
+/** The scene's words for whom the next stops hold, whose bodies are to be ready, and for the places of its own a page to come has (ahead.ts). */
+export const AHEAD = "ahead", PLACES = "places";
+/** Its words for this page's own place (places.ts), what Pip does there, whether a night has been slept in its warm bed, and how long all that takes (pace.ts). */
+export const AT = "at", DOES = "does", WARMED = "warmed", PACE = "pace";
+export type Does = "sits" | "sleeps" | "works";
 
 export type Mood = {
   /** One of `PAGE`. */

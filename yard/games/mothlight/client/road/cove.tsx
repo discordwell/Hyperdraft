@@ -1,15 +1,18 @@
 // The cove: rest, or work on the wings; and a warm bed for gold, slept in before either.
 
+import { useState } from "react";
 import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.ts";
 import type { Action } from "../../../../packages/core/src/index.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { buttons } from "../../content/economy.ts";
 import { bedOf } from "../../mechanics/road.ts";
+import { usePlaceOnSea } from "../sea.tsx";
 import { boatOn } from "../shore.tsx";
 import { Plank, Posts } from "../plank.tsx";
 import { Sums } from "../token.tsx";
 import type { Sum } from "../../mechanics/road.ts";
+import type { Picture } from "./place.tsx";
 import { HIGH, Place, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import { night, roadStyle } from "./skin/look.ts";
 
@@ -27,6 +30,12 @@ export function bedShown(legal: readonly { readonly key: ActionKey; readonly act
 
 /** How far the dark comes up over the foot of its picture: in the last act the light on the water shows through it. */
 export const coveShade = (act: number): string => (act === 3 ? `linear-gradient(0deg, ${night(0.7)}, transparent 24%)` : `linear-gradient(0deg, ${night(0.85)}, transparent 42%)`);
+/** What a cove's page stands on: the place itself on the sea's stage, once that has it, and till then its picture, which thins away before it. */
+export function useCove(act: number): { readonly open: boolean; readonly picture?: Picture; readonly goes?: () => void; readonly shade: string } {
+  const open = usePlaceOnSea(`cove-${act}`), [gone, setGone] = useState(open);
+  if (gone && !open) setGone(false);
+  return { open, shade: open ? `linear-gradient(0deg, ${night(0.6)}, transparent 26%)` : coveShade(act), ...(gone ? {} : { picture: pictureOf("cove", act) }), ...(open && !gone ? { goes: () => setGone(true) } : {}) };
+}
 /** The hole in the last act's cliff (skin/pictures/coves.ts), and the height its bed and its bench are at. */
 const HOLE = { left: 545, middle: 830, right: 1096, y: 446 };
 
@@ -41,9 +50,9 @@ function places(box: DesignBox, act: number): readonly [bed: At, rest: At, study
 }
 
 export function Cove(props: { readonly box: DesignBox; readonly act: number; readonly rest: ActionKey | null; readonly study: ActionKey | null; readonly bed: Bed; readonly hp: number; readonly most: number; readonly heals: number; readonly upgrades: number }) {
-  const [bed, rest, study] = places(props.box, props.act);
+  const [bed, rest, study] = places(props.box, props.act), ground = useCove(props.act);
   return (
-    <Place box={props.box} region="cove" picture={pictureOf("cove", props.act)} shade={coveShade(props.act)}>
+    <Place box={props.box} region="cove" {...ground}>
       <style>{roadStyle}</style>
       <Do n={3} at={bed} actionKey={props.bed.key} control="bed" name="A warm bed" does={props.bed.does} sums={props.bed.sums} />
       <Do n={4} at={rest} actionKey={props.rest} control="rest" name="Rest" does={restSaid(props)} sums={[["health", `+${props.heals}`]]} />
