@@ -39,7 +39,7 @@ Everything in `../players/README.md`, and of that:
 - With reduced motion she turns without lag, lean or push, and there is no column and no broken ice: plates lie at once where a ship was.
 
 **What falls on her** (`../pieces/blows.js`). A blow that is told turns before it strikes is a thing that comes. A toy says so in `see`: `falls: [{ id, by, kind, in, cells, at }]`, and the picture does the rest, in every toy the same way.
-`in` counts from 3 (a hint) over 2 (nearly there) to 1 (this END); `cells` is where, `at` the middle of it. `kind` is who sends it or the blow itself: `ferry` or `chain`, two chains out of the ice along the band; `depot`, `laden` or `ice`, a berg on its
+`in` counts from 3 (a hint) over 2 (nearly there) to 1 (this END); `cells` is where, `at` the middle of it. `kind` is who sends it or the blow itself: `ferry` or `chain`, two chains out of the ice along the band; `ice`, loose ice that nobody sends, slabs that stand up along the far edge of the place and go over; `depot` or `laden`, a berg on its
 way through the air; `gunbarge` or `shell`, a gun ahead whose shot goes along `cells` from end to end. `id` has to stay the same from turn to turn: Her Shadow takes who sends it and the turn it lands in. When it is there, the rules say
 `{ t: 'shot', id, cells, at, falls: that id }`, whether she lies there or not, and the hits after it as ever: with a hit on her it closes on her, without one on empty ice. If its sender is gone first, it sinks back. What the page paints and writes on the cells is the toy's own.
 
