@@ -1,0 +1,112 @@
+// What a carriage or Daisy throws at a foe, on its way from her to him (blow.ts `Shot`): it leaves in the last of the
+// wind-up and lands with the blow, so a foe is struck by something seen to come. What it leaves where it lands is a few
+// shapes and no more; the star is the shell's.
+
+import { DRAW, PAINT } from "../skin.tsx";
+import type { Shot, Size } from "../blow.ts";
+import { SHOT_MS } from "../blow.ts";
+import type { Marks, Pen, Point } from "./marks.ts";
+import { out, over, scrap, star } from "./marks.ts";
+
+/** How long the mouth it leaves shows a flash, and how long its streak takes to run in once it has landed. */
+const MOUTH_MS = 60;
+const RUNS_IN_MS = 45;
+/** How long what it leaves is seen. */
+const LEAVES_MS = 260;
+/** The smallest it is drawn, as a share of its size at scale 1: behind a long train it is still a thing one sees go. */
+const LEAST = 0.8;
+
+/** The thing itself, heading along x, `n` its size: 0 a scratch's to 3 a crushing blow's. */
+function thing(pen: Pen, kind: Shot, n: Size, k: number): void {
+  const line = Math.max(1.5, 3 * k);
+  if (kind === "iron") {
+    const [l, h] = [17 + 7 * n, 6 + 2.4 * n];
+    pen.poly([-l, -h, l * 0.45, -h, l, 0, l * 0.45, h, -l, h], DRAW.iron, line);
+    pen.poly([-l * 0.86, -h * 0.68, l * 0.4, -h * 0.68, l * 0.66, -h * 0.1, -l * 0.86, -h * 0.1], DRAW.steel);
+  } else if (kind === "steam") {
+    const r = 10 + 4.2 * n;
+    pen.puff([[-4.6 * r, -0.1 * r, r * 0.3], [-3.6 * r, 0.12 * r, r * 0.44], [-2.5 * r, -0.14 * r, r * 0.62], [-1.4 * r, 0.16 * r, r * 0.82], [-0.2 * r, -0.1 * r, r], [0.8 * r, 0.1 * r, r * 0.78]], DRAW.white, line / k);
+  } else if (kind === "shot") {
+    for (const [x, y] of [[0, 0], [-16, -11], [-13, 12], [-32, -2], [10, -8]] as const) pen.dot(x, y, 3.6 + n, DRAW.ironDeep, line / k);
+  } else {
+    const r = 9 + 3 * n;
+    pen.poly([-3 * r, 0.1 * r, -1.2 * r, -0.75 * r, -0.7 * r, -0.35 * r, 0.2 * r, -0.95 * r, r, 0, 0.2 * r, 0.95 * r, -0.9 * r, 0.5 * r, -1.5 * r, 0.8 * r], DRAW.lamp, line);
+    pen.poly([-0.9 * r, 0, 0, -0.45 * r, 0.55 * r, 0, 0, 0.45 * r], PAINT.ash);
+  }
+}
+
+/** The ink of the streak behind it, or none behind steam, which is its own. */
+const STREAK: Readonly<Record<Shot, string | null>> = { iron: DRAW.white, shot: DRAW.white, ember: DRAW.lamp, steam: null };
+
+/** What is left where it lands: chips of what was struck, or a breath of steam, going on the way the blow went. */
+function leaves(marks: Marks, kind: Shot, n: Size, lands: number, at: () => Point, turn: number, k: number): void {
+  if (kind === "steam") {
+    marks.add(lands, lands + LEAVES_MS, (pen, t) => {
+      const u = over(t, lands, LEAVES_MS);
+      const p = at();
+      for (let i = 0; i < 3 + n; i++) {
+        const a = turn + (i - (2 + n) / 2) * 0.62;
+        const d = (16 + 34 * out(u)) * k * (1 + 0.18 * n);
+        pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d, 0, k).puff([[0, 0, (9 + 2 * n) * (1 - u)], [8, -5, (6 + n) * (1 - u)]], DRAW.white, 3);
+      }
+    });
+    return;
+  }
+  if (n === 0) return;
+  marks.add(lands, lands + LEAVES_MS, (pen, t) => {
+    const u = over(t, lands, LEAVES_MS);
+    const p = at();
+    for (let i = 0; i < 1 + n; i++) {
+      const a = turn + (i - n / 2) * 0.7;
+      const d = (20 + (60 + 16 * n) * out(u)) * k;
+      pen.at(p.x + Math.cos(a) * d, p.y + Math.sin(a) * d + 46 * k * u * u, a + u * 5, k * (1 - 0.6 * u)).poly(scrap(i, 7 + 1.5 * n), i % 2 === 0 ? DRAW.steel : DRAW.lamp, 2.5 * k);
+    }
+  });
+}
+
+/** Throws it from one place to another, both read as each frame is drawn, to land at `lands`; `k`: how large the train is drawn. */
+export function shoot(marks: Marks, o: { readonly kind: Shot; readonly size: Size; readonly from: () => Point; readonly to: () => Point; readonly lands: number; readonly k: number }): void {
+  const { kind, size, lands } = o;
+  const leavesAt = lands - SHOT_MS;
+  const k = Math.max(LEAST, o.k);
+  const line = Math.max(1.5, 3 * k);
+  marks.add(leavesAt - 20, leavesAt + MOUTH_MS, (pen, t) => {
+    const a = o.from();
+    const u = over(t, leavesAt - 20, MOUTH_MS + 20);
+    pen.at(a.x, a.y, 0, k * (1 - 0.55 * u)).poly(star(17 + 5 * size, 0.42, 7, 0.3), DRAW.lamp, line);
+  });
+  marks.add(leavesAt, lands + RUNS_IN_MS, (pen, t) => {
+    const [a, b] = [o.from(), o.to()];
+    const turn = Math.atan2(b.y - a.y, b.x - a.x);
+    const long = Math.hypot(b.x - a.x, b.y - a.y);
+    const head = over(t, leavesAt, SHOT_MS) * long;
+    const tail = Math.max(0, head - long * 0.62) + (t < lands ? 0 : long * 0.62 * over(t, lands, RUNS_IN_MS));
+    const ink = STREAK[kind];
+    if (ink !== null && head - tail > 4) {
+      const h = (4 + 2.2 * size) * k;
+      pen.at(a.x + Math.cos(turn) * head, a.y + Math.sin(turn) * head, turn).poly([0, -h, 0, h, tail - head, 0], ink, Math.max(1.2, 2 * k));
+    }
+    if (t < lands) {
+      pen.at(a.x + Math.cos(turn) * head, a.y + Math.sin(turn) * head, turn, k);
+      thing(pen, kind, size, k);
+    }
+  });
+  const [a, b] = [o.from(), o.to()];
+  leaves(marks, kind, size, lands, o.to, Math.atan2(b.y - a.y, b.x - a.x), k);
+}
+
+/** A blow rings off iron: a few long sparks fly back from where it struck. `back`: the way it came from, radians. */
+export function rings(marks: Marks, t: number, at: () => Point, back: number, size: Size, k: number): void {
+  const ms = 230;
+  marks.add(t, t + ms, (pen, now) => {
+    const u = over(now, t, ms);
+    const p = at();
+    const n = 6 + size;
+    for (let i = 0; i < n; i++) {
+      const a = back + (i - (n - 1) / 2) * 0.42;
+      const near = (12 + 70 * out(u)) * k;
+      const long = (44 + 12 * size) * (1 - u) * k * (i % 2 === 0 ? 1 : 0.62);
+      pen.at(p.x + Math.cos(a) * near, p.y + Math.sin(a) * near, a).poly([0, -6.5 * k * (1 - u), long, 0, 0, 6.5 * k * (1 - u)], i % 2 === 0 ? DRAW.lamp : DRAW.white, Math.max(1.2, 2.2 * k));
+    }
+  });
+}

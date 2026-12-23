@@ -188,9 +188,12 @@ describe("the page once a door has shut", () => {
     const at = (caged: readonly number[]) => ({ obs, shown: obs, view: { encounter: { ...view.encounter, caged } }, told: { ran: [], burst: false, shut: 16 } }) as unknown as Model;
     expect(cageNow(at([]))!.pays).toEqual(obs.turn!.cage.pays);
     expect(cageNow(at([]))!.push).toBe(0);
+    // Its bars stand until the cell has them (filmed 2026-12-23: they flew out over him while he was on his way).
+    expect(cageNow(at([]))!.bars).toBe(obs.turn!.cage.bars);
     expect(justShut(at([]))).toBeNull();
     const shut = at(f.things.slice(0, 4));
     expect(cageNow(shut)!.pays).toMatchObject({ at: 0, shut: [16] });
+    expect(cageNow(shut)!.bars).toBe(obs.turn!.cage.bars - 16);
     expect(justShut(shut)).toEqual({ heads: 4, prices: [1, 4, 9, 16] });
   });
 

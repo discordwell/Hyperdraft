@@ -245,7 +245,7 @@ describe("the app's script", () => {
 });
 
 describe("the page it is written into", () => {
-  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
+  const t: EarlyTitle = { css: ":root{--a:1}", sheets: [{ id: "", at: "head", css: '.name { background: url("/@fs/x/a.woff2"), url("/gone.webp"), url("data:image/gif;base64,AA==") }' }, { id: "look", at: "body", css: ".b{} @font-face{font-family:\"Own\";src:url(\"/@fs/x/a.woff2\");font-display:block} @font-face{font-family:\"Own Lost\";src:url(/gone.woff2)}" }], early: "", script: "stand()", faces: [{ family: "A Face", source: 'url("/@fs/x/a.woff2") format("woff2")', descriptors: { weight: "400" } }, { family: "Lost", source: 'url("/gone.woff2")', descriptors: {} }, { family: "Near", source: 'local("Near")', descriptors: { ascentOverride: "90%" } }] };
   const html = '<html><head><title>T</title></head><body><div id="root"><p>waiting</p></div></body></html>';
 
   it("has its look in the head, the page's own faces with it, and its script after the app's element", () => {
@@ -256,9 +256,13 @@ describe("the page it is written into", () => {
     expect(head).toContain('@font-face{font-family:"A Face";src:url("./assets/a-1.woff2") format("woff2");font-display:swap;font-weight:400}');
     expect(head).toContain('src:local("Near");font-display:swap;ascent-override:90%');
     expect(head).not.toContain("Lost");
-    // The game's own sheet stands after the skin's, as the script puts it in.
-    expect(head).toMatch(/<\/style><style data-early-sheet>\.name \{ background: url\("\.\/assets\/a-1\.woff2"\), none, url\("data:image\/gif;base64,AA=="\) \}<\/style>$/);
-    expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><style id="look" data-early-sheet>\.b\{\}<\/style><script>stand\(\)<\/script>/);
+    // The game's own sheet stands after the skin's, as the script puts it in. Its faces are the page's, as the skin's are.
+    expect(head).toMatch(/<\/style><style data-early-sheet="">\.name \{ background: url\("\.\/assets\/a-1\.woff2"\), none, url\("data:image\/gif;base64,AA=="\) \}<\/style>$/);
+    expect(page.slice(page.indexOf('<div id="root">'))).toMatch(/^<div id="root"><p>waiting<\/p><\/div><style data-early-sheet="look">\.b\{\} *<\/style><script>stand\(\)<\/script>/);
+    expect(head).toContain('@font-face{font-family:"Own";src:url("./assets/a-1.woff2");font-display:swap}');
+    expect(page).not.toContain("Own Lost");
+    // Regression (2026-12-23): it had the name of the game's own sheet, which the game then never put in.
+    expect(page).not.toMatch(/<style[^>]*id="look"/);
   });
 
   it("names the app's scripts after the title's own, so that the page itself comes first on a slow line", () => {

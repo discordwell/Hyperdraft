@@ -41,6 +41,8 @@ export const CARD_CSS = `
 [data-ticket] [data-tab-name] { font-stretch: ${CUT_WIDE.least}; text-transform: uppercase; }
 [data-ticket] [data-side="0"] + [data-side="1"] { margin-top: 0; padding-top: .56em; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-style: italic; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
+/* A number the page counts keeps its figures one width: what stands beside it stays where it is. */
+[data-value-of], [data-region="run-bar"] { font-variant-numeric: tabular-nums; }
 /* The game's own words: heavier, and underlined under the pointer, for they say what they mean. */
 :root .kw { font-variant-caps: normal; letter-spacing: normal; font-weight: ${WORDS_HEAVY.own}; }
 :root [data-side-name] .kw { font-weight: inherit; letter-spacing: inherit; }

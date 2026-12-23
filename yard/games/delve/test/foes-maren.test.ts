@@ -3,6 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
+import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { hasOf } from "../mechanics/course/foes/index.ts";
 import type { CourseState } from "../mechanics/types.ts";
@@ -107,7 +108,8 @@ describe("The Mason", () => {
   // 2026-12-23: strong decks felled him in three or four turns and lost nothing to him in 52 fights of 285.
   describe("his steps", () => {
     const stonesOf = (s: GameState) => Object.keys(courseIn(s, game).stones ?? {}).map(Number);
-    const step = (move: string, row: Row = []) => foeFight([{ key: "maren", move }], row, HARD);
+    // In his own room: in Act 2's other fights on Hard a part of each blow comes from behind her, and none does in a boss's.
+    const step = (move: string, row: Row = []) => foeFight([{ key: "maren", move }], row, { ...HARD, room: fightId(14) });
     const next = (f: FoeFight, s: GameState, row: Parameters<typeof nextTurn>[2] = []) => asShown(nextTurn(f, s, row));
 
     it("lays two after First Step and after Stand and Jab, on the free blocks nearest her, and none after another move", () => {

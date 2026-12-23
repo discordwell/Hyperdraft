@@ -270,7 +270,7 @@ describe("the store", () => {
     store.send({ kind: "newRun", difficulty: "regular", variant: null });
     expect(store.currentSession()?.profile).toEqual({ runs: 2, wins: 0 });
     store.send({ kind: "title" });
-    expect(store.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "base" });
+    expect(store.getSnapshot().shell.save).toEqual({ kind: "ok", variant: "base", at: "In fight 1" });
     // Another game's save in this game's slot is refused.
     const raw = JSON.parse(storage.getItem(storageKey(store.game.ns, "save"))!) as Record<string, unknown>;
     storage.setItem(storageKey(store.game.ns, "save"), JSON.stringify({ ...raw, game: "other" }));
