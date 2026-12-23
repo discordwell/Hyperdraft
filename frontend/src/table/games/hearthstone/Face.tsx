@@ -8,7 +8,7 @@ import { Gem } from './Gem';
 import { Fire } from './Hearth';
 import { Effects, Mark } from './signs';
 import type { Edge, Shape } from './paint/pane';
-import { known, type Card } from './types';
+import { known, type Card, type Hearthstone } from './types';
 
 export const shapeOf = (card: Card): Shape => (card.kind === 'minion' ? 'pane' : card.kind === 'weapon' ? 'plate' : 'round');
 
@@ -109,9 +109,11 @@ function HeldUp({ card, burns, ms }: { card: Card; burns: boolean; ms: number })
 }
 
 export function Face({ id, card, size }: FaceProps<Card>) {
-  const table = useMaybePlay()?.table, coming = table?.coming;
+  const play = useMaybePlay(), table = play?.table, coming = table?.coming, hearths = play?.board as Hearthstone | undefined;
   if (!known(card)) return <Back />;
-  if (size === 'large' && coming?.by === 'foe' && table?.shows?.id === id && card.kind !== 'hero') return <HeldUp card={card} burns={coming.kind === 'burn' && coming.source === id} ms={table.standsMs} />;
+  // A trap springs on the other one's move: whose it is says the hearth it lay in.
+  const theirs = coming?.by === 'foe' ? !hearths?.you.hearth.includes(id) : hearths?.foe.hearth.includes(id);
+  if (size === 'large' && coming && theirs && table?.shows?.id === id && card.kind !== 'hero') return <HeldUp card={card} burns={coming.kind === 'burn' && coming.source === id} ms={table.standsMs} />;
   if (size === 'large') return <Large card={card} />;
   return <Held card={card} />;
 }

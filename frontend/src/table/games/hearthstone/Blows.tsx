@@ -14,7 +14,7 @@ import { beside, flies } from '../../kit/flies';
 import { copyOf, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
 import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
-import { upJob } from './Face';
+import { readJob, upJob } from './Face';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
 import { jobOf, useScale } from './Pane';
@@ -147,6 +147,10 @@ export function Blows({ l }: { l: Layout }) {
   const told = steps.length;
   useEffect(() => {
     for (const s of steps.slice((step?.n ?? 0) + 1)) {
+      for (const b of s.beats) { // and of a trap that springs, on whoever's move
+        const trap = b.kind === 'trap' && b.source ? s.board.cards[b.source] : undefined;
+        if (known(trap)) void bake((board.you.hearth.includes(b.source!) ? readJob : upJob)(trap), true);
+      }
       const card = s.by === 'foe' && s.source !== null && s.kind !== 'attack' ? s.board.cards[s.source] : undefined;
       if (!known(card) || card.kind === 'hero') continue;
       void bake(upJob(card), true);
@@ -340,22 +344,33 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
   };
   // ---- what they held up goes from there; its words stay behind and are gone
   const eye = heldUp !== null && heldUp.id === d.source ? heldUp : null;
-  if (eye?.words) {
-    const r = eye.words.getBoundingClientRect(), words = eye.words.cloneNode(true) as HTMLElement, stood = r.width ? r : null;
+  const sprung = heldUp?.words && !d.born && d.kind !== 'trap' ? cardIn(d, heldUp.id) : undefined, read = eye ?? (typeof sprung?.trap === 'string' ? heldUp : null);
+  if (read && typeof sprung?.trap === 'string') { // a trap has been read: its glass goes out there, and it strikes from its bed
+    const glass = baked((before.you.hearth.includes(read.id) ? readJob : upJob)(sprung))?.on, { width: w, height: h } = read.rect, at = centre(read.rect);
+    if (glass) sheet.add({ t0, ms: 240, draw(x, t) {
+      x.globalAlpha = (1 - t) ** 1.4;
+      x.translate(at.x, at.y);
+      x.scale(1 - 0.12 * t, 1 - 0.12 * t);
+      x.drawImage(glass, -w / 2, -h / 2, w, h);
+    } });
+  }
+  if (read?.words) {
+    const r = read.words.getBoundingClientRect(), words = read.words.cloneNode(true) as HTMLElement, stood = r.width ? r : null;
     if (stood) {
       Object.assign(words.style, { position: 'fixed', left: `${stood.left}px`, top: `${stood.top}px`, width: `${stood.width}px`, margin: '0', zIndex: '41' });
       root.append(words);
       const goes = go(words, [{ opacity: 1 }, { opacity: 0, transform: `translateY(${14 * u}px)` }], { duration: 190, easing: 'ease-in', fill: 'forwards' });
       if (goes) goes.onfinish = () => words.remove(); else words.remove();
     }
-    eye.words = null;
+    read.words = null;
   }
   /** Where a card's doing comes from: itself where it stands, the fire that burns it, where it was let go, or the hero who casts it. */
   const origin = (id: string): Spot | undefined => {
     if (d.born === id) return by === 'you' ? mouth : heldUp?.id === id ? centre(heldUp.rect) : bedOf('foe', board.foe.hearth.length - 1);
     if (d.kind === 'power' && eye?.id === id) return centre(eye.rect);
-    if (d.set !== id && source?.kind === 'spell') { if (card) return centre(card); if (letGo) return centre(letGo); if (heldUp?.id === id) return centre(heldUp.rect); }
     const lay = (['you', 'foe'] as const).find((w) => before[w].hearth.includes(id));
+    if (lay && d.kind === 'hit') return bedOf(lay, before[lay].hearth.indexOf(id)); // a trap strikes out of its bed, whoever has read it
+    if (d.set !== id && source?.kind === 'spell') { if (card) return centre(card); if (letGo) return centre(letGo); if (heldUp?.id === id) return centre(heldUp.rect); }
     return lay ? bedOf(lay, before[lay].hearth.indexOf(id)) : spot(id) ?? middle(el(`thing:${id}`)) ?? spot(board[by].hero);
   };
 

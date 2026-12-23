@@ -596,7 +596,7 @@ export default {
   hears(m) {
     if (m.is === 'move') return begins(m);
     const { step, beat } = m, nth = beat ? step.beats.indexOf(beat) : step.beats.length, slow = still() ? 0 : slowness(m.theirs);
-    const what = beat ? { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: step.by } : step;
+    const what = beat ? { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: step.by, board: step.board } : step;
     return cuesOf(doingOf(m.before, m.after, what, beat, !beat && nth > 0, step.beats[nth - 1]?.kind === 'stone', slow));
   },
 } satisfies Palette<Hearthstone>;

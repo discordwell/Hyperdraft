@@ -6,6 +6,7 @@ import game from './index';
 import { BLOW, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
+import type { Beat, Step } from '../../types';
 import type { Hearthstone } from './types';
 
 const card = (id: string, attack: number, health: number, more: object = {}) => ({ id, name: id, kind: 'minion', class: 'Neutral', attack, health, max_health: health, keywords: [], ...more });
@@ -80,6 +81,13 @@ it('knows a minion that steps out of a hearth as the stone it was, though it has
   expect([...d.rises]).toEqual([['new', 'river']]);
   expect(heard).toContain('gather');
   expect(heard).not.toContain('melt');
+});
+
+it('casts a spell of theirs that sets something off: Open Heart was in no hand and no pile yet, so it was gone without a sound, and all were hit out of nowhere', () => {
+  const spell = card('heart', 0, 0, { kind: 'spell', class: 'Priest' }), was = board(side('you', ['bear']), side('foe', [], { hand_size: 3 }), [card('bear', 4, 5)]);
+  const hit = board(side('you', ['bear']), side('foe', [], { hand_size: 2 }), [card('bear', 4, 3, { max_health: 5 })]), end = board(side('you', ['bear'], { life: 28 }), side('foe', [], { hand_size: 2, graveyard: ['heart'] }), [card('bear', 4, 3, { max_health: 5 }), spell]);
+  const own = { kind: 'does', source: 'heart', targets: [], says: null, down: true, set: {} } as unknown as Beat, heard = sound.hears!({ is: 'beat', step: { n: 9, kind: 'play', by: 'foe', source: 'heart', targets: [], beats: [own], board: end } as unknown as Step<Hearthstone>, beat: own, before: was, after: hit, theirs: true, usual: [] });
+  expect(heard!.map((c) => c.voice)).toEqual(expect.arrayContaining(['cast', 'Priest']));
 });
 
 it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {

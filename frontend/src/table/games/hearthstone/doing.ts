@@ -36,6 +36,8 @@ export interface Growth { by: number; at: number }
 export interface Doing {
   before: Hearthstone;
   board: Hearthstone;
+  /** The cards as the whole step leaves them: a spell of theirs that sets something off is out of the hand and in no pile while it does. */
+  leaves: Hearthstone['cards'];
   kind: string;
   source: string | null;
   targets: readonly string[];
@@ -66,10 +68,8 @@ export interface Doing {
 }
 
 export const lookOf = (card: Card): Look => (card.tribe === 'Beast' ? 'Beast' : card.class === 'Neutral' && card.name.includes('Dragon') ? 'Dragon' : (card.class as Look));
-export const cardIn = (d: Pick<Doing, 'board' | 'before'>, id: string | null): Card | undefined => {
-  const c = id === null ? undefined : d.board.cards[id] ?? d.before.cards[id];
-  return known(c) ? c : undefined;
-};
+export const cardIn = (d: Pick<Doing, 'board' | 'before' | 'leaves'>, id: string | null): Card | undefined => (
+  id === null ? undefined : [d.board.cards[id], d.before.cards[id], d.leaves[id]].find(known));
 
 /** Who lost something between two boards, and how much; below 0, who got it back. */
 export function changed(was: Hearthstone, now: Hearthstone): Map<string, number> {
@@ -129,7 +129,7 @@ function risen(before: Hearthstone, board: Hearthstone, called: readonly string[
 }
 
 /** Pure: what is to be seen of a step, or of one beat in it. */
-export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
+export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step, 'kind' | 'source' | 'targets' | 'by'> & Partial<Pick<Step<Hearthstone>, 'board'>>, beat: Beat | null, rest: boolean, threw: boolean, slow: number): Doing {
   const { source } = what, kind = rest ? 'end' : what.kind, targets = what.targets ?? [], hits = new Map<string, Hit>(), grown = new Map<string, Growth>(), late = new Map<string, number>();
   const by = (['you', 'foe'] as const).find((w) => [before[w].hero, before[w].power, before[w].weapon, ...before[w].hearth, ...before[w].minions].includes(source ?? '')) ?? (what.by === 'foe' ? 'foe' : 'you');
   const stood = new Set([...before.you.minions, ...before.foe.minions]), new_ = [...board.you.minions, ...board.foe.minions].filter((id) => !stood.has(id));
@@ -137,7 +137,7 @@ export function doingOf(before: Hearthstone, board: Hearthstone, what: Pick<Step
   const stones = (['you', 'foe'] as const).flatMap((w) => board[w].hearth.filter((id) => !before[w].hearth.includes(id) && !before[w === 'you' ? 'foe' : 'you'].hearth.includes(id)));
   const born = stones.find((id) => !stood.has(id)) ?? null, ashes = new Map<string, number>();
   const called = new_.filter((id) => id !== set);
-  const all = changed(before, board), out: Doing = { before, board, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, ashes, melts: 0 };
+  const all = changed(before, board), out: Doing = { before, board, leaves: what.board?.cards ?? {}, kind, source, targets, by, beat, rest, threw, slow, hits, grown, late, set, called, rises: risen(before, board, called), born, ashes, melts: 0 };
 
   const land = kind === 'attack' ? (BLOW.back + BLOW.drive) * slow
     : (kind === 'burn' ? SWALLOWED + 30 : set !== null ? setsIn(by) : cardIn(out, source)?.kind === 'spell' && !rest && kind !== 'hit' ? CAST : 0) * slow + HIT_MS;
@@ -181,7 +181,7 @@ export function useDoing(): Doing | null {
     if (before.n === step.n && before.beat === beat) return kept.current;
     const threw = before.beat?.kind === 'stone', slow = slowness((coming ?? step).by === 'foe');
     // A step whose inside is shown in beats has its blow in one of them; what is left for its end is thrown as any other.
-    if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null }, beat, false, threw, slow);
+    if (beat) return beat === before.beat ? null : doingOf(before.board, board, { kind: beat.kind, source: beat.source ?? null, targets: beat.targets ?? [], by: coming?.by ?? null, board: coming?.board }, beat, false, threw, slow);
     return step.n === before.n + 1 && step.undoes === null ? doingOf(before.board, board, step, null, before.beat !== null, threw, slow) : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [board, step, beat]);
