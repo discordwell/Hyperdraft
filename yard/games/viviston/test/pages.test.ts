@@ -182,3 +182,17 @@ test("she who lies on the title is she who sets out", () => {
   expect(startBody().deck).toEqual(start.deck);
   for (const [way, { parts }] of Object.entries(STARTS)) expect(startBody(parts).deck).toEqual(run.observe(run.newRun({ seed: 3, difficulty: "hard", start: way })).deck);
 });
+
+// Every sheet of the look is on every page: the list of what she has once called its large one `.lk-place`, as the dock calls what it offers, and at every dock all offers lay on one another (2026-12-23).
+test("a name of the look has its place from one style sheet alone", async () => {
+  const look = new URL("../look/", import.meta.url), of = new Map<string, Set<string>>();
+  for (const file of readdirSync(look).filter((f) => f.endsWith("-css.ts"))) {
+    const css = Object.values((await import(new URL(file, look).href)) as Record<string, unknown>).filter((x) => typeof x === "string").join("\n").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, names, rule] of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/(^|[;\s])position\s*:/.test(rule!)) continue;
+      for (const [, name] of names!.split(",").flatMap((s) => [...s.trim().matchAll(/^\.(lk-[\w-]+)$/g)])) of.set(name!, new Set([...(of.get(name!) ?? []), file]));
+    }
+  }
+  expect(of.size).toBeGreaterThan(20);
+  expect([...of].filter(([, files]) => files.size > 1).map(([name, files]) => [name, ...files])).toEqual([]);
+});
