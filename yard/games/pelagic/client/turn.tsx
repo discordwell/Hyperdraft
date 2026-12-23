@@ -402,6 +402,14 @@ export function outcomeOf(inner: GameState, draft: FallPayload, unread: readonly
     stings: a.stings,
     ring: a.ring,
     own: end?.own ?? null,
+    swallows: end?.swallows ?? [],
+    crosses: a.told.flatMap((t) => {
+      const [from, to] = t.ev === FALL_EV.arrives ? [fishOf(t.foe), foeOf(t.who)] : [null, null];
+      const k = from === null ? undefined : fallView(then, s1).kin.find((x) => x.uid === to);
+      return k === undefined ? [] : [{ follower: from!, body: k.now }];
+    }),
+    enters: end?.enters ?? [],
+    meals: end?.meals ?? [],
     eats: end?.eats ?? [],
     reaches: a.told.reduce((n, t) => n + (t.ev === FALL_EV.reaches ? t.n : 0), 0),
     after: withDoubt(read, hidden, new Set(s1.followers.filter((f) => !f.tapped).map((f) => f.id))),
@@ -431,9 +439,9 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
   const hunter = theHunter(now) as number | null;
   const when = (i: number): "end" | "hunt" => (run.hunt !== null && i >= run.hunt ? "hunt" : "end");
   const sum = (who: (t: Told) => boolean, ...evs: readonly Told["ev"][]): number => run.told.reduce((n, t) => n + (evs.includes(t.ev) && who(t) ? t.n : 0), 0);
-  // What the hunter swallows has not sunk, and stands there no more either.
+  // What the hunter swallows, or holds in its mouth, has not sunk, and stands there no more either.
   const sinks = (who: (t: Told) => boolean): { readonly at: "end" | "hunt"; readonly body: Body | null } | null => {
-    const i = run.told.findIndex((t) => (t.ev === FALL_EV.sink || t.ev === FALL_EV.swallowed) && who(t));
+    const i = run.told.findIndex((t) => (t.ev === FALL_EV.sink || t.ev === FALL_EV.swallowed || t.ev === FALL_EV.mouth) && who(t));
     return i < 0 ? null : { at: when(i), body: run.told[i]!.was ?? null };
   };
   const won = then.enc.outcome === "victory";
@@ -473,7 +481,7 @@ export function afterOf(now: EncSim, run: EndRun, strikers: Readonly<Record<numb
     const uid = x.uid as number;
     const its = (t: Told): boolean => foeOf(t.who) === uid;
     // One that swims away by its own rule goes with the health it has left, and stands on that state no more.
-    const away = run.told.some((t) => t.ev === FALL_EV.away && its(t));
+    const away = run.told.some((t) => (t.ev === FALL_EV.away || t.ev === FALL_EV.air) && its(t));
     const hp = away ? Math.max(1, x.hp - sum((t) => foeOf(t.foe) === uid || its(t), FALL_EV.strike, FALL_EV.stung)) : (then.enc.enemies.find((y) => y.uid === x.uid)?.hp ?? 0);
     const rises = run.told.some((t) => t.ev === FALL_EV.second && its(t));
     const dies = uid === hunter ? (won ? (run.hunt === null ? "end" : "hunt") : null) : (sinks(its)?.at ?? null);

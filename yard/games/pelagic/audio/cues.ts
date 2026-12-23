@@ -31,6 +31,10 @@ export const ONES = [
   "hunt.winds", "hunt.eats", "hunt.grows", "kin.comes", "stage.circles", "stage.hunts", "stage.frenzy", "second", "flee",
   // A hunter's own rule: its quiet turn, one of its shoal gone, its ring drawn in, its tail, and it has had enough
   "hunt.rests", "hunt.fewer", "hunt.ring", "hunt.tail", "hunt.away",
+  // A boss's, each of which turns its fight but the last two: his sword breaks, her lamp goes out; her jaws shut on one, his arm brings him one
+  "boss.sword", "boss.dark", "boss.jaws", "boss.meal",
+  // The Bottom's: they smell what lies there, its arms draw back, a strike goes into the mud, and it goes up to breathe
+  "hunt.smells", "hunt.arms", "hunt.mud", "hunt.air",
   // The run
   "fight.start", "fight.won", "run.won", "run.lost", "shuffle", "card.gain", "card.better", "card.gone", "catch.in", "catch.out", "keepsake", "day", "act.down",
   "ui.full",
@@ -128,16 +132,24 @@ export const FALL_CUES: { readonly [K in FallEv]: Cue | "silent" | ((e: Mech) =>
   stays: "silent",
   // A hunter on its quiet turn goes down, or round, and that is heard: nothing else is.
   rests: "hunt.rests",
+  // The crack of the tail is heard as it comes down (OF_BEATS), once for all it stuns.
+  stuns: "silent",
   fewer: "hunt.fewer",
   away: "hunt.away",
   ring: "hunt.ring",
-  smells: "stage.hunts",
-  arms: "stage.hunts",
+  smells: "hunt.smells",
+  arms: "hunt.arms",
   // It stirs up mud and comes back with nothing.
-  unfound: "silent",
-  air: "flee",
+  unfound: "hunt.mud",
+  air: "hunt.air",
   wakes: "stage.hunts",
   swallowed: "hunt.eats",
+  sword: "boss.sword",
+  mouth: "boss.jaws",
+  "light-out": "boss.dark",
+  meal: "boss.meal",
+  // The one it lets go is heard as it joins.
+  frees: "silent",
   stage: (e) => (e.n >= 3 ? "stage.frenzy" : e.n === 2 ? "stage.hunts" : "stage.circles"),
   arrives: "kin.comes",
   second: "second",
@@ -221,6 +233,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: readonly [One] | "silent" |
   favor: "silent",
   answered: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
 };
 

@@ -38,6 +38,7 @@ import { live, risesSaid } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { lifeBox, lifeLeft, measureOf } from "./board/measure.ts";
 import { DOOM, LOSS, PLATE } from "./board/skin-paint.ts";
+import { lowKin } from "./board/stand.ts";
 import { Water, useHeld, useMath, useRiser } from "./board/water.tsx";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { faceInHand, faceOf, printedFaceOf } from "./cards.tsx";
@@ -830,7 +831,7 @@ export function Fight(props: Props) {
           {choice.choice === "topdeck" ? "ON TOP" : "SET ASIDE"} <span data-value-of="choice-left">{choice.remaining}</span>
         </span>
       )}
-      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={{ ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
+      {fall.stones.wait && !board.playing && <StonesChoice n={fall.stones.n} rect={phone || (board.kin.length > 0 && lowKin(board)) ? { x: l.stage.x + l.stage.w * 0.61, y: l.bandTop, w: 0, h: 0 } : { ...l.sources, y: Math.min(l.sources.y, l.bandTop) }} phone={phone} onDone={(key) => send({ kind: "act", key })} />}
       {spending && t?.spend !== null && t?.spend !== undefined && (
         <div data-region="spend" className="row display" style={{ ...promptPlace(l, phone), ...CHIP, background: "var(--paper)", color: "var(--on-paper)", padding: "4px 6px 4px 12px", gap: 10, alignItems: "center", flexWrap: "nowrap" }}>
           <span data-words="prompt" style={{ fontSize: "var(--fs-lg)" }}>

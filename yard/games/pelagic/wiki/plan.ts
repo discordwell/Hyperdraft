@@ -147,10 +147,12 @@ export const own: OwnPlan = {
     return { keeps: "builds", draws: act !== 1 ? draws : [{ ...first, pool: "starts", times: 1 }, ...(left > 0 ? [{ ...first, times: left }] : []), ...rest] };
   },
   stops: {
-    [STOP.fight]: withQuiet(deeds("normal")),
-    [STOP.hard]: withQuiet(deeds("elite")),
+    // Beside its own pay: what she gets for taking no card, and for a deed done.
+    [STOP.fight]: { ...withQuiet(deeds("normal")), mayPay: true },
+    [STOP.hard]: { ...withQuiet(deeds("elite")), mayPay: true },
     boss: deeds("boss"),
     [STOP.unknown]: {
+      mayPay: true,
       gives: ["Two or three ways on, each with its price. You take one."],
       // Dealt from the act's pool in the map's own order (mechanics/fall/gang.ts `unknownOrder`), so each is as likely as the next.
       hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}, 1 in ${unknownPool(act).length} each`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
@@ -165,7 +167,7 @@ export const own: OwnPlan = {
         if (a.t !== "mech") return false;
         const [verb, piece = "", at] = a.payload.split(":");
         if (verb !== "way") return true;
-        const { get } = UNKNOWN_WAYS[piece]![Number(at)]!.gain;
+        const get = UNKNOWN_WAYS[piece]![Number(at)]?.gain.get;
         return get === "heal" || get === "catch" || get === "practise";
       });
       return may[pick(may.length)]!;

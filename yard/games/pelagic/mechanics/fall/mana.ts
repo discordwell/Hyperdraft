@@ -175,14 +175,46 @@ export function payProblem(s: FallState, cost: ManaCost): string | null {
   return said === "" ? `${all} mana short` : `${all} mana short, ${said.replace(/^\d+/, "$& of it")}`;
 }
 
-/** How much of each colour the cards in her hand but this one ask for. */
-function wanted(es: EncSim, but: number): Readonly<Record<Colour, number>> {
-  const out = { glow: 0, drift: 0, heat: 0 };
-  for (const { uid } of es.enc.piles.hand) {
-    const card = (uid as number) === but ? null : cardByUid(es, uid);
-    if (card !== null) for (const c of COLOURS) out[c] += faceAt(card.data, card.tier).cost.pips[c] ?? 0;
-  }
-  return out;
+type Pool = Readonly<Record<Colour, number>>;
+
+/** What the other cards of her hand cost now, those that ask for a colour. */
+function othersAsk(es: EncSim, s: FallState, but: number): readonly ManaCost[] {
+  return es.enc.piles.hand
+    .filter(({ uid }) => (uid as number) !== but)
+    .map(({ uid }) => costNow(es, s, uid as number))
+    .filter((c) => COLOURS.some((k) => (c.pips[k] ?? 0) > 0));
+}
+
+/** The colour her hand asks for least pays first. */
+function sparest(mana: Pool, asks: readonly ManaCost[], generic: number): Pool {
+  const wants = (c: Colour): number => asks.reduce((n, x) => n + (x.pips[c] ?? 0), 0);
+  const left = { glow: mana.glow, drift: mana.drift, heat: mana.heat };
+  const spare = (c: Colour): number => (left[c] > 0 ? left[c] - wants(c) : Number.NEGATIVE_INFINITY);
+  for (let n = generic; n > 0; n--) left[COLOURS.reduce((a, b) => (spare(b) > spare(a) ? b : a))] -= 1;
+  return left;
+}
+
+/**
+ * What is left of each colour once they have paid this much of a generic cost: whatever keeps the most other cards of her
+ * hand within reach, and among those what her hand asks for most. Regression (by hand, 2026-12-22): a young Wreckfish took
+ * her one Drift, which the Barrel Shrimp beside it needed, with two Heat to spare.
+ */
+function kept(es: EncSim, s: FallState, uid: number, generic: number): Pool {
+  const { mana } = s;
+  const asks = COLOURS.filter((c) => mana[c] > 0).length > 1 ? othersAsk(es, s, uid) : [];
+  const reach = (left: Pool): number => asks.filter((c) => payProblem({ ...s, mana: { ...left, any: mana.any } }, c) === null).length;
+  let best = sparest(mana, asks, generic);
+  if (asks.length === 0) return best;
+  let most = reach(best);
+  for (let g = 0; g <= Math.min(mana.glow, generic); g++)
+    for (let d = 0; d <= Math.min(mana.drift, generic - g); d++) {
+      const heat = mana.heat - (generic - g - d);
+      if (heat < 0) continue;
+      const left = { glow: mana.glow - g, drift: mana.drift - d, heat };
+      const n = reach(left);
+      if (n > most) [best, most] = [left, n];
+    }
+  return best;
 }
 
 /** Pays this card's cost; the caller has asked `payProblem` first. */
@@ -193,16 +225,12 @@ export function pay(es: EncSim, s: FallState, uid: number, cost: ManaCost): void
   for (const c of COLOURS) s.mana[c] -= p.pool[c];
   s.mana.any -= p.any;
   for (const x of p.seams) x.rested = true;
-  // The generic part: the colour her hand can best spare first, then a source of two, then mana of any colour, which is the best to keep.
-  const wants = cost.generic > 0 && COLOURS.filter((c) => s.mana[c] > 0).length > 1 ? wanted(es, uid) : { glow: 0, drift: 0, heat: 0 };
-  const spare = (c: Colour): number => (s.mana[c] > 0 ? s.mana[c] - wants[c] : Number.NEGATIVE_INFINITY);
-  for (let n = cost.generic; n > 0; n--) {
-    const colour = COLOURS.reduce((a, b) => (spare(b) > spare(a) ? b : a));
-    if (s.mana[colour] > 0) s.mana[colour] -= 1;
-    else {
-      const [seam] = open(s);
-      if (seam !== undefined) seam.rested = true;
-      else s.mana.any -= 1;
-    }
+  // The generic part: mana of a colour first, then a source of two, then mana of any colour, which is the best to keep.
+  const coloured = Math.min(cost.generic, COLOURS.reduce((n, c) => n + s.mana[c], 0));
+  if (coloured > 0) s.mana = { ...kept(es, s, uid, coloured), any: s.mana.any };
+  for (let n = cost.generic - coloured; n > 0; n--) {
+    const [seam] = open(s);
+    if (seam !== undefined) seam.rested = true;
+    else s.mana.any -= 1;
   }
 }

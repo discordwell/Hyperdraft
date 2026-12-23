@@ -16,6 +16,8 @@ import type { FollowerView, Held, KinView, Model, OrderChoice, Outcome, PgObs, S
 import { FIG, mechOf, stingTaken } from "../shape.tsx";
 import { foesInOrder, isBoss, isHunter } from "../table.tsx";
 import { ahead, orderOf } from "../turn.tsx";
+import type { Fate } from "./fate.ts";
+import { fateOf } from "./fate.ts";
 import type { Own, Tail } from "./own.ts";
 import { leavesBy, ownOf, rests, tailOf } from "./own.ts";
 
@@ -46,6 +48,12 @@ export type Fish = {
   readonly ate: number;
   /** `now`: the key in the hand sinks it as it is let go. */
   readonly dies: "now" | "end" | "hunt" | null;
+  /** What becomes of it by the plan that is no death: the hunter has it inside, or had it there and it is out again, or it stands on the hunt's side as one of its kin. */
+  readonly goes: "in" | "over" | "back" | null;
+  /** The hunter eats it as the hunt's turn begins, and has so much from it on each of its strikes: it guards nothing by then. */
+  readonly eaten: number | null;
+  /** The body it has over there. */
+  readonly stands: { readonly power: number; readonly toughness: number } | null;
   /** It sinks to make room for one that comes with the key in the hand. */
   readonly room: boolean;
   /** The key in the hand takes it off her floor alive: back to her hand, or gone. */
@@ -56,6 +64,10 @@ export type Fish = {
   readonly rise: RiseView | null;
   readonly takes: number;
   readonly strike: { readonly n: number; readonly at: number | "h" } | null;
+  /** What it throws at a hunter no hit takes so much from; null where all of it lands. */
+  readonly cut: number | null;
+  /** It strikes at one that lies under the mud, and does not find it. */
+  readonly lost: boolean;
   /** What its strike carries past the kin that holds it. */
   readonly past: number;
   readonly parts: readonly StrikePart[];
@@ -92,9 +104,13 @@ export type Kin = {
   /** For one that shows Eat: how much it will get (0: nothing is left for it by then) and what it then is. */
   readonly eats: EatView | null;
   readonly stings: Stings | null;
+  /** It was one of hers: `art` is that one's, and it stands there as clear as glass. */
+  readonly glass: boolean;
+  /** As `Fish.eaten`: the hunter eats its own. */
+  readonly eaten: number | null;
 };
 
-export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; /** The plan ends with it gone alive, by its own rule, and the hunt won. */ readonly leaves: boolean; readonly does: Does; /** It has a quiet turn: nothing of it strikes. */ readonly rests: boolean; readonly tail: Tail | null; /** What its own rule comes to; null for one with none. */ readonly own: Own | null; readonly ate: number; readonly eats: EatView | null; readonly stings: Stings | null; /** Its stage and the turns they start, how its frenzy grows, the body it rises in when it falls. */ readonly view: HunterView | null };
+export type Hunter = { readonly uid: number; readonly fig: FigureId; readonly name: string; readonly art: string; readonly boss: boolean; readonly foe: EnemyView; readonly hp: number; readonly max: number; readonly after: number; readonly dies: boolean; /** The plan ends with it gone alive, by its own rule, and the hunt won. */ readonly leaves: boolean; readonly does: Does; /** It has a quiet turn: nothing of it strikes. */ readonly rests: boolean; readonly tail: Tail | null; /** What its own rule comes to; null for one with none. */ readonly own: Own | null; readonly ate: number; readonly eats: EatView | null; readonly stings: Stings | null; /** Its stage and the turns they start, how its frenzy grows, the body it rises in when it falls. */ readonly view: HunterView | null; /** What a boss's rule makes of whom. */ readonly fate: Fate | null };
 
 /** One that would come with the key in the hand: a pale shape where it would stand. `goes`: it sinks, or leaves, by that key too. `late`: no key brings it, it joins by itself once the turn is ended. */
 export type Ghost = { readonly id: number; readonly name: string; readonly art: string; readonly plate: PlateNumbers; readonly goes: boolean; readonly late: boolean; /** It cannot be sent the turn it comes: it sleeps in its bubble, as it will then. One with Quick is awake. */ readonly sleeps: boolean };
@@ -163,6 +179,12 @@ function doesOf(e: EnemyView, dazzled: boolean): Does {
 const samePlate = (a: PlateNumbers, b: PlateNumbers): boolean => a.power === b.power && a.toughness === b.toughness;
 const other = (then: PlateNumbers | null | undefined, now: PlateNumbers): PlateNumbers | null => (then === null || then === undefined || samePlate(then, now) ? null : then);
 
+/** What a kin that says it grows is once it has: its numbers rise on it as an eater's do. */
+function growing(e: EnemyView, stopped: boolean, now: PlateNumbers, loses: number): PlateNumbers {
+  const n = stopped || e.intentHidden === true || e.intent?.hesitate === true ? 0 : (e.intent?.parts ?? []).reduce((all, p) => all + (p.part === "mech" && p.ev === "grow" ? (p.n ?? 0) : 0), 0);
+  return n === 0 ? now : { power: now.power + n, toughness: now.toughness + n - loses, powerIs: "more", toughnessIs: "more" };
+}
+
 const isOf = (t: Told, id: number): boolean => t.who !== undefined && "f" in t.who && t.who.f === id;
 
 /** What a run does with a guest that rides now: the first of what it tells of it. One that joins has come off a host that went (mechanics/fall/verbs/join.ts `swimOn`). */
@@ -226,8 +248,15 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     const x = (out?.stings ?? fall.stings).find((q) => q.follower === f.id);
     return x === undefined ? null : { n: x.n, sinks: x.sinks };
   };
+  // The most one hit takes from the hunter, where its hunt counts it in hits.
+  const most = fall.hunter?.own?.count?.what === "hits" ? (fall.hunter.own.count.each ?? Infinity) : Infinity;
+  const fate = fateOf(fall, out);
+  const mealOf = (who: FigureId): number | null => (fate?.word === "smallest" ? (fate.meals.find((x) => x.who === who)?.n ?? null) : null);
   const fish = fall.followers.map((f): Fish => {
     const a = after?.followers[f.id];
+    const throws = out?.strikers[f.id]?.parts.reduce((n, x) => n + x.n, 0) ?? 0;
+    const crossed = out?.crosses.find((x) => x.follower === f.id);
+    const cut = a?.strike?.at === "h" && throws > most;
     // One that strikes is as it strikes; another, as her turn ends.
     const bodyIn = (x: Outcome | null) => x?.strikers[f.id] ?? x?.after.followers[f.id]?.body ?? null;
     const mine = key?.hers[f.id];
@@ -247,12 +276,17 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       tapped: f.tapped,
       ate: a?.eats ?? 0,
       dies: mine?.fate === "sinks" ? "now" : (a?.dies ?? null),
+      goes: mine?.fate === "sinks" ? null : out?.swallows.includes(f.id) === true ? "in" : out?.enters.includes(f.id) === true ? (fate?.word === "mouth" && fate.opens ? "back" : "in") : crossed !== undefined ? "over" : null,
+      eaten: mine?.fate === "sinks" ? null : mealOf(FIG.follower(f.id)),
+      stands: mine?.fate === "sinks" ? null : (crossed?.body ?? null),
       room: mine?.room === true,
       leaves: mine?.fate === "leaves",
       act: f.act,
       rise: f.rise,
       takes: a?.takes ?? 0,
-      strike: a?.strike ?? null,
+      strike: cut ? { n: most, at: "h" } : (a?.strike ?? null),
+      cut: cut ? throws : null,
+      lost: (out?.told ?? []).some((x) => x.ev === FALL_EV.unfound && isOf(x, f.id)),
       past: a?.past ?? 0,
       parts: out?.strikers[f.id]?.parts ?? [],
       doubt: a?.doubt === true && !over,
@@ -279,11 +313,11 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       uid,
       fig: FIG.foe(uid),
       name: view.name,
-      art: figureOf("foe", e.enemy as string),
+      art: view.was === null ? figureOf("foe", e.enemy as string) : figureOf("follower", view.was),
       view,
       foe: e,
       plate: view.plate,
-      then: gone ? null : other(key?.fall.kin.find((k) => k.uid === uid)?.plate, view.plate),
+      then: gone ? null : other(growing(e, view.dazzled || (a?.dies ?? null) !== null, key?.fall.kin.find((k) => k.uid === uid)?.plate ?? view.plate, a?.loses ?? 0), view.plate),
       does: doesOf(e, view.dazzled),
       tapped: view.tapped,
       dazzled: view.dazzled,
@@ -293,12 +327,16 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
       ate,
       eats: out?.eats.find((x) => x.foe === uid) ?? null,
       stings: gone ? null : stingOf(uid, view.stung, a?.dies === "hunt"),
+      glass: view.was !== null,
+      eaten: mealOf(FIG.foe(uid)),
     }];
   });
   const h = foes.find(isHunter);
   const ha = h === undefined ? undefined : after?.foes[h.uid as number];
   const leaves = leavesBy(out);
-  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: doesOf(h, false), rests: rests(h), tail: tailOf(h, out), own: ownOf(fall.hunter, h, key, out), ate: ha?.eats ?? 0, eats: out?.eats.find((x) => x.foe === (h.uid as number)) ?? null, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter };
+  // One that sleeps has said it waits, and strikes all the same once her orders wake it.
+  const strikes = out?.strikes.some((x) => x.foe === (h?.uid as number | undefined) && x.comes) === true;
+  const hunter: Hunter | null = h === undefined ? null : { uid: h.uid as number, fig: FIG.foe(h.uid as number), name: h.name, art: figureOf("foe", h.enemy as string), boss: isBoss(h), foe: h, hp: leaves && playing && v !== null && !v.enemies.some((x) => x.uid === h.uid) ? (ha?.hp ?? h.hp) : hpNow(h), max: h.maxHp, after: key?.won === true ? 0 : (ha?.hp ?? key?.foes[h.uid as number]?.hp ?? h.hp), dies: key?.won === true || (ha !== undefined && ha.dies !== null && !leaves), leaves, does: strikes && doesOf(h, false) === "wait" ? "strike" : doesOf(h, false), rests: rests(h), tail: tailOf(h, out), own: ownOf(fall.hunter, h, key, out), ate: ha?.eats ?? 0, eats: out?.eats.find((x) => x.foe === (h.uid as number)) ?? null, stings: stingOf(h.uid as number, fall.hunter?.stung ?? 0, ha?.dies === "hunt" && !leaves), view: fall.hunter, fate };
 
   // Before the engine has an answer to the plan (her stones wait for their colours), the strikes as the fall shows them.
   const shown = out?.strikes ?? fall.strikes.map((x): StrikeAhead => ({ ref: x.ref, foe: x.foe, amount: x.n ?? 0, flags: x.flags, comes: key?.won !== true, lands: x.n ?? 0, reaches: 0, guards: [] }));
@@ -334,7 +372,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     outcome: out,
     ghosts,
     draws: key?.unknown.draws ?? 0,
-    comes: playing ? [] : fall.arrivals.map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) })),
+    comes: fall.arrivals.map((x): Coming => ({ turn: x.turn, kin: x.kin.map((name) => ({ name, art: artOfKin(name) })) })),
     acting: t !== null && fall.followers.some((f) => f.id === acting && f.act?.can === true) ? acting : null,
   };
 }

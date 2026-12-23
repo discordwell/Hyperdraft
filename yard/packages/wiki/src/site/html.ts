@@ -93,9 +93,39 @@ export type RichOpts = {
   readonly self?: string;
   /** Glyph names by term id, for a symbol or status term. */
   readonly glyphOf?: (t: Term) => string | null;
+  /** The text is a foe's own place (its row of the manual): a name it shares with a card or a fight is the foe's. */
+  readonly foe?: boolean;
 };
 
-type Hit = { readonly start: number; readonly end: number; readonly html: string; readonly rank: number };
+/** `of`: the entity a name links to, by its key. */
+type Hit = { readonly start: number; readonly end: number; readonly html: string; readonly rank: number; readonly of?: string };
+
+/** Between two names of one list: "Fieldstone, Standing Stone and Root Gnawer". */
+const LISTED = /^(?:, (?:and |or )?| and | or )$/;
+
+/**
+ * The hits with a name a foe shares with something else told apart by its place: it is the foe's in a list of foes, where
+ * the name before it or after it is a foe's alone or was told so in its turn, and else what comes first of the entities.
+ * Regression (2026-12-22, a reader of Delve!): "Foes whose own rule names Cracks: Risen Stone, The Thaw, Standing Stone"
+ * led to the card of that name.
+ */
+function foesTold(raw: string, hits: readonly Hit[], all: boolean): readonly Hit[] {
+  const names = new Map<string, Hit[]>();
+  for (const h of hits) if (h.of !== undefined) names.set(`${h.start} ${h.end}`, [...(names.get(`${h.start} ${h.end}`) ?? []), h]);
+  const isFoe = (h: Hit): boolean => h.of!.startsWith("e:");
+  const spans = [...names.values()].sort((x, y) => x[0]!.start - y[0]!.start);
+  if (!spans.some((s) => s.some(isFoe) && !s.every(isFoe))) return hits;
+  const foes = new Set(spans.filter((s) => s.every(isFoe) || (all && s.some(isFoe))));
+  for (let before = -1; before !== foes.size; ) {
+    before = foes.size;
+    for (const [i, s] of spans.entries()) {
+      const beside = (x: Hit[] | undefined, y: Hit[] | undefined): boolean => x !== undefined && y !== undefined && LISTED.test(raw.slice(x[0]!.end, y[0]!.start));
+      if (s.some(isFoe) && ((foes.has(spans[i - 1]!) && beside(spans[i - 1], s)) || (foes.has(spans[i + 1]!) && beside(s, spans[i + 1])))) foes.add(s);
+    }
+  }
+  const others = new Set([...foes].flatMap((s) => s.filter((h) => !isFoe(h))));
+  return hits.filter((h) => !others.has(h));
+}
 
 /** The kind a term is dressed as. A symbol with no drawing is a word like a keyword: the round a symbol stands in holds one sign. */
 export const dressOf = (t: Term, glyphName: string | null): Term["kind"] => (t.kind === "symbol" && glyphName === null ? "keyword" : t.kind);
@@ -116,7 +146,7 @@ export function termLink(from: string, t: Term, label: string, glyphName: string
  * (a symbol is drawn as its glyph).
  */
 export function rich(raw: string, o: RichOpts): string {
-  const hits: Hit[] = [];
+  let hits: Hit[] = [];
   for (const m of raw.matchAll(/\brules? (\d+)(?: (to|and) (\d+))?/g)) {
     const link = (n: string) => a(o.from, rulePath(o.book, Number(n)), n, "rule-ref");
     const html = `${m[0].startsWith("rules") ? "rules" : "rule"} ${link(m[1]!)}${m[3] === undefined ? "" : ` ${m[2]} ${link(m[3])}`}`;
@@ -129,9 +159,10 @@ export function rich(raw: string, o: RichOpts): string {
     if (e.key === o.self) continue;
     for (const re of e.matchers) {
       re.lastIndex = 0;
-      for (const m of raw.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, html: e.path === "" ? inName(m[0]) : a(o.from, e.path, esc(m[0]), "ent", ` data-tip="${esc(e.key)}"`), rank: 1 });
+      for (const m of raw.matchAll(re)) hits.push({ start: m.index, end: m.index + m[0].length, html: e.path === "" ? inName(m[0]) : a(o.from, e.path, esc(m[0]), "ent", ` data-tip="${esc(e.key)}"`), rank: 1, of: e.key });
     }
   }
+  hits = [...foesTold(raw, hits, o.foe === true)];
   const linked = new Set<string>();
   for (const h of findTerms(o.terms, raw)) {
     if (h.term.id === o.self) continue;

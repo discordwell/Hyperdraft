@@ -62,7 +62,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:optional-step": [{ id: "optional-press", q: "Do my symbols go to the optional step on their own?", a: "No. They go to the case unless you press the optional step first.", also: ["how do I fill the optional step", "why didn't the optional step fill"] }],
   "t:passed": [
     { id: "passed-pay", q: "Do I get less if I beat everyone and leave the steps?", a: "No. The case closes with the same gold and the same choice of a card.", also: ["is fighting worth less than solving", "can I ignore the case and fight"] },
-    { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Not in practice. An elite or a boss case stays open until its steps are filled. Clear the room and, most often, its last wave comes back.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
+    { id: "passed-elite", q: "Can I close an elite case just by fighting?", a: "Often, once its last steps are open. Beat the one the case is about for good, and it closes. He may get up once first. A case that goes on without him says so.", also: ["can I kill everyone in an elite fight", "can I beat a boss by fighting"] },
     { id: "need-everyone", q: "Do I have to beat everyone?", a: "No. A case closes when its last step fills, even with enemies still standing.", also: ["must I kill all the enemies", "can I win without killing anybody"] },
   ],
 
@@ -109,7 +109,7 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
   "t:wave": [
     { id: "wave-early", q: "What if I beat everyone before the next wave is due?", a: "It comes in at once, but it doesn't act that turn.", also: ["clear the room early", "kill all before the wave"] },
     { id: "wave-when", q: "How do I know when more enemies are coming?", a: "A sign with a door shows who is coming, one turn before they do. Beat everyone first and they come in at once.", also: ["when is the next wave", "when do more guys come in", "when do the next enemies come"] },
-    { id: "wave-end", q: "Do the enemies ever stop coming?", a: "In an ordinary case, yes. Beat every wave and the case closes. In an elite or a boss case the last wave most often comes back, until you fill the steps.", also: ["do enemies keep coming forever", "how many waves are there", "are the waves endless"] },
+    { id: "wave-end", q: "Do the enemies ever stop coming?", a: "In an ordinary case, yes. Beat every wave and the case closes. In an elite or a boss case the last wave most often comes back, until you fill the steps or beat the one the case is about.", also: ["do enemies keep coming forever", "how many waves are there", "are the waves endless"] },
   ],
   "t:flee": [
     { id: "flee-counts", q: "Does an enemy that runs away count as beaten?", a: "Yes. A step that asks you to beat it fills, and the room counts as cleared if it was the last.", also: ["does fleeing count as defeated"] },

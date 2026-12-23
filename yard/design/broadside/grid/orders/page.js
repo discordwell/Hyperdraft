@@ -52,8 +52,8 @@ for (const id of ROW) {
 const district = () => words.places[(turn * 7 + next * 5) % words.places.length]
 let aboard = 0
 const REPORTS = [
-  ['She is hit', () => ({ id: 'dark', place: district() })], ['Lights back', () => ({ id: 'lit', place: district() })], ['She runs something down', () => ({ id: 'bump' })],
-  ['They are picked up', () => { const n = 11 + ((turn * 37) % 190); aboard += n; return { id: 'aboard', n, total: 40000000 + aboard } }], ['A lamp is lit', () => ({ id: 'lamp' })], ['Her last light goes', () => ({ id: 'stopped' })],
+  ['She is hit', () => ({ id: 'dark', place: district() })], ['A card is knocked out', () => ({ id: 'knocked' })], ['One district left', () => ({ id: 'last' })], ['A district is back', () => ({ id: 'lit', place: district() })], ['She runs something down', () => ({ id: 'bump' })],
+  ['They are picked up', () => { const n = 11 + ((turn * 37) % 190); aboard += n; return { id: 'aboard', n, total: 40000000 + aboard } }], ['A wall is open', () => ({ id: 'lamp' })], ['Her last district goes', () => ({ id: 'stopped' })],
 ]
 const happens = el('div', 'happens', el('span', '', 'What happens to her'))
 for (const [text, make] of REPORTS) happens.append(button('plain', text, () => crew.take([{ e: 'report', ...make() }])))
@@ -65,7 +65,7 @@ for (const id of Object.keys(HEAR)) { const p = words.people[id]; people.append(
 // --- a fight that plays itself: about a minute, orders given as he gives them, fast and out of turn
 const g = (id, side) => ['give', id, side], w = (ms) => ['wait', ms], t = (...reports) => ['turn', reports]
 const FIGHT = [g('ahead'), w(2600), g('load', 'port'), w(500), g('wheel', 'starboard'), w(2400), t(), w(3900), g('send'), w(1900), g('open', 'port'), w(1500), t({ id: 'bump' }), w(6200), g('wheel', 'starboard'), w(700), g('fire', 'port'), w(2600), t(), w(8800),
-  g('load', 'starboard'), w(1800), t({ id: 'dark', place: 'Rope Walk' }), w(4400), g('hold'), w(700), g('open', 'starboard'), w(1500), t({ id: 'dark', place: 'Lantern Hill' }), w(5600), g('fire', 'starboard'), w(1900), t(), w(8600), g('back'), w(600), g('stop'), w(1900), t(), w(5600), t({ id: 'aboard', n: 212, total: 40000223 }), w(4600), t(), w(3600), ['report', { id: 'lamp' }], w(6500)]
+  g('load', 'starboard'), w(1800), t({ id: 'dark', place: 'Rope Walk' }), w(4400), g('hold'), w(700), g('open', 'starboard'), w(1500), t({ id: 'dark', place: 'Anchor Hill' }), w(5600), g('fire', 'starboard'), w(1900), t(), w(8600), g('back'), w(600), g('stop'), w(1900), t(), w(5600), t({ id: 'aboard', n: 212, total: 40000223 }), w(4600), t(), w(3600), ['report', { id: 'lamp' }], w(6500)]
 function playFight() {
   if (fight) return stopFight()
   crew.newFight(); state.orders = []; turn = 1; list(); play.textContent = 'Stop the fight'
@@ -140,7 +140,7 @@ function tab(id) { for (const [k, p] of Object.entries(panes)) p.classList.toggl
 panes.orders = el('section', 'pane orders', plates, el('div', 'side', el('div', 'turnrow', count, button('go', 'Next turn', () => nextTurn(), 'N')), way), happens, people)
 panes.book = el('section', 'pane book', index, el('div', 'boardbox', board, says), page)
 for (const [id, text] of [['orders', 'Orders'], ['book', 'The Order Book']]) { const b = button('plain', text, () => tab(id)); b.dataset.id = id; tabs.append(b) }
-root.append(sea, el('div', 'bar', tabs, el('h1', '', 'The Lamplighter, and who answers when you give an order'), el('div', 'tools', play, sizes, voices, quiet, fresh)), panes.orders, panes.book)
+root.append(sea, el('div', 'bar', tabs, el('h1', '', 'The Lengthsman, and who answers when you give an order'), el('div', 'tools', play, sizes, voices, quiet, fresh)), panes.orders, panes.book)
 sea.append(strip); sea.onclick = skip
 addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); skip() } else if (e.key === 'n' || e.key === 'N') { stopFight(); nextTurn() } else if (e.key === 'm' || e.key === 'M') quiet.click()

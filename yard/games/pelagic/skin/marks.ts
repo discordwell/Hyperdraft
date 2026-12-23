@@ -72,6 +72,8 @@ export const marks = {
   grow: fill('M1 13L12 1L23 13L16 11V22H8V11Z'),
   through: line('M12 3V21M3 12H21M16 7L21 12L16 17', 3.2),
   tail: fill('M3 23Q3 7 22 1Q12 8 10 14Q16 15 20 21Q12 17 8 18Z'),
+  // Up to the top of the water, and the bubbles it lets go on the way.
+  air: line('M2 4.6Q7 1 12 4.6T22 4.6', 2.6) + line('M12 22V11M7 15L12 10L17 15', 3) + fill(bead(19.4, 12.6, 2.1) + bead(4.6, 18, 1.7) + bead(18.6, 20, 1.3)),
   // A wide mouth, and the fish that goes in.
   swallow: fill('M14 2Q2 2 1.5 12Q2 22 14 22Q19 21.6 22 18.6L10.5 12L22 5.4Q19 2.4 14 2Z') + fill('M14.6 12Q17 9 20 12Q17 15 14.6 12ZM19.4 12L23.4 9.2V14.8Z'),
   beckon: tendril,
@@ -87,6 +89,11 @@ export const marks = {
   circles: fill(fin(12, 15, 1)) + line('M7 12.4C1 13.6 0 17 4.5 19.2Q12 22.4 19.5 19.2C24 17 23 13.6 18.6 12.6', 2.4),
   hunts: fill(fin(14, 16, 1.25)) + line('M1 20.5H23M1 14H5M2.5 8.5H7', 2.4),
   frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
+  // An open eye, where a wait's is shut.
+  wakes: line('M1.6 13Q12 1.6 22.4 13Q12 22.6 1.6 13Z', 2.6) + fill(bead(12, 12.4, 4.2)) + line('M5 6L3 3M12 4V1M19 6L21 3', 2.2),
+  // Broadbill's sword, broken off, and the lamp over Auntie Glim's jaws.
+  sword: fill('M23 1L8.6 18.6L10.6 21.6L6.8 20.4L5.4 23L4 19.6L1 18.4L3.8 16.8L3 13.2L6 15.4Z'),
+  lamp: line('M1.6 21Q2 4 12.4 5.4', 2.6) + fill(bead(15.4, 9.6, 4.8)) + line('M15.4 1.4V3M22.8 9.6H21.6M20.6 4.4L19.8 5.2M20.6 14.8L19.8 14', 2),
   // A mana stone, cut and not strung: it lies on the sea bed and gives the colour she chose.
   stones: line('M2.5 14L7.5 5.5L16.5 4.5L21.5 12.5L17.5 20H6.5Z', 2.6) + line('M7.5 5.5L11 12L21 12.5M11 12L6.5 20', 1.8),
   'stop-fight': fight,

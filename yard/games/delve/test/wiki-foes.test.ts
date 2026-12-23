@@ -9,6 +9,8 @@ import { foesSaid } from "../../../packages/wiki/src/plan/words.ts";
 import { act3FoeId } from "../content/act3/foes.ts";
 import { game } from "../content/index.ts";
 import { KIT, KIT_DOES, KIT_FLAGS, pieceOf } from "../content/kit.ts";
+import { caseData } from "../mechanics/course/data.ts";
+import { ruleOf } from "../mechanics/course/foes/index.ts";
 import { KEEPERS } from "../wiki/foes.ts";
 import { wikiData } from "../wiki/index.ts";
 import { turnsOf } from "../wiki/king.ts";
@@ -75,6 +77,18 @@ describe("what a fight's page of cards names", () => {
     }
     for (const n of NAMES) expect(Math.abs(met.get(n)! / RUNS - pageNames(tier, n, game.content.economy.offerSize!)), n).toBeLessThan(0.02);
   }, 120_000);
+});
+
+describe("the page of a foe that asks something of its own in one room", () => {
+  it("says it under the room's name, after what it asks in every other", () => {
+    const rooms = CASES.flatMap((c) => Object.entries(caseData(game, c.id)?.asks ?? {}).map(([key, as]) => ({ c, id: `delve_${key}`, as })));
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const { c, id, as } of rooms) {
+      const parts = wikiData.own!.enemyParts!(id);
+      expect(parts.find((p) => p.title === `In ${c.name}`)?.lines).toEqual(ruleOf(as));
+      expect(parts.find((p) => p.title === "On the course")?.lines).toEqual(expect.arrayContaining([...ruleOf(id)]));
+    }
+  });
 });
 
 describe("The King's page", () => {

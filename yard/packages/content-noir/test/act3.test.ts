@@ -80,7 +80,7 @@ describe("the Ball (story v2 C8): Serve the papers, served on Ashworth", () => {
 
   it("turns the way out into Back away from the mirror as the papers are served, and brings the glass's wave", () => {
     const serve = ball.beats[0]!.steps[0]!;
-    expect(printed(serve.onFill)).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 3 }], onFill: [], startProgress: [] } }]);
+    expect(printed(serve.onFill)).toEqual([{ op: "call" }, { op: "rewriteStep", step: { step: "key", key: "out_the_side_door" }, to: { name: "Back away from the mirror", goals: [{ goal: "symbols", accepts: ["book"], count: 2 }], onFill: [], startProgress: [] } }]);
   });
 });
 

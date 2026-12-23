@@ -74,6 +74,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   defeated: "picked",
   // Nobody of this game gets up again.
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
   favor: "silent",
   answered: "silent",
@@ -170,6 +171,8 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   // The deals' (cage/deals.ts): the cards that come back are heard as they are dealt, and one gone for good as it is played.
   back: null,
   gone: null,
+  // The ones asleep in the cage, up at once.
+  woken: "thing.found",
   paid: "cash.register",
   paidMixed: "cash.double",
   paidRungs: "cash.register",

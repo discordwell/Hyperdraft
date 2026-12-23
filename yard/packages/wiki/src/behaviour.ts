@@ -291,7 +291,12 @@ function changes(game: Game, pattern: PatternDef, actor: "enemy" | "scene", part
   // Regression (2026-12-21, ask A4-wiki-besides): the page left it out, and the game's shelf build failed on it.
   const swapped = new Set(pattern.swaps.map((w) => w.to));
   const setByFight = pattern.actions.filter((a) => !told.has(a.id) && !swapped.has(a.id) && !openings.flat().includes(a.id));
-  if (actor === "enemy") for (const when of new Set(setByFight.map((a) => called(a.id)))) sentences.push([when, ...setByFight.filter((a) => called(a.id) === when).flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
+  // One that is the same as a move said already, or as one before it here, is no news. Regression (2026-12-22): "Every
+  // turn: Swings Wide 8. When the fight calls for it, instead: Swings Wide 8.", and four foes of Delve! with a move kept
+  // under its old id for the fights saved on it.
+  const said = pattern.actions.filter((a) => told.has(a.id) || swapped.has(a.id) || some.flat().includes(a.id));
+  const news = setByFight.filter((a, i) => ![...said, ...setByFight.slice(0, i)].some((b) => sameMove(a, b)));
+  if (actor === "enemy") for (const when of new Set(news.map((a) => called(a.id)))) sentences.push([when, ...news.filter((a) => called(a.id) === when).flatMap((a, i): Part[] => [...(i === 0 ? [] : ["; or "]), part(a.id)]), "."]);
   return { sentences, claims, swapsBack, setByFight: setByFight.map((a) => a.id) };
 }
 
@@ -303,11 +308,11 @@ function opensWith(game: Game, pattern: PatternDef): readonly (readonly ActionId
   return [...new Map(lists.map((ids) => [ids.join(" "), ids])).values()];
 }
 
-/** A pattern's moves, each once: two ids that name one move (an old id a save may still hold, 2026-12-22) are one. */
-export function movesOf(pattern: PatternDef): readonly ActionDef[] {
-  const same = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
-  return pattern.actions.filter((a, i, all) => all.findIndex((b) => same(a, b)) === i);
-}
+/** Whether two ids name one move: an old id a save may still hold (2026-12-22), or one move at two places of an order. */
+const sameMove = (a: ActionDef, b: ActionDef): boolean => a.name === b.name && JSON.stringify(a.effect) === JSON.stringify(b.effect);
+
+/** A pattern's moves, each once. */
+export const movesOf = (pattern: PatternDef): readonly ActionDef[] => pattern.actions.filter((a, i, all) => all.findIndex((b) => sameMove(a, b)) === i);
 
 /** A move as Hard plays it, where its words differ from Regular's; null where they are the same. */
 export function hardMove(game: Game, def: ActionDef, actor: "enemy" | "scene" = "enemy"): { readonly intent: string; readonly name: string } | null {
@@ -439,6 +444,24 @@ export function foeOrder(game: Game, enemy: Pick<EnemyDef, "pattern"> & Partial<
   return [...out, ...changes(game, pattern, "enemy", said, told, calledBy(called, enemy.id), next !== undefined).sentences.map(plainSentence)].join(" ");
 }
 
+/**
+ * A foe's moves from the one it makes `next`, by name, `most` at the most: for a hover with no room for its whole order
+ * (`foeOrder`). The next alone where what follows can't be known: a pick at random, a room's rule, or a move that comes at
+ * two places of its order.
+ */
+export function movesAhead(game: Game, enemy: Pick<EnemyDef, "pattern">, next: ActionId, most: number): readonly string[] {
+  const { pattern } = enemy;
+  const { then } = pattern;
+  const name = (id: ActionId): string => actionOf(pattern, id).name;
+  if (pattern.ruled === true || then.kind !== "cycle") return [name(next)];
+  const opening = opensWith(game, pattern).find((ids) => ids.includes(next)) ?? [];
+  const all = [...opening, ...pattern.opener, ...then.order];
+  const at = all.indexOf(next);
+  if (at < 0 || all.lastIndexOf(next) !== at) return [name(next)];
+  const ahead = [...all.slice(at), ...then.order, ...then.order].slice(0, most).map(name);
+  return new Set(ahead).size === 1 ? ahead.slice(0, 1) : ahead;
+}
+
 /** What a foe does beside its moves: what a case's own step makes of them, and what it does as something happens. */
 export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwapSentences(game, enemy), ...enemy.triggers.map((t) => [triggerText(tcOf(game), t)])];
 
@@ -447,7 +470,7 @@ export const besides = (game: Game, enemy: EnemyDef): Sentence[] => [...caseSwap
  * is other (the hover has the run's own; until 2026-12-22 a page gave Regular's alone).
  */
 export const traitLines = (enemy: EnemyDef): string[] => {
-  const whole = (s: string): string => `${s}${/[.!?]$/.test(s) ? "" : "."}`;
+  const whole = (s: string): string => `${s}${/[.!?]["”]?$/.test(s) ? "" : "."}`;
   return (enemy.traits ?? []).map((t) => `${t.name}: ${whole(t.says)}${t.hardSays === undefined || t.hardSays === t.says ? "" : ` On Hard: ${whole(t.hardSays)}`}`);
 };
 

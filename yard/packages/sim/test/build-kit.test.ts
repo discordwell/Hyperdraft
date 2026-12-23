@@ -222,6 +222,15 @@ describe("a run read into a row", () => {
     expect(seen.size).toBeGreaterThan(0);
   });
 
+  it("names a card with a plus for each tier it was raised", () => {
+    // 2026-12-23: a row put one plus on a better card however far it was raised, so Delve!'s decks at tiers 2 to 4 all read alike.
+    const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
+    const [once, twice] = Object.values(start.run.deck);
+    const deck = { ...start.run.deck, [once!.uid]: { ...once!, tier: 1 }, [twice!.uid]: { ...twice!, tier: 2 } };
+    const row = played(stubMap, { ...start, run: { ...start.run, deck } }, greedy(stubMap));
+    expect(row.fights[0]!.held!.deck.slice(0, 2)).toEqual([`${once!.card}+`, `${twice!.card}++`]);
+  });
+
   it("says how a turn was ended where it was not the plain way, with the foes' health before and after", () => {
     const start = newRun(stubMap, { seed: seed(1), difficulty: "hard" });
     const bot = greedy(stubMap);
