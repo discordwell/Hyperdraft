@@ -529,7 +529,14 @@ export type Delivered<E extends GameEvent> = {
   readonly blows?: Readonly<Record<FigureId, readonly BlowAhead[]>>;
   /** The card a play that starts here takes out of the hand, where the overlay flies it (stage/fx/fx.ts). */
   readonly plays?: CardPlayed;
+  /** The falls this cue's blow brings with it, whose `defeat` beats stand among its beats: what is heard of each. */
+  readonly falls?: readonly FallAhead<E>[];
+  /** Its fall was seen and heard with the blow it is from: only what its event changes comes here. */
+  readonly fell?: true;
 };
+
+/** A fall that goes with a blow: the cue it was, its beats, how long after the blow it begins and how long it holds what follows (ms at Normal). */
+export type FallAhead<E extends GameEvent> = { readonly cue: Cue<E>; readonly beats: readonly Beat[]; readonly after: number; readonly dur: number };
 
 /** A card on its way out of the hand: to the figures its play acts on, and on to where it ends. */
 export type CardPlayed = {
@@ -553,7 +560,7 @@ export type BlowAhead = { readonly who: FigureId; readonly at: number; readonly 
  * from. A stage moves by beats alone (`StageProps.replay`), so a replay draws the same whatever the game's state, and a
  * stage built outside the round (`Theatre`) can read nothing of the game's.
  */
-export type StageCue = Omit<Delivered<GameEvent>, "cue">;
+export type StageCue = Omit<Delivered<GameEvent>, "cue" | "falls">;
 
 export type Replay<G extends GameShape> = {
   readonly shown: Log<EventOf<G>>;
@@ -673,8 +680,14 @@ export type Beat =
   | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
-  /** A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's. */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number }
+  /**
+   * A figure goes: it falls, or it flees. `down`: it goes over and lies in the dark where it stood, still in the scene, until its `arrive` from the floor gets it up. `force`, 0 to 1: the whole stage feels it, as a hit's.
+   *
+   * A fall that comes straight after the blow it is from begins with that blow, a moment after its pause (stage/timeline.ts
+   * `withItsBlow`), and is heard there; what its event changes on the page keeps its time. `late`: it waits for its own
+   * cue. `after` is the replay's word for one that goes with the blow in its cue: how long after it, ms.
+   */
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
