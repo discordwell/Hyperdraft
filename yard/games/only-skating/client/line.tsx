@@ -181,7 +181,7 @@ function Count(props: { /** The colour of what a card looked at would make it (`
   const now = typeof props.n === "number" ? figure(props.n) : props.n;
   return (
     <span {...tip} {...attrs} {...props.attrs} role="img" aria-label={`${props.title}: ${props.n}`} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 3, fontSize: "var(--fs-lg)", lineHeight: 1, flex: "none", ...props.style }}>
-      <Glyph name={props.glyph} size={20} />
+      <Glyph name={props.glyph} size={24} />
       <Num now={now} would={props.would} by={OVER} takes={COUNTS} ink={props.ink} attrs={{ "data-value-of": typeof props.n === "number" && !wholeFigure(props.n) ? undefined : props.valueOf }} />
       {props.children}
     </span>
@@ -378,7 +378,7 @@ const addsOn = (s: { readonly line: number; readonly after: number }): readonly 
 const Adds = (props: { readonly adds: ReturnType<typeof addsOn> }) => props.adds.map(({ text, ink }) => <span key={ink} style={{ color: ink, whiteSpace: "nowrap" }}>{text}</span>);
 
 /** One card of the line as its chip draws it: its uid, name, points, whether it is plain, the kind its card is filed under, what it put on the bar (`put`), what it does from the line (`says`), and who has it in a frame (`framed`). */
-export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** A foe has just taken it off the line. */ readonly wiped?: true };
+export type LineChip = { readonly uid: number; readonly name: string; readonly points: number; readonly plain: boolean; /** A plain card: how many of its points the multiplier works on, where it does on any. */ readonly into?: number; readonly kind: Kind | null; readonly put: LineView["cards"][number]["put"]; /** Its picture. */ readonly art?: string | null; readonly says?: string; readonly framed?: string; /** How much of itself it counts for, where that is less than the whole. */ readonly stale?: number; /** Riding on, which is pointed at, takes it off the line. */ readonly goes?: true; /** A foe has just taken it off the line. */ readonly wiped?: true };
 
 /**
  * The cards drawn as chips in `room` px, oldest first, and the newest the row has no room for, drawn as one chip with
@@ -603,7 +603,7 @@ export function Stuck(props: { readonly card: LineChip; readonly w: number; read
 /** One a foe takes off it: knocked off the iron to his side, and gone. */
 const WIPED: CSSProperties = { opacity: 0, translate: "26px 18px", rotate: "38deg", transition: "translate var(--short) ease-in, rotate var(--short) ease-in, opacity var(--short) ease-in" };
 /** How a card stuck on the iron lies: its edge, and which way it leans. `same`: the very card lies in her hand again, and she looks at it there: this is where it was used. */
-export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.wiped === true ? WIPED : {}) });
+export const stuckLook = (t: LineChip, w: number, h: number, same: boolean): CSSProperties => ({ position: "relative", display: "block", flex: "none", boxSizing: "border-box", width: w, height: h, overflow: "hidden", borderRadius: 3, background: "var(--chip)", lineHeight: 1, transition: "width var(--short) var(--ride-ease)", border: t.framed === undefined ? "2px solid var(--game-bone)" : FRAMED_EDGE, rotate: `${((t.uid * 7) % 5) - 2}deg`, ...(t.stale === undefined ? {} : wornLook(t.stale)), ...(same ? SAME_CARD : {}), ...(t.goes === true ? { opacity: 0.4, filter: "grayscale(1)" } : {}), ...(t.wiped === true ? WIPED : {}) });
 /** One card in the line on a desk, its name behind the hover. */
 function CardChip(props: { readonly card: LineChip; readonly w: number; readonly same: boolean }) {
   const t = props.card;
@@ -1368,7 +1368,7 @@ export function SkateMark(props: { readonly end: End; readonly at?: Point; reado
   const where: CSSProperties = props.topLeft !== undefined ? { position: "absolute", left: props.topLeft.x, top: props.topLeft.y } : props.at !== undefined ? { position: "absolute", left: props.at.x + 34, top: props.at.y - 22 } : { position: "relative" };
   return (
     <ActionButton actionKey={e.key} tip={tip} control="skate" attrs={{ "data-skate": FIG.foe(e.foe ?? 0) }} style={{ ...where, minHeight: 44, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke-heavy) solid var(--game-uv, var(--hot))", zIndex: "var(--z-live)" }}>
-      <Glyph name="skate" size={20} />
+      <Glyph name="skate" size={24} />
       <span className="display">{SKATE_WITH_HER}</span>
     </ActionButton>
   );

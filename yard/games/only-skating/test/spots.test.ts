@@ -113,7 +113,7 @@ describe("The Flyover", () => {
     const [bare, bareSays] = far([]), [two, twoSays] = far(["two_tone_deck"]);
     expect(two).toBeGreaterThan(bare);
     expect([bareSays, twoSays]).toEqual([`${bare} now`, `${two} now`]);
-    expect(viewOf(S).spot.trick!.rule).toContain("its points times its multiplier");
+    expect(viewOf(S).spot.trick!.rule).toContain("points times multiplier as they stand");
   });
   // Regression (2026-12-23, a fresh player): "too far" stood in the green of good news.
   it("says what is past it as bad news, and what is short of it as neither", () => {
