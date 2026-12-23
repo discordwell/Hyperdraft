@@ -94,6 +94,24 @@ function creep(): void {
   creeping = setTimeout(creep, mix(4600, 1500, near) * (0.96 + Math.random() * 0.08));
 }
 
+// ---------------------------------------------------------------------------
+// What makes no sound as it comes: the music draws back before it.
+
+/** How far, in dB, and how often a step of that is taken, in ms: more often than a dip of the music holds. */
+const DRAWS = 9, EACH = 90;
+let thinning: ReturnType<typeof setInterval> | undefined;
+/** The music grows thin for so many ms, a little at first; left alone it comes back by itself. 0: it is over. */
+function thins(ms: number): void {
+  clearInterval(thinning);
+  if (ms <= 0 || document.hidden || settings().effects <= 0) return;
+  const from = performance.now();
+  thinning = setInterval(() => {
+    const t = (performance.now() - from) / ms;
+    if (t >= 1) return clearInterval(thinning);
+    hand?.sink(DRAWS * t * (2 - t));
+  }, EACH);
+}
+
 function theirs(what: "comes" | "grip" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
   say(`${what}.${whose}`, how);
 }
@@ -210,6 +228,8 @@ export const sound = {
   blow: (weapon: Weapon, harm = 8, { whose = "melk", ...how }: Whose = {}): void => lands(blowOf(weapon, whose), harm, how),
   /** And in the new look what each of them has there: it strikes her with it, or takes something. */
   bite: (id: Bite, harm = 8, how: How = {}): void => lands(id, harm, how),
+  /** Something comes that makes no sound, and touches her in so many ms: the music grows thin until then (asked for so, 2026-12-23). 0: it is there, or comes no more. */
+  thins,
   /** They take something of ours, or keep it off, each with a tool of their own. */
   taking: (tool: Takes, how?: How): void => say(tool, how),
   /** How near something is that creeps toward her, 0 to 1: a low pulse, until it is told null. */

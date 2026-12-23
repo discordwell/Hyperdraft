@@ -167,6 +167,27 @@ export const BITES = {
       hit(b, "wire", 33 + take, 0.592, 0.8, g);
     },
   },
+  /** The Ambush has come in silence. Its touch is the heaviest there is before the end of the act: five blades out of their slots at once, as one weight with five edges; they stand in her, and go back into their slots all together. */
+  "ambush.look": {
+    bus: "effects", takes: 2, ms: 1700, level: 1,
+    draw: (b, take, out) => {
+      const g = near(b, 0.28, out), hard = b.strain(2.6, g);
+      thud(b, 0, 80 - take * 4, 27, 0.55, 1.4, hard);
+      for (const [i, f] of [61, 83, 108, 139, 181].entries()) {
+        const at = 0.001 + i * 0.0025;
+        slab(b, at, f * (1 + take * 0.05), 0.8 - i * 0.07, hard, 0.24 - i * 0.02);
+        thud(b, at, f * 2.1, f * 0.7, 0.13, 0.45, hard);
+      }
+      gust(b, [[0, 0], [0.002, 1.2], [0.04, 0.5], [0.09, 0]], "bandpass", [[0, 1250], [0.09, 420]], 0.7, hard);
+      // They stand in her as deep as they are long.
+      yields(b, 0.06, 0.46, [[0, 170], [0.4, 112]], 0.9, g);
+      trembles(b, [[0.1, 0], [0.24, 0.7], [0.5, 0.6], [0.56, 0]], 60 + take * 2, g);
+      // All five out of her, and shut away.
+      wet(b, 0.53, 0.72, 240, 980, 1, g);
+      thud(b, 0.7, 98, 42, 0.22, 0.8, hard);
+      slab(b, 0.702, 74 + take * 5, 0.55, hard, 0.12);
+    },
+  },
 
   // Her hands.
   /** Her bare hand closes: the palm lies down, four fingers and a thumb come round, skin draws over what it holds, and then she has the weight of it. */
@@ -215,5 +236,6 @@ export type Bite = Exclude<keyof typeof BITES, "grip.look" | "squeeze.look" | "l
 /** With which sound each strikes there, or takes something: by their ids in the rules. The large ones and the last of the act bite as the Raider does until each has a picture of its own. */
 const SOUNDS: Readonly<Record<string, Bite>> = {
   picket: "raider.look", greaser: "slick.look", bailiff: "snatcher.look", wrecker: "scavenger.look", limpet: "boarder.look", tagalong: "lurker.look", fireship: "fuse.look", bumboat: "catcher.look",
+  seenAndNotHeard: "ambush.look",
 };
 export const biteOf = (kind: string): Bite => SOUNDS[kind] ?? "raider.look";

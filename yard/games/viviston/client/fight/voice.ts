@@ -41,12 +41,16 @@ export function voice(): Voice {
   /** What was thrown last. */
   let thrown: string | null = null;
 
+  /** Who comes in silence now: with its touch that is over, and the touch is the heavier for it. */
+  let looms: string | null = null;
+  const touches = (by: string | null | undefined): boolean => { if (looms === null || by !== looms) return false; looms = null; sound.thins(0); return true; };
+
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
-    const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind);
+    const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind), heavy = touches(by);
     // The one at the end of the act bites with a bow of forty.
     // One that goes off has been heard as it went ("blast").
-    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, kind === "usualChannels" ? { ...how, rate: GREAT } : how);
+    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, kind === "usualChannels" ? { ...how, rate: GREAT } : heavy ? { ...how, gain: 0, dip: 9 } : how);
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
   const takes = (by: string | null | undefined): void => {
@@ -106,7 +110,9 @@ export function voice(): Voice {
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();
       // It is held at her shield, and does not get in.
-      case "blank": return sound.stops();
+      case "blank": touches(e.by); return sound.stops();
+      // It has set out, and touches her in `n` ms: nothing of it is heard before.
+      case "looms": looms = e.by ?? null; return sound.thins(n);
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
@@ -166,6 +172,7 @@ export function voice(): Voice {
   };
   return {
     knows: (f) => {
+      touches(looms);
       for (const x of f.foes) kinds.set(x.id, x.kind);
       const things: readonly Sent[] = f.things;
       for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);
