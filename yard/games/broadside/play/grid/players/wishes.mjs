@@ -32,7 +32,7 @@ export const WISHES = {
   /** Guns lie in the three bays on her side, or something else that fills them. */
   closed: ({ s, o }) => { const q = o < 0 ? 0 : 3; let n = 0; for (let i = q; i < q + 3; i++) if (s.bays[i]) n += s.bays[i].what === 'gun' ? 1 : 0.5; return n / 3 },
   /** His flights stay in their bays until a torpedo of hers runs. */
-  home: ({ M, s }) => (M.torps(s, 0).length ? 1 : 1 - share(M.ships(s, 1), (p) => p.bay === null && M.shipOf(p.card).fly)),
+  home: ({ M, s }) => (M.torps(s, 0).length ? 1 : 1 - share(M.ships(s, 1), (p) => M.shipOf(p.card).fly)),
   /** Mines of his lie in her way. */
   mined: ({ M, s, b }) => { let n = 0; for (const m of s.torps) if (m.kind === 'mine' && m.mine) { const [t, o] = M.rel(b, m.x, m.y); if (t > 1 && t < 18 && abs(o) < 5) n++ } return min(1, n / 3) },
   /** His ships lie around him. */

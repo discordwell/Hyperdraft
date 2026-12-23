@@ -18,7 +18,7 @@ export const burns = (turn) => { const out = new Map(); for (const e of turn?.ev
 const blaze = (low, [a, b]) => { const d = Math.atan2(b[1] - a[1], b[0] - a[0]); low.line([a, b], 22, HARM, 0.22, { y: 1.2 }); low.line([a, b], 9, HARM, 1, { y: 1.3 }); low.tip(b, d, 30, HARM, 1, 1.4) }
 /** Three or more of one side that lie beside each other are a heap, and it says one number; whoever of it is pointed at says its own. (The phone player, 2026-12-23: at her bow the numbers lay over one another, and nobody could say which ship was whose.) */
 function heaps(ships, focus) {
-  const all = ships.filter((q) => q.cell && q.bay == null), of = new Map(), beside = (a, b) => (a.mine === false) === (b.mine === false) && Math.max(...[0, 1].map((i) => Math.abs(a.cell[i] - b.cell[i]))) === 1
+  const all = ships.filter((q) => q.cell), of = new Map(), beside = (a, b) => (a.mine === false) === (b.mine === false) && Math.max(...[0, 1].map((i) => Math.abs(a.cell[i] - b.cell[i]))) === 1
   for (const q of all) if (!of.has(q.id)) { const heap = { ids: [], sums: new Map(), crushed: [], lost: [], asked: false }, on = [q]; of.set(q.id, heap); while (on.length) { const p = on.pop(); heap.ids.push(p.id); for (const o of all) if (!of.has(o.id) && beside(p, o)) { of.set(o.id, heap); on.push(o) } } heap.asked = heap.ids.includes(focus) }
   return (q) => { const h = of.get(q.id); return h?.ids.length > 2 && q.id !== focus ? h : null }
 }
@@ -54,7 +54,7 @@ export function plan(t, f, left = new Map()) {
     arrow(a, b, theirs && w.to === 'me' ? 1.8 : 4.5, theirs ? HARM : HERS, 0.95, { y: 1.1 }); if (h && w.n && w.how === 'hit') { many(h, `work${theirs ? ' theirs' : ''}`, w.n * w.times, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]); continue }
     if (w.n || w.how === 'shove') t.tag([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], 4, `${['shove', 'pull'].includes(w.how) ? w.n ? `${w.how === 'pull' ? 'pulls' : 'pushes'} ${w.n} ${w.n === 1 ? 'space' : 'spaces'}` /* spaces, and no damage (the phone player, 2026-12-23) */ : 'no room to push' : w.how === 'board' ? (late(w) ? 'too late' : `boards ${w.n} of ${w.of}`) : w.n /* a number alone is what it hits for (a stranger, 2026-12-23: a Pusher's 2 beside a Corvette's 2) */}${w.times > 1 ? ` ×2${!theirs && own?.twice ? '<i>then rests</i>' : ''}` : ''}${!theirs && w === works[0] && own?.canTwice ? `<button data-key="twice:${q.id}">×2</button>` : ''}`, `work${theirs ? ' theirs' : ''}${late(w) ? ' none' : ''}`) }
   }
-  for (const q of ships) if (q.rests && q.cell && q.bay === null && !q.ends) t.tag(at(q.cell), 4, 'rests', `work none${q.mine === false ? ' theirs' : ''}`) // it worked twice the turn before
+  for (const q of ships) if (q.rests && q.cell && !q.ends) t.tag(at(q.cell), 4, 'rests', `work none${q.mine === false ? ' theirs' : ''}`) // it worked twice the turn before
   for (const q of v.foes) { const to = turn.events.filter((e) => e.t === 'shove' && e.id === q.id).at(-1)?.at; if (to && !same(to, q.at)) arrow(at(q.at), at(to), 3, HERS, 0.8, { dash: 9 }) }
 
   // what they shoot, at whom, and what stands in the way

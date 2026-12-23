@@ -141,7 +141,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
 | Close Gun | 1 | saves: it stays loaded and needs no Fire | 1.1 | 1.1 (0.9) |
-| Hold Fire | 1 | returns: every gun that fires stays loaded | 0.3 | two or three orders, when a side is full |
+| Hold Fire | 1 | delays: a turn without guns, and the next one reaches him at eight spaces | 1.8 | 1 more for each gun, and he is there |
 | Again | 2 | gives: 4.6 ships work once more | 1.2 | the most acts for an order in the game, and nothing without ships |
 | Run Again | 1 | gives: every torpedo runs twice | 0.2 | nothing without torpedoes |
 | Recall | 0 | returns: flights are fresh in the hand | 0.7 | an order each, when they are laid again |
@@ -186,6 +186,18 @@ What it says:
 | Her side fires, times a match | 1.9 / 0.9 / 0.7 | 1.3 / 0.8 / 0.4 |
 | Taken, of 100 turns in which something else was open too | - | 43 / 49 / 26 |
 
+- **Hold Fire was a card nobody ordered** (the lead, 23 December: in 2 of 100 turns in which it lay open). Its gift was that what fired stayed loaded, and he is seldom where her guns reach. Counted, 24 matches an act with one of it in the deck, acts 1 / 2 / 3:
+
+| Next turn, after a turn without guns | ordered, of 100 turns in which it was open | hull it brought, a match | her deck of guns wins act 3 |
+|---|---|---|---|
+| What fires stays loaded (as it was) | 4 / 2 / 2 | 0.3 / 0 / 0 | 33 of 100 |
+| 1 more each, and stays loaded | 32 / 26 / 28 | 1.9 / 0.2 / 0.6 | 42 |
+| At once every empty gun of one side is loaded | 4 / 2 / 5 | 0.3 / 0 / 0 | 46 |
+| Reach eight | 2 / 9 / 11 | 0.2 / 0.5 / 0.7 | 46 |
+| **Reach eight, and 1 more each** | **35 / 30 / 28** | **2.0 / 1.3 / 1.7** | **58** |
+
+  Held Fire lives on it: with the plain card he fired once and was empty (0.3 times a match for 0.8). He has two upgraded ones, after which his guns stay loaded, and is what he was (0.9 times, she has 9.9 hull left as before).
+- **A ship comes aboard at once, and one order sends it out again on the other side** (the lead, 23 December). It took until the turn ended and the next turn to go out: two turns of work for one ship. Sent out again for nothing it was done as seldom (0.2 times a match), so it was the turns that kept everybody from it and not the order. At once it is 3.0 / 1.1 / 0.9 times a match, and most of them had little fuel left.
 - **Torpedoes that wait for Fire, as guns do, were tried and left out.** Orders were used up, but on torpedoes that meet nothing: of 100 laid in act 1, 11 hit and not 27.
 
 Orders given by turn, the strongest player, 36 matches an act, after that:
