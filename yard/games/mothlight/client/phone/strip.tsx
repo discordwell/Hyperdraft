@@ -9,6 +9,7 @@ import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { BarItem, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
+import { SPENT, buttons } from "../../content/economy.ts";
 import type { MothObs, Shape } from "../engine.tsx";
 import { BehindItem } from "../grid.tsx";
 import { LanternItem } from "../lantern.tsx";
@@ -55,7 +56,7 @@ export function Strip(props: { readonly o: MothObs; /** What is told of them so 
   return (
     <div data-region="run-bar" data-tip-through="" className="ph-strip display">
       {props.left}
-      <BarItem glyph="gold" n={useLanded("gold", gold)} valueOf="gold" label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "Spent between fights." }} />
+      <BarItem glyph="gold" n={useLanded("gold", gold)} valueOf="gold" label={buttons(gold)} tip={{ title: buttons(gold), line: SPENT }} />
       <span className="ph-middle">{failed === null ? props.middle : "Not saving: this browser blocked storage."}</span>
       {deal !== null && <DealInBar deal={deal} />}
       <Relics o={kept} />

@@ -11,7 +11,7 @@ import type { KindKey } from "../mechanics/cage/cards.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
 import { freeCards } from "../mechanics/cage/bag.ts";
 import { cageOps } from "../mechanics/cage/data.ts";
-import { hardPushIn } from "../mechanics/cage/port.ts";
+import { hardBlowIn, hardPushIn } from "../mechanics/cage/port.ts";
 import { cageTuning } from "../mechanics/cage/tuning.ts";
 import { cellPay } from "../mechanics/cage/value.ts";
 import { numberWord } from "../mechanics/cage/words.ts";
@@ -84,14 +84,21 @@ export const readMakes = eco.studyUpgrades;
 export const bossHeals = (on: "regular" | "hard"): string => (eco.bossHealMissing[on] === 10000 ? "all" : `${share(eco.bossHealMissing[on])} of`);
 /** How much more nerve a boss and a Hard fight's big thing have on Hard. */
 export const hardNerve = share(eco.hard.eliteBossHp - 10000);
-/** What Hard adds over the nerve, the card and the healing: a harder push, and one more at the door (content/hard.ts). The run's page, the glossary and an answer say it. */
+/** How many hundredths more nerve the things of Acts 2 and 3 have on Hard that have more by their own data (content/hard.ts `hardNerveOf`), before the big ones' share. */
+const nerveMore = Math.max(0, ...Object.values(content.enemies).map((e) => Math.round((100 * (e.hardBaseHp ?? e.hp)) / e.hp - 100)));
+/** What Hard adds over the nerve, the card and the healing: a harder push, a harder blow, and one more at the door (content/hard.ts). The run's page, the glossary and an answer say it. */
 export const hardMore: readonly string[] = (() => {
   const cases = Object.values(content.cases);
   const acts = (of: readonly CaseDef[]): string => { const all = [...new Set(of.map((c) => c.act))].sort(); return `${all.length === 1 ? "Act" : "Acts"} ${listedAnd(all.map(String))}`; };
   const pushes = [...new Set(cases.map((c) => hardPushIn(game, c, 1)))].filter((n) => n > 0).sort();
+  const blowIn = (c: CaseDef): number => hardBlowIn(game, c, c.enemies[0]!.enemy, 1, 2);
+  const harder = cases.filter((c) => blowIn(c) > 0);
+  const blows = [...new Set(harder.map(blowIn))].sort((a, b) => a - b).map(String);
   const doors = cases.filter((c) => c.hardWaves !== undefined);
   return [
+    ...(nerveMore === 0 ? [] : [`Many things of Acts 2 and 3 have more nerve too, up to ${nerveMore}%.`]),
     ...pushes.map((n) => `In the fights of ${acts(cases.filter((c) => hardPushIn(game, c, 1) === n))}, each thing that pushes the bars pushes ${n} harder. It doesn't at the front gate, or in a room one hand long.`),
+    ...(harder.length === 0 ? [] : [`In most fights of ${acts(harder)}, each move that hits you hits harder from turn two on, by ${listedOr(blows)}, shared out over its hits. At the front gate only the Doorman's do.`]),
     ...(doors.length === 0 ? [] : [`In some fights of ${acts(doors)} one more stands at the door from turn one, with what it first hits for over it. It comes in as turn two starts, or as soon as the others are shut in.`]),
   ];
 })();

@@ -47,6 +47,7 @@ import { foePage } from "./things.tsx";
 import { countGlyph, fieldLine } from "./ops/counts.tsx";
 import { honedLine } from "./ops/edges.tsx";
 import { poolLine } from "./ops/index.tsx";
+import { NBSP, roomyEms } from "./line-room.ts";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
@@ -185,7 +186,8 @@ export const NAMES_ROOM = 52;
 const HERO_PLATE_W = 214;
 /** How far Wren's figure reaches in front of her feet, as a share of her height: the voxel idle's alpha box (0.293). */
 const HERO_FRONT = 0.3;
-const FOE_PLATE_W = 214;
+/** 214 before its numbers were read at 16 px on a desk (2026-12-23): two signs of a crowded line were folded away. */
+const FOE_PLATE_W = 238;
 /**
  * The widest plate of a hard fight's foe or a boss, whose line holds what no other's does at once: his Rise, his Cracks,
  * a sign with a number and what the row as laid leaves of him. Regression (a fresh player, 2026-12-22): on the common plate
@@ -247,6 +249,13 @@ const PILE_W = 78;
 const RIGHT_COL = 96;
 /** A hand card's width at 1440 by 900, its widest there. */
 export const HAND_WIDEST = 112;
+/**
+ * The least a desk's page writes anything one has to read at, in design px (2026-12-23, as asked: "Nothing one has to read
+ * stands under 16 px at 1728 wide, in the hand too"): 16 px on the glass at 1728 by 934. A phone keeps its own sizes.
+ */
+export const READ = 15.5;
+/** How wide UNDO stands on a desk: its word at `READ`. */
+const UNDO_W = 58;
 /** The least size the words of a hand card grown past that are drawn at, in design px (Card `textLeast`): the owner reads his hand without hovering it. */
 export const HAND_WORDS = 14;
 /** What a window wider than 1440 design px gives a hand card, at the most, and how fast. */
@@ -329,7 +338,7 @@ export function fightLayout(box: Pick<DesignBox, "size" | "form">, foes: readonl
   // UNDO stands beside Work (as asked, 2026-12-23: it stood 390 px off, under the piles). A window as narrow as 1024 has
   // no room past Work, and there it stays under the piles, below Work.
   const pastWork = work.x + work.w + 10;
-  const undo: Rect = { ...(pastWork + 48 <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: 48, h: 40 };
+  const undo: Rect = { ...(pastWork + UNDO_W <= W - EDGE ? { x: pastWork, y: work.y + 12 } : { x: W - EDGE - RIGHT_COL, y: bandTop + 92 }), w: UNDO_W, h: 40 };
   const beside: Rect = { x: EDGE, y: course.y, w: BESIDE_W, h: marks + cell };
   // The plates under the feet, and the stage above them. With Names on each plate is taller by the names' line, so the
   // marks and their names stay inside it (T7 r3 fixer, 2026-12-09, looker-screen 2, looker-first-timer F4: "Snaps back"
@@ -1461,8 +1470,8 @@ export const LIGHTS_TITLE = "Lights lit";
  * gap when `shield`, "hp/max" (the health at 22u, the most at 14u and no less than 12, on a back padded 4u), the gap,
  * and the bar at its least width of 36.
  */
-export function hpRowWidth(u: number, hp: number, max: number, shield = false): number {
-  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u) + 8 * u;
+export function hpRowWidth(u: number, hp: number, max: number, shield = false, least = 0): number {
+  const numbers = digitsOf(hp) * DIGIT_EM * 22 * u + (1 + digitsOf(max)) * DIGIT_EM * Math.max(12, 14 * u, least) + 8 * u;
   return 2 * 3 * u + (shield ? 28 * u + 6 * u : 0) + numbers + 6 * u + 36;
 }
 
@@ -1471,8 +1480,8 @@ export function hpRowWidth(u: number, hp: number, max: number, shield = false): 
  * fits, so the bar never runs out of the plate and the plate keeps its scale when Guard comes (T7 r2 fixer, 2026-12-09,
  * looker-screen 4).
  */
-export function plateScale(w: number, hp: number, max: number): number {
-  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max, true) + 2 <= w) return Math.round(u * 100) / 100;
+export function plateScale(w: number, hp: number, max: number, least = 0): number {
+  for (let u = 1; u > 0.5; u -= 0.05) if (hpRowWidth(u, hp, max, true, least) + 2 <= w) return Math.round(u * 100) / 100;
   return 0.5;
 }
 
@@ -1511,14 +1520,14 @@ export const LINE_GAP = 3;
 /** A digit's width in the display face, as a share of its size. */
 const DIGIT_EM = 0.62;
 
-/** A chip's width at scale `u`, as the shell's ChipFace draws it: its frame, its padding, its glyph, and a number of `digits` (0: none). */
-export function chipWidth(u: number, digits: number): number {
-  return 2 * 1.5 * u + 2 * 5 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * 18 * u);
+/** A chip's width at scale `u`, as the shell's ChipFace draws it: its frame, its padding, its glyph, and a number of `digits` (0: none), no smaller than `least`. */
+export function chipWidth(u: number, digits: number, least = 0): number {
+  return 2 * 1.5 * u + 2 * 5 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * Math.max(18 * u, least));
 }
 
 /** A mark's width at scale `u`, as fight.tsx `MarkView` draws it on the plate's paper: no frame, a little padding, its glyph and its number. */
-export function markWidth(u: number, digits: number): number {
-  return 2 * 2 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * 18 * u);
+export function markWidth(u: number, digits: number, least = 0): number {
+  return 2 * 2 * u + Math.max(12, 20 * u) + (digits === 0 ? 0 : 2 * u + digits * DIGIT_EM * Math.max(18 * u, least));
 }
 
 /** A chip's height at scale `u`. */
@@ -1540,8 +1549,8 @@ function linesOf(widths: readonly number[], w: number): number {
 /** The digits of a number on a status line, or none. */
 export const digitsOf = (n: number | null): number => (n === null ? 0 : String(n).length);
 
-/** One item of a status line: its width at a scale. */
-export type LineItem = (u: number) => number;
+/** One item of a status line: its width at a scale, its number no smaller than `least`. */
+export type LineItem = (u: number, least?: number) => number;
 
 /** How wide a name printed under a glyph stands at `px`: a share of its size a letter, generous for the words' face. */
 export const nameWidth = (name: string, px: number): number => name.length * px * 0.66;
@@ -1552,28 +1561,28 @@ export const markNamePx = (u: number): number => Math.max(9, 11 * u);
 /** A status chip with `digits` in its number, and with Names on its name under it. */
 export const chipItem =
   (digits: number, name = ""): LineItem =>
-  (u) =>
-    Math.max(chipWidth(u, digits), nameWidth(name, chipNamePx(u)));
+  (u, least) =>
+    Math.max(chipWidth(u, digits, least), nameWidth(name, chipNamePx(u)));
 /** A mark with `digits` in its number, `more` glyphs after its own, and with Names on its name under it. */
 export const markItem =
   (digits: number, name = "", more = 0): LineItem =>
-  (u) =>
-    Math.max(markWidth(u, digits) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
+  (u, least) =>
+    Math.max(markWidth(u, digits, least) + more * (Math.max(12, 20 * u) + 2 * u), name === "" ? 0 : nameWidth(name, markNamePx(u)) + 2 * 2 * u);
 
 /**
  * The scale a status line's items are drawn at: the largest, up to 0.8, at which every item stands inside the line, in as
  * few lines as its height holds.
  */
-export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, names = false): number {
+export function lineScale(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, names = false, least = 0): number {
   for (let u = 0.8; u > 0.45; u -= 0.05) {
-    if (lineFits(items, line, u, names)) return Math.round(u * 100) / 100;
+    if (lineFits(items, line, u, names, least)) return Math.round(u * 100) / 100;
   }
   return 0.45;
 }
 
 /** Whether a status line's items stand inside it at scale `u`; with Names on each row is a name's line taller. */
-export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, u: number, names = false): boolean {
-  const widths = items.map((f) => f(u));
+export function lineFits(items: readonly LineItem[], line: Pick<Rect, "w" | "h">, u: number, names = false, least = 0): boolean {
+  const widths = items.map((f) => f(u, least));
   const lines = linesOf(widths, line.w);
   const row = chipHeight(u) + (names ? chipNamePx(u) + 1 : 0);
   return widths.every((x) => x <= line.w) && lines * row + (lines - 1) * LINE_GAP <= line.h;
@@ -1797,9 +1806,6 @@ function wallLine(wall: WallData, tier: number, t: CourseTuning): string {
   return `${g("wall")}${health}${gain > 0 ? ` +${gain}` : ""}${bites}${wall.guards === true ? ` ${wall.byWall === true ? g("wall") : ""}${g("guard")}+` : ""}`;
 }
 
-/** A space no line breaks at. */
-const NBSP = "\u00a0";
-
 /**
  * One group of a face line held together: its spaces are no-break spaces, so "10 +5", "5 far" and "+1 →" stay on one line
  * (T7 r1 p1 fixer, 2026-12-09, looker-screen 3: Drystone Wall's "+5" and Chisel's "far" stood alone on a line). A line
@@ -1992,9 +1998,6 @@ export function faceFor(face: CardFace, names: boolean): CardFace {
   return { ...face, ...(tier === null ? {} : { pinned: pinnedOf(tier, 100) }), text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
 }
 
-/** How wide a part of a face's line stands, in ems of its size: a sign, a figure, an arrow, any other letter. */
-const SIGN_EM = 1.15;
-const emsOf = (part: string): number => [...part.replaceAll(/\{glyph:[^}]+\}/g, "\u25a0")].reduce((n, c) => n + (c === "\u25a0" ? SIGN_EM : /\d/.test(c) ? 0.556 : /[\u2190-\u21ff]/.test(c) ? 1 : 0.584), 0);
 /** The room the signs of the smallest card in a hand have under a whole picture, in px, and the least size the shell fits words at with it. */
 const SIGN_ROOM = { w: 84, h: 41, px: 11 } as const;
 
@@ -2004,7 +2007,7 @@ const SIGN_ROOM = { w: 84, h: 41, px: 11 } as const;
  * number nor its picture to their size.
  */
 export function signSize(line: string): (typeof SIGNS)[number] {
-  const parts = line.split(" ").map(emsOf);
+  const parts = line.split(" ").map(roomyEms);
   const fits = (px: number): boolean => {
     let lines = 1, x = 0;
     for (const w of parts) {

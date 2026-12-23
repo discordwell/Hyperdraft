@@ -5,8 +5,8 @@
 
 import type { Touch, Touched } from "../game.ts";
 import { inputKind } from "../app/input.ts";
-import type { DragBack, DragState } from "../ui/drag.ts";
 import { ATTR } from "../page.ts";
+import type { DragBack, DragState } from "../ui/drag.ts";
 import type { Refusal } from "../ui/refused.ts";
 import { REFUSES, SHUT as REFUSED_BY } from "../ui/refused.ts";
 
@@ -85,7 +85,9 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
 
   const come = (el: Element | null, moved: boolean): void => {
     const thing = thingAt(el);
-    const on = thing?.live === true ? thing.on : null;
+    // A thing that takes no press answers a pointer all the same where the page says so (page.ts `ATTR.points`).
+    const points = thing === null ? (el?.closest(`[${ATTR.points}]`)?.getAttribute(ATTR.points) ?? null) : null;
+    const on: Touched | null = thing?.live === true ? thing.on : points === null ? null : { kind: "control", id: points };
     if (same(on, over)) return;
     over = on;
     if (on !== null && moved && !busy() && drags.get() === null && !own) say("over", on);

@@ -310,7 +310,7 @@ const deals = (at: At): Ask[] => {
 /** What she takes off a page is seen to go where it is kept (pages/goes.tsx, beats.tsx `TAKES_MS`), and is heard there. */
 const kept = (within: Within, at: At): boolean => at.level !== "off" && ["fence", "reward"].includes(within[0]?.block ?? "") && fightOf(at.before) === null;
 /** The knife through a card (pages/cut.ts), and the leaf that falls. */
-const cutOff = (after: number): Ask[] => [{ sound: "card.gone", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
+const cutOff = (after: number): Ask[] => [{ sound: "card.cut", after }, { sound: "card.drop", after: after + CUTS.cut + 40, gain: 5 }];
 /**
  * An answer at an event is seen being paid (pages/trade.ts), and each thing of it is heard as it is there: `into` ms into its
  * sound. What falls and is gone is heard as it falls.
@@ -414,7 +414,8 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       const s = at.before?.screen, left = s?.view === "reward" && s.choice.choice === "card" ? Math.min(3, s.choice.options.length - 1) : 0;
       return [{ sound: "card.up" }, ...Array.from({ length: left }, (_, k): Ask => ({ sound: "card.drop", after: 60 + 55 * k, rate: semitones(-2 * k), gain: -2 - k })), { sound: "card.gain", after: TAKES_MS.goes - 150 }];
     }
-    case "favor": return e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
+    // One out of a fight's litter is heard as it comes to its place on the page after it (pages/goes.tsx `useJars`).
+    case "favor": return e.how === "owed" && at.level !== "off" && fightOf(at.before) !== null && at.obs?.screen.view === "reward" ? [] : e.how === "owed" ? [{ sound: "jar.kept", after: kept(within, at) ? TAKES_MS.goes : 0 }] : e.how === "used" ? [{ sound: "jar.opens" }] : [];
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return at.before?.screen.view === "fence" ? cutOff(0) : fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
     case "relic": return atOyster(at.before) ? [{ sound: "oyster.shuts" }] : [{ sound: "relic", after: kept(within, at) ? TAKES_MS.goes - 170 : 0 }];
