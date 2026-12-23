@@ -82,7 +82,7 @@ type ThingTwo = {
   readonly moves: NonEmpty<Move>;
   /** Moves the cycle never comes to, which only its own rule puts in (mechanics/cage/foes `puts`). */
   readonly apart?: readonly Move[];
-  /** The name of the turn it waits out where its room has it (index.ts `Piece.inTurn`), with its first move said over it. */
+  /** The name of the turn it waits out where its room has it (index.ts `Piece.waits`), with its first move said over it. */
   readonly waits?: string;
   readonly hides?: true;
   readonly counts?: number;

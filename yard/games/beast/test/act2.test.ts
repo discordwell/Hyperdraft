@@ -10,10 +10,9 @@ import type { CaseId, EndingSays, EnemyDef, Game, Line } from "../../../packages
 import { HERO } from "../../../packages/core/src/index.ts";
 import { encounterState, greedyPolicy, playRun, rand, randomPolicy, seedsOf } from "../../../packages/sim/src/index.ts";
 import { story } from "../bible/story.ts";
-import type { Piece } from "../content/act2/index.ts";
-import { ACT_TWO, ACT_TWO_CAST, ACT_TWO_LOOSE, ACT_TWO_PIECES, RUTH_HELD, pieceCaseId, sceneOf } from "../content/act2/index.ts";
+import type { Foe, Piece } from "../content/act2/index.ts";
+import { ACT_TWO, ACT_TWO_CAST, ACT_TWO_LOOSE, ACT_TWO_PIECES, RUTH_HELD, foeId, foeName, pieceCaseId, sceneOf } from "../content/act2/index.ts";
 import { ACT_TWO_STEPS } from "../content/act2/steps.ts";
-import type { ActTwoThingKey } from "../content/act2/things.ts";
 import { ACT_TWO_THINGS, ACT_TWO_THING_KEYS, BIG_TURN, actTwoThingId } from "../content/act2/things.ts";
 import { game } from "../content/index.ts";
 import { kindId } from "../mechanics/cage/cards.ts";
@@ -26,7 +25,7 @@ const joined: Game = game;
 /** Act 2 alone: the pack with the Offices as its only act, so a whole run here starts at their cold open. */
 const alone: Game = { ...game, content: { ...game.content, acts: [ACT_TWO.act] } };
 
-const all = (p: Piece): readonly ActTwoThingKey[] => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])];
+const all = (p: Piece): readonly Foe[] => [...p.things, ...(p.then?.things ?? []), ...(p.calls ?? [])];
 /** A picture's lines as a list: core's `EndingSays` is a list, one line, or null. */
 const saysOf = (says: EndingSays): readonly Line[] => (says === null ? [] : Array.isArray(says) ? (says as readonly Line[]) : [says as Line]);
 const mine = new Set<string>([...ACT_TWO.cases.map((c) => c.id as string), ...ACT_TWO.enemies.map((e) => e.id as string)]);
@@ -56,7 +55,7 @@ describe("act two's encounters", () => {
     // A thing hides where its room lists it (A4 r3: the one that hid by its own data, Every Warning's, was replaced by LN703).
     expect(ACT_TWO_PIECES.some((p) => p.hides !== undefined) || ACT_TWO_THING_KEYS.some((k) => ACT_TWO_THINGS[k].hides === true)).toBe(true);
     // Each tier in more than one shape: of its pieces, not all are dealt the same way.
-    const shape = (p: Piece) => [p.then === undefined ? "together" : "in order", p.calls === undefined ? "" : "calls", p.hides === undefined && !p.things.some((k) => ACT_TWO_THINGS[k].hides === true) ? "" : "hides", p.things.length === 1 ? "alone" : ""].join("/");
+    const shape = (p: Piece) => [p.then === undefined ? "together" : "in order", p.calls === undefined ? "" : "calls", p.hides === undefined && !p.things.some((k) => k !== "rats" && ACT_TWO_THINGS[k].hides === true) ? "" : "hides", p.things.length === 1 ? "alone" : ""].join("/");
     for (const kinds of [["open", "fight", "odd", "middle", "post"], ["hard"]] as const) expect(new Set(ACT_TWO_PIECES.filter((p) => (kinds as readonly string[]).includes(p.kind)).map(shape)).size).toBeGreaterThan(1);
   });
 
@@ -71,7 +70,7 @@ describe("act two's encounters", () => {
       const { calls = [], again } = (c.mech?.[CAGE] ?? {}) as { readonly calls?: readonly string[]; readonly again?: true };
       const made: number[] = [];
       for (const k of p.things) {
-        const def = ACT_TWO.enemies.find((e) => e.id === actTwoThingId(k))!;
+        const def = joined.content.enemies[foeId(k)]!;
         for (const a of def.pattern.actions)
           for (const o of cageOpsOf(a).filter((x) => x.ev === "call")) {
             expect([def.name, a.name, again === true ? putsOf(def.id)?.move === a.name : def.pattern.opener.includes(a.id)]).toEqual([def.name, a.name, true]);
@@ -96,7 +95,7 @@ describe("act two's encounters", () => {
     const used = new Set(ACT_TWO_PIECES.flatMap(all));
     expect(ACT_TWO_THING_KEYS.filter((k) => !used.has(k))).toEqual([]);
     const listed = new Set(ACT_TWO_CAST.map((c) => c.id));
-    expect([...used].map(actTwoThingId).filter((id) => !listed.has(id))).toEqual([]);
+    expect([...used].map(foeId).filter((id) => !listed.has(id))).toEqual([]);
     expect(ACT_TWO.people.map((p) => p.id).filter((id) => !listed.has(id))).toEqual([]);
     expect(new Set(ACT_TWO_THING_KEYS.map((k) => ACT_TWO_THINGS[k].name)).size).toBe(ACT_TWO_THING_KEYS.length);
     expect(ACT_TWO_PIECES.map(pieceCaseId)).toEqual(ACT_TWO.cases.map((c) => c.id));
@@ -145,11 +144,12 @@ describe("a Hard room walked past", () => {
 
 // Each of Act 2's kinds by the words his lines use for it. A way in names only what its room deals, and names at least one
 // of its things (an Unknown room deals a fight, so its way in says who is in it).
-const WORD: Readonly<Record<ActTwoThingKey, RegExp>> = {
+const WORD: Readonly<Record<Foe, RegExp>> = {
   security: /\bguards?\b/i,
   clerk: /\bclerks?\b|\bat its desks\b/i,
   typewriter: /\btypewriters?\b/i,
-  lab_rat: /\brats?\b/i,
+  rats: /\bthe rats have\b/i,
+  lab_rat: /\ba rat\b|\brats from Lab Two\b/i,
   specimen: /\bsmall things\b/i,
   masked: /\bmen in masks\b/i,
   head: /\bhead of the table\b/i,
@@ -171,7 +171,7 @@ describe("act two's words", () => {
   // Regression (A4 r1): Her Desk, No Such Department and Every Warning dealt things their ways in never named, and the
   // Director's lift showed one more guard than "the last guards" left her.
   it("name, in each room's way in, a thing the room deals, and no kind it does not deal", () => {
-    const named = (p: Piece) => ACT_TWO_THING_KEYS.filter((k) => WORD[k].test(said(p)));
+    const named = (p: Piece) => (Object.keys(WORD) as Foe[]).filter((k) => WORD[k].test(said(p)));
     const wrong = ACT_TWO_PIECES.flatMap((p) => named(p).filter((k) => !all(p).includes(k)).map((k) => `${p.key}: names ${k}`));
     expect(wrong).toEqual([]);
     const silent = ACT_TWO_PIECES.filter((p) => !named(p).some((k) => all(p).includes(k)) && sceneOf(p.scene).opening?.by === "player").map((p) => p.key);
@@ -212,7 +212,7 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
   // LN703: "The elites really should be famous/popular SCPs!", each credited (LN709) and none of them 173 or 682, which
   // the owner put early and late (LN716: SCP-173 early, SCP-682 late).
   it("are three famous SCPs, each the first thing of its room, named by its number and credited", () => {
-    const named = hard.map((p) => ACT_TWO_THINGS[p.things[0]].name);
+    const named = hard.map((p) => foeName(p.things[0]));
     expect(named.every((n) => /^SCP-\d{3,4}$/.test(n))).toBe(true);
     expect(new Set(named).size).toBe(3);
     expect(named.filter((n) => n === "SCP-173" || n === "SCP-682")).toEqual([]);
@@ -270,7 +270,7 @@ describe("act two's Hard rooms and its boss, as the owner named them", () => {
   // 2026-12-22 (the Hard tuning), as O-5.
   it("stand each Hard room's SCP past a drawing deck's big turn of Act 2 on Hard", () => {
     for (const p of hard) {
-      const lead = startOf(p, "hard").find((e) => e.enemy === actTwoThingId(p.things[0]))!;
+      const lead = startOf(p, "hard").find((e) => e.enemy === foeId(p.things[0]))!;
       expect([p.key, lead.nerve > BIG_TURN.elite]).toEqual([p.key, true]);
     }
   });
