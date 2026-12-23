@@ -88,3 +88,9 @@ export function windowPause(amount: number, attacker: Weight | null): number {
 export function defeatMs(how: "killed" | "fled", w: Weight | null): number {
   return how === "fled" ? 350 : w === "boss" ? 800 : 400;
 }
+
+/**
+ * When one who goes down is on the floor, in ms at Normal from the start of his fall: a figure goes over by its joints
+ * this long (stage/director.ts). The thud of it falls there (audio/cues.ts).
+ */
+export const FALL_LANDS_MS = 340;

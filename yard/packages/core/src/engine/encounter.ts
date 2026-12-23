@@ -369,6 +369,8 @@ export function startCardPlay(es: EncSim, uid: CardUid, target: EnemyUid | null,
   if (isFavor(es.run, uid)) {
     enc.piles.resolving = uid;
     log.emit({ e: "cardMoved", card: uid, from: "rack", to: "resolving", index: 0 });
+    // He is asked now, so he owes you nothing from now on: what he does may end the fight, and no play finishes after that.
+    useFavor(es, uid);
     runCardPlayed(es, uid, null);
     return { face, cost: 0, ctx: { source: { src: "card", card: uid, attack: false }, target, subject: null, paired: false } };
   }
@@ -440,7 +442,7 @@ export function finishCardPlay(es: EncSim, uid: CardUid, ctx: EffectCtx): void {
   if (isFavor(es.run, uid)) {
     piles.resolving = null;
     es.log.emit({ e: "cardMoved", card: uid, from: "resolving", to: "gone", index: 0 });
-    return useFavor(es, uid);
+    return;
   }
   const def = defOf(es.game, es.run, uid);
   const face = faceNow(es, uid);

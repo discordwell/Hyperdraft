@@ -16,7 +16,7 @@ import { standAt } from "../shared/layout/stand.ts";
 import { artIdOf } from "../shared/assets/catalog.ts";
 import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
-import { ACT_LEAD, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
+import { ACT_LEAD, FALL_LANDS_MS, heavyBlow, hitPause, stepOutMs, weightOf } from "../shared/theme/weight.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
@@ -258,7 +258,7 @@ const BOSS_FALL = 400;
  */
 export const FALL_MS = 120;
 /** A fall made by his joints alone, from his feet to his back on the floor (body.ts `down`). */
-export const JOINTED_FALL_MS = 340;
+export const JOINTED_FALL_MS = FALL_LANDS_MS;
 /**
  * A figure with a fall painting that is no boss (Big Sal, the Peacoat) holds it in colour this long after it lands, then
  * inks and drains, its drain running on past the `defeated` beat's 400 ms; the beat is no longer (4.10).
