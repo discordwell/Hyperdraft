@@ -56,8 +56,8 @@ function walk(seed: number, most: number, held: boolean): Step[] {
   return steps;
 }
 const steps = [walk(5, 2500, true), walk(2, 400, false)].flat();
-/** The blow that fells each keeper who comes back as something else, whether or not a walk gets that far. */
-const returns = Object.values(game.content.cases).filter((c) => c.tier === "boss" && c.act > 1).map((c) => {
+/** The blow that fells each keeper, for good or to come back as something else, whether or not a walk gets that far. */
+const felled = Object.values(game.content.cases).filter((c) => c.tier === "boss").map((c) => {
   const state = newRun(game, { seed: seed(3), difficulty: "regular", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
   state.run.act = c.act as ActNo;
   startEncounter({ game, state, log: createLog(false) }, { caseId: c.id, soured: false, street: null });
@@ -126,7 +126,7 @@ describe("a run's sounds", () => {
   });
 
   it("what wants to be alone is let ring to its end before a tune begins", () => {
-    const alone = steps.flatMap((s) => s.heard).filter((h) => h.alone !== undefined);
+    const alone = [...steps, ...felled].flatMap((s) => s.heard).filter((h) => h.alone !== undefined);
     expect(alone.map((h) => h.sound)).toContain("keeper.falls");
     for (const h of alone) expect([h.sound, h.alone! >= audio.sounds[h.sound]!.ms]).toEqual([h.sound, true]);
   });
@@ -144,7 +144,7 @@ describe("a run's sounds", () => {
 
   it("a keeper's great fall is heard once, as the fight ends, and not as it comes back as something else", () => {
     const bosses = (g: GameState) => fight(g)?.enemies.filter((e) => game.content.enemies[e.enemy]?.role === "boss").map((e) => e.uid) ?? [];
-    const fell = [...steps, ...returns].filter((s) => bosses(s.from).some((uid) => !bosses(s.to).includes(uid)) && engine.observe(s.to).run.hp > 0);
+    const fell = [...steps, ...felled].filter((s) => bosses(s.from).some((uid) => !bosses(s.to).includes(uid)) && engine.observe(s.to).run.hp > 0);
     const [ends, turns] = [fell.filter((s) => fight(s.to) === null), fell.filter((s) => fight(s.to) !== null)];
     expect([ends.length > 0, turns.length > 0]).toEqual([true, true]);
     for (const s of ends) expect(sounds(s).filter((x) => x === "keeper.falls").length).toBe(1);

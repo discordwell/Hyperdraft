@@ -64,6 +64,8 @@ type Fight = {
   /** What the turn ended with, for the blows that read it while the foes act: energy, cards in hand and the last of them. */
   light: number;
   left: number;
+  /** Whether that energy counted as 1; none again once your next turn has begun. */
+  spark?: boolean;
   over: CardUid | null;
   foes: Record<string, Own>;
   took: Record<string, CardUid[]>;
@@ -186,6 +188,8 @@ function join(es: EncSim): void {
     const whole = comeIn(es, traitOf(es, one, "joins")!.into, one.hp + other.hp);
     if (whole === null) return;
     whole.justIn = false;
+    // "No foe moves this turn", said Dead Calm, and what two held Droplets became struck for 17 (a guest, 2026-12-23).
+    if (whole.intent !== null && [one, other].some((e) => e.intent?.hesitate === true)) whole.intent = { ...whole.intent, hesitate: true };
     const marks = MARKS.map((id) => [id, one.statuses[id] + other.statuses[id]] as const);
     defeatEnemies(es, [one.uid, other.uid], "fled");
     for (const [id, n] of marks) if (n > 0) applyStatus(es, { unit: "enemy", uid: whole.uid }, id, n, { source: { src: "case" }, target: null, subject: null, paired: false });
@@ -205,8 +209,10 @@ function toCome(es: EncSim, s: Fight): (readonly [EnemyId, number?])[] {
   ];
 }
 /** Whether a win now would light the lantern by its energy, as the lantern reads it (wick.ts). */
-const onOne = (es: EncSim): boolean =>
-  evalAmount(es, { base: 0, per: 1, of: { count: "mech", id: WICK, of: "wins" satisfies CountOf } }, { source: { src: "case" }, target: null, subject: null, paired: false }) > 0;
+const onOne = (es: EncSim): boolean => countOf(es, "wins") > 0;
+/** What the wick's own rules count now (wick.ts). */
+const countOf = (es: EncSim, of: CountOf): number =>
+  evalAmount(es, { base: 0, per: 1, of: { count: "mech", id: WICK, of } }, { source: { src: "case" }, target: null, subject: null, paired: false });
 export const healthToCome = (es: EncSim): number =>
   toCome(es, mechState(es, foes) as unknown as Fight).reduce((n, [id, hp]) => n + (hp ?? healthOf(es, id)), 0);
 
@@ -222,7 +228,8 @@ function rise(es: EncSim, s: Fight): void {
     const e = comeIn(es, id);
     if (e === null) continue;
     darken(es, e);
-    addBlock(es, { unit: "enemy", uid: e.uid }, braceOf(es, id));
+    const brace = byTheWick(es, s) ? 0 : braceOf(es, id);
+    if (brace > 0) addBlock(es, { unit: "enemy", uid: e.uid }, brace);
     if (!yourTurn(es) || !atOnce(es)) continue;
     e.justIn = false;
     s.rising.push(e.uid);
@@ -236,9 +243,13 @@ const atOnce = (es: EncSim): boolean => es.game.content.cases[es.enc.caseId]?.ti
 
 /**
  * The Block who comes next in an ordinary fight comes behind, which stands until it moves: it waits a turn, and six people
- * felled nearly every one in that turn (22 December). Bleeding goes under it.
+ * felled nearly every one in that turn (22 December). Bleeding goes under it. It comes without where the last before it
+ * fell by the light of the wick, on 1 energy: that light was asked for only as a fight ended, and from Act 2 on it cost a
+ * strong deck nothing but filler cards; and these foes were no more than a longer health bar (three guests, 2026-12-23).
  */
-const braceOf = (es: EncSim, id: EnemyId): number => (atOnce(es) ? 0 : Math.floor(healthOf(es, id) / 2));
+const braceOf = (es: EncSim, id: EnemyId): number => (atOnce(es) ? 0 : Math.floor(healthOf(es, id) * 0.75));
+/** Whether the energy you hold counts as 1, or as your turn ended where that turn is over. */
+const byTheWick = (es: EncSim, s: Fight): boolean => s.spark ?? countOf(es, "spark") > 0;
 
 const roomOf = (es: EncSim): Room | undefined => es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined;
 /** Whether nothing hurts it for the rest of this turn. */
@@ -258,15 +269,18 @@ function nextWords(es: EncSim, s: Fight): string | null {
   const next = s.next[0], ids = next === undefined ? [] : rises(next, light(es, s) > 0);
   if (ids.length === 0) return null;
   const said = [...new Set(ids)].map((id) => {
-    const n = ids.filter((x) => x === id).length, more = es.enc.enemies.some((e) => e.enemy === id), brace = braceOf(es, id);
-    const has = `${healthOf(es, id)} health${brace > 0 ? ` and ${brace} Block` : ""}`;
+    const n = ids.filter((x) => x === id).length, more = es.enc.enemies.some((e) => e.enemy === id), has = `${healthOf(es, id)} health`;
     return n === 1 ? `${more ? "another" : "the"} ${nameOf(es, id).replace(/^The /, "")} (${has})` : `${n} ${more ? "more " : ""}${nameOf(es, id)}s (${has} each)`;
   });
   // Two of two readers took "the others leave" for the end of the fight, with who comes said apart from it (2026-12-22).
   const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
   const falls = leader !== undefined ? `When the ${nameOf(es, leader.enemy).replace(/^The /, "")} falls${others ? ", the others leave and" : ","}` : `When ${others ? "the last of these" : "it"} falls,`;
   const many = ids.length > 1;
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}${rulesOf(es, ids)}`;
+  if (!atOnce(es)) {
+    const braces = [...new Set(ids.map((id) => braceOf(es, id)))];
+    return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"} with ${braces.join(" and ")} Block${many ? " each" : ""}, or with none if you have 1 energy left then. ${many ? "They make" : "It makes"} no move that turn.${rulesOf(es, ids)}`;
+  }
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Only Bleeding hurts what comes until your next hand.${opening(es, s, next!)}`;
 }
 
 /**
@@ -274,7 +288,7 @@ function nextWords(es: EncSim, s: Fight): string | null {
  * each, since only its health and Block had been told (2026-12-22).
  */
 const rulesOf = (es: EncSim, ids: readonly EnemyId[]): string =>
-  atOnce(es) ? "" : [...new Set(ids)].flatMap((id) => traitsOf(es, id).map((t) => ` ${nameOf(es, id)}: ${traitDef(t, nameOf(es, id)).says}`)).join("");
+  [...new Set(ids)].flatMap((id) => traitsOf(es, id).map((t) => ` ${nameOf(es, id)}: ${traitDef(t, nameOf(es, id)).says}`)).join("");
 
 /**
  * What those who come next strike with as they come, for one that strikes at once: the fight as it stands is played on in
@@ -378,7 +392,7 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
         const at = encSim({ game: es.game, state: cloneState(es.state), log: createLog(false) });
         join(at);
         const whole = at.enc.enemies.find((x) => x.enemy === t.into && enemyByUid(es, x.uid) === null);
-        return whole === undefined ? [] : mark(t, null, `${says(t)} It uses ${moveText(at, whole, whole.intent!.action)}.`);
+        return whole === undefined ? [] : mark(t, null, `${says(t)} ${whole.intent!.hesitate ? "It makes no move." : `It uses ${moveText(at, whole, whole.intent!.action)}.`}`);
       }
       case "splits":
         return mark(t, Math.floor(e.maxHp / 2));
@@ -624,6 +638,7 @@ const mechanic: Mechanic<Fight & Json> = {
      * turn before, and there was nothing to play (a guest at The Porch, 2026-12-22).
      */
     turnBegun(es, s) {
+      delete s.spark;
       s.rising = [];
       for (const e of es.enc.enemies) e.justIn = false;
     },
@@ -646,6 +661,7 @@ const mechanic: Mechanic<Fight & Json> = {
     turnEnd(es, s) {
       s.light = es.enc.player.energy;
       s.left = es.enc.piles.hand.length;
+      s.spark = countOf(es, "spark") > 0;
       s.over = lastInHand(es);
       for (const twin of s.down.splice(0)) comeIn(es, twin.enemy, twin.hp);
       join(es);

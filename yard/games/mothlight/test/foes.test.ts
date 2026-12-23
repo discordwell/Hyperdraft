@@ -449,6 +449,10 @@ describe("what comes of felling it", () => {
     expect(says).toContain(`${told} damage`);
     // Its blow, and the 2 Bleeding that come with it.
     expect(whole.run.hp).toBe(next.run.hp - told - 2);
+    // Held by Dead Calm, what they become is held too: it struck a guest for 17 (2026-12-23).
+    const calm = laid.quiet(structuredClone(next));
+    expect(plateOf(calm)["joins"]).toContain("It makes no move.");
+    expect(end(calm).run.hp).toBe(calm.run.hp);
     // One that will not live to move does not join.
     foesOf(next)[1]!.statuses.bleeding = 11;
     expect(names(play(next, "endTurn:"))).toEqual(["Droplet"]);
@@ -570,12 +574,12 @@ describe("a second wave", () => {
   // Three first players of three felled the foes that stood alone before those had moved (2026-12-22).
   it("comes once the first has fallen, as its plate said; in an ordinary fight your next card strikes it behind its Block, and it makes no move that turn", () => {
     const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
-    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health and \d+ Block\) comes, and makes no move that turn\. Wax Acolyte: Hits half as hard if you end your turn with energy left\.$/);
+    expect(plateOf(s)["next"]).toMatch(/^When it falls, the Wax Acolyte \(\d+ health\) comes with \d+ Block, or with none if you have 1 energy left then\. It makes no move that turn\. Wax Acolyte: Hits half as hard if you end your turn with energy left\.$/);
     // Regression (a test player, 2026-12-22): Fireflies thrown at an Urchin just in were paid for one by one, its rule untold.
     expect(plateOf(fight("3_shoal", ["flash"]))["next"]).toMatch(/Black Urchin: Each hit from a card you play pricks you for \d+\.$/);
     const after = play(s, "play:1:e1");
     expect(names(after)).toEqual(["Wax Acolyte"]);
-    expect(plateOf(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health and ${foes(after)[0]!.block} Block)`);
+    expect(plateOf(s)["next"]).toContain(`(${foes(after)[0]!.maxHp} health) comes with ${foes(after)[0]!.block} Block`);
     expect(foes(play(after, "play:2:e2"))[0]!.block).toBeLessThan(foes(after)[0]!.block);
     const next = play(after, "endTurn:");
     expect(next.run.hp).toBe(after.run.hp);
@@ -584,6 +588,28 @@ describe("a second wave", () => {
     expect(foes(play(next, "play:6:e2"))[0]!.block).toBeLessThan(foes(next)[0]!.block);
     const last = end(next);
     expect(last.run.hp).toBeLessThan(next.run.hp);
+  });
+
+  // The light was asked for only as a fight ended, and cost a strong deck nothing but filler cards (three guests, 2026-12-23).
+  it("comes without Block where the last of the first fell on 1 energy, in your turn or after it", () => {
+    const holds = (state: GameState, energy: number): void => void ((state.screen as unknown as { enc: { player: { energy: number } } }).enc.player.energy = energy);
+    const block = (energy: number, relic?: string) => {
+      const s = down(fight("2_shore", Array.from({ length: 10 }, () => "flash")));
+      if (relic !== undefined) s.run.relics.push(relicId(relic));
+      holds(s, energy);
+      return foes(play(s, "play:1:e1"))[0]!.block;
+    };
+    const behind = block(3);
+    expect(behind).toBeGreaterThan(0);
+    expect([block(0), block(1), block(2), block(2, "moth_doublewick")]).toEqual([behind, 0, behind, 0]);
+    // Left to bleed out: what the turn ended on counts.
+    const bled = (energy: number) => {
+      const s = down(fight("2_shore", FILL));
+      foesOf(s)[0]!.statuses.bleeding = 5;
+      holds(s, energy);
+      return foes(end(s))[0]!.block;
+    };
+    expect([bled(1), bled(2)]).toEqual([0, behind]);
   });
 
   // A guest's Open the Sluice came again as a turn began and felled the Gargoyle; what came could not be hurt and did

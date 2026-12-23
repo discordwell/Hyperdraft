@@ -5,14 +5,14 @@ import type {
   CardDef, CardFace, CardId, CardUid, DelayedEffect, Effect, EffectCtx, EnemyUid, EncSim, Game, Json, Mechanic, Op, RunState, StatusId, Subject, UnitRef,
 } from "../../../packages/core/src/index.ts";
 import {
-  addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, evalAmount, evalCondition, fireHook, gainGold, gainPlace, healRun,
+  addBlock, applyStatus, beginModuleChoice, bleed, cardId, changeEnergy, changeStacks, createCard, dealHit, defOf, drive, emitMech, enemyByUid, evalAmount, evalCondition, fireHook, forecastTurn, gainGold, gainPlace, healRun, mechState,
   loseBlock, loseHp, pushEffect, raiseMostHealth, relicDef, relicId, runLines, standingOr, staticsOf, statusesOf, toDrawTop, toExhausted, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Need, Rule, Side } from "./kinds.ts";
 import { MARKS, WICK } from "./kinds.ts";
 import { cardWords, lineWords } from "./words.ts";
 import { DECK_KINDS, kindsIn } from "../content/deck-kinds.ts";
-import { deckWorth, leftStanding, relicInDeck, turnsLeft, unarmed } from "./worth.ts";
+import { deckWorth, leftStanding, relicInDeck, thrown, turnsLeft, unarmed } from "./worth.ts";
 import { FEWER, everyCardTwice, handStays, litByEveryWin } from "./deals.ts";
 import type { Road, Waiting } from "./road.ts";
 import { addCard, atBeacon, carriedWords, closeFight, drawBy, energyBy, hub, openFight, sees, waitingIn } from "./road.ts";
@@ -124,6 +124,10 @@ export type Fight = {
   /** Cards played this turn, or since an upgraded Every Third Wave came into play. */
   plays: number;
   lastPlays: number;
+  /** Cards burned this turn. */
+  ashes?: number;
+  /** The Block you have once your turn has ended, less what each blow has taken of it; none between the start of a turn and its end. */
+  kept?: number;
   caught: number;
   /** A dark lantern costs something in this fight (`darkCosts`). */
   dreads: boolean;
@@ -180,7 +184,7 @@ export function litByRest(game: Game, run: RunState, r: Lantern): Lantern {
 }
 
 export const countsAsOne = (es: EncSim, energy = es.enc.player.energy): boolean => energy === 1 || rules(es, "asOne").includes(energy);
-/** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else: it won 0 of 8 runs, twice (players' reading, 2026-12-23). */
+/** Whether a dark lantern costs anything in this run now. The Dark Lantern can be nothing else, and pays for its energy with every light. */
 export const darkCosts = (game: Game, run: RunState): boolean => run.act > 1 && heldRule(game, run, "neverLit") === null;
 /** A win reads the energy as it is: with Double Wick and Smoulder counted there too, 37 of 38 fights were won lit and nobody had to think about it (a test player, 2026-12-22). */
 const winsLit = (energy: number): boolean => energy === 1;
@@ -373,6 +377,8 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   // Doubled at most ten times: a card kept longer than that has done its work.
   doubled: (_es, s, ctx) => 2 ** Math.min(10, stayedOf(s, ctx)),
   lines: (es) => es.enc.delayed.length,
+  ashes: (_es, s) => s.ashes ?? 0,
+  kept: (es, s) => s.kept ?? keptBy(es),
   watched: (_es, s) => s.watched,
   hand: (es, _s, ctx) => es.enc.piles.hand.filter((h) => ctx.source.src !== "card" || h.uid !== ctx.source.card).length,
   pile: (es) => es.enc.piles.window.length + es.enc.piles.unseen.length,
@@ -389,6 +395,12 @@ const COUNTS: { readonly [K in CountOf]: (es: EncSim, s: Fight, ctx: EffectCtx) 
   lastPlays: (_es, s) => s.lastPlays,
   cocoon: (es, s) => (s.now?.card !== undefined && es.run.deck[s.now.card]?.card === key("fold") ? 1 : 0),
 };
+/** The Block the foes would leave you if your turn ended now. */
+function keptBy(es: EncSim): number {
+  let n = 0;
+  if (es.enc.phase === "player" && es.enc.outcome === null) forecastTurn(es, { after: (copy) => void (n = (mechState(copy, wick) as unknown as Fight).kept ?? 0) });
+  return n;
+}
 const stayedOf = (s: Fight, ctx: EffectCtx): number => (ctx.source.src === "card" ? (s.stayed[ctx.source.card] ?? 0) : 0);
 
 /**
@@ -536,7 +548,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const won = lightsAfter(es, s);
       return lights ? worth(es, won.lit) + 1.1 * won.gave + won.heals : 0;
     }
-    return leftStanding(es, s.raft > 0, holds(es, "boats")) + (lights ? worth(es, s.lit) / 2 : 0);
+    return leftStanding(es, s.raft > 0, holds(es, "boats")) + thrown(es, s.kept ?? 0) + (lights ? worth(es, s.lit) / 2 : 0);
   },
   observe: (es, s): WickView => ({
     lit: s.lit, next: flameOf(s.lit + 1, es.game), played: es.enc.turnState.played, caught: s.caught,
@@ -581,6 +593,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     if (es.enc.piles.resolving !== null && hit.source.src === "card") s.play.dealt[hit.foe] = (s.play.dealt[hit.foe] ?? 0) + hit.lost;
   },
   afterHit(es, s, hit) {
+    if (s.kept !== undefined) s.kept = es.enc.player.block;
     if (hit.source.src !== "enemy") return;
     if (es.enc.phase === "enemy" && hit.attack) s.struck = { hit: true, hurt: s.struck.hurt || (hit.lost ?? 0) > 0 };
     const back = (hit.absorbed ?? 0) * s.wave;
@@ -611,13 +624,16 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       const { turn, piles } = es.enc;
       s.stayed = Object.fromEntries(piles.hand.map((h) => [h.uid, (s.stayed[h.uid] ?? 0) + 1]));
       if (!rules(es, "third").includes(1)) s.plays = 0;
-      Object.assign(s, { caught: 0, free: 0, wave: 0, twice: 0, hold: false, candled: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
+      Object.assign(s, { ashes: 0, caught: 0, free: 0, wave: 0, twice: 0, hold: false, candled: false, set: false, raft: Math.max(0, s.raft - 1), play: noPlay() });
       if (turn !== 1) return;
       openFight(es, s.waiting);
       const flame = flameOf(s.lit, es.game);
       if (flame === 0) return;
       emitMech(es, WICK, "carried", flame, () => `Your lantern is still lit. ${flame} Flame.`);
       kindle(es, flame);
+    },
+    turnBegun(_es, s) {
+      delete s.kept;
     },
     afterDraw(es, s) {
       if (es.enc.turn === 1) es.enc.player.energy += energyBy(s.waiting);
@@ -641,6 +657,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
     },
     cardExhausted(es, s, card) {
       s.burning.push(card);
+      s.ashes = (s.ashes ?? 0) + 1;
       later(es, s, { ev: "burned", card });
     },
     statusApplied(es, s, { unit, status, n, by }) {
@@ -684,6 +701,7 @@ const mechanic: Mechanic<Fight & Json, Lantern> = {
       drive(es);
       fireHook(es, { on: "turnEnd" });
       drive(es);
+      s.kept = es.enc.player.block;
     },
   },
   foes: {
