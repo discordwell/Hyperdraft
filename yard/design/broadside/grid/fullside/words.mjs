@@ -16,10 +16,10 @@ const guns = (id) => `port gun ${SEAT[id].row + 1} and starboard gun ${SEAT[id].
 const SITS = {
   battery: `At the bow. ${guns('battery').replace('p', 'P')} fire out ahead of her when nobody is beside them. A hit on one of them costs 1 district more.`,
   ironbow: 'At the end of a turn it wrecks the nearest foe ahead of her, up to size 4, and any Freighter that meets it. A shot from ahead costs 1 district more.',
-  doors: 'Whoever knocks out a card is hit for 5. A hit on an open gun costs 1 district more.',
+  doors: 'Whoever hits a loaded gun is hit for 5. A hit on an open gun costs 1 district more.',
   mast: 'Each side counts 3 more while a small ship is out, and 1 less while none is.',
-  gallery: 'Four guns or more that fire together count 6 more. A side with fewer than three ready guns does not fire.',
-  bench: 'The first card knocked out each turn is back in your hand next turn. You draw four cards on the first turn.',
+  gallery: 'A side of three ready guns or more counts 4 more. A side of fewer does not fire.',
+  bench: 'A card that is knocked out is back in your hand next turn. You draw four cards on the first turn.',
   boatyard: 'Small ships cost no order, and one that is wrecked goes to your pile and is not lost. The wheel costs two.',
   passage: `Joins ${guns('passage')}. When one side fires, the gun across fires with it, if it is ready, and stands open too.`,
   deck: 'Every fifth turn from the first, Fighters stand on it in the place of a card. Small ships come home to your hand.',

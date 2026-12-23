@@ -221,17 +221,17 @@ function hitGun(s, S, g, n, by, who) {
   let through = into ? n : s.hard ? n - 1 : 0; if (through && S && (DEAR.includes(s.parts[g]) || (!c && has(s, 'doors')))) through++; s.hull -= through; s.dark += through
   let lost = null
   if (c) for (const q of s.guns[S]) if (q === c || (q && CARDS[q.card].kin)) q.took = (q.took ?? 0) + 1
-  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; if (has(s, 'bench') && s.lost === s.had) s.back.push(lost); else { s.out.push(lost); s.fallen.push(lost) } s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
+  if (c && --c.holds <= 0) { lost = c.card; s.guns[S][g] = null; if (has(s, 'bench')) s.back.push(lost); else { s.out.push(lost); s.fallen.push(lost) } s.gaps[S + g] = 1; s.lost++; if (CARDS[c.card].bites) s.sprung++ }
   say({ t: 'hit', by, to: 'me', dmg: through, stopped: n - through, cell: where, card: c?.card ?? null, lost: !!lost })
   if (s.hull <= 0) { s.over = 'lost'; return }
   if (lost && CARDS[lost].bites && who && s.pieces.includes(who)) {
     for (const p of [who, ...nearest(s, who).slice(0, CARDS[lost].pair ?? 0)]) hit(s, p, CARDS[lost].bites, 'trap')
   }
-  else if (lost && has(s, 'doors') && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
+  else if (c && has(s, 'doors') && who && s.pieces.includes(who)) hit(s, who, DOORS, 'trap')
   if (lost && CARDS[lost].word) { const n = count(s, S) + 1; salvo(s, S, [[S, g, c], ...(CARDS[lost].word > 1 ? firing(s, S) : [])], n) }
 }
 /** Everybody Pays: whoever hits her this turn is hit for 5; with the drilled one before its shot. Says whether it is still there. */
-const PAYS = 5, DOORS = 5, GALLERY = 6, MAST = 3, BOW = 4
+const PAYS = 5, DOORS = 5, LONG = 3, GALLERY = 4, MAST = 3, BOW = 4
 function pay(s, p, before) { if (s.pays && !!CARDS[s.pays].first === before && !s.over && s.pieces.includes(p)) hit(s, p, PAYS, 'trap'); return s.pieces.includes(p) }
 
 // ---------------------------------------------------------------- her turn: three orders, and a side fires when she likes
@@ -305,8 +305,8 @@ const ICED = 2
 const across = (s, S) => s.parts.map((p, g) => { const c = s.guns[other[S]][g]; return p === 'passage' && c?.ready && CARDS[c.card].shoots && [other[S], g, c] }).filter(Boolean)
 /** How strong each shot is if this side fires now; 0 if it cannot: a card that only counts does not fire by itself. */
 export function strength(s, S) {
-  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || (long && s.guns[S].filter((c) => c?.ready).length < 3)) return 0
-  return Math.max(1, count(s, S) + across(s, S).reduce((k, [, , c]) => k + value(s, c), 0) + (long && n >= 4 ? GALLERY : 0) + (has(s, 'mast') ? (ships(s) > 0 ? MAST : -1) : 0))
+  const n = firing(s, S).length, long = has(s, 'gallery'); if (!n || (long && s.guns[S].filter((c) => c?.ready).length < LONG)) return 0
+  return Math.max(1, count(s, S) + across(s, S).reduce((k, [, , c]) => k + value(s, c), 0) + (long ? GALLERY : 0) + (has(s, 'mast') ? (ships(s) > 0 ? MAST : -1) : 0))
 }
 export const fires = (s, S) => strength(s, S) > 0
 /** Small ships of hers that are away: out on the board, or lost in this fight. */
@@ -525,7 +525,7 @@ const quieter = (s, or) => { const n = (S) => s.guns[S].filter(Boolean).length; 
 
 export function end(s) {
   if (s.over) return s
-  const flew = s.pieces.some((p) => p.fighters), lost = s.had = s.lost
+  const flew = s.pieces.some((p) => p.fighters), lost = s.lost
   const held = tied(s)
   if (s.helm && !held) say({ t: 'order', is: s.helm.in > 1 ? 'begins' : 'done', what: 'wheel', by: s.helm.by, in: s.helm.in - 1 })
   for (const a of shots(s)) if (s.pieces.includes(a.p) && !s.over) shoot(s, a)
