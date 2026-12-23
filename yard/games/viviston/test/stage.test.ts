@@ -555,6 +555,7 @@ test("a hand never misses a ship because that has moved: it is taken where it wa
     page(stage, caught); draw(up_ === "after" ? 200 : 6); if (up_ !== "before") take(); const held = { ...seen.p("f1") }, bow = { ...seen.keel(stage.view?.foes[0]) };
     const at = to({ was, now: { ...seen.p("f1") }, other, bow }); done = []; noted = null; stage.move({ x: at.x + 30, y: at.y + 60 }); draw(20); stage.move({ ...at }); draw(60); const p = seen.p("f1"), moved = Math.hypot(p.x - held.x, p.y - held.y); stage.up({ ...at }); draw(2); stage.dispose(); return { done, moved, noted };
   };
+  try {
   for (const lies of [true, false]) for (const up_ of ["before", "while", "after"] as const) {
     whole = backed = rests = lies; const when = `${lies ? "resting on her back" : "hanging"}, ${up_}`;
     const old = await lets(up_, /* a little over its middle, where one takes hold of what hangs there */ ({ was }) => ({ x: was.x, y: was.y - 40 }));
@@ -569,7 +570,7 @@ test("a hand never misses a ship because that has moved: it is taken where it wa
   const far = await lets("after", () => ({ x: 1690, y: 300 }));
   expect(far.done).toEqual([]);
   expect(far.noted).toBe("There is nothing to hold here.");
-  whole = backed = rests = false;
+  } finally { whole = backed = rests = false; }
 });
 
 test("each hand on a ship has a place of its own along the hull, none is larger than half of it, and all numbers are read", async () => {
@@ -825,7 +826,7 @@ test("in her open bays a hand takes any container out of its own cubicle, and on
   cargo = new Map([...all.slice(0, 9).map((n, i) => [`box:${i}`, stood(n)] as const), ...all.map((n) => [`cubicle:${n}`, stood(n)] as const)]);
   const s: State = { ...board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 }), cubicles: all }; s.things.forEach((q, i) => { q.rack = all[i]!; q.home = bayAt(all[i]!); });
   // The third stands in an empty cubicle now, and a wreck is stowed in the one that was its own.
-  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "w1", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
+  const empty = all[9]!, third = s.things[2]!; third.rack = empty; third.home = bayAt(empty); s.things.push({ ...third, id: "s9", kind: "wreck", of: "picket", rack: all[2]!, home: bayAt(all[2]!) });
   const stage = up(), seen = stage as unknown as { p(id: string): Spot; o: { her: { lifted: (gone: readonly string[]) => void } } }; let lifted: readonly string[] = []; seen.o.her.lifted = (gone) => { lifted = gone; }; await lies(stage, s);
   for (const q of s.things) { expect(seen.p(q.id), q.id).toMatchObject(stood(q.rack!)); expect(keys(K, s, true), q.id).toContain(`grab:a0:${q.id}`); }
   expect(lifted, "her own picture of the third is not drawn").toEqual(["box:2"]);

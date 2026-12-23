@@ -1,6 +1,5 @@
 // Where she lies, and in a fight all that depends on where her hands are.
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
-import type { Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { FLANK as F, SITS } from './flank.ts';
 import { KNUCKLES } from './jib.ts';
@@ -47,5 +46,3 @@ export const fights = (box: DesignBox): Stand => {
 };
 /** Where her hands stand up in a row she lies a little lower and is a little smaller: they need the room over her. */
 export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * 0.605, w: w * (box.form === 'phone' ? 0.7 : 0.74) }; };
-/** Where the uprights are that her arms stand on, from the stern on, as she lies there, in the page's own pixels: by the table of her body. None in the body that has none. */
-export const uprightsAt = ({ x, y, w }: Stand): readonly Spot[] => (F.bays?.roots.above ?? []).map((r) => ({ x: x + (SITS.x + r.x / F.w - 0.5) * w, y: y + (SITS.y + (r.y - F.h / 2) / F.w) * w }));

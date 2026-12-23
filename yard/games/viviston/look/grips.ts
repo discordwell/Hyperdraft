@@ -1,4 +1,5 @@
 // Her hands with the parts they keep, in the fight: the picture one was handed at a dock (`parts.ts`), turned so that its arm comes from the left. A part that is painted anew is in the fight by itself.
+import type { Painted } from '../client/hold-hand.ts';
 import { picture } from './art.ts';
 import { type Handed, partIn, partOf } from './parts.ts';
 
@@ -26,12 +27,14 @@ const DOES: Readonly<Record<string, Partial<Pick<Held, 'how' | 'into' | 'hangs'>
 };
 /** How far behind the heel of the hand its forearm is wholly there, and where it ends, for all of it that is painted. */
 const WHOLE = 0.36, ENDS = 0.68, SOFT = 36;
+/** Where the forearm of a painted hand is wholly there, and where it ends, close behind the hand: how far down in its picture. What was painted beyond that is her arm's (`jib.ts`). */
+export function cutOf({ wrist, heel = wrist.y }: Pick<Painted, 'wrist' | 'heel'>): { readonly whole: number; readonly ends: number } { const room = wrist.y - heel, ends = room > 24 ? heel + ENDS * room : wrist.y; return { ends, whole: room > 24 ? Math.min(ends - 20, heel + WHOLE * room) : ends - SOFT }; }
 /** Turned from the dock to the fight: there an arm comes from below, here from the left. */
 const turned = ({ h }: Handed, x: number, y: number): At => [h - y, x];
 function heldOf(name: string, hand: Handed): Held {
   const { w, h, wrist, half, heel, works } = hand, { how = 'flat', into = 6, way = works.way, hangs = 0 } = DOES[name] ?? {}, x = Math.sin(way), y = -Math.cos(way);
   /* its working end is where it ends that way: where the table says only its middle, as for a mirror, it goes on to the edge of its picture */ const far = Math.max(0, Math.min(x > 0.01 ? (w - 4 - works.x) / x : x < -0.01 ? (4 - works.x) / x : 1e4, y < -0.01 ? (4 - works.y) / y : 1e4)), tip = turned(hand, works.x + x * far, works.y + y * far);
-  const room = wrist.y - heel, ends = room > 24 ? heel + ENDS * room : wrist.y, whole = room > 24 ? Math.min(ends - 20, heel + WHOLE * room) : ends - SOFT, at = turned(hand, wrist.x, Math.min(heel, whole - 10)), long = Math.hypot(tip[0] - at[0], tip[1] - at[1]);
+  const { ends, whole } = cutOf(hand), at = turned(hand, wrist.x, Math.min(heel, whole - 10)), long = Math.hypot(tip[0] - at[0], tip[1] - at[1]);
   return { wrist: [h - ends, wrist.x, half], whole: [h - whole, wrist.x, half], heel: at, tip, lean: way, long, s: 2 / hand.knuckles, how, into, hangs };
 }
 const all = new Map<string, Held | null>();
@@ -39,18 +42,22 @@ const all = new Map<string, Held | null>();
 function held(part: string): Held | null { const name = partOf(part) ?? ''; let it = all.get(name); if (it === undefined) { const hand = name.startsWith('arm-') ? undefined : partIn(part)?.hand; all.set(name, (it = OWN[name] ?? (hand === undefined ? null : heldOf(name, hand)))); } return it; }
 /** The name of the picture of the hand that keeps this part; null: it has none, and the hand is empty. */
 export const gripOf = (part: string | undefined): string | null => (part === undefined || held(part) === null ? null : partOf(part));
+/** A painted hand turned so that its forearm comes from the left, and that cut close behind its wrist, where it fades: between the columns of `wrist` and `whole`, whose middles and halves are read from the picture. */
+export function laidFlat<T extends Pick<Held, 'wrist' | 'whole' | 'heel'>>(im: HTMLImageElement, it: T): { readonly picture: HTMLCanvasElement; readonly held: T } {
+  const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.naturalHeight; c.height = im.naturalWidth; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
+  /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); let from = 0, best = [0, 0] as readonly [number, number]; for (let y = 0; y <= c.height; y++) if (y === c.height || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };
+  const [a] = it.wrist, [b] = it.whole, wrist = [a, ...across(a)] as const, whole = [b, ...across(b)] as const, heel = [it.heel[0], across(it.heel[0])[0]] as const;
+  g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, c.height); g.globalCompositeOperation = 'source-over';
+  return { picture: c, held: { ...it, wrist, whole, heel } };
+}
 /** The picture of that hand for the fight, its forearm cut close behind its wrist, and where its forearm is in it. */
-export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutOf(part))); it.catch(() => cut.delete(part)); } return it; }
+export function gripIn(part: string): Promise<Gripped> { let it = cut.get(part); if (it === undefined) { cut.set(part, (it = cutFor(part))); it.catch(() => cut.delete(part)); } return it; }
 type Gripped = { readonly picture: HTMLImageElement | HTMLCanvasElement; readonly held: Held };
 /** Each is cut once. */
 const cut = new Map<string, Promise<Gripped>>();
-async function cutOf(part: string): Promise<Gripped> {
+async function cutFor(part: string): Promise<Gripped> {
   const name = partOf(part)!, it = held(part)!; if (OWN[name] !== undefined) return { picture: await picture(`grip-${name}`), held: it };
-  const im = await picture(`part-${name}`), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!; c.width = im.naturalHeight; c.height = im.naturalWidth; g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(im, 0, 0); g.setTransform(1, 0, 0, 1, 0, 0);
-  /** The middle of the forearm in this column, and half of it. */ const across = (x: number): readonly [number, number] => { const { data } = g.getImageData(Math.round(x), 0, 1, c.height); let from = 0, best = [0, 0] as readonly [number, number]; for (let y = 0; y <= c.height; y++) if (y === c.height || data[4 * y + 3]! < 128) { if (y - from > best[1] - best[0]) best = [from, y]; from = y + 1; } return [(best[0] + best[1]) / 2, (best[1] - best[0]) / 2]; };
-  const [a] = it.wrist, [b] = it.whole, wrist = [a, ...across(a)] as const, whole = [b, ...across(b)] as const, heel = [it.heel[0], across(it.heel[0])[0]] as const;
-  g.globalCompositeOperation = 'destination-in'; const fades = g.createLinearGradient(a, 0, b, 0); fades.addColorStop(0, 'rgba(0,0,0,0)'); fades.addColorStop(1, '#000'); g.fillStyle = fades; g.fillRect(0, 0, c.width, c.height);
-  return { picture: c, held: { ...it, wrist, whole, heel: name === 'net' ? it.heel : heel } };
+  const flat = laidFlat(await picture(`part-${name}`), it); return name === 'net' ? { ...flat, held: { ...flat.held, heel: it.heel } } : flat;
 }
 /** On a phone a hand that holds is so much larger than one at rest (`arms.ts`). */
 export const HOLDS = 1.12;
