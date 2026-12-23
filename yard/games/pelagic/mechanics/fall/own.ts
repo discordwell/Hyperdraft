@@ -64,6 +64,8 @@ type Moments = {
  * `figure`: how far on it is, as its body shows it (skin/pool `Told.n`). `inside`: whom of hers it has swallowed, by their cards, in that order.
  * `until`: the turn it does by itself what it has not done yet; null where nothing waits so. `grown`: the health its rule has put on it.
  * `next`: what the count comes to by itself as this turn ends, as things stand; null where only the run of the turn says that.
+ * `owes`: how hard each strike is that its rule adds, where it adds any. `ahead`: what its strikes of the next turn come for, one
+ * by one, where its rule says so; null for a rule that does not, and before a turn without one.
  *
  * Of a boss, whose rule turns its fight once: `later` says how, and what comes then, until it has; `turned` is the first turn
  * that comes otherwise, null until it is known; `holder` is the follower that has his sword, and the power that gives it;
@@ -71,7 +73,7 @@ type Moments = {
  * turn, where his pack goes by it.
  */
 export type OwnView = {
-  readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly next: number | null; readonly inside: readonly string[]; readonly until: number | null; readonly grown: number;
+  readonly word: OwnWord; readonly says: string; readonly count: OwnCount | null; readonly now: string | null; readonly figure: number | null; readonly next: number | null; readonly inside: readonly string[]; readonly until: number | null; readonly grown: number; readonly owes: number | null; readonly ahead: readonly number[] | null;
   readonly later: string | null; readonly turned: number | null; readonly holder: { readonly f: number; readonly n: number } | null;
   readonly at: number | null;
   readonly bled: { readonly her: number; readonly him: number } | null;
@@ -86,6 +88,8 @@ type Word<R> = {
   readonly until?: (at: At<R>) => number | null;
   /** What the count comes to as the turn ends, where the turn's end alone changes it. */
   readonly next?: (at: At<R>) => number;
+  readonly owes?: (at: At<R>) => number;
+  readonly ahead?: (at: At<R>) => readonly number[];
   /** Which form of its turn stands now, read as the turn is drawn, whenever the hunter is hit before the hunt's turn, and as that begins: the end of its action's id ("x3" of "turn_4_x3"), or null for the turn as written. */
   readonly form?: (at: At<R>) => string | null;
   /** The forms this turn of the hunter's must have (the check). */
@@ -141,13 +145,12 @@ function strikeNext(at: At<OwnRule>, word: (flag: string) => boolean): number {
   const n = strikeIn(at, es.enc.turn + 1, word);
   return n === 0 ? 0 : n + foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, es.enc.turn + 1);
 }
-/** What it strikes for in that turn as its turns are written, with what its strikes will have grown by then: "10 and 5"; null for a turn without a strike. */
-function strikesSaid(at: At<OwnRule>, turn: number): string | null {
+/** What it strikes for in the next turn as its turns are written, one by one, with what its strikes will have grown by then. */
+function strikesAhead(at: At<OwnRule>): readonly number[] {
   const { es, s, e } = at;
-  let grown = foeRead(s, e.uid).growth;
-  for (let t = es.enc.turn + 1; t <= turn; t++) grown += growsNow(s, foeOf(es.game, e.enemy)!, t);
-  const all = (writtenFor(es, s, e, turn)?.effect ?? []).flatMap((op) => (op.op === "attack" ? [String(Number(op.amount) + grown)] : []));
-  return all.length === 0 ? null : all.length === 1 ? all[0]! : `${all.slice(0, -1).join(", ")} and ${all.at(-1)}`;
+  const turn = es.enc.turn + 1;
+  const grown = foeRead(s, e.uid).growth + growsNow(s, foeOf(es.game, e.enemy)!, turn);
+  return (writtenFor(es, s, e, turn)?.effect ?? []).flatMap((op) => (op.op === "attack" ? [Number(op.amount) + grown] : []));
 }
 /** The next turn it swallows on, this one too. */
 function swallowsOn({ es, s, e }: At<OwnRule>): number | null {
@@ -160,12 +163,12 @@ const strikesIn = (a: ActionDef): boolean => strikesOf(a) > 0;
 export const IN_DARK = "dark";
 /** What each strike of the hunter's has grown by since the fight began, on top of what is written. */
 const grownBy = ({ s, e }: At<OwnRule>): number => foeRead(s, e.uid).growth;
-/** How hard one of the strikes is that it is owed on top of its turn, at this difficulty: the last of the turn's form with one of them. */
-function owedStrike(at: At<OwnRule>): number {
-  const { es, e } = at;
+/** How hard one of the strikes is that it is owed on top of its turn, at this difficulty: the last of the turn's form with one of them. `later`: in the turn after this one. */
+function owedStrike(at: At<OwnRule>, later = false): number {
+  const { es, s, e } = at;
   const pattern = patternOf(es.game, es, { actor: "enemy", uid: e.uid })!;
   const one = actionDef(pattern, pattern.actions.find((a) => a.id.endsWith("_x1"))!.id, es.run.difficulty).effect.findLast((op) => op.op === "attack");
-  return (one?.op === "attack" ? Number(one.amount) : 0) + grownBy(at);
+  return (one?.op === "attack" ? Number(one.amount) : 0) + grownBy(at) + (later ? growsNow(s, foeOf(es.game, e.enemy)!, es.enc.turn + 1) : 0);
 }
 const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W }>> } = {
   fewer: {
@@ -177,6 +180,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       const now = strikeIn(at, es.enc.turn);
       return now > 0 && next > now ? `Next turn each strike is ${next + foeRead(s, e.uid).growth}.` : null;
     },
+    ahead: strikesAhead,
     // At full health too: on Regular it has fewer to begin with than its turn as written.
     form: ({ e, own }) => `x${strikesLeft(e.hp, own.each)}`,
     forms: (e, own, turn) => (!strikesIn(turn) ? [] : Array.from({ length: strikesLeft(e.hardBaseHp ?? e.hp, own.each) }, (_, i) => `x${i + 1}`)),
@@ -238,6 +242,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   arms: {
     // It is the number she weighs a striker by, and it stands in no strike that shows until one is sent.
     now: (at) => `Each of those is a light strike of ${owedStrike(at)}.`,
+    owes: (at) => owedStrike(at),
     heeds: ({ es }) => es.enc.turn > 1,
     // How many arms are down: none while she gives orders, and with the forecast's turn ended as many as she has told to strike.
     figure: ({ s, own }) => Math.min(own.most, struck(s)),
@@ -431,7 +436,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
   // It has a light of its own, so what she inks hides nobody: it shows where she is.
   lamps: {
     count: ({ s }) => ({ n: s.flags[LIT] ?? 0, of: null, what: "lamps" }),
-    now: (at) => ((at.s.flags[LIT] ?? 0) === 0 ? null : `Next turn ${at.s.flags[LIT] === 1 ? "it strikes" : "each strikes"} for ${owedStrike(at)}.`),
+    now: (at) => ((at.s.flags[LIT] ?? 0) === 0 ? null : `Next turn ${at.s.flags[LIT] === 1 ? "it strikes" : "each strikes"} for ${owedStrike(at, true)}.`),
+    owes: (at) => owedStrike(at, true),
     form: ({ s, own }) => ((s.flags[LAMPS] ?? 0) === 0 ? null : `x${Math.min(own.most, s.flags[LAMPS]!)}`),
     forms: (_, own, turn) => (strikesIn(turn) ? Array.from({ length: own.most }, (_, i) => `x${i + 1}`) : []),
     inked: ({ es, s, e, own }, n) => {
@@ -452,7 +458,8 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       return es.enc.turn <= 1 ? -1 : 2 * (1 - left);
     },
     // It is what she weighs this turn by: how hard the next one is.
-    now: (at) => ((next) => (next === null ? null : `Next turn it strikes for ${next}.`))(strikesSaid(at, at.es.enc.turn + 1)),
+    now: (at) => ((next) => (next.length === 0 ? null : `Next turn it strikes for ${andList(next.map(String))}.`))(strikesAhead(at)),
+    ahead: strikesAhead,
   },
   holds: {
     count: ({ s, own }) => ({ n: s.flags[HELD] ?? 0, of: own.at, what: "toughness" }),
@@ -485,6 +492,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
     eatsDead: true,
     heeds: ({ es }) => es.enc.turn > 1,
     now: (at) => ((at.s.flags[DEAD] ?? 0) === 0 ? null : `Each of those is a light strike of ${owedStrike(at)}.`),
+    owes: (at) => owedStrike(at),
     form: ({ s, own }) => ((s.flags[DEAD] ?? 0) === 0 ? null : `x${Math.min(own.most, s.flags[DEAD]!)}`),
     forms: (_, own, turn) => (strikesIn(turn) ? Array.from({ length: own.most }, (_, i) => `x${i + 1}`) : []),
     kinSank: ({ es, s, e }, who, was) => {
@@ -752,7 +760,7 @@ export function ownShown(es: EncSim, s: FallState): OwnView | null {
   const turned = s.flags[TURNED] ?? null;
   return {
     word: r.at.own.word, says: r.at.own.says, count, now: r.word.now?.(r.at) ?? null, figure: r.word.figure?.(r.at) ?? count?.n ?? null, next: ownNext(es, s),
-    inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null, grown: s.flags[FED] ?? 0,
+    inside: r.word.keeps === undefined ? insideOf(s) : (s.mouth ?? []).map((f) => f.key), until: r.word.until?.(r.at) ?? null, grown: s.flags[FED] ?? 0, owes: r.word.owes?.(r.at) ?? null, ahead: r.word.ahead?.(r.at) ?? null,
     later: turned === null ? laterSaid(r.at.own, (hard) => onHealth(es, r.at.e, hard)) : null, turned, holder: swordOf(s),
     at: turned === null && r.word.later !== undefined && "at" in r.at.own ? onHealth(es, r.at.e, r.at.own.at) : null,
     bled: r.word.goesAt === undefined ? null : { her: s.ledger.turn.bled, him: s.ledger.turn.hunterbled },

@@ -17,6 +17,8 @@ import { Water } from "../../test/helpers/water.ts";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
 import { heldBy, leftPast } from "../board/bottom.ts";
+import type { Part } from "../board/signs.ts";
+import { beadsOf, signOf } from "../board/signs.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { FallPayload, PgState, Shape } from "../shape.tsx";
@@ -360,5 +362,75 @@ describe("a hunter's own rule on the page", () => {
     expect([was.hunter!.own!.turns, was.kin.length, second.now]).toEqual([true, 2, second.health + 2 * second.each]);
     expect([now!.hunter!.max, now!.hunter!.view!.second, now!.kin.length, now!.hunter!.hp]).toEqual([second.now, null, 0, was.hunter!.after]);
     expect(now!.hunter!.own!).toMatchObject({ turned: true, later: null });
+  });
+});
+
+// The owner, 2026-12-23: "an icon with numbers is all you need"; and of its faults, "a number that is not what then happens".
+describe("the sign of a hunter's own rule", () => {
+  /** What stands on it, as words. */
+  const text = (parts: readonly Part[]): string => parts.map((x) => `${typeof x.mark === "string" ? x.mark : "picture"} ${x.then ?? x.n ?? ""}`.trim()).join(", ");
+  /** These count on from turn to turn, so what one turn promises is what the next one says. */
+  const GOES_ON = ["fewer", "tires", "ring", "ribbons", "breath", "tall", "leaves"];
+
+  it.each(FIGHTS.map((f) => f.key))("%s: it is there or in the beads, a boss's is neither, and what it promises is what comes", (hunt) => {
+    const word = HUNTER_SPECS[hunt]!.own?.word;
+    for (const sends of [all, none]) for (const { was, now } of turns({ hunt, floor: FLOOR, food: 4, health: 60 }, 4, sends)) {
+      const [sign, h] = [signOf(was), was.hunter!];
+      const marked = [...beadsOf(h, was.turn).values()];
+      if (word === undefined || h.boss) expect([sign, marked]).toEqual([null, []]);
+      else if (word !== "told" && word !== "sleeps") expect(sign).not.toBeNull();
+      else if (sign === null && word === "told") expect(marked.length).toBeGreaterThan(0);
+      if (sign === null) continue;
+      // Two sentences at the most for whoever points at it: the rule as it is said, and what it comes to.
+      expect(`${h.own!.says} ${sign.now ?? ""}`.match(/[.!?](?= |$)/g)!.length).toBeLessThanOrEqual(2);
+      for (const part of [...sign.left, ...sign.right]) expect(`${part.n} ${part.then}`).not.toMatch(/NaN|null|-|Infinity/);
+      const next = now === null ? null : signOf(now);
+      if (next !== null && GOES_ON.includes(word!)) {
+        const bare = (parts: readonly Part[]): string => text(parts.map((x) => ({ ...x, then: undefined })));
+        expect([was.turn, text([...sign.left, ...sign.right])]).toEqual([was.turn, bare([...next.left, ...next.right])]);
+      }
+    }
+  });
+
+  it("the strike a lamp of the Dragonfish's is said to make is the one that comes, in its frenzy too", () => {
+    const w = new Water({ hunt: "a2-first-lamp", floor: ["sperm-whale^9"], hand: Array.from({ length: 8 }, () => "scraps"), health: 200 });
+    for (let turn = 2; turn < 8; turn++) {
+      w.es.run.hp = 80;
+      // Its frenzy begins on turn 6, and it is a strike of the turn after that is said.
+      if (turn !== 2 && turn !== 6) {
+        w.end();
+        continue;
+      }
+      w.ink(...Array.from({ length: mechOf(engine.observe({ inner: w.state, draft: NO_DRAFT, spending: false }))!.fall.ink.takes }, () => "scraps:d"));
+      const said = signOf(boardIn({ inner: w.state, draft: NO_DRAFT, spending: false })!)!;
+      expect([said.lit, text(said.left)]).toEqual([true, "ink"]);
+      w.end();
+      const lamp = boardIn({ inner: w.state, draft: NO_DRAFT, spending: false })!.lanes.filter((l) => l.flags.includes("lamp"));
+      expect([turn, lamp.map((l) => `strike ${l.amount}`)]).toEqual([turn, [text(said.right)]]);
+    }
+  });
+});
+
+// The owner, 2026-12-23: that one has to learn what a sign means "is expected for new players".
+describe("the first meeting with a hunter", () => {
+  it("has its rule in words through turn 1, once on a device", () => {
+    const store = (): Store<Shape> => new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+    const kept = new Map<string, string>();
+    const storage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, x: string) => void kept.set(k, x), removeItem: (k: string) => void kept.delete(k) };
+    const greets = (s: Store<Shape>): boolean => boardOf(s.getSnapshot().model)!.hunter!.greets;
+    const meet = (s: Store<Shape>, hunt: string): readonly boolean[] => {
+      s.setSettings({ speed: "instant" });
+      s.loadFixture({ inner: new Water({ hunt, first: "dealt" }).state, draft: NO_DRAFT, spending: false });
+      s.settleNow();
+      const first = greets(s);
+      s.press(`endTurn:${payloadText(NO_DRAFT)}`);
+      s.settleNow();
+      return [first, greets(s)];
+    };
+    const one = store();
+    expect(meet(one, "a1-tiger")).toEqual([true, false]);
+    expect(meet(one, "a1-tiger")).toEqual([false, false]);
+    expect(meet(one, "a1-humpback")).toEqual([true, false]);
+    expect(meet(store(), "a1-tiger")).toEqual([false, false]);
   });
 });

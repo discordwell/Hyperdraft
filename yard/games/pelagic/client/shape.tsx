@@ -396,6 +396,9 @@ export type Local = {
   readonly asked: readonly string[];
   readonly asks: string | null;
   readonly stirs: Stir | null;
+  /** The hunters whose rule this device has said in words, once each; and the one whose first turn is over in the step that is told. */
+  readonly met?: readonly string[];
+  readonly greeted?: string | null;
 };
 
 /** The cards a step brought back into the deck, and those with a bigger body in the fights to come, by uid. */
@@ -685,6 +688,8 @@ export const GLYPHS = [
   "strike", "guard", "eat", "act", "rise", "wait", "fall", "ink", "dies",
   // the hunt's intents and marks (3.2 step 3), and the hunter's three stages
   "call", "grow", "tail", "swallow", "air", "through", "beckon", "gape", "hidden", "circles", "hunts", "frenzies", "wakes", "sword", "lamp", "clasp",
+  // what else a hunter's own rule is made of (board/signs.ts)
+  "crowd", "biggest", "smallest", "away", "life", "ring", "dive",
   // how a creature stands, and her stones
   "new", "tapped", "grown", "stung", "dazzled", "stones",
   // the map's stops, and a Rest's practice

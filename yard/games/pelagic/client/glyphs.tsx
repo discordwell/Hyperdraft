@@ -10,6 +10,7 @@ const term: Partial<Record<GlyphName, string>> = {
 const words: Partial<Record<GlyphName, string>> = {
   generic: "Any mana", health: "Health", depth: "Depth", map: "Map", gang: "The Gang", dies: "Dies",
   circles: "Circles", hunts: "Hunts", frenzies: "Frenzies", wakes: "Wakes", sword: "His sword", lamp: "Her light", clasp: "Her arms", air: "Goes up for air",
+  crowd: "Your followers", biggest: "Your biggest", smallest: "Your smallest", away: "Swims away", life: "Its health", ring: "Its ring", dive: "Dives",
   "stop-fight": "Fight", "stop-hard": "Hard fight", "stop-shop": "Shop", "stop-last": "Boss",
 };
 

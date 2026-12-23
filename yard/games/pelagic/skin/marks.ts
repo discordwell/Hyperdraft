@@ -36,6 +36,15 @@ const fin = (x: number, foot: number, k: number) =>
   `M${x-6*k} ${foot}Q${x-2.5*k} ${foot-4*k} ${x-1.5*k} ${foot-11*k}Q${x+6*k} ${foot-9*k} ${x+7*k} ${foot}Z`
 const tendril = line('M2 19C20 22 26 4 15 4C7 4 8 13 13 11', 3.6)
 
+const r1 = (n: number) => Math.round(n * 10) / 10
+/** A fish that swims to the right, as hers do at a hunter: a small one with its tail at (x, y), and a big one. */
+const small = (x: number, y: number, k = 1) => {
+  const at = (dx: number, dy: number) => `${r1(x + dx * k)} ${r1(y + dy * k)}`
+  return `M${at(0, -3.4)}L${at(2.8, -1)}Q${at(6.4, -4.2)} ${at(10, 0)}Q${at(6.4, 4.2)} ${at(2.8, 1)}L${at(0, 3.4)}Z`
+}
+const large = 'M1 2.6L6 6.6Q12.6 -.6 20.6 8.6Q12.6 17.6 6 10.6L1 14.6Q3.2 8.6 1 2.6Z' + bead(15.4, 7.2, 1.4)
+const faint = (d: string) => `<g opacity=".42">${fill(d)}</g>`
+
 export const marks = {
   glow: ground + glow,
   drift: ground + drift,
@@ -92,6 +101,19 @@ export const marks = {
   frenzies: fill(fin(12, 10, .84) + fin(5.6, 20.4, .74) + fin(18, 20.4, .74)) + line('M1.4 22.8H22.6', 2),
   // An open eye, where a wait's is shut.
   wakes: line('M1.6 13Q12 1.6 22.4 13Q12 22.6 1.6 13Z', 2.6) + fill(bead(12, 12.4, 4.2)) + line('M5 6L3 3M12 4V1M19 6L21 3', 2.2),
+  // What a hunter's own rule is made of (client/board/signs.ts). Her followers, three of them; and of a big one and a small one
+  // the one that is meant, the other pale.
+  crowd: fill(small(1, 5.4, 1.22) + small(10.4, 12.2, 1.32) + small(1, 19, 1.22)),
+  biggest: fill(large) + faint(small(14.6, 19.4)),
+  smallest: faint(large) + fill(small(13.4, 18.6, 1.2)),
+  // It turns its tail and is off: its back to hers, and its wake.
+  away: fill('M9 5.6L12.6 9.6Q17.6 4.4 23.6 11.4Q17.6 18.4 12.6 13.2L9 17.2Q10.8 11.4 9 5.6Z') + line('M1.2 7.4H5.4M2.6 11.4H6.8M1.2 15.4H5.4', 2.4),
+  // A hunter's life, as it stands under it.
+  life: line('M4.6 7.4H19.4Q22.6 7.4 22.6 12Q22.6 16.6 19.4 16.6H4.6Q1.4 16.6 1.4 12Q1.4 7.4 4.6 7.4Z', 2.4) + fill('M5 10.2H15V13.8H5Q4 12 5 10.2Z'),
+  // Bubbles in a ring.
+  ring: fill([0, 1, 2, 3, 4, 5, 6, 7].map((i) => bead(r1(12 + 9 * Math.cos((i * Math.PI) / 4)), r1(12 + 9 * Math.sin((i * Math.PI) / 4)), 2.5)).join('')),
+  // Its tail goes under last.
+  dive: fill('M12 16.4Q11.4 10.4 2 8.4Q4.4 2.4 10.4 5Q12 5.8 12 8.6Q12 5.8 13.6 5Q19.6 2.4 22 8.4Q12.6 10.4 12 16.4Z') + line('M1.6 20Q6.8 15.6 12 20T22.4 20', 2.6),
   // An arm of Mother Holdfast's round something, twice.
   clasp: line('M3 5Q12 12.5 21 5', 4.4) + line('M3 13Q12 20.5 21 13', 4.4) + line('M20 5.6Q23 9 20 12.6', 2.4),
   // Broadbill's sword, broken off, and the lamp over Auntie Glim's jaws.
