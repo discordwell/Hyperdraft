@@ -3,8 +3,8 @@
 // starts on the player's first press. A game whose client gives no table it can play is not heard at all.
 
 import { pageKindOf } from "../app/App.tsx";
-import type { Store } from "../app/store.ts";
-import type { GameShape, ModelOf, PageKind, Touch, Touched } from "../game.ts";
+import type { Snapshot, Store } from "../app/store.ts";
+import type { GameShape, ModelOf, PageKind, Touch, Touched, Views } from "../game.ts";
 import { playable } from "../game.ts";
 import { bedsSoon, bedsWanted, soundsOf } from "./pick.ts";
 import type { AudioWorld } from "./player.ts";
@@ -41,17 +41,13 @@ export type Touches = (fn: (what: Touch, on: Touched) => void, store: Pick<Store
 /** The window's page. */
 export const pageTouched: Touches = (fn, store) => void watchTouch(document, drags, () => store.getSnapshot().shell.busy, () => store.getSnapshot().shell.revision, fn);
 
-/** The kind of page the store presents. */
-function pageNow<G extends GameShape>(store: Store<G>): PageKind {
-  const s = store.getSnapshot();
-  return pageKindOf(s.shell, s.shell.screen === "game" ? store.game.views.route(s.model, s.shell) : { view: "run" as const });
-}
+/** The kind of page a snapshot of the store presents. */
+const pageOf = <G extends GameShape>(views: Views<G>, s: Snapshot<G>): PageKind => pageKindOf(s.shell, s.shell.screen === "game" ? views.route(s.model, s.shell) : { view: "run" as const });
 
-/** What lies over the page the store presents, by name: the introduction's screen, or the game's own panel. */
-function overNow<G extends GameShape>(store: Store<G>): string | null {
-  const s = store.getSnapshot();
+/** What lies over it, by name: the introduction's screen, or the game's own panel. */
+function overOf<G extends GameShape>(views: Views<G>, s: Snapshot<G>): string | null {
   if (s.shell.screen !== "game") return null;
-  return s.shell.intro ? `intro:${s.shell.introAt}` : (store.game.views.over(s.model)?.name ?? null);
+  return s.shell.intro ? `intro:${s.shell.introAt}` : (views.over(s.model)?.name ?? null);
 }
 
 /**
@@ -63,6 +59,7 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   const audio = store.game.audio;
   if (!playable(audio)) return null;
   const player = new AudioPlayer<G>(audio, world, store.getSnapshot().shell.settings);
+  audio.bedHand?.({ sink: (dB, after) => player.giveWay(dB, after), end: (over) => player.endBeds(over), again: () => player.beginAgain() });
   // A fault in sound never stops the replay the other listeners draw: it is noted, and the cue goes on.
   store.replayer.subscribe((d) => {
     try {
@@ -77,22 +74,25 @@ export function installAudio<G extends GameShape>(store: Store<G>, world: AudioW
   let on: PageKind | null = null;
   let under: string | null = null;
   let shows: ModelOf<G> | null = null;
+  const { views } = store.game;
+  // The page as it is drawn, not the store as it stands: a turn is heard with its first frame (app/turn.ts).
   const follow = () => {
-    const s = store.getSnapshot();
-    const page = pageNow(store);
+    const s = store.page.getSnapshot();
+    const page = pageOf(views, s);
     player.setSettings(s.shell.settings);
     // What the page shows, not where the step has got to: a boss's music goes on until the blow that ends him lands.
     const obs = s.shell.screen === "game" ? s.shown : null;
-    const over = overNow(store);
-    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
+    const over = overOf(views, s);
+    const turned = on === null ? null : on !== page ? (audio.page?.(on, page, obs, obs === null ? null : s.model) ?? null) : over !== under ? (audio.over?.(under, over, obs) ?? null) : shows !== null && shows !== s.model ? (audio.model?.(shows, s.model) ?? null) : null;
     on = page;
     under = over;
     shows = s.model;
     // After the hooks: what a game notes of a page that went, its music knows.
     player.setBeds(bedsWanted(audio, page, obs), bedsSoon(audio, page, obs));
-    if (turned !== null) player.onPage(turned);
+    player.setHush(audio.hush?.(page, obs, obs === null ? null : s.model) ?? 0);
+    for (const a of turned === null ? [] : "sound" in turned ? [turned] : turned) player.onPage(a);
   };
-  store.subscribe(follow);
+  store.page.follow(follow);
   follow();
   presses(() => player.unlock());
   if (audio.touch !== undefined)

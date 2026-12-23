@@ -43,9 +43,9 @@ export type Dug = { readonly col: number; readonly what: CellKind };
  * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step; and the card in play
  * that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null; /** What a choice at an event just did to her numbers, until its page is closed (pages/after.tsx). */ readonly came: { readonly was: Purse; readonly is: Purse } | null };
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null; /** What a choice at an event just did to her numbers, until its page is closed (pages/after.tsx). */ readonly came: { readonly was: Purse; readonly is: Purse } | null; /** At the shop, the deck is open to take a card out of (pages/shop.tsx `takesOut`). */ readonly taking: boolean };
 export type Purse = Pick<Observation["run"], "hp" | "maxHp" | "gold">;
-export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "walkedOn" };
+export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" } | { readonly t: "walkedOn" } | { readonly t: "taking"; readonly on: boolean };
 
 /** What the views draw from (Slice.model). */
 export type Model = {
@@ -63,6 +63,7 @@ export type Model = {
   /** The card in play that did something last in the step replayed. */
   readonly fired: Fired | null;
   readonly came: Local["came"];
+  readonly taking: boolean;
   readonly shell: ShellState;
 };
 
@@ -230,13 +231,21 @@ const played = (state: GameState) => gameForRun(game, state.run);
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
+/** What an event had promised for the fights ahead was "cast" until 2026-12-23, 02:15, and has been "stands" since: a run saved before goes by today's word. */
+function inTodaysWords(state: GameState): GameState {
+  const mine = state.run.mech?.[MOULT] as { readonly owed?: readonly { readonly what: string }[] } | undefined;
+  if (mine?.owed?.some((o) => o.what === "cast") !== true) return state;
+  const owed = mine.owed.map((o) => (o.what === "cast" ? { ...o, what: "stands" } : o));
+  return { ...state, run: { ...state.run, mech: { ...state.run.mech, [MOULT]: { ...mine, owed } } } } as unknown as GameState;
+}
+
 export const engine: Engine<Shape> = {
   // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
   // game changes several times a day while somebody is in the middle of a run.
-  migrateSave: (state) => continueRetired(game, state as GameState),
+  migrateSave: (state) => continueRetired(game, inTodaysWords(state as GameState)),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,

@@ -5,6 +5,7 @@ import { MANNER } from "../book/manner.ts";
 import { INK } from "../skin.tsx";
 import { ACTED_CSS } from "./acted.tsx";
 import { BREATH_CSS } from "./figures.tsx";
+import { WHERE_CSS } from "./where.tsx";
 import { LEAF_CSS } from "./leaf.ts";
 import { OYSTER_CSS } from "./oyster.tsx";
 import { PHONE_CSS } from "./phone.ts";
@@ -82,7 +83,8 @@ const FRONT = `
 .m-figure[data-of="cast"] { margin-right: -6%; }
 .m-killed { display: block; } .m-killed > canvas { position: absolute; right: 0; bottom: 12%; } .m-killed > .m-figure { position: absolute; left: 1.5%; bottom: 0; }
 .m-frieze { position: absolute; left: 0; right: 0; top: 0; }
-.m-frieze > img { position: absolute; left: 39%; bottom: calc(21 * var(--u)); height: calc(134 * var(--u)); width: auto; }
+.m-frieze > img { position: absolute; left: 27%; bottom: calc(24 * var(--u)); width: auto; }
+.m-frieze > canvas { position: absolute; left: 38%; bottom: calc(26 * var(--u)); }
 .m-name { position: absolute; left: calc(92 * var(--u)); top: calc(74 * var(--u)); font-size: calc(218 * var(--u)) !important; font-weight: 700 !important; letter-spacing: -.015em; height: 1em; }
 .m-name span { position: absolute; left: 0; top: 0; line-height: 1; transform-origin: 0 72%; }
 .m-name-cast { color: transparent; -webkit-text-stroke: calc(2.4 * var(--u)) ${INK.line}; transform: scale(.78); }
@@ -236,6 +238,7 @@ button.m-card.m-card:disabled { opacity: 1; cursor: default; border: none; backg
 .m-offer { display: flex; flex-direction: column; padding: calc(44 * var(--u)) calc(64 * var(--u)) calc(26 * var(--u)); gap: calc(16 * var(--u)); }
 .m-frieze ~ .m-top { margin-top: calc(164 * var(--u)); }
 .m-frieze ~ .m-top + .m-deal { margin-top: calc(-8 * var(--u)); }
+.m-margin { position: absolute; right: 8px; bottom: 8px; }
 .m-top { flex: none; height: calc(104 * var(--u)); display: flex; align-items: center; justify-content: space-between; gap: calc(40 * var(--u)); }
 .m-offer .m-deal, .m-offer .m-things { flex: 1; }
 /* Never a scroller: a card that did not fit was cut off by it unseen, by the player and by the checks, which take a scroller at its word. */
@@ -274,6 +277,12 @@ button.m-tile.m-tile.m-tile[data-gone] { background: none; box-shadow: none; }
 .m-price.m-no { font-family: var(--font-body); font-weight: 700; font-size: max(13px, calc(20 * var(--u))); }
 .m-price[data-short], .m-price[data-short] b[data-half] { color: ${INK.umber}; font-weight: 500; }
 .m-price[data-short] svg { opacity: .4; }
+.m-price { position: relative; }
+/* What is missing stands in the price's own place, so nothing beside it moves. */
+.m-price[data-asked] > :not(em) { visibility: hidden; }
+.m-price > em { position: absolute; inset: 0; display: grid; place-content: center; white-space: nowrap; font-style: normal; font-weight: 600; font-size: .8em; color: ${INK.iron}; animation: m-shakes .3s linear; }
+.m-remove .m-price { min-width: 4.8em; } .m-remove .m-price > em { place-content: center start; }
+@keyframes m-shakes { 15%, 75% { transform: translateX(calc(-7 * var(--u))); } 40% { transform: translateX(calc(8 * var(--u))); } 90% { transform: translateX(calc(3 * var(--u))); } }
 .m-price.m-sold { font-size: max(14px, calc(22 * var(--u))); color: ${INK.umber}; }
 `;
 
@@ -416,7 +425,8 @@ const DECK = `
 .m-out { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; background: ${INK.chalk}; color: ${INK.iron}; }
 .m-out .m-top { justify-content: flex-start; align-items: center; min-height: calc(98 * var(--u)); }
 .m-out .m-top p { font-size: max(14px, calc(24 * var(--u))); }
-.m-out .m-foot { margin-left: auto; }
+/* What goes is at the left, and the ways on stay at the right, however long its name is. */
+.m-out .m-take { order: 1; margin-left: auto; } .m-out.m-offer .m-top .m-foot { order: 2; margin-left: 0; }
 .m-out .m-take.m-take { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); }
 .m-take.m-take:disabled { opacity: .45; }
 .m-take.m-take > span { text-transform: none; }
@@ -462,4 +472,4 @@ ${(["attack", "skill", "habit", "junk"] as const).map((k) => `:is(.m-end-deck, .
 .m-end-deck .m-kept .m-thing { width: 40px; height: 40px; }
 `;
 
-export const PAGES_CSS = `${PAGE}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;
+export const PAGES_CSS = `${PAGE}\n${LEAF_CSS}\n${RULES}\n${OFFERS}\n${ACTED_CSS}\n${OYSTER_CSS}\n${SHOP}\n${REST}\n${EVENT}\n${WHERE_CSS}\n${DECK}\n${FRONT}\n${BREATH_CSS}\n${TOLD}\n${MAP}\n${PHONE_CSS}\n@media (prefers-reduced-motion: reduce) { .m-page *, .m-page *::before { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }`;

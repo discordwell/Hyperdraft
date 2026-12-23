@@ -65,6 +65,10 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
 ${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
+.b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+/* Where they meet a hair of each is cut off: some are painted no further than that. */
+.b-along > img { flex: none; width: 46%; clip-path: inset(0 .5%); margin: 0 calc(-.23% - .5px); }
+.b-along > img:nth-child(odd) { transform: scaleX(-1); }
 .b-miniature > .b-border { inset: 0; width: 100%; height: 100%; overflow: visible; }
 .b-miniature > .b-chips { width: 100%; height: 100%; overflow: visible; fill: #8a4a32; stroke: ${low}; stroke-width: 1.4; }
 

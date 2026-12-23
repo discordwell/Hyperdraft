@@ -82,7 +82,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // A click, everything jumps, and then the noise. Hit, he looks round as if somebody had spoken.
   master_gunner: {
-    ...PLAIN, breath: [3400, 0.013], heavy: 0.75, hurt: { x: -0.06, rot: 0.05, bend: 0.06 }, falls: { ms: 900, reels: { rear: 0.2 }, to: { rot: -1.4, sy: 0.92 }, pose: "dead", lands: 0.6, force: 0.7 },
+    ...PLAIN, breath: [3400, 0.013], heavy: 0.75, hurt: { x: -0.06, rot: 0.05, bend: 0.06 }, falls: { ms: 900, reels: { rear: 0.2 }, to: { rot: -1.4, sy: 0.92 }, pose: "dead", lands: 0.6, force: 0.7, how: "flat" },
     moves: {
       loads: quiet({ wind: 560, stay: 260, draw: { bend: 0.14, lean: 0.04 }, hit: { rear: 0.08, reach: -0.06 } }),
       fires: point({ wind: 260, wait: 420, go: 30, stop: 130, stay: 60, back: 520, step: 0, draw: { lean: 0.05, sy: 0.98 }, hit: { x: -0.16, rear: 0.14, shake: 0.02 }, mark: "butt", at: 0.6, force: 1, flies: "dart" }),
@@ -91,7 +91,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // One snip, and he hands it to her. Hit, he wipes the tongs; dead, he puts everything down in the right order first.
   barber_surgeon: {
-    ...PLAIN, breath: [3300, 0.011], heavy: 1.1, hurt: { x: -0.08, bend: 0.12, rot: -0.03 }, falls: { ms: 1300, reels: { bend: 0.1 }, to: { sy: 0.58, bend: 0.2 }, pose: "dead", lands: 0.75, force: 0.1, how: "sits" },
+    ...PLAIN, breath: [3300, 0.011], heavy: 1.1, hurt: { x: -0.08, bend: 0.12, rot: -0.03 }, falls: { ms: 1300, reels: { bend: 0.1 }, to: { sy: 0.58, bend: 0.2 }, pose: "dead", lands: 0.75, force: 0.1, how: "flat" },
     moves: {
       trims: point({ wind: 300, wait: 240, go: 50, stop: 120, stay: 260, back: 420, step: 0.75, draw: { lean: 0.08, rear: 0.04 }, hit: { lean: 0.14, reach: 0.1 }, mark: "none", at: 0.6, force: 0.2 }),
       razor: point({ wind: 340, wait: 260, go: 70, stop: 160, stay: 120, back: 460, step: 0.85, draw: { rear: 0.1, lean: -0.1 }, hit: { lean: 0.2, reach: 0.12, rot: 0.03 }, mark: "rake", at: 0.8, force: 0.85 }),
@@ -100,7 +100,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // Leans in and prods, as if to see whether it is done. Hit, it spits something out; dead, it looks thoughtful, and sits.
   taster: {
-    ...PLAIN, breath: [3100, 0.014], heavy: 1, hurt: { x: -0.07, lean: -0.12, bend: -0.08 }, falls: { ms: 1100, reels: { rear: 0.06 }, to: { sy: 0.68, bend: 0.12 }, pose: "dead", lands: 0.65, force: 0.12, how: "sits" },
+    ...PLAIN, breath: [3100, 0.014], heavy: 1, hurt: { x: -0.07, lean: -0.12, bend: -0.08 }, falls: { ms: 1100, reels: { rear: 0.06 }, to: { sy: 0.68, bend: 0.12 }, pose: "dead", lands: 0.65, force: 0.12, how: "flat" },
     moves: {
       fork: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.7, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
       forks: point({ wind: 280, wait: 200, go: 80, stop: 90, stay: 160, back: 380, step: 0.7, draw: { lean: -0.1, rear: 0.05 }, hit: { lean: 0.22, reach: 0.12 }, at: 0.55, force: 0.5 }),
@@ -121,7 +121,7 @@ export const ACT3: Readonly<Record<string, Beast>> = {
   },
   // Is not where it was, and is on her arm. Hit, the same; dead, it unhooks, one jaw and then the other.
   petitioner: {
-    ...PLAIN, sheds: "wet", breath: [1200, 0.02], heavy: 1.5, hurt: { x: -0.36, sy: 0.86 }, falls: { ms: 700, to: { sy: 0.44, sx: 1.1, rot: -0.3 }, pose: "dead", lands: 0.6, force: 0.05 },
+    ...PLAIN, sheds: "wet", breath: [1200, 0.02], heavy: 1.5, hurt: { x: -0.36, sy: 0.86 }, falls: { ms: 700, to: { sy: 0.44, sx: 1.1, rot: -0.3 }, pose: "dead", lands: 0.6, force: 0.05, how: "flat" },
     moves: {
       waves: quiet({ wind: 420, stay: 260, draw: { rot: 0.1, rear: 0.06 }, hit: { rot: -0.1, rear: 0.06 }, poses: ["rest", "rest"] }),
       sucks: bite({ wind: 80, wait: 60, go: 60, stop: 60, stay: 220, back: 260, leap: 0.4, draw: { sy: 0.8, bend: 0.2 }, hit: { sy: 1.1, bend: -0.1 }, at: 0.6, force: 0.25 }),

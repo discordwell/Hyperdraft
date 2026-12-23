@@ -20,6 +20,7 @@ import { Rest, Study, atRest } from "./pages/rest.tsx";
 import type { Shown } from "./pages/scene.tsx";
 import { Scene } from "./pages/scene.tsx";
 import { Shop } from "./pages/shop.tsx";
+import { takesOut } from "./pages/more.ts";
 import { NewRun, Title } from "./pages/title.tsx";
 import { sceneOf } from "./stage/scene.ts";
 import { encounterOf } from "./table.tsx";
@@ -76,6 +77,8 @@ export function route(m: Model): Route {
       // A boss leaves a thing and then a card: a leaf each.
       return { view: "reward", part: screen?.view === "reward" && screen.choice?.choice === "card" ? "card" : "thing" };
     case "fence":
+      // The deck to take a card out of is a leaf of its own.
+      return { view: "service", service: v, ...(takesOut(m) ? { part: "deck" } : {}) };
     case "study":
       return { view: "service", service: v };
     case "over":

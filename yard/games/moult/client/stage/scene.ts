@@ -11,7 +11,7 @@ import { HERO, began, encounterOf, enemyId, layoutOf, standing, weightOf } from 
 import type { Layout } from "../table.tsx";
 import { beastOf } from "./beasts.ts";
 import { SUIT, lordOf, onKnees } from "./suit.ts";
-import { numbered } from "./told.ts";
+import { SAME, numbered } from "./told.ts";
 
 /** The ground a fight is on, by the fight; else its act's own. What of it is painted is the leaf's to know (book/pictures.ts). */
 const GROUNDS: Readonly<Record<string, string>> = {
@@ -43,8 +43,7 @@ export function waits(e: EnemyView): string {
     return left === 0 ? "bare" : left <= 2 ? "half" : "";
   }
   // It sheds as she does: the back half, and then the front.
-  if (e.enemy === "slater" && e.intent?.action === "front") return "halfcast";
-  if (e.enemy === "slater" && e.intent?.action === "grows" && e.block === 0) return "bare";
+  if (e.enemy === "slater") return e.block === 0 ? "bare" : e.intent?.action === "front" ? "" : (e.intent?.action as string | undefined) === "lunge" ? SAME : "whole";
   // Once they have hatched they are no longer under it.
   if (e.enemy === "earwig" && live("eggs") === undefined) return "bare";
   const state = STATES[e.enemy as string];
