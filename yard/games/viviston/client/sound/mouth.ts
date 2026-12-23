@@ -112,6 +112,24 @@ function thins(ms: number): void {
   }, EACH);
 }
 
+// ---------------------------------------------------------------------------
+// What her hand pulls, for as long as somebody says how far it is.
+
+/** On its whole way it gives so many times, and never two of them nearer than that, ms. */
+const GIVES = 9, NEARER = 55;
+const PULLED = { skin: "pull.skin", iron: "pull.iron" } as const;
+let pulled: { readonly what: keyof typeof PULLED; readonly step: number; readonly at: number } | null = null;
+function pulls(what: keyof typeof PULLED, far: number | null): void {
+  if (far === null) { pulled = null; return; }
+  const now = performance.now(), step = Math.round(Math.max(0, Math.min(1, far)) * GIVES), was = pulled?.what === what ? pulled : { what, step: 0, at: -NEARER }, free = what === "iron" && step === GIVES;
+  pulled = was;
+  if (step === was.step || (now - was.at < NEARER && !free)) return;
+  pulled = { what, step, at: now };
+  // Skin is higher the tighter it is; the longer the iron that is out, the lower it is.
+  say(PULLED[what], { rate: what === "skin" ? mix(0.9, 1.5, step / GIVES) : mix(1.15, 0.85, step / GIVES), gain: step < was.step ? -5 : 0 });
+  if (free) say("free.iron", { after: 90 });
+}
+
 function theirs(what: "comes" | "grip" | "dent" | "caught" | "hull", { whose = "melk", ...how }: Whose): void {
   say(`${what}.${whose}`, how);
 }
@@ -249,6 +267,17 @@ export const sound = {
   hull: (how: Whose = {}): void => theirs("hull", { dip: 6, ...how }),
   /** The last ship. */
   absolute: (how: How = {}): void => say("absolute", { dip: 5, ...how }),
+  // What her hands do where nobody fights, in the new look (asked for so, 2026-12-23).
+  /** How far something is that her hand pulls, 0 to 1, each time that changes: skin that becomes more, or iron out of its bed. null: it is let go of. */
+  pulls,
+  /** Her own hand comes to lie on her flank. */
+  palm: (how?: How): void => say("palm", how),
+  /** Her jaws part for what is held before them. */
+  gapes: (how?: How): void => say("gapes", how),
+  /** Her hand lies on a hull, and somebody sleeps in there. */
+  sleeper: (how?: How): void => say("sleeper", how),
+  /** The shadow of the last ship of the act falls on her: felt more than heard. */
+  shadow: (how?: How): void => say("shadow.look", how),
   // What happens at a signal (client/signals/heard.ts).
   jolt: (how?: How): void => say("jolt", how),
   knock: (how?: How): void => say("knock", how),

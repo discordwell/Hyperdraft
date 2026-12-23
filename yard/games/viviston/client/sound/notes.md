@@ -57,6 +57,11 @@ Anything else a page says at its moment: `import { sound } from "./sound/mouth.t
 | `sound.radio()`, `sound.word()` | Somebody is on the radio; one word of theirs, as a quarter of the city burns a ship |
 | `sound.jolt()`, `sound.knock()`, `sound.ajar()` | At a signal (`signals/heard.ts`): what is in a container comes against its wall; somebody knocks in it, once; its door gives by a finger |
 | `sound.fuse()`, `sound.tick()` | A fuse in the bone round it: it flares; one tick |
+| `sound.pulls('skin', far)`, `sound.pulls('iron', far)` | New look: her hand pulls something, 0 to 1, each time that changes; `null` as it is let go of. Skin that becomes more is higher with each part of the way, the lance of one who sleeps slides out in grease and is free at 1 |
+| `sound.palm()` | New look: her own hand comes to lie on her flank |
+| `sound.gapes()` | New look: her jaws part for what is held before them. The bite itself is heard as what a step did |
+| `sound.sleeper()` | New look: her hand lies on a hull, and through it she feels somebody breathe in there, twice |
+| `sound.shadow()` | New look: the shadow of the last ship of the first act falls on her: one tone, felt more than heard. The board says `shadows` for it |
 | `sound.trinket()`, `sound.halves()` | A small hard thing comes to rest in her palm; half of the four hundred pull and half let go |
 | `sound.taut()`, `sound.bump()`, `sound.winds()` | A steel line takes a weight; dead iron comes against her side, slowly; a Bitaxi engine is put out |
 | `sound.take()`, `sound.lay()`, `sound.choice()`, `sound.no()`, `sound.empty()` | Something taken up; put down; a choice made; it cannot be done; it costs a container she has not got (`move/refuse.ts`): one dull knock on an empty one |
@@ -76,6 +81,10 @@ Every call takes `{ after, gain, dip, rate }` last: ms from now, dB, dB the bed 
 ## What they strike with
 
 In the new look (`NEW_LOOK` in client/weapons.ts; `?her=old` has none of this) the ships of the first act strike with what one sees on them (`bites.ts`, asked for so, 2026-12-23): the table `SOUNDS` there says which kind has which sound, and a kind that is not in it bites as the Raider does. A sound begins as it touches her, at 0, stays 0.55 s as the blow does, and nothing of the way there is heard. Her hand is bare there: `grip.look`, `squeeze.look` and `letGo.look` are skin and weight, with no struck metal in them. Each look draws its own sounds alone (`REPLACED` in sounds.ts).
+
+The Ambush comes in silence (asked for so, 2026-12-23). The board says `looms` as it sets out, with the milliseconds until it touches her; `sound.thins(ms)` lets the music sink by 9 dB on the way, and nothing of the ship is heard. Its touch, `ambush.look`, is the heaviest blow of the first act, and with it the music comes back; it also does when the turn is over first.
+
+The Harrow comes with its shadow alone (asked for so, 2026-12-23): no heart, no engine, one low tone that grows until it is there, and then the music. Its jaw, `harrow.look`, is the loudest thing of the act whatever it costs her, with its peak under -1 dB in the mix. What her hands do where nobody fights is in `places.ts`: the bite (`eat.look`), a part set against a rib (`fits.look`), plates that come off a wreck (`strips.look`) are said by what the step did (`heard.ts`); the rest by the page, at the moment it is seen.
 
 Nothing is shot: eleven weapons, and each is known with the eyes shut (asked for by the lead, 2026-12-23). A blow is three sounds: her shield dints (`dints`), the weapon is in the rib (`strikes.ts`, one drawing for each people that has it, beginning at the moment of the impact), and she answers (`wound`). Held at her shield, it is `stops` and no weapon.
 
