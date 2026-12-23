@@ -711,8 +711,9 @@ const orList = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? ""
 
 const WORK: Readonly<Record<"upgrade" | "remove" | "copy", string>> = { upgrade: "a card to make better", remove: "a card to throw out", copy: "a card to have a second of" };
 
-/** Work on the deck a case paid, or which of those who owe you one goes when a fourth does. */
+/** Work on the deck a case paid, which of those who owe you one goes when a fourth does, or which piece a full kit leaves behind. */
 function paidWork(s: Extract<Observation["screen"], { view: "study" }>, favors: NonNullable<Observation["run"]["favors"]>): string[] {
+  if (s.does === "leavePiece") return ["Your kit is full. Pick which one stays behind:", ...(s.pieces ?? []).map((p) => `  ${p.name} (${p.symbol})${p.pays === undefined ? "" : ", new"}: ${p.says}`)];
   if (s.does === "letGo") return ["Only so many people can owe you at once. Pick who no longer does:", ...favors.map((f) => `  ${f.name}: ${f.text}`)];
   return [`Your pay: pick ${WORK[s.does ?? "upgrade"]}${s.left === 1 ? "" : `, ${s.left} times`}.`, ...s.upgrades.map((c) => `  ${cardHead(c)}: ${c.text}`)];
 }

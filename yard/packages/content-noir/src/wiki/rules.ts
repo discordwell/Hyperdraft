@@ -173,9 +173,9 @@ export const playerRules: Readonly<Record<number, string>> = {
   // The kit (story v2 BUILD R4, rules 187 to 191 there; Her Mark stage 4, wave c, 2026-12-10): the next free numbers as
   // they landed, after the traits (188), in the plan's order; Act 1's two chalk steps named by their cases as the game
   // shows them (the steps' own names say "mark", which the interface's words keep for the title: vocab-text.test.ts).
-  189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only as rule 191 replaces it.",
+  189: "**The kit:** in the last act you keep a kit of ritual pieces: the book, and at most three pieces of the other kinds (bell, candle, chant and chalk), each named for where it came from. A piece leaves the kit only by rule 191.",
   190: "Pieces come in this way: Act 1's optional step in The Jungle Under the Viaduct or in Chalk on the Water Tower puts the chalk in the kit as the last act starts; the midpoint gives the book; and a case that shows a find gives its piece as it closes if the kit lacks that kind and holds fewer than three pieces besides the book, and otherwise pays 15 gold.",
-  191: "An elite case's piece always goes in as it closes: it replaces the piece of its kind, or, if the kit holds three pieces besides the book, the oldest of them that did not come from an elite.",
+  191: "An elite case's piece replaces the piece of its kind. If the kit holds three pieces of other kinds besides the book, you choose which of the four stays behind; leaving the new one pays 15 gold.",
   192: "**(order)** As the Ashworth House starts as the last act's boss case, before its form is chosen (rule 107), a kit with fewer than two pieces besides the book gets as many as it lacks, each the missing kind whose symbol your deck holds most (ties in rule 1's order).",
   193: "What a piece does in the last act's boss case is the case's own: at the Ashworth House, whose form is the one for the kit's kinds, each piece is one step of the first beat and can swap an action for the whole case (rule 139); in the others a piece starts one person's step with 1 symbol on it (rule 141).",
 
@@ -233,7 +233,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   142: "Each case names the step an enemy's Rewrite changes. The Rewrite may only make that step ask for more, perhaps adding that enemy's defeat. An enemy that arrives during the case Rewrites the step named for the case's first enemy of its type.",
   143: "Some enemy intents add Drunk to you, never taking it above 10. Your next turn reads it like any other Drunk.",
   144: "Some effects add a **temporary** card to your hand, or to your discard pile if your hand is full. It is not drawn, so it never becomes Paired by rule 91, and it leaves your deck when the case ends.",
-  145: "A Junk card that leaves at the end of the act stays in your deck through every case until the act's boss case closes. A case's second and later copies of it are temporary.",
+  145: "A Junk card that leaves at the end of the act stays in your deck through every case until the act's boss case closes. A case's second and later copies of it are temporary. An enemy's blow brings one only if it gets through your Block.",
   146: "A case may show one of its enemies under a person's name and portrait: always the same person, or one rolled from a list among those met in cases you have closed this run, else a fallback. An enemy that arrives later has no such name unless its arrival gives one. The name never changes what the enemy does, and a roll never gives a person this case has already shown, standing, defeated or fled.",
   147: "A **split lead** shows one text and two routes, each with its own case and its own hint symbol by rule 113.",
   148: "The harder version of a soured lead is its case with every wave's turn 1 earlier, never before turn 2, and its largest symbol step asking for 1 more symbol (the earliest on a tie; a two-way step counts by its symbols), on top of any Hard changes.",

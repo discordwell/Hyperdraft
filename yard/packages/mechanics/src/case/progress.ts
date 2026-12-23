@@ -2,7 +2,7 @@
 // Unit: case track (U3).
 
 import type { CaseDef, CaseStepDef, Game, Goal, RunState, StepDef, StepGrowth, CaseProgress, StepState, EncSim, StepRef, EnemyUid, StepKey } from "@yard/core";
-import { enemyByUid, lifeLeft, progressSteps, rewrittenTo, stepSize, stepStart } from "@yard/core";
+import { beatenHere, enemyByUid, lifeLeft, lying, progressSteps, rewrittenTo, stepSize, stepStart } from "@yard/core";
 import { settle } from "./steps.ts";
 
 /**
@@ -31,8 +31,7 @@ export function initCase(_game: Game, def: CaseDef, run: RunState): CaseProgress
  */
 export function defeatDone(es: EncSim, goal: Goal): boolean {
   if (goal.goal !== "defeat") return false;
-  const target = goal.enemy;
-  return es.enc.defeated.some((d) => (typeof target === "object" ? d.cast === target.cast : d.enemy === target));
+  return beatenHere(es, goal.enemy);
 }
 
 /** Rule 37: a step is filled when either of its ways is (symbols placed, or Defeat true, or its deed done). */
@@ -46,7 +45,7 @@ export const stepComplete = (es: EncSim, s: StepState): boolean => stepDone(es, 
 export function defeatDoneKeys(es: EncSim): StepKey[] {
   const out: StepKey[] = [];
   // No Defeat way is true before an enemy is defeated, the common case at the end of a searched turn.
-  if (es.enc.defeated.length === 0) return out;
+  if (es.enc.defeated.length === 0 && lying(es).length === 0) return out;
   for (const s of progressSteps(es.enc.progress)) if (!s.filled && s.def.goals.some((g) => defeatDone(es, g))) out.push(s.key);
   return out;
 }

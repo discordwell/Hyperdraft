@@ -24,7 +24,7 @@ import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import type { Words } from "../text/words.ts";
-import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
+import { moneyWord, pluralOf, relicWord, wordsOf } from "../text/words.ts";
 import { drawFrom, rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
@@ -36,7 +36,7 @@ import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
 import type { EndingPanel, MapSceneShown } from "../events.ts";
-import { isLastAct, openPrize, panelsOf } from "./rewards.ts";
+import { everGiven, isLastAct, openPrize, panelsOf, rewardCards } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
@@ -666,9 +666,9 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
   return d?.does === "either" && run.day === here.row + 1 ? eitherOf(game, run, d.of) : null;
 }
 
-/** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest") takes the rest out, where the stop has anything else. */
+/** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest"), or a game whose rest heals nothing, takes the rest out, where the stop has anything else. */
 function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonly EitherDoes[] {
-  const left = economyValue(game, run, "noRest") > 0 ? of.filter((x) => x !== "rest") : of;
+  const left = economyValue(game, run, "noRest") > 0 || game.content.economy.restHeal === 0 ? of.filter((x) => x !== "rest") : of;
   return left.length > 0 ? left : of;
 }
 
@@ -1046,8 +1046,8 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   const card = prize.card !== undefined ? ["a card"] : stated.length > 0 ? [orList(stated)] : [];
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
-  const things = (prize.oneOf?.of ?? []).map((t) => thingSaid(t, w));
-  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${prize.oneOf.shows}: ${orList(things)}`]), ...card]);
+  const things = (prize.oneOf?.of ?? []).filter((t) => everGiven(game, t)).map((t) => thingSaid(t, w));
+  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 
@@ -1137,7 +1137,8 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
     const n = economyValue(game, run, "studyUpgrades");
     return `make ${n} ${n === 1 ? "card" : "cards"} better`;
   }
-  return `spend ${moneyWord(wordsOf(game))} on cards${game.content.economy.fence.removal === "none" ? "" : ", or pay to remove one"}`;
+  const w = wordsOf(game);
+  return `spend ${moneyWord(w)} on ${rewardCards(game).length > 0 ? "cards" : pluralOf(relicWord(w))}${game.content.economy.fence.removal === "none" ? "" : ", or pay to remove one"}`;
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
