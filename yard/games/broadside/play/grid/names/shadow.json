@@ -11,7 +11,7 @@
     "Every ship that is out can be sent once a turn, for nothing.",
     "Sent to a foe, it stays with that foe and works each turn. Sent to a place, it keeps that place beside her and stands in the way. When she swings it stays where it is and steps out of her way.",
     "One order, and one ship that is out works twice this turn. The next turn it rests.",
-    "Sent to an open bay, it comes aboard when the turn ends: whole, with full fuel, and in your hand next turn.",
+    "Sent to an open bay, it comes aboard at once: whole, with full fuel, and in your hand. One order sends it out again, by any bay. If you do not, you still have it next turn.",
     "A ship that is lost is out of your deck for the fight.",
     "End turn: your ships work, then torpedoes run. Foes fire where they have aimed, and go. She goes, and her guns fire if you told them to. Then her bays open.",
     "Every foe has a size. What reaches it in one turn is added up: ships, torpedoes and guns together. As much as its size, and it breaks. Less does nothing.",
@@ -47,6 +47,7 @@
   "notes": {
     "thrown": "What you do not play is spent at End turn.",
     "flown": "Fighters sent at a torpedo take it out.",
+    "idle": "Ships that are out go where you send them, and it costs no order.",
     "rubble": "Rubble lies here. No shot goes through it, and a torpedo breaks one block of it. She breaks it, but do not swing into it: that costs 2.",
   "mass": "Nothing goes through the dark mass. Inside the line a torpedo turns toward it when the turn ends, once, and a great ship that swings toward it swings at once.",
   "drift": "This rubble moves a space at the end of every turn. A ship that hides in it goes along. A torpedo it comes over is lost.",
@@ -87,7 +88,7 @@
     "rerun": {"name": "Run Again", "text": "Every torpedo of yours that is out runs twice this turn.", "drilled": "For no order: every torpedo of yours that is out runs twice this turn.", "brief": "Every torpedo of yours runs twice this turn.", "drilledBrief": "For no order: every torpedo of yours runs twice.", "goes": "On her", "piece": null},
     "ahead": {"name": "Full Burn", "text": "She goes four spaces this turn. You cannot order a swing in the same turn.", "drilled": "She goes four spaces this turn. You can still order a swing.", "brief": "Four spaces this turn, and you order no swing.", "drilledBrief": "Four spaces this turn, and you can order a swing.", "goes": "On her", "piece": null},
     "seal": {"name": "Seal the Bays", "text": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Nothing leaves her bays.", "drilled": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Her bays open as always.", "brief": "3 more armor on every side. Nothing leaves her bays.", "drilledBrief": "3 more armor on every side. Her bays stay open.", "goes": "On her", "piece": null},
-    "hold": {"name": "Hold Fire", "text": "Her guns cannot fire this turn. What fires next turn stays loaded.", "drilled": "What fires this turn or next turn stays loaded.", "brief": "No Fire now. Guns that fire next turn stay loaded.", "drilledBrief": "Guns that fire this turn or next stay loaded.", "goes": "On her", "piece": null},
+    "hold": {"name": "Hold Fire", "text": "Her guns cannot fire this turn. Next turn they reach eight spaces and bring 1 more each.", "drilled": "Her guns cannot fire this turn. Next turn they reach eight spaces, bring 1 more each, and stay loaded.", "brief": "No Fire now. Next turn guns reach eight and bring 1 more.", "drilledBrief": "No Fire now. Next turn: reach eight, 1 more, stay loaded.", "goes": "On her", "piece": null},
     "over": {"name": "Swing Now", "text": "She swings this turn. Once a fight.", "drilled": "For one order: she swings this turn. Once a fight.", "brief": "She swings this turn. Once a fight.", "drilledBrief": "For one order, she swings this turn. Once a fight.", "goes": "On the side she swings to", "piece": null}
   },
   "parts": {

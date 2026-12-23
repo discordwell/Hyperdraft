@@ -59,16 +59,23 @@ export function body(name, it, through = false) {
 const dressed = (g) => (o) => { for (const m of g.skins) for (const k in o) { const u = m.uniforms[k]; if (u.value.isColor) u.value.setRGB(...o[k]); else if (u.value.isVector2 || u.value.isVector3) u.value.set(...o[k]); else u.value = o[k] } }
 /** Several of one shape that go together, each with a place and a mind of its own. fly(t, run, load): where each is now; where: their places then, [x, y, z, heading]; lost: so many of them are gone */
 function flock(name, it) {
-  const w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0])
+  const w = it.swarm, g = new T.Group(), n = w.at.length, lead = w.lead ? 1 : 0, set = []; g.skins = []; g.where = w.at.map(([x, z]) => [x, w.high, z, 0]); g.fire = w.at.map(() => 0)
   const crowd = (what, from, to, load) => { for (const thin of [true, false]) { const m = new T.InstancedMesh(geo(what, thin, it.his), skin(thin, edgeOf(it)), to - from); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); g.skins.push(m.material); set.push({ m, from, load }) } }
   if (lead) crowd(w.lead, 0, 1); crowd(w.of, lead, n); if (w.load) crowd(w.load, 0, n, true)
   const M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), P = new T.Vector3(), one = new T.Vector3(1, 1, 1), none = new T.Vector3()
-  g.fly = (t, run = 0, load = 1) => {
-    w.at.forEach(([x, z], i) => { const q = g.where[i], a = i * 2.4, s = w.loose * (1 - 0.5 * run); if (w.ring) { const r = Math.hypot(x, z), h = Math.atan2(z, x) + t * w.ring; q[0] = Math.cos(h) * r; q[2] = Math.sin(h) * r; q[3] = h } else { q[0] = x + s * Math.sin(t * 0.9 + a); q[2] = z + s * Math.sin(t * 0.7 + a * 1.7); q[3] = 0.16 * s * Math.cos(t * 0.7 + a * 1.7) } q[1] = w.high + (0.3 + 0.5 * w.loose) * Math.sin(t * 1.1 + a) })
+  g.fly = (t, run = 0, load = 1, low = 0) => { // low: 1 when this is the last of its fuel: an engine catches, burns short and is out again, each at its own time, and they can hardly hold their places (the lead, 2026-12-23)
+    w.at.forEach(([x, z], i) => { const q = g.where[i], a = i * 2.4, s = w.loose * (1 - 0.5 * run) + 1.3 * low, u = t * 1.4 + i * 0.37, k = Math.floor(u), long = 0.2 + 0.4 * rnd(k, i + 3), c = low && rnd(k, i) > 0.25 && u - k < long ? Math.sin(Math.PI * (u - k) / long) : 0; g.fire[i] = Math.max(run * (1 - 0.7 * low), c > 0 && Math.sin(t * 53 + i) > -0.6 ? 0.35 + 0.45 * c : 0); if (w.ring) { const r = Math.hypot(x, z), h = Math.atan2(z, x) + t * w.ring; q[0] = Math.cos(h) * r; q[2] = Math.sin(h) * r; q[3] = h } else { q[0] = x + s * Math.sin(t * 0.9 + a); q[2] = z + s * Math.sin(t * 0.7 + a * 1.7); q[3] = 0.16 * s * Math.cos(t * 0.7 + a * 1.7) } q[0] += 3.2 * low * c; q[1] = w.high + (0.3 + 0.5 * w.loose) * Math.sin(t * 1.1 + a) })
     for (const { m, from, load: l } of set) { m.visible = !l || load > 0.02; for (let i = 0; i < m.count; i++) { const [x, y, z, h] = g.where[i + from]; m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromEuler(E.set(0, -h, 0)), i + from < (g.lost ?? 0) ? none : one)) } m.instanceMatrix.needsUpdate = true }
   }
   g.fly(0); g.dress = dressed(g); return g
 }
+/** Dead craft of one shape, n at most, each where it is put: put(i, matrix, shade), shade 1 for one that still has its light. */
+export function dead(name, it, n) {
+  const g = new T.Group(), [rim, hull] = [true, false].map((thin) => { const m = new T.InstancedMesh(geo(name, thin, it.his), skin(thin, edgeOf(it)), n); m.frustumCulled = false; m.renderOrder = thin ? 0 : 1; g.add(m); return m }); hull.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); rim.material.uniforms.uDark.value = 0.75
+  g.put = (i, M, shade) => { rim.setMatrixAt(i, M); hull.setMatrixAt(i, M); hull.instanceColor.setXYZ(i, shade, shade, shade) }; g.tally = (k) => { for (const m of [rim, hull]) { m.count = k; m.instanceMatrix.needsUpdate = true } hull.instanceColor.needsUpdate = true; g.visible = k > 0 }; g.tally(0); return g
+}
+/** and plates of its side, light or dark, put the same way */
+export function torn(it, dark, n) { const m = chips(n), c = new T.Color(it.ours ? (dark ? INK.hersToo : INK.hers) : dark ? INK.foeToo : INK.foe); m.renderOrder = 1; return Object.assign(m, { put(i, M, shade) { m.setMatrixAt(i, M); m.instanceColor.setXYZ(i, c.r * shade, c.g * shade, c.b * shade) }, tally(k) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = m.instanceColor.needsUpdate = true } }) }
 /** Small bright bars on the hulls, n at most: how many hits each still takes. */
 export function bars(n) { const m = new T.InstancedMesh(shape('boat mark', (g) => hue(g, '#ffffff', 1).box(0, 0, 0, 1, 1, 1, { bev: 0 })), skin(false), n); m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); m.frustumCulled = false; m.renderOrder = 1; m.count = 0; return m }
 /** What is left of a ship: plates, n at most. */

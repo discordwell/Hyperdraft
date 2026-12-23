@@ -94,7 +94,8 @@ check: try {
     for (let i = 0; i < 20 && !(await T(() => window.table.road.on)); i++) { const skip = game().getByRole('button', { name: 'Skip' }).first(); if (await skip.count()) await press(skip); await page.waitForTimeout(400) }
     must(await T(() => window.table.road.on), `the lesson ${where} could not be left`); await page.waitForTimeout(2500); await agree(`after the lesson ${where}`)
   }
-  const drawer = async () => { const over = game().locator('.tb-panel:not([hidden]) [data-do=menu]'); await press((await over.count()) ? over.first() : game().locator('[data-do=menu]:visible').first()); await page.locator('[data-control=to-title]').waitFor(); await page.waitForTimeout(400) }
+  /** Menu, wherever it stands: as the last page of a run comes up it moves from the bar into the page, so whoever took hold of the one in the bar takes the other. */
+  const drawer = async () => { for (let i = 0; ; i++) try { const e = game().locator('[data-do=menu]:visible').last(); await (phone ? e.tap({ timeout: 2500 }) : e.click({ timeout: 2500 })); await page.locator('[data-control=to-title]').waitFor({ timeout: 4000 }); break } catch (e) { if (i > 5) throw e } await page.waitForTimeout(400) }
   await lesson('before the run'); await shot('quay')
   await drawer(); await press(title('lesson')); await lesson('on the map')
   // to the first fight, by the keys the page itself presses: at every stop the shortest way to sail on
@@ -118,6 +119,8 @@ check: try {
   for (let i = 0; i < 40 && (await saved()).place === 'fight'; i++) { await T(() => { const t = window.table; if (t.keys().includes('fire')) t.press('fire'); t.press('end') }); await page.waitForTimeout(150); await T(() => window.table.skip()); await rest(); await page.waitForTimeout(150) }
   const after = await saved(); must(after.place !== 'fight', 'the fight never ended'); // the picture holds on the ship that breaks, and after a match its last page waits for Go on
   for (let i = 0; i < 80 && JSON.stringify(await saved()) !== JSON.stringify(await mine()); i++) { const on = game().locator('[data-do=on]'); if (await on.isVisible().catch(() => false)) await press(on); await page.waitForTimeout(250) }
+  // (23 December: while the eye went from her wreck to the last page, Menu was pressed and nobody answered.)
+  if (after.end) { await drawer(); await press(page.locator('[data-control=drawer-close]')); await page.locator('[data-control=to-title]').waitFor({ state: 'detached' }) }
   await page.waitForTimeout(1000); await shot('after-the-fight'); await agree('after the fight')
   must(await T((end) => (end ? !document.querySelector('.tb-panel').hidden : [...document.querySelectorAll('.road')].some((e) => !e.hidden && e.offsetHeight > 0)), !!after.end), 'nothing came after the fight'); console.log(`after the fight: ${after.end ? 'the run is over' : `stop ${after.at}, ${after.hull} hull`}`)
   await drawer(); await shot('menu'); await press(title('to-title')); await title(after.end ? 'new-hard' : 'continue').waitFor()
