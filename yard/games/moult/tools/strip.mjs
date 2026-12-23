@@ -33,7 +33,7 @@ for (let i = 2, all = process.argv; i < all.length; i++) {
 }
 if (names.length === 0) throw new Error("node games/moult/tools/strip.mjs <card> | <foe>/<move> [...]");
 
-const DIST = join(tmpdir(), "moult-strip-page"), OUT = opts.out ?? join(tmpdir(), "strips"), STEP = 1000 / 60;
+const DIST = join(tmpdir(), "moult-strip-page"), OUT = opts.out ?? join(tmpdir(), "strips"), STEP = opts.few === true ? 40 : 1000 / 60;
 mkdirSync(OUT, { recursive: true });
 if (opts.live !== true || !existsSync(join(DIST, "index.html"))) await buildClient(readManifest("moult"), { quiet: true, into: DIST });
 
@@ -71,13 +71,16 @@ function setUp(name) {
   return { state, key: "end" };
 }
 
-const server = await serve(0, DIST), browser = await launch();
+// One page plays them all, one after another: it takes longer to come up than a blow does.
+const server = await serve(0, DIST), browser = await launch(), wrong = new Set();
+const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
+page.on("pageerror", (e) => wrong.add(e.message));
+await openUp(page, `${server.url}index.html?hooks=1&frozen=1`, 60_000);
 for (const name of names) {
-  const { state, key } = setUp(name);
-  const page = await (await browser.newContext({ viewport: { width: 1728, height: 934 } })).newPage();
-  const wrong = new Set();
-  page.on("pageerror", (e) => wrong.add(e.message));
-  await openUp(page, `${server.url}index.html?hooks=1&frozen=1`, 60_000);
+  let set;
+  try { set = setUp(name); } catch (error) { console.log(`${name}: ${error.message}`); continue; }
+  const { state, key } = set;
+  wrong.clear();
   const y = (body, arg) => page.evaluate(`(async (arg) => { const y = window.__yard; ${body} })(${JSON.stringify(arg) ?? "null"})`);
   await y("await y.loadSave(arg); await y.settled(); await y.clock.advance(3000);", state);
   const press = key === "end" ? (await y("return y.legal();")).find((l) => l.key.startsWith("end")).key : key;
@@ -113,7 +116,6 @@ for (const name of names) {
   spawnSync("montage", [...files, "-tile", opts.few === true ? "6x" : "3x", "-geometry", "+3+3", out]);
   rmSync(dir, { recursive: true, force: true });
   console.log(`${out}  winds ${b.wind}, waits ${b.wait}, goes ${b.go}, stops ${b.stop}, stays ${b.stay}, home ${b.back}${wrong.size === 0 ? "" : `  PAGE: ${[...wrong].join("; ")}`}`);
-  await page.context().close();
 }
 await browser.close();
 server.close();

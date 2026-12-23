@@ -364,7 +364,9 @@ export const plateRowOf = (plate: Rect): Rect => ({ x: plate.x + 6, y: plate.y +
  * over his figure, above a plate whose row of statuses stood empty in every fight.
  */
 export function daresAt(l: Pick<FightLayout, "heroPlate" | "dares">, statuses: number, chips: number): Rect {
-  return dareOnPlate(statuses, chips) ? plateRowOf(l.heroPlate) : l.dares;
+  if (dareOnPlate(statuses, chips)) return plateRowOf(l.heroPlate);
+  // Two stand clear over the plate; each more lifts them by a row. The third stood on his health (seen on film, 2026-12-23).
+  return { ...l.dares, y: l.dares.y - Math.max(0, chips - 2) * 30 };
 }
 const dareOnPlate = (statuses: number, chips: number): boolean => statuses === 0 && chips === 1;
 
@@ -1207,6 +1209,15 @@ export function whyReason(card: Pick<HandCard, "type" | "why">, g: Game = game):
  */
 export const DEAD_FADE = { filter: "grayscale(0.7) contrast(0.6) brightness(1.12)" } as const;
 
+/**
+ * Whether a hand card's note says how to click, and how to see it made better: in a run's first fight only (as asked,
+ * 2026-12-23). After it the note holds what the card would do now and why it can't be played; with neither, none opens.
+ */
+export const handTaught = (o: Pick<Observation, "run"> | null): boolean => o !== null && o.run.act === 1 && (o.run.map?.stops ?? []).filter((x) => x.been === "taken").length <= 1;
+
+/** A hand card's note as its control wears it: with nothing to say, the pointer and the focus open none. */
+const orNone = (tip: ReturnType<typeof useTip>): ReturnType<typeof useTip> => (tip["data-tip-line"] === "" ? { ...tip, onPointerEnter: () => {}, onPointerMove: () => {}, onFocus: () => {} } : tip);
+
 /** A hand card that cannot be played: faded, with why behind its hover. */
 function DeadCard(props: { readonly name: string; readonly card: Pick<HandCard, "type" | "why">; readonly g: Game; readonly raise: Raised | null; readonly children: ReactNode }) {
   const dead = deadLine(props.card, props.g);
@@ -1241,10 +1252,10 @@ function DareNoWin(props: { readonly bet: number; readonly left: number }) {
  * A card aimed at one of several things: a click picks it and a click on a thing plays it there, or it is dragged onto
  * the thing; its tooltip says so. Regression (screen.tip-every-control, round 1, 2026-12-12): it anchored no tooltip.
  */
-function AimCard(props: { readonly name: string; readonly now: string | null; readonly disabled: boolean; readonly selected: boolean; readonly onClick: () => void; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
-  const tip = useSaid({ title: `Play ${props.name}`, line: raiseLine(`${props.now === null ? "" : `${props.now} `}${props.selected ? "Now click the thing to play it on." : "Drag it onto a loose thing, or click it and then the thing."}`, props.raise) }, { anchor: () => handTipAnchor() });
+function AimCard(props: { readonly name: string; /** `handTaught`. */ readonly taught: boolean; readonly now: string | null; readonly disabled: boolean; readonly selected: boolean; readonly onClick: () => void; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+  const tip = useSaid({ title: `Play ${props.name}`, line: props.taught ? raiseLine(`${props.now === null ? "" : `${props.now} `}${props.selected ? "Now click the thing to play it on." : "Drag it onto a loose thing, or click it and then the thing."}`, props.raise) : (props.now ?? "") }, { anchor: () => handTipAnchor() });
   return (
-    <UiButton control="aim" label={props.name} tip={tip} disabled={props.disabled} selected={props.selected} onClick={props.onClick} style={props.style} attrs={props.attrs}>
+    <UiButton control="aim" label={props.name} tip={orNone(tip)} disabled={props.disabled} selected={props.selected} onClick={props.onClick} style={props.style} attrs={props.attrs}>
       {props.children}
     </UiButton>
   );
@@ -1379,11 +1390,11 @@ export function oneWayTip(name: string, picked: boolean, on: string | null): { r
 }
 
 /** A card with one play: Enter plays it, and a click only picks it up or puts it back (`cardClick`, the hand's click capture). `now`: what it would do now (cage.tsx `playNow`). */
-function OneWayCard(props: { readonly name: string; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly now: string | null; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
+function OneWayCard(props: { readonly name: string; /** `handTaught`. */ readonly taught: boolean; readonly actionKey: ActionKey; readonly picked: boolean; readonly on: string | null; readonly now: string | null; readonly raise: Raised | null; readonly style: CSSProperties; readonly attrs: Readonly<Record<string, string>>; readonly children: ReactNode }) {
   const words = oneWayTip(props.name, props.picked, props.on);
-  const tip = useSaid({ ...words, line: raiseLine(props.now === null ? words.line : `${props.now} ${words.line}`, props.raise) }, { anchor: () => handTipAnchor() });
+  const tip = useSaid({ ...words, line: props.taught ? raiseLine(props.now === null ? words.line : `${props.now} ${words.line}`, props.raise) : (props.now ?? "") }, { anchor: () => handTipAnchor() });
   return (
-    <ActionButton actionKey={props.actionKey} tip={tip} style={props.style} attrs={props.attrs}>
+    <ActionButton actionKey={props.actionKey} tip={orNone(tip)} style={props.style} attrs={props.attrs}>
       {props.children}
     </ActionButton>
   );
@@ -2344,6 +2355,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   };
   // The cards SCP-106 is behind, goes to, and would be behind once the card held is played (behind.tsx).
   const rots = behindAt(cage, preview);
+  const taught = handTaught(o);
   const slots = revealed(l.slots(slotCount), inSlot.map((x) => x !== undefined));
   const inHand = slots.filter((_, i) => inSlot[i] !== undefined);
   const peekAt = peekOf(peek, aim, slots, inSlot);
@@ -2477,6 +2489,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* One row high while its second would stand empty: it was seen as a white half from every fight's first second (the coordinator, 2026-12-23). */}
       <Plate plate={heroModel} name="You" rect={l.heroPlate} emptyRow={dareOnPlate(heroModel.statuses.length, dareChips)} style={lowPlate(hp, o.run.maxHp)} />
       <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.heroPlate), pointerEvents: "none" }} />
+      {/* A hand card's note lies clear of the cage it changes (asked 2026-12-23). */}
+      {peek !== null && <div data-tip-clear="" aria-hidden="true" style={{ ...at(l.cage), pointerEvents: "none" }} />}
       <div {...{ [lifted === null ? TIP_SPARE : "data-tip-clear"]: "" }} data-ends-clear="" aria-hidden="true" style={{ ...at(l.ends), pointerEvents: "none" }} />
       {(m.rest !== null || landed !== null || ahead !== null) && (
         <div style={{ ...at(l.notes), display: "flex", alignItems: "flex-end", gap: 8, zIndex: "var(--z-live)", pointerEvents: "none" }}>
@@ -2618,7 +2632,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
             // The card made better, on a right-click or a long press (raised.tsx); its tooltip says so.
             const raise = raisedOf(h, h.uid, o);
             const face = dead ? (
-              <DeadCard name={h.name} card={h} g={played} raise={raise}>
+              <DeadCard name={h.name} card={h} g={played} raise={taught ? raise : null}>
                 {drawn}
               </DeadCard>
             ) : noWin === null ? (
@@ -2643,11 +2657,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
               // The keyboard's one step (LN503, 2026-12-19): Enter plays a card with one play at once, a card that takes
               // a thing with one thing to go to among them. A card with a choice of things is picked up by Enter
               // (`AimCard`).
-              <OneWayCard name={h.name} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} now={[does, plays[0]!.target === null ? playNow(cage, pickOf(o, h), nowTurn?.previews[plays[0]!.key] ?? null) : null].filter((x) => x !== null).join(" ") || null} raise={raise} style={style} attrs={fan}>
+              <OneWayCard name={h.name} taught={taught} actionKey={plays[0]!.key} picked={aim === h.uid} on={plays[0]!.target === null ? null : (enc.enemies.find((e) => (e.uid as unknown as number) === plays[0]!.target)?.name ?? null)} now={[does, plays[0]!.target === null ? playNow(cage, pickOf(o, h), nowTurn?.previews[plays[0]!.key] ?? null) : null].filter((x) => x !== null).join(" ") || null} raise={raise} style={style} attrs={fan}>
                 {face}
               </OneWayCard>
             ) : (
-              <AimCard name={h.name} now={does} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => (aim === h.uid ? goToPlace(0) : pickCard(h.uid))} raise={raise} style={style} attrs={fan}>
+              <AimCard name={h.name} taught={taught} now={does} disabled={plays.length === 0} selected={aim === h.uid} onClick={() => (aim === h.uid ? goToPlace(0) : pickCard(h.uid))} raise={raise} style={style} attrs={fan}>
                 {face}
               </AimCard>
             );

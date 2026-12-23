@@ -727,12 +727,30 @@ describe("a dare judged as the replay plays", () => {
   const cue = (ev: string) => ({ cue: { t: "event", event: { e: "mech", by: DARE, ev, n: 15 } } }) as unknown as Parameters<typeof toldAfter>[1];
   it("is told in order, and the chips draw each open dare met or lost as it is judged", () => {
     const told = toldAfter(toldAfter(null, cue("won")), cue("lost"));
-    expect(told?.dares).toEqual(["won", "lost"]);
+    expect(told?.dares?.map((d) => d.now)).toEqual(["won", "lost"]);
     const open = [{ bet: 3, forfeit: 7, pays: 15, now: "open" }, { bet: 2, forfeit: 5, pays: 9, now: "open" }, { bet: 4, forfeit: 9, pays: 30, now: "open" }] as unknown as DareView["open"];
     expect(judgedSoFar(open, told!.dares!).map((d) => d.now)).toEqual(["won", "lost", "open"]);
-    const markup = render(createElement(DareChips, { dare: { open, due: [], mat: null }, owed: [], box: BOX, told: ["won"] }));
+    const markup = render(createElement(DareChips, { dare: { open, due: [], mat: null }, owed: [], box: BOX, told: [{ now: "won", n: 15 }] }));
     expect(markup).toContain('data-dare-now="won"');
     expect(markup).toContain('data-dare-now="open"');
+  });
+
+  // Regression (the coordinator's walk of One to One, 2026-12-23): a dare lost as its room clears is told `owed`, and
+  // `last` in the run's last fight. Both were heard, and their chips stood open until the page was gone.
+  it("are struck as they are heard lost, by the end of the fight too", () => {
+    const open = [{ bet: 3, forfeit: 7, pays: 15, now: "open" }, { bet: 2, forfeit: 9, pays: 9, now: "open" }] as unknown as DareView["open"];
+    const struck = (told: ReturnType<typeof toldAfter>): number => render(createElement(DareChips, { dare: { open, due: [], mat: null }, owed: [], box: BOX, told: told?.dares ?? [] })).split("data-struck=").length - 1;
+    for (const ev of ["owed", "last"]) {
+      const first = toldAfter(null, cue(ev));
+      expect([struck(null), struck(first), struck(toldAfter(first, cue(ev)))]).toEqual([0, 1, 2]);
+    }
+  });
+
+  // A dare a door of his own judged in the turn is told again as the turn ends, before those the last door judges.
+  it("each take their own judgement, one judged earlier in the turn among them", () => {
+    const open = [{ bet: 1, forfeit: 5, pays: 5, now: "won" }, { bet: 3, forfeit: 7, pays: 15, now: "open" }] as unknown as DareView["open"];
+    const told = toldAfter(toldAfter(null, cue("won")), cue("lost"));
+    expect(judgedSoFar(open, told!.dares!).map((d) => d.now)).toEqual(["won", "lost"]);
   });
 });
 

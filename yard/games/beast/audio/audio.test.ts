@@ -5,7 +5,7 @@
 
 import { describe, expect, test } from "vitest";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import { RATE } from "../../../packages/client/tools/audio/loudness.ts";
+import { RATE, kWeight } from "../../../packages/client/tools/audio/loudness.ts";
 import type { Beat, PageKind } from "../../../packages/shell/src/game.ts";
 import { PAGE_KINDS } from "../../../packages/shell/src/page.ts";
 import { engineEvents } from "../../../tools/audio/events.ts";
@@ -19,6 +19,7 @@ import { BEDS } from "./beds.ts";
 import { AUDIO_CREDITS, EFFECTS_LINE, audioCredits } from "./credits.ts";
 import type { BeastSound } from "./cues.ts";
 import { BOSS_SLAM, CAGE_SOUND, COMES_SOUND, CUES, DARE_SOUND, LAST_ACT, PACK_BOSSES, SCRIPT_SOUND, SIGN_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, slam, soundOf, touchSound } from "./cues.ts";
+import { KIND_LANDS, LANDS_SOUND } from "./kinds.ts";
 import { PATCHES } from "./patches.ts";
 import { audio } from "./table.ts";
 
@@ -193,6 +194,8 @@ describe("the cue table", () => {
     for (const s of ["blow.deep", "block.breaks"] as const) played.add(s);
     // Each kind of thing as it comes for him (client/beats.tsx `comesAs`).
     for (const s of Object.values(COMES_SOUND)) played.add(s);
+    // And as its blow lands on him (client/beats.tsx `landsAs`).
+    for (const s of Object.values(LANDS_SOUND)) played.add(s);
     // By their beats too, off a stop and at one (client/beats.tsx, client/stops.ts).
     for (const s of ["coins.out", "card.remove", "card.better", "trophy.take", "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts"] as const) played.add(s);
     for (const s of Object.values(SCRIPT_SOUND)) played.add(s);
@@ -273,6 +276,7 @@ describe("the mechanic's own sounds", () => {
     "a dare": ["dare.drumroll", "dare.won", "dare.lost", "dare.forfeit", "dare.mat", "cash.register", "cash.double", "coins.in", "fight.won", "cell.head"],
     "a thing's turn": ["thing.winds", "thing.lunge", "hit.beast", "hit.blocked", "block.breaks", "blow.deep", "block.up", "status.cornered", "status.counted", "fright.land"],
     "what comes for him": ["thing.lunge", "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person", "hit.beast", "cage.rattle"],
+    "what lands on him": ["hit.beast", "hit.blocked", "block.breaks", "blow.deep", ...KIND_LANDS],
     "SCP-3125's room": ["star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs", "thing.lunge", "fright.panic", "door.shut"],
     "between fights": ["card.gain", "card.remove", "card.better", "trophy.take", "coins.in", "coins.out", "heal", "day.chalk", "act.up"],
     "a stop": ["vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "card.gain", "card.remove", "trophy.take", "ui.press"],
@@ -285,6 +289,24 @@ describe("the mechanic's own sounds", () => {
         for (let j = i + 1; j < ids.length; j++) if (!apart(await hear(ids[i]!), await hear(ids[j]!))) alike.push(`${ids[i]} ~ ${ids[j]}`);
       expect(alike).toEqual([]);
     });
+
+  // Asked for 2026-12-23: who hits him is heard under how hard, a kind's landing some 8 dB under the blow, and no kind comes louder than its blow lands.
+  test("a kind's landing lies some 8 dB under the blow, and its coming never stands over it", async () => {
+    const loudest = async (id: BeastSound): Promise<number> => {
+      let sum = 0;
+      for (let v = 0; v < 3; v++) {
+        const x = kWeight(await audio.render(id, v)), w = RATE / 10;
+        let run = 0, best = 0;
+        for (let i = 0; i < x.length; i++) best = Math.max(best, (run += x[i]! ** 2 - (i < w ? 0 : x[i - w]! ** 2)));
+        sum += 10 * Math.log10(best);
+      }
+      return sum / 3;
+    };
+    const blow = await loudest("hit.beast"), over: string[] = [];
+    for (const id of KIND_LANDS) if (Math.abs((await loudest(id)) - blow + 8.5) > 2) over.push(`${id} ${(await loudest(id)) - blow}`);
+    for (const id of Object.values(COMES_SOUND)) if ((await loudest(id)) - blow > -2) over.push(`${id} ${(await loudest(id)) - blow}`);
+    expect(over).toEqual([]);
+  });
 
   test("every sound carries above the bass a small speaker cannot play: a third of its energy over 88 Hz", async () => {
     const lost: string[] = [];
