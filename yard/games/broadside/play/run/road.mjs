@@ -46,12 +46,12 @@ export function road(toy) {
   const each = (s, die, { odds, refitted: refits }) => cards(every.map((k) => (had) => draw(s, die, [k], odds, { had, refits })))
   /** What the foe carried. */
   const carried = (s, die, kind) => cards(Array.from({ length: FIGHT.offer.cards }, (_, i) => (had) => draw(s, die, [kind], i ? FIGHT.offer.odds : { plain: 0, ...FIGHT.offer.first }, { luck: true, had, refits: FIGHT.offer.refitted[s.act] }) ?? draw(s, die, every, FIGHT.offer.odds, { had })))
-  /** What a captain leaves: `offer`, one card of these or none, and `one`: of these `parts` one, his own first, or his crew, or neither. rarest: the rarest cards of his deck come first. */
-  function leaves(s, die, id, { cards: n, odds, crew = 0, parts: holds, rarest }) {
+  /** What a captain leaves: `offer`, one card of these or none, and `one`: of these `parts` one, his own first, or his crew, or neither. took: the hull the match has cost her. rarest: the rarest cards of his deck come first. */
+  function leaves(s, die, id, { cards: n, odds, crew = 0, parts: holds, rarest }, took) {
     const his = captain(id).deck.filter(isCard), rare = (c) => T.cards[c][1], order = Object.keys(NEAREST), lean = leans(s), all = [...new Set(his.map(plain))].filter((c) => T.cards[c] && from(c) <= s.act + 1), kinds = [...new Set(all.map((c) => T.cards[c][0]))]
     const first = (rarest ? some(die, all, all.length, lean).sort((a, b) => order.indexOf(rare(b)) - order.indexOf(rare(a))).slice(0, n) : some(die, all, n, (c) => odds[rare(c)] * lean(c))).map((c) => (rare(c) === 'plain' || his.includes(refitted(c)) ? refitted(c) : c))
     const offer = cards([...first.map((c) => () => c), ...Array.from({ length: n - first.length }, () => (had) => draw(s, die, kinds, odds, { had, refits: 1 }) ?? draw(s, die, every, odds, { had, refits: 1 }))]), own = [partOf(s, id)].filter(Boolean)
-    const one = { parts: [...own, ...(holds > 1 ? lacks(s, die, own) : [])].slice(0, holds), crew: Math.min(s.of - s.hull, s.hard === 'hard' ? crew : crew && REGULAR.crew) }
+    const one = { parts: [...own, ...(holds > 1 ? lacks(s, die, own) : [])].slice(0, holds), crew: Math.min(s.of - s.hull, Math.ceil(took * (s.hard === 'hard' ? crew : crew && REGULAR.crew))) }
     return { offer, ...(one.parts.length || one.crew ? { one } : {}) }
   }
   /** The part he can leave, and the one that stands beside him on the map: the first of his that she has not. */
@@ -243,7 +243,7 @@ export function road(toy) {
       if (s.act === ACTS.length - 1) { s.place = 'end'; s.end = 'won'; return }
       s.act++; s.at = 0; s.way = []; s.ordered = null; mend(s, Math.ceil((s.of - s.hull) * END.mends)); s.chart = null; lays(s)
     } else if (kind === 'fight') mend(s, s.hard === 'hard' ? pays.mended : REGULAR.mended)
-    const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : leaves(s, die, id, pays)
+    const lies = !won ? {} : kind === 'fight' ? { offer: carried(s, die, trade) } : leaves(s, die, id, pays, Math.max(0, before - left))
     if (lies.one && !lies.one.parts.length) { mend(s, lies.one.crew); delete lies.one } // with no part to weigh it against, hands for nothing are no choice
     s.here = { won: { ...brings, mended: s.hull - left }, ...lies }; s.place = 'stop'
   }

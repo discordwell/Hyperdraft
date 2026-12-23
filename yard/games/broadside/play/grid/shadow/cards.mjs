@@ -20,18 +20,18 @@ export const CARDS = {
   // ordnance
   torpedo: { cost: 1, torp: 1, run: 3, hits: 4 },
   slow: { cost: 1, torp: 1, run: 2, hits: 8, hull: 2 }, // hull: the first shot does not stop it
-  mine: { cost: 0, mine: 1, hits: 4 },
+  mine: { cost: 0, mine: 1, hits: 4, far: 3 }, // far: she chooses how many spaces straight out from the bay it lies, 1 to 3 (the lead, 23 December 2026: "a mine laid where he will be is a thing he has to answer"; beside her, where he never goes, it was worth less than a blank card). The words are the lead's too: "Lies up to three spaces out. 4 to whoever passes, past any armor."
   spread: { cost: 1, torp: 1, run: 3, hits: 2, side: 1 },
   gun: { cost: 1, gun: 1, brings: 3 },
   long: { cost: 2, gun: 1, brings: 4, through: 1 },
-  close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded. (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
+  close: { cost: 1, gun: 1, brings: 3, itself: 1, reach: 3 }, // itself: no Fire is needed, and it stays loaded; and whoever strikes within its spaces is hit first (core.mjs, parry). (reach: until 23 December it reached whoever lay right beside it, and did 1.3 hull a match less)
   // orders
   grapple: { cost: 1, order: 'foe', within: 4, turns: 2 }, // great: from hull to hull, on the other great ship. There it hangs at its side as a thing of its own (claw), and lets go when that is broken
   scramble: { cost: 0, order: 'me', flights: 2 },
   aboard: { cost: 0, order: 'me' },
   again: { cost: 2, order: 'me' },
   rerun: { cost: 1, order: 'me' },
-  ahead: { cost: 1, order: 'me', go: 4 },
+  ahead: { cost: 1, order: 'me', go: 4 }, // a swing for the next turn can be ordered beside it, on the plain card too (the lead, 23 December 2026: "Full Burn: the drawback goes. She may order a swing in the same turn")
   over: { cost: 2, order: 'wheel' }, // once a fight
   seal: { cost: 1, order: 'me', armor: 3 }, // armor: so much more on every side of her this turn, and nothing leaves her bays
   hold: { cost: 1, order: 'me', reach: 8, adds: 1 }, // no Fire this turn, but each loaded gun stops one torpedo or small ship at its side (core.mjs, parried); next turn every gun reaches so far and brings so much more. (Until 23 December what fired then stayed loaded: ordered in 2 of 100 turns in which it lay open, for he is seldom where her guns reach)
@@ -65,7 +65,7 @@ up('scramble', { free: 1 })
 up('aboard', { free: 1 }) // and they go out again for nothing this turn
 up('again', { cost: 1 })
 up('rerun', { cost: 0 })
-up('ahead', { wheel: 1, pushes: 2 }) // and the wheel answers next turn as always. pushes: a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
+up('ahead', { pushes: 2 }) // a ram does not stop her: she pushes him on, and every space takes so much of him (duel.mjs, pushed). On the plain card too Headlong, who has one, cost the first deck 4.5 hull a match more
 up('over', { cost: 1 })
 up('seal', { opens: 1 }) // what lies in her bays leaves all the same
 up('hold', { stays: 1 }) // and what fires then stays loaded

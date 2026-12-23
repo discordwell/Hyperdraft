@@ -121,6 +121,8 @@ const deckPools = (id: string): readonly (readonly [string, Pool])[] => [
   ...ranks(id).map((of, i) => [`deck-${id}-${i}`, pool(of.map(cardId))] as const),
   [`kinds-${id}`, inTime(kindsOf(id).flatMap(ofKind), cardId)],
 ];
+/** What his yard crew mends, in words: a share of what the match took. */
+const ofIt = (share: number): string => (share < 1 ? "half of what" : "all that");
 type Lies = typeof CAPTAIN | typeof END;
 /** What he leaves: a card, those of his own deck first, then others of its kinds; and besides that his part. At an end the rarest of his deck come first, and beside his part lie others she has not. His yard crew is no thing one keeps. */
 function leaves(id: string, act: number, { cards, odds: by, parts }: Lies, end: boolean): readonly Offer[] {
@@ -208,7 +210,7 @@ const [first, ...further] = WRECK.looks;
 
 const STOPS: readonly Stop[] = [
   { id: "fight", name: STOP_NAMES["fight"]!, as: "fight", gives: [`Pays ${FIGHT.steel} steel, and mends ${REGULAR.mended} hull.`, `One of ${FIGHT.offer.cards} cards, all of the kind the map shows and one of them ${RARE.seldom} or ${RARE.old}, or none.`, jam] },
-  { id: "captain", name: STOP_NAMES["captain"]!, as: "hard", once: true, gives: [`Pays ${CAPTAIN.steel} steel.`, `One of ${CAPTAIN.cards} cards of his deck, or none.`, `And a part off his ship, or his yard crew, which mends ${REGULAR.crew} hull, or neither.`, "If he gets away, it pays the steel and nothing else.", jam] },
+  { id: "captain", name: STOP_NAMES["captain"]!, as: "hard", once: true, gives: [`Pays ${CAPTAIN.steel} steel.`, `One of ${CAPTAIN.cards} cards of his deck, or none.`, `And a part off his ship, or his yard crew, which mends ${ofIt(REGULAR.crew)} the match took, or neither.`, "If he gets away, it pays the steel and nothing else.", jam] },
   { id: "signal", name: STOP_NAMES["signal"]!, as: "event", gives: ["The map shows which one it is. One of the things you can do there costs nothing."], mayPay: true },
   {
     id: "wreck", name: STOP_NAMES["wreck"]!, as: "treasure", mayPay: true,
@@ -259,7 +261,7 @@ export const plan: RunPlan = {
   acts: ACTS.map((_, i) => actOf(i)),
   starts: [`${HULL.regular} hull and ${START.steel} steel.`, `Your deck: ${listed(deck)}.`],
   opens: [{ how: "choose", draws: oneOfEach(START.offer.odds, 0), improved: ACTS.map(() => START.offer.refitted), note: "One of each kind, all refitted, or none." }],
-  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${CAPTAIN.crew}, not ${REGULAR.crew}.`],
+  hard: [`You have ${HULL.hard} hull, not ${HULL.regular}, and it is ${HULL.hard * HOLD.at} hull or less, not ${HULL.regular * HOLD.at}, that puts a Jammed card in your deck.`, `A won fight mends ${FIGHT.mended === 0 ? "nothing" : `${FIGHT.mended} hull`}, not ${REGULAR.mended} hull, and a captain's yard crew ${ofIt(CAPTAIN.crew)} the match took, not ${ofIt(REGULAR.crew)} it took.`],
   taken: `Nothing is paid for in hull either. A card you left lying stays away for the next ${REFUSED} offers; the chances do not know that, and are a few points low. Once you have taken ${LEANS.from} things that go together, every other that goes with them is ${LEANS.times} times as likely to come, and the chances do not count that.`,
 };
 
