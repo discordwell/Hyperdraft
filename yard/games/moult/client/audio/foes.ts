@@ -56,6 +56,8 @@ const dowager = { on: "on.plates", voice: "dowager.voice", hit: "dowager.stick",
 const lever = { on: "on.cloth", size: 0.95, voice: "levers.voice", hit: "levers.legs", hits: { pulls: "levers.kneels" }, falls: "down.floor" } as const satisfies Foe;
 /** He falls out of the last and runs for the next. */
 const LOY = { on: "on.plates", says: { shellBroken: "loy.runs", pullsOn: "loy.gets_in", sheds: "moult.quick" }, falls: "down.floor", oneMan: true } as const satisfies Partial<Foe>;
+/** The shell he fell out of comes down, whatever he is in by then. */
+const LOY_FALLS = { hits: { tumbles: ["shell.part", "shell.down"], tumbles_king: ["king.shell_part", "king.shell_down"] }, moves: { tumbles: "shell.leans", tumbles_king: "king.shell_leans" } } as const;
 
 const FOES: Readonly<Record<string, Foe>> = {
   // ---- Hanger Wood ----
@@ -119,11 +121,11 @@ const FOES: Readonly<Record<string, Foe>> = {
 
   // ---- Perkin Loy, in what he has to hand ----
   loy_king: { ...LOY, size: 0.62, voice: "loy.hauls", hit: "levers.legs", hits: { arm: "loy.arm" }, moves: { lifts: "loy.hauls" } },
-  loy_her: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: { crusher: "blow.crusher" } },
+  loy_her: { ...LOY, size: 0.95, voice: "loy.gets_in", hit: "blow.cut", hits: { ...LOY_FALLS.hits, crusher: "blow.crusher" }, moves: LOY_FALLS.moves },
   loy_cast: { ...LOY, on: "on.held", size: 1, voice: "loy.gets_in", hit: "pole", hits: {} },
   loy_open: {
     ...LOY, falls: "down.man", on: "on.flesh", size: 1.1, voice: "loy.runs", hit: "blow.body",
-    hits: { tumbles: ["shell.part", "shell.down"], tumbles_king: ["king.shell_part", "king.shell_down"], takes_cast: "pole" }, moves: { tumbles: "shell.leans", tumbles_king: "king.shell_leans", runs: "loy.runs" },
+    hits: { ...LOY_FALLS.hits, takes_cast: "pole" }, moves: { ...LOY_FALLS.moves, runs: "loy.runs" },
   },
   loy: { ...LOY, says: { ...LOY.says, left: "loy.leaves" }, on: "on.flesh", size: 1, voice: "loy.sits", hit: "loy.hit", hits: {}, moves: { sits: "loy.sits" }, bare: true },
 };

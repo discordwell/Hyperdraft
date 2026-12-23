@@ -10,6 +10,11 @@ import { HUSK, PLAIN, bite, crumple, over, point, quiet, rush } from "./beasts/k
 export type { Beast, Fall, Wings } from "./beasts/kinds.ts";
 export { HUSK } from "./beasts/kinds.ts";
 
+/** The shell he fell out of comes down on her, and he ducks. */
+const COMES_DOWN: Beast["moves"] = {
+  tumbles: rush({ husk: true, wind: 420, wait: 120, go: 260, stop: 200, stay: 420, back: 300, step: 0, draw: { sy: 0.8, rot: -0.1 }, hit: { sy: 0.78, rot: -0.12, shake: 0.006 }, poses: ["rest", "rest"], mark: "press", at: 0.8, force: 0.85 }),
+  tumbles_king: rush({ husk: true, wind: 560, wait: 160, go: 300, stop: 260, stay: 520, back: 300, step: 0, draw: { sy: 0.8, rot: -0.1 }, hit: { sy: 0.76, rot: -0.12, shake: 0.008 }, poses: ["rest", "rest"], mark: "press", at: 0.85, force: 1 }),
+};
 export const BEASTS: Readonly<Record<string, Beast>> = {
   ...ACT2,
   ...ACT3,
@@ -181,6 +186,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   loy_her: {
     ...PLAIN, breath: [3300, 0.012], heavy: 0.9, falls: HUSK,
     moves: {
+      ...COMES_DOWN,
       cuts: bite({ wind: 170, wait: 40, go: 60, stop: 60, stay: 60, back: 320, draw: { x: -0.12, lean: -0.08 }, hit: { lean: 0.16, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.4 }),
       plates: bite({ wind: 220, wait: 60, go: 70, stop: 70, stay: 60, back: 320, draw: { x: -0.1, lean: -0.06, sy: 0.94 }, hit: { lean: 0.14, reach: 0.12 }, poses: ["rest", "rest"], at: 0.62, force: 0.42 }),
       crusher: rush({ wind: 340, wait: 230, go: 80, stop: 170, stay: 160, back: 480, step: 1, draw: { x: -0.14, lean: -0.24, bend: -0.12, rear: 0.08 }, hit: { lean: 0.3, reach: 0.12, sy: 0.95 }, poses: ["rest", "rest"], mark: "crush", at: 0.55, force: 1 }),
@@ -189,7 +195,7 @@ export const BEASTS: Readonly<Record<string, Beast>> = {
   },
   loy_cast: { ...PLAIN, breath: [3000, 0.006], falls: HUSK, moves: { pokes: point({ wind: 260, wait: 120, go: 70, stop: 110, stay: 90, back: 380, draw: { x: -0.12, lean: -0.08 }, poses: ["rest", "rest"], at: 0.6, force: 0.6 }) } },
   // Out of it he is a thin old man on the floor.
-  loy_open: { ...PLAIN, sheds: "wet", breath: [900, 0.02], heavy: 0.5, hurt: { x: -0.24, rot: -0.26, bend: -0.16 }, moves: { tumbles: rush({ husk: true, wind: 420, wait: 120, go: 260, stop: 200, stay: 420, back: 300, step: 0, draw: { sy: 0.8, rot: -0.1 }, hit: { sy: 0.78, rot: -0.12, shake: 0.006 }, poses: ["rest", "rest"], mark: "press", at: 0.8, force: 0.85 }), tumbles_king: rush({ husk: true, wind: 560, wait: 160, go: 300, stop: 260, stay: 520, back: 300, step: 0, draw: { sy: 0.8, rot: -0.1 }, hit: { sy: 0.76, rot: -0.12, shake: 0.008 }, poses: ["rest", "rest"], mark: "press", at: 0.85, force: 1 }), takes_cast: rush({ wind: 260, wait: 80, go: 120, stop: 120, stay: 60, back: 300, draw: { x: -0.1, lean: -0.12 }, hit: { lean: 0.2, reach: 0.2 }, poses: ["rest", "rest"], mark: "rake", at: 0.6, force: 0.5 }), runs: quiet({ wind: 60, stay: 0, back: 60, poses: ["rest", "rest"] }) } },
+  loy_open: { ...PLAIN, sheds: "wet", breath: [900, 0.02], heavy: 0.5, hurt: { x: -0.24, rot: -0.26, bend: -0.16 }, moves: { ...COMES_DOWN, takes_cast: rush({ wind: 260, wait: 80, go: 120, stop: 120, stay: 60, back: 300, draw: { x: -0.1, lean: -0.12 }, hit: { lean: 0.2, reach: 0.2 }, poses: ["rest", "rest"], mark: "rake", at: 0.6, force: 0.5 }), runs: quiet({ wind: 60, stay: 0, back: 60, poses: ["rest", "rest"] }) } },
   loy: { ...PLAIN, sheds: "wet", breath: [2600, 0.012], heavy: 0.5, hurt: { rot: -0.08, sy: 0.94 }, falls: { ms: 1500, to: { rot: -1.35, sy: 0.86 }, pose: "dead", lands: 0.7, force: 0.05, how: "sinks", stays: true }, moves: { sits: quiet({ wind: 200, stay: 0, poses: ["rest", "rest"], draw: {}, hit: {} }) } },
 };
 /** Man and wife are one animal; she waits half in the ground. */

@@ -357,10 +357,10 @@ export class Company {
   }
   /** The empty shell stands there as long as it has still to come down, and no longer; on a page opened after it broke too. */
   private leftStanding(): void {
-    const loy = [...this.actors.values()].find((a) => a.foe === "loy_open" && !a.fallen && !a.gone), foe = loy === undefined || loy.stands === 0 ? "" : wordAt(loy.stands);
+    const loy = [...this.actors.values()].find((a) => a.stands !== 0 && !a.fallen && !a.gone), foe = loy === undefined ? "" : wordAt(loy.stands);
     const stands = [...this.actors.values()].filter((a) => a.doing?.is === "leans" && !a.gone);
-    if (foe === "") { for (const a of stands) a.gone = true; return; }
-    if (stands.length > 0 || loy === undefined) return;
+    for (const a of stands) a.gone = a.foe !== foe;
+    if (loy === undefined || stands.some((a) => !a.gone)) return;
     const h = this.husk({ ...loy, foe, tall: this.tallAs(foe, loy.y), beast: beastOf(foe), pose: "empty" });
     h.doing = { is: "leans", t: Number.NEGATIVE_INFINITY, from: { pose: "", s: shape(), gx: 0, gy: 0, smear: 0 } };
   }

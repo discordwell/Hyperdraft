@@ -106,7 +106,8 @@ it("between the shells one turn is free, and she meets every one of them", () =>
     if (foe!.enemy !== "loy_open") { met.push(foe!.enemy); foe!.hp = 1; foe!.block = 0; }
     enc(state).player.statuses.grit = 200;
     enc(state).player.energy = 9;
-    while (enc(state).enemies[0]!.enemy !== "loy" && legalActions(game, state).some(({ action }) => action.t === "play")) state = act(state, "play");
+    // Into her own he gets the same turn, and that one she meets whole: there these blows of 200 stop.
+    while (["loy_open", foe!.enemy].includes(enc(state).enemies[0]!.enemy) && legalActions(game, state).some(({ action }) => action.t === "play")) state = act(state, "play");
     const { screen } = observe(game, state);
     if (screen.view === "encounter" && screen.enemies[0]!.enemy === "loy_open" && !screen.enemies[0]!.intent!.parts.some((p) => p.part === "hit")) free.push(met.at(-1)!);
     if (enc(state).enemies[0]!.enemy !== "loy") state = act(state, "endTurn");
@@ -114,6 +115,29 @@ it("between the shells one turn is free, and she meets every one of them", () =>
   expect(met).toHaveLength(4);
   expect([met[0], met[3]]).toEqual(["loy_king", "loy_her"]);
   expect(free).toEqual(["loy_king"]);
+});
+
+/** He is in the third of his shells, all but broken. */
+function inThird(): GameState {
+  const state = facing(1), [foe] = enc(state).enemies;
+  const { loy } = (enc(state).mech as unknown as { moult: { beasts: { loy: { shells: string[]; at: number } } } }).moult.beasts;
+  loy.at = 2;
+  const { id, pattern } = enemyDef(game.content, loy.shells[2] as never);
+  Object.assign(foe!, { enemy: id, intent: { action: pattern.actions[0]!.id, hesitate: false } });
+  Object.assign(state.run, { hp: 900, maxHp: 900 });
+  return state;
+}
+it("her own old shell is met whole, and the one before it still comes down on her", () => {
+  // Met by hand: what she did to him in the open had her armour at a quarter, and one card broke the shell the story is about (2026-12-23).
+  const state = act(inThird(), "play"), whole = enc(state).enemies[0]!.maxHp;
+  expect(enc(state).enemies[0]).toMatchObject({ enemy: "loy_her", hp: whole, intent: { action: "tumbles" } });
+  // The next card is met by the shell, and by the half of it that is mended.
+  const cut = act(state, "play");
+  expect(whole - enc(cut).enemies[0]!.hp).toBe(3);
+  enc(cut).player.block = 1;
+  const next = act(cut, "endTurn");
+  expect(cut.run.hp - next.run.hp).toBe(5 * 13 - 1);
+  expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_her", hp: whole - 3, intent: { action: "cuts" } });
 });
 
 describe("a card that makes him move now", () => {

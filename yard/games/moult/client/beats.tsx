@@ -117,6 +117,11 @@ function risesIn(uid: number, e: GameEvent, within: Within): string | null {
   const up = all.slice(i + 1).find((x): x is Extract<GameEvent, { readonly e: "arrived" }> => x.e === "arrived" && x.enemy === uid);
   return up === undefined ? null : (up.def as string);
 }
+/** Whether it gets into the next of its shells after this. */
+function putsOn(uid: number, e: GameEvent, within: Within): boolean {
+  const all = within[0] === undefined ? [] : flat(within[0]);
+  return all.slice(all.indexOf(e) + 1).some((x) => x.e === "mech" && x.ev === "pullsOn" && x.about?.foe === uid);
+}
 
 /**
  * What a beast's rule did that changes something for her and that nothing else on the page says: its words stand on a small
@@ -228,7 +233,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     }
     case "defeated": {
       const up = risesIn(e.enemy, e, within);
-      if (up !== null) return [own(`becomes:${up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
+      // Out of one shell and into another in the same step: he is on the floor between them.
+      if (up !== null) return [own(`becomes:${putsOn(e.enemy, e, within) ? "loy_open" : up}`, enemyId(e.enemy), at.level === "off" ? 0 : 900)];
       if (e.how !== "fled" && goesOn(e, within)) return [own("falls", enemyId(e.enemy), at.level === "off" ? 0 : 90)];
       return [{ beat: "defeat", who: enemyId(e.enemy), how: e.how === "fled" && foeAt(e.enemy, at)?.enemy !== SUIT ? "flee" : "fall", weight: weightAt(enemyId(e.enemy), at) }];
     }

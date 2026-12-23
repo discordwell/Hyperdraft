@@ -17,6 +17,9 @@ const TONGUE = move("lunge", "Comes out at you", "reach", strikes(13, 3));
 /** The Dowager at her three sizes: health, stick, Shell, skirts, lunge, and what she leaves standing. */
 const SIZES = [[154, 14, 23, 8, 12, 39], [216, 24, 39, 11, 19, 62], [293, 36, 46, 16, 27, 0]] as const;
 
+/** The shell Loy fell out of comes down on her; he does not strike. */
+const COMES_DOWN = [move("tumbles_king", "The King's shell comes down", "earth", strikes(11, 5)), move("tumbles", "The shell comes down", "earth", strikes(13, 5))];
+
 export const beasts3: EnemyDef[] = [
   // ---- ordinary ----
   beast("vinegaroon", "Vinegaroon", {
@@ -208,15 +211,15 @@ export const beasts3: EnemyDef[] = [
       move("cuts", "Cut, Cut, Plate", "hatchet", strikes(16, 2), plates(18)), move("plates", "Plate, Plate, Cut", "hatchet", strikes(16), plates(36)),
       move("crusher", "Climbs out, Crusher", "club", does("sheds"), strikes(30)), move("leaves", "Leave Him the Arm, Cut, Plate", "hook", strikes(28), strikes(16), plates(18)),
     ],
+    put: COMES_DOWN,
     rules: [{ is: "wears", last: true }, { is: "copies", on: "crusher", times: 3 }, { is: "mended" }],
   }),
   beast("loy_cast", "Loy in your cast", { acts, hp: 30, role: "boss", moves: [move("pokes", "Boathook", "reach", strikes(26))], rules: [{ is: "wears", light: true }], grows: { pokes: 4 } }),
-  // `tumbles`: the shell he fell out of comes down on her; he does not strike.
   beast("loy_open", "Perkin Loy", {
     acts, hp: 215, role: "boss",
     moves: [move("runs", "Runs", null, does("runs"))],
     put: [
-      move("tumbles_king", "The King's shell comes down", "earth", strikes(11, 5)), move("tumbles", "The shell comes down", "earth", strikes(13, 5)),
+      ...COMES_DOWN,
       move("takes_cast", "Boathook", "reach", strikes(26), does("takes_cast")),
     ],
     rules: [{ is: "runs" }, ...thing()],
