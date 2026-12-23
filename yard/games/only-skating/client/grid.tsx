@@ -557,7 +557,7 @@ function Pocket(props: { readonly box: NonNullable<ZineGeometry["below"]>; reado
           <span className="display" style={{ fontSize: "var(--fs-lg)", lineHeight: 1 }}>The Undercity</span>
           {props.pays && (
             <span className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap", color: "var(--game-spin)" }}>
-              <Glyph name="gold" size={18} />
+              <Glyph name="gold" size={24} />
               Fights pay {UNDER_PAYS === 2 ? "double" : `×${UNDER_PAYS}`}
             </span>
           )}
@@ -823,6 +823,7 @@ function Scribble(props: { readonly x: number; readonly y: number; readonly size
 /** A mark on a stop (page.ts `ATTR.stopMark`): what a stop walked past left behind, or where it waits, with how many. */
 function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits"; readonly glyph: string; readonly n: number | null; readonly says: string; readonly x: number; readonly y: number; readonly size: number }) {
   const tip = useTip({ title: props.says, line: "" }, { focusable: false });
+  const px = Math.round(Math.max(18, Math.min(26, props.size * 0.42)));
   return (
     <span
       {...tip}
@@ -831,9 +832,9 @@ function StopMark(props: { readonly stop: string; readonly mark: "left" | "waits
       {...{ [ATTR.stopMark]: props.mark, [ATTR.markOf]: props.stop }}
       {...(props.n === null ? {} : { [ATTR.markN]: String(props.n) })}
       className="display"
-      style={{ position: "absolute", left: props.x + props.size * 0.3, top: props.y - props.size * 0.8, display: "inline-flex", alignItems: "center", gap: 2, padding: "1px 6px", borderRadius: 999, background: INK.paper, color: INK.onPaper, border: `var(--stroke-hair) solid ${INK.key}`, fontSize: "var(--fs-sm)", lineHeight: 1.2, whiteSpace: "nowrap" }}
+      style={{ position: "absolute", left: props.x + props.size * 0.3, top: props.y - props.size * 0.8, display: "inline-flex", alignItems: "center", gap: 3, padding: "2px 5px", rotate: "-3deg", background: INK.paper, color: INK.onPaper, fontSize: px, lineHeight: 1, whiteSpace: "nowrap" }}
     >
-      <Glyph name={props.glyph} size={14} />
+      <Glyph name={props.glyph} size={px} />
       {props.n !== null && <span>{props.n}</span>}
     </span>
   );

@@ -18,6 +18,7 @@ import { lineTuning } from "../mechanics/line/tuning.ts";
 import type { SpotFigure, SpotMark, SpotPay } from "../mechanics/types.ts";
 import { Or } from "./asks.tsx";
 import { KIND_NAME, LINE_LOOK, spotEaten, spotLine } from "./line.tsx";
+import { SIGN_H, TOP_LINE, marginOf } from "./margins.ts";
 import { UNSURE, WORSE_INK, wouldCome } from "./num.tsx";
 import { markGlyph, payMark, signRows, thingGlyph } from "./place-marks.ts";
 import type { GlyphName, Kind, LineView, Paid } from "./shape.tsx";
@@ -41,7 +42,7 @@ const GIVES: { readonly [K in Kind]: { readonly glyph?: GlyphName; readonly n: s
 // ---- its sizes --------------------------------------------------------------------------------------------------------------
 
 /** On a desk, and on a phone: how high the sign is, its thing, its marks and what it pays, each with its number. */
-const DESK = { h: 44, thing: 34, n: 24, mark: 25, markN: 18, stamp: 28, pay: 20, payN: 16, gap: 9, near: 5, pad: 10, round: 6 } as const;
+const DESK = { h: SIGN_H, thing: 34, n: 24, mark: 25, markN: 18, stamp: 28, pay: 20, payN: 16, gap: 9, near: 5, pad: 10, round: 6 } as const;
 const TOUCH = { h: 32, thing: 25, n: 18, mark: 18, markN: 14, stamp: 20, pay: 14, payN: 12, gap: 6, near: 3, pad: 7, round: 5 } as const;
 type Size = typeof DESK | typeof TOUCH;
 /** On a phone the press reaches past the sign, up to the page's edge and under it, to a finger's 44. */
@@ -49,7 +50,7 @@ const REACH = { up: 3, down: 9 } as const;
 
 /** Where it lies: on the page's margin. */
 export function signAt(wide: number, phone: boolean): Point {
-  return phone ? { x: 8, y: 3 } : { x: Math.round(Math.max(14, Math.min(26, wide * 0.015))), y: Math.round(Math.max(14, Math.min(20, wide * 0.0116))) };
+  return { x: marginOf(wide, phone), y: phone ? 3 : TOP_LINE };
 }
 
 /** The sentence's size, and how many lines it stands in: two everywhere but in the Last Park on a narrow page, where a man stands close to her. */

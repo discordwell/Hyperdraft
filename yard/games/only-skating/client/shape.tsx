@@ -221,11 +221,11 @@ export type Fallen = { readonly uid: number; readonly up: number | null; readonl
 export type Paid = { readonly pays: readonly SpotPay[]; /** The trick's own count: a new best's number, or for a thing that only moves how much of it there is now. */ readonly n: number; readonly thing: string | null; readonly foe: number | null; readonly to: number | null; /** Where the trick leaves its thing, 0 to 1. */ readonly rests?: number; /** The fight ends on it: what isn't in her purse yet is seen paid on the page after. */ readonly over?: true; readonly replay: number; readonly at: number };
 
 /**
- * What a fight's place has paid her for its trick: the place by its name, each thing it paid, all the coin in one, and
- * the parts that were on her board as the fight closed. `here`: which of them the page that stands is there for (the
+ * What a fight's place has paid her for its trick: the place by its name, and each thing it paid, all the
+ * coin in one. `here`: which of them the page that stands is there for (the
  * rare cards, the card to fix), or null; `cards`: how many pages of cards the fight has offered before this one.
  */
-export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly parts: readonly string[]; readonly here: number | null; readonly cards: number };
+export type PlacePaid = { readonly place: string; readonly pays: readonly SpotPay[]; readonly here: number | null; readonly cards: number };
 
 /** A foe drawing back for the blow his sign promises, as it happens (slice.tsx `onCue`; answers.tsx): who, and when, on which replay's clock. */
 export type Draws = { readonly foe: number; readonly replay: number; readonly at: number };
@@ -560,7 +560,7 @@ export const GLYPHS = [
   // the run bar, the piles and the shell's parts
   "health", "gold", "deck", "map", "energy", "draw", "discard", "relic", "guard", "hit", "arrive", "flee", "junk", "act", "upgrade", "rest", "prize", "last", "unknown", "elite",
   // the line: the four kinds, one more of any other kind (a Hat Trick's), a card of none, Grip, the closing-in hit, what Dead Hang holds, decay, a wipe-out, an Ultimate
-  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "landed", "inhand", "ride", "skate", "sand", "seized", "crowd",
+  "line", "trick", "spin", "grind", "hands", "flip", "otherkind", "plain", "times", "strikes", "grip", "closing", "held", "decay", "wipeout", "ultimate", "land", "landed", "inhand", "ride", "skate", "sand", "seized", "crowd",
   // the gods: a debt is a crack, a blessing its god's mark
   "debt", "god-spin", "god-grind", "god-hands", "god-flip",
   // what a hit that grows by itself will be the next time
@@ -591,10 +591,6 @@ export const GLYPHS = [
   "fight", "hard", "stash", "shop", "boss", "stairs", "rail", "ledges", "bowl", "ramp", "gap", "floor",
 ] as const;
 export type GlyphName = (typeof GLYPHS)[number];
-
-/** A spot's shape as its glyph (every `SpotShape` is a glyph name). */
-export const spotGlyph = (s: SpotShape): GlyphName => s;
-
 
 /** A kind as its glyph (every `Kind` is a glyph name). */
 export const kindGlyph = (k: Kind | null): GlyphName => (k === null ? "plain" : k);

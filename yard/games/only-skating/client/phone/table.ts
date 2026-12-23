@@ -102,16 +102,16 @@ export function phoneKerb(box: DesignBox): FightLayout["kerb"] {
   return { y: box.size.h - (phoneCard(box).h + 2 * BAND_PAD) - KERB.iron - KERB.stone, ...KERB };
 }
 
-/** The line's rect on a phone box: the iron, from the page's edge. */
+/** The line's rect on a phone box: the iron, from the page's margin. */
 export function phoneLine(box: DesignBox): Rect {
-  return { x: 4, y: phoneKerb(box).y, w: Math.round(box.size.w * LINE_TO) - 4, h: KERB.iron };
+  return { x: PHONE.edge, y: phoneKerb(box).y, w: Math.round(box.size.w * LINE_TO) - PHONE.edge, h: KERB.iron };
 }
 
 /**
  * How a phone's hand lies (../hand-row.ts): a card is too small for its words there, so each is told by its cost, its
  * picture, its name and its signs (../hand-slim.tsx), and one pressed or picked up is `large`, whole, over the row's foot.
  */
-export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, gap: PHONE.gap, lap: 8, grows: 1, large, least: 5 });
+export const phoneRow = (card: { readonly w: number }, large: number): HandRules => ({ most: card.w, whole: Number.POSITIVE_INFINITY, sight: PHONE.tap, gap: PHONE.gap, lap: 8, grows: 1, large, least: 5 });
 
 // ---- the foes on the set ----------------------------------------------------------------------------------------------------
 
@@ -321,7 +321,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   const bounds = new Map(order.map((p, i) => [p.uid, { lo: i === 0 ? part.from : (mids[i - 1]! + mids[i]!) / 2, hi: i === order.length - 1 ? part.to : (mids[i]! + mids[i + 1]!) / 2 }]));
   const counters: Rect = { x: 0, y: bandTop, w: PHONE.edge + COUNTERS_W, h: H - bandTop };
   const endColumn: Rect = { x: W - PHONE.edge - END_W, y: bandTop, w: END_W, h: H - bandTop };
-  const handX = PHONE.edge + COUNTERS_W + PHONE.gap;
+  const handX = counters.w + PHONE.gap;
   return {
     stage,
     bandTop,
@@ -343,7 +343,7 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
       };
     }),
     line,
-    hand: { x: handX, y: bandTop + BAND_PAD, w: W - PHONE.edge - END_W - PHONE.gap - handX, h: card.h },
+    hand: { x: handX, y: bandTop + BAND_PAD, w: endColumn.x - PHONE.gap - handX, h: card.h },
     counters,
     endColumn,
   } satisfies FightLayout;

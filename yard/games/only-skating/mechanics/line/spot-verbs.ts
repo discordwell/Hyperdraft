@@ -2,7 +2,7 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, relicPool, resume, rngKeys, rollRelics } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
@@ -198,6 +198,13 @@ export const TIP_PARTS = 1;
 const after = (grant: RewardGrant) => (es: EncSim): void => void es.enc.bonusRewards.push(grant);
 const work = (does: "upgrade" | "remove" | "copy", of: readonly number[] | undefined) => after({ grant: "deck", does, n: 1, ...(of === undefined ? {} : { of: of as readonly CardUid[] }) });
 
+/** A part, on a page of its own that she can leave: this one, or one drawn as after a hard fight. The owner, 2026-12-22: "it would be nice to be able to avoid taking them if we desire." */
+function offersPart(es: EncSim, k: PartKey | undefined): void {
+  const { run, enc, game } = es;
+  const relics = k !== undefined ? [part(k)] : rollRelics(game, run, rngKeys.bonus(enc.key, enc.bonusRewards.length + 1), relicPool(game, run, ["common", "uncommon", "rare"]), 1, 0);
+  if (relics.length > 0) enc.bonusRewards.push({ grant: "relicOf", relics });
+}
+
 /** What one thing a trick pays is: its words, its worth and how it is given. */
 export function payOf(p: SpotPay): Paying {
   switch (p.pays) {
@@ -216,7 +223,7 @@ export function payOf(p: SpotPay): Paying {
     case "double":
       return { worth: 80, words: "a Double", gives: work("copy", p.of) };
     case "part":
-      return { worth: 100, words: p.part === undefined ? "a part" : partName(p.part), gives: after(p.part === undefined ? { grant: "relic", tier: "normal" } : { grant: "namedRelic", relic: part(p.part) }) };
+      return { worth: 100, words: p.part === undefined ? "a part" : partName(p.part), gives: (es) => offersPart(es, p.part) };
     case "most":
       return { worth: 6 * p.n, words: `${p.n} more health at the most`, gives: after({ grant: "maxHp", amount: p.n }) };
     case "tip":
