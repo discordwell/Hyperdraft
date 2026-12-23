@@ -187,14 +187,14 @@ function dressedIn(caseId: string, height: number): { readonly as?: string; read
 
 /** Which work of his is on somebody who stands before him, where the step names nobody: he talks to them, or runs them off. */
 const ON_THEM: ReadonlySet<AugiePose> = new Set(["boot", "force", "lips"]);
-/** How high up himself he lays a hand on a thing that stands on the floor. */
-const HAND_HIGH = 0.5;
+/** How high up himself he looks at a thing that stands on the floor; on his knees with the glass, at the floor itself. */
+const LOOKS_AT = { lens: 0.08, else: 0.5 } as const;
 
 function doneTo(i: SceneInput, people: readonly StagePerson[]): { readonly to?: DoneTo } {
   const step = i.content.cases[i.enc.case.id]?.beats.flatMap((b) => b.steps).find((s) => s.key === i.step);
   if (step?.subject !== undefined && "thing" in step.subject) {
     const { x, y, scale } = standAt(i.layout.picture, step.subject.at);
-    return { to: { thing: { x, y: y - HAND_HIGH * i.layout.augie.height * scale }, hand: i.pose === "boot" || i.pose === "force" || i.pose === "key" } };
+    return { to: { thing: { x, y: y - (i.pose === "lens" ? LOOKS_AT.lens : LOOKS_AT.else) * i.layout.augie.height * scale }, hand: i.pose === "boot" || i.pose === "force" || i.pose === "key" } };
   }
   const person = step?.subject?.person;
   if (person !== undefined) {

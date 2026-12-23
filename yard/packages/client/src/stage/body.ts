@@ -12,7 +12,7 @@ import { FALL_LANDS_MS } from "../shared/theme/weight.ts";
 import type { Act, Head, Joint, Mesh, Pose, Slow, Strike, Turn } from "./body-file.ts";
 import { HANGS, JOINTS, unpack } from "./body-file.ts";
 import type { Lying } from "./lying.ts";
-import { liftAt, lying } from "./lying.ts";
+import { liftAt, lying, yielding } from "./lying.ts";
 import { MADE } from "./made.ts";
 import { loadRelief } from "./relief.ts";
 import { smooth } from "./rig.ts";
@@ -253,8 +253,8 @@ const mirrored = (p: Pose): Pose => Object.fromEntries(Object.entries(p).map(([j
 const BLOWS = /^(attack\d?|contact|boot|force|low)$/;
 const HURTS = /^(hit|hurt|stagger|defeat)$/;
 
-/** The poses a standing body can do by its joints: anyone's blow, flinch and fall, and whatever else he has an act of his own for (`Act`). */
-export const canAct = (pose: string, body: Body | null = null): boolean => /^(attack\d?|hit|defeat)$/.test(pose) || body?.acts[pose] !== undefined;
+/** The poses a standing body can do by its joints: anyone's blow, flinch and fall, his giving up (`yield`), and whatever else he has an act of his own for (`Act`). */
+export const canAct = (pose: string, body: Body | null = null): boolean => /^(attack\d?|hit|defeat|yield)$/.test(pose) || body?.acts[pose] !== undefined;
 
 /** How anyone who faces left strikes and flinches by his joints, where cast/<id>.json has no `acts` of his own for it. How he falls: lying.ts. */
 const ACTS: Readonly<Record<"attack" | "hit", Act>> = {
@@ -282,9 +282,18 @@ export function lyingOf(body: Body, dir: 1 | -1): Lying | null {
   return l;
 }
 
+const gives = new WeakMap<Body, Act>();
+
+/** How he stands once the case is lost to him. His arms take their time to sink. */
+function yieldOf(body: Body, dir: 1 | -1): Act {
+  let a = gives.get(body);
+  if (a === undefined) gives.set(body, (a = { lands: yielding(body, dir, body.clasp ? "" : body.arms), takes: 0.35 }));
+  return a;
+}
+
 /** What he does for a pose with no painting: his own, a second blow like his first where he has only one, or anyone's. */
 function actOf(body: Body, pose: string, dir: 1 | -1): Act {
-  const own = body.acts[pose] ?? (pose.startsWith("attack") ? (body.acts["attack"] ?? body.acts["attack1"]) : pose === "defeat" ? lyingOf(body, dir)! : undefined);
+  const own = body.acts[pose] ?? (pose.startsWith("attack") ? (body.acts["attack"] ?? body.acts["attack1"]) : pose === "defeat" ? lyingOf(body, dir)! : pose === "yield" ? yieldOf(body, dir) : undefined);
   if (own !== undefined) return own;
   const all = ACTS[pose.startsWith("attack") ? "attack" : "hit"];
   // The pixels are an ordinary man's; a figure twice as tall goes twice as far.
