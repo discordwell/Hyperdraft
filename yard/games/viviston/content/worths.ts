@@ -14,7 +14,8 @@ import { PEOPLE } from "./people.ts";
  * On 23 December the first forms of longNose, looseOne, dogLead, doorstop, bigLoudOne, bagOfBolts, politeCough, halfABridge and
  * goodSilver got new rules: theirs is what it was and what the new rule saves more than the old in the same fights, drawn in the
  * same way; for the last two that is nothing. Their two ways showed no change beyond chance. A Paired Palm got its new rule on
- * that day too, and was measured in decks with four or five Palms.
+ * that day too, and was measured in decks with four or five Palms. The first forms of cork and takeThis have new rules as well, and were
+ * measured anew beside a Palm in 611 fights; their ways were not, and stand as they were.
  */
 export const SAVES: Readonly<Record<string, readonly [number, number, number]>> = {
   afterYou: [0, 1.2, 1.3],
@@ -28,7 +29,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   churchOrgan: [-0.2, 0.3, 0.3],
   coatHooks: [1.1, 1.9, 2.5],
   coldHands: [0.9, 1.6, 1.9],
-  cork: [-0.2, 1.3, 1.1],
+  cork: [0.2, 1.3, 1.1],
   dinnerGong: [0.1, 1.8, 1.2],
   dogLead: [0.25, 1.5, 1.8],
   doorstop: [0.45, 2, 2],
@@ -81,7 +82,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
   sorryGun: [0.4, 2.8, 2.7],
   stillTicking: [0.4, 2, 2.1],
   sundayBest: [1.5, 2.4, 2.7],
-  takeThis: [0.4, 1.5, 1.5],
+  takeThis: [0.6, 1.5, 1.5],
   tantrum: [0.4, 1, 1.3],
   teaUrn: [0.4, 2, 1.9],
   thickSkin: [0.2, 0.9, 1.4],
