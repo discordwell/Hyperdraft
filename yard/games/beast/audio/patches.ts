@@ -405,6 +405,17 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     for (let i = 0; i < 6; i++) steel(s, 0.04 + i * s.vary(0.06, 0.1), 230 + i * 45, 0.5 - i * 0.04, 0.42 - i * 0.05);
     s.grains({ at: 0.15, span: 0.8, count: 26, dur: [0.004, 0.012], freq: [500, 2200], q: 4, db: [-26, -12] });
   }, 2),
+  // The door on a boss: the heaviest there is. The whole frame goes down into the floor, and two bolts go home after it.
+  "door.boss": fx(1500, 2, (s) => {
+    thump(s, 0, 38, 0.95);
+    thump(s, 0.005, 62, 0.5);
+    steel(s, 0, s.vary(84, 0.02), 0.85, 1);
+    steel(s, 0.01, 131, 0.6, 0.5);
+    s.burst({ at: 0, dur: 0.3, type: "lowpass", freq: 420, q: 0.8, attack: 0.0008, peak: 0.9 });
+    rumble(s, 0.03, 0.85, 46, 30, 0.8);
+    latch(s, 0.36, 0.8);
+    latch(s, 0.56, 1);
+  }, 2),
   // He holds the door: the frame groans as he leans on it, and gives.
   "door.held": fx(760, -2, (s) => {
     const o = s.osc("sawtooth", s.vary(95, 0.05), 0, 0.6, 70);

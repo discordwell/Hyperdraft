@@ -44,10 +44,11 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { slam } from "../audio/cues.ts";
+import { BOSS_SLAM, slam } from "../audio/cues.ts";
 import { slamOf } from "./skin/foe-bodies.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS } from "./room-door.ts";
+import { BOSS_DOOR, bossRoom } from "./boss-door.ts";
 import { CHANGES, KEYS_AT, SPEAKS, STANDS_SHUT, SWELLS, SWINGS } from "./unlocks.ts";
 import { ROOM_ACTS, roomMove } from "./skin/room-acts.ts";
 import { scriptBeats } from "./script-stage.tsx";
@@ -615,10 +616,11 @@ const BREATH = 2100;
 function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly Beat[] {
   // The fuller the cage, the more of the stage goes with the slam (skin/foe-bodies.ts `slamOf`), and the more of it is
   // heard. A Hundred Days' padlock has its own sound.
-  const force = slamOf(caught.length);
-  const heard = locked ? [] : slam(force).map((s): Beat => ({ beat: "sound", ...s }));
-  const falls = caught.map((uid, i): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at), ...(i === 0 && force > 0 ? { force } : {}) }));
   const ends = at.obs !== null && at.obs.screen.view !== "encounter";
+  const boss = ends && bossRoom(at.before);
+  const force = boss ? 1 : slamOf(caught.length);
+  const heard = (boss ? BOSS_SLAM : locked ? [] : slam(force)).map((s): Beat => ({ beat: "sound", ...s }));
+  const falls = caught.map((uid, i): Beat => ({ beat: "defeat", who: thingFigure(uid), how: "fall", weight: weightOf(thingFigure(uid), at), ...(i === 0 && force > 0 ? { force } : {}) }));
   // Held at every motion level, the heads it holds its number: at off a hold with no number holds nothing, and the page
   // cut to the reward as the door shut. Regression (G2 r1 p1, the first-timer, 2026-12-17): the Tenant's cell stood 250
   // to 500 ms before the reward page.
@@ -627,7 +629,14 @@ function cellBeats(caught: readonly number[], at: At, locked: boolean): readonly
   // The Doorman has a key of his own: his cell stands long enough to be believed, then the keys are heard in it.
   const his = at.level !== "off" && caught.some((uid) => standing(uid, at)?.def?.id === BOSSES_LATER.enemies.doorman);
   const keys = his ? [hold(STANDS_SHUT, at), ...KEYS_AT.map((after): Beat => ({ beat: "sound", sound: "keys.jingle", after }))] : [];
-  return [...falls, ...heard, ...keys, ...(ends && falls.length > 0 ? [hold(HOLD.lastCell, at, caught.length)] : [])];
+  return [...falls, ...heard, ...keys, ...(ends && falls.length > 0 ? [hold(boss ? BOSS_DOOR.stands : HOLD.lastCell, at, caught.length)] : [])];
+}
+
+/** Before a boss's fight ends, his cell is carried off to its place (boss-door.ts): the stage walks it there in its own time, at every speed. */
+function carriedOff(at: At): readonly Beat[] {
+  const was = at.before?.screen;
+  const shut = was?.view === "encounter" && (at.view?.encounter?.caged?.length ?? 0) > (was.caged?.length ?? 0);
+  return shut && bossRoom(at.before) ? [{ beat: "hold", ms: at.level === "off" ? 0 : BOSS_DOOR.goes, real: true }] : [];
 }
 
 const healOf = (e: BeastEvent): e is Of<"hp"> & { readonly unit: OnThing } => e.e === "hp" && e.cause === "heal" && e.delta > 0 && e.unit.unit === "enemy";
@@ -1062,6 +1071,7 @@ export const cues: CueTable<Shape> = {
     if (cue.t !== "block") return [];
     const b = cue.block;
     if (cue.edge === "end") return b.block === "endTurn" ? turnEndBeats(at) : [];
+    if (b.block === "encounterEnd") return carriedOff(at);
     if (b.block === "play") return playBeats(b, at);
     if (b.block === "enemyAct") return actBeats(b, cue.within, at);
     return [];
