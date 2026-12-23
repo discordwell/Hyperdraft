@@ -153,7 +153,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   /** How a match ends is what was played for: the picture holds on it before anything lies over it, and it moves over for the box. Any press goes on. (The lead, 2026-12-23.) */
   let closing = null; async function ending() {
     const dead = sunk(); if (guide) { for (const id of dead) void sc.dies(id); return } if (!V.him && !dead.length) return result()
-    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); void Promise.all([...dead.map((id) => sc.dies(id)), new Promise((go) => setTimeout(go, dead.length ? 2000 : 900))]).then(() => on()); await seen; if (closing !== on) return; closing = null; result()
+    root.classList.add('ended'); layout(); frame(V, null, 0.9, true); let on = null; const seen = new Promise((go) => { on = closing = go }); for (const id of dead) void sc.dies(id); setTimeout(on, dead.length ? 2100 : 900); await seen; if (closing !== on) return; closing = null; result()
   }
   /** One press shows the end of whatever is happening. */
   /** The same for an order within the turn, which holds nobody up. */

@@ -1,7 +1,7 @@
 // What goes out of her bays and stays out: launched, sent, kept beside her or with a foe, called home, lost. The numbers are in cards.mjs, the order of a turn in core.mjs.
 // A ship: { id, kind, card, x, y, face, hull, of: its whole hull, go, fuel, load, guard, sent, on: the id of whom it stays with, 'him' for the other great ship, keep: [ahead, to starboard] beside her or beside him, at: which bay of his, 'bow' or 'stern', held: turns it cannot be sent, bay: where it is coming aboard, prey: the torpedo it is sent for, boarded: turns with that foe }.
 import { CARDS, PARTS, plain } from './cards.mjs'
-import { B, D, IN, ROWS, W, bayAt, berth, cell, course, free, gone, grid, her, hitHer, inRubble, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { B, D, IN, ROWS, W, bayAt, berth, blocked, cell, course, free, gone, grid, her, hitHer, inRubble, reach, say, smallOf, struck, sunk } from './core.mjs'
 import { FOES, cellsOf, fid, midOf, sizeOf, trips, wideOf } from './foes.mjs'
 import { them } from './duel.mjs'
 
@@ -323,7 +323,7 @@ export function bays(s) {
 export function run(s, p, n = p.run) {
   for (let i = 0; i < n && s.torps.includes(p) && !s.over; i++) {
     const [dx, dy] = D[p.face], x = p.x + dx, y = p.y + dy; if (!IN(x, y)) { sunk(s, p, 'left'); break }
-    if (inRubble(s, x, y)) { sunk(s, p, 'spent'); break } // it breaks up there, whoever lies in it
+    if (blocked(s, x, y)) { sunk(s, p, 'spent'); break } // it breaks up there, whoever lies in it
     const v = grid(s)[y * W + x]; const q = v >= 40 && v < 70 ? (v < 55 ? s.ships[v - 40] : s.him.ships[v - 55]) : null
     if (!v || (q && p.from === q.id)) { p.x = x; p.y = y; say({ t: 'go', id: sid(p), at: [x, y] }); if (p.mine ? them(s, () => guarded(s, p)) : guarded(s, p)) return; continue }
     say({ t: 'held', id: sid(p), by: v === 1 ? 'me' : v === 3 ? 'him' : v < 40 ? fid(s.foes[v - 10]) : q ? sid(q) : sid(s.torps[v - 70]) })
