@@ -126,6 +126,7 @@ const MS = {
   letsGo: { on: 1560, off: 300 },
   bite: { on: 260, off: 180 },
   lays: { on: 240, off: 0 },
+  laid: { on: 0, off: 0 },
   circles: { on: 460, off: 200 },
   mad: { on: 1300, off: 300 },
 } as const;
@@ -560,6 +561,9 @@ function planned(b: Block<GameEvent>, within: readonly Block<GameEvent>[], at: A
     const who = fish ?? (foe === undefined ? null : FIG.foe(foe));
     const { was, cause, colour, who: biter } = ownOf(e);
     switch (e.ev as FallEv) {
+      // Told as the source is there, not as its card is let go: what has no beat of its own begins with what was before it.
+      case FALL_EV.lay:
+        return [own(lv, "laid", FIG.hero)];
       case FALL_EV.eat:
       case FALL_EV.gulp:
         return fish === null ? [] : [own(lv, "eat", fish, { n: e.n }, bite)];

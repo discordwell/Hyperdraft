@@ -1,7 +1,7 @@
 // What she pays with: the sources laid, each a token over the shell cup her mana stands in, and how mana comes into it. A
 // source goes from where its card was let go to its place there, and a drop of its colour falls from it into the cup; as
 // her turn comes round every one of them lets a drop fall; and what a card gives comes from where that was let go. The
-// number counts as the first of them is in. What is paid is gone from it at once.
+// number counts each drop as it is in. What is paid is gone from it at once.
 
 import type { CSSProperties } from "react";
 import { useCallback, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -16,7 +16,7 @@ import { cup } from "../skin/ui.ts";
 import type { Laying } from "./board/live.ts";
 import { live } from "./board/live.ts";
 import { CHIP, Count } from "./count.tsx";
-import { nudge, swim } from "./offered.tsx";
+import { landed, nudge, swim } from "./offered.tsx";
 import type { Colour, FallView } from "./shape.tsx";
 import { THING, VALUE, ZONE } from "./shape.tsx";
 import { StoneToken } from "./stones.tsx";
@@ -132,6 +132,8 @@ export function Sources(props: {
       {beads.map((b) => (
         <Falls key={b.id} bead={b} cup={cupAt} pace={pace} onIn={() => {
           answers(cupEl.current, b.colour, pace);
+          // One of several is a little higher than the one before it.
+          landed("shows", Math.min(6, Math.round(b.after / MS.apart)));
           over(b.id);
         }} />
       ))}
@@ -163,14 +165,14 @@ const TINTS: readonly Tint[] = [...COLOURS, "any"];
 const tint = (c: Tint): string => (c === "any" ? "var(--paper)" : `var(--game-${c})`);
 /** A drop of mana on its way: from its source, or from out in the water. */
 type Bead = { readonly id: number; readonly colour: Tint; readonly from: Point; readonly ms: number; readonly after: number };
-/** What stood when the pool was last read, and what it still says while the first drop of what has come since is under way. */
-type Pour = { readonly fall: FallView; readonly filled: number; readonly says: FallView | null; readonly beads: readonly Bead[]; readonly made: number };
+/** What stood when the pool was last read, the turn it was last filled on, and what has come since and is still under way. */
+type Pour = { readonly fall: FallView; readonly filled: number; readonly beads: readonly Bead[]; readonly made: number };
 
 const middle = (r: Rect): Point => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
 const samePool = (a: FallView, b: FallView): boolean => a.manaNow === b.manaNow && a.sources.map((x) => x.card).join() === b.sources.map((x) => x.card).join() && TINTS.every((c) => a.mana[c] === b.mana[c]);
 
 /** Where the drops of what has come into the pool set out from, and in what colours. `anew`: her turn fills it from all she has. */
-function poured(from: FallView, to: FallView, anew: boolean, laid: Laid): readonly Omit<Bead, "id">[] {
+export function poured(from: FallView, to: FallView, anew: boolean, laid: Laid): readonly Omit<Bead, "id">[] {
   const { sources } = to;
   const of = (i: number): Bead["from"] => middle(laid.tokens[i] ?? laid.tokens.at(-1)!);
   const falls = (i: number, colours: readonly Colour[], nth: number): Omit<Bead, "id"> => ({ colour: colours[0] ?? "any", from: of(i), ms: MS.falls, after: nth * MS.apart });
@@ -181,37 +183,40 @@ function poured(from: FallView, to: FallView, anew: boolean, laid: Laid): readon
   return TINTS.flatMap((c) => Array.from({ length: Math.max(0, to.mana[c] - from.mana[c]) }, () => c)).slice(0, 6).map((colour, i) => ({ colour, from: water, ms: MS.comes, after: i * MS.apart }));
 }
 
-/** The pool as it is seen: what is paid is gone at once, and what comes is there as the first drop of it is. A press while they fall takes the engine's own pool, which is full. */
+/** The pool as it is seen: what is paid is gone at once, and what comes is in it as each drop of that is. */
 function usePour(o: { readonly fall: FallView; readonly laid: Laid; readonly telling: boolean; readonly turn: number; readonly pace: number }): { readonly fall: FallView; readonly beads: readonly Bead[]; readonly over: (id: number) => void } {
   const { fall, turn, pace } = o;
-  const [s, set] = useState<Pour>({ fall, filled: turn, says: null, beads: [], made: 0 });
+  const [s, set] = useState<Pour>({ fall, filled: turn, beads: [], made: 0 });
   let now = s;
   if (!samePool(fall, s.fall)) {
     const rose = fall.manaNow > s.fall.manaNow;
     const anew = rose && turn > s.filled;
     const comes = rose && pace > 0 && (anew || o.telling) ? poured(s.fall, fall, anew, o.laid).map((b, i): Bead => ({ ...b, id: s.made + i })) : [];
-    now = { fall, filled: anew ? turn : s.filled, says: comes.length === 0 ? null : (s.says ?? s.fall), beads: [...s.beads, ...comes], made: s.made + comes.length };
+    now = { fall, filled: anew ? turn : s.filled, beads: rose ? [...s.beads, ...comes] : [], made: s.made + comes.length };
     set(now);
   }
-  const over = useCallback((id: number) => set((x) => ({ ...x, says: null, beads: x.beads.filter((b) => b.id !== id) })), []);
-  // What it stands on is there at once: only what is in the cup waits.
-  return { fall: now.says === null ? fall : { ...fall, mana: now.says.mana, manaNow: now.says.manaNow }, beads: now.beads, over };
+  const over = useCallback((id: number) => set((x) => ({ ...x, beads: x.beads.filter((b) => b.id !== id) })), []);
+  const { beads } = now;
+  const less = (n: number, by: readonly Bead[]): number => Math.max(0, n - by.length);
+  const mana = beads.length === 0 ? fall.mana : (Object.fromEntries(TINTS.map((c) => [c, less(fall.mana[c], beads.filter((b) => b.colour === c))])) as FallView["mana"]);
+  return { fall: { ...fall, mana, manaNow: less(fall.manaNow, beads) }, beads, over };
 }
 
-const BEAD = 15;
+const BEAD = 17;
 /** A drop of mana, on its way into the cup. */
 function Falls(props: { readonly bead: Bead; readonly cup: Rect; readonly pace: number; readonly onIn: () => void }) {
   const { bead, cup, pace } = props;
   const el = useRef<HTMLSpanElement>(null);
   const box = (p: Point, size: number): Rect => ({ x: p.x - size / 2, y: p.y - size / 2, w: size, h: size });
-  const home = box(bead.from, BEAD);
+  // One that has far to come is larger, so that it is seen to come.
+  const home = box(bead.from, bead.ms > MS.falls ? BEAD * 1.6 : BEAD);
   useLayoutEffect(() => {
     if (el.current === null) return;
     const falls = swim(el.current, home, home, box({ x: cup.x + cup.w / 2, y: cup.y + cup.h * 0.3 }, BEAD * 0.8), { ms: bead.ms * pace, after: bead.after * pace, ease: "in", over: true });
     falls.onfinish = props.onIn;
     return () => falls.cancel();
   }, []);
-  return <span ref={el} aria-hidden="true" data-mana-falls={bead.colour} style={{ position: "absolute", left: home.x, top: home.y, width: BEAD, height: BEAD, boxSizing: "border-box", zIndex: "var(--z-flight)", pointerEvents: "none", borderRadius: "50%", border: "2px solid var(--ink)", background: `radial-gradient(circle at 34% 30%, var(--paper) 0 16%, ${tint(bead.colour)} 34%)` }} />;
+  return <span ref={el} aria-hidden="true" data-mana-falls={bead.colour} style={{ position: "absolute", left: home.x, top: home.y, width: home.w, height: home.h, boxSizing: "border-box", zIndex: "var(--z-flight)", pointerEvents: "none", borderRadius: "50%", border: "2px solid var(--ink)", background: `radial-gradient(circle at 34% 30%, var(--paper) 0 16%, ${tint(bead.colour)} 34%)` }} />;
 }
 
 /** The cup gives as a drop falls into it, and a ring of its colour goes out over it. */
@@ -240,7 +245,7 @@ function Goes(props: Laying & { readonly to: Rect; readonly phone: boolean; read
   const home: Rect = { x: from.x - big / 2, y: from.y - big / 2, w: big, h: big };
   useLayoutEffect(() => {
     if (el.current === null) return;
-    const goes = swim(el.current, home, home, to, { ms: props.ms, ease: "in", over: true });
+    const goes = swim(el.current, home, home, to, { ms: Math.max(1, props.ms - 24), ease: "in", over: true });
     return () => goes.cancel();
   }, []);
   return (
