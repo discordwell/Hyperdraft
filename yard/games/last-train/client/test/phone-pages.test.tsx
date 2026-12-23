@@ -37,7 +37,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import { PRICE } from "../cardwords.ts";
 import { HELD_AT, HELD_AT_RULE } from "../fight.tsx";
 import { seamPictures } from "../pages.tsx";
-import { platesOver } from "../scenes.tsx";
+import { MOUTHS, platesOver } from "../scenes.tsx";
 import { wrap } from "../phone/rect.tsx";
 import { pageObs } from "../shape.tsx";
 
@@ -433,7 +433,7 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
       }
   });
 
-  it("stands no plate of a scene over another, on any page", () => {
+  it("stands no plate of a scene over another, and each where it is read in its turn, on any page", () => {
     const told = scripted.flatMap((f) => (f.save === null ? [] : seamPictures(pageObs(onPhone(f.id, PHONES[0]!).model)).map((picture) => ({ id: f.id, picture }))));
     let twice = 0;
     for (const { id, picture } of told)
@@ -441,10 +441,14 @@ describe("what a finger reads and presses on a phone (verify r1)", () => {
         const phone = h < 500;
         const all = platesOver(picture, { w, h: h - (phone ? BAR_H : 37) }, phone, phone ? h / 390 : h / 934);
         if (new Set(all.map((x) => x.by)).size < all.length) twice++;
+        const inTurn = Object.values(MOUTHS[picture.picture ?? ""] ?? {}).some(Array.isArray);
         for (const [i, a] of all.entries()) {
           const where = `${id} at ${w}x${h}: ${a.says[0]}`;
           expect(Math.min(a.left, a.top), where).toBeGreaterThanOrEqual(0);
           expect(a.left + a.w, where).toBeLessThanOrEqual(w);
+          // Each who speaks twice in a painting that says where, in turn: from the top down, and in a row from the left.
+          const next = inTurn ? all[i + 1] : undefined;
+          if (next !== undefined) expect(a.top < next.top || a.left + a.w / 2 < next.left, `${where} / is read before / ${next.says[0]}`).toBe(true);
           for (const b of all.slice(i + 1)) expect(a.left + a.w <= b.left || b.left + b.w <= a.left || a.top + a.h <= b.top || b.top + b.h <= a.top, `${where} / ${b.says[0]}`).toBe(true);
         }
       }
