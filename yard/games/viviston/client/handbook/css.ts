@@ -49,7 +49,7 @@ export const BOOK_CSS = `
 
 /* Pictures. */
 .hb-art { display: block; overflow: hidden; border-radius: 6px; background: ${T("chalk", 55)}; } .hb-art svg, .hb-art img { width: 100%; height: 100%; object-fit: cover; display: block; } .hb-art[data-bare] img { object-fit: contain; }
-.hb-face { display: block; flex: none; } .hb-face img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
+.hb-face { display: block; flex: none; }
 .hb-stop-mark { display: block; } .hb-stop-mark:is([data-kind="fight"], [data-kind="hard"], [data-kind="boss"]) { color: var(--game-wine); } .hb-on-chart { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; } .hb-boxes { display: grid; gap: 1px; } .hb-boxes svg { width: 100%; display: block; }
 .hb-leaf { filter: drop-shadow(0 4px 6px ${T("abyss", 30)}) !important; } .hb-leaf .hf-words em { font-style: normal; background: ${T("teal", 15)}; box-shadow: 0 0 0 2px ${T("teal", 15)}; border-radius: 2px; }
 .hb-lift > * { transition: transform .13s; } .hb-lift:hover > * { transform: translateY(-5px) rotate(-.4deg); }
@@ -81,7 +81,7 @@ export const BOOK_CSS = `
 
 /* People. */
 .hb-people { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(370px, 100%), 1fr)); gap: 4px 28px; }
-.hb-person { display: flex !important; align-items: flex-start; gap: 16px; padding: 8px 10px 8px 6px !important; border-radius: 50px 6px 6px 50px !important; } .hb-person:hover { background: ${T("chalk", 58)} !important; } .hb-person .hb-art { width: 92px; height: 82px; flex: none; } .hb-person > span:last-child { display: grid; gap: 3px; line-height: 1.28; } .hb-person b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font: 700 20px/1.05 var(--font-display); }
+.hb-person { display: flex !important; align-items: flex-start; gap: 16px; padding: 8px 10px 8px 6px !important; border-radius: 8px !important; } .hb-person:hover { background: ${T("chalk", 58)} !important; } .hb-person .hb-art { width: 92px; height: 82px; flex: none; } .hb-person > span:last-child { display: grid; gap: 3px; line-height: 1.28; } .hb-person b { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; font: 700 20px/1.05 var(--font-display); }
 .hb-face-head { display: flex; align-items: center; gap: 36px; } .hb-face-head > :is(.hf-figure, .hf-pod) { flex: 0 1 min(620px, 45% - 36px); min-width: 0; height: 410px !important; } .hb-face-head > div { flex: 1 1 0; min-width: min(420px, 100%); } .hb-face-head > .hb-art { width: 260px; height: 200px; flex: none; } .hb-does { font-size: 22px; line-height: 1.32; max-width: 40ch; margin: 10px 0 8px !important; }
 
 /* The Orders. */

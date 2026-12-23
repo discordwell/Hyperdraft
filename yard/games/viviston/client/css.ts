@@ -148,9 +148,9 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-card[data-ground="true"] > .hf-grip-of { color: #f1f5f7; } .hf-card[data-ground="true"] > .hf-grip-of b { text-shadow: 0 0 .1em #14181d, 0 0 .2em #14181d, 0 0 .3em #14181d; } .hf-card[data-ground="true"] > .hf-grip-of > span { filter: drop-shadow(0 0 2px #14181d); } .hf-card[data-ground="true"] > .hf-grip-of[data-changed="true"] { color: #a9e3d3; }
 .hf-card-name > i { display: block; font-size: .8em; font-weight: 400; } .hf-times { font-size: .92em; color: var(--game-faded); white-space: nowrap; }
 /* Whose it was, and how rare it is. */
-.hf-kin { display: flex; align-items: center; gap: 8px; font-size: max(12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
+.hf-kin { display: flex; align-items: center; gap: .5em; font-size: max(12px, .84em); line-height: 1.2; color: var(--game-faded); white-space: nowrap; }
 .hf-grain { display: flex; gap: 4px; height: 4px; } .hf-grain > i { width: 12px; height: 3px; border-radius: 3px; background: ${T("ink", 34)}; }
-.hf-grain[data-rarity="uncommon"] > i { background: var(--game-teal); } .hf-grain[data-rarity="rare"] > i { background: var(--game-wine); }
+.hf-kin > .hf-grain { gap: .25em; } .hf-kin > .hf-grain > i { width: min(12px, .74em); } .hf-grain[data-rarity="uncommon"] > i { background: var(--game-teal); } .hf-grain[data-rarity="rare"] > i { background: var(--game-wine); }
 .hf-wide > .hf-kin { position: absolute; left: 1.4em; bottom: .8em; }
 /* A part's picture where no card is round it. */
 .hf-organ { display: grid; place-items: center; grid-template: minmax(0, 1fr) / minmax(0, 1fr); box-sizing: border-box; pointer-events: none; } .hf-organ > img { width: 100%; height: 100%; object-fit: contain; } .hf-organ[data-ground="true"] > img { object-fit: cover; }
@@ -287,6 +287,6 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf[data-form="phone"][data-page="aboard"] .hf-says { display: none; }
 .hf[data-form="phone"] .hf-story { bottom: 6px; } .hf[data-form="phone"] .hf-story ~ .hf-foot, .hf[data-form="phone"]:has(.hf-story) .hf-foot { right: 51%; }
 .hf[data-form="phone"] [data-slim="true"] > .hf-deed-pic { width: 20%; } .hf[data-form="phone"] [data-slim="true"] > .hf-words { left: 24%; right: 6px; }
-.hf[data-form="phone"] .hf-kin { font-size: 11px; gap: 5px; } .hf[data-form="phone"] .hf-kin .hf-grain > i { width: 8px; } .hf[data-form="phone"] .hf-still .hf-why { font-size: 12px; margin-top: 4px; } .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
+.hf[data-form="phone"] .hf-kin { font-size: 11px; }  .hf[data-form="phone"] .hf-still .hf-why { font-size: 12px; margin-top: 4px; } .hf[data-form="phone"] .hf-mends { font-size: 14px; margin-top: 6px; }
 @media (prefers-reduced-motion: reduce) { .hf *, .hf, .hf-place, .hf-place * { animation: none !important; transition: none !important; } }
 `;
