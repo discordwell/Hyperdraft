@@ -1227,7 +1227,7 @@ function OwnRule(props: { readonly own: Own; readonly size: number; readonly wid
     const short = FOLDED(props.own) ?? [wakes === null ? props.own.now : "This wakes it", says].find((x) => x !== null && x.length <= 42) ?? "Its own rule";
     return (
       <span {...tip} data-region="own-rule" className="display" style={{ ...ROW, height: "1.7em", fontSize: props.size, fontWeight: 750, background: "var(--ink)", color: "var(--game-hunt)", border: "1.6px solid var(--game-hunt)", pointerEvents: "auto" }}>
-        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}`}`}
+        {count === null || count.what === "health to go" ? short.replace(/\.$/, "") : `${count.n}${then === null ? "" : ` → ${then}`} ${count.of === null ? countWhat({ ...count, n: then ?? count.n }) : `of ${count.of}${props.own.word === "clasp" ? ` ${count.what}` : ""}`}`}
       </span>
     );
   }
