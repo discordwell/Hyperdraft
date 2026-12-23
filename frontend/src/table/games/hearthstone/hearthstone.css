@@ -119,10 +119,8 @@
 @keyframes hs-melt { to { transform: scale(1.25, .3) translateY(120%); filter: brightness(2.4) blur(2px); } }
 
 /* ---- dust in the light of whoever's day it is: a few small things that go slowly */
-.hs-mote { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * var(--u)); height: calc(var(--r) * var(--u)); min-width: 2px; min-height: 2px; border-radius: 50%; background: #fffbe0; opacity: 0; pointer-events: none; animation: hs-drifts 26s infinite, hs-glints 26s infinite; }
-@keyframes hs-drifts { from { transform: none; } to { transform: translate(calc(var(--dx) * var(--u)), calc(var(--dy) * var(--u))); } }
-@keyframes hs-glints { 0%, 100% { opacity: 0; } 25% { opacity: .85; } 50% { opacity: .35; } 75% { opacity: .9; } }
-@media (prefers-reduced-motion: reduce) { .hs-mote { display: none; } }
+.hs-motes { position: absolute; inset: 0; pointer-events: none; }
+.hs-motes > i { position: absolute; left: var(--x); top: var(--y); width: calc(var(--r) * var(--u)); height: calc(var(--r) * var(--u)); min-width: 2px; min-height: 2px; border-radius: 50%; background: #fffbe0; opacity: 0; will-change: transform, opacity; }
 
 /* ---- the great window */
 .hs-window { border-radius: 0; }
@@ -202,9 +200,6 @@
 .hs-kiln-brick { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .hs-mouth { position: absolute; overflow: hidden; background: radial-gradient(ellipse at 50% 100%, #ffb44a, #b3380e 45%, #3a0f0a 85%); }
 .hs-fire { position: absolute; left: 0; bottom: 0; width: 100%; height: 88%; transform-origin: 50% 100%; transition: transform .4s cubic-bezier(.2, 1.2, .3, 1); overflow: visible; }
-.hs-fire path { animation: hs-lick 1.2s infinite alternate ease-in-out; }
-.t-play[data-holding] .hs-kiln:not([data-fire=roars]) .hs-fire path { animation-play-state: paused; } /* one thing moves at a time */
-@keyframes hs-lick { from { transform: scale(1, .82) skewX(-4deg); } to { transform: scale(.94, 1.08) skewX(5deg); } }
 [data-fire=glows] .hs-fire { transform: scale(.9, .2); }
 [data-fire=roars] .hs-fire { transform: scale(1.12, 1.35); }
 [data-calls] .hs-fire { transform: scale(1, 1.1); }
@@ -325,7 +320,7 @@ body:has(.t-intro) .hs-dealt, .hs[data-arriving] .hs-dealt { animation-play-stat
 .hs-dusk[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 .hs-beam[data-rests] { opacity: .5; transition: opacity 1s .6s; }
 @keyframes hs-dawn { 0% { opacity: 0; } 9% { opacity: 1; } 24% { opacity: .92; } 100% { opacity: .8; } }
-@media (prefers-reduced-motion: reduce) { .hs-dealt { animation-name: hs-lowered-still; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .hs-dealt { animation-name: hs-lowered-still; } body:has(.t-intro) .hs-dealt, .hs[data-arriving] .hs-dealt { animation-name: none; } .hs-dusk, .hs-disc > .hs-glass { transition: none; } .hs-beam[data-on] { animation: none; } }
 
 /* ---- phone */
 @media (max-width: 700px) {

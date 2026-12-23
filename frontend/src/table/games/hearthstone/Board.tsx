@@ -9,6 +9,7 @@ import { Blows } from './Blows';
 import { Now, useDoing } from './doing';
 import { Held } from './Face';
 import { Gem } from './Gem';
+import { useFlicker } from './flicker';
 import { Kiln, Stones, at } from './Hearth';
 import { layout, type Layout } from './layout';
 import { Wall } from './Light';
@@ -110,19 +111,17 @@ function hidden({ cards, you: { hand: _drawn, ...you }, foe }: Hearthstone, now:
   return isOpen(you) || isOpen(foe) || Object.entries(cards).some(([id, card]) => id in now.cards && !now.you.hand.includes(id) && isOpen(card));
 }
 
-/** Dust in the light. All of it moves in the same twelve and a half steps a second, each less than a pixel or about one, so
- * that a machine without a graphics card draws the window that often and no more. */
-const STEP = 0.08;
-const MOTES = [[6, 18, 4, 260, 120, 72, 1], [21, 62, 3, 180, -90, 98, 5], [36, 34, 5, 300, 70, 84, 3], [52, 74, 4, 240, -110, 92, 7], [68, 30, 5, 190, 90, 78, 2], [84, 58, 4, 160, -110, 104, 4]] as const;
-const Motes = () => MOTES.map(([x, y, r, dx, dy, n, from]) => (
-  <i
-    key={x} className="hs-mote" aria-hidden
-    style={{
-      '--x': `${x}%`, '--y': `${y}%`, '--r': r, '--dx': dx, '--dy': dy,
-      animationDuration: `${n * 4 * STEP}s`, animationDelay: `${-from * 50 * STEP}s`, animationTimingFunction: `steps(${n * 4}), steps(${n})`,
-    } as CSSProperties}
-  />
-));
+/** Dust in the light, over whose turn it is: where each begins, its size, how far it drifts and in how many seconds. */
+const MOTES = [[6, 18, 4, 260, 120, 23], [21, 62, 3, 180, -90, 31], [36, 34, 5, 300, 70, 27], [52, 74, 4, 240, -110, 29], [68, 30, 5, 190, 90, 25], [84, 58, 4, 160, -110, 33]] as const;
+function Motes() {
+  const own = useRef<HTMLSpanElement>(null);
+  useFlicker((s) => MOTES.forEach(([, , , dx, dy, long], i) => {
+    const mote = own.current!.children[i] as HTMLElement, way = (s / long + i * 0.37) % 1;
+    mote.style.transform = `translate(calc(${(dx * way).toFixed(2)} * var(--u)), calc(${(dy * way).toFixed(2)} * var(--u)))`;
+    mote.style.opacity = (Math.min(1, way * 7, (1 - way) * 7) * (0.6 + 0.3 * Math.sin(s * 0.8 + i * 2))).toFixed(2);
+  }));
+  return <span ref={own} className="hs-motes" aria-hidden>{MOTES.map(([x, y, r]) => <i key={x} style={{ '--x': `${x}%`, '--y': `${y}%`, '--r': r } as CSSProperties} />)}</span>;
+}
 
 /** Everything on the board, once it is known how large the board is. */
 function Stage({ board, table, l }: BoardProps<Hearthstone> & { l: Layout }) {
@@ -195,8 +194,9 @@ export function Table({ board, table }: BoardProps<Hearthstone>) {
     if (!l || stands) return;
     let live = true;
     const art = (who: 'you' | 'foe') => { const hero = board.cards[board[who].hero]; return known(hero) ? hero.art : null; };
+    const timer = setTimeout(setStands, 1500, true); // on a slow machine the rest comes as it is ready
     void Promise.all(standing(l, { you: art('you'), foe: art('foe') }).map((job) => bake(job))).then(() => live && setStands(true));
-    return () => { live = false; };
+    return () => { live = false; clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [l]);
   return (

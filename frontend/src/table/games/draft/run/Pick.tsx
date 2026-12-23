@@ -6,7 +6,7 @@ import { say } from '../../../audio';
 import { Theirs } from './Theirs';
 import { Wrap } from '../wrap';
 import { draft, type Picking } from './api';
-import { atHand, foil, pan, still } from './feel';
+import { atHand, foil, pan, still, useCovered } from './feel';
 import { Slices } from './piles';
 import type { PartProps } from './RunPage';
 import { Cards, fit, useCarried, useGlide, usePhone, useRoom, type Coming } from './touch';
@@ -211,10 +211,9 @@ function Packet({ run, onOpen }: { run: Picking; onOpen: () => void }) {
   const own = useRef<HTMLButtonElement>(null);
   const [torn, setTorn] = useState(false);
   const rip = useRef({ part: 0, way: 1, x: null as number | null, pulled: false, frame: 0 });
-  useEffect(() => {
-    say('laid', { after: 0.23, gain: 2 });
-    return () => cancelAnimationFrame(rip.current.frame);
-  }, []);
+  const covered = useCovered();
+  useEffect(() => { if (!covered) say('laid', { after: 0.23, gain: 2 }); }, [covered]);
+  useEffect(() => () => cancelAnimationFrame(rip.current.frame), []);
   /** The top is off as far as `part`, 0 to 1. */
   const tear = (part: number) => {
     const el = own.current, was = rip.current.part;
