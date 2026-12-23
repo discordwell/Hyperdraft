@@ -30,7 +30,7 @@ export function beats(events: readonly Ev[]): { readonly list: readonly Beat[]; 
   // What she won goes home at its own pace, however much came before it.
   const own = (e: Ev): number => (e.t === "won" ? 0 : takes(e)), sum = (some: readonly Ev[]): number => some.reduce((n, e) => n + own(e), 0), k = Math.min(1, MOST / Math.max(1, sum(events)));
   // The first blow needs its time to come in. What burns her runs meanwhile, and the rest makes good what it can: a turn is hardly longer for it (asked for by the lead, 2026-12-23).
-  const first = events.findIndex((e, i) => HITS.has(e.t) || e.t === "blast" || cuts(events, i) !== null), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, waits = first < 0 ? 0 : Math.max(0, COMES - before), all = sum(events) * k + TAIL, early = new Map<Ev, number>(); let meanwhile = before;
+  const first = events.findIndex((e, i) => HITS.has(e.t) || e.t === "blast" || cuts(events, i) !== null || (e.t === "seize" && events[0]?.t !== "throw")), before = first < 0 ? 0 : sum(events.slice(0, first)) * k, waits = first < 0 ? 0 : Math.max(0, COMES - before), all = sum(events) * k + TAIL, early = new Map<Ev, number>(); let meanwhile = before;
   events.forEach((e, i) => { const burns = i > first && ((e.t === "act" && e.act === "graze") || (e.t === "bleed" && e.rib == null && events[i - 1]?.act === "graze")), t = own(e) * k; if (burns && meanwhile + t <= before + waits) { early.set(e, meanwhile); meanwhile += t; } });
   const after = first < 0 ? 0 : sum(events.slice(first).filter((e) => !early.has(e))) * k, brisk = waits === 0 ? 1 : Math.max(events.filter((e) => HITS.has(e.t)).length > 1 ? BRISK : ALONE, Math.min(1, (1.1 * all - TAIL - before - waits) / Math.max(1, after)));
   let at = 0;
@@ -66,7 +66,7 @@ function blows(events: readonly Ev[]): ReadonlySet<Ev> {
   return out;
 }
 /** Which hand of hers a ship goes for: one is cut, or lets go at once of what it held. */
-const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && then?.t === "letgo" ? then.arm : null) ?? null; };
+const cuts = (events: readonly Ev[], i: number): string | null => { const e = events[i], then = events[i + 1]; return (e?.t === "cut" ? e.arm : e?.t === "act" && (then?.t === "letgo" || then?.t === "out") ? then.arm : null) ?? null; };
 /** What has been seen on its way: it needs no mark. */
 const seen = new WeakSet<Ev>();
 function launch({ at, e }: Beat, t: number, s: Stage, own: ReadonlySet<Ev>, cut: ReadonlyMap<Ev, string | null>): void {
@@ -77,7 +77,8 @@ function launch({ at, e }: Beat, t: number, s: Stage, own: ReadonlySet<Ev>, cut:
     if (on) { s.goesOn(by, s.rib(rib), lead); seen.add(e); } else { s.voice({ t: "sets", by, rib, n: e.n ?? 0, now: Math.round(now) }); if (s.blow(by, e.t === "wound" ? s.rib(rib) : s.stops(rib), lead, e.t === "blank" ? "stops" : "strikes")) seen.add(e); }
   }
   if (e.t === "blast" && e.id !== undefined) s.blow(e.id, rib === null ? s.middle : s.rib(rib), lead, "self");
-  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && s.cuts(by, hand, lead)) seen.add(e);
+  const hand = cut.get(e) ?? null; if (hand !== null && s.pos.has(by) && (e.act === "press" ? s.takes(by, hand, lead) : s.cuts(by, hand, lead))) seen.add(e);
+  if (e.t === "seize" && e.id !== undefined && s.pos.has(by) && s.takes(by, e.id, lead)) seen.add(e);
   if (e.t === "break") s.falls(e.id ?? "", Math.max(0, now / 1000 - BARE));
   // Whom she has in her hands strikes whom she wants.
   if (e.t === "gun" && e.to != null && e.id !== undefined && e.id !== e.to && s.blow(e.id, place(e.to), lead)) { seen.add(e); s.enters(e.to, place(e.id), e.id, lead * 0.8); }
@@ -156,7 +157,7 @@ function happen(e: Ev, s: Stage, v: Fight, later: readonly Beat[]): void {
       break;
     }
     case "leave": v.foes = v.foes.filter((f) => f.id !== id); break;
-    case "seize": v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); lunge(e.by, at(id), 5); break;
+    case "seize": { const by = foeOf(v, e.by ?? ""); if (!seen.has(e)) lunge(e.by, at(id), 5); if (by !== undefined && thing !== undefined) by.has = [...(by.has ?? []), thing]; v.things = v.things.filter((q) => q.id !== id); for (const a of v.arms) if (a.on === id) setHand(v, a.id, { on: null }); break; }
     case "stick": setHand(v, e.arm, { stuck: e.by ?? null }); break;
     case "cut": if (!seen.has(e)) s.marks(e.by ?? "", at(e.arm ?? ""), "#ffb3a5"); say(at(e.arm ?? ""), `−${n}`, "#ffb3a5"); break;
     case "grip": setHand(v, e.arm, { grip: e.now ?? 0 }); break;

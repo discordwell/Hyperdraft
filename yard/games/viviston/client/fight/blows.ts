@@ -4,9 +4,9 @@
 import type { Weapon } from "../weapons.ts";
 import type { Metal } from "./metal.ts";
 
-type G = CanvasRenderingContext2D;
-type P = readonly [number, number];
-type Shape = readonly P[];
+export type G = CanvasRenderingContext2D;
+export type P = readonly [number, number];
+export type Shape = readonly P[];
 /** How things stand at one moment of a blow. */
 export type Pose = {
   /** How far the ship has come in: 0 its own place, 1 where it strikes from; less than 0: it draws back. */ readonly near: number;
@@ -42,18 +42,18 @@ const comes = (t: number, sets: number, stays: number, home: number): number => 
 
 const trace = (g: G, pts: Shape): void => { g.beginPath(); pts.forEach(([x, y], i) => (i === 0 ? g.moveTo(x, y) : g.lineTo(x, y))); };
 /** A shape cut out of the metal of its ship, `worn` darker than that is; the light stands at the upper left of the page, however the shape is turned, and catches its edge and a narrow bevel behind that. */
-function form(g: G, m: Metal, pts: Shape, worn = 0.34): void {
+export function form(g: G, m: Metal, pts: Shape, worn = 0.34): void {
   const q = g.getTransform(), k = 1 / (q.a * q.d - q.b * q.c || 1), l = 1.3 * Math.min(2, Math.sqrt(Math.abs(q.a * q.d - q.b * q.c))) + 0.4, x = (q.d - q.c) * l * k, y = (q.a - q.b) * l * k;
   const fill = (style: string | CanvasPattern): void => { trace(g, pts); g.closePath(); g.fillStyle = style; g.fill(); };
   g.save(); trace(g, pts); g.closePath(); g.lineWidth = 2.4; g.strokeStyle = "rgba(4,6,9,.8)"; g.stroke(); fill("#d3dde4"); g.clip(); g.translate(x, y); fill(m ?? "#1b2127"); fill(`rgba(8,11,15,${worn})`); g.translate(2.6 * x, 2.6 * y); fill("rgba(5,7,10,.36)"); g.restore();
 }
-const hole = (g: G, pts: Shape): void => { trace(g, pts); g.closePath(); g.fillStyle = "rgba(3,5,7,.92)"; g.fill(); };
+export const hole = (g: G, pts: Shape): void => { trace(g, pts); g.closePath(); g.fillStyle = "rgba(3,5,7,.92)"; g.fill(); };
 /** The edge that does it. */
-const edge = (g: G, pts: Shape, wide = 2.2): void => { g.lineCap = "round"; g.lineJoin = "round"; for (const [w, c] of [[wide * 2.6, "rgba(214,230,242,.16)"], [wide, "#e4edf3"]] as const) { trace(g, pts); g.lineWidth = w; g.strokeStyle = c; g.stroke(); } };
-const box = (x: number, y: number, w: number, h: number): Shape => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-const wheel = (r: number, n = 26, x = 0, y = 0, turn = 0): Shape => Array.from({ length: n }, (_, i): P => { const a = turn + (i / n) * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
+export const edge = (g: G, pts: Shape, wide = 2.2): void => { g.lineCap = "round"; g.lineJoin = "round"; for (const [w, c] of [[wide * 2.6, "rgba(214,230,242,.16)"], [wide, "#e4edf3"]] as const) { trace(g, pts); g.lineWidth = w; g.strokeStyle = c; g.stroke(); } };
+export const box = (x: number, y: number, w: number, h: number): Shape => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+export const wheel = (r: number, n = 26, x = 0, y = 0, turn = 0): Shape => Array.from({ length: n }, (_, i): P => { const a = turn + (i / n) * Math.PI * 2; return [x + Math.cos(a) * r, y + Math.sin(a) * r]; });
 const flip = (pts: Shape): Shape => pts.map(([x, y]) => [-x, y] as const);
-const turned = (pts: Shape, a: number, x = 0, y = 0): Shape => { const c = Math.cos(a), s = Math.sin(a); return pts.map(([u, v]) => [x + c * u - s * v, y + s * u + c * v] as const); };
+export const turned = (pts: Shape, a: number, x = 0, y = 0): Shape => { const c = Math.cos(a), s = Math.sin(a); return pts.map(([u, v]) => [x + c * u - s * v, y + s * u + c * v] as const); };
 /** The models lie with the end that works to the left and up is up, a unit about ten metres: here that end points down, `k` points a unit, and `x0` of them is where it strikes. */
 const laid = (k: number, x0: number, pts: Shape): Shape => pts.map(([x, z]) => [z * k, (x0 - x) * k] as const);
 /** A round one, by its outline from the end that works. */
@@ -90,7 +90,7 @@ const DRILL = { ring: round(6, -12.4, [[-1, 5.1], [-0.7, 5.35], [0.8, 5.35], [1.
 /** Its lips climb along the cone as it runs. */
 const bit = (now: number): Shape => { const n = 44, r = (i: number, half: number): P => { const s = i / n, u = ((half + 9.2 * s ** 0.72 + now * 5) % 1 + 1) % 1, lip = clamp((1 - u) / 0.10); return [-12.4 + 11.6 * s, (0.1 + 4.7 * s ** 0.86) * (0.72 + 0.36 * u ** 0.75 * lip ** 0.7)]; }; return laid(6, -12.4, [...Array.from({ length: n + 1 }, (_, i) => r(i, 0)), ...Array.from({ length: n + 1 }, (_, i): P => { const [x, y] = r(n - i, 0.5); return [x, -y]; })]); };
 const MISSILE = { body: round(5.4, -10.6, [[-10.6, 1.9], [-10, 3], [-8.6, 4.1], [-6.6, 4.65], [-5.9, 4.7], ...Array.from({ length: 8 }, (_, k) => { const x = -5.6 + 1.45 * k, r = 4.8 - 0.05 * k; return [[x, 4.1], [x + 0.45, 4.1], [x + 0.55, r], [x + 1.25, r]] as const; }).flat(), [6.4, 4], [7.6, 3.2], [7.8, 2.4]]), bell: round(5.4, -10.6, [[7.4, 1.3], [8, 2.2], [9.6, 2.7]]) };
-const link = (g: G, y: number, flat: boolean): void => { for (const [w, c] of [[5.6, "#0f1317"], [1.3, "#a9b8c4"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(flat ? -0.8 : 0, y, flat ? 6.5 : 1.2, 10, 0, 0, 7); g.stroke(); } };
+export const link = (g: G, y: number, flat: boolean): void => { for (const [w, c] of [[5.6, "#0f1317"], [1.3, "#a9b8c4"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(flat ? -0.8 : 0, y, flat ? 6.5 : 1.2, 10, 0, 0, 7); g.stroke(); } };
 
 export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   // It draws back, hangs a moment, and comes with the whole ship: her shield holds it for a blink, gives, and it is in.
