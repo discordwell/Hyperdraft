@@ -1,6 +1,6 @@
 // What is bought, taken and practised goes home over the page (../homing.tsx), and the page never waits for it, in a real
 // browser by a real mouse at 1728 by 934: a card bought and the shop left at once; two things bought one after the other;
-// a card practised with the next stop pressed over it; a night slept, a keepsake taken, one pressed on its way out of the one that was beaten, and a way of an Unknown; and with motion off
+// a card practised with the next stop pressed over it; a night slept, a keepsake taken, a card pressed as it comes up after a hunt, and a way of an Unknown; and with motion off
 // nothing in the air; and on a phone LEAVE stays free under the word of who stays home. After each the page has nothing left of it: no layer, nothing hidden, the bar's numbers its own.
 // On a page served by packages/shell/bin/live.ts, from yard/:
 //   node games/pelagic/client/test/homing.browser.ts [--url http://127.0.0.1:5301/]
@@ -113,14 +113,14 @@ for (const motion of ["light", "off"] as const) {
   await load(at(STOP.treasure, 100));
   await tells("a keepsake out of the hoard and the slope gone on down", 2, async () => (await press("^takeRelic"), await page.waitForTimeout(900), await press("^travel")));
   if (motion !== "off") {
-    // What is on its way out of the one that was beaten was put in its place by the press on it, and the press was lost (2026-12-23).
-    doing = "a keepsake pressed on its way:";
+    // What is on its way to its place was put there by the press on it, and the press was lost (2026-12-23).
+    doing = "a card pressed on its way:";
     await load(wonAt(HARD));
+    await press("^takeRelic");
     const flies = await page.waitForFunction(() => {
-      for (const e of document.querySelectorAll<HTMLElement>('[data-out] [data-action-key^="takeRelic"]')) {
-        const r = e.getBoundingClientRect();
-        const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
-        if (r.width > 60 && r.width < 0.8 * e.offsetWidth && e.contains(document.elementFromPoint(x, y))) return { x, y };
+      for (const e of document.querySelectorAll<HTMLElement>('[data-region="reward"] [data-action-key^="takeCard"]')) {
+        const r = e.getBoundingClientRect(), [x, y] = [r.x + r.width / 2, r.y + 0.8 * r.height];
+        if (e.querySelector(".card")?.getAnimations().some((a) => a.playState === "running") === true && e.contains(document.elementFromPoint(x, y))) return { x, y };
       }
       return null;
     }, null, { timeout: 10_000 });
@@ -131,7 +131,7 @@ for (const motion of ["light", "off"] as const) {
     await page.waitForTimeout(70);
     await page.mouse.up();
     await page.waitForTimeout(100);
-    if ((await seen()).revision !== before + 1) fault("the keepsake was not taken");
+    if ((await seen()).revision !== before + 1) fault("the card was not taken");
     console.log(doing, "taken");
     await page.waitForTimeout(1500);
   }

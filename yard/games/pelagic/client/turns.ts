@@ -69,7 +69,7 @@ const ROUND = "pelagic-round";
 const SHEET = [
   // The line stands while the water behind it moves: as it was until the page that goes has gone, and the next page's hangs
   // as it did (line.tsx). A page of no run has none, and it goes with the one it hung on.
-  `html[data-goes-from][data-goes-to] [data-line]{view-transition-name:${ROUND}}`,
+  `html[data-goes-from][data-goes-to] [data-region="run-bar"][data-line]{view-transition-name:${ROUND}}`,
   each("won", ' [data-region="run-bar"]', `view-transition-name:${ROUND}`),
   `::view-transition-group(${ROUND}){z-index:1;animation:none}`,
   `::view-transition-old(${ROUND}){animation:none}`,

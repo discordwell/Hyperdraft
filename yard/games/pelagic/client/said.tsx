@@ -1,5 +1,5 @@
 // What is said as a hunt is won, on the page of its reward: only where what was beaten comes to the whale with her, which
-// nothing else on that page shows (bible/story.ts `close`). One line at its foot with the figure of the one who says it,
+// nothing else on that page shows (bible/story.ts `close`). One line at its edge with the figure of the one who says it,
 // on every page of that reward, over no control and in nobody's way; nothing waits for it.
 //
 // It is said the first time that hunt is won in a run: a road can meet a hunt twice, and it joins her once.
@@ -35,15 +35,15 @@ export function saidNow(o: PgObs): Said | null {
 /** Half the widest PASS on a phone ("Heal 4, 15 catch"), and a gap. */
 const PASS_HALF = 124;
 
-/** The line at the left of the row where a reward's page has its controls (`foot`), which stand at the right, or on a phone in the middle; `alone`: this page has none. */
-export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; readonly foot: Rect; readonly wide: boolean; readonly alone: boolean; /** On a desk at the top of the page, where its foot is the ground of a hunt. */ readonly above?: boolean }) {
+/** The line at the top of the page of a hunt that is won, whose foot has its ground and its controls; on a phone at the left of those (`foot`), which stand in the middle; `alone`: this page has none. */
+export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; readonly foot: Rect; readonly wide: boolean; readonly alone: boolean }) {
   const said = saidNow(props.o);
   if (said === null) return null;
   const { foot, wide } = props;
   const phone = props.box.form === "phone";
   const pic = phone ? { w: 52, h: PHONE.tap } : wide ? { w: 116, h: 80 } : { w: 72, h: 60 };
   const edge = phone ? PHONE.edge : 24;
-  const lies: CSSProperties = !phone && props.above === true ? { left: LINE_W + edge, top: 18, maxWidth: foot.w * 0.6 } : { left: edge, bottom: props.box.size.h - foot.y - foot.h + (phone ? PHONE.gap : 12), width: phone && !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6 };
+  const lies: CSSProperties = !phone ? { left: LINE_W + edge, top: 18, maxWidth: foot.w * 0.6 } : { left: edge, bottom: props.box.size.h - foot.y - foot.h + PHONE.gap, width: !props.alone ? foot.w / 2 - edge - PASS_HALF : foot.w * 0.6 };
   return (
     <div
       data-region="said"
@@ -54,7 +54,8 @@ export function SaidLine(props: { readonly o: PgObs; readonly box: DesignBox; re
       <span aria-hidden="true" style={{ flex: "none", width: pic.w, height: pic.h, ...(said.art.startsWith("enemy/") ? { transform: "scaleX(-1)" } : {}) }}>
         <Art artKey={said.art} w={pic.w} h={pic.h} fit="contain" />
       </span>
-      <p data-line="said" style={{ margin: 0, minWidth: 0, fontSize: phone ? "var(--fs-xs)" : wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.35 }}>
+      {/* On a ground of its own: the hunt's water and its sand are light in one act and dark in the next. */}
+      <p data-line="said" className="plate" style={{ margin: 0, padding: phone ? "3px 9px 5px" : "6px 16px 8px", minWidth: 0, fontSize: phone ? "var(--fs-xs)" : wide ? "var(--fs-lg)" : "var(--fs-md)", lineHeight: phone ? 1.2 : 1.35 }}>
         <span className="display">{said.by}: </span>
         {said.text}
       </p>

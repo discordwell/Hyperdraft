@@ -42,7 +42,6 @@ import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { YardPage, learners } from "./yard.tsx";
 import { Place } from "./place.tsx";
-import { SaidLine } from "./said.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, pageObs, placeOf } from "./shape.tsx";
 import { footTaken } from "./stays.tsx";
