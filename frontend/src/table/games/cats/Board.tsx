@@ -351,8 +351,8 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
     under = !hold && covered(board), bet = betOf(board, hold, over), rivals = trick?.by === 'foe' && !trick.covered ? null : bet?.rivals ?? under;
   const held = hold?.source ? board.cards[hold.source] : undefined;
   const mine = table.yours, leads = phase === 'lead' && hold !== null, place = trick?.place ?? null; // while one is carried its place says what it is worth, and nothing else does
-  const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board), ring = ringOf(at), big = at.standU * at.s * ring.grow;
-  const low = trick ? trick.smaller_wins : leads && over !== null && held?.breed === 'scrappy', told = struck && phase === 'answer' ? fight : null, walks = told?.home ? board.cards[told.home] : undefined;
+  const size = (at.phone ? 58 : 92) * at.s, best = trick && bestOf(trick, board), ring = still() ? { ...ringOf(at), half: (at.stand.you.x - at.stand.foe.x) / 2, grow: 1 } : ringOf(at), big = at.standU * at.s * ring.grow; // where nothing moves they stay where they sit
+  const low = trick ? trick.smaller_wins && phase === 'answer' : leads && over !== null && held?.breed === 'scrappy', told = struck && phase === 'answer' ? fight : null, walks = told?.home ? board.cards[told.home] : undefined;
   let head: string | null = null, line: string | null = null, tie = false;
   if (told && trick) line = whyWon(trick, board);
   else if (trick && phase === 'answer') [line, tie] = [trick.smaller_wins === null ? null : trick.smaller_wins ? 'Smaller number wins' : 'Bigger number wins', trick.smaller_wins !== null];
@@ -364,7 +364,7 @@ function Sill({ at, board, over, fight, struck, stands }: { at: Layout; board: C
   } else if (phase === 'lead' && !table.over) head = board.leader === 'you' ? null : 'Their lead';
   return (
     <>
-      <span className="cats-stake" data-small={trick?.smaller_wins ? '' : undefined} data-aside={fight?.bout ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
+      <span className="cats-stake" data-small={low ? '' : undefined} data-aside={fight?.bout ? '' : undefined} style={{ ...areaOf(at.stake), zIndex: Z.sill, ...(fight?.bout ? { '--ms': `${fight.bout.ms}ms` } : {}) } as CSSProperties}>
         {(place || (trick && phase === 'answer')) && <Token key={place ?? '?'} place={place} size={size} />}
         {head && <b>{head}</b>}
         {line && <span>{low && <Patch of="scrappy" size={size * 0.34} />}{line}{tie && <small>a tie goes to the lead</small>}{walks && <small>{walks.breed === 'fluffy' && <Patch of="fluffy" size={size * 0.24} />}{walks.name} goes home</small>}</span>}
