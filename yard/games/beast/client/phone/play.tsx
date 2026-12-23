@@ -1323,10 +1323,13 @@ function EndMarks(props: { readonly o: CageTurn["ends"][number] }) {
 
 // ---- the fallen --------------------------------------------------------------------------------------------------------
 
-/** The fallen on the floor, each a finger's spot to read (phone/fight.tsx `phoneFallenSpot`). */
+/** The fallen on the floor, each a finger's spot to read (phone/fight.tsx `phoneFallenSpot`), none of it over the ends under them. */
 function PhoneFallen(props: { readonly bits: PhoneFightBits }) {
   const l = props.bits.l;
-  const placed = l.fallen.map((p) => ({ ...p, box: phoneFallenSpot(p.box) }));
+  const placed = l.fallen.map((p) => {
+    const spot = phoneFallenSpot(p.box);
+    return { ...p, box: { ...spot, y: Math.min(spot.y, l.ground - spot.h) } };
+  });
   return <FallenSpots fallen={fallenOf(props.bits.m)} placed={placed} />;
 }
 

@@ -28,15 +28,14 @@
 
 import type { FigureId, Point, Rect } from "../../../../packages/shell/src/game.ts";
 import type { HandSlot } from "../../../../packages/shell/src/ui/hand.ts";
-import type { Floor } from "../fallen.tsx";
+import { fallenLaid } from "../fallen.tsx";
 import { signsLaid } from "../one-hand.tsx";
 import type { Feet } from "../one-hand.tsx";
-import type { Placed } from "../shape.tsx";
 import { HERO, thingFigure } from "../shape.tsx";
 import { TAG_ABOVE } from "../skin.tsx";
-import { atSideDoor, sideDoor } from "../side-door.ts";
+import { SIDE_DOOR_HALF, atSideDoor, sideDoor } from "../side-door.ts";
 import type { FigureSize, FightLayout, LayoutInput, Stand } from "../table.tsx";
-import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
+import { CAGE_BODY, HUDDLE, backToFront, cagedSpots, cellReach, gapStand, lastRoom, lineUp, rowRoom, sharesOf } from "../shares.ts";
 import { fightBarSlots } from "./bar.tsx";
 import { LOOK } from "../look.ts";
 import { BAR_H, FOOT, RULES_LEAST, SIDE, TAP, TEXT_LEAST, lerp, lineH, phoneFx, phoneFy, textW, wrap } from "./rect.tsx";
@@ -123,8 +122,6 @@ export type PhoneFightParts = {
   readonly mark: Rect;
   /** The rail the snapshots hang on: a strip under the feet, no words, no pointer. */
   readonly rail: Rect;
-  /** The floor the fallen are laid on (fallen.tsx `fallenPlaces`, `fallenCarried`). */
-  readonly floor: Floor;
   /** A hand tab's height. */
   readonly tabH: number;
 };
@@ -147,10 +144,9 @@ export function phoneFallenSpot(box: Rect): Rect {
 
 /**
  * The fight's layout on a phone, from what `layoutFrom` takes (its `framed` is the desk's window: the phone draws no
- * window round the page). `lay` lays the fallen on the floor (fallen.tsx: `fallenPlaces`, or `fallenCarried` with the
- * input's `fallenShares`); none are laid without it.
+ * window round the page).
  */
-export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly Placed[] = () => []): PhoneFightLayout {
+export function phoneFightLayout(i: LayoutInput): PhoneFightLayout {
   const { w: W, h: H } = i.box.size;
   const fx = phoneFx(i.box.size);
   const fy = phoneFy(i.box.size);
@@ -274,10 +270,13 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     const s: Stand = { id: thingFigure(uid), feet: { x: at?.x ?? x, y }, height, intent: crowded ? intentIn(row1) : { x: at?.x ?? x, y: y - height * (1 + (size(uid).air ?? 0)) - 4 } };
     homeStands.set(uid, s);
     intents.set(uid, crowded ? { x: row1.x + 4, y: row1.y + 2, w: row1.w - 8, h: INTENT_H - 4 } : { x: row1.x, y: Math.round(s.intent.y - INTENT_H), w: row1.w, h: INTENT_H });
-    homes.push(boxOf(s, size(uid).reach), ...(crowded ? [] : [intents.get(uid)!]));
+    homes.push(boxOf(s, size(uid).reach), boxOf(s, cellReach(size(uid).reach)), ...(crowded ? [] : [intents.get(uid)!]));
     if (i.stands.get(uid) === "cage") return;
     const waits = i.sideDoor?.has(uid) === true ? atSideDoor(s, W) : null;
-    if (waits !== null) doors.push(sideDoor(waits));
+    if (waits !== null) {
+      doors.push(sideDoor(waits));
+      homes.push(boxOf(waits, Math.max(size(uid).reach, SIDE_DOOR_HALF)));
+    }
     const stood = waits !== null && i.sideDoor?.get(uid) === "waits" ? waits : s;
     // His signs are over him at the door too; in a crowd they are in his line, and stay there.
     if (stood !== s && !crowded) intents.set(uid, { ...intents.get(uid)!, x: Math.round(intents.get(uid)!.x + stood.feet.x - s.feet.x), y: Math.round(stood.intent.y - INTENT_H) });
@@ -376,11 +375,8 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const dares: Rect = { x: endsX, y: capBottom + 4, w: endsW - MARK - 4, h: Math.max(TAP, plateTop - UNDER_FEET - 4 - (capBottom + 4)) };
   const rail: Rect = { x: 0, y: handTop - 7, w: endsX - 4, h: 8 };
 
-  // The fallen lie on the floor clear of him, his camera, every home, the open cage at its largest and the right corner
-  // (the dares) over the ends.
-  const corner: Rect = { x: endsX, y: capBottom, w: endsW, h: ground - capBottom };
-  const floor: Floor = { stage, ground, tall: heroH, standing: [boxOf(heroStand, 0.32), camera, ...homes, corner], cage: { x: cageFrom, y: Math.round(ground + 2 - cageMost), w: cageW, h: Math.round(cageMost) } };
-  const fallen = lay(floor);
+  // The fallen lie past the last home (fallen.tsx), on the floor over the ends.
+  const fallen = fallenLaid(i.fallen, { ground, tall: heroH, right: W - SIDE, standing: [cage, ...homes] });
 
   const bars = fightBarSlots(W);
   // Where his health stood under him, in the look with the battery in the corner: the two piles, beside the hand they feed.
@@ -418,17 +414,17 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
     camera,
     slots: (count) => equalTabs(count, hand),
     form: "phone",
-    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, rail, floor, tabH },
+    phone: { caption, band: { x: 0, y: 0, w: W, h: capBottom + 2 }, heroColumn, cageColumn, columns, intents, crowded, thingsGround, split, mark, rail, tabH },
   };
 }
 
 /**
  * The corner his dares are read by; none where nothing of a finger's size is left of it. While a choice's DONE stands in
- * its foot it ends over DONE. Regression (Act 1 by finger, 2026-12-23): it lay on DONE in a fight with a dare, and a
+ * its foot it ends over DONE, and over whoever lies there. Regression (Act 1 by finger, 2026-12-23): it lay on DONE in a fight with a dare, and a
  * finger there opened the dares' words, all but on the last 32 px.
  */
-export function cornerOf(l: Pick<FightLayout, "dares" | "done">, done: boolean): Rect | null {
-  const h = done ? Math.min(l.dares.h, l.done.y - 2 - l.dares.y) : l.dares.h;
+export function cornerOf(l: Pick<FightLayout, "dares" | "done" | "fallen">, done: boolean): Rect | null {
+  const h = Math.min(l.dares.h, ...(done ? [l.done.y] : []).concat(l.fallen.map((p) => p.box.y)).map((y) => y - 2 - l.dares.y));
   return h < TAP ? null : { ...l.dares, h };
 }
 

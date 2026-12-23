@@ -18,7 +18,6 @@ import { stepOf } from "../../mechanics/cage/steps.ts";
 import { trophyId } from "../../content/keys.ts";
 import { LOCKER_DRAWS, LOCKER_TEN } from "../../content/relics.ts";
 import { FIGHT_LINES } from "../dress.tsx";
-import { fallenPlaces } from "../fallen.tsx";
 import type { ThingStand } from "../shape.tsx";
 import { HERO } from "../shape.tsx";
 import type { LayoutInput } from "../table.tsx";
@@ -187,7 +186,7 @@ function fightAt(s: Size, n: number, pattern: (typeof PATTERNS)[number], fallen 
     ...(pattern.cells === undefined ? {} : { cells: pattern.cells(n) }),
     fallen: fallen ? [...fallenIn(7, 1, 1, "beast_x"), ...fallenIn(11, 1, 2, "beast_y"), ...fallenIn(13, 1, 3, "beast_z")] : [],
   };
-  return phoneFightLayout(i, (floor) => fallenPlaces(i.fallen, floor));
+  return phoneFightLayout(i);
 }
 
 const NEEDS: readonly FightNeeds[] = [

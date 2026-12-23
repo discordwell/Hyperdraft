@@ -1,12 +1,13 @@
 // The flat parts of a card's picture (stills.ts): the ground behind him by what kind of card it is, the crowd before him,
 // and what is drawn on it by hand, a star where he strikes or a snore. Plain 2D canvas, in the picture's own pixels.
 
-import { PALETTE } from "../skin.tsx";
+import { PALETTE } from "./palette.ts";
 import type { Kind, Mark, MarkName, Shot } from "./shots.ts";
 
 /** A picture's size: twice the widest a card shows one at. */
 export const WIDE = 480, HIGH = 240;
-export type Pen = CanvasRenderingContext2D;
+/** What it is painted on: a canvas of the page's, or one of a worker's own (compose-worker.ts). */
+export type Pen = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 export const TAU = Math.PI * 2;
 const { sin, cos } = Math;
 
