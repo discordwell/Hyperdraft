@@ -7,7 +7,7 @@
 // sentences carry claims the simulator checks like an enemy's.
 
 import type { ActionDef, ActionId, ActNo, CaseDef, CaseId, CaseTier, Condition, Effect, EncounterView, EnemyDef, EnemyId, EnemySlot, FlagId, Game, Gold, LeadDef, PatternDef, PieceKind, StartFrom, StepKey, Sym } from "@yard/core";
-import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
+import { LAST_WAVE_AGAIN, OPENINGS, actRulesOf, actionText, andList, article, asClause, bossesOf, capitalize, caseHint, caseSlots, caseSteps, casesOfBoss, clauses, comesAs, conditionText, enemiesOfCase, enemyCount, favorDef, fightHeal, goesByName, goldRange, goldText, healthWord, lateCasesOf, mechFoeBody, midSentence, observe, opsIn, orList, passSaid, pluralOf, relicWord, withVoice, wordsOf } from "@yard/core";
 import { encounterState } from "@yard/sim";
 import type { Behaviour, Part, Sentence } from "./behaviour.ts";
 import { aboutPercent, describePattern, healthIn, pickOdds } from "./behaviour.ts";
@@ -672,7 +672,8 @@ export function paysText(game: Game, c: CaseDef): string {
   const relics = pluralOf(relicWord(w));
   // A pay of none is not said (W1 r1, looker-rules F10: "0 prize money; heal 0 health (Hard 0)" on a fight whose cells
   // pay it): a game whose fights pay their money another way says so in its own lines.
-  const heal = eco.healAfterCase.regular === 0 && eco.healAfterCase.hard === 0 ? [] : [`heal ${eco.healAfterCase.regular} ${hp} (Hard ${eco.healAfterCase.hard})`];
+  const { regular, hard } = fightHeal(game.content, c.act);
+  const heal = regular === 0 && hard === 0 ? [] : [`heal ${regular} ${hp} (Hard ${hard})`];
   // A tier's money is a number or a range, whichever way the game or the act states it (core `goldRange`): "15", or "10 to 20".
   const money = (g: Gold) => (goldText(g) === "0" ? [] : [`${goldText(g)} ${gold}`]);
   const goldOf = (tier: CaseTier): Gold => {

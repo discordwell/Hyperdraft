@@ -274,17 +274,23 @@ export type CaseLine = {
  * (`line/spots.ts` `PAYS`): coin at once; one more card of three after the fight, or a rare one; a card of hers Fixed, Thrown
  * or Doubled, any or one of `of`; one of the cards offered already Fixed; a part; health at her most; the tip about the
  * act's next hard fight; so many of those still to come who don't. `here` is what it does in the fight itself, in two or
- * three words.
+ * three words. `for`: only where the trick was done with that kind (a shelf of the Larder's).
  */
-export type SpotPay =
+export type SpotPay = { readonly for?: Kind } & (
   | { readonly pays: "coin" | "fewer" | "most"; readonly n: number }
   | { readonly pays: "card" | "rare" | "fixed" | "tip" }
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
-  | { readonly pays: "here"; readonly says: string };
+  | { readonly pays: "here"; readonly says: string }
+);
 
-/** What this end of the turn would do at the spot: how much of it, for a trick that has a number; what comes of it, in a sentence; and what it pays where that isn't all the row says. */
-export type SpotDid = { readonly n: number; readonly says: string; readonly pays?: readonly SpotPay[] };
+/**
+ * What this end of the turn would do at the spot: how much of it, for a trick that has a number; what comes of it, in a
+ * sentence; what this end's button calls it, where that isn't the row's name; the foe it is done to; and what it pays
+ * where that isn't all the row says. A `step` brings the trick on and doesn't finish it: nothing is paid yet. `ends`: the
+ * fight is over with it.
+ */
+export type SpotDid = { readonly n: number; readonly says: string; readonly name?: string; readonly foe?: number; readonly step?: true; readonly ends?: true; readonly pays?: readonly SpotPay[] };
 
 /**
  * Where a spot's trick stands in a fight: open until it is done or can't be any more; the row's own count and list
@@ -410,6 +416,8 @@ export type LineState = {
   next: { draw: number; energy: number; back: number[] };
   /** Whether a hit took health since her last turn ended (Not a Scratch). */
   scratched: boolean;
+  /** A hit has got through to her in this fight and Swellbow has answered it. */
+  swollen?: boolean;
   /** The health a foe who takes aim (`aim`) had as her turn started, by uid. */
   aimers: { readonly uid: number; readonly hp: number }[];
   /** Rides and cards played, this fight: a part may answer the first. */
@@ -470,7 +478,7 @@ export type LandingItem = {
  * One thing the line's multiplier is made of (`line/bar.ts` `timesParts`): how many of it there are and what they add to
  * the 1 it starts at. The screen writes the sum from these: "×3.5: 1, four tricks +1, two spins +0.5, three kinds +1".
  */
-export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number };
+export type TimesPart = { readonly what: "tricks" | "spin" | "kinds" | "grip" | "flips" | "rides" | "cards" | "crowd" | "most"; readonly n: number; readonly adds: number };
 
 /**
  * The line as it stood once a card was in it (`line/landing.ts` `tallyOf`), oldest first: the tricks' points and the
@@ -660,7 +668,7 @@ export const DEBT_EV = {
   seen: "seen",
   /** A landing held a god's feat with his Bailiff away, so it paid nothing; n: the god's place in `KINDS`. */
   away: "away",
-  /** Walk on at an offer: the gods' answer by act (`gods/refused/act-N`); n: 1. */
+  /** Walk on at an offer; n: 1. */
   refused: "refused",
 } as const;
 export type DebtEv = (typeof DEBT_EV)[keyof typeof DEBT_EV];
@@ -840,7 +848,8 @@ export type LineTuning = {
   /** The board parts' numbers (6.3), by what each does. */
   readonly parts: {
     readonly bellMetal: number;
-    /** Slate Tape: the Hands cards of her deck each Grip takes. */
+    /** Slate Tape: the Grip any deck starts a fight with, and the Hands cards of her deck each one more takes. */
+    readonly slateGrip: number;
     readonly slatePer: number;
     readonly organTrucks: number;
     readonly wheelsShare: number;
@@ -852,11 +861,14 @@ export type LineTuning = {
     readonly brassKicktail: number;
     /** Toe Caps: the deck's size each card short of which is a Block a turn. */
     readonly toeCaps: number;
+    /** Night Wheels: the cards more on a fight's first turn, and after every ride. */
     readonly nightWheels: number;
     readonly marbleBearings: number;
     /** Patchwork Deck: the Block for landing three kinds, and all four. */
     readonly patchworkDeck: number;
     readonly patchworkFour: number;
+    /** Trench Wheels: what any landing deals more, and what each ride on its line adds to that. */
+    readonly trenchFlat: number;
     readonly trenchWheels: number;
     /** Flat Bar: what every card costs. */
     readonly flatCost: number;
@@ -864,6 +876,8 @@ export type LineTuning = {
     readonly strongbox: number;
     readonly strongboxPer: number;
     readonly strongboxOver: number;
+    /** The coin it takes in with the landing that wins a fight. */
+    readonly strongboxPays: number;
     /** Bail Money: the coin each health she stays at takes. */
     readonly bailPer: number;
     /** Cargo Shorts: the cards fewer she draws each turn. */
@@ -878,6 +892,10 @@ export type LineTuning = {
     /** Training Wheels: the most a landing is multiplied by, and how much higher that goes for each ride on the line. */
     readonly timesMost: number;
     readonly timesRide: number;
+    /** What each ride on the line adds to its multiplier under them. */
+    readonly wheelsRide: number;
+    /** Bald Grip Tape: the health a ride takes in place of a Grip where she has none. */
+    readonly baldHealth: number;
     /** The Cleaver: what each landing of a fight deals more than the one before it. */
     readonly cleaver: number;
     /** Grip Tape Halo: how many more each kind on the bar counts as, to a landing. */
@@ -887,7 +905,8 @@ export type LineTuning = {
     readonly thinHealth: number;
     /** Pit Pass: how many times the closing-in hit every foe takes. */
     readonly pitTimes: number;
-    /** Heavy Wheels: the points every trick has more, and the cards fewer she draws each turn. */
+    /** Heavy Wheels: the points any trick has more, and those one of a printed cost of `heavyCost` or more has in their place. */
+    readonly heavyLight: number;
     readonly heavyPoints: number;
     readonly heavyCost: number;
     /** Kicker: what the rest of a landing is multiplied by each time it carries on. */
@@ -898,6 +917,12 @@ export type LineTuning = {
     readonly twoTone: number;
     /** Notched Deck: the points a landing that fells a foe gives its last trick, for good. */
     readonly notch: number;
+    /** Swellbow: the Block of a fall, and of the turn after she is first hurt in a fight. */
+    readonly swellbow: number;
+    /** Folded Deck: the symbols of what the bar had most of that stay as she lands. */
+    readonly foldStays: number;
+    /** Crossed Ledger: how many times as hard the Bailiffs on her side hit. */
+    readonly ledgerTimes: number;
     /** Hat on the Ground: the coin for the landing that wins a fight, and what each time it could have won the whole of it adds. */
     readonly hatWin: number;
     readonly hatPer: number;

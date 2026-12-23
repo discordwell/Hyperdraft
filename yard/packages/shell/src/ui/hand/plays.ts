@@ -78,6 +78,8 @@ export type HandCard = {
   readonly gives?: readonly string[];
   /** While a question is asked of the hand ("discard one"): the key that answers with this card, null for one it cannot take. */
   readonly answer?: ActionKey | null;
+  /** Where the question takes several cards: whether this one is among the picked. */
+  readonly picked?: boolean;
   /** The card's rule, for its tooltip where it says more than the face does; absent, the face's text. */
   readonly rule?: string;
   /**

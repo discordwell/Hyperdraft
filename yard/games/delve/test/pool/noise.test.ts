@@ -79,9 +79,9 @@ describe("P-noise: the noise's ops at their edges, in words and in the measure",
   });
 
   it("their words: whole sentences with their numbers, the noise said at the pack's ring", () => {
-    expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card fires once more for each time the dark has heard you this fight");
-    expect(poolWords({ op: "noise", n: 3 }, say())).toBe(`it makes ${(3 * NOISE_TUNING.ring) / NOISE_TUNING.unit} noise as it fires`);
-    expect(poolWords({ op: "hush", n: 3 }, say())).toBe("the noise falls by 3, this Work's own noise included");
+    expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card fires once more per time the dark has heard you");
+    expect(poolWords({ op: "noise", n: 3 }, say())).toBe(`noise ${(3 * NOISE_TUNING.ring) / NOISE_TUNING.unit}`);
+    expect(poolWords({ op: "hush", n: 3 }, say())).toBe("the noise falls by 3, this Work's included");
   });
 
   it("the measure: Deep Echo grows with the dark's marks, the ring and the hush with nothing", () => {
@@ -148,7 +148,7 @@ describe("P-noise: the ops fire on the pack's fight through the real port", () =
 describe("the noise op's words follow the game's ring", () => {
   it("a card that rings 3 says the game's noise for them: 3 at the pack's ring, 4.5 at a ring and a half", () => {
     const card = { kind: "move" as const, ops: [{ op: "noise" as const, n: 3 }] };
-    expect(courseText(card, 1, COURSE_TUNING)).toContain(`makes ${3 * (NOISE_TUNING.ring / NOISE_TUNING.unit)} noise`);
-    expect(courseText(card, 1, COURSE_TUNING, undefined, undefined, { ring: 1.5, ore: 1 })).toContain("makes 4.5 noise");
+    expect(courseText(card, 1, COURSE_TUNING)).toContain(`Noise ${3 * (NOISE_TUNING.ring / NOISE_TUNING.unit)}.`);
+    expect(courseText(card, 1, COURSE_TUNING, undefined, undefined, { ring: 1.5, ore: 1 })).toContain("Noise 4.5.");
   });
 });

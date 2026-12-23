@@ -36,7 +36,7 @@ export const otherSloane: Fight = {
     id: THE_OTHER_MR_SLOANE, name: "The Other Mr. Sloane", act: 3, tier: "elite", street: false,
     mech: saysOnHard(rule(THROWN), rule(THROWN_ON_HARD)),
     place: { plate: "bg/case/the_other_mr_sloane", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: OTHER }, says: "You're late. I've already been." },
+    opening: null,
     people: [],
     enemies: [slot(OTHER)],
     waves: [],
@@ -55,7 +55,7 @@ export const otherSloane: Fight = {
   leads: [
     {
       def: { id: leadId("a3_58_the_other_mr_sloane"), act: 3, kind: "elite", title: "The Other Mr. Sloane", lifespan: 4, cold: { cold: "sour" }, target: { kind: "case", case: THE_OTHER_MR_SLOANE }, reads: [] },
-      says: "Big Sal says she paid you an hour ago. You signed for it. And there's a light on in your office.",
+      says: "Big Sal says he paid you an hour ago. You signed for it.",
       by: "bust/nell",
       pin: "bust/nell",
       story: { channel: "phone" },
@@ -64,7 +64,7 @@ export const otherSloane: Fight = {
   spot: { district: "flats", spot: [0.38, 0.44] },
   story: {
     speaker: "bust/nell", head: "bust/the_other_sloane", knows: ["docks", "flats"],
-    cracked: ["Sal counted it twice and gave you all of it. She says the other fella was better company."],
+    cracked: [],
     hands: {},
   },
 };

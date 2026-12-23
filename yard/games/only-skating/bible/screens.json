@@ -10,7 +10,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Neow (run start)",
       "mark": "changed",
-      "why": "The stash under the oldest rail in the city, at Act 1's home, after the first fight (mechanic synthesis 2.7, story 6.4): three things left by earlier skaters, drawn at random, of which she takes one (LN545), and beside them two more wrapped in a page with DON'T written on it, which she may take as well or leave. The wrapped ones are the dark gods' first offer, two blessings, each power now and a debt paid later, which is the blessing with a cost. No blessing-giver: Velvet sits on the rail, and the act's god makes the offer from under it. Each wrapped blessing shows its own god's name and sign, and if she takes one, its own god answers."
+      "why": "The stash under the oldest rail in the city, at Act 1's home, after the first fight (mechanic synthesis 2.7, story 6.4): three things left by earlier skaters, drawn at random, of which she takes one (LN545), and beside them two more wrapped in a page with DON'T written on it, which she may take as well or leave. The wrapped ones are the dark gods' first offer, two blessings, each power now and a debt paid later, which is the blessing with a cost. No blessing-giver, and nobody speaks: Velvet's scene before the page says whom she sells for and that they collect. Each wrapped blessing shows its own god's name and sign."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -45,7 +45,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Rest site",
       "mark": "changed",
-      "why": "The Rest stop, a squat skaters have used for years: rest, or fix the board, which upgrades one trick. The dark gods make their offer here too, from the dark, and it can be refused: the act's god makes the offer, each blessing shows its own god's name and sign, and a blessing taken is answered by its own god. On the wall is a blot of ink in the act's god's sign, with its name beside it and DON'T over it. Act 4's one Rest, the pump room, holds the last offer (LN614)."
+      "why": "The Rest stop, a squat skaters have used for years: rest, or fix the board, which upgrades one trick. The dark gods' offer stands here too, and it can be refused: each blessing shows its own god's name and sign, and nobody says a word. On the wall is a blot of ink in the act's god's sign, with its name beside it and DON'T over it. Act 4's one Rest, the pump room, holds the last offer (LN614)."
     },
     {
       "table": "yard/harness/reference/parity.json",
@@ -56,7 +56,7 @@
       "table": "yard/harness/reference/parity.json",
       "screen": "Event (? room)",
       "mark": "changed",
-      "why": "No room of its own. A spot's story is the way into its fight (the first thing someone there says, or a note in the zine), and its choice is the fight's optional trick, which says what it pays and pays at once. The one offer with a cost and a gain, the dark gods', is made at the stash and at every Rest, and can be refused."
+      "why": "No room of its own. A spot's story is who stands there and what they do in its fight, and its choice is the fight's optional trick, which says what it pays and pays at once. The one offer with a cost and a gain, the dark gods', is made at the stash and at every Rest, and can be refused."
     },
     {
       "table": "yard/harness/reference/parity.json",

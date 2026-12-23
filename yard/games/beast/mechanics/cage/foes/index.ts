@@ -30,6 +30,7 @@ import { scp079 } from "./scp_079.ts";
 import { scp096 } from "./scp_096.ts";
 import { scp106 } from "./scp_106.ts";
 import { scp035 } from "./scp_035.ts";
+import { scp049 } from "./scp_049.ts";
 import { scp173 } from "./scp_173.ts";
 import { scp682 } from "./scp_682.ts";
 import { scp914 } from "./scp_914.ts";
@@ -87,6 +88,7 @@ export const FOES: Readonly<Record<string, Foe>> = {
   twin,
   old_wing: oldWing,
   scp_079: scp079,
+  scp_049: scp049,
   scp_106: scp106,
   scp_682: scp682,
   scp_914: scp914,

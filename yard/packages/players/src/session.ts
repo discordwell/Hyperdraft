@@ -6,7 +6,7 @@
 
 import { gameForRun, legalAction, newRun, observe, seed, step } from "@yard/core";
 import type { Action, ActionKey, CaseId, Difficulty, EventBlock, Game, GameState, LogEntry, ScreenKind, TuningName } from "@yard/core";
-import { actionNames, nameActions, narrate, parseCommand } from "@yard/protocol";
+import { actionNames, nameActions, narrate, parseCommand, settingDone } from "@yard/protocol";
 import { stateHash } from "./hash.ts";
 import { sceneStory } from "./story.ts";
 
@@ -157,7 +157,7 @@ export function applyBatch(game: Game, state: GameState, commands: readonly stri
       before: stateHash(current),
       after: stateHash(result.state),
       at: where(current),
-      happened: narrate(result.events, before, observe(game, result.state)),
+      happened: ((after) => [...settingDone(parsed.legal.action, before, after), ...narrate(result.events, before, after)])(observe(game, result.state)),
       ...((): { story?: readonly string[] } => {
         const story = storyOf?.(current, result.state, parsed.legal.action, result.events) ?? [];
         return story.length === 0 ? {} : { story };

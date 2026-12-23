@@ -419,12 +419,7 @@ export function marksOf(key: string): readonly string[] {
 
 /**
  * The case a fight makes: won by clearing the room (no step), named as the story names its scene, at its spot (the
- * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548); its way
- * out, where Scuff says it, its closing line (`told`).
- *
- * The scene's optional trick is not placed (LN548's second half): core's optional step fills by its own symbols spent at
- * a turn's end, which this game's line never spends, so a step placed now would stand on the screen and never fill.
- * Each waits for the line to fill a case's optional step at a landing (named in this unit's result).
+ * line's `mech.line`, `spotOf`), with its marks; its way in, the scene's first line where it is words (LN548).
  */
 export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<CaseDef> = {}): CaseDef {
   const f = FIGHTS[key];
@@ -432,7 +427,6 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
   const s = sceneOf(key);
   const id = fight(key);
   const opening = s.opening === undefined || s.opening.text === "" ? null : lineOf(s.opening, room);
-  const told = s.close?.by === "player" && s.close.text !== "" ? s.close.text : null;
   const slot = (k: FoeKey): EnemySlot => ({ enemy: foe(k), cast: null, ownStep: null, ...(f.newcomer === true ? { late: true as const } : {}) });
   return {
     id,
@@ -454,7 +448,6 @@ export function caseDefOf(key: string, room: readonly FoeKey[], more: Partial<Ca
     followUps: [],
     marks: marksOf(key),
     ...(f.under === true ? { goldTimes: UNDER_PAYS } : {}),
-    ...(told === null ? {} : { told }),
     ...more,
   };
 }
