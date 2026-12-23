@@ -45,6 +45,7 @@ const { outputFiles: [{ text: script }] } = await build({
   },
   resolveExtensions: ['.ts', '.tsx', '.js', '.json'], // a game may have a board.ts beside its Board.tsx
   bundle: true, write: false, format: 'iife', logLevel: 'error', jsx: 'automatic',
+  define: { 'import.meta.glob': 'globalThis.Object', 'import.meta.env': '{}' }, // what Vite puts there; a palette may lean on its game's own files
   loader: { '.css': 'empty', '.png': 'empty', '.jpg': 'empty', '.webp': 'empty', '.svg': 'empty', '.woff2': 'empty', '.mp3': 'empty' },
 });
 
