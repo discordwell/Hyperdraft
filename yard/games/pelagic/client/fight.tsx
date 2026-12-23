@@ -62,7 +62,7 @@ import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
 import { Ways } from "./ways.tsx";
-import { lesson } from "./ends.ts";
+import { DARK_WATER, lesson } from "./ends.ts";
 
 type Props = ViewProps<Shape>;
 
@@ -378,8 +378,9 @@ function Said(props: { readonly l: FightLayout; readonly k: number; readonly pho
   );
 }
 
-/** As Maren falls every number, mark and card goes out: what is left is the water, and those in it. */
-const LOST = `[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
+/** As Maren falls every number, mark and card goes out, and the floor they lie on goes into the dark of the water: what is left is those in it. */
+const LOST = `[data-lost] > [data-region="band"] { background: ${DARK_WATER} !important; border-color: transparent !important; transition: background .7s ease-in-out .2s, border-color .5s ease-in .2s; }
+[data-lost] > :not([data-region="band"], [data-region="run-bar"]), [data-lost] [data-region="water"] { opacity: 0 !important; transition: opacity .38s ease-in .3s; }`;
 
 /** In the lesson, a water that has had its turn lies as that turn left it, until the next one is there. */
 export function Fight(props: Props) {
