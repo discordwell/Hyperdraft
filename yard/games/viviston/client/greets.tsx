@@ -3,10 +3,10 @@
 
 import type { ReactNode } from "react";
 import { useEffect } from "react";
-import type { Reach } from "./fight/arms-types.ts";
+import type { Arms, Reach } from "./fight/arms-types.ts";
 import type { Clear, Room, Root, Said } from "./greets.ts";
 import { Hands } from "./greets.ts";
-import { calm as still, her, placeOf, under } from "./her-layer.tsx";
+import { afterHer, calm as still, her, idle, placeOf, under } from "./her-layer.tsx";
 import { pace as turning } from "./move/pace.ts";
 import { body } from "./ship.ts";
 import { sound } from "./sound/mouth.ts";
@@ -29,11 +29,13 @@ const heard: Readonly<Record<Said, () => void>> = {
 /** `long`: how long she is, in the window's pixels. `boxes`: how many racks she has. */
 export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly string[]; readonly long: number; readonly racks: number }): ReactNode {
   useEffect(() => {
-    const host = under().front, arms = body.arms(host), calm = still() || turning() === 0, k = long / 1624;
+    const host = under().front, calm = still() || turning() === 0, k = long / 1624;
     const hands = new Hands(kinds.length, Math.random, (what) => heard[what]());
     // Beside a finger a hand has to be large enough to be seen.
     const large = Math.max(31 * k, 17);
-    let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, here = false, folded = false;
+    // Made when she stands: what draws them holds the page up for as long as making half of her does (2026-12-23, measured).
+    let arms: Arms | null = null;
+    let room: Room = { k, large, above: [], below: [] }, pressable: readonly Clear[] = [], size = "", hung = "", frame = 0, last = 0, moved = -1e6, gone = false, folded = false;
     let at: { x: number; y: number } | null = null, down = false, seen = true, theirs = false;
 
     /** Where the page's words and buttons are: read when they may have changed, never while something moves. */
@@ -67,8 +69,8 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
       const ship = her();
       if (ship === null) return;
       // Told before she is seen: these are her arms here. Their paint is asked for after what she herself is made of.
-      if (!folded) { folded = true; void ship.tell({ hang: false }); void ahead({ hands: ["plain"], foes: [] }).then(() => { here = true; }); }
-      if (ship.coming() || !here) return;
+      if (!folded) { folded = true; void ship.tell({ hang: false }); afterHer(() => { if (!gone) void ahead({ hands: ["plain"], foes: [] }).then(() => idle(() => { if (!gone) arms = body.arms(host); })); }); }
+      if (ship.coming() || arms === null) return;
       const [w, h, dots] = [innerWidth, innerHeight, Math.min(pace.ratio(), 2)], as = `${w}x${h}x${dots}`;
       if (size !== as) { size = as; arms.size(w, h, dots); read(); }
       const dt = last === 0 ? 0 : Math.min(0.05, (t - last) / 1000); last = t;
@@ -99,7 +101,7 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     /** What was drawn last, as a picture that goes with the page's words. The arms themselves are wanted at once by whoever comes next, and that may be a fight. */
     const fades = (): void => {
       const from = host.querySelector("canvas"), last = document.createElement("canvas"), k = calm ? 0 : turning();
-      if (from === null || drawn.length === 0 || k === 0 || document.hidden) return;
+      if (from === null || arms === null || drawn.length === 0 || k === 0 || document.hidden) return;
       arms.draw(drawn, performance.now() / 1000, calm);
       last.width = from.width; last.height = from.height; last.className = "hff-arms"; last.getContext("2d")?.drawImage(from, 0, 0);
       host.append(last);
@@ -108,10 +110,11 @@ export function Greets({ arms: kinds, long, racks }: { readonly arms: readonly s
     addEventListener("pointermove", move, { passive: true }); addEventListener("pointerdown", press, true); addEventListener("pointerup", lift, true); addEventListener("pointercancel", lift, true); document.documentElement.addEventListener("pointerleave", away);
     frame = requestAnimationFrame(draw);
     return () => {
+      gone = true;
       cancelAnimationFrame(frame);
       removeEventListener("pointermove", move); removeEventListener("pointerdown", press, true); removeEventListener("pointerup", lift, true); removeEventListener("pointercancel", lift, true); document.documentElement.removeEventListener("pointerleave", away);
       if (told.box !== "") void her()?.tell({ handled: { box: told.box, out: 0, roll: 0 } });
-      fades(); arms.dispose(); void her()?.tell({ hang: true });
+      fades(); arms?.dispose(); void her()?.tell({ hang: true });
     };
   }, [kinds.join(), long, racks]);
   return null;
