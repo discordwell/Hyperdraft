@@ -1632,7 +1632,8 @@ export function opLine(raw: CourseOp, tier: number, t: CourseTuning, counted?: n
     case "topple":
       // What it hits for in all, in healths of a wall, for one, two and three alike: each hits for all of them, so two are
       // four (2026-12-23: the face said only how many hit, and no player took it in 41 offers).
-      return `←${g("wall")}${g("hit")}×${steps([1, 2, 3].map((k) => k * toppleHits(op, t, k, own)))}${g("wall")}`;
+      // In two parts, for as one it took a hand card's whole width.
+      return `←${g("wall")}${THEN}${g("hit")}×${steps([1, 2, 3].map((k) => k * toppleHits(op, t, k, own)))}${g("wall")}`;
     case "stone":
       return `${g("stone")}${WHO[op.who]} ${g("hit")}${n(op.size)}`;
     case "light":
