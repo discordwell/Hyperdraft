@@ -3,7 +3,7 @@
 // the same on every page and in the fight.
 import * as THREE from 'three';
 
-const COMMON = /* glsl */ `
+export const COMMON = /* glsl */ `
 precision highp float; precision highp sampler3D;
 uniform float time, tone, spot, work; uniform vec3 sunDir, lowDir, eye, up;
 uniform sampler2D shadowMap; uniform mat4 shadowMat; uniform float shadowOn, grain; uniform int reads;
@@ -43,7 +43,7 @@ vec3 bend(vec3 n, vec3 w, vec2 dh){
 `;
 
 /** A wound is a slanting slit with pointed ends. Both the skin that parts and the hollow under it (hole, below) go by this one measure of it. */
-const GASH = /* glsl */ `
+export const GASH = /* glsl */ `
 uniform vec4 wounds[5]; uniform vec3 woundOut[5];
 void slot4(int i, out vec3 X, out vec3 T, out vec3 A, out vec2 half2, out float slant){
   A = woundOut[i]; X = normalize(vec3(1.,0.,0.) - A*A.x); T = cross(A, X); float w = wounds[i].w;
@@ -74,7 +74,7 @@ vec3 whole(vec3 p){
 }
 `;
 
-const VERT = /* glsl */ `
+export const VERT = /* glsl */ `
 in vec4 mat; in vec4 bake; in vec4 anim; in vec3 q; in float made;
 ${MOVE}
 out vec3 vPos, vW, vQ; centroid out vec3 vN; out vec4 vMat, vBake, vState; out float vAnimZ, vGone, vMine, vRaw;
@@ -310,7 +310,7 @@ void main(){
   #endif
 }`;
 
-const CRATE_V = /* glsl */ `
+export const CRATE_V = /* glsl */ `
 in vec3 tint; in vec4 tag; in vec2 uv2; in float face;
 ${MOVE}
 out vec3 vL, vW, vN, vT; out vec4 vTag; out vec2 vUv; flat out float vFace; out vec4 vState;

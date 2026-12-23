@@ -12,6 +12,8 @@ import { ARMS, WOUNDS, WOUND_PHI } from './body.ts';
 import { grains, noTiles, tiles } from './grain.ts';
 import { crateShape, dishes, drops, letters, looks } from './look.ts';
 import type { Looks, Shared } from './look.ts';
+import { drawn } from './manner.ts';
+import type { ByHand } from './manner.ts';
 import type { Origin, Part } from './part.ts';
 import { STEPS } from './pace.ts';
 import { pace } from './watch.ts';
@@ -56,6 +58,8 @@ export type Options = {
   seed?: number;
   /** she has only the containers and arms the list names. Else, when it names none, she is drawn with some of her own. */
   bare?: boolean;
+  /** an attempt, for the bench only: she is drawn by hand instead of lit (manner.ts) */
+  manner?: ByHand;
 };
 export const KINDS: Record<string, { origin: Origin; about: string }> = Object.fromEntries(Object.entries(MODELS).map(([k, m]) => [k, { origin: m.origin, about: m.about }]));
 
@@ -125,7 +129,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   common['woundOut'] = { value: outs }; common['sites'] = { value: skinHigh };
   // she is not held up for the painted surfaces, but a still is
   const painted = tiles().then((t) => { if (gone) t.dispose(); else { common['painted']!.value = t; dirty = true; } }, (e: unknown) => console.warn('her painted surfaces did not come', e));
-  const look: Looks = looks(common);
+  const look: Looks = looks(common), hand = opts.manner ? drawn(common, opts.manner) : null; if (hand) { look.flesh = hand.flesh; look.sheet = hand.sheet; look.crate = hand.crate; }
   const dishShape = dishes(), dropShape = drops(rng('drops')), sore = new THREE.Group();
   for (const [g, m] of [[dishShape, look.hole], [dropShape, look.drop]] as const) { const o = new THREE.Mesh(g, m); o.frustumCulled = false; sore.add(o); }
   /** Where the five are on this hull, and how high her skin stands round each: the hollow of a wound is let into it. */
@@ -318,7 +322,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   function fit(): void {
     const w = own ? host.clientWidth : canvas.clientWidth || canvas.width, h = own ? host.clientHeight : canvas.clientHeight || canvas.height;
     // never less than one and a half dots to a point while she can: at one, the edges of her fins are steps
-    const d = high ? Math.min(1.5, opts.still ? 1.5 : pace.finest) : Math.min(1, window.devicePixelRatio || 1);
+    const d = opts.manner ? (opts.manner.per ?? 2) : high ? Math.min(1.5, opts.still ? 1.5 : pace.finest) : Math.min(1, window.devicePixelRatio || 1);
     if (w === size.w && h === size.h && d === dots) return;
     size.w = w; size.h = h; dots = d; renderer.setPixelRatio(d); renderer.setSize(Math.max(1, w), Math.max(1, h), false); dirty = true;
     if (hull) { want = aim(wanted, hull.plan, size.w / Math.max(1, size.h)); if (!eyeNow) eyeNow = want; }
@@ -333,7 +337,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     point(eyeNow, size.w / Math.max(1, size.h), cam);
     frame(now, dt);
     common['reads']!.value = fine().reads; common['grain']!.value = fine().grain ? 1 : 0;
-    common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : 1; common['blowT']!.value = now - blowAt;
+    common['time']!.value = opts.still ? (opts.manner?.at ?? 0) : now; common['breathe']!.value = opts.still && opts.manner?.at === undefined ? 0 : 1; common['blowT']!.value = now - blowAt;
     common['tone']!.value = (common['tone']!.value as number) + (hull.plan.tone - (common['tone']!.value as number)) * (opts.still ? 1 : Math.min(1, dt * 1.5));
     write(hull.plan, states, false);
     if (!show) return;
@@ -350,7 +354,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     const first = cold > 0; if (first) { cold--; if (n === 0) discs.setMatrixAt(n++, M.makeScale(0, 0, 0)); }
     discs.count = n; discs.instanceMatrix.needsUpdate = true;
     scene.clear(); scene.add(hull.group); if (first || wounds.some((w) => w.w > 0.015)) scene.add(sore); if (n > 0) scene.add(discs);
-    renderer.setRenderTarget(null); renderer.render(scene, cam);
+    renderer.setRenderTarget(null); if (hand) { scene.remove(discs, sore); hand.draw(renderer, scene, cam, eyeNow.dist); } else renderer.render(scene, cam);
     facts.frame = performance.now() - start;
   }
   let raf = 0;
