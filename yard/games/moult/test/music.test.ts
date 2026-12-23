@@ -30,3 +30,11 @@ it("an act's map is heard to grow when it is seen to: after the pictures that li
   expect(bed("run", at({ ...obs([{ id: "b" }]), screen: { view: "map" } }))).not.toContain("loy");
   expect(audio.page("title", "run", obs([]))?.sound).toBe("page");
 });
+
+// "Start" was heard as nothing at all: the run's page and the first picture of its story come in one drawing, and of the two only
+// the page is asked for a sound, which left it to the picture (2026-12-23).
+it("a new run is heard to begin with the first picture of its story", async () => {
+  type Turned = (from: string | null, to: string | null, obs: unknown) => { readonly sound: string } | null;
+  const { audio } = (await import(new URL("../client/audio.ts", import.meta.url).href)) as { readonly audio: { readonly page: Turned } };
+  expect(audio.page("newRun", "run", { run: { act: 1, map: { at: null, stops: [], scenes: [] } } })?.sound).toBe("told.1");
+});
