@@ -134,6 +134,8 @@ type HunterSpec = {
 /** Each arm of his that is out and holds nobody strikes: two light ones, a heavy one from turn 3, another from turn 4. */
 const hugs = (a: number, b: number, c: number, d?: number): Turn => [light(a, "arm1"), light(b, "arm2"), heavy(c, "arm3"), ...(d === undefined ? [] : [heavy(d, "arm4")])];
 /** Each fight's hunter. Above each, what it asks of her deck. */
+// TRY ONLY: numbers from outside.
+const V = JSON.parse((globalThis as any).process?.env?.HUGO ?? "null") as { hp?: number; each?: number; t?: string; r?: string } | null;
 export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // ---- Act 1, the Blue. The bite is on turns 4 and 5 (a hard hunt's on 6 too), one strike more than a new floor has guards
   // for, and the frenzy waits until turn 8, a hard hunt's until 9. A new player guards more than it strikes and dies of frenzied turns; one who knows
@@ -264,11 +266,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(5), light(3)], [heavy(11, "gape"), light(3)], [light(6), heavy(8, "beckon")], [heavy(12, "gape"), light(4)], [light(7), light(4), light(3)], [heavy(13, "gape"), light(4)]],
     frenzy: [[light(7), heavy(11, "gape"), light(3)]],
     turned: { turns: [[light(7), heavy(9), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]], frenzy: true } },
-  "boss-2-b": { name: "Uncle Hugo", health: 96, how: "reach",
-    own: { word: "clings", arms: 4, each: 2, says: "An arm that reaches Maren holds on, squeezing harder until she inks." },
-    turns: [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11), hugs(7, 6, 14, 12)],
+  "boss-2-b": { name: "Uncle Hugo", health: V?.hp ?? 96, how: "reach",
+    own: { word: "clings", arms: 4, each: V?.each ?? 2, says: "An arm that reaches Maren holds on, squeezing harder until she inks." },
+    turns: V?.t === "b" ? [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 9), hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11)] : [rested("Circle"), [light(5, "arm1"), light(4, "arm2")], hugs(5, 4, 10), hugs(6, 5, 11, 9), hugs(6, 5, 12, 10), hugs(7, 6, 13, 11), hugs(7, 6, 14, 12)],
     frenzy: [hugs(8, 7, 14, 12)],
-    turned: { turns: [[light(9), heavy(11), light(5)], [heavy(13), light(7), light(5)], [light(9), heavy(12), light(6)]], frenzy: true } },
+    turned: { turns: V?.r === "s" ? [[light(7), heavy(10), light(3)], [heavy(12), light(5), light(3)], [light(7), heavy(11), light(4)]] : V?.r === "g" ? [[heavy(14), light(6)], [heavy(15), light(7)], [heavy(16), light(7)]] : [[light(9), heavy(11), light(5)], [heavy(13), light(7), light(5)], [light(9), heavy(12), light(6)]], frenzy: true } },
   // ---- Act 3, the Bottom
   // Use your food at once: it is soon gone.
   "a3-first-slime": { name: "Hagfish Knot", health: 78,
