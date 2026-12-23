@@ -24,3 +24,12 @@ it('a robot that loses a part and breaks under one hit is told to break, and wha
   expect(hit.source).toBe('f');
   expect(beat({ what: 'workshop', side: 'you', amount: 10, by: 'f', cause: 'Frame', goes_on: true }, was, { board: then } as Step<Clankers>)!.says).toMatch(/10 goes on into your workshop/);
 });
+
+it('a part that is unbolted and goes to another robot is no blow', () => { // it was heard and seen as a hit on whoever gave it away (2026-12-23)
+  const gun = { name: 'Gun', power: 3, body: 1 }, from = { name: 'A', power: 5, body: 4, parts: ['p'] }, to = { name: 'B', power: 2, body: 3, parts: [] };
+  const was = { cards: { p: gun, r: from, q: to }, you: { core: 'a', robots: ['r', 'q'], workshop: 9 }, foe: { core: 'b', robots: [], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const then = { ...was, cards: { p: gun, r: { ...from, parts: [], power: 2, body: 3 }, q: { ...to, parts: ['p'], power: 5, body: 4 } } } as unknown as Clankers;
+  const event = { what: 'off', robot: 'r', part: 'p', off: ['p'] };
+  expect(beat(event, was, { board: then } as Step<Clankers>)).toBeNull();
+  expect(beat(event, was, { board: { ...then, yard: ['p'] } } as Step<Clankers>)?.kind).toBe('off');
+});
