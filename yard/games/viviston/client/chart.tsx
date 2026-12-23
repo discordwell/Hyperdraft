@@ -186,7 +186,7 @@ export function ChartPage(props: Props) {
   const berthAt = (id: string): At => berth(spot(id), solidsOf(id, stops, { spots, moored }, l.phone), ways.map((x) => ({ points: x.fall.points, dear: ahead.has(pair(x.a, x.b)) })), w, groundOf(box.size, l, feed !== null, local.behind > 0));
   // What draws the painted fight comes while the chart is read; its pictures as soon as it is known which fight that is (`look/needs.ts`).
   useEffect(() => { const wait = setTimeout(() => { void import("../look/corvettes.ts"); }, 400); return () => clearTimeout(wait); }, []);
-  const gone = hasGone(obs);
+  const gone = obs !== null && hasGone(obs);
   useEffect(() => { if (gone) goes(); }, [gone]);
   // While the days go by she falls: from her berth onto the way, along it, and to her berth at the other end.
   useEffect(() => {
