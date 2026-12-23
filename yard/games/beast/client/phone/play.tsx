@@ -20,6 +20,7 @@ import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
 import { DragLayer } from "../../../../packages/shell/src/ui/DragLayer.tsx";
 import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/drag.ts";
+import { Fill } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
 import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { BarItem, RunBar } from "../../../../packages/shell/src/ui/RunBar.tsx";
@@ -225,7 +226,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
         if (r === null) return "none";
         if ("up" in r) {
           send({ kind: "local", msg: { t: "aim", card: c } });
-          return "taken";
+          return "none";
         }
         if ("why" in r) {
           b.say(r.why);
@@ -538,7 +539,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly onBody: readonly
         </span>
         <span aria-hidden="true" style={{ position: "relative", display: "block", height: 5, borderRadius: 3, background: "var(--hp-trough)", boxShadow: "0 0 0 1px var(--plate-frame)", overflow: "hidden" }}>
           {then !== null && <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${then * 100}%`, background: "var(--focus)", opacity: 0.55 }} />}
-          <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share * 100}%`, background: "var(--hp-fright)" }} />
+          <Fill share={share} ink="var(--hp-fright)" />
           <LandsOn thing={x} />
           <EndGives n={props.gives} from={ghost ?? x.fright} nerve={x.nerve} />
         </span>
@@ -729,8 +730,8 @@ function Tabs(props: { readonly bits: PhoneFightBits; readonly aim: number | nul
   const tabs = phoneHandSlots(l, order.map(([, name]) => name));
   // How many tabs stand past the row's right edge (coordinator's choice c: a "+N" mark there says a swipe shows them).
   const [past, setPast] = useState(0);
-  // A card dragged is under the finger, so its place stands empty, as on the desk.
-  const uidDragged = () => drags.get()?.uid ?? null;
+  // A card dragged is under the finger, so its place stands empty, as on the desk, until it is home.
+  const uidDragged = () => (drags.get() ?? drags.getBack())?.uid ?? null;
   const dragged = useSyncExternalStore(drags.subscribe, uidDragged, uidDragged);
   const scroller = useRef<HTMLDivElement | null>(null);
   const count = () => {
