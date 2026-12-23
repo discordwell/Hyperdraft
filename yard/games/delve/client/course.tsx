@@ -251,7 +251,7 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
     return (
       // Its name is the lay's ("Lay Pick on block 2"), as its aria-label: no hidden words inside it, which the screen
       // checks read as words cut inside a control (T7 integrator, 2026-12-09).
-      <span style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
+      <span data-aimed="takes" style={{ display: "contents" }} onPointerOver={(e) => e.pointerType === "mouse" && props.over(h.key)} onPointerOut={() => props.over(null)}>
         {/* Over a laid card it says how that one makes room, and which goes back to the hand. It comes up as the card is
             picked and takes it at once (index.tsx `settleMs`). */}
         <ActionButton actionKey={h.key} tip={h.back === undefined ? undefined : tip} attrs={{ "data-at-once": "" }} style={{ ...style, border: "var(--stroke-heavy) solid var(--focus)" }}>
@@ -260,9 +260,11 @@ function Aimed(props: { readonly cell: Rect; readonly held: Spot; readonly at: n
       </span>
     );
   return (
-    <UiButton onClick={() => props.say(h.why, props.at)} label={`Block ${props.at + 1}: ${h.why}`} tip={tip} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", opacity: 0.55, background: "var(--shadow)" }}>
-      <span />
-    </UiButton>
+    <span data-aimed="refuses" style={{ display: "contents" }}>
+      <UiButton onClick={() => props.say(h.why, props.at)} label={`Block ${props.at + 1}: ${h.why}`} tip={tip} style={{ ...style, border: "var(--stroke-hair) dashed var(--line)", opacity: 0.55, background: "var(--shadow)" }}>
+        <span />
+      </UiButton>
+    </span>
   );
 }
 
