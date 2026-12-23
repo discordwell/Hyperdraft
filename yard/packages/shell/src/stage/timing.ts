@@ -69,6 +69,12 @@ type BeatOf<K extends BeatKind> = Extract<Beat, { readonly beat: K }>;
 export const READ_MS = 240;
 export const READ_DIGIT_MS = 60;
 
+/**
+ * How far apart two changes stay at off where the first number is read on under the second (Beat "under"): nothing leads
+ * the eye from one to the other there, so nearer together they are taken for one.
+ */
+export const APART_MS = 200;
+
 /** How long the number `n` stands to be read at off (`READ_MS`). */
 export function readMs(n: number): number {
   return READ_MS + READ_DIGIT_MS * (String(Math.abs(Math.round(n))).length - 1);
@@ -159,8 +165,10 @@ export function cueTiming(beats: readonly Beat[], c: TimingCtx): Timing {
     dur = Math.max(dur, t.dur);
     gap = Math.max(gap, t.gap);
   }
-  const under = c.level === "off" ? undefined : beats.find((b) => b.beat === "under");
-  return under === undefined ? { dur, gap } : { dur: Math.min(dur, under.ms), gap: Math.min(gap, under.ms) };
+  const under = beats.find((b) => b.beat === "under");
+  if (under === undefined) return { dur, gap };
+  const most = c.level === "off" ? Math.max(APART_MS, under.ms) : under.ms;
+  return { dur: Math.min(dur, most), gap: Math.min(gap, most) };
 }
 
 /** Replay speed: Fast halves every duration; Instant folds each replay at once. */

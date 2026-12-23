@@ -255,11 +255,17 @@ def fit(job):
 
 
 def lay(job):
-    """A painting turned round to face the other way, or turned about by some degrees, clockwise."""
-    from PIL import Image
+    """A painting with what is outlined in `cut` cut out, turned round to face the other way, or turned about by some
+    degrees, clockwise."""
+    from PIL import Image, ImageChops, ImageDraw
 
     with Image.open(job["from"]) as im:
         im = im.convert("RGBA")
+        if job["cut"]:
+            stays = Image.new("L", im.size, 255)
+            for outline in job["cut"]:
+                ImageDraw.Draw(stays).polygon([tuple(p) for p in outline], fill=0)
+            im.putalpha(ImageChops.multiply(im.getchannel("A"), stays))
         if job["degrees"]:
             im = im.rotate(-job["degrees"], Image.Resampling.BICUBIC, expand=True)
         if job["round"]:

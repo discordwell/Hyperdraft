@@ -671,6 +671,8 @@ function outOfThePan(e: Extract<GameEvent, { e: "cardMoved" }>, parent: Block<Lt
 const HAND_CARD = { ms: 120, gap: 30 } as const;
 /** How long the light is under way from the engine, the new hand lying, before the first carriage's turn. */
 const LIGHT_LEADS_MS = 20;
+/** With motion off the new hand is there at once: how long it is seen before that carriage does anything. */
+const HAND_SEEN_MS = 150;
 
 /** Whether `e` puts a card into the hand. */
 const isDealt = (e: LtEvent | undefined): boolean => e?.e === "cardMoved" && (e as Extract<GameEvent, { e: "cardMoved" }>).to === "hand";
@@ -815,7 +817,7 @@ function eventBeats(e: LtEvent, at: At, within: readonly Block<LtEvent>[] = []):
   const g = e as GameEvent;
   switch (g.e) {
     case "mech":
-      if (setsOff(g, within.at(-1)) && at.level !== "off") return [{ beat: "hold", ms: LIGHT_LEADS_MS }];
+      if (setsOff(g, within.at(-1))) return [{ beat: "hold", ms: at.level === "off" ? HAND_SEEN_MS : LIGHT_LEADS_MS }];
       return g.by === TRAIN ? ridingBeats(g, within.at(-1)) ?? trainBeats(g, within.at(-1), within.some((b) => b.block === "play"), afterSoak(e, within.at(-1)), actingIn(within, at), at) : g.by === ASH ? ashBeats(g, within, at) : [];
     case "hit": {
       // What reached health pops; all of it taken by Block and a car's share is a blocked hit (the template's).

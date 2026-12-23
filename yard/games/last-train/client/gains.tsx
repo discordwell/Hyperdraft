@@ -12,6 +12,10 @@ export const GAIN_MS = { leaves: 160, lands: 420, jumps: 170 } as const;
 /** How far up the sign on the plate jumps, as a share of its size. */
 const JUMP = 0.55;
 
+/** How long each sign was kept at its owner's chest because he was still on his way home from a blow (rail/signs.ts), ms at Normal. */
+const kept = new Map<string, number>();
+export const keeps = (who: string, glyph: string, ms: number): void => void (ms === 0 ? kept.delete(`${who} ${glyph}`) : kept.set(`${who} ${glyph}`, ms));
+
 /** The mark a status is on a figure's plate, by selector. */
 export const signOf = (who: string, glyph: string): string => `[data-status-of="${CSS.escape(who)}"][data-status="${CSS.escape(glyph)}"]`;
 const COUNT = ' [style] > span:last-child';
@@ -26,7 +30,8 @@ export function countBefore(now: string, delta: number): string | null {
 
 /** The plate's own sign while more of it is under way: as it was till that lands, then a jump with the new number. */
 function Sign(props: StampDrawn) {
-  const { who, glyph, delta, age } = props;
+  const { who, glyph, delta } = props;
+  const age = props.age - (kept.get(`${who} ${glyph}`) ?? 0);
   const sign = signOf(who, glyph);
   // What it said before, as soon as the plate has the new count.
   const [was, setWas] = useState<string | null>(null);

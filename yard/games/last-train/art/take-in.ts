@@ -25,7 +25,7 @@
 //    every foe's feet and how high a carriage's load and its boards lie into client/rail/stands.json (take_in.py `stands`);
 // 4. a carriage's picture at work into style/poses.json, and a foe's way of keeping up with the train into
 //    client/rail/foes.json. That row is the hand's from then on; what it says of an older picture goes with it (`rowAfter`),
-//    as does where an older card had its middle (client/middles.json).
+//    as does where an older card had its middle (client/middles.json) and what it was about (client/subjects.json).
 //
 // It ends with a sheet of what it took in, each at the size the game draws it, outside the repository: look at it. What was
 // taken in is kept in grown.json by the sum of the painter's file, under its folder, so a picture painted again is taken in
@@ -55,6 +55,8 @@ const FOES_FILE = join(HERE, "../client/rail/foes.json");
 const STANDS_FILE = join(HERE, "../client/rail/stands.json");
 /** Where a card's picture has its middle, where that is not the picture's own: [x, y], said by eye (client/art.tsx `middle`). */
 const MIDDLES_FILE = join(HERE, "../client/middles.json");
+/** What a card's painting is about, by which a ticket hangs it, said by eye too (client/subjects.ts `Subject`). */
+const SUBJECTS_FILE = join(HERE, "../client/subjects.json");
 
 /** What goes into the game together: its pictures, a figure's rest first, and the words they are painted from (take_in.py `words`). */
 export type Asked = { readonly id: string; readonly kind: Kind; readonly names: readonly string[]; readonly says: object; /** What its second take has otherwise, where one was asked for. */ readonly other?: string; /** Older pictures that go out with it, for it comes without its own of them (`--rest`). */ readonly drops?: readonly string[] };
@@ -268,7 +270,13 @@ async function main(argv: readonly string[]): Promise<number> {
       foes[a.id] = rowAfter(old, (a.says as GrownFigure).like, !a.names.some((n) => n in own), a.names.filter((n) => own[n] !== painted.get(n)).map((n) => n.split(".")[2]!));
       if (old !== undefined && spaced(old) !== spaced(foes[a.id])) notes.push(`char.${a.id}: foes.json said ${spaced(old)} of its older picture, and says now ${spaced(foes[a.id])}`);
     }
-  const middles = Object.fromEntries(Object.entries(JSON.parse(readFileSync(MIDDLES_FILE, "utf8")) as Record<string, unknown>).filter(([n]) => !names.includes(n) || was.taken[folder]?.[n] === painted.get(n)));
+  // What was said by eye of an older painting goes with it.
+  const still = (n: string): boolean => !names.includes(n) || was.taken[folder]?.[n] === painted.get(n);
+  const said = (file: string, name: (key: string) => string): Record<string, unknown> => Object.fromEntries(Object.entries(JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>).filter(([key]) => still(name(key))));
+  const middles = said(MIDDLES_FILE, (n) => n);
+  const subjects = said(SUBJECTS_FILE, (id) => `card.${id}`);
+  const unsaid = names.filter((n) => n.startsWith("card.") && subjects[n.slice("card.".length)] === undefined);
+  if (unsaid.length > 0) notes.push(`say by eye what these are about, in client/subjects.json: ${unsaid.join(", ")}`);
   const work = tempDir("last-train-take-in-");
   try {
     if (names.length > 0) {
@@ -282,7 +290,8 @@ async function main(argv: readonly string[]): Promise<number> {
       const lays = names.flatMap((n) => {
         const [kind, id] = n.split(".");
         const round = kind === "char" && foes[id!]?.round === true;
-        return round || drawn.level[n] !== undefined ? [{ from: fileOf(n), to: join(only, `${n}.png`), degrees: -(drawn.level[n] ?? 0), round }] : [];
+        const cut = kind === "char" ? (foes[id!]?.cut?.[n.split(".")[2]!] ?? []) : [];
+        return round || cut.length > 0 || drawn.level[n] !== undefined ? [{ from: fileOf(n), to: join(only, `${n}.png`), degrees: -(drawn.level[n] ?? 0), round, cut }] : [];
       });
       if (lays.length > 0) {
         for (const l of lays) unlinkSync(l.to);
@@ -334,6 +343,7 @@ async function main(argv: readonly string[]): Promise<number> {
 
     writeFileSync(FOES_FILE, rowsFile(foes));
     writeFileSync(MIDDLES_FILE, rowsFile(middles));
+    writeFileSync(SUBJECTS_FILE, rowsFile(subjects));
     const figures = [...new Set(names.filter((n) => n.startsWith("char.")).map((n) => n.split(".")[1]!))];
     for (const line of python(["stands", FINAL_DIR, FOES_FILE, STANDS_FILE, "--only", ...figures]).split("\n")) if (line !== "") notes.push(line);
 
@@ -390,7 +400,8 @@ const AT = {
  * A foe's row in client/rail/foes.json, whose other parts ride.ts reads. By eye, where the measure is not sure: `drawn`,
  * how large a pose of it was painted against its rest, and `level`, by how many degrees one is thrown back, clockwise, to
  * be laid level again (0: it stays as painted). `round`: painted facing left, as all are, and turned round to face the
- * train, since it stands on the line ahead of it. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
+ * train, since it stands on the line ahead of it. `cut`: what is cut out of a pose, outlined in the painting's own px: a thing
+ * that flies on its own, which the game draws, or one that would stand by itself on the page. A change here is taken in by naming the foe: `take-in.ts char.<id>`.
  */
 export type Foe = {
   readonly gait: string;
@@ -399,12 +410,14 @@ export type Foe = {
   readonly rig?: string;
   readonly strikes?: "right";
   readonly burst?: true;
+  readonly star?: true;
   readonly foot?: number;
   readonly throws?: string;
   readonly stretch?: number;
   readonly wheels?: Readonly<Record<string, unknown>>;
   readonly drawn?: Readonly<Record<string, number>>;
   readonly level?: Readonly<Record<string, number>>;
+  readonly cut?: Readonly<Record<string, readonly (readonly (readonly [number, number])[])[]>>;
 };
 
 /** How a new foe keeps up with the train, by what it was painted beside, until the hand says otherwise. */
@@ -430,8 +443,8 @@ export function rowAfter(row: Foe | undefined, like: Like, other: boolean, poses
   if (other) return { ...(like === "train" ? KEEPS_UP.train : { gait: row.gait, ...(row.rails === true ? { rails: true } : {}) }), ...(row.round === true ? { round: true } : {}), ...(row.throws !== undefined ? { throws: row.throws } : {}) };
   const gone = (pose: string): boolean => poses.includes("idle") || poses.includes(pose);
   const left = Object.entries(row).flatMap(([part, v]) => {
-    if (part === "stretch" || part === "strikes" || part === "burst" || part === "foot") return gone("attack") ? [] : [[part, v]];
-    if (part !== "drawn" && part !== "level" && part !== "wheels") return [[part, v]];
+    if (part === "stretch" || part === "strikes" || part === "burst" || part === "star" || part === "foot") return gone("attack") ? [] : [[part, v]];
+    if (part !== "drawn" && part !== "level" && part !== "wheels" && part !== "cut") return [[part, v]];
     const stay = Object.entries(v as object).filter(([pose]) => !gone(pose));
     return stay.length === 0 ? [] : [[part, Object.fromEntries(stay)]];
   });
