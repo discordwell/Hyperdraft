@@ -2353,6 +2353,10 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     <div
       data-region="fight"
       style={PAGE}
+      onClick={(e) => {
+        // The room takes the click for a card that goes anywhere in it.
+        if (aim !== null && choice === null && !e.defaultPrevented && roomClick(e.target)) putDown();
+      }}
       onContextMenuCapture={(e) => {
         if (aim === null || choice !== null) return;
         e.preventDefault();
@@ -2383,7 +2387,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {/* The picture darkened toward its foot, as a player's is (LN26): dress, under every line and intent. */}
       {dress?.foot !== undefined && <div aria-hidden="true" style={{ position: "absolute", left: l.stage.x, top: l.stage.y + l.stage.h, width: l.stage.w, height: 0, pointerEvents: "none" }}>{dress.foot(l.stage.w)}</div>}
       <FloorOn backdrop={look.backdrop(enc.case.id as string, cage?.gate?.stage)} stage={l.stage} window={l.window} radius={dress?.frame.radius ?? 0} />
-      <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => aim !== null && choice === null && roomClick(e.target) && (freeAim !== null ? act(freeAim.key) : putDown())}>
+      <div data-room="" data-at-once="" {...(aim === null ? {} : { [TAKES_CLICKS]: "" })} style={{ display: "contents", ...inCut(cut) }} onClick={(e) => {
+        if (freeAim === null || !roomClick(e.target)) return;
+        e.preventDefault();
+        act(freeAim.key);
+      }}>
       {lit && <RoomLit rect={{ x: l.stage.x, y: l.stage.y, w: l.stage.w, h: l.bandTop - l.stage.y }} over={drag !== null && drag.over !== null} />}
       {/* The stage takes a card with no target dropped on it. */}
       <div data-drop={DROP.stage} aria-hidden="true" style={{ ...at(l.stage), pointerEvents: "none" }} />
@@ -2510,7 +2518,6 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       </div>
       <div
         data-region="band"
-        onClick={(e) => aim !== null && choice === null && roomClick(e.target) && putDown()}
         style={{ position: "absolute", ...band, borderTop: "var(--stroke-hair) solid var(--line)", ...(dress === null ? {} : { borderBottomLeftRadius: dress.frame.radius, borderBottomRightRadius: dress.frame.radius }) }}
       >
         {/* The video's timeline: played as far as the room is caged, loaded as far as the open cage holds (LN18, LN26). */}
