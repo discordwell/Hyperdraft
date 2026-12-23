@@ -202,10 +202,10 @@ test("each of the road's sixteen more cards does what it says, and the drilled o
   assert.deepEqual(both('weight', (id) => { const s = board({ port: { 1: id, ...shells(2, 3) }, foes: far }), t = play(s, 'fire:port'); return [rules.see(s).me.power.port, t.out.includes(id), t.pile.includes(id)] }), [[4, true, false], [4, false, true]])
   // The Boats
   assert.deepEqual(both('castoff', (id) => { let s = play(board({ hand: [id, 'bombers', 'fighters'], foes: [line(1, 0, 4), ...far] }), 'card:x0:all'); s = play(play(s, 'card:x1:#8'), 'card:x2:#1'); const o = s.orders; s = end(s); s.hand = [{ uid: 'y', id: 'bombers' }]; return [o, play(s, 'card:y:#9').orders] }), [[3, 2], [3, 3]])
-  assert.deepEqual(both('convoy', (id) => [0, 1, 2].map((k) => n(board({ port: { 1: id }, foes: [line(1, 0, 4, { fighters: k > 0 ? 1 : 0, flies: 'fighters' }), line(2, 1, 4, { bombers: k > 1 ? 1 : 0, bombs: 'bombers', due: 2 }), ...far] }), 1))), [[1, 1, 3], [1, 3, 3]])
+  assert.deepEqual(both('convoy', (id) => [0, 1, 2].map((k) => n(board({ port: { 1: id }, out: ['bombers', 'shell'], foes: [line(1, 0, 4, { fighters: k > 0 ? 1 : 0, flies: 'fighters' }), line(2, 1, 4, { bombers: k > 1 ? 1 : 0, bombs: 'bombers', due: 2 }), ...far] }), 1))), [[1, 2, 3], [2, 3, 4]])
   // on an 8 with Fighters out as well: 6 wrecks it; then it is home, or on the nearest
   assert.deepEqual(both('spotter', (id) => { let s = play(board({ port: { 3: 'plate' }, foes: [foe(1, 'laden', 0, -4, 8), foe(2, 'pilot', 2, -5, 3, 5, { fighters: 1, flies: 'fighters' }), ...far], hand: [id] }), 'card:x0:#1'); const size = rules.see(s).foes[0].hull; s.guns.L[2].took = 3; s = play(s, 'fire:port'); return [size, kinds(s), s.pile.includes(id), s.pieces.find((p) => p.kind === 'pilot').spotter] }), [[6, ['pilot'], true, undefined], [6, ['pilot'], false, 'spotter*']])
-  assert.deepEqual(both('empty', (id) => { const s = play(board({ hand: [id], foes: [foe(1, 'pilot', 0, -4, 3), foe(2, 'fireboat', 0, 4, 4), ...far] }), 'card:x0:#1'); return [kinds(s), s.out.includes(id)] }), [[['fireboat'], true], [['fireboat'], false]])
+  assert.deepEqual(both('empty', (id) => { const s = play(board({ hand: [id], foes: [foe(1, 'pilot', 0, -4, 3), foe(2, 'fireboat', 0, 4, 4, 5, { fighters: 1, flies: 'fighters' }), ...far] }), 'card:x0:#1'); return [kinds(s), s.out.includes(id)] }), [[['fireboat'], true], [['fireboat'], false]])
   assert.deepEqual(both('allboats', (id) => { const s = board({ hand: [id], foes: [foe(1, 'breaker', 0, -4, 5, 5, { bombers: 1, bombs: 'bombers', due: 2 }), line(2, 0, 4, { fighters: 1, flies: 'fighters' }), ...far] }), t = play(s, 'card:x0:#1'); return [kinds(t), t.out.includes(id)] }), [[['toll'], true], [['toll'], false]])
   assert.ok(!rules.legal(board({ hand: ['allboats'], foes: far })).some((k) => k.card)) // nobody is out
   // Give It Back
@@ -218,6 +218,7 @@ test("each of the road's sixteen more cards does what it says, and the drilled o
   // the Line Boat that knocks it out is wrecked by a shot of 3; with the drilled one the Charges fire too, and the Chaser before gun 1 goes
   assert.deepEqual(both('word', (id) => { const s = end(board({ port: { 3: id, 1: 'shell', 2: 'shell' }, foes: [shot(0), foe(2, 'pilot', 2, -4, 3, 9), ...far] })); return [s.pieces.some((p) => p.kind === 'toll'), s.pieces.some((p) => p.kind === 'pilot'), s.pile.filter((c) => c === 'shell').length, s.out] }), [[false, true, 0, ['word']], [false, false, 2, ['word*']]])
   assert.deepEqual(both('reckon', (id) => { let s = end(board({ port: { 3: 'shell', 1: id }, foes: [shot(0), ...far] })); const a = n(s, 1); s = end(s); return [a, n(s, 1)] }), [[4, 1], [4, 4]])
+  assert.equal(rules.see(play(board({ hand: ['reckon'], foes: far, fell: 2 }), 'card:x0:L0')).me.power.port, 7) // it fires in the turn it is laid
   assert.deepEqual(both('pays', (id) => { const s = end(play(board({ hand: [id], foes: [shot(0), foe(2, 'toll', 0, 4, 1, 3), ...far] }), 'card:x0:all')); return [12 - s.hull, s.pieces.filter((p) => p.kind === 'toll').length, s.out] }), [[2, 1, ['pays']], [0, 1, ['pays*']]])
 })
 test('each part on her deck gives what it says and takes what it says', () => {

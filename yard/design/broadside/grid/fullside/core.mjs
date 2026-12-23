@@ -54,14 +54,14 @@ export const CARDS = {
   weight: { count: (s, c) => rest(s, c), shoots: 1, once: 1 },
   // The Boats: who is out
   castoff: { now: 1, all: 1, free: () => true },
-  convoy: { count: (s) => (ships(s) >= 2 ? 3 : 1), shoots: 1 },
+  convoy: { count: (s) => 1 + ships(s), shoots: 1 },
   spotter: { ship: 1, free: () => true }, empty: { ship: 1 }, allboats: { now: 1, once: 1 },
   // Give It Back: what is hit, and what is knocked out
   plate: { count: (s, c) => 1 + 2 * (c.took ?? 0), shoots: 1, holds: 3 },
   putback: { now: 1, all: 1, raise: 1, free: () => true },
   gap: { count: (s, c) => (gapBy(s, c, 0) ? 3 : 1), shoots: 1 },
   word: { count: () => 1, shoots: 1, word: 1 }, // knocked out, it fires as it goes
-  reckon: { count: (s) => 1 + 3 * (s.fell ?? 0), shoots: 1 },
+  reckon: { count: (s) => 1 + 3 * (s.fell ?? 0), shoots: 1, quick: 1 }, // it can fire in the turn it is laid: laid before, it was as often knocked out as it paid
   pays: { now: 1, all: 1, once: 1 },
   petition: { now: 1 }, // it does nothing but lie in a hand: somebody aboard has written (../../run/README.md)
 }
@@ -85,7 +85,7 @@ const DRILLED = {
   reload: { more: 1 }, // and an order
   weight: { once: 0 },
   castoff: { long: 1 }, // next turn too
-  convoy: { count: (s) => (ships(s) >= 1 ? 3 : 1) },
+  convoy: { count: (s) => 1 + away(s) }, // or lost in this fight
   spotter: { on: 1 }, // it goes on to the next one
   empty: { returns: 1 },
   allboats: { once: 0 },
@@ -259,7 +259,8 @@ export function lay(s, i, S, g, x) {
     else return false
     say({ t: 'use', id: card }); spent()
   } else if (what === 'empty' || what === 'allboats') {
-    const n = what === 'empty' ? 3 + ships(s) : 3 * ships(s); if (!t || t.side !== 'foe' || t.kind === 'torpedo' || !n) return false
+    const n = what === 'empty' ? 1 + 2 * ships(s) : 3 * ships(s); // at 3 and 1 for each it was worth more in the other plans' decks than in this one (2026-12-23)
+    if (!t || t.side !== 'foe' || t.kind === 'torpedo' || !n) return false
     say({ t: 'use', id: card }); say({ t: 'shot', id: 'me', cells: [], at: at(s, t) }); hit(s, t, n, 'bombers'); if (what === 'empty') home(s, card, !C.returns); else spent()
     won(s)
   } else if (what === 'spotter') {
