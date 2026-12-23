@@ -160,4 +160,4 @@ const SEEN = 'broadside.fullside.refresher', seen = (set) => { try { if (set) lo
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
 const options = { marks, land, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
-if (!seen() && !/fight|dawn|look/.test(location.hash)) options.refresher(table, true)
+if (!seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)
