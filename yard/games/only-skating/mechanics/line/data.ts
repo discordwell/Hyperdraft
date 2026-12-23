@@ -209,12 +209,13 @@ export function heavyPoints(t: LineTuning, key: string, tier: number): number {
   return cost >= t.parts.heavyCost ? t.parts.heavyPoints : t.parts.heavyLight;
 }
 
-/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and any trick has more points under Heavy Wheels, and any for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`). Its words and its icons both read it. */
+/** What a line card is in her hands (`uid` where it is one of her own): a plain card is a trick of the spot's kind under Locals Only, and one of that kind has more points; any trick has more under Heavy Wheels, and any for each notch of its own (`more`). Its points are as they count on her board (`boards.ts`). Its words and its icons both read it. */
 export function lineHeld(game: Game, printed: CardLine, tier: number, her: Her, uid?: number): { readonly d: CardLine; readonly more: number } {
   const { spot, relics } = her;
   const d = countedLine(game, spot !== null && isPlain(printed, tier) && relics.includes("locals_only") ? { ...printed, kind: spot, symbols: [{ [spot]: 1 }, { [spot]: 1 }] as const } : printed);
   if (isPlain(d, tier)) return { d, more: 0 };
-  const more = (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), d.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0));
+  const local = spot !== null && d.kind === spot && relics.includes("locals_only") ? lineTuning(game).parts.localsPoints : 0;
+  const more = local + (relics.includes("heavy_wheels") ? heavyPoints(lineTuning(game), d.key, tier) : 0) + (uid === undefined ? 0 : (her.notches[uid] ?? 0));
   return { d, more: more * countsTimes(game, true) };
 }
 

@@ -77,8 +77,9 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
   const nose = trick && s.tricksThisTurn === 0 && holds(es, "shrine_nose") ? t.parts.shrineNose * (faceOf(es.game, es.run, uid)?.cost ?? 0) : 0;
   const cracked = trick && holds(es, "cracked_deck") ? t.parts.crackedDeck * blessingsCounted(es) : 0;
   const heavy = trick && holds(es, "heavy_wheels") ? heavyPoints(t, d.key, tier) : 0;
+  const local = isTrick && kind !== null && kind === s.spot.kinds[0] && holds(es, "locals_only") ? t.parts.localsPoints : 0;
   // What the Notched Deck has cut into it is its own by now.
-  points += nose + cracked + heavy + (trick ? (s.notches[uid] ?? 0) : 0);
+  points += nose + cracked + heavy + local + (trick ? (s.notches[uid] ?? 0) : 0);
   let read = 0;
   if (d.reader !== undefined) {
     const pays = readerPays(es, s, uid, d.reader, tier);
@@ -98,8 +99,8 @@ function join(es: EncSim, s: LineState, uid: CardUid, n: number, now = true): vo
     partDid(es, "shrine_nose", nose);
     partDid(es, "cracked_deck", cracked);
     partDid(es, "heavy_wheels", heavy);
+    partDid(es, "locals_only", local);
   }
-  if (isPlain(d, tier) && kind !== null) partDid(es, "locals_only", 1 + KINDS.indexOf(kind));
   if (holds(es, "bell_metal_bearings")) partDid(es, "bell_metal_bearings", seconds(s, add).length * t.parts.bellMetal);
   costHeard(es, s, uid);
   if (firstGrind(es, s, d, tier) && (faceOf(es.game, es.run, uid)?.cost ?? 0) > 0) stood(es, s, "freeGrind");
@@ -218,7 +219,8 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
   if (face === null) return null;
   const snaps = holds(es, "razor_tail") && plainCard(es, card);
   if (snaps) partDid(es, "razor_tail", 1);
-  else if (holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
+  else if (face.cost > 0 && razorOff(es, card) > 0) partDid(es, "razor_tail", 2);
+  if (!snaps && holds(es, "flat_bar") && face.cost !== lineTuning(es.game).parts.flatCost) partDid(es, "flat_bar", lineTuning(es.game).parts.flatCost);
   const chip = isChip(s, card);
   const eaten = s.plays === 1 && holds(es, "can_of_worms") && (chip || (es.run.deck[card]?.lifetime === "run" && removable(es.game, es.run).some((c) => c.uid === card)));
   if (eaten) {
@@ -234,9 +236,12 @@ export function linePlayedTo(es: EncSim, s: LineState, card: CardUid): PlayedTo 
   return snaps || ((eaten || chip) && defOf(es.game, es.run, card).type !== "habit") ? "exhausted" : playedBack(es, card) ? "hand" : null;
 }
 
-/** How much less a card in hand costs now: what its own words say (`cheaper`), and all of it for the turn's first grind trick under Wax. */
+/** What Razor Tail takes off a card's cost now: something off each on a fight's first turn (a plain one costs nothing under it, `lineCosts`). */
+const razorOff = (es: EncSim, card: CardUid): number => (es.enc.turn === 1 && holds(es, "razor_tail") && !plainCard(es, card) ? lineTuning(es.game).parts.razorOff : 0);
+
+/** How much less a card in hand costs now: what its own words say (`cheaper`), what Razor Tail takes off, and all of it for the turn's first grind trick under Wax. */
 export function lineCostLess(es: EncSim, s: LineState, card: CardUid, face: CardFace): number {
-  const own = heldNow(es, s, card, "cheaper");
+  const own = heldNow(es, s, card, "cheaper") + razorOff(es, card);
   const at = dataOf(es, card);
   const free = at !== null && firstGrind(es, s, at.d, at.tier) && standing(es, s, "freeGrind") > 0;
   return free ? Math.max(0, lineCosts(es, s, card, face)) : own;

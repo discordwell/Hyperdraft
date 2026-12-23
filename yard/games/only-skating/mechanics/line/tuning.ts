@@ -74,6 +74,8 @@ export const LINE_TUNING: LineTuning = {
     thinDraw: 2,
     thinHealth: 25,
     pitTimes: 4,
+    localsPoints: 5,
+    razorOff: 1,
     heavyLight: 4,
     heavyPoints: 15,
     heavyCost: 2,

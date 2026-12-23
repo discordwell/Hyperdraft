@@ -72,6 +72,19 @@ describe("the parts at work", () => {
     expect(seen(r.events)).toContainEqual(["razor_tail", 1]);
   });
 
+  it("Razor Tail: on a fight's first turn every other card costs 1 less, and says so, and on no later one", () => {
+    const energy = (s: GameState): number => read(game, s).enc.player.energy;
+    const spent = (parts: readonly PartKey[], turn: number, k: string): number => {
+      const s = edit(game, at(parts, [k]), (es) => void (es.enc.turn = turn));
+      expect(combatOf(s).hand[0]!.cost).toBe(energy(s) - energy(play(game, s, one(s, k)).state));
+      return energy(s) - energy(play(game, s, one(s, k)).state);
+    };
+    for (const k of ["five_forty", "kickflip"]) {
+      expect(spent(["razor_tail"], 1, k), k).toBe(spent([], 1, k) - P.razorOff);
+      expect(spent(["razor_tail"], 2, k), k).toBe(spent([], 2, k));
+    }
+  });
+
   it("The Strongbox: the landing that wins a fight pays it coin, and a landing deals 1 more for each so many", () => {
     const land = (parts: readonly PartKey[], gold: number): number => {
       const s = edit(game, at(parts, ["ollie"], { gold }), (es) => void (es.enc.enemies[0]!.hp = 500));
@@ -198,6 +211,18 @@ describe("the parts at work", () => {
     expect(seen(r.events).map(([k]) => k)).toEqual(["locals_only"]);
     const hand = observe(game, s).screen;
     expect(hand.view === "encounter" ? hand.hand[0]!.text : "").toContain("A ");
+  });
+
+  it("Locals Only: a trick of the kind the spot favours first has 5 more points, on its face and in the line, and no other", () => {
+    const points = (parts: readonly PartKey[], k: string): readonly [number, string] => {
+      const s = at(parts, [k], {}, RAIL, [...DECK, "hang_on"]);
+      expect(lineIn(game, s).spot.kinds[0]).toBe("hands");
+      return [lineIn(game, play(game, s, one(s, k)).state).trickPoints, combatOf(s).hand[0]!.text];
+    };
+    const [own, other] = ["hang_on", "kickflip"];
+    expect(points(["locals_only"], own)[0]).toBe(points([], own)[0] + P.localsPoints);
+    expect(points(["locals_only"], own)[1]).toContain(`${points([], own)[0] + P.localsPoints} to the line`);
+    expect(points(["locals_only"], other)).toEqual(points([], other));
   });
 
   it("Long Ride Home: the bar that wins a fight starts the next one", () => {

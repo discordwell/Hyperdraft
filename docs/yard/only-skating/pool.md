@@ -231,7 +231,9 @@ A part is an event. A run gives about nine: one after the first fight, one from 
 
 A Stash gives no part. It holds three unlike things of these five, one taken: a rare card, two cards taken out, two cards fixed, one card doubled, 120 coin (`content/map.ts` `STASH`).
 
-Every part is for somebody. It does nothing, or next to nothing, in most decks, and its number is big enough to win fights in the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, no Block, falling, debt, coin. A part that helps every deck alike is the one design that is wrong here. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
+Every part is good by itself in most decks, and far better in one. The owner, 2026-12-23: "artifacts can have downsides they generally shouldn't be one-trick-combo-ponies". So a part has a use of its own, said in the same breath as what it does for the deck it suits: a kind of trick, dear cards, few cards, long rides, Styles, falling, debt, coin. The use of its own is the same idea, smaller: the Slate Tape gives any deck 2 Grip, and a deck of hands more. How well a part suits a deck is read by one function, which the offer shows, the shop's and the bosses' dealing uses and the test player prices by.
+
+Two that break the game together stay as strong as they are, and are met far apart. What each part and each gift is worth alone, which two are the strongest together and where each half is found: [pairs.md](pairs.md).
 
 Where a part comes from is half of what it does.
 
@@ -245,7 +247,7 @@ Where a part comes from is half of what it does.
 
 A list with nothing left to give deals an ordinary part.
 
-A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, Crossed Ledger for a debt you owe, and Cracked Deck and the Dark God's Wheels for a blessing.
+A part that only does something beside something else you have is not offered to you without it. Pro Model asks for a Style in your deck, Worn-In Deck for a deck of 15 cards or fewer, and Crossed Ledger, Cracked Deck and the Dark God's Wheels for a blessing.
 
 ### Landing 1: the eight a player notices most
 
