@@ -55,7 +55,7 @@ const set: SpotSet = {
       plate(d, dye, edge, -3, 6, 1); plate(d, P.deep, edge.map(([a, b]) => [a*.92, b*.97] as [number, number]), -5, 2, 0); for (const s of [-1, 1]) { if (Math.abs(q-s*66)<34) continue; box(d, P.nickel, 0, s*66, 9, 34, 9, 12); for (const o of [-1, 1]) rod(d, P.wax, [o*20-5, s*66, 16], [o*20+5, s*66, 16], 9.5); }
       return g;
     };
-    const hung = [board(-300, 538, 44, 44, 0x9c3f35, 30, -.3), board(-420, 524, 120, 38, 0x3f7f86, -24, .35), board(-540, 540, 30, 28, 0xb98a3a, 40, .1), board(-196, 520, 150, 44, 0xa9a08c, -40, .5), board(-112, 494, 20, 42, 0x6a5a8c, 24, -.2), board(212, 598, 60, 28, 0x4c7a4a, -30, -.35), board(306, 584, 130, 26, 0xa35b2c, 34, .3), board(126, 560, 170, 30, 0x4b6791, 20, .1)];
+    const hung = [board(-300, 538, 44, 44, 0x9c3f35, 30, -.3), board(-420, 524, 120, 38, 0x3f7f86, -24, .35), board(-196, 520, 150, 44, 0xa9a08c, -40, .5), board(-112, 494, 20, 42, 0x6a5a8c, 24, -.2), board(212, 598, 60, 28, 0x4c7a4a, -30, -.35), board(306, 584, 130, 26, 0xa35b2c, 34, .3), board(126, 560, 170, 30, 0x4b6791, 20, .1)];
     // His notice, and what is on the stake by it.
     const sign = leaned(k.part(tree, 6, 196, 60) as Group, 0, 0, 0, .3, .06); box(sign, P.bark, 0, 0, 0, 176, 84, 8, 2); words(sign, P.wax, 'IN SEASON', 0, 16, 6, 24, r); words(sign, P.wax, 'YOU', 0, -20, 6, 26, r); for (const c of [-76, 76]) egg(sign, P.nickel, c, 32, 6, 5);
 
