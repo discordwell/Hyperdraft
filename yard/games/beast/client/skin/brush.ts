@@ -6,7 +6,7 @@ import { CONTAINMENT, LAMPS, shades } from "./drawn-room.ts";
 
 export type Pen = CanvasRenderingContext2D;
 export type Inks = { readonly deep: string; readonly steel: string; readonly light: string; readonly signal: string };
-type Paint = string | CanvasGradient;
+export type Paint = string | CanvasGradient;
 type At = readonly [x: number, y: number];
 
 /** The Deep Cells: their dark, their steel, their lamps and their warning paint. */
@@ -32,6 +32,10 @@ export const ROOM_INKS = {
   gym: { deep: "#0d1c17", steel: "#d9a254", light: "#fff3c0", signal: "#ff6b35" },
   lockers: { deep: "#161226", steel: "#d4a83e", light: "#ffe27a", signal: "#ffb52e" },
   nine: { deep: "#0b0b0d", steel: "#8d8982", light: "#ffecc4", signal: "#ffb84a" },
+  // Act 1's own block, seen from more than one side (2026-12-23).
+  stair: { deep: "#140e28", steel: "#6f62a4", light: "#ffe0a0", signal: "#ffb84a" },
+  drains: { deep: "#07191a", steel: "#4f8a84", light: "#ffd08a", signal: "#ff9a3c" },
+  swing_doors: { deep: "#1f1126", steel: "#8a5f86", light: "#fff4ec", signal: "#ffc9bb" },
   old_wing: { deep: "#0d130d", steel: "#8f9359", light: "#f7e58c", signal: "#c9bd68" },
   // The Offices' (2026-12-23), each with the act's violet night in it.
   meeting: { deep: "#14122a", steel: "#5c5792", light: "#e6ecff", signal: "#ff4d5e" },
