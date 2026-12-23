@@ -2142,7 +2142,7 @@ test("a painted ship is told what it has of ours, and what it catches in its net
 test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in a window 934 high; none lies on another, and no note on any", async () => {
   const kinds = Object.keys(KINDS).filter((k) => !["everythingInItsPlace", "station", "cable"].includes(k) && !k.startsWith("turret")), some = ["palm", "greatArm", "sling", "seam", "palm+own", "greatArm+metal", "sling"], note = [330, 80] as const;
   const rows = kinds.flatMap((_, i) => (i % 3 === 0 ? [{ foes: kinds.slice(i, i + (i % 2 === 0 ? 3 : 4)), hands: 5 + ((i / 3) % 3), stuck: null as number | null, on: {} as Readonly<Record<string, string>> }] : []));
-  const wrong = new Set<string>(); let clock = 1000, notes = 0;
+  const wrong = new Set<string>(); let clock = 1000, notes = 0, called = 0;
   let seen!: { p(id: string): Spot; radius(id: string): number; z: number; hulls: unknown };
   // A hand on a ship has its number on its wrist, as the arm is drawn: below its palm, on the side of her body.
   heel = (id) => { const q = seen.p(id); return { x: q.x - 24 * seen.z, y: q.y + 62 * seen.z }; };
@@ -2165,11 +2165,14 @@ test("on a desk no word of a fight has letters under 14 pixels, nor under 16 in 
         const n = stage.beside({ ...seen.p(f.id), r: seen.radius(f.id) + 20 * seen.z }, ...note, stage.readable); if (n.clear) notes++;
         for (const q of written) if (n.clear && Math.min(n.x + note[0], q.x + q.w) - Math.max(n.x, q.x) > 1 && Math.min(n.y + note[1], q.y + q.h) - Math.max(n.y, q.y) > 1) wrong.add(`${w}, ${foes.join()}: a note at ${f.kind} lies on "${q.s}"`);
       }
+      // One hand after another is pointed at, and says its name.
+      if (w === 1280 || w === 1728) { for (const a of s.arms) if (a.on === null && a.stuck === null) { stage.move({ ...seen.p(a.id) }); for (let t = 0; t < 4; t++) frame?.((clock += 200)); looks(`${a.id} pointed at`); if (written.some((q) => q.s === rules.name(a as never).split(" ")[0] || q.s === rules.name(a as never))) called++; } stage.move({ x: 4, y: h - 4 }); for (let t = 0; t < 3; t++) frame?.((clock += 200)); }
       const from = { ...seen.p("a0") }; if (w !== 1366 && w !== 1920) { stage.down(from); for (const to of ["f1", "f2", "w2"]) if (stage.busy === false && s.arms[0]!.on === null) { const at = { ...seen.p(to) }; stage.move({ x: (from.x + at.x) / 2, y: (from.y + at.y) / 2 }); stage.move(at); for (let t = 0; t < 3; t++) frame?.((clock += 200)); looks(`a hand over ${to}`); } stage.cancel(); }
       stage.dispose();
     }
   } finally { rests = painted = whole = false; heel = null; }
   expect([...wrong]).toEqual([]);
+  expect(called).toBeGreaterThan(100);
   expect(notes).toBeGreaterThan(200);
 });
 
