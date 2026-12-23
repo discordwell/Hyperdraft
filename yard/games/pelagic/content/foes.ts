@@ -245,11 +245,11 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     own: { word: "tires", says: "Each turn it tires. On turn 5 it runs again." },
     turns: [[rest("Circle")], [light(13), light(6)], [light(10), light(5)], [light(5), light(3)], [light(15), light(8)], [light(12), light(6)], [light(6), light(4)]],
     frenzy: [[light(16), light(9)]] },
-  // Few and thick: a floor of small bodies has till turn 4, and one that is fed has longer.
-  "a2-fangtooth": { name: "Fangtooth", health: 80,
-    own: { word: "told", says: "Every other turn it rakes all of yours, each time harder." },
-    turns: [[grow(1)], [light(7), light(6)], [rake(2), heavy(11), light(6)], [light(9), light(7), light(4)], [rake(3), heavy(11), light(6)], [light(8), light(6), light(4)], [rake(4), heavy(10), light(6)]],
-    frenzy: [[light(9), light(7), light(5)], [rake(5), heavy(11), light(6), light(4)], [light(9), light(7), light(5)], [rake(6), heavy(11), light(6), light(4)]] },
+  // How many she can afford to have there: each body more makes every one of its strikes stronger, on whoever guards and on her.
+  "a2-fangtooth": { name: "Fangtooth", health: 86,
+    own: { word: "crowds", says: "Its strikes are 1 stronger for each of your followers." },
+    turns: [[grow(1)], [light(5), light(4)], [heavy(9), light(4)], [light(6), light(4), light(2)], [heavy(9), light(5)], [light(6), light(5), light(2)]],
+    frenzy: [[light(6), heavy(8), light(2)]] },
   // Its lights first: while two of them shine nobody finds it, so somebody who bites has to stand before them every turn.
   "a2-red": { name: "Stoplight Loosejaw", health: 78,
     own: { word: "lights", from: 2, says: "While two Lightfish shine, your strikes cannot find it." },
@@ -263,13 +263,13 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Who is to be the biggest when it comes: it takes one and guards with it are gone, and three big ones send it away.
   "a2-swallower": { name: "Swallower", health: 84,
     own: { word: "holds", at: 18, says: "It swallows your biggest. Once it holds 18 toughness, you win." },
-    turns: [[grow(1)], [light(8), light(6)], [swallow, heavy(12), light(6)], [light(8), light(6)], [swallow, heavy(13), light(6)], [light(8), heavy(10)]],
-    frenzy: [[swallow, light(8), heavy(11), light(3)]] },
+    turns: [[grow(1)], [light(8), light(7), light(3)], [swallow, heavy(12), light(7)], [light(8), light(6), light(3)], [swallow, heavy(12), light(7)], [light(8), heavy(9)]],
+    frenzy: [[swallow, light(8), heavy(10), light(3)]] },
   // No strike let through: each that reaches her costs her the smallest she has, and that one stands opposite.
-  "a2-phronima": { name: "Pram Bug", health: 80,
+  "a2-phronima": { name: "Pram Bug", health: 82,
     own: { word: "barrels", kin: kinKey("kin-barrel", 2), says: "If a strike of its reaches you, your smallest becomes its Pram." },
-    turns: [[grow(1)], [light(7), light(5)], [heavy(12), light(6)], [light(8), light(6), light(3)], [heavy(12), light(6)], [light(8), light(6), light(3)]],
-    frenzy: [[light(8), heavy(9), light(3)]] },
+    turns: [[grow(1)], [light(7), light(6)], [light(9), light(6)], [light(8), light(6), light(4)], [light(10), light(7)], [light(8), light(7), light(4)]],
+    frenzy: [[light(9), heavy(9), light(3)]] },
   // Whom to spare for her, and when to strike with all at once: a floor that strikes early guards nothing until her light is
   // out. Then she is at her worst, and all of them are back.
   "boss-2": { name: "Auntie Glim", health: 116,

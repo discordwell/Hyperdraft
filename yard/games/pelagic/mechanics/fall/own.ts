@@ -21,7 +21,7 @@ import { numberWord } from "./words.ts";
 /** The hunt with its hunter and the rule, as a word reads them. */
 type At<R> = { readonly es: EncSim; readonly s: FallState; readonly e: EnemyState; readonly own: R };
 /** What the rule counts, as the plate shows it: 5 of 7 food; 8 food where there is no end to it (`of` null). `each`: how much health one of them is, where they are of its health. */
-export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "lights" | "damage" | "health to go"; readonly each?: number };
+export type OwnCount = { readonly n: number; readonly of: number | null; readonly what: "strikes" | "food" | "places" | "hits" | "toughness" | "arms" | "breaths" | "lights" | "followers" | "damage" | "health to go"; readonly each?: number };
 
 /** The moments its rule may do something at, and what each hands it. */
 type Moments = {
@@ -166,6 +166,18 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (s.fall <= 0 || a === null || !strikesIn(a)) return;
       foeMark(s, e.uid).roused = s.fall;
       tell(es, s, FALL_EV.smells, s.fall, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+    over: ({ s, e }) => void delete foeMark(s, e.uid).roused,
+  },
+  // Counted once too: one that sinks before the first strike as it guards the second makes none of them weaker.
+  crowds: {
+    count: ({ s }) => ({ n: s.followers.length, of: null, what: "followers" }),
+    heeds: ({ es }) => es.enc.turn > 1,
+    begins: ({ es, s, e }) => {
+      const a = shownAction(es, e);
+      if (s.followers.length === 0 || a === null || !strikesIn(a)) return;
+      foeMark(s, e.uid).roused = s.followers.length;
+      tell(es, s, FALL_EV.crowds, s.followers.length, { who: { e: e.uid }, cause: ruleCause("own") });
     },
     over: ({ s, e }) => void delete foeMark(s, e.uid).roused,
   },

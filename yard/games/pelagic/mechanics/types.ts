@@ -338,6 +338,7 @@ export type FallFoe = {
  * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
  * - `barrels`: the first strike of its own each turn that takes health off her sinks her smallest, which stands with it as a
  *   kin, `kin`, while there is room.
+ * - `crowds`: each of its strikes is 1 stronger for each follower of hers that stands there as the hunt's turn begins.
  * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
  * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
  * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
@@ -366,6 +367,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "ring"; readonly least: number }
   | { readonly word: "told" }
   | { readonly word: "smells" }
+  | { readonly word: "crowds" }
   | { readonly word: "arms"; readonly each: number; readonly most: number }
   | { readonly word: "buried" }
   | { readonly word: "ribbons"; readonly of: number }
@@ -389,7 +391,7 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "smallest"; readonly risen: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "cuts", "jets", "lights", "tires", "holds", "barrels", "races", "bites", "smells", "crowds", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -501,6 +503,7 @@ export const FALL_EV = {
   ring: "ring", // its ring closes one of her places; n: how many are left
   swallowed: "swallowed", // the hunter swallows one of hers whole: about.foe; n: its toughness; `was` in own
   frees: "frees", // the hunter is hurt enough to let go this one, which it had swallowed (its `join` follows): about.foe; n: how many it still holds; `was` in own
+  crowds: "crowds", // as the hunt's turn begins it sees how many of hers there are; n: that, and how much stronger each of its strikes is this turn
   smells: "smells", // as the hunt's turn begins it smells the fall; n: the food, and how much stronger each of its strikes is this turn
   arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
   unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
