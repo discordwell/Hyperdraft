@@ -4,6 +4,8 @@ Two builders work from this page, one on the cards and one on the parts. It hold
 
 **How many.** The game offers 75 cards today. Its table has 103, but 7 are the starter and 21 are out of the offers. The first plan was 55 more, which makes 130. So this page has two shelves. The first shelf is 55 cards, landings 1 to 5. The second is 30 cards, landings 6 to 8, and it brings the game to 160. The second shelf needs one word that the first does not have. With the 40 parts the game offers 53, because Wire Pads leaves the offers. Toe Caps gives the same thing every turn.
 
+**What the first offer holds.** After a run's first fight she is offered only cards that put kinds and points on the line, give Block, draw a card or give energy, which is all that fight has shown (`mechanics/line/first-offer.ts` reads it off the card's data). From the second offer on it is every card.
+
 | Offered at 160 | Spin | Grind | Hands | Flip | No kind | Common | Uncommon | Rare |
 |---|---|---|---|---|---|---|---|---|
 | Today | 18 | 16 | 18 | 14 | 9 | 32 | 32 | 11 |
