@@ -852,7 +852,7 @@
 .t-play[data-holding] .scp[data-phone] .scp-stake { inset: 0; padding: 0; background: rgb(30 5 12 / .8); }
 .scp[data-phone] .scp-card[data-size=hand] .scp-card-foot b { font-size: 11.5cqw; }
 .scp[data-phone] .scp-said { top: calc(12 * var(--u)); font-size: calc(16 * var(--u)); }
-.scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(622 * var(--u)); display: flex; gap: calc(18 * var(--u)); }
+.scp[data-phone] .scp-ours { left: calc(14 * var(--u)); top: calc(627 * var(--u)); z-index: 2; /* free of whoever stands over it */ display: flex; gap: calc(18 * var(--u)); }
 .scp[data-phone] .scp-guards .scp-money { font-size: calc(32 * var(--u)); }
 .scp[data-phone] .scp-ours .scp-money { font-size: calc(27 * var(--u)); }
 .scp[data-phone] .scp-ours .scp-count { font-size: calc(23 * var(--u)); }
@@ -917,14 +917,22 @@
 
 /* what leaves a cell or a corridor is shown by the curtain that tears, not once more by a copy that fades behind it */
 .scp-laid[data-gone], .scp-door[data-gone] { display: none; }
-.scp-near[data-thumb] .t-hand .scp-card-art { height: 58cqw; }
-.scp-near[data-thumb] .t-hand .scp-card-foot { inset-block-start: 63cqw; }
-/* one of a fan shows its left two thirds: its signs one under the other, and its name when it is taken up */
-.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) b { display: none; }
-.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-card-n { flex-flow: column; align-items: flex-start; margin-left: -1.5cqw; font-size: 21cqw; }
-.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-when { font-size: .66em; }
+/* a card in the hand: the painting makes room for three signs one under the other, and the edge of the window cuts none of them */
+.scp-near .t-hand { & .scp-card-art { height: 61cqw; } & .scp-card-foot { inset-block-start: 65.5cqw; } }
+.scp-near[data-thumb] .t-hand { & .scp-card-art { height: 58cqw; } & .scp-card-foot { inset-block-start: 63cqw; } }
+/* one of a fan shows its left part: its signs stand there, and its name is on the card taken up */
+.scp-near .t-hand-card:is([data-held], [data-raised]) .scp-card-n { max-width: none; }
+.scp-near .t-hand-card:not([data-held], [data-raised]) {
+  & b { display: none; }
+  & .scp-card-n { flex-flow: column; align-items: flex-start; max-width: none; margin-left: -1.5cqw; font-size: 20cqw; }
+  & .scp-when { font-size: .66em; }
+}
+.scp-near[data-thumb] .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 21cqw; }
 /* seven and more lie closer: the first of what it does and how much; when, and what else, is on the card taken up */
-.scp-near[data-thumb] .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-card-n { font-size: 18cqw; } & .scp-mark { gap: 0; } & :is(.scp-when, .scp-use:not(:first-child):has(.scp-when)) { display: none; } }
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-card-n { font-size: 18cqw; } & .scp-mark { gap: 0; } & :is(.scp-when, .scp-use:not(:first-child):has(.scp-when)) { display: none; } }
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 8)) .t-hand-card:not([data-held], [data-raised]) { & .scp-use:has(> i) { font-size: .8em; } & .scp-mark:has(> .scp-sign:nth-child(3)) { font-size: .68em; } } /* the widest: "or", and a number behind three signs */
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 10)) .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 15cqw; }
+.scp-near .t-hand:has(.t-hand-card:nth-child(n + 12)) .t-hand-card:not([data-held], [data-raised]) .scp-card-n { font-size: 13cqw; }
 
 /* a crowded crew: every second tag hangs higher, so that all can be read */
 .scp-person[data-up] .scp-tag { bottom: calc(26 * var(--u)); }
