@@ -307,6 +307,8 @@ export type PgObs = Observation & {
   readonly gang: GangView | null;
   /** Her cards, who goes down and who stays home (mechanics/fall/home.ts `deckView`), on every page of a run; null for an observation read with no run beside it. */
   readonly deck: DeckView | null;
+  /** The hunt the run last won, by its key (content/keys.ts `FIGHTS`), or null: the map names no act's last fight. */
+  readonly won: string | null;
 };
 
 /** The presented view: the pack's own (core `View`), folded by core's `foldPlayerEvents` as the template does. */
