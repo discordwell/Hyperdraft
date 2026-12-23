@@ -14,11 +14,10 @@ import { pulse } from './pulse.js'
 import { speed } from './speed.js'
 import * as Voyage from './voyage.js'
 import { makeRoad } from './road.js'
+import { brief, cardFace } from './card.js'
 
 const WHITE = '#ffffff' // never orange on black (the owner, 2026-12-23)
 const el = (tag, cls, html = '', to) => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; to?.append(e); return e }
-/** The one sentence a card carries where its words have one; the whole text is there when it is pointed at or held. `short` was the name a chip carries: a sentence in its place is a sentence. (The lead, 2026-12-23.) */
-export const brief = (w) => w?.brief ?? (/[.]$/.test(w?.short ?? '') ? w.short : '')
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 const same = (a, b) => String(a) === String(b)
 
@@ -47,13 +46,22 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const faced = () => [...(V.hand ?? []), ...(V.fleet ?? [])].map((c) => cards[c.id]?.pic ?? c.id)
   function begin(state = null, grid = choice.grid, by = null) {
     his = null // what the state says: a fight taken up again after he had given his orders stood with "0" at his name (23 December)
-    if (road?.begins()) trip = null
+    const ran = road?.begins() ? road.had() : null; if (ran) trip = null
     losses = []; away = []
     choice.grid = grid; guide = by; root.classList.toggle('guided', !!by); lifted = drag = null
     if (toy.make && rules.GRID !== choice.grid) rules = toy.make(choice.grid)
     S = state ?? rules.start(choice.seed, choice.lineup, choice.hard, choice.deck); past = []; standing = []; panel.hidden = true; film++; busy = false; root.classList.remove('playing'); ahead = guide || rules.see(S).turn > 1 ? null : rules.dread?.(S)
-    if (!guide) tape = [{ key: null, state: S }]
-    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw()
+    if (!guide) tape = [{ key: null, state: S }]; if (!guide && ran?.length) recall(ran)
+    V = rules.see(S); hull = V.me.hull; his = V.him?.hull; const [w, h] = V.size ?? [14, 10]; gaze = hot = null; if (rules.OPEN) sc.open(rules.GRID, wide ? [...rules.OPEN.slice(0, 2), LOW] : rules.OPEN, !wide); else sc.field(rules.GRID, w, h, rules.TURNS); layout(); refresh(); frame(V, F); sc.settle(bodies(V)); if (!road?.on) api.faces?.now(faced()) /* no hand is dealt without its pictures (the lead, 2026-12-23) */; const mine = film, says = thinks(); if (says) { busy = true; void says.then(() => { if (film === mine) finish(true) }) } draw()
+  }
+  /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
+  function recall(all) {
+    tape = all.map(({ key, state }) => ({ key, state })); const now = S
+    for (const [i, { key, events }] of all.entries()) {
+      if (!key) continue; if (key === 'end' || key.startsWith('his') || events.some((e) => e.t === 'draw')) { past = []; continue }
+      S = all[i - 1].state; V = rules.see(S); const a = rules.legal(S).find((k) => k.key === key) ?? sending(key, true); if (a) past.push({ S, row: (V.hand ?? []).map(({ id, uid }) => ({ id, uid })), text: name(a), ship: a.ship })
+    }
+    S = now
   }
   let mind = null // the captain on the other side orders first: his orders, while he thinks. `options.captain(state)` gives their key, or the rules have one of their own
   function thinks() {
@@ -150,7 +158,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     guide?.changed?.(); const q = p.ship && ship(p.ship); if (q) fly(q.cell, 'taken back', 'held')
   }
   function land(what, d) {
-    if (what === 'hit' && d.to === 'him' || what === 'ram') { for (const [who, n] of what === 'hit' ? [['him', d.dmg]] : d.by === 'both' ? [['me', d.dmg], ['him', d.dmg]] : [[d.to, d.dmg], [d.by, d.cost]]) if (who === 'him') his -= n; else hull -= n; gauge() }
+    if (what === 'hit' && d.to === 'him' || what === 'ram') { for (const [who, n] of what === 'hit' ? [['him', d.dmg]] : d.by === 'both' ? [['me', d.dmg], ['him', d.cost]] : [[d.to, d.dmg], [d.by, d.cost]]) if (who === 'him') his -= n; else hull -= n; gauge() }
     if (what === 'act' && d.do === 'move' && d.id === 'me') frame(V, F, 3, true)
     if (what === 'act') { const was = swings; swings = d.do === 'turn' && d.id === 'me'; if (swings !== was) draw() }
     if (what === 'gone' && d.lights) { hull += d.lights; gauge() } // what comes back with it
@@ -348,7 +356,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     right.innerHTML = `<button data-do="undo" ${undoes ? '' : 'disabled'}>${undoes ? `Undo ${esc(undoes.text)}` : 'Undo'}</button><button class="tb-end" data-do="end" ${can ? '' : 'disabled'}><b>End turn</b><span></span></button>`; cost()
     const slots = places(laid), n = slots.length; laid = null; hand.style.setProperty('--n', n + (V.fleet?.length ?? 0) * 0.8)
     const boats = (V.fleet ?? []).map((c) => { const w = cards[c.id] ?? { name: c.id }; return `<div class="card boat${legal.some((k) => k.card === c.uid) || rules.refuses?.(S, c.uid).length ? '' : ' fixed'}${lifted === c.uid ? ' up' : ''}" data-uid="${c.uid}" data-pic="${w.pic ?? c.id}" style="--tone:${w.tone ?? '#3f6fa8'}"><header>${esc(w.name)}</header><p>${esc(w.text)}</p><footer>${c.at ? `at ${esc(c.at)}` : esc(w.goes ?? '')}</footer></div>` }).join('')
-    hand.innerHTML = boats + slots.map((c, i) => { if (!c) return '<div class="gap"></div>'; const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return `<div class="card${c.as ? ' as' : ''}${w.drilled ? ' drilled' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}${!brief(w) && w.text.length > 66 ? ' long' : ''}" data-uid="${c.uid}" data-pic="${w.pic ?? c.id}" style="--tone:${w.tone ?? '#7f8ea8'}"><header>${esc(w.name)}${w.cost != null ? `<b>${w.cost}</b>` : ''}</header>${brief(w) ? `<p class="brief">${esc(brief(w))}</p><p class="all">${esc(w.text)}</p>` : `<p>${esc(w.text)}</p>`}${can || !grey(c.uid) ? '' : `<strong>${esc(grey(c.uid))}</strong>`}<footer>${esc(w.goes ?? '')}<kbd>${i + 1}</kbd></footer></div>` }).join('') + (V.piles ? `<${V.piles.of ? 'button data-do="piles"' : 'div'} class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span>${V.piles.note ? `<small>${esc(V.piles.note)}</small>` : ''}</${V.piles.of ? 'button' : 'div'}>` : '')
+    hand.innerHTML = boats + slots.map((c, i) => { if (!c) return '<div class="gap"></div>'; const w = { ...(cards[c.id] ?? { name: c.id, text: '' }), ...c.as }, can = legal.some((k) => k.card === c.uid); return cardFace(c.id, w, { cls: `${c.as ? ' as' : ''}${w.drilled ? ' drilled' : ''}${can ? '' : ' off'}${lifted === c.uid ? ' up' : ''}`, attrs: ` data-uid="${c.uid}"`, why: can ? '' : grey(c.uid), foot: `${esc(w.goes ?? '')}<kbd>${i + 1}</kbd>` }) }).join('') + (V.piles ? `<${V.piles.of ? 'button data-do="piles"' : 'div'} class="piles"><span>${V.piles.draw} to draw</span><span>${V.piles.spent} spent</span>${V.piles.note ? `<small>${esc(V.piles.note)}</small>` : ''}</${V.piles.of ? 'button' : 'div'}>` : '')
     fit()
     const take = legal.filter((k) => k.kind === 'take'); if (take.length) ask(take)
     about()

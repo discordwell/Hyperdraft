@@ -155,7 +155,7 @@ Each step runs for both sides from the same board, and only then is counted what
 
 **Armor.** 2 on each long side, 4 on the bow, 0 behind, for both. What reaches a side in a turn is added up in the order above and the first of it does nothing. The rest hits what lies in the bay it meets, or the hull. A bay is shut next turn only if something came past the armor.
 
-**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow: 3 each. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Burn goes all the same, a swing too), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
+**The ram.** A bow into a side or into the back: 5 off that hull past any armor, 1 off the one that rams. Bow against bow both ram: 1 off each, and in the event `dmg` is hers and `cost` is his. The one that rams stands, and lies still the whole next turn (`orders` says so, `then` and `cone` have it in them; a Full Burn goes all the same, a swing too), the one that was hit is pushed a space. A bow that comes round in a swing rams too; a stern that finds no room keeps the swing from happening: `held { id: 'me' or 'him' }`.
 
 **In the way.** A small ship that lies where the other great ship comes is crushed. Flights get out of the way, and so does whoever stays with that great ship.
 

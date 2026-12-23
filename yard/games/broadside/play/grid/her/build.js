@@ -7,7 +7,8 @@ import { area, inset } from '../../kit/kit.js'
 
 /** what a corner is made of, for steel.js: plate, a dark hollow, bare metal, a work lamp, a gun, its bore, the floor of a bay, the throat of an engine, an edge that is always bright */
 export const KIND = { plate: 0, hollow: 1, bare: 2, lamp: 3, gun: 4, bore: 5, floor: 6, throat: 7, rim: 8 }
-export const hue = (g, c, kind = KIND.plate, wear = 0) => { g.K = { c: new T.Color(c), r: kind / 8, m: wear, g: 0, d: 0, t: 0 }; return g }
+/** the next thing is painted so. g.paint: { color: another }, when all of it is painted over */
+export const hue = (g, c, kind = KIND.plate, wear = 0) => { g.K = { c: new T.Color(g.paint?.[c] ?? c), r: kind / 8, m: wear, g: 0, d: 0, t: 0 }; return g }
 export const mirror = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])]
 export const rect = (a, b, z0, z1) => [[a, Math.min(z0, z1)], [b, Math.min(z0, z1)], [b, Math.max(z0, z1)], [a, Math.max(z0, z1)]]
 /** a slab with its corners cut off */

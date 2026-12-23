@@ -54,11 +54,11 @@ The owner, 23 December: each part is good by itself in most decks, and what it d
 
 | Part | Gives | Takes | From act |
 |---|---|---|---|
-| Second Hangar | Seven ships out, not five | Four cards in hand | 2 |
+| Second Hangar | Seven ships out, not five, and each has 1 more hull | Nothing | 2 |
 | Long Tanks | Every ship goes one space further | A hit on a bay costs hull as well | 1 |
 | Launch Rail | What is laid on her port bow bay leaves at once | No gun lies there | 1 |
 | Ram | Whoever she pushes aside takes 7, a great ship she rams as well, and it costs her nothing | A hit on her bow costs double | 1 |
-| Magazine | Torpedoes bring 2 more | They run one space a turn less | 1 |
+| Magazine | A Torpedo lies ready in both bow bays when a fight begins, torpedoes bring 1 more | Nothing | 1 |
 | Bow Thrusters | Once a fight she swings this turn | All three orders | 1 |
 | Throttle | She goes one more or one less, 1 to 4 | An order | 1 |
 | Repair Crew | A bay that was hit can be used the same turn | A foundry costs more | 1 |

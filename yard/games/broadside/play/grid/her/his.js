@@ -25,7 +25,7 @@ export function frame(g) {
       hue(g, O.slab).prism(rect(x + e * MOUTH, x + e * (MOUTH + 5.4), s * BACK, s * WIDE), -10, DECK - 1, { bev: 0.7 }); hue(g, O.red).prism(rect(x + e * (MOUTH + 0.6), x + e * (MOUTH + 4.6), s * (BACK + 2), s * (WIDE + 1.4)), DECK - 1.2, DECK + 1.2, { bev: 0.5 }) // the cheeks of a bay are red, so that one can count them
       hue(g, INK.lamp, KIND.lamp).box(x + e * (MOUTH - 1.3), FLOOR + 0.1, s * 40, 2.6, 0.7, 34, { bev: 0 })
     }
-    hue(g, '#4a3230', KIND.floor).box(x, FLOOR, s * 40, 2 * MOUTH, 0.12, 35, { bev: 0 }); hue(g, INK.lamp, KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.6), 2 * MOUTH, 0.7, 2.6, { bev: 0 }); hue(g, O.red).prism(rect(x - MOUTH, x + MOUTH, s * (WIDE - 1), s * (WIDE + 1)), -9, -1, { bev: 0.5 })
+    hue(g, INK.himBay, KIND.floor).box(x, FLOOR, s * 40, 2 * MOUTH, 0.12, 35, { bev: 0 }); hue(g, INK.lamp, KIND.lamp).box(x, FLOOR + 0.1, s * (BACK + 1.6), 2 * MOUTH, 0.7, 2.6, { bev: 0 }); hue(g, O.red).prism(rect(x - MOUTH, x + MOUTH, s * (WIDE - 1), s * (WIDE + 1)), -9, -1, { bev: 0.5 })
   }
 }
 /** where he is steered from: long and flat, at the end of his spine and not in the middle */

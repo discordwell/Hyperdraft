@@ -71,13 +71,13 @@ up('hold', { fires: 1 }) // and Fire can be ordered this turn as well
 /** Which card it is, upgraded or not. */
 export const plain = (id) => CARDS[id]?.of ?? id
 
-/** What can be bolted on for a run. Each gives something and takes something, and each is good by itself in most decks; what it does with one certain card comes on top (the owner, 23 December). */
+/** What can be bolted on for a run: two rules at most. Each is good by itself in most decks, and what it takes is said where it takes something; what it does with one certain card comes on top (the owner, 23 December). */
 export const PARTS = {
-  deck2: { out: 7, hand: 4, from: 2 },
+  deck2: { out: 7, hull: 1, from: 2 }, // hull: every ship has so much more, which any deck feels; seven are for a deck full of them
   bunkers: { go: 1 }, // go: every ship goes so much further. A hit on a bay costs her hull as well
   catapult: {}, // what is laid on her port bow bay leaves at once, and no gun lies there
   ram: { hits: 7 }, // hits: to whoever she pushes aside, a great ship she rams or a foe that is not crushed, and the ram costs her nothing. A hit on her bow costs double
-  magazine: { hits: 2, run: -1 }, // every torpedo of hers
+  magazine: { bays: [0, 3], hits: 1 }, // bays: a Torpedo lies in each when a fight begins, whatever the deck is. hits: on every torpedo of hers
   bowTugs: {}, // once a fight the wheel answers this turn, for all three orders
   telegraph: { slow: 1, fast: 4 },
   crew: {}, // a bay that was hit can be used the same turn
