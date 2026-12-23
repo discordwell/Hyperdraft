@@ -111,7 +111,7 @@ export function partLine(p: PartView, stepName: (key: StepKey) => string, who: (
     case "reward":
       return sentence(p.says.slice(0, 1).toUpperCase() + p.says.slice(1));
     case "tip":
-      return p.gold === null ? words("tip").line : `${p.gold} gold.`;
+      return p.gold === null ? words("tip").line : `$${p.gold}.`;
     case "heal":
       return words("heal", { n: p.amount }).line;
     case "rewrite":

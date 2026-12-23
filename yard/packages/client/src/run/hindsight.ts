@@ -113,8 +113,8 @@ export function readBack(game: Game, last: LastPress | null, over: Observation, 
   const broke = brokeHim(journal, run.maxHp);
   if (broke !== null) return `It was ${broke}. You never got up from that one.`;
   const door = last === null ? null : atDoor(game, last.state.run);
-  if (door !== null && last !== null && last.state.run.gold >= door.price) return `${door.who.name} was at your door this morning. ${door.price === 100 ? "A hundred" : door.price} gold. You had ${last.state.run.gold}.`;
-  return run.gold >= 300 ? `You died with ${run.gold} gold on you.` : null;
+  if (door !== null && last !== null && last.state.run.gold >= door.price) return `${door.who.name} was at your door this morning. $${door.price}. You had $${last.state.run.gold}.`;
+  return run.gold >= 300 ? `You died with $${run.gold} on you.` : null;
 }
 
 /** The earlier case that took two fifths of his health and after which he never stood above half of it. */

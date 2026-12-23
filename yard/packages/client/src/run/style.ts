@@ -320,9 +320,9 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-goes] > :not([data-taken]) { animation: drops-off calc(140ms * var(--pace)) var(--ease-in) calc(25ms * var(--nth, 0) * var(--pace)) forwards; }
 @keyframes drops-off { to { translate: 0 110vh; rotate: 5deg; } }
 [data-goes] button:disabled { background: transparent; border-style: solid; }
-/* Under the pointer the card lifts in its button, which stays where it is, so a press on its lower edge goes on being one. */
-.offer .turn-up, .relic-offer .turn-up { transition: translate calc(90ms * var(--pace)) var(--ease-out), scale calc(90ms * var(--pace)) var(--ease-out); }
-@media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { translate: 0 -12px; scale: 1.04; } }
+/* Under the pointer the card comes nearer where it lies: lifted, the word pointed at slid away before its explanation came, and its name went under the paper clip (12-23). */
+.offer .turn-up, .relic-offer .turn-up { transition: scale calc(90ms * var(--pace)) var(--ease-out); }
+@media (hover: hover) { :is(.offer, .relic-offer) > button.ware:hover:not(:disabled) > .turn-up { scale: 1.03; } }
 .reward-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 /* The reward: the case's file lies open (frame.md, part 4). On its left side the sheet with the place's
    picture, the stamp across it, its name and what it paid; on its right side what he may take, under clips; the way out is
@@ -360,7 +360,7 @@ button.study-card:hover:not(:disabled) { outline: var(--stroke) solid var(--spot
 [data-form="desk"] .open-file .deck-strip { gap: calc(30 * var(--f)); font-size: calc(40 * var(--f)); }
 [data-form="desk"] .open-file .tag-out { bottom: calc(100 * var(--f)); }
 .file-string { position: absolute; left: calc(378 * var(--f)); bottom: calc(184 * var(--f)); width: calc(820 * var(--f)); overflow: visible; pointer-events: none; transform-origin: 3.4% 54%; }
-[data-form="desk"] .open-file .offer-clip { display: block; position: absolute; z-index: 2; left: 50%; top: calc(-54 * var(--f)); width: calc(43 * var(--f)); translate: -50% 0; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
+[data-form="desk"] .open-file .offer-clip { display: block; position: absolute; z-index: 2; left: 50%; top: calc(-62 * var(--f)); width: calc(43 * var(--f)); translate: -50% 0; fill: none; stroke-linecap: round; overflow: visible; pointer-events: none; }
 .open-file :is(.ware-card, .ware-relic) { filter: drop-shadow(5px 7px 0 color-mix(in srgb, var(--paper-shade) 45%, transparent)); }
 .open-file[data-sheet="side"] .receipt { position: relative; rotate: -1.4deg; box-shadow: calc(4 * var(--f)) calc(6 * var(--f)) 0 color-mix(in srgb, var(--paper-shade) 40%, transparent); gap: calc(12 * var(--f)); padding: calc(18 * var(--f)); }
 .receipt-place { display: block; overflow: hidden; }

@@ -1,5 +1,5 @@
 // A fight's odd rule in words (fights.md section 2, rule 2): its line stands large on a slip under the case's file through the
-// first turn, in which nobody swings, and its short form stays by END TURN for the whole fight. Both are the case's own data
+// first turn, in which nobody swings, and its short form stands by END TURN from the second on. Both are the case's own data
 // (mechanics case/rooms/rule.ts `Says`), so the numbers in them are the rule's.
 
 import type { EndTurnPlan, PayingView, Sym } from "@yard/core";
@@ -125,7 +125,10 @@ function PotNow(props: { readonly m: EncounterModel; readonly pot: Pot }) {
   );
 }
 
-/** The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. */
+/**
+ * The short form, one line in the spend clip, over END TURN; the whole line is under the pointer. It comes as the slip with
+ * the whole line goes back, so the rule stands once on a page; one that counts something this turn is there from the first.
+ */
 export function SaysShort(props: { readonly m: EncounterModel; readonly reduced: boolean }) {
   const says = saysOf(props.m);
   // How many of something are left this turn (a room rule's `left`), as pips.
@@ -133,6 +136,7 @@ export function SaysShort(props: { readonly m: EncounterModel; readonly reduced:
   const left = now?.left;
   const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { reduced: props.reduced });
   if (says === null || says.short === "") return null;
+  if (props.m.enc.turn <= 1 && left === undefined && now?.pot === undefined && (now?.dead ?? []).length === 0) return null;
   // A long one is set smaller, then in the narrow face of the labels, and keeps to its line, cut short where even those
   // do not fit (its tip has it whole): on two lines it pushed what the spend does under END TURN. (0.53 and 0.4: the
   // width of a letter in each face, in ems.)

@@ -1,7 +1,7 @@
 // The numbers and names the terms, their questions and their proofs say, read from the pack (content-noir's economy and
 // tuning) and the engine, so none is typed twice.
 
-import { RACK, RULE_FACTORS, goldRange } from "../../../packages/core/src/index.ts";
+import { RACK, RULE_FACTORS, dollars, goldRange } from "../../../packages/core/src/index.ts";
 import { noir } from "../../../packages/content-noir/src/index.ts";
 
 export { noir };
@@ -40,12 +40,12 @@ export const wilds = (n: number): string => `${n} ${n === 1 ? "wild" : "wilds"}`
 /** How many can owe you one at a time. */
 export const FAVORS = RACK;
 
-/** What a case of a kind pays in gold, from the least any act pays for one to the most. */
+/** What a case of a kind pays, from the least any act pays for one to the most. */
 export const pays = (tier: "normal" | "elite" | "boss"): string => {
   // The last act's boss case pays nothing (rule 102).
   const acts = noir.content.acts.filter((_, i, all) => tier !== "boss" || i < all.length - 1).map((a) => goldRange(eco, tier, 1, a));
   const [lo, hi] = [Math.min(...acts.map((g) => g.lo)), Math.max(...acts.map((g) => g.hi))];
-  return lo < hi ? `${lo} to ${hi}` : `${lo}`;
+  return dollars({ min: lo, max: hi });
 };
 
 /** The last day a lead can be followed in an act with no late case. */

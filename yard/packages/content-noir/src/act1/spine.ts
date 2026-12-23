@@ -247,10 +247,10 @@ const defeatTheRagman = (at: number): CaseStepDef => step("defeat_the_ragman", "
 /**
  * STORY v3 5.1 item 2 (act1.read.md screen 87, act1.pictures.md; story v2 C1, Her Mark 4d): once the gate step fills
  * (the vault door, the pigeon lofts, the wire cage) Dot is out, and she stands behind Augie on her own figure
- * (`person.dot`) for the rest of the fight, left of every spot he works in those beats (0.08 to 0.36); in the Roofs'
- * last beat, where he works at both ends, a step upstage instead.
+ * (`person.dot`) for the rest of the fight: right of the left margin, where the cards in play and the calling cards lie,
+ * and left of every spot he works in those beats (0.29 to 0.36), so the player sees all of her.
  */
-const dotBehindAugie = { who: DOT, at: 0.04 } as const;
+const dotBehindAugie = { who: DOT, at: 0.17 } as const;
 
 /** The vault under the loft: coats on the lines, the round vault door at the centre with its wheel, bales at the right. */
 const vaultRoom: Place = { plate: "bg/case/sorkins_vault", mirror: false, ways: [] };
@@ -342,7 +342,7 @@ export const theRoofs: CaseDef = {
     // In the room: across the lofts, cornered by the chimneys. The owner, 2026-12-02 (BRIEF 1.4): "defeat the elite and
     // also resolve the symbols." Together: talk his Debtors away first, have the book off his wrist, or put him down first.
     // Over the lofts, Dot is out of the last one and stands behind him (dotBehindAugie).
-    { steps: [readTheDebts(0.3, 5), hisBook("the_ledgers_last_page", 0.2, 2, [exposes(RAGMAN, 2)]), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
+    { steps: [readTheDebts(0.3, 5), hisBook("the_ledgers_last_page", 0.3, 2, [exposes(RAGMAN, 2)]), defeatTheRagman(0.36)], place: { ...roofs, mirror: true }, people: [dotBehindAugie] },
   ],
   optional: null, rival: null, onClose: [], followUps: [],
 };
@@ -379,8 +379,7 @@ export const theLedgerCage: CaseDef = {
       steps: [
         // tune-fights (2026-12-06): 5 (was 3), found through the wire while he swings: at 3 it filled on turn 4.5 and the
         // kill went on alone to turn 7.4, a third of the expert's turns putting nothing on the case (23% at 5).
-        // At 0.18, was 0.12: there his coat covered half of Dot behind him at both sizes (the 4d look).
-        hisBook("dots_page", 0.18, 5, [heHesitates(RAGMAN), exposes(RAGMAN, 3)]),
+        hisBook("dots_page", 0.3, 5, [heHesitates(RAGMAN), exposes(RAGMAN, 3)]),
         defeatTheRagman(0.3),
       ],
       people: [dotBehindAugie],
