@@ -387,7 +387,7 @@ function house(s: Synth, ticks: number, creaks: number): void {
 }
 /** A tooth of the music box now and then, far off, never the same few in a row. */
 const farBox = (s: Synth, names: readonly string[], peak: number): void =>
-  s.hall(2.4, 1300, -7, () => s.strew(names.length, (at, i) => s.from(i % 2 ? 0.35 : -0.35, () => tine(s, at, note(names[i]), 1.8, peak * s.between(0.7, 1)))));
+  s.hall(1.6, 1300, -7, () => s.strew(names.length, (at, i) => s.from(i % 2 ? 0.35 : -0.35, () => tine(s, at, note(names[i]), 1.8, peak * s.between(0.7, 1)))));
 
 export default {
   voices,
