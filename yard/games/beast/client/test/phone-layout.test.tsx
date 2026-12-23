@@ -37,7 +37,7 @@ import { DRAWER_TAB, ENDING_BUTTON_W, ROOM, columnsOf, phoneDrawerLayout, phoneE
 import { cardFace } from "../wiki.tsx";
 import type { Page, Part } from "../phone/rect.tsx";
 import { BONUS_PX, BONUS_REST } from "../phone/views.tsx";
-import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, wrap } from "../phone/rect.tsx";
+import { BAR_H, PHONE_NARROW, PHONE_SHORT, PHONE_SIZES, PHONE_WIDE, RULES_LEAST, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
 
 // ---- the boxes and the pool --------------------------------------------------------------------------------------
 
@@ -479,10 +479,12 @@ describe("the pages between fights on a phone", () => {
     for (const s of SIZES) {
       const shop = phoneShopLayout(s, { bar: RUN_BAR, trays: 5 });
       keep(shop, "the shop, five trays");
-      // A thing on a tray says its whole name at 12 px, its long words broken at their syllables.
+      // A thing on a tray says its whole name at 12 px, or smaller where one word is longer than a line of it. Regression
+      // (2026-12-23): "UNDER OBSER-VATION", a word broken in its middle.
       for (const name of [...Object.values(game.content.cards), ...Object.values(game.content.relics)].map((d) => d.name)) {
-        const said = miniName(name, shop.thing.w);
-        expect([name, said.fits, said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        const said = miniName(name, shop.thing.w), words = name.split(/ |(?<=-)/);
+        expect([name, words.every((x) => textW(x.length, said.px, "display") <= shop.thing.w - 8 + 0.01), said.h + 8 <= shop.thing.h], `${at(s)}, ${shop.thing.w} by ${shop.thing.h}`).toEqual([name, true, true]);
+        expect(said.px, `${at(s)}, ${name}`).toBeGreaterThanOrEqual(s.w >= 844 ? 11 : 8);
       }
       // A tray raised: its two things a read face's width, clear of each other, of BUY and of the close mark.
       const room = { x: 0, y: BAR_H, w: s.w, h: s.h - BAR_H };

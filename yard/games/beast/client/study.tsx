@@ -7,13 +7,13 @@ import type { CSSProperties } from "react";
 import { useRef, useState } from "react";
 import { Card } from "./pictured.tsx";
 import type { CardFaceView, Observation } from "../../../packages/core/src/index.ts";
-import type { ActionKey, Rect } from "../../../packages/shell/src/game.ts";
+import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import type { ListLay } from "../../../packages/shell/src/ui/CardList.tsx";
+import { CardList, listLay } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
-import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { BlackBars, Bright, FULL, barsOver, drawBars, tugged } from "./black-bar.tsx";
-import { Copies } from "./fight.tsx";
-import { TAG_ABOVE } from "./skin.tsx";
+import { LIST, ListFace } from "./list.tsx";
 import { ease, leap, swell } from "./skin/foe-pose.ts";
 import { useStop } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
@@ -22,28 +22,10 @@ import type { BeastFace } from "./table.tsx";
 import { faceOf, readAgainst } from "./table.tsx";
 import { SHORT } from "./trays.tsx";
 import type { StudyPlace } from "./views.tsx";
-import { ASPECT, MadeMark, PAGE_WORK, keptWhy, madeTip, workOf } from "./views.tsx";
+import { MadeMark, PAGE_WORK, keptWhy, madeTip, workOf } from "./views.tsx";
 
-/** How wide a card stands in the list, by the window alone and never by how many there are: at the least its words still stand whole at a size that is read (skin.tsx `readsAt`). */
-export const LISTED = { least: 150, most: 200 } as const;
-/** How wide the one pointed at stands beside it. */
-export const LARGE = { least: 184, most: 264 } as const;
-/** The room between two cards in a row, and between two rows: a card's tag and its number hang over its top. */
-const APART = { x: 10, y: TAG_ABOVE + 6 } as const;
-/** Between the card as it is and the card it becomes, where the arrow stands; between the list and them; and at the list's ends, for a card's ring. */
-const BETWEEN = 40, ASIDE = 32, ENDS = 6;
-
-export type StudyLay = { readonly card: { readonly w: number; readonly h: number }; readonly perRow: number; readonly large: { readonly w: number; readonly h: number }; readonly side: number };
-
-/** How Ruth's page lies in `room`: how large the list's cards stand and how many to a row, and the large ones beside it, two where a card becomes another (`pair`), in `side` px. */
-export function studyLay(room: { readonly w: number; readonly h: number }, pair: boolean): StudyLay {
-  const between = pair ? BETWEEN : 0;
-  const w = Math.max(LARGE.least, Math.min(LARGE.most, Math.floor((room.h - APART.y) / ASPECT), Math.floor((room.w * 0.4 - between) / 2)));
-  const side = (pair ? 2 : 1) * w + between, across = room.w - side - ASIDE - 2 * ENDS + APART.x;
-  const perRow = Math.max(1, Math.floor(across / (LISTED.least + APART.x)));
-  const listed = Math.min(LISTED.most, Math.floor(across / perRow) - APART.x);
-  return { card: { w: listed, h: Math.round(listed * ASPECT) }, perRow, large: { w, h: Math.round(w * ASPECT) }, side };
-}
+/** How Ruth's page lies in `room`: its list, and beside it two large cards where a card becomes another (`pair`). */
+export const studyLay = (room: Size, pair: boolean): ListLay => listLay(room, LIST, pair ? 2 : 1);
 
 /** Equal cards on Ruth's page, one entry of the list: the one a press works on, how many are left to work on, and how many she has done on this visit. */
 export type Stack = StudyPlace & { readonly key: string; readonly n: number; readonly done: number };
@@ -73,25 +55,14 @@ export function facesOf(s: Stack, o: Observation): { readonly now: BeastFace | n
   return { now, then: now === null ? plain : readAgainst(plain, now), why: work === "remove" && !s.made ? keptWhy(s.card, s.k, true) : null };
 }
 
-/** A card of the list: the button that has her work on it, as it is in his deck. Pointed at or reached by the keys, it is the one shown large. One she is done with stands in its place, marked; one his deck keeps has lost its colours. */
-function Listed(props: { readonly s: Stack; readonly o: Observation; readonly w: number; readonly h: number; readonly shown: boolean; readonly show: () => void }) {
-  const { s, o, w, h, show } = props;
+/** A card of the list: the button that has her work on it, as it is in his deck. One she is done with stands in its place, marked; one his deck keeps has lost its colours. */
+function Listed(props: { readonly s: Stack; readonly o: Observation; readonly at: Size; readonly shown: boolean }) {
+  const { s, o } = props;
   const { now, then, why } = facesOf(s, o);
   const face = now ?? then, act = PAGE_WORK[workOf(o)];
-  const drawn = (
-    // Pointed at anywhere, its Loud chip and its tag too, it is the card that is asked about.
-    <span style={{ position: "relative", display: "block", pointerEvents: "none", ...(s.made ? { opacity: 0.6 } : {}) }}>
-      <Card face={face} w={w} h={h} zone="study" selected={props.shown} />
-      {s.n > 1 && (
-        <span style={{ position: "absolute", left: 4, bottom: "calc(100% - 4px)", display: "flex" }}>
-          <Copies n={s.n} small />
-        </span>
-      )}
-    </span>
-  );
-  const still: CSSProperties = { position: "relative", display: "flex", flex: "none" };
+  const drawn = <ListFace face={face} n={s.n} at={props.at} zone="study" selected={props.shown} {...(s.made ? { style: { opacity: 0.6 } } : {})} />;
   return (
-    <span {...studyPlace(s.uid)} {...(s.n > 1 && !s.made ? { "data-study-more": "" } : {})} onPointerEnter={show} onFocus={show} style={still}>
+    <>
       {s.made ? (
         <span role="img" aria-label={madeTip(face).title}>
           {drawn}
@@ -106,20 +77,20 @@ function Listed(props: { readonly s: Stack; readonly o: Observation; readonly w:
         </ActionButton>
       )}
       {s.done > 0 && <MadeMark />}
-    </span>
+    </>
   );
 }
 
 /** The card pointed at, large: as it is and, beside it, as she makes it. `away`: she has it in her hands. */
-export function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: StudyLay; readonly pair: boolean; readonly away?: boolean }) {
+export function LargeCard(props: { readonly s: Stack; readonly o: Observation; readonly lay: ListLay; readonly pair: boolean; readonly away?: boolean }) {
   const { s, o, lay, pair } = props;
   const { w, h } = lay.large;
   const { now, then, why } = facesOf(s, o);
   return (
-    <div data-study-large={s.uid} style={{ flex: "none", width: lay.side, paddingTop: APART.y, display: "flex", flexDirection: "column", gap: GAP_UNDER }}>
+    <div data-study-large={s.uid} style={{ flex: "none", width: lay.side, paddingTop: LIST.apart.y, display: "flex", flexDirection: "column", gap: GAP_UNDER }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         {pair && <span style={{ width: w, height: h }}>{now !== null && <Card face={now} w={w} h={h} zone="now" tips />}</span>}
-        {pair && now !== null && <Glyph name="raised" size={BETWEEN - 12} style={{ transform: "rotate(90deg)" }} />}
+        {pair && now !== null && <Glyph name="raised" size={LIST.between - 12} style={{ transform: "rotate(90deg)" }} />}
         <span data-her-table="" style={{ position: "relative", width: w, height: h, ...(props.away === true ? { visibility: "hidden" } : {}) }}>
           <Card face={then} w={w} h={h} zone="then" tips />
           {s.made && <MadeMark />}
@@ -137,21 +108,21 @@ export function StudyCards(props: { readonly places: readonly StudyPlace[]; read
   const cards = stacked(props.places), pair = workOf(o) === "upgrade", lay = studyLay(room, pair);
   const [pointed, point] = useState<string | null>(null);
   const large = cards.find((s) => s.uid === props.at) ?? cards.find((s) => s.key === pointed) ?? cards[0];
-  const list = useRef<HTMLDivElement | null>(null);
-  const { w, h } = lay.card, perRow = Math.min(lay.perRow, cards.length);
-  const scrolls = Math.ceil(cards.length / Math.max(1, perRow)) * (h + APART.y) + ENDS > room.h;
   return (
-    <div style={{ display: "flex", justifyContent: "center", gap: ASIDE, flex: "0 1 auto", minHeight: 0, maxHeight: room.h }}>
-      <div className="col" style={{ alignItems: "center", minHeight: 0, flex: "none" }}>
-        <div ref={list} data-study-list="" style={{ padding: `0 ${ENDS}px ${ENDS}px`, boxSizing: "border-box", ...(scrolls ? { flex: "0 1 auto", minHeight: 0, overflowY: "auto" } : { flex: "none" }) }}>
-          <div className="row" data-zone="study" data-glide="" style={{ justifyContent: "flex-start", flexWrap: "wrap", gap: `${APART.y}px ${APART.x}px`, width: perRow * (w + APART.x) - APART.x, paddingTop: APART.y }}>
-            {cards.map((s) => (
-              <Listed key={s.key} s={s} o={o} w={w} h={h} shown={s === large} show={() => point(s.key)} />
-            ))}
-          </div>
-        </div>
-        <ScrollMore list={list} name="study" bare />
-      </div>
+    <div style={{ display: "flex", justifyContent: "center", gap: LIST.aside, flex: "0 1 auto", minHeight: 0, maxHeight: room.h }}>
+      <CardList
+        items={cards}
+        keyOf={(s) => s.key}
+        draw={(s) => <Listed s={s} o={o} at={lay.card} shown={s === large} />}
+        lay={lay}
+        sizes={LIST}
+        tall={room.h}
+        name="study"
+        point={(s) => s !== null && point(s.key)}
+        attrs={{ "data-study-list": "" }}
+        rows={{ "data-zone": "study", "data-glide": "" }}
+        place={(s) => ({ ...studyPlace(s.uid), ...(s.n > 1 && !s.made ? { "data-study-more": "" } : {}) })}
+      />
       {large !== undefined && <LargeCard s={large} o={o} lay={lay} pair={pair} away={props.at !== null} />}
     </div>
   );

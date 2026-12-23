@@ -290,13 +290,14 @@ const SAYS_LOUD = /\s*\b(?:Loud \d+(?: \((?:\d+|quiet) now\))?|Quiet(?: \(Loud \
 /**
  * What a card keeps before its picture: its name and its words at a size that is read, and the words without the sentence
  * its mark says (asked for, 2026-12-23: a line of words less is a picture more in a hand of eight; and the noise is told
- * once on a large card too). A card with no other words keeps it.
+ * once on a large card too). A card with no other words keeps it. A name breaks between its words and never inside one
+ * (asked for the same day): one that is too long gets smaller letters.
  */
-export function readsAt(f: CardFace, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string } | null {
-  if (f.text === "") return w < READ_NAMED ? null : { name: READ, words: READ, text: "" };
+export function readsAt(f: CardFace, w: number, h: number): { readonly name: number; readonly words: number; readonly text: string; readonly whole: true } | null {
+  if (f.text === "") return w < READ_NAMED ? null : { name: READ, words: READ, text: "", whole: true };
   if (w < READ_FACE.w || h < READ_FACE.h) return null;
   const rest = loudOf(f) === null && !quietOf(f) ? "" : f.text.replace(SAYS_LOUD, "");
-  return { name: READ, words: READ, text: rest === "" ? f.text : rest };
+  return { name: READ, words: READ, text: rest === "" ? f.text : rest, whole: true };
 }
 
 /** Holes punched in a card's tag by rarity: none for a starter or a card given. */
