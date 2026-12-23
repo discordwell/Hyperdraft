@@ -376,7 +376,7 @@ describe("the Mason's steps on the page before Work", () => {
           steps: [...page.matchAll(/data-foe-thing="(step[\w-]*)" data-over="(\d+)"/g)].map((m) => [m[1], Number(m[2])]),
           treads: [...page.matchAll(/data-sign="treads" data-sign-n="(\d+)"/g)].map((m) => Number(m[1])),
           spared: [...page.matchAll(/data-spared="(\d+)"[^>]*><span data-sign="breaks" data-sign-n="(\d+)"(.*?)<\/span><\/span>/gs)].map((m) => [Number(m[1]), Number(m[2]), m[3]!.includes("line-through")]),
-          spent: page.includes('data-sign="breaks" data-sign-n="0"'),
+          spent: page.includes('data-stopped="all"'),
         };
       };
       expect(shows(bare), box).toEqual({ steps: [["step", 0], ["step", 1]], treads: [10, 10], spared: [], spent: false });
@@ -386,7 +386,7 @@ describe("the Mason's steps on the page before Work", () => {
     }
     expect([brace, pick].map((uid) => loses(bare) - loses(lay(uid)))).toEqual([10, 10]);
     const s = lay(brace), m = { obs: engine.observe(s), shown: null, view: engine.present(s) };
-    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not fire.", "The Mason's step on block 1 breaks, so he won't tread it for 10."]);
+    expect(signsListed(signsAt(signsOn(signsOf(m)), 0, brace), namesOn(m)).map((l) => l.line)).toEqual(["Brace is spent on the stone and does not activate.", "The Mason's step on block 1 breaks, so he won't tread it for 10."]);
   });
 });
 
