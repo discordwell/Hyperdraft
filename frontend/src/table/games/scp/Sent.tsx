@@ -1,4 +1,4 @@
-/** The guards' turn as the thieves see it: what `sent.ts` found on its way is drawn here, from the office's window to where it is meant. */
+/** The other side's turn: what `sent.ts` found on its way is drawn here, from the office's window to where it is meant, and what comes out of the water in `Water.tsx`. */
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
@@ -7,12 +7,15 @@ import { curtainOf } from './curtain';
 import { Back } from './Face';
 import { POWER } from './lamps';
 import { box, slotOf, unit, type Rect, type Site } from './plan';
-import { along, fromOffice, sentOf, until, type Point, type Sent } from './sent';
+import { along, outOf, sentOf, until, type From, type Point, type Sent } from './sent';
 import { HOUSE, shake } from './tempo';
 import type { Scp } from './types';
+import { useRounds } from './useRounds';
+import { Surfaces, surfacing } from './Water';
 
 export interface Flight {
   key: number;
+  from: From;
   sent: Sent[];
   /** How long until it is there; 0 for whoever wants no movement. */
   ms: number;
@@ -35,8 +38,8 @@ export function useSent(board: Scp): { seen: Scp; flight: Flight | null } {
   if (was.current.board !== board) {
     const { board: before, step: last } = was.current, own = coming ?? step;
     const follows = !lookingBack && !!last && !!own && !!step && (step === last || step.n === last.n + 1);
-    const sent = follows && fromOffice(own) && (!beat || !!beat.sent) ? sentOf(before, board) : [];
-    flight.current = sent.length ? { key: ++keys.current, sent, ms: still() ? 0 : lands ?? 0, at: performance.now(), before, raised: up.current } : null;
+    const from: From = board.foe.side === 'guards' ? 'office' : 'water', sent = follows && (beat ? !!beat.sent : outOf(own) !== null) ? sentOf(before, board) : [];
+    flight.current = sent.length ? { key: ++keys.current, from, sent, ms: still() ? 0 : lands ?? 0, at: performance.now(), before, raised: up.current } : null;
     was.current = { board, step };
   }
   up.current = !!coming && standsMs > RAISES_MS;
@@ -55,13 +58,13 @@ export function Sends({ s, flight }: { s: Site; flight: Flight | null }) {
   const [all, setAll] = useState<Flight[]>([]);
   useLayoutEffect(() => {
     if (!flight) return;
-    sounds(flight, s);
+    (flight.from === 'water' ? surfacing : sounds)(flight, s);
     if (!flight.ms) return;
     setAll((now) => [...now.slice(-2), flight]);
     setTimeout(() => setAll((now) => now.filter((f) => f !== flight)), flight.ms + LASTS_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight]);
-  return <>{all.flatMap((f) => f.sent.map((sent, i) => <Way key={`${f.key} ${i}`} s={s} sent={sent} flight={f} />))}</>;
+  return <>{all.flatMap((f) => f.sent.map((sent, i) => (f.from === 'water' ? <Surfaces key={`${f.key} ${i}`} s={s} sent={sent} ms={f.ms} /> : <Way key={`${f.key} ${i}`} s={s} sent={sent} flight={f} />)))}</>;
 }
 
 const middle = ([x0, , x1]: Rect) => (x0 + x1) / 2;
@@ -180,21 +183,12 @@ function Way({ s, sent, flight: { ms, raised } }: { s: Site; sent: Sent; flight:
   );
 }
 
-/** While the guards make up their minds: their cards are gone through, one after the other and again, a little sooner each time. It
- *  begins with every pause of theirs, and tells no more than that. */
-const FIRST_MS = 220, AGAIN_MS = [780, 700, 630, 570, 520], LATER_MS = 2600;
+/** The guards' cards are gone through, one after the other. */
 export function useConfers(fan: RefObject<HTMLElement>, on: boolean) {
-  useEffect(() => {
-    if (!on || still()) return;
-    let timer = 0, times = 0;
-    const once = () => {
-      const cards = [...fan.current?.children ?? []] as HTMLElement[], heard = times < AGAIN_MS.length, next = AGAIN_MS[times++] ?? LATER_MS, apart = Math.min(55, 260 / Math.max(1, cards.length));
-      cards.forEach((el, i) => el.animate?.([{ translate: '0 0' }, { translate: '0 -22%', rotate: `${i % 2 ? 3 : -3}deg`, offset: 0.4 }, { translate: '0 0' }], { duration: Math.min(300, next * 0.5), delay: i * apart, easing: 'ease-in-out' }));
-      fan.current?.parentElement?.animate?.([{ filter: 'none' }, { filter: 'brightness(1.3)', offset: 0.35 }, { filter: 'none' }], { duration: next * 0.95, easing: 'ease-in-out' });
-      if (heard) say('confers', { pan: -0.4, gain: times - 1 });
-      timer = window.setTimeout(once, next);
-    };
-    timer = window.setTimeout(once, FIRST_MS);
-    return () => clearTimeout(timer);
-  }, [on, fan]);
+  useRounds(on, (nth, next, heard) => {
+    const cards = [...fan.current?.children ?? []] as HTMLElement[], apart = Math.min(55, 260 / Math.max(1, cards.length));
+    cards.forEach((el, i) => el.animate?.([{ translate: '0 0' }, { translate: '0 -22%', rotate: `${i % 2 ? 3 : -3}deg`, offset: 0.4 }, { translate: '0 0' }], { duration: Math.min(300, next * 0.5), delay: i * apart, easing: 'ease-in-out' }));
+    fan.current?.parentElement?.animate?.([{ filter: 'none' }, { filter: 'brightness(1.3)', offset: 0.35 }, { filter: 'none' }], { duration: next * 0.95, easing: 'ease-in-out' });
+    if (heard) say('confers', { pan: -0.4, gain: nth });
+  });
 }

@@ -9,17 +9,22 @@
 .t-table:has(.yg) .t-read .yg-face { box-shadow: inset 0 0 0 1px var(--edge); }
 .t-table:has(.yg) .t-read .yg-face-name { display: none; }
 .t-table:has(.yg) .t-read .yg-face-numbers { width: 124cqw; } .t-table:has(.yg) .t-read .yg-face-numbers .yg-chip { font-size: 14.6cqw; }
-.t-table:has(.yg) .t-stuff { --front-is: 7px; border-radius: 0; background: var(--low); color: var(--ink); text-shadow: 0 1px 0 var(--lit); box-shadow: inset 0 0 0 1px var(--edge), 0 var(--front-is) 0 var(--front); }
+.t-table:has(.yg) .t-stuff {
+  --rim: 14px 16px 18px; --key: #1f3585; --key-ink: #fff6e4; --key-edge: inset 0 1px 0 #5a74cf, 0 5px 0 #131f52; --key-round: 0;
+  --front-is: 7px; border-radius: 0; background: var(--low); color: var(--ink); text-shadow: 0 1px 0 var(--lit); box-shadow: inset 0 0 0 1px var(--edge), 0 var(--front-is) 0 var(--front); }
 .t-table:has(.yg) .t-stuff::before { content: ''; position: absolute; inset: 0; background: url(./grain.webp) 0 0 / 180px; opacity: .17; pointer-events: none; }
 .t-table:has(.yg) .t-stuff::after { content: ''; position: absolute; inset: 5px; box-shadow: inset 0 0 0 1px var(--cut), inset 0 0 0 2px var(--lit); pointer-events: none; }
 .t-table:has(.yg) .t-read-words { gap: 5px; padding: 13px 18px 16px; font: 500 17px/1.3 var(--t-font); text-wrap: pretty; }
 /* An open pile: a slab of the court is lifted out, of their side or of yours, and they lie on it. */
 .t-table:has(.yg) .t-sheet[data-of^='zone:foe'] { --top: #9c4b55; --front: #5a232c; --edge: #b9636c; --cut: rgb(44 8 24 / .6); --lit: rgb(255 190 190 / .22); --ink: #fff3e4; --low: #7d3640; }
 .t-table:has(.yg) .t-sheet[data-of^='zone:you'] { --low: #e6dcca; --edge: #fff8ea; --front: #a99b84; }
-.t-table:has(.yg) .t-sheet.t-stuff { --front-is: 16px; margin-bottom: 16px; padding: 18px 26px 26px; box-shadow: inset 0 0 0 1px var(--edge), 0 var(--front-is) 0 var(--front), 0 34px 34px rgb(20 20 50 / .5); }
-.t-table:has(.yg) .t-sheet.t-stuff::after { inset: 10px; }
-.t-table:has(.yg) .t-stuff > * { position: relative; z-index: 1; }
-.t-table:has(.yg) .t-stuff .t-sheet-head { padding-top: 3px; font: 400 27px/1 Nib, var(--t-display); text-transform: uppercase; } .t-table:has(.yg) .t-stuff .t-sheet-head strong { font: inherit; }
+.t-table:has(.yg) .t-stuff.t-large { --front-is: 16px; margin-bottom: 16px; padding: 18px 26px 26px; box-shadow: inset 0 0 0 1px var(--edge), 0 var(--front-is) 0 var(--front), 0 34px 34px rgb(20 20 50 / .5); }
+.t-table:has(.yg) .t-stuff.t-large::after { inset: 10px; }
+.t-table:has(.yg) .t-stuff > :not(.t-choice-by) { position: relative; z-index: 1; }
+/* A choice: a smaller piece of it, which speaks for itself (`yugioh.css`, .yg-guess), its line cut in by a shadow. */
+.t-table:has(.yg) .t-choice.t-stuff::before, .t-table:has(.yg) .t-choice.t-stuff::after { position: static; background: none; box-shadow: none; opacity: 1; }
+.t-table:has(.yg) .t-choice.t-stuff { --low: #e6dcca; background: url(./grain.webp) 0 0 / 180px, var(--low); background-blend-mode: soft-light; box-shadow: inset 0 0 0 1px var(--edge), inset 0 0 0 5px var(--low), inset 0 0 0 6px var(--cut), inset 0 0 0 7px var(--lit), 0 var(--front-is) 0 var(--front), 0 20px 22px rgb(20 20 50 / .4); }
+.t-table:has(.yg) .t-stuff :is(.t-sheet-head, .t-choice-head) { padding-top: 3px; font: 400 27px/1 Nib, var(--t-display); text-transform: uppercase; } .t-table:has(.yg) .t-stuff .t-sheet-head strong { font: inherit; }
 .t-table:has(.yg) .t-read[data-up] .t-read-words { margin-top: -1px; box-shadow: inset 1px 0 0 var(--edge), inset -1px 0 0 var(--edge), inset 0 -1px 0 var(--edge), 0 7px 0 var(--front); }
 .t-table:has(.yg) .t-read-name { font: 700 20px/1.1 var(--t-display); }
 .t-table:has(.yg) .t-read-line { font-size: 16px; white-space: pre-line; opacity: .8; }
