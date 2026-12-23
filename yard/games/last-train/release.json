@@ -1,14 +1,14 @@
 {
- "commit": "cdc1d3f0ac88e47b23003fc8dae257e04221fb70",
+ "commit": "80fa4150790f935d32addba9e5bfd97b73c48a60",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T19:29:59Z",
+ "moved": "2026-12-23T20:16:14Z",
  "news": {
-  "said": "Ten foes in new paint",
-  "at": "2026-12-23T19:29:59Z"
+  "said": "A boss falls to pieces",
+  "at": "2026-12-23T20:16:14Z"
  }
 }
