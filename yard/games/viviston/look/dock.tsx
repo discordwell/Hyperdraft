@@ -2,7 +2,6 @@
 // It is paid with the containers behind her ribs, and her own arms do it. What can be had and what it does is the old page's (`client/dock-page.tsx`), word for word.
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import { useTip } from '../../../packages/shell/src/ui/Tip.tsx';
 import type { Observation } from '../rules/observe.ts';
 import { Does, Grip } from '../client/card.tsx';
@@ -19,13 +18,13 @@ import { boxPaint, paintNumber } from '../client/racks.ts';
 import { Said } from '../client/steps/said.tsx';
 import { PORT, WHY } from '../client/words.ts';
 import { hash, url } from './art.ts';
+import { clear } from './dock-lay.ts';
 import type { Errand } from './errands.ts';
 import { Crew } from './errands.ts';
 import { whale } from './index.ts';
 import type { Skin } from './skins.tsx';
 import { SKINS } from './skins.tsx';
 import type { Stand } from '../client/her-layer.tsx';
-import { lies } from './stand.ts';
 import { Asks, Collar, Comes, Drop, Grows, Knife, PartHeld, Spine, pictureOf } from './station.tsx';
 
 type Port = PageOf<'port'>;
@@ -129,7 +128,7 @@ function usePull(crew: RefObject<Crew | null>, obs: Observation | null, page: Po
   return lifted;
 }
 /** Her arms on this page, and the containers that are paid and that no hand has taken yet. */
-function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: ReturnType<typeof lies>) {
+function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Stand) {
   const host = useRef<HTMLDivElement>(null), crew = useRef<Crew | null>(null), due = useRef<(() => Errand)[]>([]), [owed, setOwed] = useState(0), arms = obs?.arms.length ?? 0;
   useEffect(() => { if (host.current === null) return; const mine = (crew.current = new Crew(host.current, whale.arms, { calm: calm(), pace })); return () => { mine.dispose(); crew.current = null; }; }, []);
   useEffect(() => crew.current?.lies(arms, box, stand), [arms, box, stand.x, stand.y, stand.w]);
@@ -162,22 +161,14 @@ function useCrew({ box, model: { obs } }: Props, page: Port | null, stand: Retur
 
 /** Where in its room the wrist of a hand is. */
 const WRIST = 0.45;
-/** How high a hand stands with what it holds, at the most, as a rule at the least, and where there is no room at all; and the letters. */
-const DESK = { most: 268, least: 188, low: 150, letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, side: 16, lower: 42 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
-/** All that stands under a hand but its sentence: the station, the name; and the line that says a way. */
-const UNDER = 58, WAY = 19;
+/** The letters, and what is free between the hands. How high they stand: `dock-lay.ts`. */
+const DESK = { letters: 17.4, names: [22, 20.6, 19.4, 18.2], gap: 14, side: 16 } as const, PHONE = { high: 90, hand: 64, letters: [11.5, 10.8, 10.2], room: 236, name: 13.5, gap: 10, side: 8 } as const;
+/** How high the line is that says a way. */
+const WAY = 19;
 /** What was bought keeps its room: nothing moves when it goes. */
 const deep = (o: Offer, w: number, size: number, name: number): number => (o.way == null ? 0 : WAY) + (rowsOf(o.name, w, name * NAMED) - 1) * name * 1.1 + o.says.reduce((n, p) => n + rowsOf(p, w - 2, size), 0) * size * 1.22;
 /** How much wider the letters of a name are than those of a sentence. */
 const NAMED = 1.1;
-/** So far her arms reach up over the middle of her place, and so far she hangs under it, for her length. */
-const OVER_HER = 0.075, UNDER_HER = 0.234;
-/** The words stand clear of her arms: where they are long the hands of the station get smaller, and then she lies lower and is smaller, by as much as the longest need (asked for so, 2026-12-23). */
-function clear(box: DesignBox, words: number): { readonly high: number; readonly stand: Stand } {
-  const at = lies(box), { w, h } = box.size, others = barOf(box) + 6 + UNDER + words + 8, long = (high: number): number => (h - 6 - others - high) / (OVER_HER + UNDER_HER), put = (high: number, w: number): { readonly high: number; readonly stand: Stand } => ({ high: Math.round(high), stand: { ...at, w, y: Math.max(Math.min(at.y + DESK.lower, h - 6 - UNDER_HER * w), others + high + OVER_HER * w) } });
-  const high = Math.max(DESK.least, Math.min(DESK.most, h - 6 - others - (OVER_HER + UNDER_HER) * at.w)), wide = Math.min(at.w, long(high));
-  return wide >= 0.66 * w ? put(high, wide) : put(DESK.low, Math.max(0.5 * w, Math.min(0.66 * w, long(DESK.low))));
-}
 /** On a phone the words of each stand beside its hand, and every row is as high as the longest of them: in the largest letters in which both rows have room. */
 function beside(rows: readonly (readonly Offer[])[], wide: number): { readonly letters: number; readonly highs: readonly number[] } {
   const w = wide - PHONE.hand - 8, at = (letters: number): readonly number[] => rows.map((row) => Math.max(PHONE.high, ...row.map((o) => (PHONE.name * rowsOf(o.name, w, PHONE.name * 1.08) + (o.way == null ? 0 : 13) + 20 + o.says.reduce((n, p) => n + rowsOf(p, w, letters), 0) * letters * 1.14))));
