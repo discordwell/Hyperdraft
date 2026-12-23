@@ -11,3 +11,5 @@
 
 # Lane wiki, second job: RULES shows its signs (brief 23 Dec 22:05; worktree ~/wt/lore, branch pelagic/lore)
 - 22:1x read: brief, ADDENDUM-215, Panel.tsx, Layer.tsx, pages.ts, signs lane's board/signs.ts (not landed: ~/wt/signs 1401f7ec0b).
+- 22:3x plan. Shell: `WikiParts.index` (the game draws the panel's front) and `WikiParts.page(id, hard)` (sign before the name, body in place of its lines); dialog marked `data-wiki-from="index"` so the skin keeps it wide. Game: client/lore.tsx (lazy), client/wiki/{signs,front,page}.tsx, wiki/hunts.ts (turns as data, wiki/foes.ts says them). Table `Record<GlyphName, …>` so a new glyph without a place in RULES is a type error. One claw in two colours: hers pink, the hunt's mint = two words (strike / Strike N), same with eat, wait.
+- Tools: ~/play/wiki/{up,d}.sh, drive.ts (port 5395), my page 5361. Pictures in ~/play/wiki/.

@@ -82,3 +82,20 @@ One bead a turn up to the frenzy, full behind us, this turn's white, then the th
 ## 16. Whale Ribs (21:35, 58c8368b5c)
 - The words were wrong, not only unclear: no `rested` in its data, and told.test has it give 1 mana as it is laid. The check in cards.test ("a source says that it gives from next turn on...") fails for the old words.
 - In a hand of eight Octopus Garden's words leave no room for its picture; on a phone the picked card shows both.
+
+## 17. Orders that stay (how it is, for whoever is asked; no rule changed)
+- A new turn carries every order on whose follower still stands and may still act; it lets go of each whose follower would die of it, one after another until none does (`safely`, client/engine.tsx), unless the turn as it stands wins. The game gives no order of its own.
+- What surprised a player: one let go swam home and fell asleep there, as if it could do nothing. It is awake at home now (scene.ts `set`), as a guard whose strike a card takes away is.
+
+## 18. Small things after link 57 (from 21:40)
+- Her arms: three cards apart. What hid the next place was its own beckoning: it came down and to the right, under the card beside it and behind the count. It goes up over the others now. A card in her arm has no price and no numbers: nothing of them counts there, and "2" and "3/4" stood side by side.
+- A price of a number and colours: a small + before the colours' marks. After the number it was wrong on a phone: "5+ 7/6".
+- MATH's face: the strike's sign and 1+4 (spoken "Math"). Her pearl of any colour has a ring of all three. A source that leaves with a card sent home is seen to go. What a strike has beyond its follower's power stands on its plate (+6) with MATH off too.
+- Whatever says that a hunter eats rings the food when pointed at (CSS in water.tsx `EATS_HERE`: knows it by the mark of eating in the sign, so it needs nothing of signs' code).
+
+## 19. The lead's order of 22:1x: the boxes of a hunt (ADDENDUM-215: one or two plain sentences, never read twice, every word explained in its turn)
+1. A strike with Through says so of itself, with its own sum (guard's toughness and 1 off; the rest reaches her): with its guard, else with the one held or the best at home. The same for her own strikes with Through and for the word under a card.
+2. A follower with orders: what will happen, in its order, by name, two sentences; the card's own words not first.
+3. Every box of a hunt (not the hunters' own rule, not Dazzle: signs has those): a check prints those over two sentences or 25 words for the saves in ~/play/ends; shorten or say why not. Pictures: ~/play/stranger2/s088, s089, s091. Land in pieces, after the arms and the plus.
+- The check: client/test/boxes.test.tsx (every `data-tip` of the drawn page over all hunts, orders given; `BOXES=<folder>` prints the list for saves; on w1 the saves lie in ~/ends-offer). First list 22:21: followers 3 to 5 sentences, kin 3 to 6, the hunter's strikes read out as "(light; Through)", its life with its growth (signs takes that away), Ink 32 words, Math 27.
+- Form decided: ORDER of what happens. Follower with orders: "Strikes Thread for 2 and takes 1 back. Then its Sting takes 2, and it sinks." Kin: "It blocks Rockfish, takes 2 and lives, then strikes you for 2." + one more sentence at most. Strike: title "Strike 4"; "It goes through Bosun: his toughness, 3, and 1 more come off, and 0 reaches you." Card's own words only for one that waits.
