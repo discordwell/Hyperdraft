@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { depthNow, hung } from "../line.tsx";
 
-const map = (at: string | null) => ({ at, stops: Array.from({ length: 12 }, (_, row) => ({ id: `s${row}`, row })) }) as unknown as Parameters<typeof depthNow>[0]["map"];
+const map = (at: string | null) => ({ at, stops: Array.from({ length: 12 }, (_, row) => ({ id: `s${row}`, row })) }) as unknown as NonNullable<Parameters<typeof depthNow>[0]["map"]>;
 
 describe("the sounding line", () => {
   it("keeps the lead and every keepsake over the foot of the water, in the smallest window's hunt too", () => {

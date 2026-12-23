@@ -58,7 +58,14 @@ const COMES = '[style*="view-transition-name: none"]';
 const HER = "pelagic-her";
 /** What of the page that comes moves in: a picture of the story, the slope under its bar, or her water on the title. */
 const WATER = ' :is([data-scene],[data-region="run"],[data-maren])';
+/** What stands round every page of a run, the line on a desk and the bar on a phone: it stands while the water behind it moves. */
+const ROUND = "pelagic-round";
 const SHEET = [
+  `html[data-turn-from][data-turn-to] [data-region="run-bar"]{view-transition-name:${ROUND}}`,
+  `::view-transition-group(${ROUND}){z-index:1;animation:none}`,
+  // On both pages it is one thing, and the page that comes has it as it is now.
+  `::view-transition-old(${ROUND}):not(:only-child){display:none}`,
+  `::view-transition-new(${ROUND}):not(:only-child){animation:none}`,
   "@keyframes pelagic-goes{to{opacity:0}}",
   "@keyframes pelagic-words{from{opacity:0;translate:0 14px}}",
   "@keyframes pelagic-up-past{to{opacity:0;transform:translateY(-9%) scale(1.2)}}",
