@@ -98,7 +98,7 @@ Counted in 238 matches of the strong player, decks by lot, every captain (23 Dec
 | Minelayer | 1 | saves: a mine every turn it is sent on | 0.9 | hardly any, he goes round them: 0.8 for a Mine |
 | Torpedo, Slow Torpedo | 1 | denies when it meets a loaded bay | 1.2 | 3.3 (2.2), 4.1 (2.6), 0.3 bays |
 | Spread | 1 | gives: up to three shots for one order | 0.9 | 1.1 (0.6) |
-| Gun | 1, and Fire | saves nothing: it waits | 1.5 | 0.8 (0.7): two of three never fire |
+| Gun | 1, and Fire | saves nothing: it waits, and takes a shot that was meant for her hull | 1.4 | 1.0 (0.8); 1.8 (1.3) in a deck of five guns |
 | Long Gun | 2, and Fire | denies: the bay and what lies in it | 1.5 | 2.7 (2.2) |
 | Close Gun | 1 | saves: it stays loaded and needs no Fire | 1.1 | 1.1 (0.9) |
 | Hold Fire | 1 | returns: every gun that fires stays loaded | 0.3 | two or three orders, when a side is full |
@@ -129,4 +129,5 @@ What it says:
 - **The best things do two at once**, and each has its price: Frigate and Destroyer cost two orders, Again is nothing without ships, Drones never come back.
 - **Orders are short in the first two turns only.** 2.9 of 3 are given there, 2.1 in turn five, 1.3 in turn seven. From turn four on it is the places that are short: five ships are out.
 - **A ship first is always right.** On turn one 85 to 100 of 100 Corvettes, Frigates, Destroyers and Drones in the hand are laid, a Gun 36, a Torpedo 2. Nobody shoots at anybody yet and a ship works for the rest of the match. What stays open is which ones.
-- **As her deck grows her guns fall silent.** With the first deck she fires 1.2 times a match, 2.6 guns each, and a full side comes in every third match. With the deck of act 3 it is 0.6 times and every twelfth. Longer reach (six and eight for four) and a Fire that costs nothing change neither. Three ships out and not five does: 0.8 times, 2.7 guns, a full side in every third match again, matches of 7.9 turns and not 6.6, and she still wins 56 of 60. It is one number (`mayOut` in `play/grid/shadow/ships.mjs`), but it takes from the swarm, which is a way to win he wants. Not done.
+- **As her deck grew her guns fell silent**, while a Gun brought 2. With the first deck she fired 1.2 times a match, 2.6 guns each, and a full side came in every third match. With the deck of act 3 it was 0.6 times and every twelfth. Longer reach (six and eight for four) changed nothing. Three ships out and not five did, but it takes from the swarm, and the ships are the game: the lead left five.
+- **A Gun brings 3, and three guns on a side 1 more each** (the lead, 23 December). Over the same 90 matches: her side fires 0.7 to 1.1 times a match with the first deck, 1.6 to 2.1 with five guns, 0.2 to 0.5 with the deck of act 3. Of the guns laid 35 of 100 go off, 45 with five guns: he keeps away from her side, and a match ends with guns that wait. A Fire for no order was tried as well (1.3, 2.7, 0.5) and left out, for orders are not scarce as it is.

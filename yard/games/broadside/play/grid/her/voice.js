@@ -15,7 +15,7 @@ const LEVEL = {
   bed: -2.9, loads: -2.6, groan: -4.7,
   laid: 2.2, taken: 1.9, dead: 1.7, turn: -3.7, pressed: 3.1, lifted: 2.3, drawn: -1.8, spent: -3.7,
   'far goes': -2.3, 'far turns': 1.3, 'far shot': 0.4, 'far gun': -3.7, 'far hit': 0.2, 'far stopped': 4, 'far held': 5.7, 'far in': 2, 'far lost': 2.7, 'far breaks': 2.1,
-  'lies gun': -1.6, 'lies torpedo': 0, 'lies ship': 0, lid: -4.7, 'leaves flight': -0.2, 'leaves ship': -2, 'leaves torpedo': -4.8, home: -1.2, mends: -6.2,
+  'lies gun': -1.6, 'lies torpedo': -4, 'lies ship': -4, lid: -4.7, 'leaves flight': -0.2, 'leaves ship': -2, 'leaves torpedo': -4.8, home: -1.2, mends: -6.2,
   aims: -5.2, 'gun 1': -2.5, 'gun 2': -5.3, 'gun 3': -7.5,
   'knock shots': 0.8, 'knock gun': 6.3, 'knock torpedo': -1.3, 'knock ice': -6.8, held: -1.6, 'out shots': -8.6, 'out gun': -7.7, 'out torpedo': -4.9, 'out ice': -6.8, 'out ram': -7,
   ice: -4.2, crush: -4.1, board: -0.2, ram: -7, won: 0.3, lost: -0.1,

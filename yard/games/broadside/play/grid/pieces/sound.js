@@ -10,7 +10,8 @@ const S = {
   dart: (x) => voice.far(x, 'goes'), torpedo: (x) => voice.far(x, 'goes'), tick: (x) => voice.far(x, 'turns'), snap: (x) => voice.far(x), gun: (x) => voice.far(x, 'gun'), crack: (x) => voice.far(x, 'hit'), break: (x) => voice.far(x, 'breaks'), chain: (x) => voice.far(x, 'breaks'),
   // it touches her
   crush: (x, k) => voice.crush(x, k), ice: (x) => voice.ice(x), board: (x) => voice.board(x), home: (x) => voice.home(x),
-  // the page
+  // the page. part: it sits on her hull now; mark: one of her hull is whole again
+  part: () => voice.home(0), mark: () => voice.mends(1),
   laid: () => voice.laid(), taken: () => voice.taken(), turn: () => voice.turn(), dead: () => voice.dead(), lifted: () => voice.lifted(), pressed: () => voice.pressed(), card: () => voice.drawn(), sink: () => voice.spent(),
 }
 export const sound = (name, p, later = 0, k = 0.5) => { if (p?.visible === false || !S[name]) return; const her = there()[0], x = p && her ? (p.position.x - her.position.x) / LEFT : 0; wait(later, () => S[name](x, k)) }
