@@ -38,8 +38,8 @@ describe("Act 2's foes", () => {
     model_two: { at: "alongside", hard: ["245", "block 10, hit 15, +2", "car:front+through 28, +1", "hit 18, +1"], regular: ["208", "block 10, hit 14, +2", "car:front+through 25, +1", "hit 16, +1"] },
     auditor: { at: "aboard", hard: ["210", "board:third, hit 14", "again", "bill 3, +1", "block 12, hit 14, +2", "bill 5, +1"], regular: ["179", "board:third, hit 13", "again", "bill 3, +1", "block 12, hit 13, +2", "bill 5, +1"] },
     turntable: { at: "ahead", hard: ["240", "hit 19, +1", "turn, hit 16, +1", "drag 2, hit 14, block 10"], regular: ["204", "hit 17, +1", "turn, hit 14, +1", "drag 2, hit 13, block 10"] },
-    company_town: { at: "alongside", hard: ["500", "town 16"], regular: ["425", "town 14"] },
-    town_model: { at: "ahead", hard: ["38", "hit 12, +2", "car:rear 12, +2"], regular: ["32", "hit 11, +2", "car:rear 11, +2"] },
+    company_town: { at: "alongside", hard: ["460", "town 15"], regular: ["391", "town 14"] },
+    town_model: { at: "ahead", hard: ["38", "hit 11, +2", "car:rear 11, +2"], regular: ["32", "hit 10, +2", "car:rear 10, +2"] },
   });
 
   it("starts the two on the committee on different carriages, and one Ladle on the best carriage and the other on the front one", () => {
@@ -63,7 +63,7 @@ describe("Act 2's foes", () => {
     const two = turnOn(one);
     const grit = (s: GameState): readonly (number | undefined)[] => encOf(s)!.enemies.map((e) => e.statuses.grit as number | undefined);
     expect([grit(one)[1], grit(two)[2]]).toEqual([0, 3]);
-    expect([shown(one)[0]![0], shown(two)[0]![0]]).toEqual([500 - 38, 500 - 38 - 47]);
+    expect([shown(one)[0]![0], shown(two)[0]![0]]).toEqual([460 - 38, 460 - 38 - 47]);
   });
 });
 
@@ -95,8 +95,8 @@ describe("what Act 2's foes say, they do", () => {
       ["a2_sums", 0, 4, { whole: "28", short: "8", burning: "18", none: "" }],
       ["a2_table", 0, 2, same("turns the train, 17")],
       ["a2_town", 0, 1, same("builds")],
-      ["a2_town", 0, 3, { whole: "16, 16 on 5", short: "16, 16 on 2", burning: "16, 16 on 4", none: "16, 16" }],
-      ["a2_town", 1, 3, same("14")],
+      ["a2_town", 0, 3, { whole: "15, 15 on 5", short: "15, 15 on 2", burning: "15, 15 on 4", none: "15, 15" }],
+      ["a2_town", 1, 3, same("13")],
     ];
     for (const [k, n, turn, want] of rows) expect([k, n, turn, does(braces(k, "hard"), n, turn)]).toEqual([k, n, turn, want]);
   });

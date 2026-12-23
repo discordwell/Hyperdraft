@@ -36,13 +36,13 @@ export const ACT3_FOES = {
   // The two move together, and each hits like a small foe while both stand. `mad` is more than twice what the other hits for,
   // or felling one first would always be best and nothing would be asked. grown: 122, mad 4; 16, 14. small: 80; 8, 8
   coyote: {
-    name: "Coyote", role: "regular", hp: 118, data: { at: "aboard", mad: 26 }, apart: 0,
+    name: "Coyote", role: "regular", hp: 128, data: { at: "aboard", mad: 26 }, apart: 0,
     first: move("Leap Aboard", null, [word("board:rear")], 1),
     cycle: [move("Gnaw the Coupling", "bite", [onCar(11, "car:mine")], 2), move("Prime Cut", "bite", [word("board:hardest"), hit(11)], 2)],
   },
   // grown: 82; 3 for each hound, 3 for each hound, 9
   hound: {
-    name: "Hound", role: "regular", hp: 78, data: { at: "alongside" },
+    name: "Hound", role: "regular", hp: 85, data: { at: "alongside" },
     cycle: [move("Give Tongue", null, [word("pack", 3)], 2), move("Run with the Pack", null, [word("pack", 2)]), move("Go for the Hocks", "bite", [hit(12)], 3)],
   },
   // He sings the herd to sleep every third turn, so the two of them do not hit together twice running: without it they hit
@@ -58,29 +58,29 @@ export const ACT3_FOES = {
   },
   // grown: 66; 8, 5 twice, 11
   vulture: {
-    name: "Vulture", role: "regular", hp: 86, data: { at: "alongside", air: true },
+    name: "Vulture", role: "regular", hp: 95, data: { at: "alongside", air: true },
     cycle: [move("Starter", "bite", [hit(6)], 2), move("Knife and Fork", "knife", [hit(5, 2)]), move("Main Course", "bite", [hit(9)], 3)],
   },
   // grown: 115; 12, 14
   mail_engine: {
-    name: "Mail Engine", role: "regular", hp: 112, data: { at: "alongside" },
+    name: "Mail Engine", role: "regular", hp: 122, data: { at: "alongside" },
     cycle: [move("First Class", "club", [hit(13)], 1), move("Special Delivery", "club", [hit(15)], 1)],
   },
   // grown: 74; 4 three times, 5 twice
   gun_car: {
-    name: "Gun Van", role: "regular", hp: 74, data: { at: "alongside" },
+    name: "Gun Van", role: "regular", hp: 80, data: { at: "alongside" },
     cycle: [move("Express Post", "gun", [hit(4, 3)]), move("Handle with Care", "gun", [hit(6, 2), block(6)])],
   },
   // What it posts is worth most to the Gun Van's many hits. grown: 64; 9, and +1 for all
   mail_van: {
-    name: "Mail Van", role: "regular", hp: 68, data: { at: "alongside" },
+    name: "Mail Van", role: "regular", hp: 74, data: { at: "alongside" },
     cycle: [move("Postage Paid", null, [everyFoe(2), block(6)]), move("Dead Letter", "club", [onCar(14, "car:third")])],
   },
   // ---- the hard fights ----
   // In the smoke: what they mean to do is hidden until something hits them. The third move goes for the middle carriage, which
   // no other foe of the act does. grown: 370; 26, 20, 34. small: 250; 16, 11, 19
   drover: {
-    name: "The Drovers", role: "elite", hp: 515, data: { at: "alongside", smoke: true },
+    name: "The Drovers", role: "elite", hp: 560, data: { at: "alongside", smoke: true },
     cycle: [move("Stampede", "club", [hit(28)], 3), move("Turn the Herd", "club", [drag(1), hit(21)], 3), move("Cut One Out", "reach", [onCar(34, "car:middle")], 3)],
   },
   // grown: 185; 18, 15, 25
@@ -95,8 +95,8 @@ export const ACT3_FOES = {
   },
   // grown: 225; 18, 14, 24
   hangmans_widow: {
-    name: "The Hangman's Widow", role: "elite", hp: 300, data: { at: "alongside" },
-    cycle: [move("In Full Mourning", "club", [hit(18)], 3), move("Dab a Dry Eye", "club", [block(12), hit(15)], 3), move("Till Death", "club", [hit(26)], 3)],
+    name: "The Hangman's Widow", role: "elite", hp: 330, data: { at: "alongside" },
+    cycle: [move("In Full Mourning", "club", [hit(19)], 3), move("Dab a Dry Eye", "club", [block(12), hit(16)], 3), move("Till Death", "club", [hit(27)], 3)],
   },
   // grown: 60; 9
   her_hook: {
@@ -106,18 +106,18 @@ export const ACT3_FOES = {
   // ---- the boss ----
   // On his horse. grown: 230; 24, 18, 20, 15 twice. small: 300 for the whole of him; 15, 10, 12, 10 twice
   devil: {
-    name: "The Devil Himself", role: "boss", hp: 380, data: { at: "alongside", role: "devil", then: { foe: "devil_aboard", hp: 370, strength: 6 } },
+    name: "The Devil Himself", role: "boss", hp: 410, data: { at: "alongside", role: "devil", then: { foe: "devil_aboard", hp: 400, strength: 6 } },
     cycle: [
-      move("Ride", "reach", [hit(32)], 3),
-      move("Hand on the Brake", "reach", [drag(1), hit(24)], 3),
-      move("Reach", "reach", [word("pull"), hit(27)], 3),
-      move("Sixty Miles an Hour", "reach", [hit(18, 2)], 3),
+      move("Ride", "reach", [hit(33)], 3),
+      move("Hand on the Brake", "reach", [drag(1), hit(25)], 3),
+      move("Reach", "reach", [word("pull"), hit(28)], 3),
+      move("Sixty Miles an Hour", "reach", [hit(19, 2)], 3),
     ],
   },
   // On the train, walking up it: every carriage between him and the cab is a move more before he has the brake, which is
   // the fight. Its health is the first half's to say (`then`). grown: 210; 22, 14 twice, and 40 for the brake
   devil_aboard: {
-    name: "The Devil, Aboard", role: "boss", hp: 370, data: { at: "aboard", clings: true },
-    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(26)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(16, 2)], 4)],
+    name: "The Devil, Aboard", role: "boss", hp: 400, data: { at: "aboard", clings: true },
+    cycle: [move("Mind the Step", "club", [word("kick", 40), hit(27)], 4), move("Tickets, Please", "reach", [word("kick", 40), hit(17, 2)], 4)],
   },
 } as const satisfies FoeRows;
