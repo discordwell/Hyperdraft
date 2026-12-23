@@ -80,7 +80,7 @@ import { useCardsNext } from "./cards-next.ts";
 import { CardsCell, shutInOf } from "./offer.tsx";
 import type { Tray } from "./trays.tsx";
 import { Machine, machineInside } from "./machine.tsx";
-import { DIMMED, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
+import { DIMMED, PlaceAlive, PlaceBehind, RestBehind, RoomBehind, placeOfStop, stageScene } from "./room-behind.tsx";
 import { RestRoom } from "./rest-room.tsx";
 import { stopNow, useMoney, useShakesHead } from "./stop-moves.ts";
 import type { Stop } from "./stops.ts";
@@ -603,6 +603,7 @@ export function Wall(props: { readonly model: Model; readonly w: number; readonl
     <div aria-hidden="true" data-region="wall" style={{ position: "absolute", inset: 0, zIndex: -1, overflow: "hidden", borderRadius: props.radius, pointerEvents: "none" }}>
       <PlaceBehind place={placeOfStop(props.model)} w={props.w} h={props.h} />
       <div style={{ position: "absolute", inset: 0, ...DIMMED }} />
+      <PlaceAlive place={placeOfStop(props.model)} w={props.w} h={props.h} />
     </div>
   );
 }

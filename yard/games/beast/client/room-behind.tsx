@@ -13,6 +13,7 @@ import type { PageKind } from "../../../packages/shell/src/page.ts";
 import { useOwnStage } from "../../../packages/shell/src/cinema/available.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { gameAt } from "./acts.ts";
+import { CorridorAlive } from "./alive.tsx";
 import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
@@ -96,6 +97,11 @@ export function PlaceBehind(props: { readonly place: string; readonly w: number;
   return useOwnStage() ? <Corridor place={props.place} w={props.w} h={props.h} /> : <Art artKey={props.place} w={props.w} h={props.h} fit="cover" />;
 }
 
+/** What lives in that picture, over the shade: the light of the stage's wall alone, since a style's plate has no lamps of ours. */
+export function PlaceAlive(props: { readonly place: string; readonly w: number; readonly h: number }) {
+  return useOwnStage() ? <CorridorAlive {...props} /> : null;
+}
+
 /** From where to where a page is written, across: its words, pictures and controls, in the window's px. */
 export type Written = readonly [from: number, to: number];
 
@@ -149,6 +155,7 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
       {foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
       <div data-shade="" style={{ ...over, top: 0, height: at.h, background: shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
+      {props.place !== null && <PlaceAlive place={props.place} w={at.w} h={at.h} />}
     </div>
   );
 }
