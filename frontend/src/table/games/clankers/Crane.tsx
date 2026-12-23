@@ -19,6 +19,9 @@ interface Goal {
   w: number;
   turn: number;
   flip: boolean;
+  /** Where the floor is under it, for its shadow; and so far over the place it is swung there, and then let down while its card is read. */
+  floor?: number;
+  over?: number;
 }
 
 interface Load {
@@ -43,7 +46,7 @@ function useLoad(board: Clankers): Load | null {
 }
 
 /** The crane from one picture to the next. The load is where it is wanted; the trolley runs after it, and the chain leans between them. */
-interface Hangs { x: number; y: number; v: number; cart: number; ran: number; said: number }
+interface Hangs { x: number; /** How large the load is, on its way to being as large as it is wanted. */ high: number; y: number; v: number; cart: number; ran: number; said: number }
 
 /** So far the chain may lean. */
 const LEANS = 0.42;
@@ -62,7 +65,7 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
   const hung_ = useRef<HTMLDivElement>(null);
   const shade = useRef<HTMLElement>(null);
   const root = useRef<HTMLDivElement>(null);
-  const now = useRef<Hangs>({ x: hall.mid + (phone ? 60 : 250), y: phone ? 70 : 205, v: 0, cart: hall.mid + (phone ? 60 : 250), ran: 0, said: 0 });
+  const now = useRef<Hangs>({ high: 0, x: hall.mid + (phone ? 60 : 250), y: phone ? 70 : 205, v: 0, cart: hall.mid + (phone ? 60 : 250), ran: 0, said: 0 });
 
   let goal: Goal | null = null;
   const cut = card ? cutOf(card) : null;
@@ -78,26 +81,31 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
     const robot = board.cards[load.over] as Robot, spot = places.get(load.over)!, { w, h } = sizeOf(robot, spot);
     const on = board.you.robots.includes(load.over) ? -1 : 1;
     const at = bolted(robot, [...partsOf(board, robot), { id: load.id, card }], w, h, on).pop()!;
-    goal = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y - (load.theirs ? (phone ? 14 : 34) : 0), w: at.w, turn: at.turn, flip: at.flip };
+    goal = { x: spot.x - w / 2 + at.x, y: spot.y - h + at.y - (load.theirs ? (phone ? 3 : 6) : 0), w: at.w, turn: at.turn, flip: at.flip, over: load.theirs ? (phone ? 44 : 96) : 0 };
   } else if (card && load?.over && places.has(load.over)) {
     const spot = places.get(load.over)!;
     goal = { x: spot.x, y: spot.y - spot.h * 1.05, w: phone ? 74 : 130, turn: 0, flip: false };
   } else if (card && stands) {
     const { w, h } = sizeOf(card, stands);
-    goal = { x: stands.x, y: stands.y - h / 2 - (phone ? 22 : 54), w, turn: 0, flip: flipped };
+    goal = { x: stands.x, y: stands.y - h / 2 - (phone ? 4 : 8), w, turn: 0, flip: flipped, floor: stands.y, over: phone ? 74 : 170 };
   }
-  const wide = goal?.w ?? (!card ? 0 : isPart(card) ? (phone ? 104 : 190) * (hangOf(card).size ?? 1) : cut ? (phone ? 118 : 215) : phone ? 92 : 150);
+  // Over the floor what you hold is as large as it will stand there.
+  const ghost = card && load && !load.theirs && !load.over && cut && !isPart(card) && !board.cards[load.id]?.called ? places.get(load.id) : undefined;
+  const wide = goal?.w ?? (ghost ? sizeOf(card!, ghost).w : !card ? 0 : isPart(card) ? (phone ? 104 : 190) * (hangOf(card).size ?? 1) : cut ? (phone ? 118 : 215) : phone ? 92 : 150);
   const high = cut ? (wide * cut.h) / cut.w : wide * 0.86;
   const turned = goal ?? (card && isPart(card) ? hung(card, way) : { turn: 0, flip: flipped });
   const paper = !cut; // a card with nothing to build or weld on it
-  const live = useRef({ goal, high, by, load, aside, paper });
-  live.current = { goal, high, by, load, aside, paper };
+  const { standsMs, beats } = table;
+  const live = useRef({ goal, high, by, load, aside, paper, standsMs, happens: false });
+  live.current = { goal, high, by, load, aside, paper, standsMs, happens: beats.length > 0 };
+  const took = useRef(0);
 
   // It is taken up where it lies: out of your hand, off the yard, or from their store at the back.
   const { el } = play;
   const lifted = load && `${load.id}${load.theirs}`;
   useLayoutEffect(() => {
     const held = live.current.load, box = root.current?.getBoundingClientRect(), at = now.current;
+    took.current = performance.now();
     if (!held || !box) return;
     const from = el(`thing:${held.id}`)?.getBoundingClientRect(), pic = hung_.current?.firstElementChild;
     if (from?.width) Object.assign(at, { x: (from.left + from.width / 2 - box.left) / s, y: (from.top + from.height / 2 - box.top) / s, v: 0 });
@@ -127,7 +135,7 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
     let frame = 0, last = performance.now(), length = -1;
     const calm = still();
     const tick = (t: number) => {
-      const dt = Math.min(0.05, (t - last) / 1000), l = live.current, at = now.current, box = root.current?.getBoundingClientRect(), was = at.cart;
+      const dt = Math.min(0.05, (t - last) / 1000), l = live.current, at = now.current, box = root.current?.getBoundingClientRect(), was = at.cart, high_ = at.y;
       last = t;
       const near = (quick: number) => (calm ? 1 : 1 - quick ** dt);
       const held = !!l.load && !l.load.theirs && l.by !== 'tap' && !!box;
@@ -139,18 +147,21 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
         at.cart += (at.x - at.cart) * near(0.0006);
       } else { // by itself: the trolley runs there, what hangs on it swings after it, and is let down at the end
         const x = l.goal?.x ?? hall.mid + (l.load ? (phone ? 50 : 150) : (phone ? (l.aside ? 150 : 62) : l.aside ? 420 : 262) * hall.k); // empty: out of the way of the sign's words
-        const y = l.goal ? l.goal.y - (Math.abs(x - at.x) > (phone ? 26 : 70) ? (phone ? 40 : 110) : 0) : l.load ? (phone ? hall.wall + 60 : 330) : phone ? 74 : 205;
+        // Swung there high over the floor, and then let down for as long as its card is read: it is there when that goes.
+        const down = l.happens ? 1 : Math.max(0, Math.min(1, ((t - took.current) / Math.max(1, l.standsMs - 90) - 0.3) / 0.7)), over = l.goal?.over ?? 0;
+        const y = l.goal ? l.goal.y - over * (Math.abs(x - at.x) > (phone ? 26 : 70) ? 1 : 1 - down) : l.load ? (phone ? hall.wall + 60 : 330) : phone ? 74 : 205;
         at.cart += (x - at.cart) * near(0.004);
         at.v += ((at.cart - at.x) * 85 - at.v * 8) * dt;
         at.x = calm ? at.cart : at.x + at.v * dt;
         at.y += (y - at.y) * near(0.0006);
       }
-      const top = l.load ? at.y - l.high / 2 - (phone ? 16 : 40) : at.y, drop = Math.max(30, top - hall.girder - (phone ? 6 : 12));
+      at.high += (l.high - at.high) * (l.load ? near(1e-7) : 1);
+      const top = l.load ? at.y - at.high / 2 - (phone ? 16 : 40) : at.y, drop = Math.max(30, top - hall.girder - (phone ? 6 : 12));
       at.cart = Math.max(at.x - drop * LEANS, Math.min(at.x + drop * LEANS, at.cart));
       const lean = (-Math.atan2(at.x - at.cart, drop) * 180) / Math.PI, sways = calm || (held && l.goal) ? 0 : Math.sin(t / 900) * (l.load ? 0.8 : 1.6);
       // One hears it run while it carries something, not when it creeps to its place or goes home empty.
-      const ran = Math.abs(at.cart - was);
-      at.ran = l.load && ran > 90 * dt ? at.ran + ran : 0;
+      const ran = Math.abs(at.cart - was) + (l.load?.theirs ? Math.abs(at.y - high_) * 0.6 : 0); // and its winch, as it lets something down
+      at.ran = l.load && ran > (l.load.theirs ? 30 : 90) * dt ? at.ran + ran : 0;
       if (at.ran > TOOTH && t - at.said > QUICK) {
         say('tick', { pan: ((at.cart / hall.w) * 2 - 1) * 0.7, theirs: l.load?.theirs });
         at.said = t;
@@ -165,8 +176,8 @@ export function Crane({ board, hall, places, aside }: { board: Clankers; hall: H
       if (hook.current) hook.current.style.transform = `translate(${at.x * s}px, ${top * s}px) rotate(${lean.toFixed(2)}deg)`;
       if (hung_.current) hung_.current.style.transform = `translate(${at.x * s}px, ${at.y * s}px) rotate(${(l.goal ? lean * 0.35 : lean * 0.8 + sways).toFixed(2)}deg)`;
       if (shade.current) { // the nearer the floor, the darker
-        const over = hall.bench - (phone ? 30 : 66) - at.y - l.high / 2;
-        shade.current.style.transform = `translateX(${at.x * s}px)`;
+        const near_ = hall.bench - (phone ? 30 : 66), floor = l.goal?.floor ?? near_, over = floor - at.y - l.high / 2;
+        shade.current.style.transform = `translate(${at.x * s}px, ${(floor - near_ - (phone ? 6 : 15)) * s}px)`;
         shade.current.style.opacity = !l.load || over < -40 ? '0' : Math.max(0.12, 0.62 - Math.max(0, over) / (phone ? 420 : 720)).toFixed(2);
       }
       // What they have on the hook is set down from there.
