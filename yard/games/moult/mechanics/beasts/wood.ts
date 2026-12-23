@@ -21,7 +21,7 @@ export type WoodRule =
   | { readonly is: "smells"; readonly n: number }
   | { readonly is: "reaches" }
   | { readonly is: "dresses" }
-  | { readonly is: "pit"; readonly deep: number; readonly more: number; readonly sand: number; readonly bite: number }
+  | { readonly is: "pit"; readonly from: number; readonly deep: number; readonly more: number; readonly sand: number; readonly bite: number }
   | { readonly is: "halves"; readonly wears: number }
   /** By the move of its order: what comes in its place while she is Soft. */
   | { readonly is: "either"; readonly soft: Readonly<Record<string, string>> }
@@ -156,9 +156,10 @@ export const WOOD: Table<WoodRule> = {
     marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "Kill it and the cast lies there again, with what is left in it." }] : []),
     worth: (a) => (a.mine.in ? -6 : 0),
   },
-  // n: steps down; more: what its sand has grown by.
+  // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn. Your hits deal ${r.more} more for each step; at the fourth it bites for ${r.bite}. A moult puts you back at the top.` },
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step, your hits deal ${r.more} more; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
+    from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),
     size: (a, _r, move, n) => (move === "sand" ? n + a.mine.more : n),
@@ -169,9 +170,11 @@ export const WOOD: Table<WoodRule> = {
       a.mine.more += r.sand;
       say(a, "climbs", 0, "Back at the lip.");
     },
+    landed: (a, _r, hit, move) => void (move === "sand" && (hit.lost ?? 0) > 0 && (a.mine.done = true)),
     acted(a, r, move) {
-      if (move === "sand") a.mine.n += 1;
+      if (move === "sand") a.mine.n = Math.min(r.deep, a.mine.n + (a.mine.done ? 2 : 1));
       if (move === "jaws") Object.assign(a.mine, { n: 0, more: a.mine.more + r.sand });
+      a.mine.done = false;
     },
     marks: ({ mine }, r) => [{ id: "steps", name: "Steps down", n: mine.n, says: mine.n === 0 ? "You are at the lip." : `Your hits on it deal ${r.more * mine.n} more.` }],
     worth: (a, r) => (a.mine.n >= r.deep ? -6 : 0),

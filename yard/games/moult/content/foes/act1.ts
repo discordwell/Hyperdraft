@@ -71,7 +71,7 @@ export const beasts1: EnemyDef[] = [
     hp: 175, role: "elite",
     moves: [move("sand", "Flings sand", "earth", strikes(12))],
     put: [move("jaws", "Jaws", "hook", strikes(44))],
-    rules: [{ is: "pit", deep: 3, more: 2, sand: 2, bite: 44 }],
+    rules: [{ is: "pit", from: 1, deep: 3, more: 2, sand: 2, bite: 44 }],
   }),
   beast("slater", "The Slater", {
     hp: 150, role: "elite",
