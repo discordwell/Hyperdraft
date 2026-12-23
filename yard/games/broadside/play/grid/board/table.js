@@ -611,10 +611,11 @@ export function mountTable(root, toy, words = {}, given = {}) {
   root.addEventListener('click', (e) => { if (ended && e.detail /* not one of the keyboard */) { ended = false; e.stopPropagation(); e.preventDefault() } }, true)
   /** The first press: from now on she may be heard. */
   const wakes = () => { if (woken) return; woken = true; if (options.sound !== false && options.host?.loud() !== false) { loud = true; sc.hear(true) } }
+  let began = null; root.addEventListener('pointerdown', (e) => { const b = e.target.closest?.('button:enabled'); began = b && { b, x: e.clientX, y: e.clientY } }, true)
   root.addEventListener('click', (e) => {
     wakes()
     if (e.target === panel) return does.close() // a press beside a box closes it
-    const b = e.target.closest('button, [data-do]') ?? document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button') /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next */; if (!b) return // his name and his bar open what he has, and are no button
+    const b = e.target.closest('button, [data-do]') ?? document.elementFromPoint(e.clientX, e.clientY)?.closest('.tag button') /* pointing at it draws the marks anew, and a quick press begins on one and ends on the next */ ?? (began && Math.hypot(began.x - e.clientX, began.y - e.clientY) < 12 ? began.b : null) /* and a button that is pressed is a little smaller, so a press at its edge ends beside it */; if (!b) return // his name and his bar open what he has, and are no button
     if (b.dataset.do) does[b.dataset.do]()
     else if (b.dataset.set) { const [k, v] = b.dataset.set.split(':'); choice[k] = v; if (k === 'lineup') choice.deck = fights.find((l) => l.id === v).deck ?? choice.deck; menu() }
     else if (b.dataset.pick) pick(...b.dataset.pick.split(':'))
@@ -702,8 +703,12 @@ export function mountTable(root, toy, words = {}, given = {}) {
     drag = no = null; puts(); sc.sound('pressed'); return true
   }
   root.addEventListener('mousedown', (e) => { if (e.button === 2) lets() }); root.addEventListener('contextmenu', (e) => e.preventDefault())
+  /** What a finger wants, about 44 points of ground, for the buttons that have not the room to look so large: the nearest one, and one of her ships that lies nearer goes before it. (The lead, 2026-12-23, letter 36: "make what the finger hits larger, not what one sees".) */
+  const nearly = (x, y) => { const [first] = [...root.querySelectorAll('.tb-top button, .tb-below button, .tag.work button')].filter((b) => !b.disabled && b.checkVisibility({ opacityProperty: true, visibilityProperty: true })).map((b) => { const r = b.getBoundingClientRect(), [u, v] = [r.x + r.width / 2, r.y + r.height / 2]; return { b, on: Math.abs(x - u) <= Math.max(22, r.width / 2) && Math.abs(y - v) <= Math.max(22, r.height / 2) + (b.closest('.tag') ? 0 : 6) /* they lie at the edge of the glass */, d: Math.hypot(Math.max(0, Math.abs(x - u) - r.width / 2), Math.max(0, Math.abs(y - v) - r.height / 2)) } }).filter((q) => q.on).sort((a, c) => a.d - c.d); if (!first) return null
+    const mine = first.b.closest('.tag') && ready(x, y)[0], at = mine && sc.px(sc.flat(mine.cell), 0); return at && Math.hypot(at[0] - x, at[1] - y) < first.d + 8 ? null : first.b }
   canvas.addEventListener('pointerdown', (e) => {
     if (skip()) return
+    const meant = e.pointerType === 'touch' && !lifted && nearly(e.clientX, e.clientY); if (meant) { meant.click(); ended = true; e.preventDefault(); return } // the click that comes of this press is no second one
     if (!lifted) hurry()
     // The second press is the place of a lifted card. With none lifted, a press on a side that is ready tells it to fire, and the next one to hold.
     // A press on a ship of hers picks it up and sends nothing: it goes when it is let go over a place, or with a second press.

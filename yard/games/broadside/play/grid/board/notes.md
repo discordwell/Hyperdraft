@@ -45,3 +45,11 @@ What moves
 What is told
 - A sentence that explains is told once in a run (`once` in page.js).
 - The lessons end with End turn, pressed by the player; the words name the place that is lit.
+
+## What stands on the board, and what only when one points (letters 35 and 36)
+- What one has to act on stands: who is idle, whose fuel is out, what comes and how much of it goes through. What is only good to know shows when one points at the thing: the names of what lies in her bays (`chip`), fuel that is left, hull 1 of 2, whose blow the next one is, where whoever is carried along will lie.
+- What he does stands beside him, one line for each (`line`), tied to its bay, and never on either hull: `clear` takes both hulls for ground that is taken.
+- What cannot leave her bay has a bar before it; the words are in its box and beside it when she is pointed at.
+- A blow of the next turn is said once: dashed at the bay it comes to. Its way is always drawn, its number at the end of the way only when one points at it.
+- `nearly` (table.js): a finger that comes down within 22 points of a small button has hit it, unless a ship of hers lies nearer. A press that begins on a button and ends beside it, because the button was drawn anew or gave way under the press, is that button's (`began`).
+- Nothing on the phone is under 12 px but the words on cards when there are seven and more.
