@@ -60,16 +60,16 @@ const DRAWER_KEYS: Readonly<Record<string, "draw" | "discard" | "deck" | "casebo
 export function Screen(props: { readonly frame: Frame }) {
   const snap = useSnap();
   const frame = props.frame;
-  const guided = snap.mode === "guided" && snap.screen !== "encounter";
-  const run = useLater(BETWEEN, guided || !["encounter", "title", "newRun"].includes(snap.screen));
+  // A lesson's fight stands as its last moment left it until the player goes on (run/teach/Teach.tsx).
+  const onFight = snap.screen === "encounter" || (snap.mode === "guided" && snap.screen !== "title" && snap.screen !== "newRun");
+  const run = useLater(BETWEEN, !onFight && !["title", "newRun"].includes(snap.screen));
   // A fight's place comes first and by itself: its picture and the fight's code together would halve the line between them.
   const [placeHere, setPlaceHere] = useState(false);
-  const fight = useLater(FIGHT, snap.screen === "encounter" ? placeHere : !["title", "newRun"].includes(snap.screen));
+  const fight = useLater(FIGHT, onFight ? placeHere : !["title", "newRun"].includes(snap.screen));
   // The opening's pictures are known from the start; a run gone on with waits for the others to be.
-  const unknown = snap.screen === "encounter" && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
+  const unknown = onFight && snap.encounter !== null && !knowsCase(snap.encounter.case.id);
   useLater(PICTURES, unknown);
-  if (guided) return run === null ? null : <run.GuidedEnd />;
-  if (snap.screen === "encounter") return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
+  if (onFight) return fight === null || unknown ? <ComingFight frame={frame} onHere={() => setPlaceHere(true)} /> : <fight.EncounterScreen frame={frame} />;
   if (snap.screen === "title" || snap.screen === "newRun") return <Front />;
   if (run === null) return null;
   switch (snap.screen) {
