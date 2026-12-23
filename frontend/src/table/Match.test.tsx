@@ -117,7 +117,7 @@ describe('a match in the page', () => {
       const by = new MutationObserver(look);
       look();
       by.observe(document.body, { childList: true, subtree: true, characterData: true });
-      return { said, end: () => by.disconnect() };
+      return { said, end: () => { if (by.takeRecords().length) look(); by.disconnect(); } }; // what is not told to it yet counts, too
     };
     const hit = (life: number) => board({}, { life }), strike = MOVES[0];
     const slowly = (ms: number) => {
