@@ -230,13 +230,13 @@ function fills(f: Fight): number {
 }
 
 export const door: FightDoor<Fight> = {
-  start({ seed, foes, deck, health: left, healthMax, rules, own }) {
+  start({ seed, foes, deck, artifacts, health: left, healthMax, rules, own }) {
     const dice = newDice(seed);
     // What strength is left they share, he the odd one.
     const reach: [number, number] = [Math.min(TOP, Math.ceil(left / 2)), Math.min(TOP, Math.floor(left / 2))];
     const f: Fight = {
       dice, rules, cards: deck, healthMax, turn: 0, h: [Math.min(START, reach[0]), Math.min(START, reach[1])], reach, floor: [0, 0], arms: [0, 0], hold: [0, 0], shut: [false, false],
-      lean: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, began: [0, 0], owe: [0, 0], prop: [0, 0], laid: [false, false], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, next: 1, tied: null, down: null,
+      lean: 0, stay: { ...NO_STAY, far: rules["far"]!, straps: rules["straps"]! }, just: { ...NO_JUST }, played: 0, began: [0, 0], owe: [0, 0], prop: [0, 0], laid: [false, false], times: {}, who: [], lift: foes.includes("lift") ? { gone: 0, here: true, since: 0 } : null, lid: artifacts.map((a) => a.id), next: 1, tied: null, down: null,
       draw: some(die(dice, "draw"), deck.map((c) => c.uid), Infinity), hand: [], gone: [],
     };
     const first = die(dice, "sides")() < 0.5 ? 1 : 0;

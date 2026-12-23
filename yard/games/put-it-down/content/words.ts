@@ -30,8 +30,6 @@ export const VERBS = {
   his: bends("his", (n) => `He has ${n} more strength each turn`, 16),
   hers: bends("hers", (n) => `She has ${n} more strength each turn`, 16),
   tied: bends("straps", (n) => `Both hold ${n} more, every turn`, 18),
-  lidHis: bends("lidHis", (n) => `His end weighs ${n} more`, -9),
-  lidHers: bends("lidHers", (n) => `Her end weighs ${n} more`, -9),
 };
 
 export const NAMES: Readonly<Record<string, string>> = {

@@ -80,6 +80,8 @@ export type Fight = {
   times: Record<string, number>;
   who: Body[];
   lift: Lift | null;
+  /** What they were given to take up: it stands in the middle of the lid, behind everybody. */
+  lid: string[];
   next: number;
   draw: string[]; hand: string[]; gone: string[];
   /** The end the sailor has tied to the rail: until this turn is over it moves neither up nor down, whatever stands on it. */
@@ -109,7 +111,7 @@ export type Shown = { readonly fight: Fight; readonly ev: Ev | null; readonly ms
 export type Log = Shown[] | null;
 
 export function clone(f: Fight): Fight {
-  return { ...f, h: [...f.h], reach: [...f.reach], floor: [...f.floor], arms: [...f.arms], hold: [...f.hold], shut: [...f.shut], stay: { ...f.stay }, just: { ...f.just }, began: [...f.began], owe: [...f.owe], prop: [...f.prop], laid: [...f.laid], times: { ...f.times }, who: f.who.map((w) => ({ ...w })), lift: f.lift && { ...f.lift }, draw: [...f.draw], hand: [...f.hand], gone: [...f.gone] };
+  return { ...f, h: [...f.h], reach: [...f.reach], floor: [...f.floor], arms: [...f.arms], hold: [...f.hold], shut: [...f.shut], stay: { ...f.stay }, just: { ...f.just }, began: [...f.began], owe: [...f.owe], prop: [...f.prop], laid: [...f.laid], times: { ...f.times }, who: f.who.map((w) => ({ ...w })), lift: f.lift && { ...f.lift }, lid: [...f.lid], draw: [...f.draw], hand: [...f.hand], gone: [...f.gone] };
 }
 const say = (f: Fight, log: Log, ev: Ev): void => void log?.push({ fight: clone(f), ev, ms: when(ev).ms, nth: log.length });
 
@@ -133,8 +135,8 @@ export const tripOf = (lift: Lift): Trip => TRIPS[Math.min(lift.gone, TRIPS.leng
 /** How many squares its sign has: one less where the floors are milder. */
 export const signOf = (f: Pick<Fight, "lift" | "rules">): number => (f.lift === null ? 0 : tripOf(f.lift).takes - (f.rules.foeHits < 1 ? 1 : 0));
 export const halfOf = (place: number): End | null => (place < MID ? 0 : place > MID ? 1 : null);
-/** What the piano itself weighs on an end now: with what stands on its lid for good, and more as arms tire. */
-export const own = (f: Fight, e: End): number => OWN + (f.rules[e === 0 ? "lidHis" : "lidHers"] ?? 0) + Math.floor((f.turn - 1) / TIRE);
+/** What the piano itself weighs on each end now: more as arms tire. What people gave them to take up stands in its middle and weighs on neither. */
+export const own = (f: Fight): number => OWN + Math.floor((f.turn - 1) / TIRE);
 export const health = (f: Fight): number => (f.down !== null ? 0 : f.reach[0] + f.reach[1]);
 export const over = (f: Fight): "won" | "lost" | null => (f.lesson ? null : f.down !== null ? "lost" : (f.lift === null ? people(f).length === 0 : f.lift.gone >= TRIPS.length) ? "won" : null);
 
@@ -438,7 +440,7 @@ function liftActs(f: Fight, log: Log): void {
 
 /** What stands on each end, the piano with it. */
 export function loadOf(f: Fight): [number, number] {
-  const load: [number, number] = [own(f, 0), own(f, 1)];
+  const load: [number, number] = [own(f), own(f)];
   for (const w of onIt(f)) {
     const e = halfOf(w.place);
     if (e !== null) load[e] += w.weight;

@@ -18,6 +18,7 @@ import { IDLE, TALL, WIDE, boxAt, chipAt, grandAt, holdAt, holdsOf, moverAt, pla
 import { HUE, INK } from "../client/skin.tsx";
 import { type Body, ENDS, type End, type Ev, type Fight, type Shown, TOP, hangs, heldBy, inLift, isLevel, isThing, kindOf, slope, turnOver } from "./beam.ts";
 import { door, inHand, readKey } from "./door.ts";
+import { Things } from "./lid.tsx";
 import { Cabin, Doors } from "./lift.tsx";
 import { Pipes, Rope, hasRope } from "./rope.tsx";
 import { BODY, FOOT, LEG, LEGS, type Lay, type Spot, THICK, type Two, cabinIn, lain, layIn, spotOf, stand, yOf } from "./moves.ts";
@@ -61,7 +62,7 @@ export function tried(f: Fight, key: string | null): Then {
 const GRAND = 169 / 1656;
 /** What moves with a hand that tries an end; what a moment of the fight moves is ../client/moving.ts. */
 const tries = (glides: boolean): string => (glides ? "120ms ease-out" : "0ms");
-function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean }) {
+function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; readonly glide: string; readonly ghost?: boolean; readonly down?: boolean; /** What stands on it for good. */ readonly lid?: readonly string[] }) {
   const { l, h } = props;
   const long = l.x[1] - l.x[0];
   const ink = props.down === true ? "var(--hot)" : INK.ivory;
@@ -75,6 +76,7 @@ function Grand(props: { readonly l: Lay; readonly h: readonly [number, number]; 
           {LEGS.map((t) => <image key={t} href={whole("grand.leg")!} x={long * t - 16} y={THICK + LEG - 43} width={32} height={43} />)}
           {/* Who sits on it sits in the middle of its lid: the back of the lid goes on behind him. */}
           <image href={whole("grand")!} x={0} y={THICK - long * GRAND} width={long} height={long * GRAND} />
+          <Things lid={props.lid ?? []} long={long} />
           {Array.from({ length: keys }, (_, i) => <rect key={i} x={36 * (long / 1656) + (i * (long - 72 * (long / 1656))) / keys} y={THICK - long * 0.0465} width={(long - 72 * (long / 1656)) / keys - 1} height={long * 0.031} rx={1.5} fill={INK.ochre} opacity={0} style={{ mixBlendMode: "multiply" }} data-ivory="" />)}
         </g>
       )}
@@ -348,7 +350,7 @@ export function Board(props: { readonly shown: Shown; /** `tried`, while the pla
       {ENDS.map((e) => f.prop[e] === 0 && now.prop[e] > 0 && <Prop key={e} l={l} e={e} h={now.h[e]} goes={false} glide="0ms" />)}
       <Under l={l} f={now} />
       {ENDS.map((e) => <Mover key={e} l={l} e={e} h={now.h[e]} floor={f.floor[e]} glide={glide} />)}
-      <Grand l={l} h={lain(now)} glide={glide} />
+      <Grand l={l} h={lain(now)} glide={glide} lid={now.lid} />
       {then !== null && now !== f && <Grand l={l} h={end.h} glide="0ms" ghost down={end.down !== null} />}
       {f.tied !== null && <Rope l={l} e={f.tied} h={now.h[f.tied]} />}
       {then !== null && end.tied !== null && end.down === null && <Rope l={l} e={end.tied} h={end.h[end.tied]} next />}

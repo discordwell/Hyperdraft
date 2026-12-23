@@ -1,5 +1,5 @@
-// How single fights go: every group against a deck, by players that need no eyes. `node games/put-it-down/players/fights.ts [deals] [deck|all] [players] [groups]`,
-// the last three with commas: `12 plain,rock near party,lift`. What one key more does is in keys.ts.
+// How single fights go: every group against a deck, by players that need no eyes. `node games/put-it-down/players/fights.ts [deals] [deck|all] [players] [groups] [things]`,
+// the last four with commas: `12 plain,rock near party,lift oil,cage`. What one key more does is in keys.ts.
 // `ahead` weighs whole turns by the door's value, and the best few of them a turn further with cards dealt again. The lazy ones have a plan.
 
 import { type Fight, ENDS, clone, over, slope } from "../fight/beam.ts";
@@ -72,9 +72,9 @@ export const DECKS: Readonly<Record<string, readonly string[]>> = {
   low: [...book.starter, "drop", "ease", "aswere", "myback", "allgot", "worn"],
 };
 /** `deck`: the keys by id, a `+` behind one that is tuned. */
-export function fight(group: string, deck: readonly string[], who: Player, seed: number, health = book.numbers.health, hard = 1, rules: Record<string, number> = {}): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {
+export function fight(group: string, deck: readonly string[], who: Player, seed: number, health = book.numbers.health, hard = 1, things: readonly string[] = []): { readonly won: boolean; readonly left: number; readonly turns: number; readonly trail: readonly string[] } {
   const cards: CardInDeck[] = deck.map((id, i) => ({ uid: `c${i}`, id: id.replace("+", ""), level: id.endsWith("+") ? 1 : 0 }));
-  let f = door.start({ seed, act: 1, rank: GROUPS[group]!.rank, group, foes: GROUPS[group]!.foes, deck: cards, artifacts: [], health, healthMax: book.numbers.health, rules: { mends: 0, price: 1, rest: 1, ...book.numbers.rules, ...rules, foeHits: hard } as never });
+  let f = door.start({ seed, act: 1, rank: GROUPS[group]!.rank, group, foes: GROUPS[group]!.foes, deck: cards, artifacts: things.map((id) => ({ id, counts: {} })), health, healthMax: book.numbers.health, rules: book.tongue.rules({ offer: 0, mends: 0, price: 1, rest: 1, ...book.numbers.rules, foeHits: hard }, things) });
   const trail: string[] = [];
   for (let n = 0; over(f) === null && n < 40; n++) {
     for (const a of [...who(clone(f), seed * 31 + n), END]) {
@@ -89,13 +89,13 @@ export function fight(group: string, deck: readonly string[], who: Player, seed:
 if (process.argv[1]?.endsWith("fights.ts")) {
   const deals = Number(process.argv[2] ?? 10);
   const named = (at: number, all: readonly string[]): readonly string[] => ((said) => (said === undefined || said === "all" ? all : said.split(",")))(process.argv[at]);
-  const decks = named(3, Object.keys(DECKS)), players = named(4, Object.keys(PLAYERS)), groups = named(5, Object.keys(GROUPS));
+  const decks = named(3, Object.keys(DECKS)), players = named(4, Object.keys(PLAYERS)), groups = named(5, Object.keys(GROUPS)), things = named(6, []);
   for (const deck of decks) {
     console.log(`\n${deck}`);
     for (const group of groups) {
       const cells = players.map((name) => {
         const who = PLAYERS[name]!;
-        const all = Array.from({ length: name === "ahead" ? Math.ceil(deals / 2) : deals }, (_, i) => fight(group, DECKS[deck]!, who, i + 1));
+        const all = Array.from({ length: name === "ahead" ? Math.ceil(deals / 2) : deals }, (_, i) => fight(group, DECKS[deck]!, who, i + 1, undefined, 1, things));
         const won = all.filter((x) => x.won);
         const mean = (g: (x: (typeof all)[number]) => number): string => (won.length === 0 ? "-" : (won.reduce((n, x) => n + g(x), 0) / won.length).toFixed(1));
         return `${name} ${Math.round((100 * won.length) / all.length)}% ${mean((x) => 16 - x.left)}hp ${mean((x) => x.turns)}t`.padEnd(26);

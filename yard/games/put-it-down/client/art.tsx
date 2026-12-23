@@ -48,6 +48,8 @@ const SHAPES: Readonly<Record<string, string>> = {
   "stop/soup": fill("M0 0h100v100H0Z", INK.slab) + fill("M8 56h38q-2 24-19 24T8 56ZM54 56h38q-2 24-19 24T54 56Z", INK.ivory) + line("M20 46q-6-8 0-14M30 46q-6-8 0-14M66 46q-6-8 0-14M76 46q-6-8 0-14", INK.ivory, 3),
 };
 
+/** A flat shape's drawing, for a picture that is drawn into another. */
+export const shapeOf = (key: string): string => SHAPES[key] ?? "";
 const svg = (w: number, h: number, box: string, body: string, fit = "xMidYMid meet"): string => `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(w)}" height="${Math.round(h)}" viewBox="${box}" preserveAspectRatio="${fit}">${body}</svg>`;
 const shape = (body: string): Drawn => (size) => svg(size.w, size.h, "0 0 100 100", body);
 /** Tells whoever plays it through what is not drawn yet: `yard playable` says each once. */

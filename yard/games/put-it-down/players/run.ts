@@ -93,9 +93,8 @@ function keyWorth(s: S, id: string, level = 0): number {
   // Half of what was measured is luck, and in a deck that has grown already one more takes less from the rest.
   return (0.6 * (WORTH[id] ?? 0) + 0.6 + (level > 0 ? (TUNED[id] ?? 0.6) : 0) + kin(id, s)) * again - 0.05 * Math.max(0, s.deck.length - 14);
 }
-const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 2, rice: 4, webbing: 6, gloves: 7, watch: 2.5 };
-/** What stands on the lid weighs the more, the more stands there. */
-const thingWorth = (s: S, id: string): number => (THINGS[id] ?? 0) - (id === "cage" || id === "rice" ? s.artifacts.filter((a) => a.id === "cage" || a.id === "rice").length : 0);
+const THINGS: Readonly<Record<string, number>> = { oil: 5, cage: 4, rice: 5, webbing: 6, gloves: 7, watch: 2.5 };
+const thingWorth = (id: string): number => THINGS[id] ?? 0;
 
 /** The minutes the floors still ahead will take, and a rung is worth the more the fewer there are. */
 const needs = (s: S): number => 4.5 * TURN_MINUTES * Math.max(1, 0.6 * floorsLeft(s));
@@ -137,7 +136,7 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
       case "upgrade": return n * best((c) => tuneWorth(s, c));
       case "remove": return best(gone) * often(floorsLeft(s)) + 0.5;
       case "card": return keyWorth(s, String(u["id"]));
-      case "gain": return thingWorth(s, String(u["id"]));
+      case "gain": return thingWorth(String(u["id"]));
       default: return 0;
     }
   };
@@ -145,11 +144,11 @@ function knowsRoad(s: S, acts: readonly Act<Mine>[]): string {
     switch (a.do) {
       case "take": return keyWorth(s, a.card, ask?.ask === "offer" ? level(a.card, ask.cards) : 0);
       case "pass": case "decline": case "leave": case "back": return 0;
-      case "hold": return 1 + thingWorth(s, a.artifact);
+      case "hold": return 1 + thingWorth(a.artifact);
       case "go": return wayWorth(s, a.stop, seen, s.path.length);
       case "buy": {
         const w = place.at === "shop" ? place.shelf[a.ware].find((x) => x.id === a.id) : undefined;
-        const gains = a.ware === "artifacts" ? thingWorth(s, a.id) : keyWorth(s, a.id, level(a.id, place.at === "shop" ? place.shelf.cards : [])) * often(floorsLeft(s));
+        const gains = a.ware === "artifacts" ? thingWorth(a.id) : keyWorth(s, a.id, level(a.id, place.at === "shop" ? place.shelf.cards : [])) * often(floorsLeft(s));
         return gains - costs(s, w?.price ?? 0);
       }
       case "remove": return best(gone) * often(floorsLeft(s)) - costs(s, place.at === "shop" ? (place.shelf.removal ?? 0) : 0);
