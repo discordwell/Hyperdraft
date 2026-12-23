@@ -82,6 +82,8 @@ export type HerBody = {
   make(host: HTMLElement, how: { readonly still: boolean; readonly quality: "low" | "high" }): Her;
   /** Her arms at work, on canvases of their own at the end of `host`. */
   arms(host: HTMLElement): Arms;
+  /** The same for a fight on a desk, where they stand up over her back like cranes; left out, `arms` (asked for so, 2026-12-23). */
+  cranes?(host: HTMLElement): Arms;
   /** Each of her hands on a ship has a place of its own on the hull (`fight/grasp.ts`), and does not stand round it with the others. */
   readonly grasps?: boolean;
   /** Her free hands lie folded on her back, each over its own place, and do not hang under her (asked for so, 2026-12-23). */

@@ -35,6 +35,6 @@ export const FLANK: Flank = BARE;
 /** Which opening each of so many people looks out of: from the bow on, with an empty one between two of them while there are enough (asked for so, 2026-12-23). */
 export function looksOut(many: number): readonly number[] { const last = FLANK.openings.x.length - 1, step = many * 2 <= last ? 2 : 1; return Array.from({ length: Math.min(many, last + 1) }, (_, i) => last - (step === 2 ? 1 : 0) - i * step); }
 /** How far the middle of her stands from the middle of the room a page gives her, for her length: lower, for her arms rise over her back, and a little to the right, for what the turn costs is written on the left. */
-export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.062 };
+export const SITS = { x: 0.036, y: (0.40 - FLANK.h / FLANK.w) / 2 + 0.034 };
 /** Whether a place so far from the middle of a container, in dots, is on it: below 1 it is, at any place of it that is seen and not only near its middle. */
 export const onBox = (x: number, y: number): number => Math.max(Math.abs(x) / (FLANK.hold.w / 2), Math.abs(y) / (FLANK.hold.h / 2));
