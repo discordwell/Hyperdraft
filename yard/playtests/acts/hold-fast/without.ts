@@ -2,7 +2,9 @@
 // its place. A blank has the grip and the places of the thing and no words. A part stands where a Palm stood and is among
 // the first three hands drawn; a person is aboard or not; a kind of place is there or a plain arm is.
 //
-//   node without.ts YARD --fights DIR [--who TWO] [--from TWO-looks] [--things all|base|people|arms|ID,ID] [--n 24] [--part 0/2] [--seconds 600] --out DIR
+//   node without.ts YARD --fights DIR [--who TWO] [--from TWO-looks] [--things all|base|people|arms|top:16|ID,ID] [--n 24] [--part 0/2] [--seconds 600] --out DIR
+//
+// `top:16`: the sixteen that came to the most acts a fight in the fights of DIR, of those she had in eight or more.
 //
 // One row a fight in DIR/without.<part>.jsonl. A blank is fought once for all things of its grip and places.
 
@@ -11,6 +13,7 @@ import { type Build, flag, load, type Who } from "./build.ts";
 import { fight, type Fought, startOf } from "./fight.ts";
 import type { Tally } from "./ledger.ts";
 import type { FightRow } from "./runs.ts";
+import { held } from "./things.ts";
 import { read } from "./turns.ts";
 
 export type Row = { readonly thing: string; readonly i: number; readonly act: number; readonly tier: string; readonly case: string; readonly seed: number; readonly won: boolean; readonly from: number; readonly to: number; readonly turns: number; readonly acts: number; readonly theirs: number; readonly tally: Tally | null; readonly kinds: Readonly<Record<string, { readonly open: number; readonly took: number }>> };
@@ -67,7 +70,8 @@ if (import.meta.main) {
   const [at = 0, of = 1] = flag("part", "0/1").split("/").map(Number), fights = sample(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks")), Number(flag("n", "24")));
   mkdirSync(out, { recursive: true });
   const mine = `${out}/without.${at}.jsonl`, had = new Set(readdirSync(out).filter((f) => f.startsWith("without.")).flatMap((f) => readFileSync(`${out}/${f}`, "utf8").split("\n").filter(Boolean).map((l) => { const r = JSON.parse(l) as Row; return `${r.thing}|${r.i}`; })));
-  const things = thingsOf(b, flag("things", "all"));
+  const top = (w: string): string[] => held(read<FightRow>(flag("fights", "."), "fights", flag("from", "TWO-looks")), 8).filter((x) => isPart(b, x.thing) || b.known.people.has(x.thing)).slice(0, Number(w.slice(4))).map((x) => x.thing);
+  const things = [...new Set(flag("things", "all").split(",").flatMap((w) => (w.startsWith("top:") ? top(w) : thingsOf(b, w))))];
   const all = [...new Set(things.flatMap((t) => (isPart(b, t) ? [blankOf(b, t), t] : [`none:${t}`, t])))];
   let k = 0;
   for (let i = 0; i < fights.length; i++) {

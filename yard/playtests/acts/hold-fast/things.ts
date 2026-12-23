@@ -1,12 +1,15 @@
 // The second answer: for each thing the acts it gives, saves, returns and denies, told by the rules (a), beside what comes of
 // taking it away (b), from the rows of without.ts; what it came to in another build (`--before`, the same fights laid there); and how runs went that took it when it was shown (offers.ts).
 //
+//   node things.ts YARD --held DIR [--from TWO-looks] [--least 8] [--top 25]     what each came to in the fights of whole runs
 //   node things.ts YARD DIR[,DIR] [--before DIR] [--offers DIR] [--least 12] [--sort acts|blood|their|turns] [--top 40]
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { type Build, flag, load, nameOf } from "./build.ts";
-import { columns, half, mean, pm } from "./count.ts";
+import { columns, half, mean, pm, share } from "./count.ts";
 import { newTally } from "./ledger.ts";
+import type { FightRow } from "./runs.ts";
+import { read } from "./turns.ts";
 import { shares } from "./offers.ts";
 import { blankOf, faceParts, type Row } from "./without.ts";
 
@@ -29,7 +32,22 @@ export function lines(b: Build, rows: readonly Row[]): Line[] {
   }
   return [...by.values()].map((l) => ({ ...l, n: l.acts.length }));
 }
-if (import.meta.main) {
+/** Of everything she had in the fights of whole runs: its acts, fight by fight, the most first. */
+export function held(fights: readonly FightRow[], least: number): { thing: string; acts: number[]; of: Record<"give" | "save" | "return" | "deny" | "take", number[]> }[] {
+  const by = new Map<string, ReturnType<typeof held>[number]>();
+  for (const f of fights) for (const [thing, t] of Object.entries(f.things)) {
+    const x = by.get(thing) ?? { thing, acts: [], of: { give: [], save: [], return: [], deny: [], take: [] } };
+    for (const k of ["give", "save", "return", "deny", "take"] as const) x.of[k].push(t[k] ?? 0);
+    x.acts.push(t.give + t.save + t.return + t.deny - (t.take ?? 0));
+    by.set(thing, x);
+  }
+  return [...by.values()].filter((x) => x.acts.length >= least).sort((p, q) => mean(q.acts) - mean(p.acts));
+}
+if (import.meta.main && process.argv[3] === "--held") {
+  const b = await load(process.argv[2] as string), all = held(read<FightRow>(process.argv[4] as string, "fights", flag("from", "TWO-looks")), Number(flag("least", "8")));
+  const f = (xs: readonly number[]): string => mean(xs).toFixed(1);
+  console.log(columns([["in the fights of whole runs", "", "fights", "gives", "saves", "returns", "denies", "takes", "in all", "in how many of them any"], ...all.slice(0, Number(flag("top", "25"))).map((x) => [nameOf(b, x.thing), x.thing, `${x.acts.length}`, f(x.of.give), f(x.of.save), f(x.of.return), f(x.of.deny), f(x.of.take), pm(x.acts), share(x.acts.filter((n) => n > 0.01).length, x.acts.length)])]));
+} else if (import.meta.main) {
   const b = await load(process.argv[2] as string), all = lines(b, rowsOf(process.argv[3] as string)).filter((l) => l.n >= Number(flag("least", "12")));
   const sort = flag("sort", "acts") as "acts" | "blood" | "their" | "turns", offers = flag("offers", ""), won = offers !== "" && existsSync(offers) ? shares(offers) : new Map<string, string>();
   const earlier = flag("before", ""), before = new Map(earlier === "" ? [] : lines(b, rowsOf(earlier)).map((l) => [l.thing, l]));

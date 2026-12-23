@@ -46,20 +46,21 @@ await tell("Is the counting true on this build?", "proof.ts", yard, "--runs", "3
 await play("runs.ts", 0.2, "--who", "TWO", "--seeds", "1001-1200", "--out", at("runs"));
 await play("runs.ts", 0.05, "--who", "FAIR", "--seeds", "1001-1200", "--out", at("runs"));
 await tell("1. TURN BY TURN, the strongest that plays whole runs and the game's own ordinary, attentive player", "turns.ts", at("runs"), "TWO-looks", "FAIR-looks");
-await play("gap.ts", 0.04, ...fights, "--n", "300", "--out", at("gap"));
+await play("gap.ts", 0.03, ...fights, "--n", "300", "--out", at("gap"));
 await tell("How much of the gap between them is acts: the same fights", "gap.ts", "--read", at("gap"), "FAIR");
 
-await play("without.ts", 0.25, ...fights, "--things", "all", "--n", "60", "--out", at("without"));
+await tell("2. FOR EACH THING. What each came to in the whole runs, the first twenty-five", "things.ts", yard, "--held", at("runs"));
+await play("without.ts", 0.18, ...fights, "--things", "top:16", "--n", "90", "--out", at("without"));
 await play("offers.ts", 0.08, "--seeds", "5001-7000", "--out", at("offers"));
-if (before !== "") await play("without.ts", 0.1, "YARD2", ...fights, "--things", "people,base", "--n", "60", "--out", at("before"));
-await tell("2. FOR EACH THING, the first forty by the acts they come to", "things.ts", yard, at("without"), "--offers", at("offers"), "--least", "5", "--top", "40", ...(before === "" ? [] : ["--before", at("before")]));
+if (before !== "") await play("without.ts", 0.1, "YARD2", ...fights, "--things", "top:16", "--n", "90", "--out", at("before"));
+await tell("The first sixteen of them, in the same fights with each and without it", "things.ts", yard, at("without"), "--offers", at("offers"), "--least", "3", ...(before === "" ? [] : ["--before", at("before")]));
 
-await play("runs.ts", 0.05, "--who", "QUICK", "--arm", "quick-release", "--seeds", "1001-1200", "--out", at("runs"));
+await play("runs.ts", 0.04, "--who", "QUICK", "--arm", "quick-release", "--seeds", "1001-1200", "--out", at("runs"));
 await play("quick.ts", 0.08, ...fights, "--from", "QUICK-looks-quick-release", "--n", "300", "--out", at("quick"));
 await tell("3. DOES THE STRONGEST PLAYER SEE IT? Quick Release in whole runs that have it", "quick.ts", "--read", at("quick"));
 await tell("The same in positions made by hand", "quick.ts", yard, "--made");
 
-await play("turned.ts", 0.15, "--who", "QUICK", "--seeds", "1001-1400", "--out", at("turned"));
+await play("turned.ts", 0.2, "--who", "QUICK", "--arms", "base,home-never,home-palm,aboard-nobody,quiet-further,quiet-grow,quiet-leave,signal-leave,graveyard-none,quick-release", "--seeds", "1001-1400", "--out", at("turned"));
 await play("forced.ts", 0.08, ...fights, "--n", "200", "--out", at("forced"));
 await tell("4. WHAT IS ALWAYS DONE, or never", "always.ts", at("runs"), "TWO-looks");
 await tell("The other answer, in whole runs from the same starts", "turned.ts", "--read", at("turned"), "QUICK");
