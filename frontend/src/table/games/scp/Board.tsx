@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import { say } from '../../audio';
 import type { BoardProps } from '../../module';
 import { MoveButton, usePlay } from '../../kit';
@@ -17,10 +17,11 @@ import { site, type Site } from './plan';
 import { Reveal, Spread, greatPower } from './Reveal';
 import { Says } from './Says';
 import { Sends, useSent } from './Sent';
+import { Burns, useSpent } from './Spent';
 import { emptied } from './sent';
 import { HallLight } from './Stretch';
 import { known, placeNumber, placesOf, sideOf, type Run, type Scp, type SideName } from './types';
-import { CURTAIN } from './tempo';
+import { CURTAIN, wayUp } from './tempo';
 import { useLeaving } from './useLeaving';
 import { useHired } from './Water';
 import type { Shown } from './words';
@@ -51,7 +52,7 @@ function Asks() {
         <span data-look={q.card}><Face id={q.card} card={card} size="tiny" /></span>
         <div>
           <p><b>{card?.name}</b>{answers.length ? 'What do they get?' : card?.text}</p>
-          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <MoveButton key={m.id} move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton>)}</div>}
+          {answers.length > 0 && <div className="scp-answers">{answers.map((m) => <span key={m.id} className="scp-way"><MoveButton move={m} twice className="scp-tape"><Sign is={m.placement ? 'eye' : 'coin'} />{m.label}</MoveButton></span>)}</div>}
         </div>
       </div>
     );
@@ -168,7 +169,7 @@ export function Table({ board, table }: BoardProps<Scp>) {
     const top = own.current?.closest<HTMLElement>('.t-table');
     for (const [name, value] of [['--u', `${s.u}px`], ['--t-card-w', `${(s.phone ? 84 : 154) * s.u}px`]]) top?.style.setProperty(name, value);
   }, [own, s]);
-  const settled = useSettled();
+  const settled = useSettled(), spent = useSpent(own, s, table);
   useLandings(own, board);
   useHired(own, board, table);
   const won = wonBy(table, board), guards = board.you.side === 'guards', burning = beat?.kind === 'burn';
@@ -178,14 +179,15 @@ export function Table({ board, table }: BoardProps<Scp>) {
   const inside = scene.shown !== null && !scene.gone, [hall, setHall] = useState<Glow | null>(null);
   useCamera(own, s, run, inside, table.lookingBack);
   return (
-    <div ref={own} className="scp" data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
+    <div ref={own} className="scp" style={{ '--way': `${Math.round(wayUp(table.pace))}ms` } as CSSProperties} data-own-light="" data-won={won ?? undefined} data-phone={s.phone ? '' : undefined} data-side={board.you.side} data-inside={inside ? '' : undefined} data-over={gone ? '' : undefined} data-spent={spent ? (spent.burns ? 'burns' : 'goes') : undefined} data-carrying={flame ? '' : undefined} data-asked={board.question?.who === 'you' ? '' : undefined}>
       <Filters />
       <div className="scp-dive">
         <HouseLight s={s} seen={seen} flame={flame ?? pyre} on={!inside} looked={looked} />
         <div className="scp-house" style={{ left: s.x, top: s.y }}>
-          <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} />
+          <House s={s} seen={seen} flight={flight} lit={flame !== null} looked={looked} over={gone !== null} />
           <Near s={s} onFlame={onFlame} away={inside} />
           <Sends s={s} flight={flight} />
+          {spent?.burns && <Burns key={spent.id} s={s} spent={spent} />}
           {won === 'guards' && <Fallen s={s} kept={guards ? placesOf(board).map(({ card }) => card !== null && board.cards[card]?.kind === 'monster') : null} />}
           {won === 'thieves' && guards && <Robbed s={s} place={robbedOf(table.steps)} />}
         </div>

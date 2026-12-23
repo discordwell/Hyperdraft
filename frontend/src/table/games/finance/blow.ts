@@ -49,6 +49,19 @@ export function blowOf(beat: Beat | null | undefined, beatMs: number): (Timing &
 /** When what a beat takes is taken: as its blow lands, or as what a Trader lets fly at them gets there. Null: at once. */
 export const landsIn = (beat: Beat | null | undefined, beatMs: number): number | null => blowOf(beat, beatMs)?.lands ?? (beat?.kind === 'hurt' && beat.flies === true ? Math.min(260, beatMs * 0.62) : null);
 
+/** One that bursts swells and trembles for so long first. */
+export const SWELLS = 110;
+/** Two who kill each other go in one bang. More go off like a string of firecrackers: so far apart, and closer where they are many, so that no string is longer
+ *  than another; and then the slips of all of them have flown together and are at the banner. */
+const PAIR = 70, APART = 200, STRING = 800, GATHER = 270;
+export const apartOf = (n: number, pair = false): number => (n < 2 ? 0 : pair ? PAIR : Math.min(APART, STRING / (n - 1)));
+export const stringMs = (n: number): number => SWELLS + (n - 1) * apartOf(n) + GATHER;
+/** When each of those who burst in this beat goes off, in ms from its beginning: at a faster pace all of it is faster. */
+export function bangsOf(beat: Beat | null | undefined, beatMs: number): number[] {
+  const n = Array.isArray(beat?.burst) ? beat.burst.length : 0, pair = beat?.pair === true, k = n < 2 || pair ? 1 : Math.min(1, beatMs / stringMs(n));
+  return Array.from({ length: n }, (_, i) => (SWELLS + i * apartOf(n, pair)) * k);
+}
+
 /** What an order throws has got there after this long at the usual pace. */
 export const FLIES_MS = 350;
 /** How long a Trader that comes is filled with air, by what it costs; and from when on it hangs there and may act, its way down with it. */

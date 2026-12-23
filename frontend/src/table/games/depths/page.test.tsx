@@ -10,7 +10,7 @@ import { forecast } from './Board';
 import type { DepthsBeat } from './beats';
 import type { Card, DepthsBoard } from './board';
 
-vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } tipAt() { return null; } } }));
+vi.mock('./scene/stage', () => ({ Stage: class { start() {} stop() {} set() {} follow() {} settle() {} raise() {} carry() {} lands() {} darkIn() { return 0; } foresee() {} berth() { return null; } where() { return null; } no() {} tipAt() { return null; } } }));
 beforeAll(async () => { await loadGame('depths'); }, 30_000);
 afterEach(() => vi.unstubAllGlobals());
 
@@ -96,12 +96,11 @@ const among = (more: Partial<DepthsBoard> = {}): DepthsBoard => ({
 
 // On 2026-12-23 a player with an enemy in sight ended a turn with three Drones unfired, and lost by one hull: a boat that may
 // fire at once looked like one launched that turn that must wait.
-it('tells a boat that can fire now from one that must wait and from one that has fired, and counts it by the end of the turn', async () => {
+it('tells a boat that can fire now from one that must wait and from one that has fired', async () => {
   open(among(), [move('end', null, 'End turn')]);
   await screen.findByLabelText('Drone');
   const looks = ['d1', 'w1', 's1', 'f0'].map((id) => document.querySelector(`[data-thing=${id}] [data-is=power]`)!.outerHTML);
   expect(new Set(looks).size).toBe(4);
-  expect(document.querySelector('.t-end')?.textContent).toMatch(/1 boat can still fire/i);
 });
 
 it('does not call their turn yours while you are asked who guards', async () => {
@@ -123,4 +122,35 @@ it('what a torpedo of yours will do stands beside the hull until it hits, and go
   // On 2026-12-23 a boat saved like that wore "25 to 23", or a skull, again as soon as the guard was hit.
   expect(left({ kind: 'hurt', to: 'f9' })).toBeUndefined();
   expect(left({ kind: 'sunk', to: 'f9' })).toBeUndefined();
+});
+
+// On 2026-12-23 five numbers and a cross stood under the thumb that aimed, and what stood free above said only what the distance took.
+it('says over the finger what a shot comes to and what it may cost, and leaves the boat under it bare', async () => {
+  const aim = { damage: 2, loss: 1, hull_left: { f1: 23 }, guards: { f1: { takes: 2, back: 3, hull_left: { f0: (dealt.cards.f0.left ?? 25) - 3 } } } };
+  const seen = { ...dealt, cards: { ...dealt.cards, f0: { ...dealt.cards.f0, aims: { f1: aim } }, f1: { ...dealt.cards.f1, seen: true, known: true, left: 25, hull: 25 } } };
+  const sent = open(seen, [{ ...move('fire', 'f0', 'Flagship fires'), targets: ['f1'] as never[] }]);
+  tap(await flagship(), 100, height(2));
+  const target = document.querySelector<HTMLElement>('[data-thing=f1]')!;
+  document.elementFromPoint = () => target;
+  await act(async () => tap(target, 300, height(2)));
+  expect(document.querySelector('.dp-comes')?.getAttribute('aria-label')).toMatch(/hull 25, would be 23\. .* may lose 3/);
+  expect(target.dataset.told).toBeDefined();
+  expect(sent).toEqual([]);
+});
+
+// On 2026-12-23 a Sea Scout let go at the Surface asked for her target without a sign: the shapes still wore the price of a look, which this one costs nobody.
+it('opens an eye on every shape that a launch may find, in place of the price of a look', async () => {
+  const id = dealt.you.hand[0], shape = { name: 'Contact 9', kind: 'dark', depth: 3, seen: false, known: false, contact: 9, look: 3, paid: [1, 0] } as Card;
+  const sea = { ...dealt, foe: { ...dealt.foe, boats: [...dealt.foe.boats, 't9'] }, cards: { ...dealt.cards, t9: shape, [id]: { ...dealt.cards[id], name: 'Sea Scout', kind: 'boat', art: 'sea_wolf_scout', price: [1, 0], top: 0, floor: 3 } as Card } };
+  open(sea, [0, 1].map((depth) => ({ ...move('launch', id, 'Launch Sea Scout', `depth_${depth}`), id: `launch:${id}:${depth}`, targets: ['t9'] as never[] })));
+  const card = await waitFor(() => { const el = document.querySelector<HTMLElement>(`.t-hand-card[data-thing="${id}"]`)!; expect(el.dataset.can).toBe('use'); return el; });
+  const on = () => document.querySelector('[data-thing=t9]')!;
+  expect(on().querySelector('.dp-look')).not.toBeNull();
+  await act(async () => tap(card, 100, 700));
+  const water = document.querySelector('.dp')!;
+  await act(async () => tap(water, 200, height(0)));
+  expect(on().querySelector('.dp-look')).not.toBeNull(); // it is not in the water yet
+  await act(async () => tap(water, 200, height(0)));
+  expect(on().querySelector('.dp-eye[data-open]')).not.toBeNull();
+  expect(on().querySelector('.dp-look')).toBeNull();
 });

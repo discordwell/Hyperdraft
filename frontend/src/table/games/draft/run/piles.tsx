@@ -1,7 +1,7 @@
 /** Cards in stacks by what they cost, as people lay out a deck on a table: the names showing, the curve to be seen. */
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Painting, unpack, unpacked } from '../../../kit';
-import { COLOURS, MagicFace, drawn, frameOf } from '../../../magic';
+import { COLOURS, Cost, MagicFace, drawn, frameOf } from '../../../magic';
 import type { PackCard } from './api';
 import { SLICE } from './feel';
 import { useRoom } from './touch';
@@ -44,6 +44,35 @@ export function Stacks({ names, cards, fresh = [], ghost, width, height }: {
               </div>
             ))}
           </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** What cards cost, in order, and of one cost by sight. */
+export const byCost = (cards: Record<string, PackCard>) => (a: string, b: string): number => costColumn(cards[a]) - costColumn(cards[b]) || bySight(cards)(a, b);
+
+/** The curve in numbers: so many for one, so many for two. */
+export function Curve({ names, cards }: { names: readonly string[]; cards: Record<string, PackCard> }) {
+  return (
+    <div className="dr-curve">
+      {COSTS.map((cost, k) => {
+        const n = names.filter((name) => costColumn(cards[name]) === k).length;
+        return <b key={cost} className="dr-cost-of" data-empty={n ? undefined : ''}><i className="dr-coin">{COINS[k]}{k === 5 ? '+' : ''}</i>{n || ''}</b>;
+      })}
+    </div>
+  );
+}
+
+/** Cards as lines, where a finger is to find one among forty: its name, what it costs, a strip of its painting. Under the strip lies the card itself (see `intoLine`). */
+export function Lines({ names, cards, columns, ghost }: { names: readonly string[]; cards: Record<string, PackCard>; columns: number; ghost?: string | null }) {
+  return (
+    <div className="dr-lines" style={{ '--columns': columns, '--rows': Math.max(1, Math.ceil(names.length / columns)) } as CSSProperties}>
+      {names.map((n) => (
+        <div key={n} className="dr-line" data-card={n} data-glide={n === ghost ? undefined : n} data-ghost={n === ghost ? '' : undefined} data-frame={frameOf(cards[n])} role="button" tabIndex={0} aria-label={n}>
+          <Painting art={drawn(cards[n].art)} width={SLICE} /><b>{n}</b><Cost of={cards[n].cost} />
+          <div className="dr-whole" aria-hidden><MagicFace id={n} card={cards[n]} size="large" /></div>
         </div>
       ))}
     </div>

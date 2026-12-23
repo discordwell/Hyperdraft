@@ -103,6 +103,8 @@
 .cats-torn > .cats-ticket + .cats-ticket { border-radius: 0 var(--c) var(--c) 0; margin-left: -.07em; }
 .cats-torn > .cats-ticket + .cats-ticket::before { content: ''; position: absolute; left: 0; top: 8%; bottom: 8%; border-left: .1em dotted #fff; }
 .cats-tickets { position: absolute; left: calc(var(--h) * .72); top: calc(var(--h) * -.92); display: flex; gap: calc(var(--h) * .12); }
+.cats-sign[data-who=foe][data-place-sign=sunbeam] .cats-tickets { top: calc(var(--h) * -.42); } /* over it is the house number */
+.cats[data-phone] .cats-sign[data-who=you][data-place-sign=sunbeam] .cats-tickets { left: auto; right: calc(var(--h) * -.7); top: calc(var(--h) * .58); } /* the plate stands at the edge, under the couch */
 .cats-sign[data-dim] .cats-tickets { opacity: 0; }
 .cats-sign[data-over] .cats-tickets { left: 0; top: calc(var(--up) * -1px); translate: -50% 0; scale: 1.25; } /* at the upper edge of the place: the cat that is carried hangs down over the sign */
 .cats-tickets { transition: opacity .14s; }
@@ -213,7 +215,6 @@
 .cats-tools .t-button { height: 100%; padding: 0 4px calc(4px * var(--k)); align-content: end; align-items: flex-end; background: none; box-shadow: none; color: #fdf3df; font: 800 calc(19px * var(--k))/1.05 var(--t-font); text-align: center; text-shadow: 0 1px 3px rgb(20 14 60 / .8); }
 .cats-tools .t-button[aria-disabled] { opacity: .75; }
 .cats-tools .t-undo > span { display: none; }
-.cats-tools .t-undo small { font-size: calc(12.5px * var(--k)); margin-top: 0; }
 .cats-rings { animation: cats-shake 1s linear 1; }
 
 .cats[data-phone] .cats-label { bottom: 0; min-height: 44px; left: 1px; right: 1px; padding: 2px 3px; font-size: 11.5px; line-height: 1.04; }

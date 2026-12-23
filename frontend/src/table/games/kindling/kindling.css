@@ -262,7 +262,6 @@
 .kin-tools .t-controls { position: absolute; inset: 0; flex-direction: row; gap: 0; z-index: 2; }
 .kin-tools .t-controls .t-button { flex: 1; align-items: flex-end; padding: 0 0 calc(4 * var(--u)); background: none; color: #2b2f4a; box-shadow: none; font: 400 calc(20 * var(--u))/1.1 var(--t-display); filter: none; }
 .kin-tools .t-undo span { display: none; }
-.kin-tools .t-undo small { display: none; }
 .kin-tools .t-controls .t-button:hover { transform: translateY(-2px); }
 .kin-tool-pictures { position: absolute; inset: 0; display: grid; grid-template: 100% / 1fr 1fr; justify-items: center; align-items: end; padding-bottom: calc(30 * var(--u)); pointer-events: none; filter: drop-shadow(0 5px 5px #2a224055); }
 .kin-spool { height: 68%; max-height: calc(70 * var(--u)); overflow: visible; }
@@ -458,9 +457,6 @@
   .kin-verb { font-size: calc(12 * var(--u)); }
   .kin-bare { width: calc(116 * var(--u)); font-size: calc(12.5 * var(--u)); }
 }
-/* The reminder lies on the cloth beside the bell: over it, it would cover the lights on the bench. */
-.kin .t-reminder { right: calc(116 * var(--u)); top: 0; bottom: auto; max-width: none; padding: 2px 8px; white-space: nowrap; }
-.kin:not([data-wide]) .t-reminder { right: calc(150 * var(--u)); top: calc(10 * var(--u)); width: 80px; padding: 2px 5px; font-size: 10.5px; white-space: normal; text-wrap: balance; }
 
 /* ---- the last page: both rows of candles as they were left, the ghosts over those they took along, and who put out the most */
 .kin-story { width: 100%; font-size: 17px; }

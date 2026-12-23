@@ -1,14 +1,14 @@
 {
- "commit": "024abcdc209178c18702877dfdfecf1881ea063e",
+ "commit": "5a4de56212162aea9b93de644af9f139464c2dbf",
  "art": "art-runs/yard-noir/final/B-frozen-pool",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I'd like you to try doubling the number of cards!",
   "at": "2026-12-21T11:04:12Z"
  },
- "moved": "2026-12-23T18:30:13Z",
+ "moved": "2026-12-23T20:40:40Z",
  "news": {
-  "said": "The star stands on the fist",
-  "at": "2026-12-23T18:30:13Z"
+  "said": "No turn goes on for ever now",
+  "at": "2026-12-23T20:40:40Z"
  }
 }
