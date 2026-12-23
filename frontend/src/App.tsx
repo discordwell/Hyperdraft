@@ -44,7 +44,7 @@ function LoadingFallback() {
 
 // What a page needs before it can stand; the page before it stands that long (turning.ts).
 needs(/^\/(?:draft\/?)?$/, async () => undefined);
-needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id), table.games().then(bringGames)]));
+needs(/^\/draft\/([^/]+)\/?$/, (id) => Promise.all([import('./table/Door'), dressed(id).then((game) => game?.paints?.()), table.games().then(bringGames)]));
 needs(/^\/draft\/([^/]+)\/run\/[^/]+\/?$/, (id) => Promise.all([import('./table/Run'), dressed(id)]));
 needs(/^\/draft\/([^/]+)\/wiki\/?$/, (id) => Promise.all([import('./pages/DraftWiki'), dressed(id)]));
 needs(/^\/play\/([^/]+)\/?$/, async (id) => {

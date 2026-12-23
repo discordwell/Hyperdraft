@@ -37,15 +37,15 @@ export function ahead({ seen, at }: Promised, { step, steps, watching, lookingBa
   return watching && steps.slice(at + 1, step.n + 1).every((s) => s.undoes === null && s.board.turn === seen.from.turn && s.board.active === seen.from.active) && begun(seen, step.board) === false;
 }
 
-/** The same preview against the board as the beats and steps since have left it: what has come true is no longer ahead. Once its own
- * step is over, only lives and deaths are still to come. */
+/** The same preview against the board as the beats and steps since have left it: what has come true is no longer ahead, and of a number
+ * that has begun to change nothing more is foretold: each blow says its own. Once its own step is over, only lives and deaths are still to come. */
 export function against(seen: Asked, now: Board, dies: Dies, later: boolean): Asked {
   if (now === seen.from) return seen;
   const fates = fatesOf(now, seen.board, dies);
   const fate = (id: string) => (later && fates.get(id)?.kind !== 'dies' ? null : fates.get(id) ?? null);
   return {
     ...seen, fate,
-    change: (path) => (fate(path.split('.')[0])?.kind === 'dies' || (later && !TOLD(path.slice(path.lastIndexOf('.') + 1))) ? null : changeAt(now, seen.board, path)),
+    change: (path) => (fate(path.split('.')[0])?.kind === 'dies' || valueAt(now, path) !== valueAt(seen.from, path) || (later && !TOLD(path.slice(path.lastIndexOf('.') + 1))) ? null : changeAt(now, seen.board, path)),
   };
 }
 
@@ -64,38 +64,49 @@ export interface Arrival<T, F> {
   came: boolean;
 }
 
+/** A value on its way: what was foreseen of it as it set out, and when it gets there. */
+interface Due<T, F> { value: T; was: F | null; at: number }
+
 /**
  * A value as it is to be seen: until `late` ms after it changed what it was, with what was foreseen of it then, and a number counts
- * from there. `late` null: it does not follow from what was on the screen, and is there at once.
+ * from there. Blow after blow it goes down as each of them lands. What was foreseen goes as the first of them does, and does not come
+ * back for the rest: the numbers of the blows stand there now. `late` null: it does not follow from what was on the screen, and is there at once.
  */
 export function useArrival<T, F>(value: T, then: F | null, late: number | null): Arrival<T, F> {
   const [, look] = useReducer((n: number) => n + 1, 0);
-  const held = useRef({ value, old: value, then, was: null as F | null, at: -Infinity });
-  const t = performance.now(), h = held.current;
+  // `old`: what it was before the first that is due; `told`: the forecast that has begun to come true.
+  const held = useRef({ value, old: value, then, told: null as string | null, due: [] as Due<T, F>[] });
+  const t = performance.now(), h = held.current, says = (of: F | null) => (of === null ? null : JSON.stringify(of));
   if (!Object.is(h.value, value)) {
-    const waits = h.at > t; // changed again before the last change was seen: both arrive as one
-    held.current = { value, old: waits ? h.old : h.value, then, was: waits ? h.was : h.then, at: late === null ? -Infinity : t + late };
-  } else h.then = then;
-  const { old, was, at } = held.current, since = t - at;
+    if (late === null) Object.assign(h, { old: value, told: null, due: [] });
+    else {
+      h.due.push({ value, was: h.then, at: Math.max(t + late, h.due[h.due.length - 1]?.at ?? 0) });
+      h.told ??= says(h.then);
+    }
+    h.value = value;
+  }
+  if (h.told !== says(then)) h.told = null; // another forecast, or none
+  h.then = h.told === null ? then : null;
+  while (h.due.length > 1 && h.due[1].at <= t) h.old = h.due.shift()!.value;
   useEffect(() => {
-    const { at: due } = held.current;
     let timer: ReturnType<typeof setTimeout>;
     const next = () => {
-      const past = performance.now() - due;
-      if (past >= WENT_MS) return;
+      const { due } = held.current, now = performance.now(), counts = due.some(({ at }) => at <= now && now < at + WENT_MS), waits = due.find(({ at }) => at > now);
+      if (!counts && !waits) return;
       timer = setTimeout(() => {
         look();
         next();
-      }, past < 0 ? 1 - past : COUNTS_MS / COUNTS);
+      }, counts ? COUNTS_MS / COUNTS : waits!.at - now + 1);
     };
     next();
     return () => clearTimeout(timer);
   }, [value]);
-  if (since < 0) return { now: old, then: was, went: null, came: false };
-  if (since >= WENT_MS) return { now: value, then, went: null, came: false };
-  const far = Math.min(1, (Math.floor((since / COUNTS_MS) * COUNTS) + 1) / COUNTS);
-  const now = typeof value === 'number' && typeof old === 'number' ? old + Math.sign(value - old) * Math.ceil(Math.abs(value - old) * far) : value;
-  return { now: now as T, then, went: then === null ? was : null, came: true };
+  const [first, more] = h.due, since = first ? t - first.at : Infinity, ahead = more ? null : h.then;
+  if (since < 0) return { now: h.old, then: first.was, went: null, came: false };
+  if (since >= WENT_MS) return { now: first && more ? first.value : value, then: ahead, went: null, came: false };
+  const { value: to } = first, { old } = h, far = Math.min(1, (Math.floor((since / COUNTS_MS) * COUNTS) + 1) / COUNTS);
+  const now = typeof to === 'number' && typeof old === 'number' ? old + Math.sign(to - old) * Math.ceil(Math.abs(to - old) * far) : to;
+  return { now: now as T, then: ahead, went: ahead === null ? first.was : null, came: true };
 }
 
 export type Seen = Arrival<Value, Change>;

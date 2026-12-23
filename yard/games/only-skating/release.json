@@ -1,14 +1,14 @@
 {
- "commit": "dbbc7be0cee9fdd135517ac72119c051421d141a",
+ "commit": "6a19428947cbfd2daea1ef9b68d2c9f5371d3d61",
  "art": "art-runs/yard-only-skating/final/vigil",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "I still want to play it. I want to play the latest builds of all of the games.",
   "at": "2026-12-20T00:00:00Z"
  },
- "moved": "2026-12-23T11:34:33Z",
+ "moved": "2026-12-23T13:29:50Z",
  "news": {
-  "said": "A trick done twice counts half",
-  "at": "2026-12-23T11:34:33Z"
+  "said": "You can read what a card costs",
+  "at": "2026-12-23T13:29:50Z"
  }
 }

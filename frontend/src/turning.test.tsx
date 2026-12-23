@@ -77,6 +77,26 @@ describe('from page to page', () => {
     expect(screen.getByText('seen')).toBeInTheDocument();
   });
 
+  // The picture was let go when the shelf had faded, halfway on its way to the door, and jumped there (2026-12-23).
+  it('lets a picture of the shelf open all the way into its door', async () => {
+    const skip = vi.fn();
+    doc.startViewTransition = (update: () => Promise<void>) => {
+      const ready = update();
+      return { ready, finished: ready, skipTransition: skip };
+    };
+    document.documentElement.animate = vi.fn(() => ({ finished: Promise.resolve(), cancel: () => {} })) as never;
+    let open = () => {};
+    const had = document.getAnimations;
+    document.getAnimations = () => [{ effect: { pseudoElement: '::view-transition-group(page-picture)' }, finished: new Promise<void>((then) => { open = then; }) }] as never;
+    void turnTo('/quick', () => {});
+    await later(500);
+    expect(skip).not.toHaveBeenCalled();
+    open();
+    await later(20);
+    expect(skip).toHaveBeenCalledTimes(1);
+    document.getAnimations = had;
+  });
+
   it('fetches where a link leads as soon as it is pointed at, once, and leaves a new tab to the browser', async () => {
     const Page = () => {
       useTurningLinks();
