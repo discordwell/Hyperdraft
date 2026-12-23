@@ -15,7 +15,6 @@
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import { actThreeThingId } from "../content/act3/things.ts";
 import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
@@ -48,6 +47,8 @@ export const SOUNDS = [
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
+  // SCP-3125's room: the star, what comes out of it, and what lets go at the end
+  "star.tears", "star.shuts", "spider.comes", "spider.gone",
   // How one page becomes the next
   "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
@@ -282,6 +283,12 @@ export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
 /** The pack's bosses, by enemy id. The client adds what it draws beyond the pack (its fixture's later bosses). */
 export const PACK_BOSSES: ReadonlySet<string> = new Set(Object.values(game.content.enemies).filter((e) => e.role === "boss").map((e) => e.id as string));
 
+/**
+ * What comes in the last fight by a move of its own, by its id: into SCP-3125's room (client/skin/room-acts.ts; their going
+ * is a beat's, client/beats.tsx), the Doorman's second form out of its cell, and the door of the room, which opens.
+ */
+const ROOM_SOUND: Readonly<Record<string, BeastSound>> = { beast_a3_portal: "star.tears", beast_a3_spider: "spider.comes", beast_a3_gate_two: "gate.unlocks", beast_a3_door: "room.opens" };
+
 /** A status put on: Cornered, Starstruck and the Counting Man's count each have their own; any other is a stamp. */
 export function statusSound(status: string): BeastSound {
   if (status === CORNERED) return "status.cornered";
@@ -291,11 +298,6 @@ export function statusSound(status: string): BeastSound {
 }
 
 const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): BeastSound | null => (Object.hasOwn(table, ev) ? (table[ev] ?? null) : null);
-
-/** The Doorman's second form, which comes out of the cell his first was shut in. */
-const HIMSELF_OUT = actThreeThingId("gate_two");
-/** The door of SCP-3125's room, which has stood shut in the yard all fight. */
-const ROOMS_DOOR = actThreeThingId("door");
 
 /**
  * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
@@ -335,7 +337,7 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
-      return e.def === HIMSELF_OUT ? "gate.unlocks" : e.def === ROOMS_DOOR ? "room.opens" : bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive";
+      return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;

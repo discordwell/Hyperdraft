@@ -351,7 +351,7 @@ export function phoneFightLayout(i: LayoutInput, lay: (floor: Floor) => readonly
   const columns: Column[] = [...spots.keys(), ...row].map((uid) => {
     const line = lines.get(uid)!;
     // In a crowd, or in the cage (its figure and intent in the cage's column), a thing's column is its line.
-    if (spots.has(uid) || crowded || (i.stands.get(uid) === "cage" && !overLines)) return { id: thingFigure(uid), r: line };
+    if ((spots.has(uid) && (script || i.stands.get(uid) !== "shut")) || (crowded && !spots.has(uid)) || (i.stands.get(uid) === "cage" && !overLines)) return { id: thingFigure(uid), r: line };
     const top = intents.get(uid)!.y;
     return { id: thingFigure(uid), r: { x: line.x, y: top, w: line.w, h: line.y + line.h - top } };
   });

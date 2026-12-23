@@ -652,6 +652,34 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     rumble(s, 0.3, 1.2, 55, 45, 0.7);
     stab(s, 0.3, 330, 1.1, 0.3);
   }, 1),
+  // The star tears open in SCP-3125's room, in time with its picture (client/skin/room-acts.ts `tearsOpen`): a crack runs
+  // down the wall, ticking, and at 0.46 s it is ripped wide, cloth and glass at once, over a low blow.
+  "star.tears": fx(1150, -1, (s) => {
+    s.grains({ at: 0, span: 0.4, count: 30, dur: [0.002, 0.007], freq: [2200, 5200], q: 4, db: [-20, -8], accel: 1.8 });
+    scrape(s, 0.44, 0.24, 700, 4200, 0.9);
+    s.burst({ at: 0.46, dur: 0.34, type: "bandpass", freq: 3000, to: 420, q: 0.9, attack: 0.002, peak: 0.8 });
+    thump(s, 0.47, 92, 0.3, 0.9);
+    stab(s, 0.5, 415, 0.55, 0.22);
+  }, 1),
+  // It is drawn shut and runs up the wall: the breath goes in, a snap, and one thin high tick.
+  "star.shuts": fx(820, -4, (s) => {
+    s.burst({ at: 0, dur: 0.33, type: "bandpass", freq: 500, to: 3600, q: 1.3, attack: 0.28, peak: 0.6 });
+    s.burst({ at: 0.34, dur: 0.02, type: "highpass", freq: 2600, attack: 0.0004, peak: 0.9 });
+    thump(s, 0.34, 170, 0.08, 0.6);
+    s.modal(0.66, [{ f: s.vary(3100, 0.02), decay: 0.12, amp: 0.35 }]);
+  }, 1),
+  // A spider comes through it (`comesOut`): two hard feet on the edge, a rush of air as it jumps, and all five down together.
+  "spider.comes": fx(1000, -3, (s) => {
+    for (const at of [0.04, 0.17]) s.modal(at, [{ f: s.vary(1500, 0.08), decay: 0.05, amp: 0.6 }, { f: s.vary(2900, 0.08), decay: 0.03, amp: 0.4 }]);
+    s.burst({ at: 0.36, dur: 0.36, type: "bandpass", freq: 700, to: 1900, q: 1.6, attack: 0.16, peak: 0.35 });
+    for (let i = 0; i < 5; i++) s.modal(0.77 + i * 0.016, [{ f: s.vary(1100, 0.12), decay: 0.06, amp: 0.55 }, { f: s.vary(2350, 0.1), decay: 0.03, amp: 0.35 }]);
+    thump(s, 0.78, 130, 0.12, 0.8);
+  }),
+  // One of them lets go and is not there (`goesOut`): a flutter that thins out upward, and nothing where it ends.
+  "spider.gone": fx(420, -8, (s) => {
+    s.grains({ at: 0, span: 0.3, count: 16, dur: [0.004, 0.012], freq: [900, 3400], q: 3, db: [-16, -6], accel: 0.6 });
+    s.tone({ type: "sine", freq: s.vary(720, 0.03), to: 1500, at: 0, dur: 0.34, attack: 0.004, peak: 0.4 });
+  }, 2),
   // A fight starts: the camera's two record beeps, and its motor.
   "fight.start": fx(560, -4, (s) => {
     beep(s, 0, 1760, 0.08);

@@ -6,7 +6,6 @@ import type { CSSProperties, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import type { Size } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -16,6 +15,7 @@ import { TAKE, inLocker } from "./in-locker.ts";
 import { Lockers, SHUTTER_MS, lockersInside } from "./low-security.tsx";
 import { lineH } from "./phone/rect.tsx";
 import { PALETTE } from "./skin.tsx";
+import { TrophyPicture } from "./trophy-picture.tsx";
 import type { TrophyOffered } from "./views.tsx";
 import { keepWords, thingAttr, trophyPage } from "./wiki.tsx";
 
@@ -42,7 +42,7 @@ function InLocker(props: { readonly t: TrophyOffered; readonly size: Size; reado
   const box: CSSProperties = { width: "100%", height: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "stretch", visibility: props.out ? "hidden" : undefined };
   const picture = (
     <span aria-hidden="true" style={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center" }}>
-      <Art artKey={`relic/${t.relic}`} w={at.thing} h={at.thing} fit="contain" style={{ width: at.thing, height: at.thing }} />
+      <TrophyPicture relic={t.relic} side={at.thing} />
     </span>
   );
   const tag: CSSProperties = { flex: "none", boxSizing: "border-box", padding: at.pad, display: "flex", flexDirection: "column", gap: at.pad, background: PALETTE.paper, color: PALETTE.ink, textAlign: "center" };
