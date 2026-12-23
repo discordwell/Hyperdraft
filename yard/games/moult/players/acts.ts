@@ -83,6 +83,9 @@ if (part < 0) {
     const [name, how] = who.split("=") as [string, string];
     const [pilot, planted] = how.split(":") as [string, string | undefined];
     let state = structuredClone(b.state) as GameState;
+    // `--health 2`: so much more of it, and room for it.
+    state.run.maxHp += Number(flag("health", "0"));
+    state.run.hp += Number(flag("health", "0"));
     let p = PILOTS[pilot.replace(/\W.*/, "")]!();
     if (planted !== undefined) {
       const [cards, relics, way, wants] = planted.split("|") as [string, string?, string?, string?];

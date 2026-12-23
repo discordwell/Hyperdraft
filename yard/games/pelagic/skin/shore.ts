@@ -15,6 +15,8 @@ export const bed: Readonly<Record<Act,{ readonly heap: string, readonly lit: str
   sparks: { heap: '#5d4d6a', lit: '#a796a6', hollow: '#2e2439' },
   bottom: { heap: '#a392a9', lit: '#e3dbe4', hollow: '#5d5068' },
 }
+/** The same as a hunt's own water colours it (waters.ts); null: it has none. */
+export const bedIn = (act: Act, own: Water | null): (typeof bed)[Act] => ({ heap: inWater(own,bed[act].heap), lit: inWater(own,bed[act].lit), hollow: inWater(own,bed[act].hollow) })
 
 const { round, sin } = Math
 const fine = (v: number) => round(v*10)/10

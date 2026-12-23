@@ -105,7 +105,7 @@ function Net(props: { readonly n: number }) {
     <span {...tip} role="img" aria-label={say.label} data-tied="" style={{ position: "absolute", left: 0, top: AT.net, width: LINE_W, height: 70, pointerEvents: "auto" }}>
       <span data-net="" style={{ display: "block" }}><Sways html={netArt(props.n)} i={1} far={3} /></span>
       {/* The fish that stands by every price. What swims to the net and out of it is a copy of it (homing.tsx). */}
-      <span style={{ position: "absolute", left: 0, width: LINE_W, top: 47, display: "flex", gap: 2, alignItems: "center", justifyContent: "center" }}>
+      <span style={{ position: "absolute", left: 0, width: LINE_W, top: 47, display: "flex", gap: 2, alignItems: "center", justifyContent: long ? "flex-start" : "center", paddingLeft: long ? 2 : 0 }}>
         <span aria-hidden="true" style={{ flex: "none", lineHeight: 0, filter: "drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1.5px var(--ink))" }}><Glyph name="catch" size={long ? 13 : 16} /></span>
         <span className="line-number" data-value-of={VALUE.gold} style={{ display: "inline-block", fontSize: long ? 16 : 19 }}>{props.n}</span>
       </span>
@@ -196,6 +196,8 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
   return (
     <div ref={whole} data-region="run-bar" data-line={level === "off" || frozen ? "" : "alive"} className="display" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: box.size.h, zIndex: 5, pointerEvents: "none", textTransform: "none", color: "var(--paper)" }}>
       <style>{CSS}</style>
+      {/* What is said of one thing on it stands beside the line and not over the others. */}
+      <span aria-hidden="true" data-tip-clear="" style={{ position: "absolute", left: 0, top: 0, width: LINE_W, height: at.lead + AT.lead }} />
       {/* The water is darker where it hangs, so that it reads before anything a page has there. */}
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: 96, height: props.foot ?? "100%", background: "linear-gradient(to right, color-mix(in srgb, var(--ink) 58%, transparent), color-mix(in srgb, var(--ink) 40%, transparent) 45%, transparent)" }} />
       <div ref={line} aria-hidden="true" style={{ position: "absolute", left: LINE_W / 2 - 6, top: 0, width: 12, height: at.lead + 3, overflow: "hidden" }}>

@@ -13,6 +13,8 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
 import { KEY, moveKey } from "../shape.tsx";
+import { NO } from "../shop.tsx";
+import { hand } from "../../audio/touch.ts";
 
 const audio = client.audio as GameAudio<Shape>;
 
@@ -74,5 +76,11 @@ describe("her hand is heard on the page", () => {
     expect(heard(store, () => store.openDrawer("gang"))).toEqual(["ui.open"]);
     expect(heard(store, act(store, key))).toEqual(["ui.put"]);
     expect(heard(store, act(store, moveKey(Number(key.split(":").at(-1)), "down")))).toEqual(["ui.put"]);
+  });
+
+  it("as the great fish says No: his teeth, as they meet", () => {
+    const heard = hand(() => 0).touch("refused", { kind: "card", id: "2001", zone: "shop" });
+    // The shell starts a sound 25 ms after it is asked for.
+    expect({ sound: heard?.sound, close: Math.abs((heard?.after ?? 0) + 25 - NO.meets) < 20 }).toEqual({ sound: "ui.teeth", close: true });
   });
 });
