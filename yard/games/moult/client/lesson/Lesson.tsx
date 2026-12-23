@@ -119,14 +119,16 @@ function Slip(props: Props & { readonly lesson: Lesson }): ReactNode {
   const start = (k: number) => () => void store.send({ kind: "start", name: startOf(k) });
   const right = ends?.ends === "right", button: CSSProperties = { minHeight: phone ? 44 : 36, minWidth: phone ? 58 : 84, padding: phone ? "0 8px" : "0 14px", fontSize: phone ? 16 : 19 };
   // Over nothing that is read or pressed: on a desk between her head and what the foe means to do, on a phone in the bar, between the gold and the deck.
-  const at: CSSProperties = phone ? { left: 66, right: 240, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * 0.3), top: 68, width: 500, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };
+  // On a narrow desk that is little room, and what the foe means to do, large while the moult is pointed at, lies over the slip.
+  const room = Math.round(Math.max(380, Math.min(500, box.size.w * 0.405 - 165)));
+  const at: CSSProperties = phone ? { left: 66, right: 240, top: 1, minHeight: 46, padding: "0 1px 0 9px", alignItems: "center", gap: 8 } : { left: Math.round(box.size.w * 0.3), top: 68, width: room, padding: "10px 14px 13px 18px", alignItems: "center", gap: 16 };
   return (
     <>
       {rings !== "" && <style>{`${rings} { ${RING} }`}</style>}
-      <div data-region="guide" data-step={n} className="tip" style={{ position: "absolute", ...at, boxSizing: "border-box", display: "flex", zIndex: "calc(var(--z-live) + 1)" }}>
+      <div data-region="guide" data-step={n} className="tip" style={{ position: "absolute", ...at, boxSizing: "border-box", display: "flex", zIndex: "calc(var(--z-live) - 1)" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           {!phone && <div style={{ fontSize: 18 }}><span className="display">{name}</span> <span style={{ opacity: 0.7 }}>{n} of {STEPS.length}</span></div>}
-          <p role="status" style={{ margin: 0, fontSize: phone ? 16.5 : 23, lineHeight: phone ? 1.12 : 1.2 }}>
+          <p role="status" style={{ margin: 0, fontSize: phone ? 16.5 : room < 450 ? 20 : 23, lineHeight: phone ? 1.12 : 1.2 }}>
             {shut ? SHUT : !isEnd(now) && phone && now.held !== undefined ? now.held : now.says}
             {last && right && <> {OVER}</>}
           </p>
