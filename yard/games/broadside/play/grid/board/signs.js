@@ -6,25 +6,28 @@ import { HARM } from './tones.js'
 const GONE = new Set(['destroyed', 'crushed', 'fuel', 'lost']), DEAL = '#f2f6fc'
 const from = (g, a, o) => { const [u, v] = g.facing; return [g.at[0] + a * u - o * v, g.at[1] + a * v + o * u] }, END = { bow: [2.7, 0], stern: [-2.8, 0], port: [0, -0.8], starboard: [0, 0.8] }
 
-/** Of the turn as it goes with End turn: { marks: [{ to, place, at, n, by, of, all }], crosses: [{ to, cells, bay, mine }] }. The marks on her add up to what End turn says that it costs, for both are read of the same events.
+/** What a blow brought, and who stopped how much of it: the armor of that side, what lay in that bay, or her bulkheads. The box of a number adds up to it. (2026-12-23: "−8 · Bombers ×2: 8 · Armor stops 2" was read as 6; three of them brought 12, the armor took 2 and the Gun that lay there 2.) */
+const counts = (m, e) => { const all = e.n ?? (e.card ? e.stopped : e.dmg), kept = all - (e.armor ?? 0) - e.dmg; m.brought.set(e.by, (m.brought.get(e.by) ?? 0) + all); for (const [who, n] of [['armor', e.armor], [e.card ?? 'bulkheads', kept]]) if (n > 0) m.stops.set(who, (m.stops.get(who) ?? 0) + n) }
+
+/** Of the turn as it goes with End turn: { marks: [{ to, place, at, n, by, of, all, brought, stops }], crosses: [{ to, cells, bay, mine }] }. The marks on her add up to what End turn says that it costs, for both are read of the same events.
  *  all: what comes to a side of him, n of it goes through, and by holds what each brings. (The lead, 2026-12-23, letter 46: a stranger sent four ships at his side, "nothing said how much would get through, and nothing did".) */
 export function taken({ seen, turns: [turn] }) {
   const marks = new Map(), crosses = [], body = new Map(bodies(seen).map((b) => [b.id, b])), great = { me: seen.me, him: seen.him }
-  const add = (to, place, at, n, by) => { const k = `${to} ${place}`, m = marks.get(k) ?? { to, place, at, n: 0, by: new Map() }; marks.set(k, m); m.n += n; m.by.set(by, (m.by.get(by) ?? 0) + n) }
-  const into = (place, along, n, all, by) => { if (!(all > 0) || !great.him) return; const k = `him ${place}`, m = marks.get(k) ?? { to: 'him', place, n: 0, all: 0, u: 0, by: new Map() }; marks.set(k, m); m.n += n; m.all += all; m.u += along * all; m.by.set(by, (m.by.get(by) ?? 0) + all) }
-  const end = (to, side, n, by, on) => { if (!(n > 0 && great[to])) return; const g = great[to], [a, o] = END[side] ?? END.bow, along = on && !a ? Math.max(-2.7, Math.min(2.7, (on.at[0] + on.facing[0] * 3 - g.at[0]) * g.facing[0] + (on.at[1] + on.facing[1] * 3 - g.at[1]) * g.facing[1])) : a; if (to === 'him') into(END[side] ? side : 'bow', along, n, n, by); else add(to, side, from(g, along, o), n, by) } // on: whose bow goes into that side, and where
+  const add = (to, place, at, n, by) => { const k = `${to} ${place}`, m = marks.get(k) ?? { to, place, at, n: 0, by: new Map(), brought: new Map(), stops: new Map() }; marks.set(k, m); m.n += n; if (n) m.by.set(by, (m.by.get(by) ?? 0) + n); return m }
+  const into = (place, along, n, all, by) => { if (!(all > 0) || !great.him) return null; const k = `him ${place}`, m = marks.get(k) ?? { to: 'him', place, n: 0, all: 0, u: 0, by: new Map(), brought: new Map(), stops: new Map() }; marks.set(k, m); m.n += n; m.all += all; m.u += along * all; m.by.set(by, (m.by.get(by) ?? 0) + all); return m }
+  const end = (to, side, n, by, on, e = { n, dmg: n, by }) => { if (!(n > 0 && great[to])) return; const g = great[to], [a, o] = END[side] ?? END.bow, along = on && !a ? Math.max(-2.7, Math.min(2.7, (on.at[0] + on.facing[0] * 3 - g.at[0]) * g.facing[0] + (on.at[1] + on.facing[1] * 3 - g.at[1]) * g.facing[1])) : a; counts(to === 'him' ? into(END[side] ? side : 'bow', along, n, n, by) : add(to, side, from(g, along, o), n, by), e) } // on: whose bow goes into that side, and where
   for (const e of turn?.events ?? []) {
     const g = great[e.to]
     if (e.t === 'ram') { if (e.by === 'both') { end('me', 'bow', e.dmg, 'ram'); end('him', 'bow', e.cost, 'ram') } else { end(e.to, e.side ?? 'bow', e.dmg, 'ram', turn.after[e.by]); end(e.by, 'bow', e.cost, 'ram') } }
     if (e.t !== 'hit') continue
-    if (e.to === 'him' && g) { const c = g.bays[e.bay], place = e.side ?? c?.side ?? 'bow'; into(place, c ? (c.at[0] - g.at[0]) * g.facing[0] + (c.at[1] - g.at[1]) * g.facing[1] : END[place][0], e.dmg, e.side ? e.n ?? e.dmg : e.dmg, e.by); if (e.lost && c) crosses.push({ to: 'him', bay: e.bay, cells: c.cells }) }
-    else if (g) { const c = g.bays[e.bay], o = c && (c.side === 'port' ? 1 : -1); if (e.dmg > 0) c ? add(e.to, e.bay, [c.at[0] - o * g.facing[1] * 0.75, c.at[1] + o * g.facing[0] * 0.75], e.dmg, e.by) : end(e.to, e.side, e.dmg, e.by); if (e.lost && c) crosses.push({ to: e.to, bay: e.bay, cells: c.cells, mine: true }) }
-    else if (body.has(e.to) && (e.dmg > 0 || e.took > 0)) { add(e.to, '', body.get(e.to).at, e.dmg || e.n, e.by); if (!e.dmg) marks.get(`${e.to} `).of = e.size } // of: a foe that takes less than its size in a turn loses nothing by it, so there stands how much of it is reached, "3 of 5", and no −3
+    if (e.to === 'him' && g) { const c = g.bays[e.bay], place = e.side ?? c?.side ?? 'bow', m = into(place, c ? (c.at[0] - g.at[0]) * g.facing[0] + (c.at[1] - g.at[1]) * g.facing[1] : END[place][0], e.dmg, e.side ? e.n ?? e.dmg : e.dmg, e.by); if (m) counts(m, e); if (e.lost && c) crosses.push({ to: 'him', bay: e.bay, cells: c.cells }) }
+    else if (g) { const c = g.bays[e.bay], o = c && (c.side === 'port' ? 1 : -1); if (c) counts(add(e.to, e.bay, [c.at[0] - o * g.facing[1] * 0.75, c.at[1] + o * g.facing[0] * 0.75], e.dmg, e.by), e); else end(e.to, e.side, e.dmg, e.by, null, e); if (e.lost && c) crosses.push({ to: e.to, bay: e.bay, cells: c.cells, mine: true }) }
+    else if (body.has(e.to) && (e.dmg > 0 || e.took > 0)) { counts(add(e.to, '', body.get(e.to).at, e.dmg || e.n, e.by), { n: e.dmg || e.n, dmg: e.dmg || e.n, by: e.by }); if (!e.dmg) marks.get(`${e.to} `).of = e.size } // of: a foe that takes less than its size in a turn loses nothing by it, so there stands how much of it is reached, "3 of 5", and no −3
   }
   for (const e of turn?.gone ?? []) if (GONE.has(e.why) && body.has(e.id)) crosses.push({ to: e.id, cells: body.get(e.id).cells, mine: e.id === 'me' || !!body.get(e.id).mine })
   for (const m of marks.values()) if (m.all) m.armor = great.him.armor?.[m.place]?.armor ?? 0, m.at = from(great.him, m.u / m.all, crosses.some((c) => c.to === 'him' && great.him.bays[c.bay]?.side === m.place) ? 0 /* a bay there has its cross: the number stands behind it, along the middle of him */ : END[m.place][1])
   const gone = new Set(crosses.filter((c) => c.bay === undefined).map((c) => c.to))
-  return { marks: [...marks.values()].filter((m) => !gone.has(m.to) || great[m.to]), crosses: crosses.filter((c, i) => crosses.findIndex((o) => o.to === c.to && o.bay === c.bay) === i) }
+  return { marks: [...marks.values()].filter((m) => great[m.to] ? m.n || m.all : !gone.has(m.to)), crosses: crosses.filter((c, i) => crosses.findIndex((o) => o.to === c.to && o.bay === c.bay) === i) }
 }
 
 /** Two strokes over a thing of his that will be gone, and over nothing of hers. (The lead, 2026-12-23, letter 46: "The big cross means one thing: a foe that will be gone"; red ones on her ships beside him were read as his dead.) */
