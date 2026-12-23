@@ -145,7 +145,8 @@ function usePurseWaits(m: Model): boolean {
     setWaits(told);
     if (!told) return;
     return run(store.clock, (ms) => {
-      if (ms < PAYS.coins) return true;
+      // The page stands a moment after its sounds were asked for, as the sum's parts do.
+      if (ms < PAYS.coins - PAYS_IN.lead) return true;
       setWaits(false);
       return false;
     });
