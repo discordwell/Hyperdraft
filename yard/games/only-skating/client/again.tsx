@@ -21,11 +21,18 @@ export function againAt(m: Pick<Model, "toldAgain" | "shell">, hand: readonly { 
   return used === undefined ? null : { uid: used.uid, says: line.wornBefore.includes(String(used.uid)) ? AGAIN.line : AGAIN.turn };
 }
 
-/** Where the words stand on a card with `sight` px in sight whose top is at `top`: right of the stamp, on two lines, or on more and from a little over the card's edge, so its name is never under them. */
-export function besideStamp(top: number, sight: number, px: number): CSSProperties {
-  const left = px * STAMP_EM, room = sight - left - 3;
-  if (room < px * WORD_EM) return { left: 0, top: top - px - 4, whiteSpace: "nowrap", fontSize: px };
-  return { left, top: top + (room >= px * TWO_LINES_EM ? px / 2 : -px / 3), width: "max-content", maxWidth: room, fontSize: px };
+/**
+ * Where the words stand on a card with `sight` px in sight, its top at `top` and its stamp `stamp` px under that, so that
+ * its name is never under them: right of the stamp; where that is no room for two lines, over the stamp on the card's edge;
+ * where the stamp stands too high for that, right of it on more lines; and on the narrowest over the row.
+ */
+export function besideStamp(top: number, stamp: number, sight: number, px: number): CSSProperties {
+  const left = px * STAMP_EM, room = sight - left - 3, two = px * TWO_LINES_EM;
+  const wraps = { width: "max-content", fontSize: px } as const;
+  if (room >= two) return { left, top: top + px * 0.7, maxWidth: room, ...wraps };
+  if (sight >= two && stamp >= px) return { left: 0, top: top + stamp - 2 * px - 6, maxWidth: sight, ...wraps };
+  if (room >= px * WORD_EM) return { left, top: top - px / 3, maxWidth: room, ...wraps };
+  return { left: 0, top: top - px - 4, whiteSpace: "nowrap", fontSize: px };
 }
 
 /**
