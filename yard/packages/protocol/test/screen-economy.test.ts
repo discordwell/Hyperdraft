@@ -15,6 +15,32 @@ const opening = (): Observation => observe(noir, newRun(noir, { seed: seed(3), d
 const isSpend = (n: NamedAction) => n.legal.action.t === "endTurn" && parseSpendPayload(n.legal.action.payload)!.spend.length > 0;
 const actionLines = (text: string) => text.split("\n").slice(text.split("\n").indexOf("Actions:") + 1);
 
+// Regression (test players of Mothlight's, 2026-12-23): nineteen lines for one choice, and a full hand that said nothing.
+describe("a choice of a card, and the hand's limit", () => {
+  it("tells the choices that differ in the card alone in one line, each with its number in the list", () => {
+    const board = opening();
+    const cards = board.run.deck.slice(0, 5);
+    const legal = [...cards.map((c) => ({ key: `removeCard:${c.uid}`, action: { t: "removeCard", card: c.uid } })), { key: "leaveFence", action: { t: "leaveFence" } }];
+    const fence = { ...board, legal, screen: { view: "fence", cards: [], relics: [], removalPrice: 60, removalUsed: false } } as unknown as Observation;
+    const named = actionNames(fence);
+    const said = actionLines(renderObservation(fence));
+    expect(said).toHaveLength(2);
+    expect(said[0]).toMatch(/^  remove a card for 60\. Type the card's number: 1 \S/);
+    for (const [i, c] of cards.entries()) expect(said[0]).toContain(`${i + 1} ${c.name} #${c.uid}`);
+    expect(said[1]).toBe(`  6. ${named[5]!.name}`);
+    const few = { ...fence, legal: legal.slice(2) } as unknown as Observation;
+    expect(actionLines(renderObservation(few))).toEqual(actionNames(few).map((n, i) => `  ${i + 1}. ${n.name}`));
+  });
+
+  it("says what a full hand does while a draw or two would fill it", () => {
+    const obs = encounterObservation();
+    const at = (handCap: number) => renderObservation({ ...obs, screen: { ...obs.screen, handCap } } as Observation);
+    const held = obs.screen.view === "encounter" ? obs.screen.hand.length : 0;
+    expect(at(held + 2)).toContain(`Your hand holds ${held + 2} cards at most`);
+    expect(at(held + 3)).not.toContain("cards at most");
+  });
+});
+
 describe("compact spends", () => {
   it("lists every set of 1 to k cards as one line and keeps the other actions' numbers", () => {
     const obs = opening();
