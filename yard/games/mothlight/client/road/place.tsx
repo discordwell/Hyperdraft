@@ -137,13 +137,12 @@ export function Painted({ of }: { readonly of: Picture }) {
 export const wideOf = (box: DesignBox): number => (HIGH * box.size.w) / box.size.h;
 
 /** `open`: it lies on the sea itself, and paints none of its own. */
-export function Place(props: { readonly open?: boolean; readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
+export function Place(props: { readonly open?: boolean; readonly box: DesignBox; readonly region: string; readonly picture?: Picture; /** The picture goes: the sea it stood for is there. */ readonly goes?: boolean; readonly shade?: string; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
   const scale = props.box.size.h / HIGH;
   const page = useTurning(props.open === true ? "open" : "covered", paceOf(useStore().getSnapshot()));
   return (
     <div ref={page} data-region={props.region} data-over-sea={props.open === true ? "" : undefined} style={{ ...ROAD, position: "absolute", inset: 0, overflow: "hidden", background: props.open === true ? "none" : "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
-      {props.picture !== undefined && <Painted of={props.picture} />}
-      {props.over}
+      {props.picture !== undefined && <div className={props.goes === true ? "road-goes" : undefined}><Painted of={props.picture} />{props.over}</div>}
       {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
       <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>

@@ -15,7 +15,7 @@ import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Pas
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import type { Shape, Stood } from "../engine.tsx";
-import { useSea } from "../sea.tsx";
+import { useHome, useSea } from "../sea.tsx";
 import { lostBy } from "../water.ts";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
@@ -35,15 +35,15 @@ export const endedWords = (won: boolean, run: RunView): string => (won ? "Three 
 export function LastPage(props: { /** Who stands on the sea it was lost on. */ readonly stood: Stood | null; readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
   const beaten = useStore().ended()?.by?.foe ?? null, foe = won ? null : beaten ?? road.lostTo?.foes[0] ?? null;
-  const sea = useSea() && props.stood !== null, stands = sea || standsOver(foe);
-  const over = sea ? named(lostBy(props.box, props.stood!, foe), props.box) : stands ? { ...ABOVE, top: 76 } : ABOVE;
+  const drawn = useSea(), { home, late } = useHome(), sea = won ? home : drawn && props.stood !== null, stands = sea || standsOver(foe);
+  const over = sea && !won ? named(lostBy(props.box, props.stood!, foe), props.box) : stands ? { ...ABOVE, top: 76 } : ABOVE;
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box);
   const comes = useArrival();
   // What was carried stands left of the ways on, as large as leaves them their room.
   const relic = Math.min(54, (wide - 128 - (offer ? 1180 : run.tuning !== undefined ? 1170 : 830)) / Math.max(1, run.relics.length) - 14);
   return (
-    <Place box={props.box} open={sea} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} {...(sea ? {} : { picture: pictureOf(won ? "won" : lostTo(foe), run.act) })} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
+    <Place box={props.box} open={sea} region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} goes={late} {...(sea && !(won && late) ? {} : { picture: pictureOf(won ? "won" : lostTo(foe), run.act) })} shade={`linear-gradient(180deg, transparent 48%, ${night(0.55)} 66%, ${night(0.9)} 88%)`}>
       <style>{roadStyle + wayStyle}</style>
       <div data-late="">
         {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
@@ -54,7 +54,7 @@ export function LastPage(props: { /** Who stands on the sea it was lost on. */ r
         )}
       </div>
       <div ref={comes} className="road-moving">
-        <WayLine way={road.way} won={won} wide={wide} style={{ position: "absolute", left: 0, top: sea ? SEA_LINE_TOP : LINE_TOP }} />
+        <WayLine way={road.way} won={won} wide={wide} style={{ position: "absolute", left: 0, top: sea && !won ? SEA_LINE_TOP : LINE_TOP }} />
         <div style={{ position: "absolute", left: 64, right: 64, bottom: 34, display: "grid", gap: 22 }}>
           <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
             <div style={{ flex: 1 }}>

@@ -18,6 +18,7 @@ const noStyle = `@keyframes yard-refused{35%{translate:0 7px;filter:brightness(.
 
 export const roadStyle = `${noStyle}
 .road-picture,.road-picture canvas{position:absolute;inset:0;width:100%;height:100%}
+.road-goes{animation:road-goes .9s ease-in-out both}@keyframes road-goes{to{opacity:0}}
 .road-picture canvas{object-fit:cover;object-position:0 50%}
 .road-stop{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;color:inherit;transform:translate(-50%,-50%);transition:opacity .25s,filter .25s,transform .18s}
 .road-stop:disabled{opacity:1}
