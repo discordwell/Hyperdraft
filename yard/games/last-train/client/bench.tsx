@@ -20,13 +20,22 @@ import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { TAP_WHOLE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BerthMark, BillOn } from "./marks.tsx";
-import { Count, CutTitle, press } from "./kit.tsx";
+import { Count, CutTitle, Tag, press } from "./kit.tsx";
 import type { BenchFor, BenchLay } from "./near.ts";
 import { benchLay } from "./near.ts";
 import { NearCar, Rolls, WARE, comeTo, placed, useArrives } from "./near.tsx";
 import type { LtObs, Model } from "./shape.tsx";
 import { faceOf } from "./shape.tsx";
+
+/** What a thing pays, on its foot. */
+export const PaysTag = (props: { readonly text: string }) => (
+  <Tag>
+    <Glyph name="gold" style={{ width: ".85em", height: ".85em" }} />
+    {props.text}
+  </Tag>
+);
 
 /** One kind laid out. */
 export type Laid = {

@@ -30,9 +30,9 @@ import type { StopNow, Way } from "../mechanics/road/stops.ts";
 import { ROAD_ACT } from "../mechanics/road/stops.ts";
 import { art } from "./art.tsx";
 import type { Laid } from "./bench.tsx";
-import { Bench, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
-import { SHOP_CARD } from "./faces.ts";
-import { Tag } from "./kit.tsx";
+import { Bench, PaysTag, berthOfCard, deckFace, kindsOf } from "./bench.tsx";
+import { BILLED_CARD } from "./faces.ts";
+import { CutTitle } from "./kit.tsx";
 import { BillOn } from "./marks.tsx";
 import { BILL, RIDER_TALL, drawnTrain, trainNow } from "./road.tsx";
 import { castName } from "./said.ts";
@@ -331,7 +331,7 @@ export function billsOf(stop: StopNow): { readonly cards: readonly number[]; rea
 
 /** The page's sizes by form: its sides, the room between its parts, how tall a figure of height 1 stands at most, a billed card, a line's words. */
 const LAY = {
-  desk: { pad: 20, gap: 16, tall: 560, card: SHOP_CARD, line: null },
+  desk: { pad: 20, gap: 16, tall: 560, card: BILLED_CARD, line: null },
   phone: { pad: 8, gap: 8, tall: 200, card: PHONE_FACE, line: { "--fs-lg": "13px", "--fs-sm": "11px" } as CSSProperties },
 } as const;
 
@@ -373,7 +373,10 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
       <style>{LIT}</style>
       <div data-region="stop" data-stop={stop.key ?? stop.kind} style={{ position: "absolute", left: 0, right: 0, top, bottom: 0, ...L.line }}>
         {place}
-        <StopName name={nameOfStop(o)} phone={phone} />
+        {/* Over the picture's top left corner, where no scene is painted with a face. */}
+        <span data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 28, top: phone ? 6 : 16 }}>
+          <CutTitle px={phone ? 24 : 58}>{nameOfStop(o)}</CutTitle>
+        </span>
         {/* Under the rail: what is said, over the choices. */}
         <div style={{ position: "absolute", left: L.pad, right: L.pad, top: beside ? L.pad : rail + (phone ? 0 : 6), bottom: L.pad, display: "grid", gridTemplateColumns: columns, gridTemplateRows: `minmax(0, 1fr) auto${under ? " auto" : ""}`, columnGap: L.gap, rowGap: phone ? 4 : 12, containerType: "size" }}>
           {beside && <span style={{ gridColumn: 1, gridRow: "1 / -1", alignSelf: "end" }}>{billed}</span>}
@@ -409,16 +412,6 @@ export function StopPage(props: { readonly model: Model; readonly box: DesignBox
         </div>
       </div>
     </Moving.Provider>
-  );
-}
-
-/** The stop's name over its picture's top left corner, where no scene is painted with a face. */
-function StopName(props: { readonly name: string; readonly phone: boolean }) {
-  const { name, phone } = props;
-  return (
-    <h2 className="display" data-region="stop-name" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 4 : 10, margin: 0, fontSize: phone ? 20 : "var(--fs-title)", lineHeight: 1.15, color: "var(--game-ink-bone)", WebkitTextStroke: `${phone ? 4 : 7}px var(--game-ink-plum)`, paintOrder: "stroke fill" }}>
-      {name}
-    </h2>
   );
 }
 
@@ -512,14 +505,6 @@ export function givenLaid(o: LtObs, given: readonly Given[]): readonly Laid[] {
   });
   return [...cards, ...fittings];
 }
-
-/** What a thing pays, on its foot. */
-const PaysTag = (props: { readonly text: string }) => (
-  <Tag>
-    <Glyph name="gold" style={{ width: ".85em", height: ".85em" }} />
-    {props.text}
-  </Tag>
-);
 
 /** A stop that asks which one: her own cards laid out on a flatcar beside the train, one picked, what comes of it said, and only then given. */
 export function WhichOne(props: { readonly model: Model; readonly box: DesignBox }) {
