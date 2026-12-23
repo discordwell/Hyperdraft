@@ -1,9 +1,14 @@
 // What stops an enemy's move, at the end of his row (core engine/answer.ts; docs/yard/four-dollars/fights.md, part 8):
 // a dashed slot, the spend tray's own look, holding the symbol a card must show; a card dragged there, or raised and
 // then the slot pressed, answers him, and he does nothing this turn. A price is a coin and its number, and a press
-// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card that answers: beside it, on his row, his figure or his plate, a card plays.
+// pays it; where he takes your dearest card in its place, the card goes in the same slot. The slot takes only the card
+// that answers. Beside it, on his row, his figure or his plate, a card plays, but one with his symbol that is aimed at
+// nobody answers him there too (answer.ts `answersHim`), and the slot lights for it. A move he makes only next turn has
+// the same slot in grey (`StopLater`): nothing can be given yet, and it says what to keep.
 
+import type { StopView } from "@yard/core";
 import { answerThing } from "@yard/core";
+import type { CSSProperties } from "react";
 import { useSyncExternalStore } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { Sym, chipColours } from "../shared/ui/Sym.tsx";
@@ -11,6 +16,35 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { answerFor, answerKey, answerTakes } from "./answer.ts";
 import { dragOf } from "./drag.ts";
 import type { EncounterModel } from "./model.ts";
+
+/** The slot's look, whoever may press it. */
+const box = (u: number): CSSProperties => ({
+  position: "relative",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 3 * u,
+  height: 44 * u,
+  minHeight: 0,
+  minWidth: 38 * u,
+  padding: `0 ${5 * u}px`,
+  marginLeft: 2 * u,
+  borderRadius: 6 * u,
+  boxShadow: "0 0 0 1.5px var(--chip-ring)",
+});
+
+/** What will stop a move he makes next turn, beside its grey chips: a card let go on it goes home. */
+export function StopLater(props: { readonly stop: StopView; readonly uid: number | null; readonly u: number; readonly reduced: boolean }) {
+  const { stop, u } = props;
+  const what = answerThing(stop, {});
+  const tip = useTip({ page: "t:stop-move", title: `Next turn · ${stop.symbol !== null && stop.does !== undefined ? `${stop.does.name}: ${what}` : `${what} ${stop.symbol === "lips" ? "stop" : "stops"} this`}`, line: stop.symbol === null ? "He takes it next turn, not now." : "Keep one for next turn." }, { reduced: props.reduced, holderClicks: true });
+  return (
+    <span {...tip} data-answer-of={props.uid ?? undefined} data-answer-later="true" data-stop={stop.symbol ?? "gold"} role="img" style={{ ...chipColours("board"), ...({ "--cut": "var(--panel)" } as object), ...box(u), background: "var(--panel)", color: "var(--paper)", border: "var(--stroke) dashed var(--paper)", filter: "grayscale(0.9)" }}>
+      <Sym name={stop.symbol ?? "coin"} size={26 * u} />
+      {stop.gold !== null && <span style={{ fontFamily: "var(--font-display)", fontSize: 28 * u, lineHeight: 1 }}>{stop.gold}</span>}
+    </span>
+  );
+}
 
 export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: number; readonly reduced: boolean }) {
   const store = useStore();
@@ -61,18 +95,7 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
         background: hot ? "var(--aim-ring)" : "var(--panel)",
         color: hot ? "var(--aim-halo)" : "var(--paper)",
         border: `var(--stroke) ${takes ? "solid" : "dashed"} ${takes ? "var(--aim-ring)" : "var(--paper)"}`,
-        boxShadow: "0 0 0 1.5px var(--chip-ring)",
-        position: "relative",
-        display: "inline-flex",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 3 * u,
-        height: 44 * u,
-        minHeight: 0,
-        minWidth: 38 * u,
-        padding: `0 ${5 * u}px`,
-        marginLeft: 2 * u,
-        borderRadius: 6 * u,
+        ...box(u),
         cursor: "pointer",
         // Closed: nothing in the hand answers him, or no spend is left.
         opacity: a.open ? 1 : 0.6,

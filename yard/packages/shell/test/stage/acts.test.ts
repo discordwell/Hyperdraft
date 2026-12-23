@@ -157,3 +157,22 @@ describe("the stage's own step out and lunge", () => {
     expect(m.now()).toBeLessThan(landings(m)[0]! + 1400);
   });
 });
+
+// Regression (seen on film, 2026-12-23): she fell off her board for good, and 1.25 s later, as the replay ended, stood on it
+// again in the light until the page turned.
+describe("a pose that stays", () => {
+  const falls: Log<FxEvent> = [{ e: "hurt", who: "hero", amount: 9 }, { e: "play", who: "hero", pose: "hop", ms: 600, hold: 700, stays: true }];
+  for (const motion of ["full", "reduced"] as const)
+    for (const skipped of [false, true])
+      it(`has its figure so for good, and the page at rest: motion ${motion}${skipped ? ", skipped" : ""}`, () => {
+        const m = mount(FOES, { motion, env: { plays: () => true } });
+        m.play(falls);
+        if (skipped) m.replayer.skip();
+        m.settle();
+        for (let i = 0; i < 4; i++) {
+          m.run(700);
+          expect(actNow(m)).toMatchObject({ name: "hop", at: motion === "full" ? 1 : 0.5 });
+        }
+        expect(m.driver.director.moving(m.now())).toBe(false);
+      });
+});

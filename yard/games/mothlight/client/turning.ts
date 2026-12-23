@@ -35,7 +35,7 @@ export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
-const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
+const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .trader-rides, .trader-sways`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], SET = ["display", "font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-transform", "color"], INKS = ["color", "background-color", "border-color", "box-shadow"];
 /** Words the shell's own sheet dresses by a name that a copy does not have: on the title, the line under Continue ran on beside it as it went. */
 const NAMED = "small[data-region]";
@@ -303,8 +303,6 @@ function go(over: HTMLElement | null): readonly Animation[] {
       const face = thing!.querySelector(".deal-face"), sewn = sews(copy) && moves(face) ? sew(face, pace) : [], after = sewn.length === 0 ? 0 : TURNS.sews * pace;
       const lamp = thing!.matches(".thing") && handOf(copy) === null ? asLamp(landing(thing!), shown.getBoundingClientRect().width) : null;
       const way = fly(piece, x, y, TURNS.flies * pace, lamp ?? 0.1, after, lamp !== null);
-      const was = piece.querySelector<HTMLElement>(".was-card");
-      if (was !== null && moves(face)) ends.push(under(was, face, copy, pace));
       ends.push(...sewn, way);
       if (handOf(copy) !== null) ends.push(flares(copy, to, thing!, pace, TURNS.flies * 0.9 * pace));
       const relic = thing!.matches(".thing"), sum = relic ? "relics" : "deck", lands = sews(copy) ? () => {} : holds(sum, had[sum]);
