@@ -39,12 +39,15 @@ export interface Flies {
 
 const signed = (by: number) => `${by > 0 ? '+' : '\u2212'}${Math.abs(by)}`;
 
-/** Lets `by` fly off a number into `over`, level with `y`; `x` says where, once it is known how wide it is. */
-export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, step }: Flies, y: number, x: (wide: number) => number): void {
+/** Lets `by` fly off a number into `over`, level with `y`; `x` says where, once it is known how wide it is. Returns the number, for a game that takes it along with a thing on its way. */
+export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, step }: Flies, y: number, x: (wide: number) => number): HTMLElement | undefined {
   const lands = performance.now() + late, before = [...over.querySelectorAll<HTMLElement>('.t-float')].filter((f) => f.dataset.of === of && f.dataset.pushed === undefined);
   const last = before[before.length - 1], one = last && step !== undefined && last.dataset.step === String(step) && Math.abs(lands - Number(last.dataset.lands)) < AS_ONE_MS;
   const float = one ? last : document.createElement('span'), sum = by + (one ? Number(last.dataset.by) : 0);
-  if (!sum) return one ? last.remove() : undefined;
+  if (!sum) {
+    if (one) last.remove();
+    return undefined;
+  }
   Object.assign(float.dataset, { of, by: String(sum), way: (sum > 0) === (good === 'up') ? 'good' : 'bad' });
   float.textContent = signed(sum);
   if (much !== undefined) float.style.setProperty('--much', Math.min(1, much + (one ? Number(last.style.getPropertyValue('--much')) || 0 : 0)).toFixed(2));
@@ -59,6 +62,7 @@ export function flies(over: HTMLElement, { of, by, good = 'up', much, late = 0, 
   }
   float.style.left = `${x(float.offsetWidth)}px`;
   within(float);
+  return float;
 }
 
 /** The next one lands: it makes room for it, upwards, and is gone. */

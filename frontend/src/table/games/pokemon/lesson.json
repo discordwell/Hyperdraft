@@ -1,0 +1,19 @@
+{
+  "seed": 35,
+  "later": "That is all for now, so end your turn.",
+  "steps": [
+    { "say": "Choose who fights first, and it stands out in front.", "do": { "kind": "pick", "card": "Miraidon ex", "at": "active" }, "or": [{ "kind": "pick", "at": "active" }] },
+    { "say": "Give it Energy, one card each turn, and it stays there.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }],
+      "else": [
+        { "say": "Whoever else you hold can wait on your Bench.", "do": { "kind": "pick", "at": "bench" } },
+        { "say": "Press Ready, and the match begins.", "do": { "kind": "stop" } }
+      ] },
+    { "say": "Touch its red band, and two more come to your Bench.", "do": { "kind": "ability" } },
+    { "say": "Its first Energy is still there, so add another.", "do": { "kind": "energy", "at": "you.active" }, "or": [{ "kind": "energy" }],
+      "else": [{ "say": "Take two, and they come straight to your Bench.", "do": { "kind": ["pick", "part"] } }] },
+    { "say": "Its beads are full, so pull the attack at theirs.", "do": { "kind": "attack" },
+      "else": [{ "say": "One Energy more, and its attack is paid for.", "do": { "kind": "energy", "at": "you.active" } }] },
+    { "say": "Each you Knock Out is a Prize card, and six win.", "do": {} }
+  ],
+  "else": [{ "say": "The cards that are lit are yours to choose from.", "do": { "kind": ["pick", "part", "stop", "promote"] } }]
+}

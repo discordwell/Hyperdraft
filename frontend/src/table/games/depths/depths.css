@@ -108,9 +108,11 @@
 .dp-flag i { font-style: normal; }
 @media (prefers-reduced-motion: no-preference) {
   .dp-flag { transform-origin: 0 50%; animation: dp-stamp .32s cubic-bezier(.2, .9, .3, 1); }
+  .dp-boat .dp-eye[data-open]:not([data-then]) { animation: dp-wakes .22s .38s cubic-bezier(.2, .9, .3, 1) backwards; } /* you are seen when their sound has reached you */
   .dp-boat[data-side=foe][data-seen=hull] .dp-tags { animation: dp-read .2s .38s backwards; } /* first the boat comes out of the dark, then its numbers */
 }
 @keyframes dp-read { from { opacity: 0; } }
+@keyframes dp-wakes { from { transform: scaleY(.24); } }
 @keyframes dp-stamp { from { opacity: 0; scale: 1.9; } }
 .dp-foe { --s: 32px; position: absolute; z-index: 9; right: 30px; top: 52px; display: flex; align-items: center; gap: 16px; }
 .dp-foe > span { display: inline-flex; align-items: center; }
@@ -311,7 +313,7 @@
   .dp-way .dp-plate { top: -24px; right: -16px; }
   .dp-hint { right: 10px; bottom: 208px; font-size: 18px; max-width: 200px; }
   .dp:has(.dp-hand .t-hand-card:is([data-raised], [data-held=tap])) .dp-hint { bottom: 292px; } /* over the card that stands up */
-  .t-table[data-game=depths] .t-announce-card { bottom: 210px; width: 170px; }
+  .t-table[data-game=depths] .t-announce-card { display: block; bottom: 210px; width: 170px; } .t-table[data-game=depths] .t-announce-face { width: auto; } .t-table[data-game=depths] .t-announce-words { max-width: none; margin: 0 -35px; }
   .dp-shot { width: 104px; height: 76px; margin: -38px 0 0 -60px; }
   .t-table[data-game=depths] .t-banner { padding-top: 24vh; } /* in the open water under the boats */
   .t-table[data-game=depths] .t-banner span { font-size: 48px; }

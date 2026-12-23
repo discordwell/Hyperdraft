@@ -35,9 +35,8 @@ interface Own { board: DuelBoard; landed: { current: { id: string; rect: DOMRect
 export class Passing extends Component<Own> {
   getSnapshotBeforeUpdate({ board: was, cast: before }: Own): Seen {
     const { board, landed, cast } = this.props;
-    if (still()) return NONE;
     if (cast && cast.key !== before?.key) return { ...NONE, from: faceOf(cast.id)?.getBoundingClientRect() ?? null };
-    if (was === board) return NONE;
+    if (was === board || still()) return NONE;
     const id = laid(was, board), hand = document.querySelectorAll('.yg-theirs-card');
     if (id && hand.length) landed.current = { id, rect: hand[hand.length - 1].getBoundingClientRect() };
     // One that stays comes back down out of where it was held up.

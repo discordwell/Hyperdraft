@@ -5,7 +5,8 @@ import { beat } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
-import { AnswerScreen, Court, DeckStone, StrengthScreen } from './intro';
+import { AnswerScreen, Court, DeckStone, PAGES, StrengthScreen } from './intro';
+import { Opening } from './Opening';
 import { layCourt } from './paintings';
 import { MOMENTS, Sign, wordsOf } from './signs';
 import { Ending, cutAhead } from './Ending';
@@ -14,6 +15,7 @@ import { Story } from './Story';
 import terms from './terms.json';
 import type { Card, DuelBoard } from './types';
 import './yugioh.css';
+import './read.css';
 
 layCourt();
 
@@ -68,7 +70,7 @@ function about(card: Card, id: string, board: DuelBoard) {
   return {
     glance: card.hidden || card.kind === 'monster', // a back never needs to be read; a monster you know already goes on standing there
     text: said.filter(Boolean).join('\n'),
-    line: [lineOf(card), card.hidden || card.kind !== 'monster' ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
+    line: [lineOf(card), card.hidden || card.kind !== 'monster' || !card.stands ? '' : `ATK ${card.atk} DEF ${card.def}${card.printed && now ? ` (printed ${atk} / ${def})` : ''}`, card.answers?.length ? `Answers ${wordsOf(card.answers)}` : ''].filter(Boolean).join('\n'),
     terms: [card.sub === 'flip' ? 'Flip' : '', card.sub === 'token' ? 'Token' : '', card.tributes && !card.stands ? 'Tribute' : '', { quick: 'Quick', continuous: 'Continuous', equip: 'Equip', counter: 'Counter', field: 'Field' }[card.sub] ?? ''].filter(Boolean),
     wiki: card.hidden ? undefined : `card-src-cards-yugioh-core-cards-${slug(card.name)}`,
   };
@@ -119,11 +121,10 @@ export default defineGame<DuelBoard>({
   DeckFace: DeckStone,
   terms,
   about,
+  says: () => [],
   reminder: (board) => (board.you.can_lose >= board.you.life ? 'They can finish you next turn' : board.you.backs.some((id) => id !== null && !board.cards[id]?.up) ? 'They see what your face-down cards let pass' : null),
-  intro: [
-    { title: 'Your face-down cards answer', text: 'Drag a card into the small row to lay it face-down. When they attack or summon, it asks you: now, or not yet? Once it lets something pass, they may guess what it waits for.', picture: <AnswerScreen /> },
-    { title: 'The higher number stands', text: 'Drag a monster onto what it should attack. The weaker one breaks, and its side loses the difference. Summon one monster a turn; the strongest cost you others.', picture: <StrengthScreen /> },
-  ],
+  intro: [{ ...PAGES[0], picture: <AnswerScreen /> }, { ...PAGES[1], picture: <StrengthScreen /> }],
+  Intro: Opening,
   wiki: true,
   tell,
   beat,

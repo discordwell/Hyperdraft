@@ -287,7 +287,7 @@ function Neighbours({ at, board, dare }: { at: Layout; board: CatsBoard; dare: n
       {Array.from({ length: all - known }, (_, i) => {
         const n = known + i, x = at.ears.x + (n - (all - 1) / 2) * gap, w = 58 * at.ears.u * at.s * 1.5;
         return (
-          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
+          <svg key={n} className="cats-ears" data-their-hand="" data-may-stir="" data-look="foe_unseen" data-small="no" data-dares={dare === null ? undefined : (i * 3) % (all - known) < dares} viewBox="0 0 60 60" style={{ left: x - w / 2, top: at.ears.y - w * (at.phone ? 1.16 : 0.86), width: w, height: w, zIndex: Z.ears }} aria-hidden>
             <path d="M7 60C4 44 5 30 8 5L23 20Q30 18 37 20L52 5C55 30 56 44 53 60Z" />
             <path className="cats-ear-in" d="M12 15 20 23 13 30ZM48 15 40 23 47 30Z" />
             <circle cx="21" cy="37" r="3.6" /><circle cx="39" cy="37" r="3.6" />

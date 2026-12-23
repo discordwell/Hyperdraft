@@ -159,15 +159,15 @@ export function Dues({ stood }: { stood: MutableRefObject<Map<string, Stood>> })
       waits?.querySelector('.fi-waiting')?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.95 }, { opacity: 1 }], { ...when, fill: 'backwards' });
       letsGo(box, from, at.h, u, 60);
     });
-    const goal = el(`thing:${String(beat.to)}`)?.getBoundingClientRect();
-    if (!goal || !paid.length) return;
-    const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
+    if (!paid.length) return;
     const owes = paid, all = owes.reduce((sum, o) => sum + o.n, 0), most = Math.min(30, all);
     let k = 0;
     for (const { id, n } of owes) {
       const now = el(`thing:${id}`)?.getBoundingClientRect(), was = stood.current.get(id);
       const at = now ? { x: now.left - base.left, y: now.top - base.top, w: now.width, h: now.height } : was;
-      if (!at) continue;
+      const goal = el(`thing:${was?.who ?? String(beat.to)}`)?.getBoundingClientRect(); // two who die of one another owe two banners
+      if (!at || !goal) continue;
+      const to = { x: goal.left + goal.width / 2 - base.left, y: goal.top + Math.min(goal.height * 0.5, 120) - base.top };
       for (let i = 0; i < Math.max(1, Math.round(n * most / all)); i++, k++) {
         const from = { x: at.x + at.w * (0.3 + 0.4 * ((i * 0.38) % 1)), y: at.y + at.h * (now ? 0.92 : 0.5) };
         const over = { x: from.x + (to.x - from.x) * 0.3 + ((k * 37) % 60) - 30, y: Math.min(from.y, to.y + 60) - 50 - (k * 23) % 50 };

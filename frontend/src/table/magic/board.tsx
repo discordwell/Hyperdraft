@@ -511,7 +511,7 @@ function answerOf(m: Move, asks = '', some = false): ReactNode {
   return SHORT[m.id] ?? (/^no more$/i.test(said) ? (some ? 'No more' : 'None') : withSigns(said[0].toUpperCase() + said.slice(1)));
 }
 
-const BESIDE = ['send_all', 'combat', 'end'];
+const BESIDE = ['mulligan', 'send_all', 'combat', 'end'];
 const WORDS: Record<string, string> = { send_all: 'All attack', combat: 'To combat', end: 'End turn' };
 
 /** Undo, the main button, and what else can be said now. */
@@ -524,7 +524,7 @@ function Buttons() {
   return (
     <div className="mx-buttons">
       <div className="mx-beside">
-        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind]}</MoveButton>)}
+        {moves.filter((m) => BESIDE.includes(m.kind) && m !== main).map((m) => <MoveButton key={m.id} move={m} className="mx-small">{WORDS[m.kind] ?? answerOf(m)}</MoveButton>)}
         {hold && <MoveButton move={hold} className={`mx-small mx-stop ${wary ? 'mx-on' : ''}`}><span title={hold.label} aria-hidden>Ask me</span><span className="mx-hidden">{hold.label}</span></MoveButton>}
       </div>
       <Controls />
@@ -613,7 +613,7 @@ function fallen(fight: Combat | null, beats: readonly Beat[], flying: readonly H
 }
 
 function Table({ board, table }: BoardProps<MagicBoard>) {
-  const { name: dress, Ground } = useContext(Worn);
+  const { name: dress, Ground, Tells } = useContext(Worn);
   const { preview, hold, card } = usePlay<MagicBoard>(), soon = useSoon() as unknown as Play;
   const page = table.page!;
   const now = fightOf(board);
@@ -674,7 +674,8 @@ function Table({ board, table }: BoardProps<MagicBoard>) {
       <Hand className="mx-hand" fan={9}>{(c) => <Face id={c.id} card={card(c.id)} size="hand" />}</Hand>
       <Buried />
       <Buttons />
-      <Asked />
+      {Tells && !page.watch && <Tells asked={board.ask?.kind === 'mulligan'} />}
+      {board.ask?.kind === 'mulligan' ? !page.watch && <p className="mx-opens">{board.ask.prompt}</p> : <Asked />}
       <Uses />
     </div>
   );

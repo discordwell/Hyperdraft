@@ -130,16 +130,15 @@ function ground(hall: Hall, who: Who, n: number, yard: boolean): Spot[] {
   return ranks(hall, who, n, { lo: 96 * hall.k, hi: 850 * hall.k, low: 696, top: 392, roof: 236, tall: 300, short: { y: 486, hi: 636 * hall.k } });
 }
 
-/** The whole side, for those who have nobody of their own in the fight. */
+/** The whole side. */
 const AT_HOME = (hall: Hall): Floor => (hall.phone ? { lo: 12, hi: 192, low: hall.bench - 16, top: hall.wall + 96, roof: hall.wall + 24, tall: 112 }
   : { lo: 120 * hall.k, hi: 852 * hall.k, low: 690, top: 400, roof: 270, tall: 240, short: { y: 496, hi: 640 * hall.k } });
 
 /** Two that fight stand face to face over the yellow line, each pair in a place of its own. */
 interface Fight {
   spots: Map<string, Spot>;
-  /** Where those that do not fight have room beside their own fighters, and on a side that has none. */
+  /** Where those that do not fight have room beside their own fighters. */
   aside: Floor;
-  alone: Floor;
 }
 
 /** So many are left at home on the side that has more. */
@@ -160,7 +159,7 @@ function duels(hall: Hall, attack: Attack, home: number): Fight {
       if (behind.low >= top && worth(h, behind) > worth(best.h, best.aside) * 1.05) best = { h, aside: behind, y: (i) => low - step * (n - 1 - i) };
     }
     lanes.forEach((lane, i) => set(lane, hall.mid, best.y(i), best.h, 200));
-    return { spots, aside: best.aside, alone: { ...best.aside, lo: 12 } };
+    return { spots, aside: best.aside };
   }
   const cols = n <= 2 ? 1 : n <= 4 ? 2 : Math.ceil(n / 3), rows = Math.ceil(n / cols), wide = [0, 470, 440, 306, 250, 210][Math.min(5, cols)] * hall.k;
   let i = 0;
@@ -170,7 +169,7 @@ function duels(hall: Hall, attack: Attack, home: number): Fight {
     for (let col = 0; col < own; col++) set(lanes[i++], hall.mid + (col - (own - 1) / 2) * wide * side, y, Math.min(tall, wide * 0.62), wide);
   }
   const all = AT_HOME(hall);
-  return { spots, aside: { ...all, lo: (cols * wide) / 2 + 8 }, alone: { ...all, lo: Math.max(all.lo, cols > 1 ? (cols / 2 - 0.5) * wide + 8 : 0) } };
+  return { spots, aside: { ...all, lo: (cols * wide) / 2 + 8 } };
 }
 
 const bulk = (card: Card | undefined): number => (card ? (card.mounts ?? 0) * 10 + bodyOf(card).k : 0);
@@ -190,25 +189,48 @@ function pack(hall: Hall, attack: Attack, home: readonly string[], theirs: numbe
     : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112 });
   bySize(home).forEach((id, i) => spots.set(id, wall[i]));
   const roof = back + (wall.length ? (phone ? 14 : 22) : phone ? 16 : -136);
-  const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : -84; // with nobody in their way they come over the line
+  const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : theirs < 3 ? -84 : 8; // with nobody in their way they come over the line, up to whoever stands there
   const places = ranks(hall, by, free.length, hall.phone ? { lo, hi: 192, low: line?.aside.low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112 } : { lo, hi: 850 * hall.k, low: 698, top: 440, roof, tall: 270, short: { y: 486, hi: 636 * hall.k } });
   bySize(free.map((l) => l.attacker)).forEach((id, i) => spots.set(id, places[i]));
-  return { spots, aside: line?.aside ?? AT_HOME(hall), alone: line?.alone ?? AT_HOME(hall) };
+  return { spots, aside: line?.aside ?? AT_HOME(hall) };
 }
 
-/** Everyone's place. Whoever is built big stands in front; those that came first stand further out. */
+/** Who takes which of these places, so that they walk least from where they stand: two never change places, and no ways cross. */
+function nearest(ids: readonly string[], spots: readonly Spot[], from: ReadonlyMap<string, Spot>): Map<string, Spot> {
+  const to = [...spots], far = (id: string, spot: Spot) => Math.hypot(spot.x - from.get(id)!.x, spot.y - from.get(id)!.y);
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        if (far(ids[i], to[j]) + far(ids[j], to[i]) < far(ids[i], to[i]) + far(ids[j], to[j]) - 0.5) {
+          [to[i], to[j]] = [to[j], to[i]];
+          again = true;
+        }
+      }
+    }
+  }
+  return new Map(ids.map((id, i) => [id, to[i]]));
+}
+
+/** Everyone's place. Whoever is built big stands in front; those that came first stand further out. Who is attacked stays where he is; once
+ * one of them steps into the way, the others make what room it takes. */
 export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readonly string[]): Map<string, Spot> {
   const out = new Map<string, Spot>();
   const bySize: Sorted = (ids) => ids.map((id, i) => ({ id, i, size: bulk(board.cards[id]) })).sort((a, b) => a.size - b.size || a.i - b.i).map((o) => o.id);
+  const atHome = (who: Who): Map<string, Spot> => {
+    const ids = bySize(zone(who)), spots = ground(hall, who, ids.length, board.yard.length > 0);
+    return new Map(ids.map((id, i) => [id, spots[i]]));
+  };
   const { attack } = board, sent = new Set(attack?.lanes.map((l) => l.attacker));
   const left = (who: Who) => zone(who).filter((id) => !sent.has(id) && !attack!.lanes.some((l) => l.blocker === id));
   const fight = attack ? (inPack(hall, attack) ? pack(hall, attack, left(attack.by), left(other(attack.by)).length, bySize)
     : duels(hall, attack, Math.max(left('you').length, left('foe').length))) : null;
   fight?.spots.forEach((spot, id) => out.set(id, spot));
   for (const who of ['you', 'foe'] as const) {
-    const rest = bySize(zone(who).filter((id) => !out.has(id)));
-    const spots = fight ? ranks(hall, who, rest.length, zone(who).some((id) => out.has(id)) ? fight.aside : fight.alone) : ground(hall, who, rest.length, board.yard.length > 0);
-    rest.forEach((id, i) => out.set(id, spots[i]));
+    const home = atHome(who), rest = bySize(zone(who).filter((id) => !out.has(id))), fights = fight && rest.length < home.size;
+    const stay = !fights || rest.every((id) => clear(board, id, home.get(id)!, fight.spots));
+    const at = stay ? home : nearest(rest, ranks(hall, who, rest.length, fight.aside), home);
+    for (const id of rest) out.set(id, at.get(id)!);
   }
   return seen(hall, board, out);
 }
@@ -246,6 +268,16 @@ export function homeward(hall: Hall, from: ReadonlyMap<string, Spot>, to: Readon
   stopped.forEach((id, i) => out.set(id, { wait: then + apart(stopped.length) * 0.6 * i, ms: walks(id) }));
   for (const id of to.keys()) if (from.has(id) && !fought.has(id)) out.set(id, { wait: then + 60 * quick, ms: walks(id) });
   return out;
+}
+
+/** Nobody of the fight stands before it or behind it there, and no number on another. */
+function clear(board: Clankers, id: string, spot: Spot, fight: ReadonlyMap<string, Spot>): boolean {
+  const { w, h } = sizeOf(board.cards[id], spot), numbers = (s: Spot) => [-1, 1].map((d) => s.x + d * s.spread * s.r);
+  return [...fight].every(([other_, at]) => {
+    if (numbers(spot).some((x) => numbers(at).some((x2) => Math.hypot(x - x2, spot.y - at.y) < spot.r + at.r))) return false;
+    const { w: w2, h: h2 } = sizeOf(board.cards[other_], at), wide = (w + w2) / 2 - Math.abs(spot.x - at.x), high = Math.min(spot.y, at.y) - Math.max(spot.y - h, at.y - h2) + spot.r + at.r;
+    return wide < Math.min(w, w2) * 0.2 || high < 0;
+  });
 }
 
 /** Every figure and every number stands inside the hall; and who has another right before it is marked. */
@@ -304,6 +336,37 @@ export function sizeOf(card: Card, spot: Pick<Spot, 'h' | 'wide'>): { w: number;
   if (w > most) [w, h] = [most, (most * cut.h) / cut.w];
   return { w, h };
 }
+
+/** One that strikes is as large as if it stood in front, however small a crowd has made it; and nobody is a toy then. */
+const FRONT = { desk: { h: 292, wide: 330 }, phone: { h: 114, wide: 146 } }, LEAST = 0.78;
+export function grownFor(hall: Hall, card: Card, spot: Spot): number {
+  const here = sizeOf(card, spot), front = sizeOf(card, FRONT[hall.phone ? 'phone' : 'desk']);
+  return Math.max(1, Math.min(front.w / here.w, front.h / here.h) * Math.max(1, LEAST / bodyOf(card).k));
+}
+
+/** Where one of the two in a blow is at the contact, down to its feet, and how much larger than at home. */
+export interface Meets { x: number; y: number; grown: number }
+/** Who strikes and who stands in its way, at the contact. `shoots`: it does not go there, but out of the crowd it does, to be seen. */
+export function meets(hall: Hall, board: Clankers, places: ReadonlyMap<string, Spot>, cores: Record<Who, { x: number; y: number }>, source: string, target: string, shoots: boolean): Map<string, Meets> {
+  const out = new Map<string, Meets>(), from = places.get(source), to = places.get(target), card = board.cards[source];
+  if (!from || !card) return out;
+  const way = board.you.robots.includes(source) ? -1 : 1, grown = grownFor(hall, card, from), wide = sizeOf(card, from).w * grown, high = sizeOf(card, from).h * grown;
+  if (to && board.cards[target]) {
+    const more = grownFor(hall, board.cards[target], to), its = sizeOf(board.cards[target], to).w, x = to.x + way * (more - 1) * its * 0.2;
+    out.set(target, { x, y: to.y, grown: more });
+    const near = x - way * its * more * 0.42, least = grown * more > 1.1 ? near : way > 0 ? Math.max(near, from.x + (hall.phone ? 9 : 26)) : Math.min(near, from.x - (hall.phone ? 9 : 26));
+    out.set(source, shoots ? { x: from.x, y: from.y, grown } : { x: least, y: to.y, grown });
+  } else if (shoots) {
+    const x = hall.mid - way * (wide / 2 + (hall.phone ? 14 : 50)), low = hall.bench - (hall.phone ? 24 : 44);
+    out.set(source, grown > 1.12 ? { x: way > 0 ? Math.max(x, from.x) : Math.min(x, from.x), y: from.y + (low - from.y) * 0.8, grown } : { x: from.x, y: from.y, grown });
+  } else {
+    const core = cores[target === board.you.core ? 'you' : 'foe'];
+    out.set(source, { x: core.x - way * ((hall.phone ? 20 : 46) + wide * 0.32), y: core.y + high * 0.12, grown });
+  }
+  return out;
+}
+/** The same as a place to stand on, for all that is reckoned from one. */
+export const grownSpot = (spot: Spot, at: Meets | undefined): Spot => (at ? { ...spot, x: at.x, y: at.y, h: spot.h * at.grown, wide: spot.wide * at.grown } : spot);
 
 /** Whose workshop an attack goes for. */
 export const struck = (attack: Attack): Who => other(attack.by);
