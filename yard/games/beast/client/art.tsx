@@ -50,10 +50,13 @@ import { afterYou, dayOne, gateShut, hisPage, morning, notGoing, roomLeftOpen, r
 import { greyManShutIn } from "./skin/shut_in.ts";
 import type { View } from "./framing.ts";
 import { PAGE_KEPT, carriedOn, layIn, standIn } from "./framing.ts";
+import type { Wholes } from "./whole.ts";
+import { DAY_ONE, wholeOf, wholesIn } from "./whole.ts";
 import { unstanced } from "./skin/foe-acts.ts";
 import { everyDoorShut, everyoneLeaves, heldByTheBook, letOut, onEveryScreen } from "./skin/leaving.ts";
 import { CAST_AIR, CAST_REACH } from "./skin/reach.ts";
 import { Theatre } from "./skin/site.tsx";
+import hisFace from "./skin/face.jpg?inline";
 import titleHall from "./skin/title-hall.jpg?url";
 import { BOSSES_LATER } from "./acts.ts";
 import { actOneThingId } from "../content/act1/things.ts";
@@ -80,6 +83,9 @@ const FINALS: Readonly<Record<string, string>> = Object.fromEntries(
     .sort(([a], [b]) => (a.endsWith(".webp") === b.endsWith(".webp") ? a.localeCompare(b) : a.endsWith(".webp") ? 1 : -1))
     .map(([file, url]) => [file.replace(/\.(png|webp)$/, ""), url] as const),
 );
+
+/** The story's pages painted whole (whole.ts). */
+const WHOLES = wholesIn(FINALS);
 
 /** The finals this client draws, by their names in the art run. */
 export const FINAL_NAMES: readonly string[] = Object.keys(FINALS).sort();
@@ -168,7 +174,8 @@ const othersIn: Others = {
 };
 
 /** His cell on day one as markup in the plates' measure (`PLATE`), for the ending's last picture (back_in.tsx); null until its painting is kept. */
-export const dayOneCell = (): string | null => (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn, othersIn));
+export const dayOneCell = (wholes: Wholes = WHOLES): string | null =>
+  wholeOf(DAY_ONE, wholes, PLATE) ?? (FINALS["panel.intro_1"] === undefined ? null : dayOne(FINALS["panel.intro_1"], PLATE, himIn, othersIn));
 
 /** The art run's id of a fallen person's figure, by role: `char.fallen_<role>.<pose>` (art/tables.ts `cast`). */
 const FALLEN_PREFIX = "fallen/";
@@ -800,14 +807,11 @@ function plan(act: number): Drawn {
 
 // ---- the host's face, the story's pictures, a card's and a trophy's ----------------------------------------------------
 
-/** The host's face for the bar's ring and his pin on the plan: his mop, two small eyes, the grin of square teeth. */
-const face: Drawn = (size) => {
-  const mop = inked("M50 8C72 6 92 22 92 46C98 56 94 70 88 76C90 88 80 94 70 92C62 98 38 98 30 92C20 94 10 88 12 76C6 70 2 56 8 46C8 22 28 8 50 8Z", PALETTE.plum, 2.4);
-  const tips = stroke("M26 26C34 20 42 18 50 18M56 17C66 19 74 23 80 30", PALETTE.plumLight, 2.6);
-  const grin = inked("M26 64C36 76 64 76 74 64C72 80 62 86 50 86C38 86 28 80 26 64Z", PALETTE.paper, 2) + stroke("M37 68v12M46 70v14M55 70v14M64 68v12", PALETTE.ink, 1.4);
-  const stick = inked("M80 20L92 14L95 20L83 26Z", PALETTE.pink, 1.6);
-  return svg(size, flat(box(0, 0, 100, 100), PALETTE.tileLight) + mop + tips + grin + eye(38, 46, 5, PALETTE.hedge, 0) + eye(62, 46, 5, PALETTE.hedge, 0) + stick, "0 0 100 100", "xMidYMid slice");
-};
+/**
+ * The host's face for the bar's ring, his pin on the plan and his channel's mark: a photograph of the figure his fights
+ * show (art/face.ts). Regression (2026-12-23): it was a round mop drawn by hand, another Beast than the one below it.
+ */
+const face: Drawn = (size) => svg(size, `<image href="${hisFace}" width="100" height="100"/>`, "0 0 100 100", "xMidYMid slice");
 
 /**
  * A person of the cast in a scene's stand-in where the style painted none: a coat, a head, the hair, in their own colours
@@ -1064,6 +1068,15 @@ const STAGED: Readonly<Record<string, Staging>> = {
   "a3-end": { pose: "host", x: 0.27, others: [0.64, 0.87] },
 };
 
+/** The part of a page's painting a frame shows (framing.ts). */
+const viewOf = (key: string, size: Size): View => layIn(PLATE, size, PAGE_KEPT[key] ?? {});
+
+/** A page in the paintings' measure (`PLATE`), laid in its frame so that what it names stays in it, SCP-3125 on his lens over it. */
+const framed = (key: string, page: string): Drawn => (size) => {
+  const view = viewOf(key, size);
+  return svg(size, carriedOn(page, PLATE, view, size) + onHisLens(sceneOf(key), view), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
+};
+
 /**
  * A story picture not painted yet (`panel/<id>`, `scene/<id>`): the Deep Cells' hall, or a later act's plate (Act 2's
  * Offices, Act 3's Yard; `groundOf`), with the Beast's figure at the side, the people who speak in the scene beside him,
@@ -1072,18 +1085,15 @@ const STAGED: Readonly<Record<string, Staging>> = {
  * Regression (the lookers, T7 r1 p1, 2026-12-11): every scene drew his figure alone, so Ruth's lines read as
  * his figure's.
  */
-function panel(key: string): Drawn {
+function panel(key: string, wholes: Wholes): Drawn {
+  const page = wholeOf(key, wholes, PLATE);
+  if (page !== null) return framed(key, page);
   if (key === ART.endCard) return endCard;
   if (key === ART.reading) return reading;
   if (key === ART.together) return together;
   const redrawn = REDRAWN[key];
   const painting = redrawn === undefined ? undefined : FINALS[redrawn.painting];
-  if (redrawn !== undefined && painting !== undefined) {
-    return (size) => {
-      const view = layIn(PLATE, size, PAGE_KEPT[key] ?? {});
-      return svg(size, carriedOn(redrawn.on(painting, PLATE, himIn, othersIn), PLATE, view, size) + onHisLens(sceneOf(key), view), `${fine(view.x)} ${fine(view.y)} ${fine(view.w)} ${fine(view.h)}`, "none");
-    };
-  }
+  if (redrawn !== undefined && painting !== undefined) return framed(key, redrawn.on(painting, PLATE, himIn, othersIn));
   const scene = sceneOf(key);
   const id = scene?.key ?? "";
   const plate = groundOf(scene);
@@ -1211,10 +1221,15 @@ const endCard: Drawn = (size) => {
   return svg(size, out, `0 0 ${w} ${h}`, "xMinYMax slice");
 };
 
-/** Where the shut cell of the lesson's last picture stands in it, its feet with his. */
-export const togetherCell = ({ w, h }: Size): Rect => {
-  const ch = h * 0.56, cw = Math.min(ch * 1.3, w * 0.42);
-  return { x: w * 0.71 - cw / 2, y: h * NEAR_FOOT - ch, w: cw, h: ch };
+/** Where the shut cell of the lesson's last picture stands in it, its feet with his; in a painting of it, where the painting's frame has it. */
+export const togetherCell = (size: Size, wholes: Wholes = WHOLES): Rect => {
+  const cellIn = ({ w, h }: Size): Rect => {
+    const ch = h * 0.56, cw = Math.min(ch * 1.3, w * 0.42);
+    return { x: w * 0.71 - cw / 2, y: h * NEAR_FOOT - ch, w: cw, h: ch };
+  };
+  if (wholes[ART.together] === undefined) return cellIn(size);
+  const view = viewOf(ART.together, size), k = size.w / view.w, at = cellIn(PLATE);
+  return { x: (at.x - view.x) * k, y: (at.y - view.y) * k, w: at.w * k, h: at.h * k };
 };
 
 /** The lesson's end (`ART.together`): the hall, two Little Bears in one shut cell, and him with his camera on himself and his thumb up. */
@@ -1640,9 +1655,8 @@ export function standIns(): readonly StandIn[] {
     .map((c) => c.id as string);
   return [
     ...[2, 3].map((a) => ({ key: ART.plan(a), on: `the plan drawn in code, sheet ${a} of 3` })),
-    ...pictures.map((key) => ({ key, on: REDRAWN[key]?.painting ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
-    { key: ART.endCard, on: "bg.block.home" },
-    { key: ART.reading, on: "bg.offices.filing" },
+    ...pictures.filter((key) => WHOLES[key] === undefined).map((key) => ({ key, on: REDRAWN[key]?.painting ?? groundOf(sceneOf(key)) ?? "the Deep Cells' hall drawn in code" })),
+    ...[{ key: ART.endCard, on: "bg.block.home" }, { key: ART.reading, on: "bg.offices.filing" }].filter((x) => WHOLES[x.key] === undefined),
     ...enemies.map((e) => ({ key: `enemy/${e}`, on: look.figureArt(e) })),
     ...cases.map((c) => ({ key: `backdrop of ${c}`, on: look.backdrop(c) })),
   ];
@@ -1656,8 +1670,9 @@ const pictureGround = (card: string): Drawn => ({ w, h }) => {
   return svg({ w, h }, flat(box(0, 0, w, h), scare ? PALETTE.lemon : PALETTE.pool) + (scare ? flat(ellipse(0.8 * w, 0.5 * h, 0.4 * h, 0.4 * h), PALETTE.creamLight) : flat(box(0, 0.76 * h, w, 0.24 * h), PALETTE.tile)));
 };
 
-export const art: ArtTable = {
-  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
+/** The art table with these pages painted whole: the game's own has every one there is a file of. */
+export const artWith = (wholes: Wholes): ArtTable => ({
+  picture: (key) => (key === ART.title ? titleHall : REDRAWN[key] !== undefined || wholes[key] !== undefined ? null : (FINALS[key.replaceAll("/", ".")] ?? drawnPicture(key))),
   figure: figureUrl,
   hero: HERO_ART,
   standIn: (key) => {
@@ -1666,13 +1681,14 @@ export const art: ArtTable = {
     const act = /^map\/act(\d+)$/.exec(key);
     if (act !== null) return plan(Number(act[1]));
     if (key === ART.face) return face;
-    if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key);
+    if (key.startsWith("panel/") || key.startsWith("scene/")) return panel(key, wholes);
     if (key.startsWith("card/")) return cardStandIn(key);
     if (key.startsWith("relic/")) return trophy(key);
     const pictured = cardPictured(key);
     return pictured === null ? missing : pictureGround(pictured);
   },
-};
+});
+export const art = artWith(WHOLES);
 
 export const stage: StageTable = {
   renderer: Theatre,

@@ -25,7 +25,6 @@ import { designRect, drags, startDrag } from "../../../../packages/shell/src/ui/
 import { whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Fill } from "../../../../packages/shell/src/ui/plate/Fill.tsx";
 import { IntentRow } from "../../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { Plate } from "../../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusRow } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { BarItem } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import type { TipWords } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -38,7 +37,7 @@ import { terms } from "../../wiki/terms.ts";
 
 /** What a dare is, as the dare term's popout says it. */
 const DARE_LINE = terms.terms.find((t) => t.id === "dare")?.short ?? "";
-import { useStore } from "../../../../packages/shell/src/app/context.tsx";
+import { useSnap, useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { look } from "../art.tsx";
@@ -57,16 +56,15 @@ import { floorOf, litBy } from "../skin/brush.ts";
 import { givenBack } from "../dress.tsx";
 import { FallenSpots } from "../fallen.tsx";
 import { openDoorBox, AheadNote, AimRing, ChoicePrompt, DrawnBox, FloorOn, ForfeitNote, Ghost, HeroAfter, LeftBehind, MAP_LINE, PILE_OPENS, PILE_TIPS, PRIZE_LINE, RestedNote, RoomLit, choiceSays, deadLine, dropKey, endsNow, figureLine, comingLine, ComingSigns, playSays, playsOf, roomWords, takesThing, whyReason, CardBox, NumbersOf, insideOf, boxSpot, figureBox, pileTip, playsLeft, playsLeftTip, owedStill, cardNamed, ShutCells, cellBoxOf, turnOver, nextPlace, InFront, saysWhyAt } from "../fight.tsx";
-import { Fear, lowPlate } from "../low-health.tsx";
+import { Fear } from "../low-health.tsx";
 import type { FreePlay, HandChoice, LensSpot, Places } from "../fight.tsx";
-import { chapterAct } from "../seam.ts";
 import type { BeastObs, CageThing, CageTurn, CardPick, DareView, Model, PlayPreview, Shape, ThingMark } from "../shape.tsx";
 import { ownSign, wornBy } from "../plate-signs.ts";
 import { barsDrawn, CLASS_GLYPH, CONTROL, DRAWER, DROP, HERO, TAKES_THING, VALUE, ZONE, lostBy, thingFigure } from "../shape.tsx";
 import type { HandCard, comersOf, comingOf } from "../table.tsx";
 import { atTheDoor, cageOf, encounterOf, enemyShown, faceOf, fallenOf, fightCut, handNumbers, intentOf, keeperOf, loudNow, hoverSays, traitsLine, thingNow, caughtByEvery, signAfter, withTaken, changing, hisCell } from "../table.tsx";
 import type { PhoneFightLayout } from "./fight.tsx";
-import { BAND_RULES_PX, BAND_TITLE_PX, TAB_IN, bandHolds, captionHolds, heldFace, phoneFallenSpot, phoneHandSlots, phoneReadBand } from "./fight.tsx";
+import { BAND_RULES_PX, BAND_TITLE_PX, TAB_IN, bandHolds, captionHolds, cornerOf, heldFace, phoneFallenSpot, phoneHandSlots, phoneReadBand } from "./fight.tsx";
 import type { LineChip } from "./marks.tsx";
 import { TabMarks, chipRows, lineChips } from "./marks.tsx";
 import type { Listed } from "./parts.tsx";
@@ -430,8 +428,31 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
           const h = hand.find((x) => x.uid === uid);
           return h === undefined ? null : { ...faceOf(h, h.uid, o), text: "" };
         }}
+        draw={(face, w, h) => (
+          <>
+            <Card face={face} w={w} h={h} kindWord={false} />
+            <GhostSays thing={b.overThing === null ? null : b.lineOf(b.overThing)} then={b.overThing === null ? null : b.aimedAt(b.overThing)} />
+          </>
+        )}
       />
     </div>
+  );
+}
+
+/**
+ * What the card dragged does to the thing under the finger, at the ghost's foot: the finger lies on that thing's plate,
+ * which says it too (Act 1 by finger, 2026-12-23).
+ */
+function GhostSays(props: { readonly thing: CageThing | null; readonly then: LinePreview }) {
+  const { thing: x, then } = props;
+  if (x === null || then === null || (then.fright === x.fright && then.atLeast !== true)) return null;
+  const runsIn = then.inCage && !x.inCage;
+  return (
+    <span data-ghost-says="" className="display" style={{ position: "absolute", left: 5, right: 5, bottom: 5, height: 21, display: "flex", alignItems: "center", justifyContent: "center", gap: 3, borderRadius: 4, fontSize: 16, lineHeight: 1, whiteSpace: "nowrap", background: runsIn ? "var(--focus)" : PALETTE.paper, color: runsIn ? PALETTE.paper : PALETTE.ink }}>
+      →{then.fright}
+      {then.atLeast === true && "+"}
+      <span style={{ fontSize: 11 }}>/{x.nerve}</span>
+    </span>
   );
 }
 
@@ -561,6 +582,17 @@ const PUSH_IN_LINE = 96;
 const LEFT_IN_LINE = 116;
 /** What a Fright of three digits takes more: at 128 the Doorman's 147 left stood over his push (the Hard tuning, 2026-12-22). */
 const THIRD_DIGITS = 16;
+/**
+ * Whether a line `w` wide has room for its thing's push beside its numbers, `ghost` its Fright once the card held is played
+ * (null for none). The digits' widths are the display face's, at the line's 15, 14 and 11 px. Pure. Regression (Act 1 by
+ * finger, 2026-12-23): in a line of 98 the "→28" of a held Surprise! ran under the push, and neither could be read.
+ */
+export function pushInLine(w: number, x: Pick<CageThing, "fright" | "nerve" | "push">, ghost: number | null): boolean {
+  if (w < PUSH_IN_LINE || ghost === null) return w >= PUSH_IN_LINE;
+  const digits = (n: number): number => String(n).length;
+  const numbers = 8.5 * digits(x.fright) + 6.5 * (digits(x.nerve) + 1) + 2 + 21 + 6.5 * digits(ghost);
+  return numbers <= w - 10 - 4 - (18 + 7.5 * digits(x.push));
+}
 
 /**
  * A thing's line on a phone, one row a tap tall (phone/fight.tsx `LINE`): its Fright against its nerve over the nerve's
@@ -579,7 +611,7 @@ function PhoneLine(props: { readonly thing: CageThing; readonly rises: boolean; 
   const pv = props.preview;
   const ghost = pv === null || (pv.fright === x.fright && pv.atLeast !== true) ? null : pv.fright;
   const runsIn = pv !== null && pv.inCage && !x.inCage;
-  const wide = props.box.w >= PUSH_IN_LINE;
+  const wide = pushInLine(props.box.w, x, ghost);
   // Four of its own signs at most, its push among them, and the rest behind one mark (plate-signs.ts).
   const { shown, folded } = usePlateSigns(`${props.page ?? ""} ${props.turn} ${props.onBody.includes("keys")}`, props.chips.filter((c) => ownSign(c.key) && !props.onBody.some((id) => c.key === `mark-${id}`)), props.held);
   const chips = [...props.chips.filter((c) => c.key === "block"), ...shown.filter((c) => !(wide && c.key === "push")), ...props.chips.filter((c) => c.key !== "block" && !ownSign(c.key))];
@@ -683,7 +715,8 @@ function Columns(props: { readonly bits: PhoneFightBits; readonly picked: HandCa
   }
   // The corner's own line says what a dare is (the dare term's popout), so a tap on it with no dare open says something.
   // Regression (the phone unit's second player, 2026-12-19): an empty corner opened "YOUR DARES" with nothing under it.
-  if (b.dare !== null || m.rest !== null || b.landed !== null || b.ahead !== null) cols.push({ id: "corner", r: l.dares, words: { title: "Your dares", line: DARE_LINE }, key: free?.key ?? null, drop: null, why: null, page: thingPage("Your dares") });
+  const corner = b.dare !== null || m.rest !== null || b.landed !== null || b.ahead !== null ? cornerOf(l, b.done !== null) : null;
+  if (corner !== null) cols.push({ id: "corner", r: corner, words: { title: "Your dares", line: DARE_LINE }, key: free?.key ?? null, drop: null, why: null, page: thingPage("Your dares") });
   return (
     <>
       {cols.map((c) => (
@@ -1019,7 +1052,9 @@ function Tab(props: { readonly h: HandCard; /** It is being dragged. */ readonly
       </span>
     );
   return (
-    <button type="button" {...handlers} {...(props.says === null ? {} : saysOf(props.says))} {...(props.aims ? { [TAKES_THING]: "" } : {})} data-hand-card={h.uid} data-card-uid={h.uid} data-card-zone={ZONE.hand} data-tab="" data-fan="hand" aria-pressed={props.picked} aria-label={label} onClick={props.tap} style={style}>
+    // With words open, the press that closes them is the card's too, which it only picks up or lifts. Regression (Act 1 by
+    // finger, 2026-12-23): once a thing's words had been read, the next drag of a card only closed them.
+    <button type="button" {...handlers} {...(props.says === null ? {} : saysOf(props.says))} {...(props.aims ? { [TAKES_THING]: "" } : {})} data-tip-through="" data-hand-card={h.uid} data-card-uid={h.uid} data-card-zone={ZONE.hand} data-tab="" data-fan="hand" aria-pressed={props.picked} aria-label={label} onClick={props.tap} style={style}>
       {body}
     </button>
   );

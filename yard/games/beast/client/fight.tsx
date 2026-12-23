@@ -40,7 +40,6 @@ import { Glyph, useGlyphTitle } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { at } from "../../../packages/shell/src/ui/place.ts";
 import { IntentRow } from "../../../packages/shell/src/ui/plate/IntentChips.tsx";
-import { Plate } from "../../../packages/shell/src/ui/plate/Plate.tsx";
 import { StatusRow } from "../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { arrivedStyle, useArrived } from "../../../packages/shell/src/ui/presence.ts";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
@@ -111,7 +110,7 @@ import { awaited } from "./quiet.ts";
 import { staysUp } from "./skin/no.ts";
 import { Tape } from "./tape.tsx";
 import { ScriptOver, inCut, GateSays } from "./script-stage.tsx";
-import { Fear, lowPlate } from "./low-health.tsx";
+import { Fear } from "./low-health.tsx";
 import { PhoneFight } from "./phone/play.tsx";
 import type { PhoneFightLayout } from "./phone/fight.tsx";
 
@@ -2695,6 +2694,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
                 // A card dragged is under the pointer, so its place stands empty, as in Delve! (a first-time player, 2026-12-22), until it is home.
                 style={{ ...spot, ...(down === undefined ? {} : { touchAction: "none" }), ...((drag ?? back)?.uid === h.uid ? { opacity: 0 } : {}) }}
                 {...(takesThing(plays) ? { [TAKES_THING]: "" } : {})}
+                // With words open, the press that closes them is the card's too, which it only lifts (phone/play.tsx).
+                {...(choice === null ? { "data-tip-through": "" } : {})}
                 // A spine's name and numbers are drawn beside its card, and fly with it.
                 {...(r.spine ? { "data-flies": "" } : {})}
                 // The whole face is the handle: a press on a mark drawn over the card (its Loud, a spine's numbers) picks it

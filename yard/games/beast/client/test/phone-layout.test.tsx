@@ -194,7 +194,7 @@ function fightAt(s: Size, n: number, pattern: (typeof PATTERNS)[number], fallen 
 const NEEDS: readonly FightNeeds[] = [
   { bar: FIGHT_BAR, hand: NAMES.slice(0, 5), hold: false, choice: false, dares: true, picked: false, raised: false, free: false },
   { bar: FIGHT_BAR, hand: NAMES.slice(0, 7), hold: true, choice: false, dares: true, picked: true, raised: false, free: true },
-  { bar: FIGHT_BAR, hand: NAMES.slice(0, 3), hold: false, choice: true, dares: false, picked: false, raised: true, free: false },
+  { bar: FIGHT_BAR, hand: NAMES.slice(0, 3), hold: false, choice: true, dares: true, picked: false, raised: true, free: false },
   { bar: { ...FIGHT_BAR, trophies: 0 }, hand: [], hold: false, choice: false, dares: false, picked: false, raised: false, free: false },
 ];
 

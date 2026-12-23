@@ -31,8 +31,6 @@ import { PALETTE } from "./skin.tsx";
 
 /** Words that stand on the picture itself: bright, with the ink line round them, so they read on a lamp and on the dark. */
 const ON_PICTURE: CSSProperties = { color: PALETTE.paper, textShadow: `0 0 3px ${PALETTE.ink}, 0 0 3px ${PALETTE.ink}, 0 1px 5px ${PALETTE.ink}` };
-/** The same round a drawn sign. */
-const OUTLINED = `drop-shadow(0 0 1.5px ${PALETTE.ink}) drop-shadow(0 0 1.5px ${PALETTE.ink})`;
 
 /**
  * What makes the words at the top read on the brightest stage: the place's own dark (`ground`) over the picture from the

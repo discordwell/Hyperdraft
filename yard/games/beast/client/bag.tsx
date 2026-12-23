@@ -49,6 +49,12 @@ export function bagSaid(o: RunSeen | null, g: Game = gameAt(o)): string | null {
   return o === null || b === null || !firstStop(o) ? null : bagTip({ ...b, over: 0 }).line;
 }
 
+/** Whether the page of a won fight writes the bag's line beside its cards: at the first stop, and once one more makes his hits harder. The bar's count says the rest. */
+export const bagMatters = (o: RunSeen | null): boolean => {
+  const b = bagOf(o);
+  return bagSaid(o) !== null || (b !== null && b.cards >= b.free);
+};
+
 /** What the plan's page writes beside the plan: the bag's rule on the first map, then what waits behind his doors. */
 export function planNote(o: Observation | null, open: readonly string[]): string | null {
   const says = o === null ? [] : [bagSaid(o), doorsNote(gameAt(o), o, open)].filter((x) => x !== null);

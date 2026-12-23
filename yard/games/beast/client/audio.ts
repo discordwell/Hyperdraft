@@ -19,11 +19,13 @@ import { refuse, refusedBy, stoodUp } from "./skin/no.ts";
 import { PACK_BOSSES, SCRIPT_SOUND, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { CAGE } from "../mechanics/types.ts";
-import { gameAt } from "./acts.ts";
+import { LAST_TURN } from "../content/act3/script.ts";
+import { BOSSES_LATER, gameAt } from "./acts.ts";
 import { lastDoor } from "./last-door.ts";
 import { FEAR, FEAR_BED, isAfraid } from "./low-health.tsx";
 import type { BeastObs, Heard, Model, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
+import { standOf } from "./table.tsx";
 import { endOf, moveOf, rewardPart } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
@@ -72,10 +74,17 @@ export function bedAt(o: BeastObs): BedAt {
 /** Each of `Heard`'s, and how it sounds: a price counted, and a rod come down in its place, higher than the one before. */
 const HEARD: Readonly<Record<Heard["what"], BeastSound>> = { lands: "cage.rattle", shivers: "bars.shiver", counts: "price.counts", goes: "bars.taken", sits: "cell.sits", marks: "lens.lands", chalks: "day.chalk", lamps: "turn.lights", horn: "beast.honk", knocks: "lens.knock", rod: "bars.rod", betters: "card.better", ...SCRIPT_SOUND };
 
+/** The close is over and the script's last turn has begun, in a room with a spider still loose in it (2026-12-23: they thin, heard). */
+const theyThin = (m: Model): boolean => {
+  const o = m.shown ?? m.obs;
+  return m.told?.script?.turn === LAST_TURN && m.told.script.over === true && o?.screen.view === "encounter" && o.screen.enemies.some((e) => e.enemy === BOSSES_LATER.enemies.spider && standOf(m, e.uid as unknown as number) === "loose");
+};
+
 /** What the page itself makes heard: `Heard`'s, and the card held as it comes over what it can be played on. */
 function modelSound(from: Model, to: Model): (SoundAsk & { readonly sound: BeastSound }) | null {
   const heard = to.heard ?? null;
   if (heard !== null && heard.n !== from.heard?.n) return { sound: HEARD[heard.what], ...(heard.step === undefined ? {} : { rate: 2 ** (Math.min(12, 2 * heard.step) / 12) }) };
+  if (theyThin(to) && !theyThin(from)) return { sound: "spider.gone", rate: 0.7, gain: -5 };
   return from.obs === to.obs && to.over != null && to.over !== from.over ? { sound: "card.over" } : null;
 }
 /** A card the pointer comes to ticks higher and softer than one held as it comes over a thing. */
