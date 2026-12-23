@@ -26,6 +26,8 @@ export type Reach = {
   readonly size: number;
   /** How far the fingers are closed, 0 open to 1 shut. */
   readonly shut: number;
+  /** How far an empty hand spreads its fingers, 0 usual to 1 wide. */
+  readonly spread?: number;
   /** How hard it trembles, 0 to 1: it slips at the end of this turn. */
   readonly tremble: number;
   /** How much of its grip is gone, 0 to 1: it pales and thins. */

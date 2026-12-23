@@ -60,7 +60,7 @@ function one(g: CanvasRenderingContext2D, a: Reach, now: number): void {
   // fingers: they go round what is held, or hang open
   const aim = a.on === null ? face : Math.atan2(a.on.y - palm.y, a.on.x - palm.x);
   for (let i = 0; i < 5; i++) {
-    const thumb = i === 0, k = thumb ? -1.25 : -0.62 + (i - 1) * 0.42, wave = Math.sin(now * 1.9 + i * 0.8 + a.root.x) * 0.07 * (1 - a.shut), turn = aim + k * (1 - 0.15 * a.shut) + wave, long = s * (thumb ? 1.15 : [0, 1.5, 1.75, 1.65, 1.3][i]!) * (1 + 0.12 * a.shut), curl = (thumb ? 0.9 : k > 0 ? -1 : 1) * (0.25 + 0.95 * a.shut) * (thumb ? 1 : 0.55);
+    const thumb = i === 0, k = thumb ? -1.25 : -0.62 + (i - 1) * 0.42, spread = a.spread ?? 0, wave = Math.sin(now * 1.9 + i * 0.8 + a.root.x) * 0.07 * (1 - a.shut), turn = aim + k * (1 - 0.15 * a.shut) + wave + (thumb ? -0.04 : (i - 2.5) * 0.08 * spread), long = s * (thumb ? 1.15 : [0, 1.5, 1.75, 1.65, 1.3][i]!) * (1 + 0.12 * a.shut + 0.08 * spread), curl = (thumb ? 0.9 : k > 0 ? -1 : 1) * (0.25 + 0.95 * a.shut) * (thumb ? 1 : 0.55);
     const from = { x: palm.x + Math.cos(turn) * s * 0.55, y: palm.y + Math.sin(turn) * s * 0.55 }, knee = { x: from.x + Math.cos(turn) * long * 0.5, y: from.y + Math.sin(turn) * long * 0.5 }, tip = { x: knee.x + Math.cos(turn + curl) * long * 0.62, y: knee.y + Math.sin(turn + curl) * long * 0.62 };
     limb(g, [from, { x: from.x + (knee.x - from.x) * 0.7, y: from.y + (knee.y - from.y) * 0.7 }, { x: knee.x + (tip.x - knee.x) * 0.2, y: knee.y + (tip.y - knee.y) * 0.2 }, tip], (t) => s * (thumb ? 0.25 : 0.21) * (1 - 0.6 * t + 0.14 * Math.sin(t * Math.PI * 2 + 0.4)), tone, 9);
   }

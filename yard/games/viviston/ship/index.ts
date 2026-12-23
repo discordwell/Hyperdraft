@@ -29,6 +29,8 @@ export type Ship = {
   act(part: string, what: 'fire' | 'reach' | 'bite' | 'flinch' | 'glow', to?: { x: number; y: number }): Promise<void>;
   /** `harm`: the blood it costs her. `room`: seconds until she has to lie level again. */
   hit(at: { part?: string; x?: number; y?: number }, harm: number, room?: number): void;
+  /** The turn is over: if she still swings from a blow she comes home at once. */
+  lies(): void;
   /** `level`: where it is when no blow has moved her. */
   place(part: string, level?: boolean): { x: number; y: number; r: number };
   /** Her underside where the canvas is `x` pixels from its left: the lowest point of her body there, without fins, arms and parts, and the way out of her
@@ -117,7 +119,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
   const states = table(), G = grains();
   const blank = noTiles();
   const common: Shared = {
-    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, dents: { value: Array.from({ length: DENTS }, () => new THREE.Vector3()) }, hops: { value: new THREE.Vector4() }, hopsAt: { value: 0 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
+    time: { value: 0 }, tone: { value: 0 }, painted: { value: blank }, breathe: { value: 1 }, states: { value: states }, blow: { value: new THREE.Vector4() }, blowT: { value: 99 }, dents: { value: Array.from({ length: DENTS }, () => new THREE.Vector4()) }, hops: { value: new THREE.Vector4() }, hopsAt: { value: 0 }, spot: { value: 0 }, alone: { value: new THREE.Vector4(0, 0, 0, 0) }, aloneOut: { value: new THREE.Vector3(0, 0, 1) }, aloneEnds: { value: new THREE.Vector4() },
     keyDir: { value: new THREE.Vector3(0, 1, 0) }, rimDir: { value: new THREE.Vector3(0, 0, -1) }, eye: { value: new THREE.Vector3(0, 0, 1) }, up: { value: new THREE.Vector3(0, 1, 0) },
     shadowMap: { value: shadow.depthTexture }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 1 }, reads: { value: 14 }, grain: { value: 1 }, pores: { value: G.pores }, cords: { value: G.cords }, cloud: { value: G.cloud }, letters: { value: letters() },
   };
@@ -344,7 +346,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
     if (!eyeNow) eyeNow = want ?? aim(wanted, hull.plan, size.w / Math.max(1, size.h));
     if (want) { const k = opts.still ? 1 : 1 - Math.exp(-dt * 5.5); eyeNow.dir.lerp(want.dir, k).normalize(); eyeNow.look.lerp(want.look, k); eyeNow.dist += (want.dist - eyeNow.dist) * k; eyeNow.x += (want.x - eyeNow.x) * k; eyeNow.y += (want.y - eyeNow.y) * k; }
     point(eyeNow, size.w / Math.max(1, size.h), calmly); swayed = struck.moves(now) ? struck.sway(now) : null; point(eyeNow, size.w / Math.max(1, size.h), cam, swayed);
-    { const one = 1 / long(); (common['dents']!.value as THREE.Vector3[]).forEach((v, i) => { const d = swayed?.dents[i]; if (d === undefined) v.set(0, 0, 0); else v.set(d.x, d.deep * one, 1 / d.wide); }); (common['hops']!.value as THREE.Vector4).set(...(swayed?.hops ?? NO_HOPS)).multiplyScalar(one); common['hopsAt']!.value = swayed?.hopsAt ?? 0; }
+    { const one = 1 / long(); (common['dents']!.value as THREE.Vector4[]).forEach((v, i) => { const d = swayed?.dents[i]; if (d === undefined) v.set(0, 0, 0, 0); else v.set(d.x, d.deep * one, 1 / d.wide, d.runs); }); (common['hops']!.value as THREE.Vector4).set(...(swayed?.hops ?? NO_HOPS)).multiplyScalar(one); common['hopsAt']!.value = swayed?.hopsAt ?? 0; }
     frame(now, dt);
     common['reads']!.value = fine().reads; common['grain']!.value = fine().grain ? 1 : 0;
     common['time']!.value = opts.still ? 0 : now; common['breathe']!.value = opts.still ? 0 : 1; common['blowT']!.value = now - blowAt;
@@ -508,6 +510,7 @@ export function createShip(host: HTMLElement | HTMLCanvasElement, opts: Options 
       }
       l.push.set(0, 0, 0); l.flash = 0;
     },
+    lies() { struck.lies(now); },
     hit(at, harm, room = 9) {
       if (opts.still) return;
       const how = Math.min(1.4, 0.3 + harm / 12);
