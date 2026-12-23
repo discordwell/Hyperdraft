@@ -1,6 +1,6 @@
 // What each card is worth to a deck, read from fights: decks drawn at random as a run could hold them at a point of an act,
 // each played once against one of the act's fights by the quick searching player. One row a fight goes to --out (the deck,
-// the carriages, the fittings, how it ended, what was laid); card-prices.py fits a price for each card to the rows, which
+// the carriages, the fittings, how it ended, what was laid); fit-prices.ts fits a price for each card to the rows, which
 // content/prices.ts holds.
 //
 //   node games/last-train/players/card-prices.ts --act 1|2|3 [--from 0] [--fights 2000] [--threads 7] [--out rows.jsonl]

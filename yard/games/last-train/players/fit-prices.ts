@@ -1,8 +1,10 @@
 // Fits a price for each card, in health a fight, to the fights card-prices.ts played: the ridge regression of the health a
 // fight took on what the deck held, beside the fight, the carriages, the fittings and the starters left.
 //
-//   node games/last-train/players/fit-prices.ts rows.jsonl [more.jsonl ...] [--write]
+//   node games/last-train/players/fit-prices.ts rows.jsonl [more.jsonl ...] [--write] [--before old.jsonl:ram,bellows ...]
 //
+// - Fights played before some cards or the foes changed still tell of the cards that did not: those of --before, named with
+//   the cards changed since. Such a card counts as another card there, and a fight as another fight.
 // - A fight lost took all her health, and up to `LOST` more by the share of the foes' health still standing.
 // - A card's first copy is one price; the copies after it are one price more for every card (`again`), and two cards whose
 //   carriages both hit, or both block, are worth less together (`crowd`). What one card makes
@@ -13,6 +15,7 @@
 // - Half the fights are held out in turn, and what is printed first is how well the prices from the one half order the other.
 
 import { readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { FITTINGS } from "../content/fittings.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { CARD_KEYS, FITTING_KEYS, card, fitting } from "../content/keys.ts";
@@ -21,31 +24,35 @@ import { KINDS } from "../mechanics/train/cards.ts";
 import { fedBy } from "../mechanics/train/worth.ts";
 import { CROWDS, FULL_DECK, STUFFS, crowded, crowdsOf, pairsOf } from "../mechanics/train/feeds.ts";
 
-type Row = { readonly act: number; readonly nth: number; readonly deck: readonly string[]; readonly cars: number; readonly fittings: readonly string[]; readonly fight: string; readonly won: boolean; readonly left: number; readonly share: number; readonly turns: number };
+type Row = { readonly act: number; readonly nth: number; readonly deck: readonly string[]; readonly cars: number; readonly fittings: readonly string[]; readonly fight: string; readonly won: boolean; readonly left: number; readonly share: number; readonly turns: number; /** The cards changed since it was played; null for a fight of the game as it stands. */ readonly since: ReadonlySet<string> | null };
 const HP = 72;
 const LOST = 40;
 /** The noise of a fight against how far apart the prices of two cards are, squared. */
 const PULL = { card: 30, fitting: 30, pair: 5, fight: 1, whole: 0.01 } as const;
 
-const files = process.argv.slice(2).filter((a) => !a.startsWith("--"));
-const rows = files.flatMap((f) => readFileSync(f, "utf8").trim().split("\n").flatMap((l) => { try { return [JSON.parse(l) as Row]; } catch { return []; } }));
+const { values: o, positionals } = parseArgs({ allowPositionals: true, options: { write: { type: "boolean", default: false }, before: { type: "string", multiple: true, default: [] } } });
+const read = (f: string, since: Row["since"]): Row[] => readFileSync(f, "utf8").trim().split("\n").flatMap((l) => { try { return [{ ...(JSON.parse(l) as Row), since }]; } catch { return []; } });
+const rows = [...positionals.flatMap((f) => read(f, null)), ...o.before.flatMap((b) => { const [f, cards] = b.split(":"); return read(f!, new Set((cards ?? "").split(","))); })];
+const changed = new Set(rows.flatMap((r) => [...(r.since ?? [])]));
+const cardIn = (r: Row, c: string): string => (r.since?.has(c) === true ? `was ${c}` : `card ${c}`);
+const fightIn = (r: Row): string => `fight ${r.fight}${r.since === null ? "" : " before"}`;
 const PICKED = CARD_KEYS.filter((k) => KINDS[k].rarity !== "starter");
 /** The columns, by name, each with how hard it is pulled to nothing. */
 const pulls = new Map<string, number>();
 const col = (name: string, pull: number): string => (pulls.has(name) ? name : (pulls.set(name, pull), name));
 col("whole", PULL.whole); col("cars", PULL.whole); col("picks", PULL.whole); col("again", PULL.whole); col("better", PULL.whole); col("headbutt", PULL.whole); col("brace", PULL.whole); col("fittings", PULL.whole); col("bosses", PULL.whole); col("short", PULL.whole);
-for (const k of PICKED) col(`card ${k}`, PULL.card);
+for (const k of PICKED) { col(`card ${k}`, PULL.card); if (changed.has(k)) col(`was ${k}`, PULL.card); }
 for (const k of FITTING_KEYS) col(`fitting ${k}`, PULL.fitting);
 for (const k of STUFFS) col(`pair ${k}`, PULL.pair);
 for (const c of CROWDS) { col(`does ${c}`, PULL.whole); col(`crowd ${c}`, PULL.whole); }
-for (const r of rows) col(`fight ${r.fight}`, PULL.fight);
+for (const r of rows) col(fightIn(r), PULL.fight);
 const names = [...pulls.keys()];
 const at = new Map(names.map((n, i) => [n, i]));
 
 function columns(r: Row): Float64Array {
   const x = new Float64Array(names.length);
   const add = (n: string, v: number): void => { x[at.get(n)!]! += v; };
-  add("whole", 1); add("cars", r.cars - 5); add(`fight ${r.fight}`, 1);
+  add("whole", 1); add("cars", r.cars - 5); add(fightIn(r), 1);
   const plain = r.deck.map((c) => c.replace("+", ""));
   const seen = new Set<string>();
   for (const [i, c] of plain.entries()) {
@@ -53,7 +60,7 @@ function columns(r: Row): Float64Array {
     add("picks", 1);
     if (r.deck[i]!.endsWith("+")) add("better", 1);
     for (const does of crowdsOf(c as CardKey)) add(`does ${does}`, 1);
-    if (seen.has(c)) add("again", 1); else add(`card ${c}`, 1);
+    if (seen.has(c)) add("again", 1); else add(cardIn(r, c), 1);
     seen.add(c);
   }
   const held = r.deck.map((c) => ({ key: c.replace("+", "") as CardKey, tier: c.endsWith("+") ? 1 : 0 }));
@@ -154,4 +161,4 @@ ${lines(FITTING_KEYS, (k) => fittingPrice(k))}
 };
 `;
 }
-if (process.argv.includes("--write")) writeFileSync(new URL("../content/prices.ts", import.meta.url), table());
+if (o.write) writeFileSync(new URL("../content/prices.ts", import.meta.url), table());
