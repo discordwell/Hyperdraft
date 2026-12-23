@@ -215,10 +215,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(8, "beckon"), light(3)], [light(5), heavy(5)], [heavy(11), light(2)], [light(6), light(2)]],
     frenzy: [[light(5), light(2), heavy(9, "beckon")]] },
   // How many to send: two are cut by 2 and six by 6, and what lives through it is told before END TURN.
-  "a2-first-teeth": { name: "Daggertooth", health: 70,
+  "a2-first-teeth": { name: "Daggertooth", health: 72,
     own: { word: "cuts", says: "However many strike it, each takes that much damage." },
-    turns: [[grow(1)], [light(6), light(4)], [heavy(11, "gape"), light(5)], [light(7), light(5), light(3)], [heavy(12, "gape"), light(6)]],
-    frenzy: [[light(7), light(3), heavy(11, "gape")]] },
+    turns: [[grow(1)], [light(6), light(5)], [heavy(11, "gape"), light(6)], [light(7), light(6), light(3)], [heavy(12, "gape"), light(7)]],
+    frenzy: [[light(7), light(4), heavy(11, "gape")]] },
   // Use your food in your own turn, or drop none: what lies there as it ends is theirs before it is yours.
   "a2-first-cold": { name: "Cold Squid", health: 51, how: "reach",
     own: { word: "races", says: "Its Squids eat before your followers do." },
@@ -254,10 +254,10 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [heavy(9, "beckon"), light(3)], [light(6), light(2)], [heavy(12), light(2)], [light(6), heavy(8, "beckon")], [heavy(13, "through"), light(2)]],
     frenzy: [[light(7), heavy(12)]] },
   // Just enough of a strike and no more: who is over guards its many arms.
-  "a2-giant": { name: "The Long Arms", health: 86, how: "reach",
+  "a2-giant": { name: "The Long Arms", health: 84, how: "reach",
     own: { word: "jets", most: 20, says: "It takes 20 damage a turn at most, then jets away." },
-    turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(10), light(5), light(3)], [light(6), light(5), light(4), light(3)], [heavy(12), light(6), light(4)], [light(7), light(6), light(4), light(4)]],
-    frenzy: [[heavy(12), light(6), light(5), light(4)]] },
+    turns: [[grow(1)], [light(5), light(4), light(2)], [heavy(9), light(5), light(2)], [light(5), light(5), light(4), light(2)], [heavy(11), light(5), light(4)], [light(6), light(5), light(4), light(3)]],
+    frenzy: [[heavy(10), light(5), light(4), light(4)]] },
   // Who is to be the biggest when it comes: it takes one and guards with it are gone, and three big ones send it away.
   "a2-swallower": { name: "Swallower", health: 80,
     own: { word: "holds", at: 15, says: "It swallows your biggest. Once it holds 15 toughness, you win." },

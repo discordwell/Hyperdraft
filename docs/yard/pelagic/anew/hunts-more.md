@@ -17,6 +17,8 @@ Each asks for something that would be wrong in an ordinary hunt. Twelve do it by
 | 2, plain | Don't Wake It | Hooded Seal | It sleeps until turn 5, or a hit of 3 or more. | hold back, then one great blow | C, A |
 | 2, plain | A Sea Serpent | Oarfish | Each hit on it takes 4 health at most. | many strikes, not big ones | C |
 | 2, plain | Round Holes | Cookiecutters | Cookiecutters bite your biggest, not you, and the holes never close. | who is worth a guard | H |
+| 2, first | Teeth That Don't Fit | Daggertooth | However many strike it, each takes that much damage. | how many to send | K |
+| 2, hard | The Long Arms | The Long Arms | It takes 20 damage a turn at most, then jets away. | just enough, and the rest on guard | L |
 | 2, plain | One Long Run | Blackfish | It tires: each turn its strikes are weaker. | bodies first, then no hurry | none |
 | 2, hard | How Much Bigger? | Swallower | It swallows your biggest. Once it holds 15 toughness, you win. | who is your biggest when it opens its mouth | B |
 | 2, hard | Somebody's Inside | Pram Bug | What it sinks joins it as a 3/3 Pram. | give no small body away | D |
@@ -168,6 +170,8 @@ What a turn asks was seen by hand on Hard: to wake the Seal, or feed the floor o
 
 **Mended on 23 December, after a model that had not seen the design played all eight by hand.** A Cracked Stone woke the Seal on turn 1 with its 1 damage, before she had done anything: now it sleeps through any hit under 3, and strikes for 2 or 3 more once it is awake, since it wakes later. The Cookiecutters were a plain hunt with a crowd in it: they have a rule now, and come two at a time on turns 3, 4 and 5. The Cold Squid, the act's dullest old hunt, has a rule too (its section is the last of this act). The Oarfish cost our playing models 20 health and ended runs: one strike of each turn is 1 less, and it frenzies on turn 7, since a deck of few big bodies needs that long for nine hits. The Swallower's plate says that its floating away is a win. The Pram Bug's kin is a Pram, since a Barrel Shrimp is one of hers. By the searching bot on Hard, drafted decks and finished ones: Seal 6.1, Oarfish 4.0 (8.8 before), Cookiecutters 6.8, Cold Squid 6.0 health.
 
+**Harder on the evening of 23 December.** Four careful players won four whole runs by hand on Hard, and their hunts of this act died on turn 3 or 4, before a rule had worked. Against the decks they had (`hand-2.1` to `hand-2.4`, players/run-decks.json) an ordinary hunt now lives to turn 5 or 6 and a hard one to turn 6 or 7, and it does so by what it asks on turns 2 and 3 before it does so by its health.
+
 ### Don't Wake It (`a2-seal`, plain)
 
 **Hooded Seal**, health 68, family eye. **It sleeps until turn 5, or a hit of 3 or more.**
@@ -202,19 +206,19 @@ The oarfish is the longest fish that has bones, a silver ribbon of up to eleven 
 
 ### Round Holes (`a2-cookies`, plain)
 
-**Cookiecutters**, health 50, family teeth. **Cookiecutters bite your biggest, not you, and the holes never close.**
+**Cookiecutters**, health 62, family teeth. **Cookiecutters bite your biggest, not you, and the holes never close.**
 
 A cookiecutter shark is no longer than your forearm; it sucks itself on to something far bigger, turns, and takes out a plug as round as if a cutter had done it. In the 1970s they bit holes in the rubber noses of American submarines, and the boats had to go in for repair.
 
-- **Kin.** Two Cookiecutters on each of turns 3, 4 and 5. New kind, Cookiecutter: 2/1, family teeth, its round is strike, strike.
-- **The rule.** A Cookiecutter's strike that nobody guards leaves Maren alone and lands on her biggest, as that one stands then, wherever it is put: it loses that much toughness for the rest of the fight. A guard stops the bite and hits back, and keeps the hole that was meant for the other. With nobody on her floor they bite her.
-- **Turns.** grow(1) / light(6) / light(5) / heavy(9), light(3) / light(6), light(3)
-- **Frenzy.** From turn 6: light(6), heavy(9); grows 1.
-- **What it asks.** Who is worth a guard. Turn 3 shows 2 and 2 at a Wreckfish 7/7: left alone it ends the turn 7/3, and two more come. A Rockfish in front of one kills it and is gone; the Wreckfish itself can stand there and bite back, and then it does not strike. Hurting her health is the hunter's work alone, so every guard given to a small shark is one that does not stand in front of the 10.
-- **Who shines.** Lifts whoever has something small to spare, fry and ghosts, and every deck whose strength lies in many: a hole in a 2/2 is a small loss. The Big One has everything to lose. One inking of Heat still sinks a pair, and there are three pairs, and the third inking takes three cards.
-- **What is seen.** Pairs of green lights far down in the dark, a pair for each turn to come. The current of each small shark runs as far as a guard could stop it, and turns off there to whom it will bite, who wears a pale round where each hole will be, and says 7/7 -> 7/3. The holes stay in its picture.
+- **Kin.** Two Cookiecutters on each of turns 1 to 5. New kind, Cookiecutter: 2/2, family teeth, its round is strike, strike.
+- **The rule.** A Cookiecutter's strike that nobody guards leaves Maren alone and lands on her biggest, as that one stands then, wherever it is put: it loses that much power and that much toughness for the rest of the fight. A guard stops the bite and hits back, and keeps the hole that was meant for the other. With nobody on her floor they bite her.
+- **Turns.** grow(1) / light(7), light(4) / heavy(11), light(5) / light(8), light(6) / heavy(12), light(6)
+- **Frenzy.** From turn 6: light(9), heavy(10); grows 1.
+- **What it asks.** Who is worth a guard. Turn 3 shows 2 and 2 at a Wreckfish 7/7: left alone it ends the turn 3/3, and two more come. A Rockfish in front of one kills it and is gone; the Wreckfish itself can stand there and bite back, and then it does not strike. Hurting her health is the hunter's work alone, so every guard given to a small shark is one that does not stand in front of the 10.
+- **Who shines.** Lifts whoever has something small to spare, fry and ghosts, and every deck whose strength lies in many: a hole in a 2/2 is a small loss. The Big One has everything to lose. The first inking of Heat does not sink a pair, and there are five pairs.
+- **What is seen.** Pairs of green lights far down in the dark, a pair for each turn to come. The current of each small shark runs as far as a guard could stop it, and turns off there to whom it will bite, who wears a pale round where each hole will be, and says 7/7 -> 3/3. The holes stay in its picture.
 - **Figure.** The hunter is the biggest of them: a cigar-brown shark, short blunt snout, one very large green eye, a dark collar behind the head, a pale green glow along the belly that stops at the collar, round lips. The kin, Cookiecutter: the same at a third of the size and thinner, its mouth always a perfect round with a saw of teeth below. It needs a far form, only a pair of green points, for turns 1 and 2. strike: darts, sticks, spins once about itself, drops off.
-- **Engine.** Word H: a strike of the hunter's kin that met no guard lands on her biggest (block.ts `bites`), and toughness lost so is kept apart from damage (`Follower.holes`).
+- **Engine.** Word H: a strike of the hunter's kin that met no guard lands on her biggest (block.ts `bites`), and what is lost so is kept apart from damage (`Follower.holes`).
 - **By hand.** Hard, 80 health: a finished deck won on turn 6 and lost 24, 11 of it on a last turn without a guard.
 
 ### One Long Run (`a2-blackfish`, plain)
@@ -280,6 +284,36 @@ Squid grow faster than nearly anything else in the sea, and many eat a tenth of 
 - **What is seen.** The food that they will have lies in their arms before END TURN, and what is left for hers lies on the ground; each says what it will be, 2/3 -> 4/5.
 - **Engine.** Word I, `races`: the kin that show Eat eat at a moment of their own, before her eaters (round.ts `setOut`), and do not again in the hunt's turn.
 - **By hand.** Hard, 80 health: a finished deck won on turn 6 and lost 17. A drafted deck of eaters whose guards sank on the turn before the Squids fed was losing on turn 7, with two of them 8/9.
+
+### Teeth That Don't Fit (`a2-first-teeth`, one of the first)
+
+**Daggertooth**, health 72, family jaws. **However many strike it, each takes that much damage.**
+
+A daggertooth is a thin, soft fish as long as your arm with teeth like slivers of glass, too long for the mouth they are in. It seizes a squid from behind and saws, and leaves long straight cuts: salmon come up from the deep with them down their sides.
+
+- **Kin.** None.
+- **The rule.** Each that takes health off it, once its strikes of the turn are done, is hit for as many as struck this turn, itself too. All of them strike first with all they have. It is a hit and no strike: no guard stops it, Shell makes it smaller, and one that a kin blocks is counted and not cut.
+- **Turns.** grow(1) / light(6), light(5) / heavy(11, gape), light(6) / light(7), light(6), light(3) / heavy(12, gape), light(7)
+- **Frenzy.** From turn 6: light(7), light(4), heavy(11, gape); grows 1.
+- **What it asks.** How many to send. Turn 4, five of hers can strike, 4/6, 3/4, 3/4, 3/3 and 1/1: all five do 14 and four of them are gone; the three thickest do 10 and all live, and the others stand in front of the 8 and the 7. In an ordinary hunt one more striker is always more; here it is one more tooth in everybody.
+- **Who shines.** Lifts The Big One and thick bodies, who can go four together, tricks and Vent, which nothing cuts, and Rise. Shoal and fry think: many small ones may go together on the last turn, when it does not matter who lives.
+- **What is seen.** As many teeth stand out of its mouth as she has told to strike it, one more with each order; each of hers that is going wears the number it will take, and who will sink of it is marked before END TURN.
+- **Engine.** Word K, `cuts`: at the moment one of hers is done striking (round.ts `strikes`), a Rake on that one alone, for as many as have set out this turn. The orders that the game proposes never send one that it would sink.
+
+### The Long Arms (`a2-giant`, hard)
+
+**The Long Arms**, health 84, family eye. **It takes 20 damage a turn at most, then jets away.**
+
+A giant squid that is touched does not stay to fight. It empties its whole mantle at once and is somewhere else, and its two long arms, which are longer than all the rest of it, come back for you out of the dark.
+
+- **Kin.** None.
+- **The rule.** It loses 20 health a turn at the most, by strikes, tricks, Vents and Sting together. What is more is lost, and a strike that comes after finds nothing. As her next turn starts it is back.
+- **Turns.** grow(1) / light(5), light(4), light(2) / heavy(9), light(5), light(2) / light(5), light(5), light(4), light(2) / heavy(11), light(5), light(4) / light(6), light(5), light(4), light(3)
+- **Frenzy.** From turn 7: heavy(10), light(5), light(4), light(4); grows 1.
+- **What it asks.** Exactly 20, with as few as can make it, and everybody else in front of its arms: three or four of them every turn, so that one wall is not enough. A floor that can do 40 has twenty to spare for guarding or for growing, and saves its tricks for the turn after.
+- **Who shines.** Lifts whoever has many bodies, some to strike and more to guard, and Dazzle, which dims every arm. A deck that wins in one great turn has to win in five good ones.
+- **What is seen.** The plate counts, 0 of 20 damage, and by her orders what it will come to. At 20 it is gone out of the light in one pulse, and a strike sent after it goes through ink.
+- **Engine.** Word L, `jets`: a cap over the turn in foeTakes, and at that count no strike of hers finds it.
 
 ## Act 3, the Bottom
 
