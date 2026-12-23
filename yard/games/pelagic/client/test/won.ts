@@ -1,15 +1,13 @@
 // A run on the page of a reward for a hunt it has just won, for said.test.tsx, said.browser.ts and stops.test.tsx.
 
-import type { GameState, Json, RewardChoice } from "../../../../packages/core/src/index.ts";
-import { cloneState, deckCards, relicPool } from "../../../../packages/core/src/index.ts";
+import type { GameState, RewardChoice } from "../../../../packages/core/src/index.ts";
+import { cloneState, relicPool } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { fightId } from "../../content/fights.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";
-import type { FallRun } from "../../mechanics/types.ts";
-import { FALL } from "../../mechanics/types.ts";
-import { fresh, id, runOf } from "../../test/helpers/run.ts";
+import { fresh, id } from "../../test/helpers/run.ts";
 
-export type Won = { readonly before?: readonly string[]; readonly home?: readonly string[]; readonly gone?: readonly string[] };
+export type Won = { readonly before?: readonly string[] };
 
 /** The pages a fight of this tier pays: a keepsake first where it is hard or a boss's, then a card of three. */
 export function paysOf(key: string): readonly RewardChoice[] {
@@ -21,10 +19,9 @@ export function paysOf(key: string): readonly RewardChoice[] {
 }
 
 /**
- * The run on its reward for `key`, on the page `at` of it. `before`: the hunts won earlier in the act; `home` and
- * `gone`: the cards, by key, that stayed at home or left the deck.
+ * The run on its reward for `key`, on the page `at` of it. `before`: the hunts won earlier in the act.
  */
-export function wonAt(key: string, at = 0, { before = [], home = [], gone = [] }: Won = {}): GameState {
+export function wonAt(key: string, at = 0, { before = [] }: Won = {}): GameState {
   const f = FIGHTS.find((x) => x.key === key)!;
   const s = cloneState(fresh(game));
   const map = s.run.map!;
@@ -42,8 +39,5 @@ export function wonAt(key: string, at = 0, { before = [], home = [], gone = [] }
   // Hurt, so PASS says all it pays and is at its widest.
   s.run.hp = s.run.maxHp - 20;
   s.run.map = { ...map, act: f.act, stops, at: here.id, taken: [...road.slice(0, before.length).map((x) => x.id), here.id] };
-  s.run.deck = Object.fromEntries(Object.entries(s.run.deck).filter(([, c]) => !gone.some((k) => c.card === id(k))));
-  const r: FallRun = { ...runOf(s), home: deckCards(s.run).filter((c) => home.some((k) => c.card === id(k))).map((c) => c.uid) };
-  s.run.mech = { ...s.run.mech, [FALL]: r as unknown as Json };
   return { ...s, screen: { screen: "reward", queue: paysOf(key).slice(at), later: [], followUps: [], bossClosed: f.tier === "boss" } };
 }

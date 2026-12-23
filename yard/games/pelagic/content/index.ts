@@ -174,21 +174,19 @@ function actsWith(bosses: readonly string[]): readonly [ActDef, ActDef, ActDef] 
 // ---- the intro ---------------------------------------------------------------------------------------------------------
 
 /**
- * The run's introduction, the story's first scene (bible/story.ts `a1-intro`): each of its
+ * The run's introduction, the story's first two scenes (bible/story.ts `a1-intro` and `a1-call`): each of their
  * pictures is a screen, its lines under it by who says them, so the text game prints it before the first screen and the
- * shell draws it over a new run's first page. A picture is `panel/intro_<n>`, painted by the art run.
+ * shell draws it over a new run's first page (client/intro.ts). A picture is `panel/intro_<n>`, painted by the art run.
  */
 function introScreens(): readonly [IntroScreen, ...IntroScreen[]] {
-  const scene = story.scenes.find((s) => s.key === "a1-intro");
-  if (scene === undefined) throw new Error("content/index.ts: the story has no a1-intro scene");
   const nameOf = (by: string): string => story.cast.find((c) => c.id === by)?.name ?? by;
   const screens: { picture: string; lines: IntroLine[] }[] = [];
-  for (const l of scene.lines ?? []) {
+  for (const l of story.scenes.filter((s) => s.key === "a1-intro" || s.key === "a1-call").flatMap((s) => s.lines ?? [])) {
     if (/\bpicture\b/.test(l.when ?? "") || screens.length === 0) screens.push({ picture: `panel/intro_${screens.length + 1}`, lines: [] });
     screens.at(-1)!.lines.push({ by: nameOf(l.by), text: l.text });
   }
   const [head, ...rest] = screens;
-  if (head === undefined) throw new Error("content/index.ts: the intro scene has no lines");
+  if (head === undefined) throw new Error("content/index.ts: the story has no intro");
   return [head, ...rest];
 }
 

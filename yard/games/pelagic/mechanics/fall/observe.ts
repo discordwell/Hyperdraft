@@ -733,7 +733,7 @@ function followerLines(f: FollowerView, strikes: readonly StrikeView[]): string[
   if (f.growth > 0) marks.push(`grown ${f.growth}`);
   if (f.sword > 0) marks.push(`his sword gives it +${f.sword} power until it leaves`);
   if (f.damage > 0) marks.push(`${f.damage} damage`);
-  if (f.holes > 0) marks.push(`${f.holes} toughness bitten out of it`);
+  if (f.holes > 0) marks.push(`${f.holes} power and toughness bitten out of it`);
   if (f.stung > 0) marks.push(`Stung ${f.stung}`);
   if (f.strikes !== 1) marks.push(f.strikes === 0 ? "strikes nothing" : `strikes ${f.strikes} times`);
   // What its own words do not say: a keyword somebody else gives it.

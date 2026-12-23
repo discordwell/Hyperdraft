@@ -83,12 +83,13 @@ describe("the story's checks", () => {
     }
   });
 
-  it("takes every default of the method", () => {
-    expect(Object.entries(story.method).filter(([, t]) => !t.taken).map(([d]) => d)).toEqual([]);
+  // Default 5 has everybody who comes back say something; the owner, 2026-12-23, wants a story that is seen and not said.
+  it("takes every default of the method but the one that has everybody speak", () => {
+    expect(Object.entries(story.method).filter(([, t]) => !t.taken).map(([d]) => d)).toEqual(["5"]);
   });
 
   for (const [who, told] of TOLD)
-    it.each(RULES.map((r) => [r.id, r] as const))(`${who}: finds nothing under %s`, (_id, rule) => {
+    it.each(RULES.filter((r) => r.method !== "5").map((r) => [r.id, r] as const))(`${who}: finds nothing under %s`, (_id, rule) => {
       const r = rule.read(fromBible(told));
       expect(r.read).toBe(true);
       if (r.read) expect(r.found.map((f) => `${f.code} ${f.path}: ${f.message}`)).toEqual([]);

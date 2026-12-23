@@ -34,7 +34,6 @@ import { RunBar, barHeight } from "./bar.tsx";
 import { faceOf, upgradesOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
 import { DRESS } from "./dress.tsx";
-import { nameOf } from "./intro.ts";
 import { Lying } from "./lying.tsx";
 import { Pass } from "./pass.tsx";
 import { SaidLine } from "./said.tsx";
@@ -446,8 +445,6 @@ export type StepCard = { readonly key: ActionKey; readonly face: CardFaceView; r
 export type UnknownNow = {
   readonly piece: string | null;
   readonly title: string;
-  /** What is said there, by who says it (null: nobody): its opening, and what is said back. */
-  readonly lines: readonly { readonly by: string | null; readonly text: string }[];
   readonly ways: readonly Way[];
   readonly step: string | null;
   readonly cards: readonly StepCard[];
@@ -461,7 +458,7 @@ const fallPayload = (key: string): string | null => (key.startsWith(MECH) ? key.
 /**
  * The Unknown the player stands at, read from the offers the fall lists at it (mechanics/fall/gang.ts: each way is a
  * forced offer `way:<piece>:<n>`, and a way that asks a card lists the step's cards, `<step>:<uid or card>`). The
- * piece names the story's scene (bible/story.ts), its title and what is said there. Null where the hub lists neither.
+ * piece names the story's scene (bible/story.ts), whose title is the page's. Null where the hub lists neither.
  */
 export function unknownNow(o: Observation): UnknownNow | null {
   if (o.screen.view !== "board") return null;
@@ -493,8 +490,7 @@ export function unknownNow(o: Observation): UnknownNow | null {
   }
   if (ways.length === 0 && cards.length === 0) return null;
   const scene = piece === null ? undefined : story.scenes.find((s) => s.key === piece);
-  const lines = [scene?.opening, ...(scene?.lines ?? [])].flatMap((l) => (l === undefined || l.text === "" ? [] : [{ by: l.by === "narrator" ? null : nameOf(l.by), text: l.text }]));
-  return { piece, title: scene?.title ?? STOP_WORDS.unknown, lines, ways, step, cards };
+  return { piece, title: scene?.title ?? STOP_WORDS.unknown, ways, step, cards };
 }
 
 /** Where an Unknown's picture and its words stand in the page's body, and whether the words stand over the picture. */
@@ -516,7 +512,7 @@ export function metLayout(box: DesignBox, body: Rect, pad: number): MetLayout {
 }
 
 /**
- * An Unknown (screens.json "Event"): the picture of its story, what is said there, and two or three ways, each saying on its button
+ * An Unknown (screens.json "Event"): its picture, and two or three ways, each saying on its button
  * what it costs and what it gives (LN2045). A way that asks a card shows the cards to pick from next; a practice shows
  * each beside what it becomes.
  */
@@ -534,12 +530,6 @@ export function Unknown(props: Props) {
   if (now?.step === null && now.piece !== null) {
     return (
       <StopPage m={m} box={props.box} send={props.send} region="unknown" foot={foot} head={title} met={{ art: ART.met(now.piece), ...metLayout(props.box, l.body, l.pad) }}>
-        {now.lines.map((s) => (
-          <p key={s.text} data-line="unknown" style={{ margin: 0, width: "100%", fontSize: !phone ? "var(--fs-lg)" : now.lines.length > 1 ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: phone && now.lines.length > 1 ? 1.2 : 1.35 }}>
-            {s.by !== null && <span className="display">{s.by}: </span>}
-            {s.text}
-          </p>
-        ))}
         {now.ways.map((w) => (
           <WayButton key={w.key} w={w} tap={l.tap} phone={phone} />
         ))}

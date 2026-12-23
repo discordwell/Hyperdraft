@@ -6,14 +6,12 @@
 // (`player`, `villain`, `mate`, `scout`, `elder`, `guide`, `boss-1`), facts are the part they play (`hook.fall`,
 // `boss-1.tie`, `turn.garden`), and scenes are act and slot.
 //
-// A line stands here because a page says it, and nowhere else: the run's introduction and the pictures an act begins on
-// (client/intro.ts), an Unknown's `opening` and `lines` on its page, and a hunt's `close`, one line on the page of its
-// reward (client/said.tsx), Carmine's on the picture of a won run. A hunt says nothing as it begins. A scene with no line
-// (the dens, the calls, the midpoints) is the outline alone and is on no page.
-//
-// Every line is what its speaker would say aloud there, understood by who has seen nothing else: a close has twelve words
-// at the most, answers nothing that is on no page, and names nobody the player has not met but Carmine. The gang says it,
-// or the hunter that lost. Whether a hunter sank or swam away is not said: either may have happened.
+// The story is seen, and hardly said (the owner, 2026-12-23: "There are a lot of words and they just mean nothing";
+// "Roguelikes are usually better with a story that is invisible if you have to have one"). A line stands here only where a
+// page says it, and a page says it only where it tells something true which cannot be seen: on the run's introduction
+// (client/intro.ts), why Maren goes down and who else wants the whale; on the page of a hunt's reward (`close`,
+// client/said.tsx), that what was beaten comes to the whale with her. Every other scene is the outline alone: the reasons
+// of what stands on the page, which nobody gives. An Unknown says its title and its ways.
 //
 // A scene's `states` is what its picture or its talk makes plain. A way in or out with no words is one its picture
 // carries: its `when` says what the picture shows.
@@ -34,37 +32,37 @@ const say = (by: Speaker, text: string): Line => ({ by, text });
 const shown = (when: string): Line => ({ by: "narrator", text: "", when });
 const meet = (...people: readonly (readonly [string, Speaker])[]) => people.map(([person, by]) => ({ person, by }));
 
-/** A hunt, by what is said as it is won. On the page it is a Fight. */
-const fight = (key: string, act: number, day: number, title: string, close: Line, more: Partial<Scene> = {}): Scene => ({
-  key, act, day, title, slot: "pool", opening: shown("the hunter, as its page opens"), close, fight: true, ...more,
+/** A hunt. On the page it is a Fight. */
+const fight = (key: string, act: number, day: number, title: string, more: Partial<Scene> = {}): Scene => ({
+  key, act, day, title, slot: "pool", opening: shown("the hunter, as its page opens"), close: shown("what it leaves"), fight: true, ...more,
 });
 /** On the page it is a Hard fight. */
-const hard = (key: string, act: number, day: number, title: string, close: Line, more: Partial<Scene> = {}): Scene => ({
-  ...fight(key, act, day, title, close, more), slot: "elite",
+const hard = (key: string, act: number, day: number, title: string, more: Partial<Scene> = {}): Scene => ({
+  ...fight(key, act, day, title, more), slot: "elite",
 });
 /** One of the three an act can begin with. */
-const first = (key: string, act: number, title: string, close: Line): Scene => ({ ...fight(key, act, 1, title, close), slot: "cold-open", group: `a${act}-first` });
+const first = (key: string, act: number, title: string, more: Partial<Scene> = {}): Scene => ({ ...fight(key, act, 1, title, more), slot: "cold-open", group: `a${act}-first` });
 /**
  * A pool piece with nobody to fight. On the page it is an Unknown: its two or three ways are in `choices`, and
- * two of them can always be taken. `lines`: what is said back, under its opening.
+ * two of them can always be taken.
  */
-const unknown = (key: string, act: number, day: number, title: string, opening: Line, more: Partial<Scene> = {}): Scene => ({
-  key, act, day, title, slot: "pool", opening, close: shown("the way she took"), fight: false, ...more,
+const unknown = (key: string, act: number, day: number, title: string, more: Partial<Scene> = {}): Scene => ({
+  key, act, day, title, slot: "pool", opening: shown("its picture"), close: shown("the way she took"), fight: false, ...more,
 });
 
 // ---- The cast ---------------------------------------------------------------------------------------------------
 
 const cast: Bible["cast"] = [
-  { id: "player", name: "Maren", role: "detective", want: "her young to hatch with food all round them", fear: "the gang being eaten for following her", voice: ["Then we'll have to move him."] },
-  { id: "mate", name: "Bosun", role: "ally", want: "to see Maren safe, and then to go home to the shelf", fear: "the dark", voice: ["Next time, somebody look down."] },
+  { id: "player", name: "Maren", role: "detective", want: "her young to hatch with food all round them", fear: "the gang being eaten for following her" },
+  { id: "mate", name: "Bosun", role: "ally", want: "to see Maren safe, and then to go home to the shelf", fear: "the dark" },
   // Away: held by the canyon's boss from there until her fight closes.
-  { id: "scout", name: "Whisk", role: "ally", want: "to be the first to see everything", fear: "teeth, all of them", voice: ["Is it gone? Tell me it's gone."], away: [{ from: "a2-late", back: "a2-boss" }] },
-  { id: "elder", name: "Old Hollis", role: "recurring", want: "to eat, eventually; he is never in a hurry", fear: "nothing he will admit to", voice: ["Don't worry, Bosun, I'm not hungry yet."] },
-  { id: "villain", name: "Carmine", role: "villain", want: "the whole whale for his pack, so that it is the biggest in the sea", fear: "being slow in front of his pack", voice: ["It's a big pack."], gone: "a3-end" },
+  { id: "scout", name: "Whisk", role: "ally", want: "to be the first to see everything", fear: "teeth, all of them", away: [{ from: "a2-late", back: "a2-boss" }] },
+  { id: "elder", name: "Old Hollis", role: "recurring", want: "to eat, eventually; he is never in a hurry", fear: "nothing he will admit to" },
+  { id: "villain", name: "Carmine", role: "villain", want: "the whole whale for his pack, so that it is the biggest in the sea", fear: "being slow in front of his pack", gone: "a3-end" },
   // She turns back at the canyon's foot: the bottom is too cold for her.
-  { id: "guide", name: "Agnes", role: "recurring", want: "to be left alone to eat what falls", fear: "everything that hunts", voice: ["Everything that falls feeds somebody in the end."], gone: "a2-close" },
-  { id: "boss-1", name: "Broadbill", role: "boss", want: "something easier to catch than squid", fear: "nothing in the blue", voice: ["Squid. I should have stuck to squid."], gone: "a1-close" },
-  { id: "boss-2", name: "Auntie Glim", role: "boss", want: "everything that comes to her light", fear: "the cold, and an empty mouth", voice: ["Who put my light out? Dears? Are you still there?"], gone: "a2-close" },
+  { id: "guide", name: "Agnes", role: "recurring", want: "to be left alone to eat what falls", fear: "everything that hunts", gone: "a2-close" },
+  { id: "boss-1", name: "Broadbill", role: "boss", want: "something easier to catch than squid", fear: "nothing in the blue", gone: "a1-close" },
+  { id: "boss-2", name: "Auntie Glim", role: "boss", want: "everything that comes to her light", fear: "the cold, and an empty mouth", gone: "a2-close" },
   // Minor speakers, each with no name of their own.
   { id: "rank", name: "a squid of the pack", role: "minor", want: "to keep up, because the pack eats the ones who fall behind" },
   { id: "swarm", name: "a firefly squid", role: "minor" },
@@ -96,30 +94,25 @@ const facts: Bible["facts"] = [
 // ---- Act 1, the Blue --------------------------------------------------------------------------------------------
 
 const act1: Scene[] = [
-  // Its pictures are the text game's screens (content/index.ts); the page shows two of them, cut (client/intro.ts `SAID`).
+  // The run's introduction, with a1-call: a screen at each picture (content/index.ts `introScreens`), in the text game too.
   {
     key: "a1-intro", act: 1, day: 0, slot: "intro", title: "The Whale Goes Down", fight: false,
     meets: meet(["scout", "player"], ["elder", "mate"], ["mate", "elder"], ["player", "mate"]),
     objects: ["goal", "clutch"], states: ["hook.fall", "hook.want"],
     lines: [
-      { ...say("scout", "Is it asleep?"), when: "the first picture: the shelf's edge, and a whale sinking past it" },
-      say("player", "No, Whisk, it's dead. It's going all the way to the bottom."),
-      { ...say("mate", "Careful. That's Old Hollis."), when: "the second picture: shapes rising toward the whale from all over the blue, and close by a huge grey shark, very slow" },
-      say("elder", "Don't worry, Bosun, I'm not hungry yet. I'm saving myself for that whale. One of those feeds the bottom for years."),
-      say("player", "Years? Then that's where I'm laying my eggs."),
-      { ...say("mate", "Maren, it's a long way down, and it gets dark."), when: "the third picture: Maren going over the shelf's edge, the gang after her" },
-      say("player", "Then stay close to me."),
+      { ...say("player", "That whale is dead. It's going all the way to the bottom."), when: "the first picture: the shelf's edge, and a whale sinking past it" },
+      { ...say("elder", "One of those feeds the bottom for years."), when: "the second picture: shapes rising toward the whale from all over the blue, and close by a huge grey shark, very slow" },
+      say("player", "Then that's where I'm laying my eggs."),
     ],
   },
-  // The page's third picture: squid all round the gang, hundreds of them, flashing red and white, the biggest close.
   {
     key: "a1-call", act: 1, day: 0.5, slot: "call", title: "Hundreds of Them", fight: false,
     meets: meet(["villain", "mate"], ["rank", "mate"]), states: ["villain.whole"],
-    lines: [say("villain", "That whale is for my pack, every bit of it."), say("player", "It's a big whale."), say("villain", "It's a big pack.")],
+    lines: [{ ...say("villain", "That whale is for my pack, every bit of it."), when: "the third picture: squid all round the gang, hundreds of them, flashing red and white, the biggest close" }],
   },
-  first("a1-first-stragglers", 1, "Stragglers", say("player", "Go and tell Carmine we're coming anyway.")),
-  first("a1-first-threads", 1, "A Curtain of Threads", say("scout", "I know you said don't touch it. I touched it.")),
-  first("a1-first-fangs", 1, "A Mouthful of Fangs", say("scout", "Is it gone? Tell me it's gone.")),
+  first("a1-first-stragglers", 1, "Stragglers"),
+  first("a1-first-threads", 1, "A Curtain of Threads"),
+  first("a1-first-fangs", 1, "A Mouthful of Fangs"),
   // Where the gang stops after the first fight: one of three things the den's last owner left (`choices`).
   { key: "a1-den", act: 1, day: 1.5, slot: "office", title: "Somebody Lived Here", fight: false },
   // Every way crosses here. The picture ties the villain to the boss before anyone names the boss.
@@ -135,28 +128,28 @@ const act1: Scene[] = [
   // The picture Act 2 begins on leaves him stuck by the sword in the rock above them.
   {
     key: "a1-boss", act: 1, day: 12, slot: "boss", title: "Broadbill", fight: true, states: ["boss-1.tie"],
-    opening: shown("Broadbill between the gang and the dark"), close: say("boss-1", "Squid. I should have stuck to squid."),
+    opening: shown("Broadbill between the gang and the dark"), close: shown("Broadbill going down past the last ledge"),
   },
   { key: "a1-close", act: 1, day: 13, slot: "cutscene", title: "The Last Ledge", fight: false, names: { people: ["boss-1"] } },
 
   // ---- the pool
-  unknown("a1-lanterns", 1, 2, "Lanternfish", say("scout", "There's thousands of them, and they're all lit up.")),
-  fight("a1-barracudinas", 1, 3, "I Counted Six", say("scout", "I counted six. Did anyone else count six?")),
-  fight("a1-gannets", 1, 3, "From Above", say("scout", "We were nearly eaten by birds. Birds!")),
-  unknown("a1-net", 1, 3, "The Ghost Net", say("mate", "Somebody's lost their net. There's fish stuck in it.")),
-  hard("a1-long", 1, 4, "The Long One", say("scout", "Did we beat all of it, or just this end?")),
-  unknown("a1-hatchets", 1, 4, "Hatchetfish", say("scout", "Where did they go? They were right there.")),
-  fight("a1-tiger", 1, 5, "It Eats Anything", say("mate", "That was a tyre. It had eaten a tyre.")),
-  hard("a1-thresher", 1, 6, "Mind the Tail", say("scout", "It slapped me. It's got all those teeth and it slapped me!")),
-  hard("a1-humpback", 1, 7, "The Closing Ring", say("scout", "The bubbles were nice, until the mouth came up.")),
-  hard("a1-shark", 1, 5, "Blue Shark", say("mate", "I've been chased by bigger. No, I haven't.")),
-  unknown("a1-boat", 1, 5, "A Sunken Boat", say("scout", "Something's living in there.")),
+  unknown("a1-lanterns", 1, 2, "Lanternfish"),
+  fight("a1-barracudinas", 1, 3, "I Counted Six"),
+  fight("a1-gannets", 1, 3, "From Above"),
+  unknown("a1-net", 1, 3, "The Ghost Net"),
+  hard("a1-long", 1, 4, "The Long One"),
+  unknown("a1-hatchets", 1, 4, "Hatchetfish"),
+  fight("a1-tiger", 1, 5, "It Eats Anything"),
+  hard("a1-thresher", 1, 6, "Mind the Tail"),
+  hard("a1-humpback", 1, 7, "The Closing Ring"),
+  hard("a1-shark", 1, 5, "Blue Shark"),
+  unknown("a1-boat", 1, 5, "A Sunken Boat"),
   // What comes out when the hold is searched: a hard fight at once, where the boat stands. It is never a stop.
-  { ...hard("a1-eel", 1, 5, "The Eel in the Hold", shown("the eel sliding back into the hold")), slot: "follow-up", follows: "a1-boat" },
-  unknown("a1-swarm", 1, 7, "Firefly Squid", say("swarm", "You're the one Carmine's after? Good."), { meets: meet(["swarm", "swarm"]) }),
+  { ...hard("a1-eel", 1, 5, "The Eel in the Hold"), slot: "follow-up", follows: "a1-boat" },
+  unknown("a1-swarm", 1, 7, "Firefly Squid", { meets: meet(["swarm", "swarm"]) }),
   // Tipped by the firefly squid: it stands only on the row right below them.
-  { ...hard("a1-biggest", 1, 8, "Carmine's Biggest", say("player", "Carmine's going to need a new biggest.")), slot: "follow-up", follows: "a1-swarm" },
-  fight("a1-mackerel", 1, 8, "From Underneath", say("mate", "Next time, somebody look down.")),
+  { ...hard("a1-biggest", 1, 8, "Carmine's Biggest"), slot: "follow-up", follows: "a1-swarm" },
+  fight("a1-mackerel", 1, 8, "From Underneath"),
 ];
 
 // ---- Act 2, the Sparks ------------------------------------------------------------------------------------------
@@ -165,12 +158,11 @@ const act2: Scene[] = [
   // It sets the act up: the only way down, and the light sitting in it, which nobody may name before she is met.
   {
     key: "a2-open", act: 2, day: 0, slot: "cutscene", title: "Lights All the Way Down", fight: false, states: ["boss-2.way"],
-    lines: [say("scout", "What's the big yellow one, right at the bottom?"), say("player", "I don't know. It isn't moving.")],
   },
   { key: "a2-call", act: 2, day: 0.5, slot: "call", title: "A Cloak in the Dark", fight: false, meets: meet(["guide", "guide"]), states: ["villain.bit"] },
-  first("a2-first-lamp", 2, "A Little Lamp", say("scout", "I wasn't going to follow it.")),
-  first("a2-first-teeth", 2, "Teeth That Don't Fit", say("scout", "How does it ever shut its mouth?")),
-  first("a2-first-cold", 2, "Cold Squid", say("mate", "They eat the slow ones, you know. I'm almost sorry for them.")),
+  first("a2-first-lamp", 2, "A Little Lamp"),
+  first("a2-first-teeth", 2, "Teeth That Don't Fit"),
+  first("a2-first-cold", 2, "Cold Squid"),
   { key: "a2-den", act: 2, day: 1.5, slot: "office", title: "Where the Snow Piles", fight: false, meets: meet(["guide", "elder"]) },
   { key: "a2-mid", act: 2, day: 6, slot: "midpoint", title: "A Great Eye", fight: false,
     opening: shown("beside the gang an eye opens in the dark, bigger than Bosun, and behind it a long pale shape"), close: shown("the eye closing, and one long arm sliding away into the dark") },
@@ -185,29 +177,29 @@ const act2: Scene[] = [
   // Her light is what Act 2 began on, so its going out ends the act.
   {
     key: "a2-boss", act: 2, day: 12, slot: "boss", title: "Auntie Glim", fight: true, states: ["cost.arm"],
-    opening: shown("her light, and the dark round it"), close: say("boss-2", "Who put my light out? Dears? Are you still there?"),
+    opening: shown("her light, and the dark round it"), close: shown("her light gone out"),
   },
   { key: "a2-close", act: 2, day: 13, slot: "cutscene", title: "Out of the Canyon", fight: false, names: { people: ["boss-2"] } },
 
   // ---- the pool
-  // A hint at the turn, said as what she eats; the picture has another, red specks among the flakes.
-  unknown("a2-snow", 2, 2, "Thick Snow", { ...say("guide", "Everything that falls feeds somebody in the end."), hint: { cover: "she is telling Bosun what she eats: the snow" } }, {
-    lines: [say("mate", "Even us?"), say("guide", "Not today.")],
+  // A hint at the turn, drawn: red specks among the flakes, the young of the worms that grow on old bones.
+  unknown("a2-snow", 2, 2, "Thick Snow", {
+    drawn: [{ what: "red specks drift down among the flakes", hint: { cover: "it is all food, falling" } }],
   }),
   // Tipped by the thick snow: it stands only on the row right below it.
-  { ...hard("a2-red", 2, 3, "A Red Light", say("mate", "No more lights, Whisk. I mean it.")), slot: "follow-up", follows: "a2-snow" },
-  hard("a2-fangtooth", 2, 4, "Fangtooth", say("scout", "Why is everything down here all teeth?")),
-  unknown("a2-rainbows", 2, 4, "A Jelly Made of Rainbows", say("scout", "It's every colour at once!")),
-  unknown("a2-trick", 2, 5, "Agnes's Trick", say("guide", "When something's after me, I throw a cloud of light at it and swim the other way. Do you want to learn?")),
-  unknown("a2-left", 2, 7, "The Slow One", say("rank", "They didn't wait for me. They never wait for anyone.")),
-  { ...hard("a2-giant", 2, 8, "The Long Arms", say("scout", "Those arms had elbows. Did you see the elbows?")), follows: "a2-mid" },
+  { ...hard("a2-red", 2, 3, "A Red Light"), slot: "follow-up", follows: "a2-snow" },
+  hard("a2-fangtooth", 2, 4, "Fangtooth"),
+  unknown("a2-rainbows", 2, 4, "A Jelly Made of Rainbows"),
+  unknown("a2-trick", 2, 5, "Agnes's Trick"),
+  unknown("a2-left", 2, 7, "The Slow One"),
+  { ...hard("a2-giant", 2, 8, "The Long Arms"), follows: "a2-mid" },
   // Still to come (hunts-more.md).
-  fight("a2-seal", 2, 2, "Don't Wake It", say("scout", "It wasn't me who woke it. It was Bosun.")),
-  fight("a2-oarfish", 2, 2, "A Sea Serpent", say("mate", "If anyone asks, it was a sea serpent.")),
-  fight("a2-cookies", 2, 3, "Round Holes", say("scout", "Maren, there's a hole in me. It's perfectly round.")),
-  fight("a2-blackfish", 2, 3, "One Long Run", say("mate", "It got tired before I did. Only just.")),
-  hard("a2-swallower", 2, 8, "How Much Bigger?", say("mate", "From now on I'm staying next to somebody bigger.")),
-  hard("a2-phronima", 2, 5, "Somebody's Inside", say("scout", "Somebody check me. Is there anybody in here?")),
+  fight("a2-seal", 2, 2, "Don't Wake It"),
+  fight("a2-oarfish", 2, 2, "A Sea Serpent"),
+  fight("a2-cookies", 2, 3, "Round Holes"),
+  fight("a2-blackfish", 2, 3, "One Long Run"),
+  hard("a2-swallower", 2, 8, "How Much Bigger?"),
+  hard("a2-phronima", 2, 5, "Somebody's Inside"),
 ];
 
 // ---- Act 3, the Bottom ------------------------------------------------------------------------------------------
@@ -217,17 +209,16 @@ const act3: Scene[] = [
   {
     key: "a3-open", act: 3, day: 0, slot: "cutscene", title: "On the Plain", fight: false,
     names: { people: ["villain"] }, states: ["boss-3.holds"],
-    lines: [say("mate", "Carmine got there first."), say("player", "Then we'll have to move him.")],
   },
   // The crowd waits on a low white ridge: a hint, drawn. It reads as rock until the midpoint.
   {
     key: "a3-call", act: 3, day: 0.5, slot: "call", title: "The First Ones There", fight: false, states: ["boss-3.holds"],
     drawn: [{ what: "the crowd waits on a long, low white ridge with red tufts growing on it", hint: { cover: "it looks like a ridge of rock on the plain" } }],
   },
-  first("a3-first-slime", 3, "Hagfish", say("scout", "It's in my whiskers. The slime is in my whiskers.")),
-  first("a3-first-shells", 3, "Shell and Legs", say("scout", "I don't want to see its underneath again.")),
+  first("a3-first-slime", 3, "Hagfish"),
+  first("a3-first-shells", 3, "Shell and Legs"),
   // One of them stays behind, and comes to the whale on her side (mechanics/fall/run.ts `KIT_FINDS`).
-  first("a3-first-frozen", 3, "Frozen Squid", say("rank", "I'm not going back to Carmine.")),
+  first("a3-first-frozen", 3, "Frozen Squid", { close: say("rank", "I'm not going back to Carmine. I'll fight with you at the whale.") }),
   { key: "a3-den", act: 3, day: 1.5, slot: "office", title: "By the Chimney", fight: false },
   // The turn. The white ridge is the backbone of a whale that came down long ago: nothing says so, and the picture does.
   {
@@ -243,34 +234,31 @@ const act3: Scene[] = [
     close: shown("one squid in the ring sinking slowly to the silt, and none of the others looking at it"),
   },
   // Whoever this run brought stands on her side as the fight opens, drawn as themselves. The run ends with it, so there is
-  // no reward: its close is said on the picture of the won run, by who is on his way to him there.
+  // no reward: its close is the picture of the won run.
   {
     key: "a3-boss", act: 3, day: 12, slot: "boss", title: "Carmine", fight: true, states: ["end.left"],
-    opening: shown("Carmine on the whale"), close: say("elder", "Carmine's pack has left him. Now I'm hungry."),
+    opening: shown("Carmine on the whale"), close: shown("the pack gone, and Old Hollis on his way to him"),
   },
   // Maren in the shelter of the whale's jaw, her eggs hung from the bone in pale strings; Bosun on guard.
   {
     key: "a3-end", act: 3, day: 13, slot: "ending", title: "Somewhere Soft", fight: false, states: ["end.laid"],
-    lines: [say("mate", "I'll keep the crabs off them."), say("player", "I know you will.")],
   },
 
   // ---- the pool
-  unknown("a3-lake", 3, 2, "The Lake on the Bottom", say("scout", "There's a lake. At the bottom of the sea."), { lines: [say("mate", "Don't go in. Look what's at the edge.")] }),
+  unknown("a3-lake", 3, 2, "The Lake on the Bottom"),
   // It comes to the whale with them (mechanics/fall/run.ts `KIT_FINDS`).
-  hard("a3-unfed", 3, 4, "The One That Hasn't Eaten", say("mate", "So it's coming with us. And it's still hungry.")),
-  unknown("a3-warm", 3, 4, "The Warm Water", say("scout", "It's warm! Why is it warm?")),
-  unknown("a3-walkers", 3, 5, "Sea Pigs", say("scout", "They've got legs!"), {
-    meets: meet(["walker", "walker"]), lines: [say("walker", "Of course we've got legs. How else would we walk?")],
-  }),
-  hard("a3-spider", 3, 5, "Long Legs", say("scout", "It was all legs. Where does it keep its lunch?")),
+  hard("a3-unfed", 3, 4, "The One That Hasn't Eaten", { close: say("player", "It's coming with us. It can eat at the whale.") }),
+  unknown("a3-warm", 3, 4, "The Warm Water"),
+  unknown("a3-walkers", 3, 5, "Sea Pigs", { meets: meet(["walker", "walker"]) }),
+  hard("a3-spider", 3, 5, "Long Legs"),
   // Still to come (hunts-more.md).
-  fight("a3-rattails", 3, 2, "They Can Smell It", say("scout", "Do we smell? You can tell me.")),
-  fight("a3-lizardfish", 3, 3, "Something in the Mud", say("mate", "I sat on it. I thought it was the floor.")),
-  fight("a3-wavers", 3, 7, "They're Not Waving", say("scout", "I waved back. Why did I wave back?")),
-  fight("a3-carrier", 3, 3, "It's Carrying Something", say("scout", "Can we keep the sponge?")),
-  hard("a3-brisinga", 3, 5, "Eleven Arms", say("player", "Eleven arms! I'd settle for eight.")),
-  hard("a3-goosebeak", 3, 8, "One Breath", say("mate", "All that way down, and it can't even breathe here.")),
-  hard("a3-phantom", 3, 8, "Four Ribbons", say("scout", "That was a hat. We fought a hat.")),
+  fight("a3-rattails", 3, 2, "They Can Smell It"),
+  fight("a3-lizardfish", 3, 3, "Something in the Mud"),
+  fight("a3-wavers", 3, 7, "They're Not Waving"),
+  fight("a3-carrier", 3, 3, "It's Carrying Something"),
+  hard("a3-brisinga", 3, 5, "Eleven Arms"),
+  hard("a3-goosebeak", 3, 8, "One Breath"),
+  hard("a3-phantom", 3, 8, "Four Ribbons"),
 ];
 
 /**
@@ -318,18 +306,18 @@ export const story: Bible = {
   // bottom's crowd alone. Each is drawn as itself, never as a count.
   collectible: {
     act: 3,
-    kinds: ["crowd", "freed", "sparks", "deserter", "hungry", "walkers"],
+    kinds: ["crowd", "freed", "sparks", "deserter", "frozen", "hungry", "walkers"],
     fixed: { kind: "crowd", scene: "a3-call", name: "the first ones there" },
-    cap: 5,
+    cap: 6,
     floor: 0,
-    promised: [1, 6],
+    promised: [1, 7],
     carried: [
       { scene: "a1-net", kind: "freed", name: "the fish from the net" },
       { scene: "a1-swarm", kind: "sparks", name: "the firefly squid" },
       { scene: "a2-left", kind: "deserter", name: "the squid left behind" },
     ],
     finds: [
-      { scene: "a3-first-frozen", kind: "deserter", name: "the squid left behind", elite: false },
+      { scene: "a3-first-frozen", kind: "frozen", name: "the frozen squid", elite: false },
       { scene: "a3-unfed", kind: "hungry", name: "the one that hasn't eaten", elite: true },
       { scene: "a3-walkers", kind: "walkers", name: "the sea pigs", elite: false },
     ],
@@ -341,7 +329,7 @@ export const story: Bible = {
     "2": { taken: true },
     "3": { taken: true },
     "4": { taken: true },
-    "5": { taken: true },
+    "5": { taken: false, because: "The owner, 2026-12-23: a page says only what is true and cannot be seen, so most of the gang never speaks." },
     "6": { taken: true },
     "7": { taken: true },
     "8": { taken: true },
@@ -350,8 +338,6 @@ export const story: Bible = {
     "12": { taken: true },
   },
   strings: [
-    // The cleaners' one line, the same at every Shop.
-    { path: "shop/line", text: "Next! Open wide.", story: true },
     // The page's key, the game's own plain words for the kinds of stop.
     { path: "page/key/fight", text: "Fight", story: false },
     { path: "page/key/hard-fight", text: "Hard fight", story: false },
@@ -389,7 +375,7 @@ type Second = {
 const SECONDS: Readonly<Record<string, Second>> = {
   "boss-1b": {
     boss: "boss-1",
-    is: { name: "Gloves", want: "a clean meal that is easier than squid", fear: "his own blood in the water with his pack about", voice: ["Boys. Boys! It's me."] },
+    is: { name: "Gloves", want: "a clean meal that is easier than squid", fear: "his own blood in the water with his pack about" },
     facts: {
       "boss-1.tie": "Carmine told Gloves the gang is easier to catch than squid.",
       "boss-1.harm": "Gloves has bitten Bosun's tail.",
@@ -402,12 +388,12 @@ const SECONDS: Readonly<Record<string, Second>> = {
         close: shown("Gloves turning for another pass"),
       },
       // The picture Act 2 begins on leaves him in the red water above them, his own pack round him.
-      "a1-boss": { title: "Gloves", opening: shown("Gloves between the gang and the dark, his pack behind him"), close: say("boss-1", "Boys. Boys! It's me.") },
+      "a1-boss": { title: "Gloves", opening: shown("Gloves between the gang and the dark, his pack behind him"), close: shown("Gloves in red water, his own pack round him") },
     },
   },
   "boss-2b": {
     boss: "boss-2",
-    is: { name: "Mother Holdfast", want: "somebody to hold, and never to let go", fear: "empty arms", voice: ["You left me an arm. I'll hold on to it."] },
+    is: { name: "Mother Holdfast", want: "somebody to hold, and never to let go", fear: "empty arms" },
     facts: {
       "boss-2.way": "The slope narrows to one canyon, the only way down, and something warm and yellow sits in its mouth.",
       "boss-2.tie": "Carmine promised Mother Holdfast somebody for every arm if she sat in the canyon.",
@@ -420,7 +406,7 @@ const SECONDS: Readonly<Record<string, Second>> = {
         close: shown("Whisk's tail sticking out of the arms of the octopus the yellow belongs to"),
       },
       // The arm Maren leaves is in her grip as she goes down, and what is yellow is a jelly she carries: it drifts off.
-      "a2-boss": { title: "Mother Holdfast", opening: shown("her, the yellow jelly in her arms, and the dark round them"), close: say("boss-2", "You left me an arm. I'll hold on to it.") },
+      "a2-boss": { title: "Mother Holdfast", opening: shown("her, the yellow jelly in her arms, and the dark round them"), close: shown("her curled round the arm Maren left her, and the yellow jelly drifting off") },
     },
   },
 };
