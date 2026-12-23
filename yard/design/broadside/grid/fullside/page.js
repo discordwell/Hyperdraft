@@ -38,10 +38,10 @@ function marks(t, future) {
   if (t.swings) return // her guns are told again where she lies then
   if (!future) { for (const c of chips) gun(t, c); return }
   chips = v.me.loads
-  const next = future.turns[0], struck = new Set(next?.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.cell).map((h) => String(h.cell)) ?? [])
+  const next = future.turns[0], ices = new Set(next?.events.filter((e) => e.t === 'ice').map((e) => String(e.cell)) ?? []), struck = new Set(next?.shots.flatMap((s) => s.hits).concat(next.bumps).filter((h) => h.to === 'me' && h.cell).map((h) => String(h.cell)) ?? [])
   const out = new Set(next?.events.filter((e) => e.t === 'hit' && e.to === 'me' && e.lost).map((e) => String(e.cell)) ?? [])
   const hot = t.over?.startsWith('fire:') ? t.over.slice(5) : null, now = t.over && !hot ? future.seen : v // with a card over a gun: as it would be; with a side about to fire: as it is, and what the shot does
-  for (const g of now.me.loads) gun(t, g, struck.has(String(g.cell)), out.has(String(g.cell)))
+  for (const g of now.me.loads) gun(t, g, struck.has(String(g.cell)), out.has(String(g.cell)), ices.has(String(g.cell)))
   for (const e of t.root.querySelectorAll('.tag.hit')) if (sc.px(e.pos)[1] < sc.px(sc.flat(v.me.at))[1]) e.classList.add('port') // the lights it costs, clear of the mark of the gun it hits
   // a side's number is the button that fires it
   for (const [side, l] of [['port', -1], ['starboard', 1]]) {
@@ -100,16 +100,18 @@ const through = (v, shot) => {
 }
 
 /** One gun, told beside her rail and not on her: a name and a number. Gold counts now, dark counts from next turn. A thin line leads to the gun. */
-function gun(t, g, struck, out) {
+function gun(t, g, struck, out, ices) {
   const sc = t.scene, me = t.seen.me, l = g.side === 'port' ? -1 : 1, f = 3 - g.gun, tug = t.seen.small.some((q) => same(q.at, by(me, f, 2 * l))), at = sc.flat(by(me, f, l * (tug ? 2.62 : 2.1))) // with a tug between, a flat mark, so that it ends before the foe at four cells begins
+  if (ices || g.ice) { const q = sc.poly(g.cell, 0.66); if (g.ice) sc.high.poly(q, '#9fe4ff', 0.5, sc.UP + 0.4); q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 3, '#9fe4ff', 1, { y: sc.UP + 0.5, ...(g.ice ? {} : { dash: 6 }) })) } // shut with ice, or about to be
+  if (!g.id && g.ice) { t.tag(at, 0, t.root.classList.contains('phone') ? g.ice : WORDS.iced(g.ice), 'bare ice'); return }
   if (!g.id) { if (g.open && performance.now() < speaks) return; const q = sc.poly(g.cell, 0.52); if (g.open) sc.high.poly(q, '#ff2d62', 0.35, sc.UP + 0.3); else q.forEach((p, i) => sc.high.line([p, q[(i + 1) % 4]], 1.2, '#ffffff', 0.35, { y: sc.UP + 0.3 })); t.tag(at, 0, g.open ? 'fired' : g.gun, `bare${g.open ? ' open' : ''}`); return }
   const w = cards[g.id]; sc.high.line([sc.flat(by(me, f, l * 1.25)), at], 1.6, g.laid ? '#9fb2d2' : '#ffe39a', 0.8, { y: sc.UP * 0.6 })
-  t.tag(at, 0, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${tug ? ' flat' : ''}${g.laid ? ' laid' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
+  t.tag(at, 0, `<i>${w.short ?? w.name}</i><b>${g.n}</b>${g.holds > 1 ? '<u></u>' : ''}`, `chip${tug ? ' flat' : ''}${g.laid ? ' laid' : ''}${g.ice ? ' ice' : ''}${struck ? ' struck' : ''}${out ? ' out' : ''}`)
 }
 /** A foe, in one mark above it, so that those behind each other are all read: the shot that wrecks it, and the turns until it shoots. Gold: a side that is ready wrecks it now. */
 function foe(t, q, falls, bombs) {
   const n = q.wait, breaks = q.rams, [ahead, l] = from(t.seen.me, q.at), off = breaks && ahead > 0 && Math.abs(l) < 2, said = n === null ? (q.hides ? (breaks ? 'waits' : 'hides') : q.held ? 'held off' : q.line ? (q.line === 'now' ? 'holds the wheel' : 'line next turn') : '') : n === 0 ? 'now' : `in ${n}`
-  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${off ? '' : n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? (off ? 'glances off ' : 'hits ') : ''}${said}</span>` : ''}${bombs ? `<em>${bombs}</em>` : q.carries.length ? `<em>${q.carries.map((k) => cards[k].name).join(', ')}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
+  t.tag(t.scene.flat(q.at), 4, `<b>${q.hull}</b>${said ? `<span class="${off ? '' : n === 0 ? 'now' : n === 1 ? 'soon' : ''}">${breaks && n !== null ? (off ? 'glances off ' : 'hits ') : ''}${said}</span>` : ''}${bombs ? `<em>${bombs}</em>` : q.carries.length ? `<em>${q.carries.map((k) => cards[k].name).join(', ')}</em>` : q.last ? `<em>${WORDS.last[q.last]}</em>` : q.does && n !== null && n < 2 ? `<em>${q.does}</em>` : ''}`, `needs${falls ? ' falls' : ''}`)
 }
 /** Two marks that would lie on each other: the later one goes a little aside, or else a line up or down. (On a phone "8 hits in 2" covered the "4 in 2" beside it; at the bow the mark of the one behind lay on the Barge, 2026-12-22.) */
 function apart(t) {
@@ -194,6 +196,6 @@ function land(what, d, t) {
 const SEEN = 'broadside.fullside.refresher', seen = (set) => { try { if (set) localStorage.setItem(SEEN, '1'); return !!localStorage.getItem(SEEN) } catch { return false } }
 /** Whatever fight stood there stands there again. */
 const led = (show) => (t, first) => { const stood = t.guided ? null : t.state; show(t, () => { seen(true); t.begin(stood); if (first) t.menu() }) } // after the very first lessons he chooses what to begin: the voyage stands first there (a player who was told nothing had to look for it, 2026-12-22)
-const options = { marks, land, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
+const options = { marks, land, then: (f) => { const now = (t) => f.turns[0]?.events.some((e) => e.t === t); return [now('board') && WORDS.fewer, now('ice') && WORDS.shut].filter(Boolean).join(', ') }, refresher: led((t, back) => refresher(t, lessons, back, [['Where to be', () => pictures(t, 'Where to be', where, back)]])), where: led((t, back) => pictures(t, 'Where to be', where, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 if (!seen() && !/fight|wall|look/.test(location.hash)) options.refresher(table, true)

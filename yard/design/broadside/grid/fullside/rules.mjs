@@ -1,6 +1,6 @@
 // Full Side on the shared table: core.mjs in the words of ../players/README.md and ../board/README.md. Squares only.
 import { WORDS } from './words.mjs'
-import { CARDS, FAR, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, blow, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
+import { CARDS, FAR, FOES, GUNS, NEAR, OUT, ROUND, RULES, SEAT, SIZE, START, base, blow, bodyOf, cell, cellsOf, clone, end, falls, fire, fires, free, gunCell, helmFree, hides, inLane, last, line_, lay, listen, newFight, price, rams, ring, shoots, shots, shuffle, strength, value, wheel, zone } from './core.mjs'
 import { FIGHTS, FIRST, HARD, LAST, TRADES } from './road.mjs'
 
 export const GRID = 'square', TURNS = { pitch: 0.74 } // the picture turns with her: port is always up, starboard always down
@@ -52,6 +52,7 @@ export const ROAD = {
   fights: { first: road(FIRST), trades: TRADES.map(road) },
   hard: HARD,
   last: LAST,
+  opens: Object.fromEntries(FIGHTS.map(({ id, foes }) => [id, foes.map(([, kind]) => kind).find((kind) => FOES[kind].lobs)]).filter(([, kind]) => kind)), // whose first blow it is
   next: ['tailed', 'underWay', 'first'],
 }
 /** A harder start: one Chaser more, already astern; the wheel over, for no order; everybody's timer one less. */
@@ -171,7 +172,7 @@ export function refuses(s, uid) {
   const c = s.hand.find((q) => q.uid === uid); if (!c) return []
   const what = base(c.id), why = WORDS.not[what]; if (why) { const can = new Set((PLACES[what] ?? PLACES.foe)(s, c.id).map(([k]) => parseInt(k.slice(1)))); return there(s, (p) => !can.has(p.id) && { to: { cell: bodyOf(s, p).at }, why: s.orders < price(s, c) ? 'No orders left' : why({ torpedo: p.kind === 'torpedo', rams: rams(p), has: !!p[what], beside: !!SIDE[zone(p)], small: p.needs < 2 }) }) }
   if (CARDS[c.id].ship || CARDS[c.id].now) return []
-  return guns((S, g) => { const why = s.orders < price(s, c, S, g) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.open[S + g] ? 'Has fired. Loads next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
+  return guns((S, g) => { const why = s.orders < price(s, c, S, g) ? 'No orders left' : s.guns[S][g] ? 'Loaded already' : s.ice?.[S + g] ? WORDS.icy(s.ice[S + g]) : s.open[S + g] ? 'Has fired. Loads next turn' : null; return why && { to: { own: gunCell(s, S, g) }, why } })
 }
 /** What a foe takes off her when it fires, as everything stands: open guns before it, whoever stands between. */
 function threat(s, p) {
@@ -194,26 +195,26 @@ const holds = (s, p) => (rams(p) && hitsIn(s, p) === null ? s.pieces.find((q) =>
 function bare(s, p) { const S = zone(p); return SIDE[S] && fires(s, S) && !GUNS.some((g) => s.guns[S][g]?.ready && CARDS[s.guns[S][g].card].shoots && inLane(s, S, g).includes(p)) ? SIDE[S] : null }
 export function see(s) {
   const mine = [], theirs = [], small = []
-  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, rams: rams(p), wait: strikesIn(s, p), hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), held: !!holds(s, p), line: p.kind === 'tug' ? (line_(p) ? 'now' : 'next') : null, says: holds(s, p) ? WORDS.inWay(WORDS.kinds[holds(s, p).kind].name) : null, adds: rams(p) && zone(p) === 'back' ? WORDS.astern : null, last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return threat(s, p) }, carries: ['fighters', 'bombers', 'spotter'].filter((k) => p[k]), due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
+  for (const p of s.pieces) { const b = bodyOf(s, p); if (p.side === 'foe' && p.kind !== 'torpedo') theirs.push({ ...b, rams: rams(p), wait: strikesIn(s, p), hides: hides(s, p), quiet: p.quiet, bare: bare(s, p), held: !!holds(s, p), does: WORDS.does[p.kind] ?? null, line: p.kind === 'tug' ? (line_(p) ? 'now' : 'next') : null, says: holds(s, p) ? WORDS.inWay(WORDS.kinds[holds(s, p).kind].name) : null, adds: rams(p) && zone(p) === 'back' ? WORDS.astern : null, last: last(s) === p ? (zone(p) === 'back' ? 'astern' : 'sinks') : null, get threat() { return FOES[p.kind].most ? threat(s, p) : null }, carries: ['fighters', 'bombers', 'spotter'].filter((k) => p[k]), due: p.due }); else (p.side === 'mine' ? mine : small).push(p.hits ? { ...b, hits: p.hits } : b) }
   const facing = cell(s, 1, 0).map((v, i) => v - cell(s, 0, 0)[i]), hers = []
   for (let l = -1; l <= 1; l++) for (let f = 3; f >= -3; f--) hers.push(cell(s, f, l))
   const orders = []
   // a card just laid says what it will count when it can fire. (A player, 2026-12-22: Hard Over, laid after a swing, read 4 and next turn 1, "I planned a turn on the 4".)
   const then = guns((S, g) => s.guns[S][g] && !s.guns[S][g].ready).length && quiet(() => end(clone(s))), counts = (S, g) => { const c = s.guns[S][g], d = !c.ready && then.guns[S][g]; return d ? value(then, d) : value(s, c) }
   const gun = s.turn === 1 && s.pieces.find((p) => p.kind === 'gunbarge' || p.kind === 'chain')
-  const lobs = s.turn === 1 && s.pieces.find((p) => p.kind === 'powder' && zone(p) === 'corner' && p.wait < (gun?.wait ?? 9))
+  const lobs = s.turn === 1 && s.pieces.find((p) => FOES[p.kind]?.lobs && zone(p) === 'corner' && p.wait < (gun?.wait ?? 9))
   if (s.helm && s.pieces.some(line_)) orders.push({ text: WORDS.tied, in: s.helm.in })
   else if (s.helm) orders.push({ text: `she swings to ${s.helm.by < 0 ? 'port' : 'starboard'}`, in: s.helm.in })
   return {
     ...(s.haul ? { idle: { wheel: WORDS.hauls(s.haul) } } : {}),
-    ...(lobs ? { note: WORDS.lobs(WORDS.kinds.powder.name, lobs.wait, lobs.l < 0 ? 'port' : 'starboard', lobs.f > 0 ? '1 and 2' : '4 and 5') } : gun ? { note: WORDS[gun.kind === 'chain' ? 'chained' : 'through'](gun.wait, blow(s, gun), s.parts.includes('anchor')) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
+    ...(lobs ? { note: WORDS.lobs[lobs.kind](lobs.wait ? `in ${lobs.wait}` : 'now', lobs.l < 0 ? 'port' : 'starboard', lobs.f > 0 ? '1 and 2' : '4 and 5') } : gun ? { note: WORDS[gun.kind === 'chain' ? 'chained' : 'through'](gun.wait, blow(s, gun), s.parts.includes('anchor')) } : {}), // (The lead, 2026-12-22: what has to be answered two turns early is "said at the start of the fight".)
     turn: s.turn, size: [SIZE, SIZE], crew: [s.orders, 3], hand: s.hand.map((c) => (c.free ? { ...c, as: { cost: `×${c.free}`, goes: WORDS.free } } : ['double', 'lamp'].includes(base(c.id)) && free(s, c) ? { ...c, as: { goes: WORDS.freeGun } } : price(s, c) > 1 ? { ...c, as: { cost: '2 orders' } } : c)), piles: { draw: s.deck.length, spent: s.pile.length, out: s.out.length },
     me: {
       id: 'me', kind: 'her', n: 0, at: cell(s, 0, 0), face: s.face, facing, cells: hers, hull: Math.max(0, s.hull), hullMax: s.hullMax, shields: { bow: 0, port: 0, starboard: 0, stern: 0 },
       power: { port: strength(s, 'L'), starboard: strength(s, 'R') }, ready: { port: strength(s, 'L'), starboard: strength(s, 'R') }, orders,
       // what she shows herself, each side from the bow: a Shutter is a lid that is shut, a card that waits glows, one that will fire burns
       guns: Object.fromEntries(['L', 'R'].map((S) => [SIDE[S], GUNS.map((g) => lid(s, S, g))])),
-      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: counts(S, g), holds: c.holds, laid: !c.ready } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g] } }),
+      loads: guns((S, g) => { const c = s.guns[S][g]; return c ? { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: c.card, n: counts(S, g), holds: c.holds, laid: !c.ready, ice: s.ice?.[S + g] } : { cell: gunCell(s, S, g), side: SIDE[S], gun: g + 1, id: null, open: !!s.open[S + g], ice: s.ice?.[S + g] } }),
       parts: s.parts.map((p, g) => p && { on: [2 - g, 0], row: g + 1, piece: PIECE[p], id: p }).filter(Boolean),
     },
     foes: theirs, small: [...mine, ...small], falls: falls(s),

@@ -267,6 +267,16 @@ test('a Powder Boat fires first from where no gun reaches it, at the two guns ne
     const after = end(end(at(0))).pieces.find((p) => p.kind === 'powder'); assert.ok(Math.abs(after.f) <= 2 && Math.abs(after.l) === 4, `${after.f} ${after.l}`)
   }
 })
+test('the two others who share its place: one takes an order from the next turn, one shuts two guns with ice for two, and both say so', () => { // the lead, 2026-12-23: "each asking its own question"
+  const five = Object.fromEntries([1, 2, 3, 4, 5].map((k) => [k, 'shell'])), at = (kind, wait, more) => ({ ...board({ foes: [foe(1, kind, -5, 4, 4, wait), ...far], ...more }), turn: 1 }), power = (s) => rules.see(s).me.power.starboard, laid = (s) => rules.legal(s).filter((k) => /:R[34]$/.test(k.key)).length
+  assert.match(rules.see(at('inspect', 1)).note, /comes aboard in 1: one order fewer the turn after/); assert.match(rules.see(at('water', 1)).note, /shuts starboard guns 4 and 5 with ice in 1/)
+  let s = end(at('inspect', 0)); assert.deepEqual([s.hull, s.orders, end({ ...s, pieces: s.pieces.filter((p) => p.id !== 1) }).orders], [12, 2, 3])
+  // the loaded ones do not fire, the empty ones take no card, for two turns; then all is as it was
+  s = end(at('water', 0, { starboard: five })); assert.equal(s.hull, 12); s.pieces = s.pieces.filter((p) => p.id !== 1); const seen = [s, end(s), end(end(s))]; assert.deepEqual(seen.map(power), [3, 3, 5])
+  s = end(at('water', 0)); s.pieces = s.pieces.filter((p) => p.id !== 1); assert.deepEqual([s, end(s), end(end(s))].map(laid).map((n) => n > 0), [false, false, true])
+  assert.deepEqual(rules.see(s).me.loads.filter((g) => g.ice).map((g) => [g.side, g.gun, g.ice]), [['starboard', 4, 2], ['starboard', 5, 2]])
+  for (const kind of ['inspect', 'water']) { const p = end(end(at(kind, 0))).pieces.find((q) => q.id === 1); assert.ok(Math.abs(p.f) <= 2 && Math.abs(p.l) === 4) } // then beside her, where her guns are
+})
 test('a fight that is won while one is still on its way says that this one turns back', () => { // 23 December: "The last ones run: you win", and a Line Boat had been said to come next turn
   const says = (late, foes) => { const s = board({ foes, late }), t = future(rules, { ...s, turn: 1 }, 1).turns[0]; assert.equal(t.over, 'won'); return WORDS.ran(leaves(t).map((q) => ({ ...q, name: WORDS.kinds[q.kind].name }))) }
   assert.equal(says([{ t: 1, kind: 'toll', f: 0, l: 4, wait: 1 }], []), `the ${WORDS.kinds.toll.name}, on its way here, turns back: you win`)
