@@ -8,7 +8,8 @@ import { after, fails, FIRST, STEP } from '../pieces/hurt.js'
 import { INK } from '../pieces/palette.js'
 import { clamp, ICE, lerp, LIGHTS, ownU, SHOTS, smooth, SUN, U } from './look.js'
 import { voice } from './voice.js'
-import { BAYS } from './line.js'
+import { BAYS, HERS } from './line.js'
+import { openFrom, placed, put as wounds } from './scars.js'
 import { slabs } from './slabs.js'
 import { his } from './his.js'
 import { CAPTAINS } from './captains.js'
@@ -19,7 +20,7 @@ import { burning, fitted } from './fit.js'
 import { FOLDS, hinge, lies as rests } from './tube.js'
 import { goes, hangs, HOLDS, ORDER, SLABS, SWINGS } from './bow.js'
 import * as lives from './lives.js'
-import { BREAKS, DIES, ends, lies, LONG, mends, ready, RUNS } from './wreck.js'
+import { DIES, ends, lies, LONG, mends, ready, RUNS } from './wreck.js'
 
 /** the great ships by what the table calls them: how each is built, and where the shaders have it (look.js) */
 const GREATS = { her: { build: slabs, there: ['uHers', 'x'] }, his: { build: his, there: ['uHis', 'y'] }, ...Object.fromEntries(Object.entries(CAPTAINS).map(([id, build]) => [`his.${id}`, { build, there: ['uHis', 'y'] }])) } // his.: a small foe may have a captain's name. (23 December: every Boarder of a short fight was drawn as the great ship of the captain Boarder)
@@ -85,13 +86,13 @@ export const between = (p, { x, z }, by) => { if (!/^torpedo/.test(what(String(b
 export const mouth = (p, at, bay = -1, wide = 24) => { const b = p.bays[bay]; if (!b) return at; const [x] = own(p, at), u = (b.x + clamp(x - b.x, -wide, wide)) * p.u, v = b.s * 50 * p.u, a = -p.rotation.y, c = Math.cos(a), n = Math.sin(a); return [p.position.x + u * c - v * n, p.position.z + u * n + v * c] }
 /** somebody wanted to see the end: whatever has struck her is over */
 export const stands = (p) => { p.blows = []; p.fired = []; for (const q of p.slabs) q.t0 = null; if (p.end) p.end.t0 = Math.min(p.end.t0, clock - LONG) }
-/** This was the last of it: wreck.js. Whoever shows it waits DIES seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds */
+/** This was the last of it: wreck.js. Whoever shows it waits `dying` seconds. Gives what `struck` gives, for ../pieces/hurt.js: every part of it, from where it was struck outward, one every `step` seconds */
 export function dies(p) {
   const at = p.met ?? { x: -14, z: 24 }, [gx, gz, when] = p.went ?? [0, 0, -99], k = clock - when < 9 ? 0.5 : 0, c = Math.cos(p.at0.turn), n = Math.sin(p.at0.turn), order = DISTRICTS.map((d, i) => i).sort((a, b) => Math.abs(DISTRICTS[a].x - at.x) - Math.abs(DISTRICTS[b].x - at.x) || a - b)
-  p.stall ??= clock; p.falls ??= Math.sign(at.z) || 1; mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : 'won'](aside(p, at.x, at.z), RUNS, BREAKS)
-  return { ...at, y: p.build.deck + 4, out: order.map((i) => DISTRICTS[i]), step: RUNS, breaks: { x: p.end.list, at: BREAKS } }
+  p.stall ??= clock; p.falls ??= Math.sign(at.z) || 1; mends(p); ends(p, at, clock, [(gx * c + gz * n) * k, (gz * c - gx * n) * k]); for (const i of order) if (!p.dark.includes(i)) p.dark.push(i); p.at0.lights = 0; p.at0.hurt = 1; p.at0.sunk = true; p.blows.push({ gone: order, x: at.x, z: at.z, t0: clock, k: 1.6, step: RUNS }); voice[p.kind === 'her' ? 'lost' : 'won'](aside(p, at.x, at.z), RUNS, p.end.breaks); voice[p.end.own.says]?.(aside(p, at.x, at.z), p.end.breaks) // a captain at the end of an act has an end of his own (last.js), and may have a sound for it
+  return { ...at, y: p.build.deck + 4, out: order.map((i) => DISTRICTS[i]), step: RUNS, breaks: { x: p.end.list, at: p.end.list.map((_, j) => p.end.breaks + p.end.lets(j + 1)) } }
 }
-export { DIES }
+export const dying = (p) => p.build.last?.dies ?? DIES
 
 // ---------------------------------------------------------------- the plates of her bow
 const adrift = new Set(), ends1 = (q) => { adrift.delete(q); q.m.removeFromParent(); q.m.geometry.dispose(); q.m.dispose() }
@@ -168,16 +169,20 @@ export function reach(kind) { const { hull } = GREATS[kind].build.shapes(), k = 
 /** the hull of a ship as it stands in the picture: whoever draws its outline reads it off this (../board/frame.js) */
 export const solid = (kind) => GREATS[kind].build.shapes().hull
 export function make(kind, { side: whose = 'you', square = S } = {}) {
-  const p = new T.Group(), { build } = GREATS[kind], { at: bow, mouth: tube, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
+  const p = new T.Group(), { build } = GREATS[kind], { at: bow, mouth: tube, loose, ...g } = build.shapes(), uni = ownU(), part = steel(uni, build, 'PART', whose)
   const set = (geo) => { const m = new T.InstancedMesh(geo.clone(), part, 6); m.now = new T.InstancedBufferAttribute(new Float32Array(24), 4); m.geometry.setAttribute('now', m.now); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m }
   p.sway = new T.Group(); p.sway.name = kind; p.add(p.sway); p.rotation.order = 'YXZ'; const hull = new T.Mesh(g.hull, steel(uni, build)); hull.castShadow = hull.receiveShadow = true; hull.frustumCulled = false; p.hull = hull; p.bare = g.hull; p.more = burning([])
   p.moves = Object.fromEntries(Object.entries(g).filter(([k]) => k !== 'hull').map(([k, geo]) => [k, set(geo)])); p.sway.add(hull, ...Object.values(p.moves)); for (const k in p.moves) if (/slab|bare|leaf/.test(k)) for (let i = 0; i < 6; i++) p.moves[k].setMatrixAt(i, NIL) // there is one of each
-  Object.assign(p, { kind, build, uni, part, bow, tube: { ...tube, open: 0, has: null, what: null, came: -9, left: -9 }, slabs: bow.map(() => ({ on: true, t0: null, to: 0 })), slots: [0, 1, 2, 3], side: whose, square, u: square / S * (LAST.of.includes(kind) ? LAST.by : 1), bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
+  Object.assign(p, { kind, build, uni, loose, part, bow, tube: { ...tube, open: 0, has: null, what: null, came: -9, left: -9 }, slabs: bow.map(() => ({ on: true, t0: null, to: 0 })), slots: [0, 1, 2, 3], side: whose, square, u: square / S * (LAST.of.includes(kind) ? LAST.by : 1), bays: BAYS.map(({ x, s }, i) => ({ i, x, s, lid: 0, shut: 0, theirs: 0, out: 0, gun: 0, back: 0, draw: 0, dead: 0, soot: 0, hot: 0, held: -9, torn: false, rise: 0, rails: 0, bars: 0, lit: 0, shot: -99, has: 'null null', what: null, came: -9 })), queue: Promise.resolve(), blows: [], fired: [], heel: 0, heelV: 0, back: 0, backV: 0, slide: 0, slideV: 0, spin: 0, runs: 0, was: null, lit: new Float32Array(LIGHTS).fill(1), dark: [], slot: 0, at0: { x: 0, z: 0, turn: 0, hurt: 0, sunk: false, lights: LIGHTS } })
   p.scale.set(p.u, p.u * (LAST.of.includes(kind) ? LAST.high : 1), p.u); ships.add(p); return p
 }
-export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); if (o.sunk === false) mends(p); else if (o.sunk && !p.end) ends(p, p.met ?? MET[p.side] ?? { x: -14, z: 24 }, clock - LONG); return put(p) }
+export function pose(p, o = {}) { Object.assign(p.at0, o); if (o.hurt != null) burn(p, whole(o.hurt)); if (o.sunk === false) mends(p); else if (o.sunk && !p.end) { const at = p.met ?? MET[p.side] ?? { x: -14, z: 24 }; if (p.at0.hurt > 1 - 1e-6) { p.stall ??= clock - LONG; p.falls ??= Math.sign(at.z) || 1 } /* he lies where he had drifted to */ ends(p, at, clock - LONG, o.way) } return put(p) }
 /** So many marks of her hull are left, and at once: for whoever shows her while nothing strikes her (../board/chart.js). Whether that is news */
 export function marks(p, hull, of) { const hurt = 1 - hull / of; if (p.whole === of && Math.abs(p.at0.hurt - hurt) < 1e-6) return false; p.whole = of; p.lean = p.shown = null; pose(p, { hurt }); return true }
+/** Every wound of a run, at its place (scars.js): list as ../shadow/wounds.mjs gives it; missing: so much of her hull is not mended; burns: the last of them does. Gives where each is, in her own frame. None of them, and she is as she was */
+export function scars(p, list, { missing = 0, burns = false } = {}) { const all = placed(list, p.build.line?.side ?? HERS.side); wounds(p.uni, all, { open: openFrom(list, missing), burns: burns ? list.length - 1 : -1 }, p.at0.turn); return all }
+/** where such a place is in the world, on whichever piece of her it is when she is broken */
+export function spot(p, { x, z }, y = p.build.deck + 6) { p.updateMatrixWorld(true); const g = p.end?.all.visible && p.end.pieces.find((q) => x > q.from1 && x <= q.to1); return (g ? g.children[0] : p.sway).localToWorld(V(x, y, z)) }
 /** the parts that are bolted to her: [{ id, bay: 0 to 5 }], fit.js. Whether that is news */
 export function fit(p, list) { const key = list.map((q) => `${q.id}${q.bay}`).join(); if (key === (p.has ?? '')) return false; p.has = key; const old = p.hull.geometry; p.hull.geometry = list.length ? fitted(p.bare, list) : p.bare; if (old !== p.bare) old.dispose(); p.more = burning(list); return true }
 /** where a part sits at bay i, in cells from her middle: ahead, and to starboard */
@@ -228,8 +233,9 @@ export function play(p, motion, o = {}) {
 export const travels = () => {}, cast = () => {}
 
 // ---------------------------------------------------------------- one picture
+let looks = null // from where
 export function frame(camera, seconds) {
-  const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds
+  looks = camera.position; const dt = clamp(seconds - clock, 0, 0.1), m = camera.matrixWorld.elements, { sun, scene } = space; clock = seconds; U.uT.value = seconds
   U.uSun.value.copy(sun.position).sub(sun.target.position).normalize(); U.uEye.value.set(sun.target.position.x, sun.target.position.z, Math.atan2(m[2], m[0]), sun.shadow.camera.right); [[0.42, 0.45, 0.79], [0.42, 0.50, 0.76]].forEach((v, i) => U.uRim.value[i].set(...v).applyAxisAngle(UP, -U.uEye.value.z).normalize()); light.begin()
   for (const q of scene.children) {
     if (!q.kind || ships.has(q) || !q.at0) continue; if (!q.bare) { q.bare = true; q.traverse((c) => { c.castShadow = false }) }
@@ -246,7 +252,7 @@ function live(p, dt) {
   p.sway.rotation.x += lives.hangs(p, dt, clock, calm); let roll = 0; p.blows = p.blows.filter((b) => { const t = clock - b.t0, s = Math.sign(b.z); if (!calm && b.roll != null) { const f = b.roll * gives(t); if (b.end) p.sway.position.x -= Math.sign(b.x) * 6 * f; else { roll -= s * ROLL * f; p.sway.position.z -= s * 5 * f } } else if (!calm) { p.sway.rotation.x -= Math.sign(b.z) * 0.009 * b.k * Math.exp(-t * 3) * Math.sin(t * 13); p.sway.position.z -= Math.sign(b.z) * 1.5 * b.k * b.k * smooth(0, 0.25, t) * (1 - smooth(0.4, 3, t)) } return t <= 3 }); p.sway.rotation.x += clamp(roll, -0.09, 0.09); drift(p); p.updateMatrixWorld(true);
   for (let i = 0; i < LIGHTS; i++) { const off = p.dark.includes(i), blow = off && p.blows.find((q) => q.gone.includes(i)); p.lit[i] = blow ? Math.min(p.lit[i], fails(clock - blow.t0 - after(blow.gone.indexOf(i), blow.step))) : off ? Math.max(0, p.lit[i] - dt * 2) : Math.min(1, p.lit[i] + dt * 1.5) } p.uni.uLives.value.set(p.lit); p.uni.uDark.value = p.dark.length ? 1 : 0
   for (const b of p.bays) { b.soot = b.dead ? 1 : Math.max(0, b.soot - dt * 0.9); b.hot = Math.max(0, b.hot - dt / (b.hot > 0.4 ? 1.2 : 7)); p.uni.uBay.value[b.i].set(b.soot, b.dead ? Math.max(0.10, b.hot) : b.hot * b.soot, clock - b.held < 0.16 ? 1 : 0, b.lit = p.over === b.i ? Math.min(1, b.lit + dt * 8) : Math.max(0, b.lit - dt * 2.4)) }
-  plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
+  plating(p); doors(p, dt); shine(p); burns(p, dt); p.lay = p.end ? lies(p, clock, light, calm, looks) : 0; if (p.kind === 'her') voice.is(p.runs * runs(p), Math.min(1, Math.abs(p.spin)), p.at0.hurt)
 }
 /** What a blow does to all of her: she gives way to it, 2 degrees for two of her marks, and comes back once, heavily. t: seconds since. 1 at its most, a quarter of a second in. (The Mac's list, 2026-12-23: "she rolls 2° and back") */
 const ROLL = 0.035, gives = (t) => 2.2 * Math.exp(-2.6 * t) * Math.sin(4.2 * t)

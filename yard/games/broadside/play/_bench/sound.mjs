@@ -17,6 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url)), her = join(here, '../grid/
 
 /** Each: how many seconds, and what is said to her voice and when. `less`: it has to be softer than the next one of these, in this order */
 const ORDER = ['the bed', 'End turn', 'a torpedo leaves', 'one gun', 'a full side', 'a torpedo goes in', 'the ram', 'his end']
+const HULL = ['shots go in', 'a gun goes in', 'a torpedo goes in', 'a small one goes in', 'a slow one goes in', 'she swings into ice', 'boarded', 'he rams her'], SMALL = ['one is hit', 'one breaks', 'six blows and it breaks', 'a gun and it breaks', 'a flight sweeps', 'his is stopped', 'hers is stopped']
 const SOUNDS = {
   'the bed, going': [6, [0.1, 'is', 1, 0, 0]], 'the bed': [7, [0, 'is', 0, 0, 0]], 'the bed in the dense ring': [14, [0, 'world', 1]], 'the bed at the inner edge': [14, [0, 'world', 2]], 'a quarter gone': [6, [0, 'world', 0], [0, 'is', 0, 0, 0.3]], 'half gone': [6, [0, 'is', 0, 0, 0.55]], 'three quarters gone': [7, [0, 'is', 0, 0, 0.8]], 'the bed stops': [8, [0, 'is', 0, 0, 1]],
   'one of them goes': [1, [0, 'far', 0, 'goes']], 'one turns': [0.6, [0, 'far', 0, 'turns']], 'one shoots': [0.6, [0, 'far', 0, 'shot']], 'one is hit': [0.6, [0, 'far', 0, 'hit']], 'one breaks': [1.6, [0, 'far', 0, 'breaks']], 'the first blow on one': [0.8, [0, 'counts', 1]], 'the sixth': [0.8, [0, 'counts', 6]], 'six blows and it breaks': [3, ...[1, 2, 3, 4, 5, 6].map((k, i) => [0.18 * i, 'counts', k]), [1.2, 'far', 0, 'breaks']], 'a gun and it breaks': [2, [0, 'counts', 1], [0.3, 'far', 0, 'breaks']], 'a flight sweeps': [1, [0, 'far', 0, 'sweeps']], 'a flight runs dry': [3, [0, 'far', 0, 'dries']], 'his torpedo runs': [1.2, [0, 'runs', 0.2, 0.5, true]], 'his is stopped': [2, [0, 'stops', 0.2, true]], 'hers is stopped': [2, [0, 'stops', 0.2, false]], 'hers is thrown off': [1.5, [0, 'far', 0, 'blunt']], 'hers is in him': [2.5, [0, 'far', 0, 'blown']],
@@ -34,6 +35,7 @@ const SOUNDS = {
   'her bulkheads shut': [2.5, ...[0, 1, 2, 3, 4, 5].map((k) => [0.1 + 0.11 * k, 'bulkhead', k, 6])], 'his bulkheads shut': [2.5, ...[0, 1, 2, 3, 4, 5].map((k) => [0.1 + 0.11 * k, 'bulkhead', k, 6, true])], 'a torpedo leaves her three marks': [4.5, [0, 'out', 0.4, 3, 0.1, 0.21, 'torpedo'], ...[0, 1, 2, 3, 4, 5].map((k) => [0.76 + 0.11 * k, 'bulkhead', k, 6])],
   'her claw is thrown': [1, [0, 'thrown', 0.2, true]], 'her claw bites': [2, [0, 'bites', 0.2, true]], 'her cable comes tight': [4, [0, 'taut', 0.2, 1, true]], 'he heaves against it': [4, [0, 'taut', 0.2, 0.8, true], [0.48, 'taut', 0.2, 0.6, true]], 'her cable parts': [2, [0, 'taut', 0.2, 1, true], [0.8, 'parted', 0.2, true]], 'her claw is drawn in': [1.5, [0, 'drawnIn', 0.2, true]],
   'his claw is thrown': [1, [0, 'thrown', 0.2, false]], 'his claw bites': [2, [0, 'bites', 0.2, false]], 'his cable comes tight': [4, [0, 'taut', 0.2, 1, false]], 'she heaves against it': [4, [0, 'taut', 0.2, 0.8, false], [0.48, 'taut', 0.2, 0.6, false]], 'his cable parts': [2, [0, 'taut', 0.2, 1, false], [0.8, 'parted', 0.2, false]], 'his claw is drawn in': [1.5, [0, 'drawnIn', 0.2, false]], 'she takes hold of him': [5, [0.1, 'thrown', 0.2, true], [0.46, 'bites', 0.2, true], [0.7, 'taut', 0.2, 1, true]],
+  'The Carrier ends': [6, [0, 'slides', 0.3, 1.6], [0, 'won', 0.3, 0.1, 1.6]], 'The Salvo ends': [6, [0, 'goesOff', 0.3, 1.5], [0, 'won', 0.3, 0.1, 1.5]], 'The Other One ends': [6, [0, 'fails', 0.3, 1.2], [0, 'won', 0.3, 0.1, 1.2]],
   'the beam runs in': [3.2, [0, 'beam', 4, 1.15]], 'a thing is set down': [1.6, [0, 'setsDown', 0.2]], 'his wreck gives': [3.5, [0, 'creaks', 0.4, 0.5]], 'an empty claw goes home': [1.6, [0, 'empties', 0.4]],
   'a lift comes up': [0.8, [0, 'rises', 0, 1, 0]], 'five lifts come up': [1.6, ...[0, 1, 2, 3, 4].map((k) => [0.1 * k, 'rises', k, 5, 0.3 * k - 0.6])], 'a lift goes down': [1, [0, 'sinks', 0]], 'four lifts go down': [1.4, [0, 'clears', 4]],
   'her engines go out': [3, [0, 'is', 1, 0, 0.9], [1, 'stalls', 0.4], [1, 'is', 1, 0, 1]], 'his engines go out': [2, [0, 'stalls', 0.4, true]],
@@ -52,7 +54,7 @@ const SETUP = async ({ says, sec, HZ, set, dice }) => {
 }
 /** A long one is played in pieces, which is many times quicker. What stands where one ends (which act it is, how she lies, what loads) is said again where the next begins */
 async function whole(says, sec, piece = 90, before = 4) {
-  const stands = ['world', 'plays', 'is', 'loads'], out = []
+  const stands = ['world', 'plays', 'is', 'loads', 'paces'], out = []
   for (let a = 0; a < sec; a += piece) { const b = Math.min(sec, a + piece), had = stands.map((w) => says.findLast((q) => q[0] < a && q[1] === w)).filter(Boolean).map((q) => [0, ...q.slice(1)]), h = await hear([...had, ...says.filter((q) => q[0] < b && (q[0] >= a || q[0] >= a - before && !stands.includes(q[1]))).map((q) => [q[0] - a + before, ...q.slice(1)])], b - a + before); out.push(await h.cut(before, b - a + before)); await h.close() }
   const x = new Int16Array(out.reduce((n, q) => n + q.length, 0)); let i = 0; for (const q of out) { x.set(q, i); i += q.length } return x
 }
@@ -131,7 +133,9 @@ try {
     const h = await hear(says, t), all = {}, dir = arg('--wav')
     if (!only) { const q = await hear([[0, 'is', 1, 1, 0], [0.5, 'nears', 0.5], [1, 'ram', true], [2, 'cut'], [8, 'is', 0, 0, 0]], 11, [1, 0]), l = levels(await q.cut(7, 11)); await q.close(); if (l.loud > -70) wrong.push(`her engines are switched off and come back after a ram (${l.loud.toFixed(1)})`) } // found 2026-12-23
     if (!only) { const q = await hear([[0, 'is', 1, 0, 0.9], [0, 'plays', 'captain', 0.6, 'Headlong', 0, 0.9], [4, 'stalls', 0.4], [4, 'is', 1, 0, 1]], 9), l = levels(await q.cut(6, 8.5)); await q.close(); if (l.loud > -45) wrong.push(`her engines are out, and there is still something (${l.loud.toFixed(1)})`) }
-    if (!only) { const q = await hear([[0, 'clears', 5], [0.1, 'rests']], 2, [1, 0]), l = levels(await q.cut(0.2, 1.2)); await q.close(); if (l.loud > -60) wrong.push(`a press ends the lifts, and one still hears them (${l.loud.toFixed(1)})`) }
+    if (!only) { const q = await hear([[0, 'clears', 5], [0.1, 'rests']], 2, [1, 0]), l = levels(await q.cut(0.2, 1.2)); await q.close(); if (l.loud > -45) wrong.push(`a press ends the lifts, and one still hears them (${l.loud.toFixed(1)})`) }
+    if (!only) { const q = await hear([[0.5, 'drags', 0.33], [0.5, 'won', 0, 0.1, 1.35]], 5, [1, 0]), [early, then] = [levels(await q.cut(1.75, 2.03)).peak, levels(await q.cut(2.05, 2.4)).peak]; await q.close(); if (early > then - 6) wrong.push(`the clock of the picture drags, and one hears him break before one sees it (${early.toFixed(1)}, then ${then.toFixed(1)})`) } // found 2026-12-23
+    if (!only) { const q = await hear([[0.5, 'paces', 1.7], [0.5, 'won', 0, 0.1, 1.35]], 5, [1, 0]), [early, then] = [levels(await q.cut(1.0, 1.26)).peak, levels(await q.cut(1.28, 1.6)).peak]; await q.close(); if (early > then - 6) wrong.push(`a turn plays 1.7 times as fast, and what is set ahead does not (${early.toFixed(1)}, then ${then.toFixed(1)})`) } // found 2026-12-23
     // a ship or a page that asks for something her voice does not have would stop in the middle of a turn, and what nobody asks for any more was lost on the way (a merge took a plate's sound out, 2026-12-23)
     const asked = new Set()
     for (const at of ['her', 'board', 'pieces', 'shadow']) for (const f of readdirSync(join(here, '../grid', at)).filter((f) => f.endsWith('.js'))) for (const [, word, ifAny] of readFileSync(join(here, '../grid', at, f), 'utf8').matchAll(/\bvoice\.([a-zA-Z]+)(\?\.)?\(/g)) if (asked.add(word) && !ifAny && !h.took.words.includes(word)) wrong.push(`${at}/${f} asks for voice.${word}, and there is none`)
@@ -139,7 +143,9 @@ try {
     for (const word of h.took.words) if (!asked.has(word)) wrong.push(`nobody asks for voice.${word}`)
      if (dir) mkdirSync(dir, { recursive: true }); console.log(HEAD)
     for (const [name, [from, to]] of Object.entries(at)) { const x = await h.cut(from, to), l = all[name] = levels(x); if (dir) wav(join(dir, `${name.replace(/[^a-z]+/gi, '-').toLowerCase()}.wav`), x); console.log(row(name, l)); if (l.peak > -0.3) wrong.push(`${name} clips: ${l.peak.toFixed(1)}`) }
-    if (!only) await order(5)
+    if (!only) await order(10)
+    // what breaks far out is small news: it lies under everything that costs her hull, on a phone too (the lead, 2026-12-23: "at least 2 dB under anything that costs hull")
+    if (!only) for (const on of ['loud', 'small']) { const least = HULL.reduce((a, b) => (all[a][on] < all[b][on] ? a : b)); for (const name of SMALL) if (all[name][on] > all[least][on] - 2) wrong.push(`${name} (${on} ${all[name][on].toFixed(1)}) is not 2 under ${least} (${all[least][on].toFixed(1)}), which costs her hull`) }
     if (!only && all['four leave at once'].loud > all['one gun'].loud - 2) wrong.push(`four that leave at once are one loud blow: ${all['four leave at once'].loud.toFixed(1)}`)
     console.log(`\nmade in ${h.took.made.toFixed(0)} ms, all of it said in ${h.took.said.toFixed(0)} ms, ${t.toFixed(0)} s played in ${(h.took.drawn / 1000).toFixed(1)} s\n${wrong.length ? wrong.join('\n') : `in order: ${ORDER.join(' < ')}`}`)
   }

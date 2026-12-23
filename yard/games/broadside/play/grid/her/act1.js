@@ -2,6 +2,7 @@
 import { barrel, bell, hue, KIND, mirror, plate, rect } from './build.js'
 import { INK } from '../pieces/palette.js'
 import { bridge, built, frame, O, spine, stern } from './his.js'
+import { slides } from './last.js'
 import { beak, both, dart, drum, GAPS, gun, LIP, mine, nest, rim } from './parts.js'
 
 /** ALL BOW: a wedge of three plates as high as a tower and as long as a third of him, and behind it hardly a ship */
@@ -49,13 +50,13 @@ function fuse(g) {
   hue(g, O.slab).prism(mirror([[-130, 9], [-86, 9], [-76, 3.5]]), 16, 25, { bev: 0.8, taper: 2.4 }); stern(g)
 }
 /** A FLEET ON HIS BACK, and the end of the act: his bow is one broad lit deck with ten ships on it, a lit way runs from it down the middle of him, on every gap stands a bomber as large as a bay, and over his stern a tower. One has to get to him through all of that */
+const EACH = [-1, 1], FLIGHTS = [...[0, 1, 2, 3, 4].map((i) => [-92 + i * 44, 16, 0, 2.2, 0]), ...[137, 157, 173].flatMap((x) => [-34, -12, 12, 34].filter((z) => x < 172 || Math.abs(z) < 20).map((z) => [x - 2, 16, z, 2.3, 0]))], BOMBERS = EACH.flatMap((s) => GAPS.map(([a, b]) => [(a + b) / 2 - 2, 13, s * 42, 3.7, s * Math.PI / 2]))
 function carrier(g) {
   frame(g); hue(g, O.side).prism(rect(-150, 120, -21, 21), -16, 0, { bev: 0.5 }); nest(g, -116, 118, -14, 14, 15.5) // over the guns and the lids that lie drawn in under it
-  for (let i = 0; i < 5; i++) dart(g, -92 + i * 44, 16, 0, 2.2)
-  hue(g, O.side).prism(mirror([[180, 48], [164, 66], [112, 66]]), -22, 8, { bev: 0.6 }); nest(g, 118, 181, -46, 46, 15.5); for (const x of [137, 157, 173]) for (const z of [-34, -12, 12, 34]) if (x < 172 || Math.abs(z) < 20) dart(g, x - 2, 16, z, 2.3)
+  hue(g, O.side).prism(mirror([[180, 48], [164, 66], [112, 66]]), -22, 8, { bev: 0.6 }); nest(g, 118, 181, -46, 46, 15.5)
   both(g, (o, s) => {
     for (const [a, b, c] of [[-148, -63, O.deck], [-63, 35, O.slab], [35, 112, O.deck]]) plate(g, o([[a, 14.6], [b, 14.6], [b, 22.6], [a, 22.6]]), () => 20, c, { thick: 14, seam: 0.6 })
-    for (const [a, b] of GAPS) { plate(g, o([[a - 0.4, 22], [b + 0.4, 22], [b + 0.4, 62], [a - 0.4, 62]]), () => 12.6, O.slab, { thick: 18 }); dart(g, (a + b) / 2 - 2, 13, s * 42, 3.7, s * Math.PI / 2, INK.himEdge) }
+    for (const [a, b] of GAPS) { plate(g, o([[a - 0.4, 22], [b + 0.4, 22], [b + 0.4, 62], [a - 0.4, 62]]), () => 12.6, O.slab, { thick: 18 }) }
     plate(g, o([[182, 46.6], [182, 52], [165, 68], [112, 68], [112, 46.6]]), () => 20, O.deck, { thick: 22 }); plate(g, o([[118.6, 14.6], [118.6, 46.6], [112, 46.6], [112, 14.6]]), () => 20, O.deck, { thick: 14, seam: 0 }); rim(g, o([[185, 46], [185, 53.4], [166.4, 71], [112, 71], [112, 67.6], [164.8, 67.6], [181.6, 51.6], [181.6, 46]]), () => 17)
   })
   plate(g, mirror([[-172, 22], [-117, 22]]), () => 20, O.slab, { thick: 18 }); hue(g, O.deck).prism(mirror([[-168, 16], [-128, 16], [-120, 9]]), 19, 36, { bev: 1, taper: 2 }); hue(g, O.slab).prism(mirror([[-160, 9], [-136, 9], [-130, 5]]), 35, 48, { bev: 1, taper: 1.6 }); hue(g, INK.lamp, KIND.lamp).box(-131.4, 40, 0, 1.4, 1.6, 9, { bev: 0 }); stern(g)
@@ -89,4 +90,4 @@ function ambush(g) {
 }
 
 /** by the ids of ../shadow/captains.mjs */
-export const ACT1 = { headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }) }
+export const ACT1 = { headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }, slides({ shape: (g) => dart(g, 0, 0, 0, 1), at: [...FLIGHTS, ...[0, 1, 2, 3, 4].map((n) => [0, 0, 0, 2.9, 0, n])] }, { shape: (g) => dart(g, 0, 0, 0, 1, 0, INK.himEdge), at: BOMBERS })), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }) }

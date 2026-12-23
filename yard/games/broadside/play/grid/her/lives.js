@@ -7,7 +7,7 @@ import * as T from 'three'
 import { bars } from '../pieces/hulls.js'
 import { INK } from '../pieces/palette.js'
 import { clamp, smooth } from './look.js'
-import { voice, wait } from './voice.js'
+import { shown, voice } from './voice.js'
 
 export const FEW = 3, EACH = 0.085
 const WALLS = [120, 46, 20, -50, -76, -146], SHUT = 0.42, NEXT = 0.11, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), tile = new T.Matrix4(), ink = new T.Color()
@@ -37,7 +37,7 @@ function rows(p) {
 const bar = (p, x, y, w, h, d, c) => { if (lamps.count >= 260) return; lamps.setMatrixAt(lamps.count, tile.makeScale(w, h, d).setPosition(x, y, 0).premultiply(p.sway.matrixWorld)); lamps.setColorAt(lamps.count++, ink.set(c)) }
 
 /** A blow has landed: did it take the ship among its last three? was: how many it had */
-export function struck(p, was, x) { if (was > FEW && few(p) && left(p) > 0) { p.shuts = null; p.walls = 0.42; for (let k = 0; k < WALLS.length; k++) wait(p.walls + NEXT * k + SHUT * 0.8, () => voice.bulkhead(k, WALLS.length, p.kind !== 'her')) } }
+export function struck(p, was, x) { if (was > FEW && few(p) && left(p) > 0) { p.shuts = null; p.walls = 0.42; for (let k = 0; k < WALLS.length; k++) shown(p.walls + NEXT * k + SHUT * 0.8, () => voice.bulkhead(k, WALLS.length, p.kind !== 'her')) } }
 /** what of engine i still burns: 1 all of it. of: how many there are; they are counted from the side of the wound */
 export function engine(p, i, clock) {
   if (!few(p)) return 1; const n = left(p), dead = Math.min(FEW + 1 - n, p.build.engines.length - 1) /* one is left as long as the ship is */, order = p.build.engines.map(([, , z], k) => [z * (p.leans || 1), k]).sort((a, b) => b[0] - a[0]).findIndex(([, k]) => k === i), u = p.since == null ? 9 : clock - p.since
