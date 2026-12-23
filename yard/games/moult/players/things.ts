@@ -70,6 +70,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   gaff: { hand: "arm cut", does: ["play arm", "play cut"] },
   irons: { hand: "cut", does: ["road"] },
   ticket: { hand: "cut", does: ["kill", "pass"] },
+  creel: { hand: "cut", does: ["kill"] },
   funnel: { at: "t_two", hand: "cut", jars: "lime clove", does: ["jar lime", "jar clove"] },
 
   jar_slime: { at: "t_two", hand: "cut", does: ["moult", "jar slime", "end"] },
@@ -214,7 +215,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     let same = true;
     mine.rows.forEach((row, i) => {
       const was = bare.rows[i]!.now;
-      const other = Object.entries(row.now).filter(([k, v]) => String(was[k]) !== String(v) && k !== "jars").map(([k, v]) => `${k} ${v} (without: ${was[k] ?? "-"})`);
+      const other = Object.entries(row.now).filter(([k, v]) => String(was[k]) !== String(v) && !(t.jar && k === "jars")).map(([k, v]) => `${k} ${v} (without: ${was[k] ?? "-"})`);
       if (other.length > 0) same = false;
       console.log(`  ${row.did.padEnd(14)} ${other.length === 0 ? "the same" : other.join("; ")}`);
       if (!quiet) for (const line of row.told) console.log(`${" ".repeat(19)}| ${line.trim()}`);

@@ -47,8 +47,8 @@ export type ThingRule =
   | "thumb"
   /** A hard beast has n more relics on it, and a quarter more health (Dealer's Contract). */
   | "contract"
-  /** A jar works twice (Tin Funnel). */
-  | "funnel"
+  /** A jar works twice (Tin Funnel). Every fight has one in it (Creel). */
+  | "funnel" | "creel"
   /** Cards left lying after a fight are n gold (Weighbridge Ticket). */
   | "ticket";
 
@@ -364,7 +364,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         if (es.enc.tier === "elite") for (let k = 0; k < sum(es, "contract"); k++) es.enc.bonusRewards.push({ grant: "relic", tier: "normal" });
         if (favorsOf(es.run).length >= RACK || wears.jars.length === 0) return;
         const found = jarIn(es, wears.jars);
-        if (found !== null) es.enc.bonusRewards.push({ grant: "favor", favor: found.id });
+        // At once, and not as a reward to come: the page of what the fight paid shows it beside the gold.
+        if (found !== null) gainFavor(es, found.id);
       },
     },
     hooks: {
@@ -422,6 +423,9 @@ const sledged = (es: EncSim, card: CardUid): boolean => {
   return def.type === "attack" && (es.run.deck[card]!.tier > 0 ? def.upgraded : def.base).cost >= 2;
 };
 
+/** A line of the log, with a jar in the words of this game: the chassis's say it of a person who owes a favour. */
+export const jarSaid = (line: string): string => line.replace(/ That makes you even\.$/, "").replace(/^(.+) owes you one\.$/, "You get $1.");
+
 /** A number of the act's own map: the test players look ahead on other seeds, and a shop they stand in must not change. */
 function mapSeed(run: RunState): Seed {
   let h = 0x811c9dc5;
@@ -435,7 +439,7 @@ function jarIn(es: EncSim, jars: readonly Jar[]): Jar | null {
   const key = rngKeys.bonus(es.enc.key, 90);
   const lot = Array.from({ length: 100 }, (_, i) => i);
   const roll = drawFrom(es.run.seed, key, 0, lot, String) ?? 0;
-  if (roll * 100 >= JARS.odds[tier]) return null;
+  if (roll * 100 >= JARS.odds[tier] && !has(es, "creel")) return null;
   const weight: Record<JarRarity, number> = { common: 3, uncommon: 2, rare: 1 };
   const many = jars.flatMap((j) => Array.from({ length: weight[j.rarity] }, (_, i) => ({ j, k: `${j.id}${i}` })));
   return drawFrom(es.run.seed, key, 1, many, (x) => x.k)?.j ?? null;

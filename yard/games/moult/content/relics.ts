@@ -53,6 +53,7 @@ export const relics: readonly RelicDef[] = [
 
   // ---- the shop's own --------------------------------------------------------------------------------------------------
   relic("ticket", "Weighbridge Ticket", "fence", "When you take none of the cards after a fight, gain 15 gold.", [thing("ticket", 15)]),
+  relic("creel", "Creel", "fence", "There is a jar in every fight you win.", [thing("creel")]),
   relic("funnel", "Tin Funnel", "fence", "Whatever is in a jar works twice.", [thing("funnel")]),
 
   // ---- rare ------------------------------------------------------------------------------------------------------------
