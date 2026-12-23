@@ -17,9 +17,10 @@ Each foe asks one question, and its shape answers "what does it do" before a wor
 
 **A fight begins with something already happening,** two foes or three, and more of them come, told two turns before. It lasts five to eight turns. Three to four fights of each kind of act 1, so that a second run is another one. From one stop to the next they grow. What they cost, for whoever looks three turns ahead on Hard with the deck of that stop: a plain one 2 of 12, a hard one 4, the end 5 or more.
 
-**The ends.**
-1. *The Carrier.* It lies far off and sends flights in turn, with a Shield Ship before it and Railguns that shoot down the way to it. She has to get there: the fight is an approach, and the ram is the simplest end of it.
-2. *The Fort.* It does not move and fills the gap: three batteries, each with its own arc on the ice, told two turns ahead. Each battery has a size of its own; the last one falls to a full side, to torpedoes out of the dead angle, or to pods that get in.
-3. *The Other One.* As large as she is, by the same rules: it has a way, two turns ahead, a swing that comes late, bays, small ships of her own. Whoever is caught in the other's way is hurt as nothing else hurts. It is won by a manoeuvre.
+**The ends, and every hard fight, are captains now: `duel.md`.** The foes of the table above are the short fights between them, and the ships that join a captain.
+1. *Act 1:* a captain who never closes and lets flights work. She has to get there.
+2. *Act 2:* a captain whose torpedoes all arrive in the same turn.
+3. *Act 3, the Other One:* a ship and a deck as good as hers, who rams.
+The Fort (it does not move, three batteries with an arc each) is a place one can choose to go to in act 2.
 
 **Hard fights** carry one part each, seen on the chart. Two for act 1, three each for 2 and 3.
