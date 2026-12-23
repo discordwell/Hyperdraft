@@ -41,6 +41,7 @@ export class Synth {
     this.seconds = seconds;
     this.tail = tail;
     this.out = ctx.destination;
+    if (tail) this.lasting(seconds + tail);
   }
 
   /** `x` moved by up to `part` of itself either way: 0.05 for a pitch that is never quite the same. */
@@ -53,11 +54,20 @@ export class Synth {
     return a + this.rng() * (b - a);
   }
 
+  /** A room's noise is as long as its round: a shorter one would be heard to come again, every time at the same distance. */
+  private lasting(seconds: number): void {
+    const rate = this.ctx.sampleRate, hiss = this.ctx.createBuffer(1, Math.ceil(rate * seconds), rate), data = hiss.getChannelData(0);
+    this.hiss = hiss;
+    for (let from = 0; from < data.length; from += 4 * rate) this.piece(() => {
+      for (let i = from; i < Math.min(data.length, from + 4 * rate); i++) data[i] = this.rng() * 2 - 1;
+    });
+  }
+
   /** White noise from `at` for `dur` seconds. */
   noise(at: number, dur: number): AudioBufferSourceNode {
     if (!this.hiss) {
       const rate = this.ctx.sampleRate;
-      this.hiss = this.ctx.createBuffer(1, rate * (this.tail ? 7 : 1), rate); // in a room one would hear it come round
+      this.hiss = this.ctx.createBuffer(1, rate, rate);
       const data = this.hiss.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = this.rng() * 2 - 1;
     }
