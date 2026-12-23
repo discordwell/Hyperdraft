@@ -61,7 +61,16 @@ const wild: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : -g.
 const oneway: Player = (f) => turns(f, 4, 5, (g) => (g.down !== null ? -1000 : door.value(g) - (slope(g) < 2 ? 40 : 0)))[0]!.keys;
 /** Only ever moves the ends: what a fight is without a hand of cards. */
 const bare: Player = (f) => turns({ ...f, hand: [] }, 6)[0]!.keys;
-export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, bare, near: near(), ahead: ahead() };
+/**
+ * What five strangers did on every floor: the end opposite to where they stand goes down first, and the rest as well as may be. Where this
+ * one comes out as well as `near`, a group asks nothing that the floor before it has not asked.
+ */
+const recipe: Player = (f) => {
+  const at = f.who.reduce((n, w) => n + (w.place < 0 ? (w.side === 1 ? 4 : -4) : w.place - 4), 0), low = at >= 0 ? 0 : 1;
+  const all = turns(f, 6), first = (l: Line): RegExpMatchArray | null => l.keys.map((k) => k.key.match(/^lift:(\d)=(\d+)$/)).find((m) => m !== null) ?? null;
+  return (all.find((l) => ((m) => m !== null && Number(m[1]) === low && Number(m[2]) < f.h[low])(first(l))) ?? all[0]!).keys;
+};
+export const PLAYERS: Readonly<Record<string, Player>> = { level, wild, oneway, bare, recipe, near: near(), ahead: ahead() };
 
 /** The first ten, and with six keys of each way to win. */
 export const DECKS: Readonly<Record<string, readonly string[]>> = {

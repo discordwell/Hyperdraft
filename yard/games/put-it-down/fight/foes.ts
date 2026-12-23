@@ -31,12 +31,17 @@ export const KINDS: Readonly<Record<string, Kind>> = {
   crate: { name: "A crate", want: 0, weight: 1, grip: 1, way: "none", thing: true },
 };
 
-/** Where somebody stands when a fight begins: one at her end, the next at his, and so on. */
+/**
+ * Where somebody stands when a fight begins: one at her end, the next at his, and so on. Behind some: of how many in 100 the player wins who only
+ * ever drops the end opposite first (`recipe` in ../players/fights.ts), and the one who thinks a turn through. At least half of what an act can
+ * draw must tell the two apart; or every floor is the first again.
+ */
 export const GROUPS: Readonly<Record<string, Group>> = {
   lunch: { act: 1, rank: "fight", soft: true, foes: ["sitter", "aunt"] },
-  school: { act: 1, rank: "fight", foes: ["boy", "sitter"] },
   recital: { act: 1, rank: "fight", foes: ["widow", "boy"] },
-  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] },
+  rules: { act: 1, rank: "fight", foes: ["keeper", "sitter"] }, // 31, 100
+  hours: { act: 1, rank: "fight", foes: ["keeper", "widow"] }, // 58, 100
+  noon: { act: 1, rank: "fight", foes: ["night", "boy"] }, // 67, 100
   moving: { act: 1, rank: "fight", soft: true, foes: ["aunt", "boy"] },
   // Never the sailor with the caretaker: both stay on the floor, and nobody is there to be thrown.
   shore: { act: 1, rank: "fight", foes: ["sailor", "boy"] },
