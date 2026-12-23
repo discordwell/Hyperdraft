@@ -1,6 +1,7 @@
 // The dealer's stall on a phone. A finger that goes to one of his goods shows it large, with what its words mean; it is bought
 // from there and nowhere else (a player bought a relic of 140 gold they had not read, 2026-12-23).
 
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Words } from "../../../../packages/shell/src/ui/Words.tsx";
@@ -8,17 +9,23 @@ import { pearls } from "../../mechanics/kinds.ts";
 import { Border } from "../book/Border.tsx";
 import { Field } from "../book/Field.tsx";
 import { withArt } from "../pack.tsx";
+import { usePace } from "./goes.tsx";
 import { useMeanings } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { fieldIn, roomOf } from "./page.tsx";
 import type { Ware } from "./stall.tsx";
-import { Hung, Lies, Stall } from "./stall.tsx";
+import { COUNTER, Hung, Lies, Stall } from "./stall.tsx";
 
-export function Wares(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; readonly sold: number }) {
+export function Wares(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; readonly sold: number; /** What stands on his counter, under it all. */ readonly children: ReactNode }) {
   const [at, setAt] = useState<string | null>(null), { wares } = props, seen = wares.find((w) => w.id === at && !w.gone);
+  const all = useRef<HTMLDivElement>(null), pace = usePace(), [below, setBelow] = useState(true), lie = wares.filter((w) => w.face === undefined && !w.gone).length;
   return (
     <>
-      <div className="m-wares" inert={seen !== undefined}><Stall {...props} onSee={setAt} /></div>
+      <div ref={all} className="m-wares" inert={seen !== undefined} onScroll={(e) => { const el = e.currentTarget; setBelow(el.scrollTop < (el.scrollHeight - el.clientHeight) / 2); }}><Stall box={props.box} act={props.act} wares={wares} sold={props.sold} onSee={setAt} /></div>
+      <div className="m-counter" style={{ height: COUNTER }}>
+        {props.children}
+        <div data-scroll-more="wares">{below && lie > 0 && <button type="button" data-control="scroll-more" tabIndex={-1} aria-label={`${lie} more below`} onClick={() => all.current!.scrollTo({ top: all.current!.scrollHeight, behavior: pace === 0 ? "instant" : "smooth" })}><b>{lie} more</b></button>}</div>
+      </div>
       {seen !== undefined && <Large key={seen.id} box={props.box} act={props.act} ware={seen} onShut={() => setAt(null)} />}
     </>
   );

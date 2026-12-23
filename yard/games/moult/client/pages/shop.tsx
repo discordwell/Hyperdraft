@@ -76,10 +76,7 @@ export function Shop(props: Props) {
         <Page {...props} region="fence" className="m-shop">
           <Heading>Shop</Heading>
           {phone ? (
-            <>
-              <Wares box={box} act={o.run.act} wares={wares} sold={sold} />
-              <div className="m-counter">{out}{on}</div>
-            </>
+            <Wares box={box} act={o.run.act} wares={wares} sold={sold}>{out}{on}</Wares>
           ) : <Stall box={box} act={o.run.act} wares={wares} sold={sold} last={out}>{on !== null && <div className="m-foot">{on}</div>}</Stall>}
         </Page>
       </div>

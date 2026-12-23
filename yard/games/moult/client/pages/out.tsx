@@ -39,6 +39,12 @@ export function Out(props: { readonly box: Props["box"]; readonly cards: readonl
     if (leaf == null || entry == null || pace === 0) return;
     return strikesOut(leaf, entry, pace, going !== null && going.n > 1);
   }, [cut]);
+  // A long name is written smaller, on two lines where it must: the two ways on are never pushed off the leaf.
+  useLayoutEffect(() => {
+    const head = all.current!.querySelector("header")!;
+    head.toggleAttribute("data-tight", false);
+    head.toggleAttribute("data-tight", head.scrollWidth > head.clientWidth);
+  });
   const first = useTip({ title: "Take it out", line: "Pick a card first." });
   return (
     <div ref={all} className="m-out" data-cutting={cut === null ? undefined : ""} data-region="take-out" role="dialog" aria-label="Which one goes?" data-form={box.form}>
@@ -73,8 +79,9 @@ ${O} { position: absolute; left: var(--f-left); right: var(--f-right); top: var(
 /* The tabs are sewn onto the leaf, and reach a little way over it. */
 ${O}[data-form="desk"] { right: calc(var(--f-right) + 21 * var(--k)); }
 /* What goes is at the left, and the ways on stay at the right, however long its name is. */
-${O} .m-all > header { padding-right: 0; gap: calc(28 * var(--u)); } ${O} .m-all > header > p { flex: 1; margin: 0; font-size: max(15.5px, calc(25 * var(--u))); line-height: 1.1; }
-${O} .m-all > header > button { flex: none; white-space: nowrap; }
+${O} .m-all > header { padding-right: 0; gap: calc(28 * var(--u)); } ${O} .m-all > header > p { flex: 1; min-width: 6.4em; margin: 0; font-size: max(15.5px, calc(25 * var(--u))); line-height: 1.1; }
+${O} .m-all > header > p:empty { min-width: 0; } ${O} .m-all > header > button { flex: none; white-space: nowrap; } ${O} .m-rubric { flex: none; }
+${O} .m-all > header[data-tight] > .m-rubric { flex: 0 1 auto; font-size: calc(43 * var(--u)); white-space: normal; text-wrap: balance; }
 .m-take.m-take, .m-take.m-take:hover { display: inline-flex; align-items: center; gap: calc(16 * var(--u)); } .m-take.m-take:not(:disabled) .m-price { color: inherit; }
 /* Until a card is picked it has no colour yet; what it costs is read all the same. */
 .m-take.m-take:disabled { opacity: 1; background: none; border: none; border-image: none; color: ${INK.umber}; } .m-take.m-take:disabled .m-price { color: ${INK.iron}; }
@@ -86,7 +93,9 @@ ${O} .m-entry-name > span, ${O} .m-entry-name s { position: relative; } ${O} .m-
 ${GOES}[data-picked="all"] .m-entry-name > span::after, ${GOES}[data-picked="one"] .m-entry-name s::after { clip-path: inset(0); transition: clip-path .13s ease-out; }
 /* The one less is left out where the name is so long that it would not go in. */
 ${GOES}[data-picked="one"] .m-entry-name > i { flex: 0 1 auto; display: flex; flex-flow: row-reverse wrap; column-gap: .4em; height: 1.02em; overflow: clip; overflow-clip-margin: 3px; } ${GOES}[data-picked="one"] .m-entry-name > i::after { content: "×" attr(data-less); color: ${INK.hornDark}; }
+/* One of them on its way out. */
+.m-struck .m-slip { opacity: 1; } .m-struck .m-entry-name > i { display: none; }
 /* What has to stay is in ink alone. */
 .m-stays .m-entry { --kind: ${INK.flake} !important; } .m-stays .m-initial { color: ${INK.iron}; } .m-stays .m-bar :is(path, circle):not([fill="none"]) { fill: ${INK.flake}; } .m-stays .m-entry-mini > * { filter: url(#m-bare); } .m-stays .m-entry-says { color: ${INK.umber}; }
-${P} .m-all > header { gap: 14px; padding-bottom: 0; } ${P} .m-take.m-take { padding: 6px 14px 9px; gap: 10px; }
+${P} .m-all > header { gap: 14px; padding: 0; } ${P} .m-all > header[data-tight] > .m-rubric { font-size: 18px; } ${P} .m-take.m-take { padding: 6px 14px 9px; gap: 10px; }
 `;

@@ -21,7 +21,7 @@ import { Bare, Penwork, Slip, nameOf } from "./entry.tsx";
 import { usePace } from "./goes.tsx";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
-import { fieldIn, onPhone, unitOf } from "./page.tsx";
+import { fieldIn, onPhone, roomOf, unitOf } from "./page.tsx";
 
 export type Ware = { /** What it is to the run, for its way to where it is kept (goes.tsx). */ readonly id: string; readonly art: string; /** A card's own face. */ readonly face?: CardFace; readonly name: string; readonly says: string; readonly gone: boolean; /** The press that buys it, or nothing where it cannot be had. */ readonly k: ActionKey | null; readonly price: ReactNode; /** The pearls she lacks for it. */ readonly short: number; /** Why it cannot be had, where that is not the price. */ readonly why?: string | undefined };
 
@@ -33,6 +33,8 @@ const DESK = { x: 20, y: 8, w: 1506, h: 630, k: 0.8, cord: 48, sag: 13, hangs: 9
 const PHONE = { ...DESK, x: 5, y: 3, w: 720, h: 417, k: 0.5, cord: 21, sag: 6, hangs: 6, first: 18, wide: 135, gap: 5, board: 384, thick: 24, lies: 79, most: 280, peg: 0.62, pask: null, last: null };
 /** The leaf these are drawn for, and how much higher the picture gets on a higher one: the cards may hang longer there. */
 const LEAF = { w: 1554, h: 902, spare: 150 } as const, PHONE_H = 646;
+/** How high his counter is under it on a phone, px: over it is either all that hangs or all that lies on the board. */
+export const COUNTER = 51;
 
 /** How one sees what a card becomes: with a finger it is there already, since what opened its words was a hold (ui/Tip.tsx). */
 const upgradeHint = (form: string): string => (form === "phone" ? "" : "Right-click to see it upgraded.");
@@ -43,7 +45,7 @@ const LIGHTER = { ms: 640, hangs: [1, 0.35, 1.3, 0.8, 1.1, 1], swings: [0, 1.5, 
 export function Stall(props: { readonly box: Props["box"]; readonly act: number; readonly wares: readonly Ware[]; /** How many cards the run has bought here: as one more is, the cord goes up. */ readonly sold: number; /** On a phone: shows one of them large. */ readonly onSee?: (id: string) => void; /** What hangs last on the cord, and whether it still does. */ readonly last?: ReactNode; readonly children?: ReactNode }): ReactNode {
   const { box, wares } = props, phone = onPhone(box), u = phone ? 1 : unitOf(box), at = phone ? PHONE : DESK, of = fieldIn(props.act);
   const px = (n: number): number => Math.round(n * u * 10) / 10, step = at.wide + at.gap, mid = at.x + at.w / 2;
-  const more = phone ? 0 : Math.min(LEAF.spare, Math.max(0, box.size.h / u - LEAF.h)), board = at.board + more, edge = 24 * at.k - 1;
+  const seen = roomOf(box).h - COUNTER, more = phone ? Math.max(0, seen + at.lies - at.board) : Math.min(LEAF.spare, Math.max(0, box.size.h / u - LEAF.h)), board = at.board + more, edge = 24 * at.k - 1;
   /** How far under its ends the cord hangs at a place. */
   const sags = (x: number): number => at.sag * (1 - ((x - mid) / (at.w / 2)) ** 2);
   const place = (i: number): { readonly left: number; readonly width: number } => ({ left: px(at.first + i * step), width: px(at.wide) });
@@ -61,7 +63,7 @@ export function Stall(props: { readonly box: Props["box"]; readonly act: number;
     }
   }, [props.sold]);
   return (
-    <div ref={all} className="m-stall" style={{ height: px(phone ? PHONE_H : LEAF.h + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(at.most + more)}px` }}>
+    <div ref={all} className="m-stall" style={{ height: px(phone ? Math.max(PHONE_H + more, 2 * seen + 2) : LEAF.h + more), ...(phone ? {} : { width: px(LEAF.w), marginLeft: Math.max(0, (box.size.w - px(LEAF.w)) / 2) }), ["--most" as string]: `${px(phone ? seen - at.cord - at.sag - at.hangs - 5 : at.most + more)}px` }}>
       <style>{HAND_CSS}</style>
       <Inked />
       <Bare />
