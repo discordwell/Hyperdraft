@@ -29,6 +29,7 @@ import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
 import { BOSS_GOES, inLine } from "../skin/plays.ts";
+import { RISE } from "../skin/below/names.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -317,6 +318,17 @@ describe("the undercity's people", () => {
     const laid = robe("off");
     expect(beatsOf(laid, "pose").filter((b) => ["die", "rise"].includes(b.pose))).toEqual([]);
     expect(beatsOf(laid, "arrive")).toHaveLength(2);
+  });
+});
+
+describe("Old No", () => {
+  it("brings his hammer down on his floor, and a sign swings up out of it", () => {
+    const s = fightOf(game, fight("a1-under-last"), STARTER, { seed: SEED });
+    const laid = take(s, "endTurn:ride").laid;
+    const moves = laid.flatMap((c) => c.beats.flatMap((b) => (b.beat === "pose" && b.who !== FIG.hero ? [{ who: b.who, pose: b.pose, at: c.at }] : [])));
+    expect(moves.map((m) => m.pose)).toEqual(["attack", RISE]);
+    expect(moves[0]!.who).toBe(FIG.foe(read(game, s).enc.enemies.find((x) => x.enemy === foe("old_no"))!.uid));
+    expect(moves[1]!.at, "the hammer is seen to fall first").toBeGreaterThan(moves[0]!.at);
   });
 });
 

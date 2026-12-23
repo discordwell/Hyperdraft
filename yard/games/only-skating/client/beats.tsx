@@ -209,8 +209,9 @@ const isReceiver = (uid: number, at: At): boolean => [at.before, at.obs].some((o
 const END = { ms: 1250, after: 140, watched: 1100 } as const;
 /** The Pay Wagon goes over on its side: its two knocks are those of `boss.falls`, 700 and 1100 ms after the blow (skin/cast.ts). */
 const WAGON_END = { ms: 1400, after: 140, watched: 1360 } as const;
-/** One of Old No's signs swings up out of his heap in this long. */
-const SIGN_UP = 620;
+/** Old No's hammer on his floor: it is down this long after he lifts it, and he is back at rest at the end, ms at Normal. A sign swings up as it falls, and what comes next waits only for the first of that. */
+const HAMMER = { falls: 340, ms: 760 } as const;
+const SIGN_UP = { ms: 620, seen: 260 } as const;
 /** A Handful is on the stage, still unseen, this long before it gets up: a figure has to stand there to move. */
 const UP_AFTER = 50;
 
@@ -318,8 +319,9 @@ const BOSS_MOVES: Readonly<Record<string, Readonly<Record<string, { readonly sou
 function movedBeats(e: Mech, at: At): readonly Beat[] {
   const thing = (e.about?.own as SpotMoved | undefined)?.thing;
   if (thing === "sign" && e.about?.foe !== undefined) {
+    // It strikes nobody, so it is a move of his own: an `attack` with no hit to land is only a step.
     const who = FIG.foe(e.about.foe as number);
-    return [{ beat: "turn", who }, { beat: "attack", who, at: [], hits: 0, swing: "blow", weight: weightOf(who, at) }, { beat: "sound", sound: "case.floor", rate: 0.62, after: 180, dip: 6 }];
+    return [{ beat: "turn", who }, { beat: "pose", who, pose: "attack", as: "attack", ms: HAMMER.ms }, { beat: "sound", sound: "case.floor", rate: 0.62, after: HAMMER.falls, dip: 6 }, hold(HAMMER.falls, at.level)];
   }
   const own = BOSS_MOVES[mechOf(at.before ?? null)?.line.spot.trick?.key ?? ""]?.[thing ?? ""];
   if (own !== undefined) return [...own.sounds.map((s): Beat => ({ beat: "sound", ...s })), hold(own.ms, at.level)];
@@ -335,7 +337,10 @@ function fellLast(uid: number, cue: EventCue, at: At): boolean {
 /** What comes in as the room's next wave: a Handful is what crawls together out of Brother Many, so it gets up from the floor there, on the cue after its own. One that fell in this step and is back gets up where it lies. */
 function comesIn(e: Of<"arrived">, cue: EventCue, at: At): readonly Beat[] {
   if (fellBefore(e.enemy, cue)) return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "floor" }, { beat: "sound", ...STAMP }];
-  return risen(e, at) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
+  if (at.level === "off") return [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
+  // A sign has no turn of its own to be told after it, so it swings up as it comes in, and rings.
+  if (isSign(e.def as string)) return [{ beat: "pose", who: FIG.foe(e.enemy), pose: RISE, as: "move", ms: SIGN_UP.ms }, { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, { beat: "hold", ms: SIGN_UP.seen }];
+  return isHandful(e.def as string) ? [{ beat: "hold", ms: UP_AFTER }] : [{ beat: "arrive", who: FIG.foe(e.enemy), from: "right" }];
 }
 /** Whether foe `uid`, one that gets back up, falls after this event: it is back on the board where it lay, or is kept down. */
 function goesOver(uid: number, cue: EventCue): boolean {
@@ -369,14 +374,13 @@ function fellBefore(uid: number, cue: EventCue): boolean {
   return list.slice(0, i).some((x) => !isBlock(x) && x.e === "defeated" && x.enemy === uid);
 }
 /** Who comes up out of the floor: a Handful, and one of Old No's signs. */
+const isHandful = (enemy: string): boolean => enemy === "handful";
 const isSign = (enemy: string): boolean => Object.values(SIGNS).some((k) => k === enemy);
-const risen = (e: Of<"arrived">, at: At): boolean => ((e.def as string) === "handful" || isSign(e.def as string)) && at.level !== "off";
-/** The one that came in just before this event, getting up: a sign is up in one swing, and rings. */
+/** The Handful that came in just before this event, getting up. */
 function getsUp(cue: EventCue, at: At): readonly Beat[] {
   const { list, i } = placeOf(cue), last = list[i - 1];
-  if (last === undefined || isBlock(last) || last.e !== "arrived" || !risen(last, at)) return [];
-  const up = (ms: number): Beat => ({ beat: "pose", who: FIG.foe(last.enemy), pose: RISE, as: "move", ms });
-  return isSign(last.def as string) ? [up(SIGN_UP), { beat: "sound", sound: "foe.block", rate: 0.7, after: 300 }, hold(SIGN_UP, at.level)] : [up(END.ms)];
+  if (last === undefined || isBlock(last) || last.e !== "arrived" || !isHandful(last.def as string) || at.level === "off") return [];
+  return [{ beat: "pose", who: FIG.foe(last.enemy), pose: RISE, as: "move", ms: END.ms }];
 }
 
 /** A figure's weight, read where it stands: the step's first observation, then its last (a foe the step felled is gone from the last). */
