@@ -97,6 +97,18 @@ export function shelfGame(size: number | null, o: { readonly rename?: (id: CardI
   } as unknown as Game;
 }
 
+/** `game`, which has one act, with that act once more after it: the second one's fights are the first one's under other ids. */
+export function twice(game: Game): Game {
+  const { content } = game;
+  const second = <T>(x: T): T => {
+    let text = JSON.stringify(x).replaceAll('"act":1', '"act":2');
+    for (const id of [...Object.keys(content.cases), ...Object.keys(content.leads ?? {})]) text = text.replaceAll(`"${id}"`, `"${id}_2"`);
+    return JSON.parse(text) as T;
+  };
+  const { cases, leads } = content;
+  return { ...game, content: { ...content, acts: [...content.acts, second(content.acts[0])], cases: { ...cases, ...second(cases) }, ...(leads === undefined ? {} : { leads: { ...leads, ...second(leads) } }) } } as unknown as Game;
+}
+
 /** `s` on its card reward, offering `cards` in place of what was rolled. */
 export function offering(s: GameState, cards: readonly CardId[]): GameState {
   if (s.screen.screen !== "reward") throw new Error("no reward");

@@ -19,9 +19,10 @@ export type Round = { readonly foe: Foe; readonly more: number; readonly k: numb
 
 /**
  * A deck in the contest: how it stands in a round, and what it is worth beside its fights. `change`: how it differs from
- * the first of the contest, where that says what its cards are worth by themselves.
+ * the first of the contest, where that says what its cards are worth by themselves. `behind`: this one drops out so many
+ * standard errors behind, whatever holds for the others.
  */
-export type Rival = { readonly name: string; readonly stands: (r: Round) => GameState; readonly pays: number; readonly change?: (r: Round) => Change; readonly scores: number[] };
+export type Rival = { readonly name: string; readonly stands: (r: Round) => GameState; readonly pays: number; readonly change?: (r: Round) => Change; readonly behind?: number; readonly scores: number[] };
 
 export const mean = (xs: readonly number[]): number => xs.reduce((a, x) => a + x, 0) / xs.length;
 
@@ -115,6 +116,8 @@ export type Terms = {
   readonly most: number;
   /** The work it may take past its least, in search steps. */
   readonly work: number;
+  /** Whether the decks still in it say enough, asked after each round from the least on. */
+  readonly enough?: (left: readonly Rival[]) => boolean;
 } & Pick<TrialDraftNumbers, "weigh" | "more" | "behind">;
 
 /** What a contest came to: the decks still in it, the rounds that counted, and all it took. */
@@ -153,14 +156,14 @@ export class Contests {
     return p === undefined ? 1 : p.plays / p.copies;
   }
 
-  /** Fights on until one deck is left, the most rounds are fought or the work is spent. */
+  /** Fights on until one deck is left, the most rounds are fought or the work is spent; no round where there is no foe. */
   fight<R extends Rival>(rivals: readonly R[], t: Terms): Fought<R> {
     const begun = this.counted.work;
     const used = new Map<Foe, number>();
     const rounds: Round[] = [];
     let left = [...rivals];
     let fights = 0;
-    for (let i = 0; left.length > 1 && i < t.most && (i < t.least || this.counted.work - begun < t.work); i++) {
+    for (let i = 0; t.foes.length > 0 && left.length > 1 && i < t.most && (i < t.least || this.counted.work - begun < t.work); i++) {
       const foe = this.nextFoe(used, t);
       used.set(foe, (used.get(foe) ?? 0) + 1);
       const round: Round = { foe, more: t.more[foe.act - t.now] ?? 0, k: t.from + i };
@@ -178,8 +181,9 @@ export class Contests {
       left = left.filter((r) => {
         if (r === lead) return true;
         const d = this.ahead(lead, r);
-        return d.mean < t.behind * d.se;
+        return d.mean < (r.behind ?? t.behind) * d.se;
       });
+      if (t.enough?.(left) === true) break;
     }
     if (rounds.length > 0) for (const r of rivals.slice(1)) this.luck.add(less(r, rivals[0]!));
     return { left, rounds, fights, work: this.counted.work - begun };

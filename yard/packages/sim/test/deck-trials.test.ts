@@ -1,57 +1,27 @@
 // The player that prices a card by playing its deck with it and without it (src/deck-trials.ts), on made-up decks: an
 // ordinary one, and one chosen from a collection (shelf-game.ts). It plays each run from its start, so it knows what its
-// trials told it on the way, and is given rounds enough to answer.
+// trials told it on the way. Most tests give it rounds enough to answer; the ones on SHIPPED play it as it ships, and
+// deck-trials.soak.test.ts counts those answers over more starts.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, CardId, Game, GameState } from "@yard/core";
+import type { CardId, CaseId, Game, GameState } from "@yard/core";
 import { cardId, legalAction, newRun, observe, seed, step } from "@yard/core";
-import type { Bot } from "../src/index.ts";
-import { BOT_DEFAULTS, makeBot, publicModel } from "../src/index.ts";
+import { BOT_DEFAULTS, publicModel } from "../src/index.ts";
 import type { DeckTried, DeckTrialsNumbers } from "../src/deck-trials.ts";
 import { DECK_TRIALS, DeckTrialsBot } from "../src/deck-trials.ts";
 import type { Ask } from "../src/kit-play.ts";
 import { playerOf } from "../src/kit-play.ts";
-import { AXE, CLUB, GUARD, KEY, LOCK, STONE, STRIKE, inDeck, offering, oftenPlayed, shelfGame } from "./shelf-game.ts";
+import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
+import type { Went } from "./deck-trials-run.ts";
+import { SIZE, answersTo, greedy, isReward, plain, run as played, strikes, tookWith, withHome } from "./deck-trials-run.ts";
+import { AXE, CLUB, GUARD, KEY, LOCK, STONE, STRIKE, inDeck, offering, oftenPlayed, shelfGame, twice } from "./shelf-game.ts";
 
-const greedy = (g: Game): Bot => makeBot(g, { bot: "greedy" });
 const MANY: DeckTrialsNumbers = { ...DECK_TRIALS, reward: { ...DECK_TRIALS.reward, least: 5, most: 10, share: 99 }, again: 5, pairs: { ...DECK_TRIALS.pairs, share: 99 }, swap: { ...DECK_TRIALS.swap, look: 5, least: 5, rounds: 10, share: 99 } };
 
-const isReward = (s: GameState): boolean => s.screen.screen === "reward" && s.screen.queue[0]?.choice === "card";
-
-type Went = { readonly answers: readonly ActionKey[]; readonly settings: readonly ActionKey[]; readonly end: GameState; readonly tried: readonly DeckTried[] };
-
-/**
- * The run on `n` until the player has answered each of `offers`, one a card reward, and has made the settings that go with
- * the last: its answers, its settings and its trials. `from` changes the run as it starts.
- */
-function run(game: Game, n: number, offers: readonly (readonly CardId[])[], o: { readonly numbers?: DeckTrialsNumbers; readonly from?: (s: GameState) => GameState } = {}): Went {
-  const bot = new DeckTrialsBot(game, greedy(game), BOT_DEFAULTS, o.numbers ?? MANY);
-  const [answers, settings, tried]: [ActionKey[], ActionKey[], DeckTried[]] = [[], [], []];
-  bot.onTried = (t) => void tried.push(t);
-  bot.reset();
-  let s = (o.from ?? ((x) => x))(newRun(game, { seed: seed(n), difficulty: "regular" }));
-  for (let i = 0; i < 5_000; i++) {
-    const at = isReward(s) && answers.length < offers.length ? offering(s, offers[answers.length]!) : s;
-    if (at.screen.screen === "over") throw new Error("the run ended early");
-    const { key } = bot.decide(observe(game, at), publicModel(game, at));
-    const isSetting = key.startsWith("setting:");
-    if (answers.length === offers.length && !isSetting && at.screen.screen !== "encounter") return { answers, settings, end: at, tried };
-    if (isSetting) settings.push(key);
-    else if (isReward(at)) answers.push(key);
-    const r = step(game, at, legalAction(game, at, key)!.action, { events: false });
-    if (!r.ok) throw new Error(`${key} was refused`);
-    s = r.state;
-  }
-  throw new Error("the run went on for ever");
-}
-
-const SIZE = 10;
-const strikes = (n: number): CardId[] => Array<CardId>(n).fill(STRIKE);
-/** A game whose runs start with this deck and one card more, at home. */
-const withHome = (home: CardId, ...deck: readonly CardId[]): Game => shelfGame(deck.length, { deck: [home, ...deck] });
-const plain: readonly CardId[] = [...strikes(6), ...Array<CardId>(SIZE - 6).fill(GUARD)];
+/** A run with rounds enough for every answer, unless it is given other numbers. */
+const run: typeof played = (game, n, offers, o = {}) => played(game, n, offers, { numbers: MANY, ...o });
 
 describe("a card reward", () => {
   for (const [what, game] of [["an ordinary deck", shelfGame(null)], ["a deck chosen from a collection", shelfGame(SIZE)]] as const) {
@@ -76,15 +46,24 @@ describe("a card reward", () => {
     }
   });
 
-  it("takes such a card where the other is owned and at home, and brings that in with it", { timeout: 120_000 }, () => {
-    const has = withHome(LOCK, ...plain);
-    const { answers, end } = run(has, 1, [[KEY]]);
-    expect(answers).toEqual([`takeCard:${KEY}`]);
-    expect(inDeck(end.run)).toEqual(expect.arrayContaining([KEY, LOCK]));
-    expect(inDeck(end.run)).toHaveLength(SIZE);
-    expect(run(withHome(STONE, ...plain), 1, [[KEY]]).answers).toEqual(["skipCard"]);
+  it("takes such a card where the other is owned and at home, and brings that in with it, as the player ships", { timeout: 120_000 }, () => {
+    const deck = [...strikes(SIZE - 1), GUARD];
+    const has = withHome(LOCK, ...deck);
+    for (const went of answersTo(has, [KEY], 4)) {
+      expect(tookWith(went, KEY, LOCK)).toBe(true);
+      expect(inDeck(went.end.run)).toHaveLength(SIZE);
+    }
+    for (const went of answersTo(withHome(STONE, ...deck), [KEY], 4)) expect(went.answers).toEqual(["skipCard"]);
     // Without the pairs nothing tells it that the two belong together.
-    expect(run(has, 1, [[KEY]], { numbers: { ...MANY, pairs: { ...MANY.pairs, most: 0 } } }).answers).toEqual(["skipCard"]);
+    expect(run(has, 1, [[KEY]], { numbers: { ...DECK_TRIALS, pairs: { ...DECK_TRIALS.pairs, most: 0 } } }).answers).toEqual(["skipCard"]);
+  });
+
+  it("takes no such pair that is ahead but not plainly: two rounds say too little of the best of many", { timeout: 120_000 }, () => {
+    const few = { ...DECK_TRIALS, pairs: { ...DECK_TRIALS.pairs, least: 2, rounds: 2 } };
+    const went = answersTo(withHome(LOCK, ...plain), [KEY], 4, few);
+    const led = went.filter((w) => w.tried.filter((t) => t.about === "pairs").at(-1)!.won.startsWith(`takeCard:${KEY}`));
+    expect(led.length).toBeGreaterThanOrEqual(2);
+    expect(went.map((w) => w.answers)).toEqual(went.map(() => ["skipCard"]));
   });
 
   it("puts a card in for the worst of the deck, where the game would send another home", { timeout: 120_000 }, () => {
@@ -94,6 +73,21 @@ describe("a card reward", () => {
     const { answers, end } = run(withHome(STONE, ...deck), 1, [[STONE], [CLUB]], { numbers, from: (s) => oftenPlayed(s, STONE) });
     expect(answers).toEqual(["skipCard", `takeCard:${CLUB}`]);
     expect(inDeck(end.run)).toEqual([...deck.filter((c) => c !== STONE), CLUB].sort());
+  });
+
+  it("takes no card that only had luck once: one that is worth a little less than nothing wins now and then, and has to win again on fresh rolls", { timeout: 120_000 }, () => {
+    const went = answersTo(shelfGame(null, { deck: plain }), [CLUB], 24);
+    const lucky = went.filter((w) => w.tried.find((t) => t.about === "reward")!.won === `takeCard:${CLUB}`);
+    expect(lucky.length).toBeGreaterThanOrEqual(4);
+    expect(went.filter((w) => w.answers[0] === `takeCard:${CLUB}`).length).toBeLessThanOrEqual(1);
+  });
+
+  it("goes to the card the player itself likes best where the trials cannot tell two apart, wherever it stands in the offer", { timeout: 120_000 }, () => {
+    // Beside the Lock the Key does more, and nothing on the Key says so.
+    const has = shelfGame(null, { deck: [...plain, LOCK] });
+    const by = (alike: number) => [[KEY, GUARD], [GUARD, KEY]].flatMap((offer) => answersTo(has, offer, 2, { ...DECK_TRIALS, again: 0, reward: { ...DECK_TRIALS.reward, behind: 99, alike } }).map((w) => w.answers[0]));
+    expect(new Set(by(0))).toEqual(new Set([`takeCard:${KEY}`]));
+    expect(new Set(by(99))).toEqual(new Set([`takeCard:${GUARD}`]));
   });
 
   it("is answered alike whatever the cards are called", { timeout: 120_000 }, () => {
@@ -118,9 +112,50 @@ describe("a stop between fights", () => {
     expect(inDeck(poor.end.run)).toEqual([...strikes(SIZE - 1), AXE].sort());
     expect(run(withHome(STONE, ...plain), 1, [[STONE]]).settings).toEqual([]);
   });
+
+  it("makes no swap that is ahead but not plainly: two rounds say too little of the best of many", { timeout: 120_000 }, () => {
+    const few = { ...DECK_TRIALS, swap: { ...DECK_TRIALS.swap, least: 2, rounds: 2, share: 99 } };
+    const { settings, tried } = run(withHome(CLUB, ...strikes(SIZE - 1), STONE), 1, [[STONE]], { numbers: few });
+    expect(tried.find((t) => t.about === "swap")!.won).not.toBe("stay");
+    expect(settings).toEqual([]);
+  });
 });
 
 describe("the trials of a run", () => {
+  it("say twice, the second time on fresh rolls, that a card, a pair or a swap is better before it is made", { timeout: 120_000 }, () => {
+    const card = run(shelfGame(SIZE), 1, [[AXE]], { numbers: DECK_TRIALS });
+    const pair = run(withHome(LOCK, ...strikes(SIZE - 1), GUARD), 1, [[KEY]], { numbers: DECK_TRIALS });
+    const swap = run(withHome(AXE, ...strikes(SIZE - 1), STONE), 1, [[STONE]]);
+    expect([card.answers, pair.answers, swap.settings.length]).toEqual([[`takeCard:${AXE}`], [`takeCard:${KEY}`], 2]);
+    for (const [went, about] of [[card, "reward"], [pair, "pairs"], [swap, "swap"]] as const) {
+      const first = went.tried.findLastIndex((t) => t.about === about && t.won !== "stay");
+      const [once, again] = [went.tried[first]!, went.tried[first + 1]!];
+      expect([again.about, again.won]).toEqual(["again", once.won]);
+      const scores = (t: DeckTried) => t.decks.find((d) => d.name === once.won)!.scores.slice(0, 2);
+      expect(scores(again)).not.toEqual(scores(once));
+    }
+  });
+
+  it("are never with a foe that is behind the run: at the reward of an act's boss they are with the next act's", { timeout: 120_000 }, () => {
+    const frail = { ...scaffold, content: { ...scaffold.content, enemies: Object.fromEntries(Object.entries(scaffold.content.enemies).map(([id, e]) => [id, { ...e, hp: 5 }])) } } as unknown as Game;
+    for (const game of [twice(shelfGame(null, { deck: Array<CardId>(SIZE).fill(AXE) })), twice(frail)]) {
+      const bot = new DeckTrialsBot(game, greedy(game), BOT_DEFAULTS);
+      const boss = game.content.acts[0].boss.fallback;
+      const [before, after]: [Set<CaseId>, Set<CaseId>] = [new Set(), new Set()];
+      let s = newRun(game, { seed: seed(1), difficulty: "regular" });
+      bot.onTried = (t) => { for (const f of t.foes) (s.run.closed.includes(boss) ? after : before).add(f as CaseId); };
+      bot.reset();
+      while (s.run.act === game.content.acts[0].act) {
+        const r = step(game, s, legalAction(game, s, bot.decide(observe(game, s), publicModel(game, s)).key)!.action, { events: false });
+        if (!r.ok) throw new Error("refused");
+        s = r.state;
+      }
+      expect(before).toContain(boss);
+      expect(after.size).toBeGreaterThan(0);
+      expect([...after].map((c) => game.content.cases[c]!.act)).toEqual([...after].map(() => 2));
+    }
+  });
+
   it("are asked of what the player can see: another seed under the same screen changes neither them nor the answer", { timeout: 60_000 }, () => {
     const game = withHome(LOCK, ...plain);
     /** The first reward of a run, `seen` on another seed, and what the player that came there makes of it. */

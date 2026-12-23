@@ -28,7 +28,7 @@ import type { Fought, Rival, Round, Terms } from "./contest.ts";
 import { Contests, Worths, changeOf, dealtAs, downOf, kindOf, leader } from "./contest.ts";
 import { atHome, movesHere, withHome } from "./lineup.ts";
 import type { Foe, Tier, TrialDraftNumbers } from "./trial-draft.ts";
-import { LOOK, TRIAL_DRAFT, foesAhead, withMore } from "./trial-draft.ts";
+import { LOOK, TRIAL_DRAFT, actIsOver, foesAhead, withMore } from "./trial-draft.ts";
 
 export type DeckTrialsNumbers = {
   /** The trials at a reward: pilot, rounds, foes and copies as trial-draft.ts has them. */
@@ -43,8 +43,13 @@ export type DeckTrialsNumbers = {
    * rounds; the foes; and the trials' share of the work of the run's own fights.
    */
   readonly swap: { readonly spread: number; readonly kinds: number; readonly look: number; readonly most: number; readonly tried: number; readonly least: number; readonly rounds: number; readonly weigh: Readonly<Record<Tier, number>>; readonly share: number };
-  /** Pairs with a card at home: the most tried at one reward (0 for none), how many of them fight on after their first round, and their share of the work of the run's own fights. */
-  readonly pairs: { readonly most: number; readonly kept: number; readonly share: number };
+  /**
+   * Pairs with a card at home: the most tried at one reward (0 for none) and how many of them fight on after their first
+   * round; the rounds of that, at the least and the most; how many standard errors behind a pair drops out. Two rounds
+   * cannot settle it, so a question once asked is played to its end, whatever it costs, and the next one waits until all
+   * of them together have had no more than `share` of the work of the run's own fights.
+   */
+  readonly pairs: { readonly most: number; readonly kept: number; readonly least: number; readonly rounds: number; readonly behind: number; readonly share: number };
 };
 
 export const DECK_TRIALS: DeckTrialsNumbers = {
@@ -52,7 +57,7 @@ export const DECK_TRIALS: DeckTrialsNumbers = {
   again: 2,
   pay: { fights: 6, coin: 1 / 400 },
   swap: { spread: 0.06, kinds: 6, look: 4, most: 2, tried: 2, least: 4, rounds: 16, weigh: { normal: 0.5, elite: 1, boss: 2 }, share: 0.5 },
-  pairs: { most: 24, kept: 3, share: 0.5 },
+  pairs: { most: 24, kept: 3, least: 4, rounds: 24, behind: 0.5, share: 0.5 },
 };
 
 /** What one question's trials came to, for a tool that wants to see it. */
@@ -228,18 +233,18 @@ export class DeckTrialsBot implements Bot {
 
     let from = 0;
     /** The best of the passed deck and these, after so many rounds; null for the pass, or where no fight could be fought. */
-    const best = (about: DeckTried["about"], of: readonly Answer[], rounds: { readonly least: number; readonly most: number; readonly behind?: number }, work: number): { readonly lead: Answer | null; readonly left: readonly Rival[]; readonly rounds: number } => {
+    const best = (about: DeckTried["about"], on: Asked, of: readonly Answer[], rounds: Pick<Terms, "least" | "most" | "enough"> & { readonly behind?: number }, work: number): { readonly lead: Answer | null; readonly left: readonly Rival[]; readonly rounds: number } => {
       pass.scores.length = 0;
-      const c = this.ask(about, [pass, ...of], { ...n, ...rounds, key, from, now, foes, work }, about === "pairs" ? "pairs" : "reward");
+      const c = this.ask(about, [pass, ...of], { ...n, ...rounds, key, from, now, foes, work }, on);
       from += rounds.most;
       return { lead: c.rounds.length === 0 ? null : this.liked(c.left, pass, obs), left: c.left, rounds: c.rounds.length };
     };
     /** `won`, where it leads these again on fresh rolls. */
-    const twice = (about: DeckTried["about"], won: Answer, others: readonly Answer[], fought: number): Answer | null => {
+    const twice = (on: Asked, won: Answer, others: readonly Answer[], fought: number): Answer | null => {
       if (again === 0) return won;
       const a = afresh(won);
       const rounds = Math.max(again, fought);
-      return best(about, [...others, a], { least: rounds, most: rounds }, 0).lead === a ? a : null;
+      return best("again", on, [...others, a], { least: rounds, most: rounds }, 0).lead === a ? a : null;
     };
 
     const singly = takes.map((t) => answer(t, false, null));
@@ -248,21 +253,29 @@ export class DeckTrialsBot implements Bot {
       const real = after(game, state, t.take);
       return !same(atHome(game, real.run), atHome(game, this.forWorst(real, new Set(home), free, null).run));
     });
-    const alone = best("reward", [...singly, ...worst.map((t) => answer(t, true, null))], n, this.may("reward", n.share));
+    const alone = best("reward", "reward", [...singly, ...worst.map((t) => answer(t, true, null))], n, this.may("reward", n.share));
     if (alone.rounds === 0) return null;
-    let lead = alone.lead === null ? null : twice("again", alone.lead, [], alone.rounds);
+    let lead = alone.lead === null ? null : twice("reward", alone.lead, [], alone.rounds);
 
     if (home.length > 0 && free.length > 0 && !(lead !== null && this.plainly(lead, pass)) && this.may("pairs", pairs.share) > 0) {
       // Each card at home is tried in beside no new one as well: what that alone does is not the new card's.
       const beside = this.bestFirst(state, home).slice(0, Math.floor(pairs.most / (takes.length + 1)));
       const tried = beside.flatMap((h) => [none, ...takes].map((t) => answer(t, true, h)));
-      best("pairs", tried, { least: 1, most: 1 }, 0);
-      const kept = tried.filter((a) => a.take !== null && a.scores.length > 0).sort((a, b) => b.scores[0]! - a.scores[0]!).slice(0, pairs.kept).map(afresh);
-      const others = (hs: readonly (CardUid | null)[]): Answer[] => [...new Set(hs)].map((h) => answer(none, true, h)).concat(lead === null ? [] : [afresh(lead)]);
-      const against = others(kept.map((a) => a.beside));
-      // The best of so many is ahead by luck alone more often than not: all the others have to be plainly behind.
-      const pair = best("pairs", [...against, ...kept], { ...n, behind: PLAIN }, this.may("pairs", pairs.share));
-      if (pair.lead !== null && kept.includes(pair.lead) && ![pass, ...against].some((r) => pair.left.includes(r))) lead = twice("pairs", pair.lead, others([pair.lead.beside]), pair.rounds) ?? lead;
+      best("pairs", "pairs", tried, { least: 1, most: 1 }, 0);
+      const kept = tried
+        .filter((a) => a.take !== null && a.scores.length > 0 && !this.plainly(pass, a))
+        .sort((a, b) => b.scores[0]! - a.scores[0]!)
+        .slice(0, pairs.kept)
+        .map((a) => ({ ...afresh(a), behind: pairs.behind }));
+      if (kept.length > 0) {
+        const others = (hs: readonly (CardUid | null)[]): Answer[] => [...new Set(hs)].map((h) => answer(none, true, h)).concat(lead === null ? [] : [afresh(lead)]);
+        const isPair = (r: Rival): boolean => kept.some((a) => a === r);
+        // The best of so many is ahead by luck alone more often than not: all the others have to be plainly behind.
+        const settled = (left: readonly Rival[]): boolean => left.every(isPair);
+        const enough = (left: readonly Rival[]): boolean => settled(left) || !left.some(isPair);
+        const pair = best("pairs", "pairs", [...others(kept.map((a) => a.beside)), ...kept], { least: pairs.least, most: pairs.rounds, behind: PLAIN, enough }, Infinity);
+        if (pair.lead !== null && settled(pair.left)) lead = twice("pairs", pair.lead, others([pair.lead.beside]), pair.rounds) ?? lead;
+      }
     }
     if (lead === null) return { key: skip.key, owed: NOTHING };
     // The same deck in the run itself, where there is one of the card and none that may still be found.
@@ -399,8 +412,9 @@ export class DeckTrialsBot implements Bot {
     return c;
   }
 
-  /** The foes this act still holds for the run, by its map or its leads, its boss among them. */
+  /** The foes this act still holds for the run, by its map or its leads, its boss among them; none once that is beaten. */
   private foesHere(state: GameState): Foe[] {
+    if (actIsOver(this.game, state.run)) return [];
     const tier = { plain: "normal", hard: "elite", boss: "boss" } as const;
     return trialSet(this.game, state).trials.flatMap((t) => (t.role === "ready" ? [] : [{ case: t.caseId, act: state.run.act, tier: tier[t.role] }]));
   }
