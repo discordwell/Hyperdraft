@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -18,6 +18,8 @@ import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import type { EffectsOptions } from "../stage/fx/fx.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
+import { figureAt } from "../stage/figure-box.ts";
+import { HAND_MOVES } from "../ui/hand/way.ts";
 import type { Settling } from "../ui/settle.ts";
 import { onLook } from "./looks.ts";
 import type { NextRun } from "./newest.ts";
@@ -238,7 +240,13 @@ export class Store<G extends GameShape> {
     this.replayer.subscribe((d) => this.onCue(d));
     this.replayer.onSettle((s) => this.onSettle(s));
     // After the store's own cue handler, so a card's flight is laid before the page draws the step's fold.
-    this.fx = new Effects(this.replayer, deps.clock, { level: () => levelOf(this.settings.motion), ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }) });
+    const { handMoves } = this.game;
+    this.fx = new Effects(this.replayer, deps.clock, {
+      level: () => levelOf(this.settings.motion),
+      ...(deps.letGo === undefined ? {} : { letGo: deps.letGo }),
+      stands: (who) => figureAt(this.scene, who),
+      ...(handMoves === false ? {} : { plays: () => handMoves?.plays ?? HAND_MOVES.plays }),
+    });
     this.deps.runlog?.setEnabled(this.settings.record);
     onLook((what) => this.look(what));
     this.snap = this.build();
@@ -582,7 +590,10 @@ export class Store<G extends GameShape> {
     // No action is taken behind the run's introduction: the player acts on the page once they can see it.
     if (this.introOpen) return INTRO_OPEN;
     // §6.10: during the player's own replay, a new action first jumps it to its end.
-    if (this.replayer.busy()) this.replayer.finish();
+    if (this.replayer.busy()) {
+      this.fx.flyOn();
+      this.replayer.finish();
+    }
     const r = s.act(key);
     if (!r.ok) {
       this.status = r.reason;
@@ -670,6 +681,7 @@ export class Store<G extends GameShape> {
   /** Plays what is playing to its end at once and lifts the still moment after it (the test hooks; a frozen page). */
   settleNow(): void {
     if (this.replayer.busy()) this.replayer.finish();
+    this.fx.clear();
     this.inertUntil = 0;
     this.emit();
   }
@@ -769,6 +781,9 @@ export class Store<G extends GameShape> {
     this.drawer = this.drawer === name ? null : name;
     this.emit();
   }
+
+  /** The scene the page's stage stands now (app/App.tsx), for what flies to a figure of it; null with none. */
+  scene: StageScene | null = null;
 
   /** The stage's word on who stands in their place; null when it goes. */
   setPresent(ids: readonly FigureId[] | null): void {

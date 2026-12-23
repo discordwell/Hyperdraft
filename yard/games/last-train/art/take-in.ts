@@ -4,7 +4,7 @@
 //
 // `--asks` is the folder the pictures were asked for from (art-runs/yard-last-train/grown, or a later one, which may ask
 // again for what is in the game already): its `rows/*.json` say what each picture is of, and the kit beside them in which
-// words. `--from` is the folder they were painted into (its `raw/`). A name (`char.auditor`, `card.meltdown`) takes that
+// words. A file that shows the older picture of its name was not painted from the new words, and is refused by itself. `--from` is the folder they were painted into (its `raw/`). A name (`char.auditor`, `card.meltdown`) takes that
 // one in again. `--refuse` keeps one out: it was looked at and is to be painted again, and its next painting may go in.
 // It needs Playwright's Chromium, and a python3 with Pillow, numpy, scipy and scikit-image.
 //
@@ -33,7 +33,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { parseArgs } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { removeDir, tempDir } from "../../../packages/tmp/src/index.ts";
 import type { DrawnScale } from "../../../tools/art/finals.ts";
@@ -102,6 +102,17 @@ export function planOf(folder: string, asked: readonly Asked[], painted: Readonl
   return { make, waits, missing, later, strays: [...painted.keys()].filter((n) => !known.has(n)).sort() };
 }
 
+/** Those of `asked` that may turn out to be the picture that stands: painted, not taken in yet, and asked for in other words.
+ *  A run that stopped half way has written the new words already, and what stands may be its own work. */
+export function toCompare(folder: string, asked: readonly Asked[], painted: ReadonlyMap<string, string>, was: Omit<Grown, "//">, made: (name: string) => boolean): readonly string[] {
+  const own = was.taken[folder] ?? {};
+  return asked.flatMap((a) => {
+    const stood = (was[a.kind] as Readonly<Record<string, object>>)[a.id] as Readonly<Record<string, unknown>> | undefined;
+    if (stood !== undefined && Object.entries(a.says).every(([k, v]) => isDeepStrictEqual(stood[k], v))) return [];
+    return a.names.filter((n) => painted.has(n) && own[n] !== painted.get(n) && made(n));
+  });
+}
+
 /** What grown.json says once the sets `made` are in: their words in the place of what stood there, and their sums under `folder` alone. */
 export function grownAfter(was: Omit<Grown, "//">, folder: string, made: readonly Asked[], painted: ReadonlyMap<string, string>): Omit<Grown, "//"> {
   const names = new Set(made.flatMap((a) => a.names));
@@ -123,6 +134,14 @@ function python(args: readonly string[]): string {
   const r = spawnSync("python3", [PY, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 << 20 });
   if (r.status !== 0) throw new Error(`take_in.py ${args[0]} failed (exit ${r.status ?? r.signal})`);
   return r.stdout;
+}
+
+/** Those of `names` whose file in `from` shows what their final shows. */
+function sameAs(names: readonly string[], from: string): readonly string[] {
+  if (names.length === 0) return [];
+  const same = JSON.parse(python(["same", JSON.stringify(names.map((n) => [n, join(from, `${n}.png`), join(FINAL_DIR, `${n}.webp`)]))])) as readonly string[];
+  if (same.length > 0) console.log(`refused, the older picture under a new name (${same.length}): ${same.join(", ")}`);
+  return same;
 }
 
 type Lie = { readonly ratio: number; readonly turn: number; readonly inliers: number; readonly range: readonly [number, number]; readonly off: number };
@@ -197,8 +216,9 @@ async function main(argv: readonly string[]): Promise<number> {
     return 2;
   }
   const { "//": _, ...read } = readGrown();
-  const was = { ...read, refused: { ...read.refused, ...Object.fromEntries(values.refuse.map((n) => [n, painted.get(n)!])) } };
   const made = (n: string): boolean => existsSync(join(FINAL_DIR, `${n}.webp`));
+  const same = sameAs(toCompare(folder, asked, painted, read, made).filter((n) => read.refused[n] !== painted.get(n) && !positionals.some((x) => means(x, n))), from);
+  const was = { ...read, refused: { ...read.refused, ...Object.fromEntries([...values.refuse, ...same].map((n) => [n, painted.get(n)!])) } };
   const plan = planOf(folder, asked, painted, { ...was, made }, positionals);
   const names = plan.make.flatMap((a) => a.names);
   const next = grownAfter(was, folder, plan.make, painted);
