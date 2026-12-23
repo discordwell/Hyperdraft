@@ -12,6 +12,7 @@ import type { Count } from "./engine.tsx";
 import { glyphs, wordGlyph } from "./glyphs.tsx";
 import { CUT_OUT } from "./signs/signs.ts";
 import type { EndCost } from "../mechanics/ends.ts";
+import type { BeastsView } from "../mechanics/beasts.ts";
 import { FALL, OVER, PAST, beastsIn } from "../mechanics/beasts.ts";
 import { OPEN } from "../mechanics/beasts/loy.ts";
 import { viewOf } from "../mechanics/moult.ts";
@@ -432,7 +433,7 @@ export function intentOf(i: IntentView | null, hidden: boolean, traits: EnemyVie
   if (i.parts.length === 0) return { chips: [{ glyph: eats(traits) ? "busy" : "still", n: null, times: 1, tip: eats(traits) ? "It is eating and makes no move." : "It makes no move." }, ...later], unread: false };
   // The Headsman's cut is the same hatchet whomever it is for, and stands again on whoever that is (stage/waits.ts `worstHurt`).
   const cuts = (p: PartView): boolean => traits?.some((t) => t.id === "worst") === true && p.part === "hit" && p.flags?.includes(PAST) === true;
-  return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther" }] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
+  return { chips: [...i.parts.reduce<readonly IntentChip[]>((all, p) => (cuts(p) ? [...all, { ...chipOf(p, i), glyph: "cutsOther", tip: `${i.name}: ${blowOf(p.part === "hit" ? p.perHit : 0, 1)}, past Shell.` }] : withPart(all, p, i)), []), ...passing(i.parts.filter((p) => !cuts(p)), stands), ...later], unread: false };
 }
 
 /** What is in the number of a blow already, and who takes it first: said after it. A blow that a rule of the game deals has none of it. */
@@ -451,24 +452,26 @@ function makers(e: EnemyView, enc: EncounterView, times: number, all: Intent["ch
  * made it: a sign said 4 and its note 9, four times (a stranger, 2026-12-23).
  */
 export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | null): Intent | null {
-  const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0];
+  const hits = i?.chips.filter((c) => c.glyph === "hit") ?? [], hit = hits[0], she = enc === null ? null : viewOf(enc);
   if (i === null || hit === undefined || hit.n === null || enc === null) return i;
+  // It goes to another than her, by a rule of hers or since the way is shut.
+  const elsewhere = she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid)), halved = "the Wattle Hurdle halves it, as long as you stay Soft";
+  // The Headsman's cut has its own number, beside the blow's, and the hurdle halves that too: 14 stood there for 7.
+  const cut = beastsIn(enc)?.cuts?.on === "her" ? i.chips.find((c) => c.glyph === "cutsOther") : undefined, deep = cut?.n ?? 0, cutsHer = !elsewhere && she.halved ? Math.floor(deep / 2) : deep;
   const { n, times } = hit, swings = blowOf(n, times), name = hit.tip.slice(0, hit.tip.indexOf(": ") + 2), rest = hit.tip.slice(name.length + swings.length + 1).trim();
   const as = (now: { readonly glyph?: string; readonly n: number | null; readonly times: number }, begins: string, ...why: readonly string[]): Intent => {
     const tip = `${name}${[begins, ...why, ...(now.n === null ? [] : makers(e, enc, now.times, i.chips)), ...(rest === "" ? [] : [rest])].join(" ")}`;
-    return { ...i, chips: i.chips.map((c) => (c === hit ? { ...hit, ...now, tip } : c)) };
+    return { ...i, chips: i.chips.map((c) => (c === hit ? { ...hit, ...now, tip } : c === cut && cutsHer !== deep ? { ...cut, n: cutsHer, tip: `${name}${cutsHer} damage, past Shell. It would be ${deep}: ${halved}.` } : c)) };
   };
   const whole = as({ n, times }, `${swings}.`);
   if (hits.length > 1) return i;
   if (enc.incoming.unknown.length > 0) return whole;
-  // The Headsman's cut has its own number, beside this one's.
-  const cut = i.chips.some((c) => c.glyph === "cutsOther") && beastsIn(enc)?.cuts?.on === "her" ? beastsIn(enc)!.cuts!.n : 0;
-  const she = viewOf(enc), total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cut);
-  if (total === n * times || she === null || she.front !== null || she.turned.includes(e.uid) || (Array.isArray(she.shut) && she.shut.some((x) => x.foe === e.uid))) return whole;
+  const total = enc.incoming.bySource.filter((x) => x.actor === e.uid).reduce((n, x) => n + x.total, -cutsHer);
+  if (total === n * times || elsewhere) return whole;
   // Behind the Hinge none of it reaches her as long as she keeps the energy: the blow stands as it is, for it is what she decides on.
   if ((she as Partial<ThingView>).door === "shuts") return as({ n, times }, `${swings}.`, "It does not reach you if you end your turn now.");
   // Hits that will find nobody: she slips them, or an empty shell takes them. The rest land whole.
-  const away = Math.min(times, she.slip + she.decoys), each = [n, Math.floor(n / 2)], halved = "the Wattle Hurdle halves it, as long as you stay Soft";
+  const away = Math.min(times, she.slip + she.decoys), each = [n, Math.floor(n / 2)];
   for (let m = 1; m <= away; m++) {
     const lands = times - m, per = each.find((n) => n * lands === total);
     if (per === undefined) continue;
@@ -493,11 +496,17 @@ export const casts = (enc: EncounterView): boolean => (viewOf(enc)?.stand ?? nul
 /** The presented numbers of a figure, else the observation's. */
 type Presented = NonNullable<View["encounter"]>;
 
+/** Whom the Headsman cuts, and how deep: where it is her, by the number that stands over his head. */
+function cutsIn(enc: EncounterView): BeastsView["cuts"] {
+  const cuts = beastsIn(enc)?.cuts ?? null, over = cuts?.on === "her" ? enc.enemies.flatMap((e) => landing(intentOf(e.intent, false, e.traits), e, enc)?.chips ?? []).find((c) => c.glyph === "cutsOther")?.n : null;
+  return cuts === null || over == null ? cuts : { ...cuts, n: over };
+}
+
 /** The hero's plate. On his turn its bar is striped over the health that ending the turn would cost him, now or after what he is about to do (`cost`), and pointing at it says the number. */
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, cost: EndCost | null = null): PlateModel {
   const least = Math.max(0, cost?.least ?? 0), loses = cost?.dies === "yes" ? hp : Math.max(0, Math.min(hp, cost?.most ?? 0));
   const after = loses === 0 ? "If you end the turn now you lose none." : loses === hp ? `If you end the turn now you ${cost?.dies === "yes" ? "" : "may "}die.` : `If you end the turn now you have ${hp - loses}${least === loses ? "" : ` to ${hp - least}`}.`;
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...worstHurt(beastsIn(enc)?.cuts, "her"), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: [...statusChips(v?.statuses ?? enc.statuses), ...worstHurt(cutsIn(enc), "her"), ...sewnShut(beastsIn(enc)?.sewn, viewOf(enc)), ...((w) => (w === null ? [] : waitingOn(w, enc)))(viewOf(enc)), ...underLeg(beastsIn(enc)?.under, "her")], intent: null, ...(cost !== null ? { tip: `Health ${hp} of ${o.run.maxHp}. ${after}` } : {}), ...(loses > 0 ? { soon: { hp, loses } } : {}) };
 }
 
 /**
