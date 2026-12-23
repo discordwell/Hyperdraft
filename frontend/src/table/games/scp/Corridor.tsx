@@ -30,7 +30,7 @@ export function HallLight({ run, s, on }: { run: Run | null; s: Site; on: boolea
 
 /** The two halves of a door. They slam when it is closed before your eyes, and slide apart when it is broken. */
 function Leaves({ door, open, half }: { door: Card | undefined; open: boolean; half: boolean }) {
-  const first = useRef(open), slam = first.current && !open, own = useRef<HTMLDivElement>(null);
+  const { table } = usePlay<Scp>(), first = useRef(open), slam = first.current && !open && !table.lookingBack, own = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!slam) return;
     say('slam-door', { after: still() ? 0 : SLAM_MS / 1000 });
@@ -158,7 +158,8 @@ export function Corridor({ run, s, gone }: { run: Run; s: Site; gone: boolean })
   useEffect(() => { // on to the next door, on foot; the first time they come in (`scp-enters`)
     if (stood.current !== null) step(crowd.current);
     stood.current = at;
-    say('steps', { pan: -0.35 });
+    if (!table.lookingBack) say('steps', { pan: -0.35 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at]);
   const walksOn = beat?.kind === 'take', shot = door?.door === 'shot';
   useEffect(() => {
