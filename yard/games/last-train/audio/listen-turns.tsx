@@ -114,7 +114,7 @@ async function played(client: GameClient<Shape>, Ctx: Offline, pieces: Pieces, a
       let b: AudioBuffer;
       if (pieces[id] === undefined) {
         await bed.draw(c);
-        b = foldTail(await c.startRendering(), bed.seconds, (n, length, rate) => ctx.createBuffer(n, length, rate));
+        b = foldTail(await c.startRendering(), bed.seconds);
       } else {
         b = ctx.createBuffer(2, Math.round(bed.seconds * RATE), RATE);
         pieces[id].forEach((x, ch) => b.copyToChannel(x.subarray(0, b.length) as Float32Array<ArrayBuffer>, ch));
