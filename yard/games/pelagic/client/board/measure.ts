@@ -123,21 +123,22 @@ export type Way = { readonly pts: readonly Step[]; readonly len: number };
 
 /** A curve from `S` to `E` by two handles, as points with their direction and their distance along it. */
 export function swimway(S: Pt, a: Pt, b: Pt, E: Pt, n = 34): Way {
-  const at: { x: number; y: number; s: number }[] = [];
-  let s = 0;
-  for (let i = 0; i <= n; i++) {
+  return wayThrough(Array.from({ length: n + 1 }, (_, i) => {
     const t = i / n;
     const u = 1 - t;
-    const x = u * u * u * S.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * E.x;
-    const y = u * u * u * S.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * E.y;
-    if (i > 0) s += Math.hypot(x - at[i - 1]!.x, y - at[i - 1]!.y);
-    at.push({ x, y, s });
-  }
+    return { x: u * u * u * S.x + 3 * u * u * t * a.x + 3 * u * t * t * b.x + t * t * t * E.x, y: u * u * u * S.y + 3 * u * u * t * a.y + 3 * u * t * t * b.y + t * t * t * E.y };
+  }));
+}
+
+/** The way through these places, one after another. */
+export function wayThrough(at: readonly Pt[]): Way {
+  let s = 0;
   const pts = at.map((p, i) => {
-    const q = at[Math.min(n, i + 1)]!;
+    const q = at[Math.min(at.length - 1, i + 1)]!;
     const o = at[Math.max(0, i - 1)]!;
     const d = Math.hypot(q.x - o.x, q.y - o.y) || 1;
-    return { ...p, dx: (q.x - o.x) / d, dy: (q.y - o.y) / d };
+    if (i > 0) s += Math.hypot(p.x - o.x, p.y - o.y);
+    return { x: p.x, y: p.y, s, dx: (q.x - o.x) / d, dy: (q.y - o.y) / d };
   });
   return { pts, len: s };
 }
