@@ -116,6 +116,17 @@ it("The Ditch: a landing goes no further than the one she lands on", () => {
   expect(uids(clear(s))).toEqual([b]);
 });
 
+it("nobody who steps in in Acts 2 and 3 has less health than the least of those who stand in his act's rooms from the start", () => {
+  const cases = Object.entries(FIGHTS).flatMap(([key, { act }]) => { const c = game.content.cases[fight(key)]; return c === undefined ? [] : [{ key, act, c }]; });
+  const health = (slot: { readonly enemy: string; readonly hp?: number }): number => slot.hp ?? Number(game.content.enemies[slot.enemy as never]!.hp);
+  // Act 1's numbers are the ones a kind is written with.
+  for (const { key, act, c } of cases.filter((x) => x.act > 1)) {
+    const least = Math.min(...cases.filter((x) => x.act === act).flatMap((x) => x.c.enemies.map(health)));
+    for (const slot of c.waves.flatMap((w) => w.enemies)) expect(health(slot), `${key}: ${slot.enemy}`).toBeGreaterThanOrEqual(least);
+  }
+  expect(standing(clear(lineFor(unhurt(spotFight("a3-early")), 9000))).map((e) => e.hp), "the Bailiff who comes last, as he comes").toEqual([160]);
+});
+
 it("The Bailiffs: the one who has come about spins takes 2 health for each she lands to let him in", () => {
   const S = unhurt(spotFight("a3-early"));
   const s = withBlock(tricksFor(S, [[600, "spin"], [600, "spin"], [900, "hands"]]), 50);
