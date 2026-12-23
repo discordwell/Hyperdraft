@@ -438,21 +438,21 @@ const at: Points = {
 
 // ---- the words -------------------------------------------------------------------------------------------------------------
 
-/** A share in percent as a person says it before a noun: "half", "a third of", "twice", "all". */
+/** A share in percent as a person says it before a noun: "half", "⅓ of", "twice", "all". */
 function shareWord(n: number): string {
   switch (n) {
     case 25:
-      return "a quarter of";
+      return "¼ of";
     case 33:
-      return "a third of";
+      return "⅓ of";
     case 50:
       return "half";
     case 75:
-      return "three quarters of";
+      return "¾ of";
     case 100:
       return "all";
     case 150:
-      return "one and a half times";
+      return "1½ times";
     case 200:
       return "twice";
     case 300:
@@ -467,8 +467,8 @@ function shareWord(n: number): string {
 /** What a stack does as it grows by `n` percent a copy, `n` added up over the copies down: "doubles", "doubles twice". */
 const grown = (n: number): string => (n === 100 ? "doubles" : n % 100 === 0 ? `doubles ${n === 200 ? "twice" : `${n / 100} times`}` : `grows by ${shareWord(n)}`);
 
-/** What a cash-in turns Creeped Out into: "three times the Fright". */
-const asFright = (k: number): string => (k >= 200 ? `${shareWord(k)} the Fright` : `${k === 100 ? "" : `${shareWord(k).replace(/ of$/, "")} `}as much Fright`);
+/** What a cash-in turns Creeped Out into: "triple Fright". */
+const asFright = (k: number): string => ({ 100: "Fright", 200: "double Fright", 300: "triple Fright", 400: "quadruple Fright" } as Readonly<Record<number, string>>)[k] ?? `${k}% as much Fright`;
 
 /** A word's clause on a card, lower case; an aimed word said of `who`. */
 function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): string {
@@ -484,29 +484,29 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
     case "doubleCreep":
       return a ? "double a thing's Creeped Out" : "double its Creeped Out";
     case "haunt":
-      return `this fight, every loose thing gains Creeped Out ${num} with your first card each turn, before it lands`;
+      return `this fight, each turn's first card gives every loose thing Creeped Out ${num} before it lands`;
     case "hauntTwo":
-      return `this fight, every loose thing gains Creeped Out ${num} with each of your first 2 cards each turn`;
+      return `this fight, your first 2 cards each turn both give every loose thing Creeped Out ${num}`;
     case "tickNow":
-      return `turn all Creeped Out into ${asFright(k)}`;
+      return `all Creeped Out becomes ${asFright(k)}`;
     case "scareByCreep":
-      return k === 100 ? `frighten ${who} 1 for each Creeped Out on it` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
+      return k === 100 ? `frighten ${who} by its Creeped Out` : `frighten ${who} by ${shareWord(k)} its Creeped Out`;
     case "creepByFright":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} its Fright`;
     case "blockByCreep":
-      return `gain ${said.block} equal to ${shareWord(k)} the Creeped Out on every loose thing, added up`;
+      return `gain ${said.block} equal to ${shareWord(k)} the loose Creeped Out`;
     case "copyCreep":
-      return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Creeped Out onto every other loose thing`;
+      return `copy ${shareWord(k)} ${a ? "a thing's" : "its"} Creeped Out onto the rest`;
     case "contagion":
-      return `this fight, what runs in copies ${shareWord(k)} its Creeped Out onto every loose thing`;
+      return `this fight, what runs in copies ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out onto the rest`;
     case "creepGrows":
       return `this fight, Creeped Out ${grown(k)} each turn it lands`;
     case "creepGrowsNow":
       return `this fight, Creeped Out ${grown(k)} now and each turn it lands`;
     case "creepLeft":
-      return `this fight, what is shut in leaves ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out on what is loose`;
+      return `this fight, each door passes ${k === 100 ? "" : `${shareWord(k)} `}its Creeped Out on to what is loose`;
     case "doubleTick":
-      return "this fight, all Creeped Out lands once more each turn";
+      return "this fight, Creeped Out lands once more each turn";
     case "creepLooseByNoise":
       return `every loose thing gains Creeped Out equal to ${shareWord(k)} the big noise`;
     case "barsOnOwnRun":
@@ -777,13 +777,13 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
   },
   // 2026-12-22: a first-time player could not read "Creeped Out lands once more on a Spooked thing for each Spooked on it."
   blackout: {
-    text: () => "For each Spooked on a thing, its Creeped Out frightens it one more time each turn.",
+    text: () => "Creeped Out lands once more each turn for each Spooked on the thing.",
     worth: () => FOE_HP * FIGHT.stack * FIGHT.turns * FIGHT.makers * FIGHT.makers,
   },
   // What goes past a nerve lands on another thing in place of panic (a point of Fright and a bar's push each), less the
   // price: a Creeped Out thing in the cage half the turns pushes more.
   found_footage: {
-    text: () => `Creeped Out that lands past a thing's nerve goes on to the loose thing with the least nerve left. Price: a Creeped Out thing pushes ${T.footagePush} more in the cage.`,
+    text: () => `Creeped Out past a nerve lands on the loose thing nearest its own. Price: Creeped Out things push ${T.footagePush} more.`,
     worth: () => (FOE_HP + BAR) * FIGHT.stack * FIGHT.late * FIGHT.turns * FIGHT.past * FIGHT.loose * FIGHT.makers - BAR * T.footagePush * FIGHT.turns * 0.5 * FIGHT.makers,
   },
 };
@@ -802,11 +802,11 @@ export const dread: Family = {
   // Nightmare Fuel's door is said in the sentence of its growth, which has just named the Creeped Out.
   joins: (ev, k, q, last, said) =>
     ev === "creepLeft" && k === 100 && (last.ev === "creepGrows" || last.ev === "creepGrowsNow")
-      ? `${last.text}, and what is shut in leaves its own on what is loose`
+      ? `${last.text}. Each door passes it on`
       : ev === "creepLoose" && last.ev === "contagion"
-        ? `${last.text}. Each gains ${q(() => "")} now`
+        ? `${last.text}, +${q(() => "")} now`
         : (ev === "creepByFright" || ev === "creepLooseByNoise") && last.ev === "creepLoose"
-          ? `${last.text}. ${text(ev, k, q, "it", said).replace("every loose thing", "Each")}`
+          ? `${last.text}, plus ${ev === "creepByFright" ? `${shareWord(k)} its Fright` : `${shareWord(k)} the big noise`}`
           : null,
   line,
   counts,

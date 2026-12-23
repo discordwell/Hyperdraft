@@ -284,17 +284,17 @@ function apply(ev: PoolCardEv, w: WordAct): void {
 function share(pct: number, noun: string, whole: string): string {
   switch (pct) {
     case 25:
-      return `a quarter of ${noun}`;
+      return `¼ of ${noun}`;
     case 33:
-      return `a third of ${noun}`;
+      return `⅓ of ${noun}`;
     case 50:
       return `half ${noun}`;
     case 75:
-      return `three quarters of ${noun}`;
+      return `¾ of ${noun}`;
     case 100:
       return whole;
     case 150:
-      return `one and a half times ${noun}`;
+      return `1½ times ${noun}`;
     case 200:
       return `twice ${noun}`;
     default:
@@ -303,7 +303,7 @@ function share(pct: number, noun: string, whole: string): string {
 }
 
 /** Dinner Gong's act, said of `who`. */
-const runsAt = (who: string, k: number): string => `${who} at ${share(k, "its nerve", "its nerve")} or more runs into the cage now`;
+const runsAt = (who: string, k: number): string => `${who} at ${share(k, "its nerve", "its nerve")} or more runs in`;
 
 /** "second", "third": the play a card is used up on. */
 const ordinal = (k: number): string => ["first", "second", "third", "fourth"][k - 1] ?? `${k}th`;
@@ -329,28 +329,28 @@ function text(ev: PoolCardEv, k: number, q: Quantity, who: Who, said: Said): str
       return `frighten ${who} ${num} for each head in the cage`;
     // A3 r2 (judge-true-text, minor): the target takes it too, said as the grammar says a target left out ("every other").
     case "scareClass":
-      return `${lead}frighten it and every other loose thing of its class ${num}`;
+      return `${lead}frighten every loose thing of its class ${num}`;
     // A3 r2 (judge-true-text TT-3: "too" after "Frighten a thing 5" read as the 5 landing twice; judge-bold B16: the row).
     case "passOn":
-      return `${lead}all its Fright lands on the loose thing to its right too, and on past each it brings to its nerve`;
+      return `${lead}all its Fright also lands on its right, on past each that runs in`;
     case "passBoth":
-      return `${lead}all its Fright lands on the loose thing on each side too, and on past each it brings to its nerve`;
+      return `${lead}all its Fright also lands on both sides, on past each that runs in`;
     case "runAll":
       return runsAt("every loose thing", k);
     case "scareRun":
-      return `frighten every loose thing ${num}. If that runs one in, do it again`;
+      return `frighten every loose thing ${num}. If one runs in, do it again`;
     case "scareRunUp":
-      return `frighten every loose thing ${num}. If that runs one in, do it again, ${HARDER} harder each time`;
+      return `frighten every loose thing ${num}. If one runs in, do it again, ${HARDER} harder each time`;
     case "scareByLoose":
       return `frighten every loose thing ${num} for each loose thing`;
     case "scareByGuests":
-      return `frighten ${who} ${num} for each Special Guest, loose or caged`;
+      return `frighten ${who} ${num} for each Special Guest`;
     case "creepByGuests":
-      return `give ${who} Creeped Out ${num} for each Special Guest, loose or caged`;
+      return `give ${who} Creeped Out ${num} for each Special Guest`;
     case "scareByShut":
       return `frighten every loose thing ${num} for each head shut in`;
     case "usedUpOn":
-      return `it is used up the ${ordinal(k)} time you play it`;
+      return `used up the ${ordinal(k)} time`;
     default:
       return ev;
   }
@@ -544,7 +544,7 @@ const TROPHIES: Partial<Readonly<Record<TrophyKey, TrophyRule>>> = {
     worth: (game) => BAR * meanPush(game) * (1 - T.velvetRope / 100) * GUESTS,
   },
   name_tags: {
-    text: () => "Each thing that runs into the cage after the first in a turn becomes a Special Guest.",
+    text: () => "Each turn, what runs in after the first becomes a Special Guest.",
     // One more head in a cell of two, at the doors that shut on more than one.
     worth: (game) => moneyWorth(game) * moreHeads(2, 1) * FIGHT.doors * FIGHT.doorsOfTwo,
   },
