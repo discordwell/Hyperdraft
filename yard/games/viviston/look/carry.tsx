@@ -10,6 +10,8 @@ import { shut } from "../client/steps/open.ts";
 
 /** What is up now, and the place it is over. `by`: pulled along by whatever presses it; lifted, and then with the pointer, or, by a finger or a key, where it is told to be. */
 export type Carried<G extends string> = { readonly id: string; readonly goal: G | null; readonly by: "pull" | "mouse" | "finger" | "keys" };
+/** Its own words stand over it: with the pointer it goes everywhere but up into those (asked for so, 2026-12-23). */
+const under = <G extends string>(places: Places<G>, id: string, { clientX: x, clientY: y }: { readonly clientX: number; readonly clientY: number }): Spot => ({ x, y: Math.max(y, places.lifts(id).y) });
 /** All spots on the screen. */
 export type Places<G extends string> = {
   readonly busy: boolean;
@@ -38,8 +40,8 @@ export function useCarry<G extends string>(places: Places<G>) {
     const puts = (): HTMLElement[] => [...(root.current?.querySelectorAll<HTMLElement>(PUT) ?? [])].filter((e) => e.checkVisibility({ visibilityProperty: true }));
     const move = (e: PointerEvent): void => {
       if (by !== "mouse" || e.pointerType === "touch") return;
-      at.current = { x: e.clientX, y: e.clientY };
-      const goal = now.current.places.over(id, at.current);
+      at.current = under(now.current.places, id, e);
+      const goal = now.current.places.over(id, { x: e.clientX, y: e.clientY });
       if (goal !== now.current.carried?.goal) carry({ id, goal, by });
     };
     const key = (e: KeyboardEvent): void => {
@@ -63,8 +65,8 @@ export function useCarry<G extends string>(places: Places<G>) {
     const move = (m: PointerEvent): void => {
       if (m.pointerId !== pointer) return;
       if (!up && Math.hypot(m.clientX - begins.x, m.clientY - begins.y) < 9) return;
-      at.current = { x: m.clientX, y: m.clientY };
-      const next = now.current.places.over(id, at.current);
+      at.current = under(now.current.places, id, m);
+      const next = now.current.places.over(id, { x: m.clientX, y: m.clientY });
       if (up && next === goal) return;
       // What a finger that lay still has opened closes, and nothing opens over what is pulled.
       if (!up) { el.setPointerCapture(pointer); tips.lifted(pointer); shut(); }
@@ -92,7 +94,7 @@ export function useCarry<G extends string>(places: Places<G>) {
         e.stopPropagation();
         if (places.busy) return;
         const by = e.detail === 0 ? "keys" : finger.current ? "finger" : "mouse";
-        at.current = by === "mouse" ? { x: e.clientX, y: e.clientY } : places.lifts(id);
+        at.current = by === "mouse" ? under(places, id, e) : places.lifts(id);
         from.current = e.currentTarget;
         shut();
         carry({ id, goal: null, by });
