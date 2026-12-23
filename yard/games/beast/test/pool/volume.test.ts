@@ -76,7 +76,7 @@ describe("Mosh Pit: the cage calmed, and its panic onto what is loose", () => {
     const calm = fakeRoom([{ nerve: 40, push: 3 }, { nerve: 8, push: 4, fright: 8 }], { inside: [2] });
     playKind(calm, "mosh_pit");
     expect(calm.fright(1)).toBe(num("mosh_pit", "base", "scareLoose"));
-    expect([calm.said("calmed").map((e) => e.n), cageLine("calmed", 0)]).toEqual([[0], "The cage calms, but nothing in it is past its nerve."]);
+    expect([calm.said("calmed").map((e) => e.n), cageLine("calmed", 0)]).toEqual([[0], "The cage calms, but there is no extra push in it."]);
   });
 });
 
@@ -269,12 +269,12 @@ describe("the Volume's words, as the cage renders them", () => {
   const text = (k: KindKey, tier: 0 | 1): string | null => cageCardText(game, game.content.cards[kindId(k)] as CardDef, tier);
   it("each new card says what it does at both faces", () => {
     expect([text("mosh_pit", 0), text("mosh_pit", 1)]).toEqual([
-      "Frighten every loose thing 2. Calm the cage: the panic lands on each, ⅓ becomes bars. Quiet.",
-      "Frighten every loose thing 2. Calm the cage: 1½ times the panic lands on each, ⅓ becomes bars. Quiet.",
+      "Frighten every loose thing 2. Calm the cage: the push calmed lands on each, ⅓ becomes bars. Quiet.",
+      "Frighten every loose thing 2. Calm the cage: 1½ times the push calmed lands on each, ⅓ becomes bars. Quiet.",
     ]);
     expect([text("stage_dive", 0), text("stage_dive", 1)]).toEqual([
-      "Frighten a thing 4, +4 for each point of big noise, never past its nerve. Quiet.",
-      "Frighten a thing 4, +6 for each point of big noise, never past its nerve. Quiet.",
+      "Frighten a thing 4, +4 for each point of big noise, never past breaking. Quiet.",
+      "Frighten a thing 4, +6 for each point of big noise, never past breaking. Quiet.",
     ]);
     expect([text("speaker_stack", 0), text("speaker_stack", 1)]).toEqual([
       "This fight, each Loud of 3 or more puts up as many bars, +4 now. Used up. Loud 2.",
@@ -282,8 +282,8 @@ describe("the Volume's words, as the cage renders them", () => {
     ]);
     expect([text("eleven", 0), text("eleven", 1)]).toEqual(["This turn, cards after this one get Loud +3. Loud 3.", "This turn, cards after this one get Loud +4. Loud 3."]);
     expect([text("mic_drop", 0), text("mic_drop", 1)]).toEqual([
-      "After its run-ins, calm the cage. Draw a card for every 8 panic calmed. Loud 6.",
-      "After its run-ins, calm the cage. Draw a card for every 6 panic calmed. Loud 8.",
+      "After its run-ins, calm the cage. Draw a card for every 8 push calmed. Loud 6.",
+      "After its run-ins, calm the cage. Draw a card for every 6 push calmed. Loud 8.",
     ]);
   });
 

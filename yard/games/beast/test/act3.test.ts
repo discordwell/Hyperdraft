@@ -463,7 +463,7 @@ describe("the Doorman's doors", () => {
         s = cageThese(s, [0]);
         cageOf(s).bars = 0;
         // What the end of the turn says he gets out with, before it does.
-        expect(renderObservation(observe(joined, s))).toContain(["at half its nerve", "with a quarter of its nerve left", "with an eighth of its nerve left", "with a sixteenth of its nerve left"][i]!);
+        expect(renderObservation(observe(joined, s))).toContain(["at half the Fright it breaks at", "a quarter short of breaking", "an eighth short of breaking", "a sixteenth short of breaking"][i]!);
         // No Block, so his door does not swing back on him.
         sim(s).enc.player.block = 0;
         s = actTold(s, "endTurn:press").state;

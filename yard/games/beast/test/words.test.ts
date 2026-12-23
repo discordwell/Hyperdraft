@@ -8,7 +8,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CardDef, Game, GameState, LogEntry, Mechanic, Op } from "../../../packages/core/src/index.ts";
-import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, seed, step, topTier } from "../../../packages/core/src/index.ts";
+import { CHASSIS_WORDS, NEW_PROFILE, cardTextAt, carriedOf, createLog, encSim, legalActions, newRun, observe, relicText, seed, step, topTier } from "../../../packages/core/src/index.ts";
 import { encounterState } from "../../../packages/sim/src/bot.ts";
 import { TARGETS } from "../../../harness/targets.ts";
 import { cardWords } from "../../../packages/lint/src/card-words.ts";
@@ -18,6 +18,7 @@ import { game as scaffold } from "../../../harness/scaffold/content/index.ts";
 import { game as pack } from "../content/index.ts";
 import { pieceCaseId } from "../content/fights.ts";
 import { fightId } from "../content/keys.ts";
+import { cageCounts } from "../mechanics/cage/counts.ts";
 import { cage } from "../mechanics/cage/index.ts";
 import { jitteryTip } from "../mechanics/cage/ops/marks.ts";
 import type { KindKey, KindOp } from "../mechanics/cage/cards.ts";
@@ -26,10 +27,12 @@ import { KINDS, KIND_KEYS, PREFIX, cardDefOf, kindId } from "../mechanics/cage/c
 import { burstFright } from "../mechanics/cage/rules.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
 import type { CageView, DoorForecast } from "../mechanics/cage/words.ts";
-import { CAGE_RULES, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
+import { CAGE_RULES, IDLE_SAID, MARKS, REFUSED, burstRounding, cageCardText, cageLine, cageNarrate, cageOpText, cageTell, cageView, doorForecast, doorName, enemyOpText, numberWord, payloadName } from "../mechanics/cage/words.ts";
 import type { CagePort, CageState, RuleCtx, ThingView, Trophies } from "../mechanics/types.ts";
 import { thingDataOf } from "../mechanics/cage/data.ts";
 import { BUILT_CARD_EVS, CAGE, CAGE_EVENTS, DARE, FAMILY_IDS, TROPHY_KEYS } from "../mechanics/types.ts";
+import { FOES, ruleOf, saysOf } from "../mechanics/cage/foes/index.ts";
+import { QUESTIONS } from "../wiki/questions.ts";
 import { terms } from "../wiki/terms.ts";
 import { act, flat } from "./helpers/cage-fixture.ts";
 import { foeFight } from "./helpers/foe-fight.ts";
@@ -99,9 +102,9 @@ describe("a card's words, read from its operations", () => {
 
   it("the starter reads as section 4 says, at both tiers", () => {
     const want: Readonly<Record<"surprise" | "put_up_bars" | "duck" | "hello", readonly [string, string]>> = {
-      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Extra lands on the thing furthest from its nerve. Its noise makes no panic. Loud 1."],
-      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, +3 for each caged thing with no panic. Quiet."],
-      duck: ["Gain 5 Block. Calm the cage halfway. Quiet.", "Calm the cage halfway. Gain 5 Block, +2 for each panic calmed. Quiet."],
+      surprise: ["Frighten a thing 5. Loud 1.", "Frighten a thing 8. Extra lands on the thing furthest from breaking. Its noise brings no extra push. Loud 1."],
+      put_up_bars: ["Put up 6 bars. Quiet.", "Put up 6 bars, +3 for each caged thing with no extra push. Quiet."],
+      duck: ["Gain 5 Block. Calm the cage halfway. Quiet.", "Calm the cage halfway. Gain 5 Block, +2 for each push calmed. Quiet."],
       // T5 r9 (looker-rules finding 2): its Loud under the big line, at both faces since 2026-12-22.
       hello: ["Frighten every loose thing 2. Loud 2.", "Frighten every loose thing 2, +1 for each loose thing. Loud 2."],
     };
@@ -325,7 +328,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
   it("the rules say the tuning's numbers and the kept cards: the door's price, the big noise's Loud, a burst's half and Cornered's half again", () => {
     const text = (id: string): string => CAGE_RULES.find((r) => r.id === id)!.text;
     expect(text("cage.short")).toContain(`lose ${CAGE_TUNING.doorPrice} health for each bar short`);
-    expect(text("cage.short")).toContain("at half its nerve");
+    expect(text("cage.short")).toContain("at half the Fright it breaks at");
     expect(text("cage.big-noise")).toContain(`Loud ${CAGE_TUNING.bigLoud} or more`);
     expect(text("cage.cornered")).toContain("half again as hard");
     expect(text("cage.kept")).toContain("its last Put Up Bars, its last Duck and its last Hello, Everybody!");
@@ -349,7 +352,7 @@ describe("the rules, one an entry, as section 2 says them", () => {
     const got = burstFright(19, CAGE_TUNING);
     const exact = (19 * CAGE_TUNING.burstBps) / 10000;
     expect(got).not.toBe(exact);
-    expect(text).toContain(`at half its nerve, ${got < exact ? "rounded down" : "rounded up"}, with no panic`);
+    expect(text).toContain(`at half the Fright it breaks at, ${got < exact ? "rounded down" : "rounded up"}, with no extra push`);
     expect(burstRounding({ ...CAGE_TUNING, burstBps: 10000 })).toBe("");
   });
 });
@@ -393,7 +396,7 @@ describe("the narration's lines and the end-turn control's names", () => {
     expect(REFUSED.unknown("grow")).toContain('"grow"');
     // A card's refusal follows "cannot play:", lower case as core's (T5 r7, looker-screen S11).
     expect(REFUSED.lockEmpty()).toMatch(/^the cage is empty: [^.]*[^.]$/);
-    expect(REFUSED.runNone()).toBe("no loose thing is at half its nerve or more");
+    expect(REFUSED.runNone()).toBe("no loose thing is halfway to breaking");
     for (const r of [REFUSED.hypeNone(), REFUSED.hypeNone(true), REFUSED.nothing()]) expect(r).toMatch(/^[a-z][^.]*[^.]$/);
   });
 
@@ -550,7 +553,7 @@ describe("what a player sees of the cage, read through the rules (T3-cage-screen
     const v = cageView([], new Map(), s, board([]), ctx(), new Set());
     expect(v.fight).toEqual([
       "doors take only the bars they need, and another Scaffolding puts up 4 at each",
-      "what runs in frightens every loose thing by ¼ of its own nerve",
+      "what runs in frightens every loose thing by ¼ of the Fright it broke at",
       "each head shut in gives 1 Hype",
       `each Loud of ${CAGE_TUNING.bigLoud} or more counts once more`,
     ]);
@@ -569,12 +572,12 @@ describe("the text game's lines for the view", () => {
     const lines = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: 6, holdOff: null, takes: 0 }, things: [moth] }) as never, { ...CHASSIS_WORDS, health: "nerve" });
     expect(lines).toEqual([
       "Cage: Hall Moth 1, pushing 7 against 4 bars: 3 short.",
-      "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half its nerve, Cornered, and each point of its hits breaks one of the 4 bars before it reaches you.",
-      "  Hall Moth 1 (class Safe): Fright 11 of nerve 8, panic 3; in the cage, pushing 7.",
+      "  End of turn: hold the door (take 6), and the cell takes every bar, or the cage bursts: 1 gets out at half the Fright it breaks at, Cornered, and each point of its hits breaks one of the 4 bars before it reaches you.",
+      "  Hall Moth 1 (class Safe): Fright 11 of 8, extra push 3; in the cage, pushing 7.",
     ]);
     // T5 r7, looker-first-timer F5: a hold its price would end the run is not offered, and the line says why.
     const off = cageNarrate(view({ bars: 4, push: 7, door: { heads: 1, short: 3, press: "burst", hold: null, holdOff: 6, takes: 0 }, things: [moth] }) as never, CHASSIS_WORDS);
-    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half its nerve, Cornered, and each point of its hits breaks one of the 4 bars before it reaches you; holding the door would cost 6, the last of your health.");
+    expect(off[1]).toBe("  End of turn: the cage bursts: 1 gets out at half the Fright it breaks at, Cornered, and each point of its hits breaks one of the 4 bars before it reaches you; holding the door would cost 6, the last of your health.");
   });
 
   it("an empty cage, Hype and the big noise, the powers, the picks, the cells and a thing's marks", () => {
@@ -589,7 +592,7 @@ describe("the text game's lines for the view", () => {
       "  This turn: every Loud number counts twice.",
       "  Last One In would run Hall Moth 1 into the cage.",
       "  Shut in this fight: 3, in two cells.",
-      "  Hall Moth 1 (class Safe): Fright 5 of nerve 8; loose; in the cage it would push 4. It got out once. Spooked: every Loud number lands on it twice.",
+      "  Hall Moth 1 (class Safe): Fright 5 of 8; loose; in the cage it would push 4. It got out once. Spooked: every Loud number lands on it twice.",
     ]);
   });
 
@@ -710,5 +713,30 @@ describe("on the probe pack, through the engine", () => {
       }
     }
     expect([...wordless]).toEqual([]);
+  });
+});
+
+// Regression (a first-time player, 2026-12-23): three words stood for one strip, Fright, nerve and panic, and "Fill its bar"
+// beside "Put up 6 bars" was read as the cage's. What fills on a thing is its Fright; it breaks at a number.
+describe("one word for what fills on a thing", () => {
+  const stringsIn = (x: unknown): readonly string[] => (typeof x === "string" ? [x] : typeof x === "object" && x !== null ? Object.values(x).flatMap(stringsIn) : []);
+
+  it("no card, trophy, rule, line of the fight or page of the wiki says nerve or panic, or calls a thing's Fright a bar", () => {
+    const { content } = pack;
+    const said = {
+      cards: Object.values(content.cards).flatMap((c) => [0, 1].map((tier) => cardTextAt({ game: pack, combat: null }, c, tier))),
+      relics: Object.values(content.relics).map((r) => relicText({ game: pack, combat: null }, r)),
+      words: stringsIn(pack.words),
+      rules: Object.values(pack.rules.mechanics ?? {}).flatMap((m) => ((m as Mechanic).rules ?? []).map((r) => r.text)),
+      foes: Object.keys(FOES).flatMap((k) => [...ruleOf(k), saysOf(k, false) ?? "", saysOf(k, true) ?? ""]),
+      lines: CAGE_EVENTS.flatMap((ev) => [0, 1, 3].flatMap((n) => [[], ["Hall Moth 1"], ["Hall Moth 1", "Hall Moth 2"]].map((names) => cageLine(ev, n, names) ?? ""))),
+      counts: cageCounts().map((c) => c.says),
+      marks: [...stringsIn(MARKS), ...stringsIn(IDLE_SAID), REFUSED.runNone()],
+      wiki: [...terms.terms.flatMap((x) => [x.name, x.short, ...stringsIn(x.page)]), ...Object.values(QUESTIONS).flat().flatMap((x) => [x.q, x.a])],
+    };
+    for (const [where, all] of Object.entries(said)) {
+      expect(all.length, where).toBeGreaterThan(5);
+      expect(all.filter((s) => /\b(?:nerve|panic)|\b(?:its|his|their|whose|thing's) bar\b/i.test(s)), where).toEqual([]);
+    }
   });
 });

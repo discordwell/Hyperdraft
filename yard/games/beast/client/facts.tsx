@@ -201,8 +201,6 @@ export const facts: FactsTable<Shape> = {
     for (const x of e.enemies) {
       const fig = thingFigure(uidOf(x.uid));
       Object.assign(t, { [valueField.hp(fig)]: x.hp, [valueField.maxHp(fig)]: x.maxHp, [valueField.block(fig)]: x.block });
-      // A loose thing's remaining nerve is its health in the encounter.
-      if (x.hp > 0) t[VALUE.frightLeft(fig)] = x.hp;
     }
     const cage = cageOf(o);
     if (cage !== null) {
@@ -215,7 +213,7 @@ export const facts: FactsTable<Shape> = {
       if (cage.nextHand !== undefined) t[VALUE.nextHand] = cage.nextHand;
       for (const x of cage.things) {
         const fig = thingFigure(x.uid);
-        Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.panic(fig)]: x.panic, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
+        Object.assign(t, { [VALUE.fright(fig)]: x.fright, [VALUE.nerve(fig)]: x.nerve, [VALUE.thingPush(fig)]: x.push, [VALUE.out(fig)]: x.out });
       }
     }
     dareOf(o)?.open.forEach((d, i) => Object.assign(t, { ...(d.clean === undefined ? { [VALUE.dareBet(i)]: d.bet } : {}), [VALUE.dareForfeit(i)]: d.forfeit, [VALUE.darePays(i)]: d.pays }));
@@ -1126,7 +1124,12 @@ export function script(variant: string | null = null): { readonly frames: readon
     s = play(play(play(play(s, "Put Up Bars"), "Put Up Bars"), "Surprise!", moth), "Surprise!", moth);
     if (cageIn(s)?.door.press !== "shut") throw new Missed("the bars do not cover the moth's push");
     push("shut-ready", s);
-    push("shut", s, [`${MOMENT_TAG}:${PRESS}`]);
+    // Held where a blow lands, in a room where one is still loose: a door shut on all there is strikes nobody, and the frame waited for good.
+    const room = enterHolding(fight("drain"), { variant, deck: STARTER }, ["Put Up Bars", "Put Up Bars", "Surprise!", "Surprise!"]);
+    const hands = thingsIn(room)[0]!;
+    const ready = play(play(play(play(room, "Put Up Bars"), "Put Up Bars"), "Surprise!", hands), "Surprise!", hands);
+    if (cageIn(ready)?.door.press !== "shut") throw new Missed("the bars do not cover the push of the hands");
+    push("shut", ready, [`${MOMENT_TAG}:${PRESS}`]);
     const shut = press(s, PRESS);
     push("caged", shut, [composeTag("caged")]);
     // The same run lost from there, every turn ended with nothing played: the lost ending of a run that caged something,
@@ -1224,7 +1227,7 @@ export function script(variant: string | null = null): { readonly frames: readon
     let s = enterHolding(fight("moths"), { variant, deck: ["last_one", "surprise", "surprise", "put_up_bars", "duck"] }, ["Last One In", "Surprise!"]);
     const moth = thingsIn(s)[0]!;
     s = play(s, "Surprise!", moth);
-    if (cageIn(s)?.picks.runNow !== moth) throw new Missed("Last One In picks no moth at half its nerve");
+    if (cageIn(s)?.picks.runNow !== moth) throw new Missed("Last One In picks no moth halfway to breaking");
     push("pick-last-one", s, [`${AIM_TAG}:${cardIn(s, "Last One In")}`]);
   });
 
