@@ -91,6 +91,10 @@ export const RUN_CSS = `
 /* Who brought the lead, in its picture's corner (BUILD-WORDS W5): their portrait, or the thing that brought it. */
 .lead-corner-at { position: absolute; left: -4px; top: -4px; width: 34%; max-width: 76px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; z-index: 1; pointer-events: none; }
 .lead-corner-at[data-thing="true"] { width: 46%; max-width: 110px; }
+/* A face is no taller than the picture it stands on, however low a card of many words makes that, and its name stands beside
+   it. Regression (a new player, 2026-12-23): THE LANDLADY lay under the face, over the title. */
+.lead-corner-at:not([data-thing="true"]) { width: auto; max-width: none; height: calc(100% + 4px); max-height: 80px; flex-direction: row; }
+.lead-corner-at:not([data-thing="true"]) .lead-corner { width: auto; height: 100%; }
 .lead-corner { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: var(--stroke) solid var(--paper); outline: var(--stroke-hair) solid var(--ink); background: var(--paper); border-radius: 2px; box-shadow: var(--shadow-hard); }
 .lead-corner[data-thing="true"] { aspect-ratio: 975 / 512; transform: rotate(-4deg); background: transparent; border: none; outline: none; box-shadow: none; }
 /* The marks of what the run has done that the lead reads (rule 105), in the picture's other corner. */
