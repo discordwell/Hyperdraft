@@ -9,6 +9,7 @@ import { expectOf } from "../../../packages/shell/src/session/session.ts";
 import { type Shape, engine } from "../client/engine.ts";
 import { profiles } from "../client/streak.ts";
 import { book, run } from "../content/index.ts";
+import type { State } from "../fight/types.ts";
 import type { RunState } from "../rules/types.ts";
 import { ask } from "./board.ts";
 
@@ -172,7 +173,7 @@ test("a run saved in the middle of a fight with Paired Palms in it goes on, by t
   if (slot.kind !== "ok") throw new Error(slot.kind);
   let s: RunState = slot.envelope.state;
   if (s.place.at !== "fight") throw new Error(s.place.at);
-  const f = ask(s.place.fight), a = f.s.arms[0]!;
+  const f = ask(s.place.fight as State), a = f.s.arms[0]!;
   expect(f.power(a) - a.grip).toBeGreaterThanOrEqual(all.length - 1);
   for (let i = 0; i < 40 && run.ended(s) === null; i++) {
     const { legal } = run.observe(s), r = run.step(s, (i % 4 === 3 ? legal.find((k) => k.key === "f:end") : undefined)?.key ?? legal[(i * 7) % legal.length]!.key);
