@@ -6,7 +6,7 @@ import type { ActionKey } from "../../../packages/shell/src/engine.ts";
 import { openEnvelope } from "../../../packages/shell/src/game.ts";
 import { memoryStore, readSlot } from "../../../packages/shell/src/session/save.ts";
 import { Session, expectOf } from "../../../packages/shell/src/session/session.ts";
-import { run } from "../content/index.ts";
+import { run } from "../content/run.ts";
 import type { Run } from "../play/run/road.mjs";
 import type { Shape } from "../client/engine.ts";
 import { engine } from "../client/engine.ts";
@@ -58,6 +58,28 @@ describe("the session's run", () => {
   });
   it("refuses a key that is not legal", () => {
     expect(engine.step(inFight, "nothing" as ActionKey).ok).toBe(false);
+  });
+});
+
+describe("a match that is over", () => {
+  it("is played back from the saved run as it was, turn by turn", () => {
+    const stood: unknown[] = [];
+    const { keys } = played((s) => s.log.length > 0);
+    let state = run.start(7, "hard");
+    for (const key of keys) {
+      if (state.fight !== null) stood.push(copy(state.fight));
+      state = run.step(state, key).state;
+    }
+    const { match } = (copy(state) as Run).log[0]!;
+    const back = run.replay(match!);
+    expect(back.length).toBe(match!.keys.length + 1);
+    expect(back.slice(0, -1).map((b) => copy(b.state))).toEqual(stood);
+  });
+  it("is not there for a run that was saved in a fight before matches were kept, and that run goes on", () => {
+    const { match: _, ...old } = inFight;
+    const o = openEnvelope<Shape>(left(old as Run), now);
+    expect(o.kind).toBe("ok");
+    expect(run.step(old as Run, "end").state.place).toBeDefined();
   });
 });
 

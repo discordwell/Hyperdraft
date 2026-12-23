@@ -1,0 +1,50 @@
+// What the game says of itself, a page for each thing: the turn, its words, every card, part, foe, stop and signal. All of
+// it is read from the tables the rules read, so a new card has its page the day it is written, and no strategy goes in.
+// The shell's Rules draw these (content/index.ts `ask`), and wiki/build.ts draws them as one page beside the game.
+
+import type { AskPage } from "../../../packages/wiki/src/registry.ts";
+import { compileTerms, termsUsed } from "../../../packages/wiki/src/registry.ts";
+import { fight, run } from "../content/run.ts";
+import { FOES } from "../play/grid/shadow/core.mjs";
+import { WORDS } from "../play/grid/shadow/words.mjs";
+import { ACTS, RARE, SIGNALS, YARD } from "../play/run/table.mjs";
+import { cardId, partId, plan, signalLines } from "./plan.ts";
+import { terms } from "./terms.ts";
+
+export type Shelf = "turn" | "words" | "cards" | "parts" | "foes" | "stops" | "signals";
+export type Page = AskPage & { readonly shelf: Shelf; /** The heading it stands under on its shelf. */ readonly under?: string; readonly lines: readonly string[] };
+
+const { ROAD } = fight;
+const compiled = compileTerms(terms);
+const page = (p: Pick<Page, "id" | "kind" | "title" | "shelf" | "under" | "lines" | "short">, see: readonly string[] = []): Page => {
+  const text = p.lines.join("\n");
+  return { ...p, text, links: [...new Set([...see, ...termsUsed(compiled, text).map((t) => `t:${t.id}`)])].filter((id) => id !== p.id) };
+};
+const orders = (n: number): string => (n === 0 ? "Costs no order." : `Costs ${n} ${n === 1 ? "order" : "orders"}.`);
+const actsOf = (is: (act: number) => boolean): string => { const at = ACTS.flatMap((_, i) => (is(i) ? [i + 1] : [])); return at.length === ACTS.length ? "In every act." : `In act ${at.join(" and ")}.`; };
+
+const cardPage = (id: string): Page => {
+  const card = WORDS.cards[id]!;
+  const better = run.REFITTED[id];
+  const [kind, how] = ROAD.cards[id] ?? [];
+  return page({
+    id: cardId(id), kind: "card", title: card.name, shelf: "cards", under: kind === undefined ? "In your way" : ROAD.trades[kind]!,
+    lines: [card.text, `${card.goes}. ${orders(card.cost)}`, ...(better === undefined ? [] : [`Refitted: ${WORDS.cards[better]!.text}${WORDS.cards[better]!.cost === card.cost ? "" : ` ${orders(WORDS.cards[better]!.cost)}`}`]), ...(kind === undefined ? [] : [`${ROAD.trades[kind]!}, ${RARE[how!]}.`])],
+  });
+};
+const partPage = ([id, size]: readonly [string, "small" | "great"]): Page => page({ id: partId(id), kind: "trophy", title: WORDS.parts[id]!.name, shelf: "parts", lines: [WORDS.parts[id]!.text, `${YARD.price[size]} steel in a Foundry.`] });
+const foePage = ([kind, f]: readonly [string, (typeof FOES)[string]]): Page => page({ id: `e:${kind}`, kind: "foe", title: WORDS.kinds[kind]!.name, shelf: "foes", lines: [`Size ${f.size}. Hits for ${f.hits}. ${f.go === 0 ? "It stays where it is." : `Goes ${f.go}.`}`, WORDS.kinds[kind]!.text] });
+
+/** Every page, in the order it stands on its shelf. */
+export const PAGES: readonly Page[] = [
+  page({ id: "u:turn", kind: "rule", title: "How a turn goes", shelf: "turn", lines: WORDS.turn }),
+  ...terms.terms.map((t) => page({ id: `t:${t.id}`, kind: "term", title: t.name, shelf: "words", short: t.short, lines: t.page })),
+  ...[...Object.keys(ROAD.cards), "jammed"].map(cardPage),
+  ...Object.entries(run.PARTS).map(partPage),
+  ...Object.entries(FOES).map(foePage),
+  ...plan.stops.map((s) => page({ id: `u:stop-${s.id}`, kind: "rule", title: s.name, shelf: "stops", lines: [...(s.gives ?? []), ...(s.id === "yard" ? [`Sells up to ${YARD.parts} parts: ${YARD.price.small} steel for a small one, ${YARD.price.great} for a great one.`] : [])] })),
+  ...Object.entries(SIGNALS).map(([id, s]) => page({ id: `u:signal-${id}`, kind: "rule", title: s.name, shelf: "signals", lines: [...signalLines(s), actsOf((a) => s.acts.includes(a))] }, ["u:stop-signal"])),
+];
+
+/** The pages as the shell and the site read them. */
+export const askPages: readonly AskPage[] = PAGES.map(({ shelf: _shelf, under: _under, lines: _lines, ...p }) => p);
