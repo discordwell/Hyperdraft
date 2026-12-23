@@ -171,7 +171,7 @@ function happen({ e, takes, last }: Beat, s: Stage, v: Fight, later: readonly Be
     case "mend": if (foe !== undefined) { foe.hull += n; s.counts(id, n); } break;
     case "still": s.halt(n / 1000); break;
     // She does not breathe any more.
-    case "lost": s.her.tell({ dead: "still" }); break;
+    case "lost": s.her.tell({ dead: "still" }); s.hush(); break;
     case "break": {
       const p = at(id); bits(p, "#aebccb", 30); s.jolt(0.7); s.breaks(id, e.wreck ?? null, last ?? null);
       v.foes = v.foes.filter((f) => f.id !== id);
