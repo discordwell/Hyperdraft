@@ -1030,8 +1030,8 @@ export function Fight(props: Props) {
           notches={notches}
           pulled={m.ending ?? null}
           lit={rest?.on === "lever" && rest.turn === enc.turn ? rest.notch : null}
-          onRest={(notch, on) => resting({ on: "lever", notch, turn: enc.turn })(on)}
-          onRead={setReads}
+          onRest={(notch, on) => notch !== "on" && resting({ on: "lever", notch, turn: enc.turn })(on)}
+          onRead={(notch) => setReads(notch === "on" ? null : notch)}
           hurry={hurry}
           over={heldUid !== null}
         />

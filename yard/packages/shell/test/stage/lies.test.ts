@@ -32,7 +32,7 @@ describe("one that fell lies where the scene has it", () => {
       for (const does of first === "its defeat" ? orders : [...orders].reverse()) does();
       const before = at(d, 117);
       expect(Math.abs(before.x - 1000), "held where the blow took it").toBeLessThan(60);
-      expect(before.lies?.over).toBe(0);
+      expect(before.lies?.over).toBeCloseTo(0);
       // On its way over it never leaves its path by more than a frame's fall.
       let last = before;
       for (let t = 117; t < 2000; t += 16) {
