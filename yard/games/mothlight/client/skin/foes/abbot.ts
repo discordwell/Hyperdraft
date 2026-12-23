@@ -201,12 +201,13 @@ export const abbot: Build = (kit) => {
     flames.forEach((flame, i) => {
       const k = ramp(lights, 0.06 * i, 0.4 + 0.08 * i), waver = 1 + 0.1 * sin(time * 7.7 + i * 2.1) + 0.06 * sin(time * 19 + i);
       flame.scale.set(0.05 + 0.95 * k, max(0.02, k * waver * grown), 0.05 + 0.95 * k);
+      flame.visible = k > 0.01;
       flame.rotation.z = 0.1 * sin(time * 3.1 + i) - 0.3 * lean - 0.5 * hit + 0.3 * strike;
     });
     lamps[CANDLES] = ember * (0.94 + 0.06 * sin(time * 7)) * grown;
     lamps[SEAMS] = 0.42 + 0.7 * ember * grown;
     lamps[STONE] = 0.12 + 0.6 * ember + 1.2 * max(lift, down);
-    wisps.forEach((wisp, i) => { const k = (1 - clamp(lights * 1.6)) * (1 - gone); wisp.scale.set(k, max(0.001, k * (0.9 + 0.1 * sin(time * 1.7 + i))), k); wisp.rotation.y = time * 0.7 + i; });
+    wisps.forEach((wisp, i) => { const k = (1 - clamp(lights * 1.6)) * (1 - gone); wisp.scale.set(k, max(0.001, k * (0.9 + 0.1 * sin(time * 1.7 + i))), k); wisp.rotation.y = time * 0.7 + i; wisp.visible = k > 0.01; });
   });
   const BACK = new kit.three.Vector3(7, -3, -2);
   kit.stance = ({ time, wind, strike, hit }) => {

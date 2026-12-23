@@ -152,6 +152,7 @@ const brother = (way: 1 | -1, dress: Dress, crest: (part: Part, metal: Finish) =
     const gape = clamp(0.1 * open + sings * (0.5 + 0.12 * sin(time * 9)) * (1 - 0.7 * (open > 0.5 ? 1 - phrase : 0)) + blowing + 0.3 * hit) * (1 - bowed * 0.95);
     upper.rotation.x = -0.2 * gape;
     lower.rotation.x = 0.42 * gape;
+    throat.visible = gape > 0.04;
     throat.scale.setScalar(0.3 + 0.9 * gape);
     lamps[THROAT] = 0.15 + gape * (0.6 + 0.5 * strike);
     // One eye stays on you from under the hood.
@@ -190,6 +191,8 @@ const brother = (way: 1 | -1, dress: Dress, crest: (part: Part, metal: Finish) =
     lamps[CANDLE] = alight * waver * (1 + 0.35 * rage);
     const smoke = shut * (1 - clamp(alight * 2)) * (1 - gone);
     wisp.scale.set(smoke, max(0.001, smoke * (0.92 + 0.08 * sin(time * 2))), smoke);
+    wisp.visible = smoke > 0.01;
+    flame.visible = alight > 0.01;
     wisp.rotation.y = time * 0.8;
 
     for (const { part, side } of flippers) {
@@ -204,6 +207,7 @@ const brother = (way: 1 | -1, dress: Dress, crest: (part: Part, metal: Finish) =
       const t = (time * 0.42 + i * 0.5) % 1, k = sings * (1 - max(wind, strike)) * sin(PI * t) ** 0.7 * (1 - gone), heads = mix(way, -1, rage);
       note.position.set(heads * (13 + 15 * t) + 2 * sin(time * 2 + i * 2), 34 + 24 * t, 8);
       note.rotation.z = 0.24 * sin(time * 2.6 + i * 2);
+      note.visible = k > 0.01;
       note.scale.setScalar(max(0.001, k * 0.9));
     });
   });
