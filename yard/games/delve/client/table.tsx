@@ -47,7 +47,7 @@ import { poolLine } from "./ops/index.tsx";
 import { REACH, THEN, WHO } from "./ops/line.tsx";
 import { statusGlyph } from "./ops/status.tsx";
 import type { Beside, BuiltLook, CourseTurn, CourseView, DelveObs, Fire, GlyphName, Idle, Laid, Material, Model, NoiseView, Outcome, Place, Scale, Spot, WallsHit } from "./shape.tsx";
-import { GUARD_LINE, HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
+import { HERO, KEY, foeFigure, isBlow, toldFigure } from "./shape.tsx";
 import type { Counted, Struck } from "../mechanics/course/forecast.ts";
 import type { BossKey, BossSeen, CourseScene } from "./plan.ts";
 import { BELOW } from "./plan.ts";
@@ -2036,14 +2036,6 @@ function leadGlyph(data: CourseCardData): GlyphName {
  * For a card that counts the ore dug this fight, in a fight: how much that is so far (T7 r6 fixer, 2026-12-09,
  * looker-first-timer F4: nothing on the fight screen counted it; the seam's chip counts what is left in the seam).
  */
-/**
- * What Guard does, after the words of a card that gives it: the card's face shows Guard as a glyph, and its words named
- * Guard with nothing to say what it is (T7 r7 fixer, 2026-12-10, looker-first-timer F4).
- */
-function guardSaid(data: CourseCardData | null): string {
-  return data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
-}
-
 function dugSoFar(o: Observation, data: CourseCardData | null): string {
   const count = data?.wall?.healthPer?.count ?? data?.ops.flatMap((op) => (op.op === "hitPer" ? [op.count] : []))[0];
   if (count !== "oreDug" && count !== "oreBeyond") return "";
@@ -2074,9 +2066,8 @@ function nobodySaid(data: CourseCardData | null, counted: Counted | undefined): 
 export type Faced = { readonly face: CardFace; readonly said: { readonly title: string; readonly line: string } };
 
 /**
- * The last sentence of the tooltip of every card a deal can raise, wherever it is drawn (the G2 architect, 2026-12-12;
- * L118, the owner: "when I right-click on a card, I should be able to see the upgraded version"): how to open its peek
- * (peek.tsx `Peekable`). A card with no next tier (junk, the top tier) says nothing of it.
+ * How a card's raised faces are opened (peek.tsx `Peekable`). Said once a run, as asked (2026-12-23): it ends the words of
+ * the first card of the run's first hand that a tier up changes (hints.tsx `peekToldBy`). Until then every card said it everywhere.
  */
 export const PEEK_LINE = "Right-click it to see it raised.";
 
@@ -2098,7 +2089,7 @@ export function raisesTo(c: Pick<CardFaceView, "upgrade">): boolean {
  */
 export const raisedTier = (c: Pick<CardFaceView, "card" | "tier">, o: Observation): number => raisesFrom(playedGame(o), c.card, c.tier)[0] ?? c.tier + 1;
 
-/** A card's words with no word of its peek: for a thing built on the course, which no right-click opens. */
+/** A card's words without the one that says how to open its raised faces: for what shows them already, and for more words before it. */
 export const withoutPeek = (line: string): string => (line.endsWith(` ${PEEK_LINE}`) ? line.slice(0, -PEEK_LINE.length - 1) : line === PEEK_LINE ? "" : line);
 
 /**
@@ -2144,14 +2135,11 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   const says = [...(why === "" ? [] : [why]), text ?? c.text].join(" ");
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : counted;
-  // Every card with a next tier says how to see it raised (`PEEK_LINE`), as peek.tsx `nextFace` reads it (core
-  // `CardFaceView.upgrade`): junk and a card at the top tier have none.
-  const peek = raisesTo(c) ? ` ${PEEK_LINE}` : "";
   return {
     // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
     face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, rise), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${guardSaid(data)}${peek}` },
+    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}` },
   };
 }
 
@@ -2232,7 +2220,7 @@ export function marksShown(marks: ReadonlyMap<number, FireMark>, own: (uid: numb
 /** What a thing standing on a block does, at the tier this Work raises it to (`firesAt`) or the one it stands at. */
 export function standsDo(c: CardFaceView, s: { readonly uid: number; readonly tier: number; readonly lift?: number }, o: Observation, firesAt: number | null): string {
   const at = s.tier + (s.lift ?? 0);
-  if (firesAt !== null && firesAt > at) return withoutPeek(faceOf(c, s.uid, o, undefined, firesAt).said.line);
+  if (firesAt !== null && firesAt > at) return faceOf(c, s.uid, o, undefined, firesAt).said.line;
   const played = playedGame(o), def = played.content.cards[c.card];
   const lifted = s.lift === undefined || def === undefined ? null : cardText(played, def, at, o.run.relics.map((r) => r.relic as string), s.tier);
   return lifted === null ? c.text : `It stands at ${tierName(at)}. ${lifted}`;

@@ -270,7 +270,7 @@ export const tagOf = (on: readonly Sign[] | undefined): Sign | null => on?.find(
 const NOW_WORDS: { readonly [K in Now]: (foe: string) => string } = {
   lit: (foe) => `A card laid here draws ${foe}'s spear once it has fired.`,
   raised: (foe) => `${foe}'s spear is up this turn, so a card laid here draws nothing. From the next turn, a card in the lamplight draws it.`,
-  hangs: (foe) => `${foe} hangs over this block. Only a card under it reaches it, or one that hits every foe.`,
+  hangs: (foe) => `${foe} hangs over this block. Only cards under it or hitting every foe can hit it.`,
   "laid-pick": (foe) => `${foe}'s pick lies here, so no card can. It won't strike this turn.`,
   "digs-under": (foe) => `${foe}'s pick lies under this wall. It won't strike this turn.`,
   waits: (foe) => `${foe} waits over this block. It won't bite this turn.`,

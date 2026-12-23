@@ -53,11 +53,11 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import client from "../index.tsx";
 import { DRAWER, FRAME } from "../shape.tsx";
-import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf, withoutPeek } from "../table.tsx";
+import { PEEK_LINE, faceOf, foeSaid, heroSaid, raisesTo, wakeWords, wakesOf } from "../table.tsx";
 import { laidWords } from "../course.tsx";
 import { openingOf } from "../slice.tsx";
 import { wholeSentence } from "../turn.tsx";
-import { nextFace } from "../peek.tsx";
+import { peekToldBy } from "../hints.tsx";
 import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
@@ -1496,26 +1496,22 @@ describe("a plate's tooltip (LN158)", () => {
 });
 
 describe("a card's peek on the fight's page (G2; L118, L143)", () => {
-  it("says on every card with a next tier how to see it raised, and on no junk and no raised face", () => {
+  // 2026-12-23, as asked: every card said it everywhere.
+  it("says how to see a card raised once a run: on the first card of the first hand that has a raise", () => {
     const o = engine.observe(startFight(1, "regular"));
+    const hand = o.inner.screen.view === "encounter" ? o.inner.screen.hand : [];
+    const none = { ...hand[0]!, upgrade: null };
+    expect(peekToldBy(hand, o.inner)).toBe(hand.find(raisesTo));
+    expect(peekToldBy([none, ...hand], o.inner)).toBe(hand.find(raisesTo));
+    expect(peekToldBy([none], o.inner)).toBeNull();
+    const at = (turn: number, act: number) => ({ ...o.inner, run: { ...o.inner.run, act }, screen: { ...o.inner.screen, turn } }) as typeof o.inner;
+    expect(peekToldBy(hand, at(2, 1))).toBeNull();
+    expect(peekToldBy(hand, at(1, 2))).toBeNull();
     for (const c of o.inner.run.deck) {
-      const f = faceOf(c, c.uid as unknown as number, o.inner);
-      // A card a tier up changes nothing of says nothing of a peek (G2 r2, looker-first-timer F8).
-      if (!raisesTo(c)) expect(f.said.line, c.name).not.toContain(PEEK_LINE);
-      else expect(f.said.line.endsWith(` ${PEEK_LINE}`), c.name).toBe(true);
-      const up = nextFace(c, c.uid as unknown as number, o.inner);
-      if (up !== null) expect(up.said.line, `${c.name} raised`).not.toContain(PEEK_LINE);
+      const { said } = faceOf(c, c.uid as unknown as number, o.inner);
+      expect(said.line, c.name).not.toContain(PEEK_LINE);
+      expect(laidWords(o, c.uid as unknown as number, said).line, c.name).not.toContain(PEEK_LINE);
     }
-    const rubble = Object.values(game.content.cards).find((d) => d.type === "junk");
-    if (rubble !== undefined) {
-      const c = o.inner.run.deck[0]!;
-      expect(faceOf({ ...c, card: rubble.id, name: rubble.name, type: "junk", upgrade: null }, 99, o.inner).said.line).not.toContain(PEEK_LINE);
-    }
-    // A laid card says what a press does first, then how to see it raised; a thing built says nothing of a peek.
-    const said = faceOf(o.inner.run.deck[0]!, 1, o.inner).said;
-    const laid = laidWords(engine.observe(startFight(1, "regular")), 1, said).line;
-    expect(laid.endsWith(`Press it to take it back to your hand. ${PEEK_LINE}`)).toBe(true);
-    expect(withoutPeek(said.line)).not.toContain(PEEK_LINE);
   });
 
   it("wraps every hand card and every laid card in its peek", () => {

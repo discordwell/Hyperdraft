@@ -12,7 +12,7 @@ import { game } from "../../content/index.ts";
 import { cardData } from "../../mechanics/course/data.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
-import { GUARD_LINE, HERO } from "../shape.tsx";
+import { HERO } from "../shape.tsx";
 import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
 import { traderLine } from "../stall.tsx";
@@ -44,7 +44,7 @@ const NAMES = [...new Set(CARDS.map((c) => c.name))].sort((a, b) => b.length - a
 
 /**
  * The longest words a raised card's sheet says, at any tier: what a laid card's words say (table.tsx `faceOf`), the
- * row's raise first, the ore dug so far at its longest, Guard's line, and the peek's line (which the phone says in its
+ * row's raise first, the ore dug so far at its longest, and the peek's line (which the phone says in its
  * own words, no longer than the desk's).
  */
 const LONGEST = (() => {
@@ -55,9 +55,8 @@ const LONGEST = (() => {
       const t = cardText(played, c, tier);
       if (t === null) continue;
       const data = cardData(played, c.id);
-      const guard = data !== null && data.ops.some((op) => op.op === "guard") ? ` ${GUARD_LINE}` : "";
       const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
-      const text = `This Work raises it to ${tierName(top)}. ${t}${dug}${guard} ${PEEK_LINE}`;
+      const text = `This Work raises it to ${tierName(top)}. ${t}${dug} ${PEEK_LINE}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
   return worst;

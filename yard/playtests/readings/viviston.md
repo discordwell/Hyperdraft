@@ -1,10 +1,9 @@
-# HOLD FAST: the build of 23 December 2026, 00:57 (e62e43929), read by 01:03
+# HOLD FAST: the build of 23 December 2026, 06:00 (95b789f17), read by 06:30
 
-- **On Hard it still turns on knowing the parts.** A test player that goes by looks, taking what is rare and strong, won 134 of 300 runs, so 39 to 50 in 100. The same player, knowing what each part is worth, won 102 of 115, so 82 to 93. On Regular the one that goes by looks won 88 of 100.
-- **The Winter Garden is no longer a wall.** Since it backs off only once it ends 25 of 100 that meet it, where it ended 35 on the same starts just before, and a fight with it lasts ten turns. It takes 22 blood. It is still the fight that ends most runs. For the one that knows the parts it ends 1 of 100 and takes 8.
-- **Absolute, the last ship, ended 22 of 100.** Of those that came with 15 lights or more 88 of 100 beat it, of those with fewer 67. Part of that is only that a good run is also a quick one.
-- **Act 1 is safe:** 5 of 100 end there. Its last ship, The Harrow, takes 3 blood and ended nobody, so the act has no hard end. The dear one is Ambush: 24 blood and nearly seven turns.
-- **Edict is the dearest ship on the charts:** 28 blood in Act 3, and 12 for the one that knows the parts. Of the six hard ships on the way both players fight two or three and sail round the rest.
-- **What looks good and is not:** Long Lance, Override and Pair Line. The one that goes by looks takes them a third to a half of the times it sees them, the one that knows almost never.
-- **What looks poor and is good:** Grapnel, Interdict and Trip Gun. The one that knows takes Grapnel nearly every second time it is shown, the other never.
-- How: about 510 runs by the game's own test players. The first 300 were played on 45efae726, which has the same fights and parts; this build changes pictures and words. They see what a player sees and guess at what is hidden. What each part is worth was measured beforehand by the game's maker, on builds before this one.
+- **Hard is no longer hard.** The test player that goes by looks, taking what is rare and strong, won 249 of 272 runs, so 88 to 94 in 100. On the build of 01:41 that night (0c779b975) it won 102 of 200, so 44 to 58. The one that knows what each part is worth won 119 of 120, and on Regular the first won 99 of 100.
+- **Half of that is the people.** Eight of them got new rules that night, and whoever takes them aboard wins far more: on the build of 04:52 the same player won 56 of 100 runs when it chose people by their old worth and 82 of 100 when it chose by the new.
+- **The other half is the parts that are good from their first turn.** With people chosen by their old worth the build of 06:00 still won 74 of 100 where the one of 04:52 won 56.
+- **So a newcomer who turns the new people away has a harder game than these numbers,** about 3 runs in 4, and one who knows them hardly loses.
+- **The bosses lost their teeth most.** The Winter Garden takes 14 blood and ended 4 of 100 that met it (22 and 25 on the page before); Absolute, the last ship, takes 12 and ended 1 of 100 (22 before). Ordinary fights take 4 to 6.
+- **What to change first:** the eight people, back towards what they were worth before. The parts second. Foes and bosses can stay as they are.
+- How: about 1,500 runs by the game's own test players, the same starts for each build; copies that differ in one table only show what is due to the people. The build live now (976edecc5) adds another way to begin and has the same fights.
