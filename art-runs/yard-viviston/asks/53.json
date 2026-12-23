@@ -1,504 +1,97 @@
 [
  {
-  "out": "../in/look/seat-sorryGun.png",
-  "sheet": 1,
-  "part": "Trip Hammer",
-  "from": "Melk",
-  "what": "a brown square block of iron between two short posts"
- },
- {
-  "out": "../in/look/seat-bootScraper.png",
-  "sheet": 1,
-  "part": "Ram Head",
-  "from": "Melk",
-  "what": "a square head of scarred stone in an iron rim, face to the bow"
- },
- {
-  "out": "../in/look/seat-frontDoor.png",
-  "sheet": 1,
-  "part": "Ram Plate",
-  "from": "Melk",
-  "what": "three plates standing one behind the other, each in another camouflage"
- },
- {
-  "out": "../in/look/seat-coldHands.png",
-  "sheet": 1,
-  "part": "Iron Jaw",
-  "from": "Melk",
-  "what": "half a ratchet wheel, teeth up, one thick pawl resting in them"
- },
- {
-  "out": "../in/look/seat-coatHooks.png",
-  "sheet": 1,
-  "part": "Hauling Hook",
-  "from": "Melk",
-  "what": "a great empty hook of plain steel, its point up and to the bow"
- },
- {
-  "out": "../in/look/seat-goodBoots.png",
-  "sheet": 1,
-  "part": "Overdrive",
-  "from": "Melk",
-  "what": "the mouth of a short thick engine, round, blue light in it"
- },
- {
-  "out": "../in/look/seat-bagOfBolts.png",
-  "sheet": 1,
-  "part": "Wire Net",
-  "from": "Melk",
-  "what": "one fold of grey wire net over a bar, two square weights hanging from it"
- },
- {
-  "out": "../in/look/seat-tinOpener.png",
-  "sheet": 1,
-  "part": "Shears",
-  "from": "Melk",
-  "what": "two short thick blades open to a V, bright edges inside"
- },
- {
-  "out": "../in/look/seat-letterbox.png",
-  "sheet": 1,
-  "part": "Shutter Trap",
-  "from": "Melk",
-  "what": "a square frame with three slanting slats, camouflage on the frame"
- },
- {
-  "out": "../in/look/seat-fishSlice.png",
-  "sheet": 1,
-  "part": "Breaker's Saw",
-  "from": "Melk",
-  "what": "a toothed roller seen from its end, paint worn off the teeth"
- },
- {
-  "out": "../in/look/seat-readingLamp.png",
-  "sheet": 1,
-  "part": "Lure Magnet",
-  "from": "Melk",
-  "what": "a coil of dark wire with a beard of nails standing off to one side"
- },
- {
-  "out": "../in/look/seat-dogLead.png",
-  "sheet": 1,
-  "part": "Keel Line",
-  "from": "Melk",
-  "what": "three turns of thick steel cable round a short post"
- },
- {
-  "out": "../in/look/seat-jackInTheBox.png",
-  "sheet": 1,
-  "part": "Boarding Drill",
-  "from": "Melk",
-  "what": "six twisted plates closed to a point like an iron bud"
- },
- {
-  "out": "../in/look/seat-stillTicking.png",
-  "sheet": 1,
-  "part": "Slow Fuse",
-  "from": "Melk",
-  "what": "a square iron box with four upright bars of light, one of them out"
- },
- {
-  "out": "../in/look/seat-captainsChair.png",
-  "sheet": 1,
-  "part": "Override",
-  "from": "Melk",
-  "what": "a sheaf of steering rods torn off, their ends splayed like cut reeds, in a black clamp"
- },
- {
-  "out": "../in/look/seat-goodSilver.png",
-  "sheet": 1,
-  "part": "Flaying Edge",
-  "from": "Melk",
-  "what": "four hanging blades in a row, from short to long"
- },
- {
-  "out": "../in/look/seat-looseOne.png",
-  "sheet": 2,
-  "part": "Second Lance",
-  "from": "Bitaxi",
-  "what": "three slender pale lances upright, of three lengths, points up"
- },
- {
-  "out": "../in/look/seat-hatStand.png",
-  "sheet": 2,
-  "part": "Perch",
-  "from": "Bitaxi",
-  "what": "a pale post that divides into three empty forks"
- },
- {
-  "out": "../in/look/seat-longNose.png",
-  "sheet": 2,
-  "part": "Long Lance",
-  "from": "Bitaxi",
-  "what": "a spar in three sleeves, one in the other, drawn in, its point up"
- },
- {
-  "out": "../in/look/seat-bigLoudOne.png",
-  "sheet": 2,
-  "part": "Stoop",
-  "from": "Bitaxi",
-  "what": "the bent end of a pale bow, one line of tendon across it"
- },
- {
-  "out": "../in/look/seat-bilgePump.png",
-  "sheet": 2,
-  "part": "Garden Heart",
-  "from": "Bitaxi",
-  "what": "a round clear glass with a small wild garden in it, between two pale prongs"
- },
- {
-  "out": "../in/look/seat-teaUrn.png",
-  "sheet": 2,
-  "part": "Sap Press",
-  "from": "Bitaxi",
-  "what": "a pale screw standing in a cushion of green leaves"
- },
- {
-  "out": "../in/look/seat-politeCough.png",
-  "sheet": 2,
-  "part": "Quick Spur",
-  "from": "Bitaxi",
-  "what": "a star of seven thin bent spokes of ivory"
- },
- {
-  "out": "../in/look/seat-doorstop.png",
-  "sheet": 2,
-  "part": "Station Keeper",
-  "from": "Court",
-  "what": "a black cube standing on one corner, a smaller level one in it"
- },
- {
-  "out": "../in/look/seat-kettleLid.png",
-  "sheet": 2,
-  "part": "Interdict",
-  "from": "Court",
-  "what": "a flat six-sided slab, black as an open door, one hair line of light round its edge"
- },
- {
-  "out": "../in/look/seat-oneWithButtons.png",
-  "sheet": 2,
-  "part": "Command",
-  "from": "Court",
-  "what": "a narrow black stone, five fine lines of light running down it"
- },
- {
-  "out": "../in/look/seat-niceGun.png",
-  "sheet": 2,
-  "part": "Wreck Lance",
-  "from": "Court",
-  "what": "a black block with a wedge cut out, a crushed piece of camouflaged hull in the slit"
- },
- {
-  "out": "../in/look/seat-sundayBest.png",
-  "sheet": 2,
-  "part": "Rebuttal",
-  "from": "Court",
-  "what": "a bright narrow mirror in a black frame, leaning back"
- },
- {
-  "out": "../in/look/seat-paperweight.png",
-  "sheet": 2,
-  "part": "Hull Iron",
-  "from": "Melk",
-  "what": "one folded, torn lump of several hulls"
- },
- {
-  "out": "../in/look/seat-everybodyPull.png",
-  "sheet": 3,
-  "part": "Shared Tendon",
-  "from": "her own",
-  "what": "five tendons spread like a small harp"
- },
- {
-  "out": "../in/look/seat-goodRiddance.png",
-  "sheet": 3,
-  "part": "Relay Muscle",
-  "from": "her own",
-  "what": "a plait of three muscles in three shades of rose"
- },
- {
-  "out": "../in/look/seat-greenThumb.png",
-  "sheet": 3,
-  "part": "Growth Gland",
-  "from": "her own",
-  "what": "mauve leaves closed over one another like a cabbage, warm light between them"
- },
- {
-  "out": "../in/look/seat-itchyPalm.png",
-  "sheet": 3,
-  "part": "Training Fibre",
-  "from": "her own",
-  "what": "a spindle of bone with fibre wound round it, thick in the middle"
- },
- {
-  "out": "../in/look/seat-cork.png",
-  "sheet": 3,
-  "part": "Clot",
-  "from": "her own",
-  "what": "a dry garnet crust, cracked like a river bed"
- },
- {
-  "out": "../in/look/seat-hug.png",
-  "sheet": 3,
-  "part": "Stall Grip",
-  "from": "her own",
-  "what": "two cushions of muscle on bars of bone, a narrow gap between them"
- },
- {
-  "out": "../in/look/seat-holdStill.png",
-  "sheet": 3,
-  "part": "Nerve Block",
-  "from": "her own",
-  "what": "a loose ball of white nerve with a few free ends"
- },
- {
-  "out": "../in/look/seat-pinkie.png",
-  "sheet": 3,
-  "part": "Slender Hand",
-  "from": "her own",
-  "what": "four long thin finger bones folded together, thin skin over them"
- },
- {
-  "out": "../in/look/seat-pouch.png",
-  "sheet": 3,
-  "part": "Pouch",
-  "from": "her own",
-  "what": "a pocket with a firm straight hem, the corner of a yellow container looking out"
- },
- {
-  "out": "../in/look/seat-mother.png",
-  "sheet": 3,
-  "part": "Feeder Artery",
-  "from": "her own",
-  "what": "a blue-mauve vessel that divides evenly to both sides, like a tree on a wall"
- },
- {
-  "out": "../in/look/seat-handMeDown.png",
-  "sheet": 3,
-  "part": "Handover Reflex",
-  "from": "her own",
-  "what": "two hooked bones, one hanging in the crook of the other"
- },
- {
-  "out": "../in/look/seat-raw.png",
-  "sheet": 3,
-  "part": "Pain Reflex",
-  "from": "her own",
-  "what": "a low pale cushion with nine thin upright spines of bone"
- },
- {
-  "out": "../in/look/seat-whip.png",
-  "sheet": 3,
-  "part": "Lash",
-  "from": "her own",
-  "what": "a tail rolled up flat like the spring of a clock, its tip free"
- },
- {
-  "out": "../in/look/seat-thickSkin.png",
-  "sheet": 3,
-  "part": "Bone Plate",
-  "from": "her own",
-  "what": "three shields of ivory bone, overlapping like tiles, the lowest one small and new"
- },
- {
-  "out": "../in/look/seat-afterYou.png",
-  "sheet": 3,
-  "part": "Offering Hand",
-  "from": "her own",
-  "what": "a shallow leaf of hide on a stem, held out level, one dented nut lying in it"
- },
- {
-  "out": "../in/look/seat-boa.png",
-  "sheet": 3,
-  "part": "Constrictor",
-  "from": "her own",
-  "what": "a post of bone with one thick limb wound round it in four close turns"
- },
- {
-  "out": "../in/look/seat-fatLip.png",
-  "sheet": 4,
-  "part": "Callus",
-  "from": "her own",
-  "what": "four yellowish layers of horn, one upon the other, worn round"
- },
- {
-  "out": "../in/look/seat-giveAHand.png",
-  "sheet": 4,
-  "part": "Shed Limb",
-  "from": "her own",
-  "what": "a polished ball of bone beside an empty socket"
- },
- {
-  "out": "../in/look/seat-heaveHo.png",
-  "sheet": 4,
-  "part": "Linked Shoulder",
-  "from": "her own",
-  "what": "a flat three-cornered shoulder blade of ivory"
- },
- {
-  "out": "../in/look/seat-idleHands.png",
-  "sheet": 4,
-  "part": "Storing Tendon",
-  "from": "her own",
-  "what": "a tendon drawn back over a bar of bone and caught behind a tooth"
- },
- {
-  "out": "../in/look/seat-lastGasp.png",
-  "sheet": 4,
-  "part": "Final Cramp",
-  "from": "her own",
-  "what": "one muscle tied into a hard knot, white at the bends"
- },
- {
-  "out": "../in/look/seat-milkTeeth.png",
-  "sheet": 4,
-  "part": "Budding Palm",
-  "from": "her own",
-  "what": "three shoots rolled up like ferns, of three heights"
- },
- {
-  "out": "../in/look/seat-nip.png",
-  "sheet": 4,
-  "part": "Bleeding Bud",
-  "from": "her own",
-  "what": "a cluster of dark red beads on a lattice of thin bone"
- },
- {
-  "out": "../in/look/seat-secondBreakfast.png",
-  "sheet": 4,
-  "part": "Feeding Palm",
-  "from": "her own",
-  "what": "a short fringe of baleen, plate beside plate, frayed below"
- },
- {
-  "out": "../in/look/seat-takeThis.png",
-  "sheet": 4,
-  "part": "Wound Lifter",
-  "from": "her own",
-  "what": "two flat spatulas of bone holding up a strip of hide with an old scar across it"
- },
- {
-  "out": "../in/look/seat-wisdomTooth.png",
-  "sheet": 4,
-  "part": "Late Bud",
-  "from": "her own",
-  "what": "a bud like an artichoke, pale pointed scales, a little too large for its seat"
- },
- {
-  "out": "../in/look/seat-badBlood.png",
-  "sheet": 4,
-  "part": "Shared Vein",
-  "from": "her own",
-  "what": "a flat vessel, dull red from within, that spreads into five mouths like a river"
- },
- {
-  "out": "../in/look/seat-growingPains.png",
-  "sheet": 4,
-  "part": "Mimic Bud",
-  "from": "her own",
-  "what": "something smooth under a cloth, one side of it already a toothed wheel"
- },
- {
-  "out": "../in/look/seat-hush.png",
-  "sheet": 4,
-  "part": "Submission Hold",
-  "from": "her own",
-  "what": "a broad low bell of hide, quite plain"
- },
- {
-  "out": "../in/look/seat-lap.png",
-  "sheet": 4,
-  "part": "Cradle",
-  "from": "her own",
-  "what": "a small hammock of hide with a folded checked blanket in it"
- },
- {
-  "out": "../in/look/seat-midwife.png",
-  "sheet": 4,
-  "part": "Scar Bud",
-  "from": "her own",
-  "what": "a patch of hide with a healed zigzag scar, one young shoot with two leaves growing out of its end"
- },
- {
-  "out": "../in/look/seat-neverLetGo.png",
-  "sheet": 4,
-  "part": "Locking Tendon",
-  "from": "her own",
-  "what": "a ribbed tendon through a ring of bone, tooth behind tooth"
- },
- {
-  "out": "../in/look/seat-phantomLimb.png",
-  "sheet": 5,
-  "part": "Phantom Limb",
-  "from": "her own",
-  "what": "nothing but pale motes that keep the shape of a closed hand"
- },
- {
-  "out": "../in/look/seat-tantrum.png",
-  "sheet": 5,
-  "part": "Spasm",
-  "from": "her own",
-  "what": "many thin cords of muscle, all blown to one side"
- },
- {
-  "out": "../in/look/seat-ticklishBit.png",
-  "sheet": 5,
-  "part": "Startle Reflex",
-  "from": "her own",
-  "what": "a half open fan of seven fins, light through the skin between them"
- },
- {
-  "out": "../in/look/seat-welcomeAboard.png",
-  "sheet": 5,
-  "part": "Graft Bed",
-  "from": "her own",
-  "what": "a cushion of hide with a piece of a camouflaged bow grown fast in it"
- },
- {
-  "out": "../in/look/machine-melk-1.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-melk-1-above.png",
+  "size": "1040x960",
   "from": "Melk",
   "what": "a press: camouflaged jaws from above and below, driven by two thick muscles grown over their pistons; a heavy toothed wheel at one side"
  },
  {
-  "out": "../in/look/machine-melk-2.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-melk-1-below.png",
+  "size": "1040x760",
+  "from": "Melk",
+  "what": "a press: camouflaged jaws from above and below, driven by two thick muscles grown over their pistons; a heavy toothed wheel at one side"
+ },
+ {
+  "out": "../in/look/machine-melk-2-above.png",
+  "size": "1040x960",
   "from": "Melk",
   "what": "a winch: a great drum of chain in a camouflaged frame, tendons for its brake, the round mouth of an engine under it with blue light"
  },
  {
-  "out": "../in/look/machine-bitaxi-1.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-melk-2-below.png",
+  "size": "1040x760",
+  "from": "Melk",
+  "what": "a winch: a great drum of chain in a camouflaged frame, tendons for its brake, the round mouth of an engine under it with blue light"
+ },
+ {
+  "out": "../in/look/machine-bitaxi-1-above.png",
+  "size": "1040x960",
   "from": "Bitaxi",
   "what": "a loom of ivory spars bent like bows from top to bottom, tendons for strings, in its middle a clear round glass with a green garden"
  },
  {
-  "out": "../in/look/machine-bitaxi-2.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-bitaxi-1-below.png",
+  "size": "1040x760",
+  "from": "Bitaxi",
+  "what": "a loom of ivory spars bent like bows from top to bottom, tendons for strings, in its middle a clear round glass with a green garden"
+ },
+ {
+  "out": "../in/look/machine-bitaxi-2-above.png",
+  "size": "1040x960",
   "from": "Bitaxi",
   "what": "a sheaf of slender ivory lances in a turning ring, green light in clear tubes that go over into veins"
  },
  {
-  "out": "../in/look/machine-court-1.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-bitaxi-2-below.png",
+  "size": "1040x760",
+  "from": "Bitaxi",
+  "what": "a sheaf of slender ivory lances in a turning ring, green light in clear tubes that go over into veins"
+ },
+ {
+  "out": "../in/look/machine-court-1-above.png",
+  "size": "1040x960",
   "from": "Court",
   "what": "one black smooth column out of three stones that float over one another, hair lines of light between them, her nerves laid round them without touching"
  },
  {
-  "out": "../in/look/machine-court-2.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-court-1-below.png",
+  "size": "1040x760",
+  "from": "Court",
+  "what": "one black smooth column out of three stones that float over one another, hair lines of light between them, her nerves laid round them without touching"
+ },
+ {
+  "out": "../in/look/machine-court-2-above.png",
+  "size": "1040x960",
   "from": "Court",
   "what": "a black slab like an open door, in it a paler sky that is not ours; muscle holds its frame from above and below"
  },
  {
-  "out": "../in/look/machine-own-1.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-court-2-below.png",
+  "size": "1040x760",
+  "from": "Court",
+  "what": "a black slab like an open door, in it a paler sky that is not ours; muscle holds its frame from above and below"
+ },
+ {
+  "out": "../in/look/machine-own-1-above.png",
+  "size": "1040x960",
   "from": "her own",
   "what": "a heart as large as the bay: rose and mauve chambers, thick vessels going up and down into her ribs, bone bars round it, a warm light within"
  },
  {
-  "out": "../in/look/machine-own-2.png",
-  "size": "640x1216",
+  "out": "../in/look/machine-own-1-below.png",
+  "size": "1040x760",
+  "from": "her own",
+  "what": "a heart as large as the bay: rose and mauve chambers, thick vessels going up and down into her ribs, bone bars round it, a warm light within"
+ },
+ {
+  "out": "../in/look/machine-own-2-above.png",
+  "size": "1040x960",
+  "from": "her own",
+  "what": "a loom of tendon and bone: shoulder blades above and below, between them fans of muscle like the ribs of a sail"
+ },
+ {
+  "out": "../in/look/machine-own-2-below.png",
+  "size": "1040x760",
   "from": "her own",
   "what": "a loom of tendon and bone: shoulder blades above and below, between them fans of muscle like the ribs of a sail"
  }
