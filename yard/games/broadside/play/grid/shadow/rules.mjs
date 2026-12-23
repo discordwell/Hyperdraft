@@ -26,7 +26,8 @@ const lineups = [...FIGHTS, ...MATCHES].map((f) => ({ id: f.id, name: f.name, ab
 /** The menu of the toy by itself: three to begin with, and all the matches. */
 export const LINEUPS = [...ACTS[0].first, ...BY_ACT.flat()].map((f) => lineups.find((l) => l.id === f.id))
 export const DECKS = { first: [...n(2, 'fighters'), ...n(2, 'corvette'), 'tug', 'boat', ...n(3, 'torpedo'), ...n(3, 'gun')] }
-/** The matches: who sits in the other chair. */
+/** The matches: who sits in the other chair. The menu has them after the fights. */
+export { MATCHES }
 export const CAPTAIN_OF = {}; for (const f of MATCHES) { FOES_OF[f.id] = f.foes ?? []; CAPTAIN_OF[f.id] = f.captain }
 /** What the run takes from here: ../../run/README.md. */
 export const ROAD = {
