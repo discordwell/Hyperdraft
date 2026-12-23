@@ -985,6 +985,8 @@ const mechanic: Mechanic<Fight & Json> = {
     s.milk = s.milk.filter((m) => m.attacks > 0);
     return echo(effect, whole, hits);
   },
+  // Dusk and what she holds come before what ends a turn, so the module fires that itself, once, and says so.
+  firesTurnEnd: true,
   hooks: {
     turnStart(es, s) {
       Object.assign(s, { shedNow: 0, moultsNow: 0, own: 0, smelt: [], busy: [], elbows: [], again: 0, twice: 0, anyAgain: 0, softAttacks: 0, staying: false, oil: false, dropped: 0, wedge: s.wedge === 1 ? 2 : s.wedge,
