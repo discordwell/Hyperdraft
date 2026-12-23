@@ -1,7 +1,7 @@
 import type { Move, Step } from '../../types';
 import { defineGame } from '../../module';
 import { ASKS } from './Asked';
-import { beat } from './beat';
+import { beat, leaves, letGo } from './beat';
 import { Table } from './Board';
 import { Face, lineOf } from './Face';
 import { heavy } from './Field';
@@ -127,6 +127,8 @@ export default defineGame<DuelBoard>({
   wiki: true,
   tell,
   beat,
+  leaves,
+  goesOn: (step, last) => (last.by === 'you' && letGo(step)) || undefined,
   reads,
   modeName,
   pickWord,

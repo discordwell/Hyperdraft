@@ -43,23 +43,26 @@ export interface Mood {
   won?: 'thieves' | 'guards' | null;
   /** The guards have won, and the last lamp has gone out (`Fallen`). */
   dark?: boolean;
+  /** The cell the thieves have won with, as the guards see it: the only light that is left. */
+  robbed?: number | null;
 }
 
 export function houseLights(board: Scp, mood: Mood = {}): Lit {
   const thieves = board.you.side === 'thieves', places = placesOf(board), mine = board.active === 'you';
-  const day = mood.won ? (mood.won === 'thieves' ? 0.2 : mood.dark ? 0.13 : 0.8) : mood.flame ? 0.5 : mine === thieves ? 0.74 : 0.9; // a little dimmer than paper, and darker when the thieves are out
+  const locks = mood.won === 'guards' && !thieves; // their own victory: they have made their round, and the monsters are lit
+  const day = mood.won ? (mood.won === 'thieves' ? (thieves ? 0.2 : 0.11) : mood.dark ? 0.13 : 0.8) : mood.flame ? 0.5 : mine === thieves ? 0.74 : 0.9; // a little dimmer than paper, and darker when the thieves are out
   const lamps: Colour[] = [[1.86 * day, 1.68 * day, 1.36 * day], [0.36, 0.46, 0.58], mine === thieves ? [2.5, 2.6, 2.1] : [3.6, 3.6, 2.9], [2.5, 2.2, 1.5]];
   const curtains: Lit['curtains'] = [[0, 0, 1, 0]], spill = [0];
   for (let p = 1; p < places.length; p++) {
     const cell = places[p], card = cell.card === null ? undefined : board.cards[cell.card], sees = known(card);
     const heat = mood.heat?.(p) ?? cell.heat, power = POWER[Math.max(0, Math.min(5, heat))];
     if (cell.card === null) {
-      lamps.push([0.05, 0.06, 0.07]);
+      lamps.push(mood.robbed === p ? [3.4, 3.5, 3.1] : [0.05, 0.06, 0.07]);
       curtains.push([0, power, p, 0.06]);
       spill.push(0);
     } else {
-      const seen = mood.aside === p ? 0.12 : 1;
-      const cover = !sees ? seen : thieves ? 0.16 : 0.36;
+      const seen = mood.aside === p ? 0.12 : 1, shown = locks && sees && card.kind === 'monster';
+      const cover = !sees ? seen : shown ? 0 : thieves ? 0.16 : 0.36;
       const h = hot(power), white: Colour = [2.0, 2.1, 2.0], much = sees ? 0.35 : 1;
       lamps.push([white[0] * (sees ? 1 : 0) + h[0] * much, white[1] * (sees ? 1 : 0) + h[1] * much, white[2] * (sees ? 1 : 0) + h[2] * much]);
       curtains.push([cover, Math.max(0.05, power), p, heat ? 0.07 : 0.24]);
@@ -69,10 +72,14 @@ export function houseLights(board: Scp, mood: Mood = {}): Lit {
   lamps.push(mood.flame ? [0.8, 1.4, 1.5] : mine === thieves ? [1.5, 2.6, 2.75] : [1.0, 1.75, 1.9]);
   if (mood.dark) {
     lamps[1] = [0.13, 0.15, 0.19];
-    lamps[2] = lamps[3] = [0.3, 0.04, 0.06];
-    lamps[lamps.length - 1] = [2.7, 0.2, 0.3]; // over the water
+    if (!locks) lamps[2] = lamps[3] = [0.3, 0.04, 0.06];
+    lamps[lamps.length - 1] = locks ? [0.2, 0.42, 0.5] : [2.7, 0.2, 0.3]; // over the water
   }
   if (mood.won === 'thieves') lamps[2] = lamps[3] = [0.9, 0.12, 0.16]; // only the alarm is left
+  if (mood.won === 'thieves' && !thieves) {
+    lamps[1] = [0.12, 0.13, 0.17];
+    lamps[lamps.length - 1] = [0.62, 1.1, 1.2];
+  }
   const doors: [number, number][] = places.flatMap((cell) => Array.from({ length: 3 }, (_, i): [number, number] => {
     const id = cell.doors[i];
     if (id === undefined) return [0, 0];
