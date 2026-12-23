@@ -21,7 +21,11 @@ Later, when this stands: at half her hull a great ship loses the bay that was hi
 ## Who he is
 
 A captain is five things: **a hull, a deck, parts, a temper, how far he looks.** The temper is weights and not a script: one wants to ram, one never closes and lets flights work, one saves torpedoes until all of them arrive in the same turn, one shows only his armor and shoots at long range, one hunts the ships that are out. His name says it. Hard is a captain who looks as far ahead as a good player does; on Regular he looks one turn.
-The fourteen of them are data, `play/grid/shadow/captains.mjs`: act 1 Headlong, Long Fuse, Full Side, Interceptor and The Carrier at its end; act 2 Mine Belt, Close Escort, Long Range, Boarder and The Salvo; act 3 Twice Over, Dead Stop, Blind Side and The Other One.
+The twenty-one of them are data, `play/grid/shadow/captains.mjs`; `asks` says in a sentence what each wants of her, and his hull is in `tuning.mjs`. Act 1: Headlong, Long Fuse, Full Side, Interceptor, Held Fire, Sealed, Ambush, and The Carrier at its end. Act 2: Mine Belt, Close Escort, Long Range, Boarder, In and Out, Spearhead, and The Salvo. Act 3: Twice Over, Dead Stop, Blind Side, One Pass, Closing In, and The Other One.
+
+**Where he begins decides more than his hull** (23 December, counted). Bow to bow at 14 ahead he is on her in turn three, and a swing takes two: Headlong cost 8.4 of 12 there and 4.2 from 22 ahead, with the same hull and deck. Begin him 16 to 24 off. Whoever stays keeps away until turn twelve and then comes at her (`last`): without that, The Carrier still stood at turn 25 in every fourth match.
+
+**What they cost her** (23 December, 05:15 UTC, the strongest test player, 10 to 16 matches each, so give or take one). Act 1 with the first deck: Long Fuse 1.6, Ambush 3.1, Held Fire 3.8, Full Side 3.9, Interceptor 4.6, Sealed 5.2, Headlong 5.4, in 7 to 10 turns. The first deck loses to The Carrier in half of all matches; with five more cards and a part he costs 2.5. Act 2 with nine more cards and two parts: Close Escort 1.2 to Spearhead 4.3, The Salvo 3.3. Act 3 with six more: Dead Stop 1.2 to Twice Over 7.0; The Other One 7.6, and lost to in half.
 On the map one sees who he is before choosing him: name, hull, parts, what his deck holds. **What one takes after a won match comes out of his deck, and a part off his ship.**
 
 ## The run around it
