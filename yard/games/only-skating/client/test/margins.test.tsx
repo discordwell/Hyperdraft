@@ -10,7 +10,7 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { lengthOn } from "../kerb.tsx";
 import { marginOf } from "../margins.ts";
 import { phoneCard, phoneLayoutOf, phoneRow } from "../phone/table.ts";
-import { handRules, layoutOf } from "../table.tsx";
+import { handRules, healthRect, layoutOf } from "../table.tsx";
 import { rowOf } from "./hand-boxes.ts";
 
 const FOES = Array.from({ length: 5 }, (_, i) => ({ uid: i + 1, enemy: "trooper" }));
@@ -29,6 +29,17 @@ describe.each(PAGES)("a fight at %i by %i", (w, h) => {
     expect(Math.abs(l.hand.x + (first.x + last.x + last.w) / 2 - W / 2)).toBeLessThanOrEqual(1);
     expect(first.x).toBeGreaterThanOrEqual(0);
     expect(last.x + last.w).toBeLessThanOrEqual(l.hand.w);
+  });
+
+  // Three men before the Pay Wagon with a Bailiff behind it had their numbers 51 to 78 px beside them (2026-12-23).
+  it.skipIf(phone)("has each foe's health under his middle, however many stand there", () => {
+    for (const row of [FOES.slice(0, 3), FOES, FOES.map((f, i) => ({ ...f, enemy: ["trooper", "trooper", "trooper", "pay_wagon", "bailiff_spin"][i]! }))])
+      for (const f of layoutOf(box, row, "holy-ground").foes) {
+        const r = healthRect(f.plate, f.feet.x);
+        expect(Math.abs(r.x + r.w / 2 - f.feet.x), `foe ${f.uid} of ${row.length}`).toBeLessThanOrEqual(row.length > 3 ? 32 : 1);
+        expect(r.x).toBeGreaterThanOrEqual(f.plate.x);
+        expect(r.x + r.w).toBeLessThanOrEqual(f.plate.x + f.plate.w);
+      }
   });
 
   it("ends each stretch of the wall on a joint or well inside a stone", () => {
