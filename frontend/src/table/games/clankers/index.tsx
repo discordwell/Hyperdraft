@@ -3,6 +3,7 @@ import { defineGame } from '../../module';
 import { slug } from '../../kit/Inspect';
 import { beat } from './beat';
 import { Board } from './Board';
+import { drawn, signed } from './does';
 import { Ending, paintAhead } from './Ending';
 import { Face, Rows } from './Face';
 import { DeckFace, DoorHall, HitScreen, WeldScreen } from './Screens';
@@ -45,12 +46,6 @@ function tell(step: Step<Clankers>, before: Clankers) {
   }
 }
 
-/** What all drones do is known after the first: of one that comes the sentence is told that only it has. */
-const ofItsOwn = (text: string): string => {
-  const said = text.match(/[^.]+\.?/g)?.map((x) => x.trim()) ?? [];
-  return said.length > 2 ? said.slice(2).join(' ') : said[0] ?? text;
-};
-
 export default defineGame<Clankers>({
   id: 'clankers',
   name: 'Clankers',
@@ -69,9 +64,9 @@ export default defineGame<Clankers>({
   DeckFace,
   Ending,
   terms: SAID.terms,
+  signs: drawn,
   about: (card) => ({
-    text: card.text,
-    announced: card.drone ? ofItsOwn(card.text) : undefined,
+    ...signed(card),
     made: card.parts?.length ? <Rows robot={card as Robot} /> : undefined,
     line: [KINDS[card.kind], card.drone && 'drone', card.mounts ? `${card.mounts} mount${card.mounts > 1 ? 's' : ''}` : null, (card.takes_mounts ?? 1) > 1 ? `takes ${card.takes_mounts} mounts` : null].filter(Boolean).join(' · '),
     wiki: card.kind === 'core' ? `deck-${shopOf(card.name)}` : `card-src-cards-clankers-${slug(card.name)}`,

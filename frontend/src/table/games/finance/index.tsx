@@ -57,7 +57,7 @@ export default defineGame<FinanceBoard>({
   }),
   emptyDeck: 'Every draw from an empty library costs Capital: 1, then 2, then 3.',
   intro: [
-    { title: 'Borrow on your Traders', text: 'Hold one over the pump: every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
+    { title: 'Borrow on your Traders', text: 'Drag one onto the pump, and pull down for more. Every Debt is 1 Cash now and 1 more Attack. If it dies, you pay its Debt.', picture: <BorrowScreen /> },
     { title: 'The bill comes with the weather', text: 'End your turn and each Debt costs the day’s Rate. You can see the next three days.', picture: <BillScreen /> },
   ],
   lesson,
@@ -70,6 +70,7 @@ export default defineGame<FinanceBoard>({
   banner: (board) => (board.phase === 'main' ? 'Your turn' : null),
   endMove,
   endWord,
+  pickWord: (move) => ({ block: 'Block', unblock: 'Call back', pick: 'Take it' }[move.kind] ?? move.label), // who and whom is ringed in the street
   lands: (of, has) => landsIn(of as Beat, has ?? 500),
   ends: (steps) => { // the banner falls, the strings are let go (`Ending` in Life.tsx)
     const last = steps[steps.length - 1];

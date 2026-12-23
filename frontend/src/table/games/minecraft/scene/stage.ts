@@ -1067,8 +1067,8 @@ export class Stage {
       const at = places.square('you', q);
       const k = (q * 3 + 1) % 4;
       const blink = !quiet && Math.sin(s * 0.9 + q * 2.1) > 0.97 ? 0.1 : 1;
-      still.items.push(...eyeFig(k).items([at[0] + (hash(q, 1) - 0.5) * 0.25, at[1] + 0.5 + hash(q, 2) * 0.18, at[2] - 0.05], (places.phone ? -84 : 6) + hash(q, 3) * 16, undefined, { squash: [1, blink, 1], size: places.phone ? 0.8 : 1 }));
-      still.glows.push({ at: [at[0], at[1] + 0.6, at[2]], r: places.phone ? 0.34 : 0.5, col: lin(LOOKS[k][0]), a: 0.28 });
+      still.items.push(...eyeFig(k).items([at[0] + (hash(q, 1) - 0.5) * 0.25, at[1] + (places.phone ? 0.2 : 0.5) + hash(q, 2) * 0.18, at[2] - 0.05], (places.phone ? -84 : 6) + hash(q, 3) * 16, undefined, { squash: [1, blink, 1], size: places.phone ? 1.1 : 1 }));
+      still.glows.push({ at: [at[0], at[1] + (places.phone ? 0.3 : 0.6), at[2]], r: places.phone ? 0.34 : 0.5, col: lin(LOOKS[k][0]), a: 0.28 });
       still.blobs.push({ at: [at[0], at[1] + 0.012, at[2]], rx: places.phone ? 0.36 : 0.64, rz: 0.66, a: 0.75 });
     }
     const pulse = quiet ? 1 : 0.86 + 0.14 * Math.sin(s * 5);

@@ -11,6 +11,7 @@ import type { PartProps } from './RunPage';
 import { useOpening } from '../../../opening';
 import { Four } from './Four';
 import { Theirs } from './Theirs';
+import { useStands } from './feel';
 import { Cards, useCarried, useGlide, usePhone, useRoom } from './touch';
 
 const SPELLS = 23;
@@ -76,7 +77,9 @@ export function Build({ run, does, show }: PartProps<Settled>) {
     setByHand(true);
     setDeck((was) => ({ ...was, lands: { ...was.lands, [c]: Math.max(0, (was.lands[c] ?? 0) + by) } }));
   };
+  const stands = useStands(run.id);
   const play = () => {
+    if (!stands()) return;
     if (playing) return go(playOf(run.matches[run.matches.length - 1].match));
     open('match', async () => {
       const saved = same(deck, kept.current) ? run : await does(draft.build(run.id, deck));
