@@ -5,10 +5,11 @@
 // (skin/story/frame.ts).
 
 import type { CSSProperties, ReactNode } from "react";
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { DesignBox, IntroDrawn, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { introLine } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { svgUrl } from "../../../packages/shell/src/art/seed.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { useLater } from "../../../packages/shell/src/app/later.ts";
@@ -69,6 +70,14 @@ const Picture = memo(function Picture(props: { readonly picture: string; readonl
   const place: CSSProperties = { position: "absolute", left: 0, top: 0, width: f.w, height: f.h, transformOrigin: "0 0", transform: `translate(${(w - f.w * k) / 2}px, ${(h - f.h * k) * high}px) scale(${k})` };
   return <div data-art={picture} data-art-status="drawn" aria-hidden="true" style={place} dangerouslySetInnerHTML={{ __html: html }} />;
 });
+
+/** A picture of the story by itself, still, over the whole of its place: here as soon as the story's part of the script is, long before the game's other pictures. */
+export function StoryStill(props: { readonly picture: string }) {
+  const { it } = useLater(STORY);
+  const body = it?.storyArt(idOf(props.picture));
+  const src = useMemo(() => (it === null || body === undefined ? null : svgUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${it.storyFrame.w} ${it.storyFrame.h}" width="${it.storyFrame.w}" height="${it.storyFrame.h}">${body}</svg>`)), [it, body]);
+  return src === null ? null : <img alt="" draggable={false} src={src} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover" }} />;
+}
 
 /** The strip across a page's foot: its words, and at its ends `left` and `right`, their feet on one line. With no words, `right` alone in the corner. */
 function Strip(props: { readonly box: DesignBox; readonly left?: ReactNode; readonly right: ReactNode; readonly children?: ReactNode }) {

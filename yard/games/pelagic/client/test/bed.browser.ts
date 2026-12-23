@@ -155,11 +155,13 @@ for (const [form, width, height] of SIZES) {
     if ((await taken("labels")) !== "labels-on") fault("Enter does not open a clam");
     await see("keys");
     await press(await on('[data-setting="labels-off"]', 0.5, 0.8));
-    // What is said of the thing under the pointer goes first.
-    for (let i = 0; i < 2 && (await page.locator("[data-bed]").count()) > 0; i++) await page.keyboard.press("Escape").then(() => page.waitForTimeout(100));
-    if ((await page.locator("[data-bed]").count()) !== 0) fault("Escape does not shut it");
-    // While the browser takes its picture of the page that goes the shell takes no press (packages/shell/src/app/turn.ts).
-    await still(page);
+    // What is said of the thing under the pointer goes first. While the browser takes its picture of the page that goes,
+    // that page still stands and nothing is pressed (packages/shell/src/app/turn.ts).
+    const shut = () => page.locator("[data-bed]").waitFor({ state: "detached", timeout: 1500 }).then(() => true, () => false);
+    await page.keyboard.press("Escape");
+    if (!(await shut())) await page.keyboard.press("Escape");
+    if (!(await shut())) fault("Escape does not shut it");
+    await page.waitForFunction(() => document.documentElement.dataset["turnFrom"] === undefined);
     await press(await on('[data-control="settings"]'));
     await page.locator("[data-bed]").waitFor();
     await page.waitForTimeout(400);

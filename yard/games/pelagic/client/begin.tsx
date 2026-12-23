@@ -9,8 +9,8 @@ import { useDesignBox, useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { GivesUp, StreakLine } from "../../../packages/shell/src/ui/Past.tsx";
-import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { StoryStill } from "./scenes.tsx";
 import { ART } from "./shape.tsx";
 
 const SETTINGS: readonly Difficulty[] = ["regular", "hard"];
@@ -25,7 +25,7 @@ function Story(props: { readonly form: keyof typeof BUBBLE }) {
   return (
     <TipButton words={{ title: "The story", line: "Shows how it begins." }} data-control="story" onClick={() => store.openIntro()}>
       <span data-bubble="" aria-hidden="true" style={{ width: d, height: d }}>
-        <Art artKey={ART.intro(1)} w={d * 2} h={d} />
+        <StoryStill picture={ART.intro(1)} />
       </span>
       THE STORY
     </TipButton>

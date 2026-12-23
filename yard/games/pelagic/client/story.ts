@@ -2,4 +2,4 @@
 
 export { picturesIn } from "../skin/alive.ts";
 export { frame as storyFrame } from "../skin/story/frame.ts";
-export { storyAlive } from "../skin/story/index.ts";
+export { storyAlive, storyArt } from "../skin/story/index.ts";
