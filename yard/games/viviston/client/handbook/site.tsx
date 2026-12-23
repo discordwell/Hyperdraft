@@ -8,6 +8,7 @@ import { TITLE } from "../../wiki/source.ts";
 import { BOOK } from "../../wiki/words.ts";
 import { installSkin } from "../../../../packages/shell/src/theme/css.ts";
 import { CSS } from "../css.ts";
+import { CSS as STEPS_CSS } from "../steps/css.ts";
 import { skins } from "../theme.ts";
 import { Book } from "./book.tsx";
 import { BOOK_CSS } from "./css.ts";
@@ -31,6 +32,6 @@ function Site() {
 const [skin] = skins.skins;
 installSkin(skin);
 const css = document.createElement("style");
-css.textContent = CSS + BOOK_CSS;
+css.textContent = CSS + STEPS_CSS + BOOK_CSS;
 document.head.append(css);
 void skin.fonts.load(document.fonts).finally(() => createRoot(document.getElementById("root") as HTMLElement).render(<Site />));
