@@ -18,14 +18,14 @@ const points = (you: Span, foe: Span) => Object.fromEntries((['you', 'foe'] as c
 function said(who: Who, won: Bet['won'], lost: Bet['lost'], asks: Who[] = []) {
   bet = { rivals: [], won, lost, asks };
   const { container, unmount } = render(<Score who={who} house={{ score: 6, points: { more: 0 } } as House} size={40} over="bowl" />);
-  const all = [...container.querySelectorAll('.cats-ticket')].map((t) => [...t.querySelectorAll('small, svg')].map((e) => e.getAttribute('aria-label') ?? e.textContent).join(' '));
+  const all = [...container.querySelectorAll('.cats-ticket')].map((t) => t.getAttribute('aria-label'));
   unmount();
   return all;
 }
 
 it('tells at each score what your win brings it and what theirs does', () => {
   const won = points([3, 3, 3], [0, 0, 0]), lost = points([-3, 0, 0], [6, 9, 10]);
-  expect(said('you', won, lost)).toEqual(['you win +3', 'they win -3 to 0']);
+  expect(said('you', won, lost)).toEqual(['you win +3', 'they win −3 to 0']);
   expect(said('foe', won, lost)).toEqual(['they win +6 to 10']);
 });
 

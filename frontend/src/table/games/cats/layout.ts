@@ -62,8 +62,8 @@ export interface Layout {
   standU: number;
   /** What the trick is about, between them. */
   stake: Area;
-  /** What the two cats say of themselves; `mid`: what theirs does as it comes to meet yours, between the two or under them. */
-  words: Record<Who | 'mid', Area>;
+  /** Where the signs of the two stand, under each on the sill (their middle), how high and how wide they may be; `hand`: how high under a cat of the hand. */
+  marks: Record<Who, { x: number; y: number }> & { high: number; wide: number; hand: number };
   /** Who of theirs may answer you, while nobody of theirs sits on the sill; and who may lie under the blanket. */
   rivals: Record<'open' | 'covered', Area>;
   tag: number;
@@ -77,11 +77,15 @@ const scaled = (v: unknown, s: number, key = ''): unknown =>
       : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, scaled(x, s, k)]))
         : v;
 
+/** No sign of the rules is smaller than this, in pixels of the page. */
+export const LEAST = 24;
+
 export function layoutOf(width: number, height: number): Layout {
   const phone = width < 700;
   const s = phone ? width / 390 : Math.min(width / 1728, height / 894);
   const plain = phone ? small(height / s) : large(width / s, height / s);
-  return { ...(scaled(plain, s) as Omit<Layout, 's'>), s };
+  const at = scaled(plain, s) as Omit<Layout, 's'>, { high, hand } = at.marks;
+  return { ...at, marks: { ...at.marks, high: Math.max(LEAST, high), hand: Math.max(LEAST, hand) }, s }; // a phone on its side makes everything else small
 }
 
 function large(W: number, H: number): Omit<Layout, 's'> {
@@ -137,7 +141,7 @@ function large(W: number, H: number): Omit<Layout, 's'> {
     stand: { foe: { x: X(262), y: 428 + more * 0.45 }, you: { x: X(1004), y: 428 + more * 0.45 } },
     standU: 1.42,
     stake: { x: X(538), y: 304 + more * 0.3, w: 190, h: 118 },
-    words: { foe: { x: X(346), y: 312 + more * 0.45, w: 196, h: 104 }, you: { x: X(724), y: 312 + more * 0.45, w: 196, h: 104 }, mid: { x: X(539), y: 312 + more * 0.45, w: 188, h: 104 } },
+    marks: { foe: { x: X(262), y: 466 + more * 0.45 }, you: { x: X(1004), y: 466 + more * 0.45 }, high: 46, wide: 190, hand: 46 },
     rivals: { open: { x: X(158), y: 290 + more * 0.45, w: 366, h: 126 }, covered: { x: X(368), y: 290 + more * 0.45, w: 196, h: 126 } },
     tag: 25,
     basket: { x: X(118), y: H - 18, w: 158 },
@@ -198,7 +202,7 @@ function small(H: number): Omit<Layout, 's'> {
     stand: { foe: { x: 58, y: sill }, you: { x: 330, y: sill } },
     standU: 0.92,
     stake: { x: 112, y: 172 + top * 0.6, w: 166, h: 86 + top * 0.4 },
-    words: { foe: { x: 4, y: sill + 14, w: 188, h: 48 }, you: { x: 198, y: sill + 16, w: 188, h: 48 }, mid: { x: 101, y: sill + 14, w: 188, h: 48 } },
+    marks: { foe: { x: 60, y: sill + 27 }, you: { x: 330, y: sill + 27 }, high: 32, wide: 112, hand: 30 },
     rivals: { open: { x: 16, y: sill - 98, w: 122, h: 92 }, covered: { x: 4, y: sill + 12, w: 188, h: 48 } },
     tag: 15,
     basket: { x: 44, y: H - 8, w: 68 },
