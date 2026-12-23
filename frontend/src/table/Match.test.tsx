@@ -352,6 +352,96 @@ describe('a match in the page', () => {
     await waitFor(() => expect(moves()).toEqual(['back bolt', 'back axe', 'keep']));
   });
 
+  describe('a question that is laid out before it is answered', () => {
+    // Six damage counters were six questions of two touches each, and none could be taken back (2026-12-22).
+    const put = (id: string) => move(`put ${id}`, { kind: 'part', targets: [id] });
+    const them = { imp: { name: 'Imp' }, orc: { name: 'Orc' } };
+    const asks = (due: number) => board({ due, cards: { ...board().cards, ...them } }, { units: ['imp', 'orc'] });
+    const lays = (b: Board & { due?: number }, laid: ReadonlyMap<string, number>) => {
+      if (!b.due) return null;
+      const n = [...laid.values()].reduce((x, y) => x + y, 0), over = laid.get('orc') === 2; // two on the Orc end the match
+      return { due: b.due, ready: over || n === b.due, word: over || n === b.due ? `Put ${n}` : `${b.due - n} left` };
+    };
+    const seen = (name: string) => screen.getByLabelText(name).dataset.laid;
+    function Laid() {
+      const { zone, laid, lay } = usePlay();
+      return (
+        <div>
+          {zone('foe.units').map((u) => <div key={u.id} aria-label={`on ${u.id}`} data-laid={laid.get(u.id) ?? 0}><Thing id={u.id} /><button type="button" onClick={() => lay(u.id, true)}>{`less ${u.id}`}</button></div>)}
+          <Hand /><Controls />
+        </div>
+      );
+    }
+    const touch = (name: string, by = 'mouse') => {
+      const el = screen.getByLabelText(name);
+      under(el);
+      point('pointerdown', el, 10, 20, by);
+      point('pointerup', window, 10, 20, by);
+    };
+    const start = async () => {
+      vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, Board: Laid, lays } as unknown as Parameters<typeof defineGame>[0]));
+      first = page([step(0, asks(3))], { moves: [put('imp'), put('orc')], undo: { can: true, why: null } });
+      const answer = fetch;
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        if (url.endsWith('/move')) {
+          const n = moves().length + 1, over = moves().concat(JSON.parse(init!.body as string).move).filter((m) => m === 'put orc').length === 2;
+          moved = n === 3 || over ? page([step(n, board({}, { units: ['imp', 'orc'] }))], { moves: [MOVES[2]] }) : page([step(n, asks(3 - n))], { moves: [put('imp'), put('orc')] });
+        }
+        return answer(url, init);
+      });
+      render(<MemoryRouter initialEntries={['/play/m1']}><Routes><Route path="/play/:matchId" element={<MatchPage />} /></Routes></MemoryRouter>);
+      await screen.findByRole('button', { name: '3 left' });
+      await act(() => new Promise((done) => { setTimeout(done, 20); })); // a press on its way before the question was seen is none
+    };
+
+    it.each(['mouse', 'touch'])('one press lays one, any of them comes back, and only the button makes them: %s', async (by) => {
+      await start();
+      touch('Imp', by);
+      touch('Imp', by);
+      touch('Orc', by);
+      expect([seen('on imp'), seen('on orc')]).toEqual(['2', '1']);
+      touch('Orc', by); // none is left to lay
+      expect([seen('on imp'), seen('on orc')]).toEqual(['2', '1']);
+      fireEvent.click(screen.getByRole('button', { name: 'less imp' }));
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '1']);
+      fireEvent.click(screen.getByRole('button', { name: '1 left' })); // not all lie: nothing is made
+      fireEvent.click(screen.getByRole('button', { name: /Undo/ })); // the last one laid, not the last move
+      expect([seen('on imp'), seen('on orc')]).toEqual(['1', '0']);
+      touch('Imp', by);
+      touch('Orc', by);
+      expect(sent).toEqual([]);
+      fireEvent.click(screen.getByRole('button', { name: 'Put 3' }));
+      await waitFor(() => expect(moves()).toEqual(['put imp', 'put imp', 'put orc']));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'End turn' })).toBeInTheDocument());
+      expect(sent.filter((x) => x.path.endsWith('/undo'))).toEqual([]);
+    });
+
+    it('is made as it lies once the rest can change nothing', async () => {
+      await start();
+      touch('Orc');
+      touch('Orc');
+      fireEvent.click(screen.getByRole('button', { name: 'Put 2' }));
+      await waitFor(() => expect(moves()).toEqual(['put orc', 'put orc']));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'End turn' })).toBeInTheDocument());
+    });
+  });
+
+  // The Ability of a Benched Pokémon took three touches: the card, the only line of its menu, and that again (2026-12-22).
+  it.each([[undefined, 2], [() => 'Roar: draw a card', 1]])('the only line of a touched thing\'s menu takes one press where the game reads it out, and else two', async (lone, presses) => {
+    vi.mocked(loadGame).mockResolvedValue(defineGame({ ...small, lone } as unknown as Parameters<typeof defineGame>[0]));
+    first = page([step(0, board({ you: { hand: ['bolt'], units: ['cub'] }, cards: { ...board().cards, cub: { name: 'Cub' } } }))], { moves: [...MOVES, move('roar', { source: 'cub', kind: 'power', label: 'Roar' })] });
+    await sit();
+    const touch = (el: HTMLElement) => { under(el); point('pointerdown', el, 5, 5, 'touch'); point('pointerup', el, 5, 5, 'touch'); fireEvent.click(el, { detail: 1 }); };
+    touch(screen.getByLabelText('Cub'));
+    const line = await screen.findByRole('button', { name: /^Roar/ });
+    await act(() => new Promise((done) => { setTimeout(done, 320); })); // a button does not answer the touch that brought it up
+    for (let i = 1; i <= presses; i++) {
+      expect(moves()).toEqual([]);
+      touch(line);
+    }
+    await waitFor(() => expect(moves()).toEqual(['roar']));
+  });
+
   it('a card that cannot be used, dragged onto one of yours, leaves that one alone', async () => {
     const cards = { ...board().cards, cub: { name: 'Cub' } };
     first = page([step(0, board({ you: { hand: ['bolt', 'rock'], units: ['cub'] }, cards }))], { moves: [...MOVES, move('cub-imp', { source: 'cub', targets: ['imp'] })] });
