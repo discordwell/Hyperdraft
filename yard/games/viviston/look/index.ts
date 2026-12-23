@@ -6,6 +6,7 @@ import type { Hulls } from '../client/fight/hulls-types.ts';
 import { makeArms } from '../client/fight/arms.ts';
 import { SITS } from './flank.ts';
 import { isGreat, shipOf, wreckage } from './ships.ts';
+import { wanted } from './wanted.ts';
 
 
 export const whale: HerBody = {

@@ -3,12 +3,13 @@ import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
 import { bear, her, placeOf, under } from '../client/her-layer.tsx';
+import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
 import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room } from './calls/call.ts';
 import { PALM, type Rest, restsAt } from './rests.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
-const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170 } as const;
+const MS = { there: 110, reaches: 250, goes: 380, lays: 170, back: 240, folds: 260, after: 38, leaves: 170, sinks: 200 } as const;
 /** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
 const WEB = { x: 0.67, y: 0.86 } as const;
 /** From this far on a pulled thing has come away, in lengths of hers; and how near to a folded hand of hers the pointer has it, in half palms. */
@@ -25,10 +26,11 @@ export type Taken = { readonly is: 'box'; readonly box: number } | { readonly is
 /** What a hand has or does. `goes`: no pointer has it (any more), and it is on its way by itself, from `from`, since then: to where the answer wants it, or back. `done`: since when it is there. */
 type Carried = {
   /** The answer it is for, once that is known. */ id: string | null; readonly takes: Taken['is']; readonly box: number | null; readonly arm: number; readonly since: number; readonly reach: number; readonly start: Spot | null;
-  at: Spot; to: Spot; out: boolean; goes: { readonly since: number; readonly from: Spot; readonly ms: number; readonly there: boolean } | null; done: number | null; gives: (() => void) | null;
+  at: Spot; to: Spot; out: boolean; /** Since when a hand that the page draws has let go of it and goes down again. */ sinks: number | null; goes: { readonly since: number; readonly from: Spot; readonly ms: number; readonly there: boolean } | null; done: number | null; gives: (() => void) | null;
 };
 export type How = {
   readonly calm: boolean; readonly pace: () => number;
+  /** The answer's thing is there. */ readonly there: (id: string) => void;
   /** It has happened already. */ readonly told: boolean; readonly begins: () => void;
   readonly paint: (box: number) => string;
   /** Which of her containers are out of their racks. */ readonly out: (boxes: readonly number[]) => void;
@@ -61,7 +63,7 @@ export class Calling {
     this.dots = Math.min(2, devicePixelRatio); for (const c of [this.canvas, this.back]) { c.width = Math.round(innerWidth * this.dots); c.height = Math.round(innerHeight * this.dots); } this.arms.size(innerWidth, innerHeight, devicePixelRatio);
   }
   dispose(): void {
-    cancelAnimationFrame(this.frame); if (this.call.wound !== undefined) bear({ wounds: { [this.call.wound[0]]: 0 } });
+    cancelAnimationFrame(this.frame); this.quiet(); if (this.call.wound !== undefined) bear({ wounds: { [this.call.wound[0]]: 0 } });
     // What is seen of it goes with its page, as one picture.
     const goes = this.from >= 0 && !this.how.calm && this.how.pace() > 0, fades = (c: HTMLCanvasElement): void => { c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS.leaves * this.how.pace(), fill: 'forwards' }).finished.then(() => c.remove(), () => c.remove()); };
     if (goes) {
@@ -77,6 +79,7 @@ export class Calling {
   asks(what: Taken['is'], of: readonly string[]): boolean { return of.some((id) => this.deed(id)?.takes === what); }
   /** The folded hand of hers that is here. */
   handAt(at: Spot): number | null {
+    if (this.moment?.hands === null) return null;
     const free = Array.from({ length: this.many }, (_, i) => i).filter((i) => !this.works.includes(i)).map((i) => ({ i, far: far(this.rest(i)?.palm ?? { x: Infinity, y: 0 }, at) })).toSorted((a, b) => a.far - b.far)[0]; return free !== undefined && free.far < TAKES * PALM * this.long ? free.i : null;
   }
   /** She does it alone, and gives the answer when it is done; false: it is no deed of a hand, or something is in her hand already. `box`: the last container of hers. */
@@ -97,13 +100,13 @@ export class Calling {
   }
   /** The pointer lets go of it: for that answer, or for none, and it goes back. */
   drops(id: string | null, gives: () => void): void {
-    const c = this.carried; if (c === null || c.goes !== null) return; if (id !== null) { c.id = id; c.gives = gives; }
+    const c = this.carried; if (c === null || c.goes !== null) return; if (id !== null) { c.id = id; c.gives = gives; } else { this.quiet(); sound.skin(); }
     c.goes = { since: performance.now(), from: c.at, ms: id === null ? MS.back : MS.lays, there: id !== null };
   }
   private takes(taken: Taken, at: Spot | null, id: string | null, gives: (() => void) | null): boolean {
-    const box = taken.is === 'box' ? taken.box : null, deed = id === null ? null : this.deed(id), by = deed?.takes === 'thing' && deed.by !== undefined ? this.works[deed.by] : undefined, home = this.home(box, id) ?? (taken.is === 'hand' ? (this.palms.get(taken.arm) ?? null) : null); if (home === null) return false;
+    const box = taken.is === 'box' ? taken.box : null, deed = id === null ? null : this.deed(id), by = deed?.takes === 'thing' && deed.by !== undefined ? this.works[deed.by] : undefined, home = this.home(box, id) ?? (taken.is === 'hand' ? (this.palms.get(taken.arm) ?? this.rest(taken.arm)?.palm ?? null) : null); if (home === null) return false;
     const now = performance.now(), k = this.how.pace(), arm = taken.is === 'hand' ? taken.arm : (by ?? this.free([home.x, ...(deed === null ? [] : [deed.to.x])])), reach = taken.is === 'hand' || by !== undefined ? 0 : at === null ? MS.reaches : MS.there;
-    this.carried = { id, takes: taken.is, box, arm, since: now, reach, start: this.palms.get(arm) ?? null, at: home, to: at ?? home, out: false, goes: at !== null ? null : { since: now + reach * k, from: home, ms: deed?.ms ?? MS.goes, there: true }, done: null, gives }; return true;
+    this.carried = { id, takes: taken.is, box, arm, since: now, reach, start: this.palms.get(arm) ?? null, at: home, to: at ?? home, out: false, sinks: null, goes: at !== null ? null : { since: now + reach * k, from: home, ms: deed?.ms ?? MS.goes, there: true }, done: null, gives }; return true;
   }
   /** Where a container hangs in its rack, or a thing is taken. */
   private home(box: number | null, id: string | null): Spot | null {
@@ -133,17 +136,16 @@ export class Calling {
     const had = this.carried, moved = had === null ? null : this.carries(had, now, dt, k), carried = this.carried, time = how.calm || how.told ? 1e9 : (t - this.from) / k;
     const moment = (this.moment = call.at({ ...room, now: how.calm ? 0 : t / 1000, of: placeOf }, time, moved)), busy = carried !== null;
     for (const id of Object.keys(moment.deeds)) { const was = this.near.get(id) ?? 0, to = (busy ? carried.id : this.pointed) === id ? 1 : 0; this.near.set(id, how.calm ? to : was + (to - was) * (1 - Math.exp(-dt / 90))); }
-    moment.hands.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
+    moment.hands?.forEach(({ near }, i) => { if (this.works[i] === undefined) this.works[i] = this.free([near + 1e-3 * this.long], 0); });
     const reaches: Reach[] = [], stirs = busy || this.pointed === null ? null : this.stirs(this.pointed);
     for (let i = 0; i < this.many; this.palms.set(i, reaches.findLast((r) => r.id === `call${i}`)?.palm ?? { x: 0, y: 0 }), i++) {
       const rest = this.rest(i); if (rest === null) continue;
       const size = PALM * this.long, lies: Reach = { id: `call${i}`, looks: 'palm', metal: false, root: rest.root, out: rest.out, tone: 0, palm: { x: rest.palm.x, y: rest.palm.y + (how.calm ? 0 : (1.5 / 1382) * this.long * Math.sin(t / 900 + i)) }, on: null, size, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0 };
-      const work = moment.hands[this.works.indexOf(i)], has = carried?.arm === i && !(carried.box !== null && carried.done !== null), does = work !== undefined ? 'works' : has ? 'has' : 'lies', was = this.turns.get(i);
+      const work = moment.hands?.[this.works.indexOf(i)], has = carried?.arm === i && !(carried.box !== null && carried.done !== null) && !this.drawn(carried); if (moment.hands === null && !has) continue; const does = work !== undefined ? 'works' : has ? 'has' : 'lies', was = this.turns.get(i);
       if (was?.does !== does) this.turns.set(i, { does, since: was === undefined ? -Infinity : now, from: this.palms.get(i) ?? lies.palm });
       // From one thing to the next a hand goes over in a bow, and has nothing on the way.
       const { since, from } = this.turns.get(i)!, over = ease((now - since) / (MS.folds * k)), comes = (r: Reach): Reach => (over >= 1 ? r : { ...r, palm: bowed(from, r.palm, over, 0.03 * this.long), on: null, lit: over < 0.5 ? 1 : r.lit });
-      if (work !== undefined) { const done = work.does(lies, rest); if (done !== null) reaches.push(comes(done)); continue; }
-      if (has && this.drawn(carried)) continue;
+      if (work !== undefined) { reaches.push(comes(work.does(lies, rest))); continue; }
       if (has) { reaches.push(this.holds(carried, lies, now, k)); continue; }
       if (over < 1) { reaches.push(comes(lies)); continue; }
       const q = stirs?.arm === i ? (this.near.get(this.pointed!) ?? 0) : 0; reaches.push(q < 0.02 || stirs === null ? lies : { ...lies, palm: lerp(lies.palm, { x: lies.palm.x + 0.24 * (stirs.to.x - lies.palm.x), y: lies.palm.y + 0.24 * (stirs.to.y - lies.palm.y) - 0.02 * this.long }, q), lit: q > 0.1 ? 1 : 0 });
@@ -152,7 +154,7 @@ export class Calling {
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const near = (id: string): number => this.near.get(id) ?? 0, { behind } = this;
     if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; moment.behind(behind, (name) => this.art.get(name)!, near); }
-    moment.draw(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near);
+    moment.draw?.(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near);
     for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
   }
@@ -165,7 +167,10 @@ export class Calling {
   private stirs(id: string): { readonly arm: number; readonly to: Spot } | null { const deed = this.deed(id); if (deed === null || (deed.takes !== 'box' && deed.by !== undefined)) return null; const to = deed.takes === 'thing' ? deed.from : deed.to; return { arm: deed.takes === 'hand' ? this.reaching(to) : this.free([to.x]), to }; }
 
   /** Whether the hand that has it is the page's. */
-  private drawn(c: Carried): boolean { const deed = c.id === null ? null : this.deed(c.id); return deed?.takes === 'hand' && deed.drawn === true; }
+  private drawn(c: Carried): boolean { const deed = c.id === null ? null : this.deed(c.id); return deed !== null && deed.takes !== 'box' && deed.drawn === true; }
+  private pulling: Parameters<typeof sound.pulls>[0] | null = null;
+  /** Nothing is pulled any more. */
+  private quiet(): void { if (this.pulling !== null) sound.pulls(this.pulling, null); this.pulling = null; }
   /** One picture of what is carried: where it is. */
   private carries(c: Carried, now: number, dt: number, k: number): Moved | null {
     const deed = c.id === null ? null : this.deed(c.id), home = this.home(c.box, c.id) ?? (c.takes === 'hand' ? (this.rest(c.arm)?.palm ?? c.at) : c.at), came = c.reach === 0 ? 1 : clamp((now - c.since) / (c.reach * k));
@@ -176,24 +181,28 @@ export class Calling {
       else {
         const { since, from, ms, there } = c.goes, q = clamp((now - since) / (ms * k)), end = there && deed !== null ? this.end(deed) : home; if (there && c.done === null && c.box !== null) this.how.out(this.boxes(c));
         c.at = bowed(from, end, ease(q), there && deed?.takes !== 'thing' ? 0.03 * this.long : 0);
-        if (q >= 1 && !there) { if (c.box !== null) this.how.out([]); this.carried = null; }
-        if (q >= 1 && there) { c.done ??= now; if (c.gives !== null && now - c.done >= (deed?.rests ?? 0) * k) { const gives = c.gives; c.gives = null; gives(); } }
+        if (q >= 1 && !there) { if (c.box !== null) this.how.out([]); c.sinks ??= now; if (!this.drawn(c) || now - c.sinks >= MS.sinks * k) this.carried = null; }
+        if (q >= 1 && there) { if (c.done === null) { c.done = now; this.how.there(c.id!); } if (c.gives !== null && now - c.done >= (deed?.rests ?? 0) * k) { const gives = c.gives; c.gives = null; gives(); } }
       }
     }
+    if (deed?.takes === 'thing' && deed.heard !== undefined && came >= 1 && c.done === null && c.goes?.there !== false) { this.pulling = deed.heard; sound.pulls(deed.heard, clamp(far(c.at, deed.from) / Math.max(1, far(deed.to, deed.from)))); } else this.quiet();
     if (c.id === null) return null; const from = deed?.takes === 'thing' ? deed.from : home;
-    return { id: c.id, at: c.at, go: deed === null ? 0 : clamp(far(c.at, from) / Math.max(1, far(this.end(deed), from))), done: c.done === null ? 0 : (now - c.done) / k + 0.001 };
+    const comes = deed?.takes === 'hand' && deed.drawn === true && c.goes !== null ? ease((now - c.goes.since) / (c.goes.ms * k)) : null;
+    return { id: c.id, at: c.at, came: c.sinks === null ? (comes ?? came) : 1 - clamp((now - c.sinks) / (MS.sinks * k)), go: comes ?? (deed === null ? 0 : clamp(far(c.at, from) / Math.max(1, far(this.end(deed), from)))), done: c.done === null ? 0 : (now - c.done) / k + 0.001 };
   }
   /** Where a thing can be that the pointer wants there. */
   private kept({ from, to, line }: Extract<Deed, { takes: 'thing' }>, at: Spot): Spot { if (line === undefined) return at; const long = Math.max(1, far(from, to)), x = (to.x - from.x) / long, y = (to.y - from.y) / long, on = Math.min(line[1], Math.max(line[0], (at.x - from.x) * x + (at.y - from.y) * y)); return { x: from.x + on * x, y: from.y + on * y }; }
   /** Whether what it has hangs from the hand, or the hand closes round it from below. */
   private hung(c: Carried): boolean { const deed = c.id === null ? null : this.deed(c.id); return c.box !== null || (deed?.takes === 'thing' && deed.hangs === true); }
+  /** How much larger a hand is that has something than one at rest: nearer to us, and among large ones larger still. */
+  private large(): number { return this.moment?.hands === null ? 1.9 : 1.3; }
   /** Where her palm is while it has this. */
   private palm(c: Carried, at: Spot): Spot {
-    const size = PALM * this.long * 1.3, root = this.rest(c.arm)?.root ?? at, deed = c.id === null ? null : this.deed(c.id); if (c.takes === 'hand') return at;
+    const size = PALM * this.long * this.large(), root = this.rest(c.arm)?.root ?? at, deed = c.id === null ? null : this.deed(c.id); if (c.takes === 'hand') return at;
     return this.hung(c) || deed?.takes !== 'thing' ? { x: at.x - (at.x >= root.x ? 1 : -1) * WEB.x * size, y: at.y - WEB.y * size } : { x: at.x - Math.cos(deed.faces ?? -Math.PI / 2) * (deed.r + 0.5 * size), y: at.y - Math.sin(deed.faces ?? -Math.PI / 2) * (deed.r + 0.5 * size) };
   }
   private holds(c: Carried, lies: Reach, now: number, k: number): Reach {
-    const came = c.reach === 0 ? ease((now - c.since) / (160 * k)) : ease((now - c.since) / (c.reach * k)), size = lies.size * (1 + 0.3 * came), palm = this.palm(c, c.at), deed = c.id === null ? null : this.deed(c.id);
+    const came = c.reach === 0 ? ease((now - c.since) / (160 * k)) : ease((now - c.since) / (c.reach * k)), size = lies.size * (1 + (this.large() - 1) * came), palm = this.palm(c, c.at), deed = c.id === null ? null : this.deed(c.id);
     if (c.takes === 'hand') return { ...lies, size, palm: c.at, lit: 1, on: c.done !== null && deed?.takes === 'hand' ? (deed.on ?? null) : null };
     if (came < 1) return { ...lies, size, palm: bowed(c.start ?? lies.palm, palm, came, 0.05 * this.long), lit: 1 };
     return { ...lies, size, palm, on: this.hung(c) || deed?.takes !== 'thing' ? { ...c.at, r: size, is: 'thing', hull: 'box' } : { ...c.at, r: deed.r, is: 'thing', hull: 'over' } };

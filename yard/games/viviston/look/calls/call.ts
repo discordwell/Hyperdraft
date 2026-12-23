@@ -3,7 +3,9 @@
 import type { DesignBox } from '../../../../packages/shell/src/game.ts';
 import type { Reach, Spot } from '../../client/fight/arms-types.ts';
 import type { Stand } from '../../client/her-layer.tsx';
+import type { Cue } from '../../client/signals/heard.ts';
 import { mix } from '../../client/signals/scene.ts';
+import type { sound } from '../../client/sound/mouth.ts';
 import { type Art, turnedBy } from '../hull.ts';
 import type { Rest } from '../rests.ts';
 import type { P } from '../ships.ts';
@@ -26,22 +28,22 @@ export type Room = {
 /** Where a thing hangs from a hand, the middle of its upper edge. */
 export type Web = Spot & { readonly turn: number };
 /** A hand that does something: the one whose arm grows out of her nearest to `near`. `lies` is how it would lie folded. */
-export type Doing = { readonly near: number; /** Null: it is behind her, in the picture the page draws there. */ readonly does: (lies: Reach, rest: Rest) => Reach | null };
+export type Doing = { readonly near: number; readonly does: (lies: Reach, rest: Rest) => Reach };
 /** What an answer is, done with her hand on the thing itself. `ms`: how long it takes her alone; `rests`: how long it is seen done before the answer is given. */
 export type Deed = { readonly to: Spot; readonly ms?: number; readonly rests?: number } & (
   /** One of her containers, or `n` of them one under the other, is set down: the middle of its lower edge at `to`, turned so far and so wide there. */
   | { readonly takes: 'box'; readonly turn: number; readonly wide: number; readonly n?: number; /** What lights up there is the page's, not an empty outline. */ readonly bare?: true }
   /** A thing is taken at `from`, where it is half as thick as `r`, or hung up from above, and pulled to `to`. `by`: a hand that is at work already does it itself, and what it does is told where it is told. `heavy`: how closely it goes after the pointer, ms. `faces`: which way a hand that closes round it reaches for it, straight up if not said. `line`: it goes only along the line to `to`, so far back and so far on. */
-  | { readonly takes: 'thing'; readonly from: Spot; readonly r: number; readonly hangs?: true; readonly by?: number; readonly heavy?: number; readonly faces?: number; readonly line?: readonly [least: number, most: number] }
+  | { readonly takes: 'thing'; readonly from: Spot; readonly r: number; readonly hangs?: true; readonly by?: number; readonly heavy?: number; readonly faces?: number; readonly line?: readonly [least: number, most: number]; /** What is heard as it gives. */ readonly heard?: Parameters<typeof sound.pulls>[0]; readonly drawn?: true }
   /** An empty hand goes there, and does this there. */
-  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number; /** The page draws it, large. */ readonly drawn?: true });
-/** How far the deed is that is under way: whose it is, where the thing is now, how far that is from where it was, 0 to 1, and for how long it has been done, ms; 0: it is not. */
-export type Moved = { readonly id: string; readonly at: Spot; readonly go: number; readonly done: number };
+  | { readonly takes: 'hand'; readonly on?: Reach['on']; /** A hand that is at work already goes itself. */ readonly by?: number; /** The page draws that hand, and it is a large one that comes up behind her. */ readonly drawn?: true });
+/** How far the deed is that is under way: whose it is, where the thing is now, how far that is from where it was, 0 to 1, for how long it has been done, ms; 0: it is not; and how far the hand has come to it. */
+export type Moved = { readonly id: string; readonly at: Spot; readonly go: number; readonly done: number; readonly came: number };
 export type Moment = {
-  readonly hands: readonly Doing[];
-  /** Draws what is behind her: whoever stands in her hand, and that hand. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void;
+  /** Null: none of the arms along her back is seen; the page draws those that do something, large, behind her. */ readonly hands: readonly Doing[] | null;
+  /** Draws what is behind her. */ readonly behind?: (g: G, art: Art, near: (id: string) => number) => void;
   /** By the answer they are. An answer without one is only pressed. */ readonly deeds: Readonly<Record<string, Deed>>;
-  /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
+  /** Draws what is there, after her hands; `web`: where a thing hangs from each of `hands`; `near`: how plainly each answer is pointed at, 0 to 1. */ readonly draw?: (g: G, art: Art, web: (hand: number) => Web | null, near: (id: string) => number) => void;
 };
 /** Where an answer stands: left, top, width. `thing`: the place of what it is about, that is pressed and pulled too: left, top, width, height, and how far it is turned, in degrees. In the page's pixels. */
 type Stands = { readonly at: readonly [number, number, number]; readonly thing?: readonly [number, number, number, number, number]; /** Its lines end at the right. */ readonly right?: true };
@@ -49,6 +51,7 @@ type Stands = { readonly at: readonly [number, number, number]; readonly thing?:
 export type Lay = { readonly mid: readonly [number, number]; readonly side?: readonly [number, number]; readonly unit: number; readonly her?: (box: DesignBox) => Stand; readonly words?: number; readonly answers: Readonly<Record<string, Stands>> };
 export type Call = {
   readonly pictures: (box: string) => readonly string[];
+  /** What is heard besides what is told of it. */ readonly hears?: readonly Cue[];
   /** A wound of hers: which rib, and how wide it is open. */ readonly wound?: readonly [rib: number, open: number];
   /** A container of hers is out of its rack for it. */ readonly box?: true;
   /** On a desk, whose page is 1664 by 899, and on a phone, 844 by 390. */ readonly desk: Lay; readonly phone: Lay;

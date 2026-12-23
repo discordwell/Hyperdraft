@@ -17,7 +17,7 @@ export const ticking: Call = {
     const beat = AT.ticks.reduce((a: number, at) => Math.max(a, t < at ? 0 : 1 - soft(at, at + 240, t)), 0), burns = soft(AT.flares, AT.flares + 160, t) * Math.max(beat, t > 1200 ? 0.5 + 0.3 * Math.sin(now * 2.6) ** 4 + 0.06 * Math.sin(now * 31) : 0.35);
     const grip = { r: HALF * k, ms: 620, rests: 200, heavy: 110, faces: MISSILE.turn + Math.PI / 2 } as const;
     return {
-      deeds: { pull: { takes: 'thing', from: held, to: out(240), ...grip, line: [-64 * unit, 320 * unit] }, move: { takes: 'thing', from: held, to: out(-64), ...grip }, round: { takes: 'hand', to: { x: sits.x - 46 * unit, y: sits.y - 26 * unit }, on: { x: sits.x, y: sits.y, r: 60 * unit, is: 'wound' }, by: 0, rests: 260 } },
+      deeds: { pull: { takes: 'thing', from: held, to: out(240), ...grip, heard: 'flesh', line: [-64 * unit, 320 * unit] }, move: { takes: 'thing', from: held, to: out(-64), ...grip, heard: 'flesh' }, round: { takes: 'hand', to: { x: sits.x - 46 * unit, y: sits.y - 26 * unit }, on: { x: sits.x, y: sits.y, r: 60 * unit, is: 'wound' }, by: 0, rests: 260 } },
       // A hand goes to it, and stops short of the light.
       hands: moved !== null ? [] : [{ near: tail.x - 420 * unit, does: (lies, rest) => {
         const go = soft(120, 620, t), start = 13 * unit * AT.ticks.reduce((a: number, at) => a + rings(at, 260, t, 0.5), 0), there = { x: tail.x - 150 * unit - start, y: tail.y + 70 * unit + 0.5 * start };
