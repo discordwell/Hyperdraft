@@ -255,7 +255,7 @@ describe("beast's cue table on the cage", () => {
     const { view, obs } = handOpen();
     const came = (them: string) => {
       const room = { ...obs, screen: { ...enc(obs), enemies: [{ uid: 1, enemy: them, intent: null }] } } as unknown as BeastObs;
-      const arrived = { e: "arrived", enemy: 9, def: BOSSES_LATER.enemies.scp3125, hp: 10, cast: null, from: null } as unknown as BeastEvent;
+      const arrived = { e: "arrived", enemy: 9, def: "beast_a3_storm_arm", hp: 10, cast: null, from: null } as unknown as BeastEvent;
       return all(layOut(view, [block("enemyAct", arrived, cage("arrived", 1, 9))], room, room), "arrive").map((x) => x.b);
     };
     expect(came(BOSSES_LATER.enemies.unlocked)).toEqual([{ beat: "arrive", who: thingFigure(9), from: "right", out: expect.objectContaining({ of: thingFigure(1) }) }]);
