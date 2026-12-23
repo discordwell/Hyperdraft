@@ -30,9 +30,9 @@ import { goesBeside } from "../mechanics/course/standing.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
-import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS, WAKES_UP } from "./foe-looks.ts";
+import { BOSS_FALLS, COLD_TO, COMES_UP, CRACKS_ON, DIGS_SEAM, FELLED, FREEZES, GETS_UP, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_CRASHES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, KING_STRIKES, LETS_GO, MASON_BREAKS, MASON_CALLS, MASON_HAULS, MASON_RINGS, MASON_SPEARS, MASON_STANDS, MASON_STEPS, ROLLS_INTO, ROUNDS, RUNS_BACK, SPILLS, STONE_FROM, STOPPED, TAKES_TOLL, TOPPLES, TOR_GATHERS, TOR_HAILS, TOR_RAMS, TOR_SLAMS, TOR_SNAPS } from "./foe-looks.ts";
 import { heard, landsWith, placed, type Heard } from "./blow-sounds.ts";
-import { heardBeats, noiseBeats } from "./heard.ts";
+import { heardBeats, noiseBeats, wokenBeats } from "./heard.ts";
 import { IN_HOLE, planOf, type LastBeat } from "./plan.ts";
 import { cardOf, herBlows, lastActOf, playOf, stoppedBy, struckBy } from "./plays.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
@@ -766,9 +766,9 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived":
       // One a Mender got up stands up where it lay (skin/stage.ts); one called in walks in, though it too has its place in the line.
-      if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }];
-      // Who a Work's noise woke sleeps in the rock and comes up at the front; who waited walks in.
-      if (wokenHere(cue)) return [{ beat: "own", move: WAKES_UP, who: foeFigure(e.enemy), ms: HOLD.comesUp }];
+      if ((at.view.falls?.[e.enemy as unknown as number] ?? 0) > 0 || (at.before?.foes ?? []).some((f) => f.uid === (e.enemy as unknown as number))) return [{ beat: "own", move: GETS_UP, who: foeFigure(e.enemy), ms: HOLD.up }, { beat: "sound", sound: "foe.arrive" }];
+      // Who a Work's noise woke comes up out of his hollow; who waited walks in, as a turn starts.
+      if (wokenHere(cue)) return wokenBeats(foeFigure(e.enemy));
       const calls = cue.within.some((x) => x.block === "enemyAct" && x.label === defById(MASON)?.name) && !("level" in at && at.level === "off");
       const mason = calls ? at.view.inner.encounter?.enemies.find((x) => standing(x.uid as unknown as number, at)?.id === MASON) : undefined;
       return [...(mason === undefined ? [] : [{ beat: "own", move: MASON_RINGS, who: foeFigure(mason.uid), ms: 0 } as const]), { beat: "arrive", who: foeFigure(e.enemy), from: "right" }];

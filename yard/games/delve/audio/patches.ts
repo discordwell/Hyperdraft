@@ -310,6 +310,11 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     knock(s, 0, 190, 0.11, 0.9);
     s.burst({ at: 0.004, dur: 0.18, type: "bandpass", freq: 420, q: 1.4, attack: 0.003, peak: 0.3 });
   }),
+  // Who sleeps by the seam shakes himself: stones shift, and a breath through his teeth that ends as his eyes open.
+  "noise.stirs": fx(260, -5, (s) => {
+    grit(s, 0, 0.17, 16, 260, 1200, [-16, -5], 1);
+    growl(s, 0, 0.24, 130, 0.9);
+  }),
   // A mark passed: two deep knocks from under the floor, as if something knocked back.
   "noise.mark": fx(920, -1, (s) => {
     thump(s, 0, 52, 0.5);
@@ -371,6 +376,17 @@ export const PATCHES: { readonly [K in DelveSound]: Patch } = {
     s.burst({ at: 0, dur: 0.3, type: "bandpass", freq: 500, q: 0.9, attack: 0.004, peak: 0.6 });
     thump(s, 0.3, 100, 0.15, 0.7);
     knock(s, 0.3, 160, 0.1, 0.6);
+  }),
+  // Out of its hollow on its claws, stones going down behind it.
+  "foe.climbs": fx(300, -5, (s) => {
+    grit(s, 0, 0.24, 30, 400, 2400, [-14, -4], 0.8);
+    s.burst({ at: 0, dur: 0.16, type: "bandpass", freq: 520, q: 0.9, attack: 0.004, peak: 0.6 });
+  }),
+  // It is there: all its weight on its feet, at once.
+  "foe.lands": fx(240, -3, (s) => {
+    thump(s, 0, 100, 0.15, 0.9);
+    knock(s, 0, 160, 0.1, 0.8);
+    grit(s, 0.01, 0.1, 10, 500, 1800, [-16, -8]);
   }),
   // A boss comes up: the ground itself moves.
   "foe.arrive.boss": fx(1150, 0, (s) => {
