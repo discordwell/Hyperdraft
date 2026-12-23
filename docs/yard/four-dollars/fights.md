@@ -201,7 +201,7 @@ Behind a cigar store on Lantern Row · plate `case/rosa_hears_things`, mirrored
 - **Breaks:** play the good cards, throw the scraps at the case. Here the dear cards you hold back are the play.
 - **Best:** hold one dear card, block with the rest, out by T4 with 24 gold. Doing nothing for three turns wins too, and costs 13. **Wrong:** hit Silk.
 - **Cost** 6 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, the owner's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 18/8/4, a person's decks and health 9/4/1, careful 6/3/3; nobody lost, in about four turns; the careful one came out 2 to 9 gold down, since the test players put no price on a pot. His numbers were 2, 3, 3, 4, 3: any hand of five beat them, so nobody had to choose.
 
 #### 10. He Can't Talk With His Jaw Broke
 The boiler room, Harrow Steam Laundry · plate `case/the_deacons_furnace`
@@ -272,7 +272,7 @@ Lakeside Park, the last week of the season · plate `case/coffee_in_the_jungle_a
 - **Rewards:** Grit and Exposed behind one card. A fighter can solve this one with his fists.
 - **Best:** two or three turns of getting ready and one Haymaker. **Wrong:** ring it at 19 when one more turn makes it 35.
 - **Cost** 8 to 16, for the size of the prize · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, the owner's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 19/9/2, a person's decks and health 9/4/1, careful 8/3/0; nobody lost, in three to five turns. With 9 symbols to ask, 9, 9 and 14 for his swings and the Goons a turn sooner it was 46/25/10 blind and 35/14/6 careful. He laughed off any hit under 18 at first; then half the cards in the hand read "Deal 0 damage", and it went. The small hits still count against his 90.
 
 #### 15. Down in the Third
 The ring at Kessler's Gym · a room of its own, `case/soldier_dace` (Soldier Dace's ring)
@@ -286,7 +286,7 @@ The ring at Kessler's Gym · a room of its own, `case/soldier_dace` (Soldier Dac
 - **Rewards:** knowing what your hand is worth, to the point.
 - **Best:** leave him one good turn's work. He is Exposed in round 3, so that turn hits half as hard again. **Wrong:** your best hand in round 2.
 - **Cost** 4 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 5/6/3, the owner's decks and health 4/3/3, careful 8/6/1, who came out with 24 to 30 gold; nobody lost, in three to four turns.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 5/6/3, a person's decks and health 4/3/3, careful 8/6/1, who came out with 24 to 30 gold; nobody lost, in three to four turns.
 
 #### 16. Two Undertakers
 The back door of the morgue · plate `case/a_clean_pair_of_hands`
@@ -314,7 +314,7 @@ St. Brendan's, Ward C, two in the morning · plate `case/a_clean_pair_of_hands`,
 - **Rewards:** many small cards. Noise is your shield, and pitching makes none.
 - **Best:** put one of them down early, so three cards are enough, and keep the free drink for the turn that needs it. **Wrong:** one big hit a turn.
 - **Cost** 5 · Comes as Walk-in, Quiet Job, Neighbor's Trouble · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, the owner's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 12/5/4, a person's decks and health 2/2/3, careful 2/3/1; nobody lost, in three to four turns. "Three cards" was the rule at first, whoever was there: any hand made three, and it cost nothing. Counting them gives a reason to hit somebody.
 
 #### 18. The Man on the Flagpole
 The flagpole on Lindauer's roof · plate `case/the_roofs`, with the pole drawn on the stage, leaning as far as the Sway
@@ -330,7 +330,7 @@ The man who would have to pay has sent two fellows with a saw.
 - **Rewards:** Block, Shaken and pitching. A case for a deck that needn't hit.
 - **Best:** take the saw first, and don't swing at all. **Wrong:** beat the sawyers. Forty health of Jabs is seven Sway.
 - **Cost** 6 · its own pay · Built (rule `sway`, `PayWay.counts`)
-- **Built** 2026-12-22. On Hard, days 2 to 11: 2.3 played carefully (16), 2.3 on the owner's decks (18), 5.4 blind (42), three turns, three in four by its steps, 28 to 32 gold; nobody died. Cheap in health, because what it costs is the bet.
+- **Built** 2026-12-22. On Hard, days 2 to 11: 2.3 played carefully (16), 2.3 on a person's decks (18), 5.4 blind (42), three turns, three in four by its steps, 28 to 32 gold; nobody died. Cheap in health, because what it costs is the bet.
 
 #### 19. The Pot
 A dice game behind the fish market · plate `act/2`
@@ -344,7 +344,7 @@ A dice game behind the fish market · plate `act/2`
 - **Rewards:** Block, and knowing when you have enough.
 - **Best:** fill the way out to 5 of 6, then stay one turn longer than feels right. **Wrong:** knock one down early and find you are fighting for 20 gold.
 - **Cost** as much as you like · its own pay · Built (rule `the_pot`, `PayWay.counts`)
-- **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on the owner's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
+- **Built** 2026-12-22. At 3 to leave, and hits of 2, everybody was out on turn 2 with 32 gold and not a scratch, so leaving asks 6 now. On Hard, days 2 to 11: 2.4 played carefully (16), 3.3 on a person's decks (18), 3.3 blind (42), out on turn 3 with 28 to 34 gold. Made to stay until turn 5 or 6, careful hands come out with 51 gold and 15.6 health down.
 
 #### 20. Mrs. Abernathy Goes In
 A blind pig behind the Anchor · plate `case/closing_time_at_the_anchor`, turned round
@@ -388,7 +388,7 @@ The back seat of a Packard · plate `district/narrows`, with the open car drawn 
 - **Breaks:** thinking Block is only for their swings.
 - **Best:** Block first, then the wheel: two men left on 10, and little on you. **Wrong:** the wheel with 20 health and no Block.
 - **Cost** 7 · Comes as Walk-in, Cash Up Front, Crook's Errand · Built (rule `the_wheel`)
-- **Built** 2026-12-22. On Hard, days 2 to 11: 5.7 played carefully (16), 8.2 on the owner's decks (18), 8.4 blind (42), under three turns; nobody died. No hot tip: a tip is an optional step's pay, and this one's is the crash.
+- **Built** 2026-12-22. On Hard, days 2 to 11: 5.7 played carefully (16), 8.2 on a person's decks (18), 8.4 blind (42), under three turns; nobody died. No hot tip: a tip is an optional step's pay, and this one's is the crash.
 
 #### 23. Cuffed to the Witness
 The back stairs of the county jail, going down · a room of its own, `case/cuffed_to_the_witness`
@@ -417,7 +417,7 @@ A stall at Lakeside Park · plate `case/ninth_street_shakedown`
 - **Rewards:** a deck that lives on one symbol. (The Wire Chief is waiting for that deck in Act 2.)
 - **Best:** count your symbols on turn 1 and back the longest horse your deck can bring home. Knock Hanratty down and the favorite stops, so fists buy time. **Wrong:** a length each for three horses.
 - **Cost** 6 · its own pay · Built
-- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 17/5/0, the owner's decks and health 3/2/1, careful 6/2/1; nobody lost, seven to nine in ten closed it by a horse, the rest with their fists. It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
+- **Built** 2026-12-22. On Hard, health lost on days 2-3 / 4-7 / 8-11 (10 a cell): blind 17/5/0, a person's decks and health 3/2/1, careful 6/2/1; nobody lost, seven to nine in ten closed it by a horse, the rest with their fists. It was 4 to 8 lengths first, and closed in two turns before anybody had swung.
 
 ### Act 1's new people
 
