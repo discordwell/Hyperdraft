@@ -3,8 +3,8 @@
 
 import { expect, it } from "vitest";
 import type { CaseId } from "@yard/core";
-import { content } from "../src/index.ts";
-import { found } from "../src/story/found.ts";
+import { content, noirStory } from "../src/index.ts";
+import { found, heard } from "../src/story/found.ts";
 
 it("answers only steps its case has, each in seven words and 56 letters at the most", () => {
   const wrong = Object.entries(found).flatMap(([id, steps]) => {
@@ -17,4 +17,11 @@ it("answers only steps its case has, each in seven words and 56 letters at the m
 
 it("leaves at most four lines on a case's receipt", () => {
   expect(Object.entries(found).filter(([, steps]) => Object.keys(steps).length > 4)).toEqual([]);
+});
+
+// A stranger's note (2026-12-23): the gray Packard, the gentleman Dot feared and the reporter's notebook were spoken once
+// and written nowhere. The casebook finds a line by the words that were said, so words that change take it along.
+it("writes down only what somebody says as a case closes, in 56 letters at the most", () => {
+  const said = new Set(noirStory.cases.flatMap((c) => [c, ...(c.swap ?? []).map((s) => s.then)].flatMap((w) => [w.cracked.join(" "), (w.passed ?? []).join(" ")])));
+  expect(Object.entries(heard).filter(([words, text]) => !said.has(words) || text === "" || text.length > 56)).toEqual([]);
 });

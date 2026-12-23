@@ -8,6 +8,8 @@ import type { Action, ActNo, CardUid, Difficulty, EncounterView, EnemyId, EventB
 import { dealNamed, defaultTuning, knownVariant, parseSpendPayload, statusTableOf, tuningOf } from "@yard/core";
 import { toldDayOff, type JournalEntry } from "../session/journal.ts";
 import type { CaseReceipt } from "../session/receipt.ts";
+import type { NoteDay } from "../session/found.ts";
+import { unread } from "../session/found.ts";
 import type { Committed, Session } from "../session/session.ts";
 import { NO_LONGER_POSSIBLE, Session as SessionClass } from "../session/session.ts";
 import type { ClientProfile } from "../session/profile.ts";
@@ -901,6 +903,21 @@ export class Store {
     const n = this.session?.told()?.office.length ?? 0;
     this.page = all ? n : Math.min(n, this.page + 1);
     this.emit();
+  }
+
+  /** What he has found out, as the casebook has it (session/found.ts). */
+  casebook(): readonly NoteDay[] {
+    return this.session?.casebook() ?? [];
+  }
+
+  /** Its lines he has not looked at. */
+  unread(): ReadonlySet<string> {
+    return this.session === null ? new Set() : unread(this.session.casebook(), this.session.read);
+  }
+
+  /** The casebook lies open. */
+  readCasebook(): void {
+    if (this.session?.readCasebook() === true) this.emit();
   }
 
   /** A first-time teaching line has shown (§8). */

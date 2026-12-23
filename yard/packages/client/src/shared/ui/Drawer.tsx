@@ -35,8 +35,8 @@ export function Sheet(props: { readonly title: string; readonly kind: string; re
   );
 }
 
-/** `wide`: its width where it holds a row of cards. */
-export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly children: ReactNode }) {
+/** `wide`: its width where it holds a row of cards. `behind`: the way to the page behind it, beside its title. */
+export function Drawer(props: { readonly title: string; readonly kind: string; readonly wide?: boolean; readonly behind?: ReactNode; readonly children: ReactNode }) {
   const store = useStore();
   const frame = useFrameNow();
   // Past 1440 a drawer takes most of what the page gained, up to four cards in a row.
@@ -48,9 +48,12 @@ export function Drawer(props: { readonly title: string; readonly kind: string; r
     <Sheet title={props.title} kind={props.kind} className="paper drawer" style={{ width: `calc(${props.wide === true ? "min(620px, 46vw)" : "min(384px, 34vw)"} + ${more}px)` }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center", padding: 12, paddingBottom: 6, flex: "none" }}>
         <h2>{props.title}</h2>
-        <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
-          ✕
-        </button>
+        <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
+          {props.behind}
+          <button type="button" onClick={() => store.openDrawer(null)} aria-label="Close">
+            ✕
+          </button>
+        </div>
       </div>
       <div data-drawer-body="true" style={{ overflowY: "auto", padding: 12, paddingTop: 0, flex: "1 1 auto", minHeight: 0 }}>
         {props.children}

@@ -4,6 +4,7 @@
 // two tabs are left. In a fight the case's file has the corner and only the tabs and what he keeps are left (`HisInFight`). Numbers that move come from the presented View.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useState } from "react";
 import type { FavorView, Observation, RunView } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useAir } from "../app/air.ts";
@@ -15,12 +16,12 @@ import { useFrameNow } from "../layout/phone.ts";
 import { openWiki } from "../wiki/store.ts";
 import { Portrait } from "./Face.tsx";
 import { KitSlots } from "./Piece.tsx";
+import { useLaid } from "./Laid.tsx";
 import { RelicEmblem } from "./RelicTile.tsx";
 import { DAYS_PER_ACT, useSwell, VariantMark } from "./RunBar.tsx";
 import { Sym } from "./Sym.tsx";
 import type { TipWords } from "./Tip.tsx";
 import { useTip } from "./Tip.tsx";
-import { inCasebook } from "./flags.ts";
 import LEAF from "./his/leaf.webp";
 import BLOCK from "./his/block.webp";
 
@@ -175,11 +176,16 @@ function Tab(props: { readonly tip: TipWords; readonly control: string; readonly
 
 function Tabs(props: { readonly run: RunView | null }) {
   const store = useStore();
-  const n = props.run === null ? 0 : inCasebook(store.game.content, props.run);
+  // What a turn finds out is counted once it has been told.
+  const { busy } = useSnap();
+  const now = store.unread().size;
+  const [told, setTold] = useState(now);
+  if (!busy && told !== now) setTold(now);
+  const n = Math.min(told, now);
   return (
     <div className="paper-tabs">
       {props.run !== null && (
-        <Tab control="casebook" tip={{ title: "Casebook", line: "What you have learned, and what happened." }} onClick={() => store.openDrawer("casebook")}>
+        <Tab control="casebook" tip={{ title: "Casebook", line: "What you have found out." }} onClick={() => store.openDrawer("casebook")}>
           <Sym name="casebook" size={34} />
           {n > 0 && <small>{n}</small>}
         </Tab>
@@ -201,7 +207,7 @@ export function Block(props: { readonly obs?: Observation | undefined; readonly 
   const store = useStore();
   const tip = useTip({ page: "t:deck", title: `Your deck, ${props.deck} cards`, line: "" });
   return (
-    <button type="button" {...tip} className="his-block" data-control="deck" aria-label={`Deck ${props.deck}`} onClick={() => store.openDrawer("deck")} style={{ backgroundImage: `url(${BLOCK})` }}>
+    <button type="button" {...tip} className="his-block" data-control="deck" aria-label={`Deck ${props.deck}`} onClick={() => store.openDrawer("deck")} style={{ backgroundImage: useLaid(BLOCK) }}>
       <DeckSlip obs={props.obs} />
     </button>
   );
@@ -212,6 +218,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
   const snap = useSnap();
   const h = useHis();
   const phone = useFrameNow()?.form === "phone";
+  const leaf = useLaid(LEAF);
   const t = useToday(props.obs);
   if (t === null) return null;
   const { run } = t;
@@ -229,7 +236,7 @@ export function HisThings(props: { readonly home?: boolean; readonly obs?: Obser
             {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} size={phone ? 24 : Math.round(44 * h.k)} />}
             <VariantMark />
           </div>
-          <div className="his-leaf" style={{ ...at(h.leaf), backgroundImage: `url(${LEAF})` }}>
+          <div className="his-leaf" style={{ ...at(h.leaf), backgroundImage: leaf }}>
             <LeafSays obs={props.obs} />
             {teller !== null && <TellerPhoto teller={teller} rule={run.tuning?.deal ?? ""} act={run.act} />}
           </div>
