@@ -27,18 +27,21 @@ import type { Shape } from "./engine.tsx";
 import type { TurnEnd } from "./turn-end.ts";
 import type { Layout } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
+import { SPENT, buttons } from "../content/economy.ts";
 import type { WickView } from "../mechanics/wick.ts";
 import { WICK_TUNING, wickOf } from "../mechanics/wick.ts";
 import { Burnt } from "./burnt.tsx";
+import { KeeperNames, isComing } from "./keeper.tsx";
 import { HandFull, LanternItem, LanternStake, LostCard, lostToDark, numbers } from "./lantern.tsx";
 import { Lock, lockOn } from "./locks.tsx";
 import { paceOf } from "./pace.ts";
 import { Played, standsOf } from "./flight.tsx";
 import { Rises } from "./rises.tsx";
+import { useLanded } from "./sums.ts";
 import { whyNot } from "./wiki.tsx";
 import type { After, Outcome } from "./outcome.tsx";
 import { Loss, Mouths, afterAll, outcomeOf, sameFor, wonBy } from "./outcome.tsx";
-import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, layoutOf, marksOf, presentedHand } from "./table.tsx";
+import { BAR_H, END_W, HAND_LAY, HERO, encounterOf, enemyId, enemyPlate, faceOf, foesOn, heroPlate, intentOf, layoutOf, marksOf, presentedHand, tellerOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -159,11 +162,14 @@ export function framedOf(dress: Dress | null, box: Props["box"], o: Parameters<D
 }
 
 export function Held(props: { readonly o: Observation }) {
+  const come = useLanded("relics", props.o.run.relics.length);
   if (props.o.run.relics.length === 0) return null;
   return (
     <span data-region="relics" className="row" style={{ gap: 4, alignItems: "center", flexWrap: "nowrap" }}>
-      {props.o.run.relics.map((r) => (
-        <ThingHeld key={r.relic} thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+      {props.o.run.relics.map((r, i) => (
+        <span key={r.relic} className="held-relic" data-comes={i < come ? undefined : ""}>
+          <ThingHeld thing={{ picture: `relic/${r.relic}`, name: r.name, text: r.text }} />
+        </span>
       ))}
     </span>
   );
@@ -179,7 +185,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const enc = encounterOf(o);
   if (o === null || enc === null) return null;
   const v = m.view?.encounter ?? null;
-  const enemies = enc.enemies.filter((e) => v !== null && v.enemies.some((x) => x.uid === e.uid));
+  const enemies = foesOn(m);
   const l = layoutOf(box, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
@@ -211,11 +217,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
     return { name: enemyId(e.uid), says: e.name, rect: { x: f.plate.x, y: f.intent.y, w: f.plate.w, h: f.plate.y + f.plate.h - f.intent.y } };
   });
   return (
-    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
+    <div data-region="fight" data-won={m.won ? "" : undefined} data-waits={m.waits ? "" : undefined} data-comes={m.comes?.hides ? "" : undefined} style={{ position: "absolute", inset: 0 }}>
       <RunBar
         style={{ ...at(l.bar), background: "linear-gradient(to bottom, #040b1af2, #040b1acc)", borderColor: "#7fc4cc3d" }}
-        middle={<span>{enc.case.name}</span>}
-        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />}
+        middle={<span data-fight-name="">{enc.case.name}</span>}
+        left={<BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={buttons(o.run.gold)} tip={{ title: buttons(o.run.gold), line: SPENT }} />}
         right={
           <>
             <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
@@ -232,7 +238,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {yours !== null && <Loss at={hero} lost={yours.you === 0 ? null : yours.you} gets={yours.gets} />}
       {enemies.map((e) => {
         const f = placed(enemyId(e.uid));
-        const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid));
+        const plate = enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid));
         const would = onFoe(e.uid);
         const taken = would?.foes[e.uid];
         // Its move as the play would leave it, ringed like the card's targets where it is not the move it has now.
@@ -240,14 +246,15 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         const then = next == null ? plate.intent : intentOf(next, enc.intentsHidden, plate.page);
         const turns = JSON.stringify(then) !== JSON.stringify(plate.intent);
         return (
-          <div key={e.uid}>
+          <div key={e.uid} data-foe="" data-coming={isComing(m, e.uid)}>
             <IntentRow figure={plate.figure} intent={then} u={1} style={{ position: "absolute", left: f.intent.x, top: f.intent.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...(turns ? { outline: "3px solid var(--focus)", outlineOffset: 2, borderRadius: 8 } : {}) }} />
             <Plate plate={plate} name={e.name} rect={f.plate} />
             {taken !== undefined && <Loss at={f} {...taken} />}
           </div>
         );
       })}
-      <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(o, e.uid)).statuses }))} />
+      <KeeperNames m={m} foes={enemies} plates={(id) => placed(id).plate} />
+      <Mouths foes={enemies.map((e) => ({ id: enemyId(e.uid), at: placed(enemyId(e.uid)), marks: enemyPlate(e, v, enc.intentsHidden, marksOf(tellerOf(m, e.uid), e.uid)).statuses }))} />
       {caption !== null && <Captions lines={[caption]} style={{ position: "absolute", left: l.window.x + 16, width: l.window.w - 32, top: l.window.y + 12 }} />}
       {/* The hand lies over the sea on a shade of its own, dark enough under every word that no light beneath reaches it. */}
       {dress === null && <div aria-hidden="true" data-shade="" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop - 34, bottom: 0, background: "linear-gradient(to bottom, #040b1a00, #040b1ab3 40px, #040b1ad9 74px, #040b1af5)", pointerEvents: "none" }} />}

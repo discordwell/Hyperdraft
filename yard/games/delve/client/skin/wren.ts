@@ -27,6 +27,8 @@ export type Body = {
   readonly s1: number; readonly s2: number; readonly bag: number;
   /** Her eyes shut (over a half). */
   readonly shut: number;
+  /** How far the lamp on her helmet is down: low (over a quarter), or out (over three). */
+  readonly lamp: number;
 };
 export type Channel = keyof Body;
 
@@ -36,7 +38,7 @@ export const REST: Body = {
   fx: 0, fy: 0, ft: 0, bx: 0, by: 0, bt: 0,
   hx: 10, hy: 12.5, hz: -5.5, ta: 0, tz: 0,
   gx: -7, gy: 12, gz: -1, ga: 0, haft: 0, hs: -3,
-  s1: -84, s2: -12, bag: 0, shut: 0,
+  s1: -84, s2: -12, bag: 0, shut: 0, lamp: 0,
 };
 export const CHANNELS = Object.keys(REST) as readonly Channel[];
 
@@ -148,7 +150,7 @@ export function wren(m: Model, p: Body, hands: Hands) {
     along(m, fold, tip, [0,0,1], n => b(I.scarf, -1,-n,-1.5, 2,n+1,3, "weave", -1));
 
     // Head.
-    m.turn({ o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) }, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5)));
+    m.turn({ o: at(trunk, 0,NECK-HIP,0), axes: facing(p.look, p.lean/2+p.nod) }, () => m.joint(-MID,0,-DEEP, () => face(m, p.shut > .5, p.lamp)));
 
     // Arms: the tool's hand first, then the other on its haft or by itself.
     const grip: V3 = [MID-p.x-p.hx, p.y+p.hy, DEEP+p.hz];
@@ -178,7 +180,7 @@ export function wren(m: Model, p: Body, hands: Hands) {
 }
 
 /** Her head as her standing picture has it (cast.ts `miner`), its foot at y 0. */
-function face(m: Model, shut: boolean) {
+function face(m: Model, shut: boolean, lamp: number) {
   const b = m.add.bind(m);
   b(I.hair, -1,0,0, 11,11,8, "hide");
   b(I.skin, 0,0,-1, 8,8,2, "hide");
@@ -187,7 +189,7 @@ function face(m: Model, shut: boolean) {
   b(I.hair, 8,1,-1, 2,6,3, "hide");
   b(I.wood, -1,9,-1, 11,1,11, "grain");
   b(I.brass, 1,8,-2, 5,4,3, "steel");
-  b(I.lamp, 2,9,-3, 3,2,1, "glass");
+  b(lamp > .75 ? I.slateDeep : lamp > .25 ? I.gold : I.lamp, 2,9,-3, 3,2,1, "glass", lamp > .25 && lamp <= .75 ? -4 : 0);
   b(I.gold, 10,3,1, 1,2,2, "steel");
   for (const x of [0,5]) {
     if (shut) b(I.key, x,4,-3, 3,1,1);

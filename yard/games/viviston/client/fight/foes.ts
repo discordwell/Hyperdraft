@@ -4,6 +4,7 @@
 import { painted } from "../art.ts";
 import { standIn } from "../peoples.ts";
 import { boxPaint, paintNumber } from "../racks.ts";
+import { NEW_LOOK } from "../weapons.ts";
 import { C } from "./ink.ts";
 
 const PAINT = boxPaint(2);
@@ -37,11 +38,13 @@ export async function comes(slot: string): Promise<void> { picture(slot); await 
 
 const trace = (g: CanvasRenderingContext2D, p: P, r: number): void => { g.beginPath(); p.forEach(([x, y], i) => (i === 0 ? g.moveTo(x * r, y * r) : g.lineTo(x * r, y * r))); g.closePath(); };
 
+/** How long a plain ship is, in its radii. */
+export const PLAIN = 2.3;
 /** A ship, its middle at 0,0. `lit`: 0 to 1, its edges catch the light. */
 export function ship(g: CanvasRenderingContext2D, kind: string, r: number, lit = 0): void {
   const im = picture(`foe/${kind}`) ?? picture(`foe/${standIn(kind)}`);
   if (im !== null) {
-    const k = (2.3 * r) / Math.max(im.naturalWidth, im.naturalHeight);
+    const k = (PLAIN * r) / Math.max(im.naturalWidth, im.naturalHeight);
     g.drawImage(im, (-im.naturalWidth * k) / 2, (-im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k);
     return;
   }
@@ -99,7 +102,7 @@ function atSize(im: HTMLImageElement, dots: number): HTMLImageElement | HTMLCanv
 /** Whether the picture of a container painted so is there. */
 export const boxSeen = (paint: string | null): boolean => picture(`box/${paintNumber(paint ?? PAINT)}`) !== null;
 /** How high a container is for its width, as she has them on her: on trial as they are painted there (asked for so, 2026-12-23). */
-export const BOX = 0.44;
+export const BOX = NEW_LOOK ? 0.44 : 0.75;
 /** The same one, pressed in in the middle by a blow it held; null until its picture is here. How high it is for its width. */
 export function crushed(paint: string | null, w: number): ((g: CanvasRenderingContext2D) => void) | null { const im = picture(`box/crushed-${paintNumber(paint ?? PAINT)}`), h = w * (142 / 420); return im === null ? null : (g) => g.drawImage(im, -w / 2, -h / 2, w, h); }
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */

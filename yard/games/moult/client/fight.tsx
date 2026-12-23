@@ -31,7 +31,7 @@ import { ThingHeld } from "../../../packages/shell/src/ui/Offer.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import type { Dress } from "./dress.tsx";
-import type { Blows, Shape, Tried } from "./engine.tsx";
+import type { Blows, Shape, Took, Tried } from "./engine.tsx";
 import { Counts } from "./counts.tsx";
 import type { Layout, Placed } from "./table.tsx";
 import { BehindItem } from "./grid.tsx";
@@ -223,6 +223,17 @@ function PlaySays(props: { readonly answer: number | undefined; /** What it does
       {props.least && props.instead === undefined && <span style={{ fontSize: "0.72em", marginLeft: 9 }}>no lower</span>}
       {props.answer !== undefined && <AtOnce n={props.answer} style={{ left: "50%", bottom: "calc(100% + 5px)", translate: "-50% 0" }} />}
       {props.heeds !== undefined && <span data-region="heeds" style={{ ...VELLUM, position: "absolute", ...(props.room < 170 ? { right: `calc(50% - ${props.room}px)` } : { left: "50%", translate: "-50% 0" }), bottom: "calc(100% + 5px)", padding: "2px 10px", borderRadius: 0 }}>{props.heeds}</span>}
+    </span>
+  );
+}
+
+/** What the held card brings down on her there and then: her health after it, or what it leaves of her Shell. On a phone it stands under her bar, for the card itself lies over her. */
+function HerSays(props: { readonly took: Took; readonly hp: number; readonly shell: number; readonly at: Placed; readonly phone: boolean }) {
+  const { took, hp, shell, at: { feet, plate }, phone } = props;
+  if (took.health <= 0 && took.shell <= 0) return null;
+  return (
+    <span data-region="her-says" className="display" style={{ position: "absolute", ...(phone ? { left: plate.x + 8, top: plate.y + 50 } : { left: feet.x, top: plate.y - 44, transform: "translate(-50%, 0)" }), padding: "2px 10px", fontSize: "var(--fs-lg)", background: "var(--focus)", color: "var(--ink)", borderRadius: 6, zIndex: "var(--z-live)", whiteSpace: "nowrap" }}>
+      {took.health > 0 ? <>{hp} &rarr; {Math.max(0, hp - took.health)}</> : <Lost from={shell} to={Math.max(0, shell - took.shell)} />}
     </span>
   );
 }
@@ -445,6 +456,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   /** What is coming would kill her: every hit's label says so. */
   const deadly = mine.soon !== undefined && mine.soon.loses >= hp;
   const tries = (o as Tried).tries, strikes = held.hand.find((h) => h.uid === heldUid)?.type === "attack";
+  // What comes down on her is the same wherever she aims it, or it is not told until she does.
+  const comes = (aimed === undefined ? heldWays : [aimed]).map((w) => (o as Tried).hers?.[w.key as string]), hers = comes.every((c) => c?.health === comes[0]?.health && c?.shell === comes[0]?.shell) ? comes[0] : undefined;
   // The line round a beast is drawn by the stage, from its own outline; and round her, or round all it strikes, where the card needs no aim.
   const struck = (w: Way): readonly string[] => enemies.filter((e) => ((n) => n !== undefined && n !== e.hp)(tries?.[w.key as string]?.[e.uid])).map((e) => enemyId(e.uid));
   const canGo = [...new Set(heldWays.flatMap((w) => (w.at !== TABLE ? [w.at] : ((all) => (all.length > 0 ? all : [HERO]))(struck(w)))))].join();
@@ -462,7 +475,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const large = (card: HandCard, state: CardState) => {
     // Picked up, it stands in its row, and what stands over the row can be read.
     const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
-    if (phone) return <PhoneLook key={card.uid} box={box} card={card} state={state} jar={jar >= 0} />;
+    if (phone) return <PhoneLook key={card.uid} box={box} card={card} state={state} jar={jar >= 0} onDrop={() => send({ kind: "local", msg: { t: "drop" } })} />;
     if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays wide={box.size.w} says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
     const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
     if (m.aim === card.uid || spot === undefined) return null;
@@ -499,6 +512,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       />
       <Tags faces={enc.habits.map((h) => faceOf(h))} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
       <Plate plate={mine} name="Dame Gunnora Tull" rect={phone ? hero.plate : plateRect(hero.plate, mine)} clear />
+      {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} enc={enc} then={climb} hit={atMoult(o, enemies)} peeking={peeking} onPeek={setPeek} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} style={{ ...at(l.shell), height: "auto" }} />}
       {shell !== null && <CastPlate v={shell} at={l.cast} her={hero} under={(phone ? tagsAt(box.size) : l.stage.y + INSIDE.y) + tagsTo(enc.habits.map((h) => faceOf(h)), phone)} />}
       {enemies.map((e) => {

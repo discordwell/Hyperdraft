@@ -166,14 +166,14 @@ describe("the cue table on the train's whistle", () => {
     enc!.enemies[0]!.block = 0;
     const won = stepLaid(weak, "endTurn::wo");
     expect(paces(won.laid).at(-1)).toEqual({ beat: "pace", rate: 1 });
-    // The page is held on the burning train before it turns.
+    // The burning train is held on the land it won on: the page has turned to the pay as the foe fell (slice.tsx), and no cut takes the land away.
     const held = first(won.laid, (b) => b.beat === "scenery" && b.cue === "won");
     expect(held.i).toBeGreaterThan(first(won.laid, (b) => b.beat === "defeat").i);
-    expect(first(won.laid, (b) => b.beat === "cut").i).toBeGreaterThan(held.i);
+    expect(beats(won.laid).some((x) => x.b.beat === "cut")).toBe(false);
     expect(held.b).toMatchObject({ ms: 900 });
   });
 
-  it("leaves a felled foe behind, at its weight, and the page cuts as the fight ends", () => {
+  it("leaves a felled foe behind, at its weight, the win and its money heard with his fall, and no cut after it", () => {
     const s = fightStart(game, EXAMPLE.fight);
     const low = structuredClone(s);
     if (low.inner.screen.screen === "encounter") low.inner.screen.enc.enemies[0]!.hp = 1;
@@ -181,7 +181,8 @@ describe("the cue table on the train's whistle", () => {
     const { laid } = stepLaid(low, `play:${HB[0]}:${gang}`);
     const fell = first(laid, (b) => b.beat === "defeat");
     expect(fell.b).toEqual({ beat: "defeat", who: gang, how: "fall", weight: "medium" });
-    expect(first(laid, (b) => b.beat === "cut").i).toBeGreaterThan(fell.i);
+    expect(beats(laid).some((x) => x.b.beat === "cut")).toBe(false);
+    for (const sound of ["case.closed", "scrip.in"]) expect(beats(laid).filter((x) => x.b.beat === "sound" && x.b.sound === sound).map((x) => x.i), sound).toEqual([fell.i]);
   });
 
   it("couples each laid card from its carriage onto its carriage, in carriage order, before the first carriage activates", () => {

@@ -33,6 +33,13 @@ export function plated(g: CanvasRenderingContext2D, text: string, x: number, y: 
   g.beginPath(); g.roundRect(left - pad, y - 0.62 * px, wide + 2 * pad, 1.24 * px, 0.32 * px); g.fill(); g.stroke();
   write(g, text, x, y, px, color, align, face);
 }
+/** Small words that lie on a ship or on the bright sky, on a quiet dark ground of their own (asked for so, 2026-12-23). */
+export function grounded(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, color: string, weight = 400): void {
+  g.font = font(px, "sans", weight);
+  const wide = g.measureText(text).width + 0.8 * px;
+  g.fillStyle = "rgba(13,23,25,.72)"; g.beginPath(); g.roundRect(x - wide / 2, y - 0.64 * px, wide, 1.28 * px, 0.5 * px); g.fill();
+  write(g, text, x, y, px, color, "center", "sans", weight);
+}
 
 const folded = new Map<string, readonly string[]>();
 /** The text in lines no wider than `w`. */
@@ -109,7 +116,7 @@ export function speech(t: CanvasRenderingContext2D, text: string, wide: number, 
   return { lines, w, h: 1.3 * px * lines.length };
 }
 /** The sizes of a name: for a window 934 high, and as they are on a phone. */
-export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
+export const NAMES = [{ px: 20, most: 1 }, { px: 18, most: 2 }, { px: 16, most: 2 }, { px: 14, most: 3 }] as const, NAMES_PHONE = [{ px: 13, most: 1 }, { px: 12, most: 2 }, { px: 12, most: 3 }, { px: 11, most: 3 }, { px: 10, most: 3 }] as const;
 /** The places of so many hands under her: from middle to middle, and how wide a name and the words may be there. */
 export function pitch(w: number, z: number, hands: number, phone: boolean): { readonly step: number; readonly name: number; readonly words: number } {
   const step = Math.min(196 * z, (w * (phone ? 0.62 : 0.66)) / Math.max(1, hands));

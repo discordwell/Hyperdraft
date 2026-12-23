@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Hover, TipWords } from "../src/ui/Tip.tsx";
 import { TIP_HOVER_MS, tips } from "../src/ui/Tip.tsx";
 
-const el = () => ({ isConnected: true }) as HTMLElement;
+const el = () => ({ isConnected: true, getAttribute: () => null, matches: () => false }) as unknown as HTMLElement;
 
 function anchor(title: string): Hover {
   const e = el();
@@ -184,6 +184,41 @@ describe("a tooltip and a press, and a replay", () => {
     expect(open()).toBe("Costs 2 energy");
     tips.unhover(poor.id);
     expect(open()).toBeNull();
+  });
+
+  // Regression (a lead's look, 2026-12-23): where the press fell on an underlined word of such a card, it took the word's
+  // explanation away and said nothing of the card.
+  it("says why a card takes no press where the press falls on a word of it, in place of the word's own explanation", () => {
+    const poor = anchor("Costs 2 energy"), word = anchor("Block");
+    Object.assign(poor.el, { disabled: true });
+    tips.hover(poor);
+    tips.hover(word);
+    move();
+    wait();
+    expect(open()).toBe("Block");
+    press();
+    expect(open()).toBe("Costs 2 energy");
+    // A control that stands in it acts for itself.
+    tips.unhover(word.id);
+    const inside = anchor("Look closer");
+    Object.assign(inside.el, { matches: (sel: string) => sel.includes("button") });
+    tips.hover(inside);
+    press();
+    expect(open()).toBeNull();
+  });
+
+  it("opens nothing for a press on what says why where it is pressed, and leaves what is open", () => {
+    const dear = anchor("Lantern");
+    Object.assign(dear.el, { disabled: true, closest: (sel: string) => (sel === "[data-why-not]" ? dear.el : null) });
+    tips.hover(dear);
+    move();
+    press();
+    expect(open()).toBeNull();
+    move();
+    wait();
+    expect(open()).toBe("Lantern");
+    press();
+    expect(open()).toBe("Lantern");
   });
 
   it("cancels a tooltip still waiting to open when the control is pressed", () => {

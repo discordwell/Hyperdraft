@@ -34,9 +34,11 @@ import { story } from "../bible/story.ts";
 import type { DebtFoeEv, FoeLine, HitFlag, LineFoeEv } from "../mechanics/types.ts";
 import { habitTrait, getsUpTrait } from "../mechanics/line/habits.ts";
 import { DEBT, LINE } from "../mechanics/types.ts";
-import { LEVY, ROLE, actPackOf, actsOf, onceClear } from "./act1.ts";
+import type { Later, Orders } from "./act1.ts";
+import { LEVY, ROLE, actPackOf, actsOf } from "./act1.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { FOES, foe } from "./keys.ts";
+import { LEVEL, REGULAR } from "./level.ts";
 
 // ---- a foe's moves ----------------------------------------------------------------------------------------------------
 
@@ -48,7 +50,7 @@ export type Does =
   | { readonly block: number }
   | { readonly mend: number }
   | { readonly calls: true }
-  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number };
+  | { readonly summon: FoeKey; readonly upTo: number; readonly inAll?: number; readonly before?: true };
 
 /**
  * A move: its name, how its hits are done (only a move that hits), and what it does in order. `grows`: its hit is this
@@ -72,7 +74,8 @@ export const onLine = (ev: LineFoeEv, n = 1): Does => ({ line: ev, n });
 export const onDebt = (ev: DebtFoeEv, n = 1): Does => ({ debt: ev, n });
 export const block = (n: number): Does => ({ block: n });
 export const mend = (n: number): Does => ({ mend: n });
-export const summon = (k: FoeKey, upTo: number, inAll?: number): Does => ({ summon: k, upTo, ...(inAll === undefined ? {} : { inAll }) });
+/** Somebody called, up to so many standing: `inAll`, so many in one fight; `before`, as many as it takes at once, to stand before whoever called. */
+export const summon = (k: FoeKey, upTo: number, more: { readonly inAll?: number; readonly before?: true } = {}): Does => ({ summon: k, upTo, ...more });
 /** Crawlers called in one fight, all told: more than any fight of three or four turns meets, and an end to one that would go on for ever. */
 const CRAWLERS = 8;
 /** The next ones waiting come in now, before the room is clear. */
@@ -108,7 +111,7 @@ export function effectOf(key: FoeKey, m: Move, swing = 0): Op[] {
     if ("block" in d) return { op: "gainBlock", amount: d.block, target: { sel: "self" } };
     if ("calls" in d) return { op: "call" };
     if ("mend" in d) return { op: "mend", amount: d.mend, target: { sel: "self" } };
-    return { op: "summon", enemy: foe(d.summon), count: 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }) };
+    return { op: "summon", enemy: foe(d.summon), count: d.before === true ? d.upTo : 1, upTo: d.upTo, ...(d.inAll === undefined ? {} : { inAll: d.inAll }), ...(d.before === true ? { before: true } : {}) };
   });
 }
 
@@ -144,8 +147,8 @@ export function foeDefOf(f: Foe): EnemyDef {
 
 // ---- Act 2's foes ----------------------------------------------------------------------------------------------------
 
-/** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. */
-const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(4)]);
+/** The Huntsman's net, twice in his cycle: a riding line of 25 points or more loses 1 Grip. A landing breaks his aim, and nothing breaks the net's: it is what a turn costs whoever fells him in three. */
+const NET = move("Cast the Net", "reach", [onLine("net", 25), hit(9)]);
 
 /** Act 2's nine, at the simulation's numbers but where the header says. */
 export const FOES2: readonly Foe[] = [
@@ -159,7 +162,7 @@ export const FOES2: readonly Foe[] = [
   // r3, looker-rules finding 9, LN74).
   {
     key: "crawler", name: "Crawler", hp: 9, data: { party: "swarm" },
-    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4, CRAWLERS)])],
+    cycle: [move("Chew", "bite", [hit(2, { times: 2 })]), move("More Come", "bite", [hit(2), summon("crawler", 4, { inAll: CRAWLERS })])],
   },
   // sim `owing`: a hit that marks her next landing a fifth smaller, then a harder one. LN550: the Bought, once
   // keyed `owing`.
@@ -167,10 +170,11 @@ export const FOES2: readonly Foe[] = [
     key: "bought", name: "Bought Skater", hp: 28, data: { party: "debtors" },
     cycle: [move("Pass It On", "fist", [hit(5), onLine("mark")]), move("Lash Out", "fist", [hit(7)])],
   },
-  // sim `licensed`: a hit and a fee of 8 coin while her line rides, then a hit.
+  // sim `licensed`: a hit, then a hit and a fee of 8 coin while her line rides. His licence is for anything of hers: the
+  // first takes a card of her next hand.
   {
     key: "privateer", name: "Licensed Privateer", hp: 30, data: { party: "privateers" },
-    cycle: [move("Collect the Fee", "gun", [hit(6), onLine("fee", 8)]), move("Shot", "gun", [hit(5)])],
+    cycle: [move("Impound", "gun", [hit(6), onLine("lift")]), move("Collect the Fee", "gun", [hit(5), onLine("fee", 8)])],
   },
   // sim `trooper2`: 18 health (T5 fixer); 5 taking coin, then 6, each 1 more for each other trooper standing.
   {
@@ -194,7 +198,7 @@ export const FOES2: readonly Foe[] = [
   {
     key: "swarm_mother", name: "Gorged Crawler", hp: 30, data: { party: "swarm" },
     traits: [{ id: "gorging", name: "Gorging", says: "Each bite of its Gnaw is 1 more each time it gnaws." }],
-    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, CRAWLERS), onLine("eat")])],
+    cycle: [move("Gnaw", "bite", [hit(3, { times: 3 })], 1), move("Brood", "bite", [hit(4), summon("crawler", 4, { inAll: CRAWLERS }), onLine("eat")])],
   },
   // sim `cook` (round 2's boss acts, T5 fixer's 120 health): a grab, the pot (the header), the cleaver and 4 more each
   // swing, a bite that mends 6. Every act takes health; the hits are under the simulation's, since what is spat back
@@ -210,6 +214,12 @@ export const FOES2: readonly Foe[] = [
     ],
   },
 ];
+
+/** A foe's moves by their names. */
+const does = (key: FoeKey, ...names: readonly string[]): readonly ActionId[] => {
+  const { actions } = foeDefOf(FOES2.find((f) => f.key === key)!).pattern;
+  return names.map((name) => actions.find((a) => a.name === name)!.id);
+};
 
 /** Act 2's rooms, in board order: the simulation's case (`CASES`) of the same party and spot, or its nearest. */
 export const ROOMS2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
@@ -259,13 +269,54 @@ const WAVES2: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a2-larder": ["brute"],
   "a2-pots": ["brute"],
   "a2-gap": ["front_trooper", "front_trooper"],
-  // The road's own mother, once what came up first is off it.
-  "a2-road": ["swarm_mother", "crawler"],
   // Himself, once she is through his two: whatever the first turn built is spent before he picks up the cleaver.
   "a2-boss": ["cook"],
 };
 
+/**
+ * Who swings as he steps in: his first hit, at the act's level. A turn that clears a room is otherwise a turn nobody
+ * moves in, so a deck that fells them as they come pays nothing, and one that is a few points short pays all of it. The
+ * Block she lands with meets it, and the sign of who is next in says it from the fight's first turn (as in Act 3, act3.ts).
+ * Not where the place says otherwise: a Privateer in More Licences reads his licence out first.
+ */
+const SWINGS_IN: ReadonlySet<string> = new Set(["a2-pots", "a2-gap", "a2-gravy", "a2-larder", "a2-bowl", "a2-trench", "a2-air", "a2-seal", "a2-debt", "a2-fees", "a2-rubble"]);
+const swingsIn = (foes: NonEmpty<FoeKey>, level: number): readonly Op[] =>
+  [...new Set(foes)].flatMap((k): Op[] => {
+    const first = FOES2.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
+    return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first * level), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1 }];
+  });
+/** What those on the road bite for as they come up, over the act's own: they are the grown ones. */
+const GROWN = LEVEL[2].plain.hit * 1.5;
+/**
+ * Who comes later on the road, a hard fight: more of them come up for the first, and then what they all came out of. Each
+ * lot bites as it comes, so the road asks for Block on the turns that clear it, which for a deck that has got this far is
+ * every turn.
+ */
+const LATER2: Readonly<Record<string, readonly Later[]>> = {
+  "a2-road": ([["crawler", "crawler", "crawler", "crawler"], ["swarm_mother", "crawler"]] as const).map((foes) => ({ foes, onIn: { regular: swingsIn(foes, GROWN * REGULAR.hit), hard: swingsIn(foes, GROWN) } })),
+};
+/** What whoever steps in opens on, where it isn't his own order from its start: this Greedygut has hold of her as he comes (mechanics/line/spots2.ts). */
+const OPENS_IN: Readonly<Record<string, Readonly<Partial<Record<FoeKey, ActionId>>>>> = { "a2-first-scouts": { brute: does("brute", "Take a Bite")[0]! } };
+const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> =>
+  Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(OPENS_IN[k] === undefined ? {} : { opensOn: OPENS_IN[k] }), ...(SWINGS_IN.has(k) ? { onIn: { regular: swingsIn(foes, LEVEL[2].plain.hit * REGULAR.hit), hard: swingsIn(foes, LEVEL[2].plain.hit) } } : {}) }]]));
+
+/** He has hold of her, ties his bib on, and then he bites: the bite is told a turn before on his own chest. */
+const BIB_FIRST = does("brute", "Grab", "Bib Up", "Take a Bite");
+
+/** What each of a room does first, where it isn't his own order from its start. */
+const ORDERS2: Orders = {
+  // They bite in turns: one ties his bib on while the other has his mouth full, and from there he is a move behind him.
+  "a2-larder": [[], does("brute", "Grab", "Bib Up", "Take a Bite", "Bib Up")],
+  // He is at his dinner when she comes in, and for as long as the pots stand (mechanics/line/spots2.ts).
+  "a2-pots": [does("brute", "Bib Up")],
+  // His bite isn't the turn the other one hits hardest on.
+  "a2-gravy": [BIB_FIRST],
+  "a2-trench": [BIB_FIRST],
+  // Turn and turn about, from the second turn: one lashes out while the other passes it on.
+  "a2-air": [[], does("bought", "Pass It On", "Pass It On", "Lash Out")],
+};
+
 /** Act 2, as the story's act card names it. Its midpoint is the field kitchen, the plain fight nearest the act's middle row. */
 export function act2(): ActPack {
-  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", onceClear(WAVES2));
+  return actPackOf(2, "No Man's Land", FOES2.map(foeDefOf), ROOMS2, "a2-pots", { ...comeIn(WAVES2), ...LATER2 }, ORDERS2);
 }

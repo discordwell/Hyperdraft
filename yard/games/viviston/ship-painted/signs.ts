@@ -22,6 +22,8 @@ void main(){float W=wide*(1.17+.12*smoothstep(0.,.16,p.y)),x=p.x/W,c=sqrt(max(0.
  vec3 n=normalize(vec3(x*.96,sign(s)*edge*.55,c+.12));float ct=cos(seat.w),st=sin(seat.w);n.xy=vec2(ct*n.x-st*n.y,st*n.x+ct*n.y);
  vec3 e=lit(k*(.45+.65*c),vec3(0,0,1),n,0.,.12,1.)*dim;e+=lit1*k*.6;o=vec4(show(e)*side,side);}`;
 
+/** What it is drawn with (`begin` in gl.ts). */
+export const BAND_WORDS = [[BAND_V, BAND_F]] as const;
 export class Band {
   private readonly it: Program; private readonly leaf: Grid; private readonly gl: GL;
   constructor(gl: GL) {

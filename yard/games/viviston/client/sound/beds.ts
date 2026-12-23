@@ -15,8 +15,8 @@ import { mix } from "./kit.ts";
 
 export { TAIL };
 
-/** Each bed's own gain, so that all of them are heard as equally loud: measured, 20 LUFS under full scale; the quiet places 2 less. */
-const LEVEL = { title: 1, lanes: 1.06, ring: 0.87, roads: 1.14, hard: 0.99, boss1: 1.07, boss2: 1.26, boss3: 0.73, quiet: 0.82, port: 0.99, won: 0.93, lost: 0.67, fight1: 1.16, fight2: 1.29, fight3: 1.51 } as const;
+/** Each bed's own gain, measured: in a fight 20 LUFS under full scale, for the blows come on top of it; where nobody strikes, and it is all there is, 16.5; the quiet places 2 less. So every page is heard as equally loud. */
+const LEVEL = { title: 1.5, lanes: 1.59, ring: 1.3, roads: 1.7, hard: 0.99, boss1: 1.07, boss2: 1.26, boss3: 0.73, quiet: 1.23, port: 1.48, won: 1.39, lost: 1, fight1: 1.16, fight2: 1.29, fight3: 1.51 } as const;
 
 // ---------------------------------------------------------------------------
 // The song. Six eighths to a bar; a line starts one eighth before its first bar.
@@ -140,6 +140,8 @@ export function title(ctx: BaseAudioContext, grown: number): void {
 // her through the ribs. She hums under it, not in a hurry.
 
 export const LANES = 192;
+/** Its first part: up to where it changes to E minor for the first time. From there D follows as well. */
+export const LANES_FIRST = 43;
 export function lanes(ctx: BaseAudioContext, grown: number): void {
   const b = new Band(ctx, "lanes", LANES, LEVEL.lanes, "ribs", 0.6);
   const { far, near } = her(grown);

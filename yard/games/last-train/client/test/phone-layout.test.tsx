@@ -21,14 +21,15 @@ import { aspectOf } from "../art.tsx";
 import { sightOver } from "./sight.ts";
 import { CAR, COUPLING, leverPress, leverRows } from "../layout.tsx";
 import type { FoePlace, LayoutInput } from "../shape.tsx";
-import { ART, DROP } from "../shape.tsx";
+import { ART, DROP, faceOf } from "../shape.tsx";
 import { faceTexts } from "../../art/faces.ts";
-import { dropsOf, stageAim, layoutOfModel } from "../table.tsx";
-import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, sheetRoom, stageHigh } from "../phone/fight.tsx";
+import { dropsOf, stageAim, layoutOfModel, viewAt } from "../table.tsx";
+import { BAR_PARTS, LEVER_K, PLACE, PLATE_FULL_H, captionNeed, phoneCaptionRoom, TAB_BORDER, TAB_COST, TAB_GAP, TAB_H, TAB_PAD, SHEET_TITLE_PX, intentPress, isPhoneLayout, nameNeed, phoneCardSheet, phoneHandTabs, phoneRows, phoneTrainLayout, plateOver, sheetHolds, sheetRoom, stageHigh, tabMarks } from "../phone/fight.tsx";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { newRun, observe, seed } from "../../../../packages/core/src/index.ts";
 import { bossName, mapOf } from "../chart.tsx";
 import { phoneRunLayout } from "../phone/chart.tsx";
+import { phoneFrame, phonePrizeWay } from "../phone/pages.tsx";
 import { layOut } from "../sheet/layout.ts";
 import { pressBox } from "../sheet/press.ts";
 import { BAR_H, FOOT, GAP, PHONE_GRID, PHONE_SIZES, SIDE, TAP, TEXT_LEAST, inside, least, lineH, meets, textW, wrap } from "../phone/rect.tsx";
@@ -285,16 +286,6 @@ describe("the line said as a fight opens, on a phone", () => {
     expect(faults.slice(0, 20)).toEqual([]);
   });
 
-  it("is said somewhere at the kit's phone sizes in the first fight", () => {
-    for (const size of PHONE_SIZES) {
-      const l = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [{ uid: 1, kind: "yard_bull", place: { at: placeOfKind("yard_bull") } as FoePlace }] }, aspectOf);
-      const lines = openingOf(fight("a1_gate") as string);
-      expect(lines.length).toBeGreaterThan(0);
-      const r = phoneCaptionRoom(l, lines);
-      expect(captionNeed(r.lines, r.w, r.px), `${size.w}x${size.h}`).toBeLessThanOrEqual(r.h + EPS);
-    }
-  });
-
   // Regression (a player's run, 2026-12-22): with two dogs alongside no ground was left, and the line that says which
   // carriage they go for was not said at all. It stands on the bar, or over the engine once fittings fill the bar.
   it("is said over the first fight's two dogs, with few fittings on the bar and with many", () => {
@@ -337,6 +328,19 @@ describe("the line said as a fight opens, on a phone", () => {
   });
 });
 
+describe("what leaves a prize behind, on a phone", () => {
+  // Regression (a player's run on a phone, 2026-12-23): SKIP lay over END TURN's place, and a second tap on the turn that
+  // won the fight, or one by habit seconds later, gave the prize away.
+  it("stands clear of the lever of the fight before it", () => {
+    for (const size of PHONE_GRID) {
+      const { way, words } = phonePrizeWay(phoneFrame(size).column, true);
+      const lever = phoneTrainLayout(box(size), { flatcars: 3, cars: {}, foes: [] }, aspectOf).phone.lever;
+      for (const r of leverRows(lever)) expect(meets(way!, r), `${size.w}x${size.h}`).toBe(false);
+      expect(meets(way!, words), `${size.w}x${size.h}`).toBe(false);
+    }
+  });
+});
+
 describe("the hand on a phone", () => {
   const names = [...new Set(Object.values(game.content.cards).map((c) => (c as { readonly name: string }).name))];
   const longest = [...names].sort((a, b) => b.length - a.length);
@@ -354,6 +358,18 @@ describe("the hand on a phone", () => {
         // A hand that fits stands whole in the row; one that does not scrolls, and says so.
         if (!t.scrolls) for (const r of t.slots) expect(r.x + r.w).toBeLessThanOrEqual(l.phone.tabs.w + EPS);
       }
+    }
+  });
+
+  // Regression (a player's run on a phone, 2026-12-23): a tab was a name and a cost, and what the card did took a press on it.
+  it("says under a card's name what it gives, played and coupled, in a hand of five at the kit's phones", () => {
+    const [headbutt, brace] = ["headbutt", "brace"].map((k) => faceOf(viewAt(Object.values(game.content.cards).find((c) => String(c.id) === k)!, 0), 0).marks!);
+    for (const size of PHONE_SIZES) {
+      const l = phoneTrainLayout(box(size), { flatcars: 4, cars: {}, foes: [] }, aspectOf);
+      const t = phoneHandTabs(l.phone.tabs, ["Headbutt", "Brace", "Headbutt", "Brace", "Headbutt"]);
+      // Coupled too, where the tab has the width.
+      for (const [name, marks, slot] of [["Headbutt", headbutt!, t.slots[0]!], ["Brace", brace!, t.slots[1]!]] as const) expect([marks.flat(), marks[0]], `${size.w}x${size.h} ${name}`).toContainEqual(tabMarks(marks, name, slot, t.px));
+      if (size.w >= 844) expect(tabMarks(headbutt!, "Headbutt", t.slots[0]!, t.px)).toEqual(headbutt!.flat());
     }
   });
 

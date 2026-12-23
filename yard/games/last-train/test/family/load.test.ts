@@ -111,7 +111,7 @@ describe("Stampede: damage for each cow aboard your train", () => {
 
   it("says so", () => {
     expect(playedSays(all(5), { do: "gather", who: "cab" })).toBe("Deal 5 damage to every foe for each cow aboard your train. The cows go back to the cab.");
-    expect(fittingWords([{ do: "while", what: "cowsCount", n: 3 }])).toBe("Every cow counts three times.");
+    expect(fittingWords([{ do: "while", what: "cowsCount", n: 3 }])).toBe("Every cow counts as three.");
   });
 });
 
@@ -154,7 +154,7 @@ describe("Stock Pen and Hay Wagon: carriages with a cow aboard, and cows that cl
   it("say so", () => {
     expect(coupledSays({ do: "block", n: 2, per: "cowCars" })).toBe("Gain 2 Block for each carriage with a cow aboard.");
     expect(coupledSays({ do: "on", hears: "cowAboard", who: "others", then: [{ do: "block", n: 2 }] })).toBe("Whenever a cow climbs aboard another carriage, gain 2 Block.");
-    expect(playedSays({ do: "cows", who: { first: 2 }, n: 1 })).toBe("Put a cow aboard each of your front two carriages.");
+    expect(playedSays({ do: "cows", who: { first: 2 }, n: 1 })).toBe("Put a cow aboard each of your two front carriages.");
   });
 });
 
@@ -307,7 +307,7 @@ describe("Fire Drill: fires put out, or longer lived", () => {
 
   it("says so", () => {
     expect(playedSays(...drill)).toBe("Gain 8 Block. Put out every fire on your train.");
-    expect([1, 2].map((n) => coupledSays({ do: "while", what: "burnLate", n }))).toEqual(["Alight carriages last a turn longer.", "Alight carriages last two turns longer."]);
+    expect([1, 2].map((n) => coupledSays({ do: "while", what: "burnLate", n }))).toEqual(["Alight carriages burn up a turn later.", "Alight carriages burn up two turns later."]);
   });
 });
 
@@ -343,14 +343,14 @@ describe("Fireproof Paint and Fire Bucket: carriages that don't burn up", () => 
   });
 
   it("say so", () => {
-    expect(fittingWords([{ do: "while", what: "fireproof", who: "front" }])).toBe("Your front carriage never burns up.");
+    expect(fittingWords([{ do: "while", what: "fireproof", who: "front" }])).toBe("Your front carriage never burns up. When it would, its fire goes out.");
     expect(fittingWords([{ do: "while", what: "spareFires", n: 2 }])).toBe("The first two carriages that would burn up each fight don't: their fires go out.");
   });
 });
 
 // ---- Heat made and spent -------------------------------------------------------------------------------------------
 
-describe("Handful of Coal: Heat for every other carriage that has made Heat this pass", () => {
+describe("Handful of Coal: Heat for every other carriage that has generated Heat this pass", () => {
   const coal: Act = { do: "heat", n: 1, per: "otherHeatCars" };
   const game = gameWith({ coal_shovel: { coupled: [{ do: "heat", n: 2 }] }, bellows: { cost: 0, coupled: [coal] }, brace: { coupled: nothing } });
   const makes = (cars: readonly ("coal_shovel" | "bellows" | "brace")[], fires: Readonly<Record<number, number>> = {}): number => trainIn(endsAsSaid(game, lit(game, fightWith(game, { hand: [], cars }).s, fires)).state, game).heat;
@@ -369,10 +369,10 @@ describe("Handful of Coal: Heat for every other carriage that has made Heat this
     expect(makes(["coal_shovel", "bellows", "bellows"])).toBe(2 + 1 + 2);
   });
 
-  it("says so", () => expect(coupledSays(coal)).toBe("Generate 1 Heat for every other carriage that has made Heat this pass."));
+  it("says so", () => expect(coupledSays(coal)).toBe("Generate 1 Heat for every other carriage that has generated Heat this pass."));
 });
 
-describe("Slow Roast: damage for each Heat made this turn", () => {
+describe("Slow Roast: damage for each Heat generated this turn", () => {
   const roast: Act = { do: "hit", n: 2, per: "heatTurn" };
   const game = gameWith({
     headbutt: { cost: 0, played: [roast] },
@@ -391,7 +391,7 @@ describe("Slow Roast: damage for each Heat made this turn", () => {
     expect(took(s, f.draw[0]!)).toBe(2 * (4 + 3));
   });
 
-  it("says so", () => expect(playedSays(roast)).toBe("Deal 2 damage for each Heat made this turn."));
+  it("says so", () => expect(playedSays(roast)).toBe("Deal 2 damage for each Heat generated this turn."));
 });
 
 describe("Steam Curtain, Condenser and Steam Dome: the Heat you spend", () => {

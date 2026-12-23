@@ -63,7 +63,7 @@ export const favorOf = (es: EncSim, uid: CardUid): FavorId | null => es.enc.rack
 /** Whether a card is a favor's and no card of the deck. */
 export const isFavor = (run: RunState, uid: CardUid): boolean => run.deck[uid]?.lifetime === "favor";
 
-/** Takes a thrown favor off the rack and out of the run. */
+/** Takes a favor off the rack and out of the run, as he is asked. */
 export function useFavor(es: EncSim, uid: CardUid): void {
   const at = es.enc.rack?.findIndex((r) => r.card === uid) ?? -1;
   if (at === -1) throw new Error(`card ${uid} is not on the rack`);

@@ -7,7 +7,7 @@
 
 import type { ActionDef, EncSim, EnemyState, EnemyUid } from "../../../../packages/core/src/index.ts";
 import { actionDef, computeHit, enemyByUid, enemyDef, foeDeals, hitFactors, intentHidden, statusTableOf } from "../../../../packages/core/src/index.ts";
-import { DUES, hitAfter } from "../debt/bailiff.ts";
+import { DUES, hitAfter, waitsFor } from "../debt/bailiff.ts";
 import type { LineState, LineView } from "../types.ts";
 import { FOE_STATUS } from "./foes.ts";
 import { interestOn } from "./park.ts";
@@ -33,12 +33,17 @@ function nextOf(es: EncSim, e: EnemyState, shown: ActionDef): ActionDef {
   return ahead.find((a) => a.name === shown.name) ?? shown;
 }
 
+/** What a hit of so many from him comes to, with what stands on him (a Bailiff's Dues). */
+export function comesTo(es: EncSim, e: EnemyState, n: number): number {
+  return computeHit(foeDeals(es, { src: "enemy", enemy: e.uid }, n), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+}
+
 /** What each hit of the move a foe has lost for this turn would be, or of the one he shows: null for one that is no hit. */
 export function wouldHit(es: EncSim, uid: EnemyUid): number | null {
   const e = enemyByUid(es, uid);
   if (e === null || e.intent === null) return null;
   const n = hitOf(actionDef(enemyDef(es.game.content, e.enemy).pattern, e.intent.action, es.run.difficulty));
-  return n === null ? null : computeHit(foeDeals(es, { src: "enemy", enemy: uid }, n), e.statuses, es.enc.player.statuses, true, hitFactors(es.game.content.tuning), statusTableOf(es.game));
+  return n === null ? null : comesTo(es, e, n);
 }
 
 /** The foes whose shown hit will be harder the next time with nothing done about it: what each hit of it will be then, and whether it is every turn. */
@@ -54,10 +59,12 @@ export function growing(es: EncSim, s: LineState): LineView["grows"] {
     const deals = (n: number, wears: Readonly<Record<string, number>>): number =>
       computeHit(foeDeals(es, { src: "enemy", enemy: e.uid }, n), wears as EnemyState["statuses"], es.enc.player.statuses, true, kit.factors, kit.table);
     const dues = hitAfter(es, e);
+    // One who waits shows the hit of his own turn, and that is the next one to come.
+    if (dues !== null && waitsFor(es, e) > 0) return [];
     const interest = interestOn(es, s, e.uid);
-    const every = dues !== null || interest > 0;
-    const later = dues !== null ? { ...now, [DUES]: Math.max(0, dues - base) } : interest > 0 ? { ...now, [FOE_STATUS.interest]: (now[FOE_STATUS.interest] ?? 0) + interest } : now;
-    const next = every ? base : (hitOf(nextOf(es, e, shown)) ?? base);
+    const every = dues?.every ?? interest > 0;
+    const later = dues !== null ? { ...now, [DUES]: Math.max(0, dues.hit - base) } : interest > 0 ? { ...now, [FOE_STATUS.interest]: (now[FOE_STATUS.interest] ?? 0) + interest } : now;
+    const next = dues !== null || interest > 0 ? base : (hitOf(nextOf(es, e, shown)) ?? base);
     const to = deals(next, later);
     return to > deals(base, now) ? [{ uid: e.uid as number, to, every }] : [];
   });

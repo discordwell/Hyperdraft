@@ -112,8 +112,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("fire_escape"), name: "Fire Escape", rarity: "common", archetype: "neutral", type: "skill", symbols: ["boot"],
-    base: face(1, [block(5), { op: "thisTurn", rule: "hand" }]),
-    upgraded: face(0, [block(5), { op: "thisTurn", rule: "hand" }]),
+    base: face(1, [block(5), { op: "thisTurn", rule: "hand" }, { op: "delay", effect: [raiseThisTurn] }]),
+    upgraded: face(0, [block(5), { op: "thisTurn", rule: "hand" }, { op: "delay", effect: [raiseThisTurn] }]),
   },
   {
     id: cardId("bathtub_gin"), name: "Bathtub Gin", rarity: "uncommon", archetype: "drink", type: "skill", symbols: ["wild"],
@@ -327,8 +327,8 @@ export const neutralCards: readonly CardDef[] = [
   },
   {
     id: cardId("up_in_smoke"), name: "Up in Smoke", rarity: "rare", archetype: "neutral", type: "habit", symbols: ["book", "wild"],
-    base: habitWith(2, upInSmoke),
-    upgraded: habitWith(2, upInSmoke, [exhaustFromHand(3)]),
+    base: habitWith(2, upInSmoke, [exhaustFromHand(2)]),
+    upgraded: habitWith(2, upInSmoke, [exhaustFromHand(4)]),
   },
   {
     // T3: one of the seven spends that last past the turn, rare and Exhaust on both faces.

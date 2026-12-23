@@ -2,7 +2,7 @@
 // marks between the seam and him, his health, and the words over him. While a Work is replayed the rings of its noise run
 // from their blocks to the marks they light (heard.ts), over the course.
 
-import type { CSSProperties } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
 import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
@@ -16,7 +16,9 @@ import { keptAt } from "./keeps.tsx";
 import { useLively } from "./lively.ts";
 import { isPhone } from "./phone/fight.tsx";
 import type { DelveObs, Model, NoiseView, Place } from "./shape.tsx";
+import { sleeps } from "./skin/alive.ts";
 import { unitOf } from "./skin/rooms.ts";
+import { foeTouched, headEdge } from "./answers.ts";
 import { DEN, type DenLook, boxOf, heardMark, marksOf, whole } from "./skin/den.ts";
 import { type FightLayout, type Wakes, blockAt, encounterOf, noiseOf, pageObs, wakeWords, wakesOf } from "./table.tsx";
 
@@ -137,6 +139,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
   const words = up || now.next === null ? sleeperWords({ ...now, next: null }) : wakes !== null ? wakeWords(wakes, { waves: passed, more: wakes.hp - now.next.hp }) : does === "stirs" ? stirWords(now, after) : sleeperWords(now);
   const tip = useTip(words, { focusable: false });
   const who = up ? null : now.next;
+  const answers = who !== null && m.aim == null;
   const heard = who === null ? null : heardNow(o, m.view);
   // What stands heard under the rings of the Work under way: all there was, less what it hushes.
   const from = Math.min(heardBefore(now), heard?.noise ?? Infinity), full = Math.min(now.marks, Math.floor(from / now.of));
@@ -154,9 +157,15 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
   // The stage's picture ends over the course: it draws him on this one until he is in his place (skin/theatre.tsx).
   const unit = unitOf(l.stage), over = { w: Math.ceil(l.stage.w / unit), h: Math.ceil((r.y + r.h - l.stage.y) / unit) };
   const awake: DenLook = { ...asleep, who: wakes?.kind ?? null, wakes: true };
+  // He twitches in his sleep, but never while a Work runs or is laid: what moves then is what it does to him.
+  const hollow = useRef<HTMLDivElement>(null), dreams = useLively() && heard === null && does === null ? (who?.kind ?? null) : null;
+  useEffect(() => {
+    const head = hollow.current?.querySelector<HTMLElement>('[data-den-depth="head"]') ?? null;
+    return dreams === null || head === null ? undefined : sleeps(head, dreams, u);
+  }, [dreams, u]);
   return (
     <>
-      <div {...tip} data-den={who?.kind ?? ""} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
+      <div ref={hollow} {...tip} data-touched={answers ? foeTouched(who.kind, "den") : undefined} data-den={who?.kind ?? ""} data-den-wakes={up || wakes === null ? undefined : ""} role="img" aria-label={`${words.title}. ${words.line}`} style={{ ...place(r), zIndex: 1 }}>
         {(heard !== null || leaves) && <style>{RINGS_CSS + WAKES_CSS}</style>}
         {depth("rock", comes === null || played === null ? {} : winds(played, comes.from, u * .35))}
         {who !== null && comes === null && depth("head", moves ? takes(heard.rings, asleep.waves * asleep.of, u, played) : {})}
@@ -165,6 +174,7 @@ export function Den(props: { readonly m: Model; readonly o: DelveObs; readonly l
         {leaves && <span aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>{depth("head", { ["--knock" as never]: px(u), animation: `delve-leaves ${played(LEAVES)} linear forwards` }, awake)}</span>}
         {leaves && depth("marks", { animation: `delve-shuts ${played(3 * LEAVES)} linear forwards` }, awake)}
         {who !== null && depth("marks")}
+        {answers && <span data-catches="" aria-hidden="true" style={{ lineHeight: 0 }} dangerouslySetInnerHTML={{ __html: headEdge(asleep)(box) }} />}
         {heard !== null && <Lit den={r} look={asleep} from={Math.floor(from)} heard={heard} played={played} />}
         {who !== null && (
           <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>

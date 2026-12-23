@@ -1,0 +1,28 @@
+// How an arm of hers holds something out. Over her back it stands up from behind her; what is pulled before her hangs from above, and its arm comes up behind her back, over it and down: only the forearm and the hand are before her (asked for so, 2026-12-23).
+// All in the window's pixels; `k`: how many of them the page has for one of its own. A turn is 0 up, and goes as a clock does.
+import type { Spot } from "../client/fight/arms-types.ts";
+
+const smooth = (t: number): number => { const q = Math.max(0, Math.min(1, t)); return q * q * (3 - 2 * q); };
+const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
+export const between = (a: Spot, b: Spot, t: number): Spot => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) });
+
+/** How far a hand has turned over with what it has: 0 it stands up, 1 it hangs down. `long`: from its fingers to its wrist; `back`: how high her back is there. */
+export const hangs = (at: Spot, back: number, long: number): number => smooth((at.y - back + long) / (1.2 * long));
+
+/** On which side of its arm a hand is: it changes only when that is plain. */
+export const sideOf = (at: number, grows: number, was: 1 | -1 | undefined, k: number): 1 | -1 => (was !== undefined && Math.abs(at - grows) < 50 * k ? was : at < grows ? -1 : 1);
+/** Where along her back the arm grows for a hand at `at`: at its own place, but never so far off that it cannot reach, and beside what hangs, or it would fold upon itself. */
+export const growsAt = (own: number, at: number, side: 1 | -1, over: number, k: number): number => at - side * Math.min(430 * k, Math.max(270 * k * over, Math.abs(at - own)));
+
+/** Which way the hand points: `up` as it stands, or down and a little away from its arm. */
+export function pointsTo(up: number, at: number, grows: number, side: 1 | -1, over: number, k: number): number {
+  return mix(up, side * (Math.PI - Math.min(1, Math.abs(at - grows) / (430 * k)) * 0.42), over);
+}
+
+/** Its elbow. `wrist`: where the arm begins to turn into the hand, that goes on along `x`, `y`. Standing up it is nearly straight; hanging its forearm comes down over her back. */
+export function elbowOf({ root, wrist, x, y, back, over, k }: { readonly root: Spot; readonly wrist: Spot; readonly x: number; readonly y: number; readonly back: number; readonly over: number; readonly k: number }): Spot {
+  const gap = Math.hypot(wrist.x - root.x, wrist.y - root.y), stands = between(between(root, wrist, 0.6), { x: wrist.x - x * 0.4 * gap, y: wrist.y - y * 0.4 * gap }, 0.6);
+  if (over === 0) return stands;
+  const fore = Math.max(105 * k, (wrist.y - back + 125 * k) / Math.max(0.5, y));
+  return between(stands, { x: wrist.x - x * fore, y: wrist.y - y * fore }, over);
+}

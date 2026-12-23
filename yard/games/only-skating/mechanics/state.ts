@@ -7,7 +7,7 @@
 import type { CardFace, EncSim, RunState } from "../../../packages/core/src/index.ts";
 import type { SettleIn } from "./feats.ts";
 import { debtTuning } from "./debt/tuning.ts";
-import type { BailiffOn, BailiffWith, BarRead, Blessing, BlessingId, Debt, DebtRun, DebtState, LineRun, LineState, Notches, Seen } from "./types.ts";
+import type { BailiffOn, BarRead, Blessing, BlessingId, Debt, DebtRun, DebtState, LineRun, LineState, Notches, Seen } from "./types.ts";
 import { DEBT, LINE, emptyBar } from "./types.ts";
 
 /** The line's state in this fight, or null before its `init` (between fights). */
@@ -50,15 +50,6 @@ export const debtsLetGo = (es: EncSim): number => gods(es)?.letGo.length ?? 0;
 
 /** Act 1's feats the gods have seen. */
 export const seenNow = (es: EncSim): readonly Seen[] => gods(es)?.seen ?? [];
-
-/** The Bailiffs on her side: one for each blessing whose debt a feat has paid, or pays now (`paying`), first taken first. */
-export function bailiffsYours(es: EncSim, paying: readonly number[] = []): readonly BailiffWith[] {
-  const g = gods(es);
-  return g === null ? [] : g.blessings.filter((b) => g.letGo.includes(b.debt) || paying.includes(b.debt)).map((b) => ({ debt: b.debt, god: b.god }));
-}
-
-/** The tricks of each kind she has landed this fight. */
-export const landedNow = (es: EncSim): BarRead => debtOf(es)?.landed ?? emptyBar();
 
 /** The Bailiffs of her debts standing now. */
 export function bailiffsStanding(es: EncSim): readonly BailiffOn[] {

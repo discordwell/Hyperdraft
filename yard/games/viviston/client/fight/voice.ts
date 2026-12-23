@@ -18,6 +18,8 @@ const LIGHT = 450;
 const GREAT = 0.84;
 /** And between two hands that come out of her. */
 const NEXT = 60;
+/** Until a hand that was let go is back at her, or as good as. ms */
+const HOMES = 240;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
 /** So long is the chord her voices close on. */
@@ -39,12 +41,16 @@ export function voice(): Voice {
   /** What was thrown last. */
   let thrown: string | null = null;
 
+  /** Who comes in silence now: with its touch that is over, and the touch is the heavier for it. */
+  let looms: string | null = null;
+  const touches = (by: string | null | undefined): boolean => { if (looms === null || by !== looms) return false; looms = null; sound.thins(0); return true; };
+
   /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
   const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
-    const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind);
+    const kind = kinds.get(by ?? "") ?? "", weapon = weaponOf(kind), heavy = touches(by);
     // The one at the end of the act bites with a bow of forty.
     // One that goes off has been heard as it went ("blast").
-    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, kind === "usualChannels" ? { ...how, rate: GREAT } : how);
+    if (isOfNewLook(kind)) return kind === "fireship" ? undefined : sound.bite(biteOf(kind), n, kind === "usualChannels" ? { ...how, rate: GREAT } : heavy ? { ...how, gain: 0, dip: 9 } : how);
     if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
   };
   const takes = (by: string | null | undefined): void => {
@@ -73,11 +79,14 @@ export function voice(): Voice {
       // The pointer lies on something, or the arrow keys have gone to it.
       case "over": return sound.feels(id[0] === "a");
       // A new one, the `n`th that comes now, in so many ms: near as they follow each other, each is heard by itself.
-      case "out": return sound.out(n, { after: Math.max(Number(e.in ?? 0), n * NEXT) });
+      case "joins": return sound.out(n, { after: Math.max(Number(e.in ?? 0), n * NEXT) });
       // A tired hand is asked for more; a ship that is pressed is only being read.
       case "refused": return id[0] === "a" ? sound.no() : undefined;
+      // It was let go over nothing, or over somebody who does not take it, and goes home (asked for so, 2026-12-23).
+      case "homes": return sound.skin({ after: HOMES });
       case "grab": case "pass": return holds(id);
-      case "squeeze": return sound.squeeze(n, whose(id));
+      // Each hand by itself; where there are several each is a step higher than the one before.
+      case "grips": return n > 0 ? sound.squeeze(n, { ...whose(id), ...(e.at === undefined ? {} : { step: e.at }) }) : undefined;
       case "caught": return sound.caught(whose(id));
       case "strike": return sound.arm({ gain: 3 });
       case "slip": return sound.letGo();
@@ -101,7 +110,9 @@ export function voice(): Voice {
       case "gun": return strikes(id, n, { gain: -5 });
       case "lob": return sound.tumble();
       // It is held at her shield, and does not get in.
-      case "blank": return sound.stops();
+      case "blank": touches(e.by); return sound.stops();
+      // It has set out, and touches her in `n` ms: nothing of it is heard before.
+      case "looms": looms = e.by ?? null; return sound.thins(n);
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
       // What holds is heard as a weight that she takes in the bone; what does not says so as it is gone (asked for so, 2026-12-23).
@@ -109,13 +120,15 @@ export function voice(): Voice {
       // What her hands do to a hull is heard as they press.
       case "hurt": {
         if (n <= 0 || e.by === "hands" || e.by === "bleeding") return;
+        // A tick for 1; the more it takes off, the deeper, the longer and the louder (asked for so, 2026-12-23).
+        const k = Math.min(1, n / 22), heft = { rate: 1.22 - 0.42 * k, gain: -9 + 10 * k, dip: n >= 6 ? 3 + 4 * k : 0 };
         // A ship thrown at a ship: the blow itself, the one that is hit, and a little after it the one that was thrown.
-        if (id === thrown) return sound.dent(n, { ...whose(id), after: 70, gain: -7 });
-        if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -3 });
-        return sound.dent(n, whose(id));
+        if (id === thrown) return sound.dent(n, { ...whose(id), ...heft, after: 70, gain: -7 });
+        if (e.by === thrown && thrown?.[0] === "f") sound.blow("ram", n, { ...whose(thrown), gain: -6 + 5 * k });
+        return sound.dent(n, { ...whose(id), ...heft });
       }
-      // The last of them is about to break: nothing sounds.
-      case "still": sound.still(60); sound.creeps(null); return sound.hush();
+      // The last of them is about to break: nothing sounds. It has a name of its own: the rules call it `still` when a ship is kept from acting, and with Ifeoma aboard that ended the music of a whole fight (2026-12-23).
+      case "lull": sound.still(60); sound.creeps(null); return sound.hush();
       // The last one is the loudest thing there is, and then her voices close; for a boss there are more of them, and lower.
       case "break": {
         sound.hull(e.why === undefined ? whose(id) : { ...whose(id), gain: 3 });
@@ -129,16 +142,17 @@ export function voice(): Voice {
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
-      // Before a boss there is nothing: its music, which the shell begins with the page, waits until it pushes in, and comes with it (asked for so, 2026-12-23).
-      case "hushed": return sound.still(0);
-      case "pushes": sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
+      // Before a boss she holds her breath: its music, which the shell begins with the page, waits until it is there, and nothing goes on by itself; her heart beats once, low (asked for so, 2026-12-23).
+      case "hushed": sound.hold(true); return sound.still(0);
+      case "beats": return sound.once({ gain: 2, rate: 0.8 });
+      case "pushes": sound.hold(false); sound.again(); return sound.comes({ ...whose(id), gain: 2, rate: GREAT });
       case "undone": return sound.again();
       // The music goes. Her heart beats twice more; then nothing is heard, until she goes.
       case "lost": sound.blood(null); sound.open(0); sound.creeps(null); return sound.still(500);
       // She lets her breath go; not into the chord.
       case "won": return performance.now() - closed < CHORD ? undefined : sound.breath({ gain: -2 });
       case "heart": return sound.beat(n === 0 ? { gain: 4 } : { gain: 1, rate: 0.88 });
-      case "goes": return sound.groan({ gain: 2, rate: 0.82 });
+      case "goes": return sound.drifts();
       case "seize": takes(e.by); return sound.leaves({ gain: -3 });
       case "stick": return takes(e.by);
       case "cut": return sound.holds(whose(e.by));
@@ -158,6 +172,7 @@ export function voice(): Voice {
   };
   return {
     knows: (f) => {
+      touches(looms);
       for (const x of f.foes) kinds.set(x.id, x.kind);
       const things: readonly Sent[] = f.things;
       for (const x of things) if (x.of) kinds.set(x.id, x.of); else alike(x.id, x.by);

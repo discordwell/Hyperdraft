@@ -543,6 +543,8 @@ describe("authoring lints (part 1 section 5)", () => {
     for (const c of cases) {
       once(`case ${c.id} scene`, c.scene.pattern);
       for (const { where, op } of rewritesIn(c)) {
+        // The open step, whichever it is: there is always one while the case goes on, or he does nothing.
+        if (op.step.step === "open") continue;
         const owners = where.startsWith("enemy ") ? c.enemies.filter((s) => where.startsWith(`enemy ${s.enemy} `)) : [];
         const key = op.step.step === "key" ? op.step.key : owners[0]?.ownStep ?? null;
         const index = caseSteps(c).findIndex((s) => s.key === key);

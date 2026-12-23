@@ -16,7 +16,7 @@ export type Aim = {
 };
 /** A blow of one just now: seconds since it touched, less than 0 before that, how things stand with it, and where it strikes. */
 export type Doing = { readonly t: number; readonly p: Pose; readonly to: Spot };
-type Strike = Aim & { /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, and it goes on to here. */ on: { readonly to: Spot; readonly at: number } | null; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean };
+type Strike = Aim & { /** When it falls, and how long before that it was known. */ readonly at: number; readonly lead: number; /** What it struck first has given way, and it goes on to here. */ on: { readonly to: Spot; readonly at: number } | null; /** When the same ship strikes again. */ next: number; /** For whoever is spared the movement: it is there, stands in her as it does at the end of the blow, and is home again. */ readonly still: boolean; /** So many seconds it stays where it fell, where another one waits for its turn. */ rests: number };
 /** A weapon that is held ready: how far it is seen, and how far its ship hangs back with it. */
 type Held = { aim: Aim; how: number; back: number };
 /** How far a ship is out of its place, how it leans there, and how far on it is with that, 0 to 1. */
@@ -44,13 +44,13 @@ const FOLDED = 0.42, OUT = 0.6;
 export class Strikes {
   private all: Strike[] = []; private readonly held = new Map<string, Held>();
   /** It falls in `lead` seconds. */
-  add(aim: Aim, now: number, lead: number, still = false): void {
+  add(aim: Aim, now: number, lead: number, still = false, rests = Infinity): void {
     const last = this.all.findLast((s) => s.id === aim.id); if (last !== undefined) last.next = now + lead;
     if (!this.held.has(aim.id)) this.held.set(aim.id, { aim, how: 0, back: 0 });
-    this.all.push({ ...aim, ...(last === undefined || aim.way?.again === undefined ? {} : { way: aim.way.again }), bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still });
+    this.all.push({ ...aim, ...(last === undefined || aim.way?.again === undefined ? {} : { way: aim.way.again }), bow: last?.bow ?? aim.bow, at: now + lead, lead: Math.max(0.05, lead), on: null, next: Infinity, still, rests });
   }
   /** What stood in its way was not enough: the same blow goes on, to there in `lead` seconds. */
-  goesOn(id: string, to: Spot, now: number, lead: number): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
+  goesOn(id: string, to: Spot, now: number, lead: number, rests = Infinity): void { const s = this.all.findLast((q) => q.id === id); if (s !== undefined) { s.rests = Math.min(s.rests, rests); } if (s !== undefined) s.on = { to, at: Math.max(s.at + 0.05, now + lead) }; }
   /** Who will strike this turn or the next holds the weapon drawn back, and turns to where it means to strike. The others put theirs away. */
   ready(aims: readonly Aim[], dt: number): void {
     const armed = new Set(aims.map((a) => a.id)), to = (from: number, goal: number, fast: number): number => from + (goal - from) * (1 - Math.exp(-dt * fast));
@@ -64,7 +64,7 @@ export class Strikes {
   private state(s: Strike, now: number): Doing & { readonly b: Way; readonly has: number } {
     const b = blowOf(s), had = this.all.slice(0, this.all.indexOf(s)).findLast((q) => q.id === s.id), ends = (q: Strike): number => q.on?.at ?? q.at, last = ends(s), there = now >= s.at && now < s.next, free = (q: Strike, next: number): number => ends(q) + Math.min(0.12, (next - ends(q)) * 0.3);
     if (s.still) return { b, t: there ? LANDED : -99, p: b.pose(there ? LANDED : -99), to: s.on !== null && now >= s.on.at ? s.on.to : s.to, has: Number(there) };
-    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last, on = s.on === null ? 0 : up(s.at, s.on.at, now), to = s.on === null ? s.to : { x: s.to.x + (s.on.to.x - s.to.x) * on, y: s.to.y + (s.on.to.y - s.to.y) * on };
+    const t = now < s.at ? ((now - s.at) * b.sets) / Math.min(b.sets, s.lead) : now < last ? 0 : now - last < s.rests && s.rests < b.stays ? ((now - last) * b.stays) / s.rests : now - last + Math.max(0, b.stays - s.rests), on = s.on === null ? 0 : up(s.at, s.on.at, now), to = s.on === null ? s.to : { x: s.to.x + (s.on.to.x - s.to.x) * on, y: s.to.y + (s.on.to.y - s.to.y) * on };
     return { b, t, p: b.pose(t), to, has: (had === undefined ? 1 : up(free(had, s.at), s.at - 0.03, now)) * (s.next === Infinity ? 1 : 1 - up(free(s, s.next), s.next - 0.03, now)) };
   }
   /** Where the ships are that are out of their places; `home`: where one belongs. */

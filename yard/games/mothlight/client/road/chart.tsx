@@ -13,7 +13,9 @@ import { stopPage, thingPage } from "../wiki.tsx";
 import { game } from "../../content/index.ts";
 import type { Lantern } from "../../mechanics/wick.ts";
 import { darkShort } from "../../mechanics/wick.ts";
+import { PipMark } from "./mark.tsx";
 import { art } from "../art.tsx";
+import { HER_LAYERS } from "./ferry.tsx";
 import { HIGH, Mark, Painted, Place, paint, pictureOf, upgradeWord, wideOf } from "./place.tsx";
 import type { Point } from "./skin/chart.ts";
 import { PLACES, chartArt } from "./skin/chart.ts";
@@ -140,7 +142,7 @@ export function useSweep(onLit: (() => void) | undefined, moving: boolean): void
 export function usePaintedAhead(map: MapView, road: RoadView, act: number): void {
   const near = ["lost", ...map.next.flatMap(id => { const s = map.stops.find(stop => stop.id === id)!; return s.kind === LAST_STOP ? (act === 3 ? ["won"] : []) : ["cove", "shop", "wreck"].includes(s.kind) ? [s.kind] : s.kind === "dark" ? [road.dark[id]] : []; }).filter(id => id !== undefined)].join();
   useEffect(() => {
-    const t = setTimeout(() => near.split(",").forEach(id => void paint(pictureOf(id, act))), 500);
+    const t = setTimeout(() => near.split(",").flatMap(id => [pictureOf(id, act), ...(id === "won" ? HER_LAYERS : [])]).forEach(of => void paint(of)), 500);
     return () => clearTimeout(t);
   }, [near, act]);
 }
@@ -197,8 +199,8 @@ export function Chart(props: ChartProps): ReactNode {
             dim={s.been !== "taken" && (!ahead.has(s.id) || (way !== null && !way.has(s.id)))} onGo={sail} />
         ))}
         <div aria-hidden="true" style={{ position: "absolute", left: pip.x, top: pip.y, transition: `left ${SAIL_MS}ms ease-in-out, top ${SAIL_MS}ms ease-in-out`, pointerEvents: "none" }}>
-          <div className="road-bob"><img src={art.figure?.("hero", "idle") ?? ""} alt="" style={{ position: "absolute", height: 84, left: -42, top: -92, filter: `drop-shadow(0 0 ${road.reach > 0 ? 16 : 5}px ${warm(road.reach > 0 ? 0.85 : 0.35)})` }} /></div>
-          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -124, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
+          <div className="road-bob"><PipMark high={82} top={-10} /></div>
+          {props.note != null && <span role="status" style={{ position: "absolute", left: 0, top: -146, transform: "translateX(-50%)", whiteSpace: "nowrap", fontSize: 24, color: "var(--warm)", textShadow: shadowText }}>{props.note}</span>}
         </div>
         <header style={{ position: "absolute", left: 54, top: 46, textShadow: shadowText }}>
           <h2 className="display" style={{ fontSize: 44, lineHeight: 1, margin: 0, color: "var(--pale)" }}>{place}</h2>

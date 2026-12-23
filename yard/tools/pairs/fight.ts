@@ -138,9 +138,9 @@ function putOff(id: string): number {
   return v;
 }
 
-/** Plays the fight to its end, or to turn `TURNS`. */
+/** Plays the fight to its end, or to turn `TURNS`. `sees`: what the player is shown of it, where that is not all. */
 const TURNS = 20;
-export function fight(from: GameState, bot: Bot): Fought {
+export function fight(from: GameState, bot: Bot, sees: (s: GameState) => GameState = (s) => s): Fought {
   let state = from;
   if (state.screen.screen !== "encounter") throw new Error("no fight");
   const id = state.screen.enc.caseId; const hp0 = state.run.hp;
@@ -152,7 +152,8 @@ export function fight(from: GameState, bot: Bot): Fought {
     const { enc } = state.screen;
     turns = enc.turn;
     if (turns > TURNS) break;
-    const legal = legalAction(noir, state, bot.decide(observe(noir, state), publicModel(noir, state)).key);
+    const seen = sees(state);
+    const legal = legalAction(noir, state, bot.decide(observe(noir, seen), publicModel(noir, seen)).key);
     if (legal === null) throw new Error("not legal");
     const a = legal.action;
     if (a.t === "play") { plays++; turnPlays++; most = Math.max(most, turnPlays); }

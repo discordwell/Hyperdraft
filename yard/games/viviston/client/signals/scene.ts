@@ -1,6 +1,8 @@
 // What a small event beside her is told by. Everything is said by one number, the time since the page stood: so it can be
 // cut at any moment, and drawn as it is afterwards at once. Places are in the window's pixels.
 
+/** What is made for an event before it begins takes so long of every picture, ms: none is late for it, and it still begins soon. */
+export const SPENDS = 2.5;
 export type Spot = { readonly x: number; readonly y: number };
 /** Where an arm of hers leaves her, the way out of her there, and how dark her skin has become. */
 export type Root = Spot & { readonly nx: number; readonly ny: number; readonly tone: number };

@@ -37,6 +37,7 @@ import { movesLine, movesOfKind, waitingOf } from "../table.tsx";
 import { JUST_IN_LINE, NIGHT_ROW, stonedNow } from "../table.tsx";
 import { readFileSync } from "node:fs";
 import { FROZEN_LINE, IDLE_WORDS, MARKS_LEAST, UNFIRED_FACE, idleWords, looseWords, wallLine, digWords, faceWords, laidWords, blockWords, coverWords, laidBox, rowMarksScale, rowMarksWidth, softWords } from "../course.tsx";
+import { foeTouched } from "../answers.ts";
 import { sleeperWords } from "../den.tsx";
 import client from "../index.tsx";
 import { glyphs } from "../glyphs.tsx";
@@ -144,6 +145,14 @@ describe("the fight page", () => {
       const name = `${game.content.enemies[e.enemy]!.name} ${e.uid as unknown as number}`;
       expect(tagsWith(page, { "data-figure-tip": foeFigure(e.uid as unknown as number), "data-tip": html(name) }), name).toHaveLength(1);
     }
+  });
+
+  // 2026-12-23, as asked: "pointed at, a foe's edge catches light, with a soft tick, a little lower for a big one; a block of her row too when a card or a rule could touch it".
+  it("has each foe and each block that takes a card answer the pointer, by a name of its own, and a boss by a big one's", () => {
+    const named = (s: DelveState) => [...render(s).matchAll(/data-touched="([^"]*)"/g)].map((m) => m[1]!);
+    const s = firstFight(), blocks = s.inner.screen.screen === "encounter" ? courseOf(engine.observe(s))!.blocks : [];
+    expect(named(s).filter((n) => !n.startsWith("foe:den"))).toEqual(expect.arrayContaining(["foe:e1", "foe:e2", ...blocks.filter((b) => !b.rime && b.shut === undefined).map((b) => `block:${b.at}`)]));
+    expect([foeTouched("delve_stowe", "e3"), foeTouched("delve_miner", "e4")]).toEqual(["big:e3", "foe:e4"]);
   });
 
   it("marks the front foe (M20)", () => {

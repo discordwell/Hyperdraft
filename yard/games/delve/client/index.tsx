@@ -20,14 +20,18 @@ import { cues } from "./beats.tsx";
 import { engine } from "./engine.tsx";
 import { facts, frames } from "./facts.tsx";
 import { gestures } from "./gestures.tsx";
+import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
-import { skins } from "./skin.tsx";
+import { skins, SIGNS_CSS } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
-import { runSaid, views } from "./views.tsx";
+import { ANSWERS_CSS } from "./answers.ts";
+import { NO_CSS, watchNo } from "./no.ts";
+import { blockCss } from "./blocks.ts";
+import { goesOn, runSaid, views } from "./views.tsx";
 import { hardLine } from "./hard.ts";
 import { cardFace, tutorial, upgradesOf, why } from "./wiki.tsx";
 import { boards } from "./lesson.ts";
@@ -115,12 +119,18 @@ export const words: GameWords = {
   },
 };
 
-// The turns' dress stands with the document, over whichever two pages turn.
+/** The notes a mouse opens are 17 px (2026-12-23, off a film). */
+const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
+/** The page's small words on a desk (table.tsx `READ`). */
+const SMALL_CSS = '[data-form="desk"] { --fs-xs: 15.5px; --fs-sm: 15.5px; }\n';
+
+// The turns' dress, the blocks' look, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS;
+  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + SMALL_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
+  watchNo();
 }
 
 export default defineGame<Shape>({
@@ -155,9 +165,12 @@ export default defineGame<Shape>({
   // A page that changes under his hand takes no press there at first (the shell's ui/settle.ts). Regression (a fresh
   // player, 2026-12-22): a keepsake taken, the cards came up where it had stood, and his next click took one unread.
   settleMs: 500,
+  // A blow's number in blocks, over the wound, as large as the blow (2026-12-23, as asked).
+  numbers,
   // Each page gives way to the next in the game's own way (turns.ts, whose sheet stands with the document).
   turn,
   runSaid,
+  goesOn,
   // The title's mine and Wren at its mouth, on a phone held upright: the scene is painted at any shape.
   cover: { scene: Descent },
 });
