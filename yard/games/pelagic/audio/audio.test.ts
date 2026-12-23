@@ -164,7 +164,7 @@ describe("the beds", () => {
       const audio = pelagicAudio({ at: () => hunt(1), held: () => { throw new Error("no page"); } }, every);
       expect(([1, 2, 3, 2] as const).map((s) => audio.bed("fight", hunt(s)))).toEqual([["sparks-fight"], ["sparks-fight", "sparks-fight-hunts"], ["sparks-fight", "sparks-fight-hunts", "sparks-fight-frenzies"], ["sparks-fight", "sparks-fight-hunts"]]);
       expect(audio.soon!("run", { act: 2, boss: false })).toEqual(["sparks-fight"]);
-      expect(audio.soon!("fight", hunt(1))).toEqual(["sparks-fight-hunts", "sparks-fight-frenzies"]);
+      expect(audio.soon!("fight", hunt(1))).toEqual(["sparks-fight-hunts", "sparks-fight-frenzies", "sparks-fight-dies"]);
     });
 
     test("each voice is a layer of its piece, and the piece is so many of its rounds long, so they stay in step", () => {
@@ -177,12 +177,10 @@ describe("the beds", () => {
       }
     });
 
-    test("where END TURN would take her last arm the music is heard from under water, and no longer as she guards", () => {
-      let dies = true;
-      const audio = pelagicAudio({ at: () => hunt(3, dies), held: () => { throw new Error("no page"); } }, every);
-      expect([audio.muffled!("fight", {} as never), audio.muffled!("reward", {} as never), audio.muffled!("title", null)]).toEqual([true, false, false]);
-      dies = false;
-      expect(audio.muffled!("fight", {} as never)).toBe(false);
+    test("a voice more while END TURN would take her last arm, at any stage, and gone again as she guards", () => {
+      const audio = pelagicAudio({ at: () => hunt(1), held: () => { throw new Error("no page"); } }, every);
+      const heard = (stage: 1 | 2 | 3, dies: boolean) => (audio.bed("fight", hunt(stage, dies)) as readonly string[]).slice(1).map((id) => id.replace("sparks-fight-", ""));
+      expect([heard(1, true), heard(3, true), heard(3, false)]).toEqual([["dies"], ["hunts", "frenzies", "dies"], ["hunts", "frenzies"]]);
     });
 
     test("no voice comes in on a piece that is over; where she has a turn again they are back with it", () => {

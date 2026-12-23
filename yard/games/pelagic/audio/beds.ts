@@ -7,9 +7,10 @@ export const TAPE_RATE = 24_000;
 
 /** The pieces heard in a hunt. */
 export type Hunted = "blue-fight" | "broadbill" | "gloves" | "sparks-fight" | "glim" | "holdfast" | "bottom-fight" | "carmine";
-/** The voices that come into a hunt's piece as the hunter does: at its second stage, and at its third. */
-export type Voice = "hunts" | "frenzies";
-export const VOICES: readonly Voice[] = ["hunts", "frenzies"];
+/** The voices that come into a hunt's piece and go out of it: the hunter's at its second stage and at its third, and one of Maren's own while END TURN would take her last arm. Each by its loudness, LUFS. */
+export const VOICES = { hunts: -26, frenzies: -25, dies: -25 } as const;
+export type Voice = keyof typeof VOICES;
+export const VOICE_IDS = Object.keys(VOICES) as readonly Voice[];
 /** A piece that plays by itself. */
 export type Piece = Hunted | "blue" | "sparks" | "bottom" | "title" | "shop" | "den" | "unknown" | "blue-lost" | "sparks-lost" | "bottom-lost" | "won";
 export type BedId = Piece | `${Hunted}-${Voice}`;
@@ -70,5 +71,5 @@ export const BEDS: readonly Bed[] = [
   { id: "sparks-lost", seconds: 72, lufs: -23 },
   { id: "bottom-lost", seconds: 74, lufs: -23 },
   { id: "won", seconds: 84, lufs: -20 },
-  ...HUNTED.flatMap((over) => VOICES.map((voice): Bed => ({ id: `${over}-${voice}`, seconds: roundOf(over), lufs: voice === "hunts" ? -26 : -25, over, voice }))),
+  ...HUNTED.flatMap((over) => VOICE_IDS.map((voice): Bed => ({ id: `${over}-${voice}`, seconds: roundOf(over), lufs: VOICES[voice], over, voice }))),
 ];

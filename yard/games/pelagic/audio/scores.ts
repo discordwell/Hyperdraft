@@ -5,7 +5,8 @@
 // one that does not answer. The Sparks is black and alive, small lights that ring and are answered. The Bottom is wide
 // and nearly empty, a wind through ribs, bones that knock, a chimney breathing somewhere off to one side.
 //
-// A fight's bed is the same water with a pulse in it. A boss's is his own: Broadbill all speed and blade, Gloves a
+// A hunt's bed is the same water with a pulse in it, and it goes round with no end; the hunter is in it as voices of its own,
+// one as it begins to hunt and one as it frenzies, and Maren while the turn would be her last. A boss's is his own: Broadbill all speed and blade, Gloves a
 // slow waltz that goes round and round her with three quick ones behind it, Auntie Glim a lullaby over an open mouth, Mother Holdfast eight voices that come in one after another and none of them ever lets go,
 // Carmine a slow court dance with his pack flashing round it.
 //
@@ -773,7 +774,24 @@ function frenzies(t: Tape, id: Hunted): void {
     t.tone({ at: at + (h * bar) / 2, dur: bar * 0.55, amp: h % 2 === 0 ? 0.022 : 0.016, f: D(st - 12), rise: bar * 0.2, fall: bar * 0.3, partials: REED.slice(0, 10), cut: (u) => 260 + 620 * Math.sin(Math.PI * u), pan, send: 0.3 });
 }
 
-const SUNG: { readonly [K in Voice]: (t: Tape, id: Hunted) => void } = { hunts: nears, frenzies };
+/**
+ * The turn as it stands is her last: her own heart, close by where all else is far off, slow as the piece is, and over it
+ * two notes a half step apart that lean on each other. It says how it stands and does not hurry her.
+ */
+function dies(t: Tape, id: Hunted): void {
+  const { at, bar, bars } = MEASURE[id];
+  // Never quicker than a beat every two seconds or so.
+  const every = bar < 2 ? bar * 2 : bar < 3 ? bar : bar / 2;
+  for (let when = at; when < at + bar * bars - 0.01; when += every) {
+    for (const [late, amp] of [[0, 1], [0.27, 0.62]] as const) {
+      t.struck({ at: when + late, amp: 0.2 * amp, f: 74, ring: 0.4, partials: DRUM, bend: 0.7, soft: 0.006, pan: 0, dry: 1, send: 0.05 });
+      t.struck({ at: when + late, amp: 0.16 * amp, f: 196, ring: 0.2, partials: [[1, 1, 1], [1.5, 0.4, 0.6]], bend: 0.74, soft: 0.006, pan: 0, dry: 1, send: 0.05 });
+    }
+    for (const [st, pan] of [[12, -0.35], [13, 0.35]] as const) t.tone({ at: when, dur: every * 1.5, amp: 0.032, f: D(st), rise: every * 0.55, fall: every * 0.8, partials: DARK, cut: () => 1100, sway: { rate: 4.6, cents: 6 }, pan, dry: 0.8, send: 0.4 });
+  }
+}
+
+const SUNG: { readonly [K in Voice]: (t: Tape, id: Hunted) => void } = { hunts: nears, frenzies, dies };
 
 /** Writes a bed on its tape. */
 export const score = (b: Bed, t: Tape): void => (b.over === undefined ? PIECES[b.id](t) : SUNG[b.voice](t, b.over));

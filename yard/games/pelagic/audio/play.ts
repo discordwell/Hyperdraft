@@ -112,11 +112,8 @@ export function pelagicAudio<G extends GameShape>({ at, held }: Read<G>, beds: R
       return [id, ...(over === null ? voices : [])].filter((b) => beds[id] !== undefined && beds[b] !== undefined);
     },
     soon: bedsNext,
-    // Where END TURN would take her last arm the sea closes over her, as the picture darkens: what is low in the music is heard, and the rest is back as she guards.
-    muffled: (page, obs) => page === "fight" && obs !== null && (at(obs) as Where).dies === true,
-    // Many beds: a page fetches the ones it plays, and keeps a hunt's piece with its two voices and one more past their page.
+    // Many beds: a page fetches the ones it plays.
     loads: "wanted",
-    loopsKept: 4,
     // Her hand's sounds are drawn before her first press, so that one is heard too.
     early: true,
   };
