@@ -4,19 +4,29 @@
 // finger a tap on a mark opens them, and a card is what starts the run.
 
 import type { CSSProperties } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Deal, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { useInputKind } from "../../../../packages/shell/src/app/input.ts";
 import type { Shape } from "../engine.tsx";
 import { DEALS_DRESS } from "../skin/deals.tsx";
 
+/** The least there is left of the first card, in px. */
+const EDGE = 16;
 /** A mark's width, an open card's size and what lies between them, on a desk and on a phone. */
 const DESK = { mark: 62, w: 264, h: 318, gap: 14, phone: false }, PHONE = { mark: 44, w: 200, h: 190, gap: 8, phone: true };
 
 export function DealMarks(props: { readonly send: Send<Shape>; readonly phone?: boolean }) {
   const store = useStore(), deals = store.dealsNow(), touch = useInputKind() === "touch" || props.phone === true;
-  const [open, setOpen] = useState<string | null>(null), root = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState<string | null>(null), root = useRef<HTMLSpanElement>(null), row = useRef<HTMLSpanElement>(null), lies = open !== null;
+  // It ends over the last mark, or as far to the right of it as keeps its first card on a narrow page.
+  useLayoutEffect(() => {
+    const el = row.current;
+    if (el === null || el.offsetWidth === 0) return;
+    el.style.translate = "none";
+    const { left, width } = el.getBoundingClientRect();
+    el.style.translate = `${Math.max(0, EDGE - (left * el.offsetWidth) / width)}px 0`;
+  }, [lies]);
   useEffect(() => {
     if (!touch || open === null) return;
     const away = (e: PointerEvent): void => { if (!(e.target instanceof Node && root.current?.contains(e.target))) setOpen(null); };
@@ -40,7 +50,7 @@ export function DealMarks(props: { readonly send: Send<Shape>; readonly phone?: 
       })}
       {/* It reaches down to the marks, so that a pointer on its way up to a card does not lose them. */}
       {open !== null && (
-        <span className="deal-row" style={{ position: "absolute", right: 0, bottom: mark, paddingBottom: gap, display: "flex", gap, zIndex: 3 }}>
+        <span ref={row} className="deal-row" style={{ position: "absolute", right: 0, bottom: mark, paddingBottom: gap, display: "flex", gap, zIndex: 3 }}>
           {deals.offered.map((deal) => {
             const card = <Card deal={deal} held={open === deal.id} won={wonWith(deal)} phone={phone} />, style: CSSProperties = { width: w, height: h };
             return touch
