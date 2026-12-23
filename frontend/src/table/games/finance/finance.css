@@ -182,7 +182,7 @@
 .fi-trader[data-ghost] { opacity: .45; }
 .fi-rope { position: absolute; left: 50%; top: calc(var(--h) * .8); width: calc(2 * var(--u)); height: var(--rope); background: linear-gradient(rgb(243 226 189 / var(--there, .85)), rgb(217 192 143 / var(--there, .85))); transform-origin: 50% 0; transform: rotate(5deg); pointer-events: none; z-index: 2; }
 .fi-trader[data-who=foe] .fi-rope { transform: rotate(-9deg); --there: .5; }
-.fi-row { position: absolute; z-index: 14; pointer-events: auto; left: 50%; bottom: 0; display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); transform: translateX(-50%); }
+.fi-row { position: absolute; z-index: 14; pointer-events: auto; left: 50%; bottom: 0; transform-origin: 0 100%; display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); transform: translateX(-50%); }
 .fi-credit { display: inline-flex; align-items: center; }
 :is(.fi, .t-held) .fi-slip-button { min-height: 0; padding: calc(6 * var(--u)) 0; border-radius: 4px; background: none; }
 :is(.fi, .t-held) .fi-slip-button[aria-disabled=true] { opacity: 1; }
