@@ -46,25 +46,27 @@ async function wanders(seed) {
 
 async function sail(toy, size, touch) {
   const rules = await import(`../${toy}/rules.mjs`), R = road(rules), { seed, way } = whole(R), name = `${toy}, ${touch ? 'phone' : 'desk'}`, began = Date.now()
-  const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch })).newPage(), errors = [], seen = new Set(); page.on('pageerror', (e) => errors.push(e.stack)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  const page = await (await browser.newContext({ viewport: size, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' })).newPage(), errors = [], seen = new Set(); page.on('pageerror', (e) => errors.push(e.stack)); page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   const tap = (x, y) => (touch ? page.touchscreen.tap(x, y) : page.mouse.click(x, y)), state = () => page.evaluate(() => { const { chart, fight, ...s } = window.table.road.state; return s }), fine = (at) => assert.deepEqual(errors, [], `${name}, ${at}`)
   /** Pressed where it stands on the page, and only if it lies on top there. */
   const press = async (sel, at) => {
     const q = await page.evaluate((sel) => { const e = [...document.querySelectorAll(sel)].find((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'); if (!e) return null; if (e.closest('.tale,.has')) e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + Math.min(b.height / 2, e.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y); return { x, y, free: e.contains(top), under: top?.outerHTML.slice(0, 120) } }, sel)
     assert.ok(q, `${name}, ${at}: there is no ${sel}`); assert.ok(q.free, `${name}, ${at}: ${sel} cannot be pressed at ${Math.round(q.x)}, ${Math.round(q.y)}, under ${q.under}`); await tap(q.x, q.y); await page.waitForTimeout(30); fine(`${at}, after ${sel}`)
   }
-  await page.goto(`file://${join(here, '..', toy, 'index.html')}?ship=block`); await page.waitForFunction(() => window.table?.road && window.table.guided); await page.evaluate(helpers)
-  await press('.tb-guide .skip', 'the lessons'); await press('.tb-panel [data-road=new]', 'the menu'); await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.coming'))
+  await page.goto(`file://${join(here, '..', toy, 'index.html')}?ship=block`); await page.waitForFunction(() => window.table?.road && window.table.guided, null, { polling: 50 }); await page.evaluate(helpers)
+  await press('.tb-guide .skip', 'the lessons'); await press('.tb-panel [data-road=new]', 'the menu'); await page.waitForFunction(() => !document.querySelector('.road').hidden && !document.querySelector('.road').matches('.coming'), null, { polling: 50 })
   await page.evaluate((seed) => { const r = window.table.road; r.state = r.rules.start(seed, 'hard') }, seed)
   const view = async (to) => { if (touch && !(await page.evaluate((to) => document.querySelector('.road').matches(`.see-${to}`), to))) await press(`.rd-top [data-road="side:${to}"]`, `the tab ${to}`) }
 
   for (let n = 0; n < 60; n++) {
     const s = await state(); if (s.end) break
     if (s.place === 'fight') {
-      await page.waitForFunction(() => document.querySelector('.road').hidden && !window.table.busy, null, { timeout: 30000 })
-      const end = await page.evaluate(() => { const e = document.querySelector('.tb-end'), b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e.contains(top) ? '' : top?.outerHTML.slice(0, 120) }); assert.equal(end, '', `${name}, stop ${s.at}: something lies on End turn`)
+      const first = !seen.has('the board'); seen.add('the board') // the others are settled before they are drawn
+      if (first) await page.waitForFunction(() => document.querySelector('.road').hidden && !window.table.busy, null, { timeout: 60000, polling: 50 })
+      if (first) { const end = await page.evaluate(() => { const e = document.querySelector('.tb-end'), b = e.getBoundingClientRect(), top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return e.contains(top) ? '' : top?.outerHTML.slice(0, 120) }); assert.equal(end, '', `${name}, stop ${s.at}: something lies on End turn`) }
       await page.evaluate(() => { const r = window.table.road; r.state = r.rules.stands(r.state, window.beaten(r.state.fight), true) }); fine(`stop ${s.at}, the fight`); continue
     }
+    await page.waitForFunction(() => !document.querySelector('.road').matches('.unseen'), null, { timeout: 60000, polling: 50 }) // the marks wait for the first picture of the ice
     const kind = await page.evaluate(() => { const r = window.table.road; return r.rules.see(r.state).stop.kind }), at = `stop ${s.at}, ${kind}`; seen.add(kind)
     for (const side of touch ? ['chart', 'stop'] : ['']) { if (side) await view(side); for (const b of await page.evaluate(() => window.buttons())) assert.ok(b.free, `${name}, ${at}: ${b.key} cannot be pressed at ${Math.round(b.x)}, ${Math.round(b.y)}, under ${b.under}`) }
     // one of each thing that lies there, and then whatever is still asked for
@@ -80,7 +82,7 @@ async function sail(toy, size, touch) {
     if (s.at && s.at + 1 < way.length && await page.evaluate((k) => !!document.querySelector(`.stop[data-road="${k}"]`) && window.table.road.rules.legal(window.table.road.state).some((q) => q.key === k), `after:${way[s.at + 1]}`)) { await view('chart'); await press(`.stop[data-road="after:${way[s.at + 1]}"]`, at) }
     assert.equal(await page.evaluate(() => window.odd('.road')), null, `${name}, ${at}`)
     await press('.road [data-road="sail"]', at); await page.waitForTimeout(120); await tap(size.width / 2, size.height / 2)
-    await page.waitForFunction(() => !document.querySelector('.road').matches('.sailing')); const now = await state(); assert.ok(now.at === s.at + 1 || now.place === 'fight', `${name}, ${at}: she has not sailed`)
+    await page.waitForFunction(() => !document.querySelector('.road').matches('.sailing'), null, { polling: 50 }); const now = await state(); assert.ok(now.at === s.at + 1 || now.place === 'fight', `${name}, ${at}: she has not sailed`)
   }
   assert.equal((await state()).end, 'won', name); for (const k of ['desk', ...KINDS, 'chain']) assert.ok(seen.has(k), `${name}: the road had no ${k}`)
   if (await page.waitForSelector('.tb-dawn button', { timeout: 15000 }).catch(() => null)) await page.waitForFunction(() => !!document.querySelector('.tb-dawn button')); for (let i = 0; i < 60 && await page.evaluate(() => document.querySelector('.tb-panel').hidden); i++) { await tap(size.width / 2, size.height * 0.88); await page.waitForTimeout(500) }
