@@ -69,7 +69,7 @@ export function useSince(at: Pick<Landed, "replay" | "at"> | null): number | nul
 }
 
 /** What comes into the sum after the multiplier and the plain points, as the landing says it: "× 1.33 for Blood In". */
-const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "mark", "sand"]);
+const LATER: ReadonlySet<LandingItem["what"]> = new Set(["part", "blessing", "board", "mark", "sand"]);
 
 export const INK_EDGE = "0 0 3px var(--ink), 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink)";
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));

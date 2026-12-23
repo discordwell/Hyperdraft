@@ -3,6 +3,7 @@
 // the hand is re-ordered and a fast-check command can be an index into
 // legalActions without going stale.
 
+import type { PieceKind } from "./content.ts";
 import type { Brand, CardId, CardUid, EnemyUid, FavorId, LeadId, RelicId } from "./ids.ts";
 
 export type Action =
@@ -47,6 +48,8 @@ export type Action =
   | { readonly t: "takeRelic"; readonly relic: RelicId }
   /** A choice of relics or of a stop's things left, none taken. */
   | { readonly t: "leaveRelic" }
+  /** A full kit and a new piece (rule 191): the one of this kind stays behind, the new one too if it is that. */
+  | { readonly t: "leavePiece"; readonly kind: PieceKind }
   /** The `at`-th of the things a prize stop holds, one of which is taken (content `StopDoes` prize `oneOf`). */
   | { readonly t: "takeThing"; readonly at: number }
   // The Fence (rules 126-127)

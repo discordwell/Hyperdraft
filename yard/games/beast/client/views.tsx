@@ -1209,7 +1209,7 @@ export const takenOutWords = (gone: string | null): string => (gone === null ? "
 // ---- Ruth's page (a card made better) -----------------------------------------------------------------------------------
 
 /** What the page does to the cards on it: Ruth makes them better, and a room one hand long may pay one out of his deck or a second one of a card (core `StudyView.does`). */
-export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "study" && o.screen.does !== undefined && o.screen.does !== "letGo" ? o.screen.does : "upgrade");
+export const workOf = (o: Observation | null): DeckWork => (o?.screen.view === "study" && o.screen.does !== undefined && o.screen.does !== "letGo" && o.screen.does !== "leavePiece" ? o.screen.does : "upgrade");
 /** The page's picture word, and what a card on it says a press does; Ruth's says what the card is now in its place. */
 export const PAGE_WORK: Readonly<Record<DeckWork, { readonly glyph: GlyphName; readonly press: string; readonly act: string; readonly says: (title: string) => string }>> = {
   upgrade: { glyph: "page", press: "Click it to see it made better.", act: "MAKE BETTER", says: (title) => title },

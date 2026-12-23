@@ -36,6 +36,6 @@ export function sawDown(es: EncSim, enemy: EnemyId): void {
 
 /** Your turn is ending, the pitch placed. */
 export function sawTurn(es: EncSim): void {
-  for (const e of [...es.enc.enemies]) did(es, (d) => d.did === "leaves" && d.enemy === e.enemy && e.hp >= 1 && e.hp <= d.atMost, e.hp);
+  for (const e of [...es.enc.enemies]) did(es, (d) => d.did === "leaves" && d.enemy === e.enemy && e.hp >= 1 && e.hp <= d.atMost && (d.alone !== true || es.enc.enemies.length === 1), e.hp);
   did(es, (d) => d.did === "busy" && es.enc.turnState.played >= d.cards, es.enc.turnState.played);
 }

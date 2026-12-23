@@ -1,5 +1,5 @@
 // Lot Thirty-One (docs/yard/four-dollars/fights.md, 52), a midpoint beside the Reading Room: the Trust is selling its
-// books, Dot's page is in the sale, and what your cards cost is the money.
+// books, Dot's page is in the sale, and what your cards cost is the money. Two people want her as well, and bid first.
 
 import type { ActionDef, EnemyDef, Op, SymbolsGoal } from "@yard/core";
 import { SYMBOLS, caseId, enemyId, leadId, personId, stepKey } from "@yard/core";
@@ -18,13 +18,18 @@ const LOT = stepKey("lot_thirty_one");
 
 /** What 1 more on the lot is in money. */
 const PRICE = 15;
+/** How often the two of them go higher, together. */
+const BIDS = 3;
 
 const any = (n: number): SymbolsGoal => symbols(n, ...(SYMBOLS as readonly [(typeof SYMBOLS)[number], ...(typeof SYMBOLS)[number][]]));
 const up1: Op = { op: "rewriteStep", step: { step: "key", key: LOT }, to: { grow: 1 } };
 
+const raises = action("raises_you", "Raises You", [up1]);
+const glasses = action("raps_your_knuckles", "Raps Your Knuckles", [attack(17)], "club");
+const paddle = action("brings_the_paddle_down", "Brings the Paddle Down", [attack(17)], "club");
+
 /** One who bids against you, and swings between bids; once the hammer falls there is nothing left to bid on. */
-function bidder(id: EnemyDef["id"], name: string, order: (raises: ActionDef, swings: ActionDef) => readonly [ActionDef, ActionDef], swings: ActionDef): EnemyDef {
-  const raises = action("raises_you", "Raises You", [up1]);
+function bidder(id: EnemyDef["id"], name: string, order: (bids: ActionDef, swings: ActionDef) => readonly [ActionDef, ActionDef], swings: ActionDef): EnemyDef {
   return { id, name, named: true, acts: [3], role: "hitter", hp: 90, getsUp: GETS_UP, triggers: [], pattern: cycle([], order(raises, swings), [{ when: { swap: "stepFilled", step: LOT }, from: raises, to: swings }]) };
 }
 
@@ -35,7 +40,7 @@ export const lotThirtyOne: Fight = {
     id: LOT_THIRTY_ONE, name: "Lot Thirty-One", act: 3, tier: "normal", street: false,
     // With both of them on the floor she is still for sale.
     shut: true,
-    mech: says(`It's an auction. A card you spend pays what it costs: a 2 pays 2, a 0 pays nothing. ${PRICE} gold pays 1.`, "A card pays what it costs", { gold: { price: PRICE, steps: [LOT] }, rule: { id: "lot", lot: LOT } }),
+    mech: says(`A card you spend pays what it costs, and ${PRICE} gold pays 1. They go 1 higher, ${BIDS} times between them.`, "A card pays what it costs", { gold: { price: PRICE, steps: [LOT] }, rule: { id: "lot", lot: LOT, bid: raises.id, bids: BIDS, instead: { [VAN_ALST]: glasses.id, [THORNE]: paddle.id } } }),
     place: { plate: "bg/case/lot_thirty_one", mirror: false, ways: [] },
     opening: { who: { by: "person", person: DOT }, says: "That's me he's selling. Put your hand up, mister." },
     people: [{ who: DOT, at: 0.08 }, { who: PRYCE, at: { x: 0.93, lift: 0.08 } }],
@@ -56,8 +61,8 @@ export const lotThirtyOne: Fight = {
     find: { kind: "book", name: "The Trust's books", picture: "piece/page_one" },
   },
   enemies: [
-    bidder(VAN_ALST, "Mrs. Van Alst", (raises, swings) => [raises, swings], action("with_the_opera_glasses", "With the Opera Glasses", [attack(22)], "club")),
-    bidder(THORNE, "Mr. Thorne", (raises, swings) => [swings, raises], action("with_the_paddle", "With the Paddle", [attack(22)], "club")),
+    bidder(VAN_ALST, "Mrs. Van Alst", (bids, swings) => [bids, swings], glasses),
+    bidder(THORNE, "Mr. Thorne", (bids, swings) => [swings, bids], paddle),
   ],
   people: [{ id: PRYCE, name: "Mr. Pryce" }],
   leads: [

@@ -45,6 +45,30 @@ function answered(s: GameState, way: string): GameState {
   return out;
 }
 
+// Regression (a player's log, 2026-12-22): 60 gold to Rosa on day 3 for 30 back in Act 2 and more in Act 3, and nothing in the
+// run said so afterwards.
+describe("what somebody promised you", () => {
+  it("stands open in the run until he has been back about all of it, each time with what it came to", () => {
+    let s = morning("rosa_wants_a_partner");
+    expect(observe(noir, s).run.promises).toBeUndefined();
+    s = answered(s, "partner");
+    const rosa = { name: "Rosa Wants a Partner", by: "bust/rosa", label: "Go in with her", says: get("rosa_wants_a_partner").ways[0]!.later! };
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [] }]);
+    s.run.act = 2;
+    s.run.day = 2;
+    s = answered(s, "take");
+    const first = { act: 2, day: 2, pays: "", gets: "30 gold" };
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: true, came: [first] }]);
+    s.run.act = 3;
+    s = answered(s, "take");
+    expect(observe(noir, s).run.promises).toEqual([{ ...rosa, open: false, came: [first, { act: 3, day: 2, pays: "", gets: "140 gold and 1 of 2 relics" }] }]);
+  });
+
+  it("is not there for an answer nobody comes back about", () => {
+    expect(observe(noir, answered(morning("rosa_wants_a_partner"), "supper")).run.promises).toBeUndefined();
+  });
+});
+
 describe("callers at the office", () => {
   it("one comes on each of two mornings, and nothing else can be done until he is answered; the day goes on after", () => {
     let s = morning("rosa_wants_a_partner");
