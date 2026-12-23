@@ -49,7 +49,7 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   const { id, flip } = subject ?? { id: 'pack_squid', flip: true }
   const late = key.endsWith('-late')
   const depth = late && id === 'maren' ? 'bottom' : act
-  const model = figure(id, depth, false, false, act !== 'blue' || torn || late, true)
+  const model = figure(id, depth, false, false, act !== 'blue' || torn || late, true, act)
   // Cinema adjusts a surface's colour for concealed and dimmed actors.
   const color = new T.Color()
   Object.assign(model.material, { color })

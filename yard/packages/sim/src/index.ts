@@ -69,6 +69,7 @@ export * from "./first-meeting.ts";
 export * from "./habits.ts";
 export * from "./habits-rule.ts";
 export * from "./road.ts";
+export * from "./camp.ts";
 export * from "./route-price.ts";
 export * from "./counts.ts";
 export * from "./wait.ts";
