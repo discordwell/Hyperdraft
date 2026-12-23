@@ -63,6 +63,8 @@ ${SHEETS} { background: ${INK.flake} ${at(b.vellum)} !important; color: ${ink}; 
 .b-gleam > div { position: absolute; left: -2400px; top: -1200px; width: 5200px; height: 3000px; background: url("${b.gleam.url}") 2400px 1200px / ${b.gleam.px}px; will-change: transform; transition: transform 1.1s cubic-bezier(.2, .55, .3, 1); }
 .b-gleam[data-lit="pointer"] { opacity: .8; }
 .b-gleam[data-lit="blow"], .b-gleam[data-lit="blow"] > div { transition-duration: .16s; } .b-gleam[data-lit="blow"] { opacity: 1; }
+/* What is worn off the field lies over it and its light, and under whatever is painted on it. */
+.b-wear > canvas { display: block; width: 100%; height: 100%; }
 ${FLOOR_CSS}
 .b-ground { width: calc(100% - 2 * var(--in)); height: calc(100% - 2 * var(--in)); object-fit: cover; object-position: 50% 100%; }
 .b-along { display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
