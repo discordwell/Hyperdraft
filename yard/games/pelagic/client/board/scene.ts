@@ -2130,6 +2130,8 @@ export class Scene {
     const last = this.drops.findLast((d) => d.good && d.age < 0.3);
     if (last !== undefined) {
       last.last = true;
+      // One that is felled away from its place, by a bite it swam into, has it by its body all the same.
+      if (Math.hypot(last.x - a.x, last.y - a.y) > a.w) Object.assign(last, { x: a.x, y: a.y - a.h * 0.5 });
       this.drops = this.drops.filter((d) => d === last || !d.good || Math.hypot(d.x - last.x, d.y - last.y) > 260);
     }
     const { m } = this, hunt = huntOf(this.board.hunter!.foe.enemy as string), one = FIGHTS.find((f) => f.key === hunt)?.tier === "normal";
@@ -2223,7 +2225,7 @@ export class Scene {
     for (const ref of this.lanes.keys()) this.past.struck.add(ref);
     a.tween = null;
     const [hold, lands] = this.calm ? [0, 0] : [secs * HERS.holds, secs * HERS.lands];
-    const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.42, rot: -0.5 };
+    const to = { x: a.x + 34, y: this.m.food.y - a.h * 0.6, rot: -0.5 };
     a.end = { goes: "slack", at: this.clock, hold, secs: lands, rest: Math.min(0.4, secs - lands), from: { x: a.x, y: a.y, rot: a.rot }, to, long: a.w, seed: a.seed, hers: true };
     if (this.calm) return;
     this.boss.hush = this.clock + hold;
