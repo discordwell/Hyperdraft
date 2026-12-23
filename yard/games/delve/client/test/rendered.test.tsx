@@ -759,10 +759,10 @@ describe("a fight's opening", () => {
     expect(store.obs()!.inner.run.act).toBe(2);
     const page = renderStore(store);
     expect(page).toContain('data-region="fight"');
-    const card = page.slice(page.indexOf("data-opening="), page.indexOf("data-opening=") + 600);
+    const card = page.slice(page.indexOf("data-opening="), page.indexOf("data-opening=") + 700);
     expect(page.indexOf("data-opening="), "the opening stands over the stage").toBeGreaterThanOrEqual(0);
     expect(card).toContain("Act two");
-    expect(card).toContain(html(PLACE_NAMES.salt));
+    expect(card.replaceAll("\n", " "), "in one line or two").toContain(html(PLACE_NAMES.salt));
     // The next step takes it away.
     expect(store.press(store.obs()!.legal.find((l) => l.action.t === "lay")!.key)).toBeNull();
     store.settleNow();

@@ -1039,16 +1039,17 @@ describe("a fight's opening", () => {
       expect(openingRoom(l).y).toBeGreaterThan(Math.max(...l.figures.slice(1).map((f) => f.intent.y)));
     });
 
-  // 2026-12-23 (a run filmed at 1728 by 934): 22 px too wide for the gap between Wren and the Watchman, the name of Act 2
-  // lay across his face and body for the 2.7 s he came in.
-  it("names Act 2 clear of the first who comes there", () => {
+  // 2026-12-23 (a run filmed at 1728 by 934): too wide in one line for the gap between Wren and the Watchman, the name of
+  // Act 2 lay across his face and body for the 2.7 s he came in.
+  it("names Act 2 in large letters clear of her and of the first who comes there", () => {
     const o = { over: "Act two", title: "The King's Stair" }, who = "delve_watch", aspect = figureAspect(look.figureArt(who));
-    const l = fightLayout(boxAt([1728, 934]).box, [1], 1, 5, 8, { foes: [aspect], tall: [tallOf(who)], heavy: [weightOf(who) !== "medium"] }, 4, 4);
-    const [wren, he] = [figureBox(l.figures[0]!, figureAspect("hero")), figureBox(l.figures[1]!, aspect)], sky = openingSky(l, o, [wren, he])!;
-    expect(sky).not.toBeNull();
-    expect(sky.x).toBeGreaterThanOrEqual(wren.x + wren.w);
-    expect(sky.x + sky.w).toBeLessThanOrEqual(he.x);
-    expect(sky.px).toBeGreaterThanOrEqual(28);
+    for (const size of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) for (const told of [0, 1, 3]) for (const pack of [1, 2, 3, 4]) for (let group = 1; group <= pack; group++) {
+      const l = fightLayout(boxAt(size).box, [1], told, 5, 8, { foes: [aspect], tall: [tallOf(who)], heavy: [weightOf(who) !== "medium"] }, pack, group);
+      const bodies = [figureBox(l.figures[0]!, figureAspect("hero")), figureBox(l.figures[1]!, aspect)], sky = openingSky(l, o, bodies), at = `${size}, ${told} told, ${group} of a pack of ${pack}`;
+      expect(sky, at).not.toBeNull();
+      expect(bodies.every((b) => sky!.y + sky!.h <= b.y || sky!.x + sky!.w <= b.x || sky!.x >= b.x + b.w), at).toBe(true);
+      expect(sky!.px, at).toBeGreaterThanOrEqual(36);
+    }
   });
 });
 
