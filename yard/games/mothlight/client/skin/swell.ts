@@ -157,11 +157,19 @@ button.turn-ends:hover:not(:focus-visible, [data-would]) { outline: none; }
 /* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
 [data-control="end-turn"][data-would] { outline: 2px solid var(--focus); outline-offset: 3px; }
 
-/* What stands over the board, on the open water. */
+/* A figure's health and its marks lie on the water, each on a ground no larger than itself, as on a phone: the panel under them was a dark box, half of it empty (filmed 2026-12-23). */
+.plate { background: none; border-color: transparent; box-shadow: none; }
+.plate [data-value-of$=".hp"] { text-shadow: none; }
+.plate [data-hp-bar] { border: none !important; border-radius: 7px !important; height: 14px !important; box-shadow: 0 0 0 3px rgba(${NIGHT}, 0.72); background: rgba(${NIGHT}, 0.72) !important; }
+.plate span:has(> [data-value-of]).display { background: rgba(${NIGHT}, 0.72) !important; padding: 3px 7px !important; border-radius: 9px !important; }
+/* What stands over the board, on the open water. 1 energy is what the game turns on, so its sign is the largest word there after the board's own. */
+.on-one { display: grid; justify-items: start; min-width: 158px; gap: 1px; font: 600 17px/1.24 var(--font-body); white-space: nowrap; color: var(--paper); cursor: default; }
+.on-one b { display: flex; align-items: center; gap: 6px; margin-left: -2px; font-weight: 400; font-size: 23px; line-height: 1.15; color: rgb(${LAMP}); }
+.on-one > span { display: flex; align-items: center; gap: 3px; }
+.on-one [data-now] { color: rgb(${LAMP}); }
+.on-one [data-on="other"] { font-size: 16px; color: var(--line); }
 [data-region="fight"] [data-region="lantern"] { text-shadow: 0 0 4px rgb(${NIGHT}), 0 1px 3px rgb(${NIGHT}); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; border: 2px solid #b9803a; border-radius: 9px; background: linear-gradient(#1f3a70, #10224a); color: #fff6e2; text-shadow: 0 1px 3px rgba(${NIGHT}, 0.75); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"]:hover:not(:disabled) { filter: brightness(1.2); }
-[data-form="desk"] [data-region="fight"] [data-control="undo"]:disabled { opacity: 0.5; }
+[data-form="desk"] [data-region="fight"] [data-control="undo"] { min-width: 66px; min-height: 52px; font-size: 16px !important; }
 
 /* A phone's hand (phone/hand.tsx): a thumb's cards, whose names stand at their feet, so what can't be paid for lies a finger's breadth lower and no more. */
 .ph .glade { left: -260px; right: -260px; bottom: -260px; background: radial-gradient(330px 110px at calc(260px + var(--lamp-x)) 110px, rgba(${LAMP}, 0.24), rgba(${LAMP}, 0.11) 45%, rgba(${LAMP}, 0)), linear-gradient(to bottom, rgba(${NIGHT}, 0) 20px, rgba(${NIGHT}, 0.42) 120px, rgba(${NIGHT}, 0.62) 220px); }
@@ -185,6 +193,8 @@ ${SLOTS}::after { z-index: 2; left: -7px; right: -7px; bottom: -35px; height: 38
 .ph .ph-end span { font-size: 14.5px; }
 .ph .ph-end[data-control="end-turn"][data-tight] { line-height: 1; padding-bottom: 6px; }
 .ph .ph-end small { color: #d8e6ee; }
+.ph .ph-end[data-control="end-turn"]:has(small) { padding-bottom: 7px; line-height: 1; }
+.ph .ph-end:has(small) b { font-size: 17.5px; }
 .ph .ph-end small[data-lit] { color: #ffdf9c; }
 .ph .ph-end small[data-out], .ph .ph-end [data-falls] { color: #ffb0a6; }
 .ph .ph-end[data-tight] b { font-size: 16px; }
