@@ -25,10 +25,12 @@ export const WORDS = {
     petition: { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a' }, // it comes on the road: ../../run/README.md
   },
   parts: given.parts,
+  ran: (q) => (q.length === 1 ? `the ${q[0].name} breaks off: you win` : 'they break off: you win'),
   kinds: {
     her: { name: 'She', text: 'Three bays a side. None at her ends.' },
     toll: foe('tollBoat', { piece: 'layer' }) /* five fighters cannot be seen at this height */, chaser: foe('chaser'), freighter: foe('freighter'), laden: foe('laden'), icebreaker: foe('icebreaker'), ferry: foe('chainFerry', { piece: 'corvette' }), depot: foe('depotShip'),
     torpedo: { name: given.cards.torpedo.name, who: given.things.theirTorpedo.who, text: given.things.theirTorpedo.text, piece: 'torpedo' },
+    ice: given.things.looseIce,
     mine: { name: given.cards.mine.name, text: given.cards.mine.text, piece: 'mines' },
     tug: { name: given.cards.tug.name, text: given.cards.tug.text, piece: 'tugs' }, bombers: { name: given.cards.bombers.name, text: given.cards.bombers.text, piece: 'bomber' },
   },
