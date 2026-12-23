@@ -104,6 +104,11 @@ describe("a fight's foes in a line", () => {
     expect(line({ ...plain, enemies: [slot("sewer_rat")], waves })).toBe(`Sewer Rat (${rat}). On turn 2, or once the room is clear: Sewer Rat (${rat}). Once the room is clear: Sewer Rat (${rat}, only if you have closed 3 ordinary cases by beating everybody).`);
   });
 
+  it("says of those who come in on Hard alone that they do, with Hard's health", () => {
+    const hardWaves = [{ ...base.waves[0]!, turn: 2, enemies: [slot("victor")] }] as NonNullable<CaseDef["hardWaves"]>;
+    expect(line({ ...plain, enemies: [slot("sewer_rat")], hardWaves })).toBe(`Sewer Rat (${hp("sewer_rat", "regular")}). On Hard, on turn 2, or once the room is clear: Victor (${hp("victor", "hard")}).`);
+  });
+
   it("names those a move of the fight calls in, where none of them is there already", () => {
     // The Ragman's own move brings Debtors.
     const man = `The Ragman (${hp("ragman", "regular")}, on Hard ${hp("ragman", "hard")})`, debtor = `Debtor (${hp("debtor", "regular")})`;

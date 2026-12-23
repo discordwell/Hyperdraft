@@ -754,6 +754,8 @@ export type CaseDef = {
   readonly shuffledIn?: readonly CardId[];
   /** Rule 176: the later waves, in the case's order; the last is its last wave (rules 181, 182). Empty when `enemies` is (lint 14). */
   readonly waves: readonly WaveDef[];
+  /** Waves only Hard has, after `waves` (run/difficulty.ts `onDifficulty`). */
+  readonly hardWaves?: NonEmpty<WaveDef>;
   readonly scene: SceneDef;
   /**
    * Rules 30, 183: the case's steps in beats that open one after another. Empty for a case with no step (X4b): it is
