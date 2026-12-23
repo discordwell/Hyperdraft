@@ -17,9 +17,10 @@ import type { Goes } from "../../skin/goes.ts";
 import { beatenAt } from "../beaten-at.ts";
 import { HERS, OWN_END, TOUCHES, goesOf, hard, huntOf, partsOf } from "../ends.ts";
 import { weightOf } from "../foes.ts";
-import { comingOf } from "../looms.ts";
+import { SINKS, comingOf } from "../looms.ts";
 import { goesDown } from "../turns-won.ts";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
+import { sameHunt } from "./board.ts";
 import type { BossNow } from "./boss.ts";
 import { windMs } from "../blow.ts";
 import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
@@ -373,7 +374,7 @@ export class Scene {
     const was = this.board;
     const key = `${board.key}/${board.turn}/${board.playing ? "" : "p"}`;
     // A turn before the last one is another fight's, at the same place of the map too.
-    const another = first || board.key !== was.key || board.turn < was.turn;
+    const another = first || !sameHunt(was, board) || board.turn < was.turn;
     const turned = another || board.turn !== was.turn || (was.playing && !board.playing);
     this.board = board;
     if (another) {
@@ -428,9 +429,11 @@ export class Scene {
       this.touched = this.clock;
     }
     // What a card did to what the hunter's rule counts is told step by step too.
-    if (!first && board.key === was.key && this.counted === null && this.telling()) this.counted = was.hunter?.own?.wears ?? null;
+    if (!first && sameHunt(was, board) && this.counted === null && this.telling()) this.counted = was.hunter?.own?.wears ?? null;
     this.key = key;
-    this.sync(first || board.key !== was.key);
+    const comes = was.hunter === null && board.hunter !== null;
+    this.sync(another || comes);
+    if (comes) this.rest((a) => a.side === "hunt");
     const plan = planKey(board);
     if (plan !== this.planned || turned) {
       this.planned = plan;
@@ -639,12 +642,20 @@ export class Scene {
 
   /** How much of the light is gone as a boss comes, 0 to 1. */
   get gloom(): number {
-    return this.looms === null ? 0 : gloomAt(this.looms, this.clock);
+    if (this.looms !== null) return gloomAt(this.looms, this.clock);
+    return this.dusks === null || this.calm ? 0 : smooth(0, SINKS, this.clock - this.dusks);
   }
+  /** When the dark a boss comes out of began to fall, while he is not in his hunt yet. */
+  dusks: number | null = null;
 
   /** Runs `run` in `secs` of the stage's own time. */
   after(secs: number, run: () => void): void {
     this.timers.push({ at: this.clock + secs, run });
+  }
+
+  /** The page went on by so many seconds at once. */
+  leaps(secs: number): void {
+    if (secs > 0.1) this.clock += secs;
   }
 
   /** A moment on. */
@@ -680,10 +691,31 @@ export class Scene {
     for (const t of this.timers.splice(0).sort((a, b) => a.at - b.at)) t.run();
     this.timers = [];
     this.looms = null;
+    this.dusks = null;
     if (this.told && !this.board.playing) this.tidy();
+    this.rest(() => true);
+    stepArms(this.arms, this.board, this.inks(), null);
+    for (const p of this.pearls) p.falls = null;
+    this.bits = [];
+    this.drops = [];
+    if (this.calm) this.works.all.length = 0;
+    this.shots = [];
+    this.clouds = [];
+    this.glows = [];
+    this.backs = [];
+    this.muds = [];
+    this.globs = [];
+    this.pool = null;
+    this.mood.quake = 0;
+    stillBlows(this);
+  }
+
+  /** These in their places, at rest: each place hangs on the others', so it takes a few times. */
+  private rest(who: (a: Actor) => boolean): void {
     for (let i = 0; i < 3; i++) {
       this.direct();
       for (const a of this.hostsFirst()) {
+        if (!who(a)) continue;
         if (a.end !== null) {
           this.lay(a, a.end, 1);
           continue;
@@ -700,20 +732,6 @@ export class Scene {
       this.flow(2);
       this.flow(2);
     }
-    stepArms(this.arms, this.board, this.inks(), null);
-    for (const p of this.pearls) p.falls = null;
-    this.bits = [];
-    this.drops = [];
-    if (this.calm) this.works.all.length = 0;
-    this.shots = [];
-    this.clouds = [];
-    this.glows = [];
-    this.backs = [];
-    this.muds = [];
-    this.globs = [];
-    this.pool = null;
-    this.mood.quake = 0;
-    stillBlows(this);
   }
 
   /** A hunt begins: she comes down into it from the water above. */
@@ -1635,7 +1653,8 @@ export class Scene {
         // It circles no more: it comes on, and in its frenzy the water shakes with it.
         const wild = n >= 3;
         a.play = { coil: 1, tense: 1 };
-        this.glide(a, { x: a.x + 40, y: a.y - 10 }, secs * 0.4);
+        // Back from its place, which it may still be on its way to; one as long as his sword has no water left behind him.
+        this.glide(a, { x: a.goal.x + (levels(this.board.hunter) ? 0 : 40), y: a.goal.y - 10 }, secs * 0.4);
         this.after(secs * 0.4, () => {
           a.play = { strike: 1, tense: 1 };
           this.glide(a, { x: a.goal.x - (wild ? 90 : 50), y: a.goal.y + 10, rot: -0.1 }, secs * 0.25, quick);

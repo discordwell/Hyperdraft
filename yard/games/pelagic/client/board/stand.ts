@@ -387,7 +387,7 @@ export const falls = (k: { readonly art: string }): boolean => animal(k.art) ===
 /** One whose sword is the longest thing in the water: he lies back, so that all of it is seen, and it points along the strike it makes. */
 export const levels = (h: Pick<Hunter, "art"> | null): boolean => h !== null && animal(h.art) === "broadbill";
 /** How far back he lies, and how much his sword dips toward Maren. */
-const LEVELLED = { back: 64, rot: -0.27 } as const;
+const LEVELLED = { back: 78, rot: -0.27 } as const;
 /** Where the point of his sword is as he lies there, and how it is turned. */
 export function swordAt(b: Pick<Board, "hunter">, m: Measure): Pt & { readonly rot: number } {
   const lair = den(b, m);

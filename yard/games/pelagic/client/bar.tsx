@@ -169,10 +169,10 @@ export function Kit(props: { readonly line: string }) {
 
 /** Maren's health as the page presents it: the folded view's while a step plays, else the observation's. */
 export const healthOf = (m: Pick<Model, "view">, o: Observation): number => m.view?.hp ?? o.run.hp;
-/** How much of her eight arms that leaves without strength, in tenths of one: she is drawn so on every page of a run. */
-export function lostNow(m: Model): number {
+/** How much of her eight arms that leaves without strength, in tenths of one: she is drawn so on every page of a run. `heals`: what she is about to have back. */
+export function lostNow(m: Pick<Model, "obs" | "shown" | "view">, heals = 0): number {
   const o = pageObs(m);
-  return o === null ? 0 : Math.round(10 * lostOf(healthOf(m, o), o.run.maxHp)) / 10;
+  return o === null ? 0 : Math.round(10 * lostOf(healthOf(m, o) + heals, o.run.maxHp)) / 10;
 }
 
 /** What she holds and her health, as the frame of a page says them. Between two hunts what she holds is there at once, and is seen to get there (homing.tsx); a hunt's own step is told as it goes. */
