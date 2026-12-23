@@ -231,13 +231,21 @@ const played = (state: GameState) => gameForRun(game, state.run);
 
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
+/** What an event had promised for the fights ahead was "cast" until 2026-12-23, 02:15, and has been "stands" since: a run saved before goes by today's word. */
+function inTodaysWords(state: GameState): GameState {
+  const mine = state.run.mech?.[MOULT] as { readonly owed?: readonly { readonly what: string }[] } | undefined;
+  if (mine?.owed?.some((o) => o.what === "cast") !== true) return state;
+  const owed = mine.owed.map((o) => (o.what === "cast" ? { ...o, what: "stands" } : o));
+  return { ...state, run: { ...state.run, mech: { ...state.run.mech, [MOULT]: { ...mine, owed } } } } as unknown as GameState;
+}
+
 export const engine: Engine<Shape> = {
   // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
   // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
   // game changes several times a day while somebody is in the middle of a run.
-  migrateSave: (state) => continueRetired(game, state as GameState),
+  migrateSave: (state) => continueRetired(game, inTodaysWords(state as GameState)),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,
