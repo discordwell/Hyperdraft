@@ -8,9 +8,9 @@ import { still } from './strikes';
 import type { PokemonBoard } from './types';
 
 const FALLS_MS = 800; // `pk-coin-…` in pokemon.css, as `.pk-toss` lasts
-const ALL_MS = 1450;
+const ALL_MS = 1360;
 
-/** `up`: it is in the air or has just come down, and the question waits for it. */
+/** `up`: it is in the air or has just come down; the question comes when it is gone. */
 export function useToss(): { who: Who; up: boolean } | null {
   const { board, table } = usePlay<PokemonBoard>();
   const [who] = useState<Who | null>(() => (table.step?.n !== 0 || board.turn > 0 || table.lookingBack || still() ? null : board.ask?.where === 'words' ? 'you' : board.foe_is_asked ? 'foe' : null));

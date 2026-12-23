@@ -124,7 +124,7 @@ function useSpread(play: P, stage: React.RefObject<Stage>, boats: Berth[], m: Me
   const lie = useRef(new Map<string, Box>());
   useLayoutEffect(() => {
     lie.current.clear();
-    const laid: Box[] = [{ x: m.purse.right / 2, y: (m.purse.top + m.H) / 2, w: m.purse.right, h: m.H - m.purse.top }];
+    const laid: Box[] = [{ x: m.purse.right / 2, y: (m.purse.top + m.H) / 2, w: m.purse.right, h: m.H - m.purse.top }, ...(m.lies ? [{ x: m.W / 2, y: (m.hand + m.H) / 2, w: m.W - 380, h: m.H - m.hand + 12 }] : [])]; // the hand reaches up to Crush there
     const rank = (b: Berth) => (b.id === play.hold?.source ? 0 : focus?.has(b.id) ? 1 : 2);
     for (const b of [...boats].sort((x, y) => rank(x) - rank(y))) {
       const thing = play.el(`thing:${b.id}`);
@@ -166,7 +166,7 @@ function overFinger(stage: Stage, lie: Map<string, Box>, m: Metrics, id: string,
   if (!at) return null;
   const s = m.answer, box = { w: s * wide, h: s * 1.2 };
   const thumb: Box = { x: at.x, y: at.y + s * 1.6, w: s * 2.1, h: s * 4.8 };
-  const taken = [...plates(stage, lie, id), { x: m.W - s * 2.6, y: 62, w: s * 5.2, h: s * 0.9 }, ...(mine ? [{ ...mine, w: m.boat * 0.7, h: s * 0.5 }] : [])]; // what they have stands in the sky
+  const taken = [...plates(stage, lie, id), { x: m.W - s * 2.6, y: 62, w: s * 5.2, h: s * 0.9 }, ...(mine ? [{ x: mine.x, y: mine.y - s * 0.35, w: m.boat * 0.85, h: s * 1.3 }] : [])]; // what they have stands in the sky
   const spots: XY[] = [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((up) => [0, -1, 1, -2, 2, -3, 3].map((dx) => ({ x: at.x + dx * s, y: at.y - s * (1.7 + up * 0.4) })));
   for (const y of [-0.6, 0.2, 1, 1.8]) for (const side of [-1, 1]) spots.push({ x: at.x + side * (box.w / 2 + s * 1.2), y: at.y + y * s });
   const cost = (p: XY, i: number) => {

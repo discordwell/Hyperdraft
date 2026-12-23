@@ -468,7 +468,16 @@ class Depths(TableGame):
             elif "side" in e:
                 e["who"] = "you" if e.pop("side") == me else "foe"
             hidden.append(e)
-        return hidden
+        return _together(hidden)
+
+
+def _together(said: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The boats that one order sends down go down together: what comes of it for each of them is told when all are on their way."""
+    down = [e for e in said if e["kind"] == "moves"]
+    if len(down) < 2:
+        return said
+    first = said.index(down[0])
+    return [*said[:first], *down, *(e for e in said[first:] if e["kind"] != "moves")]
 
 
 def _under_way(before: Sea, after: DepthsGame) -> list[dict[str, Any]]:

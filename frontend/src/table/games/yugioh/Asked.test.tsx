@@ -6,6 +6,8 @@ import { Tray } from './Asked';
 import { courtOf, spanOf } from './layout';
 import { Place3 } from './Slab';
 
+declare const process: { getBuiltinModule(name: 'fs'): { readFileSync(path: string, coding: 'utf8'): string } };
+
 /** Stratos takes a HERO out of the deck or destroys a face-down card: the panel with the HEROes lay over those cards. */
 it.each([['at a desk', 1728, 894], ['on a phone', 390, 800]])('holds out cards from a deck beside those on the table that may be picked too, %s', (_where, w, h) => {
   const court = courtOf(w, h), row = (id: string) => [id, null, null, null, null];
@@ -37,6 +39,34 @@ it('holds cards out of a deck where nobody stands', () => {
   const [from, to] = spanOf(court, court.monster('you', 2, row, 'atk', 1200));
   expect(foot <= from || top >= to).toBe(true);
   expect(foot - top).toBeGreaterThan(300);
+});
+
+/** 2026-12-23: twelve warriors held out of the deck lay over both sides, and over the strength of whom they would have to beat. */
+it.each([['at a desk', 1728, 894], ['on a phone', 390, 800]])('holds out twelve cards where the whole field is still seen, %s', (_where, w, h) => {
+  const court = courtOf(w, h), row = (s: string) => ['a', 'b', 'c', null, null].map((n) => n && s + n), none = { hand: ['held'], grave: [], banished: [], extra: [] };
+  const moves = Array.from({ length: 12 }, (_, i) => ({ id: `pick:${i}`, label: '', kind: 'pick', source: null, targets: [`w${i}`], modes: [], placement: null, x: null, why_not: null, chance: false, attackers: [], blocks: [] })) as Move[];
+  const cards = Object.fromEntries([...row('y'), ...row('f')].flatMap((id) => (id ? [[id, { atk: 1900, stands: 'atk' }]] : [])));
+  const play = {
+    board: { you: { ...none, monsters: row('y'), backs: row('y') }, foe: { ...none, monsters: row('f'), backs: row('f') }, cards: { ...cards, s: { name: 'Reinforcement of the Army' } }, asks: { asked: 'you', card: 's', what: 'take' } }, table: { moves },
+    asked: { spots: new Map(moves.map((m) => [`thing:${m.targets[0]}`, [m]])), whole: [] }, hold: null, sent: null, ways: null, gathered: new Set<string>(), standing: () => null, card: () => ({ name: 'Wildheart', kind: 'monster', yours: true, answers: [], printed: [1500, 1600], atk: 1500, def: 1600 }), bind: () => () => {}, pointer: { current: { x: 0, y: 0 } }, pressedAt: { current: { x: -999, y: -999 } }, rest: () => {},
+  } as unknown as Play;
+  const { container } = render(<Here.Provider value={play}><Place3.Provider value={court}><Tray /></Place3.Provider></Here.Provider>), { style, dataset } = container.querySelector<HTMLElement>('.yg-tray')!;
+  if (!court.phone) return expect(dataset.beside).toBe(''); // at the edge, over the piles
+  const top = parseFloat(style.getPropertyValue('--yg-from')), line = court.controls.top + court.controls.height;
+  expect(top).toBeGreaterThanOrEqual(line); // under the button that takes the one you touch, and under everybody
+  expect(top + parseFloat(style.getPropertyValue('--yg-room'))).toBeLessThanOrEqual(h);
+});
+
+/** 2026-12-23, on a phone: with three cards that could answer, "Let it happen" stood outside the window. */
+it('lets the row of what can answer be no wider than a phone', () => {
+  const sheet = document.createElement('style'), page = document.createElement('div');
+  sheet.textContent = process.getBuiltinModule('fs').readFileSync('src/table/games/yugioh/yugioh.css', 'utf8');
+  page.innerHTML = '<div class="yg" data-phone><div class="yg-question"></div></div>';
+  document.head.append(sheet);
+  document.body.append(page);
+  expect(getComputedStyle(page.querySelector('.yg-question')!).gridTemplateColumns).toBe('minmax(0, 1fr)'); // the row is as wide as the window, and the cards in it give way
+  sheet.remove();
+  page.remove();
 });
 
 /** Don Zaloog's two answers have no card to touch, as "none" has not: the button "None" took a card of their hand. */
