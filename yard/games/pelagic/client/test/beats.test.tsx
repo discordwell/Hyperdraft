@@ -219,7 +219,9 @@ describe("a turn's end", () => {
       for (const { i, e, struck } of met) {
         const id = e.about!.block as number;
         const { left } = (e.about!.own as { strike: { left: number } }).strike;
-        const dies = st.laid.slice(i).some((c) => c.cue.t === "event" && c.cue.event.e === "mech" && (c.cue.event.ev === "sink" || c.cue.event.ev === "swallowed") && c.cue.event.about?.block === id) && !met.some((x) => x.i > i && x.e.about?.block === id);
+        // By this strike: before anybody draws back again, and in its hunter's act. A Sting may sink it as her turn starts.
+        const next = st.laid.findIndex((c, j) => j > i && c.cue.t !== "event" || j > i && c.beats.some((b) => b.beat === "own" && b.move === "wind"));
+        const dies = st.laid.slice(i, next < 0 ? undefined : next + 1).some((c) => c.cue.t === "event" && c.cue.event.e === "mech" && (c.cue.event.ev === "sink" || c.cue.event.ev === "swallowed") && c.cue.event.about?.block === id);
         if (dies) sank++;
         else stood++;
         expect(struck, `${st.key}: ${id}`).toMatchObject({ n: e.n, ...(dies ? {} : { held: left }) });
