@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readManifest } from "../../packages/core/node/manifest.ts";
-import { filmNeeds } from "../film/needs.ts";
+import { filmBrowser, filmNeeds } from "../film/needs.ts";
 import { serveGame } from "./play.ts";
 
 export const about = "start <game> [<url>], then see, moment, do, stop: play a page by mouse and see what a player saw and heard, frame by frame with its times";
@@ -16,7 +16,8 @@ export async function main(argv: readonly string[]): Promise<number> {
   const env = { ...process.env };
   if (args[0] === "start" && args[1] !== undefined) {
     const { python, ffmpeg } = filmNeeds();
-    Object.assign(env, { FILM_PYTHON: python, FILM_FFMPEG: ffmpeg });
+    const browser = filmBrowser();
+    Object.assign(env, { FILM_PYTHON: python, FILM_FFMPEG: ffmpeg, ...(browser === undefined ? {} : { FILM_BROWSER: browser }) });
     if (!args.some((a) => /^https?:/.test(a))) args.splice(2, 0, (await serveGame(readManifest(args[1]))).url);
   }
   return spawnSync(process.execPath, [FILM, ...args], { stdio: "inherit", env }).status ?? 1;

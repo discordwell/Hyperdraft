@@ -1,6 +1,7 @@
 // The Fence Walker (mechanics/cage/foes/fence_walker.ts): too few bars let it out, however little it pushes.
 
 import { describe, expect, it } from "vitest";
+import { HARD_PUSH } from "../../content/hard.ts";
 import { legalActions } from "../../../../packages/core/src/index.ts";
 import { cage as CAGE_MECHANIC } from "../../mechanics/cage/index.ts";
 import { ruleCtx } from "../../mechanics/cage/data.ts";
@@ -46,8 +47,9 @@ describe("the Fence Walker", () => {
     expect(() => playIn(f, 0)).toThrow(/not legal/);
   });
 
-  it("beside a crawler on Hard, both are held by bars that fit their push of 14, with no more than 1 to spare", () => {
+  it("beside a crawler on Hard, both are held by bars that fit their push, 14 and what Hard adds to each, with no more than 1 to spare", () => {
     const heads = (bars: number): number => asShown(foeFight([{ key: "fence_walker", in: true }, { key: "crawler", in: true }, "monitor"], [], { hard: true, bars })).heads;
-    expect([14, 15, 16].map(heads)).toEqual([2, 2, 1]);
+    const push = 14 + 2 * HARD_PUSH[2];
+    expect([push, push + 1, push + 2].map(heads)).toEqual([2, 2, 1]);
   });
 });

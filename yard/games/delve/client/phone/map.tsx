@@ -10,19 +10,22 @@ import type { MapFacts } from "../../../../packages/shell/src/page.ts";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { mapLayout } from "../../../../packages/shell/src/ui/RunMap.tsx";
+import { StopHead, StopReach, mapLayout, type StopWho } from "../../../../packages/shell/src/ui/RunMap.tsx";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
-import type { AtBoss, AtNext } from "../shape.tsx";
+import type { AtBoss, AtNext, MapHeads, WalkEvent } from "../shape.tsx";
 import { metalInk } from "../bar.tsx";
+import { mapWho } from "../heads.tsx";
 import { WaitMark } from "../waits.tsx";
-import { HARDER_KINDS, mapGlyphs, stopPays, wayWords } from "../grid.tsx";
-import { RUN } from "../skin.tsx";
+import { Arrives, StandsIn } from "../walk.tsx";
+import { mapGlyphs, stopPays, wayWords } from "../grid.tsx";
+import type { HillPlaces } from "../hillmap.tsx";
+import { HereSpot, reachOf, roomStates, signLook } from "../hillmap.tsx";
+import type { RoomState } from "../skin/hillmap.ts";
 import { phoneMapGeometry } from "./pages.tsx";
-import { lineH } from "./rect.tsx";
 
 type Stop = MapFacts["stops"][number];
 
-/** How tall he who waits with the boss stands, under the boss's stop and over the key. */
+/** How tall he who waits with the boss stands, under the boss's sign. */
 const WAIT_H = 30;
 
 /** Each stop's centre on the map across, and the stop's size (pages.tsx `phoneMapGeometry`). */
@@ -43,11 +46,11 @@ export function acrossCentres(map: MapFacts, box: Rect): { readonly stop: number
   return { stop: g.stop, under: g.under, at };
 }
 
-function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean }) {
+function StopMark(props: { readonly s: Stop; readonly state: RoomState; readonly word: string; readonly who: StopWho | undefined; readonly k: ActionKey | undefined; readonly c: { readonly x: number; readonly y: number }; readonly size: number; readonly here: boolean; readonly reach: Rect | undefined }) {
   const { s } = props;
-  // What a fight ahead is marked with: a harder one's crossed picks, or the ore a plain one pays, in its metal's ink.
-  const pay = s.been !== undefined ? undefined : HARDER_KINDS.has(s.kind) ? { glyph: "elite" as const, ink: undefined } : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
-  const words = wayWords(s, props.word);
+  // The ore a plain fight ahead pays, in its metal's ink.
+  const pay = s.been !== undefined ? undefined : stopPays(s).map((p) => ({ glyph: "ore" as const, ink: p.metal === undefined ? undefined : metalInk(p.metal) }))[0];
+  const words = wayWords(s, props.word, props.who?.name);
   const tip = useTip(words, props.k === undefined ? { acts: false, focusable: false } : undefined);
   const open = props.k !== undefined;
   const attrs: Record<string, string> = { "data-stop": s.id, "data-stop-kind": s.kind, "data-stop-been": s.been ?? (open ? "next" : "ahead"), ...(props.here ? { "aria-current": "location" } : {}) };
@@ -60,73 +63,64 @@ function StopMark(props: { readonly s: Stop; readonly word: string; readonly k: 
     minWidth: 0,
     minHeight: 0,
     padding: 0,
-    borderRadius: "50%",
     display: "grid",
     placeItems: "center",
     boxSizing: "border-box",
-    background: open ? "var(--hot)" : RUN.shut[1],
     color: open ? "var(--on-hot)" : "var(--paper)",
-    border: props.here ? "3px solid var(--focus)" : "2px solid var(--line)",
-    opacity: s.been === "passed" ? 0.45 : 1,
+    ...signLook(props.state, false),
   };
-  const glyph = <Glyph name={mapGlyphs()[s.kind] ?? "fight"} size={Math.round(props.size * 0.56)} title={props.word} />;
+  const kind = mapGlyphs()[s.kind] ?? "fight";
+  // Who waits in a hard room has no room beside its sign here, so the sign is his head; the boss stands in his hall, over his.
+  const glyph = props.who === undefined || s.kind === LAST_STOP ? <Glyph name={kind} size={Math.round(props.size * 0.62)} title={props.who === undefined ? props.word : `${props.who.name}, ${props.word}`} /> : <StopHead who={props.who} glyph={kind} label={`${props.who.name}, ${props.word}`} size={props.size - 6} />;
   const badge = pay !== undefined ? (
     <span aria-hidden="true" data-pays-of={s.id} style={{ ...(pay.ink === undefined ? {} : ({ "--ore-fill": pay.ink, "--ore-vein": "var(--game-ink-paper)" } as CSSProperties)), position: "absolute", right: -4, top: -4, width: 18, height: 18, borderRadius: "50%", display: "grid", placeItems: "center", background: "var(--paper)", color: "var(--ink)", border: "var(--stroke-hair) solid var(--ink)" }}>
       <Glyph name={pay.glyph} size={12} />
     </span>
   ) : null;
+  const reach = <StopReach of={props.reach} x={props.c.x - props.size / 2} y={props.c.y - props.size / 2} />;
   if (open)
     return (
       <ActionButton actionKey={props.k!} tip={tip} control={`stop-${s.id}`} attrs={attrs} style={look}>
         {glyph}
         {badge}
+        {reach}
       </ActionButton>
     );
   return (
     <span {...tip} {...attrs} role="img" aria-label={`${words.title}. ${words.line}`} style={look}>
       {glyph}
       {badge}
+      {reach}
     </span>
   );
 }
 
-/** The act's map across in `box` (page coordinates), its key under it on the act's shut rock. */
-export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly box: Rect; readonly keyBox: Rect; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined }) {
-  const { map, box } = props;
-  const c = acrossCentres(map, box);
-  // One entry a word: kinds the game words alike ("Fight") are one in the key.
-  const last = map.stops.find((s) => s.kind === LAST_STOP);
-  const foot = last === undefined ? undefined : c.at.get(last.id);
-  const kinds = [...new Map(map.stops.map((s) => [map.kinds[s.kind] ?? s.kind, s.kind] as const)).values()];
+/**
+ * The act's map across, over the rock its picture has cut open (hillmap.tsx), its signs where `places` lays them (page
+ * coordinates). There is no key to the kinds: a tap on a sign, or a hold on one that a tap takes, says what it is.
+ */
+export function PhoneMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly hero: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
+  const { map, places } = props, { signs, rooms, size, beside } = places;
+  const goes = props.walk == null ? undefined : signs.get(props.walk.to);
+  const who = mapWho(props.heads), states = roomStates(map, props.open), here = map.at === null ? undefined : rooms.get(map.at), reach = reachOf(map, props.open, props.heads, places);
   return (
     <div data-region="act-map" data-map-across="" style={{ position: "absolute", left: 0, top: 0, width: 0, height: 0, color: "var(--paper)" }}>
-      <svg aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, overflow: "visible", pointerEvents: "none" }} width={1} height={1}>
-        {map.paths.map(([a, b]) => {
-          const p = c.at.get(a);
-          const q = c.at.get(b);
-          if (p === undefined || q === undefined) return null;
-          const taken = map.stops.find((s) => s.id === b)?.been === "taken";
-          return <line key={`${a}-${b}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke="var(--paper)" strokeWidth={taken ? 4 : 2} strokeDasharray={taken ? undefined : "5 5"} opacity={taken ? 0.95 : 0.7} />;
-        })}
-      </svg>
       {map.stops.map((s) => {
-        const at = c.at.get(s.id);
+        const at = signs.get(s.id);
         if (at === undefined) return null;
-        return <StopMark key={s.id} s={s} word={map.kinds[s.kind] ?? s.kind} k={props.open[s.id]} c={at} size={c.stop} here={map.at === s.id} />;
+        return <StopMark key={s.id} s={s} state={states.get(s.id)!} word={map.kinds[s.kind] ?? s.kind} who={who[s.id]} k={props.open[s.id]} c={at} size={size} here={map.at === s.id} reach={reach(s)} />;
       })}
-      {props.atBoss !== undefined && foot !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: foot.x, top: foot.y + c.stop / 2 + 6, transform: "translateX(-50%)" }} />}
+      {here !== undefined && <HereSpot hero={props.hero} room={here} />}
+      {here !== undefined && <StandsIn at={here} />}
+      {goes !== undefined && <Arrives at={goes} size={size} />}
+      {props.atBoss !== undefined && <WaitMark comes at={props.atBoss} h={WAIT_H} beside style={{ position: "absolute", left: beside.x + beside.w / 2, top: beside.y, transform: "translateX(-50%)" }} />}
       {props.atNext?.stops.map((id) => {
-        const at = c.at.get(id);
-        return at === undefined ? null : <WaitMark comes key={id} at={props.atNext!} h={WAIT_H} beside style={{ position: "absolute", left: at.x, top: at.y - c.stop / 2 - WAIT_H - 2, transform: "translateX(-50%)" }} />;
+        const at = signs.get(id);
+        if (at === undefined) return null;
+        // Under the sign, no taller than the rock down to the next one: over the act's first row stands the place's name.
+        const from = at.y + size / 2, to = Math.min(places.foot + 6, ...[...signs.values()].filter((p) => p.x === at.x && p.y > at.y).map((p) => p.y - size / 2));
+        return <WaitMark comes key={id} at={props.atNext!} h={Math.min(WAIT_H, Math.round(to - from))} beside style={{ position: "absolute", left: at.x, top: from, transform: "translateX(-50%)" }} />;
       })}
-      <div data-map-key="" style={{ position: "absolute", left: props.keyBox.x, top: props.keyBox.y, width: props.keyBox.w, height: props.keyBox.h, boxSizing: "border-box", padding: "4px 8px", display: "flex", flexWrap: "wrap", alignContent: "center", columnGap: 12, rowGap: 2, fontSize: 12, lineHeight: `${lineH(12)}px`, background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", borderRadius: 8 }}>
-        {kinds.map((k) => (
-          <span key={k} style={{ display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>
-            <Glyph name={mapGlyphs()[k] ?? "fight"} size={14} />
-            {map.kinds[k] ?? k}
-          </span>
-        ))}
-      </div>
     </div>
   );
 }

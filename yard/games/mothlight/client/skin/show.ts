@@ -306,6 +306,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
       group.rotation.z = s.turn - 0.35 * s.sunk;
       a.pip?.light(burn);
       a.pip?.swing(s.swing ?? 0);
+      a.pip?.worn(s.tells?.worn ?? 0, s.tells?.fed ?? 0);
       if (a.pip === null) a.told.now = s.tells ?? {};
       // Its light, its shadow and what strikes it go with it where a move of its own takes it.
       const [across, up] = (a.stands = a.moves.animate(time, s.attack, s.hit, s.act, s.away));
@@ -319,7 +320,7 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
         lamp = { x: at.x, y: at.y };
       } else if (group.visible) {
         foes.push({ x, wide: s.size * 0.62 * shown });
-        const awake = s.alpha * Math.max(0, 1 - 1.6 * s.sunk);
+        const awake = s.alpha * Math.max(0, 1 - 1.6 * s.sunk), flares = s.tells?.flares ?? 0;
         if (awake > 0) for (const { part, eye, lamp } of a.eyes) {
           const burns = Math.min(1.4, a.lamps[lamp] ?? 1);
           if (burns < 0.05) continue;
@@ -327,8 +328,8 @@ export function makeShow(canvas: HTMLCanvasElement, act: number, beacons: number
           part.localToWorld(at);
           const wide = eye.size * part.getWorldScale(new THREE.Vector3()).x * shown;
           const c: readonly [number, number, number] = [0.4 + 0.6 * eye.color.r, 0.4 + 0.6 * eye.color.g, 0.4 + 0.6 * eye.color.b];
-          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * s.attack) * awake * burns, 1, 0, 2.2);
-          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * s.attack) * awake * burns, color: eye.color });
+          air.put("dot", at.x, at.y, wide * 3.4, wide * 3.4, 0, c, (0.3 + 0.25 * l.cover + 0.35 * flares) * awake * burns, 1, 0, 2.2);
+          if (eyes.length < 4) eyes.push({ x: at.x, y: at.y, z: 0.6, reach: 0.9 + wide, power: (0.34 + 0.5 * flares) * awake * burns, color: eye.color });
         }
       }
       air.put("dot", x, ground + 0.02, s.size * 1.25, s.size * 0.16, 0, INK, (0.5 * s.alpha * (1 - s.sunk)) / (1 + Math.max(0, up)), 0, 0, -2.5);

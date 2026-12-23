@@ -7,15 +7,20 @@
 // none. The rules are audio/cues.ts's, given as they are.
 
 import type { GameEvent } from "../../../packages/core/src/index.ts";
-import type { AudioBed, AudioSound, GameAudio } from "../../../packages/shell/src/game.ts";
+import type { AudioBed, AudioSound, GameAudio, SoundAsk } from "../../../packages/shell/src/game.ts";
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import { bedAt } from "../../../harness/scaffold/client/audio.ts";
 import { game } from "../content/index.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { DelveSound } from "../audio/cues.ts";
-import { SOUNDS, beatSound, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { SOUNDS, beatSound, bedFor, busOf, pageSound, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
+import { placed } from "./blow-sounds.ts";
+import { takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
+import { walksOn } from "./turns.ts";
+import { onSounds } from "./walk.tsx";
+import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: DelveSound, variant: number): number => hashString(id) + variant * 7919;
@@ -44,18 +49,22 @@ const BEDS = bedsOf(import.meta.glob<string>("../audio/built/*.{webm,m4a}", { ea
 
 /**
  * The client's own row event (engine.tsx `rowBlock`) has no cue of the engine's, and `soundOf` reads only the engine's
- * (it throws on this one). A card laid from the hand on a block, or lifted back, is heard by its row event, as the
- * beat of that move would say it (`beatSound`); the row emptied by a Work or another step says nothing. Regression (the
- * join of block world's two lines, 2026-12-13): answered null, a lay's sound came from its beat alone, and the shell's
- * audio spec (gfx/input/audio.spec.ts) found no step of a fight's first action whose sound an event named.
+ * (it throws on this one). A card lifted back to the hand is heard by its row event; one laid on a block by a beat of its
+ * own as it lands (2026-12-23); the row emptied by a Work or another step says nothing.
  */
 export function eventSound(e: DelveEvent): DelveSound | null {
+  // A fight's blows, and what the course and the foes do, are asked for by the cue's own beats (blow-sounds.ts), each on the millisecond it is seen (2026-12-23).
+  if (placed(e)) return null;
+  // Her steps over the map are its beats' (walk.tsx). A card or a keepsake is heard as it comes where it is kept (taken.tsx), what changes hands at a stall as it gets
+  // where it goes (stall-times.ts `handedBeats`), what a fight won pays as it lands on the page after it (won.tsx), and a card raised as the hammer falls on it (raise.tsx, nights.ts).
+  if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "cardRemoved" || e.e === "relic" || e.e === "gold" || e.e === "cardUpgraded") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
-  // A card moved along the course is heard as it is set down.
-  if (e.to?.startsWith("block:") === true) return "row.lay";
+  // A card laid or moved along the course is heard as it lands there (beats.tsx).
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
   return null;
 }
+
+const asked = (sound: DelveSound | null): SoundAsk | null => (sound === null ? null : { sound });
 
 export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameAudio<Shape> {
   const at = bedAt(game);
@@ -63,8 +72,12 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     sounds: SOUND_TABLE,
     beds: beds as Readonly<Record<string, AudioBed>>,
     event: eventSound,
-    beat: beatSound,
+    beat: (b) => (b.beat === "hit" || b.beat === "status" || b.beat === "defeat" ? null : beatSound(b)),
+    page: (from, to, _, model) => (model === null ? asked(pageSound(from, to)) : from === "fight" && to === "reward" ? wonSounds(model) : walksOn(from, to) ? onSounds(model) : asked(pageSound(from, to))),
+    model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
+    touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
+    bedHand: takeBeds,
     bed: (page, where) => {
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
