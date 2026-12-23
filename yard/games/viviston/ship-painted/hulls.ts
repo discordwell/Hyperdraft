@@ -8,6 +8,8 @@ import type { Kept } from "./ahead.ts";
 import { grit } from "./grit.ts";
 import type { People } from "./hull-light.ts";
 import { HULL_V, hullOf } from "./hull-light.ts";
+import type { Blow, Shield } from "./shield.ts";
+import { fieldOfPicture, meets } from "./shield.ts";
 import { FLIES, LINE_F, LINE_V, SHOT_F, SHOT_V } from "./shots.ts";
 
 const clamp = (x: number, a = 0, b = 1): number => (x < a ? a : x > b ? b : x);
@@ -16,6 +18,8 @@ const smooth = (a: number, b: number, x: number): number => { const t = clamp((x
 /** Its picture; a kind nobody has made one for is drawn as a Sentry. */
 const pictureOf = (kind: string): string => [`foe/${kind}`, `gear/${kind}`].find((n) => pictures.includes(n)) ?? "foe/picket";
 const peopleOf = (kind: string): People => sizeOf(pictureOf(kind))?.people ?? "drawn";
+/** Nobody holds a shield round these: a cell stands in the shield of the long ship, and a line is no ship. */
+const BARE: ReadonlySet<string> = new Set(["station", "cable"]);
 /** The long ship is too large to drift, and its cells are part of it. */
 const FAST: ReadonlySet<string> = new Set(["everythingInItsPlace", "station"]);
 /** What one ship does that no other of its people does (`trick` in hull-light.ts). */
@@ -38,7 +42,9 @@ const MANNER: Readonly<Record<People, Manner>> = {
 };
 
 /** What is remembered of a ship between frames. */
-type Memory = { gun: Spot; tie: Spot; ends: { on: Spot; off: Spot }; left: number; seen: number; hull: Hull; yaw: number; hot: number; hurt: number; ready: number; how: number; kick: Spot; shot: Shot | null };
+type Memory = { gun: Spot; tie: Spot; ends: { on: Spot; off: Spot }; left: number; seen: number; hull: Hull; yaw: number; hot: number; hurt: number; ready: number; how: number; kick: Spot; shot: Shot | null; shield: Shield | null; pressed: number; blows: readonly Struck[] };
+/** What struck its shield, or will in a moment: `t` is when. */
+type Struck = Omit<Blow, "age"> & { readonly t: number };
 type Shot = { readonly at: number; readonly from: Spot; readonly goal: Spot; readonly turn: number };
 /** A part of one that is gone: which side of the tear, which part of that side (0: all of it), and whether it goes in leaves. */
 type Part = { readonly hull: Hull; readonly cut: string; readonly t: number; readonly side: 1 | -1; readonly rag: -1 | 0 | 1; readonly leaves: boolean };
@@ -53,7 +59,7 @@ class Yard {
   private readonly gl: GL; private readonly pics: Pictures; private readonly hulls = new Map<People, Program>(); private readonly shot: Program; private readonly line: Program; private readonly long: Grid; private readonly sheet: Grid; private readonly leaf: Grid; private readonly foil: Grid; private readonly grit: WebGLTexture;
   private readonly had = new Map<string, Memory>(); private parts: Part[] = []; private slack: { readonly hull: Hull; readonly from: Spot; readonly ends: Memory["ends"]; readonly t: number } | null = null; private readonly from = new Map<string, Memory>(); private now = 0; w = 1; h = 1;
   constructor(gl: GL) {
-    this.gl = gl; this.leaf = grid(gl, 2, 2); this.sheet = grid(gl, 22, 22); this.foil = leaves(gl, 13); this.long = grid(gl, 40, 1); this.pics = new Pictures(gl, this.leaf); this.grit = grit(gl);
+    this.gl = gl; this.leaf = grid(gl, 2, 2); this.sheet = grid(gl, 22, 22); this.foil = leaves(gl, 13); this.long = grid(gl, 40, 1); this.pics = new Pictures(gl, this.leaf, fieldOfPicture); this.grit = grit(gl);
     this.shot = this.fresh(SHOT_V, SHOT_F); this.line = this.fresh(LINE_V, LINE_F);
   }
   private fresh(v: string, f: string): Program { const p = program(this.gl, v, f); this.cold.push(p); return p; }
@@ -62,15 +68,25 @@ class Yard {
   private hullProgram(people: People): Program { let p = this.hulls.get(people); if (p === undefined) this.hulls.set(people, (p = this.fresh(HULL_V, hullOf(people)))); return p; }
   async ready(kind: string): Promise<void> { this.hullProgram(peopleOf(kind)); await Promise.all([kind, ...(kind === "station" ? ["stationLit"] : [])].map((k) => this.pics.get(pictureOf(k)))); }
   there(kind: string): boolean { return this.pics.now(pictureOf(kind)) !== null; }
-  forget(): void { this.had.clear(); this.from.clear(); this.parts = []; this.slack = null; this.pics.trim(24); }
+  /** The shields of the last frame, for the canvas that lies over her arms. */
+  shields: readonly Shield[] = []; private gone: { readonly shield: Shield; readonly t: number }[] = [];
+  /** Something fast comes at it from there and is at its shield in `after` seconds. */
+  struck(id: string, from: Spot, hard: number, through: boolean, after: number): void { const m = this.had.get(id), hit = m?.shield == null ? null : meets(m.shield, from, m.hull.at); if (m !== undefined && hit !== null) m.blows = [...m.blows.slice(-3), { ...hit, hard, through, t: this.now + after }]; }
+  /** What is caught has no shield left to speak of; what is only held has it pressed in. */
+  private shieldOf(h: Hull, m: Memory, s: NonNullable<ReturnType<Yard["stance"]>>, dt: number, calm: boolean): Shield | null {
+    if (h.wreck || BARE.has(h.kind) || s.pic.field === null) return null; const to = h.gripped >= 1 ? 1 : 0.55 * h.gripped; m.pressed += (to - m.pressed) * (calm ? 1 : 1 - Math.exp(-dt * 7)); m.blows = m.blows.filter((b) => this.now - b.t < 1.2);
+    return { field: s.pic.field, at: { x: s.x, y: s.y }, R: s.R, turn: -s.roll, hers: false, palms: h.hands.map((p) => ({ x: p.x, y: p.y, hard: 0.55 + 0.45 * h.gripped })), pressed: m.pressed, blows: m.blows.map((b) => ({ at: b.at, way: b.way, age: this.now - b.t, hard: b.hard, through: b.through })), out: null, alpha: h.alpha, seed: s.seed };
+  }
+  forget(): void { this.shields = []; this.gone = []; this.had.clear(); this.from.clear(); this.parts = []; this.slack = null; this.pics.trim(24); }
   /** Something of its own still goes on: a shot, a part that drifts off, a break that cools. */
-  busy(now: number): boolean { return this.parts.length > 0 || this.slack !== null || [...this.had.values()].some((m) => m.hot > 0.01 || Math.abs(m.left - (m.hull.rope?.left ?? m.left)) > 0.01 || (m.shot !== null && now - m.shot.at < MANNER[peopleOf(m.hull.kind)].shows)); }
+  busy(now: number): boolean { return this.parts.length > 0 || this.gone.length > 0 || this.slack !== null || [...this.had.values()].some((m) => m.hot > 0.01 || m.blows.length > 0 || Math.abs(m.left - (m.hull.rope?.left ?? m.left)) > 0.01 || (m.shot !== null && now - m.shot.at < MANNER[peopleOf(m.hull.kind)].shows)); }
   /** Where it fires from, as it was in the last frame, on the canvas; null for one that has not been drawn. */
   gun(id: string): Spot | null { return this.had.get(id)?.gun ?? null; }
-  private memory(h: Hull): Memory { let m = this.had.get(h.id); if (m === undefined) { m = { gun: h.at, tie: h.at, ends: { on: h.at, off: h.at }, left: h.rope?.left ?? 0, seen: this.now, hull: h, yaw: 0, hot: 0, hurt: h.hurt, ready: 0, how: h.how ?? -1, kick: { x: 0, y: 0 }, shot: null }; this.had.set(h.id, m); } return m; }
+  private memory(h: Hull): Memory { let m = this.had.get(h.id); if (m === undefined) { m = { gun: h.at, tie: h.at, ends: { on: h.at, off: h.at }, left: h.rope?.left ?? 0, seen: this.now, hull: h, yaw: 0, hot: 0, hurt: h.hurt, ready: 0, how: h.how ?? -1, kick: { x: 0, y: 0 }, shot: null, shield: null, pressed: 0, blows: [] }; this.had.set(h.id, m); } return m; }
   fires(id: string, at: Spot): void { const m = this.had.get(id); if (m === undefined) return; const a = Math.atan2(at.y - m.hull.at.y, at.x - m.hull.at.x); m.shot = { at: this.now, from: m.gun, goal: at, turn: a }; m.ready = 0; m.kick = { x: -Math.cos(a), y: -Math.sin(a) }; }
   breaks(id: string, wreck: string | null): void {
     const m = this.had.get(id); if (m === undefined) return; const cut = wreck ?? id, people = peopleOf(m.hull.kind);
+    if (m.shield !== null) this.gone.push({ shield: { ...m.shield, palms: [], blows: [] }, t: this.now });
     if (m.hull.rope !== undefined) this.slack = { hull: m.hull, from: this.tied(m.hull), ends: m.ends, t: this.now };
     const goes = (side: 1 | -1): void => { for (const rag of people === "drawn" || people === "hollow" ? ([-1, 1] as const) : ([0] as const)) this.parts.push({ hull: m.hull, cut, t: this.now, side, rag, leaves: people === "still" }); };
     goes(-1); if (wreck === null) goes(1); else this.from.set(wreck, m); this.had.delete(id);
@@ -92,6 +108,8 @@ class Yard {
       const as: As = { cut: h.id, side: h.wreck ? 1 : 0, hot: h.wreck ? Math.exp(-since * cools) : m.hot, m };
       return { h, m, as, stance: this.stance(h, now, calm, as) };
     });
+    for (const { h, m, stance } of all) m.shield = stance === null ? null : this.shieldOf(h, m, stance, dt, calm);
+    this.gone = this.gone.filter((x) => now - x.t < 0.6); this.shields = [...all.flatMap(({ m }) => m.shield ?? []), ...(calm ? [] : this.gone.map((x) => ({ ...x.shield, out: now - x.t })))];
     // The Tether lies under all of them: what it is made fast to covers its ends.
     for (const { h, m } of all) if (h.rope !== undefined && !h.wreck) {
       const pull = calm || h.hands.length === 0 ? 0 : 0.035 * h.r;
@@ -189,6 +207,8 @@ export const createHulls = (canvas: HTMLCanvasElement): Hulls & Kept => {
     fires(id, at) { yard.fires(id, at); },
     breaks(id, wreck) { yard.breaks(id, wreck); },
     gun(id) { return yard.gun(id); },
+    struck(id, from, hard, through, after) { yard.struck(id, from, hard, through, after); },
+    shields() { return yard.shields; },
     there(kind) { return yard.there(kind); },
     size(w, h, dpr) { sheet.size(w, h, dpr); yard.w = sheet.w; yard.h = sheet.h; },
     async ready(kinds) { await Promise.all(kinds.map((k) => yard.ready(k))); },

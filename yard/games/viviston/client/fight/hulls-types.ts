@@ -1,6 +1,7 @@
 // What a drawing of the enemy ships and their wrecks is told, sixty times a second. Places are in CSS pixels of the
 // canvas, which lies over the shots and under her arms. Numbers, rings and lines are the board's.
 
+import type { Shield } from "../../ship-painted/shield.ts";
 import type { Spot } from "./arms-types.ts";
 
 /** One ship, or the piece of one that is left. */
@@ -44,6 +45,10 @@ export type Hulls = {
   fires(id: string, at: Spot, n: number): void;
   /** It breaks; the piece that is `wreck` in the next `draw` is one of its own. Null: nothing is left. */
   breaks(id: string, wreck: string | null): void;
+  /** Something fast comes at it from there, 0 to 1 hard, and is at its shield in `after` seconds. Turned away it slides off; `through`: it did harm. */
+  struck?(id: string, from: Spot, hard: number, through: boolean, after: number): void;
+  /** The shields they have in the last picture. They are drawn over her arms, so that a hand in one is seen through it. */
+  shields?(): readonly Shield[];
   /** Where it fires from, in the last picture; null: it has not been drawn. */
   gun(id: string): Spot | null;
   /** Whether the picture of this kind is there, so that a ship of it is seen. Without this, it is taken to be. */
