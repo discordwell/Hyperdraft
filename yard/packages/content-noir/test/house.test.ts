@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CaseDef, Condition, EnemyDef, GameState, PieceKind, RunState } from "@yard/core";
-import { caseSteps, createLog, encSim, forecastTurn, runCondition } from "@yard/core";
+import { caseSteps, createLog, encSim, forecastTurn, observe, runCondition } from "@yard/core";
 import { content, noir } from "../src/index.ts";
 import { HOUSE_KINDS, HOUSE_KITS, houseFor, houseId } from "../src/act3/house.ts";
 import type { HouseKind } from "../src/act3/house.ts";
@@ -108,6 +108,14 @@ describe("the glass opens (rule 183): beat 2 brings Ashworth through it", () => 
       [{ swap: "piece", kind: "bell" }, "Call a Guest", "The House Is Quiet"],
     ]);
   });
+});
+
+// The wiki's own check, 2026-12-23: he comes with the second beat, so what the windows do to him was in no sentence.
+it("the windows say what they do to Ashworth before he has come through the glass", () => {
+  const s = atTheGlass(["bell", "candle"]);
+  const screen = observe(noir, s).screen;
+  const windows = screen.view === "encounter" ? screen.beats[1]!.steps.find((x) => x.key === "open_the_windows") : undefined;
+  expect(windows?.onFill).toBe("When it fills, Alderman Ashworth's Shuts a Window becomes Glass Edge.");
 });
 
 // The defect this answers (the players' reading of 2ae7125d2): with everybody beaten and one step left, nothing in the room

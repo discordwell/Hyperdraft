@@ -4,6 +4,8 @@
 // she rides on from the one page to the other. The city's plate and her own final stand under it until it comes
 // (skin/site.tsx), and for a browser with no 3D.
 
+import { game } from "../content/index.ts";
+import { underIt } from "./hard.ts";
 import type { CSSProperties, MouseEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
@@ -22,6 +24,9 @@ import { ART, PLATE } from "./shape.tsx";
 import { SPRAYED, SprayedName } from "./sprayed.tsx";
 import { CoverPicture } from "./skin/site.tsx";
 import { rides } from "./touches.ts";
+
+/** What each setting does, under it. */
+const UNDER = underIt(game.content);
 
 /** Where she rides, by the page's form. */
 const RIDES = {
@@ -118,7 +123,7 @@ export function Cover(props: ViewProps<Shape>) {
       </div>
       <div data-cover={newRun ? "new-run" : "title"} {...(leaves === null ? {} : { "data-rides-out": "" })} onClickCapture={onClickCapture} style={{ position: "absolute", left: 0, top: 0, width: words.w, height: words.h, transform: `scale(${words.k})`, transformOrigin: "0 0", "--under-name": `${words.under}px` } as CSSProperties}>
         <SprayedName scale={words.name.scale} style={{ position: "absolute", left: words.name.x, top: words.name.y }} />
-        {newRun ? <NewRun /> : <Title more={store.planned && <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>PLAN A RUN</TipButton>} />}
+        {newRun ? <NewRun says={UNDER} /> : <Title more={store.planned && <TipButton words={PLAN_TIP} data-control="plan" onClick={() => openWiki(PLAN_PAGE)}>PLAN A RUN</TipButton>} />}
       </div>
     </div>
   );

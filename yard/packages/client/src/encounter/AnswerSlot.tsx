@@ -40,8 +40,8 @@ export function AnswerSlot(props: { readonly m: EncounterModel; readonly uid: nu
   const sends = snap.selected !== null && answerTakes(m, uid, snap.selected) ? answerKey(uid, snap.selected) : afford ? answerKey(uid, null) : null;
   const press = () => {
     if (sends !== null) store.press(sends);
-    else if (a.symbol === null) store.setStatus(`${who} wants ${what}. You have not got it.`);
-    else store.setStatus(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
+    else if (a.symbol === null) store.refuse(`${who} wants ${what}. You have not got it.`);
+    else store.refuse(a.open ? `Pick a card with ${what}, then press here.` : a.cards.length === 0 ? `No card in your hand has ${what}.` : "You have no spend left this turn.");
   };
   return (
     <button
