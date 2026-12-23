@@ -3,7 +3,8 @@
 // hit, and the mark it leaves on them. What is where is blows.ts's.
 
 import { p as C } from "../../skin/palette.ts";
-import type { Contact, Mark } from "./blows.ts";
+import type { Contact, Mark, Strikes } from "./blows.ts";
+import type { Dot } from "./cast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth } from "./measure.ts";
 import type { Scene } from "./scene.ts";
@@ -83,37 +84,24 @@ export function burst(g: G, c: Contact, clock: number): void {
   g.restore();
 }
 
-/** The mark a blow leaves, sore and gone again after a while: two rows of teeth that face each other, a row of round suckers, or one long weal. */
-function mark(g: G, q: Mark, clock: number): void {
-  const t = clock - q.at;
-  const on = clamp(t / 0.05) * (1 - smooth(q.secs * 0.6, q.secs, t));
-  if (on < 0.02) return;
-  const { r } = q;
-  const n = Math.round(3 + 3 * q.k);
+/** The mark a blow leaves, sore: two rows of teeth that face each other, a row of round suckers, or one long weal. Round (0, 0), the way of the blow to the right. */
+export function markOf(by: Strikes, r: number, k: number): readonly Dot[] {
+  const n = Math.round(3 + 3 * k);
   const at = (i: number): number => (i / (n - 1)) * 2 - 1;
-  const p = q.on();
-  g.save();
-  g.globalAlpha *= on;
-  g.translate(p.x, p.y);
-  g.rotate(p.rot);
-  for (const [col, by] of [[LOSS, 1.75], [DOOM, 1]] as const) {
-    g.fillStyle = col;
-    g.beginPath();
-    if (q.by === "sweeps") g.ellipse(0, 0, r * 0.13 * by, r * 1.35, 0.3, 0, TAU);
-    else if (q.by === "throws") for (let i = 0; i < n; i++) {
-      const [x, y, d] = [at(i) * r * 1.2, r * 0.3 * Math.sin(at(i) * 2), r * (0.24 - 0.09 * at(i)) * (by > 1 ? 1.3 : 0.62)];
-      g.moveTo(x + d, y);
-      g.arc(x, y, d, 0, TAU);
-    } else for (const side of [-1, 1]) for (let i = 0; i < n; i++) {
-      const [u, d] = [at(i), r * 0.17 * by];
-      const [x, y] = [u * r, side * r * (0.72 - 0.34 * u * u)];
-      g.moveTo(x + d * 0.8, y);
-      g.ellipse(x, y, d * 0.8, d * 1.5, side * u * 0.5, 0, TAU);
-    }
-    g.fill();
-  }
-  g.restore();
+  return ([[LOSS, 1.75], [DOOM, 1]] as const).flatMap(([col, wide]): Dot[] => {
+    if (by === "sweeps") return [{ x: 0, y: 0, rx: r * 0.13 * wide, ry: r * 1.35, rot: 0.3, col }];
+    if (by === "throws") return Array.from({ length: n }, (_, i) => {
+      const d = r * (0.24 - 0.09 * at(i)) * (wide > 1 ? 1.3 : 0.62);
+      return { x: at(i) * r * 1.2, y: r * 0.3 * Math.sin(at(i) * 2), rx: d, ry: d, rot: 0, col };
+    });
+    return [-1, 1].flatMap((side) => Array.from({ length: n }, (_, i) => {
+      const [u, d] = [at(i), r * 0.17 * wide];
+      return { x: u * r, y: side * r * (0.72 - 0.34 * u * u), rx: d * 0.8, ry: d * 1.5, rot: side * u * 0.5, col };
+    }));
+  });
 }
+/** How sore it still is: there at once, and gone again after a while. */
+export const soreness = (q: Pick<Mark, "at" | "secs">, clock: number): number => clamp((clock - q.at) / 0.05) * (1 - smooth(q.secs * 0.6, q.secs, clock - q.at));
 
 /** What one throws down its way: out from under its body, along the way that was shown, its end at the head of it. */
 export function paintLimb(g: G, s: Scene): void {
@@ -146,42 +134,7 @@ export function paintLimb(g: G, s: Scene): void {
   }
 }
 
-/** A sheet of its own, on which the marks are cut to the body they are on. */
-let sheet: G | null = null;
-function sheetOf(): G | null {
-  const canvas = document.createElement("canvas");
-  // A small one is kept off the graphics card, and what is on the card would have to be fetched for it.
-  canvas.width = canvas.height = 512;
-  return canvas.getContext("2d");
-}
-
-/** The marks on one body, cut to it as it is drawn now. */
-function marks(g: G, s: Scene, from: HTMLCanvasElement, all: readonly Mark[]): void {
-  sheet ??= sheetOf();
-  if (sheet === null) return;
-  const at = all.map((q) => ({ ...q.on(), r: q.r * 1.7 }));
-  const x = Math.min(...at.map((q) => q.x - q.r));
-  const y = Math.min(...at.map((q) => q.y - q.r));
-  const w = Math.max(...at.map((q) => q.x + q.r)) - x;
-  const h = Math.max(...at.map((q) => q.y + q.r)) - y;
-  const k = g.canvas.height / s.m.H;
-  const [W, H] = [Math.ceil(w * k), Math.ceil(h * k)];
-  const { canvas } = sheet;
-  if (canvas.width < W) canvas.width = W;
-  if (canvas.height < H) canvas.height = H;
-  sheet.setTransform(1, 0, 0, 1, 0, 0);
-  sheet.clearRect(0, 0, canvas.width, canvas.height);
-  sheet.setTransform(k, 0, 0, k, -x * k, -y * k);
-  for (const q of all) mark(sheet, q, s.clock);
-  sheet.globalCompositeOperation = "destination-in";
-  const by = from.height / s.m.H;
-  sheet.drawImage(from, x * by, y * by, w * by, h * by, x, y, w, h);
-  sheet.globalCompositeOperation = "source-over";
-  g.drawImage(canvas, 0, 0, W, H, x, y, W / k, H / k);
-}
-
 /** Everything of the blows that goes over the animals. */
 export function paintBlows(g: G, s: Scene): void {
-  if (s.bodies !== null) for (const [id, all] of s.blows.marks) if (s.actor(id)?.gone === false) marks(g, s, s.bodies, all);
   for (const c of s.blows.contacts) burst(g, c, s.clock);
 }

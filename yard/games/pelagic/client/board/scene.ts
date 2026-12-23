@@ -248,9 +248,8 @@ export class Scene {
   readonly blows: BlowsNow = newBlows();
   /** What an animal strikes with (cast.ts `fore`). */
   fore: (art: string) => Fore = () => FORE;
-  /** Where on a body a blow is, and the picture the bodies are in (cast.ts `spot`). */
+  /** Where on a body a blow is (cast.ts `spot`). */
   spot: Cast["spot"] = () => null;
-  bodies: HTMLCanvasElement | null = null;
   /** What moves of the rules of the Bottom's hunts (bottom.ts). */
   readonly bottom: BottomNow = newBottom();
   /** What the replay has told so far of what the hunter's rule counts and of her places; between replays the board's own. */

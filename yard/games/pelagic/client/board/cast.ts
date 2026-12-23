@@ -24,6 +24,8 @@ type Shown = {
   readonly part?: string;
   /** It has come apart (end.ts `partAt`): how far, how long it was, and whether what is loose of it floats up. */
   readonly apart?: { readonly k: number; readonly long: number; readonly up: boolean };
+  /** What blows have left on it (blows.ts `Mark`): seen on the bodies drawn so far, and nowhere beside them. */
+  readonly sores?: readonly { readonly on: Spot; readonly look: readonly Dot[]; readonly alpha: number }[];
   /** The page asks where its eye is (`marks`, `eye`). */
   readonly eye?: boolean;
   /** Whom its long arms reach for, and how much of the way there each has gone (skin/cephalopods.ts `Aim`). */
@@ -31,6 +33,8 @@ type Shown = {
 };
 /** A place on an animal's own body, and which way the blow that found it went: it goes with that part of it, as it is drawn now. */
 export type Spot = () => Pt & { readonly rot: number };
+/** One round or long spot of a mark, in the stage's units. */
+export type Dot = Pt & { readonly rx: number; readonly ry: number; readonly rot: number; readonly col: string };
 /** Where the part of an animal its drawing names `tip` is, and how big, where that is a round thing (`userData.r`). */
 export type Tip = Pt & { readonly r: number };
 
@@ -110,6 +114,35 @@ function foremost(art: string): Fore {
   return fore;
 }
 
+/** Its colour is laid on by how much there is under it: where nothing has been drawn it is not seen. */
+const soreInk = (): T.ShaderMaterial => new T.ShaderMaterial({
+  uniforms: { alpha: { value: 1 } },
+  vertexShader: "attribute vec3 tint; varying vec3 c; void main(){ c = tint; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+  fragmentShader: "uniform float alpha; varying vec3 c; void main(){ gl_FragColor = vec4(c*alpha, alpha); }",
+  depthTest: false, depthWrite: false, transparent: true, side: T.DoubleSide,
+  blending: T.CustomBlending, blendSrc: T.DstAlphaFactor, blendDst: T.OneMinusSrcAlphaFactor,
+});
+function soreOf(look: readonly Dot[]): T.Mesh {
+  const ROUND = 14;
+  const [xyz, tint]: [number[], number[]] = [[], []];
+  for (const d of look) {
+    const col = new T.Color(d.col).convertLinearToSRGB();
+    const [c, s] = [Math.cos(d.rot), Math.sin(d.rot)];
+    const rim = (i: number): readonly [number, number] => {
+      const [x, y] = [d.rx * Math.cos((i / ROUND) * 2 * Math.PI), d.ry * Math.sin((i / ROUND) * 2 * Math.PI)];
+      return [d.x + x * c - y * s, d.y + x * s + y * c];
+    };
+    for (let i = 0; i < ROUND; i++) for (const [x, y] of [[d.x, d.y] as const, rim(i), rim(i + 1)]) {
+      xyz.push(x, y, 0);
+      tint.push(col.r, col.g, col.b);
+    }
+  }
+  const g = new T.BufferGeometry();
+  g.setAttribute("position", new T.Float32BufferAttribute(xyz, 3));
+  g.setAttribute("tint", new T.Float32BufferAttribute(tint, 3));
+  return new T.Mesh(g, soreInk());
+}
+
 const NAMED: readonly string[] = ["lap", ...Array.from({ length: 8 }, (_, i) => [`elbow${i}`, `wrist${i}`, `root${i}`]).flat()];
 
 export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast {
@@ -126,6 +159,7 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
   let H = 0;
   let tip: Tip | null = null;
   let last: Measure | null = null;
+  const sores = new Map<readonly Dot[], T.Mesh>();
   const at = new T.Vector3();
   const ray = new T.Raycaster(new T.Vector3(), new T.Vector3());
   /** What of an animal is seen at a place of the view: a mirrored one shows its far side to a ray, so it is asked from both. */
@@ -190,6 +224,11 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
       for (const [id, x] of made) if (!seen.has(id)) {
         release(x.group);
         made.delete(id);
+      }
+      const seenOn = new Set(list.flatMap((x) => (x.sores ?? []).map((q) => q.look)));
+      for (const [look, sore] of sores) if (!seenOn.has(look)) {
+        release(sore);
+        sores.delete(look);
       }
       renderer.clear();
       last = m;
@@ -277,10 +316,21 @@ export function cast3d(canvas: HTMLCanvasElement, act: Act, torn: boolean): Cast
         // Each over the one before it, whole: no fin of one runs through another.
         renderer.clearDepth();
         renderer.render(a.group, camera);
+        for (const q of x.sores ?? []) {
+          let sore = sores.get(q.look);
+          if (sore === undefined) sores.set(q.look, (sore = soreOf(q.look)));
+          const p = q.on();
+          sore.position.set((p.x - m.W / 2) * unit, (m.H / 2 - p.y) * unit, 0);
+          sore.rotation.z = -p.rot;
+          sore.scale.set(unit, -unit, 1);
+          (sore.material as T.ShaderMaterial).uniforms["alpha"]!.value = q.alpha;
+          renderer.render(sore, camera);
+        }
       }
     },
     destroy() {
       for (const x of made.values()) release(x.group);
+      for (const x of sores.values()) release(x);
       made.clear();
       renderer.dispose();
       renderer.forceContextLoss();
