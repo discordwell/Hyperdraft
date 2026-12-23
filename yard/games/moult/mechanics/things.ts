@@ -353,7 +353,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
   function climbs(es: EncSim, card: CardUid): boolean {
     const def = defOf(es.game, es.run, card);
     if (def.type === "junk") return false;
-    return (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].moults !== undefined || /"ev":"hush"/.test(JSON.stringify(def));
+    return (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].moults !== undefined;
   }
 
   // ---- the moult she makes herself, where a relic changes its price or lets her do it Soft ---------------------------
