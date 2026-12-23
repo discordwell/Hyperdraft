@@ -131,6 +131,13 @@ export const BLOWS = {
     hangs: { hips: { ahead: 0.02 }, trunk: { bent: -5 } },
     ends: "foot", frees: true,
   },
+  /** The same with what he carries left lying on his shoulder. */
+  hoof: {
+    drawn: { hips: { ahead: -0.03, down: 0.02, faces: 46 }, trunk: { bent: 4, turned: -8 }, head: { faces: 22, down: 4 }, front: foot(0.02, 10, 0.17), back: foot(-0.06), hand: hand(-10, 0.6), holds: 156, other: hand(-30, 0.75) },
+    lands: { hips: { ahead: 0.1, down: 0.03, faces: 26 }, trunk: { bent: -20, turned: 8 }, head: { faces: 14, down: 12 }, front: foot(0.52, -62, 0.36), back: foot(0), hand: hand(18, 0.65), holds: 166, other: hand(-6, 0.85, 0.1) },
+    hangs: { hips: { ahead: 0.02 }, trunk: { bent: -4 } },
+    ends: "foot", frees: true,
+  },
   /** Fingers in his mouth, his chest out behind them, the other arm out at her. */
   whistle: {
     drawn: { hips: { ahead: 0, down: 0.03, faces: 40 }, trunk: { bent: 14, turned: 0 }, head: { faces: 22, down: 16 }, front: foot(0.08), back: foot(-0.08), hand: hand(-80, 0.95), holds: -80, other: hand(-10, 0.5) },
