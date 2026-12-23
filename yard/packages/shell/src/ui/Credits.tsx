@@ -20,7 +20,8 @@ const PAGE_TIP = { title: "Its page", line: "Opens the page that says what it is
 /** On a phone a link is pressed with a finger: a tap's height, its words in the middle of it (theme/css.ts PHONE). */
 const PHONE_LINK = { display: "inline-flex", alignItems: "center", minHeight: PHONE.tap, minWidth: PHONE.tap, verticalAlign: "middle" } as const;
 
-function PageLink(props: { readonly href: string }) {
+/** The way to the page that states what a line of the credits credits. */
+export function CreditPage(props: { readonly href: string }) {
   const tip = useTip(PAGE_TIP);
   const phone = useForm() === "phone";
   return (
@@ -47,7 +48,7 @@ export function Credits() {
                 {l.page !== null && (
                   <>
                     {" "}
-                    <PageLink href={l.page} />
+                    <CreditPage href={l.page} />
                   </>
                 )}
               </p>

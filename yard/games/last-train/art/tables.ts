@@ -281,9 +281,7 @@ const grownFigure = (f: GrownFigure) => ({ name: f.name, kind: f.who, look: f.lo
 /** What the story's scenes share: who is in them as the packet paints them, and where a wide window cuts them. */
 const STORY = {
   engine: "a long slate-blue steam locomotive with raspberry-pink driving wheels",
-  daisy: "A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate",
   daisyShort: "a brown-and-white dairy cow with a lemon-yellow ear tag",
-  devil: "a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat,",
   buck: "An old brown ox with long pale horns and a broken half of a wooden yoke on his neck",
   buckShort: "an old brown ox with long pale horns and a broken half of a wooden yoke on his neck",
   morning: "The light is a clear cool morning: soft lemon-white and pale blue, never orange, gold or pink.",
@@ -532,13 +530,6 @@ export const art: GameArt = {
       ],
       repaint: { from: "devil_rides_up.r1.png", change: "the sky low down along the horizon and the smoke are a cold blue and violet, with no pink, rose or magenta anywhere; nothing else changes" },
     },
-    // Act 1's close, *Till the Cows Come Home* (story 8.2): the seam's picture (`scene/a1-close`).
-    a1_close: {
-      act: 1,
-      scene:
-        "Side-on at night, a long slate-blue steam locomotive with raspberry-pink driving wheels and its train of cars runs toward screen-left across pale dust and grey-green dead grass, under a deep violet sky that pales to a cold blue along the horizon. A brown-and-white dairy cow with a lemon-yellow ear tag stands on the engine's open footplate. An old brown ox with long horns and a broken half of a wooden yoke on his neck stands on the flat last car, looking back. Far behind them, at the right of the picture, a rival black locomotive lies on its side in a gully, the big hook of its crane car hanging empty. Beside the footplate a very tall gentleman rides a huge charcoal horse at a gallop toward screen-left, in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, speaking down to the cow. Far ahead, at the left of the picture, the sky over the horizon glows blue-white with distant furnaces.",
-      cast: [CAST.daisy, CAST.devil, CAST.engine, CAST.buck],
-    },
     // Act 2's close, *Shift's Over* (story 8.3): the first picture of him in his new black coat (LN279, finding 2).
     a2_close: {
       act: 2,
@@ -571,11 +562,6 @@ export const art: GameArt = {
         { file: "char.villain.idle.png", who: "the Devil, a very tall gentleman, here in a long black frock coat over his waistcoat" },
       ],
     },
-    a1_mid: {
-      act: 1,
-      scene: `Side-on and close at dusk, the open footplate of ${STORY.engine} running toward screen-left on its rails, only the back half of the engine and the front of its coal tender in the picture. ${STORY.daisy}, looking straight down at the rider, unmoved. A small round-bellied soot-black imp with a jade-green neckerchief peers over the coal behind her, holding a long shovel. At the right, level with the footplate and large in the picture, ${STORY.devil} leans down from his saddle with one forearm on his knee, his wide hat lifted off in his other hand in greeting, the two short bone horns showing in his white hair, smiling politely up at her; his huge charcoal horse keeps pace at an easy canter. Behind them stockyard fences and bare trees go by under a violet dusk sky with a small lime-green moon. ${STORY.band}`,
-      cast: [CAST.daisy, CAST.devil, CAST.engine, CAST.stoker],
-    },
     a1_late: {
       act: 1,
       scene: `Side-on at dusk on the pale dead grass of the Low Country, two railway tracks run side by side. On the nearer track ${STORY.engine} pulls away toward screen-left at the left of the picture, ${STORY.daisyShort} on its open footplate looking back over her shoulder. At the right, on the farther track, a black crane car has swung its long jib across, and its big iron hook has hold of the train's last car, a bare flat car, and lifts it clear of the rails, tilted. ${STORY.buck} stands braced on the tilting deck, his head up, calling after her. ${STORY.band}`,
@@ -585,11 +571,6 @@ export const art: GameArt = {
       act: 2,
       scene: `Side-on at night on the pale slag flats under an iron-blue sky full of white steam, foundries burning blue-white along the horizon and a huge lime-green moon half risen behind them. At the right the Company Town, a whole town of sheds and chimneys built on one iron frame on two great iron wheels, taller than any building, with a loudspeaker horn of pale steel at each end and cattle walking inside its wheels, rolls across the slag toward the line. At the left, much smaller, ${STORY.engine} and three flat cars run toward screen-left on their rails; ${STORY.daisyShort} stands on the footplate and ${STORY.buckShort} on the first flat car, both looking up at the Town. ${STORY.band}`,
       cast: [CAST.engine, CAST.town, CAST.daisy, CAST.buck],
-    },
-    a2_mid: {
-      act: 2,
-      scene: `Side-on at night in the Devil's steelworks: an iron-blue sky with white steam, cranes and chimneys in iron-blue silhouette and furnace mouths burning blue-white. ${STORY.engine} runs toward screen-left on its rails with two flat cars behind it, and on the flat cars stands a small herd of real cattle, black and white, grey and brown, close together. ${STORY.daisy}, looking back at the rider. Beside the flat cars, large at the right of the picture, ${STORY.devil} rides his huge charcoal horse at an easy gallop toward screen-left, and points at the cattle with one long finger, counting them, no longer smiling. ${STORY.band}`,
-      cast: [CAST.daisy, CAST.devil, CAST.engine, CAST.herd],
     },
     a2_late: {
       act: 2,
@@ -663,12 +644,6 @@ export const art: GameArt = {
       // Mirrored after the painting: the engine heads toward screen-left.
       scene: `A meeting of a rail gang in the lee of a slag heap, round one hanging lamp: nine stout grey imps in overalls sit on kegs and sleepers in a ring, their long hammers stacked in the middle like tent poles, their tin lunch pails open beside them and every pail empty. On an upturned crate stands the smallest of them, a very serious imp in spectacles with a hand bell, holding up his arm for a vote, and every arm in the ring has gone up with his; two of the gang have put up both. One has seen the train and nudges the next. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} looks out over their heads. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
       cast: [CAST.daisy, CAST.buck, CAST.engine],
-    },
-    a2_deal: {
-      act: 2,
-      // Mirrored after the painting: the engine heads toward screen-left.
-      scene: `Side-on and close: at the left a very tall gentleman in white shirtsleeves and a raspberry-pink waistcoat, with pale ash-grey skin, a white moustache and two short bone horns through his wide hat, rides a great black horse beside the train and holds out a pen, handle first, with a small polite bow from the saddle. In his other hand is the top of a contract, a strip of bare pale paper that has unrolled over his arm, down the horse's flank and away behind them both along the ground, on and on, out of the picture, with one raspberry wax seal as big as a dinner plate hanging from it. At the right edge of the picture the open footplate of ${STORY.engine} rolls slowly by on its rails toward screen-left, only the cab end of it in the picture: ${STORY.daisyShort} has followed the paper with her eyes all the way back and has not looked at the pen. The Steerworks at night: pale slag flats, chimneys and cranes in iron-blue silhouette, furnace mouths burning blue-white, an iron-blue sky full of white steam. ${STORY.band}`,
-      cast: [CAST.daisy, CAST.devil, CAST.engine],
     },
     a3_moon: {
       act: 3,
@@ -840,8 +815,6 @@ const CARD_WORDS: Readonly<Record<string, string>> = {
     "One big garden watering can, side-on, tipped forward toward the left and pouring: a round-shouldered can painted a soft smoke lilac all over, with a pale steel hoop round its foot, a high arched handle, and a long straight spout ending in a wide round rose. What falls from the rose is kerosene, in long shining pale drops, and where the drops land along the bottom of the picture they have come up as flowers: a neat row of four flames in the shape of tulips, pale blue with lemon hearts, each on a thin green stem with two leaves. It is all as peaceful as a garden. The can fills the upper three quarters of the picture, a clear lilac shape against the dark bottle-green night, with a pale halo round it and a few lemon-white sparks going up from the tulips. No hand holds the can and nobody is in the picture.",
   kitchen_car:
     "One enormous frying pan, its round azure-blue enamelled underside turned full to the viewer, its long pale steel handle running down to the lower right, caught at the end of a mighty swing and ringing: two short curved lemon-white strokes stand off its rim. In the middle of the pan is a deep dent, beaten in where it met somebody, and the dent is exactly the shape of somebody's head in a wide flat-brimmed hat with two short horns. A single white dinner plate, unbroken, spins in the air at the upper left. The pan is a great plain disc that fills four fifths of the height, and stands in front of the lime-green moon so that its blue edge is sharp against it. No hand holds it and nobody is in the picture. The works and their white steam are soft shapes in an iron-blue night, with a few lemon-white sparks.",
-  powder_car:
-    "One very fat powder keg, lying on its side and bulging, painted a bright glossy azure blue, with four broad pale steel hoops strained tight and thin lemon-white light showing in the seams between its staves. Its fuse comes out of the round end at the right, and the fuse is a length of plaited cream rope that is the very picture of a cow's tail: thick at the root, swinging up in one big lazy S over the top of the keg, frayed out at its tip into a long tuft, and the tuft is alight, a hard bright star of lemon and white with sparks jumping off it. The keg and the curl of the rope over it make the whole silhouette, filling four fifths of the height. No cow is to be seen, nothing is written on the keg and nobody is near. Behind, soft bottle-green smoke and a far glow of lime, and a pale halo round the keg.",
   trip_hammer:
     "A blacksmith's trip hammer, side-on, large, and lying across the picture like a seesaw: one long thick azure-blue beam on a pale steel pivot, at its left end a heavy square pale steel hammer head lifted high, at its right end a slate iron wheel that trips it, and the four pegs round that wheel are four neat pale steel cow's hooves, one of them just now pressing down on the beam's tail. Under the great raised head stands a small slate anvil, and on the anvil, waiting, one white boiled egg in a white egg cup. The beam and the head make one bold slanting shape that reads at once; the egg is small and perfectly calm. Nobody is in the picture. Behind, the violet dusk of the Low Country, soft and out of focus, a pale glow round the hammer, and small lemon-white sparks drifting across.",
   well_done:

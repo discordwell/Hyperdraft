@@ -34,6 +34,7 @@ import { sent } from "./sent.ts";
 import { numbers } from "./numbers.tsx";
 import type { Shape } from "./shape.tsx";
 import { nightLine } from "./skin.tsx";
+import { Lettered } from "./rows.tsx";
 import { slice } from "./slice.tsx";
 import { BILL } from "./road.tsx";
 import { BillOn } from "./marks.tsx";
@@ -84,7 +85,7 @@ export const client: GameClient<Shape> = {
   frames,
   facts,
   audio,
-  wiki: { cardFace, foeSigns, why, thingPage, front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
+  wiki: { cardFace, foeSigns, why, thingPage, lettered: (name, at) => createElement(Lettered, { name, at }), front: { ...LESSON_AGAIN, msg: { t: "lesson", to: "again" } } },
   upgradesOf: (face) => upgradesFor(face),
   hooks: null,
   nextPictures,

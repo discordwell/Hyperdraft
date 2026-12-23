@@ -42,7 +42,12 @@ const WHEELS = Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith("/ru
 /** Every act's land, and all that runs on it. */
 export const ALL_LAND: readonly string[] = [...Object.values(LAND), ...Object.values(GEAR)];
 /** The drawings a figure runs in (rail/strides.ts), if it has any: they come with its poses. */
-export const ridesIn = (art: string): readonly Picture[] => Object.entries(GEAR).flatMap(([file, url]) => (file.endsWith(`/stride-${art.slice(art.indexOf("/") + 1)}.webp`) ? [url] : []));
+export const ridesIn = (art: string): readonly Picture[] => {
+  // The sheet with its rope apart goes before the other (rail/gear.ts `strideName`).
+  const [apart, whole] = ["-rope", ""].map((end) => Object.keys(GEAR).find((file) => file.endsWith(`/stride-${art.slice(art.indexOf("/") + 1)}${end}.webp`)));
+  const file = apart ?? whole;
+  return file === undefined ? [] : [GEAR[file]!];
+};
 
 const idle = (key: string): Picture => figureUrl(key, "idle");
 
