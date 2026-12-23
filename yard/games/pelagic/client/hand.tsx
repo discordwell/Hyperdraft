@@ -4,11 +4,11 @@
 // Not in the yard's hand: a button beside its question. BACK of the spend step is fight.tsx's own.
 
 import type { CSSProperties } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import type { ActionKey, CardFace, FigureId, Legal, Rect } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
 import { Card } from "../../../packages/shell/src/ui/card/Card.tsx";
-import { designPoint } from "../../../packages/shell/src/ui/drag.ts";
+import { designPoint, drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { HandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import { handNow, useHandNow } from "../../../packages/shell/src/ui/hand/now.ts";
 import type { HandCard as OneCard, Place } from "../../../packages/shell/src/ui/hand/plays.ts";
@@ -32,7 +32,6 @@ import type { Plays } from "./play.ts";
 import { armsOut, colourAt, giveInk, inkKey, keyNow, namesOf, playsOf } from "./play.ts";
 import type { FightLayout, Model, PgObs, Shape, TurnView } from "./shape.tsx";
 import { DROP, mechOf } from "./shape.tsx";
-import { PEARL_ROOM, bodyRoom } from "./skin.tsx";
 import type { HandCard } from "./table.tsx";
 import { TERM } from "../content/term-ids.ts";
 import { HAND_WORDS } from "./table.tsx";
@@ -225,12 +224,19 @@ export const heldOver = (card: CardHeld | null, phone: boolean, arm: number) => 
   return { w, h, above: place.startsWith("way:") ? way : above };
 };
 
+const carriedOver = (): boolean => {
+  const d = drags.get();
+  return d !== null && d.from === "hand" && d.over !== null && d.over !== DROP.stage;
+};
+
 /**
- * Whether the held card is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
+ * Whether the card carried is over a place of its own, where it is drawn small (`heldOver`): there it is its picture and its
  * name. The yard's hand draws the whole card at that size, its words a blur and its picture gone, but in a game with a
- * face of its own (`draw`).
+ * face of its own (`draw`). Asked of the drag itself, for the size goes by that. Regression (2026-12-23): asked of what the
+ * hand holds, it came a step later, and the whole card was drawn small once; with its name kept at 16 px, which no card so
+ * narrow has room for, that took the page down at the first card carried to a foe.
  */
-export const isSmall = (card: CardHeld | null): boolean => card !== null && card.now.over !== null && card.now.over !== DROP.stage;
+export const useSmall = (): boolean => useSyncExternalStore(drags.subscribe, carriedOver, carriedOver);
 
 /**
  * The layer the places lie on, under the creatures' numbers; over all of the table for a card that takes one of the spent
@@ -253,26 +259,28 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through}`}</style>;
 }
 
+/** The narrowest card in whose top a price of two and a follower's numbers stand side by side. */
+const ABREAST = 154;
 /**
- * The names of a hand whose words are kept at `HAND_WORDS`: 18 on one line, then 16, then 16 on two. The shell has no title
- * of two lines over 15 (its ui/card/name.ts): it cut every name too long for one ("Strawberry Squid"). Its steps, which it
- * numbers on the title (`data-fit-name`), are drawn as these, the last at 14 for one long word in a full hand
- * ("Bristlemouth"); goes when the shell has them. A title of two lines beside the cost keeps the room of the pearls and of
- * a follower's numbers, as the shell gives it to one of one line. Regression (the lead's film of 2026-12-23): it kept the
- * pearls' alone, and "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
+ * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
+ * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
+ * every name too long for one. Its steps, which it numbers on the title (`data-fit-name`), are drawn as these, the last at
+ * 14 for one long word on a narrow card; goes when the shell has them. None stands on two lines between the cost and a
+ * follower's numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
-export function Names() {
+export function Names(props: { readonly w: number; readonly least: number }) {
+  // From nine cards on the two prices of a Young one stand one over the other, as on a phone: side by side they ran into its numbers (2026-12-23).
+  const prices = props.w < ABREAST ? ":is([data-hand-card], [data-drag-ghost]) [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }" : "";
+  // Cards too narrow for names of that size keep the shell's steps.
+  if (props.least !== HAND_WORDS) return <style>{prices}</style>;
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
-  const beside = (card = ""): string => `:is([data-hand-card], [data-drag-ghost]) .card${card} .card-bar:has([data-fit-name='3'], [data-fit-name='4'], [data-fit-name='5'])`;
-  const clear = (room: number): string => `padding-right: ${4 + room}px !important;`;
   return (
-    <style>{`${at(1, 2, 3, 4, 5, 6, 7, 8)} { font-size: 16px; }
-${at(1, 3)} { letter-spacing: inherit !important; }
-${at(2, 4)} { letter-spacing: 0 !important; }
-${at(8)} { font-size: 14px; }
-${at(3, 4, 5, 6, 7, 8)} { white-space: normal !important; }
-${beside()} { flex-wrap: nowrap !important; ${clear(PEARL_ROOM)} }
-${[2, 3, 4].map((n) => `${beside(`:has([data-digits='${n}'])`)} { ${clear(bodyRoom(n))} }`).join("\n")}`}</style>
+    <style>{`${at(1, 2)} { font-size: 16px; }
+${at(1)} { letter-spacing: inherit !important; }
+${at(2, 7)} { letter-spacing: 0 !important; }
+${at(7, 8)} { white-space: normal !important; }
+${at(8)} { font-size: 14px; letter-spacing: -0.08em !important; }
+${prices}`}</style>
   );
 }
 

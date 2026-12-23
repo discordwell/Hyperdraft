@@ -7,19 +7,15 @@ import type { ReactNode } from "react";
 import { useSyncExternalStore } from "react";
 import { sayTouch } from "../../../packages/shell/src/audio/touch.ts";
 import type { Rect, Settings } from "../../../packages/shell/src/game.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import { speedFactor } from "../../../packages/shell/src/stage/timing.ts";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import type { Board } from "./board/board.ts";
 import type { Measure } from "./board/measure.ts";
 import { homes, kinSize } from "./board/stand.ts";
+import { paceOf } from "./pace.ts";
 import { CONTROL } from "./shape.tsx";
 
 /** How long a thing takes to come and to go, and how long after each other several set out, in ms at Normal. */
 const MS = { comes: 250, goes: 190, apart: 55 } as const;
-
-/** By how much every time here is multiplied: by the speed; 0 with motion off, where things are there and are gone. */
-export const paceOf = (s: Pick<Settings, "motion" | "speed">): number => (levelOf(s.motion) === "off" ? 0 : speedFactor[s.speed]);
 
 /**
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the

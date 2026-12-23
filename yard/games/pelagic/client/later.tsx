@@ -10,6 +10,7 @@ import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import type { Shape } from "./shape.tsx";
 
 export const DEEP = later(() => import("./deep.ts"));
+export type Deep = typeof import("./deep.ts");
 
 export const WaterStage = laterTheatre(DEEP, (m) => m.WaterStage);
 

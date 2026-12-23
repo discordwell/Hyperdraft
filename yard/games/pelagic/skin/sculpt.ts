@@ -189,6 +189,12 @@ export class Joint extends T.Group {
       at.needsUpdate = true
     }
   }
+  /** How much of its colour a corner of it still has, 0 to 1. */
+  colourAt(corner: number): number {
+    if (!this.lain) return 1
+    const { tip, wan, of } = this.lain
+    return 1 - Math.min(1, Math.max(wan, WAN.most * paleAt(of.along[corner] ?? 0, tip)) / WAN.most)
+  }
   private lain: { over: number, tip: number, wan: number, readonly of: ReturnType<typeof layings> } | null = null
   /** `under`: how much of its underside's colour each corner has, where that is not the side that lies below. */
   paint(g: T.BufferGeometry, color: string, finish = 0, underside?: string, under?: readonly number[], to = this.triangles) {

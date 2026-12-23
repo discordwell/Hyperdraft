@@ -22,7 +22,8 @@ import type { Board } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidEnd, saidRoom, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, saidEnd, saidRoom, swim } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 import type { FallView, Model } from "./shape.tsx";
 import { THING } from "./shape.tsx";
 
