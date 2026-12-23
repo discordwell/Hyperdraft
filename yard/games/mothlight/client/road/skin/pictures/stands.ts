@@ -1,4 +1,4 @@
-// Where a run stops for something else than a fight or a choice: the wreck, the cove, the night market; and open sea.
+// Where a run stops for something else than a fight or a choice: the wreck, the cove, and open sea, the trading boat's too (trader.ts).
 
 import type { P } from "./kit.ts";
 import { FLAME, H, Paint, W, f, nights } from "./kit.ts";

@@ -37,7 +37,7 @@ ${PAIR} [data-upgrades] > .small { position: absolute; left: 4px; top: -34px; fo
 ${PAIR} [data-tip-close] { position: absolute; right: 0; top: -38px; margin: 0 !important; width: 32px; height: 32px; min-height: 0 !important; border-radius: 50%; font-size: 15px; background: rgba(${NIGHT}, 0.7); border-color: rgba(${MOON}, 0.4); color: var(--paper); }
 ${PAIR} [data-upgrade-faces] { overflow: visible !important; padding: 0 !important; }
 ${PAIR} [data-upgrade] .card { box-shadow: 0 0 34px rgba(${LAMP}, 0.5); border-radius: 12px; }
-body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
+body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-card])), .shore-coast, .shore-head, .shore-side, .shore-foot, .road-picture, .road-pick:not(:has([data-held-card])), .trader-slot:not(:has([data-held-card])), .trader-board, .trader-rail, .road-answer, .road-quiet) { filter: brightness(0.42) saturate(0.8); }
 .gem { position: absolute; left: 50%; bottom: -5px; width: 18px; height: 18px; transform: translateX(-50%); z-index: 1; }
 .gem svg { display: block; overflow: visible; }
 .card { --kind: #44607c; isolation: isolate; }

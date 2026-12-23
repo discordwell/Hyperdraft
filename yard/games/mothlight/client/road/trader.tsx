@@ -98,7 +98,7 @@ export function Trader(props: { readonly act: number; /** Which of the run's sto
       <div className="trader-boat" style={{ transform: `scale(${props.scale})` }}>
         <div className="trader-comes trader-layer">
           <div className="trader-rides">
-            {props.y > 0 && <Svg className="trader-tops" of={topsArt(props.act)} />}
+            {props.y > -4 && <Svg className="trader-tops" of={topsArt(props.act)} />}
             <Painted of={hull} />
             <div className="trader-layer" data-lamp="5"><div className="trader-layer" style={{ opacity: 0.35 + 0.65 * props.lit, transition: "opacity .3s" }}><Painted of={light} /></div></div>
             <div className="trader-layer" data-lamp="7"><Painted of={fire} /></div>

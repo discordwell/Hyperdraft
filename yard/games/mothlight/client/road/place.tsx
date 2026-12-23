@@ -108,7 +108,7 @@ export function Painted({ of }: { readonly of: Picture }) {
       const place = ref.current, lights = livesIn(of.key), moves = still || lights === null || place === null ? null : livingOver(canvas, lights, place.offsetWidth < 1000);
       place?.replaceChildren(canvas, ...(moves === null ? [] : [moves]), ...(cast === null ? [] : [cast]));
       // One that had to be painted first comes up out of the dark.
-      if (performance.now() - asked > 60) for (const x of [canvas, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+      if (performance.now() - asked > 60) for (const x of [canvas, moves, cast]) x?.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
     }, () => {});
     return () => { gone = true; };
   }, [of.key, still]);

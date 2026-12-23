@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import type { DesignBox } from "../../../../packages/shell/src/game.ts";
 import { BOAT, CLOTHS, FIRE, HOLDS, PEGS } from "../road/lighter.ts";
 import { Painted, pictureOf } from "../road/place.tsx";
-import { night, roadStyle } from "../road/skin/look.ts";
+import { ROAD, night, roadStyle } from "../road/skin/look.ts";
 import { Trader } from "../road/trader.tsx";
 import { barOf } from "../table.tsx";
 import { overWindow, windowIn } from "./edges.ts";
@@ -39,7 +39,7 @@ export function Aboard(props: { readonly box: DesignBox; readonly act: number; r
   const at = aboard(props.box);
   return (
     <>
-      <div ref={props.seen} className="ph-aboard" data-scrolls="" style={overWindow(props.box)}>
+      <div ref={props.seen} className="ph-aboard" data-scrolls="" style={{ ...ROAD, ...overWindow(props.box) }}>
         <style>{roadStyle}</style>
         <div style={{ position: "relative", overflow: "hidden", width: at.w, height: at.h }}>
           <Sea act={props.act} {...at} />
@@ -55,7 +55,7 @@ export function Aboard(props: { readonly box: DesignBox; readonly act: number; r
 export function Stern({ box, act, stop }: { readonly box: DesignBox; readonly act: number; readonly stop: string }) {
   const { w, h } = windowIn(box), scale = Math.max(aboard(box).scale, (h - 8) / FIRE.y), at = { scale, x: w - BOAT.w * scale, y: h - 8 - FIRE.y * scale };
   return (
-    <div aria-hidden="true" style={{ ...overWindow(box), overflow: "hidden" }}>
+    <div aria-hidden="true" style={{ ...ROAD, ...overWindow(box), overflow: "hidden" }}>
       <style>{roadStyle}</style>
       <Sea act={act} {...at} />
       <Trader act={act} stop={stop} lit={1} {...at}>{null}</Trader>
