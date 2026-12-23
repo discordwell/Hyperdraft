@@ -7,7 +7,7 @@ import { clamp, rnd, smooth } from './hulls.js'
 import { INK } from './palette.js'
 
 /** seconds until the first part goes, and from one to the next */
-export const FIRST = 0.10, STEP = 0.21, after = (j) => FIRST + STEP * j
+export const FIRST = 0.10, STEP = 0.21, after = (j, step = STEP) => FIRST + step * j
 /** What becomes of a part that a blow burns out: it stands until its turn comes, and is gone. u: seconds since its turn */
 export const fails = (u) => (u < 0 ? 1 : Math.max(0, 1 - u / 0.25))
 const TAU = Math.PI * 2, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), LAST = 4
@@ -18,8 +18,8 @@ export function begin(space, { phone = false, calm = false } = {}) {
   all = []; still = calm; k = phone ? 1.4 : 1; const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, 0, -0.6, 0.9, 0, -0.8, 0.6, 0, 0.9, -1, 0, -0.6, 0.6, 0, 0.9, -0.8, 0, 0.5], 3)) // a plate, torn off: two flat triangles
   plates = new T.InstancedMesh(g, new T.MeshBasicMaterial({ side: T.DoubleSide, toneMapped: false }), MOST); plates.instanceColor = new T.InstancedBufferAttribute(new Float32Array(MOST * 3), 3); plates.frustumCulled = false; plates.count = 0; space.scene.add(plates)
 }
-/** p: the ship. x, y, z: where, in its own frame. out: [{ x, y, z }] the parts it burns out, in the order in which they go. n: how much it costs. held: armor, a gun or a Tug took it, or a part of it; lost: and that was its last */
-export function take(p, { x, y = 24, z, out = [] }, { n = 0, held = false, lost = false } = {}) { all.push({ p, x, y, z, out, n: Math.max(n, out.length), held, lost, t0: clock, seed: n0++ % 97 }) }
+/** p: the ship. x, y, z: where, in its own frame. out: [{ x, y, z }] the parts it burns out, in the order in which they go. n: how much it costs. held: armor, a gun or a Tug took it, or a part of it; lost: and that was its last. step: seconds from one part to the next; breaks: { x: [where along it], at: seconds } a great ship that is lost breaks there (../her/wreck.js) */
+export function take(p, { x, y = 24, z, out = [], step = STEP, breaks = null }, { n = 0, held = false, lost = false } = {}) { all.push({ p, x, y, z, out, step, breaks, n: Math.max(n, out.length), held, lost, t0: clock, seed: n0++ % 97 }) }
 export const clear = () => { all = [] }
 export const busy = () => all.some((e) => clock - e.t0 < 1 + e.out.length * STEP)
 
@@ -47,7 +47,8 @@ export function frame(seconds, { light }) {
 function lands(e, t, w, d, light, at) {
   const big = Math.sqrt(Math.max(1, e.n)), colors = PLATES[e.p.side] ?? PLATES.you, shot = e.p.side === 'you' ? INK.foeShot : INK.hersShot, f = Math.max(0, 1 - t / 0.42), size = (30 + 16 * big) * k
   light.glow(w, size, shot, f); light.glow(V(w.x, w.y + 2, w.z), size * 0.62, INK.fire, f * f * 1.2); sparks(light, w, d, 0.55, 8 + 3 * e.n, 90 + 24 * big, t, e.seed, INK.fire, 3); thrown(w, d, 0.6, 8 + 6 * e.n, 26 + 8 * big, t, e.seed, colors)
-  e.out.forEach((o, j) => { const u = t - after(j); if (u < 0) return; const m = at(o.x, o.y, o.z), g = Math.max(0, 1 - u / 0.38) * (still ? 0.5 : 1); light.glow(m, 44 * k, INK.fire, g); thrown(m, d, 0.25, 9, 24, u, e.seed + 11 * j + 5, colors) }) // one part after another, outward from there
+  e.out.forEach((o, j) => { const u = t - after(j, e.step); if (u < 0) return; const m = at(o.x, o.y, o.z), g = Math.max(0, 1 - u / 0.38) * (still ? 0.5 : 1); light.glow(m, 44 * k, INK.fire, g); thrown(m, d, 0.25, 9, 24, u, e.seed + 11 * j + 5, colors) }) // one part after another, outward from there
+  e.breaks?.x.forEach((x, j) => { for (let i = -2; i <= 2; i++) thrown(at(x, 20, i * 20), d, 0.15, 9, 40, t - e.breaks.at, e.seed + 31 * j + 7 * i + 20, colors) })
 }
 function held(e, t, w, d, light) {
   const f = Math.max(0, 1 - t / 0.22), o = V(w.x + d[0] * 9, w.y, w.z + d[1] * 9), side = e.p.side === 'you' ? INK.herEdge : INK.himEdge, shot = e.p.side === 'you' ? INK.foeShot : INK.hersShot, on = t < 0.55 ? 1 : 1 - smooth(0.55, 0.8, t), wide = Math.atan2(d[1], d[0])
