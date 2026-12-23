@@ -2134,7 +2134,7 @@ export class Fight implements C {
         const at = rib ?? this.roll(RULES.ribs);
         this.ev.push({ t: "blast", id: f.id, rib: at, n });
         this.leave(f);
-        return this.hit(at, n, f.id, true);
+        return this.hit(at, n, f.id, this.blunt(f, act));
       }
       case "lob": {
         const rib = this.fires(f, act);
