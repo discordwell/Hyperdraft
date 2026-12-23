@@ -6,10 +6,18 @@
 //   once      the fight is won in a turn or two
 //   forever   something grows or comes back without end (health, damage, plays), so that the fight cannot be lost
 //
-// It goes in rounds, each with fewer pairs and more fights: every pair once, on a LONG board (the foe with a few times
-// its health, so an ordinary pair is beaten and a lock still stands), dealt into the first hand; then those that stand out
-// against what each of their things does alone, on more shuffles and more boards; then the last few dozen on every boss and every hard fight with one foe,
-// in the starting deck and in decks runs come to hold. The things that do it alone are named once and not in their pairs.
+// It goes in rounds, each with fewer pairs and more fights. A lock is looked for on LONG boards: the foe with a few times its
+// health, so that an ordinary pair is beaten and a lock still stands. A win at once is looked for at the foe's own health.
+//
+//   every     every pair, one fight in the starting deck, both things in the first hand
+//   usual     those that stood out over what each of their things does alone, one fight in a deck runs come to hold
+//   more      the best of those on two more shuffles of both
+//   second    the few hundred that stand out then, on more boards, two players
+//   again     the better of them on more still
+//   third     the last few dozen at every boss and every hard fight with one foe, three players
+//   fourth    the dozen furthest ahead on as many boards again, and each of their things alone on all of them
+//
+// The things that do it alone are named once and not in their pairs.
 //
 // A strong pair is no fault. The one worth a change is a pair with which the same act is right every turn: the last
 // round plays each pair found by rote (always the same order, whatever the foe is about to do) and carelessly (any act
