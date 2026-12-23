@@ -20,13 +20,15 @@ import type { DuelBoard, Side, Unseen } from './types';
 function Danger({ side }: { side: Side }) {
   const { board, preview, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), n = board[side].can_lose, change = preview?.change(`${side}.can_lose`);
   const struck = !!fight && !board[side].monsters.includes(fight.a), then = typeof change?.to === 'number' ? change.to : n;
+  const late = useRef(false);
+  if (fight || preview) late.current = !!fight;
   if (fight && (!aimed || sent || !fight.t) && board.moment?.asked !== 'you') return null;
   if (struck ? !then || side === 'foe' : !n && !change) return null;
   const left = preview?.change(`${side}.life`)?.to, all = then >= (typeof left === 'number' ? left : board[side].life);
   const when = struck ? 'still to come' : side === 'you' && board.active === 'you' ? 'next turn' : 'this turn';
   const words = `${side === 'you' ? 'Their' : 'Your'} monsters can take ${struck ? `${then} more` : n} from ${side === 'you' ? 'you' : 'them'} ${struck ? 'this turn' : when} as they stand, if nothing answers`;
   return (
-    <Chip tone="attack" solid={all} className={`yg-danger ${struck ? 'yg-more' : ''}`} title={words}>
+    <Chip tone="attack" solid={all} className={`yg-danger ${struck ? 'yg-more' : ''} ${late.current && !struck ? 'yg-late' : ''}`} title={words}>
       {all ? <Skull className="yg-sign" /> : <Sign name="blade" />}{struck ? <b>{then}</b> : <Stat of={`${side}.can_lose`} good={side === 'you' ? 'down' : 'up'} floats={false} label={words} />}<small>{when}</small>
     </Chip>
   );
