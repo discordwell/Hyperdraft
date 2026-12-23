@@ -399,7 +399,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       return withOre({ ...s, inner: { ...s.inner, run: { ...s.inner.run, deck: Object.fromEntries(kinds.map((card, i) => [i + 1, { ...one, card, tier: 1, uid: i + 1 }])) } } } as unknown as DelveState, { "2": 99 });
     };
     // Cards with dig on; the same with three rows of tiles; a keepsake; cards under the next fight's line, no raise in reach.
-    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardOneWay)];
+    const pages = [frame("reward"), many(frame("reward")), frame("reward-keepsake"), frame(FRAME.rewardActEnd)];
     expect(new Set(pages.map((s) => (engine.observe(s).next ?? null) === null)).size, "one names the next fight and one does not").toBe(2);
     for (const [w, h] of [[1728, 934], [1440, 900], [1280, 720], [1024, 768]] as const) {
       const tops = pages.map((s) => forgeTopOf(pageOf(storeOf(s), boxOf(w, h))));

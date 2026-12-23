@@ -61,7 +61,7 @@ import { DIG_ON_KEY, DigOnButton, MapOpens, RoomOpens, leavesFace } from "./digo
 import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { FORGE_W, Forge, onLedge } from "./forge.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
-import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
+import { ActMap, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import type { Rock } from "./hillmap.tsx";
 import { HillPicture, deskPlaces, isRockWhole } from "./hillmap.tsx";
 import { rockOf, useDrawnAhead, useFirstPictures } from "./offered.tsx";
@@ -397,35 +397,18 @@ export const healedWords = (n: number, full: number, heals: NonNullable<DelveObs
   `Each fight you win${heals.byAct ? " in this act" : ""} gives back ${heals.n} health, up to your full ${full}.${n > heals.n ? ` Your cards and keepsakes gave ${n - heals.n} more.` : ""}`;
 
 /**
- * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: the act's end, the act's last
- * fight by name, any other as the next fight (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8: "Salt-Eels starts as
- * soon as you take a card or skip" read as a broken sentence, and it was the only word that Act 1 was over). T7 r11
- * fixer (2026-12-11, looker-screen 3): as whole sentences the reward before the Great Tor held 46 words at rest and the
- * one at the act's end 49, against the reward's own 30 (facts.tsx `budgets`), and the act's end said two heals in a row;
- * the heal the act's end gives back is now a mark by the health glyph beside these words (`NextFight`).
+ * The fight a reward's choice opens, in few words, its tooltip (`nextTip`) saying the rest: that the act is over, or the
+ * run's first fight by name (T7 r7 fixer, 2026-12-10, looker-first-timer F7, F8). T7 r11 fixer (2026-12-11, looker-screen
+ * 3): as whole sentences the reward at the act's end held 49 words at rest, against the reward's own 30 (facts.tsx
+ * `budgets`), and said two heals in a row; the heal the act's end gives back is a mark by the health glyph beside these
+ * words (`NextFight`).
  */
-export function nextWords(next: Next): string {
-  if (next.act !== null) return `Act ${actWord(next.act - 1)} is over.`;
-  // The act's boss is "Next:" too, marked by the boss's tag beside it (`NextFight`). Regression (G2 r2,
-  // looker-first-timer F3): "Last fight: The Great Tor" under "You won the fight." read as the fight just won.
-  if (next.boss) return `Next: ${next.name}`;
-  // LN117 (2026-12-11, the maintainer): a fight the run goes straight on to, with no run page between, is named here,
-  // in few words, and its tags and tooltip say the rest.
-  return `Next: ${next.name}`;
-}
+export const nextWords = (next: Next): string => (next.act === null ? `Next: ${next.name}` : `Act ${actWord(next.act - 1)} is over.`);
 
-/** The tooltip of that line: when the next fight starts, what the act's end gives back, whether it is a harder fight, and the ore it pays, as its way on the run page says it. */
+/** The tooltip of that line: when the next fight starts, and what the act's end gives back. */
 export function nextTip(next: Next): { readonly title: string; readonly line: string } {
-  const when = "starts as soon as you take a card or skip";
-  if (next.act !== null) {
-    const heal = next.heal ?? 0;
-    return { title: `Act ${actWord(next.act)}`, line: `It ${when}${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
-  }
-  // A rest the run comes to on the way (the bunk's row before a boss) is said with the fight it leads to (A1 r2, LN162).
-  const rest = (next.heal ?? 0) > 0 ? ` You rest on the way and get back ${next.heal} health.` : "";
-  if (next.boss) return { title: next.name, line: `The last fight of this act. It ${when}.${rest}` };
-  const pays = next.pay === undefined ? "" : ` Win it for ${next.pay.says} on top of what you dig.`;
-  return { title: next.name, line: `${next.harder === undefined ? "It" : "A harder fight. It"} ${when}.${rest}${pays}` };
+  const heal = next.heal ?? 0;
+  return { title: next.act === null ? next.name : `Act ${actWord(next.act)}`, line: `It starts as soon as you take a card or skip${heal > 0 ? `, and you get back ${heal} more health` : ""}.` };
 }
 
 /** What a plain fight chosen on the map paid, as its reward's tooltip says it. At rest the reward draws the ore's number by its glyph (`Gain`). */
@@ -436,9 +419,6 @@ export const wonGoldWords = (n: number): string => `The fight paid ${n} gold.`;
 
 /** The ore a fight won dug, as its mark on the reward says it. */
 export const dugWords = (n: number, metal: number): string => `You dug ${n} ${metalName(metal)} ore in the fight.`;
-
-/** The word on the tag beside the act's boss a reward's choice opens: the map's word for its stop. */
-const BOSS_TAG = "Boss";
 
 /**
  * Something the reward gives, drawn as the run bar draws what it counts: the glyph (ore in its metal's ink) and "+N", with
@@ -458,7 +438,7 @@ export function Gain(props: { readonly glyph: GlyphName; readonly n: number; rea
   );
 }
 
-/** The reward's line for the fight its choice opens at once, with the tags the run page would have marked its way with, and the act's end's heal. */
+/** The reward's line for the fight its choice opens at once, and the act's end's heal. */
 export function NextFight(props: { readonly next: Next; readonly px?: number }) {
   const tip = useTip(nextTip(props.next));
   const heal = props.next.heal ?? 0;
@@ -467,13 +447,6 @@ export function NextFight(props: { readonly next: Next; readonly px?: number }) 
   return (
     <span {...tip} data-next-fight="" className="row" style={{ gap: 8, alignItems: "center", justifyContent: "center", fontSize: props.px ?? "var(--fs-md)", lineHeight: props.px === undefined ? `${NEXT_H}px` : 1.3, textAlign: "center" }}>
       <span>{nextWords(props.next)}</span>
-      {props.next.boss && props.next.act === null && (
-        <Tag glyph="boss" ring="var(--hot)" attrs={{ "data-boss-next": "" }}>
-          {BOSS_TAG}
-        </Tag>
-      )}
-      {props.next.harder === true && <HarderTag />}
-      {props.next.pay !== undefined && <OreTag pay={props.next.pay} />}
       {heal > 0 && <Gain glyph="health" n={heal} size={20} font="var(--fs-md)" says={nextTip(props.next)} attrs={{ "data-act-heal": String(heal) }} quiet={phone} />}
     </span>
   );
@@ -491,11 +464,7 @@ export const OPENING_RULE = "Work activates cards from left to right. Put a pick
 /** The run page's line under the place's name: what the player does here, and why. */
 export const RUN_LINE = "Choose your way down to the king.";
 
-/**
- * The forge's line. A1 r2 (2026-12-12, LN162): no reward's choice opens the next fight at once while the forge has a
- * raise to offer, since the map keeps its run page open for it (core run/days.ts `startDay`), so the forge's warning
- * that the next fight comes first went with the lead board's forced day.
- */
+/** The forge's line. */
 export const FORGE_LINE = "Raise a card with ore.";
 
 /** The height of the forge's own line over its tiles, the gap under it included. */
