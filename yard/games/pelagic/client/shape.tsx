@@ -94,12 +94,14 @@ export function draftOf(payload: string): FallPayload | null {
  * turn's own end among them, each stays where the player left it while it still stands and may still act there, and waits
  * where it may not (engine.tsx `redraft`): the game gives no order of its own.
  * `spending` is the spend step: END TURN was pressed with the hand above its limit, and `draft.spend` is being marked.
+ * `named`: what she had marked there when she went back to this turn, marked again when the step opens once more.
  * `stands`: a water of the first lesson (lesson/waters.ts), whose fight stays on the page when it is won or lost.
  */
 export type PgState = {
   readonly inner: GameState;
   readonly draft: FallPayload | null;
   readonly spending: boolean;
+  readonly named?: readonly number[];
   readonly stands?: true;
 };
 
@@ -242,10 +244,11 @@ export type TurnView = {
    */
   readonly blocks: readonly KinBlock[];
   /**
-   * The spend step: open, how many must go as this turn ends, those of them she knows (once it is open), and the cards that
-   * come to her hand before then, null for one nobody has seen. What is not marked of `extra` is cards nobody has seen. Null: none needed.
+   * The spend step: open, how many must go as this turn ends, those she named (once it is open), how many more she has to
+   * name before DONE, and the cards that come to her hand before then, null for one nobody has seen. The rest of `extra`
+   * is cards nobody has seen. Null: none needed.
    */
-  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly comes: readonly (number | null)[] } | null;
+  readonly spend: { readonly open: boolean; readonly extra: number; readonly marked: readonly number[]; readonly short: number; readonly comes: readonly (number | null)[] } | null;
   /** What END TURN sends now: `spend:open` while the hand will be above its limit and the step is shut, else the pack's end. `why`: the module's refusal while it takes no end of the turn (her stones wait for their colours). */
   readonly end: { readonly key: ActionKey; readonly name: string; readonly why: string | null };
   readonly outcome: Outcome | null;

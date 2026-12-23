@@ -32,12 +32,12 @@ import { fallOf, fallRunOf } from "../mechanics/state.ts";
 import { isRefused, parseAct, parseHow } from "../mechanics/how.ts";
 import type { FallPayload, Order, StrikeRef, Thing } from "../mechanics/types.ts";
 import { COLOUR_WORD, FALL } from "../mechanics/types.ts";
-import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape } from "./shape.tsx";
+import type { ClientKey, Kept, OrderChoice, PgAction, PgObs, PgState, Shape, TurnView } from "./shape.tsx";
 import { KEY, draftOf, mechOf, readKey } from "./shape.tsx";
 import { cameBy, lookedOn, sameStep, toldBy } from "./told.ts";
 import { turnedBy } from "./turned.ts";
 import type { TurnKeys } from "./turn.tsx";
-import { NO_DRAFT, drafting, gangOf, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
+import { NO_DRAFT, drafting, gangOf, goesByName, handUids, onTurn, orderOf, ordered, outcomeOf, planned, played, pressed, quiet, redraft, sameFight, sameOrder, spendOf, turnKeys, turnKeysOf, turnOf, unreadBy, winsOf } from "./turn.tsx";
 
 const STATUSES = statusTableOf(game);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
@@ -130,6 +130,12 @@ function walk(entries: readonly LogEntry[], test: (e: GameEvent) => boolean): bo
   return false;
 }
 
+/** Of the cards she named in the spend step before she went back to this turn, those that can still go. */
+const namedStill = (s: PgState, now: NonNullable<TurnView["spend"]>): readonly number[] => {
+  const there = new Set<number | null>([...handUids(quiet(s.inner)), ...now.comes]);
+  return (s.named ?? []).filter((c) => there.has(c)).slice(-now.extra);
+};
+
 /** A client step: what it changes of the draft or the spend step. The key was checked against `turnKeys`. */
 function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
   const spend = (open: boolean) => spendOf(quiet(s.inner), d, open)!;
@@ -137,11 +143,13 @@ function clientStep(s: PgState, d: FallPayload, k: ClientKey): PgState {
     case "order":
       return { ...s, draft: ordered(s.inner, d, k.follower, k.order) };
     case "spendOpen":
-      return { ...s, spending: true, draft: { ...d, spend: spend(true).marked } };
-    case "spendBack":
-      return { ...s, spending: false, draft: { ...d, spend: [] } };
+      return { ...s, spending: true, draft: { ...d, spend: namedStill(s, spend(true)) } };
+    case "spendBack": {
+      const { named: _, ...rest } = s;
+      return { ...rest, spending: false, draft: { ...d, spend: [] }, ...(d.spend.length > 0 ? { named: d.spend } : {}) };
+    }
     case "spend":
-      return { ...s, draft: { ...d, spend: pressed(quiet(s.inner), spend(true), k.card) } };
+      return { ...s, draft: { ...d, spend: pressed(spend(true), k.card) } };
   }
 }
 
@@ -151,7 +159,7 @@ function packStep(s: PgState, a: Action): Stepped<Shape> | { readonly ok: false;
   if (!r.ok) return { ok: false, reason: (r.rejected.reason === "illegal" && r.rejected.why) || REFUSED };
   const carried = s.draft !== null && sameFight(s.inner, r.state) ? s.draft : null;
   const draft = redraft(carried, r.state);
-  const now = cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false });
+  const now = cameBy(by, { inner: r.state, draft: a.t === "endTurn" ? safely(draft, r.state) : draft, spending: false, ...(s.named !== undefined && carried !== null && a.t !== "endTurn" ? { named: s.named } : {}) });
   const { state, events } = s.stands === true ? stoodOver(s.inner, r) : r;
   return { ok: true, state: s.stands === true ? { ...now, inner: state, stands: true } : now, action: { t: "pack", action: a }, log: [...events, ...litBy(s.inner, r.state)] as unknown as Log<GameEvent> };
 }
@@ -324,12 +332,10 @@ function turnRoute(start: PgState, target: FallPayload): { readonly keys: readon
     for (const id of on(target, ref)) if (take(KEY.order(id, { kind: "w" }))) take(KEY.order(id, want(id)));
   }
   if (turnKeysOf(q.inner, q)?.end.key === KEY.spendOpen && take(KEY.spendOpen)) {
-    const want = spendOf(quiet(q.inner), { ...d(), spend: target.spend }, true)?.marked ?? [];
-    // Each press lets the first marked stay, so one it wanted may have to be pressed again.
-    for (let i = 0; i < want.length ** 2; i++) {
-      const c = want.find((x) => !d().spend.includes(x));
-      if (c === undefined || !take(KEY.spend(c))) break;
-    }
+    // Where the target names none, or too few, the page is given those the engine would take.
+    const want = goesByName(quiet(q.inner), { ...d(), spend: target.spend });
+    for (const c of d().spend) if (!want.includes(c)) take(KEY.spend(c));
+    for (const c of want) if (!d().spend.includes(c)) take(KEY.spend(c));
   }
   const last = turnKeysOf(q.inner, q);
   const end = last === null ? undefined : endNow(q, last);

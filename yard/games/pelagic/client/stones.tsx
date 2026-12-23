@@ -22,7 +22,7 @@ import type { Board } from "./board/board.ts";
 import { live } from "./board/live.ts";
 import type { Measure } from "./board/measure.ts";
 import { PLATE } from "./board/skin-paint.ts";
-import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidRoom, swim } from "./offered.tsx";
+import { Said, apartMs, comesMs, goesMs, landed, nudge, offerPlaces, paceOf, saidEnd, saidRoom, swim } from "./offered.tsx";
 import type { FallView, Model } from "./shape.tsx";
 import { THING } from "./shape.tsx";
 
@@ -153,7 +153,7 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
     <div ref={root} data-region="stones" style={{ display: "contents" }}>
       <style>{`${CSS}${flights.filter((f) => f.into === "hole").map((f) => `[data-stone-at="${f.hole}"]{opacity:0}`).join("")}`}</style>
       {offered && (
-        <Said x={(row[0]!.x + row.at(-1)!.x + size) / 2} y={row[0]!.y - lift - room} phone={phone} pace={pace} tip={{ title, line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }}>
+        <Said x={(row[0]!.x + row.at(-1)!.x + size) / 2} y={row[0]!.y - lift - room} end={saidEnd(stage, board, u, row[0]!.y - lift - room)} phone={phone} pace={pace} tip={{ title, line: `${n === 1 ? "It gives" : "Each gives"} one mana of its colour every turn of this fight. Choose before you play.` }}>
           {title}
         </Said>
       )}

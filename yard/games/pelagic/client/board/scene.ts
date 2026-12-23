@@ -24,7 +24,7 @@ import { windMs } from "../blow.ts";
 import { bodyOf, burned, dashes, frontOf, glances, holdOf, lands, newBlows, rushes, stepBlows, stillBlows, whenAt, windsUp } from "./blows.ts";
 import type { BlowsNow } from "./blows.ts";
 import type { WorksNow } from "./works.ts";
-import { isHeld, newWorks, stepWorks, works } from "./works.ts";
+import { isHeld, newWorks, stepWorks, stings, works } from "./works.ts";
 import type { BottomNow, Step } from "./bottom.ts";
 import { curled, heldBy, newBottom, stepBottom, stepsOf, tall } from "./bottom.ts";
 import { DRAGS, HELD, MIDDLE, clasped, lapOf, lost as letGo, parted, ringAt, slipAt } from "./holdfast.ts";
@@ -321,6 +321,8 @@ export class Scene {
   private seeds = 0;
   private key = "";
   /** Where a card was let go, so the fish it brings swims from there. */
+  /** Where a keepsake hangs on the page, in the water's units, null where none is seen; `does`: it does something, and is seen to (live.ts). */
+  keptAt: (key: string, does?: boolean) => Pt | null = () => null;
   enterFrom: (Pt & { readonly uid?: number }) | null = null;
   /** A source sets out for its place over the cup, which is the page's to show (live.ts `lays`). */
   lays: (to: string, secs: number) => void = () => {};
@@ -980,7 +982,7 @@ export class Scene {
         return;
       case "falls": {
         // Food a creature puts in comes out of it, a card's out of the card let go; what else is Maren's falls from over the heap.
-        const from = b.to === "card" && this.enterFrom !== null ? this.enterFrom : a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 260 } : a;
+        const from = b.to === "card" && this.enterFrom !== null ? this.enterFrom : (b.to?.startsWith("<") === true ? this.keptAt(b.to.slice(1)) : null) ?? (a.id === FIG.hero ? { x: m.food.x, y: m.food.y - 260 } : a);
         this.flown += n;
         if (this.calm) return void this.shed(m.food.x, m.food.y - 60, n);
         a.swell = a.id === FIG.hero ? a.swell : -0.12;
@@ -1020,6 +1022,11 @@ export class Scene {
         this.after(this.calm ? 0 : Math.max(0.12, secs), gone);
         return;
       }
+      case "kept": {
+        const p = this.calm ? null : this.keptAt(b.to!, true);
+        if (p !== null) this.ring(p.x, p.y, 46);
+        return;
+      }
       case "stir":
         a.swell = 0.12;
         if (!a.away) this.ring(a.x, a.y, a.w * 0.4);
@@ -1029,6 +1036,13 @@ export class Scene {
         if (!a.away) this.ring(a.x, a.y, a.w * 0.44);
         // While the turn plays its plate already says what it comes to.
         if (n > 0) this.tally(a.id, { x: a.x + 20, y: a.y - a.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
+        return;
+      case "swells":
+        for (const q of this.actors.values()) if (q.side === "hers" && q.id !== FIG.hero && !q.gone && !q.out && q.fade > 0.3) {
+          q.swell = 0.24;
+          if (!q.away) this.ring(q.x, q.y, q.w * 0.44);
+          if (n > 0) this.tally(q.id, { x: q.x + 20, y: q.y - q.h * 0.5 - 14 }, "grow", n, this.board.playing ? "silent" : "counts");
+        }
         return;
       case "bolt": {
         if (at === undefined) return;
@@ -1057,8 +1071,8 @@ export class Scene {
         return;
       }
       case "sting": {
-        const go = at === undefined || at === a || this.calm ? 0 : Math.min(0.14, secs * 0.6);
-        if (at !== undefined && at !== a) this.shoot(at, a, go, 9);
+        const go = at === undefined || at === a || this.calm ? 0 : Math.min(0.16, secs * 0.8);
+        if (at !== undefined && go > 0) stings(this, at, a, go);
         this.after(go, () => {
           a.shake = this.calm ? 0 : 0.7;
           a.swell = -0.1;

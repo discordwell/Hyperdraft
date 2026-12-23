@@ -62,13 +62,17 @@ export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
 }
 /** How a blow differs from the one before it, by how many have landed on her this turn: its pitch, and dB. */
 const NOT_AGAIN = [[1, 0], [0.94, -0.8], [1.05, -0.3], [0.97, 0.5], [1.03, -0.6]] as const;
-/** What is heard of `n` of theirs landing on Maren after `i` others: the harder, the lower and the louder, and no two after one another the same. */
-export function heardOnHer(n: number, i: number): SoundAsk & { readonly sound: One } {
+/** What is heard of `n` of theirs landing after `i` others: the harder, the lower and the louder, and no two after one another the same. */
+const heardOn = (light: One, heaviest: One) => (n: number, i: number): SoundAsk & { readonly sound: One } => {
   const heavy = n >= HEAVY;
   const u = Math.min(1, Math.max(0, heavy ? (n - HEAVY) / (14 - HEAVY) : (n - 1) / (HEAVY - 2)));
   const [pitch, db] = NOT_AGAIN[i % NOT_AGAIN.length]!;
-  return { sound: heavy ? "maren.heavy" : "maren.light", rate: Math.round((heavy ? 1.05 - 0.13 * u : 1.1 - 0.16 * u) * pitch * 1000) / 1000, gain: Math.round((-1.5 + 2.5 * u + db) * 10) / 10 };
-}
+  return { sound: heavy ? heaviest : light, rate: Math.round((heavy ? 1.05 - 0.13 * u : 1.1 - 0.16 * u) * pitch * 1000) / 1000, gain: Math.round((-1.5 + 2.5 * u + db) * 10) / 10 };
+};
+/** On Maren. */
+export const heardOnHer = heardOn("maren.light", "maren.heavy");
+/** On whoever stands before her. */
+export const heardOnGuard = heardOn("guard.holds", "guard.heavy");
 /** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands, which its cue ends with: hurried, only the end of it. */
 export function heardComing(n: number, nth: Turn, ms: number): SoundAsk {
   const q = nth === "next" ? COMES.next : COMES.first;
