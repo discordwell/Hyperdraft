@@ -675,7 +675,7 @@ describe("a waiting figure's words", () => {
     expect(waitingWords(wolf, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight first, so it goes on ahead and waits with the Great Tor, with 20 health.");
     expect(waitingWords({ ...wolf, from: "cleared" }, true, false, null, false, "the Great Tor")).toBe("The course as laid ends the fight, so it never comes in.");
     // One waits with the boss already: what goes on makes him heavier, and no second one waits (a fresh player, 2026-12-23).
-    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 8 + rise });
+    const eel = (hp: number, rise: number) => ({ kind: "delve_eel", name: "Lake Eel", level: 1, hp, rise, hit: 14 + rise });
     const joins = { was: eel(196, 4), who: eel(213, 6) };
     const heavier = "The Lake Eel waiting with the Mason comes with 213 health, not 196, and each hit 6 harder, not 4.";
     expect(waitingWords(wolf, true, false, null, false, "the Mason", joins)).toBe(`The course as laid ends the fight first, so it goes on ahead. ${heavier}`);
