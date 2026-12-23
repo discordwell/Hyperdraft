@@ -8,9 +8,10 @@ import { makeBot, seedsOf } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { game } from "../../content/index.ts";
+import { standing } from "../../test/helpers/road-stops.ts";
 import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
-import { GOES, arrives, countAt, dragsTakeNothing, gaveBy, opensAt, shownNow } from "../going.ts";
+import { GOES, arrives, countAt, dragsTakeNothing, drinks, gaveBy, opensAt, shownNow } from "../going.ts";
 import { route } from "../pages.tsx";
 import { stageScene } from "../scene.tsx";
 import type { Local, LtEvent, LtObs, LtState, LtView, Model, Shape } from "../shape.tsx";
@@ -180,8 +181,12 @@ describe("what is taken", () => {
 
   // Regression (a film, 2026-12-23): a drink's 26 stood in the bar with the press, before any of it had got there.
   it("is counted into her health once, as it gets to the bar, from the press of a drink on", () => {
-    const at = (hp: number): LtObs => ({ ...step.after, inner: { ...step.after.inner, run: { ...step.after.inner.run, hp }, screen: { ...step.after.inner.screen, view: "board" } } }) as LtObs;
-    const [thirsty, drunk] = [at(49), at(75)];
+    const water: LtState = { inner: standing("water", { hp: 49 }), seam: [] };
+    const drink = engine.observe(water).legal.find((l) => (l.key as string).startsWith("offDuty:rest"))!;
+    const { before: thirsty, after: drunk } = take(water, drink.key).step;
+    expect([thirsty.inner.run.hp, drunk.inner.run.hp]).toEqual([49, 75]);
+    // Regression (a film, 2026-12-23): it was looked for within one day, which a drink ends, and no water fell.
+    expect(drinks(thirsty.inner, drunk.inner)).toBe(true);
     const bar = (m: Partial<Model>, hp: number, clock: number): number => shownNow({ shell: SHELL, ...m } as Model, { gold: 0, hp, deck: 0 }, 1, clock).n.hp;
     const lands = GOES.comes + GOES.behind;
     const seen = [bar({ obs: thirsty }, 49, 0), bar({ obs: drunk, shown: thirsty, before: thirsty }, 49, 10), ...[60, lands, 400 + lands].map((t) => bar({ obs: drunk, shown: thirsty, before: thirsty }, 75, 10 + t)), bar({ obs: drunk, before: thirsty }, 75, 900 + lands)];

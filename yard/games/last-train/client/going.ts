@@ -149,8 +149,8 @@ export function countAt(c: Count, t: number): number {
   return t <= c.at ? c.from : Math.round(c.from + ((c.to - c.from) * (t - c.at)) / c.ms);
 }
 
-/** Whether a step on the chart is a drink at the Water she stands at. */
-const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && now.run.day === was.run.day && now.run.hp > was.run.hp;
+/** Whether a step on the chart is a drink at the Water she stands at: a stop's work done there ends the day, as a way taken does. */
+export const drinks = (was: Observation, now: Observation): boolean => was.screen.view === "board" && now.screen.view === "board" && was.legal.some((l) => l.action.t === "offDuty") && now.run.hp > was.run.hp;
 
 /** What a step leads to, where it plays on the chart it was taken on and what it gives is there from the press on: Buck's card, taken as she rolls to her first fight, and a drink. */
 function rollsWith(m: Model): LtObs | null {
