@@ -347,7 +347,7 @@
 @media (max-height: 880px) { .cats-door > .cats-door-lap { display: none; } }
 @media (min-width: 701px) { .t-table[data-game=cats] .t-seat-decks { grid-template-columns: repeat(6, minmax(0, 1fr)); } } /* six houses, in one row */
 @media (max-width: 700px), (max-height: 880px) { /* there it stays at the foot of the window while the page slides under it: the blanket's border, and wool */
-  .t-table[data-game=cats] .t-door-foot { padding-top: 24px; background: linear-gradient(#f4ecdf 0 4px, #d4607a 4px 10px, #f4ecdf 10px 14px, transparent 14px), repeating-linear-gradient(62deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 5px), repeating-linear-gradient(-62deg, rgb(20 20 70 / .12) 0 2px, transparent 2px 5px), #4159ae; box-shadow: 0 -6px 14px rgb(15 10 50 / .4); }
+  .t-table[data-game=cats] .t-door-foot { padding-top: 24px; background: linear-gradient(#f4ecdf 0 4px, #d4607a 4px 10px, #f4ecdf 10px 14px, transparent 14px), repeating-linear-gradient(62deg, rgb(255 255 255 / .07) 0 2px, transparent 2px 5px), repeating-linear-gradient(-62deg, rgb(20 20 70 / .12) 0 2px, transparent 2px 5px), #4159ae; box-shadow: 0 40px 0 #4159ae, 0 -6px 14px rgb(15 10 50 / .4); }
 }
 @media (max-width: 700px) {
   .t-table[data-game=cats] .t-seat-decks { margin-block: -5px; padding-block: 9px; }
