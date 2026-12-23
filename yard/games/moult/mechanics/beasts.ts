@@ -467,9 +467,9 @@ export function withBeasts(moult: Mechanic): Mechanic {
   return mechanic as unknown as Mechanic;
 }
 
-/** The move it shows for the turn to come: its order's, or its rule's. One on its back lies there Cracked. */
+/** The move it shows for the turn to come: its order's, or its rule's. One that a rule has put on its back lies there Cracked. */
 function turned(a: At, picked: ActionId): ActionId {
   const move = put(a, picked as string);
-  if (move === "back") applyStatus(a.es, unit(a.e), "exposed", 2, SELF);
+  if (move === "back" && move !== picked) applyStatus(a.es, unit(a.e), "exposed", 2, SELF);
   return actionId(move);
 }
