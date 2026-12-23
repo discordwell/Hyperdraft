@@ -3,6 +3,7 @@
 //   node grid/shadow/count.mjs runs   [who=looks] [plan=any] [seeds=8]     whole runs: how many are won, what each kind of stop costs, where the others end
 //   node grid/shadow/count.mjs cards  [who=looks] [cards=tug,mine] [fight=...] [seeds=6] [copies=2]     each card: the same fights with it and without it, how often it is laid and how often it does something
 //   node grid/shadow/count.mjs wide   [fight=...] [seeds=8] [by=1,2,4]     is the search wide enough? the same fights with every step of it so many times as wide
+//   node grid/shadow/count.mjs hows   '[{"care":12},{"care":24}]' [fight=...] [seeds=8]     the same fights, each {} another way to look: what turn() takes. Short: one line each, against the first
 // Also: from=1 (first seed), cores=4, add=tug,tug and less=gun (to the deck), how={"care":20} (what turn() takes), out=file (a line of JSON for each fight or run, written as it ends)
 import { appendFileSync } from 'node:fs'
 import { isMainThread } from 'node:worker_threads'
@@ -59,7 +60,7 @@ const ways = (l) => { const o = {}; for (const r of l) if (r.won) { const w = Ob
 const row = (l) => `costs ${f1(mean(l.map(cost))).padStart(4)}, lost ${String(pc(l.filter((r) => !r.won).length, l.length)).padStart(3)}, ${f1(mean(l.map((r) => r.turns)))} turns, first turn ${f1(mean(l.map((r) => r.first)))}${l.some((r) => r.stalled) ? `, ${l.filter((r) => r.stalled).length} never end` : ''}; won by ${ways(l)}`
 
 if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [what, ...rest] = process.argv.slice(2), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
+  const [what, ...words] = process.argv.slice(2), hows = words.filter((q) => q[0] === '[').map((q) => JSON.parse(q))[0], rest = words.filter((q) => q[0] !== '['), o = { who: 'looks', seeds: what === 'cards' ? 6 : 8, from: 1, cores: 4, copies: 2, plan: 'any', by: '1,2,4', ...Object.fromEntries(rest.map((q) => [q.slice(0, q.indexOf('=')), q.slice(q.indexOf('=') + 1)])) }, list = (q) => (q ?? '').split(',').filter(Boolean), how = o.how ? JSON.parse(o.how) : {}
   const all = [...R.ROAD.lineups, ...R.LINEUPS].map((l) => l.id), wants = list(o.fight), of = (act) => { const F = R.ROAD.fights; return R.ROAD.acts ? R.ROAD.acts[act - 1].fights : [...F.first, ...F.trades.flat(), ...R.ROAD.hard.map((h) => h.id), ...R.ROAD.last] }
   const fights = wants.length ? all.filter((id) => wants.some((w) => id === w || id.endsWith(`.${w}`))) : [...new Set(of(+(o.act ?? 1)).flat(9).map((q) => q.id ?? q))]
   let first = [...(R.DECKS[o.deck ?? 'first'] ?? Object.values(R.DECKS)[0])]; for (const id of list(o.less)) first.splice(first.indexOf(id), 1); first.push(...list(o.add))
@@ -70,6 +71,9 @@ if (isMainThread && process.argv[1] === fileURLToPath(import.meta.url)) {
     const pick = (f) => out.filter((_, i) => f(jobs[i])); console.log(`${first.length} cards: ${first.join(' ')}`)
     for (const id of fights.length > 1 ? [...fights, null] : fights) for (const [w, { name }] of whos.entries()) console.log(`${(id ?? 'ALL').replace('road.', '').padEnd(12)} ${name.padEnd(8)} ${row(pick((j) => j.w === w && (!id || j.lineup === id)))}`)
     for (const [w, { name }] of whos.entries()) { const l = pick((j) => j.w === w), say = (k) => Object.entries(added(l, k)).sort((a, b) => b[1] - a[1]).map(([c, n]) => `${c} ${f1(n / l.length)}`).join(', '); console.log(`${name}: laid a fight: ${say('laid')}\n  did something: ${say('did')}\n  ships lost: ${say('lost')}`) }
+  } else if (what === 'hows') {
+    const jobs = seeds.flatMap((seed) => fights.flatMap((lineup) => hows.map((h, w) => ({ job: 'fight', who: o.who, how: h, lineup, deck: first, seed, w })))), out = await go(jobs), of = (w) => out.filter((_, i) => jobs[i].w === w), base = of(0)
+    for (const [w, h] of hows.entries()) { const l = of(w), d = l.map((r, i) => cost(base[i]) - cost(r)), m = mean(d); console.log(`${JSON.stringify(h).padEnd(30)} ${w ? `saves ${f1(m).padStart(4)} (${f1(Math.sqrt(mean(d.map((x) => (x - m) ** 2)) / d.length))} either way)` : `${l.length} fights`.padEnd(28)}, ${row(l)}, ${Math.round(mean(l.map((r) => r.ms / r.turns)))} ms a turn`) }
   } else if (what === 'runs') {
     const plans = list(o.plan).map((p) => (/^\d$/.test(p) ? +p : p)), jobs = seeds.flatMap((seed) => list(o.who).flatMap((who) => plans.map((plan) => ({ job: 'run', who, how, plan, seed })))), out = await go(jobs)
     for (const who of list(o.who)) {
