@@ -364,7 +364,8 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   if (page === "ending" && o?.inner.screen.view === "over" && o.inner.screen.result === "lost") {
     const land = landScene(m, box, lostUnder(box), false);
     const foes = new Set((m.land?.view.inner.encounter?.enemies ?? []).map((e) => FIG.foe(e.uid as number)));
-    return land === null ? null : { ...land, figures: land.figures.filter((f) => !foes.has(f.id)) };
+    // Come back to later, with no fight seen to end here, she stands on it all the same.
+    return land === null ? null : { ...land, figures: land.figures.filter((f) => !foes.has(f.id)), scenery: { ...land.scenery, heat: 0, over: 1 } };
   }
   if (page === "run" && m.stands === true && m.before !== undefined) return nearScene({ ...m, obs: m.before, shown: null }, box);
   if (page === "service" && o !== null && (o.inner.screen.view === "fence" || o.inner.screen.view === "study")) return nearScene(m, box);
