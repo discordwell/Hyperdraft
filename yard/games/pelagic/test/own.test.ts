@@ -479,6 +479,9 @@ describe("Mother Holdfast", () => {
     const open = comes(w).length;
     const arms = (text: string): number => endAhead(w.es, text)!.own!.count!.n;
     expect([open > 0, arms(""), arms(`${id}:g>h`)]).toEqual([true, held + open, held + open - 1]);
+    // It is said of the orders on the screen too.
+    const bare = mother([]);
+    expect(renderObservation(observe(bare.game, bare.state))).toContain(`Two arms take hold of you: from the next turn all strikes are ${own(bare).count!.n + 2} stronger, yours and hers.`);
     const heard = saidAs(w, () => w.end());
     expect(heard.some((x) => /arm/.test(x))).toBe(true);
     expect([own(w).count!.n, own(w).now]).toEqual([held + open, `All strikes are ${held + open} stronger, yours and hers.`]);

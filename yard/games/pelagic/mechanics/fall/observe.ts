@@ -806,13 +806,13 @@ function bossSaid(v: FallView, named: (ids: readonly number[]) => string): strin
   const then = v.ownAfter;
   const turns = then !== null && then.turned !== null && v.hunter?.own?.turned === null;
   const more = v.meals.reduce((n, m) => n + m.n, 0);
-  const arms = then?.word === "clasp" ? (then.figure ?? 0) - (v.hunter?.own?.figure ?? 0) : 0;
+  const arms = then?.word === "clasp" ? then.count!.n - (v.hunter?.own?.count?.n ?? 0) : 0;
   const eaten = v.meals.map((m) => ("f" in m.who ? named([m.who.f]) : (({ e }) => `${v.kin.find((k) => k.uid === e)?.name ?? "a kin"} ${e}`)(m.who)));
   return [
     ...(v.enters.length === 0 ? [] : [`${named(v.enters)} ${v.enters.length === 1 ? "goes" : "go"} into her mouth${turns ? "" : ` and ${v.enters.length === 1 ? "stays" : "stay"} there`}.`]),
     ...(turns && then.word === "mouth" ? ["Her light goes out: all who struck her swim out, and she frenzies from the next turn."] : []),
     ...(turns && then.holder !== null ? [`${named([then.holder.f])} lives through his sword and keeps it: he frenzies from the next turn.`] : []),
-    ...(arms > 0 ? [`${arms === 1 ? "One arm takes" : `${numberWord(arms).replace(/^./, (c) => c.toUpperCase())} arms take`} hold of you: from the next turn all strikes are ${then?.figure} stronger, yours and hers.`] : []),
+    ...(arms > 0 ? [`${arms === 1 ? "One arm takes" : `${numberWord(arms).replace(/^./, (c) => c.toUpperCase())} arms take`} hold of you: from the next turn all strikes are ${then!.count!.n} stronger, yours and hers.`] : []),
     ...(turns && then.word === "clasp" ? ["She lets go of Whisk, who joins your floor, and from the next turn she squeezes."] : []),
     ...packSaid(v),
     ...(turns && then.word === "blood" ? ["His own blood is too much for them: next turn more of his pack come, and from then on all bite you both every turn."] : []),
