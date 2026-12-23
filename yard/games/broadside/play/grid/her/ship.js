@@ -120,7 +120,7 @@ export function bays(p, list, { quiet = false } = {}) {
   }); if (quiet) for (const b of p.bays) { b.lid = b.shut; b.rise = b.gun || b.empty; b.bars = b.rails; b.lit = 0; b.out = b.gun * (b.dead ? 0.3 : 1); b.soot = b.dead; b.hot = 0; b.held = -9; b.torn = false }
 }
 /** the card that is held lies over the bay at this place, or over none: the light in it goes up before the card is let go */
-export const over = (p, at) => { const q = at && own(p, at); p.over = q ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
+export const over = (p, at) => { const q = at && own(p, at); p.over = q && Math.abs(q[1]) > 10 /* else it goes to the whole of her */ ? p.bays.filter((b) => b.s === Math.sign(q[1])).sort((a, b) => Math.abs(a.x - q[0]) - Math.abs(b.x - q[0]))[0].i : null }
 /** how long until one sees what was laid in bay i, in seconds: whoever writes its name waits for that. While the card is held over it no name stands there: the card has it */
 export const until = (p, i) => Math.max(0, 0.5 - (clock - (p?.bays[i]?.came ?? -9)))
 /** What lay in bay i has left it: from now on it is a ship like any other. kind: what it is; none when it was lost in there */
