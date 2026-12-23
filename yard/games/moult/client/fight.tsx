@@ -475,7 +475,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const large = (card: HandCard, state: CardState) => {
     // Picked up, it stands in its row, and what stands over the row can be read.
     const jar = rack.findIndex((r) => (r.card.uid as unknown as number) === card.uid);
-    if (phone) return <PhoneLook key={card.uid} box={box} card={card} state={state} jar={jar >= 0} />;
+    if (phone) return <PhoneLook key={card.uid} box={box} card={card} state={state} jar={jar >= 0} onDrop={() => send({ kind: "local", msg: { t: "drop" } })} />;
     if (jar >= 0 && card.tip !== undefined && m.aim !== card.uid) return <JarSays wide={box.size.w} says={card.face.text} tip={card.tip} by={jars[jar] ?? jars[jars.length - 1]!} foot={l.rack.y + l.rack.h} />;
     const i = cards.findIndex((c) => c.uid === card.uid), spot = spots[i];
     if (m.aim === card.uid || spot === undefined) return null;

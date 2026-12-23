@@ -48,7 +48,7 @@ const dowager = (size: number): Beast => ({
   },
 });
 /** What she came out of: nobody is in it, and it rings. */
-const empty: Beast = { ...PLAIN, breath: [6000, 0.002], heavy: 0.6, hurt: { rot: -0.08, shake: 0.016 }, falls: { ms: 900, reels: { rot: 0.1 }, to: { sy: 0.5, sx: 1.12, rot: 0.16 }, pose: "dead", lands: 0.6, force: 0.7, how: "sinks", stays: true }, moves: { stands: quiet({ wind: 160, stay: 0, back: 120, draw: { shake: 0.003 }, hit: { shake: 0.003 }, poses: ["rest", "rest"] }) } };
+const empty: Beast = { ...PLAIN, breath: [6000, 0.002], heavy: 0.6, hurt: { rot: -0.08, shake: 0.016 }, falls: { ms: 900, reels: { rot: 0.1 }, to: { sy: 0.5, sx: 1.12, rot: 0.16 }, pose: "husk", lands: 0.6, force: 0.7, how: "sinks", stays: true }, moves: { stands: quiet({ wind: 160, stay: 0, back: 120, draw: { shake: 0.003 }, hit: { shake: 0.003 }, poses: ["rest", "rest"] }) } };
 
 /** Where the Vinegaroon's spray leaves it, at the root of its tail: of its front, and of its height. */
 export const GLAND = [-0.32, 0.62] as const;

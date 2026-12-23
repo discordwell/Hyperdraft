@@ -21,6 +21,7 @@ const SAID: Readonly<Record<string, SoundName>> = {
   "leaf-falls": "leaf.falls",
   counts: "counts",
   "counts-last": "counts.last",
+  "jar-lands": "jar.kept",
 };
 
 /** What was pressed costs more than she has (pages/shop.tsx `Price`). */
