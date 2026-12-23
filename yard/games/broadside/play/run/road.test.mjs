@@ -102,7 +102,7 @@ test('after a short fight: one of three, all of what the foe carried, or none; t
 })
 test('no offer of a short fight shows a card left lying at one of the last two, unless there is no other of its kind', () => {
   for (let seed = 1; seed <= 30; seed++) { const s = R.start(seed), lay = [s.here.offer.map(R.plain)]; goes(R, s, (v) => v.act > 0, dice(seed, 'offers'), ({ here }) => {
-    if (here?.one) lay.push(here.one.cards.map(R.plain)); if (!here?.offer) return; const now = here.offer.map(R.plain), late = lay.slice(-REFUSED).flat(); lay.push(now)
+    if (!here?.offer) return; if (here.won.his) return lay.push(here.offer.map(R.plain)); const now = here.offer.map(R.plain), late = lay.slice(-REFUSED).flat(); lay.push(now)
     for (const c of now) if (late.includes(c)) assert.ok(Object.keys(full.ROAD.cards).every((q) => full.ROAD.from?.[q] > 1 || full.ROAD.cards[q][0] !== full.ROAD.cards[c][0] || late.includes(q) || now.includes(q)), `run ${seed}: ${c} came again after ${late}, and there were others`)
   }) }
 })
@@ -112,19 +112,26 @@ test('no captain waits twice on one way or abreast, in any act, and nobody comes
     rows.forEach(alike); for (const way of ways(s.chart)) alike(way.map((l, r) => rows[r][l])); assert.ok(!rows.flat().some((q) => q && met.includes(q)), `seed ${seed}, act ${s.act + 1}`)
   })
 })
-test('a captain who is beaten leaves one thing or none: his part, one card of three that are uncommon or rare, or his yard crew; whoever has got away leaves steel and no choice', () => {
-  const rare = (c) => full.ROAD.cards[R.plain(c)][1] !== 'plain'
+test('a captain who is beaten leaves one card of three or none, uncommon, rare or refitted, and besides that his part, his yard crew, or neither; whoever has got away leaves steel and no choice', () => {
+  const good = (c) => full.ROAD.cards[R.plain(c)][1] !== 'plain' || R.plain(c) !== c
   for (let seed = 1; seed <= 20; seed++) for (const hard of ['hard', 'regular']) {
-    const s = { ...to(R, 'captain', seed * 60), hard }, him = R.captain(s.fighting), won = ends(R, s, 5), { one } = won.here; assert.equal(s.fighting, R.see(s).stop.id)
-    assert.equal(won.steel - s.steel, CAPTAIN.steel); assert.equal(won.hull, 5); assert.equal(R.see(won).asks, 'one'); assert.equal(new Set(one.cards.map(R.plain)).size, CAPTAIN.cards); assert.ok(one.cards.every(rare), `${one.cards}`); assert.equal(one.part, him.parts.find((p) => !s.parts.includes(p)) ?? null); assert.equal(one.crew, Math.min(s.of - 5, hard === 'hard' ? CAPTAIN.crew : REGULAR.crew))
+    const s = { ...to(R, 'captain', seed * 60), hard }, him = R.captain(s.fighting), won = ends(R, s, 5), { offer, one } = won.here; assert.equal(s.fighting, R.see(s).stop.id)
+    assert.equal(won.steel - s.steel, CAPTAIN.steel); assert.equal(won.hull, 5); assert.equal(R.see(won).asks, 'card'); assert.equal(new Set(offer.map(R.plain)).size, CAPTAIN.cards); assert.ok(offer.every(good), `${offer}`); assert.ok(offer.every((c) => him.deck.map(R.plain).includes(R.plain(c))), `${offer} of ${him.deck}`); assert.equal(one.part, him.parts.find((p) => !s.parts.includes(p)) ?? null); assert.equal(one.crew, Math.min(s.of - 5, hard === 'hard' ? CAPTAIN.crew : REGULAR.crew))
     const got = (...keys) => { const { deck, parts, hull } = R.see(press(R, won, ...keys)).then; return [deck.slice(won.deck.length), parts.slice(s.parts.length), hull] }
-    assert.deepEqual(got('none'), [[], [], 5]); assert.deepEqual(got('part', 'crew'), [[], [], 5 + one.crew]); assert.deepEqual(got('crew', 'card:1'), [[one.cards[1]], [], 5]); if (one.part) assert.deepEqual(got('card:1', 'part', 'place:0'), [[], [one.part], 5])
-    const sails = (...keys) => { let t = press(R, won, ...keys); if (R.see(t).asks) t = press(R, t, has(R, t, 'after:')[0]); return press(R, t, 'sail').left.slice(won.left.length) }; assert.deepEqual(sails('card:1'), [one.cards[0], one.cards[2], ...(one.part ? [one.part] : [])]); assert.deepEqual(sails('none'), [...one.cards, ...(one.part ? [one.part] : [])])
-    const away = ends(R, s, 7, [], true); assert.deepEqual([away.place, away.end, away.hull, away.steel - s.steel, away.deck, away.here.one, R.see(away).asks], ['stop', null, 7, CAPTAIN.steel, s.deck, undefined, R.see(away).course.set ? null : 'course']); assert.ok(away.here.won.away && away.log.at(-1).away); assert.deepEqual(away.here.won.his, [him.hull, him.hull])
+    assert.equal(R.see(press(R, won, 'card:none')).asks, 'one'); assert.deepEqual(got('card:none', 'none'), [[], [], 5]); assert.deepEqual(got('card:1', 'crew'), [[offer[1]], [], 5 + one.crew]); if (one.part) { assert.deepEqual(got('part', 'crew'), [[], [], 5 + one.crew]); assert.deepEqual(got('card:1', 'part', 'place:0'), [[offer[1]], [one.part], 5]) }
+    const sails = (...keys) => { let t = press(R, won, ...keys); if (R.see(t).asks) t = press(R, t, has(R, t, 'after:')[0]); return press(R, t, 'sail').left.slice(won.left.length) }, part = one.part ? [one.part] : []; assert.deepEqual(sails('card:1', 'crew'), [offer[0], offer[2], ...part]); assert.deepEqual(sails('card:none', 'none'), [...offer, ...part])
+    const away = ends(R, s, 7, [], true); assert.deepEqual([away.place, away.end, away.hull, away.steel - s.steel, away.deck, away.here.offer, away.here.one, R.see(away).asks], ['stop', null, 7, CAPTAIN.steel, s.deck, undefined, undefined, R.see(away).course.set ? null : 'course']); assert.ok(away.here.won.away && away.log.at(-1).away); assert.deepEqual(away.here.won.his, [him.hull, him.hull])
+  }
+  const bare = to(R, 'captain', 7), whole = ends(R, { ...bare, parts: R.captain(bare.fighting).parts }, bare.of); assert.equal(whole.here.one, undefined); assert.ok(!['one', 'place'].includes(R.see(press(R, whole, 'card:none')).asks), 'nothing is asked where he has nothing else')
+})
+test('whoever has taken two things that go together finds more of them, wherever something is drawn, and the deck she sets out with counts for nothing', () => {
+  for (const family of full.ROAD.families) {
+    const mine = family.filter((id) => full.ROAD.cards[id] && (full.ROAD.from?.[id] ?? 1) === 1).slice(0, 2), part = (more) => { let n = 0, all = 0; for (let seed = 1; seed <= 25; seed++) { const s = to(R, 'fight', seed * 60), t = ends(R, { ...s, deck: [...s.deck, ...more] }, 9); for (const c of t.here.offer) { all++; n += family.includes(R.plain(c)) } } return n / all }
+    if (mine.length > 1) assert.ok(part(mine) >= part([]), `${mine}`); assert.equal(part(mine.slice(0, 1)), part([]))
   }
 })
 test('a part sits at the bay he names for it, and where one sits already that one comes off, stays behind and is worth no steel; until Go it can be taken back', () => {
-  const six = Object.keys(R.PARTS).slice(0, PLACES), more = Object.keys(R.PARTS)[PLACES], s = { ...to(R, 'captain', 7) }, won = { ...ends(R, s, 5) }; won.here = { ...won.here, one: { ...won.here.one, part: more } }
+  const six = Object.keys(R.PARTS).slice(0, PLACES), more = Object.keys(R.PARTS)[PLACES], s = { ...to(R, 'captain', 7) }, won = { ...ends(R, s, 5) }; won.here = { won: won.here.won, one: { crew: 0, part: more } }
   const places = (q) => has(R, q, 'place:'); assert.deepEqual(places(won), []); assert.equal(places(press(R, won, 'part')).length, PLACES); assert.deepEqual(has(R, press(R, won, 'part'), 'sail'), []); assert.equal(R.see(press(R, won, 'part')).asks, 'place')
   const free = press(R, won, 'part', 'place:4'); assert.deepEqual(R.see(free).then.sits, [null, null, null, null, more, null]); assert.deepEqual(R.see(press(R, won, 'part', 'place:4', 'place:1')).then.sits, [null, more, null, null, null, null]); assert.equal(R.see(press(R, free, 'place:4')).asks, 'place'); assert.deepEqual(R.see(press(R, free, 'none')).then.parts, [])
   const full = { ...won, parts: six, sits: six }; let t = press(R, full, 'part', 'place:4'); const v = R.see(t); assert.equal(v.then.sits[4], more); assert.equal(v.then.parts.length, PLACES); assert.equal(v.then.steel, full.steel); assert.deepEqual(v.seats.off, [six[4]])
@@ -135,8 +142,9 @@ test('a ship that is lost for good leaves the deck, and a yard builds it again f
   const s = to(R, 'fight'), ship = s.deck[0], n = (q) => q.deck.filter((c) => c === ship).length, after = ends(R, s, 8, [ship]); assert.equal(n(after), n(s) - 1); assert.deepEqual(after.wrecked, [ship])
   const yard = { ...to(R, 'yard', 2), wrecked: [ship], steel: YARD.rebuild }, { then } = R.see(press(R, yard, 'build:0')); assert.equal(n(then), n(yard) + 1); assert.deepEqual([then.wrecked, then.steel], [[], 0]); assert.deepEqual(has(R, { ...yard, steel: YARD.rebuild - 1 }, 'build:'), [])
 })
-test('in a yard everything has its price, and the next card struck off is dearer', () => {
+test('in a yard everything has its price, three parts and a card of each kind among it, and the next card struck off is dearer', () => {
   const s = { ...to(R, 'yard', 2), steel: 500 }, card = s.deck[0], buy = has(R, s, 'buy:')[0], t = press(R, s, buy, 'place:3', `strike:${card}`), { then } = R.see(t); assert.equal(then.steel, 500 - s.here.stock[0].price - YARD.strike); assert.equal(then.deck.length, s.deck.length - 1); assert.equal(then.parts.length, s.parts.length + 1); assert.equal(then.struck, s.struck + 1)
+  const { goods } = s.here, kind = (id) => full.ROAD.cards[R.plain(id)][0], all = R.see(press(R, s, ...goods.map((q) => `buy:${q.id}`))).then; assert.deepEqual(goods.map((q) => kind(q.id)), [0, 1, 2]); assert.deepEqual(all.deck, [...s.deck, ...goods.map((q) => q.id)]); assert.equal(all.steel, 500 - goods.reduce((n, q) => n + q.price, 0)); assert.equal(R.see(press(R, s, `buy:${goods[0].id}`)).asks === 'place', false); assert.deepEqual(has(R, { ...s, steel: 0 }, 'buy:'), [])
 })
 test('in quiet water a card is refitted, hull is mended, a jam is cleared, and the watches are counted', () => {
   const D = road(standIn({ ...toys[0].rules, ROAD: { ...toys[0].rules.ROAD, refitted: { [full.DECKS.first?.[0] ?? Object.values(full.DECKS)[0][0]]: Object.keys(full.ROAD.cards).at(-1) } } })), [[a, b]] = Object.entries(D.REFITTED), n = (q, c) => q.deck.filter((d) => d === c).length
@@ -178,7 +186,7 @@ test('what is for a later act is met in none before it', () => {
 test('behind the end of an act the next chart lies open: she is whole again, the rarest of his deck lie there, and two stops are ordered', () => {
   for (const act of [0, 1]) {
     const s = to(R, 'end', 5, act), t = ends(R, s, 3); assert.equal(s.fighting, s.chart.end); assert.deepEqual([t.act, t.at, t.way, t.place, t.end], [act + 1, 0, [], 'stop', null]); assert.equal(t.hull, t.of); assert.equal(t.steel - s.steel, END.steel); assert.equal(t.chart.rows.length, ACTS[act + 1].rows)
-    const him = R.captain(s.fighting); const rank = (c) => ['plain', 'seldom', 'old'].indexOf(full.ROAD.cards[R.plain(c)][1]); assert.equal(rank(t.here.one.cards[0]), Math.max(...him.deck.filter((c) => full.ROAD.cards[R.plain(c)]).map(rank))); assert.equal(R.see(t).asks, 'one'); assert.deepEqual(has(R, t, 'crew'), []); assert.equal(R.see(press(R, t, 'none')).asks, 'course')
+    const him = R.captain(s.fighting); const rank = (c) => ['plain', 'seldom', 'old'].indexOf(full.ROAD.cards[R.plain(c)][1]); assert.equal(rank(t.here.offer[0]), Math.max(...him.deck.filter((c) => full.ROAD.cards[R.plain(c)]).map(rank))); assert.equal(R.see(t).asks, 'card'); assert.deepEqual(has(R, t, 'crew'), []); assert.equal(R.see(press(R, t, 'card:none', ...has(R, t, 'none'))).asks, 'course')
   }
   const last = ends(R, to(R, 'end', 5, 2), 4); assert.deepEqual([last.end, last.hull, last.log.at(-1).left], ['won', 4, 4]); assert.deepEqual(R.legal(last), [])
   const lost = ends(R, to(R, 'end', 5, 1), 0); assert.deepEqual([lost.end, lost.act, lost.hull], ['lost', 1, 0])
@@ -191,6 +199,7 @@ test('a run of an older build comes back the same where everything in it is stil
   for (const gone of [{ v: 0 }, { deck: ['nobody'] }, { parts: ['nothing'] }, { chart: { ...s.chart, end: 'gone' } }, { fight: {} }, { chart: undefined }]) assert.equal(old(gone), null, JSON.stringify(gone))
   assert.equal(R.migrate({}), null); assert.equal(R.migrate(null), null)
   const bare = { ...s, v: 6, chart: { ...s.chart, rows: s.chart.rows.map((row) => row.map(({ part, card, ...q }) => q)) } }, on = (q) => q.chart.rows.flat().filter((q) => q.kind === 'wreck'), now = R.migrate(bare); assert.equal(now.v, VERSION); assert.ok(on(now).every((q) => q.part || q.card)); assert.deepEqual(R.migrate(bare), now) // until 6 nobody knew what lay in a wreck
+  const won = ends(R, to(R, 'captain', 7), 5), { offer, one, ...here } = won.here, seven = { ...won, v: 7, here: { ...here, one: { cards: offer, ...one } }, want: { one: 'card:1' } }; assert.deepEqual(R.migrate(seven), won) // until 7 he left one thing of all of it
 })
 test('of a refitted card the page knows what is new and what is gone', () => {
   const only = (was, is, how) => fresh(was, is).filter(([, h]) => h === how).map(([w]) => w).join(' ')
