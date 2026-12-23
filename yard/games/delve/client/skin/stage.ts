@@ -23,7 +23,8 @@ import { poseAt } from "./motions.ts";
 import { bossIsDown, wrenIsDown } from "./quiet.ts";
 import { Tor } from "./tor.ts";
 import { fallingAt, lastPieces, swimmingAt, overAt, type Her, type Last } from "./last.ts";
-import { buried, contact, cracked, drawFigure, shadow, surface, type Cracked } from "./paint.ts";
+import { buried, contact, cracked, drawFigure, rim, shadow, surface, type Cracked } from "./paint.ts";
+import { pointed } from "./pointed.ts";
 import { clods, coldBreath, cracksOn, drawPieces, flungStone, looseOre, type Clods, type Cold, type Flung, type RunsOn, type Spilt, type View } from "./pieces.ts";
 import { room, unitOf } from "./rooms.ts";
 import { CONTACT, contactOn, hardOf, type Contact } from "./chips.ts";
@@ -678,7 +679,7 @@ export class FightStage {
       const shade = Math.round(Math.min(0,s.value-1)*9 - s.rim*4) - (rig.kind === "down" && rig !== hero ? 2 : 0) - Math.round(((passing.passed.get(rig.who) ?? 0)+s.behind)*2);
       // With the hall's lamps out, and in the niches, a foe's eyes are what is seen first. She wears a lamp of her own.
       const dim = rig === hero ? 0 : Math.max(dims, Math.round(s.far*8));
-      const open = reduced ? null : this.crackedNow(rig.who, now);
+      const open = reduced ? null : this.crackedNow(rig.who, now), edge = rig !== hero && rig.kind === "fighter" && pointed() === rig.who;
       const light = s.flash ? "flash" : s.stone ? "stone" : dim > 0 ? `eyes-${Math.min(8,dim-shade)}` as const : Math.max(-8,shade);
       if (rig === hero && this.fallen !== null) {
         const at = this.fallen.x+x-rig.slot.final();
@@ -696,19 +697,19 @@ export class FightStage {
         : this.foes.body(rig.who, now, (x-rig.slot.final())/(unit*Math.max(1,Math.round(rig.height/unit))/tallOf(rig.art)));
       if (this.boss.is(rig.who)) {
         const { height, down, under = 0 } = this.boss.stands(rig.height*(s.far > 0 ? s.size : 1), x-rig.slot.at(now)-this.boss.off(now), unit, now);
-        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under }, pose, blow ?? s.legs, x, y+down-rise, unit, light, s.alpha, s.ground+down, false, open);
+        const box = this.blow(stamp, this.boss.art(rig.art, now), { height, under }, pose, blow ?? s.legs, x, y+down-rise, unit, light, s.alpha, s.ground+down, false, open, edge);
         if (!reduced) this.boss.beside(view, bossAt, rig.feetY, rig.height);
         return { id: rig.who, pose, x, y: y+down, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }
       const comes = reduced ? null : this.foes.comes(rig.who, now), turned = comes === 1, onto = comes !== null && over !== null ? over : stamp, dug = reduced ? null : this.dugIn(rig, now), size = (part: number) => ({ height: rig.height*s.size, under: part });
       if (dug !== null) {
         const own = plain(rig.art), home = this.foes.off(rig.who, now);
-        const box = this.blow(onto, own, size(dug.man), "idle", blow, x, y-rise, unit, light, s.alpha, s.ground, turned);
+        const box = this.blow(onto, own, size(dug.man), "idle", blow, x, y-rise, unit, light, s.alpha, s.ground, turned, null, edge);
         if (dug.heap > 0) this.blow(stamp, `${own}+under`, size(1-dug.heap), "idle", null, rig.slot.final(), y-home.y, unit, light, s.alpha, s.ground-home.y);
         return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
       }
-      const box = blow === null && s.legs === null && rig.art === plain(rig.art) ? drawFigure(stamp, rig.art, pose, x, y, rig.height*s.size, unit, light, s.alpha, rise, s.ground, open)
-        : this.blow(onto, rig.art, size(0), fell === null ? pose : "felled", blow ?? s.legs, x, y-rise+(fell === null ? 0 : Math.round(fell**2*lying(`${rig.art}:${Math.max(1, Math.round(rig.height/unit))/tallOf(rig.art)}`))*unit), unit, light, s.alpha, s.ground, turned, open);
+      const box = blow === null && s.legs === null && rig.art === plain(rig.art) ? drawFigure(stamp, rig.art, pose, x, y, rig.height*s.size, unit, light, s.alpha, rise, s.ground, open, edge)
+        : this.blow(onto, rig.art, size(0), fell === null ? pose : "felled", blow ?? s.legs, x, y-rise+(fell === null ? 0 : Math.round(fell**2*lying(`${rig.art}:${Math.max(1, Math.round(rig.height/unit))/tallOf(rig.art)}`))*unit), unit, light, s.alpha, s.ground, turned, open, edge);
       // Poses move the joints on the model lattice. The canvas itself
       // remains upright through a strike or recoil.
       return { id: rig.who, pose, x, y, skew: 0, rotation: 0, rise, flash: s.flash, alpha: s.alpha, box };
@@ -771,13 +772,14 @@ export class FightStage {
   }
 
   /** A foe in the midst of its blow, or one that does a thing of its own, stood where its idle picture would be, `under` of it (0 to 1) in the ground. */
-  private blow(stamp: Stamp, art: string, { height, under }: { readonly height: number; readonly under: number }, pose: string, body: Blow | null, x: number, y: number, unit: number, light: Lighting, alpha: number, ground: number, turned = false, open: Cracked | null = null) {
+  private blow(stamp: Stamp, art: string, { height, under }: { readonly height: number; readonly under: number }, pose: string, body: Blow | null, x: number, y: number, unit: number, light: Lighting, alpha: number, ground: number, turned = false, open: Cracked | null = null, edge = false) {
     const k = Math.max(1, Math.round(height/unit))/tallOf(art), a = footing(`${plain(art)}:${k}`);
     const s = body === null && !turned ? posed(`${art}:${pose}:${k}`) : modelOf(art, pose === "empty" || pose === "felled" ? pose : "idle", body ?? undefined).stand(turned, k), seen = buried(s.raster, Math.round(s.raster.h*under)), { w: wide, h: high } = seen;
     if (under >= 1) return { x, y, w: 0, h: 0 };
     const box = { x: Math.round(x/unit+a.x-s.x)*unit, y: Math.round(y/unit-a.up+s.y-high)*unit, w: wide*unit, h: high*unit };
     const floor = shadow(String(Math.round(a.wide*.64)));
     stamp(floor, Math.round(x/unit-floor.width/2)*unit, Math.round(ground/unit-floor.height*.7)*unit, floor.width*unit, floor.height*unit, alpha*.54);
+    if (edge) rim(stamp, seen, box, unit, alpha);
     stamp(surface(open === null ? seen : cracked(seen, open), light), box.x, box.y, box.w, box.h, alpha);
     return box;
   }

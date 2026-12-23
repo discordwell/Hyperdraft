@@ -36,7 +36,8 @@ import { FireOut, LIST_LINE, NIGHT_LINE, NightKept, NightPick, NightsOpen, PaneF
 import type { KeptCard, RaisedCard } from "../bunk.tsx";
 import type { Change } from "../event.ts";
 import { changes } from "../found.tsx";
-import { KIT_RING, RUN, cardFrame } from "../skin.tsx";
+import { KIT_RING, cardFrame } from "../skin.tsx";
+import { BOARD, stoneOn } from "../blocks.ts";
 import type { PackCard, Stall } from "../stall.tsx";
 import { AddsGold, Crusher, DARK, OPEN_REMOVAL, StallTakeOut, TradeWare, lightOf, stallOf, useCame, useLift, useTrading } from "../stall.tsx";
 import { SHAKE_CSS, shake } from "../refused.tsx";
@@ -70,13 +71,13 @@ type Props = ViewProps<Shape>;
 const rectOf = (l: Laid, name: string): Rect | null => l.parts.find((p) => p.name === name)?.r ?? null;
 
 /** The slab the words and the forge stand on over the rock (views.tsx `ON_SLAB`). */
-const SLAB: CSSProperties = { background: RUN.shut[1], color: "var(--paper)", border: "var(--stroke) solid var(--ink)", borderRadius: 8, boxSizing: "border-box" };
+const SLAB: CSSProperties = { ...BOARD, boxSizing: "border-box" };
 
 /** A page on a phone: the run bar over the page's parts, each drawn at its own rect. */
 function PhonePage(props: Props & { readonly region: string; readonly children: ReactNode }) {
   return (
     <>
-      <div data-region={props.region} data-form-page="phone" style={{ position: "absolute", inset: 0 }}>
+      <div data-region={props.region} {...stoneOn(props.model)} data-form-page="phone" style={{ position: "absolute", inset: 0 }}>
         {props.children}
       </div>
       <TopBar model={props.model} send={props.send} rect={{ x: 0, y: 0, w: props.box.size.w, h: BAR_H }} />
@@ -168,7 +169,7 @@ function PhoneNightList(props: { readonly picks: readonly RaisedCard[]; readonly
   const backTip = useTip({ title: "Back", line: "The night is still yours to spend." });
   useOpenedByPress();
   return (
-    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--paper)", color: "var(--on-paper)" }}>
+    <div data-region="night-list" style={{ ...at(list), zIndex: 2, background: "var(--board)", color: "var(--paper)" }}>
       <h2 className="display" style={{ ...placed("heading"), margin: 0, fontSize: 14, lineHeight: 1.2, display: "flex", alignItems: "center" }}>
         {held === null ? LIST_LINE : pickWords(held).title}
       </h2>
@@ -685,7 +686,7 @@ export function PhoneEvent(props: Props) {
       <h2 className="display" style={{ ...at(rectOf(l, "heading")!), margin: 0, fontSize: 18, lineHeight: 1.15, display: "flex", alignItems: "center" }}>
         {ev.name}
       </h2>
-      <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: RUN.shut[1], border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
+      <span role="img" aria-label={ev.name} data-event-art={ev.id} style={{ ...at(pic), borderRadius: 6, overflow: "hidden", background: "var(--board)", border: "var(--stroke) solid var(--ink)", boxSizing: "border-box" }}>
         <Art artKey={`event/${ev.id}`} w={pic.w} h={pic.h} fit="cover" />
       </span>
       {text !== "" && (

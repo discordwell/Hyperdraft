@@ -103,11 +103,17 @@ function standing(key: string, pose: string, x: number, y: number, height: numbe
 }
 
 export function drawFigure(stamp: Stamp, key: string, pose: string, x: number, y: number, height: number, unit: number,
-  light: Lighting = 0, alpha = 1, rise = 0, ground = y, open: Cracked | null = null) {
+  light: Lighting = 0, alpha = 1, rise = 0, ground = y, open: Cracked | null = null, edge = false) {
   const { r, box, s, under } = standing(key,pose,x,y,height,unit,rise,ground);
   stamp(surface(s), under.x, under.y, under.w, under.h, alpha*SHADE);
+  if (edge) rim(stamp, r, box, unit, alpha);
   stamp(surface(open === null ? r : cracked(r, open), light), box.x, box.y, box.w, box.h, alpha);
   return box;
+}
+
+/** The light on the edge of a foe pointed at, a cell wide, on the side her lamp and the shaft's are on: drawn before it. */
+export function rim(stamp: Stamp, r: Raster, box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number }, unit: number, alpha: number) {
+  for (const [dx, dy] of [[-1, -1], [0, -1]] as const) stamp(surface(r, "edge"), box.x+dx*unit, box.y+dy*unit, box.w, box.h, alpha);
 }
 
 /** A scene with a figure in it as `drawFigure` stands it there, a pixel to a cell, made with no canvas: the title's before the page's script (theatre.tsx `Descent`). */

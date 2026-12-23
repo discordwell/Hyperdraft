@@ -1580,8 +1580,11 @@ export type AudioMix = {
   readonly voices?: number;
 };
 
-/** What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). */
-export type Touch = "over" | "press" | "lift" | "back" | "refused";
+/**
+ * What a pointer, a finger or a key does to a thing on the page (`GameAudio.touch`). `down`: a control goes down, said of
+ * every one that takes a press: under a mouse as its button does, with a finger or a key as it is pressed, before `press`.
+ */
+export type Touch = "over" | "down" | "press" | "lift" | "back" | "refused";
 /**
  * The thing it does it to. `id`: a control's action key, or its name where it has none (page.ts `data-control`); a card's
  * uid, with the `zone` it lies in.
