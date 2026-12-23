@@ -21,6 +21,9 @@ export function swap(s) {
   s.chair ^= 1; if (s.over === 'won' || s.over === 'lost') s.over = s.over === 'won' ? 'lost' : 'won'
   return s
 }
+/** What a fight that an earlier build saved does not know, for her and for him: none of it had happened yet. The same state back when it lacks nothing. Whoever gives SIDE a new name that is read before a turn has ended puts it here. */
+const LATER = { guns: () => Array(6).fill(null), worn: () => 0 }
+export function whole(s) { const lacks = (q) => Object.fromEntries(Object.entries(LATER).flatMap(([k, v]) => (q[k] === undefined ? [[k, v()]] : []))), a = lacks(s), b = s.him ? lacks(s.him) : {}; return Object.keys({ ...a, ...b }).length ? { ...s, ...a, ...(s.him && { him: { ...s.him, ...b } }) } : s }
 /** Do this from the other chair. What is told meanwhile is told in the words of this one. */
 export function them(s, fn) { if (!s.him) return undefined; swap(s); chants(); const out = fn(s); chants(); swap(s); return out }
 const both = (s, fn) => { fn(s); them(s, fn) }
