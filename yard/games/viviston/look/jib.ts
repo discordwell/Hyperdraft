@@ -4,8 +4,8 @@ import type { Colour, Tones } from './hide.ts';
 
 /** On a page 1440 wide: how thick an arm is over its flare and from its bend on, and how wide every hand of hers is over its knuckles, whatever it does and whatever it has. THE ONE NUMBER FOR ITS SIZE (asked for so, 2026-12-23). */
 export const THICK = { foot: 26, wrist: 14 } as const, KNUCKLES = 32;
-/** On that page: so far to each side her line goes over into it, and so far along it; and how round its one bend is, along its middle. */
-const FLARE = { more: 20, over: 36 } as const, BEND = 12;
+/** On that page: so far to each side her line goes over into it, and so far along it; how round its one bend is, along its middle; and how far one that hangs straight down goes from dark into rose. */
+const FLARE = { more: 20, over: 36 } as const, BEND = 12, DARK = 44;
 
 /** So many places of the line are told, no farther from one another than `STEP` for its size. */
 const MOST = 120, STEP = 2.2;
@@ -21,6 +21,11 @@ export function boom(foot: Spot, out: Spot, end: Spot, into: Spot, last: number,
   const from = fine.at(-1)!, to = { x: top.x + into.x * round, y: top.y + into.y * round }, turn = fine.length + 8; for (let i = 1; i <= 16; i++) { const t = i / 16, u = 1 - t; fine.push({ x: u * u * from.x + 2 * u * t * top.x + t * t * to.x, y: u * u * from.y + 2 * u * t * top.y + t * t * to.y }); } fine.push(end);
   const far = [0]; for (let i = 1; i < fine.length; i++) far.push(far[i - 1]! + away(fine[i]!, fine[i - 1]!)); const long = far.at(-1)!, n = Math.max(12, Math.min(MOST, Math.ceil(long / Math.max(1, STEP * unit)))); let i = 0;
   return { bend: (n * far[turn]!) / long, line: Array.from({ length: n + 1 }, (_, k) => { const at = (long * k) / n; while (i < fine.length - 2 && far[i + 1]! < at) i++; const u = (at - far[i]!) / Math.max(1e-6, far[i + 1]! - far[i]!); return { x: mix(fine[i]!.x, fine[i + 1]!.x, u), y: mix(fine[i]!.y, fine[i + 1]!.y, u) }; }) };
+}
+
+/** The line of an arm that has nothing to do: one length straight from her to the hand, and dark only where it comes out from behind her (asked for so, 2026-12-23). Its colours turn where another one has its bend, `DARK` from its foot. */
+export function plumb(foot: Spot, end: Spot, unit: number): { readonly line: readonly Spot[]; readonly bend: number } {
+  const long = away(foot, end) || 1, n = Math.max(12, Math.ceil(long / Math.max(1, STEP * unit))); return { bend: Math.min(n * 0.9, (n * DARK * unit) / long), line: Array.from({ length: n + 1 }, (_, i) => ({ x: mix(foot.x, end.x, i / n), y: mix(foot.y, end.y, i / n) })) };
 }
 
 /** Across the arm, from its left as it goes to its right: where its colours are told. */

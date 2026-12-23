@@ -58,6 +58,8 @@ export type Reach = {
   readonly limp: number;
   /** Pointed at, or picked up, 0 to 1. */
   readonly lit: number;
+  /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. */
+  readonly seen?: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
   /** It is on its way to strike, and shut. */
