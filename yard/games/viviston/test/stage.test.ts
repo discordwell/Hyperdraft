@@ -71,8 +71,8 @@ let done: string[] = [], noted: string | null = null;
 /** The title of the card that lies open. */
 let card: string | null = null;
 const lit: number[] = [];
-/** The containers painted on her back, and where: none, unless a test puts some there. */
-let cargo = new Map<string, Spot>();
+/** The containers painted on her back, and where: none, unless a test puts some there. Null: it is still to be put on her. */
+let cargo = new Map<string, Spot | null>();
 /** What the bar over the page was told last. */
 let bar: { readonly now: Living; readonly goes: Goes } | null = null;
 /** Whether her body is still being made. */
@@ -611,11 +611,26 @@ test("when no ship stands any more the end of the turn is the end of the fight, 
   for (const [foes, over] of [[[], "in"], [["picket"], "lost"]] as const) expect(rules.over({ ...board({ hand: ["palm"], foes: foes.map((kind) => ({ kind, acts: [] })), blood: 5, wounds: { 1: 9 }, turn: 3 }), act: 3, rank: "boss" } as unknown as Fight)).toBe(over);
 });
 
+test("a fight that begins while her containers are still being put on her ties every one of them to a rack of hers, and hides none", async () => {
+  const at = (i: number): Spot => ({ x: 1000 - 75 * Math.floor(i / 2), y: 520 - 52 * (i % 2) });
+  // Three are there from her last picture, six come with the next.
+  cargo = new Map(Array.from({ length: 9 }, (_, i) => [`box:${i}`, i < 3 ? at(i) : null]));
+  const s = board({ hand: ["palm"], foes: ["picket"], crates: 9 }), stage = up(), seen = stage as unknown as { berths: ReadonlyMap<string, string>; o: { her: { lifted(gone: readonly string[]): void } } }, hidden: (readonly string[])[] = [];
+  seen.o.her.lifted = (gone) => void hidden.push(gone);
+  await lies(stage, s);
+  for (let i = 0; i < 9; i++) cargo.set(`box:${i}`, at(i));
+  for (let i = 1; i < 4; i++) frame?.(500 + i * 16);
+  expect(new Set(seen.berths.values()).size).toBe(9);
+  expect(hidden.flat()).toEqual([]);
+  stage.dispose();
+  cargo = new Map();
+});
+
 test("the container a hand is dropped on is the one it takes, wherever in the stacks it lies, and its rib shows before", async () => {
   // Two rows from her head to her tail, closer together than her ribs are.
   cargo = new Map(Array.from({ length: 9 }, (_, i) => [`box:${i}`, { x: 1000 - 75 * Math.floor(i / 2), y: 520 - 52 * (i % 2) }]));
   const s = board({ hand: ["palm", "palm"], foes: ["picket"], crates: 9, turn: 2 });
-  for (const [box, at] of cargo) {
+  for (const [box, at] of cargo as Map<string, Spot>) {
     done = [];
     const stage = up(), seen = stage as unknown as { p(id: string): Spot; berths: ReadonlyMap<string, string>; paint(id: string): string | null; outlook: { then: Fight } | null; pill: string | null };
     await lies(stage, s);
