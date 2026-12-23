@@ -90,10 +90,14 @@ test('the second ship out of one bay is given once, when it does something, and 
   const plays = (send) => (i, press, uid, s) => { if (i === 1) press(`card:${uid('drones')}:1`); if (send && i === 2) for (const p of s().ships) press(R.legal(s()).map((k) => k.key).find((k) => k.startsWith(`send:s${p.id}:f`))) }
   const { t } = by(['drones'], plays(true), 4, { at: [0, -4] }); assert.equal(t.drones.laid, 1); assert.deepEqual([t.drones.free, t.drones.gives], [1, 1]); assert.equal(t.drones.did, 6, 'two of them in three turns'); assert.equal(t.drones.saves, 4, 'an order was behind the first deed of each')
   const still = by(['drones'], plays(false), 4).t.drones; assert.deepEqual([still.free, still.gives ?? 0], [1, 0], 'it lies there and does nothing: nothing is given')
+  const once = by(['drones'], (i, press, uid, s) => { if (i === 1) { press(`card:${uid('drones')}:0`); assert.equal(s().ships.length, 2, 'off the Catapult both are out at once') } if (i === 2) for (const p of s().ships) press(R.legal(s()).map((k) => k.key).find((k) => k.startsWith(`send:s${p.id}:`))) }, 2, { at: [0, -4], parts: ['catapult'] }).t.drones; assert.deepEqual([once.free, once.gives], [1, 1])
 })
 test('a torpedo that a ship lets go is given when it strikes somebody, and not when it runs past', { skip }, () => {
   const plays = (i, press, uid, s) => { if (i === 1) press(`card:${uid('destroyer2')}:${side(s()) + 1}`) }, hit = by(['destroyer2'], plays, 5, { at: [8, 2] }), past = by(['destroyer2'], plays, 5, { at: [-8, 2] })
   assert.ok(hit.t.destroyer2.free >= 3); assert.ok(hit.t.destroyer2.gives >= 1 && hit.t.destroyer2.gives < hit.t.destroyer2.free, 'the last ones are still on their way'); assert.equal(past.t.destroyer2.free, hit.t.destroyer2.free); assert.deepEqual(four(past.t.destroyer2), [0, 0, 0, 0]); assert.equal(past.rows.reduce((n, r) => n + r.self, 0), 0)
+})
+test('the torpedoes of one card beside the first are given when they strike', { skip }, () => {
+  const lays = match({ hers: ['spread'], turns: 3, she: (i, give) => { if (i === 1) give(card('spread', 4)) } }).told[0].spread; assert.deepEqual([lays.laid, lays.free, lays.gives], [1, 2, 2]); const past = by(['spread'], (i, press, uid, s) => { if (i === 1) press(`card:${uid('spread')}:${4 - side(s())}`) }, 3, { at: [0, 4] }).t.spread; assert.deepEqual([past.free, past.gives ?? 0], [2, 0])
 })
 test('what a part lays ready is given when it does something: a gun when it hits, a flight when it is sent, a torpedo never if nobody lies in its way', { skip }, () => {
   const fires = (i, press) => { if (i % 2 === 0) press('fire') }, deck = by([], fires, 4, { beside: true, parts: ['gundeck'] }).t['part:gundeck'], none = by([], fires, 4, { parts: ['gundeck'] }).t['part:gundeck'] ?? {}
