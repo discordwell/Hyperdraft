@@ -179,13 +179,16 @@ export function wayOf(w: Body, ev: Ev | null, gone = false): readonly string[] {
 const Cut = ({ p, flip = false }: { readonly p: Painted; readonly flip?: boolean }) => <img src={p.url} alt="" draggable={false} style={{ position: "absolute", left: (BODY - p.w) / 2, bottom: -3, width: p.w, height: p.h, maxWidth: "none", transform: flip ? "scaleX(-1)" : undefined }} />;
 const picOf = (w: Body, ev: Ev | null, gone = false): Painted | null => figureOf(w.id, ...wayOf(w, ev, gone), "sits", "stands");
 /** How far his head is over the box he stands in. */
-const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h ?? BODY) - BODY);
+const over = (w: Body, ev: Ev | null): number => Math.max(-30, (picOf(w, ev)?.h ?? (isThing(w) ? BODY : FLAT)) - BODY);
+/** One who is not painted yet stands as a flat shape, as high as the others are. */
+const FLAT = 168;
+const Flat = ({ w }: { readonly w: Body }) => ((n) => <Art artKey={`foe/${w.id}`} w={n} h={n} fit="contain" style={{ position: "absolute", left: (BODY - n) / 2, bottom: 0, width: n, height: n }} />)(isThing(w) ? BODY : FLAT);
 
-const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | null; readonly gone?: boolean }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} flip={ev?.t === "slide" && ev.uid === w.uid && ev.dir > 0} />))(picOf(w, ev, gone))}</div>;
+const Figure = ({ w, ev, gone = false }: { readonly w: Body; readonly ev: Ev | null; readonly gone?: boolean }) => <div className={isThing(w) ? undefined : IDLE.body} style={{ width: "100%", height: "100%", transformOrigin: "50% 100%", animationDelay: ((n) => `${-(n * 0.83) % 3.1}s, ${-(n * 3.7) % 11}s`)(Number(w.uid.slice(1))) }}>{((p) => (p === null ? <Flat w={w} /> : <Cut p={p} flip={ev?.t === "slide" && ev.uid === w.uid && ev.dir > 0} />))(picOf(w, ev, gone))}</div>;
 /** Bleached, with a pale line round him: he stands out before the painted wall and is not taken for one who is there. */
 const PALE = `grayscale(.7) brightness(1.5) contrast(.7) drop-shadow(0 0 1px ${INK.ivory}) drop-shadow(0 0 2px ${INK.ivory})`;
 /** Somebody where he will be, pale. */
-const Pale = ({ w, spot, floor }: { readonly w: Body; readonly spot: Spot; /** Whoever is there then stands. */ readonly floor: number }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Art artKey={`foe/${w.id}`} w={BODY} h={BODY} fit="contain" /> : <Cut p={p} />))(figureOf(w.id, spot.y > floor - 1 ? "stands" : "sits", "stands"))}</div>;
+const Pale = ({ w, spot, floor }: { readonly w: Body; readonly spot: Spot; /** Whoever is there then stands. */ readonly floor: number }) => <div aria-hidden="true" data-pale="" style={{ position: "absolute", left: 0, top: 0, width: BODY, height: BODY, transformOrigin: "50% 100%", transform: boxAt(stand(spot)), opacity: 0.62, filter: PALE, pointerEvents: "none", zIndex: 2 }}>{((p) => (p === null ? <Flat w={w} /> : <Cut p={p} />))(figureOf(w.id, spot.y > floor - 1 ? "stands" : "sits", "stands"))}</div>;
 /** One who is gone after this moment, and is still seen to go. */
 const Goer = ({ w, ev }: { readonly w: Body; readonly ev: Ev | null }) => (
   <div aria-hidden="true" data-goer={w.uid} style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 2, visibility: "hidden" }}>
