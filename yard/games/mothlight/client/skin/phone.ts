@@ -22,7 +22,6 @@ const OVER = (color: string) => `box-shadow: 0 0 0 ${PAST}px ${color};`;
 const CSS = `
 .ph { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .ph button { text-transform: none; }
-.ph-shade { position: absolute; left: ${-PAST}px; right: ${-PAST}px; bottom: ${-PAST}px; pointer-events: none; background: linear-gradient(to bottom, rgba(${NIGHT}, 0), rgba(${NIGHT}, 0.62) 30px, rgba(${NIGHT}, 0.86) 150px); }
 
 /* The strip */
 .ph-strip { position: absolute; left: 0; right: 0; top: 0; height: ${TAP}; padding: 0 4px; display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--paper); z-index: var(--z-live); pointer-events: none; ${RIM} }
@@ -61,15 +60,12 @@ const CSS = `
 .ph-away { touch-action: manipulation; }
 
 /* The hand */
-.ph-slot { position: absolute; transition: transform 120ms ease-out; }
-.ph-slot[data-lifted] { transform: translateY(-${LIFT}px); }
+.ph-slot { position: absolute; }
 /* One thin ring: the shell's two, and a glow round them, lay over the name of the card before it. */
 .ph-slot[data-lifted] button[data-selected] { outline: none; }
 .ph-slot[data-lifted] .card { outline: 3px solid rgb(${LAMP}); outline-offset: -1px; }
 .ph-rest { position: absolute; left: 0; top: 0; bottom: 0; padding: 4px 4px 6px; display: flex; flex-direction: column; align-items: stretch; gap: 1px; color: var(--on-card); pointer-events: none; overflow: hidden; }
 .ph-slot .card > svg path + path { display: none; }
-.ph-cost { position: absolute; left: 3px; top: 3px; z-index: 1; min-width: 22px; height: 22px; padding: 0 3px; border-radius: 11px; display: grid; place-items: center; font-size: 16px; line-height: 1; background: #1c3f66; color: var(--paper); box-shadow: 0 0 0 2px var(--card); }
-.ph-cost:not([data-live]) { background: #6d7680; color: #d8dde0; }
 .ph-art { flex: 1 1 0; min-height: 0; overflow: hidden; border-radius: 5px 5px 3px 3px; }
 /* What a picture is of stands in its middle: a little to the right, out from under the cost. */
 .ph-art img { object-position: calc(50% + 6px) 40%; }
@@ -81,8 +77,6 @@ const CSS = `
 .ph-marks [data-mark="grit"] svg { color: #c06a12; }
 .ph-marks [data-mark="bleeding"] svg { color: #b3254a; }
 .ph-name { flex: none; display: block; font-size: ${SMALL}; line-height: 1.08; max-height: 3.3em; text-align: center; transform-origin: 0 0; hyphens: manual; }
-/* Said of the slot alone: a card that flies is a copy of it, drawn over the page (data-flies). */
-.ph-slot .card-cost { box-shadow: 0 0 0 2px var(--card); }
 .ph-slot .gem { display: none; }
 
 /* The card held */
@@ -96,10 +90,6 @@ const CSS = `
 .ph[data-dragging] [data-outcome] { z-index: calc(var(--z-flight) + 1) !important; }
 
 /* Under the left thumb */
-.ph-energy { display: flex; align-items: center; justify-content: center; gap: 3px; border-radius: 14px; font-size: 32px; line-height: 1; background: rgba(${NIGHT}, 0.6); color: var(--paper); }
-.ph-energy svg { color: #8fd8ea; }
-.ph-energy[data-lit] { color: rgb(${LAMP}); box-shadow: 0 0 0 1.5px rgba(${LAMP}, 0.7), 0 0 18px rgba(${LAMP}, 0.35); }
-.ph-energy[data-lit] svg { color: rgb(${LAMP}); }
 .ph-piles { display: flex; flex-wrap: wrap; align-content: center; justify-content: center; column-gap: 6px; row-gap: 2px; font-size: 14px; line-height: 18px; color: var(--line); }
 .ph-piles > span { display: inline-flex; align-items: center; gap: 2px; }
 /* What is still to draw stands over what is spent, however many each is: no number changes its place. */
@@ -121,7 +111,6 @@ const CSS = `
 .ph-end small[data-lit] { color: rgb(${LAMP}); }
 .ph-end small[data-out] { color: var(--danger); }
 .ph-end [data-falls] { color: #ff9aa4; }
-.ph .ph-warm { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; }
 .ph-ask { display: grid; place-items: center; text-align: center; font-size: 16px; color: rgb(${LAMP}); }
 
 /* A card read before it is taken */
