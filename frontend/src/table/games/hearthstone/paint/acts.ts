@@ -276,8 +276,9 @@ export function molten(from: Spot, bed: Spot, picture: Picture | null, size: rea
   };
 }
 
-/** A pane that was held up to be read burns where it is, runs together into a stone and drops into its bed: one thing all the way. */
-export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Picture | null, size: readonly [number, number], t0: number, ms: number): Act {
+/** A pane that was held up to be read, or one of the window that dies into its hearth, burns where it is, runs together into a stone and drops into its bed: one thing all the way. */
+export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Picture | null, size: readonly [number, number], t0: number, ms: number, warm = false): Act {
+  const [glow, foot, flame] = warm ? ['214,84,20', '#fff0c0', '#ff8a2a'] : ['36,102,208', '#d5ecff', '#3f8ef0'];
   const start = { x: from.x + from.w / 2, y: from.y + from.h / 2 }, high = Math.max(size[1], from.h * 0.12);
   const trail = Array.from({ length: 40 }, () => ({ at: rnd(0.16, 0.96), x: rnd(-1, 1), y: rnd(-1, 1), r: rnd(0.03, 0.07) }));
   const way = (t: number) => clamp((t - 0.12) / 0.88) ** 2.1, wide = (t: number) => { const s = out(clamp(t / 0.66)), big = 1.9 - 0.9 * clamp((t - 0.55) / 0.45) ** 2; return [from.w + (size[0] * big - from.w) * s, from.h + (size[1] * big - from.h) * s] as const; };
@@ -289,7 +290,7 @@ export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Pictur
         if (age < 0 || age > 1) continue;
         const p = bow(start, bed, high, way(e.at)), [w, h] = wide(e.at);
         x.globalAlpha = 0.9 * (1 - age);
-        x.fillStyle = BLUE[Math.min(4, Math.floor(age * 5))];
+        x.fillStyle = (warm ? HOT : BLUE)[Math.min(4, Math.floor(age * 5))];
         x.beginPath();
         x.arc(p.x + e.x * w * 0.4, p.y + e.y * h * 0.3 + size[1] * 0.8 * age * age, size[0] * e.r * (1.5 - age), 0, TAU);
         x.fill();
@@ -298,16 +299,16 @@ export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Pictur
       const p = bow(start, bed, high, way(t)), [w, h] = wide(t), cut = 0.5 - 0.25 * clamp(t / 0.45), turns = clamp((t - 0.3) / 0.35), hot = clamp(t / 0.16) * (1 - 0.8 * clamp((t - 0.3) / 0.35));
       x.translate(p.x, p.y);
       const deep = x.createRadialGradient(0, 0, 0, 0, 0, Math.max(w, h) * 0.95);
-      deep.addColorStop(0, `rgba(36,102,208,${0.85 * hot})`);
-      deep.addColorStop(0.5, `rgba(48,120,226,${0.45 * hot})`);
-      deep.addColorStop(1, 'rgba(48,120,226,0)');
+      deep.addColorStop(0, `rgba(${glow},${0.85 * hot})`);
+      deep.addColorStop(0.5, `rgba(${glow},${0.5 * hot})`);
+      deep.addColorStop(1, `rgba(${glow},0)`);
       x.fillStyle = deep;
       x.fillRect(-w, -h, 2 * w, 2 * h);
       x.beginPath(); // its corners run in to the edges of the stone
       for (const [a, b] of [[0, -0.5], [cut, -cut], [0.5, 0], [cut, cut], [0, 0.5], [-cut, cut], [-0.5, 0], [-cut, -cut]]) x.lineTo(a * w, b * h);
       x.closePath();
       x.lineWidth = Math.max(2, w * 0.05); // its lead
-      x.strokeStyle = '#1d2747';
+      x.strokeStyle = warm ? '#33201a' : '#1d2747';
       x.globalAlpha = turns;
       x.stroke();
       x.globalAlpha = 1;
@@ -317,9 +318,9 @@ export function melts(from: Rect, bed: Spot, pane: Picture | null, stone: Pictur
       x.globalCompositeOperation = 'lighter';
       x.globalAlpha = 0.85 * hot;
       const g = x.createLinearGradient(0, h / 2, 0, h / 2 - h * (0.5 + 1.2 * t)); // from its foot up
-      g.addColorStop(0, '#d5ecff');
-      g.addColorStop(0.5, '#3f8ef0');
-      g.addColorStop(1, '#3f8ef000');
+      g.addColorStop(0, foot);
+      g.addColorStop(0.5, flame);
+      g.addColorStop(1, `${flame}00`);
       x.fillStyle = g;
       x.fillRect(-w / 2, -h / 2, w, h);
     },

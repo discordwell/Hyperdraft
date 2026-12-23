@@ -17,18 +17,19 @@ export function lineOf(card: Card): string {
 
 export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large', monster = card?.kind === 'monster' && !card.hidden;
+  const numbers = monster && size !== 'tiny' && (
+    <span className="yg-face-numbers" data-low="">
+      <Chip tone="attack"><Sign name="blade" /><b>{card.atk}</b></Chip>
+      {large && <Chip tone="guard"><Sign name="shield" /><b>{card.def}</b></Chip>}
+      {!!card.tributes && card.stands === undefined && <Chip className="yg-cost" tone="plain">{Array.from({ length: card.tributes }, (_, i) => <Sign key={i} name="give" />)}</Chip>}
+    </span>
+  );
   return (
     <span className="yg-face" data-size={size} data-tone={toneOf(card, card && !card.yours ? 'foe' : 'you')}>
       <span className="yg-face-art"><Top card={card} width={size === 'hand' ? artWidth(useCourt().phone) : WIDTH[size]} /></span>
-      {monster && size !== 'tiny' && (
-        <span className="yg-face-numbers">
-          <Chip tone="attack"><Sign name="blade" /><b>{card.atk}</b></Chip>
-          {large && <Chip tone="guard"><Sign name="shield" /><b>{card.def}</b></Chip>}
-          {!!card.tributes && card.stands === undefined && <Chip className="yg-cost" tone="plain">{Array.from({ length: card.tributes }, (_, i) => <Sign key={i} name="give" />)}</Chip>}
-        </span>
-      )}
-      {card && !card.hidden && card.answers.length > 0 && size !== 'tiny' && <span className="yg-face-numbers" data-low={monster ? '' : undefined}><Chip className="yg-waits" tone="plain"><Waits answers={card.answers} /></Chip></span>}
-      {large && card && !card.hidden && <span className="yg-face-name">{card.name}</span>}
+      {!large && numbers}
+      {card && !card.hidden && card.answers.length > 0 && size !== 'tiny' && <span className="yg-face-numbers"><Chip className="yg-waits" tone="plain"><Waits answers={card.answers} /></Chip></span>}
+      {large && card && !card.hidden && <span className="yg-face-foot">{numbers}<span className="yg-face-name">{card.name}</span></span>}
     </span>
   );
 }
