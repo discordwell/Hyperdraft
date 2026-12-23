@@ -52,12 +52,12 @@ const CARD_SHAPE = 152 / 212;
  * who are not counted.
  */
 const LAY = {
-  desk: { edge: 22, head: 122, gap: 24, row: { least: 256, most: 360 }, figure: { least: 84, most: 108 }, between: { x: 14, y: 12 }, name: 20, words: { size: 16, line: 19.5 }, apart: 34 },
+  desk: { edge: 22, head: 122, gap: 24, row: { least: 256, most: 360 }, figure: { least: 80, most: 92 }, between: { x: 14, y: 10 }, name: 20, words: { size: 16, line: 19 }, apart: 34 },
   phone: { edge: 8, head: 58, gap: 4, row: { least: 256, most: 480 }, figure: { least: 76, most: 76 }, between: { x: 8, y: 7 }, name: 16, words: { size: 15, line: 18 }, apart: 22 },
 } as const;
 
-/** How large each is drawn in both places: one with its words, and itself. */
-export type Cells = { readonly w: number; readonly figure: { readonly w: number; readonly h: number } };
+/** How large each is drawn: with its words, which the two places have a little more or less room for, and itself, alike in both. */
+export type Cells = { readonly left: number; readonly right: number; readonly figure: { readonly w: number; readonly h: number } };
 export type GatheredLay = {
   readonly phone: boolean;
   /** The two places, each with all of the page on its side of the wall, and the room in it for those who are there. */
@@ -76,7 +76,7 @@ export function gatheredLay(box: DesignBox): GatheredLay {
   const k = Math.max(w / DEN.w, h / DEN.h);
   const [ox, oy] = [(w - DEN.w * k) / 2, (h - DEN.h * k) / 2];
   const wall = Math.round(ox + DEN.wall * k);
-  const wide = Math.round(Math.min(286, w * 0.168, h * 0.44 * CARD_SHAPE));
+  const wide = Math.round(Math.min(258, w * 0.15, h * 0.4 * CARD_SHAPE));
   const high = Math.round(wide / CARD_SHAPE);
   const card = phone ? null : { x: wall - Math.round(wide / 2), y: Math.round(h * 0.46 - high / 2), w: wide, h: high };
   const [ends, begins] = card === null ? [wall - 26, wall + l.gap] : [card.x - l.gap, card.x + card.w + l.gap];
@@ -85,11 +85,11 @@ export function gatheredLay(box: DesignBox): GatheredLay {
   const rooms = { left: { x, y: l.head, w: ends - x, h: floor - l.head }, right: { x: begins, y: l.head, w: w - l.edge - begins, h: h - l.head - l.edge } };
   const across = (room: number): number => {
     const cols = Math.max(1, Math.floor((room + l.between.x) / (l.row.least + l.between.x)));
-    return Math.floor((room + l.between.x) / cols) - l.between.x;
+    return Math.min(l.row.most, Math.floor((room + l.between.x) / cols) - l.between.x);
   };
-  const cell = Math.min(l.row.most, across(rooms.left.w), across(rooms.right.w));
-  const figure = Math.round(Math.max(l.figure.least, Math.min(l.figure.most, cell * 0.33)));
-  return { phone, left: { x: 0, y: 0, w: wall, h }, right: { x: wall, y: 0, w: w - wall, h }, rooms, card, cells: { w: cell, figure: { w: figure, h: Math.round(figure / 1.5) } } };
+  const cells = { left: across(rooms.left.w), right: across(rooms.right.w) };
+  const figure = Math.round(Math.max(l.figure.least, Math.min(l.figure.most, cells.right * 0.3)));
+  return { phone, left: { x: 0, y: 0, w: wall, h }, right: { x: wall, y: 0, w: w - wall, h }, rooms, card, cells: { ...cells, figure: { w: figure, h: Math.round(figure / 1.5) } } };
 }
 
 // ---- the page --------------------------------------------------------------------------------------------------------------
@@ -114,6 +114,7 @@ const CSS = `
 [data-gathered] h3 b { font-size: 1.9em; line-height: 1; font-weight: inherit; font-variant-numeric: tabular-nums; display: inline-block; }
 [data-gathered] [data-deck-card] { position: relative; display: block; width: 100%; }
 [data-gathered] [data-deck-card] > button { display: block; width: 100%; height: 100%; padding: 0; border: none; background: none; min-width: 0; min-height: 0; color: inherit; text-transform: none; letter-spacing: normal; outline: none; text-align: left; box-shadow: none; }
+[inert] [data-gathered] [data-deck-card] > button { opacity: 1; }
 [data-gathered] [data-figure] { position: relative; display: block; pointer-events: none; }
 [data-gathered] [data-lifts] { display: block; transition: transform 170ms cubic-bezier(.3,1.5,.5,1); }
 [data-gathered] [data-up] [data-lifts] { transform: translateY(-3px) scale(1.12); }
@@ -201,7 +202,7 @@ export function Gathered(props: Page) {
   };
   const { phone, cells } = lay;
   const l = LAY[phone ? "phone" : "desk"];
-  const one = (s: Side, k: Kind): ReactNode => <Those key={k.key} of={k} side={s} cells={cells} phone={phone} act={act} up={!phone && k === kind} press={props.press} instead={props.instead} points={points} leaves={leaves} />;
+  const one = (s: Side, k: Kind, w: number): ReactNode => <Those key={k.key} of={k} side={s} w={w} figure={cells.figure} phone={phone} act={act} up={!phone && k === kind} press={props.press} instead={props.instead} points={points} leaves={leaves} />;
   const side = (s: Side, where: "left" | "right"): ReactNode => {
     const room = lay.rooms[where], place = lay[where];
     const apart = s.apart ?? [];
@@ -210,10 +211,10 @@ export function Gathered(props: Page) {
         <div data-row={s.name} data-zone={s.zone} {...(s.drop === undefined ? {} : { "data-drop": s.drop })} {...(s.lit === true ? { "data-lit": "" } : {})} {...(s.swims ? { "data-swims": "" } : {})} style={at(place)}>
           <List room={{ ...room, x: room.x - place.x }} name={s.name} phone={phone}>
             <div style={{ minHeight: "100%", boxSizing: "border-box", display: "flex", flexWrap: "wrap", gap: `${l.between.y}px ${l.between.x}px`, justifyContent: s.kinds.length === 0 ? "center" : "flex-start", alignItems: s.swims ? "center" : "flex-end", alignContent: s.kinds.length === 0 ? "center" : s.swims ? "flex-start" : "flex-end" }}>
-              {s.kinds.map((k) => one(s, k))}
+              {s.kinds.map((k) => one(s, k, cells[where]))}
               {s.kinds.length === 0 && s.none !== null && <span className="gathered-word" style={{ fontSize: phone ? 14 : 20 }}>{s.none}</span>}
               {apart.length > 0 && <hr style={{ flex: "0 0 100%", height: 0, margin: `${(l.apart - 2) / 2 - l.between.y}px 0`, border: "none", borderTop: "2px dashed color-mix(in srgb, var(--paper) 60%, transparent)" }} />}
-              {apart.map((k) => one(s, k))}
+              {apart.map((k) => one(s, k, cells[where]))}
             </div>
           </List>
         </div>
@@ -260,8 +261,8 @@ function List(props: { readonly room: Rect; readonly name: string; readonly phon
 const BEHIND = { x: 12, y: 7, size: 0.86 } as const;
 
 /** Those of one kind in a place, one behind the other, what they cost and are under them and their words beside them. A press on the words is one on the foremost. */
-function Those(props: { readonly of: Kind; readonly side: Side; readonly cells: Cells; readonly phone: boolean; readonly act: number; readonly up: boolean; readonly press: Page["press"]; readonly instead: Page["instead"]; readonly points: (uid: number, of: Element, soon: boolean) => void; readonly leaves: () => void }) {
-  const { of, side, cells: { w, figure: place }, phone, act, up } = props;
+function Those(props: { readonly of: Kind; readonly side: Side; readonly w: number; readonly figure: Cells["figure"]; readonly phone: boolean; readonly act: number; readonly up: boolean; readonly press: Page["press"]; readonly instead: Page["instead"]; readonly points: (uid: number, of: Element, soon: boolean) => void; readonly leaves: () => void }) {
+  const { of, side, w, figure: place, phone, act, up } = props;
   const l = LAY[phone ? "phone" : "desk"];
   const { it } = useLater(DRAWINGS);
   const n = of.cards.length;
@@ -322,7 +323,7 @@ function Those(props: { readonly of: Kind; readonly side: Side; readonly cells: 
             </span>
             {!phone && marks}
           </span>
-          <span data-paper="" style={{ flex: "1 1 0", minWidth: 0, padding: phone ? "3px 8px 5px" : "5px 10px 8px" }}>
+          <span data-paper="" style={{ flex: "1 1 0", minWidth: 0, padding: phone ? "3px 8px 5px" : "4px 10px 7px" }}>
             <span style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, fontFamily: "var(--font-display)", fontSize: l.name, lineHeight: 1.2, fontWeight: 700 }}>
               <span data-name="">{name}</span>
               {phone && marks}
