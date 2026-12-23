@@ -55,14 +55,18 @@
 :is(.pk-spot, .pk-front):has(> .pk-mon[data-evolves]) { z-index: 42 !important; }
 .pk-dim { position: absolute; inset: 0; z-index: 41; opacity: 0; pointer-events: none; background: #0b1430; transition: opacity .3s; }
 .pk:has(.pk-mon[data-evolves=glows]) .pk-dim { opacity: .42; }
+.pk[data-struck] .pk-dim { opacity: .46; transition-duration: .16s; }
+.pk-front { transition: z-index 0s .3s; } /* back down only when it is as light as before */
+.pk[data-struck] .pk-front { z-index: 42 !important; transition-delay: 0s; } /* the two stand in the light of it */
 .pk:has(.pk-mon[data-evolves=glows][data-great]) .pk-dim { opacity: .62; }
-.pk-evolve { position: absolute; inset: 0; z-index: 4; border-radius: 4.6% / 3.3%; overflow: clip; opacity: 0; background: radial-gradient(farthest-corner, #fff 45%, color-mix(in srgb, var(--type) 30%, #fff)); pointer-events: none; }
+.pk-evolve { position: absolute; inset: 0; z-index: 4; border-radius: 4.6% / 3.3%; overflow: clip; opacity: 0; background: #fff; pointer-events: none; }
 .pk-evolve-face { position: absolute !important; inset: 0; opacity: 0; }
-.pk-evolve-face :is(img, canvas) { opacity: .3; }
+.pk-evolve u { position: absolute; inset: 0; background: radial-gradient(farthest-corner, rgb(255 255 255 / .86) 35%, color-mix(in srgb, var(--type) 40%, rgb(255 255 255 / .8))); }
+.pk-mon[data-evolves] > .pk-hp { opacity: 0; } /* what it has is seen again when it is back */
 .pk-evolve-behind { position: absolute; inset: 0; z-index: -1; container-type: inline-size; pointer-events: none; }
 .pk-evolve-behind > i { position: absolute; }
 .pk-evolve-halo { inset: -46% -70%; border-radius: 50%; opacity: 0; background: radial-gradient(closest-side, #fff 30%, color-mix(in srgb, var(--type) 45%, #fff6c8) 52%, color-mix(in srgb, var(--type) 60%, transparent) 72%, transparent); }
-.pk-evolve-rays { inset: -62% -112%; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgb(255 248 200) 0 7deg, color-mix(in srgb, var(--type) 40%, transparent) 9deg 13deg, transparent 15deg 20deg); mask: radial-gradient(closest-side, #000 40%, transparent 98%); }
+.pk-evolve-rays { inset: -44% -88%; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgb(255 248 200) 0 7deg, color-mix(in srgb, var(--type) 40%, transparent) 9deg 13deg, transparent 15deg 20deg); mask: radial-gradient(closest-side, #000 40%, transparent 98%); }
 .pk-evolve-ring { left: -20%; right: -20%; top: 50%; aspect-ratio: 1; translate: 0 -50%; border-radius: 50%; border: 5px solid #fff; box-shadow: 0 0 0 3px var(--type); opacity: 0; }
 .pk-evolve-mote { left: 48%; top: 50%; width: 5cqw; aspect-ratio: 1; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.2cqw color-mix(in srgb, var(--type) 45%, transparent); opacity: 0; }
 .pk-evolve-spark { left: 45%; top: 47%; width: 10cqw; aspect-ratio: 1; opacity: 0; background: #fff; clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
@@ -480,7 +484,7 @@
   .pk-active .pk-beads { bottom: calc(-12 * var(--p)); }
 
   .pk-bench { left: calc(5 * var(--p)) !important; right: auto; width: calc(380 * var(--p)); height: calc(124 * var(--p)); display: flex; justify-content: center; gap: calc(4 * var(--p)); padding-top: calc(19 * var(--p)); }
-  .pk-bench { z-index: 4; }
+  .pk-bench .pk-spot[data-n] { z-index: 4; } /* and not the Bench as a whole: one that evolves comes out over everything */
   .pk-bench[data-who=foe] { top: calc(47 * var(--p)); }
   .pk-bench[data-who=you] { top: calc(457 * var(--p)); }
   .pk-bench .pk-spot[data-n] { position: relative; inset: auto !important; width: calc(72 * var(--p)); height: calc(101 * var(--p)); flex: 0 1 auto; }

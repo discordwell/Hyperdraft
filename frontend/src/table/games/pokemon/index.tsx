@@ -163,7 +163,7 @@ function Table({ board, table }: BoardProps<PokemonBoard>) {
   const name = place ? ((preview?.board as PokemonBoard | undefined)?.cards[place] ?? board.cards[place])?.name ?? null : null;
   return (
     <div className="pk" data-own-light="" data-own-blow="" data-own-spent={table.step?.kind === 'evolve' ? '' : undefined /* the card goes into the Pokémon: Evolve.tsx */} data-dark={isDark(name) ? '' : undefined} data-turn={board.whose_turn ?? 'none'} data-phase={board.phase} data-asked={board.ask?.where} data-holding={hold ? '' : undefined} data-under={preview && !aimed ? '' : undefined} data-toss={toss ? '' : undefined} data-won={won === null ? undefined : String(won)}>
-      <HeldUp board={board} />
+      <HeldUp board={board} source={table.step?.source ?? null} />
       <Court stadium={name} glad={!!won && !still()} late={lateOf(board)} />
       <Stir />
       <i className="pk-light" data-who="you" aria-hidden /><i className="pk-light" data-who="foe" aria-hidden />

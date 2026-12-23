@@ -423,7 +423,8 @@ export function Mon({ id, ghost = false, active = false, comes }: { id: string; 
         <Scan card={card} width={active ? FRONT : 150} />
         {instead && <Scan card={instead} width={active ? FRONT : 150} className="pk-becomes" />}
         {tool && <span className="pk-tool" data-ghost={card.tool ? undefined : ''} title={tool.name}><Painting art={tool.art} width={150} /></span>}
-        {active ? <Strikes id={id} card={card} whose={evolves ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
+        {active ? <Strikes id={id} card={card} whose={evolves && !evolves.open ? 'foe' : whose} /> : <AbilityTag id={id} card={card} active={false} />}
+        {active && evolves && !evolves.open && <div hidden><Strikes id={id} card={evolves.is} whose={whose} /></div>} {/* what it can do from now on has its place already: the frame asks for what lies nowhere */}
         <Beads id={id} card={card} />
         {evolves && <Evolving key={evolves.n} evolves={evolves} active={active} scan={(c, className) => <Scan card={c} width={active ? FRONT : 150} className={className} />} />}
         {falls && !card.fallen && <span className="t-fate" data-kind="dies" />}

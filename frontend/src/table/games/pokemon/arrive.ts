@@ -55,15 +55,16 @@ export const COMMON_MS = 1300;
 export const growthOf = (card: Card | undefined): Growth => (stage(card) === 2 ? GROWS_LAST : GROWS);
 /** Two that evolve at once: one after the other. */
 export const GROWS_APART = 190;
-/** Its Ability is used as it comes (Infernal Reign): seen at the one that has it, once it stands there. */
+/** Its Ability is used as it comes (Infernal Reign): seen at the one that has it, once it is back in its place. */
 export const usedAsItCame = (step: Pick<Step, 'kind' | 'beats'>): PkBeat | null =>
   (step.kind === 'evolve' ? (step.beats as unknown as PkBeat[]).find((b) => b.kind === 'strike') ?? null : null);
+const USED_FOR = 330; // what it brings comes out of it while it still burns
 /** So long nothing else begins: the new one has been seen, and is on its way home. */
 export function growsFor(was: PokemonBoard, now: PokemonBoard, step: Pick<Step, 'kind' | 'beats'>): number {
   return Math.max(0, ...evolved(was, now).map((id, i) => {
-    const { comes, glows, stands } = growthOf(now.cards[id]);
-    return i * GROWS_APART + comes + glows + stands;
-  })) + (usedAsItCame(step) ? 420 : 0);
+    const { comes, glows, stands, home } = growthOf(now.cards[id]);
+    return i * GROWS_APART + comes + glows + stands + (usedAsItCame(step) ? home + USED_FOR : 0);
+  }));
 }
 
 /** What comes down on the court: Pokémon that are new there, and one that steps up from the Bench. */

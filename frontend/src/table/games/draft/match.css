@@ -45,7 +45,7 @@
 [data-dress=car] .t-face.mx-back .t-face-in { border: 0; background: radial-gradient(circle at 50% 50%, #f6dcb4 0 13%, transparent 14%), repeating-radial-gradient(circle at 50% 50%, transparent 0 9%, rgb(241 201 160 / .55) 9.5% 11%, transparent 11.5% 19%), #8f1d38; box-shadow: inset 0 0 0 3cqw #8f1d38, inset 0 0 0 4.5cqw rgb(241 201 160 / .6); }
 [data-dress=car] .mx-far .mx-heaps { padding-bottom: calc(var(--sill) + 4px); } [data-dress=car] .mx-near .mx-heaps { padding-top: calc(var(--sill) + 6px); } [data-dress=car] .mx-heaps .t-pile { width: 6cqh; }
 [data-dress=car] .mx-heaps .t-pile-count { background: #fdf6e6; color: var(--mx-ink); box-shadow: 0 0 0 2px var(--mx-ink); border-radius: 7px; font: 700 15px/1.2 var(--t-font); }
-[data-dress=car] .mx-backs { top: -18px; right: var(--right); } [data-dress=car] .mx-backs > .mx-back { width: 44px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 74px; margin: 20px 0 0 2px; }
+[data-dress=car] .mx-backs { top: -18px; right: 156px; } [data-dress=car] .mx-far:has(.mx-exile) .mx-backs { right: 222px; } /* between the last window and the piles */ [data-dress=car] .mx-backs > .mx-back { width: 44px; } [data-dress=car] .mx-backs > .mx-back:has([data-won]) { width: 74px; margin: 20px 0 0 2px; }
 
 /* a creature */
 .t-table[data-game=draft] .mx-unit { border-radius: 14px; } .t-table[data-game=draft] .mx-unit-in { border-width: 5px; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55), 0 0 0 1.5px rgb(255 255 255 / .5), 3px 9px 12px rgb(44 37 84 / .5); }
@@ -54,7 +54,7 @@
 .t-table[data-game=draft] .mx-signs i { background: var(--mx-ink); color: #fff5dc; box-shadow: 0 0 0 1.5px rgb(255 248 232 / .75); }
 .t-table[data-game=draft] .mx-counters { background: radial-gradient(circle at 32% 26%, #e8fffb, #37c1c9 40%, #0a6f93 90%); color: #06283c; box-shadow: 0 2px 3px rgb(20 16 50 / .6); }
 .t-table[data-game=draft] .mx-unit[data-tapped] > .mx-unit-in { transform: rotate(4deg) scale(.95); filter: saturate(.6) brightness(.78); } .t-table[data-game=draft] .mx-lane .mx-unit[data-tapped] > .mx-unit-in { transform: none; filter: none; }
-.t-table[data-game=draft] .mx-unit[data-doom] > .mx-unit-in > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1); }
+.t-table[data-game=draft] :is(.mx-unit[data-doom] > .mx-unit-in, .mx-unit[data-down] > .mx-half > .mx-unit-in) > .t-painting { filter: grayscale(1) sepia(.35) hue-rotate(205deg) brightness(.66) contrast(1.1) !important; }
 .t-table[data-game=draft] .mx-skull { background: none; } .t-table[data-game=draft] .mx-skull svg { width: 1.5em; height: 1.05em; padding: .1em .12em .1em .42em; clip-path: polygon(.28em 0, 100% 0, 100% 100%, .28em 100%, 0 68%, 0 32%); background: radial-gradient(circle at .3em 50%, #c8bfe0 0 .06em, #d9453a .07em .13em, transparent .14em), var(--mx-ink); color: #fff3cf; transform: rotate(-7deg) translateY(-22%); }
 
 /* the lanes, woven into the cloth */

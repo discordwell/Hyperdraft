@@ -91,6 +91,14 @@ const voices = {
     clack(s, 0, 176, 1);
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
+  /** Something moves under a stone that lies in its hollow: it grinds along the edge, knocks against it and drops. */
+  stirs: voice(520, -9, (s) => {
+    drag(s, 0, 0.29, 210, 420, 0.9);
+    [0.04, 0.1, 0.17, 0.23].forEach((at, i) => clack(s, at, s.vary(330 - i * 24, 0.05), 0.34));
+    clack(s, 0.29, 252, 0.6, 128);
+  }),
+  /** It lies still again. */
+  lies: voice(260, -8, (s) => clack(s, 0, 290, 1, 124)),
   turnup: voice(400, -9, (s) => {
     drag(s, 0, 0.17, 620, 1200, 0.7);
     clack(s, 0.2, 330, 1, 140);

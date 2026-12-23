@@ -339,7 +339,9 @@ export default {
     if (m.is === 'beat') {
       // What its beats have shown is not heard once more as the move settles.
       const own = arrives(m), told = m.step.beats.length ? /^(hit|graze|slam|hurt|heal|fall|blocked|draw)$/ : own.some((c) => c.voice === 'draw' || c.voice === 'deal') ? /^draw$/ : null;
-      return [...(told ? m.usual.filter((c) => !told.test(c.voice)) : m.usual), ...own];
+      // What evolves has the Hit Points of another card: fewer of them are no blow, and more of them heal nothing.
+      const grown = evolved(m.before, m.after).length > 0;
+      return [...m.usual.filter((c) => !told?.test(c.voice) && !(grown && /^(hit|graze|slam|hurt|heal)$/.test(c.voice))), ...own];
     }
     switch (m.step.kind) {
       case 'energy': return [{ voice: 'draw' }];
