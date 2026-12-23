@@ -68,7 +68,7 @@ describe("Fulton Street at Dawn (encounter v2 6.6)", () => {
     const s = start(noir, { case: "fulton_street_at_dawn", deck: ducks(10) });
     expect(people(s)).toEqual([]);
     expect(beats(s)).toEqual([
-      ["open", ["Which one has her scarf: 2 of lens or lips"]],
+      ["open", ["Spot her scarf: 2 of lens or lips"]],
       ["locked", ["Corner him: 2 of boot or key"]],
       ["locked", ["What Dot took: 2 of lips or book"]],
     ]);

@@ -14,5 +14,4 @@ export { Reward } from "./Reward.tsx";
 export { Room9 } from "./Room9.tsx";
 export { ActBeat, CutscenePlayer, HealBeat } from "./Seam.tsx";
 export { Study } from "./Study.tsx";
-export { GuidedEnd } from "./teach/GuidedEnd.tsx";
 export { hubKey, runKey } from "./keys.ts";

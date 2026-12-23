@@ -14,7 +14,7 @@ import { NEW_CLIENT_PROFILE, parseProfile } from "../../src/shared/session/profi
 import { storedPast } from "../../src/shared/session/past.ts";
 import { ManualClock } from "../../src/shared/timeline/clock.ts";
 import type { Told } from "../../src/run/again.ts";
-import { benchOf, calledFirst, said } from "../../src/run/again.ts";
+import { benchOf, calledFirst, freshFirst, said } from "../../src/run/again.ts";
 import { augieOffers, unseenCases } from "../../src/run/Bench.tsx";
 import { render } from "../encounter/helpers.ts";
 
@@ -69,6 +69,8 @@ describe("who is called next", () => {
     expect(benchOf(all, all.slice(0, 3), "b").map((d) => d.id)).toEqual(["b", "june", "dot"]);
     expect(benchOf(all, all.slice(0, 3), "dot").map((d) => d.id)).toEqual(["dot", "june", "sorkin"]);
     expect(benchOf(all, all.slice(0, 3), null).map((d) => d.id)).toEqual(["june", "dot", "sorkin"]);
+    // Whoever told the run before stands behind the rest.
+    expect(freshFirst(all.slice(0, 3), { tellers: ["sorkin", "june"] }).map((d) => d.id)).toEqual(["dot", "june", "sorkin"]);
   });
 
   it("has Augie count the cases never met, by name, and says a number as a man does", () => {

@@ -28,7 +28,7 @@ const people: readonly EnemyDef[] = [
 /** The one who does not come for you. */
 const IN_THE_DOOR = enemyId("dummy_in_the_door");
 const inTheWay: EnemyDef = {
-  id: IN_THE_DOOR, name: "The One in Your Coat", named: true, acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
+  id: IN_THE_DOOR, name: "The One in the Doorway", named: true, acts: [3], role: "hitter", hp: 80, getsUp: GETS_UP, triggers: [],
   pattern: atIt(also(cycle([], [stoppedBy({ symbol: "lens" }, action("stands_in_the_doorway", "Stands in the Doorway", [asksMore(2)])), swing]), stiff)),
 };
 

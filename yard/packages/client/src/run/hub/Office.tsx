@@ -27,6 +27,7 @@ import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
 import { Calls } from "../../shared/ui/Calls.tsx";
 import { DAYS_PER_ACT, RunBar } from "../../shared/ui/RunBar.tsx";
+import { behindPictures } from "../../shared/app/store.ts";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { PieceMark } from "../../shared/ui/Piece.tsx";
@@ -263,20 +264,23 @@ const lastSeen = new WeakMap<object, { readonly session: number; readonly act: n
 
 /**
  * A morning the office has not been seen on: the day whose leaf still hangs, and how long the map takes to go up on the
- * wall first; null on any other visit, and on a run opened again.
+ * wall first; null on any other visit, on a run opened again, and while pictures lie over the office.
  */
-function useMorning(session: number, act: number, day: number, under: boolean): { readonly was: number; readonly from: number } | null {
+function useMorning(session: number, act: number, day: number, under: boolean, behind: boolean): { readonly was: number; readonly from: number } | null {
   const store = useStore();
   const look = () => {
+    if (behind) return { act, day, behind, morning: null };
     const last = lastSeen.get(store);
     const was = last?.session === session ? last : null;
     const fresh = was === null ? under : was.act !== act || was.day !== day;
-    return { act, day, morning: fresh ? { was: was?.day ?? (day > 1 ? day - 1 : DAYS_PER_ACT), from: under ? MAP_GOES : 0 } : null };
+    return { act, day, behind, morning: fresh ? { was: was?.day ?? (day > 1 ? day - 1 : DAYS_PER_ACT), from: under ? MAP_GOES : 0 } : null };
   };
   const [now, setNow] = useState(look);
-  const seen = now.act === act && now.day === day ? now : look();
+  const seen = now.act === act && now.day === day && now.behind === behind ? now : look();
   if (seen !== now) setNow(seen);
-  useEffect(() => void lastSeen.set(store, { session, act, day }), [store, session, act, day]);
+  useEffect(() => {
+    if (!behind) lastSeen.set(store, { session, act, day });
+  }, [store, session, act, day, behind]);
   return seen.morning;
 }
 
@@ -484,7 +488,7 @@ export function Office(props: { readonly frame: Frame; readonly file: boolean; r
   const snap = useSnap();
   const pace = usePace();
   const run = snap.shown?.run;
-  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, props.under === true);
+  const newDay = useMorning(snap.session, run?.act ?? 0, run?.day ?? 0, props.under === true, behindPictures(snap));
   const [calendar, setCalendar] = useState(false);
   // The enlarged calendar is a dialog: Esc puts it away before anything else (hub look, defect 6).
   useEscape(calendar, () => setCalendar(false));

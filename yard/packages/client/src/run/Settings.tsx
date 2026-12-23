@@ -8,6 +8,7 @@ import type { Settings as SettingsT, Volumes } from "../shared/session/save.ts";
 import { useSnap, useStore } from "../shared/app/context.tsx";
 import { skin } from "../shared/theme/skin.ts";
 import { Drawer } from "../shared/ui/Drawer.tsx";
+import { startLessons } from "./teach/course.ts";
 import "./style.ts";
 
 const BUSES: readonly { readonly bus: keyof Volumes; readonly label: string }[] = [
@@ -144,6 +145,13 @@ export function Settings() {
                 SHOW NOTES AGAIN
               </button>
             </div>
+          </Group>
+        )}
+        {snap.mode !== "guided" && (
+          <Group title="TUTORIAL" note={`Six turns that show you how to play, in about three minutes.${inRun ? " Your run waits where it is." : ""}`}>
+            <button type="button" data-control="lessons" onClick={() => startLessons(store, inRun ? "run" : "title")} style={{ alignSelf: "flex-start" }}>
+              PLAY IT
+            </button>
           </Group>
         )}
         <Group title="ELSEWHERE">

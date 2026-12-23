@@ -14,6 +14,7 @@ import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame } from "../../shared/layout/screens.ts";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
+import { SET_WORDS } from "../set-words.ts";
 import { SetWords } from "../SetWords.tsx";
 import { useAnim } from "../parts.tsx";
 import { usePace } from "../../shared/app/pace.ts";
@@ -26,7 +27,7 @@ import { Fact } from "../parts.tsx";
 import { toldAtOnce, toldDayOff } from "../../shared/session/journal.ts";
 import { Receipt } from "../Reward.tsx";
 import { RUN_PHONE } from "../../shared/layout/run-phone.ts";
-import { Backdrop, Face, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
+import { Backdrop, Face, GoOn, goesOn, speakerArt, useHold, useRow } from "./parts.tsx";
 import { harrow } from "./city.ts";
 import { containIn, italicRuns, onPicture } from "./places.ts";
 
@@ -171,7 +172,7 @@ function Speech(props: { readonly speaker: Passage["speaker"]; readonly lines: r
 /** A day off's night: its picture comes up out of the dark, then its light turns to morning (and a rest fills his bar), in ms at Normal. */
 const NIGHT = { comes: 240, turns: 1500 } as const;
 /** How long a case's picture with nothing said over it holds before it goes on. */
-const FOUND_MS = 1800;
+const FOUND_MS = 2600;
 
 export function Close(props: { readonly frame: Frame }) {
   const store = useStore();
@@ -185,10 +186,13 @@ export function Close(props: { readonly frame: Frame }) {
   // The receipt of a case that had no reward screen (one paid in gold, one that pays nothing). Regression (a player's
   // log, 2026-12-22): "last press, black, tomorrow's office. No slip, no word from him, no picture."
   const slip = !dayOff && toldAtOnce(snap.journal) ? snap.receipt : null;
+  const found = scene?.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   // A close that is a picture with no words and nothing to choose (WORDS.md rule 8; a day off's, a case's whose receipt
   // was read) goes on by itself after a breath, as the intro's wordless panel does; a press still goes at once (the
-  // words build's screen look, 2026-12-09: "the day-off pictures have no words but still wait for a click").
-  const mute = total === 0 && slip === null && (scene?.leads.length ?? 0) === 0;
+  // words build's screen look, 2026-12-09: "the day-off pictures have no words but still wait for a click"). One with
+  // writing in it (a letter, a page of a ledger) is there to be read, and waits.
+  const written = found !== null && SET_WORDS[found] !== undefined;
+  const mute = total === 0 && slip === null && !written && (scene?.leads.length ?? 0) === 0;
   const goOn = () => store.goHub({ at: dayOff ? "office" : "walk" });
   const pace = usePace();
   useHold(dayOff ? (NIGHT.comes + NIGHT.turns) * (pace === 0 ? 1 : pace) : FOUND_MS, () => {
@@ -228,7 +232,6 @@ export function Close(props: { readonly frame: Frame }) {
     return [{ lead, title: def.title, pin: leadFace(lead, scene) ?? store.game.content.cases[at]?.place.plate ?? null }];
   });
   const place = snap.toldPlace ?? `bg/act/${act}`;
-  const found = scene.picture !== undefined && isReal(scene.picture) ? scene.picture : null;
   const words = how.length > 0;
   const box = found === null ? null : foundBox(W, H, words || leadsOn.length > 0 ? cardH : 0);
   // A close with no words and nothing found in front (a day off's picture) is shown whole over its own colours: under
@@ -287,6 +290,7 @@ export function Close(props: { readonly frame: Frame }) {
           <SetWords picture={found!} fit="fill" />
         </div>
       )}
+      {written && total === 0 && <GoOn />}
       <RunBar style={{ height: RUN_BAR_H }} {...(before === null ? {} : { obs: before })} />
       {slip !== null && (
         <div className="close-slip" data-region="close-slip" style={slipAt}>

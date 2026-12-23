@@ -10,6 +10,7 @@ import type { Here } from "../assets/next.ts";
 import { filesOf, nextFrom } from "../assets/next.ts";
 import { knowsAll, onLearnt, timesLearnt } from "../assets/resolve.ts";
 import type { Later } from "./later.tsx";
+import { lessonsOwed } from "../../run/teach/course.ts";
 import { peopleFirst } from "./people-first.ts";
 import { BETWEEN, FIGHT, OPENING, PICTURES, STAGE, TITLE_PICTURE, WIKI } from "./parts.ts";
 import type { Snapshot, Store } from "./store.ts";
@@ -22,6 +23,7 @@ export function hereOf(s: Snapshot): Here {
   return {
     screen: s.screen,
     profile: s.profile,
+    lesson: s.mode === "guided" || lessonsOwed(s),
     prologue: s.prologue,
     act: obs?.run.act ?? 1,
     encounter: s.encounter,
@@ -36,8 +38,9 @@ export function installFetchAhead(store: Store): void {
   let unheard = () => {};
   const follow = () => {
     const snap = store.getSnapshot();
-    const here = hereOf(snap);
-    const now = [timesLearnt(), here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
+    const tomorrow = store.currentSession()?.tomorrowsRoom() ?? undefined;
+    const here = { ...hereOf(snap), ...(tomorrow === undefined ? {} : { tomorrow }) };
+    const now = [timesLearnt(), tomorrow, here.screen, here.act, here.encounter?.case.id, here.prologue !== null, here.deck.length, here.reading, ...here.leads].join(" ");
     if (now === was) return;
     was = now;
     unheard();

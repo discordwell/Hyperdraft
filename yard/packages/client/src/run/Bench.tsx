@@ -18,7 +18,7 @@ import { useTip } from "../shared/ui/Tip.tsx";
 import { RunScreen } from "./parts.tsx";
 import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
-import { benchOf, calledFirst, strandLine, toldOf } from "./again.ts";
+import { benchOf, calledFirst, freshFirst, strandLine, toldOf } from "./again.ts";
 
 /** The cases of Harrow a player has never met, by name: two acts may hold one case. */
 export function unseenCases(game: Game, profile: Pick<ClientProfile, "met">): number {
@@ -72,7 +72,8 @@ export function othersFor(game: Game, { profile, past }: Pick<Snapshot, "profile
   const table = dealTable(game);
   if (table === undefined || run.difficulty !== "hard") return null;
   const teller = dealNamed(game, run.tuning?.name)?.id ?? null;
-  const witnesses = table.offered(past.streaks.hard.wins > 0 ? table.opened(profile) : profile).filter((d) => d.id !== teller);
+  const offered = table.offered(past.streaks.hard.wins > 0 ? table.opened(profile) : profile);
+  const witnesses = freshFirst(offered.filter((d) => d.id !== teller), profile.lately);
   return witnesses.length === 0 && teller === null ? null : { witnesses, augie: teller !== null };
 }
 
@@ -106,7 +107,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
     const book = table?.opened(profile);
     if (table === undefined || book?.deals === undefined) return { witnesses: [], call: null };
     const call = calledFirst(table.list, book.deals, toldOf(store.game.content, run, journal), profile.lately);
-    return { witnesses: benchOf(table.list, table.offered(book), call?.id ?? null), call };
+    return { witnesses: benchOf(table.list, freshFirst(table.offered(book), profile.lately), call?.id ?? null), call };
   });
   useEffect(() => store.markCalled(bench.witnesses.map((w) => w.id), bench.call?.id ?? null), [store, bench]);
   const teller = witnessOf(dealNamed(store.pageGame, run.tuning?.name)?.tuning);

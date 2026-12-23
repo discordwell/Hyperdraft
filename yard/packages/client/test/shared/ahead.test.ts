@@ -3,7 +3,7 @@
 // three pieces of music and forty paintings nobody was looking at, all ahead of the place itself.
 
 import { noir } from "@yard/content-noir";
-import { observe } from "@yard/core";
+import { callerNow, callerTomorrow, newRun, observe, seed } from "@yard/core";
 import { describe, expect, it, vi } from "vitest";
 import { Ahead, ahead, AT_ONCE } from "../../src/shared/assets/ahead.ts";
 import type { Errand } from "../../src/shared/assets/ahead.ts";
@@ -74,7 +74,7 @@ describe("the page's errands", () => {
 });
 
 describe("what comes next", () => {
-  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
+  const title: Here = { screen: "title", profile: NEW_CLIENT_PROFILE, lesson: false, prologue: null, act: 1, encounter: null, deck: [], leads: [], reading: null };
   const painted = () => initAssets(noir.content, async () => ({ style: "B", source: "test", real: Object.fromEntries(CATALOG.map((r) => r.key.replaceAll("/", ".")).map((k) => [k, `${k}.webp`])), standins: {} }), async () => null);
 
   it("from the title: the opening's own place first, then whoever stands in it, then the starter's cards; the map after", async () => {
@@ -116,6 +116,22 @@ describe("what comes next", () => {
       expect(at(act.act, act.boss.fallback), `act ${act.act}`).toContain(first);
       expect(at(act.act, act.coldOpens[0]), `act ${act.act}`).not.toContain(first);
     }
+  });
+
+  // Regression (the scenes' builder, 2026-12-23): on a slow line somebody at his work in the morning came up a blur.
+  it("the evening before somebody calls: the painting he is met in, from the fight on, and none on another evening", async () => {
+    await painted();
+    const { days, list } = noir.content.callers!;
+    const run = newRun(noir, { seed: seed(7), difficulty: "regular", profile: NEW_CLIENT_PROFILE }).run;
+    const eve = { ...run, day: days[0]! - 1 };
+    const at = callerTomorrow(noir, eve)?.at;
+    expect(at).toBeDefined();
+    expect(callerNow(noir, eve)).toBeNull();
+    expect(list.filter((c) => c.on === undefined).map((c) => c.at)).toContain(at);
+    const { screen } = observe(noir, firstTurnState(noir, noir.content.acts[0].coldOpens[0]));
+    if (screen.view !== "encounter") throw new Error("no fight");
+    expect(nextFrom(noir, { ...title, screen: "encounter", encounter: screen, tomorrow: at! }).far).toContain(at);
+    expect(filesOf([at!], 1)).toHaveLength(1);
   });
 
   // Regression (the lead, 2026-12-22): a new fight showed other people than the ones in it until their bodies had come.

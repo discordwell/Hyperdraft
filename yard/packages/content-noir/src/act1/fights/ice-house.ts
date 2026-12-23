@@ -35,7 +35,7 @@ export const iceHouse: Fight = {
     id: leadId("a1_the_ice_house"), act: 1, kind: "pool", title: "The Ice House",
     lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [],
   },
-  card: { says: "There's a fella froze in block nineteen, down the ice house.", by: "bust/road_kid" },
+  card: { says: "There's a fella froze in one of the blocks, down the ice house.", by: "bust/road_kid" },
   where: { district: "narrows", spot: [0.34, 0.7] },
   close: {
     speaker: "bust/road_kid", knows: ["docks", "street"],
