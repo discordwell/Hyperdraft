@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState } from "../../../packages/core/src/index.ts";
-import { createLog, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { createLog, enemyDef, legalActions, newRun, observe, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { LEFT } from "../content/story.ts";
 
@@ -109,4 +109,34 @@ it("between the shells one turn is free, and she meets every one of them", () =>
   expect(met).toHaveLength(4);
   expect([met[0], met[3]]).toEqual(["loy_king", "loy_her"]);
   expect(free).toEqual(["loy_king"]);
+});
+
+describe("a card that makes him move now", () => {
+  // Get It Over With put Loy into the next shell, still showing the move of a man in the open, and the page died at the next look (2026-12-23).
+  /** The fight with her hand all of one card, played on till Loy is out on the floor and shows this. */
+  const at = (move: string, card: string): GameState => {
+    let state = facing(1);
+    const pass = () => { state = act(state, "endTurn"); state.run.hp = 70; };
+    if (move !== "drags") { state = act(state, "play"); pass(); }
+    if (move === "tumbles") { pass(); enc(state).enemies[0]!.hp = 1; enc(state).enemies[0]!.block = 0; state = act(state, "play"); }
+    if (move === "takes_cast") { enc(state).player.block = 12; state = act(state, "mech"); }
+    expect(enc(state).enemies[0]!.intent!.action).toBe(move);
+    for (const { uid } of enc(state).piles.hand) Object.assign(state.run.deck[uid]!, { card });
+    enc(state).player.energy = 9;
+    return state;
+  };
+  const look = (state: GameState): void => {
+    observe(game, state);
+    for (const e of enc(state).enemies) if (e.intent !== null) expect(enemyDef(game.content, e.enemy).pattern.actions.map((a) => a.id), `${e.enemy} shows ${e.intent.action}`).toContain(e.intent.action);
+  };
+  for (const card of ["over", "slab"]) {
+    it.each(["drags", "runs", "tumbles", "takes_cast"])(`${card}, while he shows %s`, (move) => {
+      const state = at(move, card);
+      // Clear the Slab plays the rest of her hand, and that is this.
+      if (card === "slab") for (const { uid } of enc(state).piles.hand.slice(1)) Object.assign(state.run.deck[uid]!, { card: "over" });
+      let next = act(state, "play");
+      look(next);
+      for (let i = 0; i < 2; i++) { next.run.hp = 70; next = act(next, "endTurn"); look(next); }
+    });
+  }
 });
