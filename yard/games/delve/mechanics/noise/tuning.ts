@@ -21,6 +21,12 @@ export type NoiseKeepsakeTuning = {
   readonly tollGold: number;
   /** Listening Stick: levels lower each arrival comes. */
   readonly stickLower: number;
+  /** Rings of Felt: noise less each Work makes. */
+  readonly feltLess: number;
+  /** Sacking Cloth: the parts in two of a fight's dug noise that go on to the act's count. */
+  readonly clothHalves: number;
+  /** Mossy Cairn's noise side: a fight's first digs that make no noise. */
+  readonly mossDigs: number;
   /** Bottomless Sack's noise side: levels higher each fight opens. */
   readonly sackLevels: number;
   /** Night's Bargain's noise side: levels higher each arrival comes. */
@@ -62,6 +68,10 @@ export const NOISE_TUNING: NoiseTuningAll = {
   ropeOre: 1,
   tollGold: 4,
   stickLower: 1,
+  // 2026-12-23: what Felt, the Cloth and Moss do by themselves.
+  feltLess: 1,
+  clothHalves: 1,
+  mossDigs: 1,
   sackLevels: 1,
   bargainLevels: 2,
 };
