@@ -75,6 +75,25 @@ export function walks(far: number, heavy: number, u: number): Keyframe[] {
   ]).flat()];
 }
 
+/** The current goes: it stands a moment, its knees give, it comes down and stays. As it stays: `[data-dead]` in clankers.css. `way`: to which side it tips. */
+export function drops(way: 1 | -1, u: number): Keyframe[] {
+  const none = { translate: '0 0', rotate: '0deg', scale: '1' };
+  return [{ ...none, easing: 'ease-out' }, { translate: `0 ${(-5 * u).toFixed(1)}px`, rotate: `${-1.5 * way}deg`, scale: '.99 1.02', offset: 0.22, easing: 'cubic-bezier(.6, 0, 1, .6)' }, { translate: `0 ${(7 * u).toFixed(1)}px`, rotate: `${6.5 * way}deg`, scale: '1.07 .74', offset: 0.62, easing: 'ease-out' }, { translate: '0 0', rotate: `${4 * way}deg`, scale: '1.02 .85', offset: 0.8, easing: 'ease-in' }, {}];
+}
+/** Its side has won: it hops, and once more. */
+export function cheers(u: number, heavy: number): Keyframe[] {
+  const up = (26 - 14 * heavy) * u, hop = (from: number, long: number, high: number): Keyframe[] => [
+    { offset: from + long * 0.2, translate: `0 ${(3 * u).toFixed(1)}px`, scale: '1.04 .93', easing: 'cubic-bezier(.2, .7, .4, 1)' }, { offset: from + long * 0.55, translate: `0 ${(-up * high).toFixed(1)}px`, scale: '.98 1.03', easing: 'cubic-bezier(.6, 0, .8, .3)' }, { offset: from + long * 0.85, translate: '0 0', scale: '1.05 .92', easing: 'ease-out' }];
+  return [{ translate: '0 0', scale: '1' }, ...hop(0, 0.55, 1), ...hop(0.5, 0.45, 0.6), { translate: '0 0', scale: '1' }];
+}
+
+/** Sent: its motor turns over, it shivers on its springs, and it is off. It is moved meanwhile. */
+export function revs(way: 1 | -1, u: number): Keyframe[] {
+  const at = (offset: number, x: number, y: number, turn: number, scale: string, easing = 'linear'): Keyframe => ({ offset, translate: `${(x * way * u).toFixed(1)}px ${(y * u).toFixed(1)}px`, rotate: `${turn * way}deg`, scale, easing });
+  return [at(0, 0, 0, 0, '1'), at(0.12, -5, 5, -4, '1.05 .92'), at(0.2, -2, 5, -3, '1.05 .93'), at(0.28, -6, 5, -4, '1.05 .92'), at(0.36, -2, 5, -3, '1.04 .94', 'cubic-bezier(.2, .8, .4, 1)'),
+    at(0.62, 8, -20, 7, '.97 1.05', 'cubic-bezier(.6, 0, .9, .5)'), at(0.8, 3, 3, 1, '1.05 .94', 'ease-out'), at(1, 0, 0, 0, '1')];
+}
+
 /** The way of a part that is shot off: up out of the robot, over, down onto the floor, and one short hop there. From where it sat, seen from where it comes to lie. */
 export function thrown(from: { x: number; y: number; grown: number; turn: number }, way: 1 | -1, u: number): Keyframe[] {
   const high = 90 * u + Math.abs(from.x) * 0.16, lands = 0.76, turns = way * 360;

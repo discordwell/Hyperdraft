@@ -44,11 +44,11 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Elemental HERO Stratos
         3 Reinforcement of the Army
         2 The A. Forces
-        1 Pot of Greed
         1 Heavy Storm
         1 Mystical Space Typhoon
         2 Smashing Ground
         1 Nobleman of Crossout
+        1 Book of Moon
         1 Snatch Steal
         1 Premature Burial
         1 Mirror Force
@@ -73,7 +73,6 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Spirit Reaper
         2 Dekoichi the Battlechanted Locomotive
         1 Man-Eater Bug
-        1 Pot of Greed
         1 Graceful Charity
         1 Heavy Storm
         2 Mystical Space Typhoon
@@ -87,6 +86,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Torrential Tribute
         1 Ring of Destruction
         2 Sakuretsu Armor
+        1 Raigeki Break
         1 Call of the Haunted
         1 Bottomless Trap Hole
     """), ("Thousand-Eyes Restrict", "Thousand-Eyes Restrict", "Dark Balter the Terrible")),
@@ -108,7 +108,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Soul Exchange
         1 Book of Moon
         3 Enemy Controller
-        1 Pot of Greed
+        1 Lightning Vortex
         1 Graceful Charity
         1 Heavy Storm
         1 Mystical Space Typhoon
@@ -132,7 +132,6 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         3 Cannon Soldier
         1 Spirit Reaper
         2 Chain Strike
-        1 Pot of Greed
         1 Wave-Motion Cannon
         1 Messenger of Peace
         3 Poison of the Old Man
@@ -149,6 +148,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Mirror Force
         1 Ring of Destruction
         1 Torrential Tribute
+        1 Just Desserts
         1 Waboku
     """)),
     DuelDeck("dragon", "Dragons", "The biggest attackers there are, and a graveyard they come back from.",
@@ -165,7 +165,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         3 Trade-In
         2 Cards of Consonance
         1 Stamping Destruction
-        1 Pot of Greed
+        1 Lightning Vortex
         1 Graceful Charity
         1 Heavy Storm
         1 Nobleman of Crossout

@@ -99,10 +99,10 @@ export function Blow({ stands }: { stands: { id: string; spot: { x: number; y: n
       const a = box(from), b = box(to), { way, mark } = strikeOf(card(from)), whom = card(to), dies = dying.has(to), weight = weigh(n, dies || (!whom && n >= 4));
       if (!b) continue;
       const pan = (b.x / wide) * 1.2 - 0.6, dx = a ? b.x - a.x : 0, dy = a ? b.y - a.y : 1, far = Math.hypot(dx, dy) || 1, struck = el(`thing:${to}`);
-      if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan, gain: Math.min(3, n * 0.5 - 2) });
-      else say(!whom || dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(2, n * 0.4 - 1.5) });
+      if (!whom && to === board.you.id) say('hurt', { after: lands / 1000, pan, gain: last ? -3 : Math.min(3, n * 0.5 - 2) });
+      else if (whom || !last) say(!whom || dies ? weight : n <= 1 ? 'graze' : 'blocked', { after: lands / 1000, pan, gain: Math.min(2, n * 0.4 - 1.5) });
       if (dies) say('tear', { after: (felt + 30) / 1000, pan });
-      if (last && !whom) say('slam', { after: lands / 1000, pan, gain: 2 });
+      if (last && !whom) say('slam', { after: lands / 1000, pan, gain: 2 }); // the last blow is one
       out.push({ mark, x: b.x, y: b.y, dx: -dx, dy: -dy, n: whom ? n : null /* a life says itself what it loses */, size: last && !whom ? 1.9 : Math.min(1.5, 0.78 + n * 0.09), late: lands, flew: lands - wind });
       if (still()) continue;
       const body = el(`thing:${from}`), grow = Number(body?.style.getPropertyValue('--k')) || 1;
