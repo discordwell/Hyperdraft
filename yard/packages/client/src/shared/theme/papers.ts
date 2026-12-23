@@ -23,4 +23,11 @@ export const PAPERS = {
   /** A symbol that serves the open step. */
   "sym-lit": "#f2d03c",
   "sym-lit-ink": "#253140",
+  /** A printed form (the settings pad) and what is stamped or printed after a loss: its blue, its red, its yellow; the lead of a pencil; the sheets under the first. */
+  "form-ink": "#253140",
+  "form-stamp": "#d2312b",
+  "form-bar": "#f2d03c",
+  "form-pencil": "#2b2f38",
+  "form-under": "#cdb693",
+  "form-second": "#dcc6a3",
 } as const;
