@@ -6,7 +6,7 @@ import { say } from '../../audio';
 import { Here, type Play } from '../../here';
 import { Choice, Controls, Pile, Place, Stat, usePlay } from '../../kit';
 import { fetchAll, picture } from './art';
-import { Blows, Dues, Joins, Losses, Throws } from './Blows';
+import { Blows, Dues, Joins, Numbers, Losses, Throws } from './Blows';
 import { letGo, pumped } from './blow';
 import { Face } from './Face';
 import { Grave, Hand, Opening } from './Hand';
@@ -304,6 +304,7 @@ export function FinanceTable({ board: now, table }: BoardProps<FinanceBoard>) {
       {table.over && !table.lookingBack && <Ending won={won} was={wasOver.current} />}
       <Throws />
       <Joins />
+      <Numbers />
       <Dues stood={stood} />
     </div>
     </Here.Provider>

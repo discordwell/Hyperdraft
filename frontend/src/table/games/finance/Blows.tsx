@@ -1,5 +1,5 @@
 /** What is seen to happen. How each animal strikes: a bull charges, a hawk dives, a shark bites. And Debt, on its way to the one who owes it. */
-import { useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
@@ -216,6 +216,39 @@ export function Joins() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [beat]);
   return null;
+}
+
+/** A number that flies off a Trader's goes along with that Trader: while it strikes, gives way, or moves up as another has gone. */
+export function Numbers() {
+  const { el } = usePlay<FinanceBoard>(), own = useRef<HTMLElement>(null), find = useRef(el);
+  find.current = el;
+  useEffect(() => {
+    const over = own.current?.closest('.t-table')?.querySelector('.t-moving');
+    if (!over || still() || typeof MutationObserver === 'undefined') return;
+    const all = new Map<HTMLElement, { row: Element; x: number; y: number }>();
+    let frame = 0;
+    const follow = () => {
+      for (const [number, { row, x, y }] of all) {
+        const r = row.getBoundingClientRect();
+        if (!number.isConnected) all.delete(number);
+        else if (r.width) Object.assign(number.style, { marginLeft: `${r.left + r.width / 2 - x}px`, marginTop: `${r.top + r.height / 2 - y}px` });
+      }
+      frame = all.size ? requestAnimationFrame(follow) : 0;
+    };
+    const comes = new MutationObserver((changes) => {
+      for (const number of changes.flatMap((c) => [...c.addedNodes])) {
+        const of = number instanceof HTMLElement && number.matches('.t-float') ? /^stat:(.+)\.[^.]+$/.exec(number.dataset.of ?? '')?.[1] : undefined, row = of && find.current(`thing:${of}`)?.querySelector('.fi-row'), r = row ? row.getBoundingClientRect() : null;
+        if (row && r?.width) all.set(number as HTMLElement, { row, x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }
+      if (all.size && !frame) follow();
+    });
+    comes.observe(over, { childList: true });
+    return () => {
+      comes.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return <i ref={own} hidden />;
 }
 
 /** Capital that is paid, or lost without a blow: the banner jerks on its pole as the piece is torn off it. What ends the match falls as hard as a last blow. */

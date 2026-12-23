@@ -368,12 +368,12 @@ button.fi-pin { cursor: pointer; }
 
 /* A card they play is held up on their side, not over your Capital. */
 @media (min-width: 701px) { .t-table:has(.fi) .t-announce-card { left: auto; right: calc(16 * var(--u, 1px)); top: 57%; translate: 0 -54%; } }
-/* On a phone in the empty street between both rows: what it does to a Trader is seen beside it. */
-@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { display: block; top: 53%; width: 165px; translate: -50% -50%; } .t-table:has(.fi) .t-announce-face { width: auto; } }
+/* On a phone in their half, on the left, so that none of yours is under it and some of theirs still show. */
+@media (max-width: 700px) { .t-table:has(.fi) .t-announce-card { display: block; left: 84px; top: 27%; width: 152px; translate: -50% -50%; } .t-table:has(.fi) .t-announce-face { width: auto; } }
 /* Theirs comes out of the balloons they hold; and while it is read its balloon is in the wind. */
 .t-table:has(.fi) .t-announce-face { box-shadow: none; } .t-announce-card .fi-card { border-radius: 16px; box-shadow: 0 16px 34px rgb(12 6 40 / .5); }
 .t-table:has(.fi[data-turn=foe]) .t-announce-card { --out: translate(-13vw, -40vh); animation: fi-out .36s cubic-bezier(.3, .1, .3, 1); }
-@media (max-width: 700px) { .t-table:has(.fi[data-turn=foe]) .t-announce-card { --out: translate(14vw, -44vh); } }
+@media (max-width: 700px) { .t-table:has(.fi[data-turn=foe]) .t-announce-card { --out: translate(38vw, -18vh); } }
 .t-table:has(.fi[data-turn=foe]) .t-announce-face { transform-origin: 50% -60%; animation: fi-hangs 2.1s ease-in-out .36s infinite alternate; }
 .t-table:has(.fi[data-turn=foe]) .t-announce-face::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 2px; height: calc(150 * var(--u)); background: #f3e2bd; opacity: .85; }
 /* One that lay face down comes out of its envelope (`Throws` says where that lay), and hangs on nothing. */
