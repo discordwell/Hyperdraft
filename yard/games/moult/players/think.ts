@@ -17,8 +17,10 @@ export type Mind = {
   readonly on: number; readonly hands: number; readonly then: number;
   /** What it may never do: `false` for a player with no moult of its own. */
   readonly moults: boolean;
-  /** Never on the first turn of a fight; on it whenever a line of that turn can: the two sides of waiting. */
-  readonly later?: true; readonly first?: true;
+  /** Not on the first turn of a fight. */
+  readonly later?: true;
+  /** Her first moult on this turn and no other: not before it, and on it whenever a line of that turn can. */
+  readonly at?: number;
   /** Nor does anything else moult for it: Shell is worth to it what it stops. */
   readonly stays?: true;
   /** It goes by the numbers of this turn, as on a first run, and climbs out only for 3 Might or more. */
@@ -40,7 +42,7 @@ const JAR = { normal: 9, elite: 5, boss: 1.5 } as const;
 function moves(es: EncSim, m: Mind): Action[] {
   const seen = new Set<string>();
   return playActionsOf(es).filter((a) => {
-    if (a.t === "mech") return m.moults && (m.later !== true || es.enc.turn > 1) && (m.plain !== true || es.enc.player.block >= 15);
+    if (a.t === "mech") return m.moults && (m.later !== true || es.enc.turn > 1) && (m.at === undefined || es.enc.turn >= m.at) && (m.plain !== true || es.enc.player.block >= 15);
     if (a.t !== "play") return true;
     const c = es.run.deck[a.card];
     const free = es.enc.piles.hand.find((h) => h.uid === a.card)?.free === true;
@@ -165,7 +167,7 @@ export function think(game: Game, model: PublicModel, m: Mind): readonly Action[
   const dealt = new Map<number, GameState>();
   const deal = (k: number): GameState => dealt.get(k) ?? (dealt.set(k, model.sample(k)), dealt.get(k)!);
   let lines = search(game, root, m, t, deal);
-  if (m.first === true && es.enc.turn === 1 && (es.enc.mech![MOULT] as unknown as { moults: number }).moults === 0) {
+  if (m.at === es.enc.turn && (es.enc.mech![MOULT] as unknown as { moults: number }).moults === 0) {
     const goes = lines.filter((l) => l.draws || l.won || l.plays.some((a) => a.t === "mech"));
     if (goes.length > 0) lines = goes;
   }
