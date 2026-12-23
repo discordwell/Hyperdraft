@@ -7,7 +7,7 @@ import type { RoleReading } from "../../../packages/wiki/src/roles.ts";
 import { rolesOf } from "../../../packages/wiki/src/roles.ts";
 import { modulesOf } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
-import { RULES, TUNING } from "../mechanics/moult.ts";
+import { DOUBLE, RULES, TUNING } from "../mechanics/moult.ts";
 
 export const reading: RoleReading = { block: "holds" };
 const roles = rolesOf(game, reading);
@@ -20,7 +20,7 @@ const word = (id: string, name: string, short: string, page: readonly string[] =
 
 const WORDS: readonly GameTerm[] = [
   word("moult", "Moult", `Shed all your Shell. Gain 1 Might for every ${TUNING.per} Shell shed.`, [
-    "Shell still on from last turn counts double.",
+    DOUBLE,
     `Once a turn you can moult for ${TUNING.cost} energy. Cards can make you moult as well, and those do not use up the turn's own.`,
     `Your shell holds ${TUNING.grows} more for the rest of the fight. Every limb you have lost grows back.`,
     "Foes smell it. One that was not going to attack goes for you instead.",

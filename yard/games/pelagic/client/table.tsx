@@ -9,6 +9,7 @@
 import type { CardFaceView, EncounterView, EnemyView, IntentView, Observation, PartView, Statuses } from "../../../packages/core/src/index.ts";
 import type { DesignBox, Intent, IntentChip, Rect, StageFigure, StageScene, StatusChip } from "../../../packages/shell/src/game.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
+import { TIGHT } from "../../../packages/shell/src/ui/hand/row.ts";
 import { NARROW_UNDER } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { HandSpot } from "../../../packages/shell/src/ui/hand/lay.ts";
 import { game } from "../content/index.ts";
@@ -103,10 +104,19 @@ export function layoutFor(m: Pick<Model, "obs" | "shown">, box: DesignBox, windo
 /** The narrowest a card is drawn whole: past it its rules are read in the look; and the narrowest it is drawn, a finger's width. */
 const WHOLE = 118;
 const SLOT_LEAST = PHONE.tap;
-/** The narrowest a desk's cards are drawn before they lie over one another. */
-const ROOMY = 146;
-/** How far one of them lies over the one before it: over its frame and the room inside that, and no word. */
-const CLOSE = 8;
+/**
+ * A card of a desk's hand raised (raised.tsx): how large, the least it is where the others need the room, and how high it is
+ * where the hand itself is low; and what is left between two cards while one is up.
+ */
+const RAISED = { w: 236, h: 330, least: 188, low: 290 } as const;
+/** How large a card of this hand comes up: as wide as leaves each of the others what it shows. */
+export function raisedSize(hand: Pick<Rect, "w">, slots: readonly HandSpot[]): { readonly w: number; readonly h: number; readonly least: number } {
+  const [first] = slots, n = slots.length;
+  const h = Math.max(RAISED.low, Math.min(RAISED.h, Math.round((first?.h ?? RAISED.h) * 1.41))), most = Math.round((RAISED.w * h) / RAISED.h);
+  const least = Math.min(RAISED.least, most), left = first === undefined || n < 2 ? most : hand.w - (n - 1) * (first.w + TIGHT);
+  const w = Math.max(least, Math.min(most, left));
+  return { w, h: Math.round((RAISED.h * w) / RAISED.w), least };
+}
 
 /**
  * The least size the words of a card so large are drawn at: 14 where it is narrow, for which the shell has no name in
@@ -118,20 +128,20 @@ const LOW_CARD = 200;
 /**
  * The hand's slots for `n` cards inside the layout's hand: side by side, as wide as leaves each its room, so every card
  * shows its picture and a fish its numbers however many are held (Pelagic's screen, 2026-12-22: past eight on a desk the
- * row was laid as a fan, and all but the last card were white strips). A desk's cards come closer first, then narrower,
- * and before they are too narrow for words of `HAND_WORDS` the next lies over the edge of each, by no more than `CLOSE`.
- * A desk's row keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the
+ * row was laid as a fan, and all but the last card were white strips). None lies over another: a desk's cards leave free
+ * what one of them needs to come up among them (the owner, 2026-12-23), and past that they are drawn with no words, which
+ * the raised card says. A desk's row keeps `least` slots' places, so a card played moves few of the others. Past a finger's width each, the
  * row scrolls along, and says so.
  */
 export function slotsOf(box: DesignBox, l: Pick<FightLayout, "hand">, n: number): readonly HandSpot[] {
   const z = sizesOf(box);
   const phone = formOf(box) === "phone";
   const k = phone ? Math.max(1, n) : Math.max(1, n, z.least);
-  /** As wide as `k` cards are with `gap` between each two. */
-  const fit = (gap: number): number => Math.floor((l.hand.w - gap * (k - 1)) / k);
-  const closed = phone ? SLOT_LEAST : Math.max(SLOT_LEAST, Math.min(ROOMY, fit(-CLOSE)));
-  const w = Math.min(z.card.w, Math.max(fit(4), closed));
-  const between = k < 2 ? 0 : Math.max(phone ? 4 : -CLOSE, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
+  /** As wide as `cards` of the `k` are, close to one another, where `free` px more are left. */
+  const fit = (cards: number, free = 0): number => Math.floor((l.hand.w - free - TIGHT * (k - 1)) / cards);
+  const beside = phone || k < 2 ? fit(k) : Math.min(fit(k), Math.max(fit(k - 1, RAISED.w), Math.min(WHOLE, fit(k - 1, RAISED.least))));
+  const w = Math.min(z.card.w, Math.max(beside, SLOT_LEAST));
+  const between = k < 2 ? 0 : Math.max(TIGHT, Math.min(z.gap, (l.hand.w - w * k) / (k - 1)));
   const x0 = phone ? 0 : Math.max(0, (l.hand.w - w * k - between * (k - 1)) / 2);
   return Array.from({ length: n }, (_, i) => ({ x: Math.round(x0 + i * (w + between)), y: 0, w, h: z.card.h, narrow: phone || w < WHOLE, inSight: w }));
 }
