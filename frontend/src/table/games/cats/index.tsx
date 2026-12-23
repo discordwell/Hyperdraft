@@ -7,7 +7,7 @@ import { Ending } from './Ending';
 import { Face } from './Face';
 import lesson from './lesson.json';
 import rules from './rules.json';
-import { withSigns } from './Marks';
+import { withSigns } from './AsOnTable';
 import { BREEDS } from './Signs';
 import { Story } from './Story';
 import type { CatCard, CatsBoard, Part } from './types';

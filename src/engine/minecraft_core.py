@@ -336,11 +336,24 @@ def gear(w: World, seat: int, slot: str) -> Optional[Card]:
     return w.card(cid) if cid else None
 
 
+def forged(w: World, seat: int) -> int:
+    """What a Crafting Table adds to a Wall's health and an Iron Sword's attack."""
+    return MASONRY if has(w, seat, "masonry") else 0
+
+
+def enchanted(w: World, seat: int) -> int:
+    return ENCHANTED if has(w, seat, "enchants") else 0
+
+
+def dealt(w: World, seat: int, weapon: Card) -> int:
+    """What ``seat``'s own strike deals with this weapon."""
+    return weapon.atk + (forged(w, seat) if weapon.token else 0) + enchanted(w, seat)
+
+
 def fist(w: World, seat: int) -> int:
     """What your own strike deals: 1, or your weapon's."""
     weapon = gear(w, seat, WEAPON)
-    forged = MASONRY if weapon and weapon.token and has(w, seat, "masonry") else 0
-    return (weapon.atk if weapon else 1) + forged + (ENCHANTED if has(w, seat, "enchants") else 0)
+    return dealt(w, seat, weapon) if weapon else 1 + enchanted(w, seat)
 
 
 def armor(w: World, seat: int) -> int:
@@ -588,6 +601,16 @@ def yields(w: World, seat: int, lane: int, m: Optional[Piece] = None) -> tuple:
     return tuple(2 * x for x in got) if has(w, seat, "hunger") else got
 
 
+def digs(w: World, seat: int, lane: int) -> list[tuple]:
+    """What ``seat`` gets by mining this lane themselves, with all that their cards add to it: now, and the time after."""
+    after, got = w.copy(), []
+    for _ in range(2):
+        had = after.seats[seat].mats[:]
+        dig_out(after, seat, lane)
+        got.append(tuple(now - was for now, was in zip(after.seats[seat].mats, had)))
+    return got
+
+
 def _mine(w: World, lane: int) -> None:
     s = w.seats[w.me]
     s.acted, s.out = True, lane
@@ -640,8 +663,8 @@ def _craft(w: World, recipe: str, place: Optional[str]) -> None:
         note(w, "torch", lane=int(place[4:]))
     else:
         made = raise_token(w, w.me, MADE[recipe], place)
-        if recipe == "wall" and has(w, w.me, "masonry"):
-            made.hp = made.top = made.hp + MASONRY
+        if recipe == "wall":
+            made.hp = made.top = made.hp + forged(w, w.me)
 
 
 def wear(w: World, seat: int, cid: str) -> None:

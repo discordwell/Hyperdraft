@@ -256,13 +256,14 @@ it('a card in the hand of a phone says each kind it costs once, with how many of
   expect(said()).toEqual(['name']);
 });
 
-it('a square of a base that lets monsters in says so, and one that is lit or built on says nothing', async () => {
+it('a square of a base says whether monsters can come there, and one that is built on is what stands there', async () => {
   const base = world.you.base.map((square, q) => ({ ...square, lit: q !== 0 && q !== 7 }));
   const board: McBoard = { ...world, clock: { ...world.clock, now: 'night', next: 'day' }, you: { ...world.you, base } };
   await open({ ...page, steps: [{ ...page.steps[0], board }] });
   const says = (q: number) => document.querySelector<HTMLElement>(`[data-place="sq${q}"]`)!.dataset.say;
-  expect(says(0)).toMatch(/^Dark and empty: a monster can come here\./);
-  expect([says(1), says(7)]).toEqual([undefined, undefined]);
+  expect(says(0)).toMatch(/^Dark and empty: a monster of theirs can come here\./);
+  expect(says(1)).toMatch(/^Lit: no monster can come here\./);
+  expect(says(7)).toBeUndefined();
 });
 
 it('the heart and the red corners go by the rules, and not by what happens to stand there', async () => {
@@ -308,4 +309,18 @@ it('the hour and the fog are a sign and a number each, and say what they count',
   const board: McBoard = { ...world, clock: { ...world.clock, turns_until_next: 1, fog: true, fog_lifts_in: 2 } };
   await open({ ...page, steps: [{ ...page.steps[0], board }] });
   expect([...document.querySelectorAll('.mc-clock')].map((e) => [e.querySelector('svg')!.dataset.sign, e.textContent, e.getAttribute('aria-label')])).toEqual([['moon', '1', 'Night in 1 turn'], ['fog', '2', 'Fog, for 2 turns']]);
+});
+
+it('whatever is drawn round the board says what it means, and the stone is a sign of its own on the card that lies on it', async () => {
+  const lost = { name: 'Zombie', kind: 'monster' as const, attack: 2, health: 3, keywords: [], says: '', text: '' };
+  const board: McBoard = { ...world, you: { ...world.you, oil: 3 }, foe: { ...world.foe, hand_size: 3, library: 23, graveyard: ['l'] }, cards: { ...world.cards, l: lost } };
+  await open({ ...page, steps: [{ ...page.steps[0], board }] });
+  const mute = [...document.querySelectorAll<HTMLElement>('.mc .mc-niche:not([data-thing]), .mc .mc-gives, .mc .mc-clock, .mc .mc-heart, .mc .mc-count, .mc .mc-stone, .mc .mc-figure, .mc .t-pile:not(.mc-grave), .mc .mc-square')]
+    .filter((e) => !e.dataset.say && !e.querySelector('[data-thing]'));
+  expect(mute.map((e) => e.outerHTML)).toEqual([]);
+  expect(document.querySelector('.mc-oil')!.getAttribute('aria-label')).toBe('Your oil: 3 of 8');
+  const stone = document.querySelector<HTMLElement>('.mc-foe .mc-stone')!;
+  expect(stone.closest('[data-look]')).not.toBeNull();
+  expect([stone.dataset.ownTouch, stone.getAttribute('aria-label')]).toEqual(['', 'Their graveyard: 1']);
+  expect(document.querySelector<HTMLElement>('.mc-purse[data-who=you] [data-of=iron]')!.dataset.say).toMatch(/^Mined in the cave.* An Iron Sword costs 2 of it\.$/);
 });
