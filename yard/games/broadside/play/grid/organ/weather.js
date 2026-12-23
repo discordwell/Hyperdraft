@@ -61,8 +61,8 @@ const rail = (s) => { const P = LINE.P, i = clamp(s / 0.33, 0, P.length - 1.001)
 
 // ---------------------------------------------------------------- all of it
 /** On a phone there is only the train: a cloud is a stain there, and steam a row of beads */
-export function weather({ phone = false } = {}) {
-  const steam = phone || without('breath') ? null : new Steam(260), over = phone || without('weather') ? null : bank(8), noise = rng(77); let t = 400, last = null, due = [], roll = 0; const was = new T.Vector2() // the evening is under way already
+export function weather({ phone = false, train = true, clouds = true } = {}) {
+  const steam = phone || without('breath') ? null : new Steam(260), over = phone || !clouds || without('weather') ? null : bank(8), noise = rng(77); let t = 400, last = null, due = [], roll = 0; const was = new T.Vector2() // the evening is under way already
   U.uDrift.value.z = over ? 1 : 0; U.uWind.value.set(...WIND)
   const V = new T.Vector3(), at = (p, x, y, z) => { p.sway.localToWorld(V.set(x, y, z)); return [V.x, V.y, V.z] }
   /** the mouths that steam: three tall pipes on her port side, none like another */
@@ -83,7 +83,7 @@ export function weather({ phone = false } = {}) {
         if (s > 0) roll |= 1; else roll |= 2 }
       for (const [i, bit] of [['x', 1], ['y', 2]]) { const on = roll & bit; torn[i] = on ? Math.min(1, torn[i] + dt * 1.1) : torn[i] * Math.exp(-dt / 13); if (on && torn[i] >= 1) roll &= ~bit } // a side tears the cloud over it, and it closes again in its own time
       if (steam && !calm) mouths(p).forEach((q, i) => { while (due[i] <= t) { breathe(p, q, due[i], THICK[i] * (1 - 0.7 * hush)); due[i] += every * (0.85 + noise() * 0.3) } })
-      if (without('train') || p.wall || p.close) return
+      if (!train || without('train') || p.wall || p.close) return
       const round = LINE.all + 24, lamp = (1 - 0.72 * hush), show = (s, off) => { const q = calm ? LINE.T0[1].t + 0.5 : (t + off) % round; if (q > LINE.all) return; const h = head(LINE, q), k0 = p.house[s > 0 ? 0 : 1] * lamp; if (k0 < 0.02) return
         for (let i = 0; i < CARS; i++) { const u = h - i * LONG / CARS, w = u - LONG / CARS * 0.80; if (w < 0) break; const f = s > 0 ? u : LINE.long - u, g = s > 0 ? w : LINE.long - w, [x0, z0] = rail(f), [x1, z1] = rail(g); light.streak(V3(p, x1, z1 * s), V3(p, x0, z0 * s), i ? 0.95 : 1.15, '#c8ffee', 1.0 * k0, 1); if (!i) { light.glow(V3(p, x0, z0 * s), 5.5, '#d8fff4', 0.9 * k0, { halo: 0.9, core: 0.6 }) } } }
       const V3 = (p, x, z) => p.sway.localToWorld(new T.Vector3(x, STREET + 2.7, z)); show(1, 0); if (!phone) show(-1, round * 0.46)
