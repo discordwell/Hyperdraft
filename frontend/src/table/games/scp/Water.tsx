@@ -22,16 +22,18 @@ const several = (n: number) => Math.min(3, n);
 
 const RING: Keyframe[] = [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 0.95, transform: 'scale(.7)', offset: 0.16 }, { opacity: 0, transform: 'scale(1.7, 1.9)' }];
 
-export function surfacing({ sent, ms }: Flight): void {
+export function surfacing({ sent, ms, waits }: Flight): void {
+  const at = (part: number) => (waits + (ms - waits) * part) / 1000;
   for (const one of sent) {
-    if (one.what === 'coin') say('coin', { after: (ms / 1000) * 0.8, pan: -0.6, gain: Math.min(4, one.n - 2) });
-    if (one.what === 'draw') say('draw', { after: (ms / 1000) * 0.25, pan: -0.5 });
+    if (one.what === 'coin') say('coin', { after: at(0.8), pan: -0.6, gain: Math.min(4, one.n - 2) });
+    if (one.what === 'draw') say('draw', { after: at(0.25), pan: -0.5 });
   }
-  say('wades', { pan: -0.5, gain: 8 });
+  say('wades', { after: at(0), pan: -0.5, gain: 8 });
 }
 
 /** Coins or cards on their way up. The cards are all alike: nobody but the thieves knows what they are. */
-export function Surfaces({ s, sent, ms }: { s: Site; sent: Sent; ms: number }) {
+export function Surfaces({ s, sent, flight }: { s: Site; sent: Sent; flight: Flight }) {
+  const { waits } = flight, ms = flight.ms - waits;
   const own = useRef<HTMLDivElement>(null), of = s.phone ? 'phone' : 'desk', y = surface(s), n = 'n' in sent ? several(sent.n) : 0, coin = sent.what === 'coin';
   const from = (i: number) => (s.phone ? (coin ? 208 : 176) + i * 15 : (coin ? 236 : 330) + i * 46);
   useLayoutEffect(() => {
@@ -39,12 +41,12 @@ export function Surfaces({ s, sent, ms }: { s: Site; sent: Sent; ms: number }) {
     if (!at || !sign || typeof all.animate !== 'function') return;
     const to: Point = [(sign.left + sign.width / 2 - at.left) / s.u, (sign.top + sign.height / 2 - at.top) / s.u, coin ? 0.8 : 0.42, coin ? 300 : 0];
     [...all.querySelectorAll<HTMLElement>('[data-is=up]')].forEach((el, i) => {
-      const goes = { duration: ms * (1 - APART * (n - 1)), delay: ms * APART * i, fill: 'both' } as const, k = s.phone ? 0.5 : 1;
+      const goes = { duration: ms * (1 - APART * (n - 1)), delay: waits + ms * APART * i, fill: 'both' } as const, k = s.phone ? 0.5 : 1;
       const way = along([[from(i), y + 50 * k, coin ? 0.7 : 0.9, coin ? 0 : -12], [from(i) - 30 * k, y - (coin ? 150 : 170) * k - i * 12 * k, coin ? 1.2 : 1.1, coin ? 120 : 5], to]);
       el.animate(way.map(([x, up, size, turn]) => ({ transform: `translate(${(x * s.u).toFixed(1)}px, ${(up * s.u).toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${size.toFixed(3)})` })), goes);
       el.animate([{ opacity: 1 }, { opacity: 1, offset: 0.96 }, { opacity: 0 }], goes);
     });
-    all.querySelectorAll<HTMLElement>('[data-is=ring]').forEach((el, i) => el.animate(RING, { duration: 420, delay: ms * APART * i, easing: 'cubic-bezier(.2, .6, .4, 1)', fill: 'both' }));
+    all.querySelectorAll<HTMLElement>('[data-is=ring]').forEach((el, i) => el.animate(RING, { duration: 420, delay: waits + ms * APART * i, easing: 'cubic-bezier(.2, .6, .4, 1)', fill: 'both' }));
     // Once, as it sets out.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

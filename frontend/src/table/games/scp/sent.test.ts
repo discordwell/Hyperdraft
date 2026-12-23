@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Step } from '../../types';
-import { along, beat, goesOn, lands, leaves, sentOf, until } from './sent';
+import { CLEARS, along, beat, goesOn, lands, leaves, sentOf, until } from './sent';
 import type { Scp } from './types';
 
 const cell = (p: number, card: string | null = null, heat = 0, doors: string[] = []) => ({ place: `cell/${p}`, corridor: `door/${p}`, heat, doors, card });
@@ -52,7 +52,9 @@ it('sees what the thieves do from the guards\' chair, and learns no more from it
   const hired = guards({ table: ['a', 'b'], hand_size: 2 });
   expect(leaves(step('play', hired, { source: 'b' }), first)).toBeGreaterThan(leaves(all[0], first)); // out of the card, under the water and up again
   const out = { what: 'money', side: 'foe', n: 2 }, two = [{ what: 'open', place: 'cell/2' }, out] as never;
-  expect(beat(out, first, step('run', guards({ money: 5 }), { beats: two }))!.sent).toBe(true); // back from a break-in with it
+  const inside = { ...first, run: { place: 'cell/2' } } as unknown as Scp, home = beat(out, inside, step('run', guards({ money: 5 }), { beats: two }))!;
+  expect(home).toMatchObject({ sent: true, clears: true, set: { 'foe.money': 5, run: null } }); // back from a break-in with it: seen in the house, and once the curtain has gone
+  expect(lands(home, 500)! * CLEARS).toBeGreaterThan(240);
   expect(beat({ ...out, n: -2 }, first, step('play', guards({ money: 1 }), { beats: two }))!.sent).toBeUndefined(); // what they pay is gone at once, and is heard
 });
 

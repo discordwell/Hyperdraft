@@ -7,7 +7,7 @@ import { curtainOf } from './curtain';
 import { Back } from './Face';
 import { POWER } from './lamps';
 import { box, slotOf, unit, type Rect, type Site } from './plan';
-import { along, outOf, sentOf, until, type From, type Point, type Sent } from './sent';
+import { CLEARS, along, outOf, sentOf, until, type From, type Point, type Sent } from './sent';
 import { HOUSE, shake } from './tempo';
 import type { Scp } from './types';
 import { useRounds } from './useRounds';
@@ -19,6 +19,8 @@ export interface Flight {
   sent: Sent[];
   /** How long until it is there; 0 for whoever wants no movement. */
   ms: number;
+  /** So long of it nothing is seen yet: the great curtain is still going (`CLEARS`). */
+  waits: number;
   at: number;
   before: Scp;
   /** The card was held up over the others already (`Office`). */
@@ -39,7 +41,8 @@ export function useSent(board: Scp): { seen: Scp; flight: Flight | null } {
     const { board: before, step: last } = was.current, own = coming ?? step;
     const follows = !lookingBack && !!last && !!own && !!step && (step === last || step.n === last.n + 1);
     const from: From = board.foe.side === 'guards' ? 'office' : 'water', sent = follows && (beat ? !!beat.sent : outOf(own) !== null) ? sentOf(before, board) : [];
-    flight.current = sent.length ? { key: ++keys.current, from, sent, ms: still() ? 0 : lands ?? 0, at: performance.now(), before, raised: up.current } : null;
+    const ms = still() ? 0 : lands ?? 0;
+    flight.current = sent.length ? { key: ++keys.current, from, sent, ms, waits: beat?.clears ? ms * CLEARS : 0, at: performance.now(), before, raised: up.current } : null;
     was.current = { board, step };
   }
   up.current = !!coming && standsMs > RAISES_MS;
@@ -64,7 +67,7 @@ export function Sends({ s, flight }: { s: Site; flight: Flight | null }) {
     setTimeout(() => setAll((now) => now.filter((f) => f !== flight)), flight.ms + LASTS_MS);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flight]);
-  return <>{all.flatMap((f) => f.sent.map((sent, i) => (f.from === 'water' ? <Surfaces key={`${f.key} ${i}`} s={s} sent={sent} ms={f.ms} /> : <Way key={`${f.key} ${i}`} s={s} sent={sent} flight={f} />)))}</>;
+  return <>{all.flatMap((f) => f.sent.map((sent, i) => (f.from === 'water' ? <Surfaces key={`${f.key} ${i}`} s={s} sent={sent} flight={f} /> : <Way key={`${f.key} ${i}`} s={s} sent={sent} flight={f} />)))}</>;
 }
 
 const middle = ([x0, , x1]: Rect) => (x0 + x1) / 2;

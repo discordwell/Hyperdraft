@@ -17,13 +17,19 @@ export const outOf = ({ by, kind, board }: Pick<Step<Scp>, 'by' | 'kind' | 'boar
 
 /** How long it is on its way, in what a step or a beat has: the same for all of it. */
 export const wayMs = (has: number): number => Math.min(380, has * 0.72);
-export const lands = (of: Beat | Step<Scp>, has: number): number | null => (('board' in of ? outOf(of as Step<Scp>) : of.sent) ? wayMs(has) : null);
+/** What they bring out of a cell sets out when the great curtain has gone, so far along in the time until it is there (`clears`). */
+export const CLEARS = 0.6;
+export const lands = (of: Beat | Step<Scp>, has: number): number | null => ('board' in of ? (outOf(of as Step<Scp>) ? wayMs(has) : null) : of.clears ? has * 0.86 : of.sent ? wayMs(has) : null);
 
-/** What a card of theirs brings them goes the same way: such a beat is marked. The thieves bring some of it out of a cell, once they are back in the house. */
+/** What a card of theirs brings them goes the same way: such a beat is marked. Once a curtain has been opened the break-in is over: whoever it was
+ *  comes down again, and what the thieves have from it is seen in the house. */
 export const beat = (raw: Record<string, unknown>, board: Scp, step: Step<Scp>): Beat | null => {
-  const own = told(raw, board, step), from = step.by === 'foe' && board.run === null && homeOf(board) === 'water' ? 'water' : outOf(step);
-  const sent = own && (own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || (own.kind === 'money' && Number(raw.n) > 0)));
-  return own && sent ? { ...own, sent } : own;
+  const own = told(raw, board, step), all = step.beats as unknown as { what: string }[], before = all.slice(0, all.indexOf(raw as never)), open = before.map((b) => b.what).lastIndexOf('open');
+  if (!own || !/^(heat|money|draw)$/.test(own.kind)) return own;
+  const home = open >= 0 && step.board.run === null, from = step.by === 'foe' && homeOf(board) === 'water' && (home || board.run === null) ? 'water' : outOf(step);
+  const sent = own.kind === 'heat' ? from === 'office' : from !== null && own.by === 'foe' && (own.kind === 'draw' || Number(raw.n) > 0);
+  const clears = sent && home && !before.slice(open + 1).some((b) => /^(heat|money|draw)$/.test(b.what)); // the first thing after it
+  return { ...own, ...(home && { set: { ...own.set, run: null } }), ...(sent && { sent }), ...(clears && { clears, lasts: 2.2 }) };
 };
 
 const FREE = /^(lay|door|heat|gain|draw)$/;
