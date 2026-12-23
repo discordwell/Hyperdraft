@@ -8,7 +8,7 @@ import type { Store } from "../../src/shared/app/store.ts";
 import { exampleSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Stands } from "../shared/markup.ts";
 import { inAttr, inClass, picturesOf, placeOf, textsOf } from "../shared/markup.ts";
-import { assets, frameAt, render } from "../encounter/helpers.ts";
+import { assets, frameAt, phoneFrame, render } from "../encounter/helpers.ts";
 import { testStore } from "../shared/store-runs.ts";
 
 /** A morning with a board to choose from, however the run of the example came to it. */
@@ -31,7 +31,7 @@ const allowed = (s: Stands): boolean =>
 
 const list = (all: readonly Stands[]): string[] => [...new Set(all.map((s) => `${s.text}  [${placeOf(s)}]`))];
 
-const FRAMES = [["the desk", frameAt(1728, 934)], ["a phone", frameAt(844, 390)]] as const;
+const FRAMES = [["the desk", frameAt(1728, 934)], ["a phone", phoneFrame()]] as const;
 const DISTRICTS = ["flats", "narrows", "lantern_row", "cut", "crown_hill"] as const;
 
 describe("the pages between cases", () => {

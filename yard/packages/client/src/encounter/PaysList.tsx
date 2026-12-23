@@ -5,9 +5,8 @@
 import type { PayingView } from "@yard/core";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Fact, JobStamp, PayCoin } from "../run/parts.tsx";
+import { Fact, Given, JobStamp, PayCoin, sentence } from "../run/parts.tsx";
 import { PAYS } from "../shared/layout/encounter.ts";
-import type { SymbolName } from "../shared/theme/symbols.ts";
 import { Strike } from "../shared/ui/Sym.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import type { TipWords } from "../shared/ui/Tip.tsx";
@@ -15,25 +14,6 @@ import { useTapPad } from "../shared/ui/TapPad.tsx";
 import { chipBox, faceBox, speakerHead } from "./LineBubble.tsx";
 import type { EncounterModel } from "./model.ts";
 import { thingsOf, waysListed } from "./pays.ts";
-
-/** What else a case gives, by core's own words for it (ops/reward.ts `grantText`): its picture, and its number where it has one. */
-const GIVES: readonly (readonly [RegExp, SymbolName, ((said: string) => string)?])[] = [
-  [/^\$(\d+)/, "coin", (t) => /\d+/.exec(t)![0]],
-  [/max health/, "heart", (t) => `+${/\d+/.exec(t)![0]}`],
-  [/made better|upgrade/, "upgrade", (t) => /^\d+/.exec(t)?.[0] ?? ""],
-  [/thrown out/, "remove", (t) => /^\d+/.exec(t)?.[0] ?? ""],
-  [/favor|owes? you/, "owed"],
-  [/\bcards?\b/, "gift", (t) => /^\d+/.exec(t)?.[0] ?? ""],
-];
-
-const sentence = (t: string): string => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
-
-/** One of those things as its picture; whatever has none of its own is a thing you keep. */
-export function Given(props: { readonly said: string; readonly size: number }) {
-  const [, sym, n] = GIVES.find(([is]) => is.test(props.said)) ?? [null, "relic" as const, undefined];
-  const count = n?.(props.said) ?? "";
-  return <Fact sym={sym} size={props.size} {...(count === "" ? {} : { n: count })} focusable={false} tip={{ ...(sym === "heart" ? { page: "t:hp" as const } : {}), title: sentence(props.said), line: "Yours as the case closes." }} />;
-}
 
 /** What one way of ending the case pays, as symbols. */
 function Pay(props: { readonly pay: PayingView; readonly size: number }) {

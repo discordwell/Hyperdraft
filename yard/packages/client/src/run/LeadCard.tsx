@@ -29,7 +29,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact, JobStamp, PayCoin } from "./parts.tsx";
+import { Fact, Given, JobStamp, PayCoin } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel } from "../shared/ui/NameUnder.tsx";
 import { PieceMark } from "../shared/ui/Piece.tsx";
@@ -198,15 +198,14 @@ export function takeLine(slots: readonly OfferSlot[]): string {
   return `When the case closes, you pick one of ${slots.length} cards: ${list}.`;
 }
 
-/** One way a case pays: the coin and its gold, a card, a relic, a take, and what else comes with it in words. */
+/** One way a case pays: the coin and its gold, a card, a relic, a take, who owes you one for it, and what else comes with it. */
 function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; readonly phone: boolean }) {
   const p = props.pay;
   const size = props.phone ? 17 : 20;
   const nothing = p.says !== undefined && p.gold === 0 && !p.card && !p.relic && p.owes === undefined && p.gives === undefined;
-  const words = [...(p.upFront === true ? ["as you take it"] : []), ...(p.owes === undefined ? [] : [`${p.owes} owes you`]), ...(p.gives ?? []).map((g, i) => (i === 0 && p.gold > 0 && p.owes === undefined ? `and ${g}` : g))];
   return (
     <span className="pay-gets">
-      <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} />
+      <PayCoin pay={p} size={size} data={{ "pay-gold": p.gold }} {...(p.upFront === true ? { line: "Yours as you take the case." } : {})} />
       {p.card && <Fact size={size} sym="gift" {...(p.picks === undefined ? {} : { n: p.picks })} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
       {p.relic && <Fact size={size} sym="relic" tip={props.elite ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
       {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
@@ -219,7 +218,9 @@ function PayMarks(props: { readonly pay: LeadPay; readonly elite: boolean; reado
           <RarityCorner rarity="rare" w={24} radius={2} fit={12} quiet={props.phone} />
         </span>
       ))}
-      {(nothing || words.length > 0) && <span className="pay-way">{nothing ? "nothing" : words.join(", ")}</span>}
+      {p.owes !== undefined && <Fact size={size} sym="owed" tip={{ page: "t:favor", title: `${p.owes} owes you one`, line: "" }} />}
+      {p.gives?.map((g) => <Given key={g} said={g} size={size} />)}
+      {nothing && <Fact size={size} sym="coin" n={0} tone="dim" tip={{ title: "Nothing", line: "" }} />}
     </span>
   );
 }
@@ -261,7 +262,7 @@ function Pays(props: { readonly lead: LeadView; readonly phone: boolean }) {
         <>
           {line(l.pays[0]!, 0)}
           <span {...tip} className="pay-more" data-more-ways={more} style={pad.style}>
-            {more} more ways
+            +{more}
             {pad.node}
           </span>
           {!props.phone && line(l.pays.at(-1)!, l.pays.length)}
@@ -294,6 +295,7 @@ function Fate(props: { readonly lead: LeadView; readonly day: number; readonly p
   const c = l.goesCold;
   return (
     <span className="lead-fate">
+      {l.joined !== undefined && <Fact size={size} sym="link" tone="hot" tip={{ page: "t:goes-cold", title: "One or the other", line: joinedLine(l.joined) }} data={{ joined: "true" }} />}
       {l.sameCase.length > 0 && <Fact size={size} sym="link" tip={{ page: "t:lead", title: "The same case", line: `${l.sameCase.join(" and ")} ${l.sameCase.length === 1 ? "leads" : "lead"} to the same case. You can only follow one.` }} data={{ "same-case": l.sameCase.join("|") }} />}
       {l.pushedOutNext && <Fact size={size} sym="flee" tip={{ page: "t:goes-cold", title: "Off the map tomorrow", line: "If the map is still full tomorrow, the new lead pushes this one off." }} data={{ "pushed-out": "true" }} />}
       {l.soured && <Fact size={size} sym="sour" tone="spot" tip={{ title: "Soured", line: "A harder case than it was, and it pays no card." }} data={{ soured: "true" }} />}
@@ -474,11 +476,8 @@ export function LeadCard(props: LeadCardProps) {
   const split = l.routes.length > 0;
   const phone = useForm() === "phone";
   const says = words.says.join(" ");
-  // Where the kind of lead shows in the ways it pays, a phone's card leaves its own line to the tip.
-  const kind = l.job?.says ?? "";
-  const kindInTip = phone && l.pays.length > 1;
   const [cut, setCut] = useState(false);
-  const whole = useTip({ title: l.title, line: kindInTip && kind !== "" ? `${says} ${kind}` : says, story: true, page: "t:lead" }, { focusable: cut });
+  const whole = useTip({ title: l.title, line: says, story: true, page: "t:lead" }, { focusable: cut });
   const hard = useTip({ page: "t:elite", title: "Hard case", line: "Harder than the others, and it pays a relic as well." }, { focusable: false });
   // Its FOLLOW, or one under each route, where following it is legal now (none on a forced day's other leads).
   const go = !props.follow
@@ -519,7 +518,7 @@ export function LeadCard(props: LeadCardProps) {
             )}
             {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
-            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} />}
+            {l.job !== undefined && l.job.id !== WALK_IN && <JobStamp job={l.job} tips />}
           </span>
           <span {...(l.redPencil ? hard : {})} className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
@@ -527,8 +526,6 @@ export function LeadCard(props: LeadCardProps) {
           </span>
           {says !== "" && <Speech says={says} by={words.corner ?? undefined} onCut={setCut} />}
         </div>
-        {kind !== "" && !kindInTip && <span className="lead-job">{kind}</span>}
-        {l.joined !== undefined && <span className="lead-job" data-joined="true">{joinedLine(l.joined)}</span>}
         {l.ready !== undefined && <Ready ready={l.ready} phone={phone} />}
         <Facts lead={l} day={obs.run.day} act={act} phone={phone} />
         <div className="lead-foot">

@@ -13,7 +13,7 @@ import type { Store } from "../../src/shared/app/store.ts";
 import type { Stands } from "../shared/markup.ts";
 import { inAttr, inClass, picturesOf, placeOf, textsOf } from "../shared/markup.ts";
 import { testStore } from "../shared/store-runs.ts";
-import { assets, frameAt, render } from "./helpers.ts";
+import { assets, frameAt, phoneFrame, render } from "./helpers.ts";
 
 const roomOf = (id: string): CaseRoom => (noir.content.cases[id as CaseId]!.mech?.["case"] ?? {}) as CaseRoom;
 const ODD = Object.keys(noir.content.cases).filter((id) => roomOf(id).says !== undefined);
@@ -36,7 +36,7 @@ function begun(id: string, hard = false): Store {
   return store;
 }
 
-const PAGES = [["the desk", frameAt(1728, 934)], ["a phone", frameAt(844, 390)]] as const;
+const PAGES = [["the desk", frameAt(1728, 934)], ["a phone", phoneFrame()]] as const;
 
 /** Words that may stand: a card's, a name, a button's, the story's, a number's own unit, a key. */
 const allowed = (s: Stands): boolean =>
