@@ -6,6 +6,7 @@ import { captaining } from '../players/captain.mjs'
 import { lessons } from './lessons.mjs'
 import * as rules from './rules.mjs'
 import { CAPTAINS } from './captains.mjs'
+import { CARDS } from './cards.mjs'
 import { NOTES, WORDS } from './words.mjs'
 import { burns, plan, track } from '../board/plan.js'
 import { EDGE, GOLD, HARM, HERPANE, HERS, HISPANE, PALE, PLATE, THEIRS, THEN } from '../board/tones.js'
@@ -108,7 +109,7 @@ function marks(t, future) {
   const leaves = (c) => ({ ...c, out: !turn.over && ['torpedo', 'mine', 'out'].includes(c.holds) })
   const first = early(t); for (const c of [...now.me.bays, now.me.tube]) bay(t, now.me, leaves(c), shot.get(c.bay), HERS, first)
   if (turn.over !== 'lost') soon(t, now.me, future.turns[1])
-  tries(t, now); if (now.me.fires) stopped(t, now, turn)
+  tries(t, now); if (now.me.fires) stopped(t, now, turn); bars(t, now)
   for (const [side, o] of [['port', -1], ['starboard', 1]]) if (now.me.full?.[side]) { for (let k = -3; k <= 3; k++) sc.high.line([sc.flat(from(now.me, k - 0.5, o * 1.52)), sc.flat(from(now.me, k + 0.5, o * 1.52))], now.me.fires ? 10 : 6, GOLD, now.me.fires ? 1 : 0.7, { y: sc.UP + 0.4 }); t.tag(sc.flat(from(now.me, -4.3, o * 1.5)), 0, '+1 each', 'fullside') }
   if (now.him) { const holds = !!t.held, all = !t.over && !holds && (t.flank || now.him.easy) && !turn.over ? sums(t) : null; armor(t, now.him, false, holds, all && t.flank, all); armor(t, now.me, true, false, null, null, turn); if (all) { if (t.flank) adds(t, all[t.flank], now); sinkable(t, now.him, all) } }
   // whom she comes down on is marked even when she is lost before she goes
@@ -210,6 +211,15 @@ function stopped(t, { me, rubble }, turn) {
     const o = c.side === 'port' ? -1 : 1, out = [-o * b, o * a], cells = c.reach?.[0]?.cells ?? [], own = new Set([...cells, ...me.cells].map(String))
     for (const q of cells) low.poly(poly(q, 0.94), GOLD, 0.07, 0.5); t.outline(low, cells, GOLD, 0.5, { w: 1.6, dash: 7, y: 1.1 })
     for (const q of [...new Set([...cells, ...c.cells].map(([x, y]) => [x + out[0], y + out[1]]).filter((q) => ice.has(String(q)) && !own.has(String(q))).map(String))].map((q) => q.split(',').map(Number))) { const [x, z] = flat(q), at = (k) => [x - out[0] * S * 0.5 + a * S * 0.42 * k, z - out[1] * S * 0.5 + b * S * 0.42 * k]; high.line([at(-1), at(1)], 5, PALE, 1, { y: UP }) }
+  }
+}
+/** Her own ship before her loaded gun, while Fire, that gun or he is pointed at, and once Fire is ordered: the line of the gun ends at it, and it says so. (A player who won act 1, 2026-12-23: they won by moving it by accident.) */
+function bars(t, now) {
+  const { high, flat, S, UP } = t.scene, told = new Set()
+  for (const [b, by] of barred(t)) if (now.me.fires || t.focus === 'him' || t.focus === `bay:${b}`) for (const id of by) {
+    const q = now.ships.find((p) => p.id === id); if (!q) continue; const [x, z] = flat(now.me.bays[b].at), [u, w] = flat(q.cell), d = Math.atan2(w - z, u - x), r = S * 0.42, end = [u - Math.cos(d) * r, w - Math.sin(d) * r]
+    high.line([[x, z], end], 5, GOLD, 0.9, { y: UP }); high.line([-1, 1].map((k) => [end[0] - Math.sin(d) * r * k, end[1] + Math.cos(d) * r * k]), 6, PALE, 1, { y: UP })
+    if (!told.has(id)) { told.add(id); t.tag([u, w], 6, inWay([q]), `inway${t.scene.px([u, w], 6)[1] < t.scene.px([x, z], UP)[1] ? ' above' : ''}`) } // beyond the ship, so that the line is seen
   }
 }
 /** One bay: its outline on her deck, and what lies in it beside her rail. shot: what comes at it this turn. */
@@ -452,13 +462,30 @@ function early(t) { const turn = firing(t), out = new Set(), done = new Set(); f
 /** Which of her guns fire in that turn; and whether any would, were there no rubble. */
 const went = (turn) => new Set(turn.events.filter((e) => e.t === 'gun' && e.id === 'me').map((e) => e.bay))
 function unblocked(t, v) { if (!v.rubble.length) return false; const s = { ...(v.me.fires ? t.state : rules.step(t.state, 'fire').state), rubble: [] }; return went(coming(rules, s, 1).turns[0]).size > 0 }
+/** Which ships of hers keep which loaded gun from firing this turn: bay to their ids. With only that one of them there it still would not. */
+let kept = null
+function barred(t) {
+  if (kept?.state === t.state) return kept.by; const v = t.seen, by = new Map(); kept = { state: t.state, by }
+  const guns = v.me.bays.filter((c) => c.holds === 'gun' && !c.shut), hers = v.ships.filter((q) => q.mine !== false && !CARDS[q.card].fly); if (!guns.length || !hers.length || rules.over(t.state)) return by
+  const s = !v.me.fires && rules.legal(t.state).some((k) => k.key === 'fire') ? rules.step(t.state, 'fire').state : t.state, fired = went(firing(t) ?? coming(rules, s, 1).turns[0]), quiet = guns.filter((c) => !fired.has(c.bay) && !early(t).has(c.bay)); if (!quiet.length) return by
+  const left = (stay) => went(coming(rules, { ...s, ships: s.ships.filter((p) => CARDS[p.card].fly || stay === `s${p.id}`) }, 1).turns[0]), free = left(null)
+  for (const c of quiet) if (free.has(c.bay)) by.set(c.bay, [])
+  if (by.size) for (const q of hers) { const goes = hers.length > 1 ? left(q.id) : fired; for (const [b, ids] of by) if (!goes.has(b)) ids.push(q.id) }
+  for (const [b, ids] of by) if (!ids.length) by.delete(b)
+  return by
+}
+/** "Corvette is in the way": the lead's words (letter 31, 2026-12-23) */
+const inWay = (all) => (all.length > 1 ? `${all.length} of your ships are in the way` : `${all[0].name} is in the way`)
+/** The same for the box of that gun. */
+const quiet = (t, b) => { const by = barred(t).get(b); return by ? inWay(t.seen.ships.filter((q) => by.includes(q.id))) : null }
 function fires(t, v) {
   const b = root.querySelector('[data-key="fire"]'); if (!b) return
   const say = (text, cls = '') => { const k = b.querySelector('kbd'); b.className = `fire ${cls}`; b.replaceChildren(Object.assign(document.createElement('span'), { innerHTML: text }), k) }
   const turn = firing(t, v); if (!turn) return say(`Fire<small>${v.me.silent ?? ''}</small>`)
   const guns = v.me.bays.filter((c) => c.n).length, goes = went(turn).size, whole = new Set(v.foes.map((q) => q.id)), met = new Set(turn.shots.filter((s) => s.guns).flatMap((s) => s.hits.map((h) => h.to)))
   const breaks = turn.gone.filter((e) => e.why === 'destroyed' && whole.has(e.id) && met.has(e.id)).map((e) => name(v.foes.find((q) => q.id === e.id)))
-  say(`${v.me.fires ? 'She fires' : 'Fire'}<small>${goes} of ${guns}${breaks.length ? `, breaks ${breaks.join(', ')}` : goes ? '' : early(t).size ? `, lost before ${early(t).size > 1 ? 'they fire' : 'it fires'}` : unblocked(t, v) ? ', rubble in the way' : ', nobody passes'}</small>`, `${v.me.fires ? 'told' : breaks.length ? 'good' : goes ? '' : 'none'}`)
+  const by = new Set([...barred(t).values()].flat()), own = by.size ? inWay(v.ships.filter((q) => by.has(q.id))) : ''
+  say(`${v.me.fires ? 'She fires' : 'Fire'}<small>${goes} of ${guns}${breaks.length ? `, breaks ${breaks.join(', ')}` : goes ? own ? `, ${own}` : '' : early(t).size ? `, lost before ${early(t).size > 1 ? 'they fire' : 'it fires'}` : own ? `, ${own}` : unblocked(t, v) ? ', rubble in the way' : ', nobody passes'}</small>`, `${v.me.fires ? 'told' : breaks.length ? 'good' : goes ? '' : 'none'}`)
 }
 
 // ---------------------------------------------------------------- while a turn plays
@@ -504,7 +531,7 @@ const thinks = (s) => new Promise((done) => {
   const more = () => { const stop = performance.now() + 7; try { for (;;) { const r = it.next(); if (r.done) return done(`his:${r.value.join(';')}`); if (performance.now() > stop && !document.hidden) return void setTimeout(more, 4) } } catch (e) { console.warn('the captain gave no orders this turn', e); done('his:') } }
   more()
 })
-const { host } = window, options = { host, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (t, f) => lazy(t, f.seen).length, taps, flank, told, near, takes, finds, undone, wants, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
+const { host } = window, options = { host, front: !!host /* who holds the run, when this page stands in the shell: ../../../client/play.tsx */, marks, then, held, idles: (t, f) => lazy(t, f.seen).length, taps, flank, told, near, takes, finds, undone, wants, quiet, rests: (t) => { if (t.busy) return; apart(t); comes(t); if (live?.state !== t.state && !t.guided && !rules.over(t.state)) { live = { state: t.state, all: rules.saves(t.state) }; if (live.all.length) t.costs() } }, land, way, note, him, captain: thinks, refresher: led((t, back) => refresher(t, lessons, back)) }
 const table = window.table = mountTable(root, rules, WORDS, options)
 table.scene.cast(false)
 /** The ship of the run that waits behind Continue, for the first page: what is left of her, and her parts where they sit. (The list of 23 December, 10.) */

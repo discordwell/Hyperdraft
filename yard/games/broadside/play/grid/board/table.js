@@ -69,7 +69,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
     if (live()) await sc.arrived(); if (thought) await Promise.race([thought, wait(1500)]); if (!live()) return; root.classList.remove('enters'); draw() /* where a name stands is reckoned from where the eye has come to */; await wait(flown ? 60 : 240); if (entering === on) cardsOf.deal()
   }
   /** What she sings here (../her/sings.js): on the first page, in a fight, or against him, nearer as he comes. How it ends is said by ending(). */
-  function sings() { if (fronts) return sc.voice.plays('title'); if (rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name) }
+  function sings() { if (fronts) return sc.voice.plays('title'); if (rules.over(S)) return sc.voice.plays(null); const { him, me } = V; if (!him) return sc.voice.plays('fight'); sc.voice.plays(him.great === 'carrier' ? 'carrier' : 'captain', Math.min(1, Math.max(0, 1 - (Math.hypot(him.at[0] - me.at[0], him.at[1] - me.at[1]) - 2) / 9)), him.name || 'The captain' /* with no name he had no strokes, and "Look back" stopped there */) }
   /** A fight of the run that is taken up again: its orders so far, and those of this turn can be taken back as before. */
   function recall(all) {
     tape = all.map(({ key, state }) => ({ key, state })); const now = S
@@ -629,7 +629,7 @@ export function mountTable(root, toy, words = {}, given = {}) {
   const bayAt = (x, y) => { const at = sc.cellUnder(x, y, sc.UP); return [...V.me.bays ?? [], ...(V.me.tube ? [V.me.tube] : [])].find((c) => c.cells.some((q) => Math.abs(q[0] - at[0]) <= 0.5 && Math.abs(q[1] - at[1]) <= 0.5)) }
   /** Why a ship of hers will not do what one wants of it, or what lies in a bay will not leave it: in one or two words. (Letter 29, 2026-12-23: a Corvette was pressed and dragged six times, "nothing lit, no word".) */
   const bars = (q) => (q.sent ? 'sent already' : q.held ? 'it is held' : q.rests ? 'rests this turn' : q.load === 0 ? 'must load' : !q.foes?.length && !q.him?.length ? 'nobody in reach' : '')
-  const stands = (c) => (c.shut === 'boarded' ? 'held shut' : c.waits ? (c.bay === 'bow' ? 'way blocked' : V.out && V.out[0] >= V.out[1] ? `waits: ${V.out[0]} are out` : 'waits') : c.holds === 'gun' ? 'waits for Fire' : 'leaves at End turn')
+  const stands = (c) => (c.shut === 'boarded' ? 'held shut' : c.waits ? (c.bay === 'bow' ? 'way blocked' : V.out && V.out[0] >= V.out[1] ? `waits: ${V.out[0]} are out` : 'waits') : c.holds === 'gun' ? options.quiet?.(api, c.bay) ?? 'waits for Fire' : 'leaves at End turn')
   const whoAt = (x, y) => { const drawn = sc.bodyUnder(x, y)?.id; if (drawn && drawn !== 'me' && !['part', 'over'].includes(drawn)) return drawn /* what is drawn there is what is meant */; const [first] = ready(x, y); if (first) return first.id
     const on = words.parts ? (V.me.parts ?? []).findIndex((q) => { const [u, v] = sc.px(partAt(q), sc.UP); return Math.hypot(u - x, v - y) < (phone ? 22 : 26) }) : -1; if (on >= 0) return `part:${on}`
     let best = null, d = phone ? 40 : 34; for (const b of [...bodies(V), ...(V.comes ?? []).filter((q) => q.id)]) for (const c of b.cells) { const [u, v] = sc.px(sc.flat(c), b.id === 'me' ? sc.UP : 0), k = Math.hypot(u - x, v - y) - (b.id === 'me' ? 0 : 6); if (k < d) { d = k; best = b.id } }
