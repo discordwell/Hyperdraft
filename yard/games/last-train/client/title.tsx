@@ -11,14 +11,15 @@
 // 2026-12-13, the pitch (BRIEF 5.37), the owner's words, kept: the one line under the logo is the bible's `title/line`,
 // "You stole a locomotive from the Devil. He's noticed."
 //
-// The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, NEW
-// RUN, SETTINGS, CREDITS for a game with credits, each with its tooltip; a save this build cannot load says why in one
-// line. No other words.
+// The controls are the shell's own title's (app/Title.tsx): CONTINUE when the slot holds a run this build loads, or after
+// NEW RUN the way to the ending of one that is won (app/going-on.ts), NEW RUN, SETTINGS, CREDITS for a game with credits,
+// each with its tooltip; a save this build cannot load says why in one line. No other words.
 
 import type { CSSProperties, ReactNode } from "react";
 import { useState } from "react";
 import type { Difficulty, ViewProps } from "../../../packages/shell/src/game.ts";
 import { useParts, useStore } from "../../../packages/shell/src/app/context.tsx";
+import { goingOn } from "../../../packages/shell/src/app/going-on.ts";
 import { HARD_LINE, REGULAR_LINE } from "../../../packages/shell/src/app/NewRun.tsx";
 import { RECORD_NOTICE } from "../../../packages/protocol/src/runlog/words.ts";
 import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
@@ -94,6 +95,12 @@ export function Title(props: ViewProps<Shape>) {
   const words = store.game.words;
   const save = props.model.shell.save;
   const L = titleLayout(W, H);
+  const going = goingOn(save);
+  const onward = going !== null && (
+    <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
+      {going.label}
+    </TipButton>
+  );
   return (
     <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
       <Poster W={W} H={H} alt={words.title} />
@@ -104,14 +111,11 @@ export function Title(props: ViewProps<Shape>) {
             {TITLE_LINE}
           </p>
         )}
-        {save.kind === "ok" && (
-          <TipButton words={{ title: "Continue", line: "Go back to your saved run, where you left it." }} data-control="continue" data-move-on="continue" onClick={() => props.send({ kind: "continue" })}>
-            CONTINUE
-          </TipButton>
-        )}
+        {going?.first === true && onward}
         <TipButton words={{ title: "New run", line: "Choose how hard, then start a run from the beginning." }} data-control="new-run" data-move-on="new-run" onClick={() => props.send({ kind: "newRunPage" })}>
           NEW RUN
         </TipButton>
+        {going?.first === false && onward}
         {/* His wins in a row and his last runs (2026-12-22): nothing for a browser that finished none. */}
         {store.past.last.length > 0 && (
           <div data-region="past" className="col" style={{ gap: 2, alignItems: "center" }}>
