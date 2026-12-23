@@ -22,7 +22,8 @@ describe("the pictures that come next", () => {
   it("before a run: the introduction, then the first room, him and the first day's things, then the act's others and its close", () => {
     const list = nextPictures(null, true);
     const intro = INTRO.screens!.flatMap((s) => filesOf(art, s.picture));
-    expect(intro.map((u) => /panel\.intro_\d/.exec(u)?.[0])).toEqual(["panel.intro_1", "panel.intro_2", "panel.intro_3"]);
+    // The painting each page stands on; the Beast drawn again on one is a picture of its own.
+    expect(intro.flatMap((u) => /panel\.intro_\d/.exec(u) ?? [])).toEqual(["panel.intro_1", "panel.intro_2", "panel.intro_3"]);
     expect(INTRO.screens!.map((s) => s.picture)).toEqual(([1, 2, 3] as const).map((n) => ART.intro(n)));
     expect(list.slice(0, intro.length)).toEqual(intro);
     const opens = [art.picture(ART.hall), art.figure("hero", "idle"), idle("beast_moth"), idle("beast_guard")].map((u) => at(list, u));
