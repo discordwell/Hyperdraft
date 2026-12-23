@@ -93,10 +93,10 @@ const CSS = `
 .ph [data-control="undo"] { min-width: 0; min-height: 0; background: none; border: none; color: var(--paper); font-size: ${WORDS} !important; }
 .ph [data-control="undo"]:disabled { opacity: 0.45; }
 .ph-stake { display: flex; align-items: center; justify-content: flex-end; }
-.ph-on-one { display: grid; justify-items: end; font: 600 ${WORDS}/1.15 var(--font-body); white-space: nowrap; color: var(--paper); }
-.ph-on-one b { font-weight: 400; font-size: calc(14px * var(--k, 1)); line-height: 1.1; }
-.ph-on-one > span { display: flex; align-items: center; gap: 2px; }
-.ph-on-one :is(b, [data-now]) { color: rgb(${LAMP}); }
+.ph-on-one { gap: 7px; min-width: 0; padding: 2px 8px 2px 5px; border-radius: 9px; font-size: ${WORDS}; line-height: 1.1; }
+.ph-on-one b { font-size: calc(20px * var(--k, 1)); }
+.ph-on-one .on-one-gives { gap: 1px; }
+.ph-on-one .on-one-gives > span { gap: 4px; }
 .ph-on-one [data-on="other"] { display: none; }
 .ph .ph-end { min-width: 0; min-height: 0; padding: 2px 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
 .ph-end b { font-weight: 400; font-size: 19px; }
@@ -145,8 +145,7 @@ const CSS = `
 .ph-dark button.quiet { margin: 0; }
 .ph-key { flex: 1.7 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: calc(13px * var(--k, 1)); }
 .ph-key > span { display: inline-flex; align-items: center; gap: 4px; }
-.ph-light { flex: 1 1 0; min-width: 0; display: grid; gap: 2px; text-align: right; text-wrap: balance; font-size: calc(13px * var(--k, 1)); line-height: 1.25; color: var(--line); }
-.ph-light [data-lit] { color: rgb(${LAMP}); }
+.ph-light { flex: 1 1 0; min-width: 0; justify-content: flex-end; }
 .ph-says-stop { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.25; font-size: 14px; }
 .ph-says-stop b { font-weight: 400; font-size: 18px; line-height: 1.15; }
 .ph-says-stop > span { display: flex; flex-wrap: wrap; column-gap: 12px; }
@@ -172,13 +171,10 @@ const CSS = `
 [data-form="phone"] button.ph-answer { position: relative; display: grid; gap: 2px; width: 100%; min-height: ${TAP}; padding: 9px 16px 8px; text-align: left; color: var(--pale); font-family: var(--font-body); font-weight: 500; font-size: 14px; line-height: 1.28; }
 .ph-answer b { font-weight: 400; font-size: 18px; line-height: 1.12; }
 .ph-answer small { display: block; font-size: 13px; color: var(--soft); }
-.ph-answer em { font-size: 13px; }
 .ph-answer > i { position: absolute; right: 10px; top: 6px; }
 .ph-answer[data-picked] b { color: rgb(${LAMP}); }
 .ph-answer > :not(em) { transition: opacity 140ms; }
 .ph-answer:disabled > i { opacity: 0.55; }
-.ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
-.ph-line[data-cost] { color: var(--danger); }
 .ph-answer:has(> i) > :not(i) { padding-right: 58px; }
 .ph-three > div { position: relative; display: grid; }
 [data-form="phone"] .shore .ph-three button.go { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); min-width: 150px; min-height: 50px; font-size: 18px; }
@@ -234,7 +230,6 @@ const CSS = `
 [data-form="phone"] .shore[data-sea]:has(> [data-region="boat"]) .shore-side:not([data-at]) { left: calc(var(--boat) + 6px); width: min(250px, calc(50% - 160px)); top: auto; bottom: 7px; justify-content: flex-start; }
 [data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand { align-items: flex-start; text-align: left; }
 [data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand-words { min-height: 0; padding: 0; align-items: flex-start; gap: 0; }
-[data-form="phone"] .shore[data-sea] .shore-side:not([data-at]) .stand-words span { max-width: none; }
 [data-form="phone"] .shore[data-sea] .shore-page[data-strip]:not([data-wide]) .shore-head { left: auto; right: 0; padding-right: 14px; }
 [data-form="phone"] .shore-page[data-strip] .shore-main { padding-top: 6px; }
 /* What is offered on the quay: one line of pictures over one of words, the pictures as large as the longest words leave room for. */
@@ -250,7 +245,7 @@ const CSS = `
 [data-form="phone"] ${SHEET} { width: 86% !important; }
 [data-form="phone"] .shore { overflow: visible; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 [data-form="phone"] .shore :is(button.go, button.quiet) { min-height: ${TAP}; padding: 0 20px; font-size: 16px; }
-[data-form="phone"] .shore .stand-words span, [data-form="phone"] .shore .thing-words .asks, [data-form="phone"] .shore .ways-notes, [data-form="phone"] .shore .way span { font-size: 13px; }
+[data-form="phone"] .shore .ways-notes { font-size: 13px; }
 /* More below: the row at the foot of what scrolls fades out. */
 [data-form="phone"] .shore .deal[data-scrolls] { -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent); mask: linear-gradient(#000 calc(100% - 18px), transparent); padding-bottom: 18px; overscroll-behavior: contain; }
 [data-form="phone"] .shore[data-region="ending"] h1 { font-size: 26px; line-height: 1.2; }

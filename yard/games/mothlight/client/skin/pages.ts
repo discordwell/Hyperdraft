@@ -116,13 +116,6 @@ ${cornerStyle}
 .stand-glow { position: absolute; left: 50%; top: 58%; width: calc((3 + 0.35 * var(--lit)) * 100%); aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire) 42%, transparent), color-mix(in srgb, var(--fire) 12%, transparent) 38%, transparent); pointer-events: none; animation: flicker 3.4s ease-in-out infinite; }
 .stand-pool { position: absolute; left: 50%; bottom: -4%; width: 190%; height: 26%; transform: translate(-50%, 34%); background: radial-gradient(closest-side, color-mix(in srgb, var(--fire) 62%, transparent), transparent); pointer-events: none; }
 .stand-words { min-height: max(62px, ${u(118)}); padding-top: ${u(12, 4)}; display: flex; flex-direction: column; align-items: center; gap: ${u(3)}; line-height: 1.2; }
-.stand-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(25, 15)}; }
-.stand-words span { font-size: ${u(18, 12)}; color: var(--line); max-width: ${u(250, 118)}; }
-.stand-words :is(b, span) { text-wrap: balance; }
-/* At Pip's feet the words stand on the lantern's own light in the water: the night behind them keeps them read. */
-[data-region="lantern-after"] .stand-words { position: relative; }
-[data-region="lantern-after"] .stand-words::before { content: ""; position: absolute; z-index: -1; inset: -10px -34px 14px; background: radial-gradient(closest-side, rgba(${NIGHT}, 0.78), rgba(${NIGHT}, 0.6) 55%, transparent); }
-.stand-words .lit { color: rgb(${LAMP}); }
 @keyframes flicker { 0%, 100% { opacity: 0.9; } 38% { opacity: 1; } 52% { opacity: 0.82; } 70% { opacity: 0.97; } }
 .moth { position: absolute; left: 50%; top: 40%; width: 0; height: 0; animation: moth-x var(--t) ease-in-out var(--lag) infinite alternate; }
 .moth > i { position: absolute; animation: moth-y calc(var(--t) * 0.63) ease-in-out var(--lag) infinite alternate; }
@@ -153,7 +146,6 @@ ${cornerStyle}
 .thing-words { min-height: max(64px, ${u(126)}); padding: ${u(16, 4)} ${u(10)} 0; display: flex; flex-direction: column; align-items: center; gap: ${u(6, 2)}; text-align: center; line-height: 1.28; }
 .thing-words b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 17)}; line-height: 1.1; }
 .thing-words .rule { font-size: ${u(20, 13)}; color: var(--paper); text-wrap: balance; }
-.thing-words .asks { font-size: ${u(19, 12)}; color: color-mix(in srgb, var(--fire) 82%, rgb(${MOON})); }
 [data-leaving] [data-chosen] .thing-picture::after { opacity: 1; }
 @media (hover: hover) {
   .shore:not([data-unmoved]) .things:has(.thing:hover) .thing:not(:hover) { filter: brightness(0.62) saturate(0.75); }
@@ -210,11 +202,9 @@ ${cornerStyle}
 .ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
 .shore button.way { text-align: left; padding: ${u(20, 9)} ${u(32, 22)} ${u(21, 10)}; display: flex; flex-direction: column; gap: ${u(4)}; line-height: 1.3; }
 .way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
-.way span { font-family: var(--font-body); font-weight: 500; font-size: ${u(19, 12.5)}; }
 .shore button.way[data-on] b { color: rgb(${LAMP}); }
 .ways[data-small] { flex-direction: row; flex-wrap: wrap; margin-top: ${u(16)}; }
 .ways[data-small] .way { padding: ${u(8)} ${u(16)}; }
-.ways[data-small] .way span { display: none; }
 .ways[data-small] .way b { font-size: ${u(20, 13)}; }
 .ways-notes { margin-top: ${u(18, 6)}; text-align: center; font-size: ${u(17, 12)}; color: var(--line); }
 .ways-notes p { margin: 0; max-width: 36em; }

@@ -1,6 +1,6 @@
 // The shop is a boat (trader.tsx): five cards on the line between her masts, three finds in her hold, and a fire in her
-// stern that burns one card for a price. What a thing costs is said in words: "Blue diamonds and little drawings by the prices; 'Remove a
-// card' shows no price" (a stranger, 2026-12-23).
+// stern that burns one card for a price. What a thing costs is a button and a number (the owner's rule
+// for every page, 2026-12-23), and the fire's price stands on its board from the first (a stranger, the same day).
 
 import { useState } from "react";
 import type { CardView, FenceView } from "../../../../packages/core/src/index.ts";
@@ -8,9 +8,9 @@ import type { ActionKey, DesignBox } from "../../../../packages/shell/src/game.t
 import { ActionButton, TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { shortOf, whyNot } from "../../../../packages/shell/src/ui/refused.ts";
 import { Card, RulesText } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { buttons } from "../../content/economy.ts";
 import { Plank } from "../plank.tsx";
 import { faceOf } from "../table.tsx";
+import { Money } from "../token.tsx";
 import { PickCard } from "./dark.tsx";
 import { BOAT, CLOTHS, FIRE, railAt } from "./lighter.ts";
 import { HIGH, Place, pictureOf, RelicPicture, wideOf } from "./place.tsx";
@@ -67,7 +67,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
         )}
       </Trader>
       <ActionButton actionKey={has("leaveFence")} className="road-quiet" control="leave" moveOn="leave" style={{ position: "absolute", right: 54, bottom: 40, fontSize: 21 }}>Sail on</ActionButton>
-      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={<>Remove a card <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: 12, color: "var(--warm)" }}>{buttons(stock.removalPrice)}</span></>} cards={may} wide={wide} fire={{ x: left + FIRE.x * scale, y: top + (FIRE.y - 50) * scale }} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
+      {burning && may.length > 0 && !stock.removalUsed && <PickCard title={<>Remove a card <span style={{ display: "inline-flex", alignItems: "center", gap: 8, marginLeft: 12, color: "var(--warm)" }}><Money n={stock.removalPrice} size={34} /></span></>} cards={may} wide={wide} fire={{ x: left + FIRE.x * scale, y: top + (FIRE.y - 50) * scale }} keyFor={uid => `removeCard:${uid}`} back={() => setBurning(false)} />}
     </Place>
   );
 }
@@ -76,4 +76,4 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; /**
 const words = (name: string, short: string | null) => (short === null ? {} : { tip: null, short, label: `${name}, ${short}` });
 /** A board hangs from her rail by two ropes. */
 const Ropes = ({ of }: { readonly of: { readonly left: number; readonly top: number; readonly width: number } }) => <>{[24, of.width - 30].map(x => <i key={x} aria-hidden="true" className="trader-ropes" style={{ left: x, height: of.top + 9 - railAt(of.left + x) }} />)}</>;
-const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => (more === true ? <i data-pays={n} style={{ fontStyle: "normal" }}>+{buttons(n)}</i> : <>{buttons(n)}</>);
+const Price = ({ n, more }: { readonly n: number; readonly more?: true }) => (more === true ? <i data-pays={n} style={{ fontStyle: "normal" }}><Money n={n} more size={26} /></i> : <Money n={n} size={26} />);
