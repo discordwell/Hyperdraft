@@ -1666,6 +1666,12 @@ export type GameAudio<G extends GameShape = GameShape> = {
    * that takes no press now, or a card let go where it cannot go. What an action then does is heard by its cues.
    */
   touch?(what: Touch, on: Touched): SoundAsk | null;
+  /**
+   * The far sounds, which nobody asks for (an owl, a drip): one each `every` ms, from the one to the other, off the page's
+   * kind, where the run stands and what the page shows of it; null for none there. It waits while a replay plays or anything else is heard, and there
+   * is none on a hidden page. All of a game's far sounds come through here, so no two fall together.
+   */
+  readonly far?: { readonly every: readonly [number, number]; sound(page: PageKind, at: BedAt, obs: ObsOf<G> | null): SoundAsk | null };
   /** Given once, as the game's sound is installed, to a game whose own board says when the beds give way or are over. */
   bedHand?(hand: BedHand): void;
   /**
