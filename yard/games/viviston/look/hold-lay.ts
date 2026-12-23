@@ -12,7 +12,7 @@ import { outlineOf, partIn } from "./parts.ts";
 import type { InRow, Sized } from "./row.ts";
 import { rowOf } from "./row.ts";
 import { wideOf } from "./slim.ts";
-import { standsOf, unitOf } from "./stand.ts";
+import { standsOf } from "./stand.ts";
 
 /** One thing in her hands: a part that can be had, or (`card` null) the wreck it is on. */
 export type HandSpot = InRow & {
@@ -35,7 +35,7 @@ export type Laid = { readonly up: readonly HandSpot[]; readonly waiting: readonl
 
 /** How wide every hand of hers is there over its knuckles, whatever it has, on a page 1440 wide: as wide as one that holds a part out to her at a dock (asked for so, 2026-12-23). On a phone all of it is larger, or nobody sees what it is. */
 const PALM = { desk: 44, phone: 54 } as const;
-export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => PALM[box.form === "phone" ? "phone" : "desk"] * unitOf(box.size);
+export const palmOf = (box: Pick<DesignBox, "size" | "form">): number => PALM[box.form === "phone" ? "phone" : "desk"] * /* the fight has a page of its own for a low window, and what is read here has not */ Math.min(box.size.w / 1440, box.size.h / 800);
 
 /** What a hand takes up with what is in it, in pixels from the middle of that. */
 type Room = { readonly left: number; readonly right: number; readonly top: number; readonly foot: number };

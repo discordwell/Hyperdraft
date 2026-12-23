@@ -82,8 +82,9 @@ const HOWS = Object.keys(BEGIN_WORDS) as Begin[];
 function begin(seed: number, deck = deckOf(seed), whose = ""): State {
   const d = roller(seed * 31);
   const some = <T>(of: readonly T[], n: number): T[] => { const left = [...of]; return Array.from({ length: Math.min(n, left.length) }, () => left.splice(Math.floor(d() * left.length), 1)[0] as T); };
+  const foes = Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string);
   return start(K, {
-    seed, group: "", act: 1, rank: "fight", foes: Array.from({ length: 1 + Math.floor(d() * 4) }, () => foeIds[Math.floor(d() * foeIds.length)] as string), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
+    seed, group: "", act: 1, rank: "fight", foes, ...(foes.length > 1 && seed % 3 === 0 ? { arrives: { foe: foes.length - 1, turn: 3 + (seed % 2) } } : {}), deck, people: [...new Set([...(whose in BOOK.people ? [whose] : []), ...some(personIds, 3), "watcher"])].map((id) => ({ id, counts: {} })),
     places: [...Array.from({ length: 5 }, () => (whose in BOOK.places ? whose : "plain")), ...some(placeIds, 2)], blood: 30 + Math.floor(d() * 41), max: 70, containers: Math.floor(d() * 17), lights: Math.floor(d() * 41), city: d() < 0.15 ? 12 : 0, hits: d() < 0.3 ? 0.75 : 1, begins: d() < 0.4 ? [HOWS[Math.floor(d() * HOWS.length)] as Begin] : [], carry: {},
   });
 }
@@ -161,7 +162,8 @@ beforeAll(() => {
       if (!f.showed && !events(f.events, "unknown")) compared.ends++;
       if (f.state.over !== null) compared.wins++;
       if (!f.showed && !events(f.events, "unknown") && text(r.events.slice(0, f.events.length)) !== text(f.events)) fault("the end of the turn is not as foretold", how());
-      if (!f.showed && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
+      // A blow at a place nobody knows yet can bring in what stops the next one: Petty's container before a rib.
+      if (!f.showed && !(f.state.over === "lost" && events(f.events, "unknown")) && f.state.over !== r.state.over && f.state.over !== null) fault("the end of the fight is not as foretold", how());
       const other = step(K, { ...s, dice: 12345 }, "end");
       if (!f.showed && !events(f.events, "unknown") && text(other.events.slice(0, f.events.length)) !== text(f.events)) fault("the forecast hangs on hidden dice", how());
     }

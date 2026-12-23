@@ -4,7 +4,7 @@
 
 import { rubs, slab, trembles, yields } from "./bites.ts";
 import type { Drawn } from "./flesh.ts";
-import { gust, hit, inside, moan, stretch, thud, wet } from "./flesh.ts";
+import { grains, gust, hit, inside, moan, stretch, thud, wet } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
 import { line } from "./kit.ts";
 import type { People } from "../peoples.ts";
@@ -99,6 +99,34 @@ export const HOLD = {
       stretch(b, free + 0.02, 0.22, [[0, 262 * f], [0.22, 370 * f]], [[0, 90], [0.22, 24]], 0.28, side);
       // What bore it comes up again.
       thud(b, free + 0.05, 52, 78, 0.4, 0.75, g);
+    },
+  },
+  /** A hand puts a container away in the middle of a fight: steel into its steel frame, one edge and then all of it, sixty thousandths of a second apart, dry and close, and it stands. The other way round from one that is taken out: nothing gives, scrapes or comes up, all of it goes down and is still (asked for so, 2026-12-23). */
+  "stows.box": {
+    bus: "effects", takes: 3, ms: 560, level: -3,
+    draw: (b, take, out) => {
+      const g = b.filter("lowpass", 2600, 0.6, near(b, 0.1, out)), f = 1 + (take - 1) * 0.06, all = 0.06;
+      slab(b, 0, 236 * f, 0.55, g, 0.035);
+      thud(b, 0, 152 * f, 92, 0.055, 0.5, g);
+      slab(b, all, 171 * f, 0.8, g, 0.05);
+      slab(b, all + 0.003, 112 * f, 0.4, g, 0.06);
+      thud(b, all, 106 * f, 58, 0.12, 0.95, g);
+      // And a little of her under it.
+      thud(b, all + 0.006, 72 * f, 44, 0.2, 0.5, g);
+    },
+  },
+  /** And a wreck: heavier, and not one thing any more. It comes down on two of its ends, what is loose in it follows, and one piece settles after all the rest (asked for so, 2026-12-23). */
+  "stows.wreck": {
+    bus: "effects", takes: 3, ms: 950, level: -3.5,
+    draw: (b, take, out) => {
+      const g = b.filter("lowpass", 2200, 0.6, near(b, 0.16, out)), f = [1, 0.93, 1.07][take]!, all = 0.085 + take * 0.008, late = [0.43, 0.49, 0.38][take]!;
+      thud(b, 0, 118 * f, 58, 0.13, 0.7, g);
+      slab(b, 0.001, 148 * f, 0.5, g, 0.06);
+      thud(b, all, 80 * f, 35, 0.3, 1.15, g);
+      for (const [after, r, l] of [[0, 97, 0.75], [0.019, 139, 0.45], [0.05, 187, 0.3]] as const) slab(b, all + after, r * f, l, g, 0.08);
+      grains(b, all + 0.03, all + 0.24, 6, 170, 520, 0.4, g, 1.4);
+      thud(b, late, 142 * f, 78, 0.09, 0.42, g);
+      slab(b, late + 0.002, 204 * f, 0.36, g, 0.055);
     },
   },
   /** A piece of what has joined her is set into her strip: its foot goes in, slowly, to where it stops, and her hide closes round it. */

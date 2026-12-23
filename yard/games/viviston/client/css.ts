@@ -65,6 +65,8 @@ body[data-page-kind="title"] .hf-sea { display: none; }
 .hf-vessel { position: relative; display: block; height: 9px; border-radius: 9px; overflow: hidden; background: ${T("abyss", 80)}; box-shadow: 0 0 0 1px ${T("flesh", 34)}; }
 /* The vessel gives way to what her blood becomes: nothing after it moves. */
 .hf-blood { width: 210px; } .hf-blood .hf-vessel { flex: 1 1 0; min-width: 14px; }
+/* Blood and how much she can hold both change: no room for the vessel then, and none of it over her racks. */
+.hf-bar[data-tight="true"] .hf-blood[data-both="true"] { gap: 3px; } .hf-bar[data-tight="true"] .hf-blood[data-both="true"] .hf-vessel { display: none; } .hf-bar[data-tight="true"] .hf-blood[data-both="true"] b { font-size: 18px; } .hf-bar[data-tight="true"] .hf-blood[data-both="true"] .hf-turns i { margin: 0 2px; }
 .hf-vessel > i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(180deg, #e08a99, #a02c50 45%, #6f1d3b); transition: width .35s; }
 .hf-vessel > i[data-to="good"] { background: #a9e3d3; border-radius: 0 9px 9px 0; animation: hf-breathe 1s infinite alternate; }
 .hf-vessel > i[data-to="bad"] { background: var(--game-hurt); border-radius: 0 9px 9px 0; animation: hf-breathe 1s infinite alternate; }

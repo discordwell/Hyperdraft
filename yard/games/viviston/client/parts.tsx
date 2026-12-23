@@ -39,7 +39,8 @@ import { Collars, Station } from "./station.tsx";
 import { Icon } from "../look/icon.tsx";
 import { wanted } from "../look/wanted.ts";
 import { Water } from "./water.tsx";
-import { BAR, FURTHER, ROOM, SAID, UNDO, WHY, days } from "./words.ts";
+import { BAR, FURTHER, ROOM, SAID, SHUT, UNDO, WHY, days } from "./words.ts";
+import { mayOpen } from "../rules/cubicles.ts";
 import { Said } from "./steps/said.tsx";
 
 export type Props = ViewProps<Shape>;
@@ -138,6 +139,7 @@ export function OnHer({ box, obs, send }: { readonly box: DesignBox; readonly ob
   const arm = on.part.startsWith("arm:") ? obs.arms[Number(on.part.slice(4))] : undefined;
   const at = { left, top: Math.max(barOf(box) + 6, Math.min(box.size.h - w * 1.45, y - w * 0.5)) };
   if (card !== undefined) return <div className="hf-onher" style={at}><PartCard card={card} w={w} /></div>;
+  if (on.part.startsWith("shut:")) return <div className="hf-onher hf-note hf-paper" style={at}>{SHUT[mayOpen(Number(on.part.slice(5))) ? "opens" : "stays"]}</div>;
   const who = person?.id ?? arm;
   return who === undefined ? null : <Note id={who} w={w} at={at} />;
 }
@@ -274,7 +276,7 @@ function Blood({ purse, will }: { readonly purse: Purse; readonly will: Will | n
   const then = will?.blood;
   const share = (n: number): string => `${(100 * Math.max(0, Math.min(1, n / purse.bloodMax))).toFixed(1)}%`;
   return (
-    <span className="hf-blood" {...tip} data-value-of="blood" data-low={purse.blood < purse.bloodMax * 0.3}>
+    <span className="hf-blood" {...tip} data-value-of="blood" data-both={(then ?? purse.blood) !== purse.blood && (will?.bloodMax ?? purse.bloodMax) !== purse.bloodMax} data-low={purse.blood < purse.bloodMax * 0.3}>
       <Mark name="blood" size={20} /><Turns now={purse.blood} then={then} /><small>/{will?.bloodMax === undefined || will.bloodMax === purse.bloodMax ? purse.bloodMax : <Turns now={purse.bloodMax} then={will.bloodMax} />}</small>
       <i className="hf-vessel"><i style={{ width: share(Math.min(purse.blood, then ?? purse.blood)) }} />{then !== undefined && then !== purse.blood && <i data-to={then > purse.blood ? "good" : "bad"} style={{ left: share(Math.min(purse.blood, then)), width: `calc(${share(Math.abs(then - purse.blood))})` }} />}</i>
     </span>

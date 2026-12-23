@@ -82,7 +82,7 @@ export const relief = foe({
     if (id === undefined) return [{ t: "none" }];
     const job = JOBS[String(id)];
     // Whatever that one did though it was caught, this one doesn't: its own line promises nothing of the kind.
-    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false })) : [{ t: "shot", rib: roll(5), n: n.hit }];
+    return job ? job.plan(f, turn, roll, job.n, c).map((a) => ({ ...a, always: false, blunt: a.blunt ?? job.blunt ?? false })) : [{ t: "shot", rib: roll(5), n: n.hit }];
   },
   does: { nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {
