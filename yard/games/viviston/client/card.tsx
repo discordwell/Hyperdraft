@@ -6,8 +6,8 @@ import { createContext, useCallback, useContext, useId, useLayoutEffect, useMemo
 import type { CardOffer, Family } from "../rules/types.ts";
 import { partPicture } from "./art.ts";
 import { Piece } from "./craft.tsx";
-import type { PartFace } from "./face.ts";
-import { faceOf } from "./face.ts";
+import type { PartFace, Says } from "./face.ts";
+import { faceOf, saysAt } from "./face.ts";
 import { aside, letters, lies } from "./fit.ts";
 import { Hand, Mark } from "./marks.tsx";
 import { plated, skinned } from "./shapes.ts";
@@ -88,11 +88,16 @@ export function InRow({ children }: { readonly children: ReactNode }) {
   const most = Math.max(0, ...Object.values(all)), row = useMemo(() => ({ most, needs }), [most, needs]);
   return <Beside.Provider value={row}>{children}</Beside.Provider>;
 }
+/** The largest letters of a card of `w` by `h`, on a desk and on a phone. */
+export const most = (w: number, h: number, wide: boolean, phone: boolean): number =>
+  phone ? (wide ? Math.max(w < 200 ? 10 : 14, Math.min(h * 0.11, w * 0.056, 16)) : w < 170 ? 11 : w < 240 ? 15 : 16.5) : wide ? Math.min(h * 0.085, w * 0.05, 21) : Math.min(w * 0.066, 20);
+/** What it says there, however small: on a phone a finger opens it large. */
+const saying = (card: CardOffer, w: number, h: number, wide: boolean, phone: boolean): Says => (phone ? null : saysAt(card, w, h, most(w, h, wide, phone))) ?? { face: faceOf(card), size: letters(faceOf(card), w, h, 9, most(w, h, wide, phone)) || 9, brief: false };
 
 /** A whole card. */
-export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean; /** Its letters, where they have been reckoned (`fit.ts`). */ readonly size?: number; /** It stands for so many of the same. */ readonly times?: number }) {
-  const face = faceOf(card);
+export function PartCard({ card, w, foot, tall = TALL, wide = false, says, phone = false, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly foot?: ReactNode; readonly tall?: number; /** It lies on its side: the picture left, the words beside it. */ readonly wide?: boolean; /** What it says and in what letters, where that has been reckoned (`saysAt`). */ readonly says?: Says; readonly phone?: boolean; /** It stands for so many of the same. */ readonly times?: number }) {
   const h = Math.round(w * tall);
+  const { face, size, brief } = says ?? saying(card, w, h, wide, phone);
   // The words take what they need and the picture has the rest. They are measured before the card is seen, and again when
   // the letters have come.
   const at = useRef<HTMLSpanElement>(null);
@@ -103,20 +108,18 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
     measure();
     void document.fonts.ready.then(measure);
     return () => { live = false; };
-  }, [card.id, card.way, w, h, needs]);
+  }, [card.id, card.way, w, h, size, needs]);
   if (wide) {
     const pic = aside(w), drawn = picOf(card, w * pic, h);
-    const size = asked ?? (letters(face, w, h, 9, Math.max(w < 200 ? 10 : 14, Math.min(h * 0.11, w * 0.056, 16))) || 9);
     return (
       <span className="hf-card hf-wide" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
         <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn} />
         <Grip face={face} size={Math.min(h * 0.27, w * 0.12)} />
         {h > 150 && w > 290 && <Kin face={face} />}
-        <span className="hf-words" style={{ left: `${pic * 100 + 1}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
+        <span className="hf-words" data-brief={brief} style={{ left: `${pic * 100 + 1}%` }}><Name face={face} times={times} /><span><Does face={face} /></span>{foot}</span>
       </span>
     );
   }
-  const size = asked ?? (letters(face, w, h, 9, w < 170 ? 11 : w < 240 ? 15 : 16.5) || 9);
   // Under the words the sheet leaves a twentieth of the card, and the last line needs a little for what hangs below it.
   const pic = Math.max(0.24, Math.min(0.62, 0.94 - (words + size * 0.25) / h));
   const drawn = picOf(card, w, h * pic);
@@ -124,7 +127,7 @@ export function PartCard({ card, w, foot, tall = TALL, wide = false, size: asked
     <span className="hf-card" data-family={face.family} data-card={card.id} data-way={card.way ?? undefined} data-rarity={face.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size, "--w": `${w}px` } as CSSProperties}>
       <Hide family={face.family} id={card.id} w={w} h={h} pic={drawn.ground ? { ...drawn, h: h * (pic + 0.03) } : drawn} />
       <Grip face={face} size={w * 0.21} />
-      <span ref={at} className="hf-words" style={{ top: h * pic }}>
+      <span ref={at} className="hf-words" data-brief={brief} style={{ top: h * pic }}>
         <Name face={face} times={times} />
         <Kin face={face} />
         <span><Does face={face} /></span>
@@ -150,10 +153,9 @@ export function PartStamp({ card, w, h, size }: { readonly card: CardOffer; read
     </span>
   );
 }
-/** A card with its words in a place of `w` by `h`, standing or lying as the place is. `size`: its letters; without it they are as large as fits. */
-export function PartFits({ card, w, h, size, times = 1, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly size?: number; readonly times?: number; readonly foot?: ReactNode }) {
-  const words = size ?? (Math.min(16, letters(faceOf(card), w, h)) || 11);
-  return <PartCard card={card} w={w} tall={h / w} wide={lies(w, h)} size={words} times={times} foot={foot} />;
+/** A card with its words in a place of `w` by `h`, standing or lying as the place is. */
+export function PartFits({ card, w, h, says, phone = false, times = 1, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly says?: Says; readonly phone?: boolean; readonly times?: number; readonly foot?: ReactNode }) {
+  return <PartCard card={card} w={w} tall={h / w} wide={lies(w, h)} {...(says === undefined ? {} : { says })} phone={phone} times={times} foot={foot} />;
 }
 /** A part small: its picture, its name and its grip. */
 export function PartTile({ card, w, times = 1 }: { readonly card: CardOffer; readonly w: number; readonly times?: number }) {

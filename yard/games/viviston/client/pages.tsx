@@ -8,20 +8,20 @@ import { painted } from "./art.ts";
 import { reaching } from "./her-layer.tsx";
 import { Holding } from "./holding.tsx";
 import { StoryPage } from "./story.tsx";
-import { Hide, InRow, PartCard, PartFits, PartTile } from "./card.tsx";
+import { Hide, InRow, PartCard, PartFits, PartTile, most } from "./card.tsx";
 import { nameOf } from "./engine.ts";
-import type { Pile } from "./face.ts";
-import { faceOf, linesOf, named, piles } from "./face.ts";
+import type { Pile, Says } from "./face.ts";
+import { briefOf, faceOf, linesOf, named, piles, saysAt, saysOn } from "./face.ts";
 import type { Laid, Written } from "./fit.ts";
-import { DRAWN_OUT, below, fit, letters, lettersAt } from "./fit.ts";
+import { DRAWN_OUT, below, fit, lies } from "./fit.ts";
 import { Wreck } from "./fight/wreck.tsx";
-import { Box, Figure, Hand, Hands, Mark } from "./marks.tsx";
+import { Box, Figure } from "./marks.tsx";
 import type { AskOf, PageOf, Props } from "./parts.tsx";
-import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, daysWill, isPhone, overhead, restOf } from "./parts.tsx";
+import { Choice, Exchange, Go, Head, Lines, Page, barOf, bodyOf, isPhone, overhead, restOf } from "./parts.tsx";
 import { boxPart, racksOf } from "./her.ts";
 import { signalWords, wasOf, wayOf } from "./say.ts";
 import type { Will } from "./point.ts";
-import { ABOARD, ARM, CHART, FURTHER, GRAVES, HOME, PARTS, QUIET, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
+import { ABOARD, ARM, CHART, FURTHER, HOME, PARTS, ROOM, SEAM, SIGNAL, WHY, WRECKS, days } from "./words.ts";
 import { Said } from "./steps/said.tsx";
 
 export const placeOf = <K extends string>(p: Props, at: K): PageOf<K> | null => { const page = p.model.obs?.page; return page !== undefined && "at" in page && page.at === at ? (page as PageOf<K>) : null; };
@@ -30,16 +30,22 @@ const askOf = <K extends string>(p: Props, ask: K): AskOf<K> | null => { const p
 /** What a part that joins does to her racks: it takes a free one, or she is asked first what goes. */
 export const joins = (asks: boolean, more: Will = {}): Will => (asks ? more : { ...more, rack: "take" });
 
-/** Too little room for words that can be read: they are left to the whole card, which comes up beside it. */
-const small = (card: CardOffer, w: number, h: number): boolean => (h > 200 ? letters(faceOf(card), w, Math.min(h, w * DRAWN_OUT)) === 0 : w < 112);
-/** A card on a page: whole where there is room, lying on its side or small on a phone. */
-export function Shown({ card, w, h, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly foot?: ReactNode }) {
-  if (small(card, w, h)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
-  if (h < w * (h > 200 ? 0.95 : 1.05)) return <PartCard card={card} w={w} tall={h / w} wide foot={foot} />;
-  // A narrow one is drawn out, so that its words need not be small.
-  if (h > 200 && w < 190) return <PartFits card={card} w={w} h={Math.min(h, w * DRAWN_OUT)} foot={foot} />;
+/** How a card lies in a place of `w` by `h`: on its side where that is low, drawn out where it is narrow, so that its words need not be small. */
+function lieIn(w: number, h: number, phone: boolean): { readonly w: number; readonly h: number; readonly wide: boolean } {
+  if (phone ? h < w * 1.05 : lies(w, h)) return { w, h, wide: true };
+  if (!phone && w < 190) return { w, h: Math.min(h, w * DRAWN_OUT), wide: false };
   const wide = Math.min(w, h / 1.28);
-  return <PartCard card={card} w={wide} tall={Math.min(1.42, h / wide)} foot={foot} />;
+  return { w: wide, h: Math.min(1.42 * wide, h), wide: false };
+}
+/** What it says there on a desk; null where no words have room. */
+const saysIn = (card: CardOffer, w: number, h: number): Says | null => { const at = lieIn(w, h, false); return saysAt(card, at.w, at.h, most(at.w, at.h, at.wide, false)); };
+/** Its whole rule is left to the whole card, which comes up beside it. */
+const small = (card: CardOffer, w: number, h: number, phone: boolean): boolean => (phone ? w < 112 : saysIn(card, w, h)?.brief !== false);
+/** A card on a page: whole where there is room, lying on its side or small on a phone. */
+export function Shown({ card, w, h, phone, foot }: { readonly card: CardOffer; readonly w: number; readonly h: number; readonly phone: boolean; readonly foot?: ReactNode }) {
+  const says = phone ? undefined : saysIn(card, w, h), at = lieIn(w, h, phone);
+  if (says === null || (phone && w < 112)) return <PartTile card={card} w={Math.min(w, h / 1.02)} />;
+  return <PartCard card={card} w={at.w} tall={at.h / at.w} wide={at.wide} phone={phone} {...(says === undefined ? {} : { says })} foot={foot} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -59,11 +65,12 @@ export function WrecksPage(props: Props) {
   const cards = Math.max(1, page.wrecks.reduce((sum, x) => sum + x.parts.length, 0));
   const gap = phone || cards > 6 ? 8 : 16;
   const room = w - (phone ? 24 : 96) - cols * (phone ? 14 : 44) - gap * cards;
-  const cardW = Math.min(phone ? 196 : 226, room / cards);
+  // A few have the breadth of the page and lie on their side, their words beside the picture (asked for so by the lead, 2026-12-23).
+  const cardW = Math.min(phone ? 196 : room / cards >= 330 ? 430 : 226, room / cards);
   // Eat and Strip stand side by side where the cards over them are wide enough for that, in smaller letters if need be.
   const elseOf = (n: number): "row" | "small" | "column" => { const wide = n * (cardW + gap); return wide >= (phone ? 210 : 310) ? "row" : !phone && wide >= 256 ? "small" : "column"; };
   // The further forms of the part pointed at lie below them.
-  const cardH = h - top - (phone ? 98 : page.wrecks.some((x) => elseOf(x.parts.length) === "column") ? 358 : 324);
+  const cardH = h - top - (phone ? 98 : page.wrecks.some((x) => elseOf(x.parts.length) === "column") ? 370 : 336);
   return (
     <Page {...props} at="wrecks" rest={top} foot={left.length === 0 && model.legal.has("on") ? <Go k="on">{SIGNAL.leave}</Go> : undefined}>
       <Head under={left.length === 0 ? null : <Exchange obs={obs} room={page.graft} />}>{WRECKS.title(left.length)}</Head>
@@ -77,8 +84,8 @@ export function WrecksPage(props: Props) {
               <div className="hf-offers" inert={x.fate !== null}>
                 <div className="hf-row" style={{ gap }}>
                   {x.parts.map((c) => (
-                    <Choice key={c.id} k={`graft:${i}:${c.id}`} className="hf-take" control={`graft-${i}`} can={page.graft} quiet maybe={{ is: "card", card: c }} will={joins(page.graft.overboard)} card={c} send={send} peek={small(c, cardW, cardH)}>
-                      <Shown card={c} w={cardW} h={cardH} />
+                    <Choice key={c.id} k={`graft:${i}:${c.id}`} className="hf-take" control={`graft-${i}`} can={page.graft} quiet maybe={{ is: "card", card: c }} will={joins(page.graft.overboard)} card={c} send={send} peek={small(c, cardW, cardH, phone)}>
+                      <Shown card={c} w={cardW} h={cardH} phone={phone} />
                     </Choice>
                   ))}
                 </div>
@@ -167,7 +174,7 @@ export function PartsPage(props: Props) {
     <Page {...props} at="parts" rest={rest} stand={overhead(box, rest, false, reaching)} foot={<Go k="none" quiet>{PARTS.none}</Go>}>
       <Head under={<Exchange obs={obs} room={page.take} />}>{PARTS[page.from]}</Head>
       <div className="hf-row hf-offer" style={{ gap }}>
-        <InRow key={page.cards.map((c) => c.id).join()}>{page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h - rest - 116} /></Choice>)}</InRow>
+        <InRow key={page.cards.map((c) => c.id).join()}>{page.cards.map((c) => <Choice key={c.id} k={`take:${c.id}`} className="hf-take" control="take" can={page.take} quiet maybe={{ is: "card", card: c }} will={joins(page.take.overboard)} card={c} send={send}><Shown card={c} w={cardW} h={phone ? 176 : h - rest - 134} phone={phone} /></Choice>)}</InRow>
       </div>
     </Page>
   );
@@ -180,7 +187,8 @@ const gapOf = (box: Props["box"]): number => (isPhone(box) ? 6 : 12);
 function tableOf(box: Props["box"], cards: readonly CardOffer[], wide: number, most?: number, foot = 84, under?: (i: number) => string): Laid & { readonly top: number } {
   if (isPhone(box)) return { cols: 1, w: 0, h: 0, size: 0, top: restOf(box) };
   const { h } = box.size;
-  return below(cards.map((c, i) => footed(faceOf(c), under?.(i) ?? "")), wide, h - foot, gapOf(box), [TOPS[0] * h, TOPS[1] * h, TOPS[2] * h, TOPS[3] * h], most);
+  const foots = cards.map((_, i) => under?.(i) ?? "");
+  return below(cards.map((c, i) => footed(faceOf(c), foots[i] ?? "")), cards.map((c, i) => footed(briefOf(c), foots[i] ?? "")), wide, h - foot, gapOf(box), [TOPS[0] * h, TOPS[1] * h, TOPS[2] * h, TOPS[3] * h], most);
 }
 const wideOf = (box: Props["box"]): number => box.size.w - (isPhone(box) ? 24 : 110);
 /** A card with a line of this page under its own words. */
@@ -195,8 +203,8 @@ function Many({ props, of, table, k, control, each }: { readonly props: Props; r
     <div className="hf-many" style={{ gap }}>
       {of.map(({ card, n, uids }) => {
         const { over, foot } = each(card);
-        const size = lettersAt(table, footed(faceOf(card), foot ?? ""));
-        return <Choice key={card.uid} k={k(card.uid)} className="hf-take" control={control} card={card} send={send} peek={size === 0} {...(n > 1 && card.from === "start" ? { alike: uids } : {})} {...over}>{size > 0 ? <PartFits card={card} w={table.w} h={table.h} size={size} times={n} foot={foot === undefined ? undefined : <span className="hf-good">{foot}</span>} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</Choice>;
+        const says = saysOn(table, card, foot);
+        return <Choice key={card.uid} k={k(card.uid)} className="hf-take" control={control} card={card} send={send} peek={says?.brief !== false} {...(n > 1 && card.from === "start" ? { alike: uids } : {})} {...over}>{says !== null ? <PartFits card={card} w={table.w} h={table.h} says={says} times={n} foot={foot === undefined ? undefined : <span className="hf-good">{foot}</span>} /> : <PartTile card={card} w={table.size > 0 ? Math.min(table.w, table.h / 1.02) : tile} times={n} />}</Choice>;
       })}
     </div>
   );
@@ -215,7 +223,7 @@ export function FurtherPage(props: Props) {
   const [w, h] = phone ? [200, 176] : [270, box.size.h - restOf(box) - 122];
   const of = card === undefined ? piles(obs.deck.filter((c) => can.has(c.uid))) : [];
   // Both ways of the one pointed at are read at the foot of this page.
-  const table = tableOf(box, of.map((p) => p.card), wideOf(box), undefined, 118);
+  const table = tableOf(box, of.map((p) => p.card), wideOf(box), undefined, 134);
   return (
     <Page {...props} at="further" {...(card === undefined ? { rest: table.top } : {})} foot={page.back ? <Choice k="back" control="back">Back</Choice> : undefined}>
       <Head under={pays === "" ? null : pays}>{card === undefined ? FURTHER.title : FURTHER.ways}</Head>
@@ -223,9 +231,9 @@ export function FurtherPage(props: Props) {
         <Many props={props} of={of} table={table} k={(uid) => `pick:${uid}`} control="pick" each={(c) => ({ over: { lit: `card:${c.uid}` } })} />
       ) : (
         <div className="hf-row hf-offer hf-fork">
-          <Choice k="way:own" className="hf-take" control="way-own" maybe={{ is: "further", uid: card.uid, way: "own" }} will={will}><b className="hf-tag">{FURTHER.own}</b><Shown card={{ id: card.id, level: 1, way: "own" }} w={w} h={h} /></Choice>
-          <span className="hf-now"><Shown card={card} w={w * 0.82} h={h * 0.82} /></span>
-          <Choice k="way:metal" className="hf-take" control="way-metal" maybe={{ is: "further", uid: card.uid, way: "metal" }} will={will}><b className="hf-tag">{FURTHER.metal}</b><Shown card={{ id: card.id, level: 1, way: "metal" }} w={w} h={h} /></Choice>
+          <Choice k="way:own" className="hf-take" control="way-own" maybe={{ is: "further", uid: card.uid, way: "own" }} will={will}><b className="hf-tag">{FURTHER.own}</b><Shown card={{ id: card.id, level: 1, way: "own" }} w={w} h={h} phone={phone} /></Choice>
+          <span className="hf-now"><Shown card={card} w={w * 0.86} h={h * 0.86} phone={phone} /></span>
+          <Choice k="way:metal" className="hf-take" control="way-metal" maybe={{ is: "further", uid: card.uid, way: "metal" }} will={will}><b className="hf-tag">{FURTHER.metal}</b><Shown card={{ id: card.id, level: 1, way: "metal" }} w={w} h={h} phone={phone} /></Choice>
         </div>
       )}
     </Page>
@@ -243,7 +251,7 @@ export function RoomPage(props: Props) {
   // With a rack gone she holds one thing more than she has racks: it stands here as if it had one.
   const racks = racksOf({ ...bodyOf(obs), racks: Math.max(obs.racks.all, obs.racks.parts + obs.containers) });
   const gap = phone ? 6 : 12;
-  const cardW = phone ? 128 : 236;
+  const cardW = phone ? 128 : 250;
   const wide = w - (page.card === null ? 0 : cardW) - (phone ? 56 : 164);
   const parts = racks.flatMap((r) => (r.holds === "part" ? [r.card] : []));
   // Every rack has a place of the same size, whatever is in it.
@@ -254,10 +262,10 @@ export function RoomPage(props: Props) {
     <Page {...props} at="room" rest={table.top}>
       <Head under={page.card === null ? ROOM.lost : ROOM.waits(nameOf(page.card.id))}>{ROOM.title}</Head>
       <div className="hf-room">
-        {page.card !== null && <PartCard card={page.card} w={cardW} />}
+        {page.card !== null && <PartCard card={page.card} w={cardW} phone={phone} />}
         <span className="hf-racked" style={{ gridTemplateColumns: `repeat(${cell.cols}, ${cell.w}px)`, gap }}>
           {racks.map((r, i) => r.holds === "part"
-            ? <Choice key={r.card.uid} k={`over:${r.card.uid}`} className="hf-take" control={`over-${i}`} card={r.card} send={send} peek={lettersAt(table, faceOf(r.card)) === 0} maybe={{ is: "home", uid: r.card.uid }} will={{ goes: i }}>{lettersAt(table, faceOf(r.card)) > 0 ? <PartFits card={r.card} w={cell.w} h={cell.h} size={lettersAt(table, faceOf(r.card))} /> : <PartTile card={r.card} w={Math.min(cell.w, cell.h / 1.02)} />}</Choice>
+            ? <Choice key={r.card.uid} k={`over:${r.card.uid}`} className="hf-take" control={`over-${i}`} card={r.card} send={send} peek={saysOn(table, r.card)?.brief !== false} maybe={{ is: "home", uid: r.card.uid }} will={{ goes: i }}>{saysOn(table, r.card) !== null ? <PartFits card={r.card} w={cell.w} h={cell.h} says={saysOn(table, r.card) as Says} /> : <PartTile card={r.card} w={Math.min(cell.w, cell.h / 1.02)} />}</Choice>
             : r.holds === "container" && <Choice key={i} k="over:container" className="hf-take hf-bay" control={`over-${i}`} style={{ height: cell.h }} lit={boxPart(i)} will={{ containers: obs.containers - 1, goes: i }}><Box i={i} racks={racks.length} size={Math.min(cell.w * 0.44, cell.h * 0.5)} /></Choice>)}
         </span>
       </div>
