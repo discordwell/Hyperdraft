@@ -429,11 +429,11 @@ export function paintHoldOver(g: G, s: Scene, act: Act): void {
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------------------------
 
-/** Her with the arms she has left, whom she holds in one of them, and the jelly once it is off by itself. */
+/** Her with the arms she has left, whom she holds in one of them, and the jelly once it is off by itself: her arms are open from then on. */
 export function herself(s: Scene, H: Figure, a: Actor): readonly Figure[] {
   const { hold } = s.boss;
   const { clock, calm } = s;
-  const figure: Figure = { ...H, motion: { ...H.motion, n: hold.reach.length, then: hold.reach.length, turn: clamp(hold.turn) } };
+  const figure: Figure = { ...H, motion: { ...H.motion, n: hold.reach.length, then: hold.reach.length, turn: hold.jelly === null ? clamp(hold.turn) : 1 } };
   const out: Figure[] = [figure];
   const still = { strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 };
   const t = calm ? 0 : clock;
@@ -443,7 +443,7 @@ export function herself(s: Scene, H: Figure, a: Actor): readonly Figure[] {
     const M = s.actor(FIG.hero);
     const from = s.marks.get("maw") ?? { x: a.x - a.w * 0.3, y: a.y - a.h * 0.14 };
     if (M !== undefined) out.push({ id: `in${hold.has.id}`, art: hold.has.art, h: HELD * lerp(1, 1.2, u), f: 1, roll: 0, pale: 0, glass: 0, dark: 0, light: 1, x: lerp(from.x, M.x - 60, smooth(0, 1, u)), y: lerp(from.y, M.y - M.h * 0.5, u * u) - 130 * Math.sin(Math.PI * u), rot: -7 * (1 - u) ** 2, motion: { t: clock, breath: 0, ...still } });
-  } else if (hold.has !== null && hold.turn >= 0.5 && !a.gone) {
+  } else if (hold.has !== null && hold.let && !a.gone) {
     const at = slipAt(s, a);
     out.push({ id: `in${hold.has.id}`, art: hold.has.art, h: HELD, f: at.f, roll: 0, pale: 0, glass: 0, dark: 0, light: 1, x: at.x, y: at.y, rot: at.rot, motion: { t: clock, breath: Math.sin(clock * 5), ...still } });
   } else if (hold.has !== null && !a.gone) {
