@@ -199,6 +199,8 @@ export type Profiles<G extends GameShape> = {
   /** The profile once a run has started (what a new run counts as seen). */
   started(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
   afterRun(profile: ProfileOf<G>, state: StateOf<G>, result: "won" | "lost"): ProfileOf<G>;
+  /** The profile once a run is left for a new one, where it stood (what the new one need not deal again). */
+  left?(profile: ProfileOf<G>, state: StateOf<G>): ProfileOf<G>;
   /** The profile once the run saved with it was refused, a run of another build: the player did not give that run up. */
   refused?(profile: ProfileOf<G>): ProfileOf<G>;
 };
