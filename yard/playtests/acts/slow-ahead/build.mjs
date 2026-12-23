@@ -17,8 +17,11 @@ registerHooks({
   load(url, from, next) { const r = next(url, from), [file, as] = url.split('?lifted='), L = LIFTED[as]; if (!L || !file.endsWith(L.file)) return r; const text = String(r.source); if (!text.includes(L.was)) throw new Error(`${L.file} of this build no longer says: ${L.was}`); return { ...r, source: text.replace(L.was, L.now) } },
 })
 
+const says = (B, file, text) => readFileSync(join(B.at, file), 'utf8').includes(text)
 /** Does this build still have that rule of its players? */
-export const ruled = (B, name) => readFileSync(join(B.at, LIFTED[name].file), 'utf8').includes(LIFTED[name].was)
+export const ruled = (B, name) => says(B, LIFTED[name].file, LIFTED[name].was)
+/** Does this build's chooser between fights know that plan? One it does not know it would take for another without a word. */
+export const plans = (B, plan) => says(B, 'run/sailor.mjs', `'${plan}'`)
 /** lifted: a name of LIFTED. The build is loaded once more beside the plain one. */
 export async function open(folder, lifted = null) {
   const at = [folder, join(folder, 'yard')].map((f) => join(resolve(f), 'games/broadside/play')).find(existsSync); if (!at) throw new Error(`no build in ${folder}: games/broadside/play is not there`)

@@ -1,5 +1,5 @@
 // The acts of the battleship: one command for one build.
-//   node acts.mjs COMMIT|BUILD --out DIR [--runs 30] [--players strongest,simple,quick,hoarder] [--pairs 12] [--turns 40] [--forks 20] [--stops buys,nothing] [--workers 6] [--minutes 14] [--first turns|hers] [--things again2,his:drones] [--only tables|again] [--repo CLONE]
+//   node acts.mjs COMMIT|BUILD --out DIR [--runs 30] [--players strongest,simple,quick,hoarder] [--pairs 12] [--turns 40] [--forks 20] [--stops buys,nothing,lean] [--workers 6] [--minutes 14] [--first turns|hers] [--things again2,his:drones] [--only tables|again] [--repo CLONE]
 // COMMIT is laid under DIR/builds and never touched again; BUILD is a folder that holds yard/games/broadside already.
 // It plays whole runs of the strongest and of the simple player and books every act (DIR/runs.jsonl), plays fights and runs once more with one thing changed (DIR/again.jsonl), asks both chairs in the positions laid by hand, and says it all in tables (DIR/acts.txt).
 // The runs get less than half of the minutes, so that something is left for the rest. It goes on where it was: with more runs or more minutes only what is missing is played. Whatever time leaves out is missing from all comparisons alike, and each line says its count. Nothing is written into a build.

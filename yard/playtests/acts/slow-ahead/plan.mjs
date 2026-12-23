@@ -1,6 +1,6 @@
 // Which fights and runs are played once more, and what of them is compared. Everything comes out of the rows of the runs, so a run of the tool can go on where it was.
 import { short } from './again.mjs'
-import { ruled } from './build.mjs'
+import { plans, ruled } from './build.mjs'
 import * as T from './tables.mjs'
 
 const id = (r, i) => `${r.seed}.${i}`, even = (l, n) => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.floor(((i + 0.5) * l.length) / n)]))
@@ -27,7 +27,7 @@ export function jobs(runs, B, { pairs = 16, turns = 32, forks = 30, stops = [], 
   const things = held(runs, B, 8, pairs).filter((h) => !only || only.includes(`${h.chair ? 'his:' : ''}${h.thing}`)).map(({ chair, thing, at }) => at.map(({ r, s, i }) => ({ key: `${chair ? 'his' : 'hers'} ${thing} ${id(r, i)}`, do: 'again', match: s.match, [chair ? 'his' : 'without']: thing })))
   const turned = others(runs, B).map(({ name, chair, open }) => even(at.filter(({ s }) => s.his && row(s, chair).some((q) => q?.open?.some((k) => k.startsWith(open)))), turns).map(({ r, s, i }) => ({ key: `turn ${name} ${id(r, i)}`, do: 'again', match: s.match, turn: name, was: s.keys })))
   const simple = even(at.filter(({ s }) => s.his), turns).map(({ r, s, i }) => ({ key: `who simple ${id(r, i)}`, do: 'again', match: s.match, who: 'simple' })) // the simple player in the strongest one's fights: the same deck, hull and shuffles
-  const runsOf = stops.filter((q) => q !== 'steel' || ruled(B, q)).map((stop) => best.slice(0, forks).map((r) => ({ key: `stop ${stop} ${r.seed}`, do: 'run', player: 'strongest', stop, seed: r.seed, book: false, was: { choices: r.choices.map(({ did }) => ({ did })), stops: r.stops.map(({ keys }) => ({ keys })) } })))
+  const runsOf = stops.filter((q) => (q === 'steel' ? ruled(B, q) : q !== 'lean' || plans(B, q))).map((stop) => best.slice(0, forks).map((r) => ({ key: `stop ${stop} ${r.seed}`, do: 'run', player: 'strongest', stop, seed: r.seed, book: false, was: { choices: r.choices.map(({ did }) => ({ did })), stops: r.stops.map(({ keys }) => ({ keys })) } })))
   if (first === 'hers') { const n = held(runs, B, 8, pairs).filter((h) => !h.chair).length; return [...mixed([simple, ...turned, ...runsOf]), ...mixed(things.slice(0, n)), ...mixed(things.slice(n))] }
   return first === 'turns' ? [...mixed([simple, ...turned, ...runsOf]), ...mixed(things)] : mixed([simple, ...things, ...turned, ...runsOf])
 }
