@@ -195,6 +195,7 @@ export function PickPage(props: Props) {
         zone={page.why}
         words={PICKS[page.why]}
         price={page.price > 0 ? <Minutes n={page.price} /> : null}
+        wide
         onBack={() => props.send(legal.has("back") ? { kind: "act", key: key("back") } : { kind: "undo" })}
         cards={obs.deck.map((c) => ({ uid: uidOf(c.uid), copy: `${c.id}+${c.level}`, face: faceOf(c.id, c.level, uidOf(c.uid)), key: page.cards.includes(c.uid) ? key(`pick:${c.uid}`) : null, why: page.why === "upgrade" ? "It is tuned already." : null }))}
         draw={({ face }, at) => <Key face={at.large && page.why === "upgrade" ? { ...faceOf(face.id!, face.tier! + 1, face.uid), was: face } : face} w={at.w} h={at.h} zone={at.zone} selected={at.selected} tips sight={phone && !at.large ? at.w : undefined} />}
@@ -204,7 +205,7 @@ export function PickPage(props: Props) {
 }
 
 type Uses = At<"event">["choices"][number]["pays"];
-/** What a trade takes or gives, as a sign and how many; what that is stands under the pointer. */
+/** What a trade takes or gives, as a sign and how many; what that is stands under the pointer, or is said to a finger held on it: a tap is the key's it stands on. */
 const SIGNS: Readonly<Record<string, { readonly glyph: string; readonly plus: 1 | -1; readonly line: string }>> = {
   heal: { glyph: "health", plus: 1, line: "So many broken rungs are whole again, his and hers. The rungs are your health." },
   hurt: { glyph: "health", plus: -1, line: "So many rungs break, the top ones of both ladders. The rungs are your health." },
@@ -213,13 +214,13 @@ const SIGNS: Readonly<Record<string, { readonly glyph: string; readonly plus: 1 
   remove: { glyph: "remove", plus: -1, line: "Choose which. It is gone for the rest of the run." },
 };
 function Sign(props: { readonly use: Uses[number]; readonly glyph: string; readonly n: number; readonly line: string; readonly size: number }) {
-  const tip = useTip({ title: words.words([props.use]).replace(/\.$/, ""), line: props.line });
+  const tip = useTip({ title: words.words([props.use]).replace(/\.$/, ""), line: props.line }, { acts: true });
   return <span {...tip} data-sign={props.use.v} className="display" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: Math.round(props.size * 1.3), lineHeight: 1 }}><Glyph name={props.glyph} size={Math.round(props.size * 1.35)} />{props.n > 0 ? `+${props.n}` : `\u2212${-props.n}`}</span>;
 }
 /** One side of a trade: signs, or the card or the thing it is about, with what that does. The minutes stand by their own sign. */
 const Side = (props: { readonly of: Uses; readonly size: number }) => props.of.map((u, i) => {
   const id = String(u["id"]), n = Number(u["n"]), sign = SIGNS[u.v];
-  if (u.v === "pay" || u.v === "gold") return <Minutes key={i} n={n} size={Math.round(props.size * 1.15)} />;
+  if (u.v === "pay" || u.v === "gold") return <Minutes key={i} n={n} size={Math.round(props.size * 1.15)} pressed />;
   if (sign !== undefined) return <Sign key={i} use={u} glyph={sign.glyph} n={n * sign.plus} line={sign.line} size={props.size} />;
   const about = u.v === "gain" ? words.artifactWords(id) : u.v === "card" ? words.card(id, Number(u["up"] ?? 0)).text : null;
   return (

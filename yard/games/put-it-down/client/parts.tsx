@@ -53,9 +53,9 @@ export function useLeft(): readonly Left[] {
   return stays.map((s) => ({ floor: s.floor, run: s.run, says: leftOn(s.floor, whose(s.group), runs + 1 - s.run) }));
 }
 
-/** What a thing takes of the morning; `plus`, what it gives back; `left`, how much there is. */
-export function Minutes(props: { readonly n: number; readonly size?: number; readonly plus?: true; readonly left?: true }) {
-  const tip = useTip(props.left === true ? { title: tillNoon(props.n), line: `Doors and rests take minutes, and so does every turn of a fight, ${TURN_MINUTES} of them. After noon people are home, and each floor has one more of them.` } : { title: minutes(props.n), line: props.plus === true ? "Back on the morning." : "Off the morning. After noon each floor has one more of them." });
+/** What a thing takes of the morning; `plus`, what it gives back; `left`, how much there is; `pressed`: it stands on a key, whose tap is the key's, and a finger held on it says what it is. */
+export function Minutes(props: { readonly n: number; readonly size?: number; readonly plus?: true; readonly left?: true; readonly pressed?: true }) {
+  const tip = useTip(props.left === true ? { title: tillNoon(props.n), line: `Doors and rests take minutes, and so does every turn of a fight, ${TURN_MINUTES} of them. After noon people are home, and each floor has one more of them.` } : { title: minutes(props.n), line: props.plus === true ? "Back on the morning." : "Off the morning. After noon each floor has one more of them."  }, props.pressed === true ? { acts: true } : {});
   return <span {...tip} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, whiteSpace: "nowrap", fontSize: props.size ?? "var(--fs-lg)" }}><Glyph name="gold" size={Math.max(20, Number(props.size ?? 0))} />{props.plus === true ? "+" : ""}{props.n}</span>;
 }
 /** The time by the clock when so many minutes of the morning are left. */
