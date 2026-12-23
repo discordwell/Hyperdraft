@@ -1754,7 +1754,8 @@ export type GameClient<G extends GameShape> = {
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
    * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
-   * goes to where it acts in `plays`, and on to its pile. 0 for none of it. Absent: the shell's. `false`: each stands where
+   * goes to where it acts in `plays`, and on to its pile. One an undo brings back glides home in `undone` from where it lay,
+   * and is heard as a card put back is; the shell's is 0. 0 for none of it. Absent: the shell's. `false`: each stands where
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
    */
   readonly handMoves?: false | Partial<HandMoves>;
@@ -1919,13 +1920,14 @@ export type BoardSeen<G extends GameShape = GameShape> = {
 
 /**
  * One step of the lesson (`GameClient.boards`). `start`: the board it opens on, a name of the engine's `starts`. `says`:
- * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use. `at`: what is ringed now, each a
+ * what to do, one sentence or two of at most `LESSON_WORDS` words, by the input in use and, where the thing takes two moves,
+ * by how far he is (`seen`); what it said stands while a try plays. `at`: what is ringed now, each a
  * selector of the game's own page attributes. `came`: what a step the player took came to: true, the thing was done and
  * the next board opens; false, a wrong try, and the same board opens again; null, no try yet (a card laid).
  */
 export type LessonBoard<G extends GameShape = GameShape> = {
   readonly start: string;
-  says(input: BoardSeen<G>["input"]): string;
+  says(input: BoardSeen<G>["input"], seen: BoardSeen<G>): string;
   at(seen: BoardSeen<G>): readonly string[];
   came(step: Committed<G>): boolean | null;
 };
