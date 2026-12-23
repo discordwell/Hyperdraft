@@ -851,7 +851,7 @@ export function fallNarrate(view: Json, words: Words): readonly string[] {
     lines.push(`${x.says.replace(/^the hunter/, "The hunter")}: ${x.n ?? "?"}${flags === "" ? "" : ` (${flags})`}, ${pack === undefined ? "" : `${goesSaid(pack, v.hunter?.name ?? "the hunter")}, `}${guards}.`);
   }
   const strikers = v.followers.filter((f) => f.order === "s");
-  const passes = strikers.length === 0 ? "" : v.unblocked === null ? ", and steps in front of none of those told to strike" : `, but not now: so many strike together that nothing can (${v.unblocked})`;
+  const passes = strikers.length === 0 ? "" : v.unblocked === null ? ", and steps in front of none of those told to strike" : `, but not now: yours strike together (${v.unblocked})`;
   for (const k of v.kin) lines.push(kinLine(k, mine, passes));
   lines.push(`The fall: ${v.fall} food${v.putDown > 0 ? `, ${v.putDown} of it dropped by you this turn` : ""}.`);
   // What the rule counts by then, where the lines above do not say it.
