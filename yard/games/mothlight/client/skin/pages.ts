@@ -93,7 +93,7 @@ ${fireInks}
 .shore-foot { grid-area: foot; display: flex; align-items: center; justify-content: center; gap: ${u(14, 8)}; padding-bottom: ${u(14)}; }
 
 /* What is pressed to go on, and what is pressed to do without */
-.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms; }
+.shore button.go, .shore button.quiet { font-size: ${u(23, 15)}; min-height: ${u(52, 44)}; padding: 0 ${u(30, 16)}; border-radius: 999px; line-height: 1; transition: background 140ms, border-color 140ms, color 140ms, opacity 140ms; }
 .shore button.go { background: rgb(${LAMP}); border-color: rgb(${LAMP}); color: #1a1c33; box-shadow: 0 0 ${u(34)} rgba(${LAMP}, 0.32); }
 .shore button.go:hover { background: #ffe0a4; }
 .shore button.quiet { background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); color: var(--paper); }
@@ -134,7 +134,7 @@ ${cornerStyle}
 
 /* Things to choose, standing on the quay with their words under them */
 .things { display: flex; justify-content: center; gap: ${u(18, 6)}; width: 100%; }
-.shore button.thing { flex: 0 1 ${u(400, 210)}; min-width: 0; padding: 0; background: none; border: none; color: inherit; font-family: var(--font-body); font-weight: 500; display: flex; flex-direction: column; align-items: center; border-radius: ${u(20)}; transition: filter 180ms; }
+.shore button.thing { flex: 0 1 ${u(400, 210)}; min-width: 0; padding: 0; background: none; border: none; color: inherit; font-family: var(--font-body); font-weight: 500; display: flex; flex-direction: column; align-items: center; border-radius: ${u(20)}; transition: filter 180ms, opacity 180ms; }
 .thing-picture { position: relative; width: ${u(300, 132)}; aspect-ratio: 1; transition: transform 200ms cubic-bezier(0.2, 0.8, 0.3, 1); }
 .things[data-of="lantern"] .thing-picture { width: ${u(350, 140)}; }
 .thing-picture > img { position: relative; display: block; width: 100%; height: 100%; }
@@ -158,7 +158,7 @@ ${cornerStyle}
 .deal { display: flex; flex-wrap: wrap; align-content: safe center; justify-content: center; width: 100%; max-height: 100%; }
 .deal[data-scrolls] { overflow-y: auto; align-content: flex-start; width: calc(100% + 24px); padding: ${u(16)} 12px; scrollbar-width: thin; scrollbar-color: rgba(${MOON}, 0.4) transparent; }
 .shore button.deal-card, .deal-card { position: relative; flex: none; padding: 0; border: none; background: none; min-width: 0; min-height: 0; border-radius: ${u(14)}; font-family: var(--font-body); font-weight: 500; filter: drop-shadow(0 ${u(10)} ${u(16)} rgba(${NIGHT}, 0.6)); transition: transform 180ms cubic-bezier(0.2, 0.8, 0.3, 1), filter 180ms; }
-.deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.deal-card > .deal-face { position: absolute; left: 0; top: 0; transform-origin: 0 0; transition: filter 180ms; }
 .shore button.deal-card:disabled { opacity: 1; }
 .shore button.deal-card:disabled:not([data-chosen]) .deal-face { filter: brightness(0.62) saturate(0.7); }
 @media (hover: hover) {
@@ -194,7 +194,7 @@ ${cornerStyle}
 @keyframes pip-hover { from { transform: translateY(0); } to { transform: translateY(${u(-12)}); } }
 .setting-how { width: ${u(560, 300)}; padding-bottom: ${u(56, 4)}; }
 .ways { display: flex; flex-direction: column; gap: ${u(16, 8)}; }
-.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms; line-height: 1.3; }
+.shore button.way { text-align: left; background: rgba(${NIGHT}, 0.46); border: 1.5px solid rgba(${MOON}, 0.22); border-radius: ${u(20, 12)}; padding: ${u(20, 8)} ${u(28, 14)}; display: flex; flex-direction: column; gap: ${u(4)}; color: var(--line); transition: background 140ms, border-color 140ms, opacity 140ms; line-height: 1.3; }
 .way b { font-family: var(--font-display); font-weight: 400; font-size: ${u(31, 18)}; line-height: 1.1; color: var(--paper); }
 .way span { font-family: var(--font-body); font-weight: 500; font-size: ${u(19, 12.5)}; }
 .shore button.way[data-on] { border-color: rgb(${LAMP}); background: rgba(${LAMP}, 0.1); color: var(--paper); }
@@ -295,6 +295,8 @@ ${PANEL_CSS}
 [data-region="run-bar"][data-comes] { animation: page-dark 300ms ease-out both; }
 .held-relic { display: inline-flex; transition: opacity 160ms; }
 .held-relic[data-comes] { opacity: 0; transition: none; }
+/* What was not pressed goes dim by itself, not in one frame. */
+:where(.shore, .harbour, .road-page) button { transition: opacity 140ms; }
 /* The page is left at the press that sets a run out, whatever has still to be asked for. */
 .shore[data-going] > .shore-page, [data-region="ending"][data-going] > .road-page { opacity: 0; pointer-events: none; transition: opacity 260ms ease-out; }
 .shore[data-going][data-sea]::before { opacity: 0; transition: opacity 260ms ease-out; }

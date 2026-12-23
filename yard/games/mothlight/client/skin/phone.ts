@@ -188,6 +188,7 @@ const CSS = `
 [data-form="phone"] button.ph-answer[data-picked] { border-color: rgb(${LAMP}); background: rgba(${NIGHT}, 0.9); box-shadow: 0 0 16px rgba(${LAMP}, 0.3); }
 .ph-answer[data-picked] b { color: rgb(${LAMP}); }
 [data-form="phone"] button.ph-answer:disabled { opacity: 1; }
+.ph-answer > :not(em) { transition: opacity 140ms; }
 .ph-answer:disabled > :not(em) { opacity: 0.55; }
 .ph-line { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; align-items: start; }
 .ph-line[data-cost] { color: #ffb0a6; }
@@ -275,7 +276,7 @@ const CSS = `
 [data-form="phone"] .harbour nav button { min-height: ${TAP}; }
 /* Three deals under the choice of Hard: clear of the glass's sides and of the button, since a press on one sets out. */
 [data-form="phone"] .setting-out[data-deals] { gap: 10px; box-sizing: border-box; padding: 0 12px 14px; }
-[data-form="phone"] [data-region="page-rules"] button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
+[data-form="phone"] :is([data-region="page-rules"], .left-corner) button { min-width: 56px; min-height: 48px; border-radius: 999px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
 
 /* The shell's own layers, out to the window's edges */
 [data-form="phone"] [data-wiki-scrim] { ${OVER("var(--ground)")} }

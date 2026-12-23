@@ -24,12 +24,12 @@ export const roadStyle = `
 .road-lamp{position:absolute;width:92px;height:92px;left:50%;top:50%;margin:-46px;border-radius:50%;background:radial-gradient(circle,${warm(0.42)},${warm(0.12)} 42%,transparent 70%);pointer-events:none}
 .road-word{position:absolute;top:100%;left:50%;transform:translate(-50%,8px);white-space:nowrap;font-size:16px;line-height:1.1;padding:2px 12px;background:radial-gradient(closest-side,${night(0.85)} 40%,transparent);text-shadow:${shadowText}}
 .road-answer,.road-pick{font-family:var(--font-body);font-weight:500}
-.road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:16px 20px;border:1px solid ${CHART.contour};border-radius:10px;background:${night(0.72)};color:${CHART.pale};min-height:0;transition:border-color .15s,background .15s,transform .15s}
+.road-answer{display:block;width:100%;text-align:left;text-transform:none;letter-spacing:0;padding:16px 20px;border:1px solid ${CHART.contour};border-radius:10px;background:${night(0.72)};color:${CHART.pale};min-height:0;transition:border-color .15s,background .15s,transform .15s,opacity .15s}
 .road-answer:hover:not(:disabled),.road-answer:focus-visible{border-color:${CHART.warm};background:${night(0.9)};transform:translateX(-6px);outline:none}
 .road-answer:disabled{opacity:.55}
-.road-quiet{background:${night(0.6)};color:${CHART.pale};border:1px solid rgba(220,235,242,.3);border-radius:999px;padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0;transition:border-color .14s,color .14s}
+.road-quiet{background:${night(0.6)};color:${CHART.pale};border:1px solid rgba(220,235,242,.3);border-radius:999px;padding:0 30px;min-height:52px;font-size:21px;line-height:1;text-transform:none;letter-spacing:0;transition:border-color .14s,color .14s,opacity .14s}
 .road-quiet:hover,.road-quiet:focus-visible{border-color:${CHART.warm};color:${CHART.warm};outline:none}
-.road-main{background:${CHART.warm};color:${CHART.sea};border:0;border-radius:999px;padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0;box-shadow:0 0 34px ${warm(0.35)};transition:background .14s}
+.road-main{background:${CHART.warm};color:${CHART.sea};border:0;border-radius:999px;padding:0 42px;min-height:62px;font-size:26px;line-height:1;text-transform:none;letter-spacing:0;box-shadow:0 0 34px ${warm(0.35)};transition:background .14s,opacity .14s}
 .road-main:hover,.road-main:focus-visible{background:${CHART.pale};outline:none}
 .road-pick{position:absolute;padding:0;border:0;background:none;min-width:0;min-height:0;color:inherit;text-transform:none;letter-spacing:0;text-align:center}
 .road-pick:disabled{opacity:1;background:none;border:0;box-shadow:none}
@@ -50,7 +50,7 @@ export const roadStyle = `
 .deal-marks{display:inline-flex;align-items:center}
 .deal-marks-with{font-size:18px;white-space:nowrap;margin-right:4px;text-shadow:${shadowText}}
 [data-form="phone"] .deal-marks-with{font-size:14px;margin-right:0}
-.shore button.deal-mark,button.deal-mark{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;border-radius:50%;transition:transform .14s,filter .14s}
+.shore button.deal-mark,button.deal-mark{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;border-radius:50%;transition:transform .14s,filter .14s,opacity .14s}
 button.deal-mark:hover,button.deal-mark:focus-visible,button.deal-mark[aria-expanded="true"]{transform:translateY(-3px) scale(1.06);filter:drop-shadow(0 0 12px ${warm(0.7)});outline:none}
 .shore button.deal-open,.deal-open{display:block;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:0;text-align:left;color:inherit;pointer-events:none;animation:road-in .15s both}
 button.deal-open{pointer-events:auto}

@@ -32,7 +32,7 @@ export const TURNS = { flies: 620, falls: 260, comes: 380, goes: 420, waits: 260
 const PIECES = ".title-side, .shore-head, .shore-foot, .shore-side, .deal > *, .things > *, .setting-out > *, .shore-main > *:not(.deal, .things, .setting-out)";
 const CHOICES = ".deal-card, .thing";
 /** What of a page may be half come, dimmed, lifted or lit as it is left, and how that shows. */
-const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card`, LIT = "button:hover, button:focus-visible";
+const STANDS = `${PIECES}, ${CHOICES}, .shore-page, .deal-face, .thing-picture, .was-card, button`, LIT = "button:hover, button:focus-visible";
 const STOOD = ["opacity", "translate", "transform", "filter"], INKS = ["color", "background-color", "border-color", "box-shadow"];
 /** The pages with no run bar over them. */
 const BARE = '.harbour, .shore-new-run, [data-region="ending"]';
@@ -118,6 +118,16 @@ export function fadeAway(el: HTMLElement, home: Element, ms: number, after = 0, 
   return copy;
 }
 
+/** The controls in the corner of a page with no run bar: the shell draws them over the page. */
+const corner = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-region="page-rules"]');
+function cornerGoes(ms: number): void {
+  const it = corner(), copy = it?.parentElement ? fadeAway(it, it.parentElement, ms) : null;
+  if (it === null || copy === null) return;
+  copy.classList.add("left-corner");
+  const seen = [...it.children].map((x) => getComputedStyle(x).display !== "none");
+  [...copy.children].forEach((x, i) => { if (!seen[i]) x.remove(); });
+}
+
 /** The card as it was goes in under the one it becomes. */
 export function under(was: HTMLElement, card: Element, inside: HTMLElement, pace: number): Animation {
   const from = middle(was, inside), to = middle(card, inside);
@@ -199,6 +209,7 @@ function leave(el: HTMLElement, form: PageForm, pace: number): void {
     home.prepend(dark);
   }
   home.append(copy);
+  cornerGoes(TURNS.falls * pace);
   left = { copy, dark, form, pace, bare: el.matches(BARE), had: { deck: saidOf("deck"), relics: saidOf("relics") } };
   // Every part of the next page is in place by then, in the same drawing.
   queueMicrotask(() => { if (left?.copy === copy) go(null); });
@@ -294,7 +305,8 @@ export function useTurning(form: PageForm, pace: number): RefObject<HTMLDivEleme
     const el = page.current;
     if (el === null) return;
     const { form: into, pace: takes } = now.current;
-    const last = el.dataset["region"] === "ending";
+    const last = el.dataset["region"] === "ending", over = corner();
+    if (takes > 0 && moves(over)) over.animate([{ opacity: 0 }, {}], { duration: TURNS.falls * takes, easing: "ease-in-out" });
     if (left !== null) el.dataset["follows"] = "";
     if (left?.bare === true) document.querySelector('[data-region="run-bar"]')?.setAttribute("data-comes", "");
     if (into === "open" && left !== null && left.dark !== null) keepsDark(el, left.dark);
