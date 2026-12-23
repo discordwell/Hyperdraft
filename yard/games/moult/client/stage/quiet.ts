@@ -21,6 +21,8 @@ let from = at;
 /** What it was on when it fell quiet. */
 let was: Element | null = null;
 
+/** The leaf still turns (packages/shell/src/app/turn.ts): what the mouse does then is done on the page that goes. */
+const turning = (): boolean => document.documentElement.dataset["turnTo"] !== undefined;
 const under = (): Element | null => document.elementFromPoint(at.x, at.y);
 const far = (a: typeof at, b: typeof at): boolean => Math.hypot(a.x - b.x, a.y - b.y) > MOVES;
 const told = (x: number) => ({ bubbles: true, cancelable: true, composed: true, pointerType: "mouse", pointerId: 1, isPrimary: true, clientX: at.x + x, clientY: at.y });
@@ -51,6 +53,7 @@ function hears(e: MouseEvent): void {
   if (e.type === "pointermove") {
     mouse = true;
     at = { x: e.clientX, y: e.clientY };
+    if (turning()) from = lay = at;
   }
   if (!on) return;
   if (e.type === "pointermove" && !dealing && far(at, lay)) return answers();

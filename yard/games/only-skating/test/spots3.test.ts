@@ -6,12 +6,16 @@ import type { EventBlock, GameState, LogEntry } from "../../../packages/core/src
 import { observe } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { STARTER } from "../content/keys.ts";
+import { LEVEL } from "../content/level.ts";
 import { debtsOwed } from "../mechanics/state.ts";
 import type { Kind } from "../mechanics/types.ts";
 import { edit, endTurn, fightOf, flat, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { fight } from "../content/keys.ts";
 import { plantHand } from "./helpers/fixture.ts";
 import { lineFor, spotFight, standing, toCome, trickNow, tricksFor, unhurt, viewOf } from "./helpers/spots.ts";
+
+/** What a foe of Act 3 hits for on Hard, from the number he is written with (content/act3.ts). */
+const hits = (n: number): number => Math.round(n * LEVEL[3].plain.hit);
 
 const paid = (events: readonly EventBlock[]): number => flat(events as unknown as LogEntry[]).reduce((n, e) => n + (e.e === "gold" && e.delta > 0 ? e.delta : 0), 0);
 const grants = (s: GameState) => read(game, s).enc.bonusRewards;
@@ -141,7 +145,7 @@ describe("More Attendants", () => {
     const him = uids(in_)[0]!;
     expect([in_.run.hp, viewOf(lineFor(in_, 300)).lands, waits(in_, him)], "nothing touched").toEqual([999, [], false]);
     const after = endTurn(game, withGrip(lineFor(in_, 300), 1), "ride").state;
-    expect(999 - after.run.hp, "his own hit, and nobody closes in").toBe(22);
+    expect(999 - after.run.hp, "his own hit, and nobody closes in").toBe(hits(9));
     expect(viewOf(after).lands.map((l) => l.foe)).toEqual([him]);
   });
   it("ropes off whoever a landing leaves standing: no hit from him now, and out of reach for a turn", () => {
@@ -249,7 +253,7 @@ describe("Bad News", () => {
     const [one] = uids(S) as [number];
     expect(viewOf(lineFor(S, 900)).lands.map((l) => l.foe)).not.toContain(mask);
     const alone = endTurn(game, lineFor(S, 900), `land:${one}`).state;
-    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 6 health for landing while he stands").toEqual([[mask], 236, 17 + 6]);
+    expect([uids(alone), hpOf(alone, mask), 999 - alone.run.hp], "his own hit, and 6 health for landing while he stands").toEqual([[mask], 236, hits(7) + 6]);
     expect(viewOf(lineFor(alone, 900)).lands.map((l) => l.foe)).toEqual([mask]);
   });
   it("says on Ride on that he goes, where nothing of theirs gets through", () => {
@@ -276,8 +280,8 @@ describe("Next in Line", () => {
   it("has him hit once for each of them, the one still to come too", () => {
     const alone = edit(game, S, (es) => void (es.enc.enemies = es.enc.enemies.filter((e) => (e.uid as number) === clown)));
     const took = (s: GameState): number => 999 - endTurn(game, s, "ride").state.run.hp;
-    expect([took(alone), took(S)], "beside the 2 they close in for").toEqual([2 * 17 + 2, 3 * 17 + 2]);
-    expect(viewOf(S).ride.takes).toBe(53);
+    expect([took(alone), took(S)], "beside the 2 they close in for").toEqual([2 * hits(7) + 2, 3 * hits(7) + 2]);
+    expect(viewOf(S).ride.takes).toBe(3 * hits(7) + 2);
   });
   it("has the next one act the turn the first falls", () => {
     const two = endTurn(game, lineFor(S, 0), "ride").state;
@@ -361,12 +365,15 @@ describe("A Long Way for a Bag", () => {
   it("is over as she rides past the last one of the first three, and nobody else comes", () => {
     const s = endTurn(game, lineFor(S, 330), `land:${uids(S)[0]!}`).state;
     expect(uids(s)).toHaveLength(1);
-    expect(viewOf(lineFor(s, 0)).ride.trick).toBeUndefined();
-    const up = lineFor(s, 5);
-    expect(viewOf(up).ride.trick?.ends).toBe(true);
-    const { state, events } = endTurn(game, up, "ride");
-    expect(over(state)).toBe(true);
-    expect(paid(events)).toBeGreaterThanOrEqual(30);
+    // Regression (2026-12-23, a stranger on Hard): the sign says "Leave one up and ride on: it is over", one was left, and a
+    // ride with nothing in the line did nothing.
+    for (const n of [0, 5]) {
+      const up = lineFor(s, n);
+      expect(viewOf(up).ride.trick?.ends).toBe(true);
+      const { state, events } = endTurn(game, up, "ride");
+      expect(over(state)).toBe(true);
+      expect(paid(events)).toBeGreaterThanOrEqual(30);
+    }
   });
   it("is shut once the next two have come", () => {
     const s = endTurn(game, lineFor(S, 900), `land:${uids(S)[0]!}`).state;

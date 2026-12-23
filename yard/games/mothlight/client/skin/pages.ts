@@ -2,8 +2,10 @@
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
 import { fires } from "../skin-sprites.ts";
+import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
 import { PANEL_CSS } from "./panels.ts";
+import { SWELL_CSS } from "./swell.ts";
 
 const NIGHT = "7, 13, 34";
 const LAMP = "255, 207, 120";
@@ -45,8 +47,6 @@ body:has(.tip[data-pinned] [data-upgrade]) :is(.deck-pile:not(:has([data-held-ca
 .card[data-card-kind="skill" i] { --kind: #1f7183; }
 .card[data-card-kind="power" i] { --kind: #6b4a8f; }
 .card[data-card-kind="junk" i] { --kind: #5b5a63; }
-body .card-cost { background: #14284a; border-color: #14284a; color: #fff4d6; }
-body .card-cost[data-playable="false"] { background: transparent; color: var(--on-card); border: 1.5px dashed #7d8794; }
 ${fireInks}
 
 /* The coast */
@@ -308,12 +308,6 @@ ${PANEL_CSS}
 @keyframes page-dealt { from { translate: 0 ${u(120)}; } }
 @keyframes page-paid { from { opacity: 0; translate: ${u(60)} 0; } }
 
-/* A card under the pointer comes up out of the hand, over those beside it. */
-@media (hover: hover) {
-  [data-hand-card] > * { transition: translate 130ms cubic-bezier(0.2, 0.8, 0.3, 1), scale 130ms cubic-bezier(0.2, 0.8, 0.3, 1); transform-origin: 50% 100%; }
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover { z-index: 40 !important; }
-  [data-region="fight"]:not([data-won]) [data-hand-card]:hover > * { translate: 0 -14px; scale: 1.08; }
-}
 /* A card on its way to its pile is lit as by Pip's lantern. */
 .played .card { box-shadow: 0 0 34px 4px rgba(${LAMP}, 0.8); }
 .played[data-burns] { animation: played-burns var(--burns, 0.62s) ease-in both; -webkit-mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; mask: linear-gradient(to top, transparent 0 40%, #000 60%) 0 0 / 100% 260%; }
@@ -325,10 +319,10 @@ ${PANEL_CSS}
 .shore[data-leaving]::before { display: none; }
 [data-leaving], [data-leaving] * { animation: none !important; transition: none !important; }
 /* The last foe down, the hand is put away and what the turn was played with goes out: nothing here is to be pressed now. */
-[data-region="fight"] > :is([data-hand], [data-region="band"], [data-shade], [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
+[data-region="fight"] > :is([data-hand], [data-region="band"], .glade, [data-region="hand-full"], [data-region="lost-to-dark"]) { transition: translate 420ms cubic-bezier(0.5, 0, 0.8, 0.3), opacity 420ms ease-in; }
 @starting-style { [data-region="lost-to-dark"] { opacity: 0; } }
-[data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 260px; opacity: 0; }
-[data-region="fight"][data-won] > [data-shade] { opacity: 0; }
+[data-region="fight"][data-won] > :is([data-hand], [data-region="band"], [data-region="hand-full"], [data-region="lost-to-dark"]) { translate: 0 340px; opacity: 0; }
+[data-region="fight"][data-won] > .glade { opacity: 0; }
 /* A keeper comes over dark water: the hand, the plates and all that is not the sea wait until it stands there. */
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]) { opacity: 0 !important; }
 [data-region="fight"][data-comes] > :not([data-region="run-bar"]), [data-region="fight"][data-comes] > :not([data-region="run-bar"]) * { visibility: hidden !important; }
@@ -342,28 +336,13 @@ ${PANEL_CSS}
 [data-keeper-name][data-unseen] { opacity: 0; }
 /* What is stamped on a plate as it changes (its Flame, each turn) goes over the name there and not across it. */
 [data-region="app"]:has([data-keeper-name]) [data-fx="stamp"] { margin-top: -24px; }
-/* The way a turn ends: it has light in it while ending now would light the wick. */
-.turn-ends { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 7px 14px 9px; border-radius: 16px; background: #17345c; border: 1.5px solid rgba(${MOON}, 0.45); color: var(--paper); line-height: 1.1; }
-.turn-ends b { font-weight: 400; font-size: var(--fs-xl); }
-.turn-ends small { font-size: 17px; }
-.turn-ends [data-region="turn-wick"] { font: 500 15px/1.2 var(--font-body); letter-spacing: 0; color: var(--line); }
-.turn-ends [data-region="turn-wick"][data-lit] { color: rgb(${LAMP}); }
-.turn-ends [data-region="turn-wick"][data-out] { color: var(--danger); }
-.turn-ends:hover:not(:disabled) { border-color: rgb(${LAMP}); }
-.turn-ends:disabled { border-style: solid; }
-[data-control="end-turn"] { transition: border-color 200ms, box-shadow 200ms, background 200ms, opacity 200ms, translate 80ms; }
-[data-control="end-turn"][data-lit] { border-color: rgb(${LAMP}); background: #243a5c; box-shadow: 0 0 26px rgba(${LAMP}, 0.38), inset 0 0 20px rgba(${LAMP}, 0.2); }
-/* It says what the card held would make of the turn's end: ringed as what the card does is, over the plates. */
-[data-control="end-turn"][data-would] { border: 2px solid var(--focus); }
+${SWELL_CSS}
 /* A button gives under the finger. */
 :is([data-control="end-turn"], [data-control="done-choosing"], [data-control="undo"], .harbour nav button, .road-main, .road-quiet):is(:active, [data-down]):not(:disabled) { translate: 0 2px; }
-[data-form="desk"] [data-region="band"] [data-control="undo"] { border-radius: 12px; background: rgba(${NIGHT}, 0.5); border-color: rgba(${MOON}, 0.3); }
-[data-form="desk"] [data-region="band"] [data-control="undo"]:hover:not(:disabled) { border-color: rgb(${LAMP}); color: rgb(${LAMP}); }
-[data-form="desk"] [data-region="band"] [data-control="undo"]:disabled { border-style: solid; }
 /* What the end of a turn would do is said once the turn is yours. */
 [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { transition: opacity 180ms ease-out; }
 [data-waits] [data-control="end-turn"] :is(small, [data-region="turn-cost"]) { opacity: 0; transition-duration: 90ms; }
-[data-waits] [data-control="end-turn"] { opacity: 0.55; border-color: rgba(${MOON}, 0.25) !important; box-shadow: none; }
+[data-waits] [data-control="end-turn"] { opacity: 0.55; }
 
 .shore[data-still] *, .shore[data-still] *::before, .shore[data-still] *::after { animation: none !important; }
 .shore[data-still] .shore-star, .shore[data-still] .shore-glitter { opacity: 0.5; }
@@ -377,6 +356,6 @@ export function installPageCss(doc: Document | undefined = globalThis.document):
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-pages";
-  el.textContent = PAGE_CSS;
+  el.textContent = PAGE_CSS + FLOAT_CSS;
   doc.head.appendChild(el);
 }

@@ -38,3 +38,16 @@ it("the ceiling a card brings down is told for her as well", () => {
   expect(start.run.hp - r.state.run.hp).toBeGreaterThan(0);
   expect(told()).toEqual({ health: start.run.hp - r.state.run.hp, shell: 5 });
 });
+
+it("a card held over the open Doorhead says whether it shuts it", () => {
+  const start = newRun(game, { seed: seed(4), difficulty: "regular", relics: [], deck: Array.from({ length: 10 }, () => ({ card: "cut", upgraded: false })) } as never);
+  startEncounter({ game, state: start, log: createLog(false) }, { caseId: "a3_embrasure" as CaseId, soured: false, street: null });
+  if (start.screen.screen !== "encounter") throw new Error("no fight");
+  const { player, enemies } = start.screen.enc, one = enemies.find((e) => (e.enemy as string) === "doorhead")!, door = one.uid;
+  Object.assign(one, { block: 0, cursor: { ...one.cursor, taken: 2 }, intent: { ...one.intent, action: "butts" } });
+  const says = (might: number) => {
+    player.statuses.grit = might;
+    return [...new Set(Object.values((engine.observe(start) as Tried).heeds!).filter((h) => h.foe === door).map((h) => h.says))];
+  };
+  expect([says(13), says(14)]).toEqual([["It stays open"], ["It shuts, and no blow comes"]]);
+});

@@ -22,7 +22,7 @@ import { at } from "../place.ts";
 import { OVER_FINGER, refusals } from "../refused.ts";
 import type { TipProps, TipWords } from "../Tip.tsx";
 import { TAP_WHOLE, TIP_HOVER_MS, focusQuietly, useTip } from "../Tip.tsx";
-import { readByFinger } from "./finger.ts";
+import { readByFinger, rowAt } from "./finger.ts";
 import type { HandSpot } from "./lay.ts";
 import { NarrowFace } from "./NarrowFace.tsx";
 import type { HandKey, HandNow } from "./now.ts";
@@ -498,10 +498,13 @@ export function Hand(props: HandProps) {
     readByFinger({
       event: e.nativeEvent,
       uid: card.uid,
-      under: (x) => {
-        const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])];
-        const at = all.filter((c) => c.getBoundingClientRect().left <= x).at(-1) ?? all[0];
-        return at === undefined ? null : Number(at.dataset["handCard"]);
+      under: (x, y) => {
+        const all = [...(root.current?.querySelectorAll<HTMLElement>("[data-hand-card]") ?? [])].map((c) => {
+          const { left, top, bottom } = c.getBoundingClientRect();
+          return { uid: Number(c.dataset["handCard"]), left, top, bottom };
+        });
+        const row = rowAt(all, y);
+        return (row.filter((c) => c.left <= x).at(-1) ?? row[0])?.uid ?? null;
       },
       row: () => root.current!.querySelector('[data-zone="hand"]')!.getBoundingClientRect(),
       read: setFinger,
