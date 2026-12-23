@@ -631,7 +631,8 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const handX = HAND.left;
   const endColumn = END_COLUMN - HAND.right;
   const corner = corners(i.box.size);
-  // The band grows with its cards: they hang from its rail, and what is under them stays under them.
+  // The band grows with its cards: they hang from its rail, and what is under them stays under them. Regression
+  // (2026-12-23, seen by wide.test.tsx): the taller cards hung over the window's foot.
   const bandH = BAND_H + slot.h - SLOT.h;
   const bandTop = win.y + win.h - bandH;
   // Below the usual minimum width the bar and chips wrap. Keep up to two extra rows clear of
