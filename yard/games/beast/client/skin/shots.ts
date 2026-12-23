@@ -73,8 +73,6 @@ type Row = readonly [Kind, Partial<Omit<Shot, "kind">>?];
 /** The cards pictured in their own act; the others are in staged.ts. */
 export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for one loose thing: it jumps out of its skin
-  peekaboo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.54] }],
-  short_circuit: ["scare", { tone: 2, at: 0.43, marks: [["sparks", 0.64, 0.3, 0.6]] }],
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
   premiere: ["scare", { tone: 3, turn: 0.5 }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
@@ -84,7 +82,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- for every loose thing: all of them do
   big_reveal: ["scare", { tone: 2, things: EVERY }],
-  mosh_pit: ["scare", { tone: 1, at: 0.43, things: EVERY, view: 0.8 }],
   conga_line: ["scare", { tone: 2, things: EVERY, marks: [["notes", 0.5, 0.2, 0.6]] }],
   cut_to_black: ["scare", { tone: 3, dark: true, things: EVERY }],
   dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
@@ -92,7 +89,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
 
   // ---- the ones that creep: a night with eyes in it
   trick_or_treat: ["dread", { things: EVERY, marks: [] }],
-  musical_chairs: ["dread", { things: EVERY, marks: [["notes", 0.62, 0.24, 0.6]] }],
   overnight: ["dread", { at: 0.43, marks: [["glow", 0.6, 0.5, 0.8]] }],
   night_terrors: ["dread"],
   flicker: ["dread", { marks: [["glow", 0.62, 0.8, 0.9]] }],
@@ -102,24 +98,20 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   contagious: ["dread", { things: EVERY, marks: [["slime", 0.6, 0.55, 0.6]] }],
   nightmare_fuel: ["dread", { marks: [["slime", 0.7, 0.6, 0.6]] }],
   double_feature: ["dread", { turn: 0.5, marks: [["glow", 0.9, 0.76, 0.6]] }],
-  ringing_ears: ["dread", { turn: 0.6, marks: [["rings", 0.6, 0.6, 0.6]] }],
   lights_low: ["dread", { marks: [["glow", 0.62, 0.94, 1]] }],
   // Under Observation: the thing behind one-way glass, his camera's red light over it.
   knitted: ["dread", { turn: 0.5, view: 0.84, face: [0.29, 0.4], things: [[0.76, 0.56, 0.62]], marks: [["shiver", 0.76, 0.56, 0.62], ["glass", 0.76, 0.52, 0.86]] }],
 
   // ---- for the cage: it is in the picture
-  tally_marks: ["bars", { tone: 2, at: 0.43, marks: [["tally", 0.74, 0.42, 0.5]] }],
   packed_house: ["bars", { tone: 1, things: HEADS }],
   not_you: ["bars", { tone: 1, view: 0.95, face: [0.27, 0.5] }],
   carry_set: ["bars", { at: 0.55, view: 0.95, face: [0.25, 0.38] }],
   bars_house: ["bars", { tone: 1, at: 0.56, view: 0.88, face: [0.27, 0.38], marks: [["hearts", 0.5, 0.3, 0.4]] }],
   deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
-  speaker_stack: ["bars", { tone: 1, view: 0.95, face: [0.25, 0.46], marks: [["rings", 0.72, 0.5, 0.6]] }],
   help_me_out: ["bars"],
   hundred_days: ["bars", { tone: 2, view: 0.9 }],
 
   // ---- hush: it is asleep
-  quiet_set: ["calm", { view: 0.82, face: [0.42, 0.48] }],
   mic_drop: ["calm", { view: 0.88, face: [0.4, 0.56] }],
 
   // ---- for himself: it comes at him and he is behind something
@@ -132,15 +124,12 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for the audience: a stage, and the crowd before him
   crowd_wild: ["crowd"],
   go_viral: ["crowd", { marks: [["confetti", 0.9, 0.2, 0.7]] }],
-  going_live: ["crowd", { turn: 0.5 }],
   group_photo: ["crowd", { view: 0.9, face: [0.44, 0.5], marks: [["flash", 0.86, 0.3, 0.5]] }],
   megaphone: ["crowd", { marks: [["rings", 0.92, 0.4, 0.5]] }],
   make_noise: ["crowd", { turn: 0.6 }],
-  live_stream: ["crowd", { view: 0.95, face: [0.46, 0.5], marks: [["hearts", 0.85, 0.3, 0.6]] }],
   front_row: ["crowd"],
   superfan: ["crowd", { marks: [["hearts", 0.2, 0.2, 0.6]] }],
   eleven: ["crowd"],
-  like_sub: ["crowd"],
   winner_takes: ["crowd", { view: 1.05, face: [0.5, 0.6], marks: [["confetti", 0.2, 0.3, 0.7]] }],
   triple_dog: ["crowd", { view: 0.9, face: [0.44, 0.54] }],
   final_round: ["crowd", { view: 0.9, face: [0.46, 0.38], turn: 0.6 }],
@@ -153,7 +142,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   giveaway: ["gift", { things: EVERY, marks: [["money", 0.72, 0.4, 0.9]] }],
 
   // ---- for the hand and the deck
-  sneak_peek: ["desk"],
   night_shift: ["desk", { view: 0.82, face: [0.4, 0.56] }],
   bury_tape: ["desk", { turn: 0.6 }],
 };

@@ -4,7 +4,7 @@ import { Piece, chalk, coat, cream, grape, ink, lilac, navy, plum, pool, steel, 
 // What stands about in a card's picture that he does not hold (staged.ts): built from the kit's shapes in the cast's own
 // gloss, in his build's units (about a hundred and fifteen to his height), each round its own middle with its face to us.
 
-const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16);
+const wood = coat(0xb9814f, 0, .06), card = coat(0xcf9d63, 0, .08), flap = coat(0xe0b378, 0, .1), shade = coat(0x8d6238, 0, .02), night = coat(0x14202e, 0, 0), dark = coat(0x150a1c, 0, 0), beam = coat(0xfff3bd, 0, 1), paper = coat(0xfff6df, 0, .3), red = coat(0xe0453a, 0, .12), sheet = coat(0xc9b8ea, 0, .1), gilt = coat(0xf2b632, .5, .16), tang = coat(0xff8a2a, 0, .16), noon = coat(0xf6e7a8, 0, 1);
 
 const { PI } = Math;
 /** A plain board, its sides as flat as card is: a wide one from the kit's own rounded box looks swollen. */
@@ -234,6 +234,22 @@ const BUILDS = {
     p.shape(paper, new THREE.CylinderGeometry(44, 12, 60, 40, 1, true).rotateX(PI / 2), 0, 0, -31);
     p.ring(red, 0, 0, 0, 43, 5); p.shape(ink, new THREE.CylinderGeometry(41, 41, 1, 40).rotateX(PI / 2), 0, 0, -2); p.shape(night, new THREE.CylinderGeometry(24, 24, 1, 32).rotateX(PI / 2), 0, 0, -.6); p.ball(red, 0, 0, 0, 9, 9, 3);
     p.shape(red, new THREE.CylinderGeometry(15, 15, 80, 28), 0, -62, -50); p.shape(paper, new THREE.CylinderGeometry(15.6, 15.6, 22, 28), 0, -62, -50);
+  },
+  /** What a pair of glasses shows of a room: two rounds that meet, and black. */
+  two_rounds: (p) => { board(p, dark, 0, 0, -4, 700, 400, 2); for (const k of [-1, 1]) p.shape(noon, new THREE.CylinderGeometry(52, 52, 1, 48).rotateX(PI / 2), k * 34, 0, 0); },
+  /** A lamp made as a ring, to stand behind somebody. */
+  halo: (p) => { p.ring(beam, 0, 0, 0, 62, 8); p.ring(steel, 0, 0, -5, 62, 9.4); post(p, steel, 0, -110, -6, 3, 90); },
+  /** The two ends of a lead, a hand's breadth apart. */
+  plug_in: (p) => {
+    for (const k of [-1, 1]) { p.shape(k < 0 ? ink : red, new THREE.CylinderGeometry(20, 24, 44, 32).rotateZ(PI / 2 * k), k * 46, 0, 0); p.cord(k < 0 ? ink : red, 7, [k * 66, 0, 0], [k * 100, -8, 4], [k * 190, 20, 0]); }
+    for (const y of [-9, 9]) p.shape(steel, new THREE.CylinderGeometry(4, 4, 24, 16).rotateZ(PI / 2), -14, y, 0);
+  },
+  /** A film camera from behind, on its legs: its two reels, its finder lit, and the red lamp. */
+  film_camera: (p) => {
+    p.box(ink, 0, 0, 0, 64, 50, 40); p.box(steel, 0, -28, 0, 26, 8, 26);
+    for (const k of [-1, 1]) { p.shape(navy, new THREE.CylinderGeometry(25, 25, 12, 36).rotateX(PI / 2), k * 24, 46, -4); p.shape(steel, new THREE.CylinderGeometry(8, 8, 13, 24).rotateX(PI / 2), k * 24, 46, -4); for (let n = 0; n < 3; n++) { const a = n * 2 * PI / 3; p.shape(ink, new THREE.CylinderGeometry(5, 5, 13, 16).rotateX(PI / 2), k * 24 + Math.sin(a) * 15, 46 + Math.cos(a) * 15, -4); } }
+    p.box(beam, -10, 2, 20.4, 30, 22, 1.6); p.ball(red, 20, 12, 21, 6);
+    for (const x of [-1, 0, 1]) p.cord(steel, 3.4, [0, -30, 0], [x * 18, -64, x === 0 ? 14 : 0], [x * 36, -110, x === 0 ? 28 : 0]);
   },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 

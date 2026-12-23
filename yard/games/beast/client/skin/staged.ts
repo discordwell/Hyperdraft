@@ -470,4 +470,80 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     him: { at: [0.3, 0.04, -0.7], stance: { yaw: -0.3, jaw: 0.8, near: [30, -10, 10], far: [-34, 20, 44], curl: -0.1 } },
     things: [{ name: "die", at: [-0.22, 0.2, 0.55], size: 0.95, turn: [0.5, 0.4, 0.2] }, { name: "die", at: [0.16, -0.12, 0.8], size: 0.95, turn: [-0.6, 0.3, -0.4] }],
   },
+  // What he sees through his glasses.
+  sneak_peek: {
+    kind: "desk", eye: { from: [0, 0, 2.2], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5], edge: null,
+    things: [{ name: "two_rounds", at: [0, 0, -0.2] }],
+    moths: [{ at: [-0.2, -0.02, 0], tall: 0.44, turn: [0.9] }, { at: [0.26, 0.06, -0.05], tall: 0.36, turn: [-0.3] }],
+  },
+  // It sleeps next to us, and he goes past it on the tips of his toes.
+  quiet_set: {
+    kind: "calm", eye: { from: [0, -0.1, 2.6], to: [0, 0.02, 0], sees: 25 }, middle: [0.5, 0.5],
+    him: { at: [0.22, 0.04, -0.5], turn: [-0.9], stance: { up: 0, bow: 0.3, stepNear: 0.9, stepFar: -0.3, liftNear: 8, near: [10, 12, 34], far: [-34, 24, 6], jaw: 0, eyes: 1.2, curl: 1.2 } },
+    moths: [{ at: [-0.36, -0.2, 0.7], tall: 0.5, turn: [0.5, 0, 0.35], sleeps: true, thrown: 0 }],
+    marks: [["zz", 0.26, 0.24, 0.34]],
+  },
+  // Behind his own two hands, with room for one eye.
+  peekaboo: {
+    kind: "scare", tone: 1, eye: { from: [0, 0.15, 1.7], to: [0, 0.13, 0], sees: 32 }, middle: [0.5, 0.45], burst: [0.5, 0.4],
+    him: { at: [0, 0.0, -0.2], stance: { yaw: 0, eyes: 1.4, jaw: 0.6, near: [30, -10, 10], far: [-30, -10, 10] } },
+    things: [{ name: "wave", at: [-0.26, -0.02, 0.42], size: 0.8, turn: [Math.PI, 0, 0.06] }, { name: "wave", at: [0.3, -0.1, 0.42], size: 0.8, turn: [Math.PI, 0, -0.35] }],
+  },
+  // From the lamp over them: four who want to sit, and two chairs.
+  musical_chairs: {
+    kind: "dread", eye: { from: [0, 1.9, 1.5], to: [0, 0, 0.02], sees: 26 }, middle: [0.5, 0.5],
+    things: [{ name: "chair", at: [-0.2, 0, 0.02], size: 0.95, turn: [2.2] }, { name: "chair", at: [0.2, 0, 0.02], size: 0.95, turn: [-1.2] }],
+    moths: [{ at: [-0.6, 0.05, 0.02], tall: 0.38, turn: [0.7, -0.4], gasps: true }, { at: [0.6, 0.05, 0.02], tall: 0.38, turn: [-0.2, -0.4], gasps: true }, { at: [0, 0.05, 0.42], tall: 0.38, turn: [0.28, -0.4] }, { at: [0, 0.05, -0.44], tall: 0.38, turn: [0.28, -0.4] }],
+    marks: [["notes", 0.2, 0.2, 0.4]],
+  },
+  // The two ends of the lead, and what is between them.
+  short_circuit: {
+    kind: "scare", tone: 2, eye: { from: [0, 0.1, 1.8], to: [0, 0, 0], sees: 32 }, middle: [0.5, 0.5], burst: [0.5, 0.5],
+    things: [{ name: "plug_in", at: [0, 0, 0], size: 1.1, turn: [0, 0, 0.12] }, { name: "grip", at: [-0.46, -0.06, 0.1], size: 0.95, turn: [0, 0, 0.12] }],
+    marks: [["sparks", 0.51, 0.47, 0.72]],
+  },
+  // His wall: every night of it, and the stroke he is at.
+  tally_marks: {
+    kind: "bars", tone: 2, eye: { from: [0, 0, 1.8], to: [0, 0, 0], sees: 32 }, middle: [0.5, 0.5], floor: null,
+    things: [{ name: "grip", at: [0.12, -0.24, 0.1], size: 0.95 }, { name: "chalk", at: [0.17, -0.02, 0.2], size: 1.4, turn: [0, 0, 1.2] }],
+    marks: [["tally", 0.2, 0.24, 0.32], ["tally", 0.4, 0.2, 0.32], ["tally", 0.62, 0.24, 0.32], ["tally", 0.82, 0.2, 0.32], ["tally", 0.2, 0.52, 0.32]],
+  },
+  // From the ground: it is only a thumb, but it is a big one.
+  like_sub: {
+    kind: "crowd", eye: { from: [-0.2, -0.5, 2.1], to: [0, 0.18, 0], sees: 40 }, middle: [0.5, 0.45],
+    things: [{ name: "thumb", at: [0.05, -0.1, 0], size: 2.5, turn: [0.2] }],
+    marks: [["stars", 0.76, 0.3, 0.5]],
+  },
+  // From behind the camera: its back, its lamp, and him a long way off in the light.
+  going_live: {
+    kind: "crowd", eye: { from: [0, 0.1, 2.4], to: [0, 0.06, 0], sees: 28 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0.26, -0.02, -0.9], size: 0.85, stance: { yaw: -0.2, jaw: 1, near: [44, 30, 10], far: [-44, 10, 14], curl: 0 } },
+    things: [{ name: "film_camera", at: [-0.26, -0.02, 0.6], size: 0.95, turn: [0.25] }],
+  },
+  // From behind him, sat on the floor before his ring of light.
+  live_stream: {
+    kind: "crowd", eye: { from: [0, 0, 2.6], to: [0, 0.02, 0], sees: 27 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0, -0.18, 0.2], size: 0.95, turn: [Math.PI], stance: { stepNear: 1.4, stepFar: 1.4, near: [34, 26, 14], far: [-30, -20, 20], tilt: 0.14 }, shade: [0x120c34, 0x120c34] },
+    things: [{ name: "halo", at: [0, 0.12, -0.4], size: 1 }],
+    marks: [["hearts", 0.8, 0.3, 0.5]],
+  },
+  // From the roof: he goes round, and they go everywhere.
+  mosh_pit: {
+    kind: "scare", tone: 1, eye: { from: [0, 1.9, 1.5], to: [0, 0, 0], sees: 27 }, middle: [0.5, 0.5], burst: [0.5, 0.5],
+    him: { at: [0, -0.1, 0], turn: [0, 0, 0.16], stance: { yaw: 0.5, nod: -0.2, jaw: 0.8, wide: 1, near: [52, 14, 10], far: [-52, 14, 10], curl: 0.4 } },
+    moths: [{ at: [-0.72, 0, -0.2], tall: 0.36, turn: [0.28, -0.9, 1.1], gasps: true, thrown: 1 }, { at: [0.7, 0, -0.26], tall: 0.36, turn: [0.28, -0.9, -0.9], gasps: true, thrown: 1 }, { at: [-0.56, 0, 0.42], tall: 0.36, turn: [0.28, -0.9, 2.2], gasps: true, thrown: 1 }, { at: [0.6, 0, 0.4], tall: 0.36, turn: [0.28, -0.9, -2.2], gasps: true, thrown: 1 }],
+  },
+  // It is under the bell when he rings it.
+  ringing_ears: {
+    kind: "dread", eye: { from: [0, -0.35, 2], to: [0, 0.04, 0], sees: 32 }, middle: [0.5, 0.5],
+    things: [{ name: "hand_bell", at: [0, 0.42, 0], size: 3 }],
+    moths: [{ at: [0, -0.36, 0.1], tall: 0.36, turn: [0.28], gasps: true, thrown: 0.2 }],
+    marks: [["rings", 0.8, 0.5, 0.6]],
+  },
+  // It walks by itself, till one sees the feet.
+  speaker_stack: {
+    kind: "bars", tone: 1, eye: { from: [0, -0.1, 2.8], to: [0, 0.08, 0], sees: 28 }, middle: [0.5, 0.5], floor: 0.86,
+    him: { at: [0, -0.02, -0.12], stance: { yaw: 0.2, near: [32, 6, 40], far: [-32, 2, 40], stepNear: 0.5, stepFar: -0.4, curl: 1 } },
+    things: [{ name: "speaker_box", at: [0, 0.0, 0.42], size: 0.95, turn: [0.15, 0, 0.04] }, { name: "speaker_box", at: [-0.02, 0.62, 0.4], size: 0.85, turn: [0.05, 0, -0.06] }],
+  },
 };
