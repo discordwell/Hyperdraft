@@ -282,7 +282,7 @@ export type SpotPay = { readonly for?: Kind } & (
   | { readonly pays: "fix" | "throw" | "double"; readonly of?: readonly number[] }
   | { readonly pays: "part"; readonly part?: PartKey }
   | { readonly pays: "better"; readonly n: number; readonly of: number; readonly kind?: Kind }
-  | { readonly pays: "here"; readonly says: string }
+  | { readonly pays: "here"; readonly says: string; /** It comes at a later stop, so the page after the fight says it. */ readonly later?: true }
 );
 
 /**
@@ -743,7 +743,7 @@ export type EndPrice = {
 };
 
 /** A landing on one foe with its words (2.3, promise 3): "17 × 1.5 = 25. The Kick lets one go." `brings`: it lands on Velvet at 1, and the Receiver comes out of her. `goesOn`: her turn goes on after it. */
-export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number };
+export type LandPrice = { readonly payload: string; readonly foe: number; readonly words: string; /** What the place asks for it, a sentence of `words`. */ readonly costs?: string; readonly landing: Landing; readonly letsGo: number; readonly brings: boolean; readonly goesOn: boolean; /** The tricks in it, where it is the longest line of the run and the golden hand comes for it. */ readonly longest?: number };
 /** A landing on the thing in the row that is no foe: what it does, and what of it each of them gets. */
 export type ThingPrice = Omit<LandPrice, "foe" | "brings"> & { readonly name: string; readonly each: number };
 
@@ -834,6 +834,8 @@ export type LineView = {
   /** The Wood Chipper; null for a run without one. */
   readonly chipper: ChipperView | null;
   readonly lands: readonly LandPrice[];
+  /** Why a line with cards in it lands on nobody yet (`payload.ts` `landRefusal`), or null. */
+  readonly notYet: string | null;
   /** The thing in the row that is no foe, while the line can land on it. */
   readonly thing: ThingPrice | null;
   readonly ride: EndPrice;

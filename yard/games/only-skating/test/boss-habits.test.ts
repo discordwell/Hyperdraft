@@ -53,7 +53,8 @@ const cleared = (s: GameState): GameState => endTurn(game, ofKinds(lined(s, 100_
 function last(key: string): GameState {
   let s = start(key);
   while (toCome(s) > 0) s = cleared(s);
-  return s;
+  // Suet stands behind his pots: all of them over.
+  return key !== "a2-boss" ? s : edit(game, s, (es) => void Object.assign(lineOf(es)!.spot.trick!, { n: 0, on: [4, 0] }));
 }
 
 describe("Suet's hot fat", () => {
@@ -101,20 +102,13 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
   };
 
   it("have more in them than one landing: the biggest there is ends none of them, and whoever comes last is met on the worst he does", () => {
-    for (const [key, rooms, worst] of [["a3-oath", 4, ["Great Swing"]], ["a3-private", 3, ["Slapstick", "Hang It Up", "Slapstick"]]] as const) {
+    for (const [key, rooms, worst] of [["a3-oath", 4, ["Great Swing"]], ["a3-private", 3, ["Slapstick", "Hang It Up"]]] as const) {
       let [s, n] = [cleared(start(key)), 1];
       while (toCome(s) > 0) [s, n] = [cleared(s), n + 1];
       expect([key, n + 1]).toEqual([key, rooms]);
       const at = observe(game, s).screen as unknown as { readonly enemies: readonly { readonly intent: { readonly name: string } | null }[] };
       expect(at.enemies.map((e) => e.intent?.name), key).toEqual(worst);
     }
-  });
-
-  it("the first Oathless calls another with his pen, whether or not he is felled, so she can have two in one landing at the price of a ride", () => {
-    const rode = endTurn(game, lined(start("a3-oath"), 1, 500), "ride").state;
-    expect(foes(rode).map((e) => e.enemy)).toEqual([foe("oathless"), foe("oathless")]);
-    const both = cleared(rode);
-    expect([foes(both).length, toCome(both)]).toEqual([1, toCome(rode) - 1]);
   });
 
   it("a Critic hits her for each trick past his patience in a turn, and her plate counts down to it", () => {
@@ -131,7 +125,7 @@ describe("Act 3's hard fights, against a line that multiplies", () => {
 });
 
 describe("a foe that gets back up", () => {
-  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"], ["a2-boss", "cook"]] as const;
+  const TWICE = [["a1-under-last", "old_no"], ["a2-hunt", "huntsman"]] as const;
   const BIG = 90_000;
   const upWith = (s: GameState) => managementNow(read(game, s), lineIn(game, s)).getsUp;
   const landing = (s: GameState, k: FoeKey) => landingOf(read(game, s), lineIn(game, s), boss(s, k).uid as number);
@@ -174,15 +168,6 @@ describe("a foe that gets back up", () => {
     expect([hit(1) > 0, hit(BIG)]).toEqual([true, 0]);
   });
 
-  it("spits the hot fat of all the health a landing took as it felled him", () => {
-    const s = lined(last("a2-boss"), BIG, 5000);
-    const back = Math.floor(boss(s, "cook").hp / habitN("cook"));
-    expect(told(s, "cook").says).toContain(`Hot fat hits you for ${back}.`);
-    const bare = lined(last("a2-boss"), BIG);
-    const small = lined(last("a2-boss"), 1);
-    expect(land(small, "cook").run.hp - land(bare, "cook").run.hp).toBe(back);
-  });
-
   it("counts among the foes a landing fells, for a card that pays for one", () => {
     const s = lined(start("a2-hunt"), BIG);
     const after = endTurn(game, s, `land:${boss(s, "huntsman").uid as number}`);
@@ -205,12 +190,12 @@ describe("a foe that gets back up", () => {
 
   it("is no worse to meet than to know of: clearing the room before him costs the test player nothing, and no more does it make what Dead Hang holds free", () => {
     const worth = (s: GameState): number => lineValue(read(game, s), lineIn(game, s));
-    const before = lined(start("a2-boss"), 0);
+    const before = lined(start("a3-boss"), 0);
     const after = lined(cleared(before), 0);
-    expect(boss(after, "cook").hp).toBeGreaterThan(0);
+    expect(foes(after).length).toBeGreaterThan(0);
     expect(worth(after)).toBeCloseTo(worth(before), 6);
     // A line that clears the room, with hits held: they land all the same, for there is somebody still to come.
-    const clears = lined(start("a2-boss"), BIG);
+    const clears = lined(start("a3-boss"), BIG);
     expect(worth(clears) - worth(edit(game, clears, (es) => void (lineOf(es)!.held = 40)))).toBe(40);
   });
 });

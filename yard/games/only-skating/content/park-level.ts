@@ -21,6 +21,6 @@ export type ParkLevel = {
 };
 
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 10, parts: [400, 500, 700, 900], card: 1, grows: 3, reach: 15, hooks: 3, fast: 12, block: 25 },
-  hard: { velvet: 60, arm: 14, parts: [1000, 1600, 2600, 4000], card: 1, grows: 5, reach: 22, hooks: 5, fast: 20, block: 40 },
+  regular: { velvet: 60, arm: 10, parts: [300, 400, 550, 750], card: 1, grows: 3, reach: 15, hooks: 3, fast: 12, block: 25 },
+  hard: { velvet: 60, arm: 14, parts: [800, 1200, 1800, 2600], card: 1, grows: 5, reach: 22, hooks: 5, fast: 20, block: 40 },
 };

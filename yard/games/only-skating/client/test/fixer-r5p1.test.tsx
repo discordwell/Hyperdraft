@@ -26,7 +26,7 @@ import { DEBT_FOE_EVS, LINE, LINE_EV, LINE_FOE_EVS } from "../../mechanics/types
 import { fightOf } from "../../test/helpers/fight.ts";
 import { terms } from "../../wiki/terms.ts";
 import { ENDING_TAG } from "../facts.tsx";
-import { Fight, figureRect, playsOf, stageDropLook } from "../fight.tsx";
+import { Fight, figureRect, playsOf } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import client from "../index.tsx";
 import { LandMark, chipsIn, moreChipW } from "../line.tsx";
@@ -178,15 +178,16 @@ describe("a thing anchoring its term on the line (looker-screen 5)", () => {
 
 describe("a card held that takes no foe (LN503, LN508)", () => {
   afterEach(() => drags.set(null));
-  it("lights the stage while it is dragged, and more while it is over it", () => {
-    expect(stageDropLook(false, false)).toEqual({});
-    expect(stageDropLook(true, false).outline).toBeDefined();
-    expect(String(stageDropLook(true, true).background)).not.toBe(String(stageDropLook(true, false).background));
+  it("lights her and opens its place on the line while it is dragged", () => {
     const s = lay(fightOf(game, fightKey("a1-first-boots"), STARTER), ["ollie", "ollie", "brace", "brace", "boneless"], []);
     const uid = handUid(s, "ollie");
     expect(playsOf(client.engine.legal(client.engine.observe(s)), uid)[0]!.target).toBeNull();
     expect(fightOn(s, desk())).not.toContain("data-drop-lit");
+    expect(fightOn(s, desk())).toContain('data-her-light="false"');
+    expect(fightOn(s, desk())).not.toContain("data-place=");
     drags.set({ uid, from: ZONE.hand, x: 400, y: 300, grab: { x: 10, y: 10 }, w: 120, h: 170, over: null });
+    expect(fightOn(s, desk())).toContain('data-her-light="true"');
+    expect(tagsWith(fightOn(s, desk()), "data-place")).toHaveLength(1);
     const lit = tagsWith(fightOn(s, desk()), "data-drop");
     expect(lit.find((t) => t.includes('data-drop="stage"'))).toContain('data-drop-lit="true"');
   });

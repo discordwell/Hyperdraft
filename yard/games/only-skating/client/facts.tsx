@@ -811,7 +811,8 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     });
     if (!counted) missed.push("the counter never showed under the bar while the spins were built");
     push("boss-720", asDrawn(s), [composeTag("boss")]);
-    const land = END.land(foeOf(s, "pay_wagon"));
+    // On whoever stands before the Wagon, and through him into it.
+    const land = END.land(foeOf(s, "unpaid"));
     blow("boss-720-land", asDrawn(s), land);
     const after = press(s, land);
     if (skateObs(after).gods.letGo === 0) throw new Missed("the 720 let no debt go");

@@ -34,7 +34,7 @@ import { getsUpWith, longSays, managementNow, seenShare, shrugsOff, spitsBack } 
 import { timesOf } from "./bar.ts";
 import { counted, landingOf, isVelvet, standsAt, timesNow } from "./landing.ts";
 import { heldUp } from "./park.ts";
-import { hatCoin, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
+import { hatCoin, landRefusal, landable, landsFree, landsOnThing, rideRefusal, skateFor } from "./payload.ts";
 import { fallsFor, landCosts, payWords, readsKinds, rowOf, spotHears, spotSigns, spotView, swingsHere, would } from "./spots.ts";
 import type { SpotHeard } from "./spot-verbs.ts";
 import { ENOUGH_SAYS, closesAnyway, closingHit, hadEnough, lendHealth, whistles } from "./ride.ts";
@@ -185,14 +185,14 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
   if (goesOn) words.push("Your turn goes on.");
-  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn, ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { payload: payloadText({ t: "land", foe }), foe, words: words.join(" "), landing, letsGo: settled.letGo.length, brings, goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
 
 /** The price of landing on the thing in the row, or null with none there to land on: "118. Half on each: 59. Fells Crawler 2 and Crawler 3. Over go the pots: nobody else comes." */
 export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   const on = landsOnThing(es, s);
   if (on === null) return null;
-  const landing = landingOf(es, s, null, on.share);
+  const landing = landingOf(es, s, null, on);
   const { settled } = settlementNow(es, s);
   const owed = new Map(featsInput(es, s.bar).debts.map((d) => [d.id, d.god] as const));
   const words: string[] = [`${sumWords(landing)}.`];
@@ -208,7 +208,7 @@ export function thingPrice(es: EncSim, s: LineState): ThingPrice | null {
   if (gone !== "") words.push(gone);
   const goesOn = landsFree(es, s);
   if (goesOn) words.push("Your turn goes on.");
-  return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, goesOn, ...(hand === null ? {} : { longest: hand.tricks }) };
+  return { payload: payloadText({ t: "thing" }), name: on.name, words: words.join(" "), landing, each: landing.deals, letsGo: settled.letGo.length, goesOn, ...(costs === null ? {} : { costs: costs.says }), ...(hand === null ? {} : { longest: hand.tricks }) };
 }
 
 /** Of the foes a landing fells, those with a second part: who gets back up, and what comes back at her; or that he is kept down. */
@@ -437,8 +437,9 @@ export function lineObserve(es: EncSim, s: LineState): Json {
     crowd: crowdView(es, s),
     board: boardView(es, s),
     chipper: chipperView(es, s),
-    lands: open && s.cards.length > 0 && !mustRide(es, s) ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
-    thing: open && s.cards.length > 0 && !mustRide(es, s) ? thingPrice(es, s) : null,
+    lands: open && landRefusal(es, s) === null ? landable(es, s).map((foe) => landPrice(es, s, foe as EnemyUid as number)) : [],
+    thing: open && landRefusal(es, s) === null ? thingPrice(es, s) : null,
+    notYet: open && s.cards.length > 0 ? landRefusal(es, s) : null,
     ride: ridePrice(es, s),
     // The payload of Skate with her while it is listed (promise 32), so a screen shows the control and takes it.
     skate: skate === null ? null : payloadText({ t: "skate", foe: skate as number }),

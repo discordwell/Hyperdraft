@@ -19,7 +19,7 @@ import type { ActionId, NonEmpty, Op } from "../../../packages/core/src/index.ts
 import type { Later, Orders } from "./act1.ts";
 import { LEVY, actPackOf } from "./act1.ts";
 import type { Foe } from "./act2.ts";
-import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
+import { block, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { foe } from "./keys.ts";
@@ -64,19 +64,19 @@ export const FOES3: readonly Foe[] = [
     key: "framer", name: "Picture Framer", hp: 44, data: { party: "keepers" },
     cycle: [move("Straighten It", "club", [hit(9), onLine("collect")]), move("Hang It Up", "club", [hit(13)]), move("Frame It", "reach", [hit(9), onLine("frame")])],
   },
-  // sim `oathless`: 110 health (T5 fixer); the offer (Sign Here into her hand), the great swing of 18, the backswing of
-  // 14; every hit 3 more for each debt she owes. What asks something of a turn here is the hand he stands before
-  // (line/spots-hard.ts), so he has no trick of his own beside it.
+  // sim `oathless`: the offer (Sign Here into her hand), the great swing of 18, the backswing of 14; every hit 3 more for
+  // each debt she owes. He had 110 health there and has 60 here, where four come one behind the other. What asks something
+  // of a turn here is the hand he stands before (line/spots-hard.ts), so he has no trick of his own beside it.
   {
-    key: "oathless", name: "Oathless Knight", hp: 110, data: { party: "turncoats" },
+    key: "oathless", name: "Oathless Knight", hp: 60, data: { party: "turncoats" },
     traits: [{ id: "sworn", name: "Sworn to Collect", says: "His hits are 3 more for each debt you owe." }],
-    cycle: [move("Offer the Pen", null, [onDebt("sign"), calls]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
+    cycle: [move("Offer the Pen", null, [onDebt("sign")]), move("Great Swing", "club", [hit(18, { flags: ["oath"] })]), move("Backswing", "club", [hit(14, { flags: ["oath"] })])],
   },
   // The floor is his fight (mechanics/line/spots-bosses.ts, where his health is as well). What he does in it: he has a man
   // for each of the two cloths, and every second turn he comes for her himself.
   {
     key: "lord", name: castName("boss-3"), hp: LORD.floor[0] / LEVEL[3].boss.hp, data: { party: "keepers", role: "boss" },
-    cycle: [move("Call the Attendants", "reach", [summon("deep_attendant", 2, { before: true }), hit(LORD.hits.calls)]), move("Off the Floor, Please", "reach", [hit(LORD.hits.comes)])],
+    cycle: [move("Call an Attendant", "reach", [summon("deep_attendant", 2, { before: "one" }), hit(LORD.hits.calls)]), move("Off the Floor, Please", "reach", [hit(LORD.hits.comes)])],
   },
 ];
 
@@ -114,22 +114,26 @@ export const ROOMS3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
   "a3-boss": ["deep_attendant", "deep_attendant", "lord"],
 };
 
-/** Who steps in once a plain fight's room is cleared, as in Act 2 (content/act2.ts `WAVES2`). */
-const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
-  "a3-first-brooms": ["deep_attendant"],
-  "a3-first-play": ["mummer"],
-  "a3-ledges": ["deep_attendant"],
-  "a3-seen": ["framer"],
-  "a3-masks": ["seer"],
-  "a3-ditch": ["deep_trooper", "deep_trooper"],
-  "a3-review": ["critic"],
-  "a3-hook": ["deep_attendant"],
-  "a3-next": ["mummer"],
-  "a3-bids": ["critic"],
-  // The play's new ending.
-  "a3-rewrite": ["critic"],
-  "a3-lost": ["deep_trooper", "deep_trooper"],
-  "a3-famous": ["deep_attendant"],
+/**
+ * Who steps in once a plain fight's room is cleared, one room after another. A landing has only those who stand there, so
+ * how many rooms a fight has says how often she has to land in it, which more health on them doesn't
+ * (docs/yard/only-skating/level.md). The owner, 2026-12-23: "help figure out how to keep the fun but give it some challenge".
+ */
+const WAVES3: Readonly<Record<string, NonEmpty<NonEmpty<FoeKey>>>> = {
+  "a3-first-brooms": [["deep_attendant"], ["deep_attendant", "deep_attendant"]],
+  "a3-first-play": [["mummer"]],
+  "a3-ledges": [["deep_attendant"], ["mummer"]],
+  "a3-seen": [["framer"]],
+  "a3-masks": [["seer"], ["seer"]],
+  "a3-ditch": [["deep_trooper", "deep_trooper"], ["deep_attendant"]],
+  "a3-review": [["critic"]],
+  "a3-hook": [["deep_attendant"], ["mummer"]],
+  "a3-next": [["mummer"]],
+  "a3-bids": [["critic"], ["framer"]],
+  // The play's new ending, and whoever is to hang it.
+  "a3-rewrite": [["critic"], ["framer"]],
+  "a3-lost": [["deep_trooper", "deep_trooper"]],
+  "a3-famous": [["deep_attendant"], ["seer"]],
 };
 
 /**
@@ -146,9 +150,12 @@ const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
     const loots = first?.flags?.includes("loot") === true;
     return first === undefined ? [] : [{ op: "attack", amount: { base: 0, per: Math.round(first.hit * LEVEL[3].plain.hit * share), of: { count: "enemiesNamed", enemy: foe(k) } }, times: 1, ...(loots ? { flags: ["loot"] } : {}) }];
   });
-/** The rooms whose place has a price of its own for a room cleared or a landing made (line/spots3.ts): nobody swings as he steps into them. */
-const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-ledges", "a3-seen", "a3-masks", "a3-review", "a3-rewrite", "a3-lost", "a3-famous"]);
-const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, ...(PLACE_PRICES.has(k) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }]]));
+/** The rooms whose place says itself what stepping in costs her (`swings`, line/spots3.ts): nobody swings as he steps into them. */
+const PLACE_SAYS: ReadonlySet<string> = new Set(["a3-first-brooms", "a3-first-play", "a3-seen", "a3-review", "a3-lost"]);
+/** The rooms whose place has a price for every landing or for a trick of the turn: only whoever comes last swings as he steps into them. */
+const PLACE_PRICES: ReadonlySet<string> = new Set(["a3-ledges", "a3-masks", "a3-rewrite", "a3-famous"]);
+const comeIn = (rooms: typeof WAVES3): Readonly<Record<string, readonly Later[]>> =>
+  Object.fromEntries(Object.entries(rooms).map(([k, waves]) => [k, waves.map((foes, i) => ({ foes, ...(PLACE_SAYS.has(k) || (PLACE_PRICES.has(k) && i === 0) ? {} : { onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }) }))]));
 
 /** A share of that, for those who step into a hard fight's rooms: more of them come, and the place asks for its own beside them. */
 const glancing = (foes: NonEmpty<FoeKey>, share: number): NonNullable<Later["onIn"]> => ({ regular: swingsIn(foes, REGULAR.hit * share), hard: swingsIn(foes, share) });
@@ -166,11 +173,11 @@ const AT_THEIR_WORST: Readonly<Partial<Record<FoeKey, ActionId>>> = Object.fromE
  * comes in, so the turn he is met on is the one that has to answer it.
  */
 const LATER3: Readonly<Record<string, readonly Later[]>> = {
-  // Four knights, one behind the other: a cleared room brings the next, and the first calls one with his pen. Each has his
-  // sword half round as he steps in, so somebody hits her at the end of every turn but the last.
-  "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 4) })),
+  // Four knights, one behind the other: a cleared room brings the next. Each has his sword half round as he steps in, so
+  // somebody hits her at the end of every turn but the last.
+  "a3-oath": [1, 2, 3].map(() => ({ foes: ["oathless"], opensOn: AT_THEIR_WORST, onIn: glancing(["oathless"], 1 / 3) })),
   // The guests are out, the gallery's own come for her with their staffs up, and then whoever is to hang her on the wall.
-  "a3-private": [{ foes: ["deep_attendant", "deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer", "mummer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
+  "a3-private": [{ foes: ["deep_attendant", "deep_attendant"], onIn: glancing(["deep_attendant"], 1 / 2) }, { foes: ["mummer", "framer"], opensOn: AT_THEIR_WORST, onIn: glancing(["mummer", "framer"], 1 / 2) }],
 };
 
 /** What each of a room does first, where it isn't his own order from its start. */
