@@ -7,7 +7,7 @@
 // under way. Each contact has its sound, said here as it happens; with motion off nothing is seen to move and the sounds are
 // said at once.
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Clock, Committed, MotionLevel } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
@@ -286,6 +286,10 @@ const deckMark = (g: Going) => (): Element | null => g.app.querySelector('[data-
 /** The bar's number for a value, and the mark beside it. */
 const valueOf = (app: HTMLElement, value: string): HTMLElement | null => app.querySelector(`[data-region="run-bar"] [data-value-of="${value}"]`);
 
+/** What the bar's numbers are now, by the value's name. Never read off the page: the shell counts its text to them (ui/numbers.ts), and may be on its way. */
+let stands: { readonly [value: string]: number } = {};
+const stand = (m: Pick<Model, "obs">): void => void (m.obs !== null && (stands = { [VALUE.gold]: m.obs.run.gold, [VALUE.hp]: m.obs.run.hp }));
+
 /** Shows the bar's numbers as they are while something is on its way to them or from them; what the page says stays what is so. */
 function count(): void {
   for (const value of [VALUE.gold, VALUE.hp]) {
@@ -294,11 +298,19 @@ function count(): void {
     for (const g of under) (left += g.owed[value] ?? 0), (app = g.app);
     const el = app === null ? null : valueOf(app, value);
     if (el === null) continue;
-    if (Math.round(left) === 0) el.removeAttribute("data-counts");
-    else el.setAttribute("data-counts", String(Number(el.textContent) + Math.round(left)));
+    const now = String((stands[value] ?? Number(el.textContent)) + Math.round(left));
+    // What is home stays home, whatever the shell's own count under it says yet (`uncounted`).
+    if (Math.round(left) !== 0 || (el.hasAttribute("data-counts") && el.textContent !== now)) el.setAttribute("data-counts", now);
+    else el.removeAttribute("data-counts");
   }
 }
-const uncounted = (app: HTMLElement): void => app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts"));
+/** The longest the shell takes to count a number, at the slowest speed, in ms. */
+const COUNTED = 700;
+const uncounted = (app: HTMLElement): void => {
+  const ours = app.querySelectorAll<HTMLElement>("[data-counts]");
+  ours.forEach((el) => el.setAttribute("data-counts", String(stands[el.dataset["valueOf"]!] ?? el.textContent)));
+  if (ours.length > 0) setTimeout(() => under.size === 0 && app.querySelectorAll("[data-counts]").forEach((el) => el.removeAttribute("data-counts")), COUNTED);
+};
 
 /** A thing of the shop's picture that a page may take out of it (skin/alive.ts `Own`): where it is, and how large the page draws it. */
 function cleanerNear(g: Going, p: Point): { readonly el: HTMLElement; readonly x: number; readonly y: number; readonly k: number; readonly heading: number; readonly flip: number } | null {
@@ -805,6 +817,7 @@ function run(clock: Clock): void {
  * where it has been told, or where nothing moves; `depth` is how much UNDO can take back, and less of it than before ends all.
  */
 export function tell(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, level: MotionLevel = levelOf(m.shell.settings.motion)): void {
+  stand(m);
   const b = m.local.brought ?? null;
   // What a hunt paid waits for the page of the one that was beaten.
   if (b === null || b.hunt === true || told.has(b)) return;
@@ -834,6 +847,7 @@ function appOf(): HTMLElement | null {
  * stirred as each thing leaves it, `leaves` in ms, and the catch the hunt paid swims to the bar.
  */
 export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock, from: Point, leaves: readonly number[]): void {
+  stand(m);
   const b = m.local.brought ?? null;
   const paid = b === null || b.hunt !== true || told.has(b) ? null : b;
   if (paid !== null) told.add(paid);
@@ -856,6 +870,8 @@ export function comesOut(m: Pick<Model, "local" | "obs" | "shell">, clock: Clock
 /** Every page of a run has a bar, and the bar sees home what a step brings (bar.tsx). */
 export function useHoming(): void {
   const store = useStore();
+  // A page that turns draws the bar anew: its numbers are on their way still, from the first frame.
+  useLayoutEffect(count);
   useEffect(() => {
     let depth = store.getSnapshot().shell.undoDepth;
     return store.subscribe(() => {

@@ -48,6 +48,8 @@ class Drift {
 }
 
 const NEVER = -1e9;
+/** How long the coast is on its way from one stop to the next. */
+const COASTS_MS = 3200;
 const HERO = "hero";
 /** How long a page that covers the sea takes to come over it (skin/pages.ts). */
 const COVERS_MS = 700;
@@ -86,7 +88,7 @@ export function makePace() {
 
 /** The light over a fight's course: the scene's numbers, each eased, and the moments cues bring. */
 function makeWeather(first: Mood) {
-  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(first.alive), dark = new Drift(0), cover = new Drift(eclipseOf(first.act, first.tier));
+  const flame = new Drift(first.flame), caught = new Drift(first.energy === CATCHES ? 1 : 0), alive = new Drift(first.alive), dark = new Drift(0), cover = new Drift(eclipseOf(first.act, first.tier, first.near)), near = new Drift(first.near);
   let mood = first, come = false, caughtAt = NEVER, keptAt = NEVER, beaconFrom = NEVER, given = false;
   return {
     mood: () => mood,
@@ -94,7 +96,9 @@ function makeWeather(first: Mood) {
       const lit = next.energy === CATCHES, catches = lit && mood.energy !== CATCHES;
       flame.send(t, next.flame, still ? 0 : 420);
       caught.send(t, lit ? 1 : 0, still ? 0 : lit ? 180 : 260);
-      cover.send(t, eclipseOf(next.act, next.tier), still || next.page === PAGE.covered ? 0 : 900);
+      cover.send(t, eclipseOf(next.act, next.tier, next.near), still || next.page === PAGE.covered ? 0 : 900);
+      // The coast is seen to come nearer as Pip comes to the next stop, or to stay behind as a run sets out.
+      near.send(t, next.near, still ? 0 : COASTS_MS);
       if (catches && !still) caughtAt = t;
       if (next.waiting !== mood.waiting) come = false;
       mood = next;
@@ -120,11 +124,11 @@ function makeWeather(first: Mood) {
       return {
         time, flame: flame.at(t), caught: caught.at(t) * alive.at(t), catching: t - caughtAt < 1500 ? t - caughtAt : -1, alive: alive.at(t) * gutter,
         afloat: mood.lit + (keptAt === NEVER ? 0 : 1), newest: keptAt === NEVER ? 1 : Math.min(1, Math.max(0, (t - keptAt) / 420)), given: given && beaconFrom !== NEVER ? t - beaconFrom : -1, waiting: come ? 0 : mood.waiting,
-        cover: cover.at(t) * (1 - beacon.beam), beacon, dark: dark.at(t),
+        cover: cover.at(t) * (1 - beacon.beam), near: near.at(t), beacon, dark: dark.at(t),
       };
     },
     /** Something of it still moving at `t`. */
-    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || !cover.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
+    moving: (t: number) => !flame.still(t) || !caught.still(t) || !alive.still(t) || !dark.still(t) || !cover.still(t) || !near.still(t) || t - caughtAt < 1500 || t - keptAt < 500 || t - beaconFrom < 4200,
   };
 }
 
@@ -176,7 +180,7 @@ function makeTold() {
   };
 }
 
-const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0 };
+const PLAIN: Mood = { page: PAGE.fight, beacon: 0, alive: 1, act: 1, tier: 0, flame: 0, energy: -1, lit: 0, beacons: 0, waiting: 0, near: 1 };
 
 /** How long Pip takes from its place on one page to its place on the next, and to turn round on the way. */
 const GOES_MS = 760, TURNS_MS = 260;
