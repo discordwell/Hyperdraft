@@ -18,7 +18,8 @@ import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../p
 import { game } from "../content/index.ts";
 import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
-import type { CageEvent } from "../mechanics/types.ts";
+import { signIn } from "../mechanics/cage/foes/forecast.ts";
+import type { CageEvent, SignKind } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
 import type { BedId } from "./beds.ts";
 
@@ -27,7 +28,7 @@ export const SOUNDS = [
   // The hand
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
-  "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.lunge",
+  "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -143,8 +144,8 @@ type ModuleSounds<E extends string, S> = { readonly [K in E]: S } & { readonly [
  */
 export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
   ran: "thing.runs",
-  // A thing's own rule at work (mechanics/cage/foes): so far each of them is one getting out of the cage.
-  sign: "thing.runs",
+  // A thing's own rule at work, each kind by what it does (`SIGN_SOUND`); this one for a sign that says no kind.
+  sign: "status.other",
   // Heard as the door hits, 0.3 s on, on the cue its cell falls shut by (`slam`). It was heard as he set off for the door
   // (2026-12-22).
   shut: null,
@@ -214,6 +215,33 @@ export const CAGE_SOUND: ModuleSounds<CageEvent, BeastSound | null> = {
 };
 
 /**
+ * What a thing does by a rule of its own (mechanics/types.ts `FoeSign`), as it does it. Every one of them was running feet,
+ * a thing that only wound up for its next turn too (2026-12-23).
+ */
+export const SIGN_SOUND: Readonly<Record<SignKind, BeastSound>> = {
+  // On its feet: out of the cage, into it, or in front of another.
+  slips: "thing.runs", stepsOver: "thing.runs", pulled: "thing.runs", stepsOut: "thing.runs", walksOut: "thing.runs",
+  follows: "thing.runs", walksIn: "thing.runs", stepsIn: "thing.runs", shutsDoor: "thing.runs",
+  // It gathers itself: for a blow to come, or for good.
+  winds: "thing.winds", windsLong: "thing.winds", swells: "thing.winds", harder: "thing.winds", copies: "thing.winds",
+  // It goes for him.
+  rams: "thing.lunge", cuts: "thing.lunge", barks: "thing.lunge",
+  // More Fright than it can hold, or gone from it.
+  overflows: "fright.panic", caught: "fright.panic", forgets: "thing.calms",
+  // The cards it takes, hands back and changes.
+  takes: "card.discard", leaves: "card.discard", handsBack: "card.draw", givesBack: "card.draw", misses: "card.back",
+  doubles: "card.shuffle", refines: "status.star", wrecks: "card.spent", halves: "bars.cut",
+  // The bars and the cells.
+  noBars: "bars.down", burns: "bars.broken",
+  // The noise, eaten.
+  eatsInside: "show.hush", eatsOutside: "show.hush",
+  comesUp: "thing.found", tomorrow: "status.counted",
+  // A small mark, made.
+  sits: "status.other", types: "status.other", rolls: "status.other", caps: "status.other", sinks: "status.other",
+  ticks: "status.other", blots: "status.other", fills: "status.other",
+};
+
+/**
  * What the door sounds like as it hits, as big as the slam is drawn (client/skin/foe-bodies.ts `slamOf`): 0 for a door on
  * one thing, 1 on five or more. The door itself falls lower the more it shuts on, and from two things up the floor
  * under it is heard too, louder with each (the coordinator, 2026-12-22: the slam climbs in sound as it does in size).
@@ -280,7 +308,10 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
     case "status":
       return e.delta > 0 ? statusSound(e.status) : null;
     case "mech":
-      if (e.by === CAGE) return own(CAGE_SOUND, e.ev);
+      if (e.by === CAGE) {
+        const sign = signIn(e);
+        return sign === null ? own(CAGE_SOUND, e.ev) : SIGN_SOUND[sign.kind];
+      }
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
@@ -302,11 +333,11 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
 
 /**
  * The sound of a beat, for the cues no event voices (the shell plays a beat's sound only where the cue's event names
- * none): his wind-up as a play's scare starts, a clown's horn, and a thing's lunge as its move starts. `hero` is the
+ * none): his leap as a play's scare starts (his horn is on its contact, client/beats.tsx), and a thing's lunge as its move starts. `hero` is the
  * client's figure for him (client/shape.tsx `HERO`).
  */
 export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
-  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
+  return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.leaps" : "thing.lunge") : null);
 }
 
 /**
