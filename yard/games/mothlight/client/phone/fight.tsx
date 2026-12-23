@@ -71,7 +71,7 @@ function Piles({ held, l }: { readonly held: NonNullable<ReturnType<typeof prese
 
 /** What winning now, or by the card held, would do to the lantern. Nothing for one that is never lit. */
 function Stake({ o, enc, l, would }: { readonly o: MothObs; readonly enc: Encounter; readonly l: PhoneFight; readonly would: Outcome["won"] }) {
-  const wick = wickOf(enc), stake = stakeOf(wick, would, o.lantern), tip = useTip(stakeTip(wick, numbers(wick?.ones ?? [1])));
+  const wick = wickOf(enc), stake = stakeOf(wick, would, o.lantern), tip = useTip(stakeTip(wick));
   if (stake === null) return null;
   const { kept, turns, lines } = stake;
   return (
@@ -181,7 +181,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
     });
   };
 
-  const lost = lostToDark(o, enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
+  const lost = lostToDark(enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
   const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);

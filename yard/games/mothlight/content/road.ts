@@ -22,9 +22,10 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
 /**
  * What a warm bed asks for each health it heals. It heals as a rest does and leaves the cove's own choice open: sold in
  * its place, at 70 gold to full it left rest and wings no choice, and at 2 gold a health five nights of six it healed what
- * the free rest beside it did; and runs end with 90 to 300 gold and nothing to buy (first players, 2026-12-22).
+ * the free rest beside it did; and runs end with 90 to 300 gold and nothing to buy (first players, 2026-12-22). At 3 three players took the bed and
+ * the training at every cove (2026-12-22): at 4 a night from half health costs what a relic does.
  */
-export const BED = { each: 3 };
+export const BED = { each: 4 };
 
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };

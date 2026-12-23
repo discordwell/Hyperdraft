@@ -36,9 +36,9 @@ export const wingCards: CardDef[] = [
     "Put a Firefly in your hand for each card you played this turn, this one too. Your Fireflies do #1 more damage this fight."], { burns: true }),
   card("echo", "Echo Chamber", "rare", 2, (up) => [(up ? sweep : hit)(10, just(plays))],
     "Deal $0."),
-  habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(9)], atLeast(own("drew"), up ? 5 : 6))],
-    ["Draw $0. From then on, each card you draw after the first 5 in a turn deals $t0.0.",
-    "Draw $0. From then on, each card you draw after the first 4 in a turn deals $t0.0."]),
+  habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(9 + 4 * up)], atLeast(own("drew"), 1))],
+    // The hand a turn begins with struck too, and won three fights before a card was played (a test player, 2026-12-22).
+    "Draw $0. From then on, each card you draw after your first play of a turn deals $t0.0."),
   habit("third", "Every Third Wave", "rare", 2, () => [draw(1)], (up) => [rule("third", up)],
     ["Draw $0. Every third card you play in a turn happens twice.",
     "Draw $0. Every third card you play happens twice, counted on from turn to turn."]),
