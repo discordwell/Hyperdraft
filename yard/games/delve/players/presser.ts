@@ -1,7 +1,8 @@
 // The presser (2026-12-23): a simple player to hold the strongest test player beside, a turn at a time. In a fight it
 // asks for the row that leaves the turn's end best by pressing it, on samples that hide what a player cannot see, and
 // looks no further than that end. Outside the row it plays nothing: whoever calls it answers those screens (doors.ts:
-// the strongest player). Read beside it at the doors of `presser-doors.json`.
+// the strongest player). It was read at the doors of `presser-doors.json` and `five-doors.json`; `better-turns.json`
+// holds those where it lost least beside that player, with the turn the two part on.
 
 import type { Game, GameState } from "../../../packages/core/src/index.ts";
 import { step } from "../../../packages/core/src/index.ts";

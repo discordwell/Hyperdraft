@@ -1,0 +1,2333 @@
+{
+ "about": "Doors where the presser lost least against t2, with the first turn the two lay otherwise (2026-12-23). One roll a door, and picked because it went well: a turn here is a case to look at, not one shown to be better on every shuffle. Health is what hits took. Decks as the Hard runs of eaefef49a held them, played on 037edf30fb. A card is `name@block`; `before` is what both laid on the turns before.",
+ "doors": [
+  {
+   "room": "The Keystone",
+   "kind": "Cairns",
+   "seed": 2000136,
+   "roll": 1136,
+   "case": "delve_fight_301",
+   "act": 3,
+   "health": 70,
+   "relics": [
+    "delve_crackedbell",
+    "delve_heavyhammer",
+    "delve_gloves",
+    "delve_heavypack",
+    "delve_plumb"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace+",
+    "delve_brace+",
+    "delve_cairnhammer++",
+    "delve_capstone",
+    "delve_cast+++",
+    "delve_chisel++",
+    "delve_counting",
+    "delve_counting++",
+    "delve_featherplug",
+    "delve_gap+",
+    "delve_landslide",
+    "delve_mattock+++",
+    "delve_pick++",
+    "delve_pick+++",
+    "delve_readstones++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_swing++",
+    "delve_throughstone",
+    "delve_throughstone++",
+    "delve_wall++",
+    "delve_wedge"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "household 250"
+   ],
+   "t2": {
+    "laid": [
+     "counting@0",
+     "capstone@1",
+     "cairnhammer@2",
+     "mattock@4"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "chisel",
+     "featherplug",
+     "landslide",
+     "readstones",
+     "swing"
+    ],
+    "tookThatTurn": 24,
+    "tookInAll": 70,
+    "ended": true,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "throughstone@3",
+       "cast@4",
+       "wedge@5"
+      ],
+      "took": 24
+     },
+     {
+      "laid": [
+       "cast@2",
+       "pick@5"
+      ],
+      "took": 16
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "mattock@0",
+     "brace@2",
+     "swing@4",
+     "cairnhammer@5"
+    ],
+    "kept": [
+     "brace",
+     "capstone",
+     "chisel",
+     "counting",
+     "featherplug",
+     "landslide",
+     "readstones"
+    ],
+    "tookThatTurn": 9,
+    "tookInAll": 9,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "counting@0",
+       "throughstone@1",
+       "wall@3",
+       "cast@4",
+       "pick@5"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "capstone@2",
+       "cast@4",
+       "landslide@5"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Keystone",
+   "kind": "Cairns",
+   "seed": 2000164,
+   "roll": 1164,
+   "case": "delve_fight_301",
+   "act": 3,
+   "health": 41,
+   "relics": [
+    "delve_dovetail",
+    "delve_hardhat",
+    "delve_sunstone",
+    "delve_crock",
+    "delve_masonplumb",
+    "delve_mossy"
+   ],
+   "deck": [
+    "delve_brace+",
+    "delve_brace+",
+    "delve_brace+",
+    "delve_chisel+",
+    "delve_crust+++",
+    "delve_drive",
+    "delve_foot",
+    "delve_foot+",
+    "delve_guide",
+    "delve_landslide",
+    "delve_landslide++",
+    "delve_longshift+",
+    "delve_mattock+++",
+    "delve_pick++",
+    "delve_rubble",
+    "delve_throughstone",
+    "delve_throughstone+",
+    "delve_wall+",
+    "delve_waymark",
+    "delve_waymark+++",
+    "delve_wedge+",
+    "delve_wedgecairn+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "household 250"
+   ],
+   "t2": {
+    "laid": [
+     "guide@0",
+     "wedgecairn@1",
+     "longshift@2",
+     "throughstone@4",
+     "wall@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "brace",
+     "crust",
+     "landslide"
+    ],
+    "tookThatTurn": 19,
+    "tookInAll": 41,
+    "ended": true,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "foot@2",
+       "foot@3"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "waymark@7"
+      ],
+      "took": 17
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "throughstone@0",
+     "wedgecairn@1",
+     "brace@2",
+     "landslide@4",
+     "wall@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "crust",
+     "guide",
+     "longshift"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 2,
+    "after": [
+     {
+      "laid": [
+       "waymark@0",
+       "foot@1",
+       "foot@2",
+       "chisel@3",
+       "landslide@4"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Keystone",
+   "kind": "Cairns",
+   "seed": 2000255,
+   "roll": 1255,
+   "case": "delve_fight_301",
+   "act": 3,
+   "health": 56,
+   "relics": [
+    "delve_hardhat",
+    "delve_heavypack",
+    "delve_pocketmirror",
+    "delve_listening",
+    "delve_frostwedge",
+    "delve_hobnails"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace",
+    "delve_brace++",
+    "delve_cairnhammer+",
+    "delve_chisel++",
+    "delve_foot+++",
+    "delve_hail",
+    "delve_ineyes",
+    "delve_lamp",
+    "delve_landslide++",
+    "delve_lightroom",
+    "delve_longshift",
+    "delve_mattock+++",
+    "delve_peg",
+    "delve_pick++",
+    "delve_pick++",
+    "delve_prop",
+    "delve_readstones++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_spit++",
+    "delve_throughstone",
+    "delve_wall++",
+    "delve_waymark++",
+    "delve_wedge++",
+    "delve_wedgecairn+",
+    "delve_wedgecairn++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "household 250"
+   ],
+   "t2": {
+    "laid": [
+     "wedgecairn@0",
+     "lightroom@1",
+     "prop@2",
+     "mattock@4"
+    ],
+    "kept": [
+     "chisel",
+     "peg",
+     "pick",
+     "spit",
+     "wedgecairn"
+    ],
+    "tookThatTurn": 13,
+    "tookInAll": 43,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "wall@1",
+       "wedge@3",
+       "foot@4",
+       "lamp@5"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "readstones@2",
+       "throughstone@3",
+       "waymark@6",
+       "landslide@7"
+      ],
+      "took": 30
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "mattock@0",
+     "prop@2",
+     "wedgecairn@4",
+     "chisel@5"
+    ],
+    "kept": [
+     "lightroom",
+     "peg",
+     "pick",
+     "spit",
+     "wedgecairn"
+    ],
+    "tookThatTurn": 13,
+    "tookInAll": 13,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "foot@0",
+       "wall@1",
+       "lamp@3",
+       "readstones@5",
+       "landslide@6"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "waymark@0",
+       "foot@2",
+       "landslide@3"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "Lamp-eaters",
+   "kind": "Cracks",
+   "seed": 2000087,
+   "roll": 1087,
+   "case": "delve_fight_17",
+   "act": 3,
+   "health": 68,
+   "relics": [
+    "delve_loudhammer",
+    "delve_heavypack",
+    "delve_frostwedge"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_cavein",
+    "delve_chisel++",
+    "delve_drill",
+    "delve_drillline+",
+    "delve_faultline",
+    "delve_featherplug",
+    "delve_freezethaw++",
+    "delve_holdsplit++",
+    "delve_mattock++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_spit++",
+    "delve_swing++",
+    "delve_wall++",
+    "delve_wedge",
+    "delve_wedge+",
+    "delve_wedgecairn+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "hungry 310",
+    "hungry 310"
+   ],
+   "t2": {
+    "laid": [
+     "freezethaw@0",
+     "swing@1",
+     "featherplug@2",
+     "mattock@4"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "chisel",
+     "drill",
+     "faultline",
+     "wedge"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 56,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "chisel@1",
+       "spit@2",
+       "wedgecairn@3",
+       "holdsplit@4",
+       "wedge@5"
+      ],
+      "took": 24
+     },
+     {
+      "laid": [
+       "swing@2"
+      ],
+      "took": 32
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "swing@0",
+     "wedge@1",
+     "drill@2",
+     "freezethaw@3",
+     "featherplug@4"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "chisel",
+     "faultline",
+     "mattock"
+    ],
+    "tookThatTurn": 4,
+    "tookInAll": 4,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "cavein@0",
+       "chisel@4",
+       "drillline@5"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "faultline@0",
+       "wedgecairn@1",
+       "swing@2",
+       "wedge@4",
+       "drill@5"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "Lamp-eaters",
+   "kind": "Ore",
+   "seed": 2000094,
+   "roll": 1094,
+   "case": "delve_fight_17",
+   "act": 3,
+   "health": 70,
+   "relics": [
+    "delve_saddle",
+    "delve_heavypack",
+    "delve_dovetail",
+    "delve_frostwedge"
+   ],
+   "deck": [
+    "delve_ambush++",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_burst++",
+    "delve_burst++",
+    "delve_cavein",
+    "delve_chisel++",
+    "delve_dowsing++",
+    "delve_dowsing++",
+    "delve_lamp++",
+    "delve_lode",
+    "delve_motherlode",
+    "delve_muffle+",
+    "delve_pick++",
+    "delve_prospector+",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_shake++",
+    "delve_shim",
+    "delve_wall++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "hungry 310",
+    "hungry 310"
+   ],
+   "t2": {
+    "laid": [
+     "chisel@0",
+     "motherlode@1",
+     "prospector@2",
+     "dowsing@3",
+     "lamp@4",
+     "pick@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "burst",
+     "burst",
+     "wall"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 46,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "shake@0",
+       "cavein@2",
+       "lode@5"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "dowsing@0",
+       "shake@2",
+       "muffle@3",
+       "brace@4"
+      ],
+      "took": 18
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "prospector@0",
+     "burst@2",
+     "burst@3",
+     "chisel@4",
+     "pick@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "dowsing",
+     "lamp",
+     "motherlode",
+     "wall"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 1,
+    "after": []
+   }
+  },
+  {
+   "room": "Lamp-eaters",
+   "kind": "Cracks",
+   "seed": 2000101,
+   "roll": 1101,
+   "case": "delve_fight_17",
+   "act": 3,
+   "health": 67,
+   "relics": [
+    "delve_mossy",
+    "delve_sunstone",
+    "delve_heavypack"
+   ],
+   "deck": [
+    "delve_brace+",
+    "delve_brace+",
+    "delve_brace+",
+    "delve_cavein",
+    "delve_chisel+",
+    "delve_drillline",
+    "delve_featherplug",
+    "delve_featherplug",
+    "delve_holdsplit+",
+    "delve_mattock++",
+    "delve_pick++",
+    "delve_rubble",
+    "delve_scoring",
+    "delve_shatter++",
+    "delve_shatter++",
+    "delve_spalling",
+    "delve_wall+",
+    "delve_wedge++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "hungry 310",
+    "hungry 310"
+   ],
+   "t2": {
+    "laid": [
+     "chisel@0",
+     "wedge@1",
+     "scoring@2",
+     "spalling@3",
+     "mattock@4"
+    ],
+    "kept": [
+     "brace",
+     "cavein",
+     "featherplug",
+     "pick",
+     "shatter",
+     "shatter",
+     "wall"
+    ],
+    "tookThatTurn": 15,
+    "tookInAll": 30,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "drillline@0",
+       "chisel@1",
+       "featherplug@2",
+       "shatter@4",
+       "spalling@5"
+      ],
+      "took": 15
+     },
+     {
+      "laid": [
+       "scoring@0",
+       "shatter@1"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "chisel@0",
+     "wedge@1",
+     "scoring@2",
+     "shatter@3",
+     "mattock@4"
+    ],
+    "kept": [
+     "brace",
+     "cavein",
+     "featherplug",
+     "pick",
+     "shatter",
+     "spalling",
+     "wall"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "spalling@0",
+       "featherplug@1",
+       "holdsplit@3",
+       "pick@4",
+       "shatter@5"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "wedge@0",
+       "scoring@1",
+       "shatter@2"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Shield-bearer",
+   "kind": "Cairns",
+   "seed": 2000087,
+   "roll": 1087,
+   "case": "delve_fight_19",
+   "act": 3,
+   "health": 36,
+   "relics": [
+    "delve_loudhammer",
+    "delve_heavypack",
+    "delve_frostwedge",
+    "delve_crook"
+   ],
+   "deck": [
+    "delve_behindstones+++",
+    "delve_brace+",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_cairn+++",
+    "delve_capstone++",
+    "delve_cast+",
+    "delve_chisel+++",
+    "delve_claimcairn",
+    "delve_drive+++",
+    "delve_featherplug",
+    "delve_foot",
+    "delve_foot++",
+    "delve_foot++",
+    "delve_guide",
+    "delve_guide",
+    "delve_mattock+++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_spit",
+    "delve_wall++",
+    "delve_wedge",
+    "delve_wedgecairn+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "bearer 423",
+    "tender2 388"
+   ],
+   "t2": {
+    "laid": [
+     "chisel@1",
+     "claimcairn@2",
+     "guide@3",
+     "cast@4",
+     "drive@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "featherplug",
+     "mattock",
+     "wedge"
+    ],
+    "tookThatTurn": 10,
+    "tookInAll": 28,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "cairn@0",
+       "wedgecairn@1"
+      ],
+      "took": 18
+     },
+     {
+      "laid": [
+       "cast@4",
+       "foot@5"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "brace@1",
+     "claimcairn@2",
+     "guide@3",
+     "cast@4",
+     "drive@5"
+    ],
+    "kept": [
+     "brace",
+     "chisel",
+     "featherplug",
+     "mattock",
+     "wedge"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "cairn@1"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "foot@4",
+       "behindstones@5"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Shield-bearer",
+   "kind": "Walls",
+   "seed": 2000122,
+   "roll": 1122,
+   "case": "delve_fight_19",
+   "act": 3,
+   "health": 70,
+   "relics": [
+    "delve_coldchisel",
+    "delve_wedgebag",
+    "delve_bottomless",
+    "delve_vest",
+    "delve_splitting",
+    "delve_masonplumb"
+   ],
+   "deck": [
+    "delve_brace+",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_buttress+",
+    "delve_cavein",
+    "delve_chisel++",
+    "delve_fold+",
+    "delve_fold++",
+    "delve_mattock+++",
+    "delve_penin+",
+    "delve_pick++",
+    "delve_prop",
+    "delve_rebuild",
+    "delve_rubble",
+    "delve_spit",
+    "delve_tailings+",
+    "delve_tailings++",
+    "delve_turf",
+    "delve_turf+++",
+    "delve_wall++",
+    "delve_walling++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "bearer 419",
+    "tender2 384"
+   ],
+   "t2": {
+    "laid": [
+     "fold@0",
+     "turf@1",
+     "pick@2",
+     "fold@3",
+     "mattock@4"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "buttress",
+     "prop",
+     "rebuild"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 28,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "tailings@4",
+       "penin@5"
+      ],
+      "took": 28
+     },
+     {
+      "laid": [
+       "chisel@2",
+       "pick@5"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "fold@0",
+     "turf@1",
+     "pick@2",
+     "fold@3",
+     "brace@4"
+    ],
+    "kept": [
+     "brace",
+     "buttress",
+     "mattock",
+     "prop",
+     "rebuild"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "turf@4",
+       "spit@5"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "chisel@2",
+       "wall@5"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Shield-bearer",
+   "kind": "Cracks",
+   "seed": 2000087,
+   "roll": 1087,
+   "case": "delve_fight_19",
+   "act": 3,
+   "health": 23,
+   "relics": [
+    "delve_loudhammer",
+    "delve_heavypack",
+    "delve_frostwedge",
+    "delve_crook"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_cavein",
+    "delve_chisel+++",
+    "delve_crust+++",
+    "delve_drill",
+    "delve_drillline+",
+    "delve_faultline",
+    "delve_featherplug",
+    "delve_freezethaw++",
+    "delve_holdsplit++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_runcrack+++",
+    "delve_spit++",
+    "delve_spit+++",
+    "delve_swing+++",
+    "delve_wall++",
+    "delve_wedge",
+    "delve_wedge+",
+    "delve_wedgecairn+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "bearer 423",
+    "tender2 388"
+   ],
+   "t2": {
+    "laid": [
+     "wedgecairn@1",
+     "freezethaw@2",
+     "runcrack@3",
+     "featherplug@4"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "drill",
+     "drillline",
+     "faultline",
+     "spit",
+     "spit"
+    ],
+    "tookThatTurn": 10,
+    "tookInAll": 10,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "holdsplit@0"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "wall@0"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "brace@1",
+     "freezethaw@2",
+     "runcrack@3",
+     "featherplug@4"
+    ],
+    "kept": [
+     "brace",
+     "drill",
+     "drillline",
+     "faultline",
+     "spit",
+     "spit",
+     "wedgecairn"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "holdsplit@1"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "wedge@1",
+       "cavein@3"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "Out of the Lake",
+   "kind": "Ore",
+   "seed": 2000094,
+   "roll": 1094,
+   "case": "delve_fight_8",
+   "act": 2,
+   "health": 70,
+   "relics": [
+    "delve_saddle",
+    "delve_heavypack"
+   ],
+   "deck": [
+    "delve_ambush+",
+    "delve_brace+",
+    "delve_brace+",
+    "delve_brace+",
+    "delve_burst+",
+    "delve_cavein",
+    "delve_chisel+",
+    "delve_lamp+",
+    "delve_lode",
+    "delve_mattock+",
+    "delve_motherlode",
+    "delve_muffle+",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_rubble",
+    "delve_shake+",
+    "delve_shim",
+    "delve_wall+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "eel 80",
+    "eel 80"
+   ],
+   "t2": {
+    "laid": [
+     "wall@0",
+     "lode@1",
+     "shake@3",
+     "lamp@4"
+    ],
+    "kept": [
+     "brace",
+     "burst",
+     "cavein",
+     "chisel",
+     "mattock",
+     "pick",
+     "pick"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 45,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "muffle@2",
+       "motherlode@3",
+       "pick@4"
+      ],
+      "took": 39
+     },
+     {
+      "laid": [
+       "burst@0",
+       "shake@2",
+       "pick@4"
+      ],
+      "took": 6
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "cavein@0",
+     "shake@3",
+     "burst@4"
+    ],
+    "kept": [
+     "brace",
+     "chisel",
+     "lamp",
+     "lode",
+     "mattock",
+     "pick",
+     "pick",
+     "wall"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 3,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "muffle@0",
+       "wall@1",
+       "lode@2",
+       "pick@4"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "burst@0",
+       "shake@3",
+       "pick@4"
+      ],
+      "took": 3
+     }
+    ]
+   }
+  },
+  {
+   "room": "Out of the Lake",
+   "kind": "Light",
+   "seed": 2000024,
+   "roll": 1024,
+   "case": "delve_fight_8",
+   "act": 2,
+   "health": 70,
+   "relics": [
+    "delve_saltpouch",
+    "delve_doublehook"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace",
+    "delve_brace+",
+    "delve_chisel+",
+    "delve_dazzle+",
+    "delve_doubleshift",
+    "delve_lamp",
+    "delve_lamp",
+    "delve_lightroom",
+    "delve_mattock+",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_prospector",
+    "delve_rubble",
+    "delve_shim",
+    "delve_wall+",
+    "delve_wind"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "eel 80",
+    "eel 80"
+   ],
+   "t2": {
+    "laid": [
+     "doubleshift@0",
+     "shim@2",
+     "pick@3",
+     "pick@4"
+    ],
+    "kept": [
+     "brace",
+     "dazzle",
+     "lamp",
+     "prospector"
+    ],
+    "tookThatTurn": 27,
+    "tookInAll": 53,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "wind@0",
+       "lightroom@1",
+       "lamp@3",
+       "prospector@4"
+      ],
+      "took": 26
+     },
+     {
+      "laid": [
+       "wall@0",
+       "doubleshift@1",
+       "shim@3",
+       "dazzle@4"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "doubleshift@0",
+     "shim@2",
+     "pick@3",
+     "prospector@4"
+    ],
+    "kept": [
+     "brace",
+     "dazzle",
+     "lamp",
+     "pick"
+    ],
+    "tookThatTurn": 12,
+    "tookInAll": 12,
+    "ended": false,
+    "turns": 6,
+    "after": [
+     {
+      "laid": [
+       "brace@0",
+       "lightroom@3"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "wall@0"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "Out of the Lake",
+   "kind": "Cairns",
+   "seed": 2000073,
+   "roll": 1073,
+   "case": "delve_fight_8",
+   "act": 2,
+   "health": 70,
+   "relics": [
+    "delve_toll",
+    "delve_frostwedge"
+   ],
+   "deck": [
+    "delve_adze",
+    "delve_aside",
+    "delve_brace",
+    "delve_brace",
+    "delve_brace",
+    "delve_capstone",
+    "delve_chisel+",
+    "delve_guide",
+    "delve_heaped",
+    "delve_heaped",
+    "delve_lamp",
+    "delve_mattock+",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_rubble",
+    "delve_temper",
+    "delve_wall+",
+    "delve_wall+"
+   ],
+   "partOnTurn": 2,
+   "before": [
+    [
+     "temper@0",
+     "pick@1",
+     "chisel@3",
+     "brace@4"
+    ]
+   ],
+   "foes": [
+    "eel 32",
+    "eel 32"
+   ],
+   "t2": {
+    "laid": [
+     "guide@1",
+     "pick@2",
+     "mattock@3"
+    ],
+    "kept": [
+     "aside",
+     "brace",
+     "brace",
+     "wall",
+     "wall"
+    ],
+    "tookThatTurn": 18,
+    "tookInAll": 52,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "mattock@2",
+       "adze@4"
+      ],
+      "took": 24
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "wall@2",
+     "wall@4"
+    ],
+    "kept": [
+     "aside",
+     "brace",
+     "brace",
+     "guide",
+     "mattock",
+     "pick"
+    ],
+    "tookThatTurn": 1,
+    "tookInAll": 25,
+    "ended": false,
+    "turns": 5,
+    "after": [
+     {
+      "laid": [
+       "wall@1",
+       "mattock@2",
+       "wall@4"
+      ],
+      "took": 2
+     },
+     {
+      "laid": [
+       "brace@1",
+       "chisel@3",
+       "brace@4"
+      ],
+      "took": 6
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Miners",
+   "kind": "Cracks",
+   "seed": 2000073,
+   "roll": 1073,
+   "case": "delve_fight_15",
+   "act": 3,
+   "health": 64,
+   "relics": [
+    "delve_toll",
+    "delve_frostwedge",
+    "delve_tooth",
+    "delve_doublehook"
+   ],
+   "deck": [
+    "delve_adze",
+    "delve_aside",
+    "delve_aside++",
+    "delve_barrow+",
+    "delve_brace",
+    "delve_brace",
+    "delve_brace++",
+    "delve_cavein+",
+    "delve_chisel++",
+    "delve_mattock++",
+    "delve_pick++",
+    "delve_pick++",
+    "delve_rubble",
+    "delve_shim++",
+    "delve_spit+",
+    "delve_temper",
+    "delve_wall++",
+    "delve_wall++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "household 250"
+   ],
+   "t2": {
+    "laid": [
+     "wall@0",
+     "temper@1",
+     "adze@2",
+     "pick@4",
+     "chisel@5"
+    ],
+    "kept": [
+     "cavein",
+     "pick",
+     "shim"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 64,
+    "ended": true,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "spit@2",
+       "aside@3",
+       "mattock@4"
+      ],
+      "took": 30
+     },
+     {
+      "laid": [
+       "shim@2",
+       "spit@3",
+       "pick@5"
+      ],
+      "took": 18
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "wall@0",
+     "temper@1",
+     "adze@2",
+     "pick@4",
+     "pick@5"
+    ],
+    "kept": [
+     "cavein",
+     "chisel",
+     "shim"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 30,
+    "ended": false,
+    "turns": 30,
+    "after": [
+     {
+      "laid": [
+       "aside@2",
+       "spit@4"
+      ],
+      "took": 30
+     },
+     {
+      "laid": [
+       "mattock@2",
+       "adze@5"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Miners",
+   "kind": "Walls",
+   "seed": 2000038,
+   "roll": 1038,
+   "case": "delve_fight_15",
+   "act": 3,
+   "health": 66,
+   "relics": [
+    "delve_hardhat",
+    "delve_heavypack",
+    "delve_bellows"
+   ],
+   "deck": [
+    "delve_adze",
+    "delve_barrow+",
+    "delve_brace",
+    "delve_brace",
+    "delve_brace",
+    "delve_chisel++",
+    "delve_fold++",
+    "delve_gatepost",
+    "delve_mattock++",
+    "delve_pick++",
+    "delve_pick++",
+    "delve_pick++",
+    "delve_rampart+",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_shalewall++",
+    "delve_shim+",
+    "delve_spit",
+    "delve_temper",
+    "delve_wall++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "household 250"
+   ],
+   "t2": {
+    "laid": [
+     "temper@0",
+     "fold@1",
+     "pick@2",
+     "adze@4",
+     "pick@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "gatepost",
+     "mattock"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 41,
+    "ended": false,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "wall@2",
+       "shim@3",
+       "shalewall@4",
+       "spit@5"
+      ],
+      "took": 19
+     },
+     {
+      "laid": [
+       "pick@3"
+      ],
+      "took": 22
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "temper@0",
+     "fold@1",
+     "pick@2",
+     "adze@4",
+     "gatepost@5"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "mattock",
+     "pick"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 18,
+    "ended": false,
+    "turns": 5,
+    "after": [
+     {
+      "laid": [
+       "spit@3",
+       "shalewall@4"
+      ],
+      "took": 18
+     },
+     {
+      "laid": [],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Miners",
+   "kind": "Cracks",
+   "seed": 2000038,
+   "roll": 1038,
+   "case": "delve_fight_15",
+   "act": 3,
+   "health": 68,
+   "relics": [
+    "delve_hardhat",
+    "delve_heavypack",
+    "delve_bellows"
+   ],
+   "deck": [
+    "delve_adze",
+    "delve_brace",
+    "delve_brace",
+    "delve_brace+",
+    "delve_chisel++",
+    "delve_drillline++",
+    "delve_featherplug+",
+    "delve_gap",
+    "delve_mattock++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_shim+",
+    "delve_spalling++",
+    "delve_spit+",
+    "delve_temper",
+    "delve_wall++",
+    "delve_wedgecairn",
+    "delve_wedgecairn"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "household 250"
+   ],
+   "t2": {
+    "laid": [
+     "temper@0",
+     "chisel@1",
+     "wall@2",
+     "spalling@4",
+     "adze@5"
+    ],
+    "kept": [
+     "brace",
+     "featherplug",
+     "gap",
+     "mattock",
+     "spit"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 68,
+    "ended": true,
+    "turns": 3,
+    "after": [
+     {
+      "laid": [
+       "wedgecairn@1",
+       "shim@3",
+       "chisel@4",
+       "drillline@5"
+      ],
+      "took": 49
+     },
+     {
+      "laid": [],
+      "took": 19
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "temper@0",
+     "chisel@1",
+     "wall@2",
+     "mattock@4"
+    ],
+    "kept": [
+     "adze",
+     "brace",
+     "featherplug",
+     "gap",
+     "spalling",
+     "spit"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 50,
+    "ended": false,
+    "turns": 7,
+    "after": [
+     {
+      "laid": [
+       "brace@1",
+       "wedgecairn@3",
+       "drillline@5"
+      ],
+      "took": 9
+     },
+     {
+      "laid": [
+       "spalling@1",
+       "chisel@5"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The King",
+   "kind": "Edges",
+   "seed": 2000017,
+   "roll": 1017,
+   "case": "delve_fight_20",
+   "act": 3,
+   "health": 70,
+   "relics": [
+    "delve_coldchisel",
+    "delve_hardhat",
+    "delve_heavypack",
+    "delve_frostwedge"
+   ],
+   "deck": [
+    "delve_adze",
+    "delve_bar",
+    "delve_brace",
+    "delve_brace",
+    "delve_brace",
+    "delve_cairnhammer++",
+    "delve_chisel+",
+    "delve_doubleshift",
+    "delve_drawedge+",
+    "delve_edgeonedge+",
+    "delve_hammer++",
+    "delve_hammer+++",
+    "delve_heirloom",
+    "delve_hone+++",
+    "delve_longshift",
+    "delve_mattock+++",
+    "delve_pick++",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_rubble",
+    "delve_spalling++",
+    "delve_temper",
+    "delve_temper++",
+    "delve_wall+",
+    "delve_walling++"
+   ],
+   "partOnTurn": 2,
+   "before": [
+    [
+     "temper@0",
+     "hammer@1",
+     "drawedge@2",
+     "bar@3",
+     "hone@4",
+     "hammer@5"
+    ]
+   ],
+   "foes": [
+    "hallminer 171",
+    "stowe 1708"
+   ],
+   "t2": {
+    "laid": [
+     "cairnhammer@1",
+     "walling@2",
+     "heirloom@4"
+    ],
+    "kept": [
+     "adze",
+     "brace",
+     "chisel",
+     "edgeonedge",
+     "longshift",
+     "mattock",
+     "temper"
+    ],
+    "tookThatTurn": 11,
+    "tookInAll": 70,
+    "ended": true,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "hammer@1",
+       "spalling@3",
+       "heirloom@4"
+      ],
+      "took": 32
+     },
+     {
+      "laid": [],
+      "took": 27
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "cairnhammer@1",
+     "walling@2",
+     "chisel@4"
+    ],
+    "kept": [
+     "adze",
+     "brace",
+     "edgeonedge",
+     "heirloom",
+     "longshift",
+     "mattock",
+     "temper"
+    ],
+    "tookThatTurn": 11,
+    "tookInAll": 43,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "hammer@1",
+       "pick@2",
+       "spalling@4"
+      ],
+      "took": 32
+     },
+     {
+      "laid": [
+       "hammer@1",
+       "adze@2",
+       "chisel@4"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The King",
+   "kind": "Cairns",
+   "seed": 2000031,
+   "roll": 1031,
+   "case": "delve_fight_20",
+   "act": 3,
+   "health": 60,
+   "relics": [
+    "delve_colours",
+    "delve_sunstone",
+    "delve_annex",
+    "delve_oresack"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace++",
+    "delve_brace++",
+    "delve_capstone",
+    "delve_cavein",
+    "delve_chisel+++",
+    "delve_drive",
+    "delve_foot",
+    "delve_foot+++",
+    "delve_gap",
+    "delve_mattock+++",
+    "delve_peg",
+    "delve_rubble",
+    "delve_shim+++",
+    "delve_spit",
+    "delve_throughstone++",
+    "delve_wall+++",
+    "delve_wedgecairn++"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "hallminer 171",
+    "hallminer 171",
+    "stowe 2706"
+   ],
+   "t2": {
+    "laid": [
+     "spit@0",
+     "wall@1",
+     "mattock@2",
+     "throughstone@4",
+     "chisel@5",
+     "wedgecairn@6",
+     "drive@7"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "brace",
+     "gap",
+     "peg"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 35,
+    "ended": false,
+    "turns": 5,
+    "after": [
+     {
+      "laid": [
+       "foot@0",
+       "capstone@2",
+       "drive@4",
+       "foot@6"
+      ],
+      "took": 15
+     },
+     {
+      "laid": [
+       "shim@6",
+       "spit@7",
+       "peg@8"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "spit@0",
+     "peg@1",
+     "mattock@2",
+     "throughstone@4",
+     "chisel@5",
+     "wedgecairn@6",
+     "drive@7"
+    ],
+    "kept": [
+     "brace",
+     "brace",
+     "brace",
+     "gap",
+     "wall"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 15,
+    "ended": false,
+    "turns": 7,
+    "after": [
+     {
+      "laid": [
+       "foot@0",
+       "shim@1",
+       "foot@2",
+       "capstone@4",
+       "drive@6"
+      ],
+      "took": 15
+     },
+     {
+      "laid": [
+       "shim@1",
+       "cavein@6"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Great Tor",
+   "kind": "Cairns",
+   "seed": 2000115,
+   "roll": 1115,
+   "case": "delve_fight_7",
+   "act": 1,
+   "health": 70,
+   "relics": [
+    "delve_crackedbell"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace",
+    "delve_brace",
+    "delve_cairnhammer",
+    "delve_chisel+",
+    "delve_lamp",
+    "delve_lightroom",
+    "delve_mattock+",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_prop",
+    "delve_rubble",
+    "delve_shim",
+    "delve_wall+",
+    "delve_wedge+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "tor 136"
+   ],
+   "t2": {
+    "laid": [
+     "shim@0",
+     "wedge@1",
+     "lightroom@2",
+     "pick@3"
+    ],
+    "kept": [
+     "brace",
+     "mattock",
+     "wall"
+    ],
+    "tookThatTurn": 22,
+    "tookInAll": 28,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "lamp@0",
+       "brace@2",
+       "pick@3"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "shim@0",
+       "prop@1",
+       "brace@2"
+      ],
+      "took": 6
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "shim@0",
+     "wedge@1",
+     "brace@2",
+     "wall@3"
+    ],
+    "kept": [
+     "lightroom",
+     "mattock",
+     "pick"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 0,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "lamp@0",
+       "brace@1",
+       "chisel@2"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "shim@0",
+       "prop@1",
+       "brace@2"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Great Tor",
+   "kind": "Cairns",
+   "seed": 2000080,
+   "roll": 1080,
+   "case": "delve_fight_7",
+   "act": 1,
+   "health": 70,
+   "relics": [],
+   "deck": [
+    "delve_brace",
+    "delve_brace",
+    "delve_brace",
+    "delve_chisel+",
+    "delve_drive",
+    "delve_foot",
+    "delve_getbehind",
+    "delve_lamp",
+    "delve_mattock+",
+    "delve_peg",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_rubble",
+    "delve_throughstone",
+    "delve_wall"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "tor 136"
+   ],
+   "t2": {
+    "laid": [
+     "lamp@0",
+     "wall@1",
+     "chisel@2",
+     "pick@3"
+    ],
+    "kept": [
+     "getbehind",
+     "throughstone"
+    ],
+    "tookThatTurn": 12,
+    "tookInAll": 22,
+    "ended": false,
+    "turns": 7,
+    "after": [
+     {
+      "laid": [
+       "brace@0",
+       "pick@1",
+       "brace@2",
+       "drive@3"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "brace@0",
+       "foot@1"
+      ],
+      "took": 10
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "getbehind@0",
+     "wall@1",
+     "chisel@2",
+     "throughstone@3"
+    ],
+    "kept": [
+     "lamp",
+     "pick"
+    ],
+    "tookThatTurn": 0,
+    "tookInAll": 1,
+    "ended": false,
+    "turns": 8,
+    "after": [
+     {
+      "laid": [
+       "pick@0",
+       "drive@2",
+       "peg@3"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "pick@0",
+       "peg@2",
+       "brace@3"
+      ],
+      "took": 1
+     }
+    ]
+   }
+  },
+  {
+   "room": "The Great Tor",
+   "kind": "Cairns",
+   "seed": 2000059,
+   "roll": 1059,
+   "case": "delve_fight_7",
+   "act": 1,
+   "health": 70,
+   "relics": [
+    "delve_crackedbell"
+   ],
+   "deck": [
+    "delve_brace",
+    "delve_brace",
+    "delve_brace",
+    "delve_chisel+",
+    "delve_drive",
+    "delve_lamp",
+    "delve_landslide",
+    "delve_mattock+",
+    "delve_peg",
+    "delve_pick+",
+    "delve_pick+",
+    "delve_rubble",
+    "delve_spit",
+    "delve_wall",
+    "delve_wall+",
+    "delve_wedgecairn",
+    "delve_wedgecairn+"
+   ],
+   "partOnTurn": 1,
+   "before": [],
+   "foes": [
+    "tor 136"
+   ],
+   "t2": {
+    "laid": [
+     "wedgecairn@0",
+     "wedgecairn@1",
+     "wall@2",
+     "pick@3"
+    ],
+    "kept": [
+     "brace",
+     "landslide",
+     "pick"
+    ],
+    "tookThatTurn": 6,
+    "tookInAll": 22,
+    "ended": false,
+    "turns": 5,
+    "after": [
+     {
+      "laid": [
+       "chisel@2",
+       "spit@3"
+      ],
+      "took": 6
+     },
+     {
+      "laid": [
+       "lamp@2",
+       "peg@3"
+      ],
+      "took": 0
+     }
+    ]
+   },
+   "presser": {
+    "laid": [
+     "wedgecairn@0",
+     "wedgecairn@1",
+     "wall@2",
+     "landslide@3"
+    ],
+    "kept": [
+     "brace",
+     "pick",
+     "pick"
+    ],
+    "tookThatTurn": 6,
+    "tookInAll": 6,
+    "ended": false,
+    "turns": 4,
+    "after": [
+     {
+      "laid": [
+       "wall@0",
+       "spit@2",
+       "chisel@3"
+      ],
+      "took": 0
+     },
+     {
+      "laid": [
+       "peg@1",
+       "brace@2",
+       "chisel@3"
+      ],
+      "took": 0
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -13,7 +13,7 @@ import { applyOverrides, encounterState, loadGame, makeBot, parseFlags, publicMo
 import type { Row } from "./presser.ts";
 import { inFight, payloadOf, pressRow } from "./presser.ts";
 
-type Door = { readonly seed: number; readonly room: string; readonly case: string; readonly act: number; readonly health: number; readonly relics: readonly string[]; readonly deck: readonly string[] };
+type Door = { readonly seed: number; /** The kind the run was held to. */ readonly kind: string; readonly room: string; readonly case: string; readonly act: number; readonly health: number; readonly relics: readonly string[]; readonly deck: readonly string[] };
 
 const [file, player, out, samples] = process.argv.slice(2);
 if (file === undefined || out === undefined || !["t2", "presser", "presser-alone"].includes(player ?? "")) throw new Error("doors.ts <doors.json> <t2|presser|presser-alone> <out.jsonl> [samples]");
@@ -37,7 +37,7 @@ for (const door of JSON.parse(readFileSync(file, "utf8")) as readonly Door[]) {
   let s: GameState = encounterState(game, setup as never, 1000 + (door.seed % 1000));
   let hits = 0;
   let past = 0;
-  const rows: string[][] = [];
+  const turns: { readonly health: number; hits: number; readonly foes: readonly string[]; readonly hand: readonly string[]; readonly laid: readonly string[] }[] = [];
   for (let i = 0; i < 400 && inFight(s) && s.screen.enc.turn <= 30; i++) {
     const { key } = bot.decide(observe(game, s), publicModel(game, s));
     let action = legalAction(game, s, key)!.action;
@@ -45,16 +45,21 @@ for (const door of JSON.parse(readFileSync(file, "utf8")) as readonly Door[]) {
       const row: Row = player === "t2" ? rowOf(key) : pressRow(game, s, player === "presser" ? rowOf(key) : [], Number(samples ?? 3));
       if (player !== "t2") action = { t: "endTurn", payload: payloadOf(row) } as typeof action;
       const deck = s.run.deck as unknown as Record<number, { readonly card: string }>;
-      rows.push([...row].sort((a, b) => a[1] - b[1]).map(([uid, at]) => `${deck[uid]!.card.replace("delve_", "")}@${at}`));
+      const name = (uid: number): string => deck[uid]!.card.replace("delve_", "");
+      turns.push({ health: s.run.hp, hits: 0, foes: s.screen.enc.enemies.map((e) => `${String(e.enemy).replace("delve_", "")} ${e.hp}`), hand: s.screen.enc.piles.hand.map((h) => name(h.uid as unknown as number)), laid: [...row].sort((a, b) => a[1] - b[1]).map(([uid, at]) => `${name(uid)}@${at}`) });
     }
     const r = step(game, s, action, { events: true });
     if (!r.ok) throw new Error(`${door.seed} ${door.room}: ${key} was refused`);
     for (const e of flatten(r.events)) {
       if (e.e !== "hp" || e.unit.unit !== "player" || e.delta > 0) continue;
-      if (e.cause === "damage") hits -= e.delta;
+      if (e.cause === "damage") {
+        hits -= e.delta;
+        const turn = turns.at(-1);
+        if (turn !== undefined) turn.hits -= e.delta;
+      }
       else past -= e.delta;
     }
     s = r.state;
   }
-  appendFileSync(out, `${JSON.stringify({ player, seed: door.seed, room: door.room, health: door.health, hits, past, net: door.health - Math.max(0, s.run.hp), ended: s.run.hp <= 0, stuck: inFight(s), turns: rows.length, rows })}\n`);
+  appendFileSync(out, `${JSON.stringify({ player, seed: door.seed, kind: door.kind, room: door.room, health: door.health, hits, past, net: door.health - Math.max(0, s.run.hp), ended: s.run.hp <= 0, stuck: inFight(s), turns })}\n`);
 }
