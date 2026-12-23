@@ -837,7 +837,7 @@ function WonReward(props: Props & { readonly o: DelveObs }) {
         </span>
       )}
       {way !== null && <WayOn r={places.way} k={way} tip={skip !== null ? skipTip : leaveTip} />}
-      {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: h - BAR - ledge - 16 }} pane="away" top={ledge + 8} stone={wonStone(places, BAR)} />}
+      {lies !== null && <Forge tiles={tiles} raised={m.raised} bare o={o} lay={{ ...lies, maxH: h - BAR - ledge - 16 }} pane={{ upTo: (places.offers[0]?.x ?? w) - 2 * PAD }} top={ledge + 8} stone={wonStone(places, BAR)} />}
     </Page>
   );
 }
@@ -853,6 +853,8 @@ function OpeningReward(props: Props) {
   if (o === null) return <Page {...props} region="reward">{null}</Page>;
   const { w, h } = props.box.size;
   const pairBox = deskPair(w), first = h < 860 ? OFFERED.least : { w: OFFERED.most, h: Math.round((OFFERED.most * OFFERED.least.h) / OFFERED.least.w) };
+  // How wide the row of what is offered stands, its gaps with it.
+  const offered = cards.length > 0 ? cards.length * ((cards.some((c) => c.partner !== null) ? pairBox.size.w : first.w) + 18) : relics.length * (offerWidth(relics.length) + 18);
   const cardsH = cards.length === 0 ? 0 : cards.some((c) => c.partner !== null) ? pairBox.size.h : first.h;
   const next = o.next ?? null;
   // Before the first fight, with nothing to raise, the forge says nothing.
@@ -913,7 +915,7 @@ function OpeningReward(props: Props) {
           Skip
         </ActionButton>
       )}
-      {forged && <Forge tiles={tiles} raised={props.model.raised} onPlate o={o} lay={lay} pane="away" short={forgeShort(o)} />}
+      {forged && <Forge tiles={tiles} raised={props.model.raised} onPlate o={o} lay={lay} pane={{ upTo: (w - offered) / 2 }} short={forgeShort(o)} />}
       <Leftover legal={rest} />
     </Page>
   );
