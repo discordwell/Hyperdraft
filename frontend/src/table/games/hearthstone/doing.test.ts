@@ -3,7 +3,7 @@ import { createElement, type PropsWithChildren } from 'react';
 import { expect, it } from 'vitest';
 import { Here, type Play } from '../../here';
 import game from './index';
-import { BLOW, doingOf, inTime, useDoing } from './doing';
+import { BLOW, burnsIn, doingOf, inTime, useDoing } from './doing';
 import { HIT_MS } from './paint/blow';
 import sound, { cuesOf } from './sound';
 import type { Beat, Step } from '../../types';
@@ -52,6 +52,13 @@ it('tells one that is set from those that are called, and a stone that is new', 
   const burnt = doingOf(was, board(side('you', [], { hearth: ['wolf'] }), side('foe', []), cards), { kind: 'burn', source: 'wolf', targets: [], by: 'you' }, null, false, false, 1);
   expect([burnt.set, burnt.born]).toEqual([null, 'wolf']);
   expect(burnt.late.get('you.mana')).toBeGreaterThan(200); // the mana is there with the stone
+});
+
+it('burns what another card has burned (Feed the Fire, Quick Hands) as any burn: Pit Lord was held up with all its words and no fire, and gone before one could read them', () => {
+  const spell = card('bolt', 0, 0, { kind: 'spell', class: 'Shaman', ember: 'Deal 1 damage.' }), cards = [card('wolf', 5, 3), spell], was = board(side('you', ['wolf']), side('foe', []), cards), now = board(side('you', ['wolf']), side('foe', [], { hearth: ['bolt'] }), [card('wolf', 5, 2, { max_health: 3 }), spell]);
+  const lands = (kind: string) => doingOf(was, now, { kind, source: 'bolt', targets: [], by: 'foe' }, null, false, false, 1).hits.get('wolf')!.at;
+  expect(lands('pick')).toBe(lands('burn'));
+  expect([{ kind: 'burn', placement: null }, { kind: 'pick', placement: 'hearth' }, { kind: 'pick', placement: 'hand' }, { kind: 'play', placement: 'you.minions:0' }].map(burnsIn)).toEqual([true, true, false, false]);
 });
 
 it('shows and says that a minion has grown, and its numbers change as the gold closes', () => {

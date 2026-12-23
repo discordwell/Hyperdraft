@@ -13,7 +13,7 @@ import { usePlay } from '../../kit';
 import { beside, flies } from '../../kit/flies';
 import { copyOf, still } from '../../kit/motion';
 import { bake, baked, type Job } from './bake';
-import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
+import { ARMED, BLOW, BORN, CAST, GROWS, Now, SET, SWALLOWED, THEIRS_BORN, burnsIn, cardIn, inTime, lookOf, meltedOf, setsIn, type Doing } from './doing';
 import { readJob, upJob } from './Face';
 import { shining } from './Hearth';
 import { beds, type Layout } from './layout';
@@ -91,6 +91,8 @@ function tintsOf(art: string, small: ImageBitmap | undefined): readonly string[]
   return tints.get(art)!;
 }
 
+/** A row closes the gap one of it has left. */
+const CLOSES = 340;
 /** Their fire licks again after this. */
 const LICK_MS = 560;
 
@@ -137,7 +139,7 @@ export function Blows({ l }: { l: Layout }) {
   useEffect(() => {
     if (!shows) return;
     say('held', { theirs: true, pan: 0.25 });
-    if (coming?.kind !== 'burn' || coming.by !== 'foe' || coming.source !== shows.id) return;
+    if (!coming || !burnsIn(coming) || coming.by !== 'foe' || coming.source !== shows.id) return;
     // The fire at its foot is heard for as long as it climbs, and no longer.
     const licks = Array.from({ length: Math.max(1, Math.round(standsMs / LICK_MS)) }, (_, i) => setTimeout(say, i * LICK_MS, 'licks', { theirs: true, pan: 0.25 }));
     return () => licks.forEach(clearTimeout);
@@ -154,7 +156,7 @@ export function Blows({ l }: { l: Layout }) {
       const card = s.by === 'foe' && s.source !== null && s.kind !== 'attack' ? s.board.cards[s.source] : undefined;
       if (!known(card) || card.kind === 'hero') continue;
       void bake(upJob(card), true);
-      if (s.kind === 'burn') void bake(jobOf(card.art, 'stone', 'cool', k, l.trough.foe.bed), true);
+      if (burnsIn(s)) void bake(jobOf(card.art, 'stone', 'cool', k, l.trough.foe.bed), true);
       else if (card.kind === 'minion') void bake(jobOf(card.art, 'pane', 'cool', k, l.pane), true);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -245,6 +247,7 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     }
   }
   // The others close the gap once they have seen it: until then they stand where they stood.
+  const closing = new Map<string, { by: Spot; after: number }>();
   for (const who of ['you', 'foe'] as const) {
     const fallen = before[who].minions.filter((id) => gone.has(id));
     if (!fallen.length) continue;
@@ -253,8 +256,9 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
       const e = el(`thing:${id}`), to = ends.get(id), from = before[who].minions.includes(id) ? came(e) : null;
       if (!e || !to || !from) continue;
       stands.set(id, { x: to.x + from.x, y: to.y + from.y });
+      closing.set(id, { by: { x: -from.x, y: -from.y }, after: closes });
       const stood = `${from.x}px ${from.y}px`;
-      go(e, [{ translate: stood }, { translate: stood, offset: closes / (closes + 340), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: closes + 340 });
+      go(e, [{ translate: stood }, { translate: stood, offset: closes / (closes + CLOSES), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: '0 0' }], { duration: closes + CLOSES });
     }
   }
   /** How much more of something a minion has now than it had. */
@@ -311,6 +315,8 @@ function show(d: Doing, { l, k, root, sheet, el, stood, stands: ends, beatMs, le
     if (!float) return;
     float.dataset.on = 'pane';
     if (dies) float.style.animationDuration = `${690 * slow}ms`;
+    const gap = dies ? undefined : closing.get(id);
+    if (gap) go(float, [{ translate: '0 0' }, { translate: '0 0', offset: gap.after / (gap.after + CLOSES), easing: 'cubic-bezier(.5,0,.2,1)' }, { translate: `${gap.by.x}px ${gap.by.y}px` }], { duration: gap.after + CLOSES, fill: 'forwards', composite: 'add' }); // it goes along as the row closes
     if (off.x || off.y) {
       const there = `calc(-50% + ${off.x}px) calc(-50% + ${off.y}px)`, held = (BLOW.held + 40) * slow, ms = held + BLOW.home * slow;
       go(float, [{ translate: there }, { translate: there, offset: held / ms, easing: 'cubic-bezier(.25,.6,.2,1)' }, { translate: '-50% -50%' }], { duration: ms, delay: late, fill: 'backwards' });
