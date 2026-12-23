@@ -1081,7 +1081,7 @@ export function Fight(props: Props) {
           : {
               spots,
               ghost: TAB_GHOST,
-              draw: (c, s, on) => <Tab card={c} spot={s} px={tabs.px} lines={tabs.lines} {...on} />,
+              draw: (c, s, on) => <Tab card={c} spot={s} written={tabs} {...on} />,
               look: (c, on, close) => <PhoneSheet room={phone!.phone.sheet} card={held.hand.find((h) => h.uid === c.uid)!} held={on.up} idle={heldIdle} why={on.playable ? null : refusal(m, held.hand.find((h) => h.uid === c.uid)!)} close={close} />,
             })}
       />

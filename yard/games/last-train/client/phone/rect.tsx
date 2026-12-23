@@ -63,9 +63,10 @@ export const pressed = (r: Rect, at: number = TAP): Rect => {
 /**
  * A letter's width as a share of the type's size, generous, in the game's own letters (letters.ts; until they are here
  * the page writes in others of the same width). Of a card's name or a word of its text the widest takes 0.62 a letter in
- * the cut's capitals (`caps`, `display`), a figure 0.48; a sentence takes 0.45 a letter in the words' face.
+ * the cut's capitals (`caps`, `display`), and 0.56 at their narrowest (`slip`, a name on a phone's hand), a figure 0.48;
+ * a sentence takes 0.45 a letter in the words' face.
  */
-export const EM = { display: 0.64, body: 0.5, digits: 0.5, caps: 0.64 } as const;
+export const EM = { display: 0.64, body: 0.5, digits: 0.5, caps: 0.64, slip: 0.57 } as const;
 export type Face = keyof typeof EM;
 
 /** How wide `chars` letters stand at `px` in `face`. */

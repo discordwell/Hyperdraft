@@ -38,6 +38,7 @@ export const CARD_CSS = `
 [data-form="desk"] [data-zone="hand"]:not([style*="overflow-x"]) > [data-cant] { translate: 0 ${SINKS}px; }
 /* A card's words outside a ticket (a phone's sheet): one part under the other. */
 [data-side="0"] + [data-side="1"] { margin-top: .3em; padding-top: .3em; }
+[data-ticket] [data-tab-name] { font-stretch: ${CUT_WIDE.least}; text-transform: uppercase; }
 [data-ticket] [data-side="0"] + [data-side="1"] { margin-top: 0; padding-top: .56em; }
 [data-side-name] { font-family: ${FAMILY.cut}; font-style: italic; font-weight: 800; font-stretch: ${CUT_WIDE.most}; text-transform: uppercase; letter-spacing: .02em; word-spacing: .08em; margin-right: .3em; }
 /* The game's own words: heavier, and underlined under the pointer, for they say what they mean. */

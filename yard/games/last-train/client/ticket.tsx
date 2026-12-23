@@ -44,7 +44,14 @@ export function wordSizes(h: number, phone: boolean): { readonly read: readonly 
 }
 /** The share of a face its painting has before the words take the room, and the least of it: its cost and its name stand on it. */
 const PICTURE = 0.34;
-export const pictureLeast = (cut: Cut): number => cut.disc + 9;
+const pictureLeast = (cut: Cut): number => cut.disc + 9;
+/** The room a name `lines` lines high at `px` leaves the words of a ticket `all` high (its foot not counted), its painting over them. */
+export const wordsMost = (cut: Cut, all: number, name: { readonly name: number; readonly lines: number }): number => all - Math.max(pictureLeast(cut), name.lines * name.name * NAME_LINE + 12);
+
+/** The size a ticket's words stand at, `high` tall at each: the largest that leaves the painting its share, else the largest with which they stand whole, else null. */
+export function wordsAt(high: (px: number) => number, all: number, most: number, sizes: ReturnType<typeof wordSizes>): number | null {
+  return sizes.read.find((px) => high(px) <= all * (1 - PICTURE)) ?? [sizes.read.at(-1)!, ...sizes.under].find((px) => high(px) <= most) ?? null;
+}
 
 const round = (r: number, x: number, y: number): string => `A${r} ${r} 0 0 0 ${x} ${y}`;
 
@@ -52,6 +59,12 @@ const round = (r: number, x: number, y: number): string => `A${r} ${r} 0 0 0 ${x
 export function ticketPath(w: number, h: number, corner: number, notch: number, tear: number | null): string {
   const [right, left] = tear === null ? ["", ""] : [`V${tear - notch}${round(notch, w, tear + notch)}`, `V${tear + notch}${round(notch, 0, tear - notch)}`];
   return `M${corner} 0H${w - corner}${round(corner, w, corner)}${right}V${h - corner}${round(corner, w - corner, h)}H${corner}${round(corner, 0, h - corner)}${left}V${corner}${round(corner, corner, 0)}Z`;
+}
+
+/** One lying on its side, as a phone's hand holds them: it tears from top to foot, `tear` along it. */
+export function slipPath(w: number, h: number, corner: number, notch: number, tear: number | null): string {
+  const [top, foot] = tear === null ? ["", ""] : [`H${tear - notch}${round(notch, tear + notch, 0)}`, `H${tear + notch}${round(notch, tear - notch, h)}`];
+  return `M${corner} 0${top}H${w - corner}${round(corner, w, corner)}V${h - corner}${round(corner, w - corner, h)}${foot}H${corner}${round(corner, 0, h - corner)}V${corner}${round(corner, corner, 0)}Z`;
 }
 
 /** The same, its head burnt off: a ragged edge, the same for every one. */
@@ -65,15 +78,17 @@ export function burntPath(w: number, h: number, corner: number, deep: number): s
   return `M${w} ${h - corner}${round(corner, w - corner, h)}H${corner}${round(corner, 0, h - corner)}${edge}Z`;
 }
 
-function holesPath(w: number, tear: number, notch: number, phone: boolean): string {
+/** The holes a ticket tears at, along a line `long` that stands `tear` across it: from side to side, or (`down`) from top to foot. */
+export function holesPath(long: number, tear: number, notch: number, phone: boolean, down = false): string {
   const { apart, r } = phone ? HOLES.phone : HOLES.desk;
-  const n = Math.floor((w - 2 * notch - 6) / apart);
-  const from = (w - (n - 1) * apart) / 2;
-  return Array.from({ length: n }, (_, i) => `M${(from + i * apart - r).toFixed(2)} ${tear}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join("");
+  const n = Math.floor((long - 2 * notch - 6) / apart);
+  const from = (long - (n - 1) * apart) / 2;
+  const at = (along: number): string => (down ? `${tear - r} ${along.toFixed(2)}` : `${(along - r).toFixed(2)} ${tear}`);
+  return Array.from({ length: n }, (_, i) => `M${at(from + i * apart)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`).join("");
 }
 
 /** A bolt's head in a corner, its slot turned as the corner is. */
-function Bolt(props: { readonly x: number; readonly y: number; readonly r: number; readonly turn: number }) {
+export function Bolt(props: { readonly x: number; readonly y: number; readonly r: number; readonly turn: number }) {
   const { r } = props;
   return (
     <g data-bolt="" transform={`translate(${props.x} ${props.y}) rotate(${props.turn})`}>
@@ -84,10 +99,10 @@ function Bolt(props: { readonly x: number; readonly y: number; readonly r: numbe
   );
 }
 
-const RIM: Readonly<Record<string, string>> = { uncommon: "var(--game-rarity-uncommon)", rare: "var(--game-rarity-rare)" };
+export const RIM: Readonly<Record<string, string>> = { uncommon: "var(--game-rarity-uncommon)", rare: "var(--game-rarity-rare)" };
 
 /** Signs for the sentences, in a hand too full for them: what a part gives, a sign and its number each. */
-function Signs(props: { readonly row: readonly CardMark[]; readonly px: number }) {
+export function Signs(props: { readonly row: readonly CardMark[]; readonly px: number }) {
   return (
     <span data-card-marks="" className="display" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: props.px * 0.36, fontSize: props.px, lineHeight: 1 }}>
       {props.row.map((m, i) => (
@@ -101,7 +116,7 @@ function Signs(props: { readonly row: readonly CardMark[]; readonly px: number }
 }
 
 /** What a card gives played, and coupled: the shell's rows, the second begun by the sign of coupling (shape.tsx `marksIn`), which the stub says itself. */
-function signRows(marks: readonly (readonly CardMark[])[]): readonly [readonly CardMark[], readonly CardMark[]] {
+export function signRows(marks: readonly (readonly CardMark[])[]): readonly [readonly CardMark[], readonly CardMark[]] {
   const couples = (r: readonly CardMark[]): boolean => r[0]?.glyph === "couple" && r.length > 1;
   const more: readonly CardMark[] = [{ text: "…" }];
   return [marks.find((r) => !couples(r)) ?? more, marks.find(couples)?.slice(1) ?? more];
@@ -111,20 +126,19 @@ type Fit = { readonly words: number; readonly name: number; readonly lines: numb
 /** What a face was fitted to once, by all that decides it: a hand laid again, or a deck opened, measures nothing twice. */
 const FITTED = new Map<string, Fit>();
 
+/** A name's line, as a share of its size. */
+const NAME_LINE = 0.95;
 /** A name's sizes in the order tried: one line down to three quarters of the largest, then two lines, set smaller so that they cover less of the painting. */
-function fitName(el: HTMLElement, room: number, most: number, words: boolean, lines: number): Pick<Fit, "name" | "lines"> {
+export function nameAt(holds: (px: number, lines: 1 | 2) => boolean, most: number, words: boolean): { readonly name: number; readonly lines: 1 | 2 } {
   const least = 9;
-  const holds = (px: number, wrap: boolean): boolean => {
-    el.style.fontSize = `${px}px`;
-    el.style.whiteSpace = wrap ? "normal" : "nowrap";
-    return el.scrollWidth <= room + 0.5 && (!wrap || el.offsetHeight <= px * (NAME_LINE * lines + 0.2));
-  };
-  for (let px = most; px >= most * (words ? 0.76 : 0.5); px -= 0.5) if (holds(px, false)) return { name: px, lines: 1 };
-  if (words) for (let px = most * 0.86; px >= least; px -= 0.5) if (holds(px, true)) return { name: px, lines: 2 };
-  for (let px = most * 0.5; px > least; px -= 0.5) if (holds(px, false)) return { name: px, lines: 1 };
+  for (let px = most; px >= most * (words ? 0.76 : 0.5); px -= 0.5) if (holds(px, 1)) return { name: px, lines: 1 };
+  if (words) for (let px = most * 0.86; px >= least; px -= 0.5) if (holds(px, 2)) return { name: px, lines: 2 };
+  for (let px = most * 0.5; px > least; px -= 0.5) if (holds(px, 1)) return { name: px, lines: 1 };
   return { name: least, lines: 2 };
 }
-const NAME_LINE = 0.95;
+/** The largest a face's name stands at, and the room it has beside its cost and its rarity's corner. */
+export const nameMost = (cut: Cut, h: number, phone: boolean): number => cut.name + (h >= 290 && !phone ? 3 : 0);
+export const nameWide = (cut: Cut, w: number, rarity: string): number => w - cut.side - cut.disc - 6 - (RIM[rarity] === undefined ? cut.side : 16);
 
 export function TicketFace(props: CardDrawn): ReactNode {
   const { face, w, h, narrow } = props;
@@ -137,12 +151,12 @@ export function TicketFace(props: CardDrawn): ReactNode {
   const burnt = face.id === "cinder";
   const inHand = props.zone === "hand" && !phone;
   const foot = inHand ? FOOT : 0;
-  const { read, under } = wordSizes(h, phone);
-  const most = narrow && !phone ? Math.min(23, cut.name + 4) : cut.name + (h >= 290 && !phone ? 3 : 0);
-  const room = narrow ? Math.min(w, props.inSight) - 6 : w - cut.side - cut.disc - 6 - (RIM[face.rarity] === undefined ? cut.side : 16);
+  const sizes = wordSizes(h, phone);
+  const most = narrow && !phone ? Math.min(23, cut.name + 4) : nameMost(cut, h, phone);
+  const room = narrow ? Math.min(w, props.inSight) - 6 : nameWide(cut, w, face.rarity);
   const key = [face.title, face.text, face.was?.text ?? "", w, h, narrow ? props.inSight : "", foot, fonts, phone].join("|");
   const [fit, setFit] = useState<{ readonly key: string; readonly fit: Fit } | null>(null);
-  const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: read.at(-1)!, name: most * 0.8, lines: 2, tear: null });
+  const now = fit?.key === key ? fit.fit : (FITTED.get(key) ?? { words: sizes.read.at(-1)!, name: most * 0.8, lines: 2, tear: null });
   const name = useRef<HTMLSpanElement>(null);
   const text = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -154,14 +168,19 @@ export function TicketFace(props: CardDrawn): ReactNode {
     const el = text.current;
     if (el === null) return;
     const all = h - foot;
-    const named = name.current === null ? { name: most, lines: 1 } : fitName(name.current, room, most, face.title.includes(" "), 2);
-    const least = Math.max(pictureLeast(cut), named.lines * named.name * NAME_LINE + 12);
-    let words = read.at(-1)!;
+    const title = name.current;
+    const holds = (px: number, lines: 1 | 2): boolean => {
+      title!.style.fontSize = `${px}px`;
+      title!.style.whiteSpace = lines === 2 ? "normal" : "nowrap";
+      return title!.scrollWidth <= room + 0.5 && (lines === 1 || title!.offsetHeight <= px * (NAME_LINE * lines + 0.2));
+    };
+    const named = title === null ? { name: most, lines: 1 } : nameAt(holds, most, face.title.includes(" "));
+    let words = sizes.read.at(-1)!;
     if (!narrow) {
-      const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.offsetHeight);
-      const size = read.find((px) => high(px) <= all * (1 - PICTURE)) ?? [read.at(-1)!, ...under].find((px) => high(px) <= all - least && el.scrollWidth <= w + 0.5);
-      words = size ?? under.at(-1)!;
-      if (size === undefined || size < props.readAt) props.onCut?.();
+      const high = (px: number): number => ((el.style.fontSize = `${px}px`), el.scrollWidth <= w + 0.5 ? el.offsetHeight : Infinity);
+      const size = wordsAt(high, all, wordsMost(cut, all, named), sizes);
+      words = size ?? sizes.under.at(-1)!;
+      if (size === null || size < props.readAt) props.onCut?.();
       el.style.fontSize = `${words}px`;
     }
     const stub = el.querySelector<HTMLElement>('[data-side="1"]');
