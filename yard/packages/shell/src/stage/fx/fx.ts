@@ -152,12 +152,32 @@ const TURNS_MS = 90;
 /** How large a played card is where it acts, beside its size in the hand, and the least it is wide there. */
 const ACTS_AT = { scale: 0.4, least: 40 } as const;
 
-/** Where a card stands on whom it acts: under the middle of them, where a blow is seen past it. */
-function actsAt(card: Rect, on: readonly Rect[]): Rect {
+/** A card's size there. */
+function slip(card: Rect): Size {
   const k = Math.min(1, Math.max(ACTS_AT.scale, ACTS_AT.least / Math.max(1, card.w)));
+  return { w: card.w * k, h: card.h * k };
+}
+
+/** Where a card stands on whom it acts: under the middle of them. */
+function actsAt(card: Rect, on: readonly Rect[]): Rect {
+  const { w, h } = slip(card);
   const mean = (of: (r: Rect) => number): number => on.reduce((sum, r) => sum + of(r), 0) / on.length;
-  const [w, h] = [card.w * k, card.h * k];
   return { x: mean((r) => r.x + r.w / 2) - w / 2, y: mean((r) => r.y + r.h * 0.6) - h / 2, w, h };
+}
+
+/** Where a card strikes the one it is aimed at, as shares of his width in from the side the blow comes from and of his height; and, before that, how far back and up it is held, in its own sizes, and how much larger. */
+const STRIKES = { in: 0.18, down: 0.44, back: 0.9, up: 0.35, larger: 1.2 } as const;
+/** How long it takes from there to him, ms at Normal. */
+const STRIKES_MS = 70;
+
+/** A card aimed at one figure strikes with the blow it is: held before him while whoever plays it winds up, and on him as the blow lands. */
+function strikesAt(card: Rect, him: Rect, from: Rect | null): { readonly held: Rect; readonly on: Rect } {
+  const { w, h } = slip(card);
+  const side = from === null || from.x + from.w / 2 <= him.x + him.w / 2 ? 1 : -1;
+  const at = { x: him.x + him.w / 2 - side * him.w * (0.5 - STRIKES.in), y: him.y + him.h * STRIKES.down };
+  const back = { x: at.x - side * w * STRIKES.back, y: at.y - h * STRIKES.up };
+  const put = (c: Point, k: number): Rect => ({ x: c.x - (w * k) / 2, y: c.y - (h * k) / 2, w: w * k, h: h * k });
+  return { held: put(back, STRIKES.larger), on: put(at, 1) };
 }
 
 /** Where a card lands in a zone: its centre, scaled down to fit the zone if the zone is smaller. */
@@ -421,18 +441,23 @@ export class Effects {
     const k = held === null ? 1 : Math.abs((held.w * size.h) / (held.h * size.w) - 1) < 0.1 ? held.w / size.w : 1;
     const from = held === null ? size : { x: held.x + (held.w - size.w * k) / 2, y: held.y + (held.h - size.h * k) / 2, w: size.w * k, h: size.h * k };
     const on = p.on.map((who) => this.stands(who)).filter((r) => r !== null);
-    const by = on.length > 0 || p.by === null ? null : this.stands(p.by);
-    const there = on.length > 0 || by !== null ? actsAt(place, by === null ? on : [by]) : null;
+    const by = p.by === null ? null : this.stands(p.by);
+    // Whoever strikes and is not told of stands toward the middle of the page.
+    const strikes = p.acts?.blow === true && on.length === 1 ? strikesAt(place, on[0]!, by ?? this.locate(attrIs(ATTR.region, "app"))) : null;
+    const there = strikes?.on ?? (on.length > 0 ? actsAt(place, on) : by !== null ? actsAt(place, [by]) : null);
     const back = p.to === "hand";
     if (back && there === null) return;
     const pile = p.to === null || back ? null : this.locate(zoneOf(p.to));
-    const homes = HOME_MS * (this.replay.progress()?.factor ?? 1);
+    const factor = this.replay.progress()?.factor ?? 1;
+    const homes = HOME_MS * factor;
     const goes = there === null ? t0 : t0 + p.leaves;
     const at = there ?? from;
     const until = goes + homes;
     // With no pile to lie in it goes into whom it acts on. The hand has it back where it draws it by then (`resolve`).
     const last = back ? place : pile === null ? { x: at.x + at.w / 4, y: at.y + at.h / 4, w: at.w / 2, h: at.h / 2 } : landIn(at, pile);
-    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [{ t: t0 + p.there, r: there }, { t: goes, r: there }]), { t: until, r: last }];
+    // With time for it, it is held before him until the blow comes.
+    const blow = p.acts?.at ?? 0, darts = strikes !== null && blow - p.there >= 2 * STRIKES_MS * factor ? [{ t: t0 + p.there, r: strikes.held }, { t: t0 + blow - STRIKES_MS * factor, r: strikes.held }, { t: t0 + blow, r: strikes.on }] : null;
+    const keys = [{ t: t0, r: from }, ...(there === null ? [] : [...(darts ?? [{ t: t0 + p.there, r: there }]), { t: goes, r: there }]), { t: until, r: last }];
     this.items.push({ kind: "card", id: this.id("card"), uid: p.uid, keys, clone: this.capture(shown === null ? here : large), size, goes: t0, lands: back ? here : null, wait: null, until, played: true, ...(pile === null && !back ? { fades: goes } : {}) });
   }
 

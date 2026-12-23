@@ -67,12 +67,12 @@ export function heldChip(p: PartView): { readonly glyph: string; readonly n: num
   }
 }
 
-/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, a model or its two shells (table.tsx `townChips`). */
+/** An intent's parts by the glyphs the fight draws them with: the Town's word as the turn has it, the model it builds and its two shells (table.tsx `townChips`). */
 export const heldChips = (parts: readonly PartView[], turn: TurnAhead | null, uid: number): readonly ReturnType<typeof heldChip>[] => {
   const town = townWork(turn, uid);
   return parts.flatMap((p) => {
-    if (p.part !== "mech" || p.ev !== "town" || town === null) return [heldChip(p)];
-    return "builds" in town ? [{ ...heldChip(p), n: town.builds }] : ["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }));
+    if (p.part !== "mech" || p.ev !== "town" || town === undefined) return [heldChip(p)];
+    return [...(town === null ? [] : [{ ...heldChip(p), n: town }]), ...["hit", "car-hit"].map((glyph) => ({ glyph, n: p.n, times: 1 }))];
   });
 };
 

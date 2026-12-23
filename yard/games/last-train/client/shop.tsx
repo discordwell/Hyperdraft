@@ -11,6 +11,7 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, TipButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { useOpenedByPress } from "../../../packages/shell/src/ui/click.ts";
 import { shortOf, whyNot } from "../../../packages/shell/src/ui/refused.ts";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -168,8 +169,9 @@ function Shut(props: { readonly r: Rect; readonly px: number; readonly short: st
 /** What a phone's card says of its kind in its tooltip, where the face draws no kind tag for a tap to land on. */
 export const kindSays = (kind: string): string => (KINDS[kind] === undefined ? "" : `${kind[0]!.toUpperCase()}${kind.slice(1)}: ${KINDS[kind]} `);
 
-/** SOLD on the deck's edge, where the price of what stood there was. */
+/** SOLD on the deck's edge, where the price of what stood there was. The second of two quick presses on what stood there opens nothing of it. */
 function Sold(props: { readonly name: string; readonly x: number; readonly y: number }) {
+  useOpenedByPress();
   const tip = useTip({ title: "Sold", line: `${props.name}: bought already.` });
   return (
     <Tag can={false} {...tip} role="img" aria-label={`Sold: ${props.name}`} style={{ position: "absolute", left: props.x, top: props.y, translate: "-50% 0" }}>
