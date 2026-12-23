@@ -4,8 +4,9 @@
 import type { DesignBox } from '../../../packages/shell/src/game.ts';
 import type { Arms, Reach, Spot } from '../client/fight/arms-types.ts';
 import type { Stand } from '../client/her-layer.tsx';
-import { her, placeOf } from '../client/her-layer.tsx';
+import { placeOf } from '../client/her-layer.tsx';
 import { clamp } from './art.ts';
+import { PALM, type Rest, restsAt } from './rests.ts';
 
 /** When she has what she gives, when it lies in the other hand, when the thing is where it goes, and when her arm lies folded again: ms as drawn, from the press on. */
 export const WHEN = { taken: 230, laid: 500, home: 900, folded: 1200 } as const;
@@ -40,10 +41,6 @@ const bow = (a: Spot, b: Spot, t: number, high: number): Spot => { const p = ler
 const rises = (a: Spot, b: Spot, root: Spot, high = 0.02): number => ((a.x - root.x) * (b.x - root.x) < 0 ? 0.14 : high);
 const numbers = (s: string | undefined): readonly number[] => (s ?? '').split(',').map(Number);
 
-/** In lengths of hers, as in the fight: from one resting hand to the next, half a palm, how far behind its hand an arm grows out of her, and how far the middle one is from her middle. */
-const APART = 0.1418, PALM = 0.0217, BACK = 0.1245, ASIDE = 0.0125;
-/** The first of them lies no nearer to her stern than this from her middle, and the last no nearer to her brow. */
-const FIRST = -0.271, LAST = 0.335;
 /** What hangs from her hand hangs this far beyond and below the middle of its palm, in half palms. */
 const WEB = { x: 0.67, y: 0.86 } as const;
 /** How long a hand takes to what the pointer has pressed, how long that takes back into its rack, how long the hand then takes to lie folded, and how closely it goes after the pointer: ms. */
@@ -68,12 +65,7 @@ export class Crew {
   dispose(): void { cancelAnimationFrame(this.frame); for (const t of this.trips) this.end(t); this.arms.dispose(); this.things.remove(); }
 
   /** Where hand `i` lies folded, and where its arm grows out of her. */
-  private rest(i: number): { readonly palm: Spot; readonly root: Spot; readonly out: Spot } | null {
-    if (this.long === 0) return null;
-    const step = Math.min(APART, (LAST - FIRST) / Math.max(1, this.many - 1)), first = Math.max(FIRST, ASIDE - ((this.many - 1) / 2) * step), x = this.mid + (first + i * step) * this.long;
-    const on = her()?.under(x), root = her()?.under(x - BACK * this.long); if (on == null || root == null) return null;
-    return { palm: { x, y: on.y - 0.1 * PALM * this.long }, root: { x: root.x, y: root.y }, out: { x: root.nx, y: root.ny } };
-  }
+  private rest(i: number): Rest | null { return restsAt(i, this.many, this.mid, this.long); }
   /** The free arm that does this best: near to all of these places, and grown out of her well beside those that are in her, or it would have to bend back on itself. */
   private free(inHer: readonly number[], over: readonly number[]): number {
     const busy = new Set(this.trips.map((t) => t.arm)); if (this.pulled !== null) busy.add(this.pulled.arm);

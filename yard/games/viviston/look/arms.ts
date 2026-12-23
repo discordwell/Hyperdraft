@@ -16,7 +16,7 @@ const WEB = [427, 236] as const;
 type Hand = keyof typeof HANDS;
 type Pose = { readonly hand: Hand; readonly flip: number; readonly root: Spot; readonly elbow: Spot; readonly wrist: Spot; readonly aim: number; readonly s: number; readonly arm: number; readonly thin: number; readonly long: number; readonly side: number; readonly palm: Spot; readonly lit: number; readonly pale: number };
 /** An arm from her back to where a hand begins, however that hand is drawn. `half`: half as wide as the hand is there, and where it is whole. `up`: on which side its light lies. */
-type Stretch = Pick<Pose, 'root' | 'elbow' | 'wrist' | 'arm' | 'thin' | 'pale'> & { readonly bright: number; readonly begins: Spot; readonly ends: Spot; readonly half: readonly [number, number]; readonly up: number; readonly hand: HTMLImageElement | HTMLCanvasElement; readonly shade: Shade; /** Where her back is above its root, where she is known to be. */ readonly grows: number | null; readonly past: boolean; readonly round: number };
+type Stretch = Pick<Pose, 'root' | 'elbow' | 'wrist' | 'arm' | 'thin' | 'pale'> & { readonly bright: number; /** Only so much of it as is higher than the hands that rest. */ readonly over?: boolean; readonly begins: Spot; readonly ends: Spot; readonly half: readonly [number, number]; readonly up: number; readonly hand: HTMLImageElement | HTMLCanvasElement; readonly shade: Shade; /** Where her back is above its root, where she is known to be. */ readonly grows: number | null; readonly past: boolean; readonly round: number };
 /** How far a wrist bends, in radians: a hand that reaches or holds, one on a wound, one at rest. And how far behind the wrist the arm begins to turn into the line of the hand, in halves of a wrist. */
 const BENDS = { reaches: 0.7, wound: 1.0, rests: 1.3 }, ROUND = 1.8;
 /** The least way from her back to the palm of a hand that holds, in halves of a wrist. */
@@ -26,9 +26,11 @@ const FOLDS = 0.34;
 /** How round the middle of an elbow is, in halves of a wrist, and how much of its length an arm goes over into her skin where it grows out of her. */
 const ELBOW = 1.0, FOOT = 0.20;
 /** The same for an arm that comes over her back and down with what it holds: it is bent far more, and has no corner on its inner side (asked for so, 2026-12-23). */
-const OVER = 2.3;
+const BOWED = 2.3;
 /** How much thicker than its wrist an arm that reaches far is where it leaves her, at most: at its whole length it was a trunk (asked for so, 2026-12-23). */
 const THICK = 1.35;
+/** How high over her back an arm is clear of the hands that rest there, in halves of its breadth. */
+const OVER = 3.4;
 /** How steeply it goes into her back, 1 straight down. */
 const SHOULDER = 0.7;
 const away = (a: Spot, b: Spot): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -45,7 +47,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const old = was.get(r.id), step = old === undefined || calm ? 1 : clamp((now - old.t) * 9), turn = old === undefined ? 0 : Math.atan2(Math.sin(want - old.aim), Math.cos(want - old.aim)), aim = old === undefined ? want : old.aim + turn * step;
     const flip = (Math.cos(aim) < 0) === hangs ? -1 : 1, deep = (34 / 42) * r.size, thin = (s * half) / ARM.wrist, from = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep };
     // Close over her back there is no room for an arm: it grows out of her further along, and slides there while the hand reaches.
-    const reaches = on?.is !== 'wound' && !rests, least = reaches ? LEAST * half * s : 0, wide = from.x - palm.x, high = from.y - palm.y, off = Math.hypot(wide, high) >= least ? 0 : (wide < 0 ? -1 : 1) * Math.sqrt(least * least - high * high) - wide, slid = old === undefined || calm ? off : old.slid + clamp(off - old.slid, -(now - old.t) * 700, (now - old.t) * 700), root = { x: from.x + slid, y: from.y };
+    const reaches = on?.is !== 'wound' && !rests, least = reaches ? LEAST * half * s : 0, wide = from.x - palm.x, high = from.y - palm.y, off = Math.hypot(wide, high) >= least ? 0 : (wide < 0 ? -1 : 1) * Math.sqrt(least * least - high * high) - wide, slid = old === undefined || calm ? off : old.slid + clamp(off - old.slid, -(now - old.t) * 700, (now - old.t) * 700), root = { x: Math.max(herBack.from(), from.x + slid), y: from.y };
     /** Everything between her back and the palm, for a hand that points this way. */
     const solved = (way: number, last: number): { side: number; wrist: Spot; elbow: Spot; k: number; long: number } => {
       const c = Math.cos(way), z = Math.sin(way), ax = (H.wrist[0] - H.palm[0] - ROUND * half * Math.cos(slope)) * s, ay = (H.wrist[1] - H.palm[1] - ROUND * half * Math.sin(slope)) * s * flip, wrist = { x: palm.x + c * ax - z * ay, y: palm.y + z * ax + c * ay }, gap = away(root, wrist), k = Math.max(thin, Math.min(thin * THICK, gap / (ARM.w * 1.5))), long = Math.min(gap / FOLDS, Math.max(ARM.w * thin * (reaches ? 0.2 : 0.92), gap * (reaches ? 1.045 : 1.10)));
@@ -62,10 +64,10 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
 
   /** A dot of the picture of its hand, on the screen. */
   const onHand = (p: Pose, x: number, y: number): Spot => { const H = HANDS[p.hand], c = Math.cos(p.aim) * p.s, z = Math.sin(p.aim) * p.s, a = x - H.palm[0], b = (y - H.palm[1]) * p.flip; return { x: p.palm.x + c * a - z * b, y: p.palm.y + z * a + c * b }; };
-  /** `parts`: the arm alone, or its hand alone, where something goes between them. */
-  function limb(g: CanvasRenderingContext2D, p: Pose, parts: 'both' | 'arm' | 'hand' = 'both'): void {
+  /** `parts`: the arm alone, or its hand alone, where something goes between them; or both of them from where the arm is higher than the hands that rest. */
+  function limb(g: CanvasRenderingContext2D, p: Pose, parts: 'both' | 'arm' | 'hand' | 'fore' = 'both'): void {
     const H = HANDS[p.hand], /* its shade lies where that of the hand lies */ up = p.hand === 'hand-hold' ? -p.flip : p.flip;
-    if (parts !== 'hand') stretch(g, { ...p, bright: 1 + 0.12 * p.lit, begins: onHand(p, H.wrist[0], H.wrist[1]), ends: onHand(p, H.whole[0], H.whole[1]), half: [H.wrist[2] * p.s, H.whole[2] * p.s], up, hand: hands[p.hand], shade: { x: H.whole[0], mid: H.whole[1], half: H.whole[2] * up * p.flip }, grows: herBack.at(p.root.x), past: false, round: ELBOW });
+    if (parts !== 'hand') stretch(g, { ...p, bright: 1 + 0.12 * p.lit, begins: onHand(p, H.wrist[0], H.wrist[1]), ends: onHand(p, H.whole[0], H.whole[1]), half: [H.wrist[2] * p.s, H.whole[2] * p.s], up, hand: hands[p.hand], shade: { x: H.whole[0], mid: H.whole[1], half: H.whole[2] * up * p.flip }, grows: herBack.at(p.root.x), past: false, round: ELBOW, over: parts === 'fore' });
     else shine(g, 1 + 0.12 * p.lit, p.pale);
     if (parts !== 'arm') lay(g, p, hands[p.hand]);
     g.filter = 'none';
@@ -75,7 +77,7 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const long = Math.max(1, away(begins, whole)), x = (whole.x - begins.x) / long, y = (whole.y - begins.y) / long, wrist = { x: begins.x - x * ROUND * half[0], y: begins.y - y * ROUND * half[0] }, thin = half[0] / ARM.wrist, deep = (34 / 42) * r.size * 0.6, root = { x: r.root.x - (r.out?.x ?? 0) * deep, y: r.root.y - (r.out?.y ?? -1) * deep };
     // The light comes from the upper left, whichever way it goes: it changes its side only when that is plain.
     const lit = 0.8 * x - 0.6 * y, up = Math.abs(lit) < 0.25 ? (sides.get(r.id) ?? 1) : lit < 0 ? -1 : 1; sides.set(r.id, up);
-    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round: OVER }); g.filter = 'none';
+    stretch(g, { root, elbow, wrist, arm: Math.max(thin, away(root, wrist) / (ARM.w * 1.5)), thin, bright: 1 - 0.4 * dim, pale: 0.6 * dim, begins, ends: whole, half, up, hand: shade.of, shade: { ...shade, half: shade.half * up }, grows: null, past, round: BOWED }); g.filter = 'none';
   }
   const sides = new Map<string, number>();
   const shine = (g: CanvasRenderingContext2D, bright: number, pale: number): void => { g.filter = Math.abs(bright - 1) > 0.002 || pale > 0.02 ? `brightness(${bright.toFixed(2)}) saturate(${(1 - 0.5 * pale).toFixed(2)})` : 'none'; };
@@ -88,10 +90,10 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
     const /* where her back is not known it grows out of a point */ flat = grows !== null ? 0 : clamp(1 - Math.abs(e.y - a.y) / Math.max(1, l1) / 0.6), skinned = FOOT * long, soon = Math.min(skinned * 0.95, 0.55 * ARM.h * p.arm), last = 3.2 * half[0];
     /* It is broad where it leaves her, and as thin as the wrist it ends in, however far it reaches. */ const here = (along: number): Here => {
       const far = Math.max(0, along - sunk), u = far < mid ? (U * far) / mid : U + ((1 - U) * (far - mid)) / Math.max(1, long - mid), near = Math.max(0, 1 - u / 0.24), own = (p.arm + (p.thin - p.arm) * smooth((u - 0.5) / 0.42)) * (1 + 0.45 * (1 - flat) * Math.max(0, 1 - u / 0.18) ** 2 - 0.92 * flat * near * near), at = clamp((far - wrist) / Math.max(1, long - wrist)), hers = 1 - far / skinned;
-      return { u, dot: far < wrist ? own : (0.985 * (half[0] + (half[1] - half[0]) * at)) / ARM.wrist, hers: hers <= 0 ? 0 : hers > 0.55 ? 0.95 : (0.95 * hers) / 0.55, seen: p.past ? (far < mid ? 0 : 1) : smooth(far / soon), hand: smooth((far - wrist + last) / last) };
+      return { u, dot: far < wrist ? own : (0.985 * (half[0] + (half[1] - half[0]) * at)) / ARM.wrist, hers: hers <= 0 ? 0 : hers > 0.55 ? 0.95 : (0.95 * hers) / 0.55, seen: p.past ? (far < mid ? 0 : 1) : p.over === true ? smooth((far - Math.min(mid, (OVER * dot) / dive) + dot) / (2 * dot)) : smooth(far / soon), hand: smooth((far - wrist + last) / last) };
     };
     shine(g, p.bright, p.pale);
-    limbs.draw(g, way, here, p.up, p.hand, p.shade, skin.at(a.x, a.y), d, grows === null ? undefined : { at: herBack.at, soft });
+    limbs.draw(g, way, here, p.up, p.hand, p.shade, skin.at(a.x, a.y), d, grows === null || p.over === true ? undefined : { at: herBack.at, soft });
   }
   const lay = (g: CanvasRenderingContext2D, p: Pose, what: HTMLImageElement): void => { const c = Math.cos(p.aim) * p.s * d, z = Math.sin(p.aim) * p.s * d, H = HANDS[p.hand]; g.globalAlpha = 1; g.setTransform(c, z, -z * p.flip, c * p.flip, d * p.palm.x, d * p.palm.y); g.drawImage(what, -H.palm[0], -H.palm[1]); };
   const thumb = (p: Pose): void => { const im = thumbs[p.hand]; if (im !== undefined) lay(back, p, im); };
@@ -102,8 +104,8 @@ export async function armsOn(behind: HTMLCanvasElement, front: HTMLCanvasElement
       const given = arms.flatMap((r) => (r.cuff === undefined ? [] : [{ r, cuff: r.cuff }])), all = arms.filter((r) => r.cuff === undefined).map((r) => ({ r, p: posed(r, now, calm) })), key = JSON.stringify([...given.map(({ r, cuff: { begins, whole, half, elbow, past, dim } }) => [past, Math.round(dim * 40), ...[r.root, elbow, begins, whole].flatMap((q) => [Math.round(q.x * 2), Math.round(q.y * 2)]), Math.round(half[0] * 4)]), ...all.map(({ r, p }) => [p.hand, r.on === null, r.on?.hull, ...[p.root, p.elbow, p.wrist, p.palm].flatMap((q) => [Math.round(q.x * 2), Math.round(q.y * 2)]), Math.round(p.s * 400), Math.round(p.aim * 200), Math.round(p.lit * 20), Math.round(p.pale * 20)])]); if (key === drawn) return; drawn = key;
       webs.clear(); for (const { r, p } of all) if (p.hand === 'hand-hold') webs.set(r.id, { ...onHand(p, WEB[0], WEB[1]), turn: Math.abs(p.aim) > Math.PI / 2 ? p.aim - Math.sign(p.aim) * Math.PI : p.aim });
       /* A free hand on her back lies behind all that is held before her. */ const beneath = (r: Reach): boolean => r.on === null ? r.lit < 0.4 && r.pushes !== true : r.on.hull === 'under', /* one that works close over her back comes from behind those that rest there */ low = all.filter(({ r }) => r.on !== null && (r.on.hull === 'box' || r.on.is === 'wound')), under = all.filter(({ r }) => beneath(r)), holds = all.filter(({ r, p }) => !beneath(r) && thumbs[p.hand] !== undefined);
-      const lies = low.length + under.length + holds.length > 0; if (held || lies) { clear(back); held = lies; for (const { p } of low) limb(back, p, 'arm'); for (const { p } of under) { limb(back, p); thumb(p); } /* what is held goes between the thumb and the fingers */ for (const { p } of holds) thumb(p); }
-      clear(fore); for (const { r, cuff } of given) sleeve(fore, r, cuff); for (const q of all) if (!beneath(q.r)) limb(fore, q.p, low.includes(q) ? 'hand' : 'both');
+      const lies = all.length > 0; if (held || lies) { clear(back); held = lies; /* and so does the lower part of every other that reaches out: it lay over a hand that rests */ for (const { r, p } of all) if (!beneath(r)) limb(back, p, 'arm'); for (const { p } of under) { limb(back, p); thumb(p); } /* what is held goes between the thumb and the fingers */ for (const { p } of holds) thumb(p); }
+      clear(fore); for (const { r, cuff } of given) sleeve(fore, r, cuff); for (const q of all) if (!beneath(q.r)) limb(fore, q.p, low.includes(q) ? 'hand' : 'fore');
     },
     web: (id) => webs.get(id) ?? null,
     size(W, H, dpr) { w = W; h = H; d = Math.min(2, Math.max(1, dpr)); drawn = ''; for (const c of [behind, front]) { c.width = Math.round(w * d); c.height = Math.round(h * d); } },

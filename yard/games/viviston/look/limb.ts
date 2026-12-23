@@ -50,7 +50,7 @@ void main() {
   vec3 c = mix(a.rgb, s.rgb / max(s.a, .01) * a.a, to); float hers = h.z, seen = h.w;
   if (back.z > 0.) {
     hers *= 1. - smoothstep(0., back.z * 2.2, over); seen = max(seen, 1. - smoothstep(2., 2. + back.z, -over)); c = mix(c, skin * a.a, hers);
-    /* the hollow between the arm and her back */ float side = (abs(y - ${ROWS.mid}.) - ${ROWS.half}.) * h.y, soft = back.z * h.z, k = clamp(.5 + .5 * (over - side) / max(soft, .01), 0., 1.), d = mix(over, side, k) - soft * k * (1. - k), fills = clamp(.5 - d * dpr, 0., 1.) * step(0., over) * smoothstep(0., .2, h.z) * smoothstep(0., .08, k);
+    /* the hollow between the arm and her back */ float side = (abs(y - ${ROWS.mid}.) - ${ROWS.half}.) * h.y, soft = back.z * h.z, k = clamp(.5 + .5 * (over - side) / max(soft, .01), 0., 1.), d = mix(over, side, k) - soft * k * (1. - k), fills = clamp(.5 - d * dpr, 0., 1.) * step(-1.5, over) * smoothstep(0., .2, h.z) * smoothstep(0., .08, k);
     vec4 edge = textureLod(arm, vec2(h.x, (${ROWS.mid}. + sign(y - ${ROWS.mid}.) * ${ROWS.half - 8}.) / size.y), fine); vec3 tone = mix(edge.rgb / max(edge.a, .01), skin, max(hers, 1. - k)); o = vec4(c, a.a) * seen; o += vec4(tone, 1.) * fills * (1. - o.a); return;
   }
   o = vec4(mix(c, skin * a.a, hers), a.a) * seen;

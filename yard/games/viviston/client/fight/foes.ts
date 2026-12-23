@@ -5,6 +5,7 @@ import { painted } from "../art.ts";
 import { standIn } from "../peoples.ts";
 import { boxPaint, paintNumber } from "../racks.ts";
 import { NEW_LOOK } from "../weapons.ts";
+import type { Torn } from "./bends.ts";
 import { C } from "./ink.ts";
 
 const PAINT = boxPaint(2);
@@ -105,6 +106,8 @@ export const boxSeen = (paint: string | null): boolean => picture(`box/${paintNu
 export const BOX = NEW_LOOK ? 0.44 : 0.75;
 /** The same one, pressed in in the middle by a blow it held; null until its picture is here. How high it is for its width. */
 export function crushed(paint: string | null, w: number): ((g: CanvasRenderingContext2D) => void) | null { const im = picture(`box/crushed-${paintNumber(paint ?? PAINT)}`), h = w * (142 / 420); return im === null ? null : (g) => g.drawImage(im, -w / 2, -h / 2, w, h); }
+/** The same one torn in two, with what was in it; null until both pictures are here. */
+export function torn(paint: string | null): Torn | null { const halves = picture(`box/burst-${paintNumber(paint ?? PAINT)}`), parcels = picture("box/parcels"); return halves === null || parcels === null ? null : { halves, parcels }; }
 /** A shipping container from its side: one of hers, as she has them on her (`node ship/bake.mjs box`); until its picture is here, a plain one. */
 export function box(g: CanvasRenderingContext2D, paint: string | null, w: number): void {
   const im = picture(`box/${paintNumber(paint ?? PAINT)}`), h = w * BOX, x = -w / 2, y = -h / 2;

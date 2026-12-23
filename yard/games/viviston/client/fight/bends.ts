@@ -10,6 +10,12 @@ type Dent = { readonly at: number; readonly deep: number };
 type Piece = { readonly front: HTMLCanvasElement; readonly back: HTMLCanvasElement; readonly w: number; readonly h: number; readonly from: Spot; readonly way: Spot; readonly spins: number; readonly turns: number; readonly curl: number };
 type Burst = { readonly at: Spot; readonly from: number; readonly pieces: readonly Piece[] };
 
+/** A container that is painted torn in two: its halves in one picture, each where it is in the whole, and what was in it in another (asked for so, 2026-12-23). */
+export type Torn = { readonly halves: HTMLImageElement; readonly parcels: HTMLImageElement };
+/** Of the picture of its halves: where each begins and ends, in shares of its width. */
+const HALVES = [[0, 0.43], [0.535, 1]] as const;
+/** What was in it: where in the picture, and where in the container, from its middle, in shares of its width. */
+const PARCELS = [[0, 69, 49, -0.022, -0.011], [71, 41, 40, -0.084, -0.121], [114, 45, 31, 0.061, -0.099], [161, 26, 28, 0.092, 0.029], [189, 33, 23, 0.015, 0.092], [224, 23, 25, 0.008, -0.18]] as const;
 /** Seconds the pieces are seen, and how far on they are in the picture of the contact itself: it is no whole box any more. */
 const LIFE = 1.15, BEGUN = 0.035;
 /** The outline of a container that is painted pressed in, from its left end to its right: along it, and half as high as it is there, in shares of its width. */
@@ -79,6 +85,14 @@ export class Bends {
       pieces.push({ front: cut(c, "rgba(214,220,225,.6)"), back: cut(dark.c, "rgba(150,156,162,.5)"), w: (x1 - x0) * w, h: (y1 - y0) * h, from, way: { x: (out.x / long) * fast + way.x * h * 0.7, y: (out.y / long) * fast * 0.8 + way.y * h * 0.7 }, spins: (chance(seed, 30 + pieces.length) - 0.5) * 3.4, turns: (u < 0.5 ? -1 : 1) * (1.6 + 2.6 * chance(seed, 40 + pieces.length)), curl: (from.x < 0 ? -1 : 1) * (1.15 + 0.7 * u) });
     }
     this.bursts.push({ at, from: now, pieces });
+  }
+  /** The same where it is painted: the halves go apart with the blow, turning a little, and what was in it flies out between them. */
+  tears(id: string, at: Spot, w: number, { halves, parcels }: Torn, way: Spot, now: number): void {
+    this.dents.delete(id); const seed = now * 7 + at.x, k = w / 420, whole = (from: HTMLImageElement, x: number, y: number, W: number, H: number): HTMLCanvasElement => { const { c, g } = sheet(W, H); g.drawImage(from, -x, -y); return c; };
+    const flat = (c: HTMLCanvasElement, wide: number, from: Spot, on: Spot, spins: number): Piece => ({ front: c, back: c, w: wide, h: (wide * c.height) / c.width, from, way: on, spins, turns: 0, curl: 0 });
+    const out = PARCELS.map(([x, W, H, u, v], i) => { const far = Math.hypot(u, v) || 1, fast = w * (0.8 + 0.7 * chance(seed, i)); return flat(whole(parcels, x, 0, W, H), W * k, { x: u * w, y: v * w }, { x: (u / far) * fast + way.x * w * 0.5, y: (v / far) * fast * 0.7 + way.y * w * 0.5 }, (chance(seed, i + 10) - 0.5) * 7); });
+    const two = HALVES.map(([a, b], i) => { const x = a * halves.naturalWidth, W = (b - a) * halves.naturalWidth, side = i === 0 ? -1 : 1; return flat(whole(halves, x, 0, W, halves.naturalHeight), (b - a) * w, { x: ((a + b) / 2 - 0.5) * w, y: 0 }, { x: side * w * 0.62 + way.x * w * 0.35, y: (0.12 - 0.3 * chance(seed, i + 20)) * w + way.y * w * 0.35 }, side * (0.5 + 0.7 * chance(seed, i + 30))); });
+    this.bursts.push({ at, from: now, pieces: [...two, ...out] });
   }
   /** Pieces of a ship's own plates come off where it is struck, there: `many` of them, cut from the metal it is made of, for a ship that fills a circle of `r`. They go on the way the blow went, and to both sides of it. */
   sheds(metal: Stock, at: Spot, way: Spot, many: number, r: number, now: number): void {
