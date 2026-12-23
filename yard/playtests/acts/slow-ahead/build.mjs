@@ -1,8 +1,9 @@
 // A build of the battleship, laid in a folder of its own: open('<folder>/yard') loads its rules and its own players by import, and says plainly what is missing.
-import { existsSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync } from 'node:fs'
 import { registerHooks } from 'node:module'
 import { join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 /** Rules of the build's own players that can be lifted while it is loaded, in memory: nothing is written into the build. By name: the file, what stands there and what is read instead. */
 export const LIFTED = {
@@ -26,3 +27,11 @@ export async function open(folder, lifted = null) {
 }
 /** What lies in a hand and does nothing: what stands in a card's place when the card is taken away. */
 export const BLANK = 'jammed'
+
+/** Lays a commit's build (its rules and its own players, which need no package) in a folder and gives that folder. repo: a clone that has the commit or can fetch it. */
+export function laid(commit, into, repo = fileURLToPath(new URL('.', import.meta.url))) {
+  const git = (...of) => execFileSync('git', ['-c', 'gc.auto=0', '-C', repo, ...of], { maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'pipe'] }); let sha
+  try { sha = String(git('rev-parse', '--verify', `${commit}^{commit}`)).trim() } catch { git('fetch', '-q', 'origin'); sha = String(git('rev-parse', '--verify', `${commit}^{commit}`)).trim() }
+  const to = join(resolve(into), sha.slice(0, 9)); if (existsSync(join(to, 'yard/games/broadside/play'))) return to
+  const top = String(git('rev-parse', '--show-toplevel')).trim(), tar = git('-C', top, 'archive', sha, 'yard/package.json', 'yard/games/broadside'); mkdirSync(to, { recursive: true }); execFileSync('tar', ['-x', '-C', to], { input: tar }); return to
+}

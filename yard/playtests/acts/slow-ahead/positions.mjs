@@ -35,4 +35,5 @@ export function ask(B, p, chair) {
   if (!chair) for (const k of keys) s = R.step(s, k).state; const before = chair ? from.him.lights : from.lights; s = R.step(s, 'end').state; const me = chair ? s.him : s, won = s.over === (chair ? 'lost' : 'won')
   return { said, best: said.some((k) => k === p.best || k.split(':')[1] === p.best), end: p.end === 'won' ? won : me.lights >= before, hull: [me.lights, (chair ? s : s.him).lights], over: s.over }
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) { const B = await open(process.argv[2]); for (const p of POSITIONS) for (const chair of [0, 1]) { const r = ask(B, p, chair); console.log(`${chair ? 'he ' : 'she'} ${r.end ? 'FOUND ' : 'MISSED'} ${p.name} (${p.plain}): ${r.said.join(', ')}; hull ${r.hull.join(' and ')}, with no order ${idle(B, p, chair).join(' and ')}${r.over ? `, ${r.over}` : ''}`) } }
+export const asked = (B) => POSITIONS.flatMap((p) => [0, 1].map((chair) => { const r = ask(B, p, chair); return `  ${chair ? 'he ' : 'she'} ${r.end ? 'found ' : 'MISSED'} ${p.name} (${p.plain}): ${r.said.join(', ')}; hull ${r.hull.join(' and ')}, with no order ${idle(B, p, chair).join(' and ')}` }))
+if (process.argv[1] === fileURLToPath(import.meta.url)) console.log(asked(await open(process.argv[2])).join('\n'))
