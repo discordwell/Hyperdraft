@@ -114,6 +114,15 @@ function foes(game: Game, fights: readonly CaseId[], own: Pick<WikiOwn, "enemyPa
   return said.length === 0 ? [] : [...said, "A foe's own page says what it has and does on Hard."];
 }
 
+/** The fights more come into there (core content `hardWaves`), counted. */
+function more(game: Game, fights: readonly CaseId[]): string[] {
+  const { fight } = wordsOf(game);
+  const come = fights.flatMap((id) => (game.content.cases[id]?.hardWaves ?? []).map((w) => w.enemies.length));
+  if (come.length === 0) return [];
+  const one = come.every((n) => n === 1);
+  return [`In ${come.length} of the ${fights.length} ${fight}s ${one ? "one more foe comes" : "more foes come"} in on Hard alone, as each ${fight}'s own page says.`];
+}
+
 /**
  * What Hard changes of a run, a line each, after what stays: the plan's numbers are Regular's. `fights`: those a run may
  * meet, whose foes are counted. `own`: the game's own parts of a foe's page, which may say more of Hard.
@@ -128,6 +137,7 @@ export function onHard(game: Game, fights: readonly CaseId[], own?: Pick<WikiOwn
     ...heals(game),
     ...foes(game, fights, own),
     ...steps(game, fights),
+    ...more(game, fights),
     ...(waveEarlier === 0 ? [] : [`Whoever joins a ${wordsOf(game).fight} later comes ${waveEarlier === 1 ? "a turn" : `${numberWord(waveEarlier)} turns`} sooner.`]),
   ];
 }

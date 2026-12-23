@@ -7,6 +7,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readManifest } from "../../../packages/core/node/manifest.ts";
 import { HERO, type IntroLine } from "../../../packages/core/src/index.ts";
+import { everyRun } from "../../../packages/lint/src/story/runs.ts";
+import { fromBible } from "../../../packages/lint/src/story/types.ts";
 import { story } from "../bible/story.ts";
 import { UNLOCKED_SAYS } from "../content/act3/script.ts";
 import type { Foe, Piece } from "../content/act1/index.ts";
@@ -166,19 +168,19 @@ describe("a way out", () => {
 // the Coat Rack a coat rack over an Office Chair, the Gym "something doing push-ups" over rats and a guard, One Wish
 // "something very old" over one Drain Hands, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
 // hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is. Act 1's
-// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "three chairs" is the Third
-// Chair's, not two Office Chairs'.
+// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "the third chair" is the Third
+// Chair's, not an Office Chair's.
 describe("a room's lines", () => {
   const WORD: Readonly<Record<Foe, RegExp>> = {
     moth: /\bmoths?\b/i,
-    chair: /\b(?<!three )chairs?\b/i,
+    chair: /\b(?<!three |third )chairs?\b/i,
     guard: /\bguards?\b/i,
     hands: /\bhands\b/i,
     rats: /\b(rats?|swarm)\b/i,
     eyes: /\beyes\b/i,
     monitor: /\bmonitor\b/i,
     grey: /\bGrey Man\b(?!'s)/,
-    third_chair: /\b(three chairs|third)\b/i,
+    third_chair: /\bthird chair\b/i,
     shoes: /\bshoes?\b/i,
     tapper: /\b(inside|in) the wall\b|\btapp(ing|ed)\b/i,
     gold: /\bgold\b/i,
@@ -259,13 +261,13 @@ describe("the host", () => {
 });
 
 describe("the fear", () => {
-  const spine = story.scenes.filter((s) => s.group === undefined && ["intro", "call", "office", "midpoint", "late", "boss", "cutscene", "ending"].includes(s.slot));
   const runner = story.cast.find((p) => p.role === "recurring" && p.fear !== undefined && /\bBeast\b/.test(p.fear));
 
   it("has one thing that runs from him in every act, on scenes every run sees", () => {
     expect(runner).toBeDefined();
-    const acts = new Set(spine.filter((s) => linesOf(s).some((l) => l.by === runner!.id)).map((s) => s.act));
-    expect([...acts].sort()).toEqual([1, 2, 3]);
+    // Of a row's three rooms a run sees one, so all three have to have it.
+    const speaks = (s: (typeof story.scenes)[number]): boolean => linesOf(s).some((l) => l.by === runner!.id);
+    expect([1, 2, 3].filter((act) => everyRun(fromBible(story), speaks, (s) => s.act === act))).toEqual([1, 2, 3]);
   });
 
   // The Counting Man is caged at Act 1's end, not gone: it speaks again, so the cast must not mark it gone.
@@ -328,13 +330,12 @@ describe("the last boss", () => {
     expect(fight.close?.text).toMatch(/\bcage\b/);
   });
 
-  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight.
-  it("has its page read by the keeper before the fight, on a scene every run sees", () => {
+  // As in Act 1's late scene, the keeper reads the boss's page on a scene every run sees, before the fight: the last guard
+  // post, whichever of its three rooms stands there.
+  it("has its page read by the keeper before the fight, on a row every run comes through", () => {
     const met = story.scenes.filter((s) => (s.meets ?? []).some((m) => m.person === last.boss && m.by === "keeper"));
-    expect(met).toHaveLength(1);
-    expect(met[0]!.group).toBeUndefined();
-    expect(["late", "office", "midpoint"]).toContain(met[0]!.slot);
-    expect(at(met[0]!)).toBeLessThan(at(fight));
+    expect([...new Set(met.map((s) => `${s.act}/${s.day}/${s.slot}`))]).toEqual([`${lastAct}/10/late`]);
+    expect(everyRun(fromBible(story), (s) => met.includes(s), (s) => at(s) < at(fight))).toBe(true);
   });
 
   // LN198: "Act 1's villain and outline stay", and Act 2 only leads up to it.

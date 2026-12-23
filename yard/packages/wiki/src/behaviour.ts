@@ -371,7 +371,7 @@ function readStarts(game: Game, pattern: PatternDef): readonly Start[] {
   };
   const slots = (all: readonly EnemySlot[]): readonly Opening[] => all.filter((s) => s.enemy === kind).map(startOf);
   const firsts = Object.values(game.content.cases).map((c) => slots(c.enemies));
-  const laters = slots(Object.values(game.content.cases).flatMap((c) => c.waves.flatMap((w) => w.enemies)));
+  const laters = slots(Object.values(game.content.cases).flatMap((c) => [...c.waves, ...(c.hardWaves ?? [])].flatMap((w) => w.enemies)));
   const all = [...firsts.flat(), ...laters].filter((o, i, list) => list.findIndex(isStart(o)) === i);
   if (all.length === 1 && !isStart(TOP)(all[0]!) && !calledIn(game, kind)) return [{ ...all[0]!, who: "all" }];
   const together = firsts.filter((f) => f.length > 1);

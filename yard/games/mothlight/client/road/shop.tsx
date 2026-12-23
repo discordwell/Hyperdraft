@@ -43,6 +43,7 @@ export function Shop(props: { readonly box: DesignBox; readonly act: number; rea
           <Price n={r.price} short={r.price > gold} />
         </ActionButton>
       ))}
+      <span data-fire="" aria-hidden="true" className="road-flare" style={{ left: 1572 * k - 130, top: 430 }} />
       {!stock.removalUsed && (
         <TipButton words={{ title: "Remove a card", line: asked && short ? "You cannot pay for it." : "Once a visit, take a card out of your deck for good." }} className="road-answer" data-control="burn" disabled={(may.length === 0 && !short) || (asked && short)} onClick={() => { setAsked(true); setBurning(!short); }} style={{ position: "absolute", width: 236, left: 1572 * k - 118, top: 640, textAlign: "center", ...(asked && short ? { opacity: 1, background: night(0.6) } : {}) }}>
           <strong className="display" style={{ display: "block", fontSize: 25, fontWeight: 600, opacity: asked && short ? 0.5 : 1 }}>Remove a card</strong>

@@ -26,7 +26,7 @@ import { BAR_ITEM, fightBarSlots, phoneBar } from "../phone/bar.tsx";
 import type { BarNeeds } from "../phone/bar.tsx";
 import type { PhoneFightLayout } from "../phone/fight.tsx";
 import { CAPTION_PX, LINE, TAB_IN, bandHolds, captionHolds, phoneCardSheet, phoneFightLayout, phoneHandSlots, phoneReadBand, sheetHolds } from "../phone/fight.tsx";
-import { HUDDLE } from "../shares.ts";
+import { CAGE_BODY, HUDDLE } from "../shares.ts";
 import type { FightNeeds } from "../phone/pages.tsx";
 import { bagStep } from "../bag.tsx";
 import { TAKE, inLocker } from "../in-locker.ts";
@@ -72,9 +72,9 @@ const LOCKED = LOCKER_TEN.map((k) => played.content.relics[trophyId(k)]!)
   .sort((a, b) => b.text.length - a.text.length);
 
 it("reads the pool's longest words (the measures the phone is held to)", () => {
-  // A card's words run to a hundred and forty-five letters (Mosh Pit made better; a hundred and seventy-six until the
-  // words gave way to the picture, 2026-12-22); a trophy's past a hundred and fifty (Clearance Sale).
-  expect(LONGEST.text.length).toBeGreaterThan(135);
+  // A card's words run to a hundred and eight letters (a hundred and forty-five until the faces were held to twenty
+  // words, 2026-12-23); a trophy's past a hundred and fifty (Clearance Sale).
+  expect(LONGEST.text.length).toBeGreaterThan(100);
   expect(TROPHY_CHARS).toBeGreaterThan(150);
   expect(NAMES[0]!.length).toBeGreaterThanOrEqual(22);
 });
@@ -234,7 +234,7 @@ describe("the fight on a phone", () => {
             expect(t.box.y, `${where}: ${t.figure} under the captions`).toBeGreaterThanOrEqual(capBottom - 0.5);
             expect(holds(t.box, l.stage), `${where}: ${t.figure} on the stage`).toBe(true);
             if (t.stand === "cage") {
-              expect(holds(t.box, l.cage), `${where}: ${t.figure} in the cage`).toBe(true);
+              expect(holds(t.box, { ...l.cage, w: l.cage.w * CAGE_BODY }), `${where}: ${t.figure} between the cage's bars`).toBe(true);
               continue;
             }
             for (const r of [hero, l.cage, l.dares, l.phone.mark, l.ends]) expect(overlap(t.box, r), `${where}: ${t.figure} clear of ${JSON.stringify(r)}`).toBe(false);

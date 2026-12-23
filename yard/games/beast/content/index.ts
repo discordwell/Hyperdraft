@@ -18,6 +18,7 @@ import { dare } from "../mechanics/dare/index.ts";
 import { DARE_TUNING } from "../mechanics/dare/tuning.ts";
 import type { BeastTuning } from "../mechanics/types.ts";
 import { ACT_DEFS, ACT_ENEMIES, CASES, FLAGS, LEADS } from "./fights.ts";
+import { HARD_PUSH } from "./hard.ts";
 import { INTRO } from "./intro.ts";
 import { BAG, CORNERED, COUNTED, PREFIX, trophyId } from "./keys.ts";
 import { PEOPLE, PLAN } from "./map.ts";
@@ -151,7 +152,7 @@ const tuning: BeastTuning = {
   starterTier: 0,
   playedStaysOut: true,
   shakenBps: STARSTRUCK_BPS,
-  mech: { cage: CAGE_TUNING, dare: DARE_TUNING },
+  mech: { cage: { ...CAGE_TUNING, hardPush: HARD_PUSH }, dare: DARE_TUNING },
 };
 
 const content: Content = {
