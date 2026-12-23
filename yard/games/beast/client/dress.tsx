@@ -35,6 +35,8 @@ import type { BeastObs, GlyphName, Model } from "./shape.tsx";
 import { inQuiet } from "./quiet.ts";
 import { ART, VALUE } from "./shape.tsx";
 import { PALETTE } from "./skin.tsx";
+import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
+import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wholePicture } from "./corners.ts";
 
 /** A line as a caption draws it (the shell's `Captions`): who says it (null: the line above's), and the line. */
@@ -124,6 +126,14 @@ export const DRESS_TIPS = {
   subscribed: { title: "Subscribed", line: "Everything you've shut in a cell this run." },
 } as const;
 
+/** What the camera's red light says when pointed at, on and gone out; and the act beside it, and the line of the way along the foot. */
+export const CAMERA_TIPS = {
+  on: { title: "Recording", line: "Your camera runs while you fight. It changes nothing." },
+  off: { title: "Not recording", line: "Your camera runs only while you fight. It changes nothing." },
+  route: { title: "Route", line: "How far you are through the run, one part for each act." },
+} as const;
+const actTip = (act: number, wide: string, acts: number): TipWords => ({ title: wide, line: acts === 1 ? "The only act of this run." : `The run has ${acts} acts, each on a floor of its own.` });
+
 /**
  * What is in his cells this run, when the observation gives it (`BeastObs.inCells`, engine.tsx). A bare `Observation`
  * (one that is not the client's) holds no such count, so without it the bell is not drawn: a count the engine does not
@@ -135,15 +145,14 @@ const inCellsOf = (o: Observation): number | null => {
 };
 
 /**
- * The dress items, each a glyph, a number, at most one word and its tooltip: an eye and who is watching; his thumbs-up
- * and the likes; a bell and what he has caged, which is subscribed. The eye's and the thumb's numbers read without a
- * word (a view count and a like on any video), so the bar carries only the bell's one word
- * (screen.words-at-rest-fight).
+ * The dress items, each a glyph, a number and its tooltip: an eye and who is watching; his thumbs-up and the likes; a
+ * bell and what he has caged, which is subscribed. No word beside them (as asked, 2026-12-23: "icons + damage numbers +
+ * hover explanation + wiki").
  */
 function items(o: Observation): readonly DressItem[] {
   const caged = inCellsOf(o);
-  const item = (glyph: keyof typeof DRESS_TIPS & GlyphName, n: number, word: string): DressItem => ({ glyph, n, word, tip: DRESS_TIPS[glyph] });
-  return [item("watching", watching(caged), ""), item("liked", likes(caged), ""), ...(caged === null ? [] : [{ ...item("subscribed", caged, "subscribed"), field: IN_CELLS_FIELD }])];
+  const item = (glyph: keyof typeof DRESS_TIPS & GlyphName, n: number): DressItem => ({ glyph, n, word: "", tip: DRESS_TIPS[glyph] });
+  return [item("watching", watching(caged)), item("liked", likes(caged)), ...(caged === null ? [] : [{ ...item("subscribed", caged), field: IN_CELLS_FIELD }])];
 }
 
 /**
@@ -208,11 +217,12 @@ const NARROW = "data-chapter-narrow";
  * said whole in one run: the act drawn apart as "Act 1 ·" read cold as nobody's words (the fixer, 2026-12-11). Between
  * 1024 and 1440 wide the design box is the window's width (layout/screens.ts `boxFor`), so a width query reads it.
  */
-function Chapter(props: { readonly act: number; readonly place: string }) {
+function Chapter(props: { readonly act: number; readonly place: string; readonly acts: number }) {
   const place = props.place;
   const wide = place === "" ? `Act ${props.act}` : `Act ${props.act}: ${place}`;
+  const tip = useTip(actTip(props.act, wide, props.acts), { focusable: false });
   return (
-    <span {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap" }}>
+    <span {...tip} {...{ [ATTR.dress]: "item" }} style={{ display: "flex", whiteSpace: "nowrap", pointerEvents: "auto" }}>
       <style>{`[${NARROW}] { display: none; } @media (max-width: ${CHAPTER_NARROW}px) { [${WIDE}] { display: none; } [${NARROW}] { display: inline; } }`}</style>
       <span {...{ [WIDE]: "" }}>{wide}</span>
       {place !== "" && <span {...{ [NARROW]: "" }}>{place}</span>}
@@ -485,7 +495,7 @@ export const DRESS: Dress = {
   // While an act's closing plays over the next act's first page, its chapter is still the act that ended (seam.ts
   // `chapterAct`). Regression (the G2 integrator and verifier, 2026-12-17): seam-1-2 read "ACT 2: THE OFFICES" over
   // Act 1's closing.
-  middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} />,
+  middle: (o, act = o.run.act) => <Chapter act={act} place={placeOf(act, gameAt(o))} acts={gameAt(o).content.acts.length} />,
   captions,
   foot: (width) => <PlayerFoot width={width} />,
 };

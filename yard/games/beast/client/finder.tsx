@@ -22,7 +22,7 @@ import { gameAt } from "./acts.ts";
 import { Battery } from "./battery.tsx";
 import { useMoves } from "./door.tsx";
 import type { Dress } from "./dress.tsx";
-import { CHAPTER_NARROW, placeOf } from "./dress.tsx";
+import { CAMERA_TIPS, CHAPTER_NARROW, placeOf } from "./dress.tsx";
 import { ANGLE, HEAD, NOT_SAVING, ROW, SHADE, corners, headOf, lineRoom } from "./corners.ts";
 import { BAR_GAP, BAR_ITEM, NUB, rightCorner } from "./phone/bar.tsx";
 import type { phoneBar } from "./phone/bar.tsx";
@@ -62,8 +62,10 @@ export function Angles(props: { readonly w: number; readonly h: number; readonly
 /** The red light and its word: on while he fights, an empty ring between fights, and out as he falls. It never blinks. */
 export function Rec(props: { readonly on: boolean; readonly size?: number; /** False where the row has no room for the word. */ readonly word?: boolean }) {
   const s = props.size ?? 16;
+  const words = props.on ? CAMERA_TIPS.on : CAMERA_TIPS.off;
+  const tip = useTip(words, { focusable: false });
   return (
-    <span data-rec={props.on ? "on" : "off"} aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", gap: 7, ...(props.on ? {} : { opacity: 0.75 }) }}>
+    <span {...tip} data-rec={props.on ? "on" : "off"} role="img" aria-label={words.title} style={{ pointerEvents: "auto", height: "100%", display: "inline-flex", alignItems: "center", gap: 7, ...(props.on ? {} : { opacity: 0.75 }) }}>
       <span style={{ width: s, height: s, boxSizing: "border-box", borderRadius: "50%", ...(props.on ? { background: PALETTE.greaseRed, border: `2px solid ${PALETTE.paper}` } : { border: `2.5px solid ${PALETTE.paper}` }) }} />
       {props.word !== false && <span style={{ fontWeight: 700 }}>REC</span>}
     </span>
@@ -149,8 +151,11 @@ export function Tapes(props: { /** The size of its count. */ readonly px?: numbe
 export function RouteLine(props: { readonly word: string; readonly parts: readonly number[]; readonly rect: Rect }) {
   const share = (x: number): number => Math.min(1, Math.max(0, x));
   const now = Math.max(0, props.parts.findIndex((x) => x < 1));
+  const tip = useTip(CAMERA_TIPS.route, { focusable: false });
+  // The line is thin: a pointer finds it a little over it and under it too.
+  const { y, h, ...across } = props.rect;
   return (
-    <span {...{ [ATTR.dress]: "progress" }} role="img" aria-label={props.word} style={{ ...at(props.rect), display: "flex", gap: 6, zIndex: "var(--z-live)" }}>
+    <span {...tip} {...{ [ATTR.dress]: "progress" }} role="img" aria-label={props.word} style={{ ...at({ ...across, y: y - 5, h: h + 10 }), boxSizing: "border-box", padding: "5px 0", display: "flex", gap: 6, zIndex: "var(--z-live)", pointerEvents: "auto" }}>
       {props.parts.map((p, i) => (
         <span key={i} style={{ position: "relative", flex: 1, borderRadius: 3, background: `${PALETTE.paper}66` }}>
           <span style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${share(p) * 100}%`, borderRadius: 3, background: PALETTE.chalk }} />
@@ -222,7 +227,7 @@ export function Finder(props: {
       </div>
       <div className="display" style={{ position: "absolute", left: 24, top: 56, display: "flex", alignItems: "center", gap: 16, height: 24, fontSize: "var(--fs-md)", pointerEvents: "auto", zIndex: "var(--z-live)", ...ON_PICTURE }}>
         {(bar?.items ?? []).map((it, i) => (
-          <DressMark key={i} item={head.word ? it : { ...it, word: "" }} />
+          <DressMark key={i} item={it} />
         ))}
         {unsaved && <span style={{ textTransform: "none" }}>{NOT_SAVING}</span>}
       </div>

@@ -179,7 +179,7 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       act={chapterAct(props.model)}
       size={props.box.size}
       live={false}
-      plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null, tip: "At 0 the run is over." }}
+      plate={{ figure: HERO, hp, maxHp: o.run.maxHp, block: 0, owner: "hero", statuses: [], intent: null }}
       money={{ gold, tip: { title: `${o.run.gold} prize money`, line: PRIZE_LINE }, waits }}
       deck={{ ...deckSays(mine), open: () => props.send({ kind: "drawer", open: "deck" }) }}
       held={<Held o={o} />}

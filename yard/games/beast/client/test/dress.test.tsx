@@ -117,7 +117,7 @@ describe("beast's dress is never a control", () => {
   });
   it("counts the subscribed only from the engine's count of what is in his cells", () => {
     const counted = { ...o, inCells: 3 } as Observation;
-    expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "subscribed", tip: DRESS_TIPS.subscribed, field: IN_CELLS_FIELD });
+    expect(DRESS.bar(counted).items.at(-1)).toEqual({ glyph: "subscribed", n: 3, word: "", tip: DRESS_TIPS.subscribed, field: IN_CELLS_FIELD });
     // Regression (the looker-screen, T7 r5, 2026-12-12): the views stood at 214 the whole run; they climb as he cages.
     expect(DRESS.bar(counted).items[0]).toEqual({ glyph: "watching", n: watching(3), word: "", tip: DRESS_TIPS.watching });
     expect(watching(3)).toBeGreaterThan(watching(0));

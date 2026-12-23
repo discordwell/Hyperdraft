@@ -68,7 +68,7 @@ export const ROW = { edge: 24, gap: 14, sign: 23, key: 44, keyGap: 8, face: 54, 
 export type HeadNeeds = {
   /** The act and its place as they stand at this width, or "" for none. */
   readonly chapter: string;
-  readonly items: readonly Pick<DressItem, "n" | "word">[];
+  readonly items: readonly Pick<DressItem, "n">[];
   /** The run's deal by name (a tuning's reckoned the same), or null for a plain run. */
   readonly deal: string | null;
   /** The browser will not keep the save, which the second row says. */
@@ -79,16 +79,13 @@ export const NOT_SAVING = "Not saving: this browser blocked storage.";
 
 /**
  * How the words at the top left give way in a picture `w` wide: a deal's name folds into its mark where it would reach
- * the keys, the bell loses its one word where the row under it is short; and where that row's left part ends (`to`),
- * for the counts and the trophies at its right, which fold by themselves (fight.tsx `Held`).
+ * the keys; and where the row under it ends at its left (`to`), for the counts and the trophies at its right, which fold by themselves (fight.tsx `Held`).
  */
-export function headOf(w: number, need: HeadNeeds): { readonly dealNamed: boolean; readonly word: boolean; readonly first: number; readonly to: number } {
+export function headOf(w: number, need: HeadNeeds): { readonly dealNamed: boolean; readonly first: number; readonly to: number } {
   const keys = corners({ w, h: 768 }).battery.x - 10 - ROW.face - 3 * (ROW.key + ROW.keyGap) - ROW.keyGap;
   const chapter = need.chapter === "" ? 0 : ROW.gap + wordsWide(need.chapter, ROW.chapter);
   const first = (named: boolean): number => ROW.edge + ROW.sign + wordsWide("REC", ROW.chapter) + chapter + (need.deal === null ? 0 : ROW.gap + ROW.sign + (named ? wordsWide(need.deal, ROW.chapter) : 0));
-  const row = (word: boolean): number =>
-    ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)) + (word && it.word !== "" ? 5 + wordsWide(it.word) : 0), 0) + (need.unsaved ? ROW.gap + wordsWide(NOT_SAVING) : 0);
+  const to = ROW.edge + need.items.reduce((a, it) => a + ROW.gap + ROW.sign + wordsWide(String(it.n)), 0) + (need.unsaved ? ROW.gap + wordsWide(NOT_SAVING) : 0);
   const dealNamed = first(true) <= keys;
-  const word = row(true) <= w * (need.unsaved ? 0.6 : 0.5);
-  return { dealNamed, word, first: first(dealNamed), to: row(word) };
+  return { dealNamed, first: first(dealNamed), to };
 }

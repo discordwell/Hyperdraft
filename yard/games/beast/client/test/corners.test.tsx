@@ -23,7 +23,7 @@ const SIZES = SIZE_GRID.map(([w, h]) => {
 /** The most the top left says: the longest place and deal, four digits watching, and that no save is kept. */
 const fullest = (w: number, unsaved: boolean): HeadNeeds => ({
   chapter: w > CHAPTER_NARROW ? `Act 2: ${PLACE}` : PLACE,
-  items: [{ n: 2214, word: "" }, { n: 163, word: "" }, { n: 54, word: "subscribed" }],
+  items: [{ n: 2214 }, { n: 163 }, { n: 54 }],
   deal: longest(Object.values(DEALS).map((d) => d.name)),
   unsaved,
 });
@@ -44,7 +44,7 @@ describe("the picture's corners on the desk", () => {
   });
 
   it("fold nothing where the picture has the room", () => {
-    expect(headOf(1728, fullest(1728, false))).toMatchObject({ dealNamed: true, word: true });
+    expect(headOf(1728, fullest(1728, false))).toMatchObject({ dealNamed: true });
   });
 
   // As asked, 2026-12-23: "The corners never touch the stack, a card, a plate or a figure."
