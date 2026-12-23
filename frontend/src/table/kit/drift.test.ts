@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { covered, type Box } from './clear';
-import { goesFar, onward, wayOf, type Way } from './drift';
+import { endOf, goesFar, onward, wayOf, type Way } from './drift';
 
 const desk: Box = { left: 8, top: 46, width: 1712, height: 650 }, box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height });
 const long = ({ from, to }: Way) => Math.hypot(to.x - from.x, to.y - from.y), moved = (b: Box, p: { x: number; y: number }): Box => ({ ...b, left: b.left + p.x, top: b.top + p.y });
@@ -41,4 +41,12 @@ describe('the way of a card while it is read', () => {
 it('goes on as fast as it was going, and never from a halt', () => {
   const [x, y] = onward(236, 400, 300).match(/[\d.]+/g)!.map(Number);
   expect((y / x) * (400 / 0.3)).toBeCloseTo(0.17 * 236, -1);
+});
+
+// Find Diamonds went toward the lane it digs while one read it, and then turned round and flew to the pile (Minecraft, 2026-12-23).
+it('ends in what a card was on its way to, and on its pile only if that was where it went', () => {
+  const card = box(1200, 60, 200, 300), pile = box(1500, 60, 80, 110);
+  expect(endOf(card, { x: 700, y: 400 }, pile)).toEqual(box(660, 340, 80, 120));
+  expect(endOf(card, { x: 1540, y: 115 }, pile)).toBe(pile);
+  expect(endOf(card, null, pile)).toBe(pile);
 });

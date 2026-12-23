@@ -289,7 +289,9 @@ export function Announce() {
     const stand = (): Way => {
       const seen = (all: HTMLElement[]) => all.map((e) => e.getBoundingClientRect()).filter((r) => r.width), rects = seen(about), home = standClear(held, rects, seen(others)), wide = face.offsetWidth;
       last = `${held.offsetWidth} ${held.scrollHeight}`;
-      return wayOf(home, goalOf(play, coming, shows.id, rects, toward), rects, roomFor(held, home.height), goesFar(wide, table.upMs));
+      const goal = goalOf(play, coming, shows.id, rects, toward);
+      held.dataset.goal = `${Math.round(goal.x)} ${Math.round(goal.y)}`; // and there it goes in the end (motion.tsx), if its thing comes to lie nowhere
+      return wayOf(home, goal, rects, roomFor(held, home.height), goesFar(wide, table.upMs));
     };
     const way = stand();
     const from = el('zone:board')?.querySelector('[data-own-shown]') ? null : comesFrom(play, shows.id, coming.by === 'you' ? 'you' : 'foe', face.offsetWidth);
