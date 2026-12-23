@@ -221,7 +221,7 @@ class Mover extends Component<Drawn & { play: Play }> {
     for (const key of play.keys()) if (/^(thing|stat):/.test(key)) stands.set(key, play.el(key)!.getBoundingClientRect());
 
     // Things slide from where they stood to where they stand, and new ones come from the hand that played them.
-    const zones = zonesOf(prev.board), falls = new Set([...fates.values()].flatMap((f) => (f.kind === 'dies' && f.from ? [f.from] : [])));
+    const zones = zonesOf(prev.board), falls = new Set([...fates].flatMap(([id, f]) => (f.kind === 'dies' && f.from && stood.get(thing(id))?.gone?.dataset.down === undefined ? [f.from] : []))); // `data-down`: its game has seen it fall already, and nobody waits for it
     const up = this.up;
     let nth = 0, taken = false; // something came out of the card held up
     for (const [key, to] of stands) {
