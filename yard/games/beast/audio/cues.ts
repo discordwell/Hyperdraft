@@ -32,6 +32,8 @@ export const SOUNDS = [
   "card.draw", "card.play", "card.discard", "card.shuffle", "card.spent", "card.lift", "card.over", "card.back",
   // His scare, and what it does to a thing
   "beast.leaps", "beast.honk", "fright.land", "fright.panic", "thing.runs", "thing.calms", "thing.found", "thing.prized", "thing.winds", "thing.lunge",
+  // It comes for him, by the kind of body it has (`COMES_SOUND`)
+  "comes.wings", "comes.wheels", "comes.paws", "comes.heap", "comes.arms", "comes.rug", "comes.legs", "comes.stone", "comes.person",
   "status.cornered", "status.star", "status.counted", "status.other",
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
@@ -283,6 +285,15 @@ export function struck(sound: "hit.beast" | "fright.land", force: number): reado
   const own = { sound, rate: 1.15 - 0.35 * force, gain: 4 * (force - 1) } as const;
   return force < RINGS ? [own] : [own, { sound: "blow.deep", rate: 1.2 - 0.35 * force, gain: 12 * (force - 1) }];
 }
+
+/**
+ * What a thing is heard as when it comes for him, by its kind of body (client/skin/foe-bodies.ts): with his eyes shut he
+ * knows who it is (asked for so, 2026-12-23: "wings beat, wheels rattle, claws scratch, soles squeak"). One that only
+ * stands on two feet growls (`thing.lunge`).
+ */
+export const COMES_SOUND: Readonly<Record<string, BeastSound>> = {
+  wings: "comes.wings", wheels: "comes.wheels", paws: "comes.paws", heap: "comes.heap", arms: "comes.arms", rug: "comes.rug", legs: "comes.legs", stone: "comes.stone", person: "comes.person",
+};
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {
