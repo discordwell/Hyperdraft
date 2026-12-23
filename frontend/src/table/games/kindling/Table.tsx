@@ -47,11 +47,7 @@ export function KinTable({ board }: BoardProps<KinBoard>) {
   }, [steps, seen]);
   return (
     <PlanHere.Provider value={plan}>
-<<<<<<< HEAD
-      <div ref={room} className="kin" data-own-blow="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
-=======
-      <div ref={room} className="kin" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
->>>>>>> origin/cards/main
+      <div ref={room} className="kin" data-own-blow="" data-own-light="" data-wide={plan.wide ? '' : undefined} data-whose={board.whose} data-turn={board.turn_of ?? board.whose} data-dawns={dawns ? '' : undefined} data-won={won} data-asks={board.deciding ?? undefined}
         data-aims={aimed?.kind} data-does={coming ? `${coming.by} ${coming.kind}` : undefined} data-beats={beats.length ? '' : undefined}><On board={board} /></div>
     </PlanHere.Provider>
   );
