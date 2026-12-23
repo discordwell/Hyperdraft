@@ -225,8 +225,8 @@ function hall(r: Raster) {
   }
 }
 
-/** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it; how far each lights the floor; and the lamp she wears, where she stands on the stage (cells from its left and up from its foot). */
-export type Lamps = { readonly burning: number; readonly none?: true; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number } };
+/** Which of the room's three lamps burn, from Wren's side; `none` when a page stands things of its own in it; how far each lights the floor; the lamp she wears, where she stands on the stage (cells from its left and up from its foot); and `also`, what else burns in it: where, and how far it lights. */
+export type Lamps = { readonly burning: number; readonly none?: true; readonly reach?: number; readonly hers?: { readonly u: number; readonly v: number }; readonly also?: readonly (readonly [x: number, y: number, z: number, reach: number])[] };
 
 /** Where the three stand, and the light they throw on whatever is drawn after them. */
 function lamps(r: Raster, ground: string, depth: number, { burning, none, reach = 34 }: Lamps) {
@@ -255,6 +255,7 @@ export function court(r: Raster, p: Place, depth = 5, lit: Lamps = { burning: 3 
     const {x,z} = groundAt(r,hers.u,hers.v,1);
     r.lamp(x,16,z,44);
   }
+  for (const at of lit.also ?? []) r.lamp(...at);
   for (let i=-n;i<=n;i++) for (let k=-4;k<=depth;k++) {
     const j=k+Math.floor(i/2), x=i*12,z=j*12, seed=noise(i,j,2);
     const back = k===depth;
@@ -303,14 +304,14 @@ function cutStone(r: Raster) {
   }
 }
 
-/** A place's room for a fight; `yard` with the Mason's cut stone in it. */
-export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps): Raster {
+/** A place's room for a fight; `yard` with the Mason's cut stone in it; its floor `depth` rows back. */
+export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5): Raster {
   const r=land(w,h);
   if (place==="fell") meadow(r);
   else if (place==="salt") salt(r);
   else hall(r);
   r.contact().layer();
-  court(r,place,5,lamps);
+  court(r,place,depth,lamps);
   if (yard) cutStone(r);
   return r;
 }

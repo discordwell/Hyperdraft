@@ -220,7 +220,7 @@ export function PhoneRest(props: Props) {
   const l = phoneRestLayout(size, { choosing: nights !== null, spent: spent !== null, ways: Object.keys(stops).length, tiles: tiles.length, leftover: rest.length });
   const yard = (
     <div style={{ position: "absolute", left: 0, top: BAR_H, width: size.w, height: size.h - BAR_H, overflow: "hidden", isolation: "isolate" }}>
-      <RestYard left={0.1} right={0.3} />
+      <RestYard place={placeOfAct(o.inner.run.act)} left={0.1} right={0.3} />
     </div>
   );
   const beside = (
