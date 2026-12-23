@@ -92,7 +92,7 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean |
     ball.oval(p.foam, .4 * R, -.36 * R, on(.4, .36), .08 * R, .07 * R, .05 * R, 0, 1)
     const lid = brow.joint(0, 0, R * .5)
     for (const [i, part] of [brow, ball, lid].entries()) part.userData['flat'] = (near ? 28 : 10)+i
-    lid.lid(back, R * 1.1, 3, pale, hers.deep)
+    lid.lid(back, R * 1.1, 3, pale, p.pupil)
     moves.push(({ t, breath: b, strike: a, recoil: h, coil: c, sink: s, shut = 0, look = [0, 0] }) => {
       // Only a fight's clock runs past one round of her limbs (alive.ts): a drawing's lids are its own.
       const blink = t > 6.4 && t % 7.1 > 6.86 ? Math.sin((t % 7.1 - 6.86) / .24 * Math.PI) : 0

@@ -75,9 +75,10 @@ export class FlatJoint extends Joint {
     const upon = this.parts.findLast(part => !part.upon)
     if (cups.length) this.parts.push({ path: cups.map(({ x, y, z }) => new T.Vector3(x, y, z)), cups: cups.map(c => c.r), color: ring, belly: well, finish: 1, depth: 0, ...(upon ? { upon } : {}) })
   }
-  override lid(color: string, r: number, finish: number, belly: string, lash: string) {
-    this.oval(color, 0, 0, 0, r * 1.05, r, r, 0, finish, belly)
-    this.tube(lash, lashOf(r).map(([x, y, , w]): Knot => [x, y, 0, w]), 1)
+  // Flat and a little darker than the skin round it: with that skin's own light on it, it is a nose.
+  override lid(color: string, r: number, _finish: number, _belly: string, lash: string) {
+    this.oval(tint(color, lash, .16), 0, 0, 0, r * 1.05, r, r, 0, 1)
+    this.tube(lash, lashOf(r).map(([x, y, , w]): Knot => [x, y, 0, 1.5 * w]), 1)
   }
   override deform(map: (x: number, y: number, z: number) => V) {
     for (const part of this.parts) {
