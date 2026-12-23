@@ -72,13 +72,13 @@ export function Ending(props: Props) {
 }
 
 /** What happened, in one line: who, with what, on which turn, and how far along the road. */
-function lineOf(won: boolean, last: Last | null, far: string): string {
+export function lineOf(won: boolean, last: Last | null, far: string): string {
   if (last === null) return won ? "Nobody is left on the road." : `You died ${far}.`;
   const { by, fight, turn } = last;
   if (won) return `${fight} was the last of them, on turn ${turn}.`;
   if (by === null) return `You died on turn ${turn} of ${fight}, ${far}.`;
-  const who = by.named || /^(the|sir|dame) /i.test(by.name) ? by.name : `${/^[aeiou]/i.test(by.name) ? "An" : "A"} ${by.name}`;
-  return by.move === null ? `${who} killed you on turn ${turn}, ${far}.` : `${who}: ${by.move}. You died on turn ${turn}, ${far}.`;
+  // Its name as it stands: some of them are people, and "a" and "the" are wrong before half the rest.
+  return by.move === null ? `${by.name}. You died on turn ${turn}, ${far}.` : `${by.name}: ${by.move}. You died on turn ${turn}, ${far}.`;
 }
 
 /** She as the run left her: on her hands and knees before what killed her, or on her feet with the cast she had last. */

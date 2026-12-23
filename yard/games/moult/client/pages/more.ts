@@ -16,7 +16,7 @@ import type { Shape } from "../engine.tsx";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
 /** The fight a run ended in: its name, the turn it was, who it is fought against, and who took the last of her health with what. */
-export type Last = { readonly fight: string; readonly turn: number; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly named: boolean; readonly move: string | null } | null };
+export type Last = { readonly fight: string; readonly turn: number; readonly foes: readonly string[]; readonly by: { readonly foe: string; readonly name: string; readonly move: string | null } | null };
 export type Paid = { readonly gold: number; readonly jars: readonly string[] };
 export type More = {
   readonly jars: readonly Jar[];
@@ -51,7 +51,7 @@ function lastOf(run: RunState): Last | null {
   const foe = by === undefined ? undefined : game.content.enemies[by.foe as never];
   return {
     fight: fight.name, turn: at.turns, foes: fight.enemies.map((e) => e.enemy as string),
-    by: by === undefined || foe === undefined ? null : { foe: by.foe, name: foe.name, named: foe.named === true, move: by.move === null ? null : (foe.pattern.actions.find((a) => a.id === by.move)?.name ?? null) },
+    by: by === undefined || foe === undefined ? null : { foe: by.foe, name: foe.name, move: by.move === null ? null : (foe.pattern.actions.find((a) => a.id === by.move)?.name ?? null) },
   };
 }
 

@@ -6,6 +6,8 @@
 
 import type { ArtTable, Drawn, StageTable } from "../../../packages/shell/src/game.ts";
 import { hashId, pick } from "../../../packages/shell/src/art/seed.ts";
+import { relicId, relicText } from "../../../packages/core/src/index.ts";
+import { game } from "../content/index.ts";
 import { glyphs } from "./glyphs.tsx";
 import { INK } from "./inks.ts";
 import { cardFace } from "./pack.tsx";
@@ -60,10 +62,17 @@ function panel(key: string): Drawn {
   };
 }
 
-/** A relic until it is painted (`relic/<id>`): a knotted cord with a plain tag on it, turned a little by the key's hash. */
+/** What a relic is about, by the first of these its words have; its glyph stands on the tag. */
+const ABOUT: readonly (readonly [says: RegExp, glyph: string])[] = [
+  [/\blimbs?\b/, "limb"], [/\bgold\b|shop/i, "gold"], [/\bcasts?\b/, "cast"], [/Cracked/, "exposed"], [/Leaking/, "bleeding"], [/\benergy\b/, "energy"], [/\bdraw\b/i, "draw"], [/\bheal|\bhealth\b/i, "health"], [/Might/, "grit"], [/upgrade/i, "upgrade"], [/\bmoult/i, "moult"], [/Soft/, "soft"], [/Shell/, "guard"], [/damage|\bhits?\b/, "hit"],
+];
+const TAGS = [DRAW.hero, DRAW.enemy, DRAW.green, INK.hornDark] as const;
+/** A relic until it is painted (`relic/<id>`): a tag on a knotted cord with the mark of what it does, turned a little by the key's hash. */
 function tag(key: string): Drawn {
-  const turn = pick(hashId(key), 1, -16, 16);
-  return (size) => svg(size.w, size.h, `<g transform="rotate(${turn} 50 50)"><path d="M50 30C34 8 70 4 52 26" fill="none" stroke="${DRAW.ink}" stroke-width="4"/><path d="M34 32H66L74 42V88H26V42Z" fill="${DRAW.cast}" transform="translate(6 5)"/><path d="M34 32H66L74 42V88H26V42Z" fill="${DRAW.hero}"/><circle cx="50" cy="43" r="4.5" fill="${DRAW.paper}"/></g>`, "0 0 100 100");
+  const relic = game.content.relics[relicId(key.slice(6))], says = relic === undefined ? "" : relicText({ game, combat: null }, relic);
+  const h = hashId(key), turn = pick(h, 1, -9, 9), ink = TAGS[h % TAGS.length]!;
+  const mark = glyphs[ABOUT.find(([is]) => is.test(says))?.[1] ?? "relic"]?.svg ?? "";
+  return (size) => svg(size.w, size.h, `<g transform="rotate(${turn} 50 50)"><path d="M50 18C36 0 68 -2 52 15" fill="none" stroke="${DRAW.ink}" stroke-width="4"/><path d="M30 18H70L80 30V92H20V30Z" fill="${DRAW.cast}" transform="translate(6 5)"/><path d="M30 18H70L80 30V92H20V30Z" fill="${ink}"/><circle cx="50" cy="27" r="4" fill="${DRAW.paper}"/><g transform="translate(26 36) scale(2)" color="${DRAW.paper}">${mark}</g></g>`, "0 0 100 100");
 }
 
 /** A jar until it is painted (`jar/<id>`): stoppered, full to a height of its own. */

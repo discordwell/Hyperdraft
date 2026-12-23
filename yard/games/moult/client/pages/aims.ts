@@ -7,6 +7,7 @@ export const AIMS: Readonly<Record<string, string>> = {
   crusher: "42%",
   cut: "42%",
   eyes: "42%",
+  holding: "90%",
   joint: "42%",
   left: "55%",
   pick: "10px",
