@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
+import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LessonAt, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -18,6 +18,7 @@ import { NO_LONGER_POSSIBLE, Session, expectOf } from "../session/session.ts";
 import { Effects } from "../stage/fx/fx.ts";
 import { levelOf } from "../stage/level.ts";
 import type { Settling } from "../ui/settle.ts";
+import { readGuide, readTaught, writeTaught } from "../wiki/taught.ts";
 import { onLook } from "./looks.ts";
 
 /** Why a press behind the run's introduction is refused. */

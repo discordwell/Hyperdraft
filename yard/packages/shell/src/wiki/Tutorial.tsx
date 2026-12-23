@@ -6,84 +6,13 @@
 // while its fight is covered (the run's introduction, a drawer, the wiki).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { GameShape, Namespace, PageKind, TutorialSeen, TutorialStep } from "../game.ts";
-import { storageKey } from "../game.ts";
+import type { GameShape, PageKind, TutorialSeen, TutorialStep } from "../game.ts";
 import { useForm } from "../app/box.ts";
 import { useSnap, useStore } from "../app/context.tsx";
 import { useInputKind } from "../app/input.ts";
-import type { KeyValueStore } from "../session/save.ts";
 import { ACTING, placeTip } from "../ui/Tip.tsx";
-
-/** The guide's flag on this device: absent before its first fight, the step it is at during it, "done" after. */
-export const guideKey = (ns: Namespace): string => storageKey(ns, "guide");
-
-export type GuideFlag = "done" | number | null;
-
-export function readGuide(storage: KeyValueStore | null, ns: Namespace): GuideFlag {
-  try {
-    const v = storage?.getItem(guideKey(ns)) ?? null;
-    if (v === null) return null;
-    if (v === "done") return "done";
-    const n = Number(v);
-    return Number.isInteger(n) && n >= 0 ? n : null;
-  } catch {
-    return null;
-  }
-}
-
-export function writeGuide(storage: KeyValueStore | null, ns: Namespace, flag: GuideFlag): void {
-  try {
-    if (flag === null) storage?.removeItem(guideKey(ns));
-    else storage?.setItem(guideKey(ns), String(flag));
-    if (flag === "done") storage?.removeItem(againKey(ns));
-  } catch {
-    // A store that refuses (a private window): the guide is this page's alone.
-  }
-}
-
-/** That the guide was asked for again, on this device until that guide is done. */
-const againKey = (ns: Namespace): string => storageKey(ns, "guide-again");
-
-/**
- * Settings' "show the guide again": the next fight of a run shows it from its first step. The steps are told it was
- * asked for (`TutorialSeen.again`): a game's own record of what this device has done leaves a step out only unasked.
- * Regression (the YARD kit, 2026-12-21): asked for on a device that had done every step, the guide showed nothing.
- */
-export function guideAgain(storage: KeyValueStore | null, ns: Namespace): void {
-  writeGuide(storage, ns, null);
-  try {
-    storage?.setItem(againKey(ns), "1");
-  } catch {
-    // A store that refuses keeps no flag either: the guide is this page's alone.
-  }
-}
-
-/** The steps of the guide the lesson has taught on this device, by id; null while no lesson was opened here. */
-export function readTaught(storage: KeyValueStore | null, ns: Namespace): readonly string[] | null {
-  try {
-    const v = storage?.getItem(storageKey(ns, "lesson")) ?? null;
-    return v === null ? null : v.split(" ").filter((id) => id !== "");
-  } catch {
-    return null;
-  }
-}
-
-export function writeTaught(storage: KeyValueStore | null, ns: Namespace, ids: readonly string[]): void {
-  try {
-    storage?.setItem(storageKey(ns, "lesson"), [...new Set(ids)].join(" "));
-  } catch {
-    // A store that refuses (a private window): the lesson comes again with the next page.
-  }
-}
-
-/** Whether the guide under way was asked for again (`guideAgain`). */
-export function guideAsked(storage: KeyValueStore | null, ns: Namespace): boolean {
-  try {
-    return (storage?.getItem(againKey(ns)) ?? null) !== null;
-  } catch {
-    return false;
-  }
-}
+import type { GuideFlag } from "./taught.ts";
+import { guideAsked, readGuide, readTaught, writeGuide } from "./taught.ts";
 
 /** Where the page is, for the guide's flag (`guideFlagAt`). */
 export type GuideWhere = {
@@ -118,7 +47,7 @@ export function stepAt<G extends GameShape>(steps: readonly TutorialStep<G>[], a
   return i;
 }
 
-const safe = (f: () => boolean): boolean => {
+export const safe = (f: () => boolean): boolean => {
   try {
     return f();
   } catch {
@@ -127,7 +56,7 @@ const safe = (f: () => boolean): boolean => {
 };
 
 /** What a step points at for what is seen, a selector (`TutorialStep.at`). */
-export const targetOf = <G extends GameShape>(step: TutorialStep<G>, seen: TutorialSeen<G>): string => (typeof step.at === "string" ? step.at : step.at(seen));
+export const targetOf = <G extends GameShape>(step: Pick<TutorialStep<G>, "at">, seen: TutorialSeen<G>): string => (typeof step.at === "string" ? step.at : step.at(seen));
 
 /** The guide's words. */
 export const GUIDE_WORDS = { skip: "Skip" } as const;
@@ -194,10 +123,24 @@ function Guide(props: { readonly page: PageKind; readonly covered: boolean; read
   return <Bubble key={step.id} id={step.id} at={target} clear={step.clear} by={step.by} words={words} phone={phone} onSkip={() => set("done")} />;
 }
 
-type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+export type Box = { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
 
 const meets = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const overlap = (a: Box, b: Box): number => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+/** The scale the page's box is drawn at. */
+const scaleOf = (box: HTMLElement): number => (box.offsetWidth === 0 ? 1 : box.getBoundingClientRect().width / box.offsetWidth);
+
+/** Where `el` is drawn in `box`, in its design pixels. */
+export function placeIn(box: HTMLElement, el: HTMLElement): Box {
+  const [b, r, scale] = [box.getBoundingClientRect(), el.getBoundingClientRect(), scaleOf(box)];
+  return { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
+}
+
+/** The ring round what the words point at. */
+export const Ring = (props: { readonly at: Box }) => (
+  <div data-guide-ring="" aria-hidden="true" style={{ position: "absolute", left: props.at.x - 4, top: props.at.y - 4, width: props.at.w + 8, height: props.at.h + 8, border: "var(--stroke-heavy) solid var(--focus)", borderRadius: "var(--radius)", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }} />
+);
 
 /** The step, in design pixels, of the places the guide tries over the whole box when none beside its target is clear. */
 const SCAN = 8;
@@ -272,7 +215,7 @@ function drawn(box: HTMLElement, scale: number, what: string, is: (el: HTMLEleme
 }
 
 /** The guide's words beside what they point at, never over it, what they speak about or a live control; a ring round it; Skip. */
-export function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
+function Bubble(props: { readonly id: string; readonly at: string; readonly clear: string | undefined; readonly by: string | undefined; readonly words: string; readonly phone: boolean; readonly onSkip: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   // Said aloud by somebody, it is as big as a spoken line (ui/Caption.tsx).
   const spoken = props.by !== undefined;
@@ -282,10 +225,8 @@ export function Bubble(props: { readonly id: string; readonly at: string; readon
     const box = el?.offsetParent as HTMLElement | null | undefined;
     const target = box?.querySelector<HTMLElement>(props.at) ?? null;
     if (el === null || box === null || box === undefined || target === null) return setPlace((p) => (p === null ? p : null));
-    const b = box.getBoundingClientRect();
-    const scale = box.offsetWidth === 0 ? 1 : b.width / box.offsetWidth;
-    const r = target.getBoundingClientRect();
-    const t = { x: (r.left - b.left) / scale, y: (r.top - b.top) / scale, w: r.width / scale, h: r.height / scale };
+    const scale = scaleOf(box);
+    const t = placeIn(box, target);
     const size = { w: el.offsetWidth, h: el.offsetHeight };
     const room = { w: box.offsetWidth, h: box.offsetHeight };
     const s = el.querySelector<HTMLElement>("[data-guide-skip]");
@@ -301,7 +242,7 @@ export function Bubble(props: { readonly id: string; readonly at: string; readon
   }, [props.at]);
   return (
     <>
-      {place !== null && <div data-guide-ring="" aria-hidden="true" style={{ position: "absolute", left: place.target.x - 4, top: place.target.y - 4, width: place.target.w + 8, height: place.target.h + 8, border: "var(--stroke-heavy) solid var(--focus)", borderRadius: "var(--radius)", zIndex: "calc(var(--z-flight) + 5)", pointerEvents: "none" }} />}
+      {place !== null && <Ring at={place.target} />}
       <div
         ref={ref}
         data-region="guide"

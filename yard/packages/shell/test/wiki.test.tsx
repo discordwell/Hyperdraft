@@ -20,7 +20,8 @@ import { termPages } from "../src/wiki/pages.ts";
 import { answerLocal, howLine, lineBeside, pagesTyped, rankPages } from "../src/wiki/search.ts";
 import { WHY_PAGE, WikiStore, openWhy, questionOf, wiki } from "../src/wiki/store.ts";
 import type { GuideWhere } from "../src/wiki/Tutorial.tsx";
-import { guideAgain, guideAsked, guideFlagAt, guideKey, readGuide, stepAt, targetOf, writeGuide } from "../src/wiki/Tutorial.tsx";
+import { guideFlagAt, stepAt, targetOf } from "../src/wiki/Tutorial.tsx";
+import { guideAgain, guideAsked, guideKey, readGuide, writeGuide } from "../src/wiki/taught.ts";
 import { tiny } from "./fixture/game.tsx";
 import { render, tagsWith, testStore } from "./helpers.ts";
 

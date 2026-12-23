@@ -13,7 +13,7 @@ import { Drawer } from "./Drawer.tsx";
 import { CREDITS_DRAWER, CREDITS_TIP } from "./Credits.tsx";
 import { RULES_TIP } from "./RunBar.tsx";
 import { openWiki } from "../wiki/store.ts";
-import { guideAgain } from "../wiki/Tutorial.tsx";
+import { guideAgain } from "../wiki/taught.ts";
 
 /** What asking for the guide again says when pointed at. */
 const GUIDE_AGAIN_TIP = { title: "Show the guide again", line: "The next fight shows the first steps again." } as const;
