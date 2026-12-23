@@ -33,6 +33,8 @@ const fightOf = (s: GameState) => {
   const o = observe(game, s).screen;
   return o.view === "encounter" ? o : null;
 };
+/** Who stands there of the room's own waves: who a foe calls or her noise wakes is none of them. */
+const ownOf = (s: GameState) => (s.screen.screen === "encounter" ? s.screen.enc.enemies.filter((e) => /^[sw]\d/.test(e.origin)) : []);
 const coming = (s: GameState) => (fightOf(s)!.scene.tell?.arrivals ?? []).map((a) => a.name);
 
 /** The state after a Work of her whole hand, each foe standing at 1 health as it fires. */
@@ -66,25 +68,22 @@ describe("the one more foe on Hard", () => {
     const s = open(name, "hard");
     const first = fightOf(s)!.enemies.length;
     expect([coming(s), first]).toEqual([[who], caseOf(name).enemies.length]);
-    const now = fightOf(bareTurn(s))!;
-    const him = now.enemies.at(-1)!;
-    expect([now.enemies.length, him.name, him.justIn, him.intent !== null || him.intentHidden === true]).toEqual([first + 1, who, false, true]);
+    const two = bareTurn(s), own = new Set(ownOf(two).map((e) => e.uid));
+    const now = fightOf(two)!.enemies.filter((e) => own.has(e.uid));
+    const him = now.at(-1)!;
+    expect([now.length, him.name, him.justIn, him.intent !== null || him.intentHidden === true]).toEqual([first + 1, who, false, true]);
     expect(him.hp).toBe(enemyMaxHp(game, s.run, game.content.enemies[him.enemy]!));
   });
 
   it.each(ROOMS)("%s on Hard: a Work that fells the first ends no fight, and nothing of it strikes %s", (name, who) => {
-    const { screen } = felled(open(name, "hard"));
-    // What her noise woke in the same Work stands there too: it came from no wave of the room's.
-    const own = screen.screen === "encounter" ? screen.enc.enemies.filter((e) => /^[sw]\d/.test(e.origin)) : [];
+    const own = ownOf(felled(open(name, "hard")));
     expect(own.map((e) => [game.content.enemies[e.enemy]!.name, e.hp === e.maxHp, e.justIn])).toEqual([[who, true, false]]);
   });
 
   it("an ordinary room cleared on turn one still brings in its own second wave, and then the one more", () => {
     const s = open("Out of the Lake", "hard");
     expect([coming(s), fightOf(s)!.ifCleared?.comes.map((c) => c.name)]).toEqual([["Lake Eel"], ["Lake Eel"]]);
-    const { screen } = felled(s);
-    const own = screen.screen === "encounter" ? screen.enc.enemies.filter((e) => /^[w]\d/.test(e.origin)) : [];
-    expect(own.map((e) => e.enemy)).toHaveLength(2);
+    expect(ownOf(felled(s))).toHaveLength(2);
   });
 
   it.each(ORDINARY)("%s on Regular is as it was: nobody is told on turn one but who came there before", (name) => {

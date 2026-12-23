@@ -22,6 +22,7 @@ import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { KEY } from "../shape.tsx";
+import { alone } from "../../test/helpers/alone.ts";
 import { courseOf, marksOf, pastWalls, reachingMoves } from "../table.tsx";
 
 const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
@@ -37,7 +38,7 @@ function render(state: DelveState): string {
 
 function fight(caseId: string, cards: readonly string[], difficulty: Difficulty = "hard"): DelveState {
   const deck = cards.map((k) => ({ card: kindId(k as never) as never, upgraded: true, tier: 1 }));
-  return { inner: encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77), row: [] };
+  return { inner: alone(encounterState(game, { caseId: caseId as CaseId, difficulty, soured: false, deck, relics: [] as RelicId[], flags: [], hp: 90 }, 77)), row: [] };
 }
 
 function press(s: DelveState, key: string): DelveState {
