@@ -18,3 +18,6 @@ test("two that are said in one moment are one sound, and one that comes before a
   expect(varied("through", 1, 0, 1e6 + 20)).toBe(first);
   expect(varied("through", 1, 0, 1e6 - 500)).not.toBe(first);
 });
+test("the doors of her back are never faster or slower than they are seen to fall", () => {
+  for (const id of ["doors.shut", "doors.lock", "doors.open"] as const) expect([0, 1, 2].map((i) => varied(id, 1, 0, 2e6 + i * 1000)), id).toEqual([1, 1, 1]);
+});

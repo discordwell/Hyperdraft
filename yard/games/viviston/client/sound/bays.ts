@@ -8,14 +8,27 @@ import { gust, hit, inside, moan, stretch, thud, wet } from "./flesh.ts";
 import type { Bench } from "./kit.ts";
 import { line } from "./kit.ts";
 import type { People } from "../peoples.ts";
+import { OPENS, SHUTS } from "../../look/doors.ts";
 import { bolts, engine, flurry, grind, near, shutters, sings, skin, tock, tone } from "./them.ts";
 
-/** The doors are ten leaves. Leaf n lies, or stands, at n times so many seconds: half a second in all. */
-const LEAVES = 10, EACH = 0.05, RUNS = LEAVES * EACH;
-/** A leaf of worn steel, thicker than a hand, falls against the one before it: it lies in her hide on both sides, so it is dull, and still before the next one falls. */
-function leaf(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
-  thud(b, at, low, low * 0.7, 0.07, loud, out);
-  slab(b, at + 0.002, low * 1.72, 0.5 * loud, out, 0.028);
+/** The doors are said so many ms ahead of what is drawn here. The player drops a sound that is ready 80 ms too late, and so these have 150, and each strike is still where the picture has it (asked for so, 2026-12-23). */
+export const AHEAD = 70;
+/** The blast doors are ten leaves. When the nth comes to rest, from 0 on, is told where they are drawn. */
+const LEAVES = 10, lands = (way: typeof SHUTS | typeof OPENS, n: number): number => way.runs + way.each * n - AHEAD / 1000;
+/** A leaf of steel as thick as a hand and as wide as a street falls shut: its edge meets the one before it, and then all of its weight lies. It is bedded in her hide, so it is dull, and she has it in her back. */
+function falls(b: Bench, at: number, low: number, loud: number, out: AudioNode): void {
+  slab(b, at - 0.014, low * 2.3, 0.22 * loud, out, 0.03);
+  thud(b, at, low, low * 0.6, 0.15, loud, out);
+  slab(b, at + 0.002, low * 1.66, 0.42 * loud, out, 0.05);
+}
+/** The last of them is the lock, the deepest: from here on all of her back is one piece, and she settles under it, once. */
+function locks(b: Bench, at: number, f: number, out: AudioNode): void {
+  slab(b, at - 0.018, 128 * f, 0.4, out, 0.05);
+  thud(b, at, 57 * f, 27, 0.62, 1.7, out);
+  thud(b, at + 0.012, 82 * f, 38, 0.3, 0.8, out);
+  slab(b, at + 0.002, 88 * f, 0.7, out, 0.17);
+  thud(b, at + 0.075, 43 * f, 26, 0.5, 0.6, out);
+  yields(b, at + 0.1, at + 0.5, [[0, 92 * f], [0.4, 66 * f]], 0.22, out);
 }
 /** An empty container is a box of thin steel: what strikes it is dull, and a moment later all of its air answers. */
 function box(b: Bench, at: number, loud: number, out: AudioNode, off = 1): void {
@@ -35,28 +48,30 @@ function comes(b: Bench, out: AudioNode, loud = 1): void {
 }
 
 export const HOLD = {
-  /** A fight begins, and the doors along her back run shut from her head to her tail: ten heavy leaves that fall into one another, each a little lower than the one before, and the last is the lock, a small knock through her. Felt more than heard, and below the music. No door of a house, no squeak, no bell (asked for so, 2026-12-23). */
+  /** A fight begins, and the doors along her back fall shut from her head to her tail: ten heavy leaves, each a little lower than the one before, and the last is the lock. Until the first one strikes there is only the weight that begins to move. Felt more than heard, and below the music. No door of a house, no squeak, no bell (asked for so, 2026-12-23). */
   "doors.shut": {
-    bus: "effects", takes: 3, ms: 1300, level: -10,
+    bus: "effects", takes: 3, ms: 2700, level: -3.5,
     draw: (b, take, out) => {
-      const g = b.filter("lowpass", 900, 0.6, near(b, 0.1, out)), f = 1 + (take - 1) * 0.04;
-      // What moves in its bed between the leaves, and goes away from her head with them.
-      gust(b, [[0, 0], [0.06, 0.14], [RUNS * 0.85, 0.12], [RUNS, 0]], "lowpass", [[0, 210 * f], [RUNS, 95 * f]], 0.8, g);
-      for (let i = 1; i < LEAVES; i++) leaf(b, EACH * i + b.between(-0.004, 0.004), 156 * f * 0.42 ** ((i - 1) / (LEAVES - 2)), (0.8 + 0.02 * i) * b.between(0.9, 1.08), g);
-      // The lock: all of her back is one piece from here on.
-      thud(b, RUNS, 60 * f, 31, 0.44, 1.25, g);
-      slab(b, RUNS + 0.002, 98 * f, 0.5, g, 0.12);
-      thud(b, RUNS + 0.03, 47 * f, 29, 0.36, 0.7, g);
+      const g = b.filter("lowpass", 900, 0.6, near(b, 0.16, out)), f = 1 + (take - 1) * 0.035, first = lands(SHUTS, 0), last = lands(SHUTS, LEAVES - 1);
+      trembles(b, [[0, 0], [first * 0.7, 0.16], [first, 0.1], [last, 0.13], [last + 0.05, 0]], 41 * f, g);
+      gust(b, [[0.05, 0], [first, 0.2], [last - 0.05, 0.16], [last, 0]], "lowpass", [[0.05, 70 * f], [first, 190 * f], [last, 95 * f]], 0.8, g);
+      for (let n = 0; n < LEAVES - 1; n++) falls(b, lands(SHUTS, n) + b.between(-0.005, 0.005), 138 * f * 0.48 ** (n / (LEAVES - 2)), (0.72 + 0.045 * n) * b.between(0.92, 1.06), g);
+      locks(b, last, f, g);
     },
   },
-  /** It is won, and they open again: a breath of air as the lock lets go, and the same row the other way round, from her tail to her head, lighter, each a little higher and further off than the one before (asked for so, 2026-12-23). */
+  /** The same where nothing on the page moves: they are shut, and only the lock is heard, at once. */
+  "doors.lock": {
+    bus: "effects", takes: 2, ms: 1500, level: -3.5,
+    draw: (b, take, out) => locks(b, 0.02, 1 + (take - 0.5) * 0.05, b.filter("lowpass", 900, 0.6, near(b, 0.16, out))),
+  },
+  /** It is won, and they open again: a breath of air as the lock lets go, and the same row the other way round, from her tail to her head, lighter: each stands, a little higher and further off than the one before (asked for so, 2026-12-23). */
   "doors.open": {
-    bus: "effects", takes: 3, ms: 1100, level: -13,
+    bus: "effects", takes: 3, ms: 1900, level: -8,
     draw: (b, take, out) => {
-      const g = b.filter("lowpass", 1000, 0.6, near(b, 0.12, out)), f = 1 + (take - 1) * 0.04;
-      gust(b, [[0, 0], [0.05, 0.5], [0.16, 0.26], [0.42, 0]], "bandpass", [[0, 330 * f], [0.12, 560 * f], [0.42, 380 * f]], 0.8, g);
-      thud(b, 0, 48 * f, 66, 0.13, 0.7, g);
-      for (let i = 1; i <= LEAVES; i++) leaf(b, EACH * i + b.between(-0.004, 0.004), 70 * f * 2.25 ** ((i - 1) / (LEAVES - 1)), (0.74 - 0.03 * i) * b.between(0.9, 1.08), g);
+      const g = b.filter("lowpass", 1000, 0.6, near(b, 0.16, out)), f = 1 + (take - 1) * 0.035, first = lands(OPENS, 0), last = lands(OPENS, LEAVES - 1);
+      thud(b, 0.004, 47 * f, 68, 0.2, 0.9, g);
+      gust(b, [[0, 0], [0.07, 0.5], [first * 0.6, 0.26], [first + 0.1, 0.07], [last, 0]], "bandpass", [[0, 300 * f], [0.14, 540 * f], [last, 340 * f]], 0.8, g);
+      for (let n = 0; n < LEAVES; n++) falls(b, lands(OPENS, n) + b.between(-0.005, 0.005), 76 * f * 2 ** (n / (LEAVES - 1)), (0.6 - 0.032 * n) * b.between(0.92, 1.06), g);
     },
   },
   /** A container is let down into its cubicle: one lower edge of it touches first, then all of it stands, steel on steel, and she has its weight. Nobody drops it. */

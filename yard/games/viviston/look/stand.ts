@@ -27,7 +27,7 @@ export const rowIn = (size: Size): { readonly y: number; readonly top: number; r
 export type Says = { readonly x: number; readonly top: number; readonly foot: number; readonly wide: number; readonly px: number; readonly from: number; readonly to: number };
 export const saysIn = (size: Size): Says => { const u = unitOf(size), { says } = planOf(size); return { x: (MID / DESK.w) * size.w, top: highIn(size, says.top), foot: highIn(size, says.foot), wide: 900 * u, px: Math.max(size.h < 500 ? 13 : 15, 16 * u), from: 20 * u, to: size.w - 20 * u }; };
 /** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, and under her over that where her belly is level, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
-const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.262, to: 0.862 } } as const;
+export const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.262, to: 0.862 } } as const;
 export const footAt = (i: number, many: number, side: 'back' | 'under' = 'back'): number => { const { from, to } = FEET[side]; return from + ((to - from) * (i + 0.5)) / Math.max(1, many); };
 /** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back; but never beyond the first pane by her tail or the one before the stone of her brow, and from there it leans (asked for so, 2026-12-23). `i` and `many`: its place, and `seat` where its foot would be by that; `hand`: where its hand is, and `over` how high over her line. */
 export const slides = (i: number, many: number, seat: number, hand: number, over: number, u: number, /** Where its elbow is, for a hand that lies close over her and points along her, and how much that holds, 0 to 1: its arm comes up there and not from before its fingers (asked for so, 2026-12-23). */ elbow?: { readonly x: number; readonly holds: number }): number => {
@@ -44,6 +44,10 @@ export const palmOf = (many: number, large = false): number => ((KNUCKLES / 2) *
 const RESTS = { back: { x: 68, y: -62 }, under: { x: 0 } } as const;
 /** The same, in lengths of hers. */
 export const restOf = (side: 'back' | 'under', many: number, /** On a window as low as a phone's. */ low = false): { readonly x: number; readonly y: number } => { const { x, y } = side === 'back' ? RESTS.back : { ...RESTS.under, y: (low ? LOW : DESK).hangs }, k = smaller(many) / LONG; return { x: x * k, y: y * k }; };
+/** Where she stands open her arms stand on their posts as cranes do, and no two rest alike: the palm of each from its foot, in pixels of that page. Its bend is so much higher than its palm (asked for so, 2026-12-23). */
+const CRANES = [{ x: 74, y: -54 }, { x: 58, y: -82 }, { x: 84, y: -66 }, { x: 62, y: -50 }, { x: 66, y: -86 }] as const, BENDS = 68;
+/** The same for the arm in this seat, in lengths of hers, and `top`: how high all of it is over the line of her back. */
+export const craneAt = (i: number, many: number): { readonly x: number; readonly y: number; readonly top: number } => { const { x, y } = CRANES[i % CRANES.length]!, k = smaller(many) / LONG; return { x: x * k, y: y * k, top: (BENDS - y) * k }; };
 /** How much the wrist of each gives that has nothing to do, 0 to 1, by its seat: they are all alike, and none is another's copy. */
 export const GIVES = [0.05, 0.3, 0.12, 0.38, 0.2] as const;
 /** In a fight. The line of her back is where the plan has it. */
@@ -52,4 +56,4 @@ export const fights = ({ size }: Pick<DesignBox, 'size'>): Stand => {
   return { x: (MID / DESK.w) * size.w - SITS.x * long, y: highIn(size, planOf(size).back) + (F.h / 2 - mid) * k - SITS.y * long, w: long };
 };
 /** Where her hands stand up in a row she lies a little lower and is a little smaller: they need the room over her. */
-export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * 0.605, w: w * (box.form === 'phone' ? 0.7 : 0.74) }; };
+export const standsOf = (box: Page): Stand => { const at = lies(box), { w, h } = box.size; return { ...at, y: h * (box.form === 'phone' ? 0.605 : /* what a part can grow into is read under her */ 0.58), w: w * (box.form === 'phone' ? 0.7 : 0.74) }; };

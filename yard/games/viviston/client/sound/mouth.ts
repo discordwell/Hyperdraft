@@ -10,7 +10,7 @@ import { AudioPlayer } from "../../../../packages/shell/src/audio/player.ts";
 import { readSettings } from "../../../../packages/shell/src/session/save.ts";
 import type { Shape } from "../engine.ts";
 import type { Make } from "./bays.ts";
-import { bayOf } from "./bays.ts";
+import { AHEAD, bayOf } from "./bays.ts";
 import type { Bite } from "./bites.ts";
 import { SOUND, hand, tell } from "./index.ts";
 import { PUSH } from "./flesh.ts";
@@ -236,8 +236,8 @@ export const sound = {
   leaves: (how?: How): void => say(NEW_LOOK ? "box.leaves" : "leaves", how),
   /** One is put on its rack. */
   rack: (how?: How): void => say(NEW_LOOK ? "box.stands" : "rack", how),
-  /** The blast doors along her back run shut as a fight begins, or open when it is won: said as the first of its ten leaves moves; the nth has come to rest at n times 50 ms, both ways (asked for so, 2026-12-23). */
-  doors: (shut: boolean, how?: How): void => say(shut ? "doors.shut" : "doors.open", how),
+  /** The blast doors along her back fall shut as a fight begins, or open when it is won: said as the first of their ten leaves moves; when each comes to rest is in look/doors.ts. `all`: nothing on the page moves, they are shut at once, and only the lock is heard (asked for so, 2026-12-23). */
+  doors: (shut: boolean, { all = false, ...how }: How & { readonly all?: boolean } = {}): void => { if (shut || !all) say(!shut ? "doors.open" : all ? "doors.lock" : "doors.shut", { ...how, after: AHEAD + (how.after ?? 0) }); },
   /** A piece of what has joined her is set into her strip: said as its foot touches her; it is in 0.4 s later, and her hide has closed round it at 1. */
   sits: (how?: How): void => say("piece.sits", how),
   /** The third piece is in: a machine comes into the bay beside it and begins to run. Said as it begins to come; it has its place at 0.42 s, and runs at 1.4 (asked for so, 2026-12-23). */

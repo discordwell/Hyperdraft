@@ -23,6 +23,7 @@ import { nameOf } from "./engine.ts";
 import { faceOf, lineOf, linesOf, waysOf } from "./face.ts";
 import type { PartFace } from "./face.ts";
 import { gape } from "./fight/play.ts";
+import type { Told } from "./ship.ts";
 import { LEAST, lettersOf } from "./fit.ts";
 import type { Body, Maybe } from "./her.ts";
 import { cardPart, nextRack, personPart, racksOf } from "./her.ts";
@@ -67,7 +68,7 @@ export function overhead(box: DesignBox, rest: number, bare: boolean, room: (box
 // The page.
 
 const DOCKED: ReadonlySet<string> = new Set(["port", "room", "further", "home"]);
-export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will; /** The page in the new look that this is, for its rules: a rule of the browser's that asks what a page has in it (`:has`) can be reckoned too late. */ readonly made?: string }) {
+export function Page(props: Props & { readonly at: string; readonly children: ReactNode; readonly stand?: Stand; readonly foot?: ReactNode; /** She has died. */ readonly dead?: boolean; /** The doors over her back, where the page has a say in it: else they are shut in a fight and open everywhere else. */ readonly doors?: Pick<Told, "open" | "swings">; /** Whose light it lies in, where that is not the page's own. */ readonly place?: string; /** Nothing can be taken back here. */ readonly last?: boolean; /** Where the page's own things begin, under her. */ readonly rest?: number; /** No words stand beside her. */ readonly bare?: boolean; readonly preview?: boolean; /** Parts of her out of sight for now. */ readonly hidden?: readonly string[]; /** She is not drawn, or not touched. */ readonly without?: "her" | "touch"; readonly body?: Body; /** What the bar says will change, while nothing is pointed at. */ readonly goes?: Will; /** The page in the new look that this is, for its rules: a rule of the browser's that asks what a page has in it (`:has`) can be reckoned too late. */ readonly made?: string }) {
   const { box, model, send, at, stand, without, rest = restOf(props.box), bare = false } = props;
   const { obs } = model;
   // What was pointed at on the page before is not on this one.
@@ -81,7 +82,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} data-made={props.made} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={docked ? "port" : (props.place ?? at)} act={obs.act} />
       {docked && !wanted && <><Station box={box} stand={view} /><Collars stand={view} /></>}
-      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} open={at !== "fight"} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
+      <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} {...(props.doors ?? { open: at !== "fight" })} away={without === "her"} {...(props.dead === undefined ? {} : { dead: props.dead })} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
       <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
@@ -89,7 +90,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
       {props.last !== true && <Undo />}
       <footer className="hf-foot">{props.foot}</footer>
       <OnHer box={box} obs={obs} send={send} />
-      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} foot={props.foot !== undefined} />}
+      {!isPhone(box) && !["chart", "signal", "home", "room"].includes(at) && <Ways box={box} foot={props.foot !== undefined} low={wanted && at === "wrecks"} />}
     </div>
   );
 }
@@ -232,25 +233,25 @@ const wayLetters = (face: PartFace, w: number): number => lettersOf(face, w - be
  * Both ways the part pointed at can go further, side by side below that very part: at the two ends of the foot they lay
  * under the parts next to it and read as theirs (2026-12-23). What the page's foot holds stands to the right of them.
  */
-function Ways({ box, foot }: { readonly box: DesignBox; readonly foot: boolean }) {
+function Ways({ box, foot, low }: { readonly box: DesignBox; readonly foot: boolean; /** All of it is under her belly, where there is little room: broad and in few lines (asked for so, 2026-12-23). */ readonly low: boolean }) {
   const { card, el } = usePoint();
   if (card === null || card.level > 0) return null;
-  const ways = waysOf(card.id), room = Math.floor((box.size.w - 226 - (foot ? 254 : 34) - WAY.gap) / 2);
-  const w = Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(faceOf(c), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
+  const ways = waysOf(card.id), from = low ? 176 : 226, room = Math.floor((box.size.w - from - (foot ? 254 : 34) - WAY.gap) / 2);
+  const w = low ? Math.min(room, 640) : Math.min(room, WAY.w.find((w) => ways.every((c) => wayLetters(faceOf(c), w) >= LEAST)) ?? 580), both = 2 * w + WAY.gap;
   const most = box.size.w - both - (foot ? 254 : 34);
   const r = el?.getBoundingClientRect();
-  const at = r === undefined ? most : Math.max(226, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
-  return <>{ways.map((c, i) => <Further key={c.way} card={c} w={w} left={at + i * (w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} />)}</>;
+  const at = r === undefined ? most : Math.max(from, Math.min(most, ((r.left + r.right) / 2 - box.offset.x) / box.scale - both / 2));
+  return <>{ways.map((c, i) => <Further key={c.way} card={c} w={w} left={at + i * (w + WAY.gap)} says={FURTHER.can[i === 0 ? 0 : 1]} low={low} />)}</>;
 }
-function Further({ card, w, left: at, says }: { readonly card: CardOffer; readonly w: number; readonly left: number; readonly says: string }) {
+function Further({ card, w, left: at, says, low }: { readonly card: CardOffer; readonly w: number; readonly left: number; readonly says: string; readonly low: boolean }) {
   const face = faceOf(card);
   const { h } = WAY, left = beginsAt(face.places);
   const size = wayLetters(face, w) || 13, family = card.way === "metal" ? "taken" : "grown";
   return (
-    <span className="hf-card hf-further" data-family={family} style={{ left: at, width: w, height: h, fontSize: size }}>
+    <span className="hf-card hf-further" {...(low ? { "data-low": "" } : {})} data-family={family} style={{ left: at, width: w, ...(low ? { fontSize: /* no more than three lines have room there */ says.length + (face.way ?? "").length + face.text.length > 180 ? 15 : 16 } : { height: h, fontSize: size }) }}>
       <Hide family={family} id={`${card.id}${says}`} w={w} h={h} />
       <Grip face={face} size={34} />
-      <span className="hf-words" style={{ left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
+      <span className="hf-words" style={low ? { marginLeft: left } : { left }}><b><small>{says}</small> {face.way}</b><span><Does face={face} /></span></span>
     </span>
   );
 }
@@ -331,7 +332,7 @@ function Lights({ purse, max, dark, will, small }: { readonly purse: Purse; read
         })}
       </i>
       <Turns now={purse.lights} then={will?.lights} />
-      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}><Icon id="blow" size={small ? 15 : 20} />+{then}</span>}
+      {(now > 0 || then > 0) && <span className="hf-harder" {...why} data-turns={then > now}><Icon id="blow" size={small ? 15 : 20} /><b>+{then}</b></span>}
     </span>
   );
 }
