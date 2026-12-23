@@ -41,13 +41,15 @@ export type HoldNow = Moving & {
   tight: number;
   squeezed: number;
   jelly: Adrift | null;
+  /** When Maren pulled out of her arm the one she still had, as she went down. */
+  freed: number | null;
   /** How far each ring still open shows. */
   rings: { v: Record<string, number>; k: number }[];
 };
 export const ARMS = 8;
 /** How high Whisk is drawn in her arm. */
 export const HELD = 60;
-export const newHold = (): HoldNow => ({ v: {}, reach: [], arms: 0, has: null, let: false, turn: 0, tight: 0, squeezed: -9, jelly: null, rings: Array.from({ length: ARMS }, () => ({ v: {}, k: 0 })) });
+export const newHold = (): HoldNow => ({ v: {}, reach: [], arms: 0, has: null, let: false, turn: 0, tight: 0, squeezed: -9, jelly: null, freed: null, rings: Array.from({ length: ARMS }, () => ({ v: {}, k: 0 })) });
 
 /** The fifth: round her middle, wider than the others. */
 export const MIDDLE = 4;
@@ -92,9 +94,9 @@ export const tightness = (n: number): number => clamp(0.2 + n / 28);
 export const squeezeOf = (s: Pick<Scene, "board">): number | null => s.board.lanes.find((l) => l.flags.includes("squeeze") && l.comes)?.amount ?? null;
 
 /** With nothing being told, it is what the board says. */
-export function keepHold(now: HoldNow, fate: { readonly word: string } | null, s: Pick<Scene, "board">): void {
+export function keepHold(now: HoldNow, s: Pick<Scene, "board">): void {
   const at = clasp(s);
-  if (at === null || fate === null) return void Object.assign(now, newHold());
+  if (at === null) return;
   now.arms = at.arms;
   now.has = at.has;
   now.let = at.turned;
@@ -180,6 +182,15 @@ export function clasped(s: Scene, n: number): void {
   if (q !== undefined && n > now.arms) Object.assign(q, { ring: n - 1, ref: null, round: 0 });
   now.arms = Math.max(now.arms, n);
 }
+
+/** She goes down: every arm lets go but the first, and Maren has whoever was still in one of them out of it. */
+export function lost(s: Scene, H: Actor): void {
+  const now = s.boss.hold;
+  if (now.has !== null) now.freed = s.clock;
+  if (!now.let && !s.calm) now.jelly = { at: s.clock, from: lapOf(s, H) };
+}
+/** How long he takes from there to Maren. */
+export const FREED = 1.1;
 
 // ---- the jelly ---------------------------------------------------------------------------------------------------------------
 

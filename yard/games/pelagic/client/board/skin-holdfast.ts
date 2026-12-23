@@ -11,7 +11,7 @@ import { p as C, outline } from "../../skin/palette.ts";
 import { FIG } from "../shape.tsx";
 import type { Figure } from "./cast.ts";
 import type { Reach, RingAt } from "./holdfast.ts";
-import { ARMS, HELD, MIDDLE, driftAt, lapOf, ringAt, rootAt } from "./holdfast.ts";
+import { ARMS, FREED, HELD, MIDDLE, driftAt, lapOf, ringAt, rootAt } from "./holdfast.ts";
 import type { Pt } from "./measure.ts";
 import { TAU, clamp, lerp, smooth } from "./measure.ts";
 import type { Actor, Scene } from "./scene.ts";
@@ -393,8 +393,14 @@ export function herself(s: Scene, H: Figure, a: Actor): readonly Figure[] {
   const figure: Figure = { ...H, motion: { ...H.motion, n: hold.reach.length, then: hold.reach.length, turn: clamp(hold.turn) } };
   const out: Figure[] = [figure];
   const still = { strike: 0, coil: 0, recoil: 0, sink: 0, leave: 0 };
-  if (hold.has !== null && hold.turn < 0.5 && !a.gone) {
-    const t = calm ? 0 : clock;
+  const t = calm ? 0 : clock;
+  if (hold.has !== null && hold.freed !== null) {
+    // Maren has him out: up over the two of them in one arc, and down beside her.
+    const u = calm ? 1 : clamp((clock - hold.freed - 0.25) / FREED);
+    const M = s.actor(FIG.hero);
+    const from = s.marks.get("maw") ?? { x: a.x - a.w * 0.3, y: a.y - a.h * 0.14 };
+    if (M !== undefined) out.push({ id: `in${hold.has.id}`, art: hold.has.art, h: HELD * lerp(1, 1.2, u), f: 1, roll: 0, pale: 0, glass: 0, dark: 0, light: 1, x: lerp(from.x, M.x - 60, smooth(0, 1, u)), y: lerp(from.y, M.y - M.h * 0.5, u * u) - 130 * Math.sin(Math.PI * u), rot: -7 * (1 - u) ** 2, motion: { t: clock, breath: 0, ...still } });
+  } else if (hold.has !== null && hold.turn < 0.5 && !a.gone) {
     out.push(
       // By the waist: his head out of the top of it and his tail out of the bottom; now and then he tries to get loose.
       { id: `in${hold.has.id}`, art: hold.has.art, h: HELD, f: -1, roll: 0, pale: 0, glass: 0, dark: 0, light: H.light, x: 0, y: 0, rot: 1.15 + 0.07 * Math.sin(t * 2.2) + 0.12 * Math.max(0, Math.sin(t * 0.9)) ** 8 * Math.sin(t * 23), motion: { t, breath: Math.sin(t * 2.1), ...still }, within: { of: H.id, x: 0, y: 1.5 * Math.sin(t * 1.7) } },

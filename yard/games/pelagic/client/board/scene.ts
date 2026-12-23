@@ -13,7 +13,7 @@ import type { Colour, OrderChoice, StrikeRef } from "../shape.tsx";
 import { FIG } from "../shape.tsx";
 import type { Board, Fish, Kin, Rider } from "./board.ts";
 import type { BossNow } from "./boss.ts";
-import { HELD, MIDDLE, clasped, lapOf, ringAt } from "./holdfast.ts";
+import { HELD, MIDDLE, clasped, lapOf, lost as letGo, ringAt } from "./holdfast.ts";
 import { INSIDE, jawsOf, keepBoss, mawOf, newBoss, onHim, seatOf, stepBoss, turnedBy } from "./boss.ts";
 import type { Tip } from "./cast.ts";
 import type { Does, Refusal } from "./hold.ts";
@@ -1648,6 +1648,7 @@ export class Scene {
     this.past.attack = true;
     this.past.hunt = true;
     a.tween = null;
+    if (this.board.hunter?.fate?.word === "clasp") letGo(this, a);
     a.play = { hit: 1, dead: 0.5, tense: 0 };
     a.shake = this.calm ? 0 : 1.6;
     this.mood.quake = Math.max(this.mood.quake, 1);

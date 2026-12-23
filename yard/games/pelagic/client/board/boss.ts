@@ -47,7 +47,7 @@ export function keepBoss(now: BossNow, b: Board): void {
   now.holder = fate?.word === "sword" ? fate.holder : null;
   now.inside = fate?.word === "mouth" ? fate.inside : [];
   now.blade = null;
-  keepHold(now.hold, fate, { board: b });
+  keepHold(now.hold, { board: b });
 }
 
 /** How far the fight has turned, 0 to 1, as his body wears it (own.ts `wears`): his sword is off, he has risen; of Glim, whose light runs down to nothing, how dark she is. */
