@@ -1,0 +1,41 @@
+33. The two last bosses by sets of numbers, the mended bot (foresees its inks), 80 health, --steps 6000, same seeds for every set.
+Glim on 2d6f91db59, Carmine on e9d4812222 (with: nothing hurts him for the rest of the turn he falls in). hand = hand-2.1..4 / hand-3.1..4, 5 shuffles; bold = decksbold, 6 decks, 4 shuffles; mix = 25 or 26 common decks, 1 shuffle.
+C3 = second body 95 health and 20 more for each kin eaten, in place of 115 and 10.
+
+hand C0    20 fights  cost  12.0 +-4.0  lost  1  turns 7.2  vs C0  +0.0 +-0.0  free  2  over 40  1 | before it turns 6.5, after 5.5 (20; turn 6.2) | T2.. 1.9 1.3 1.7 2.1 2.3 1.7 1.0 0.0
+        hand-3.1 17  hand-3.2 1  hand-3.3 18  hand-3.4 11
+hand C1    20 fights  cost  19.6 +-4.9  lost  1  turns 7.9  vs C0  +7.5 +-5.9  free  0  over 40  3 | before it turns 12.9, after 4.0 (20; turn 7.0) | T2.. 3.0 0.9 3.1 1.6 3.8 4.2 3.9 4.4
+        hand-3.1 50  hand-3.2 9  hand-3.3 9  hand-3.4 10
+hand C3    20 fights  cost   6.2 +-1.2  lost  0  turns 7.0  vs C0  -5.8 +-4.1  free  4  over 40  0 | before it turns 5.5, after 0.6 (20; turn 6.5) | T2.. 1.6 0.4 1.3 1.4 2.9 0.0 0.0 0.0
+        hand-3.1 11  hand-3.2 1  hand-3.3 5  hand-3.4 8
+bold C0    24 fights  cost  26.3 +-6.5  lost  5  turns 7.0  vs C0  +0.0 +-0.0  free  7  over 40  8 | before it turns 2.7, after 23.7 (24; turn 5.4) | T2.. 1.2 0.0 3.4 3.1 12.9 17.4 2.2 5.0
+        run0 53  run1 9  run2 3  run3 44  run4 29  run5 20
+bold C1    24 fights  cost  31.8 +-6.5  lost  6  turns 6.5  vs C0  +5.5 +-9.1  free  3  over 40  7 | before it turns 5.3, after 23.6 (24; turn 5.2) | T2.. 2.4 0.9 1.9 6.5 9.5 15.2 30.3 16.7
+        run0 26  run1 8  run2 34  run3 50  run4 30  run5 44
+bold C3    24 fights  cost  11.3 +-4.9  lost  2  turns 6.0  vs C0 -15.0 +-6.8  free 13  over 40  3 | before it turns 1.2, after 10.1 (24; turn 5.1) | T2.. 0.8 0.3 0.1 1.3 3.6 17.0 5.0 53.0
+        run0 1  run1 1  run2 2  run3 48  run4 16  run5 0
+mix C0    25 fights  cost  38.2 +-6.1  lost  6  turns 8.2  vs C0  +0.0 +-0.0  free  2  over 40 11 | before it turns 10.0, after 28.2 (25; turn 6.7) | T2.. 2.5 1.2 1.4 6.0 9.3 9.8 8.2 10.5
+        run0 80  run1 80  run10 9  run11 24  run12 18  run13 36  run14 14  run15 80  run16 3  run17 3  run18 80  run19 80  run2 0  run20 16  run21 55  run22 80  run23 0  run24 1  run3 24  run4 56  run5 57  run6 17  run7 67  run8 48  run9 26
+mix C1    25 fights  cost  42.0 +-6.5  lost  9  turns 8.2  vs C0  +3.8 +-6.4  free  1  over 40 12 | before it turns 15.6, after 24.0 (25; turn 6.7) | T2.. 3.2 2.1 2.9 3.0 15.6 3.4 14.7 13.6
+        run0 80  run1 80  run10 14  run11 80  run12 53  run13 80  run14 24  run15 22  run16 6  run17 10  run18 27  run19 80  run2 4  run20 80  run21 56  run22 80  run23 0  run24 5  run3 80  run4 54  run5 31  run6 6  run7 13  run8 80  run9 5
+mix C3    25 fights  cost  26.7 +-6.0  lost  4  turns 7.3  vs C0 -11.5 +-6.5  free  5  over 40  6 | before it turns 7.9, after 18.8 (25; turn 6.3) | T2.. 1.8 0.8 2.1 5.6 7.5 6.8 15.8 15.3
+        run0 80  run1 80  run10 1  run11 38  run12 30  run13 73  run14 5  run15 0  run16 5  run17 3  run18 0  run19 55  run2 0  run20 0  run21 15  run22 80  run23 80  run24 0  run3 5  run4 32  run5 26  run6 5  run7 25  run8 20  run9 9
+
+hand G0    20 fights  cost   5.3 +-1.0  lost  0  turns 7.0  vs G0  +0.0 +-0.0  free  5  over 40  0 | before it turns 5.3, after 0.0 (18; turn 6.9) | T2.. 2.2 1.8 0.2 0.3 1.0 0.0 0.0 0.0
+        hand-2.1 4  hand-2.2 5  hand-2.3 6  hand-2.4 6
+hand G1    20 fights  cost  10.6 +-1.7  lost  0  turns 7.0  vs G0  +5.3 +-1.6  free  2  over 40  0 | before it turns 6.5, after 0.0 (18; turn 6.8) | T2.. 2.5 1.2 0.5 0.8 1.9 0.0 0.0 0.0
+        hand-2.1 8  hand-2.2 16  hand-2.3 6  hand-2.4 11
+hand G2    20 fights  cost   9.7 +-1.4  lost  0  turns 6.7  vs G0  +4.4 +-1.2  free  0  over 40  0 | before it turns 8.9, after 0.0 (13; turn 6.5) | T2.. 1.9 2.8 1.1 1.3 1.5 0.4 0.0 0.0
+        hand-2.1 6  hand-2.2 12  hand-2.3 12  hand-2.4 9
+bold G0    24 fights  cost   8.1 +-2.2  lost  0  turns 7.0  vs G0  +0.0 +-0.0  free  9  over 40  0 | before it turns 7.3, after 0.8 (24; turn 6.8) | T2.. 1.8 0.8 0.8 0.5 4.6 1.9 14.0 2.0
+        run0 0  run1 12  run2 9  run3 20  run4 5  run5 2
+bold G1    24 fights  cost  16.8 +-2.3  lost  0  turns 6.8  vs G0  +8.7 +-1.8  free  3  over 40  0 | before it turns 10.0, after 0.2 (24; turn 6.6) | T2.. 3.6 0.8 1.3 0.4 5.3 0.6 8.0 0.0
+        run0 2  run1 28  run2 20  run3 25  run4 16  run5 10
+bold G2    24 fights  cost  19.8 +-2.6  lost  0  turns 7.1  vs G0 +11.7 +-2.3  free  1  over 40  2 | before it turns 15.5, after 1.1 (24; turn 6.7) | T2.. 4.0 2.3 1.8 2.1 6.8 2.9 3.8 0.0
+        run0 3  run1 29  run2 23  run3 26  run4 26  run5 12
+mix G0    26 fights  cost  15.2 +-3.5  lost  1  turns 8.3  vs G0  +0.0 +-0.0  free  5  over 40  1 | before it turns 11.4, after 1.1 (25; turn 7.8) | T2.. 3.1 1.3 1.7 0.7 3.0 1.4 8.5 3.5
+        run0 20  run1 14  run10 28  run11 9  run12 38  run13 22  run14 0  run15 0  run16 0  run17 1  run18 1  run19 15  run2 20  run20 19  run21 6  run22 80  run23 0  run24 2  run25 34  run3 32  run4 7  run5 2  run6 9  run7 0  run8 13  run9 22
+mix G1    26 fights  cost  24.1 +-3.4  lost  0  turns 8.8  vs G0  +8.9 +-3.2  free  0  over 40  4 | before it turns 16.3, after 0.6 (26; turn 8.2) | T2.. 3.8 1.3 1.8 2.1 4.6 0.4 2.9 3.5
+        run0 16  run1 46  run10 37  run11 19  run12 53  run13 33  run14 9  run15 23  run16 13  run17 16  run18 6  run19 23  run2 50  run20 11  run21 8  run22 30  run23 16  run24 15  run25 77  run3 37  run4 11  run5 8  run6 9  run7 13  run8 25  run9 22
+mix G2    26 fights  cost  37.8 +-5.5  lost  5  turns 9.2  vs G0 +22.7 +-4.9  free  2  over 40 10 | before it turns 20.2, after 2.6 (18; turn 7.9) | T2.. 2.7 3.0 2.8 4.3 6.1 1.9 9.2 8.6
+        run0 39  run1 39  run10 42  run11 80  run12 80  run13 35  run14 8  run15 28  run16 9  run17 20  run18 4  run19 68  run2 29  run20 74  run21 0  run22 47  run23 6  run24 19  run25 51  run3 80  run4 80  run5 12  run6 21  run7 0  run8 32  run9 80

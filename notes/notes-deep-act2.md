@@ -30,3 +30,4 @@ Each: before, after (planner = my look-ahead player with hand-2.1 to 2.4 over 3 
 - Seal 78: awake it strikes 17+10, 11+9+6, 18+10, 12+10+6.
 - pack.test: the walk that cannot lose leaves off the rules that small strikes never get past (wards, lights, tall): it stood 150 turns before the Hairy Crab.
 - Both the Pram Bug and Mother Holdfast use the moment `reached` (a strike of the hunter itself took health off her; not a squeeze).
+- 04:48 LANDED d24d2c9afa (second set). Bot over 16 decks by 2: /tmp/hunts2-bot4.txt

@@ -321,3 +321,10 @@ Two copies against two Rockfish in their place, random Act 2 decks of the card's
 - Left open: worthOf (the draft) does not price inks; INKS counts only for a card in the hand.
 - Rules for the workers since 04:01: 4 processes a lane, one job at a time, --steps 6000, no whole runs.
 - Next: ks.sh at the bosses with 4 processes; read against the inert ones (2.8).
+
+## 04:45 The two last bosses' numbers (the lead's sets), with the mended bot
+- Landed on pelagic/screen 1dd919b2fc: the ink mend. Then the lead's Carmine rule e9d4812222 (nothing hurts him for the rest of the turn he falls in).
+- Tools: num.sh (sets by FOES on ~/wt/value-num = 2d6f91db59 for Glim, ~/wt/value-num2 = e9d4812222 for Carmine, each with the lead's two scratch commits), numread.py <sets>, bosswatch.ts (one fight told). Rows /tmp/num. road-bold stopped at 6 runs; bold.json = those six decks without hp.
+- So far (cost, lost): Glim hands 5.3/10.6/9.7, bold 8.1/16.8/19.8 for G0/G1/G2, none lost. Carmine hands 12.0 (1)/19.6 (1), bold 26.3 (5 of 24)/31.8 (6), common 38.2 (6 of 25)/42.0 (9) for C0/C1: the rule alone brings the common deck to the aim; C2 not needed.
+- Losses at Carmine: he eats the engine once the small ones are gone, and its power goes on each of three strikes (Ventworm 18/21: 54 more in a turn).
+- Running num4.sh: C3 = second health 95, 20 more for each kin eaten (instead of 115 and 10), all groups; then Glim's three sets on the common decks.
