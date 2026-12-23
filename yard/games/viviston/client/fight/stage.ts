@@ -429,7 +429,7 @@ export class Stage {
     this.moves = [...s.legal].flatMap((k) => moveOf(k) ?? []);
     if (was === null && s.see.rank === "boss" && !this.o.calm) { const big = [...s.see.foes].sort((a, b) => b.max - a.max)[0]; if (big !== undefined && !this.painted(big.kind)) this.past.ready(big.kind, big.id); }
     if (was === null) this.cargo = Math.max(this.o.rules.cargo, crates(s.see));
-    if (was === null) { this.won = this.isWon(s.see); this.arrives ||= !this.o.calm && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) this.legible = 0; }
+    if (was === null) { this.arrives ||= !this.o.calm && untouched(s.see); if (meets(s.see)) this.greets(s.see); if (this.arrives || this.entry !== null) this.legible = 0; }
     if (s.played !== null && was !== null) this.hurry();
     if (was === null) void ready({ hands: s.see.arms.map((a) => this.o.rules.looks(a).looks), foes: s.see.foes.map((f) => f.kind) }).then(() => { this.open = true; this.sat = 0; });
     if (this.view === null || was === null) { this.view = clone(s.see); this.played = s.played?.n ?? -1; return; }
@@ -455,7 +455,7 @@ export class Stage {
       const undone = (s.played?.n ?? 0) < this.played;
       this.played = s.played?.n ?? 0;
       if (this.left !== null && this.left.n > this.played) this.left = null;
-      if (undone) { this.won = this.isWon(s.see); this.givers.clear(); this.given.clear(); this.o.say({ t: "undone" }); }
+      if (undone) { this.givers.clear(); this.given.clear(); this.o.say({ t: "undone" }); }
       if (undone || (s.see !== was.see && (this.playing === null || s.clock() === null))) this.settle(s, undone);
     }
     if (this.grab !== null && this.legalFor(this.grab.by).length === 0) this.grab = null;
@@ -2874,11 +2874,13 @@ export class Stage {
   private crates(at: Fight, v: Fight): number { const { rules } = this.o; return rules.keeps(at).reduce((n, id) => n + ((thingOf(at, id) ?? thingOf(v, id))?.kind === "crate" ? rules.pays(at, id) : 0), 0); }
   /** The last ship is broken: the doors over her back rise while it still drifts (asked for so, 2026-12-23). */
   private won = false;
-  private isWon(v: Fight): boolean { const over = this.o.rules.over(v); return over === "take" || over === "in"; }
+  /** While nothing plays the fight as it is says whether it is won: asked once for each. */
+  private judged: Fight | null = null;
   /** What the bar was told last. */
   private told = "";
   private living(v: Fight, end: Fight | null): void {
     if (this.o.living === undefined) return;
+    const see = this.shown?.see ?? null; if (this.playing === null && see !== null && this.judged !== see) { this.judged = see; this.won = ["take", "in"].includes(this.o.rules.over(see) ?? ""); }
     const now: Living = { blood: v.blood, bloodMax: v.max, containers: this.crates(v, v), lights: v.lights ?? 0, won: this.won };
     const at = end === null || this.lies === null ? now : { blood: end.blood, containers: this.crates(this.lies, v), lights: end.lights ?? 0 };
     const goes: Goes = { ...(at.blood === now.blood ? {} : { blood: at.blood }), ...(at.containers === now.containers ? {} : { containers: at.containers }), ...(at.lights === now.lights ? {} : { lights: at.lights }) }, all = JSON.stringify([now, goes]);

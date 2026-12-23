@@ -138,6 +138,16 @@ test("a turn of which no picture was drawn leaves the board at its end, and it g
   stage.dispose();
 });
 
+test("the ships of a new fight wait until the doors over her back have begun to fall, and no longer than that; whoever takes something up has them at once", async () => {
+  for (const [falls, takes] of [[true, false], [false, true], [false, false]] as const) {
+    const s = board({ hand: ["palm"], foes: ["picket"], turn: 1 }), stage = up(1728, 934, false, false), seen = stage as unknown as { p(id: string): Spot; home: ReadonlyMap<string, Spot>; o: { her: { falls?: () => number } } }, see = s as unknown as Fight; let clock = 0, since = 0;
+    seen.o.her.falls = () => since; const draw = (ms: number): void => { for (let i = 0; i < ms / 16; i++) frame?.((clock += 16)); }, far = (): number => { const { x, y } = seen.p("f1"), to = seen.home.get("f1")!; return Math.hypot(x - to.x, y - to.y); };
+    stage.show({ see, next: see, played: null, clock: () => null, legal: new Set(keys(K, s, true)) }); await opens(stage); draw(1500); expect(far(), "it waits").toBeGreaterThan(200);
+    if (falls) since = 0.3; if (takes) stage.down(seen.p("a0")); draw(1600); if (falls || takes) expect(far(), "it is there").toBeLessThan(60); else expect(far()).toBeGreaterThan(200);
+    if (!falls && !takes) { draw(4000); expect(far(), "where no door falls it comes all the same").toBeLessThan(60); } stage.dispose();
+  }
+});
+
 test("the turn that wins the fight ends with the last break, though the page after it is no fight", async () => {
   // The board got nothing to go by then, and the last ship, a boss too, broke like any other (2026-12-23).
   for (const [rank, why] of [["fight", "last"], ["boss", "boss"]] as const) {
