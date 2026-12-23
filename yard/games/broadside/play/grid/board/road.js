@@ -254,7 +254,7 @@ export function makeRoad(table, toy, words) {
   // ------------------------------------------------ going on
   function enter() { over = null; view = null; ended(); const film = phone && draws && !calm; if (s.place === 'fight') { hide(); begins = true; table.begin(s.fight) } else if (s.end) ends(); else { side = film ? 'chart' : 'stop'; draw() } }
   /** A fight that is over has its page before anything else, wherever he comes from. */
-  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep() } }
+  function ended() { if (s.place === 'fight' && toy.over(s.fight)) { s = host ? host.run() : R.stands(s, s.fight, true); keep(); const n = s.here?.won?.mended; if (n) table.scene.voice.mends(n) } }
   /** Go: what he has taken goes where it belongs (take.js), then she goes along her lane to the next stop. The run stands at the next stop from the press on, and any press shows the end of both. */
   function sails(then) {
     const was = s, off = () => {
@@ -289,6 +289,7 @@ export function makeRoad(table, toy, words) {
     if (key === 'early') return early()
     if (!R.legal(s).some((k) => k.key === key)) return
     const then = host ? host.step(key) : R.step(s, key).state; if (!then) return; if (key === 'sail') return sails(then)
+    if (then.hull > s.hull) table.scene.voice.mends(then.hull - s.hull)
     s = then; keep(); draw()
   }
   /** Go is pressed and something is still to be said: that stirs once. (The lead, 2026-12-23: "let the thing that is asked for stir once when Go is pressed too early".) */
