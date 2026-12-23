@@ -60,4 +60,9 @@ words, with `key.png` beside them, and nothing else of this page:
 >
 > But I feel like the Codex illustrations that I got, they unfortunately all look kind of samey, like they have that low (not quite voxel but sort of low polygon count) feeling to them, which is why, for Plagic, I actually like the fish.
 
+**Its one tension, in a sentence a player would say:** "I'm going to take damage, so I choose where."
+
+Each of her creatures does one thing a round: it strikes, or it stands in the way of a strike, or it eats and grows. Whoever guards does not
+hurt the hunter, and whoever strikes lets one through to Maren. No card and no keepsake takes the damage away for good.
+
 What else he said of it, on single cards, controls and scenes, is in `docs/yard/BRIEF.md`: 5.85, 5.88, 5.91, 5.92, 5.97.
