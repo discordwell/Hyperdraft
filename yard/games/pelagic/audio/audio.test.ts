@@ -158,7 +158,7 @@ describe("the beds", () => {
     const at = { at: () => ({ act: 1, boss: false }), held: (turn: number | null) => ({ drawer: null, list: false, fish: null, arms: 0, turn, orders: new Map(), home: "", undo: 0 }) } as unknown as Read<GameShape>;
     const audio = pelagicAudio(at, {});
     const did: (number | "again")[] = [];
-    audio.bedHand!({ sink: () => {}, end: (over) => did.push(over), again: () => did.push("again") });
+    audio.bedHand!({ sink: () => {}, end: (over) => did.push(over), again: () => did.push("again"), play: () => {} });
     const own = (move: string, ms: number): Beat => ({ beat: "own", move, who: "f", ms });
     for (const b of [own("struck", 300), own("fell", 2000), own("lost", 2800)]) audio.beat!(b);
     expect(did).toEqual([3600, 280]);
