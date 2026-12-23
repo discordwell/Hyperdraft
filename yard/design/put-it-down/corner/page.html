@@ -249,7 +249,7 @@ svg.addEventListener('pointermove', (e) => {
   if (busy || menu) return; const p = where(e)
   if (!drag) { if (e.pointerType === 'touch') return; const g = grab(p), t = sel != null ? targets().filter((t) => t.p && near(t.p, p, S * .8)).sort((x, y) => Math.hypot(x.p.x - p.x, x.p.y - p.y) - Math.hypot(y.p.x - p.x, y.p.y - p.y))[0] : null, b = boxAt(p), one = b?.more?.card != null && b.more.ok && !CARDS[st.hand[b.more.card]].aim ? [`c${b.more.card}:`] : null, was = JSON.stringify([over_, tip?.name, tip?.x])
     over_ = t ? { keys: [t.key] } : one ? { keys: one } : g && sel == null ? { end: g } : null; tip = sel == null && !b ? info(p) : null; svg.style.cursor = g || b ? 'pointer' : ''; if (JSON.stringify([over_, tip?.name, tip?.x]) !== was) draw(); return }
-  if (drag.card != null) { drag.moved ||= !near(p, drag.from, 26); if (drag.ok && drag.moved) { const ts = targets(), t = ts.filter((t) => t.p).sort((x, y) => Math.hypot(x.p.x - p.x, x.p.y - p.y) - Math.hypot(y.p.x - p.x, y.p.y - p.y))[0]; drag.keys = p.x > CX - 20 ? [] : ts.length && !ts[0].p ? [ts[0].key] : t && near(t.p, p, S * 2.2) ? [t.key] : [] } draw(); return }
+  if (drag.card != null) { drag.moved ||= !near(p, drag.from, 26); if (drag.ok && drag.moved) { const ts = targets(), t = ts.filter((t) => t.p).sort((x, y) => Math.hypot(x.p.x - p.x, x.p.y - p.y) - Math.hypot(y.p.x - p.x, y.p.y - p.y))[0]; drag.keys = p.x > CX - 20 ? [] : ts.length && !ts[0].p ? [ts[0].key] : t && near(t.p, p, S * 4.5) ? [t.key] : [] } draw(); return }
   drag.moved ||= !near(p, drag.from, 12); drag.stop = null; drag.short = false
   if (drag.end === 'w') {
     const dx = p.x - drag.from.x, dy = p.y - drag.from.y, far_ = Math.hypot(dx, dy); drag.keys = []; drag.P = V.P

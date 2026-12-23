@@ -5,7 +5,7 @@ leave by the yellow one. `index.html` is the toy, `node build.mjs` writes it, `n
 
 ## The four questions
 
-1. **Always, whatever I drew:** drag either end one notch round the other, or drag the middle and both walk one step. That alone can get it out.
+1. **Always, whatever I drew:** drag either end one notch round the other, or drag the middle and both walk one step. That alone, looking two turns ahead, wins 21 of 40 first fights and 3 of 40 hard ones.
 2. **What it costs:** the same breath as the cards. Each of the two has 2 a turn; a notch costs 1 from whoever moves, a step 1 from each, a card 1 from its owner. A turn spent hitting is a turn not spent leaving, and the weight grows.
 3. **Why build around it:** a swing carries and strikes at once. With MOMENTUM each notch hits harder than the last until you turn back, so the way out is chosen for its turns; with chairs a swing throws furniture; with words the people it touched are talked down.
 4. **Reading them:** each person's walk, pull, grip and chair is drawn on the board where it will happen, and redrawn while a finger holds the piano. It is `step()` on a copy. The number on a badge is what it takes, its colour whom they are after.
@@ -38,7 +38,7 @@ Won: the piano lies on the yellow stair. Lost: it lies on the rug when the turn 
 
 ## The decks
 
-- **plain** (10): two each of WIDE SWING, HEAVE, STRIDE, A QUIET WORD, one ELBOW, one FEET APART.
+- **plain** (10): two each of WIDE SWING (one notch when the second has no room), HEAVE, STRIDE, A QUIET WORD, one ELBOW, one FEET APART.
 - **swing** grows by MOMENTUM: BOTH ROUND, WHIRL, SECOND WIND. **talk** grows by PATTER and by people who come to help: TELL THEM ALL, GIVE US A HAND, ONE MOMENT. **chairs** grows by BARRICADE and BOWLING: PUT A CHAIR, KICK.
 - Between two: SO SORRY (swing, talk), DO SIT DOWN (talk, chairs), BOWLING (swing, chairs).
 
