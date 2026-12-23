@@ -467,6 +467,17 @@ test('a Close Gun hits whoever strikes within three spaces of its bay before the
   const s = begin(); s.bays[1] = close(); them(s, () => shipIn(s, 'fighters', cell(s.him, 0, -5))); s.him.ships[0].on = null; const [q] = s.him.ships, r = rules.step(press(s, 'his:'), 'end'); if (Math.abs(q.y - s.y) <= 4 && Math.abs(q.x - s.x) <= 1) assert.ok(r.events.some((e) => e.t === 'gone' && e.id === `s${q.id}`), 'a flight that only lies there')
 })
 
+test('a small ship that a Frigate or a bettered Close Gun hits and does not break cannot be sent the next turn, one that ran over a bettered Mine not for two, hers and his', () => { // 23 December: each of them let it go a turn too soon, the first two before it could have been sent at all
+  for (const his of [false, true]) for (const [by, turns] of [['frigate', 1], ['close2', 1], ['mine2', 2]]) {
+    const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], waits: 1 }); [s.him.x, s.him.y] = cell(s, 0, 14); Object.assign(s.him, { ships: [], hand: [] })
+    const holder = his ? s.him : s, a = (fn) => (his ? them(s, fn) : fn(s)), b = (fn) => (his ? fn(s) : them(s, fn)); b(() => shipIn(s, 'destroyer', cell(s.him, 0, -4))); const [q] = (his ? s : s.him).ships; q.hull = q.of = 9
+    if (by === 'frigate') a(() => shipIn(s, 'frigate', cell(s, 0, -3))); else if (by === 'close2') holder.bays[1] = { card: 'close2', what: 'gun', hull: 1 }; else s.torps.push({ id: s.next++, kind: 'mine', card: 'mine2', mine: his ? 0 : 1, x: q.x, y: q.y, face: 0, n: 4, run: 0, turns: 0, hull: 1 })
+    const goes = (t) => rules.legal(his ? press(t, 'his:') : rules.turned(t)).some((k) => k.key.startsWith(`send:s${q.id}:`)), told = `${by} ${his ? 'his' : 'hers'}`
+    let t = press(s, 'his:', 'end'); assert.equal((his ? t : t.him).ships.find((p) => p.id === q.id).hull, 9 - (by === 'mine2' ? 4 : 3), `${told}: hit`); { const h = his ? t.him : t; h.ships = []; h.bays = Array(6).fill(null) }
+    for (let i = 0; i < turns; i++) { assert.ok(!goes(t), `${told}: held, turn ${i + 1}`); t = press(t, 'his:', 'end') } assert.ok(goes(t), `${told}: free again`)
+  }
+})
+
 test('with a Magazine every torpedo of hers brings 2 more, and his only if he has one', () => { // the lead, 2026-12-23
   const brings = (parts, id = 'torpedo') => { const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'], parts })); Object.assign(s, { bays: Array(6).fill(null), hand: [{ uid: 'x', id }], waits: 1 }); return press(s, 'his:', 'card:x:4', 'end').torps.find((p) => p.mine) }
   assert.equal(brings(['magazine']).n, brings([]).n + 2); assert.deepEqual([brings([]), brings(['magazine']), brings([], 'torpedo2'), brings(['magazine'], 'torpedo2')].map((p) => p.turns), [0, 1, 1, 2], 'its turn and the one of the card add up')

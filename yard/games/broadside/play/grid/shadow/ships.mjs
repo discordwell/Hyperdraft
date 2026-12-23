@@ -279,7 +279,7 @@ export function fights(s, i) {
       if (m.f ? !s.foes.includes(m.f) : m.q && !s.him.ships.includes(m.q)) return
       say({ t: 'work', id: sid(p), to: m.id, n, how: 'hit' })
       if (m.f) { if (K.holds) { m.f.held = Math.max(m.f.held, K.holds); say({ t: 'state', id: m.id, is: 'held' }) } reach(s, m.f, n, sid(p)) }
-      else if (m.q) { if (K.holds) m.q.held = Math.max(m.q.held ?? 0, K.holds); them(s, () => hurt(s, m.q, n, sid(p))) }
+      else if (m.q) { if (K.holds) m.q.held = Math.max(m.q.held ?? 0, K.holds + 1) /* this turn is counted off when it ends (bays), and it has gone already: with one less it was free again before it could be sent (23 December) */; them(s, () => hurt(s, m.q, n, sid(p))) }
       else { const c = B.cells(her(s.him)).find(([a, b]) => Math.abs(a - x) + Math.abs(b - y) === 1); them(s, () => hitHer(s, ...c, facing(c[0] - x, c[1] - y), n, sid(p))) }
     }]
   })))
@@ -311,7 +311,7 @@ function takes(s, b) {
   if (c.what === 'out') lost(s, c.card);
 }
 /** Whoever lies on a mine of the other side sets it off, and whoever went over it this turn. Flights go over it. */
-export function mines(s) { for (const q of s.torps.filter((r) => r.kind === 'mine' && !r.mine)) { const p = s.ships.find((r) => !flight(r) && (r.over === q.id || (r.x === q.x && r.y === q.y))); if (p) { sunk(s, q, 'spent'); hurt(s, p, q.n, sid(q)); if (CARDS[q.card]?.holds) p.held = Math.max(p.held ?? 0, CARDS[q.card].holds) } } }
+export function mines(s) { for (const q of s.torps.filter((r) => r.kind === 'mine' && !r.mine)) { const p = s.ships.find((r) => !flight(r) && (r.over === q.id || (r.x === q.x && r.y === q.y))); if (p) { sunk(s, q, 'spent'); hurt(s, p, q.n, sid(q)); if (CARDS[q.card]?.holds) p.held = Math.max(p.held ?? 0, CARDS[q.card].holds + 1) } } }
 /** A ship of the one in this chair that nobody launched: it comes from outside to x, y. */
 export function shipIn(s, id, [x, y]) {
   const at = near(grid(s), Math.max(1, Math.min(W - 2, x)), Math.max(1, Math.min(W - 2, y))); if (!at) return
