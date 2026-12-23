@@ -28,12 +28,13 @@ const figure = (who: Who): readonly Stands[] => (who.startsWith("foe:") ? [beast
 const PLACES: readonly (readonly [picture: string, ground: string])[] = [
   ["open", "hanger-wood"],
   ["sold-stag", "fallen-oak"], ["loy-stag", "fallen-oak"], ["sold-wallfish", "chalk-hole"], ["loy-wallfish", "chalk-hole"], ["sold-hornet", "hollow-beech"], ["loy-hornet", "hollow-beech"],
-  ["hasp", "hasp-front"], ["yard", "hasp-street"], ["left", "hasp-kitchen"], ["loy", "hasp-street"], ["gone-off", "hasp-street"], ["letters", "hasp-street"],
+  ["hasp", "hasp-front"], ["loy", "hasp-street"], ["gone-off", "hasp-street"],
   ["acres", "king-back"], ["door", "king-door"], ["minds", "king-door"], ["king", "king-door"],
 ];
 /** Who is in a picture whose words do not say it, or that has none: he stands there in what he bought. */
 const CAST: Readonly<Record<string, readonly Who[]>> = {
   "open-1": ["cast", "soft"], "open-2": ["loy"], "open-3": ["her", "loy-as-her"], "open-4": ["her"],
+  "hasp": ["her", "cheale"], "king-out": ["her", "king"],
   "loy-stag": ["foe:loy_stag"], "loy-wallfish": ["foe:loy_wallfish"], "loy-hornet": ["foe:loy_hornet"], "loy-nine": ["foe:loy_number_nine"], "loy-robber": ["foe:loy_robber"], "loy-victualler": ["foe:loy_victualler"],
 };
 const NAMED = new Map<string, Who>([...Object.entries(PEOPLE).map(([id, p]) => [p.name, id as PersonId] as const)]);
