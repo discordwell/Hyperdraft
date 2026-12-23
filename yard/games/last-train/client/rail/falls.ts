@@ -8,7 +8,7 @@
 // go by the stage's time from the fall's own cue, so Fast has every part of it, sooner. Turns are in degrees, clockwise;
 // lengths in shares of the picture's longer side.
 
-import { Container, Graphics, Sprite, Texture } from "pixi.js";
+import { Color, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { FigureId } from "../../../../packages/shell/src/game.ts";
 import type { PoseArt } from "../../../../packages/shell/src/stage/actors.ts";
 import { UP_AGAIN_MS } from "../arrival.ts";
@@ -636,11 +636,7 @@ function cutOut(art: PoseArt, way: Way, part: Part): Texture {
   }
   g.drawImage(art.texture.source.resource as HTMLCanvasElement, art.left - PAD, art.top - PAD, c.width, c.height, 0, 0, c.width, c.height);
   g.restore();
-  const inks = (part.mended ?? []).map(({ ink }) => {
-    if (typeof ink === "string") return ink;
-    const [r, green, b] = g.getImageData(PAD + ink[0] * w, PAD + ink[1] * h, 1, 1).data;
-    return `rgb(${r} ${green} ${b})`;
-  });
+  const inks = (part.mended ?? []).map(({ ink }) => (typeof ink === "string" ? ink : new Color(g.getImageData(PAD + ink[0] * w, PAD + ink[1] * h, 1, 1).data).toHex()));
   g.globalCompositeOperation = "destination-out";
   for (const p of part.cut === undefined ? way.parts : []) {
     if (p.cut === undefined || (p.pose ?? way.pose) !== (part.pose ?? way.pose)) continue;
