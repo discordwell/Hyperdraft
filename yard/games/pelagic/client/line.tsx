@@ -223,7 +223,7 @@ export function Line(props: { readonly o: Observation; readonly now: Observation
         {o.run.map === undefined ? <Depth name={name}>{lead}</Depth> : <Pressed control="map" label={SAY.map.label} tip={{ title: name, line: SAY.map.tip.line }} at={{ left: 0, top: 0, width: LINE_W, height: AT.lead }} onClick={() => send({ kind: "drawer", open: MAP_DRAWER })}>{lead}</Pressed>}
         <span role="img" aria-label={`${name}, ${metres} metres`} style={{ position: "absolute", left: 0, right: 0, top: 44, textAlign: "center" }}><span className="line-number" style={{ fontSize: 15 }}>{metres} m</span></span>
       </div>
-      {!hunt && <span data-tied="" style={{ position: "absolute", left: 0, bottom: 62, width: LINE_W, display: "flex", justifyContent: "center", pointerEvents: "auto" }}><Health hp={now.run.hp} max={now.run.maxHp} /></span>}
+      {!hunt && <span data-tied="" style={{ position: "absolute", left: 0, bottom: 62, width: LINE_W, display: "flex", justifyContent: "center", pointerEvents: "auto" }}><span style={{ background: "var(--ink)", borderRadius: 8, padding: "1px 5px" }}><Health hp={now.run.hp} max={now.run.maxHp} /></span></span>}
       {!hunt && (
         <span data-zone="deck" style={{ position: "absolute", left: 0, bottom: 4, width: LINE_W, height: 56 }}>
           <Pressed control="gang" label={SAY.gang.label} tip={SAY.gang.tip} at={{ left: 0, top: 0, width: LINE_W, height: 56 }} onClick={() => send({ kind: "drawer", open: GANG_DRAWER })}>
