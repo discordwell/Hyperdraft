@@ -94,6 +94,8 @@ export function comingOf(enc: Pick<EncounterView, "case" | "enemies">, settings:
   if (!BOSSES.has(caseId) || boss === undefined) return null;
   const how = HOWS[rigOf(ART.foe(String(boss.enemy))) ?? "engine"];
   if (levelOf(settings.motion) === "off") return { how, ...OFF };
+  // At Instant he is there, and his board stands a moment over the hand already dealt.
+  if (settings.speed === "instant") return { how, ...OFF, holds: 0 };
   return { how, ...(again ? AGAIN : settings.speed === "normal" ? FULL : FAST) };
 }
 

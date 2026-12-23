@@ -246,7 +246,7 @@ export class StageApp {
     // A frozen page shows every placement at its end, unless a step is held at its moment of action; so does a stage
     // shown again, whose figures nobody saw move, and one that begins quiet behind a page.
     if (wasHidden || (first && scene.quiet !== undefined) || (this.deps.frozen && !(this.deps.holding?.() ?? false))) {
-      this.driver.director.snap();
+      this.driver.director.snap(wasHidden && !this.deps.frozen ? this.driver.time.now() : null);
       this.scenery?.snap();
     }
     this.fitBackdrop();

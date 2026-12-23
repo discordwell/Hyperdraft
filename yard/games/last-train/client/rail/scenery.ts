@@ -297,7 +297,8 @@ export const makeScenery: SceneryMaker = ({ art }): Scenery => {
       }
       if (running.page === "fight") for (const f of s.figures) arts.set(f.id, f.art);
       falls.place(running.page === "fight" ? s.figures.map((f) => f.art) : []);
-      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, !still);
+      // What was gone on from is what came before the fight: he comes into it all the same.
+      arrival.place((running.comes ?? null) as Comer | null, s.figures, v, travel.clock, moving && (!still || was.page !== "fight" || was.fight !== running.fight));
       plates.place(running.page === "fight" ? (running.block ?? 0) : 0, stage, now || was.page !== "fight" || was.fight !== running.fight, figure(FIG.engine));
       lost.holds(running.hooked === undefined ? {} : (JSON.parse(running.hooked) as Readonly<Record<string, readonly string[]>>), !now);
       const stands = now || was.page !== "fight" || was.fight !== running.fight;

@@ -839,7 +839,7 @@ export class Director {
       r.value.place(r.bright);
       this.turnTo(r, f.turned === true, t, true);
       const arrival = this.arrivals.get(f.id);
-      if (f.comes !== undefined && arrival?.from !== "floor" && !this.snapped) {
+      if (f.comes !== undefined && arrival?.from !== "floor") {
         this.arrivals.delete(f.id);
         this.brought(r, x, t, f.comes);
       } else if (arrival !== undefined) {
@@ -2855,8 +2855,11 @@ export class Director {
   /**
    * A snap (a skip to the end, or Instant): the end state with no motion. Every figure stands in its place in its rest
    * pose, a leaving one is gone, no cut, mark, punch or pause is under way, and the light is where the scene says.
+   * `shown`: the stage is shown again at this time, so whoever comes into its first scene is on the way all the same
+   * (`StageFigure.comes`). Regression (filmed on a phone, 2026-12-23): its chart hides the stage, and behind it a boss was
+   * told as standing there, so his plates and the hand were on the page three seconds before he was.
    */
-  snap(): void {
+  snap(shown: number | null = null): void {
     this.snapped = true;
     this.arrivals.clear();
     this.early.clear();
@@ -2904,5 +2907,11 @@ export class Director {
     }
     this.light = this.acting;
     for (const r of this.rigs.values()) r.pool.place(r.who === this.light ? 1 : r.kind === "fighter" ? POOL_REST : 0);
+    const coming = shown === null ? [] : [...this.coming].filter(([, due]) => due > shown);
+    this.coming.clear();
+    for (const [who, due] of coming) {
+      const r = this.rigs.get(who);
+      if (r !== undefined) this.brought(r, r.slot.final(), shown!, due - shown!);
+    }
   }
 }

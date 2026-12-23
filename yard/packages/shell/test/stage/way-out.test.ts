@@ -118,6 +118,17 @@ describe("one the game's own drawing brings to its place", () => {
     expect(d.present(3516)).toContain("e2");
   });
 
+  // Regression (filmed on a phone in Last Train, 2026-12-23): its chart hides the stage, and a boss was told as standing there before he had come.
+  it("is on its way on a stage that is shown again with it, and is there after a snap of any other kind", () => {
+    const { d } = brings(2000);
+    d.snap(3000);
+    for (let t = 3000; t < 5000; t += 16) expect(d.present(t)).not.toContain("e2");
+    expect(d.present(5001)).toContain("e2");
+    const { d: skipped } = brings(2000);
+    skipped.snap();
+    expect(skipped.present(3016)).toContain("e2");
+  });
+
   it("stands there from the first with the motion off", () => {
     expect(brings(2000, true).d.present(3000)).toContain("e2");
   });
