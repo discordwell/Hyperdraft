@@ -29,7 +29,8 @@ export const glyphs: GlyphSet = {
   bleeding: { svg: fill("M12 2C8 8 6 11 6 14.5A6 6 0 0 0 18 14.5C18 11 16 8 12 2Z"), title: "Bleeding" },
   arrive: { svg: line("M3 12h13M11 6l6 6-6 6M21 4v16"), title: "Arrives" },
   flee: { svg: line("M21 12H8M13 6l-6 6 6 6M3 4v16"), title: "Flees" },
-  junk: { svg: line("M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"), title: "Junk" },
+  // A card gone black: as a dustbin beside "Soot" it read as "takes your Soot away" (a stranger, 2026-12-23).
+  junk: { svg: line("M5 3h14v18H5z") + fill("M12.200 6.500c1.900 0 3.200 1.300 3.300 2.900 1.500.7 1.800 2.600.8 3.700.3 1.700-1 3-2.600 2.800-.9 1.300-2.900 1.300-3.800.1-1.700.1-2.800-1.300-2.400-2.800-1-1.200-.6-3 .8-3.600.2-1.800 1.900-3.100 3.900-3.100Z"), title: "Junk" },
   // For the plates that stand where a sentence stood (token.tsx).
   foe: { svg: fill("M3.500 2.500c1 3 2.300 4.600 4.300 5.500a8 8 0 0 1 8.400 0c2-.9 3.300-2.500 4.300-5.500.9 4.200.2 7.300-1.700 9.300.2 4.900-2.700 9.700-6.800 9.700s-7-4.800-6.800-9.700C3.300 9.800 2.600 6.700 3.500 2.500ZM7.600 12.600c.1 1.800 1.200 2.900 3.100 2.900-.2-1.700-1.300-2.700-3.100-2.900ZM16.400 12.600c-1.800.2-2.900 1.200-3.100 2.900 1.900 0 3-1.100 3.100-2.900Z").replace("/>", ' fill-rule="evenodd"/>'), title: "Foes" },
   fights: { svg: line("M7 3v9a3.500 3.500 0 0 1-4 3.400M17 3v9a3.500 3.500 0 0 0 4 3.400M7 3l10 18M17 3L7 21"), title: "Next fight" },
