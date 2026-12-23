@@ -1214,7 +1214,7 @@ function takenOf(p: { readonly l: TrainLayout; readonly phone: PhoneTrainLayout 
   const [hand] = p.beside;
   const ground = phone === null
     // The band's room between the hand and the lever is for what is said of the lever.
-    ? [{ x: 0, y: l.bandTop, w: (p.pulls ? hand?.x : undefined) ?? box.w, h: box.h - l.bandTop }, ...p.beside.map((r) => ({ ...r, y: r.y - 26, h: r.h + 60 }))]
+    ? [{ x: 0, y: l.bandTop, w: (p.pulls ? hand?.x : undefined) ?? box.w, h: box.h - l.bandTop }, ...p.beside.map((r) => ({ x: r.x - 8, y: r.y - 26, w: r.w + 16, h: r.h + 60 }))]
     : [{ x: 0, y: phone.phone.band.y, w: box.w, h: box.h - phone.phone.band.y }, phone.phone.gauge, ...phone.phone.piles];
   return {
     never: [l.bar, ...p.drawn, ...plates, ...ground, ...l.cars.map((c) => c.box), ...leverRows(p.lever)],
