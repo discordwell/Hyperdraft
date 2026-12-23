@@ -9,7 +9,7 @@ import type { Piece } from "./acts.ts";
 import { SINK, TAIL, goneAt, type Actor, type Running } from "./actor.ts";
 import type { Stamp } from "./batch.ts";
 import { held, type Item } from "./held.ts";
-import { solid, surface } from "./paint.ts";
+import { blank, solid, surface } from "./paint.ts";
 import { Model, cached } from "./voxels.ts";
 import { headOf } from "./wren.ts";
 
@@ -104,9 +104,7 @@ export const openFace = (ink: string, made: number, of: number) => open(JSON.str
 const WEAVE = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 /** A disc of light about a point of the stage, `open` cells wide; or, `dark`, the dark over all but that disc. */
 function lit(w: number, h: number, x: number, y: number, open: number, ink: string, most: number, dark: boolean): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
+  const canvas = blank(w, h);
   const ctx = canvas.getContext("2d")!, image = ctx.createImageData(w, h), color = parseInt(ink.slice(1), 16);
   for (let j = 0, p = 0; j < h; j++) for (let i = 0; i < w; i++, p += 4) {
     const near = open <= 0 ? 0 : clamp(1.15*(1-Math.hypot(i-x, (j-y)*1.15)/open));

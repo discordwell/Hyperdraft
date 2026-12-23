@@ -1,6 +1,6 @@
 // A piece of a page mounted once with react-dom, as a browser keeps it, and what it shows then: for what a player sees
 // change on a page that is not drawn anew. The page it stands on is just enough of one for react-dom: a tree of elements
-// with their attributes, where everything measures nothing. What needs real sizes is a gfx spec.
+// with their attributes, each as large as its own style says and no larger. What needs real sizes is a gfx spec.
 
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -11,19 +11,21 @@ class Knot {
   parentNode: Knot | null = null;
   readonly childNodes: Knot[] = [];
   readonly attrs = new Map<string, string>();
-  readonly style = { setProperty() {}, removeProperty() {} };
+  readonly style: Record<string, unknown> = { setProperty: (name: string, value: string) => this.attrs.set(`style ${name}`, value), removeProperty: (name: string) => this.attrs.delete(`style ${name}`) };
   readonly namespaceURI = "http://www.w3.org/1999/xhtml";
   readonly ownerDocument: unknown;
   readonly nodeType: number;
   readonly nodeName: string;
   nodeValue = "";
   complete = false;
-  offsetWidth = 0; offsetHeight = 0; clientWidth = 0; clientHeight = 0; scrollWidth = 0; scrollHeight = 0;
+  clientWidth = 0; clientHeight = 0; scrollWidth = 0; scrollHeight = 0;
   constructor(doc: unknown, type: number, name: string) {
     this.ownerDocument = doc;
     this.nodeType = type;
     this.nodeName = name.toUpperCase();
   }
+  get offsetWidth() { return Number.parseFloat(String(this.style["width"])) || 0; }
+  get offsetHeight() { return Number.parseFloat(String(this.style["height"])) || 0; }
   get tagName() { return this.nodeName; }
   get firstChild() { return this.childNodes[0] ?? null; }
   get lastChild() { return this.childNodes.at(-1) ?? null; }
@@ -77,7 +79,7 @@ export async function mounted(node: ReactNode) {
   leave = () => act(async () => root.unmount());
   await act(async () => root.render(node));
   return {
-    /** The attributes of every element of a kind (`img`), as they stand now. */
+    /** The attributes of every element of a kind (`img`), as they stand now, a custom property of its style as `style --name`. */
     of: (name: string) => body.all().filter((k) => k.nodeName === name.toUpperCase()).map((k) => Object.fromEntries(k.attrs)),
     /** Runs `does` and lets the page take in what comes of it. */
     after: (does: () => unknown) => act(async () => void (await does())),

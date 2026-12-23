@@ -1475,9 +1475,8 @@ export function Fight(props: Props) {
     return [{ uid, card: c, chips, faced: { said: { title: f.said.title, line }, face: faceFor(f.face, names) } }];
   });
   const slots = handSlots(l, hand.length);
-  // What is still to be dealt has its pictures by the time it comes (card.tsx), and then every other card there is: the
-  // wiki's faces, which the shell draws, wear the last one made.
-  const inDeck = [...new Set<string>([...(m.obs ?? o).inner.run.deck.map((c) => c.card), ...Object.keys(playedGame(o.inner).content.cards)])].join(" ");
+  // What is still to be dealt has its pictures at a hand's own size by the time it comes (card.tsx).
+  const inDeck = [...new Set<string>((m.obs ?? o).inner.run.deck.map((c) => c.card))].join(" ");
   const dealt = v.turn > 0;
   const blocked = () => latest.current.shell.replayKind === "other";
   const dropped = dropper(() => latest.current.obs?.turn ?? null, drop, say);

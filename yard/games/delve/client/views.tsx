@@ -57,7 +57,7 @@ import { Rest, atBunk, nightKeys, nightsAt } from "./bunk.tsx";
 import { Fight, fightKeys } from "./fight.tsx";
 import { ActMap, HarderTag, OreTag, Tag, layerOf, placeOfAct, stopsOpen } from "./grid.tsx";
 import { HillPicture, deskPlaces } from "./hillmap.tsx";
-import { useOfferedNext } from "./offered.tsx";
+import { useFirstPictures, useOfferedNext } from "./offered.tsx";
 import { OfferedPair, deskPair } from "./pair.tsx";
 import { changes } from "./found.tsx";
 import { Given } from "./gave.tsx";
@@ -1755,6 +1755,7 @@ const byForm =
 /** The mine entrance (skin/theatre.tsx `Descent`), with a page of the shell's over its left half. */
 function AtTheEntrance(props: { readonly children: ReactNode; /** Its page's size. */ readonly size: Size }) {
   const phone = useForm() === "phone", { w, h } = props.size, { hook } = useStore().game.words;
+  useFirstPictures(props.size);
   return <div className="mine-title">
     <style>{(phone ? minePhoneStyle : mineStyle) + nameStyle(w, h, phone) + firstStyle(phone) + newRunStyle(w, h, phone, (hook ?? "").replaceAll("*", ""))}</style>
     <Descent />
