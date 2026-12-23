@@ -10,10 +10,11 @@ import { faceOf } from "../table.tsx";
 import { Pick, laidFor } from "./face.tsx";
 import type { Props } from "./page.tsx";
 import { Beside, Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
+import { Sleeper } from "./sleeper.tsx";
 import { Spread } from "./spread.tsx";
 
-/** Whether the run stands at a rest stop with its choice open. */
-export const atRest = (m: Props["model"]): boolean => m.legal.some((l) => l.action.t === "offDuty");
+/** Whether the page stands at a rest stop with its choice open: until its step has cut, though the run is past it already. */
+export const atRest = (m: Props["model"]): boolean => pageObs(m)?.legal.some((l) => l.action.t === "offDuty") === true;
 
 export function Rest(props: Props) {
   const o = pageObs(props.model);
@@ -22,21 +23,23 @@ export function Rest(props: Props) {
   const heals = Math.min(maxHp - hp, o.screen.restHeals);
   const upgrades = upgradesAtRest(game, { relics: o.run.relics.map((r) => r.relic) });
   const does = (what: string): ActionKey | null => keyOf(props.model.legal, (a) => a.t === "offDuty" && a.what === what);
+  // The page is held while she sleeps (beats.tsx): what is shown is the evening, and what is so already the morning.
+  const { shown, obs } = props.model, asleep = shown != null && obs !== null && shown !== obs && obs.screen.view !== "study";
   return (
-    <Page {...props} region="rest" className="m-rest">
-      <Beside box={props.box} act={o.run.act} picture="page/rest-1" from={600} fromPhone={256} />
+    <Page {...props} region="rest" className="m-rest" asleep={asleep}>
+      <Beside box={props.box} act={o.run.act} picture="page/rest-1" from={600} fromPhone={256} acted={(url, w) => <Sleeper url={url} w={w} asleep={asleep} act={o.run.act} />} />
       <Heading>Rest</Heading>
       <div className="m-doings">
-        <Doing k={does("rest")} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "" : `${hp} to ${hp + heals} of ${maxHp} health.`} />
-        <Doing k={upgrades === 0 ? null : does("study")} on="study" glyph="upgrade" name="Upgrade" big={upgrades === 1 ? "1 card" : `${upgrades} cards`} says={upgrades === 0 ? "Every card you have is upgraded." : "For the rest of the run."} />
+        <Doing k={does("rest")} held={asleep} on="rest" glyph="health" name="Sleep" big={heals === 0 ? "Not hurt" : `+${heals}`} says={heals === 0 ? "" : `${hp} to ${hp + heals} of ${maxHp} health.`} />
+        <Doing k={upgrades === 0 ? null : does("study")} held={asleep && upgrades > 0} on="study" glyph="upgrade" name="Upgrade" big={upgrades === 1 ? "1 card" : `${upgrades} cards`} says={upgrades === 0 ? "Every card you have is upgraded." : "For the rest of the run."} />
       </div>
     </Page>
   );
 }
 
-function Doing(props: { readonly k: ActionKey | null; readonly on: string; readonly glyph: string; readonly name: string; readonly big: string; readonly says: string }) {
+function Doing(props: { readonly k: ActionKey | null; /** It takes no press now, and looks as it did when it took one. */ readonly held: boolean; readonly on: string; readonly glyph: string; readonly name: string; readonly big: string; readonly says: string }) {
   return (
-    <ActionButton actionKey={props.k} moveOn={props.on} className="m-doing" attrs={{ "data-does": props.on }}>
+    <ActionButton actionKey={props.k} moveOn={props.on} className="m-doing" attrs={{ "data-does": props.on, ...(props.held ? { "data-held": "" } : {}) }}>
       <span>{props.name}</span>
       <b><Glyph name={props.glyph} size={60} />{props.big}</b>
       {props.says !== "" && <span>{props.says}</span>}

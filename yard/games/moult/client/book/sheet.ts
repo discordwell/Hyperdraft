@@ -146,6 +146,6 @@ ${kinds}
 
 .m-doing.m-doing { box-shadow: none !important; border-image: ${panel}; }
 .m-doing.m-doing:hover:not(:disabled) { border-image: ${panelOver}; }
-button.m-doing.m-doing.m-doing:disabled { background: none !important; border-image: ${line}; }
+button.m-doing.m-doing.m-doing:disabled:not([data-held]) { background: none !important; border-image: ${line}; }
 `;
 }

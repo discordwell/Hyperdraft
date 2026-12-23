@@ -21,7 +21,7 @@ import { CAST, OVER, STAGGERS_MS } from "./stage/company.ts";
 import { waits } from "./stage/scene.ts";
 import { SUIT } from "./stage/suit.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
-import { TAKES_MS, WALK_MS } from "./pages/times.ts";
+import { SLEEPS, TAKES_MS, WALK_MS } from "./pages/times.ts";
 
 /** How long the hand waits for the foes as a fight opens. */
 const OPENS_MS = 430;
@@ -194,6 +194,8 @@ function goesOn(e: GameEvent, within: Within): boolean {
   return all.slice(all.indexOf(e) + 1).some((x) => x.e === "hit" && x.target.unit === "enemy");
 }
 
+/** At a rest: what a night does, up to the next day. */
+const sleeps = (within: Within): boolean => within.some((b) => b.block === "day" && b.label === "offDuty");
 function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
   switch (e.e) {
     case "hit": {
@@ -215,7 +217,8 @@ function eventBeats(e: GameEvent, within: Within, at: At): readonly Beat[] {
     case "status":
       return [{ beat: "status", who: whoOf(e.unit), glyph: e.status, delta: e.delta }];
     case "hp":
-      return e.cause === "heal" && e.delta > 0 ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
+      // What a night heals is counted up while she sleeps (pages/rest.tsx), not told by itself.
+      return e.cause === "heal" && e.delta > 0 && !sleeps(within) ? [{ beat: "heal", who: whoOf(e.unit), amount: e.delta }] : [];
     case "arrived": {
       // The fight opens: they come on together, each shows what it means to do, and the hand is dealt as they draw back from it.
       const opens = within[0]?.block === "encounterStart" ? flat(within[0]).filter((x) => x.e === "arrived") : [];
@@ -260,6 +263,8 @@ export const cues: CueTable<Shape> = {
     const b = cue.block, still = at.level === "off";
     // She walks there on the map (pages/walker.tsx) before the page turns.
     if (b.block === "day" && b.label === "travel") return still ? [] : [{ beat: "hold", ms: WALK_MS, press: "ends" }];
+    // She sleeps before the day turns (pages/rest.tsx).
+    if (b.block === "day" && sleeps(cue.within)) return still ? [] : [{ beat: "hold", ms: SLEEPS.ms, press: "ends" }];
     if (b.block === "play") {
       const card = playedCard(b, at);
       if (card === null) return [];

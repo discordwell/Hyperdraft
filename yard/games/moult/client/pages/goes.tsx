@@ -73,16 +73,16 @@ export function useGoes(page: RefObject<HTMLElement | null>, m: Model): boolean 
   return key !== "" && there === key;
 }
 
-/** A number on its way to what it is now, from what it was, or from `first` as the page opens; it sets out after `wait` ms. */
-export function useCounted(n: number, first = n, wait = 0): number {
+/** A number on its way to what it is now, from what it was, or from `first` as the page opens; it sets out after `wait` ms, and later after `then`. */
+export function useCounted(n: number, first = n, wait = 0, then = 0, ms: number = COIN.counts): number {
   const pace = usePace(), [now, setNow] = useState(pace === 0 ? n : first), shows = useRef(now), opened = useRef(false);
   useEffect(() => {
-    const from = shows.current, set = (x: number): void => { shows.current = x; setNow(x); }, late = opened.current ? 0 : wait;
+    const from = shows.current, set = (x: number): void => { shows.current = x; setNow(x); }, late = opened.current ? then : wait;
     opened.current = true;
     if (pace === 0 || from === n) return set(n);
     const t0 = performance.now() + late * pace;
     let at = requestAnimationFrame(function go(t) {
-      const k = Math.min(1, Math.max(0, (t - t0) / (COIN.counts * pace)));
+      const k = Math.min(1, Math.max(0, (t - t0) / (ms * pace)));
       set(Math.round(from + (n - from) * k));
       if (k < 1) at = requestAnimationFrame(go);
     });
