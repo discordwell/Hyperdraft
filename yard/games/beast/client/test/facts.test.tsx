@@ -132,8 +132,9 @@ describe("the scripted frames", () => {
   // B5.14-scene-shown: a frame of each scene the run plays, each picture a frame, on the step that comes to its row.
   // A later act's first row's scenes play after its seam, in the seam's frames ("draw each seam ..." below holds them).
   it("draw every scene of the plan, each picture a frame, on the step that comes to its row", () => {
+    const shown = all.flatMap((x) => (x.save === null || x.tags.includes(INTRO_TAG) || x.tags.includes(SEAM_TAG) ? [] : [{ ...x, scenes: engine.observe(x.save as BeastState).run.map?.scenes ?? [] }]));
     for (const sc of game.content.map!.scenes!.filter((x) => x.act === 1 || x.row > 0)) {
-      const f = all.filter((x) => x.save !== null && !x.tags.includes(INTRO_TAG) && !x.tags.includes(SEAM_TAG) && (engine.observe(x.save as BeastState).run.map?.scenes ?? []).some((y) => y.id === sc.id));
+      const f = shown.filter((x) => x.scenes.some((y) => y.id === sc.id));
       expect(f.length, sc.id).toBe(sc.panels.length);
       expect(f.map((x) => x.tags.find((t) => t.startsWith(`${SCENE_PAST_TAG}:`))), sc.id).toEqual(sc.panels.map((_, k) => `${SCENE_PAST_TAG}:${k}`));
     }
