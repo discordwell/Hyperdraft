@@ -203,8 +203,8 @@ export type Spot = { readonly key: ActionKey; readonly back?: readonly number[] 
 
 /** One hit part of a foe's move: what each hit lands for, and how many times. */
 export type HitPart = { readonly n: number; readonly times: number };
-/** Whether a hit part of a move is one still: a foe's own rule may take its hits out of it, as The King's first comes up through her course (2026-12-23). */
-export const isBlow = (p: { readonly perHit: number; readonly hits: number }): boolean => p.hits > 0 || p.perHit === 0;
+/** Whether a hit part of a move is one still: The King's first comes up through her course, and of a move of one hit none is left (2026-12-23). A Shock with no stretch to run is still told, as 0. */
+export const isBlow = (p: { readonly hits: number; readonly flags?: readonly string[] }): boolean => p.hits > 0 || p.flags?.includes("stretch") === true;
 
 /** The fight as the Work of the row as laid would leave it, before the foes' turn (course/forecast.ts `forecastWork`). */
 export type Outcome = {

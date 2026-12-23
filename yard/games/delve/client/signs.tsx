@@ -464,17 +464,21 @@ function Stretch(props: { readonly sign: Sign; readonly n?: string | undefined; 
  * foot (2026-12-23, as asked: "Before the press the page says what it will cost NOW: the number on the slab, struck out the
  * moment something of hers lies on it"; "with a card that stands picked up, the marked block shows that it would hold").
  */
-function Slab(props: { readonly sign: Sign; /** The card in her hand would hold it. */ readonly would: boolean; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
+function Slab(props: { readonly sign: Sign; readonly picked: Picked; readonly course: CourseBox; readonly phone: boolean; readonly slides: boolean }) {
   const { sign, phone } = props;
   if (!("block" in sign.on)) return null;
-  const quiet = sign.kind === "staffed", held = sign.kind === "holds", safe = held || (props.would && !quiet);
+  const quiet = sign.kind === "staffed", held = sign.kind === "holds", safe = held || (props.picked === "holds" && !quiet);
+  // Under a card picked up the hand's own card stands a little higher, so the number is within the block then.
+  const down = props.picked !== null ? -8 : props.slides ? 20 : 62;
   const [rim, glow] = phone ? [2, 8] : [4, 18], ink = quiet ? INK.stone : safe ? INK.moss : INK.rose;
   return (
     <span data-slab={quiet ? "quiet" : held ? "holds" : safe ? "would" : "open"} data-over={sign.on.block} aria-hidden="true" style={{ ...place(cellAt(props.course, sign.on.block)), boxSizing: "border-box", borderRadius: 6, boxShadow: quiet ? `0 0 0 ${rim / 2}px ${ink}` : `0 0 0 ${rim}px ${ink}, 0 0 ${glow}px ${glow / 2}px ${INK.amber}`, ...(safe && !held ? { outline: `${rim}px dashed ${INK.coal}` } : {}), zIndex: phone ? OVER_HAND : 3, pointerEvents: "none" }}>
-      {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : sign} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${props.slides ? 20 : 62}%)` }} />}
+      {sign.n !== undefined && !quiet && <SignTag sign={safe ? { ...sign, kind: "holds" } : sign} struck={safe} phone={phone} k={phone ? 0.95 : 0.8} style={{ position: "absolute", left: "50%", bottom: 0, transform: `translate(-50%, ${down}%)` }} />}
     </span>
   );
 }
+/** The card picked up out of her hand: whether it would hold The King's blow off her on the block it comes up through; null with none. */
+export type Picked = "holds" | "other" | null;
 /** What The King's staff does on a block. */
 const ON_SLAB: ReadonlySet<SignKind> = new Set<SignKind>(["staffed", "heaves", "holds"]);
 
@@ -515,7 +519,7 @@ const BESIDE_MAN = .56;
 const manAt = (on: SignsOn, b: Bearer): boolean => b.width === 1 && on.block.get(b.at)?.some((s) => s.kind === "trodden" || s.kind === "steps") === true;
 
 /** The marks over the course: one a thing, one a bare block, the frost round the blocks it takes, and the line under a stretch. */
-export function SignMarks(props: { readonly on: SignsOn; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number>; /** The card in her hand would hold The King's blow off her on the block it comes up through. */ readonly would?: boolean }): ReactNode {
+export function SignMarks(props: { readonly on: SignsOn; readonly course: CourseBox; readonly bearers: readonly Bearer[]; readonly phone: boolean; readonly slides?: boolean; /** The things whose mark stands in the row of marks over them. */ readonly inRow?: ReadonlySet<number>; readonly picked?: Picked }): ReactNode {
   const { on, course, phone } = props;
   const slides = props.slides === true;
   const k = phone ? 1 : Math.min(1, course.cell / 152);
@@ -546,7 +550,7 @@ export function SignMarks(props: { readonly on: SignsOn; readonly course: Course
       {[...on.block].filter(([, signs]) => signs.some((s) => s.kind === "frost")).map(([at]) => (
         <Rime key={`frost-${at}`} cell={cellAt(course, at)} phone={phone} />
       ))}
-      {[...on.block].flatMap(([at, signs]) => signs.filter((s) => ON_SLAB.has(s.kind)).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} would={props.would === true} course={course} phone={phone} slides={slides} />))}
+      {[...on.block].flatMap(([at, signs]) => signs.filter((s) => ON_SLAB.has(s.kind)).map((s) => <Slab key={`slab-${at}-${s.foe}`} sign={s} picked={props.picked ?? null} course={course} phone={phone} slides={slides} />))}
       {[...runs].map(([key, signs]) => <Stretch key={`stretch-${key}`} sign={signs[0]!} n={blowsOf(signs[0]!, signs)} course={course} phone={phone} slides={slides} />)}
       {on.range.map((s) => (s.kind === "turns" || s.kind === "lowers" ? <Turning key={`${s.kind}-${s.foe}`} sign={s} course={course} phone={phone} slides={slides} /> : null))}
       {tags.map((t) => (

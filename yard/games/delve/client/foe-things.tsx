@@ -96,7 +96,7 @@ export function thingsOn(course: Pick<CourseView, "foes" | "blocks">, covered: R
       // The slab his staff has cracked, until his blow is up through it; then the one he cracks for the next, as his staff comes down.
       case "stowe": {
         const sets = signs.findLast((s) => s.foe === f.uid && s.kind === "sets")?.on, block = sets !== undefined && "block" in sets ? sets.block : done(f.uid, "heaves") || done(f.uid, "holds") ? undefined : at;
-        return has(block) ? [{ key: `${key}-${block}`, thing: "slab", block, layer: "front", from: "face", x: .5, y: .1, opens: true }] : [];
+        return has(block) ? [{ key: `${key}-${block}`, thing: "slab", block, layer: "front", from: "face", x: .5, y: .66, opens: true }] : [];
       }
       default:
         return [];

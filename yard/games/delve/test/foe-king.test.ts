@@ -296,7 +296,7 @@ describe("the King takes the card that hurt most, and its block", () => {
     // Regression (2026-12-23, seen on the page before it went out): in the dark the slab said 14 and Work said that nothing would be lost.
     it("in the dark his move shows from the first crack on, so what it takes is in what the turn says she will lose; before it, it is as dark as ever", () => {
       const screen = (s: GameState) => observe(game, s).screen as Extract<ReturnType<typeof observe>["screen"], { view: "encounter" }>;
-      const hall = (_es: EncSim, c: CourseState) => void (c.place = "hall");
+      const hall = (_es: EncSim, c: CourseState) => void Object.assign(c, { place: "hall" });
       const dark = staffed([], 2, { guard: 500, before: hall }), first = fight([], { foes: [KING], before: hall });
       expect([screen(dark.s).enemies.at(-1)!.intentHidden, screen(dark.s).incoming.afterBlock, asShown(dark).lost]).toEqual([undefined, 19, 19]);
       expect(screen(first.s).enemies.at(-1)!.intentHidden).toBe(true);
