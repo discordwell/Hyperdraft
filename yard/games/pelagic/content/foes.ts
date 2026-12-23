@@ -134,7 +134,7 @@ type HunterSpec = {
    * Of a boss: its turns once its own rule has turned the hunt, one after another from the turn after, and the last of them
    * again and again, each stronger than the one before. `frenzy`: it frenzies in them, whatever turn it is.
    */
-  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean };
+  readonly turned?: { readonly turns: readonly [Turn, ...Turn[]]; readonly frenzy: boolean; /** How much stronger each of them is than the one before, where that is not `grows`. */ readonly grow?: number };
   readonly how?: ActionDef["how"];
 };
 
@@ -408,7 +408,7 @@ function hunterFoe(fight: (typeof FIGHTS)[number]): EnemyDef {
     ...(h.dark === true ? { dark: true } : {}),
     ...(h.second === undefined ? {} : { second: h.second }),
     ...(own === undefined ? {} : { own }),
-    ...(h.turned === undefined ? {} : { turned: { turns: turned.length, frenzy: h.turned.frenzy, grow: h.grows ?? 1 } }),
+    ...(h.turned === undefined ? {} : { turned: { turns: turned.length, frenzy: h.turned.frenzy, grow: h.turned.grow ?? h.grows ?? 1 } }),
     stages: { hunts: own?.word === "sleeps" ? own.until : 2, frenzies: h.turns.length + 1, grow: h.grows ?? 1 },
   };
   return {
