@@ -703,7 +703,8 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
     acts: r.acts,
     cows: r.cows,
     arrives: r.arrives.map((x) => ({ ...x, hp: r.hp.get(x.foe)! })),
-    fire: fireOf(r, same, health),
+    // Where some draw wins the fight and some other does not, the fires are told off one that goes on.
+    fire: fireOf([r, ...others].find((x) => x.burnt !== null) ?? r, same, health),
   };
 }
 
@@ -715,7 +716,7 @@ function fireOf(r: Read, same: (f: (x: Read) => unknown) => boolean, health: (ui
       ? null
       : Object.fromEntries(
           [...r.burnt.keys()].map((uid) => {
-            const n = health(uid, (x) => x.burnt?.get(uid));
+            const n = health(uid, (x) => (x.burnt ?? x.hp).get(uid));
             const before = r.burntBlind === null ? 0 : (r.burntBlind.get(uid) ?? n.n);
             return [String(uid), before > 0 ? { n: Math.max(n.n, before), sure: false, falls: false } : { ...n, falls: n.sure && n.n <= 0 }];
           }),

@@ -116,7 +116,7 @@ export const ASH_CARDS = {
       [{ do: "on", hears: "burned", then: [{ do: "hit", n: 4, to: "all" }] }],
       [{ do: "on", hears: "burned", then: [{ do: "hit", n: 6, to: "all" }] }],
     ],
-    own: { played: "Put {throw} Cinders in your hand, then burn every Cinder you have. Deal {hit} damage to every foe for each." },
+    own: { played: "Put {throw} Cinders in your hand, then burn all you have, each for {hit} damage to every foe." },
   },
   till_the_cows_come_home: {
     name: "Till the Cows Come Home", rarity: "rare", cost: [1, 1], paint: "ash",

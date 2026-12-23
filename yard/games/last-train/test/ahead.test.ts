@@ -204,8 +204,8 @@ describe("what the page promises, played", () => {
     expect(said.cars.filter((w) => w.when === "burnUp").map((w) => w.deals.filter((d) => d.foe === second).length)).toEqual([1, 1, 2, 1]);
     expect(said.foes[String(first)]).toEqual({ n: 0, sure: true, falls: "before" });
     expect(said.acts.map((x) => x.foe)).toEqual([second]);
-    // Two Cinders in the hand burn after them.
-    expect(said.burned).toBe(2);
+    // Four Cinders in the hand burn after them, one for each carriage of the Wide open.
+    expect(said.burned).toBe(4);
     const after = keeps(game, said, s, "");
     expect(healthOf(after, second)).toBe(said.foes[String(second)]!.n);
     expect(after.run.hp).toBe(s.run.hp - said.daisy.hits - said.daisy.cinders);
@@ -477,6 +477,22 @@ describe("what the page promises, played", () => {
       playsAsSaid(own, s, key);
     }
     expect([...said]).toEqual(["false false"]);
+  });
+
+  // Regression (random trains, 2026-12-23): where the page's own draw won the fight and another did not, nothing was said of
+  // the carriages that burn up as the next turn ends.
+  it("carriages that burn up as the next turn ends are told, unsure, where only some draws win the fight first", () => {
+    const own = gameWith({ headbutt: { coupled: [{ do: "on", hears: "cinderDrawn", then: [{ do: "hit", n: 999 }] }] } });
+    const won = new Set<boolean>();
+    for (let n = 1; n <= 20; n++) {
+      const cinders = Array.from({ length: 1 + (n % 5) }, () => "cinder" as const);
+      const { s: dealt, cars } = fightWith(own, { hand: [], cars: ["headbutt", "brace"], draw: cinders, seed: n });
+      const s = unseen(own, edit(dealt, (_es, t) => void (t.alight = { [String(cars[1])]: 2 }), own), n);
+      const { said, state } = endsAsSaid(own, s);
+      won.add(encOf(state) === null);
+      expect([said.won, said.fire?.gone.map((g) => [g.at, g.card, g.sure])], `seed ${n}`).toEqual([false, [["next", cars[1], false]]]);
+    }
+    expect(won.size, "some won it").toBe(2);
   });
 
   // Regression (random trains, 2026-12-23): Cinders were looked for where they lay before the pass, and one thrown to a full
