@@ -38,8 +38,9 @@ function begun(id: string, hard = false): Store {
 
 const PAGES = [["the desk", frameAt(1728, 934)], ["a phone", phoneFrame()]] as const;
 
-/** Words that may stand: a card's, a name, a button's, the story's, a number's own unit, a key. */
+/** Words that may stand: a card's, a name, a button's, the story's, a number's own unit, or "all" where the number is whatever is there, a key. */
 const allowed = (s: Stands): boolean =>
+  s.text === "all" || inAttr(s, "data-face-up") ||
   inAttr(s, "data-card") || inAttr(s, "data-relic-face") || inAttr(s, "data-favor") || inAttr(s, "data-tab-name") ||
   inAttr(s, "data-words", "story") || inAttr(s, "data-words", "line") || inAttr(s, "role", "tooltip") ||
   inClass(s, "enc-tile-name", "enc-held-name", "enc-say", "enc-found", "enc-sign-word", "keycap", "job-stamp", "enc-join", "enc-deed") ||
