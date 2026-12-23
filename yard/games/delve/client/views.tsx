@@ -27,7 +27,7 @@ import type { ActionKey, GameClient, Legal, Route, Size, ViewProps, Views } from
 import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Title } from "../../../packages/shell/src/app/Title.tsx";
 import { NewRun } from "../../../packages/shell/src/app/NewRun.tsx";
-import { Descent, RewardRoom, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
+import { Descent, RewardRoom, Ruin, minePhoneStyle, mineStyle } from "./skin/theatre.tsx";
 import { useSnap, useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
@@ -909,10 +909,8 @@ function Reward(props: Props) {
   const left = h - BAR - 2 * PAD - wonH - (next === null ? 0 : NEXT_H + 16) - (o.kit === undefined ? 0 : KIT_TAKEN_H + 16) - 28 - cardsH - (relics.length > 0 ? RELIC_H : 0) - (skip !== null || leave !== null ? 44 : 0) - 38 - 5 * 16 - (rest.length > 0 ? 56 : 0);
   const heading = rewardHeading(kind, o.inner);
   const grid = forgeGrid(o, tiles, props.model.raised, FORGE_COLS.reward, left);
-  return (
-    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0) }}>
-      <RewardRoom open={room} />
-      {kind === "fight" && <RoomOpens />}
+  const lead = (
+    <>
       {/* The page follows every fight won, and says so: the fight's page cut away from the last foe's fall, and no word on any page said the fight was won (T7 r5 fixer, 2026-12-09, looker-first-timer F5). The run's first choice and the bench's say what they are (A1 r2, LN123). */}
       {/* Every tooltip stands clear of it. Regression (a fresh player, 2026-12-22): "Take Bag of Wedges" lay over the gold, the ore and half of Dig on. */}
       <span className="row" data-tip-clear="" style={{ gap: 14, alignItems: "center", justifyContent: "center", height: wonH }}>
@@ -932,14 +930,26 @@ function Reward(props: Props) {
         {o.face !== undefined ? <DigOnButton face={o.face} k={dig} h={DIG_ON_H} room={room !== null} /> : kind === "fight" && o.atBoss !== undefined && <WaitsAhead at={o.atBoss} h={WON_H} />}
       </span>
       {next !== null && <NextFight next={next} />}
+    </>
+  );
+  return (
+    <Page {...props} region="reward" body={{ isolation: "isolate", paddingTop: PAD + (forged ? grid.grew : 0), ...(kind === "opening" ? { justifyContent: "flex-start" } : {}) }}>
+      {/* The first page keeps to the top, over the sky, so the print in the ground is seen under it. */}
+      {kind === "opening" ? <Ruin /> : <RewardRoom open={room} />}
+      {kind === "fight" && <RoomOpens />}
+      {kind === "fight" && lead}
       {o.kit !== undefined && <KitTaken flag={o.kit} />}
+      {/* On a slab: the morning sky behind them is too light to read them on. */}
       {kind === "opening" && (
-        <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
-          <span data-words="story">{OPENING_STORY}</span>
-          <br />
-          <span data-words="rules">
-            <Words text={OPENING_RULE} />
-          </span>
+        <div className="col" style={{ ...ON_SLAB, alignItems: "center", gap: 8, padding: "10px 28px 14px" }}>
+          {lead}
+          <div data-opening-lines="" style={{ textAlign: "center", fontSize: "var(--fs-lg)" }}>
+            <span data-words="story">{OPENING_STORY}</span>
+            <br />
+            <span data-words="rules">
+              <Words text={OPENING_RULE} />
+            </span>
+          </div>
         </div>
       )}
       {cards.length > 0 && kind === "fight" && (
