@@ -81,7 +81,7 @@ export const CAPTAINS = [[
     does: 'He lies down beside you, and a bay he takes is his for the match.',
     asks: 'He lies down beside you, and a bay he takes is his for the match. Keep something beside every bay he can get to.',
     deck: [...n(3, 'boat'), ...n(2, 'boat2', 'grapple', 'fighters2', 'corvette2'), ...n(1, 'drones2', 'grapple2', 'aboard', 'gun')] },
-  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult', 'rail', 'crew'] /* a Repair Crew does what he is called after: who comes home goes out again that turn. 2.5 of 12 with it, 1.6 without on the same decks (23 December) */, temper: like('hangar', { near: 12, pull: 2, hunt: 1.4 }), far: 3, at: [16, 13, 2], rubble: [...rock(12, -4), ...rock(5, -8), ...rock(9, 4)], drift: 'starboard',
+  { id: 'inout', name: 'In and Out', hull: 7, parts: ['catapult', 'crew', 'bunkers'] /* a Repair Crew does what he is called after: who comes home goes out again that turn; with Long Tanks they reach her. 3.0 of 12, the simple player 2.1; with the Crew alone 1.6 on others (23 December) */, temper: like('hangar', { near: 12, pull: 2, hunt: 1.4 }), far: 3, at: [16, 13, 2], rubble: [...rock(12, -4), ...rock(5, -8), ...rock(9, 4)], drift: 'starboard',
     does: 'His flights come home and go out again in the same turn.',
     asks: 'His flights come home and go out again in the same turn, so do not wait until they are empty. Strike them while they are out, or go for him.',
     deck: [...n(3, 'fighters', 'bombers'), ...n(2, 'aboard'), ...n(1, 'fighters2', 'bombers2', 'lead2', 'scramble2', 'again', 'corvette')] },
