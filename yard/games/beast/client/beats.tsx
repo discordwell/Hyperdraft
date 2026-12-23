@@ -157,7 +157,7 @@ function roomComes(who: FigureId, def: string, at: At): readonly Beat[] | null {
   ];
 }
 
-/** On the script's last turn, from one of them to the next, and with the last gone, him and Ruth alone in the room before the page turns, in ms at Normal. */
+/** On the script's last turn, from one of them to the next, and with none left, him and Ruth alone in the room before the page turns, in ms at Normal. */
 const GOING = { first: 260, next: 360, quiet: 1500 } as const;
 /**
  * A spider goes out of the world as the script ends (2026-12-23; skin/room-acts.ts `goesOut`): one after another from the
@@ -170,7 +170,6 @@ function fallsApart(uid: number, cue: EventCue, at: At): readonly Beat[] {
   return [
     { beat: "sound", sound: "spider.gone", rate: 1 + 0.09 * nth },
     { beat: "defeat", who: thingFigure(uid), how: "flee", weight: "medium", by: roomMove("goesOut", { waits: last ? ROOM_ACTS.goesOut.ms : GOING.next }) },
-    ...(last ? [hold(GOING.quiet, at)] : []),
   ];
 }
 
@@ -1002,8 +1001,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
       if (cell !== null) return cell.first ? cellBeats(cell.caught, at, cell.locked) : [];
       if (e.enemy === starOf(at)?.uid) return [{ beat: "sound", sound: "star.shuts" }, { beat: "defeat", who: thingFigure(e.enemy as number), how: "flee", weight: "medium", by: roomMove("closesUp") }];
       if (e.how === "fled" && standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.spider) return fallsApart(e.enemy as number, cue, at);
-      // Ruth sits there until the page turns: she and her desk slid off to the right before the ending.
-      if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [];
+      // Ruth sits there until the page turns, with every spider gone or in its cell: she and her desk slid off to the right before the ending.
+      if (standing(e.enemy as number, at)?.def?.id === BOSSES_LATER.enemies.terminal) return [hold(GOING.quiet, at)];
       return [{ beat: "defeat", who: thingFigure(e.enemy as number), how: e.how === "fled" ? "flee" : "fall", weight: weightOf(thingFigure(e.enemy as number), at) }];
     }
     case "cardMoved":

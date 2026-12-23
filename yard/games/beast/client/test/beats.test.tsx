@@ -306,7 +306,10 @@ describe("beast's cue table on the cage", () => {
     expect(new Set(rates).size).toBe(3);
     // Ruth sits there until the page turns: she slid off to the right with her desk.
     expect(goes).toHaveLength(3);
-    expect(all(laid, "hold").some((x) => x.b.ms >= 1000)).toBe(true);
+    const still = (l: typeof laid) => all(l, "hold").some((x) => x.b.ms >= 1000);
+    expect(still(laid)).toBe(true);
+    // With every spider in its cell there is nobody to go, and the room is as still before the ending.
+    expect(still(layOut(view, [block("endTurn", gone(4))], room, room))).toBe(true);
   });
 
   // Regression (seen on film, 2026-12-23): the first spider of SCP-3125's room ran in from the stage's right edge, through
