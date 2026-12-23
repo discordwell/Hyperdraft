@@ -11,12 +11,10 @@ import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../../content/index.ts";
 import { faceOf } from "../table.tsx";
 import { Deal, fitCards } from "./face.tsx";
+import type { Paid } from "./feats.ts";
+import { featsOf } from "./feats.ts";
 import type { Props } from "./page.tsx";
 import { Heading, Page, Way, keyOf, onPhone, pageObs, roomOf, unitOf } from "./page.tsx";
-
-/** What the last fight paid beside its choice (slice.tsx keeps it): gold, and the jars that lay in its litter, by id. */
-type Paid = { readonly gold: number; readonly jars: readonly string[] };
-const paidOf = (m: Props["model"]): Paid | null => (m as { readonly paid?: Paid | null }).paid ?? null;
 
 export function Reward(props: Props) {
   const { model, box } = props;
@@ -36,7 +34,7 @@ export function Reward(props: Props) {
     <Page {...props} region="reward" picture={relics.length > 0 && !boss ? "page/chest-1" : "page/reward-1"} className="m-offer">
       <div className="m-top">
         <Heading>{cards.length > 0 ? "Take a card" : relics.length > 1 ? (boss ? "Take one of these off it" : "Take one") : "Take it with you"}</Heading>
-        <PaidOut paid={paidOf(model)} />
+        <PaidOut paid={featsOf(model).paid} />
       </div>
       {cards.length > 0 && (
         <Deal

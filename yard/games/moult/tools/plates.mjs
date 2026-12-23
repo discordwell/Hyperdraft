@@ -1,5 +1,5 @@
 // Brings the painter's pictures that are not figures to the size the pages draw them at, and writes the table of them
-// (client/pages/pictures.ts): cards, relics, jars and the grounds of the pages.
+// (client/pages/pictures.ts): cards, relics, jars, people and the grounds of the pages.
 //
 //   node games/moult/tools/plates.mjs <the painter's folder>
 //
@@ -39,9 +39,11 @@ const MAKE = {
   page: (from, to) => convert([from, "-resize", "1920x", "-quality", "80", to]),
 };
 MAKE.jar = MAKE.relic;
+MAKE.scene = MAKE.event = MAKE.page;
+MAKE.person = (from, to) => convert([from, "-trim", "+repage", "-resize", "x1100", "-quality", "84", to]);
 
 const rows = [];
-for (const kind of ["card", "relic", "jar", "page"]) {
+for (const kind of ["card", "relic", "jar", "page", "scene", "event", "person"]) {
   const dir = join(root, kind);
   mkdirSync(join(OUT, kind), { recursive: true });
   for (const f of existsSync(dir) ? readdirSync(dir).filter((x) => /\.(webp|png)$/.test(x)).sort() : []) {
@@ -53,4 +55,4 @@ for (const kind of ["card", "relic", "jar", "page"]) {
   }
   for (const f of readdirSync(join(OUT, kind)).sort()) rows.push(`  "${kind}/${f.replace(/\.webp$/, "")}": new URL("./pictures/${kind}/${f}", import.meta.url).href,`);
 }
-writeFileSync(TABLE, `// Made by tools/plates.mjs from the painter's pictures. Do not edit.\n\n/** The pictures the pages draw, by the art table's key: \`card/<id>\`, \`relic/<id>\`, \`jar/<id>\`, \`page/<name>\`. */\nexport const PLATES: Readonly<Record<string, string>> = {\n${rows.join("\n")}\n};\n`);
+writeFileSync(TABLE, `// Made by tools/plates.mjs from the painter's pictures. Do not edit.\n\n/** The pictures the pages draw, by the art table's key: \`card/<id>\`, \`relic/<id>\`, \`jar/<id>\`, \`page/<name>\`, \`scene/<id>\`, \`event/<id>\`, \`person/<id>\`. */\nexport const PLATES: Readonly<Record<string, string>> = {\n${rows.join("\n")}\n};\n`);

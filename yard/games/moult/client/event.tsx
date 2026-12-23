@@ -15,6 +15,7 @@ import type { Model, Tried } from "./engine.tsx";
 import { cardFace, upgradesOf } from "./pack.tsx";
 import { Face } from "./pages/face.tsx";
 import type { Props } from "./pages/page.tsx";
+import { PLATES } from "./pages/pictures.ts";
 import { Heading, Page, Way, onPhone, unitOf } from "./pages/page.tsx";
 
 /** The event the page stands at, or null on any other page. */
@@ -65,14 +66,17 @@ export function Event(props: Props) {
   const at = eventOf(props.model);
   if (at === null) return null;
   const person = at.who === null ? null : PEOPLE[at.who];
-  const scale = onPhone(props.box) ? 0.5 : 0.74 * unitOf(props.box);
+  // The painter puts what the place is about in its picture; where there is only a person, they stand there.
+  const there = PLATES[`event/${at.id}`] === undefined && at.who !== null ? PLATES[`person/${at.who}`] : undefined;
+  const scale = onPhone(props.box) ? 0.5 : 0.6 * unitOf(props.box);
   return (
     <Page {...props} region="event" picture={`event/${at.id}`} className="m-event">
+      {there !== undefined && <span className="m-person" aria-hidden="true"><img className="m-shade" src={there} alt="" draggable={false} /><img src={there} alt="" draggable={false} /></span>}
       <Heading line={<>{person !== null && <b>{person.name}. {person.trade}.</b>}<span data-words="story">{at.says}</span></>}>{at.name}</Heading>
       <div data-region="choices">
         {at.choices.map((c) => <Choice key={c.label} choice={c} scale={scale} />)}
-        <div className="m-foot"><Way k={at.leave.key as unknown as ActionKey} on="leave">{at.leave.label}</Way></div>
       </div>
+      <div className="m-foot"><Way k={at.leave.key as unknown as ActionKey} on="leave">{at.leave.label}</Way></div>
     </Page>
   );
 }

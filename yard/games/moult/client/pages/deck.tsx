@@ -25,8 +25,8 @@ export function Deck(props: Props) {
   return <Cards cards={deck} box={props.box} zone="deck" />;
 }
 
-export function Cards(props: { readonly cards: readonly Owned[]; readonly box: Props["box"]; readonly zone: string }) {
-  const scale = onPhone(props.box) ? 0.72 : Math.max(0.8, 1.06 * unitOf(props.box));
+export function Cards(props: { readonly cards: readonly Owned[]; readonly box: Props["box"]; readonly zone: string; readonly small?: boolean }) {
+  const scale = onPhone(props.box) ? 0.72 : Math.max(0.7, (props.small === true ? 0.86 : 1.06) * unitOf(props.box));
   return (
     <div className="m-deck" data-zone={props.zone} style={sized(props.box)}>
       {pilesOf(props.cards).map(({ card, n }) => (

@@ -67,6 +67,8 @@ button { text-transform: none; font-weight: 600; letter-spacing: 0; box-shadow: 
 button:has([data-card]), button[data-stop] { box-shadow: none; }
 button:active:not(:disabled) { translate: 2px 2px; box-shadow: 1px 1px 0 ${INK.fall}; }
 button[data-selected="true"] { background: var(--game-lobster); color: var(--game-flake); outline: none; }
+[data-region="drawer-settings"] button, [data-region="drawer-settings"] legend, [data-region="page-rules"] button, [data-region="take-out"] button { text-transform: lowercase; display: inline-block; }
+[data-region="drawer-settings"] button::first-letter, [data-region="drawer-settings"] legend::first-letter, [data-region="page-rules"] button::first-letter, [data-region="take-out"] button::first-letter { text-transform: uppercase; }
 .tip, .tip * { text-transform: none; }
 .tip { box-shadow: 4px 4px 0 ${INK.fall}; }
 `;

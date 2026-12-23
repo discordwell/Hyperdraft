@@ -25,6 +25,7 @@ import { INTRO } from "./intro.ts";
 import { installLook } from "./look.ts";
 import { skins } from "./skin.tsx";
 import { slice } from "./slice.tsx";
+import { withFeats } from "./pages/feats.ts";
 import { tileOf, views } from "./views.tsx";
 import { cardFace, terms, upgradesOf } from "./pack.tsx";
 import { faceOf } from "./table.tsx";
@@ -64,7 +65,7 @@ const client: GameClient<Shape> = {
   skin: skins,
   art,
   glyphs,
-  slice,
+  slice: withFeats(slice),
   cues: heard(cues),
   stage,
   // A card is dragged onto its target, or onto the stage where it has none (a deliberate drop: no press or touch alone

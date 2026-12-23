@@ -4,23 +4,22 @@
 import type { Observation } from "../../../packages/core/src/index.ts";
 import type { Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
 import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
-import { levelOf } from "../../../packages/shell/src/stage/level.ts";
-import type { ScenePicture } from "../../../packages/shell/src/ui/Frame.tsx";
-import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import type { Model, Shape } from "./engine.tsx";
 import { Event, eventOf } from "./event.tsx";
 import { Fight, endTurnKey } from "./fight.tsx";
 import { layerOf, stopsOpen } from "./grid.tsx";
 import { Cards, Deck } from "./pages/deck.tsx";
-import { Ending } from "./pages/ending.tsx";
+import { Ending, panelsOf } from "./pages/ending.tsx";
 import { MapSheet, RunMapPage } from "./pages/map.tsx";
 import { Reward } from "./pages/offers.tsx";
 import { pageObs } from "./pages/page.tsx";
 import { Rest, Study, atRest } from "./pages/rest.tsx";
+import type { Shown } from "./pages/scene.tsx";
+import { Scene } from "./pages/scene.tsx";
 import { Shop } from "./pages/shop.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { sceneOf } from "./stage/scene.ts";
-import { BAR_H, encounterOf } from "./table.tsx";
+import { encounterOf } from "./table.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -44,8 +43,8 @@ export function tileOf(deck: readonly { readonly uid: unknown; readonly name: st
 }
 
 /** The pictures of the scenes the run plays now, in order, each with its words. */
-export function scenePictures(o: Observation | null): readonly ScenePicture[] {
-  return (o?.run.map?.scenes ?? []).flatMap((x) => x.panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) })));
+export function scenePictures(o: Observation | null): readonly Shown[] {
+  return (o?.run.map?.scenes ?? []).flatMap((x) => panelsOf(x.panels));
 }
 
 /**
@@ -53,13 +52,10 @@ export function scenePictures(o: Observation | null): readonly ScenePicture[] {
  * keeps the scene until the player's next action, so a save taken on it opens on it again.
  */
 function SceneOver(props: Props) {
-  const m = props.model;
-  const pictures = scenePictures(pageObs(m));
-  const n = Math.min(m.scene, pictures.length - 1);
-  const picture = pictures[n];
-  if (picture === undefined) return null;
-  const { w, h } = props.box.size;
-  return <ScenePanel at={{ rect: { x: 16, y: BAR_H + 16, w: w - 32, h: h - BAR_H - 32 }, radius: 0 }} picture={picture} n={n} of={pictures.length} level={levelOf(m.shell.settings.motion)} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
+  const pictures = scenePictures(pageObs(props.model));
+  const at = Math.min(props.model.scene, pictures.length - 1);
+  const shown = pictures[at];
+  return shown === undefined ? null : <Scene box={props.box} shown={shown} at={at} of={pictures.length} onGo={() => props.send({ kind: "local", msg: { t: "scene" } })} />;
 }
 
 /** Where the model says the page is: the presented observation's screen. */

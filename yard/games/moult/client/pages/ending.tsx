@@ -1,44 +1,81 @@
-// The end of a run: what killed her and where, how that stands beside the runs before, the deck it was done with, and the
-// next run in one press.
+// The end of a run: what killed her and where, the hardest blow she struck and the one there is to beat, the deck it was
+// done with, and the next run in one press. A run that is won is told to its end first.
 
+import { useState } from "react";
+import type { EndingPanel } from "../../../../packages/core/src/index.ts";
 import { useStore, useSnap } from "../../../../packages/shell/src/app/context.tsx";
 import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
+import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { TipButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
+import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import { PICTURES } from "../stage/pictures.ts";
 import { Cards } from "./deck.tsx";
+import { featsOf } from "./feats.ts";
 import type { Props } from "./page.tsx";
 import { pageObs, sized } from "./page.tsx";
+import { PLATES } from "./pictures.ts";
+import type { Shown } from "./scene.tsx";
+import { Scene } from "./scene.tsx";
+
+/** The engine's panels as the scene page draws them. */
+export const panelsOf = (panels: readonly EndingPanel[]): readonly Shown[] => panels.map((p) => ({ picture: p.panel, lines: p.lines.map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })) }));
 
 export function Ending(props: Props) {
   const store = useStore();
   useSnap();
+  const [at, setAt] = useState(0);
   const o = pageObs(props.model);
   const end = store.ended();
-  const won = end?.won ?? (o?.screen.view === "over" && o.screen.result === "won");
-  const by = end?.by ?? null;
+  const over = o?.screen.view === "over" ? o.screen : null;
+  const won = end?.won ?? over?.result === "won";
+  const told = over === null ? [] : panelsOf(over.ending);
+  const scene = told[at];
+  if (scene !== undefined) return <Scene box={props.box} shown={scene} at={at} of={told.length} onGo={() => setAt(at + 1)} />;
+  const by = won ? null : (end?.by ?? null);
   const foe = by?.foe == null ? undefined : PICTURES[`foe/${by.foe.replace(/^enemy\//, "").replaceAll("_", "-")}/rest`];
   const difficulty = store.currentSession()?.runKept()?.difficulty ?? store.lastDifficulty;
   const deck = (o?.run.deck ?? []) as unknown as Parameters<typeof Cards>[0]["cards"];
   return (
     <div className="m-page m-end" data-region="ending" data-form={props.box.form} style={sized(props.box)}>
-      <section>
-        <h1>{won === true ? "She is still up" : by === null ? "Dead" : `Killed by ${the(by.name)}`}</h1>
-        {end?.where != null && won !== true && <p className="m-where">{end.where[0]!.toUpperCase() + end.where.slice(1)}.</p>}
-        {foe !== undefined && won !== true && <img src={foe.url} alt="" draggable={false} />}
+      <img className="m-ground" src={PLATES["page/lost"] ?? PICTURES["ground/hanger-wood"]?.url} alt="" draggable={false} />
+      <section className="m-end-how">
+        <h1>{won ? "She is still up" : by === null ? "Dead" : `Killed by ${the(by.name)}`}</h1>
+        {end?.where != null && !won && <p className="m-where">{end.where[0]!.toUpperCase() + end.where.slice(1)}.</p>}
+        <Beat model={props.model} />
         <div className="m-before"><EndLine /><LastRuns /></div>
-        <nav>
-          <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
-          <ChooseButton send={props.send} className="m-way" />
-          <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</TipButton>
-        </nav>
       </section>
+      {foe !== undefined && <span className="m-killer" aria-hidden="true"><img className="m-shade" src={foe.url} alt="" draggable={false} /><img src={foe.url} alt="" draggable={false} /></span>}
+      <nav className="m-foot">
+        <AgainButton label="New run" difficulty={difficulty} send={props.send} className="m-way m-main" />
+        <ChooseButton send={props.send} className="m-way" />
+        <TipButton words={{ title: "Title", line: "Back to the title." }} data-control="to-title" data-move-on="title" className="m-way" onClick={() => props.send({ kind: "title" })}>Title</TipButton>
+      </nav>
       <section className="m-end-deck">
-        <h2>The deck, {deck.length} cards</h2>
-        <Cards cards={deck} box={props.box} zone="ending" />
+        <h2>{deck.length} cards</h2>
+        <div className="m-kept">{(o?.run.relics ?? []).map((r) => <Kept key={r.relic} id={r.relic} name={r.name} says={r.text} />)}</div>
+        <Cards cards={deck} box={props.box} zone="ending" small />
       </section>
     </div>
   );
 }
 
-const the = (name: string): string => (/^(the|a|an|sir|dame) /i.test(name) ? name.replace(/^The /, "the ") : `a ${name}`);
+/** The hardest blow of the run, and whether it is the hardest there has been. */
+function Beat(props: { readonly model: Props["model"] }) {
+  const { blow, was } = featsOf(props.model);
+  if (blow.n === 0) return null;
+  return (
+    <div className="m-beat" data-region="beat">
+      <span>Hardest blow</span>
+      <b>{blow.n}</b>
+      <span>{blow.card !== null && <>with {blow.card}. </>}{was.n === 0 ? "" : blow.n > was.n ? `Your hardest yet. It was ${was.n}.` : `Your hardest is ${was.n}${was.card === null ? "" : `, with ${was.card}`}.`}</span>
+    </div>
+  );
+}
+
+function Kept(props: { readonly id: string; readonly name: string; readonly says: string }) {
+  const tip = useTip({ title: props.name, line: props.says }, { page: `r:${props.id}` });
+  return <span {...tip} role="img" aria-label={`${props.name}: ${props.says}`} className="m-thing"><Art artKey={`relic/${props.id}`} w={44} h={44} fit="contain" /></span>;
+}
+
+const the = (name: string): string => (/^(the|a|an|sir|dame) /i.test(name) ? name.replace(/^The /, "the ") : `${/^[aeiou]/i.test(name) ? "an" : "a"} ${name}`);

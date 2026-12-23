@@ -29,6 +29,7 @@ export function Bar(props: Pick<ViewProps<Shape>, "box" | "model" | "send"> & { 
           <BarItem glyph="health" n={`${hp}/${run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${run.maxHp}`} tip={{ title: `Health ${hp} of ${run.maxHp}`, line: "At 0 the run is over. It does not come back between fights." }} />
           <BarItem glyph="gold" n={run.gold} valueOf="gold" label={`Gold ${run.gold}`} tip={{ title: `${run.gold} gold`, line: "Spent at a shop." }} />
           <Kept run={run} />
+          <Waiting lines={run.carried ?? []} />
         </>
       }
       right={
@@ -64,6 +65,14 @@ function Kept(props: { readonly run: Observation["run"] }) {
       ))}
     </span>
   );
+}
+
+/** What the road has left waiting in the fights ahead: a mark on the bar, and in words on pointing at it. */
+function Waiting(props: { readonly lines: readonly string[] }) {
+  const line = props.lines.join("; ");
+  const tip = useTip({ title: "In the fights ahead", line: `${line[0]?.toUpperCase() ?? ""}${line.slice(1)}.` });
+  if (line === "") return null;
+  return <span {...tip} role="img" aria-label={`In the fights ahead: ${line}`} className="m-waits" data-region="waiting"><Glyph name="waits" size={20} /><span>{line}</span></span>;
 }
 
 function Jars(props: { readonly jars: readonly FavorView[] }) {

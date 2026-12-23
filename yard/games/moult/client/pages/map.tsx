@@ -30,7 +30,7 @@ const KINDS = ["fight", "hard", "event", "shop", "rest", "chest"] as const;
 export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): ReadonlyMap<string, Point> {
   const { w, h, u, phone } = room;
   const seed = hashId(map.stops.map((s) => s.id + s.kind).join());
-  return new Map(map.stops.map((s): readonly [string, Point] => {
+  const spots = new Map(map.stops.map((s): readonly [string, Point] => {
     const n = hashId(`${seed}:${s.id}`);
     const off = ((n % 100) / 100 - 0.5) * 2;
     const slip = (((n >> 8) % 100) / 100 - 0.5) * 2;
@@ -47,6 +47,24 @@ export function spotsOf(map: Pick<MapView, "stops" | "rows">, room: Room): Reado
     if (s.kind === LAST_STOP) return [s.id, { x: mid, y: 158 * u }];
     return [s.id, { x: mid + place * 142 * u + sway * 26 * u + off * 32 * u, y: foot - s.row * step + slip * 5 * u }];
   }));
+  return phone ? spots : apart(map, spots, 60 * u);
+}
+
+/** The same stops, no two of neighbouring rows nearer than `least`: the ones too near step aside, each its own way. */
+function apart(map: Pick<MapView, "stops">, spots: ReadonlyMap<string, Point>, least: number): ReadonlyMap<string, Point> {
+  const at = new Map(spots);
+  const near = map.stops.flatMap((a) => map.stops.filter((b) => b.row === a.row + 1 && b.kind !== LAST_STOP).map((b) => [a.id, b.id] as const));
+  for (let pass = 0; pass < 6; pass++)
+    for (const [a, b] of near) {
+      const [p, q] = [at.get(a)!, at.get(b)!];
+      const dx = q.x - p.x;
+      const wants = Math.sqrt(Math.max(0, least ** 2 - (q.y - p.y) ** 2));
+      if (Math.abs(dx) >= wants) continue;
+      const by = ((wants - Math.abs(dx)) / 2) * (dx < 0 ? -1 : 1);
+      at.set(a, { ...p, x: p.x - by });
+      at.set(b, { ...q, x: q.x + by });
+    }
+  return at;
 }
 
 /** A track between two stops, bent once. */

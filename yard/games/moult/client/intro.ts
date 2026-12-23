@@ -4,7 +4,7 @@
 import type { Intro } from "../../../packages/shell/src/game.ts";
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { drawOpening } from "./pages/opening.tsx";
+import { drawOpening } from "./pages/scene.tsx";
 
 const intro = game.content.intro;
 if (intro === undefined) throw new Error("the pack has no intro (content/index.ts `intro`)");
