@@ -44,19 +44,19 @@ export const SPOTS = {
   // ---- Act 1, Holy Ground.
 
   // The foot of the longest stair in the city, straight up out of the picture; a pram left at the bottom of it.
-  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: SIGN, moves: ["helmets"] },
+  stair: { in: "holy-ground", fights: ["a1-new-boots", "a1-first-boots"], rides: "the two planks laid down it for prams' wheels", hour: "rain-before-day", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.36 }, moves: ["helmets"] },
   // A handbell on every tenth step.
-  "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: SIGN, moves: ["bell"] },
+  "stair-dawn": { in: "holy-ground", set: "stair", fights: ["a1-first-bell"], rides: "the two planks laid down it for prams' wheels", hour: "first-light", ...LEVELS["holy-ground"], sign: { x: 0.4, y: 0.2 }, moves: ["bell"] },
   // The Wrights have leaned a row of cart wheels against it.
-  "stair-dusk": { in: "holy-ground", set: "stair", fights: ["a1-first-shrine"], rides: "the two planks laid down it for prams' wheels", hour: "late-dusk", ...LEVELS["holy-ground"], sign: SIGN, moves: ["pram"] },
+  "stair-dusk": { in: "holy-ground", set: "stair", fights: ["a1-first-shrine"], rides: "the two planks laid down it for prams' wheels", hour: "late-dusk", ...LEVELS["holy-ground"], sign: { x: 0.402, y: 0.2 }, moves: ["pram"] },
   // Half way up: a saint's foot in bronze, big as a tram, its toe kissed bright.
-  foot: { in: "holy-ground", fights: ["a1-pilgrims"], rides: "the handrail polished by hands", hour: "candle-smoke", ...LEVELS["holy-ground"], sign: SIGN, moves: ["steps"] },
+  foot: { in: "holy-ground", fights: ["a1-pilgrims"], rides: "the handrail polished by hands", hour: "candle-smoke", ...LEVELS["holy-ground"], sign: { x: 0.3, y: 0.44 }, moves: ["steps"] },
   // The candles are all the light there is.
-  "foot-night": { in: "holy-ground", set: "foot", fights: ["a1-knees"], rides: "the handrail polished by hands", hour: "candles-only", ...LEVELS["holy-ground"], sign: SIGN, moves: ["flight"] },
+  "foot-night": { in: "holy-ground", set: "foot", fights: ["a1-knees"], rides: "the handrail polished by hands", hour: "candles-only", ...LEVELS["holy-ground"], sign: { x: 0.3, y: 0.44 }, moves: ["flight"] },
   // One spoked wheel as high as the hall, small ones hung round it like bells.
-  shrine: { in: "holy-ground", fights: ["a1-hung"], rides: "the altar rail", hour: "oil-lamps", ...LEVELS["holy-ground"], sign: SIGN, moves: ["wheels"] },
+  shrine: { in: "holy-ground", fights: ["a1-hung"], rides: "the altar rail", hour: "oil-lamps", ...LEVELS["holy-ground"], sign: { x: 0.395, y: 0.33 }, moves: ["wheels"] },
   // The great wheel is down on the work table, half its spokes out.
-  "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: SIGN, moves: ["wheel"] },
+  "shrine-late": { in: "holy-ground", set: "shrine", fights: ["a1-rite"], rides: "the altar rail", hour: "oil-lamps-low", ...LEVELS["holy-ground"], sign: { x: 0.41, y: 0.44 }, moves: ["wheel"] },
   // Her own face in torn paper, four floors high, with a price.
   wanted: { in: "holy-ground", fights: ["a1-poster"], rides: "the curl of old posters at the wall's foot", hour: "street-light-drizzle", ...LEVELS["holy-ground"], sign: SIGN, moves: ["poster"] },
   // The great cracked bell in the open top of the tower, and the ramp of old bells down from it.
