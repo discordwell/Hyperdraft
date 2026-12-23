@@ -122,9 +122,11 @@ export function HandedOver(props: { readonly paid: PaidNow | null; readonly o: D
   const pace = usePace();
   const [going, set] = useState<Paid | null>(null);
   const then = (was: Stood): void => {
-    const host = wholePage(), slot = document.querySelector("[data-slot]"), purse = document.querySelector(`[data-region="run-bar"] [data-value-of="${VALUE.gold}"]`);
+    const host = wholePage(), slot = document.querySelector("[data-slot]"), count = document.querySelector(`[data-region="run-bar"] [data-value-of="${VALUE.gold}"]`);
     if (host === null || slot === null || paid === null || pace === 0 || typeof host.animate !== "function") return;
     const boxOf = boxIn(host), { card, gold } = paid;
+    // Gold leaves from the bar's own coin, so that its number can be read as it runs down.
+    const purse = count?.previousElementSibling ?? count;
     closeUp(was.pack, boxOf, pace);
     const things: Going[] = [];
     if (card !== null && was.gave !== null) {
