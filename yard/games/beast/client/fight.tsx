@@ -2132,10 +2132,11 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   // The card taken up by a click goes with the mouse (`carry`) until it is played, or put back into its place.
   const carries = inAir?.carried === true ? inAir : null;
   const carried = useRef<{ readonly uid: number; readonly stop: (back: boolean) => void } | null>(null);
-  const takeUp = (uid: number, e: MouseEvent<HTMLElement>) => {
+  const takeUp = (uid: number, e: MouseEvent) => {
     send({ kind: "local", msg: { t: "aim", card: uid } });
     carried.current?.stop(true);
-    carried.current = inputKind() !== "mouse" ? null : { uid, stop: carry({ uid, from: ZONE.hand, card: designRect(cardOf(e.currentTarget)), at: e, onLost: () => send({ kind: "local", msg: { t: "drop" } }) }) };
+    const el = cardEls.current.get(uid);
+    carried.current = inputKind() !== "mouse" || el === undefined ? null : { uid, stop: carry({ uid, from: ZONE.hand, card: designRect(cardOf(el)), at: e, onLost: () => send({ kind: "local", msg: { t: "drop" } }) }) };
   };
   useLayoutEffect(() => {
     if (carried.current === null || carried.current.uid === m.aim) return;
