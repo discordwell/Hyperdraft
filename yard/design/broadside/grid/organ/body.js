@@ -1,6 +1,7 @@
 // body.js: her body for the table, out of ../../awe/organ/her.js. One unit is twenty metres: seven kilometres long and three wide with her guns run out.
 // On the board a point is thirteen metres, so a pipe, a street and a gun are each made as wide as they must be to be seen there.
 import * as T from 'three'
+import { anchor, crane, Hang } from '../her/anchor.js'
 import { bodyMat, lampMat, clamp, lerp, smooth, rng, wide, HALF, M, weld } from './look.js'
 
 /** faces with a surface of their own (mat) and how much sky they see (occ) */
@@ -35,15 +36,9 @@ function hull(g) {
   }
 }
 
-// ---------------------------------------------------------------- at her bow a lamplighter's crook and her own lamp hung in it. It is the ship's sign (the lead, 2026-12-21), so it stands taller here than on the page
-export const LAMP = [169, 52]
-function crook(g) {
-  const S = 36, pt = (i) => { const q = i / S; if (q < 0.42) { const t = q / 0.42; return [147 + t * t * 1.5, DECK - 4 + t * 51] } const t = (q - 0.42) / 0.58, a = Math.PI * (1 - 1.60 * t), r = lerp(13, 9, t); return [161.5 + Math.cos(a) * r, DECK + 47 + Math.sin(a) * r] }, w = (i) => lerp(3.0, 1.3, i / S), h = (i) => lerp(4.4, 1.7, i / S) / 2
-  for (let i = 0; i < S; i++) { const [x0, y0] = pt(i), [x1, y1] = pt(i + 1), p = pt(Math.max(0, i - 1)), q = pt(Math.min(S, i + 2)), nn = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l] }, n0 = nn(p, [x1, y1]), n1 = nn([x0, y0], q), o0 = [x0 + n0[0] * h(i), y0 + n0[1] * h(i)], o1 = [x1 + n1[0] * h(i + 1), y1 + n1[1] * h(i + 1)], i0 = [x0 - n0[0] * h(i), y0 - n0[1] * h(i)], i1 = [x1 - n1[0] * h(i + 1), y1 - n1[1] * h(i + 1)], uv = [[0, 0], [1, 0], [1, 1], [0, 1]]
-    g.quad([...o0, -w(i)], [...o1, -w(i + 1)], [...o1, w(i + 1)], [...o0, w(i)], [[...n0, 0], [...n1, 0], [...n1, 0], [...n0, 0]], uv, M.ivory); g.quad([...i0, -w(i)], [...i1, -w(i + 1)], [...i1, w(i + 1)], [...i0, w(i)], [[-n0[0], -n0[1], 0], [-n1[0], -n1[1], 0], [-n1[0], -n1[1], 0], [-n0[0], -n0[1], 0]], uv, M.gilt); for (const s of [1, -1]) g.quad([...o0, s * w(i)], [...o1, s * w(i + 1)], [...i1, s * w(i + 1)], [...i0, s * w(i)], [0, 0, s], uv, M.ivory) }
-  g.turn(147, 0, DECK - 5, [[7, 0, M.boxes], [6, 5, M.gilt], [6.2, 6, M.ivory], [3.4, 10, M.ivory], [0, 10.4, M.ivory]], 20)
-  g.turn(LAMP[0], 0, LAMP[1], [[0, -6, M.gilt], [3.2, -5, M.gilt], [4.2, -4.2, M.lamp], [4.2, 4.2, M.gilt], [3.2, 5, M.gilt], [0, 6.6, M.gilt]], 14)
-}
+// ---------------------------------------------------------------- at her bow a crane, and in it her anchor: ../her/anchor.js
+const UV = [[0, 0], [1, 0], [1, 1], [0, 1]], told = (g) => (a, b, c, d, n, part) => g.quad(a, b, c, d, n, UV, M[part])
+const anchorGeo = () => { const g = new Geo(); anchor(told(g)); return g.bake() }
 
 // ---------------------------------------------------------------- open to the sky between the pipes: a harbour, and two halls
 export const DOMES = [{ x: -54, r: 21, water: true }, { x: 32, r: 11.5 }, { x: 88, r: 8 }]
@@ -60,11 +55,14 @@ function open(g) {
   for (const [x, z, a, l] of [[-58, -5, 0.5, 8], [-50, 4, -0.7, 6.5], [-61, 6, 1.4, 5]]) { const c = Math.cos(a), n = Math.sin(a), at = (u, h, v) => [x + u * c - v * n, STREET + h, z + u * n + v * c]; for (const [h0, h1, k, w, m] of [[0.5, 2.0, 1, 1.1, M.ivory], [2.0, 3.0, 0.62, 0.75, M.house]]) { const o = [[l / 2, 0], [l / 4, w], [-l / 2, w], [-l / 2, -w], [l / 4, -w]].map(([u, v]) => [u * k, v]); o.forEach((p, i) => { const q = o[(i + 1) % 5], e = [q[1] - p[1], p[0] - q[0]], t = Math.hypot(...e), nn = [-(e[0] * c - e[1] * n) / t, 0, -(e[0] * n + e[1] * c) / t]; g.quad(at(p[0], h0, p[1]), at(q[0], h0, q[1]), at(q[0], h1, q[1]), at(p[0], h1, p[1]), nn.map((e) => -e), [[0, 0], [l * 0.3, 0], [l * 0.3, h1 - h0], [0, h1 - h0]], m) }); g.quad(at(...[o[0][0], h1, o[0][1]]), at(o[1][0], h1, o[1][1]), at(o[2][0], h1, o[2][1]), at(o[3][0], h1, o[3][1]), [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]], M.ivory); g.tri(at(o[0][0], h1, o[0][1]), at(o[3][0], h1, o[3][1]), at(o[4][0], h1, o[4][1]), [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 0], [1, 0], [1, 1], M.ivory) } }
 }
 
-// ---------------------------------------------------------------- her twelve lights: a tall lantern in the middle of each district, six a side, so that they can be counted
-export const LANTERNS = [1, -1].flatMap((s) => [-129, -80, -28, 20, 68, 116].map((x) => ({ x, z: s * Math.min(20, wide(x) * 0.42), y: 46 }))) // high enough to be counted over the pipes from every side
-const lanterns = (g) => { for (const { x, z, y } of LANTERNS) g.turn(x, z, y, [[1.0, -4, M.gilt], [2.6, -3.4, M.light], [2.6, 2.4, M.gilt], [0, 5, M.gilt]], 10) }
-/** what they stand on. A light on a post is a street lamp, eight meters high, to whoever sees her from the board, and she is a boat then; so the posts are there only for the eye that is close to her, or on a phone */
-const postGeo = () => { const g = new Geo(); g.turn(0, 0, STREET, [[3.4, 0, M.boxes], [2.8, 6, M.gilt], [1.1, 7, M.ivory], [1.0, LANTERNS[0].y - STREET - 4, M.gilt]], 10); return g.bake() }
+// ---------------------------------------------------------------- her twelve districts, six a side: the avenue lies between the two rows, and a white wall as high as her deck between each and the next, so that they can be counted
+/** the middle of each; y: over the pipes, for what is seen where one of them is struck */
+export const DISTRICTS = [1, -1].flatMap((s) => [-129, -80, -28, 20, 68, 116].map((x) => ({ x, z: s * Math.min(20, wide(x) * 0.42), y: 46 })))
+const WALLS = [-105, -54, -3, 48, 99], byWall = (x, m) => WALLS.some((w) => Math.abs(x - w) < m)
+function walls(g) {
+  for (const x of WALLS) for (const s of [1, -1]) { const d = DOMES.find((d) => Math.abs(d.x - x) < d.r), a = d ? d.r * 1.12 : 4.4, b = wide(x) - 9.6, y0 = STREET - 1, y1 = DECK + 2, w = 1.6, z0 = s * a, z1 = s * b
+    for (const e of [-1, 1]) g.quad([x + e * w, y0, z0], [x + e * w, y0, z1], [x + e * w, y1, z1], [x + e * w, y1, z0], [e, 0, 0], UV, M.house, [0.5, 0.5, 1, 1]); g.quad([x - w, y1, z0], [x + w, y1, z0], [x + w, y1, z1], [x - w, y1, z1], [0, 1, 0], UV, M.ivory); g.quad([x - w, y0, z0], [x + w, y0, z0], [x + w, y1, z0], [x - w, y1, z0], [0, 0, -s], UV, M.ivory) }
+}
 
 // ---------------------------------------------------------------- the pipes: one long swell down each side, sinking at the harbour and at the halls
 const LOW = { 1: [-205, -92, -20, 40, 96, 140], [-1]: [-190, -54, 32, 90, 140] }
@@ -100,7 +98,7 @@ const nearDome = (x, z, m = 1.2) => (x < -128 && Math.hypot(x + 128, z) > 22) ||
 function town(f = 1) {
   const blocks = [], trees = [], r = rng(3)
   for (const s of [1, -1]) for (const [d0, d1, y] of TERRACE) for (let x = -158; x < 142;) { const len = (3.2 + r() * r() * 7) * f, X = x + len / 2; x += len + (r() < 0.14 ? 2.6 : 1.3) * (f < 1 ? 0.36 + (r() < 0.05) : 1); const k = room(X), most = Math.min(d1, wide(X) / k - 4.4 / k)
-    for (let d = d0; d + 2.2 * f < most;) { const deep = Math.min(most - d, (2.8 + r() * 3.2) * f), q = inside(X, d + deep / 2, s), o = r(); d += deep + 1.3 * (f < 1 ? 0.30 : 1); if (nearDome(q.x, q.z) || LANTERNS.some((l) => Math.hypot(l.x - q.x, l.z - q.z) < 3.4 + len * 0.45)) continue; if (o < 0.08) { for (let i = 0; i < 3; i++) trees.push([q.x + (r() - 0.5) * len, sunk(y, q.k), q.z + (r() - 0.5) * deep, (0.9 + r() * 0.5) * (f < 1 ? 0.34 : 1)]); continue }
+    for (let d = d0; d + 2.2 * f < most;) { const deep = Math.min(most - d, (2.8 + r() * 3.2) * f), q = inside(X, d + deep / 2, s), o = r(); d += deep + 1.3 * (f < 1 ? 0.30 : 1); if (nearDome(q.x, q.z) || byWall(q.x, 1.8 + len * 0.5)) continue; if (o < 0.08) { for (let i = 0; i < 3; i++) trees.push([q.x + (r() - 0.5) * len, sunk(y, q.k), q.z + (r() - 0.5) * deep, (0.9 + r() * 0.5) * (f < 1 ? 0.34 : 1)]); continue }
       const tower = r() < 0.07; blocks.push([q.x, sunk(y, q.k), q.z, q.a, ...(f < 1 ? [len, tower ? 2.6 + r() * 2.6 : 0.8 + r() * r() * 1.5, deep * q.k] : [tower ? 2.6 : len, tower ? 6 + r() * 5 : 2.2 + r() * 2.4, tower ? 2.6 : deep * q.k])]) } }
   for (const s of [1, -1]) for (let x = -150; x < 140; x += f < 1 ? 1.0 : 3.4) if (!nearDome(x, 0, 1.12)) trees.push([x, sunk(STREET, room(x)), s * 2.9, (0.95 + r() * 0.3) * (f < 1 ? 0.38 : 1)])
   return { blocks, trees }
@@ -117,40 +115,37 @@ function city(blocks, few) {
 }
 const towerGeo = () => { const g = new Geo(), e = 0.5, uv = [[0, 0], [1, 0], [1, 1], [0, 1]]; for (const [x0, z0, x1, z1, nx, nz] of [[-e, e, e, e, 0, 1], [e, e, e, -e, 1, 0], [e, -e, -e, -e, 0, -1], [-e, -e, -e, e, -1, 0]]) g.quad([x0, 0, z0], [x1, 0, z1], [x1, 1, z1], [x0, 1, z0], [nx, 0, nz], uv, M.house, [0.6, 0.6, 1, 1]); g.quad([-e, 1, e], [e, 1, e], [e, 1, -e], [-e, 1, -e], [0, 1, 0], uv, M.slate); return g.bake() }
 
-// ---------------------------------------------------------------- lamps along her rails, down the avenue, round the water and on the lips of the pipes
-function lamps(P) {
+// ---------------------------------------------------------------- lamps along her rails, down the avenue, on the walls and round the water: a town at work, and few of them
+function lamps() {
   const L = [], add = (x, y, z, k = 1) => L.push(x, y, z, k)
-  for (const s of [1, -1]) { for (const [d, y, step, k] of [[-0.6, 1.5, 3.4, 0.55], [-0.6, 10.2, 3.4, 0.6], [-0.7, DECK + 0.4, 2.6, 1.0], [10.1, DECK + 0.4, 3.4, 0.8], [20.1, 14.9, 3.4, 0.7]]) for (let x = -168; x < 165; x += step) { const q = inside(x, d, s); if (q.k < 0.3) continue; add(q.x, d > 12 ? sunk(y, q.k) : y, q.z, k) } for (let x = -156; x < 146; x += 2.4) if (!nearDome(x, 0, 1.12)) add(x, sunk(STREET, room(x)) + 0.8, s * 1.5, 1.5) }
-  for (const { x, r, water } of DOMES) for (const [R, y] of water ? [[r * 0.73, 1.4], [r * 0.90, 5.0], [r * 1.05, 7.4]] : [[r * 0.69, 3.4], [r * 0.98, 7.6]]) for (let a = 0.62; a < 5.66; a += 2.4 / R) add(x + Math.cos(a) * R, STREET + y, Math.sin(a) * R, 1.1)
-  for (const p of P) if (p.main && !p.end) add(p.x, DECK + p.H + 0.5, p.z + p.s * -p.R, 0.55)
+  for (const s of [1, -1]) { for (const [d, y, step, k] of [[-0.6, 10.2, 6.8, 0.5], [-0.7, DECK + 0.4, 5.2, 0.9], [10.1, DECK + 0.4, 6.8, 0.6]]) for (let x = -168; x < 165; x += step) { const q = inside(x, d, s); if (q.k < 0.3) continue; add(q.x, d > 12 ? sunk(y, q.k) : y, q.z, k) } for (let x = -156; x < 146; x += 5.4) if (!nearDome(x, 0, 1.12)) add(x, sunk(STREET, room(x)) + 0.8, s * 1.5, 1.2); for (const w of WALLS) for (let z = 24; z < wide(w) - 11; z += 5.4) add(w, DECK + 2.6, s * z, 0.8) }
+  for (const { x, r, water } of DOMES) for (const [R, y] of water ? [[r * 0.73, 1.4], [r * 0.90, 5.0], [r * 1.05, 7.4]] : [[r * 0.69, 3.4], [r * 0.98, 7.6]]) for (let a = 0.62; a < 5.66; a += 4.8 / R) add(x + Math.cos(a) * R, STREET + y, Math.sin(a) * R, 1.1)
   const n = L.length / 4, g = new T.BufferGeometry(), pos = new Float32Array(n * 3), k = new Float32Array(n); for (let i = 0; i < n; i++) { pos.set(L.slice(i * 4, i * 4 + 3), i * 3); k[i] = L[i * 4 + 3] } g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('k', new T.BufferAttribute(k, 1)); const m = new T.Points(g, lampMat()); m.renderOrder = 2; m.frustumCulled = false; return m
 }
 
 // ---------------------------------------------------------------- all of her
 const Q = new T.Quaternion(), E = new T.Euler(), A = new T.Vector3(), B = new T.Vector3(), S = new T.Vector3(), X = new T.Matrix4(), Y = new T.Vector3(0, 1, 0)
 const settle = (C, blocks, trees) => { blocks.geometry.setAttribute('of', new T.InstancedBufferAttribute(Float32Array.from(C.blocks, (b, i) => b[7] ?? (i * 0.618034) % 1), 1)); C.blocks.forEach(([x, y, z, a, l, hh, d], i) => blocks.setMatrixAt(i, X.compose(A.set(x, y, z), Q.setFromEuler(E.set(0, a, 0)), B.set(l, hh, d)))); C.trees.forEach(([x, y, z, k], i) => trees.setMatrixAt(i, X.compose(A.set(x, y, z), Q.identity(), B.set(k, k, k)))) }
-/** fine: on the board too her town is of true houses, and her lights stand on no posts. What is small on her says how large she is */
+/** fine: on the board too her town is of true houses. What is small on her says how large she is */
 export function build({ fine: always = false } = {}) {
   const all = new T.Group(), P = pipes(), G = guns(), { blocks: B1, trees: T1 } = town(), { blocks: low1, towers } = city(B1, !always), put = (geo, kind, n, shadow = true) => { const m = n ? new T.InstancedMesh(geo, bodyMat(kind), n) : new T.Mesh(geo, bodyMat(kind)); m.castShadow = shadow; m.receiveShadow = true; m.frustumCulled = false; all.add(m); return m }
-  const h = new Geo(); hull(h); crook(h); open(h); lanterns(h); put(h.bake(), '', 0).renderOrder = 1 /* her hull is under everything else of her, and is drawn after it */
+  const h = new Geo(); hull(h); crane(told(h), DECK); open(h); walls(h); put(h.bake(), '', 0).renderOrder = 1 /* her hull is under everything else of her, and is drawn after it */
   const big = P.filter((p) => p.main), low = P.filter((p) => !p.main), round = (geo, close, far, kind, n) => { const m = put(geo(close), kind, n); m.rounds = [geo(far), m.geometry]; return m } /* from the board a pipe is some points wide, and a corner fewer on it is a third less to draw */, mb = round(pipeGeo, 12, 8, 'PIPE', big.length), ml = round(pipeGeo, 8, 6, 'PIPE', low.length), mg = round(gunGeo, 10, 8, 'GUN', G.length), plain = always ? [] : [put(blockGeo(), 'BLOCK', low1.length), put(treeGeo(), 'TREE', T1.length, false)] /* on a phone, on the board: a house as large as a block */; if (!always) settle({ blocks: low1, trees: T1 }, ...plain); settle({ blocks: towers, trees: [] }, put(towerGeo(), 'BLOCK', towers.length)) // the towers stand there from close by too: nothing may come up when the eye has reached the board
   /** down(pipe): how far it has gone into the deck, 0 to 1: they make room for what is bolted on her */
   let last = () => 0, close = false; const stand = (down = last) => { last = down; for (const [m, l] of [[mb, big], [ml, low]]) { l.forEach((p, i) => { const k = Math.max(0.001, close && p.main && p.s === 1 && p.x < -150 ? 0 : 1 - down(p)); /* the last pipe of the row stands half in the one before it: not when the eye is beside it */ m.setMatrixAt(i, X.compose(A.set(p.x, DECK, p.z), Q.setFromEuler(E.set(0, p.a, 0)), B.set(p.R, p.H * k, p.R))) }); m.instanceMatrix.needsUpdate = true } }
   const airs = [[mb, big], [ml, low], [mg, G]].map(([m, l]) => { const a = new T.InstancedBufferAttribute(new Float32Array(l.length * 2).fill(1), 2); for (const g of m.rounds) g.setAttribute('air', a); return [a, l] })
   /** air(it): [how full, 0 to 1, seconds since it fired] of every pipe and gun. A gun is run out as far as it is full */
   const breathe = (air) => { for (const [a, l] of airs) { l.forEach((g, i) => { const [k, age] = air(g) ?? [0, -1]; a.setXY(i, k, age); if (l !== G) return; const o = 0.10 + 0.90 * smooth(0.1, 1, k), dir = B.set(g.dir[0], 0.02, g.dir[1]).normalize(), L = air(g) ? g.L : 0.001; Q.setFromUnitVectors(Y, dir); A.set(g.x, g.y, g.z).addScaledVector(dir, (o - 1) * g.L * 0.82 - 1); mg.setMatrixAt(i, X.compose(A, Q, S.set(L, L, L))) }); a.needsUpdate = true } mg.instanceMatrix.needsUpdate = true }
-  let fine = null; const shafts = put(postGeo(), '', LANTERNS.length)
-  /** k: how thick the posts of her lights are, 0 for none */
-  const posts = (k) => { shafts.visible = k > 0.02; LANTERNS.forEach(({ x, z }, i) => shafts.setMatrixAt(i, X.compose(A.set(x, 0, z), Q.identity(), B.set(k, 1, k)))); shafts.instanceMatrix.needsUpdate = true }
+  let fine = null; const iron = put(anchorGeo(), '', 0), hang = new Hang()
   /** Her town is a town: thousands of houses in the place of some hundred blocks. On a phone only from close by, and there it is of fewer: the picture is less than half as large, and half as many, a little larger, are as small in it */
   const near = (on) => {
-    close = on; stand(); posts(on || !always ? 1 : 0); for (const m of [mb, ml, mg]) m.geometry = m.rounds[on ? 1 : 0]
+    close = on; stand(); for (const m of [mb, ml, mg]) m.geometry = m.rounds[on ? 1 : 0]
     if ((on || always) && !fine) { const F = town(always ? 0.24 : 0.34); F.blocks = F.blocks.filter((b) => !towers.some((q) => Math.hypot(b[0] - q[0], b[2] - q[2]) < (q[4] + b[4]) * 0.5)); const far = (l) => l.sort((a, b) => Math.hypot(a[0] + 160, a[2] - 45) - Math.hypot(b[0] + 160, b[2] - 45)); far(F.blocks); far(F.trees); /* whoever sees them stands at her stern: what is near is drawn first, and what it hides is not worked out */ const trees = put(treeGeo(), 'TREE', F.trees.length, false), whole = put(blockGeo(), 'BLOCK', F.blocks.length); settle(F, whole, trees); fine = [trees, whole]
       if (always) { const half = put(facingGeo(), 'BLOCK FACING', F.blocks.length, false) /* on the board a point of the shadow is as large as a house */; settle({ blocks: F.blocks.map((b, i) => [...b, (i * 0.618034) % 1]).sort((a, b) => b[2] - a[2]) /* the eye of the board is to starboard */, trees: [] }, half); fine.push(half) } for (const m of fine) m.name = 'town' }
     if (fine) { const [trees, whole, half] = fine; trees.visible = on || always; whole.visible = on; if (half) half.visible = !on } for (const m of plain) m.visible = !on }
-  all.add(lamps(P)); stand(); breathe(() => [1, -1]); near(false)
+  all.add(lamps()); stand(); breathe(() => [1, -1]); near(false)
   /** on: a pipe is round, for an eye that is close to it and nothing else of the near view: ../pieces/cards.js */
   const round1 = (on) => { for (const m of [mb, ml, mg]) m.geometry = m.rounds[on ? 1 : 0] }
   const count = (m) => (m.geometry.index.count / 3) * (m.isInstancedMesh ? m.count : 1), tris = Math.round(all.children.filter((m) => m.isMesh).reduce((n, m) => n + count(m), 0))
-  return { all, stand, breathe, near, round: round1, posts, guns: G, pipes: P, tris }
+  return { all, stand, breathe, near, round: round1, iron, hang, guns: G, pipes: P, tris }
 }

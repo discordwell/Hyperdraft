@@ -1,6 +1,6 @@
 // morning.js: what of her is only seen from close by, in the first lamp and the first look (../pieces/dawn.js, firstlook.js): her people, and the lip of one of her great pipes, a hundred meters across, where some of them stand.
 import * as T from 'three'
-import { DECK, DOMES, Geo, inside, LANTERNS, STREET } from './body.js'
+import { DECK, DOMES, Geo, DISTRICTS, inside, STREET } from './body.js'
 import { bodyMat, clamp, M, rng, wide } from './look.js'
 import { crowd } from '../pieces/crowd.js'
 
@@ -12,7 +12,7 @@ export function folk() {
   for (let i = 0; i < 2600; i++) { const s = side(), x = -100 + r() * 240, z = r() * 2.1, y = sunk(STREET, k0(x)) + 0.05; if (DOMES.some((d) => Math.hypot(x - d.x, z) < d.r)) continue; l.push([[x + (r() - 0.5) * 3, y, s * 4.4], [x, y, s * z]]) } // the avenue is full of them
   for (const { x, r: R, water } of DOMES) for (let i = 0; i < R * 60; i++) { const a = 0.7 + r() * 4.9, q = R * (water ? 0.74 + Math.floor(r() * 3) * 0.09 : 0.45 + r() * 0.5), h = STREET + (water ? 1 + ((q / R - 0.74) / 0.09) * 2.1 : 1 + (q / R - 0.42) * 11); l.push([[x + Math.cos(a) * R * 1.1, h, Math.sin(a) * R * 1.1], [x + Math.cos(a) * q, h, Math.sin(a) * q]]) }
   for (let i = 0; i < 2400; i++) { const a = Math.PI * (0.64 + r() * 0.72), n = Math.floor(r() * 4), q = 24.8 + n * 4.6 + r() * 3.4; l.push([[-128 + Math.cos(a) * (28.4 + n * 4.6), STREET + 3.3 + n * 2.6, Math.sin(a) * (28.4 + n * 4.6)], [-128 + Math.cos(a) * q, STREET + 3.3 + n * 2.6, Math.sin(a) * q]]) }
-  for (const { x, z } of LANTERNS) for (let i = 0; i < 60; i++) { const a = r() * 6.28, q = 3.6 + r() * r() * 5; l.push([[x + Math.cos(a) * 8, sunk(STREET, k0(x)) + 0.05, z + Math.sin(a) * 8], [x + Math.cos(a) * q, sunk(STREET, k0(x)) + 0.05, z + Math.sin(a) * q]]) }
+  for (const { x, z } of DISTRICTS) for (let i = 0; i < 60; i++) { const a = r() * 6.28, q = 3.6 + r() * r() * 5; l.push([[x + Math.cos(a) * 8, sunk(STREET, k0(x)) + 0.05, z + Math.sin(a) * 8], [x + Math.cos(a) * q, sunk(STREET, k0(x)) + 0.05, z + Math.sin(a) * q]]) }
   return l
 }
 

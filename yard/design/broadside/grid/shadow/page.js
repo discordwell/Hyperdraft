@@ -31,7 +31,7 @@ function ahead(t, f) {
 }
 function ice(t, me, after) {
   const { low } = t.scene
-  for (const c of me.wake) floes(t, c)
+  t.scene.opens(me.wake) // her wake is the lane she leaves in the ice, and the ice draws it: ../her/ring.js
   for (const c of me.ridge) ridge(t, c)
   const dark = me.shadow.filter((c) => !has(me.cells, c)), then = after.shadow.filter((c) => !has(me.shadow, c) && !has(me.cells, c))
   for (const c of then) low.poly(t.scene.poly(c), DARK, 0.5, 0.3)
@@ -57,12 +57,6 @@ function ridge(t, c) {
     const cx = mx + (r(i) - 0.5) * S * 0.95, cz = mz + (i / 4 - 0.5) * S * 0.62, half = S * (0.16 + 0.26 * r(i + 5)), tall = S * (0.16 + 0.34 * r(i + 10)), lean = (r(i + 15) - 0.5) * S * 0.4, y = 0.3 + i * 0.03, top = [cx + lean, cz - tall]
     low.poly([[cx - half, cz], top, [cx + half * 0.25, cz + S * 0.07]], '#a5bfd9', 0.85, y); low.poly([top, [cx + half, cz - S * 0.02], [cx + half * 0.25, cz + S * 0.07]], '#3c5c82', 0.95, y)
   }
-}
-/** Open water with what is left of the ice: broken the same way each time it is drawn. */
-function floes(t, [x, y]) {
-  const { low } = t.scene, q = t.scene.poly([x, y]), mid = middle(t, [x, y]), S = t.scene.S, r = lot([x, y])
-  low.poly(q, '#040d1f', 0.5, 0.2)
-  for (let i = 0; i < 4; i++) { const cx = mid[0] + ((i % 2) - 0.5) * S * 0.48 + (r(i) - 0.5) * 8, cz = mid[1] + ((i >> 1) - 0.5) * S * 0.48 + (r(i + 5) - 0.5) * 8, R = S * (0.13 + 0.12 * r(i + 9)), turn = r(i + 13) * 6; low.poly(Array.from({ length: 5 }, (_, k) => { const a = turn + k * 1.257, d = R * (0.75 + 0.4 * r(i * 5 + k + 20)); return [cx + Math.cos(a) * d, cz + Math.sin(a) * d] }), '#b9d6f2', 0.30, 0.25) }
 }
 
 // ---------------------------------------------------------------- her bays, the foes, who comes
