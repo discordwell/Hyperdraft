@@ -947,10 +947,10 @@ describe("a fight's gold as a range on a phone (delve-merge, ADDENDUM-5; LN540)"
       for (const s of PHONES) {
         const { markup } = onPhone({ ...base, inner }, s);
         // A stop that pays gold says how much (a fight's); the Trader's says what gold does there.
-        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip="[^"]*\d+ (to \d+ )?gold/.test(t));
+        const stops = tagsWith(markup, { "data-stop": null }).filter((t) => /data-tip-line="[^"]*\d+ (to \d+ )?gold/.test(t));
         expect(stops.length, `act ${act} ${at(s)}`).toBeGreaterThan(0);
         for (const t of stops) {
-          const tip = /data-tip="([^"]*)"/.exec(t)![1]!;
+          const tip = /data-tip-line="([^"]*)"/.exec(t)![1]!;
           expect(tip, `act ${act} ${at(s)}`).toMatch(/\b\d+ to \d+ gold/);
           expect(tip.replaceAll(/\d+ to \d+ gold/g, ""), `act ${act} ${at(s)}`).not.toMatch(/\d+ gold/);
           expect(Math.min(boxOf(t).w, boxOf(t).h), `act ${act} ${at(s)} ${t}`).toBeGreaterThanOrEqual(TAP);
