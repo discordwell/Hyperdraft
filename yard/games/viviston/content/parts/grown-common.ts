@@ -23,13 +23,15 @@ const corked = (c: C, rib: number): boolean => c.holders(`w${rib}`).some((a) => 
 // ---------------------------------------------------------------------------
 // The deck she sets out with: Palm x5, Seam x2, Sling x2, Great Arm x1.
 
+const palms = (c: C, a: Hand): number => c.hers().filter((b) => b.card === "palm" && b.id !== a.id).length;
 export const palm = part({
-  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 2, hit: 3 },
+  id: "palm", name: "Palm", family: "start", rarity: "starter", looks: "arm", grip: 3, places: 1, n: { x: 1, hit: 3 },
   text: "",
   job: "the plain hand everything is measured by",
   own: {
-    name: "Paired", text: "{x:times} its grip while another Palm is on what it holds.",
-    on: { power: (c, a, n, g, on) => (on !== null && c.holders(on).some((b) => b.card === "palm" && b.id !== a.id) ? g * n.x : g) },
+    name: "Paired", text: "+{x} grip for each other Palm she has.",
+    now: { text: "+{sum} now.", n: (c, a, n) => ({ sum: n.x * palms(c, a) }) },
+    on: { power: (c, a, n, g) => g + n.x * palms(c, a) },
   },
   metal: {
     name: "Palm Heel", text: "Can hit a ship for {hit:times} its grip instead of holding it.",

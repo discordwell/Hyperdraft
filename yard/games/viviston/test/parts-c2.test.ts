@@ -333,6 +333,10 @@ describe("Wisdom Tooth", () => {
     const s = press(board({ hand: ["wisdomTooth+metal:1"], deck: ["lap", "palm", "churchOrgan"], foes: [{}] }), "grab:a0:f1", "end");
     expect(hull(s, "f1")).toBe(100 - 1 - 6);
   });
+  it("Impacted: a rare hand that lets go is still one she has, in that turn too", () => {
+    const s = press(board({ hand: ["wisdomTooth+metal:1", "lap"], foes: [{}], crates: 1 }), "grab:a0:f1", "grab:a1:c0", "drop:a1", "end");
+    expect(hull(s, "f1")).toBe(100 - 1 - 3);
+  });
 });
 
 describe("Church Organ", () => {

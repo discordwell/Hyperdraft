@@ -32,11 +32,18 @@ describe("palm", () => {
     expect(s.foes[0]?.hull).toBe(97);
     expect(s.wounds[2]?.n).toBe(0);
   });
-  it("own: it has twice the grip where another Palm is, and no more where two are; the others have their own", () => {
-    const three = board({ hand: ["palm+own", "palm", "palm+own"], foes: [POST] });
-    expect(end(press(three, "grab:a0:f1")).foes[0]?.hull).toBe(100 - 3);
-    expect(end(press(three, "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull).toBe(100 - 9);
-    expect(end(press(three, "grab:a0:f1", "grab:a1:f1", "grab:a2:f1")).foes[0]?.hull).toBe(100 - 15);
+  it("own: more grip for each other Palm she has, wherever they lie and however they have grown", () => {
+    const grip = (s: State): number => { const f = ask(s), a = f.s.arms.find((b) => b.id === "a0"); return a ? f.power(a) : NaN; };
+    expect(grip(board({ hand: ["palm+own", "greatArm"], foes: [POST] })), "alone").toBe(3);
+    const s = board({ hand: ["palm+own", "palm", "palm+metal"], deck: ["palm+own", "seam"], gone: ["palm"], foes: [POST] });
+    expect(grip(s), "two with her, one to come, one spent").toBe(7);
+    expect(s.arms.slice(1).map((a) => ask(s).power(a)), "the others have their own").toEqual([3, 3]);
+    expect(grip(press(s, "grab:a1:f1", "drop:a1", "strike:a2:f1")), "two that have let go").toBe(7);
+    expect(end(press(board({ hand: ["palm+own", "palm+own"], foes: [POST] }), "grab:a0:f1", "grab:a1:f1")).foes[0]?.hull, "each adds to the other").toBe(100 - 8);
+  });
+  it("own: a Palm that is gone for the fight adds nothing", () => {
+    const s = board({ hand: ["palm+own", "palm", "giveAHand"], foes: [POST] }), grip = (t: State): number => { const f = ask(t); return f.power(f.s.arms[0]!); };
+    expect([grip(s), grip(press(s, "throw:a1:f1"))]).toEqual([4, 3]);
   });
   it("metal: hits, and has had its turn", () => {
     const s = press(board({ hand: ["palm+metal"], foes: [POST] }), "strike:a0:f1");
