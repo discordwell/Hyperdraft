@@ -7,7 +7,7 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 
 ## Painting them
 
-382 pictures in 17 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
+386 pictures in 17 lists, after the first ten. In this order; each second list is painted from the pictures of the first lists before it, so look at those before it runs.
 
 | Lists | First, second | What is in them |
 |---|---|---|
@@ -16,11 +16,11 @@ Lists for the painter of what is painted again, one hand and one place: cards wh
 | `want-02` | 28, 17 | Headbutt's and Brace's carriages, then the common cards any train meets: Rivet Gun, Sand the Rails, Axle Grease, Mail Car, Cowcatcher |
 | `want-03` | 29, 14 | The other commons, Cinder, the first uncommons |
 | `want-04` | 29, 14 | Uncommons, Ear Tag |
-| `want-05` | 30, 15 | The last uncommons, the rares |
+| `want-05` | 31, 15 | The last uncommons, the rares, Stoker's Pride with its card |
 | `want-06` | 12, 22 | The foes whose picture was of another place: Cow Tipper, the Chair, the Ice Car, the Turntable, the Night Mail and the others; the opening of Act 3 |
 | `want-07` | 20 | Fittings |
 | `more-01` | 25, 14 | Headbutt's card, then the other commons that came from a house, a garden or a fair: Branding Iron, Kerosene, Cattle Car, Bull Bar, Milk Run, Ratchet, Cowhand, Well Done, Cow Pie, Graze, the cards of Hot Lunch and Trip Hammer; the Brand Inspector, the Slag Ladle |
-| `more-02` | 53, 26 | The Devil on his horse, in his black coat; Her Hook; 24 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
+| `more-02` | 55, 27 | The Devil on his horse, in his black coat; Her Hook; 25 uncommons and rares; the carriages at work of Dead Man's Switch, Coupling Rod, Double Shift and Runaway Boiler, whose pictures at rest stay (`kept`); nine fittings |
 
 The painted lists are named in `want.json`, `painted`, and stand as they are: the kit never writes one over. A row changed since is asked for again in another list, as Headbutt's card is, whose carriage is in `want-02`.
 

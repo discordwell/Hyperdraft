@@ -84,14 +84,12 @@
   ],
   "place": "the gateways and fence posts of the Devil's stockyards",
   "card": "Her black locomotive seen straight from the front, coming at us. In the middle stands its big round dark iron front, plain, nothing on it but rivets, one lit lamp above it; and across the whole of it, much wider than the engine itself, goes the bull bar: one mighty bar of {colour} iron, as thick as a barrel, whose two ends sweep out to both sides and up into long points, so that the engine comes on like a bull with its head down. It has just gone through what was put in its way: a thick timber breaks in two over the middle of the bar with a flat lemon-white burst; and high on the point at the left, hooked by the tail of his long coat, dangles an imp, arms and legs hanging, his hat falling, and looks at us with round eyes. The wide pale horns before the dark round engine read first, four fifths of the picture's height. Nobody else is in the picture.",
-  "car": "A bull-bar car: a flatcar carrying one mighty iron bar, as thick as a barrel, lying level along the deck on two short stout slate iron posts; both its ends, the one toward screen-left and the one toward screen-right, sweep outward and up into long smooth points, like the horns of a bull. Under it two thinner pale steel bars run from post to post.",
-  "foot": [
-   "posts"
-  ],
+  "car": "A bull-bar car: a flatcar carrying one giant pair of iron horns, seen full from the front, like the horns of a bull with its head down: in the middle of the deck stands a thick round slate iron plate with a few fat pale steel rivets, as blank as a lid, and across the whole face of it is bolted one mighty bar of iron, as thick as a barrel in the middle, whose two ends sweep out, the one toward screen-left and the one toward screen-right, and up in one great curve into long points high over the plate, the shape of a crescent moon lying on its back.",
+  "foot": "round plate",
   "high": 1.5,
   "long": "three quarters",
-  "painted": "The great bar with its two horns is freshly painted {paint}; the posts and the thin bars are bare iron.",
-  "work": "the great bar has jumped forward off its posts on two short pale steel pistons and thrusts its front horn out low toward screen-left, a hard lemon-white flash of four points at its tip; its back horn is flung up high"
+  "painted": "The great bar with its two points is freshly painted {paint}; the round plate is bare slate iron.",
+  "work": "the whole pair of horns has swung over toward screen-left on the middle of its plate: the front point is thrust down low over the front of the deck, a hard lemon-white flash of four points at its tip, and the back point stands straight up in the air"
  },
  {
   "kind": "card",
@@ -124,7 +122,7 @@
   "id": "ratchet",
   "name": "Ratchet",
   "paint": "blue",
-  "night": 3,
+  "night": 1,
   "measure": [
    "steam_hammer",
    "coal_shovel"
@@ -133,7 +131,7 @@
    "cow",
    "imp"
   ],
-  "place": "the bare back of the high range",
+  "place": "the fences and loading ramps of the Devil's stockyards going by",
   "card": "It goes round one way only, one tooth at a time, for as long as she chews. On the deck of a running carriage, in the middle, stands a giant toothed wheel of {colour} iron, four fifths of the picture's height, its big pointed teeth all slanting the same way, like a saw's. At the right the black-and-white cow, her head and forequarters large, has the end of a long pale steel lever in her mouth, a wisp of hay tied round it, and chews, her jaw pushed over to one side, her eyes half closed; with every chew the lever goes up and down, and the thick steel catch on it shoves the wheel one tooth on. At the left an imp had wanted to climb up over the wheel. He hangs with both arms round one tooth, and the next has just come up under the seat of his trousers with a lemon-white flash; by his face it was not the first. Nobody else is in the picture.",
   "car": "A ratchet car: a flatcar carrying one giant toothed iron wheel, standing upright on a low slate iron bearing block, its solid flat face full to the viewer: all round its rim big pointed teeth that slant the same way, like the teeth of a saw. From behind, toward screen-right, a thick pale steel catch like a bent finger lies in the gap between two of them, and from the catch one straight lever slopes up and back.",
   "foot": "bearing block",
@@ -161,12 +159,12 @@
   ],
   "place": "the fences and loading ramps of the Devil's stockyards",
   "card": "An old hand at work, and she has no hands. On the long flat roof of a running carriage, in the middle of the picture, large, stands the lean grey cow, side-on, facing left, square on her four legs, a very wide, dented slate cowhand's hat down to her eyes and a straw in the corner of her mouth. Her tail stands straight up over her back like an arm, and at its end she whirls a lasso: one great open loop of thick {colour} rope, as wide as she is long, lies level in the air above her hat. At the left edge of the roof an imp has just got one knee over, and there he has stopped: his neck drawn down between his shoulders, his round eyes rolled up to the loop, one boot feeling for the way back. She has not looked at him yet. The bright ring, the hat and the cow under it read first, four fifths of the picture's height. Nobody else is in the picture.",
-  "car": "A cowhand's car: a flatcar carrying a stout slate iron capstan, the post a rope is coiled on, side-on, with a broad round foot; round its waist lie four fat turns of thick rope, and an open loop of it hangs down in front, toward screen-left; and on its top, as on a head, sits one giant wide-brimmed, dented cowhand's hat with two short bone-white cow's horns standing up through the brim.",
-  "foot": "capstan",
+  "car": "A cowhand's car: a flatcar carrying one giant cow's tail, cast in slate iron, all iron and no animal, that does a hand's work: it stands straight up like a post, as thick as a tree trunk, out of a broad round bolted base, and bends forward at its top, toward screen-left, where its blunt pale steel tuft holds the end of a lasso: one great open loop of very thick rope, as wide as a wagon wheel, that hangs down in front of it, its full round toward the viewer, clear above the planks. The rest lies round the foot of the tail in three fat turns.",
+  "foot": "round base",
   "high": 1.5,
   "long": "half",
-  "painted": "The rope and the hat are freshly painted {paint}; the capstan is bare slate iron.",
-  "work": "the loop has been thrown: the rope runs out from the capstan toward screen-left in one straight thick line, high over the front of the deck, and ends in a wide open loop with a sharp lemon-white flash at its front edge; the hat has jumped up off the post and tilts in the air"
+  "painted": "All the rope, the loop and the three turns, is freshly dyed {paint}; the tail and its base are bare iron.",
+  "work": "the iron tail has whipped over toward screen-left and thrown: the rope runs out from its tuft in one straight thick line, high over the front of the deck, and ends in the great loop, tilted level and wide open, with a sharp lemon-white flash at its front edge; the turns round the foot have sprung up loose"
  },
  {
   "kind": "card",

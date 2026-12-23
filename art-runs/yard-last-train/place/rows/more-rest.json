@@ -64,12 +64,15 @@
   ],
   "place": "the fences and loading ramps of the Devil's stockyards going by",
   "card": "The grass on the other carriage is always greener. Two open carriages of the moving train are seen side-on where they meet, in the middle of the picture, and on both grows the same thick tall grass of the same bright {colour}, like a brush. At the left, up to her belly in it, stands the black-and-white cow, facing right; at the right, up to her belly in it, the dun cow, facing left, both large. Each has stretched her neck as far as it will go across the gap to eat what grows under the other, so that the two long necks cross in the very middle like an X; each chews with her eyes half closed and has not noticed the other. Below the crossed necks there is only the pale steel coupling, and the rails rushing by. The two crossed cows over the bright grass read first, four fifths of the picture's height. Nobody else is in the picture.",
-  "car": "A pasture-scales car: a flatcar carrying a stout low slate iron post in the middle of the deck with one long level beam across its top, like a pair of scales; at each end of the beam sits one broad round iron basket full of tall thick jade-green grass, standing up like a brush. The front basket, toward screen-left, hangs low, close to the planks, and the back one, toward screen-right, high.",
-  "foot": "post",
+  "car": "A pasture car: a flatcar carrying two low square iron troughs, one at each end of the deck, both full of tall thick pale lime-green grass, standing up like a brush; and between them two long cow's necks with their heads, cut out of thick smooth iron plate, two ears, a blunt nose, no eyes, hinged side by side on one low slate iron block: the one leans toward screen-left and the other toward screen-right, so that they cross in the middle like an X, and each hangs its nose over the grass at the other end.",
+  "foot": [
+   "two troughs",
+   "block"
+  ],
   "high": 1.5,
   "long": "three quarters",
-  "painted": "The two round baskets are freshly painted {paint}; post and beam are bare iron.",
-  "work": "the beam has tipped over: the back basket has dropped to the deck and the front one, toward screen-left, has shot up, and all its grass flies out of it, forward toward screen-left, in one thick jade-green tuft with a hard lemon-white flash at its tip"
+  "painted": "Both necks with their heads are freshly painted {paint}; troughs and block are bare slate iron.",
+  "work": "both iron necks have snapped upright, and each has torn out a whole thick tuft of grass at the nose; the front one, toward screen-left, throws its tuft forward over the front of the deck with a hard lemon-white flash at its tip, a few loose blades flying after it"
  },
  {
   "kind": "card",
@@ -157,7 +160,7 @@
    "daisy",
    "flatcar"
   ],
-  "place": "the bare back of the high range going by",
+  "place": "the bare back of the high range",
   "card": "Daisy has practised this. At the right, large, stands the water tower beside the line: stout slate legs and on them one huge round tub of {colour} planks with two steel hoops. Its fat pale steel spout has been pulled down to the left, and out of it falls one smooth column of pale blue water, as thick as a cow, straight into the open carriage in the middle of the picture, where a heap of crates was on fire. Now it is half out: one broad white puff of steam rolls up, and the last lemon-white flames duck away under it to both sides. Close beside it, at the left on the same deck, stands Daisy, side-on, facing right, the spout's rope in her teeth, leaning back on it with her whole weight, quite dry, her eyes half closed. The great tub and the bright column of water read first, four fifths of the picture's height. Nobody else is in the picture.",
   "car": "A water-tower car: a flatcar carrying a small railway water tower: four stout slate iron legs on one broad iron plate, on them one big round tub of thick planks with two pale steel hoops and a low pointed slate roof; at the front of the tub, toward screen-left, a thick pale steel spout, folded up, with a short rope hanging from its end.",
   "foot": "plate",
@@ -229,7 +232,7 @@
    "engine"
   ],
   "place": "the far fences and loading ramps of the Devil's stockyards",
-  "card": "She was lying there when the line was laid, and nobody had the courage to ask her to move. In the middle of the picture, large, in a round patch of pale grass with a few daisies, lies the black-and-white cow, side-on, facing left, her legs folded under her, her eyes shut, chewing. The railway comes in straight from the right, swings out in front of her in one wide, careful bow, close to us, and goes on straight at the left: thick sleepers of {colour}, broad pale steel rails, not one stone of it touching her grass. At the right, behind her, smaller, comes her own black locomotive, and takes the bow at a walk, its steam held low and its lamp turned down, so as not to wake her. The big calm cow inside the bright bow of the track reads first, three quarters of the picture's height. Nobody else is in the picture.",
+  "card": "She was lying there when the line was laid, and nobody had the courage to ask her to move. In the middle of the picture, very large, on a low round island of pale lime grass, lies the black-and-white cow, side-on, facing left, her legs folded under her, her eyes shut, chewing. The railway comes in from the right, straight at her, and just before her it swings out and goes round in front of her in one wide, careful bow, close to us, the brightest thing in the picture, and straight on at the left: thick sleepers of {colour}, two broad shining pale steel rails, none of them touching her grass. At the right, behind her, much smaller, her black locomotive takes the bow at a walk, its steam held low and its lamp turned down, not to wake her. The big calm cow inside the bright bow of the track reads first, four fifths of the picture's height. Nobody else is in the picture.",
   "car": "A sacred-cow car: a flatcar carrying one giant smooth cow of cast iron, lying down, side-on, facing screen-left, her legs folded under her, her head up, her eyes shut, on a low round slate iron base; and round the front of the base, on a few short stout posts, runs one thick pale steel rail, bent in a wide half ring, as a railway goes round something that may not be moved.",
   "foot": "base",
   "high": 1.5,
@@ -254,7 +257,7 @@
   ],
   "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
   "card": "One pull on the cord, and everybody jumps. In the left half of the picture, large, three imps, who had come creeping up in a row over the coal, have all jumped straight up into the air at once, stiff as pegs, their arms pressed to their sides, their round eyes wide open, their long ears on end, and over them, higher still, their three hats. At the right, close to us, on the round boiler of the black locomotive, stands what did it: the whistle, one fat upright pipe of {colour} iron, as tall as an imp, with a dark slit and a pale steel cap, and out of the slit shoots one great flat plume of white steam to the left, right under their boots. At the right edge, in the cab window, one sees Daisy's head, the cord in her teeth, her eyes closed, her ears folded flat. Whistle and the three jumping imps read first, four fifths of the picture's height.",
-  "car": "A steam-whistle car: a flatcar carrying one giant locomotive whistle, standing upright on a short pipe with a broad round iron base: one fat smooth iron pipe with a domed pale steel cap and a round knob on top, and at half its height one wide dark slit with a sharp lip; from its foot one long straight lever slopes up toward screen-right, with a thick deep plum cord hanging from its end.",
+  "car": "A steam-whistle car: a flatcar carrying one giant locomotive whistle, standing upright on a short pipe with a broad round iron base: one tall, slender, quite straight smooth iron pipe, the same width from top to bottom, with a domed pale steel cap and a round knob on top, and at half its height one wide dark slit with a sharp lip; from its foot one long straight pale steel lever slopes far up toward screen-right, with a thick deep plum cord hanging from its end.",
   "foot": "base",
   "high": 1.5,
   "long": "half",
@@ -317,6 +320,31 @@
  },
  {
   "kind": "card",
+  "id": "spare_parts",
+  "name": "Spare Parts",
+  "paint": "white",
+  "night": 2,
+  "measure": [
+   "dining_car",
+   "runaway_boiler"
+  ],
+  "also": [
+   "cow",
+   "flatcar"
+  ],
+  "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
+  "card": "Out of three carriages that were lost she has put together one that runs. Side-on, it runs to the left, and no part of it goes with the next: in front the end of a low plank wagon, {colour}; in the middle a piece of a fat round slate iron boiler, set in like a barrel; behind it, a head taller than the rest, the end of a passenger carriage, {colour} too, with one lit window and a crooked little stovepipe. Broad pale steel straps with fat bolts hold the three together, and under them go four wheels of four sizes, so that the whole thing rides aslant. Out of the lit window leans the black-and-white cow, large, a long pale steel spanner in her teeth, and gives the last bolt its last turn, with one lemon-white spark; she chews. The patched crooked carriage with the cow at its window reads first, four fifths of the picture's height. Nobody else is in the picture.",
+  "car": "A spare-parts car: a flatcar carrying one carriage body that is put together out of pieces of three others, side-on, in three steps that go up toward screen-right: in front the end of a low open plank wagon; in the middle a piece of a fat round slate iron boiler, lying like a barrel; at the back, the tallest, the end of a passenger carriage with one square lit window, a rounded slate roof and a crooked little stovepipe. Two broad pale steel straps with fat bolts join the three.",
+  "foot": [
+   "three pieces"
+  ],
+  "high": 1.5,
+  "long": "three quarters",
+  "painted": "The plank wagon's end and the passenger carriage's end are freshly painted {paint}; the piece of boiler is bare slate iron.",
+  "work": "the three pieces have jumped apart by a hand's breadth and hang a little above the deck, bright lemon-white light in both gaps; the straps have sprung open, their bolts flying up, and one loose pale steel carriage wheel drops in from above, toward the gap in front, spinning"
+ },
+ {
+  "kind": "card",
   "id": "calving_season",
   "name": "Calving Season",
   "paint": "pink",
@@ -330,22 +358,22 @@
    "flatcar"
   ],
   "place": "the bare back of the high range going by",
-  "card": "Yesterday there was one cow in this carriage. We look from beside the line, close, into an open cattle carriage in full flight: its high side of {colour} planks is let down in the middle, and inside it is deep in pale straw, under one lamp. In the straw, large, lies the black-and-white cow, side-on, facing left, a little tired, and counts. They are all black and white like her: one calf is asleep across her back, its legs hanging down; one has pushed its head in under her chin; at the left one stands up for the first time in its life, its four long legs going four ways; and at the right two pairs of ears and one wet nose look out of the straw. The smallest sleeps in an imp's hat, turned upside down; nobody has asked where the imp is. The heap of cow and calves in the warm light reads first, three quarters of the picture's height. Nobody else is in the picture.",
-  "car": "A calving car: a flatcar carrying four stout upright wooden partition walls, rounded at the top, set across the deck one behind another, and between them three deep nests of pale straw, each with a hollow in it, as if something small had slept there; on top of each wall sits one small pale steel cowbell.",
+  "card": "Yesterday there was one cow in here. On the deck of a running carriage, side-on, stands a calving hut: one low, broad, round-topped shelter of thick {colour} planks, like half a barrel, three quarters of the picture's height, its whole side open to us, deep in pale straw, under one small bright lamp. In the straw, large, in the middle of the round opening, lies the black-and-white cow, side-on, facing left, a little tired, and counts. The calves are all black and white like her: one is asleep across her back, its legs hanging down; at the left one stands up for the first time in its life, its four long legs going four ways; and at the right two pairs of ears and one wet nose look out over the edge of an imp's big hat, which lies upside down in the straw. The black-and-white heap of cow and calves in the warm bright arch reads first. Nobody else is in the picture.",
+  "car": "A calving car: a flatcar carrying three calving huts in a row, side-on: low round-topped shelters of thick planks, like half barrels, the front one, toward screen-left, the largest, each one behind it a good deal smaller; each has one wide round doorway toward the viewer, full of deep pale straw and quite empty, and over the doorway one small pale steel cowbell.",
   "foot": [
-   "partition walls"
+   "huts"
   ],
   "high": 1,
   "long": "three quarters",
-  "painted": "The four partition walls are freshly painted {paint}; the straw is pale.",
-  "work": "all three nests have burst open at once: out of each jumps one big tuft of straw, up and toward screen-left, the foremost the highest, with bright lemon-white light under it, and the bells on the walls all swing forward together"
+  "painted": "The planks of all three huts are freshly painted {paint}; the rims of the doorways are slate iron.",
+  "work": "all three huts have jumped at once, the front one the highest, tilted toward screen-left: out of every doorway bursts bright lemon-white light and one big tuft of straw, up and forward, and the three bells swing out"
  },
  {
   "kind": "card",
   "id": "herd_instinct",
   "name": "Herd Instinct",
   "paint": "pink",
-  "night": 2,
+  "night": 3,
   "measure": [
    "dining_car",
    "runaway_boiler"
@@ -354,7 +382,7 @@
    "cows",
    "flatcar"
   ],
-  "place": "the chimneys and pale furnace mouths of the Devil's steelworks going by",
+  "place": "the bare back of the high range going by",
   "card": "One of them has seen something green, and so now all of them have. One open carriage of her train, side-on, low sides of {colour} planks, runs to the left; and all three cows on it have pressed into its front corner, the black-and-white one, the dun one and the grey one, shoulder to shoulder, large, left of the middle. Their three necks are stretched out over the front edge and down, at the very same slant, and their three tongues reach for one single tuft of tall pale grass that rushes past beside the rail. The whole carriage tips under them: its front end is down on the rail and throws up a fan of lemon-white sparks, its back end, at the right, quite empty, has come up into the air with both wheels turning. Three cows leaning as one over a tilted carriage: one bold slant, four fifths of the picture's height. Nobody else is in the picture.",
   "car": "A herd car: a flatcar carrying three stout slate iron posts in a row along the deck, and on each one big cow's head cut out of thick smooth iron plate, two ears, a blunt nose, no eyes, all three facing screen-left and exactly alike; one long pale steel rod joins them, neck to neck to neck, so that what one does all do.",
   "foot": [
@@ -596,10 +624,10 @@
   ],
   "known": {
    "file": "char.devil_rider.idle.png",
-   "words": "this very man on this very horse, in his shirtsleeves: keep his face, his moustache, his hat and horns, his waistcoat, and his horse, its saddle and its blanket"
+   "words": "this very man on this very horse, in his shirtsleeves: keep his face, his moustache, his hat with its band and its horns, his waistcoat, and his horse, its saddle and its blanket; his white sleeves are under his coat now"
   },
   "who": "the Devil himself, who rides beside her engine to take it back",
-  "look": "A very tall, lean old gentleman on a huge lean horse. His skin is pale ash grey, his face long and narrow, with a neat white moustache and a thin, polite smile; two short curved bone horns come up through the crown of his wide flat-brimmed hat. Over his waistcoat and his string tie he now wears a new long frock coat of deep charcoal slate, open, its long tails flying out behind him over the horse's back like two wings; narrow slate trousers, tall riding boots. He is no monster: only the horns tell. The horse is a deep slate black with soft blue lights on it, with a long mane and a long tail, narrow pale eyes, wide nostrils, and four plain bare hooves, with no flame and no light at them. Its silhouette: a tall upright man, two horns through a flat hat, two coat tails like wings, over a long black horse. Shirt bone white, hat charcoal; his waistcoat and the saddle blanket are {raspberry}.",
+  "look": "A very tall, lean old gentleman on a huge lean horse. Pale ash-grey skin, a long narrow face, a neat white moustache, a thin, polite smile; two short curved bone horns come up through the crown of his wide flat-brimmed hat. Over his waistcoat and his string tie he now wears a new long frock coat of deep charcoal slate, open, with a broad turned-down collar, small round pale steel buttons at its cuffs and a deep plum lining; its long tails fly out behind him over the horse's back like two wings; narrow slate trousers, tall riding boots. He is no monster: only the horns tell. The horse is a deep slate black with soft blue lights on it, with a long mane and tail, narrow pale eyes, and four plain bare hooves, no flame or light at them. Its silhouette: a tall upright man, two horns through a flat hat, two coat tails like wings, over a long black horse. Shirt bone white, hat charcoal; his waistcoat and the saddle blanket are {raspberry}.",
   "parts": "face, white moustache, hat, two horns, waistcoat, string tie, long dark coat with both its tails, riding boots, saddle, saddle blanket",
   "idle": "the horse at a flat gallop, all four hooves off the ground; he sits bolt upright, the reins in one hand, two fingers of the other at the brim of his hat, looking ahead with his thin smile",
   "attack": "the reach: he has risen in his stirrups and bent far forward over the horse's head, one very long arm stretched straight out toward the left edge of the picture, all his fingers spread, a short hard lemon-white glint at their tips; his coat tails stand straight out behind him, the horse flat out under him; he is still smiling",
@@ -657,6 +685,6 @@
   "kind": "icon",
   "id": "devils_own_coal",
   "name": "The Devil's Own Coal",
-  "object": "a gentleman's long thin ash-grey hand, held out palm up, a white shirt cuff and the end of a charcoal slate sleeve with a raspberry-pink lining; in the palm one dark lump of coal, lemon-white fire in its cracks, one small pale blue flame on it"
+  "object": "a gentleman's long thin ash-grey hand, held out palm up, a white shirt cuff and the end of a charcoal slate sleeve with three pale steel buttons; in the palm one lump of coal, lemon-white fire in its cracks, one small pale blue flame on it"
  }
 ]

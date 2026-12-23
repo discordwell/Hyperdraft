@@ -644,11 +644,22 @@
   "id": "stokers_pride",
   "name": "Stoker's Pride",
   "paint": "yellow",
-  "car": "A stoker's car: a flatcar carrying one steep, neat, round heap of big dark slate coals with thin lemon-white cracks, trimmed like a mountain, and planted upright in its very peak, like a flag on a summit, one giant stoker's shovel: the upper half of its broad blade shows above the coals, and its straight shaft ends high above them in one big open loop of a grip.",
+  "car": "A stoker's car: a flatcar carrying one steep, neat, round heap of big dark slate coals with thin lemon-white cracks, trimmed like a mountain, and planted upright in its very peak, like a flag on a summit, one giant stoker's shovel, its handle down in the coals and its broad deep blade high above them, full face to the viewer.",
   "foot": "heap",
   "high": 1.5,
   "long": "two thirds",
-  "painted": "The shovel's blade and its grip are freshly painted {paint}; its shaft is deep plum wood.",
-  "work": "the whole heap has caught: every crack in it blazes lemon-white, one tall broad flame with pale blue tips leaps up out of its peak round the shovel, and the shovel has jumped up out of the coals, with a sharp lemon-white flash along the edge of its blade"
+  "painted": "The shovel's whole blade is freshly painted {paint}; its thick straight handle is deep plum wood.",
+  "work": "the whole heap has caught: every crack in it blazes lemon-white, one tall broad flame with pale blue tips leaps up out of its peak round the shovel, and the shovel has jumped up out of the coals, with a sharp lemon-white flash along the edge of its blade",
+  "night": 3,
+  "measure": [
+   "coal_shovel",
+   "runaway_boiler"
+  ],
+  "also": [
+   "clinker",
+   "engine"
+  ],
+  "place": "the bare back of the high range going by",
+  "card": "Clinker has lit every fire on this train. In the middle of the picture, nearly as wide as half of it, rises the coal in the tender of the black locomotive, trimmed into one steep, neat peak, lemon-white light in all its cracks. On the very summit stands the little soot-black stoker, large, his chest out, one foot up on the last lump, his chin in the air, his mouth as sour as ever; and at arm's length beside him he has planted his shovel upright in the peak like a flag, its broad blade up, {colour}, as big as himself. Behind him to the right, lower down, three open carriages run off into the night, and out of each, at the very same moment, one tall straight lemon-white flame shoots up. Imp and shovel on their glowing peak read first, clear against the sky, the whole four fifths of the picture's height. Nobody else is in the picture."
  }
 ]
