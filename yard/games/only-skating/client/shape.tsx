@@ -523,6 +523,8 @@ export const GLYPHS = [
   "grows",
   // statuses on a foe, and her marks
   "strongbox", "dues", "lantern", "oath", "yanked", "interest", "grabbed", "roped", "whistled", "marked", "heckled", "shorthanded", "framed",
+  // the same trick again in one line
+  "stale",
   // the undercity's: how late she has kept one up, worms in her bearings, the hush, a sign against each kind, and what is eaten
   "up_late", "worms", "hush", "no-spin", "no-grind", "no-hands", "no-flip", "eaten",
   // and whoever came up out of it with her: a card eaten for good if she plays it, one that waits, or one the Inspector made out again
