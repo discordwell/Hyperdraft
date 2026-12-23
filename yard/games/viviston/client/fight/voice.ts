@@ -162,7 +162,10 @@ export function voice({ brief, caught }: Asks = { brief: () => false, caught: ()
       }
       case "gold": return sound.rack({ gain: -6 - 0.4 * n, rate: 0.9 + 0.035 * n });
       // Her wounds.
-      case "wound": strikes(e.by, n); sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined;
+      case "wound": { const was = rammed; strikes(e.by, n);
+        // All that a heavy blow does to her is in the ram already: with it both together were over the ceiling.
+        if (rammed !== was) return sound.wound(n, { after: 80, gain: -5 });
+        sound.wound(n, { after: 80 }); return weighs(n).stop > 0 ? sound.deep(n, { after: 1000 * weighs(n).stop }) : undefined; }
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
       // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;

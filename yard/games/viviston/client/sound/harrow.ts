@@ -80,7 +80,7 @@ export const HARROW = {
    * there, leans on her, and her bones go one by one; at 0.8 s it tears itself out of her; and she rings, all of her, long after it is home.
    */
   "rams.look": {
-    bus: "effects", takes: 1, ms: 3900, level: 4,
+    bus: "effects", takes: 1, ms: 3900, level: 2.5,
     draw: (b, _take, out) => {
       const g = near(b, 0.36, out), blow = deaf(b, 0.13, 0.1, g), hard = b.strain(3.4, blow);
       // One weight, from its nose to its stern.

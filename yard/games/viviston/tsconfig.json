@@ -19,6 +19,7 @@
     "test/bays.test.ts",
     "test/cargo.test.ts",
     "test/gaze.test.ts",
+    "test/hold.test.ts",
     "test/strip.test.ts",
     "test/calls.test.ts",
     "test/pace.test.ts",
