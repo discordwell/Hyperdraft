@@ -180,6 +180,25 @@ const voices: Record<string, Voice> = {
       boot(s, at, 0.35);
     }
   }, 3),
+  rung: v(200, -13, (s) => { // one of them, while the guards are asked
+    struck(s, { at: 0, f: s.vary(440, 0.07), ring: 0.09, peak: 0.8, modes: MODES.bar, dull: 0.7 });
+    boot(s, 0.01, 0.4);
+  }),
+  step: v(170, -13, (s) => boot(s, 0, 0.9)),
+  tries: v(260, -11, (s) => { // it is shaken, and holds
+    for (const [at, amp] of [[0, 1], [0.07, 0.6], [0.125, 0.8]]) {
+      struck(s, { at, f: s.vary(300, 0.05), ring: 0.07, peak: amp, modes: MODES.casting, dull: 1.2 });
+      knock(s, at, 1500, 0.5 * amp, 0.009);
+    }
+  }),
+  out: v(300, -9, (s) => { // a lamp goes, and what hummed in it
+    lever(s, 0, s.vary(280, 0.05), 0.8);
+    s.chain(s.osc('sawtooth', 120, 0.02, 0.24, 48), s.filter('lowpass', 900, 0.7, { to: 200, at: 0.02, until: 0.24 }), s.env(0.02, 0.01, 0.22, 0.25));
+  }, 2),
+  lever: v(240, -13, (s) => { // a hand on it, above them
+    lever(s, 0, s.vary(300, 0.05), 0.7);
+    creak(s, 0.03, 0.14, 130, 0.35);
+  }),
   away: v(900, -13, (s) => {
     for (let i = 0; i < 4; i++) boot(s, i * 0.19 + s.between(0, 0.02), 0.95 - i * 0.22);
   }, 2),

@@ -58,6 +58,13 @@ const RUNS_BACK = 1.65;
 /** Their answer goes on with your shot, which is on its way already: nothing waits before it. */
 export const goesOn = (step: Pick<Step<DepthsBoard>, 'kind'>, last: Pick<Step<DepthsBoard>, 'kind'>): boolean | undefined => (last.kind === 'fire' && /^(let|guard)$/.test(step.kind)) || undefined;
 
+/** A boat that is lost goes down through two depths before anything else begins: from the end of the beat that tells of it on (`FALLS` in scene/stage.ts). */
+const DROWNS = 0.62;
+export function leaves(step: Pick<Step<DepthsBoard>, 'beats'>, before: DepthsBoard): number {
+  const last = step.beats.map((b) => b.kind === 'sunk' && !before.cards[(b as unknown as Raw).target as string]?.flagship).lastIndexOf(true);
+  return last < 0 ? 0 : Math.max(0, DROWNS - 0.25 * (step.beats.length - 1 - last));
+}
+
 export function beat(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBeat | null {
   const one = beatOf(raw, board, step);
   const answer = one && answerAt(step, raw);
@@ -93,7 +100,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
       const whose = sideOf(board, hits[0]) === 'you' ? 'foe' : 'you';
       const how = BLOWS[card] ?? 'pressure';
       const boats = board[whose].boats;
-      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) };
+      return { kind, from: sources[0], to: hits[0], hits, sources, whose, how, blows: Object.fromEntries(hits.map((hit) => [hit, blowOn(step, raw, hit)])), says: step.kind === 'play' ? null : `${card} strikes`, ...(how === 'volley' ? { lasts: 1 + 0.14 * (sources.length - 1) } : {}), ...(how === 'dive' ? { set: { [`${whose}.boats`]: boats.filter((b) => !sources.includes(b)) } } : {}) }; // of a volley one after another strikes, and the hull falls with the last
     }
     case 'run':
       return { kind, from: raw.source as string, to: id, blows: { [id]: blowOn(step, raw, id) }, ...(board.cards[raw.source as string]?.stirs ? { lasts: HOME } : {}) };
@@ -123,7 +130,7 @@ function beatOf(raw: Raw, board: DepthsBoard, step: Step<DepthsBoard>): DepthsBe
     case 'load':
       return { kind, to: id, words: 'Loaded', targets: [id], says: `${called} is loaded again`, good: true, set: { [`${id}.loaded`]: true } };
     case 'mine':
-      return { kind, to: raw.by as string, from: id };
+      return { kind, to: raw.by as string, from: id, blows: { [raw.by as string]: blowOn(step, raw, raw.by as string) } };
     case 'light': {
       const cards = { ...board.cards };
       for (const [k, c] of Object.entries(step.board.cards)) {
