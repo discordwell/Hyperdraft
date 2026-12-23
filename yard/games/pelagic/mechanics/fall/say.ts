@@ -438,7 +438,7 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
     case FALL_EV.ring:
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.feeds:
-      return `the hunter eats ${t.foe === undefined ? "one of yours" : foeFrom(es, t, t.foe)}`;
+      return `the hunter eats ${who}`;
     case FALL_EV.curls:
       return "the hunter curls up, and nothing more hurts it this turn";
     case FALL_EV.wakes:

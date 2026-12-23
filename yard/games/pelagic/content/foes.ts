@@ -311,8 +311,8 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   // Food left lying is a guard for once, and dear: what it eats is in each of its strikes from then on. Hungry early, fed late.
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 125,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health back." },
-    turns: [[grow(1)], [heavy(11, "gape"), light(6), light(4)], [heavy(14, "gape"), light(8), light(6)], [heavy(12, "gape"), heavy(10, "gape"), light(7)], [heavy(16, "gape"), light(9), light(7)], [heavy(13, "gape"), heavy(11, "gape"), light(8)]],
-    frenzy: [[heavy(14, "gape"), light(9), light(7)]], grows: 2 },
+    turns: [[grow(1)], [heavy(10, "gape"), light(6), light(4)], [heavy(13, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)], [heavy(15, "gape"), light(8), light(6)], [heavy(12, "gape"), heavy(10, "gape"), light(7)]],
+    frenzy: [[heavy(13, "gape"), light(8), light(6)]], grows: 2 },
   // Many guards, or thick ones.
   "a3-spider": { name: "Long Legs", health: 96, how: "reach",
     own: { word: "watch", says: "An Isopod that strikes cannot block in your next turn." },

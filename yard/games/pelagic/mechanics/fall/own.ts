@@ -189,7 +189,7 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       if (n <= 0 || e.hp <= 0) return;
       healEnemy(es, e.uid, n);
       s.flags[FED] = (s.flags[FED] ?? 0) + n;
-      tell(es, s, FALL_EV.feeds, n, { who: { e: e.uid }, foe: { f: f.id }, cause: ruleCause("own") });
+      tell(es, s, FALL_EV.feeds, n, { who: { f: f.id }, was: lastOf(es, s, f), cause: ruleCause("own") });
     },
   },
   wards: {
