@@ -102,7 +102,7 @@ export function Over() {
   // A page wider than 1440 would stand mostly empty after a short run: the place the run ended in is behind it.
   const wide = frame !== null && spare(frame) > 0;
   return (
-    <RunScreen region="over" room={wide && snap.room !== null ? { art: snap.room, act: run.act } : undefined}>
+    <RunScreen region="over" over room={wide && snap.room !== null ? { art: snap.room, act: run.act } : undefined}>
       <div className="over-grid" style={wide ? { gridTemplateColumns: "31% 1fr", gap: 36, padding: "0 36px 0 0" } : undefined}>
         {/* Over a painted place the result stands on an ink cover, as the title's menu does. */}
         <section className="col" style={{ gap: 14, minHeight: 0, ...(wide ? { padding: "32px 36px", background: "var(--panel)", borderRight: "var(--stroke) solid var(--line)" } : {}) }}>

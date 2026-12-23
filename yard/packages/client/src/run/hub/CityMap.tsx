@@ -20,7 +20,8 @@ import { PHONE } from "../../shared/layout/phone.ts";
 import { useTapPad } from "../../shared/ui/TapPad.tsx";
 import { isReal } from "../../shared/assets/resolve.ts";
 import { Art } from "../../shared/ui/Art.tsx";
-import { RunBar, DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
+import { HisThings, useHis } from "../../shared/ui/His.tsx";
+import { DAYS_PER_ACT } from "../../shared/ui/RunBar.tsx";
 import { EnemyFace } from "../../shared/ui/Face.tsx";
 import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
@@ -292,6 +293,7 @@ export function CityMap(props: { readonly frame: Frame }) {
     const now = { tags: all("[data-pin-tag]").map((e) => ({ w: e.offsetWidth, h: e.offsetHeight, loose: e.closest("[data-loose]") !== null })), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
     if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
   });
+  const his = useHis();
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board: BoardView = obs.screen;
@@ -315,8 +317,7 @@ export function CityMap(props: { readonly frame: Frame }) {
     ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
     onPicture(pic, centroid(town.buildings.office.poly)),
   ].map((m) => ({ x: m.x - 70, y: m.y - 18, w: 140, h: 36 }));
-  // On a phone the bar stands over the picture's top: a district's name keeps under it (unit hermark-phone, mend r1:
-  // Crown Hill's name lay under the bar's Deck).
+  // On a phone his tabs hang over the picture's top: a district's name keeps under them.
   const phone = isPhone(props.frame);
   const nameSpot = (d: CityDistrict) => {
     const m = onPicture(pic, labelSpot(town, d));
@@ -325,18 +326,20 @@ export function CityMap(props: { readonly frame: Frame }) {
   const names = DISTRICT_IDS.map((d) => nameSpot(d)).map((m) => ({ x: m.x - 60, y: m.y - 16, w: 120, h: 32 }));
   const news = way === null ? dayLine(snap.lastEvents, content) : [];
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
-  const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
+  const newsBox = news.length === 0 ? [] : [{ x: his.column, y: 12, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
   // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a
   // phone the picture runs under them.
+  // His leaf, what he keeps under it, his block and THE OFFICE beside it, and his tabs.
   const { w: screenW, h: screenH } = props.frame.size;
+  const things = [{ x: 0, y: 0, w: his.column, h: his.leaf.h + 76 * his.k }, { x: 0, y: his.block.y - 8, w: his.column + 130, h: screenH - his.block.y + 8 }, { x: screenW - his.tabs, y: 0, w: his.tabs, h: his.head + 8 }];
   const stripW = Math.min(360, screenW * 0.3);
   const daysW = 28 + stripW + (board.offDutyUsable > 0 ? 20 + 26 * board.offDutyUsable : 0);
   const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...newsBox, ...days, ...drawn.faces],
+    [...fixed, ...newsBox, ...days, ...things, ...drawn.faces],
     // Kept 12 px in from the picture's sides, and on the screen where the picture runs past its foot.
-    { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
+    { x: pic.x + 12, y: Math.max(pic.y, 8), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 8) - 4 },
     drawn.tags,
     names,
   );
@@ -444,9 +447,9 @@ export function CityMap(props: { readonly frame: Frame }) {
           }}
         />
       )}
-      <RunBar style={{ height: 36 }} />
+      <HisThings />
       {news.length > 0 && (
-        <div className="day-line-map" data-region="day-line" style={{ left: 16, top: 44 }}>
+        <div className="day-line-map" data-region="day-line" style={{ left: "var(--his-column)", top: 12 }}>
           {news.map((n, i) => (
             <News key={i} news={n} />
           ))}
@@ -459,7 +462,7 @@ export function CityMap(props: { readonly frame: Frame }) {
           <DaysOffPips board={board} />
         </div>
       )}
-      <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
+      <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: "var(--his-column)", bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
         THE OFFICE
       </button>
     </div>

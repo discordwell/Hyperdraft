@@ -1,12 +1,6 @@
-// The run bar on every screen (SPEC §4.2 `RunView`): the day strip, HP (except
-// on the encounter screen, where the player plate owns it), gold, the relic
-// shelf, the deck, the Casebook, the Log and the menu, each a glyph and its
-// number with its words in a tooltip (screen R4, 2026-12-05: "DAY", "HP",
-// "GOLD", "DECK", "CASEBOOK" and "LOG" were six of every run screen's words).
-// The words build (BUILD-WORDS W10, 2026-12-09; first-run.new.md screen 11): no
-// act and no HARD, since the act card names the act and the new-run screen the
-// difficulty; a glyph whose title says what it is has no line under it. Numbers
-// that animate come from the presented View.
+// The bar over a fight: the day strip, the gold, the relic shelf, the deck, the Casebook, the Log and the menu, each a
+// glyph and its number with its words in a tooltip. His health is the player plate's, at his feet. On every other page his
+// own things say it (His.tsx). Numbers that animate come from the presented View.
 
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -16,7 +10,6 @@ import { useSnap, useStore } from "../app/context.tsx";
 import { paced } from "../app/pace.ts";
 import type { SymbolName } from "../theme/symbols.ts";
 import { SYMBOL_PAGE } from "../theme/symbols.ts";
-import type { FavorView, Observation } from "@yard/core";
 import { variantsOf } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { BUILD_COMMIT } from "../../run/variant.ts";
@@ -33,7 +26,7 @@ import { openWiki } from "../wiki/store.ts";
 export const DAYS_PER_ACT = 12;
 
 /** What takes a landing on the bar swells with each. */
-function useSwell(at: Landing | undefined): { readonly ref: (el: HTMLElement | null) => void } {
+export function useSwell(at: Landing | undefined): { readonly ref: (el: HTMLElement | null) => void } {
   const el = useRef<HTMLElement | null>(null);
   useEffect(
     () =>
@@ -90,7 +83,7 @@ function BarButton(props: { readonly tip: TipWords; readonly "data-control"?: st
  * so the fight's words at rest do not grow. The tooltip names the build's commit. A witness's telling is no variant: it
  * is their face, first on the relic shelf (`TellerFace`).
  */
-function VariantMark(props: { readonly fight: boolean }) {
+export function VariantMark(props: { readonly fight: boolean }) {
   const store = useStore();
   const snap = useSnap();
   const v = (snap.shown ?? snap.obs)?.run.tuning ?? null;
@@ -124,17 +117,6 @@ function Days(props: { readonly day: number }) {
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
         <span key={i} data-day={i + 1} data-today={i + 1 === props.day ? "true" : undefined} style={{ width: 14, height: 14, border: "var(--stroke-hair) solid var(--paper)", background: i + 1 === props.day ? "var(--spot)" : i + 1 < props.day ? "var(--paper)" : "transparent" }} />
       ))}
-    </span>
-  );
-}
-
-/** Somebody who owes you one, as his calling card. */
-function OwesYou(props: { readonly f: FavorView }) {
-  const { f } = props;
-  const tip = useTip({ page: "t:favor", title: `${f.name} owes you one`, line: `${f.text} Once, any time on your turn, for nothing.` });
-  return (
-    <span {...tip} className="paper display" data-owes={f.favor} role="img" aria-label={`${f.name} owes you one. ${f.text}`} style={{ padding: "2px 6px", borderBottom: "3px solid var(--aim-line)", borderRadius: 2, fontSize: "var(--fs-sm)", lineHeight: 1, whiteSpace: "nowrap" }}>
-      {f.name.toUpperCase()}
     </span>
   );
 }
@@ -187,30 +169,22 @@ export function HealBar(props: { readonly heal: BarHeal; readonly large?: boolea
 }
 
 /**
- * `fight`: the encounter's bar, without HP (the player plate owns it) and without the act's name, which is the bar's
- * tooltip there (screen look 3, defect 6, 2026-12-05: the owner's 30 words at rest on a fight screen, which a sixth card
- * in hand passed; the name is three words of every fight screen and nothing the fight reads).
- */
-/**
  * `compact`: the phone's fight bar (encounter-phone.ts), at the top right beside the case band: the relics, the deck,
- * the casebook, the log and the menu. The days and the gold are on every other screen's bar.
+ * the casebook, the log and the menu.
  */
-export function RunBar(props: { readonly fight?: boolean; readonly compact?: boolean; readonly style?: CSSProperties; readonly heal?: BarHeal; readonly obs?: Observation }) {
+export function RunBar(props: { readonly compact?: boolean; readonly style?: CSSProperties }) {
   const store = useStore();
   const snap = useSnap();
   const phone = useForm() === "phone";
-  // The presented screen's observation (§3.4): the day turns at the day event, after Rest's heal, not before it. The heal
-  // between acts shows the act that ended (rule 186: the next act's card comes after it).
-  const obs = props.obs ?? snap.shown ?? snap.obs;
+  const obs = snap.shown ?? snap.obs;
   // What has not landed yet is not counted yet.
   const coming = { gold: useAir("purse"), deck: useAir("deck") };
   if (obs === null) return null;
   const run = obs.run;
-  const view = props.obs === undefined ? snap.view : null;
+  const view = snap.view;
   // The bar is 30 to 36 px high (SPEC §5.2, §5.3); its buttons fill it. On a phone it is never shorter than a tap, so
   // its buttons are a tap's size, and its hairline is under them, not under their foot.
   const bar = { minHeight: phone ? PHONE.tap : 0, minWidth: phone ? PHONE.tap : undefined, height: "100%", padding: "0 8px", fontSize: "var(--fs-md)" } as const;
-  const hp = view?.hp ?? run.hp;
   const gold = view?.gold ?? run.gold;
   const deck = view?.deck.length ?? run.deck.length;
   const teller = witnessOf(run.tuning?.name);
@@ -218,9 +192,8 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
     <div data-region="run-bar" className={props.compact === true ? "display" : "ink display"} style={{ display: "flex", alignItems: "center", gap: phone ? 6 : 14, padding: phone ? "0 6px" : "0 12px", borderBottom: "var(--stroke-hair) solid var(--paper)", ...(props.compact === true ? { borderBottom: "none", justifyContent: "flex-end" } : {}), ...props.style, ...(phone ? { minHeight: PHONE.tap, flex: "none", boxSizing: props.compact === true ? "border-box" : "content-box" } : {}) }}>
       {/* No act and no HARD on the bar (BUILD-WORDS W10, 2026-12-09): the act card names the act, and the new-run screen
           the difficulty the player chose. */}
-      {props.compact !== true && <VariantMark fight={props.fight === true} />}
+      {props.compact !== true && <VariantMark fight />}
       {props.compact !== true && <Days day={run.day} />}
-      {props.heal !== undefined ? <HealBar heal={props.heal} /> : props.fight !== true && <BarPart sym="heart" n={`${hp}/${run.maxHp}`} label={`HP ${hp} of ${run.maxHp}`} tip={{ page: "t:hp", title: `HP ${hp} of ${run.maxHp}`, line: "" }} data={{ hp }} />}
       {props.compact !== true && <BarPart sym="coin" lands="purse" n={gold - coming.gold} label={`Gold ${gold}`} tip={{ title: `${gold} gold`, line: "" }} data={{ gold }} />}
       {/* The phone's fight bar has no empty shelf: it opens onto nothing until a relic is kept. */}
       {(props.compact !== true || run.relics.length > 0 || teller !== null) && (
@@ -240,13 +213,11 @@ export function RunBar(props: { readonly fight?: boolean; readonly compact?: boo
       )}
       {/* The last act's kit (rule 189; Her Mark 4c, K4): four slots from its day 1, each piece's name under the pointer. */}
       {run.kit !== undefined && <KitSlots kit={run.kit} act={run.act} />}
-      {/* In a fight they lie in the left margin, to be thrown (encounter/Favors.tsx). */}
-      {props.fight !== true && props.compact !== true && run.favors?.map((f) => <OwesYou key={f.favor} f={f} />)}
       <span style={{ flex: 1 }} />
       <BarPart sym="deck" lands="deck" n={deck - coming.deck} label={`Deck ${deck}`} tip={{ page: "t:deck", title: `Your deck, ${deck} cards`, line: "" }} onClick={() => store.openDrawer("deck")} data={{ control: "deck", deck }} />
       {/* In a fight the Casebook holds only what has been learned, so with nothing learned yet it is not there to open
           onto a sentence saying so (the words build's screen look, 2026-12-09: "CASEBOOK 0 / Nothing yet. ..."). */}
-      {(props.fight !== true || inCasebook(store.game.content, run) > 0) && <BarPart sym="casebook" n={inCasebook(store.game.content, run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
+      {inCasebook(store.game.content, run) > 0 && <BarPart sym="casebook" n={inCasebook(store.game.content, run) || undefined} label="Casebook" tip={{ title: "Casebook", line: "What you have learned, what you were promised, and the open leads." }} onClick={() => store.openDrawer("casebook")} data={{ control: "casebook" }} />}
       <BarPart sym="log" label="Log" tip={{ title: "Log", line: "" }} onClick={() => store.openDrawer("log")} data={{ control: "log" }} />
       <BarButton tip={{ title: "Rules", line: "What every word in the game means.", page: null }} data-control="rules" style={bar} onClick={() => openWiki()}>
         ?

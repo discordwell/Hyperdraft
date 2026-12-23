@@ -4,7 +4,7 @@
 
 export const HUB_CSS = `
 .hub { position: absolute; inset: 0; background: var(--ink); color: var(--paper); overflow: hidden; }
-.hub > [data-region="run-bar"] { position: absolute; left: 0; right: 0; top: 0; z-index: 5; }
+.hub > [data-region="run-bar"] { z-index: 5; }
 .hub-pic { position: absolute; overflow: hidden; }
 .hub-pic > img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .hub-backdrop { position: absolute; inset: -40px; overflow: hidden; filter: blur(26px) brightness(0.38) saturate(0.8); pointer-events: none; }
@@ -218,7 +218,7 @@ export const HUB_CSS = `
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
-.close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+.close-slip { position: absolute; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-speech .who, .at-glass .who { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
@@ -329,8 +329,7 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 .caller, .at-the-door { animation: from-the-door calc(200ms * var(--pace)) var(--ease-out) backwards; }
 .caller { animation-delay: calc(160ms * var(--pace)); }
 @keyframes from-the-door { from { translate: -100vw 0; } }
-.caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
-.caller-room[data-there] { top: 36px; }
+.caller { position: absolute; inset: 0 0 0 var(--his-column); display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
 .caller-room[data-there] img { filter: brightness(0.85); object-position: 50% 0 !important; }
 .caller-room[data-there]::after { content: ""; position: absolute; inset: 45% 0 0; background: linear-gradient(transparent, var(--ink) 85%); }
 .caller[data-there] { flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 14px; padding: 24px 48px 36px; }
@@ -387,13 +386,12 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 [data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
 [data-form="phone"] .door-tag-price { flex: none; font-size: var(--fs-lg); }
 [data-form="phone"] .door-good .door-thing { height: 96px; }
-[data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
+[data-form="phone"] .caller { inset: 0 0 0 var(--his-column); gap: 20px; padding: 10px 16px; align-items: flex-start; }
 [data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
 [data-form="phone"] .caller-face { width: 96px; height: 96px; }
 [data-form="phone"] .caller-who p { font-size: var(--fs-md); }
 [data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
 [data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
-[data-form="phone"] .caller-room[data-there] { top: 44px; }
 [data-form="phone"] .caller[data-there] { padding: 8px 12px 10px; gap: 6px; align-items: stretch; }
 [data-form="phone"] .caller[data-there] .caller-who, [data-form="phone"] .caller[data-there] .caller-ways { flex: 0 0 auto; }
 [data-form="phone"] .caller-room[data-there="dark"]::after { inset: 38% 0 0; }
@@ -401,10 +399,9 @@ body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }
-.room-pic { position: absolute; inset: 0; z-index: -1; }
+.room-pic { position: absolute; inset: 0; }
 .room-pic img { filter: brightness(0.55); }
 [data-region="fence"] .price { background: var(--ink); padding: 2px 8px; }
-[data-region="fence"] .rosa-gold { background: var(--ink); padding: 2px 8px; align-self: flex-start; }
 .fence-rosa .host-line { font-family: var(--font-body); font-style: italic; background: var(--paper); color: var(--on-paper); padding: 8px 12px; border: 2px solid var(--ink); transform: rotate(-1deg); }
 .rest-scene { position: absolute; inset: 0; z-index: var(--z-flight); background: var(--ink); overflow: hidden; }
 .rest-scene > .hub-pic { inset: 0; transform: scale(1.7); transform-origin: 100% 88%; filter: brightness(0.6); container-type: size; }
