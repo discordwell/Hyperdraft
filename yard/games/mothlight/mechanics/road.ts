@@ -16,6 +16,7 @@ import { wingCards } from "../content/cards/wing.ts";
 import type { Answer, Change, Choice, Omen, Plan } from "../content/road.ts";
 import { AMBUSH_FLAME, BED, choices, wreck } from "../content/road.ts";
 import { cardKey } from "../content/cards.ts";
+import { AMBUSH } from "./kinds.ts";
 import type { Room } from "./foes.ts";
 import { firstBlows } from "./foes.ts";
 import type { Lantern } from "./wick.ts";
@@ -186,7 +187,7 @@ export function told(game: Game, run: RunState, r: Json | null, stop: MapStop, c
     case "gold": return [{ cost: change.n < 0, icon: "gold", text: change.n < 0 ? `Pay ${-change.n} gold` : `Gain ${change.n} gold` }];
     case "allGold": return [{ cost: true, icon: "gold", text: `Give all your gold (${run.gold})` }];
     case "health": return [change.n === "all" ? { cost: false, icon: "health", text: "Heal to full" } : { cost: change.n < 0, icon: "health", text: change.n < 0 ? `Lose ${-change.n} health` : `Heal ${run.hp >= run.maxHp ? change.n : Math.min(change.n, run.maxHp - run.hp)}` }];
-    case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: `${change.n < 0 ? "Lose" : "Gain"} ${Math.abs(change.n)} max health` }];
+    case "mostHealth": return [{ cost: change.n < 0, icon: "most", text: change.n < 0 ? `Lose ${-change.n} max health` : `Gain ${change.n} max health, and heal as much` }];
     case "lantern": return [{ cost: false, icon: "lantern", text: lit === 0 ? `Your lantern lights: start your next fight with ${flameOf(change.n, game)} Flame` : `Start your next fight with ${flameOf(lit + change.n, game)} Flame, not ${flameOf(lit, game)}` }];
     case "lanternOut": return [
       lit < (change.least ?? 1) ? { cost: true, icon: "dark", text: `Put out a lantern with ${lights(change.least ?? 1)}` }
@@ -282,7 +283,7 @@ const ambushFlame = (act: ActNo, waiting: readonly Waiting[]): number => Math.ma
 /** An answer's Flame waits for the next fights, so only a stop you can go to now is sure to meet it. */
 function ambushWords(run: RunState, r: Json | null, stop: MapStop): string {
   const n = ambushFlame(run.act, nextTo(run, stop) ? roadIn(r).omens.filter((omen) => omen.fights !== "beacon") : []);
-  return n === 0 ? "no Flame on top of what waits already" : `each foe starts with ${n} more Flame`;
+  return n === 0 ? "no Flame on top of what waits already" : `each foe starts with at least ${AMBUSH_FLAME[run.act]} Flame`;
 }
 
 /** Whether the run could go there now. */
@@ -473,7 +474,7 @@ export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
   const { map, act } = es.run;
   const left = roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === act));
   const flame = map === undefined || stopAt(map)?.kind !== "ambush" ? 0 : ambushFlame(act, left);
-  return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: "Ambush", act }];
+  return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: AMBUSH, act }];
 }
 
 /** Turn 1, before the draw: what was left waiting lands on each foe, and on Pip. */

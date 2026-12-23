@@ -10,7 +10,7 @@ import { fight, part } from "../content/keys.ts";
 import { PARTS } from "../content/parts.ts";
 import { landPrice } from "../mechanics/line/observe.ts";
 import { noCompany } from "../mechanics/line/company.ts";
-import { lineRunOf } from "../mechanics/state.ts";
+import { lineOf, lineRunOf } from "../mechanics/state.ts";
 import { barSize } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, inHand, lineIn, nextFight, play, read } from "./helpers/fight.ts";
 import { plantHand } from "./helpers/fixture.ts";
@@ -162,6 +162,28 @@ describe("who came up with her", () => {
     expect(lineIn(game, spent).company.fresh).not.toContain(fresh);
     const later = edit(game, spent, (es) => toHandOrDiscard(es, fresh as never));
     expect(energy(play(game, later, fresh).state)).toBe(energy(later));
+  });
+
+  it("a Stash's double of one of his free copies is free too, and of a card with points of its own has them; a double of any other card is neither", () => {
+    const from = at(["stamp_of_approval"], ["ollie", "five_forty"]);
+    const s = edit(game, from, (es) => void (lineOf(es)!.notches = { [one(from, "five_forty")]: 6 }));
+    const won = wins(s, ["ollie", "five_forty"]);
+    const [free] = lineRunOf(won.run)!.company!.stamped;
+    const [scored, plain] = [one(s, "five_forty"), Number(Object.entries(won.run.deck).find(([, c]) => c.card === "brace")![0])];
+    const kept = lineRunOf(won.run)!;
+    const doubled = (uid: number): { readonly run: RunState; readonly made: number } => {
+      const { run } = act(game, { ...won, screen: { screen: "study", does: "copy", left: 1 } }, `copyCard:${uid}`).state;
+      return { run, made: Object.keys(run.deck).map(Number).find((u) => won.run.deck[u as never] === undefined)! };
+    };
+    const [a, b, c] = [doubled(free!), doubled(scored), doubled(plain)];
+    expect(lineRunOf(a.run)!.company!.stamped).toEqual([free, a.made]);
+    expect(lineRunOf(b.run)!.notches).toMatchObject({ [scored]: kept.notches[scored], [b.made]: kept.notches[scored] });
+    expect(kept.notches[scored]).toBeGreaterThanOrEqual(6);
+    expect(lineRunOf(b.run)!.company!.stamped).toEqual([free]);
+    expect(lineRunOf(c.run)).toEqual(kept);
+    // And in the fight itself.
+    const next = edit(game, goesOn({ ...won, run: a.run }), (es) => toHandOrDiscard(es, a.made as never));
+    expect(energy(play(game, next, a.made).state)).toBe(energy(next));
   });
 
   it("the Stamp of Approval in a run an earlier build kept between two fights has nothing to beat yet, and stamps the first landing", () => {

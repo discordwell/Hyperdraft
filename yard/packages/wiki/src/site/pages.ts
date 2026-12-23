@@ -23,11 +23,13 @@ import { placed } from "../own.ts";
 import type { Question } from "../registry.ts";
 import { pageOf } from "../registry.ts";
 import type { Manual } from "../manual.ts";
+import { chances } from "../plan/chance.ts";
 import { PLAN_CSS } from "../plan/look.ts";
 import { upgradeWord } from "../plan/core-words.ts";
-import { planBody } from "../plan/page.ts";
+import { said } from "../plan/met.ts";
+import { endWord, planBody } from "../plan/page.ts";
 import type { RunPlan, Thing } from "../plan/plan.ts";
-import { PLAN_WORDS, foesSaid } from "../plan/words.ts";
+import { PLAN_WORDS, actWord, foesSaid, percent } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
@@ -445,8 +447,8 @@ const cardKind = (c: CardFacts): string => (c.head === null ? `${c.typeName} car
 /** A card's head with its rule words linked: "4 Glow Glow, 2/5 follower". */
 const headHtml = (model: Model, from: string, head: string): string => rich(head, roPlay(model, from));
 
-/** A card's page. */
-export function cardPage(model: Model, c: CardFacts): string {
+/** A card's page. `plan`: what a run of the game gives, where its wiki has that page. */
+export function cardPage(model: Model, c: CardFacts, plan?: RunPlan): string {
   const from = cardPath(c);
   const d = c.def;
   const facts: [string, string][] = [
@@ -469,7 +471,7 @@ export function cardPage(model: Model, c: CardFacts): string {
 <h2>Tiers</h2>${tiersList(model, from, c.tiers)}`}
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div>
 </div>${askedOf(model, from, pageOf({ kind: "card", id: d.id }), `c:${c.slug}`, "Questions")}
-${kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : one ? `More ${esc(d.rarity)} cards` : `More ${esc(deckName(model, d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}
+${comesFrom(model, plan, from, `c:${d.id}`) ?? (kin.length === 0 ? "" : `<h2>${d.type === "junk" ? "Other Junk" : one ? `More ${esc(d.rarity)} cards` : `More ${esc(deckName(model, d.archetype))} cards`}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, cardPath(k), `${picture(k.art, "", "pic-thumb")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="c:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}
 ${views.length === 0 ? "" : `<h2>Played in an example</h2><ul class="plain">${views.map((v) => `<li>${a(from, examplePath(v), esc(v.example.title))}</li>`).join("")}</ul>`}`;
   return page({ path: from, title: d.name, kind: cardKind(c), crumbs: [["index.html", "Wiki"], ["cards/index.html", "Cards"]], body });
 }
@@ -518,14 +520,14 @@ ${sortSelect([["rank", "Rarity"], ["name", "Name"]])}
   return page({ path: from, title: Relics(model), crumbs: [["index.html", "Wiki"]], wide: true, lede: `All ${model.relics.length} ${relicsWord(model)}.${model.own.lines.relics}`, body: `${controls}<ul class="gallery relics-grid" id="relics">${items}</ul>` });
 }
 
-function relicPage(model: Model, r: RelicFacts): string {
+function relicPage(model: Model, r: RelicFacts, plan?: RunPlan): string {
   const from = relicPath(r);
   const kin = model.relics.filter((x) => x.def.rarity === r.def.rarity && x !== r);
   const termDefs = r.terms.map((t) => `<dt>${termChip(model, from, t)}</dt><dd>${rich(t.short, ro(model, from, t.id))}</dd>`).join("");
   const body = `<div class="hero hero-figure">${picture(r.art, r.def.name, "pic-relic pic-big")}<div class="hero-side"><p class="big-text">${rich(r.text, roPlay(model, from))}</p>
 <dl class="facts"><dt>Rarity</dt><dd>${a(from, `relics/index.html?rarity=${r.def.rarity}`, esc(cap(relicRarity(r.def.rarity))))}</dd></dl>
 ${termDefs === "" ? "" : `<h2>Keywords</h2><dl class="term-defs">${termDefs}</dl>`}</div></div>${askedOf(model, from, pageOf({ kind: "trophy", id: r.def.id }), `r:${r.slug}`, "Questions")}
-${kin.length === 0 ? "" : `<h2>More ${esc(relicRarity(r.def.rarity))} ${esc(relicsWord(model))}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`}`;
+${comesFrom(model, plan, from, `r:${r.def.id}`) ?? (kin.length === 0 ? "" : `<h2>More ${esc(relicRarity(r.def.rarity))} ${esc(relicsWord(model))}</h2><ul class="strip">${kin.map((k) => `<li>${a(from, relicPath(k), `${picture(k.art, "", "pic-thumb pic-relic")}<span>${esc(k.def.name)}</span>`, "thumb", ` data-tip="r:${esc(k.slug)}"`)}</li>`).join("")}</ul>`)}`;
   return page({ path: from, title: r.def.name, kind: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, crumbs: [["index.html", "Wiki"], ["relics/index.html", Relics(model)]], body });
 }
 
@@ -952,7 +954,7 @@ function manualPage(model: Model, manual: Manual): string {
             case "terms":
               return `<dl class="facts">${b.items.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${rich(d, ro(model, from))}</dd>`).join("")}</dl>`;
             case "table":
-              return table(`manual-${s.id}-${b.head.length}-${b.rows.length}`, b.head, b.rows.map((row) => row.map((cell) => rich(cell, ro(model, from)))), { wide: b.head.length > 4 });
+              return table(`manual-${s.id}-${b.head.length}-${b.rows.length}`, b.head, b.rows.map((row) => row.map((cell, i) => rich(cell, { ...ro(model, from), ...(b.foes === true && i === 0 ? { foe: true } : {}) }))), { wide: b.head.length > 4 });
           }
         })
         .join("\n");
@@ -1123,24 +1125,47 @@ function runPage(model: Model): string {
   return page({ path: from, title: runTitle(model), crumbs: [["index.html", "Wiki"]], lede: `What lies between the ${Fights(model).toLowerCase()}: the map, what each stop holds, and what a fight pays.`, body });
 }
 
+/** The page of whatever a plan names, by its id there: a card, a relic, a foe, or the fight one stands for (core.ts `Who.page`). */
+function pathOf(model: Model, id: string): string | null {
+  const [kind, name] = [id.slice(0, 2), id.slice(2)];
+  const on = <T extends { readonly def: { readonly id: string } }>(all: readonly T[], path: (x: T) => string): string | null => ((x) => (x === undefined ? null : path(x)))(all.find((x) => x.def.id === name));
+  return kind === "c:" ? on(model.cards, cardPath) : kind === "r:" ? on(model.relics, relicPath) : kind === "e:" ? on(model.enemies, enemyPath) : kind === "k:" ? on(model.cases, casePath) : null;
+}
+
+/**
+ * How often a run meets a thing by the end of each act and what can bring it, from the game's plan, on the thing's own page:
+ * it stands where a strip of others of its rarity stood, which said nothing of it (asked by Delve!'s builder, 2026-12-22,
+ * addendum 174). Null without a plan, and for one that no plan lists, which keep the strip.
+ */
+function comesFrom(model: Model, plan: RunPlan | undefined, from: string, id: string): string | null {
+  const thing = plan?.things.find((t) => t.id === id);
+  if (plan === undefined || thing === undefined) return null;
+  const W = PLAN_WORDS.own;
+  const own = thing.from === undefined ? "" : `<p>${rich(thing.from, ro(model, from))}</p>`;
+  const link = a(from, `${PLAN_PAGE}#${encodeURIComponent(id)}`, esc(PLAN_WORDS.title));
+  // One the story brings is a surprise on the plan's page too.
+  if (thing.hidden === true) return `<h2>${W.comes}</h2>${own === "" ? `<p>${W.story}</p>` : spoiler(W.story, own)}`;
+  const chance = chances(plan).get(id);
+  if (chance === undefined) return `<h2>${W.comes}</h2>${own === "" ? `<p>${W.none}</p>` : own}`;
+  const named = ({ name, page }: { readonly name: string; readonly page?: string }): string => ((path) => (path === null ? esc(name) : a(from, path, esc(name))))(page === undefined ? null : pathOf(model, page));
+  const rows = chance.from.map((s) => `<tr><th scope="row">${named(s)}</th><td>${PLAN_WORDS.how[s.how]}</td>${s.acts.map((c) => `<td class="n">${c === 0 ? "" : percent(c)}</td>`).join("")}</tr>`);
+  return `<h2>${W.often}</h2>
+<dl class="odds-ends">${chance.ends.map((c, i) => `<div><dt>${esc(endWord(plan, i))}</dt><dd>${esc(said(c))}</dd></div>`).join("")}</dl>
+<p>${chance.sold ? W.sale : W.free} ${link} ${W.yours}</p>
+${rows.length === 0 ? "" : `<table class="odds"><caption>${PLAN_WORDS.sources}</caption><thead><tr><th></th><th></th>${plan.acts.map((_, i) => `<th scope="col" class="n">${esc(actWord(plan, i))}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`}${own}`;
+}
+
 /** The page a run is planned from (plan/page.ts), in the wiki's frame: its rule words linked, its things with the wiki's pictures and pages. */
 const PLAN_PAGE = "plan.html";
 function planOnSite(model: Model, plan: RunPlan): string {
   const from = PLAN_PAGE;
   const cards = new Map(model.cards.map((c) => [`c:${c.def.id}`, c]));
   const relics = new Map(model.relics.map((r) => [`r:${r.def.id}`, r]));
-  // The page of whatever a plan names: a foe, or the fight it stands for (core.ts `Who.page`), which the page gave no link
-  // until 2026-12-22, though the plan had it.
-  const pages = new Map<string, string>([...model.enemies.map((e) => [`e:${e.def.id}`, enemyPath(e)] as const), ...model.cases.map((c) => [`k:${c.def.id}`, casePath(c)] as const)]);
-  const to = (id: string): string | null => {
-    const [c, r] = [cards.get(id), relics.get(id)];
-    return c !== undefined ? cardPath(c) : r !== undefined ? relicPath(r) : (pages.get(id) ?? null);
-  };
   const art = (t: Thing): string => {
     const key = cards.get(t.id)?.art ?? relics.get(t.id)?.art;
     return key === undefined ? "" : picture(key, "", "pic-plan");
   };
-  const body = planBody(plan, { rich: (text) => rich(text, roPlay(model, from)), art, href: (id) => ((path) => (path === null ? null : rel(from, path)))(to(id)) });
+  const body = planBody(plan, { rich: (text) => rich(text, roPlay(model, from)), art, href: (id) => ((path) => (path === null ? null : rel(from, path)))(pathOf(model, id)) });
   return page({ path: from, title: PLAN_WORDS.title, crumbs: [["index.html", "Wiki"]], lede: esc(PLAN_WORDS.lede), body: `<style>${PLAN_CSS}</style>\n${body}`, wide: true });
 }
 
@@ -1201,12 +1226,12 @@ export function buildPages(model: Model, manual: Manual, credits: Credits = [], 
     search.push({ t: "The starter deck", k: "Cards", u: STARTER_PATH, x: `Every run starts with these ${model.game.content.starterDeck.length} cards.`, m: "starter deck start" });
   }
   for (const c of model.cards) {
-    add(cardPath(c), cardPage(model, c));
+    add(cardPath(c), cardPage(model, c, extra.plan));
     search.push({ t: c.def.name, k: cardKind(c), u: cardPath(c), x: c.text, m: `${c.upgraded ?? ""} ${c.symbols.join(" ")} ${c.def.rarity} ${c.def.type === "junk" ? "" : c.def.archetype}` });
   }
   add("relics/index.html", relicsIndex(model));
   for (const r of model.relics) {
-    add(relicPath(r), relicPage(model, r));
+    add(relicPath(r), relicPage(model, r, extra.plan));
     search.push({ t: r.def.name, k: `${cap(relicRarity(r.def.rarity))} ${relicOne(model)}`, u: relicPath(r), x: r.text });
   }
   add("enemies/index.html", enemiesIndex(model));

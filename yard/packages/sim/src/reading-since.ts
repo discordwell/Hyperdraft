@@ -264,7 +264,7 @@ const chosen = (r: KitRow): string[] => r.cards.flatMap((c) => (c.took === null 
 
 /** The cards the player chose that its deck no longer held as the run ended, a bettered copy being the same card. */
 function lostCards(r: KitRow): string[] {
-  const left = new Map(Object.entries(counted(r.deck.map((c) => c.replace(/\+$/, "")))));
+  const left = new Map(Object.entries(counted(r.deck.map((c) => c.replace(/\++$/, "")))));
   return chosen(r).filter((id) => {
     const n = left.get(id) ?? 0;
     left.set(id, n - 1);

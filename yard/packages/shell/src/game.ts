@@ -17,6 +17,8 @@ import type { SentTable } from "./art/sent.ts";
 import type { SortCardView, SortChoice } from "./ui/sort.ts";
 import type { SceneryMaker } from "./stage/scenery.ts";
 import type { RunKept, RunSaid } from "./session/past.ts";
+import { loadsFinal } from "./art/names.ts";
+import { filesOf } from "./art/resolve.ts";
 import { runKeptOf } from "./session/past.ts";
 
 export type { RunKept, RunSaid };
@@ -222,7 +224,7 @@ export type ShellState = {
   readonly undoDepth: number;
   readonly settings: Settings;
   /** The save slot as the title page reads it. */
-  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null } | { readonly kind: "stale"; readonly why: string; readonly said: string };
+  readonly save: { readonly kind: "none" } | { readonly kind: "ok"; readonly variant: string | null; /** It is won: going on with it opens its ending again (app/going-on.ts). */ readonly won?: true } | { readonly kind: "stale"; readonly why: string; readonly said: string };
   readonly saveError: string | null;
   /** The variant a new run starts under: the new-run page's choice. */
   readonly variant: string | null;
@@ -376,12 +378,20 @@ export type DealDress = {
     readonly wall: string;
     /** The way on with none: its name, and what it is. */
     readonly none: { readonly title: string; readonly line: string };
+    /** One of them, inside the shell's own sentences ("Choose a board"); "deal" where the game does not say. */
+    readonly one?: string;
+    /** What an ending's main control says after the game's own words for it, with none and with the one just played; ", no deal" and " with <name>" where the game does not say. */
+    readonly again?: { readonly none: string; readonly on: (name: string) => string };
     /**
      * One line in place of the wall while the player has met none of them and is offered none ("Win on Hard and your next
      * run can take a wager."). The wall of unknown marks stands there for a game that gives none.
      */
     readonly closed?: string;
   };
+  /** The widest one lies on a page, in design px, and the way on with none is drawn as one of them; 300, and none of it, where the game does not say. */
+  readonly widest?: number;
+  /** What the game remembers of the runs won with one, for its mark on the wall; null, or left out, and the shell says how often. */
+  readonly told?: (mark: DealMark) => string | null;
 };
 
 export type Views<G extends GameShape> = {
@@ -1241,14 +1251,16 @@ export const introLine = (l: IntroLine): { readonly by: string | null; readonly 
 
 /**
  * What a page's facts say of the introduction drawn at its screen `at` (page.ts `IntroFacts`): what it says, and for
- * screens, every screen as declared, the one drawn, and whether its picture is a stand-in (the art table has none
- * under its key). An intro of one page of words says what it always said.
+ * screens, every screen as declared, the one drawn, and whether its picture is a stand-in: the art table has none under
+ * its key, nor a drawing on the painting of that name (a painting with a person drawn again on it, 2026-12-22). An intro
+ * of one page of words says what it always said.
  */
-export function introFacts(intro: Intro, at: number, art: Pick<ArtTable, "picture">): IntroFacts {
+export function introFacts(intro: Intro, at: number, art: Pick<ArtTable, "picture" | "standIn">): IntroFacts {
   const says = { who: intro.who, doing: intro.doing };
   if (intro.screens === undefined) return says;
   const drawn = Math.max(0, Math.min(intro.screens.length - 1, at));
-  return { ...says, screens: intro.screens.map((s) => ({ picture: s.picture, lines: s.lines.map(introLine) })), at: drawn, standIn: art.picture(intro.screens[drawn]!.picture) === null };
+  const key = intro.screens[drawn]!.picture;
+  return { ...says, screens: intro.screens.map((s) => ({ picture: s.picture, lines: s.lines.map(introLine) })), at: drawn, standIn: !filesOf(art, key).some((u) => art.picture(key) !== null || loadsFinal(u, key.replaceAll("/", "."))) };
 }
 
 export type GameWords = {

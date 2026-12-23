@@ -222,8 +222,9 @@ export const caseModule: Mechanic = {
       if (p === null) throw new Error(`case: "${end.payload}" is not a spend`);
       const symbols = endTurnSpend(es, p.spend, p.optionalFirst);
       if (es.enc.outcome !== null) return;
-      ruleOf(es)?.pitched?.(es, s, symbols);
-      ruleOf(es)?.hooks?.turnEnd?.(es, s, end);
+      // What the spend itself changed of the rule's is in what each is given.
+      ruleOf(es)?.pitched?.(es, mechState(es, caseModule), symbols);
+      ruleOf(es)?.hooks?.turnEnd?.(es, mechState(es, caseModule), end);
       sawTurn(es);
     },
   },

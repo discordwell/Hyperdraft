@@ -68,7 +68,7 @@ const says = (ids: readonly number[]) =>
     const v = (f: string): string | null => document.querySelector(`[data-value-of="${f}"]`)?.textContent?.trim() ?? null;
     return {
       hp: v("hp:after") ?? v("hp"),
-      dies: [...document.querySelectorAll("[data-plate-of^=f][data-dies]")].map((e) => e.getAttribute("data-plate-of")).sort(),
+      dies: [...document.querySelectorAll('[data-plate-of^=f][data-dies], [data-plate-of^=f]:has([data-goes="in"])')].map((e) => e.getAttribute("data-plate-of")).sort(),
       // What a held card makes of one stands after its numbers now ("0/3 → 1/4").
       fish: fish.map((id) => `${id}: ${document.querySelector(`[data-plate-of="f${id}"] [data-then]`)?.getAttribute("data-then") ?? `${v(`f${id}:power`)}/${v(`f${id}:toughness`)}`}`),
       rides: [...document.querySelectorAll("[data-rider]")].map((e) => `${e.getAttribute("data-tip")} on ${e.getAttribute("data-on")}`).sort(),

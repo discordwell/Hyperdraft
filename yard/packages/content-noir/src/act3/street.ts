@@ -192,7 +192,7 @@ export const jungleCoffee3: CaseDef = {
 
 /** His hat, chalked: on one of them it draws the others, and still in your hand it draws them all. It is no use to the case. */
 const CHALKED_HAT = cardId("chalked_hat");
-const hat = face(1, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("shaken", 2, self), apply("grit", 2, allEnemies)]);
+const hat = face(2, [{ op: "mech", id: "case", ev: "hat", n: 1, target: chosen }], [], [apply("shaken", 2, self), apply("grit", 2, allEnemies)]);
 export const act3StreetCards: readonly CardDef[] = [
   { id: CHALKED_HAT, name: "The Chalked Hat", rarity: "special", archetype: "neutral", type: "skill", symbols: [], oneForm: true, base: hat, upgraded: hat },
 ];
@@ -238,5 +238,5 @@ export const act3StreetLeads: NonEmpty<LeadDef> = [
 /** Two of them stayed, each a fight of its own in the act's pool (docs/yard/four-dollars/fights.md 6). */
 export const act3StayedLeads: readonly LeadDef[] = [
   { ...streetLead("street_dead_cart_act3", "The Dead Cart", DEAD_CART), kind: "pool", lifespan: 4 },
-  { ...streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR), kind: "pool", lifespan: 4 },
+  { ...streetLead("street_last_car_act3", "The Last Car Up the Hill", LAST_CAR, [TENANTS_OUT]), kind: "pool", lifespan: 4 },
 ];

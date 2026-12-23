@@ -294,6 +294,8 @@ const TRAIT_GLYPH: Readonly<Record<string, string>> = {
   says_it_was_you: '<path fill-rule="evenodd" d="M2.4 2.6 H21.6 V15.8 H12.6 L7 21.8 V15.8 H2.4 Z M10.8 5 V10 H13.2 V5 Z M10.8 11.4 V13.6 H13.2 V11.4 Z"/>',
   // A bowler.
   hard_head: '<path d="M12 4 C7.2 4 4.8 7.4 4.8 12 V14 H19.2 V12 C19.2 7.4 16.8 4 12 4 Z M1.6 15.8 H22.4 C22.4 18 19 19.4 12 19.4 C5 19.4 1.6 18 1.6 15.8 Z"/>',
+  // A crate in its slings.
+  under_the_hook: '<path d="M11 1 H13 V6.4 L20 11 H4 L11 6.4 Z"/><path fill-rule="evenodd" d="M3.4 12.4 H20.6 V22 H3.4 Z M6.4 14.8 V19.6 H17.6 V14.8 Z"/>',
   // A miner's cap, its lamp lit.
   nells_man: '<path fill-rule="evenodd" d="M12 5 C6.6 5 3.6 8.8 3.6 13.6 V16 H20.4 V13.6 C20.4 8.8 17.4 5 12 5 Z M12 8.4 A3 3 0 1 1 12 14.4 A3 3 0 1 1 12 8.4 Z"/><path d="M1.8 17.6 H22.2 V20.4 H1.8 Z M11 .8 H13 V3.4 H11 Z M4.6 2.2 L6.2 1.2 L7.6 3.4 L6 4.4 Z M19.4 2.2 L17.8 1.2 L16.4 3.4 L18 4.4 Z"/>',
   // A ballot going into its box.

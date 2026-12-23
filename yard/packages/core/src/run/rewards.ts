@@ -2,15 +2,15 @@
 
 import type { Action } from "../actions.ts";
 import type { ByRarity, CaseTier, EndingSays, EndingSlot, Gold, Line, PassPay, PayWay, PlayableCardDef, PrizeThing, RelicDef, RelicRarity, StopDoes } from "../content.ts";
-import type { CardId, CaseId, RelicId } from "../ids.ts";
+import type { CardId, CaseId, RelicId, Seed } from "../ids.ts";
 import type { Effect } from "../ops.ts";
 import type { EncSim, Game, Sim } from "../rules.ts";
-import type { CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState, ThingOffer } from "../state.ts";
+import type { CardInstance, CardOffer, GameState, RewardChoice, RewardOffer, RewardRoll, RunState, ThingOffer } from "../state.ts";
 import { cardsTaken } from "../state.ts";
 import type { EncounterKey, RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { drawFrom, drawWeighted, rollBelow, rollIndex } from "../rng.ts";
-import { cardDef, caseDef, createCard, gainPlace, relicDef } from "../engine/lookup.ts";
+import { drawFrom, drawWeighted, rollBelow, rollIndex, shuffled } from "../rng.ts";
+import { cardDef, caseDef, createCard, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
 import { healPlayer } from "../engine/damage.ts";
 import { drive, evalAmount, evalCondition, runEffect } from "../engine/interpreter.ts";
 import { activeTriggers, fireHook } from "../engine/triggers.ts";
@@ -30,11 +30,13 @@ import type { OfferPlace } from "../mechanic.ts";
 import { applyHub, hubAtOf, hubOffers, mechOffer, mechOfferCards, mechOffersRelic, mechOfferTier, mechOfferWeight, mechRelicSuits, settleRun } from "../mechanic.ts";
 import { actKeepsKit, dealFindOf, startKit } from "./kit.ts";
 import { dealRule } from "../content.ts";
+import { inPurse } from "../engine/energy.ts";
 import { favorsOf, gainFavor, nextToOwe, rackOf } from "../engine/favors.ts";
 import { practise, restHealOf, topTier, workable } from "./off-duty.ts";
 import { setFlag } from "./flags.ts";
 import { jobDef, waysOf } from "./jobs.ts";
 import { lowerMostHealth, raiseMostHealth } from "./most-health.ts";
+import { removable } from "./fence.ts";
 import { shopAhead, stopPay } from "./map.ts";
 import { fightsLeft } from "./worn.ts";
 
@@ -63,6 +65,7 @@ export function gainGold(sim: Sim, delta: number): void {
   const run = sim.state.run;
   run.gold += delta;
   sim.log.emit({ e: "gold", delta, after: run.gold });
+  inPurse(sim);
 }
 
 /**
@@ -641,8 +644,12 @@ function openingChoice(game: Game, run: RunState, of: "cards" | "relics"): Rewar
   const relics = rs?.relics ?? [];
   for (const r of relics) if (game.content.relics[r] === undefined) throw new Error(`firstChoice offers ${r}, which is not a relic of the content`);
   const held = relics.filter((r) => !run.relics.includes(r) && isOffered(game, r));
+  if (rs?.drawRelics === undefined) return { choice: "prizeRelic", options: held, opening: true };
   const pool = unseen(game, held, run.deal?.relics ?? []);
-  return { choice: "prizeRelic", options: rs?.drawRelics === undefined ? held : drawnOf(run, pool, rs.drawRelics, rngKeys.firstChoiceRelics()), opening: true };
+  // The sure one on a roll of its own, so which it is says nothing of what comes beside it.
+  const sure = drawnOf(run, pool.filter((r) => rs.sureRelics?.includes(r)), 1, rngKeys.firstChoiceRelics(), 1);
+  const rest = drawnOf(run, pool.filter((r) => !sure.includes(r)), rs.drawRelics - sure.length, rngKeys.firstChoiceRelics());
+  return { choice: "prizeRelic", options: pool.filter((r) => sure.includes(r) || rest.includes(r)), opening: true };
 }
 
 /** The partner a card of the first choice comes with (content `FirstChoice.partners`), drawn on the card's own stream, or null where it names none. */
@@ -652,21 +659,24 @@ function partnerOf(game: Game, run: RunState, card: CardId): CardId | null {
   return drawFrom(run.seed, rngKeys.firstChoicePartner(card), 0, partners, (p) => p.card)?.card ?? null;
 }
 
-/** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129), in their listed order. */
-function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number, stream: RngKey): T[] {
+/** `n` of `listed` by the run's key on `stream`, each the lowest item roll of what is left (rule 129; `roll`: which of its rolls), in their listed order. */
+function drawnOf<T extends string>(run: RunState, listed: readonly T[], n: number, stream: RngKey, roll = 0): T[] {
   const left = [...listed];
   const drawn = new Set<T>();
   for (let i = 0; i < n && left.length > 0; i++) {
-    const pick = drawFrom(run.seed, stream, 0, left, (c) => c)!;
+    const pick = drawFrom(run.seed, stream, roll, left, (c) => c)!;
     drawn.add(pick);
     left.splice(left.indexOf(pick), 1);
   }
   return listed.filter((c) => drawn.has(c));
 }
 
+/** Whether a prize stop of this game ever gives this: a card where it offers any, and work on the deck where a deck changes (`Economy.deck`). */
+export const everGiven = (game: Game, t: PrizeThing): boolean => (t.gives === "card" ? rewardCards(game).length > 0 : t.gives !== "deck" || t.does === "upgrade" || game.content.economy.deck !== "stays");
+
 /** What a prize stop holds: `shows` different things of its list, none that would do nothing for the deck or could be spent nowhere, its card dealt. */
 function rollThings(game: Game, run: RunState, roll: Extract<RewardRoll, { choice: "thing" }>): ThingOffer[] {
-  const useful = roll.of.filter((t) => (t.gives === "deck" ? workable(game, run, t.does).length > 0 : t.gives !== "gold" || shopAhead(game, run)));
+  const useful = roll.of.filter((t) => everGiven(game, t) && (t.gives === "deck" ? workable(game, run, t.does).length > 0 : t.gives !== "gold" || shopAhead(game, run)));
   const name = (t: PrizeThing): string => (t.gives === "deck" ? t.does : t.gives);
   return drawnOf(run, useful.map(name), roll.shows, roll.key).flatMap((n): ThingOffer[] => {
     const thing = useful.find((t) => name(t) === n)!;
@@ -688,11 +698,24 @@ function madeBetter(game: Game, run: RunState, key: RngKey, offer: CardOffer[], 
   return out;
 }
 
+/** The cards a run that is carved starts with (`Content.carves`): different cards of the reward pool, by the seed. */
+export const cardsToCarve = (game: Game, at: Seed): readonly CardId[] => shuffled(at, rngKeys.firstDeck(), rewardCards(game).map((c) => c.id)).slice(0, game.content.carves?.starts ?? 0);
+
+/** Cards of the run's own to choose between, no two of one name and none that may not leave the deck. */
+function ownShown(game: Game, run: RunState, key: RngKey, n: number): CardInstance[] {
+  const may = removable(game, run);
+  return shuffled(run.seed, key, may.filter((c, i) => may.findIndex((x) => x.card === c.card) === i)).slice(0, n);
+}
+
 /** Rolls a choice as it comes up (rules 123-125, 101). */
 function rollChoice(game: Game, run: RunState, roll: Exclude<RewardRoll, { choice: "deck" | "favor" | "leavePiece" }>): RewardChoice {
   if (roll.choice === "draft") return draftPage(game, run, roll);
   if (roll.choice === "opening") return openingChoice(game, run, roll.of);
   if (roll.choice === "prizeCards") return { choice: "card", options: roll.cards.filter((c) => isOffered(game, cardDef(game.content, c).id)).map((c, i) => ({ card: cardDef(game.content, c).id, tier: roll.tier ?? prizeTier(game, run, roll.key, i) })) };
+  if (roll.choice === "card" && game.content.carves !== undefined) {
+    const own = ownShown(game, run, roll.key, game.content.carves.shows);
+    return { choice: "card", options: own.length < 2 ? [] : own.map(({ card, tier }) => ({ card, tier })), own: own.map((c) => c.uid), ...(roll.take === true ? { take: true as const } : {}) };
+  }
   if (roll.choice === "card") {
     const options = madeBetter(game, run, roll.key, rollCardOffer(game, run, roll.key, roll.tier, roll.joins, roll.cards), roll.upgraded ?? 0);
     const whole = dealRule(game, "cardsWhole") === true || economyValue(game, run, "wholeOffer") > 0 ? { all: true as const } : roll.picks === undefined ? {} : { picks: roll.picks };
@@ -843,7 +866,7 @@ export function rewardActions(game: Game, state: GameState): Action[] {
   if (head === undefined) return [];
   const out: Action[] =
     head.choice === "card"
-      ? [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), ...(head.draft === true ? [] : [{ t: "skipCard" } as const])]
+      ? [...head.options.map((o): Action => ({ t: "takeCard", card: o.card })), ...(head.own === undefined && head.draft !== true ? [{ t: "skipCard" } as const] : [])]
       : head.choice === "thing"
         ? head.options.map((_, at): Action => ({ t: "takeThing", at }))
         : head.options.map((relic): Action => ({ t: "takeRelic", relic }));
@@ -889,6 +912,12 @@ export function rewardAction(sim: Sim, action: Action): void {
   if (head.choice === "card" && action.t === "takeCard") {
     const offer = head.options.find((o) => o.card === action.card);
     if (offer === undefined) throw new Error(`card ${action.card} is not offered`);
+    if (head.own !== undefined) {
+      head.own.forEach((uid, i) => head.options[i] !== offer && dropFromRun(sim, uid));
+      settleRun(sim, "card");
+      screen.queue.shift();
+      return nextChoice(sim, screen);
+    }
     for (const got of (head.all === true ? head.options : [offer]).flatMap((o) => cardsTaken<CardOffer>(o))) {
       putIn(sim, got, screen.later.length);
     }
@@ -910,7 +939,12 @@ export function rewardAction(sim: Sim, action: Action): void {
       setFlag(sim, thing.flag);
       if (thing.owes !== undefined) screen.later = [{ choice: "favor", favor: thing.owes }, ...screen.later];
     }
-    // Work on the deck is done on the study screen, which comes back to the choices after this one.
+    // Work on the deck is done on the study screen, which comes back to the choices after this one; or, where the things
+    // may be left, to the things themselves until a card is worked on (StudyScreen.back).
+    if (thing.gives === "deck" && workable(sim.game, sim.state.run, thing.does).length > 0) {
+      sim.state.screen = { screen: "study", left: thing.n, does: thing.does, back: true, then: screen };
+      return;
+    }
     if (thing.gives === "deck") screen.later = [{ choice: "deck", does: thing.does, n: thing.n }, ...screen.later];
     if (thing.gives === "card") {
       putIn(sim, thing.card, screen.later.length);
@@ -924,7 +958,7 @@ export function rewardAction(sim: Sim, action: Action): void {
       screen.queue = [{ ...head, options: rest, picks: head.picks! - 1 }];
       return;
     }
-  } else if (head.choice === "card" && action.t === "skipCard") {
+  } else if (head.choice === "card" && action.t === "skipCard" && head.own === undefined) {
     const pay = passPay(sim.game, sim.state.run, head);
     if (pay !== null) {
       healRun(sim, pay.health);

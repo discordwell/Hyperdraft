@@ -8,7 +8,7 @@ import type { Action, CaseDef, Game, GameState } from "@yard/core";
 import { continueRetired, contentHash, createLog, dealsOf, fightOffer, gameForRun, isOffered, legalActions, newRun, observe, relicPool, rewardsOf, seed, step, withNamedTuning } from "@yard/core";
 import { damage } from "../src/dsl.ts";
 import { WITNESSES, content, noir as shipped, witnessOf } from "../src/index.ts";
-import { POST, attackCard, caseOf, caseShape, enc, end, gameWith, play, start, symbolsGoal } from "./verify/helpers.ts";
+import { POST, attackCard, caseOf, caseShape, edit, enc, end, gameWith, play, skill, start, symbolsGoal } from "./verify/helpers.ts";
 
 const opened = (id: string, n = 1): GameState => newRun(shipped, { seed: seed(n), difficulty: "hard", tuning: `deal-${id}` });
 const gameOf = (s: GameState): Game => gameForRun(shipped, s.run);
@@ -52,7 +52,7 @@ describe("June Lacey", () => {
       const legal = legalActions(gameOf(s), s).map((l) => l.action.t);
       expect(legal.includes("skipCard")).toBe(false);
       expect(legal.includes("leaveRelic")).toBe(c.choice === "bossRelic");
-      s = go(s, c.choice === "card" ? { t: "takeCard", card: c.options[0]!.card } : { t: "takeRelic", relic: (c.options[0] as { relic: never }).relic });
+      s = go(s, c.choice === "card" ? { t: "takeCard", card: c.options[0]!.card } : { t: "takeRelic", relic: (c.options[0] as unknown as { relic: never }).relic });
     }
     expect(seen).toEqual(["card/5/12 take 5", "card/4/12 take 5", "card/3/12 take 5", "card/2/12 take 5", "eliteRelic/1/10 take 5", "bossRelic/0/6 take 2"]);
     const boss = s.run.relics.filter((r) => content.relics[r]!.rarity === "boss").length;
@@ -146,7 +146,7 @@ describe("Mrs. Abernathy", () => {
   it("what is thrown away as the turn ends is out of the deck for good; what is played, spent or in a pocket is not", () => {
     let s = start(game, { case: "verify_quiet", deck });
     const held = enc(s).piles.hand.map((h) => h.uid as number);
-    const pocket = held.find((u) => s.run.deck[u]!.card === ("verify_pocket" as never))!;
+    const pocket = held.find((u) => s.run.deck[u as never]!.card === ("verify_pocket" as never))!;
     const dear = held.filter((u) => u !== pocket);
     const v = observe(game, s).screen;
     expect(v.view === "encounter" ? v.goneAtEnd : null).toEqual(dear);
@@ -223,10 +223,81 @@ describe("Fingers Farrow", () => {
   it("offers no card and no relic that only gives energy", () => {
     const g = gameOf(opened("fingers-farrow"));
     const only = (effect: readonly { readonly op: string }[]): boolean => effect.some((o) => o.op === "gainEnergy") && effect.every((o) => o.op === "gainEnergy" || o.op === "drink" || o.op === "exhaustFromHand");
-    const idle = Object.values(content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special" && c.rarity !== "starter" && only(c.base.effect) && c.base.passives === undefined).map((c) => c.id);
+    const idle = Object.values(content.cards).filter((c) => c.type !== "junk" && c.rarity !== "special" && c.rarity !== "starter" && only(c.base.effect) && !("passives" in c.base && c.base.passives !== undefined)).map((c) => c.id);
     expect(idle.length).toBeGreaterThan(3);
     expect(idle.filter((id) => isOffered(g, id))).toEqual([]);
     const relics = Object.values(content.relics).filter((r) => JSON.stringify(r).includes("energyPerTurn"));
     expect(relics.filter((r) => isOffered(g, r.id)).map((r) => r.id)).toEqual([]);
+  });
+});
+
+/** An attack that is never marked, one that is weak enough to count, and a card that gives energy. */
+const TAP = attackCard("verify_tap", ["boot"], [damage(3)], 1);
+const GIN = skill("verify_gin", ["lips"], [{ op: "gainEnergy", n: 3 }], 0);
+const paid = gameWith({ cases: [QUIET, HARD, BARE], cards: [TAP, GIN] });
+const telling = (id: string): Game => withNamedTuning({ ...paid, tunings: { ...shipped.tunings!, base: paid.content } }, `deal-${id}`);
+
+describe("Old Tuesday", () => {
+  const game = telling("old-tuesday");
+  const hp = (s: GameState): number => enc(s).enemies[0]!.hp;
+
+  it("a case starts and stays at five Drunk, whatever would sober him up", () => {
+    let s = start(game, { case: "verify_quiet", deck: Array<string>(12).fill("verify_tap") });
+    for (let i = 0; i < 3; i++) {
+      expect([enc(s).player.drunk, enc(s).turnState.drunkRead]).toEqual([5, 5]);
+      s = end(game, s);
+    }
+  });
+
+  it("an attack that lands does all it does twice and says so before it is played; one marked to miss does nothing", () => {
+    let hits = 0;
+    let misses = 0;
+    let s = start(game, { case: "verify_quiet", deck: Array<string>(12).fill("verify_tap") });
+    for (let turn = 1; turn <= 8; turn++) {
+      const v = observe(game, s).screen;
+      if (v.view !== "encounter") throw new Error(v.view);
+      for (const c of v.hand) {
+        const did = hp(s) - hp(play(game, s, c.uid as number, 1));
+        expect([c.miss, c.twice, did]).toEqual(c.miss === "misses" ? ["misses", undefined, 0] : [null, true, 6]);
+        if (did === 0) misses += 1;
+        else hits += 1;
+      }
+      s = end(game, s);
+    }
+    expect(Math.min(hits, misses)).toBeGreaterThan(5);
+  });
+});
+
+describe("Big Sal", () => {
+  const game = telling("big-sal");
+  const rich = (gold: number): GameState => edit(start(game, { case: "verify_quiet", deck: [...Array<string>(4).fill("verify_tap"), "verify_gin"] }), (s) => {
+    s.run.gold = enc(s).player.energy = gold;
+  });
+
+  it("a card costs two gold a point, what gives energy gives two gold a point, and what is left is kept", () => {
+    let s = rich(5);
+    const v = observe(game, s).screen;
+    const of = (id: string) => enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === (id as never))!.uid as number;
+    expect(v.view === "encounter" ? [v.paysGold, v.energy, v.hand.map((c) => c.cost).sort()] : null).toEqual([true, 5, [0, 2, 2, 2, 2]]);
+    s = play(game, s, of("verify_tap"), 1);
+    s = play(game, s, of("verify_tap"), 1);
+    expect([s.run.gold, enc(s).player.energy, legalActions(game, s).some((l) => l.action.t === "play" && l.action.card === (of("verify_tap") as never))]).toEqual([1, 1, false]);
+    s = play(game, s, of("verify_gin"));
+    expect([s.run.gold, enc(s).player.energy]).toEqual([7, 7]);
+    s = end(game, s);
+    expect([s.run.gold, enc(s).player.energy]).toEqual([7, 7]);
+  });
+
+  it("with no gold the turn can still be ended and cards spent on the case", () => {
+    const s = rich(0);
+    const boot = enc(s).piles.hand.find((h) => s.run.deck[h.uid]!.card === ("verify_tap" as never))!.uid as number;
+    expect(caseShape(end(game, s, [boot]))[0]).toBe("1/3");
+  });
+
+  it("offers nothing that counts unused energy or gives more of it every turn", () => {
+    const g = gameOf(opened("big-sal"));
+    const odd = [...Object.values(content.cards).filter((c) => JSON.stringify(c).includes('"count":"energy"')), ...Object.values(content.relics).filter((r) => /"(energyPerTurn|energyCarry|missPaid)"|"count":"energy"/.test(JSON.stringify(r)))].map((x) => x.id);
+    expect(odd.length).toBeGreaterThan(5);
+    expect(odd.filter((id) => isOffered(g, id))).toEqual([]);
   });
 });

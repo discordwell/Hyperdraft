@@ -28,7 +28,7 @@ import { whenHeld } from "../../../packages/shell/src/ui/hold.ts";
 import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import { LoudOver } from "./fight.tsx";
 import type { BeastFace } from "./table.tsx";
-import { faceOf, loudNumber } from "./table.tsx";
+import { faceOf, loudNumber, readAgainst } from "./table.tsx";
 
 /** A card's face one tier up as `faceOf` draws it, and what its tooltip says beside the face it has now. */
 export type Raised = { readonly face: BeastFace; readonly said: { readonly title: string; readonly line: string } };
@@ -52,7 +52,7 @@ export function raisedOf(c: CardFaceView, uid: number, o: Pick<Observation, "run
   const tier = c.tier + 1;
   if (u.from.text === u.to.text && u.from.cost === u.to.cost && loudNumber(o, c) === loudNumber(o, { card: c.card, tier })) return null;
   const up: CardFaceView = { ...c, tier, upgraded: true, cost: u.to.cost, text: u.to.text, tierMark: c.tierMark.word === null ? { word: null, plus: c.tierMark.plus + 1 } : c.tierMark, upgrade: null };
-  const face = faceOf(up, uid, o);
+  const face = readAgainst(faceOf(up, uid, o), faceOf({ ...c, text: u.from.text }, uid, o));
   return { face, said: { title: `${c.name}, made better`, line: face.text } };
 }
 

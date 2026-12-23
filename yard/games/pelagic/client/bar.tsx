@@ -92,7 +92,7 @@ export const SAY = {
     return { now, label: `Deeds: ${now} catch more`, tip: { title: "Deeds", line: `Win with things as they stand and you get ${now} catch more. As you win, ${deeds.length === 1 ? "this pays" : "each of these pays"} ${deeds[0]?.pays ?? 0}: ${each}.` } };
   },
   depth: (name: string, act: number, acts: number) => ({ label: name, tip: { title: name, line: `Depth ${act} of ${acts} on the way down.` } }),
-  gang: { label: "The Gang", tip: { title: "Gang page", line: "Who goes down with you, and who stays home." } },
+  gang: { label: "The Gang", tip: { title: "Gang page", line: "Who goes down with you and who stays home; in a fight, who is still to come." } },
   map: { label: "Map", tip: { title: "The map", line: "Every stop down this slope, and the ways between them." } },
   keepsakes: { label: "Every keepsake", tip: { title: "Keepsakes", line: "Every keepsake you hold, and what each does." } },
   kit: { word: "Kit", title: "The kit" },
