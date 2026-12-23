@@ -29,12 +29,20 @@ export type Layout = {
   readonly figures: readonly Placed[];
 };
 
-export const HAND_X = 96;
-export const END_COLUMN = 255;
-export const END_W = END_COLUMN - 40;
+/** What stands at the two ends of the hand: the energy and the piles, and the end of the turn. */
+export const HAND_X = 198;
+export const END_COLUMN = 262;
+export const END_W = 232;
 
-/** A whole card of the hand reads at 14 px from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
-export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
+/** The words on a card of the hand: 16 px is the least at 1728 by 934, where a px here is 1.04 of the screen's, and the picture gives way to them. */
+export const HAND_WORDS = { least: 16, wordsFirst: true } as const;
+/** A card of the hand in a window this high. Whole it reads from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
+export const handLay = (h: number): HandLay => ({ h: Math.round(Math.min(262, h * 0.303)), w: Math.round(Math.min(200, h * 0.232)), whole: 140, gap: 14 });
+/** What of the hand's foot lies in the water, over the window's own foot. */
+const HAND_FOOT = 10;
+/** The hand lies on the swell: how much lower than the highest each card's place is, by its place in the row. */
+const SWELL = [5, 0, 7, 2, 9, 3, 8, 1, 6, 4] as const;
+export const onSwell = <T extends { readonly y: number }>(spots: readonly T[]): readonly T[] => spots.map((s, i) => ({ ...s, y: s.y + SWELL[i % SWELL.length]! }));
 
 const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
 /** What a card gives, as its words say it, for a hand too large for the words. */
@@ -68,8 +76,8 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
   const bar: Rect = { x: 0, y: 0, w: W, h: framed?.bar ?? BAR_H };
   const win: Rect = framed?.window ?? { x: 0, y: bar.h, w: W, h: H - bar.h };
   const { w } = win;
-  const bandTop = win.y + win.h - 214;
-  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 96 };
+  const card = handLay(win.h), row = win.y + win.h - HAND_FOOT - card.h - 9, bandTop = row - 6;
+  const stage: Rect = { x: win.x, y: win.y, w, h: bandTop - win.y - 84 };
   const ground = stage.y + stage.h - 8;
   const place = (id: FigureId, x: number, height: number, plateW: number): Placed => ({
     id,
@@ -89,7 +97,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
     window: win,
     stage,
     bandTop,
-    hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
+    hand: { x: win.x + HAND_X, y: row, w: w - HAND_X - END_COLUMN, h: card.h + 9 },
     ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
