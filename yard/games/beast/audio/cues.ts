@@ -17,7 +17,7 @@ import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, BedAt, PageKind, SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
 import { fromTheDoor } from "../content/hard.ts";
 import { game } from "../content/index.ts";
-import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
+import { CORNERED, COUNTED, PREFIX, STARSTRUCK, thingId } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import { signIn } from "../mechanics/cage/foes/forecast.ts";
 import type { CageEvent, SignKind } from "../mechanics/types.ts";
@@ -53,11 +53,11 @@ export const SOUNDS = [
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
   // What is done at a stop, asked for by its own beats (client/stops.ts)
-  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts",
+  "vend.coin", "vend.coil", "vend.drops", "chute.shuts", "read.line", "read.stamp", "locker.shuts", "plan.walks", "plan.lands",
   // SCP-3125's room: the star, what comes out of it, and what lets go at the end
   "star.tears", "star.shuts", "spider.comes", "spider.gone", "ruth.runs",
   // How one page becomes the next
-  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts", "lamps.out", "lamps.contact",
   // The last room's lines: a word of his and of hers, the terminal's window, its keys and hers
   "line.his", "line.hers", "term.opens", "term.shuts", "term.types", "term.keys", "term.enter", "term.sends",
   // The interface
@@ -96,8 +96,9 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   moved: "silent",
   favor: "silent",
   answered: "silent",
-  encounterStarted: ["fight.start"],
-  encounterEnded: "picked",
+  encounterStarted: "picked",
+  // By its beat (client/beats.tsx `wonBeats`): a lost fight ends the run, and the run's end is heard.
+  encounterEnded: "silent",
   runEnded: "picked",
   gold: "picked",
   // By its beat: heard as it is in the bar.
@@ -276,7 +277,7 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
   return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
 }
 
-/** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
+/** The door that wins a boss's fight (client/last-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
 export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
 
 /** From this much of a blow (client/beats.tsx `blowForce`) the room under it is heard too: 9 and more. */
@@ -334,6 +335,9 @@ export function statusSound(status: string): BeastSound {
 
 const own = (table: Readonly<Record<string, BeastSound | null>>, ev: string): BeastSound | null => (Object.hasOwn(table, ev) ? (table[ev] ?? null) : null);
 
+/** The Grey Man and his fight. */
+const HIM = thingId("grey"), HIS_CASE = `${PREFIX}boss`;
+
 /**
  * The sound an engine event plays, or null for none. `bosses`: the enemy ids whose arrival is a boss's. Never throws: an
  * event this table does not know (a module's event added after it) plays nothing.
@@ -372,13 +376,14 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
       if (e.by === DARE) return own(DARE_SOUND, e.ev);
       return null;
     case "arrived":
+      if (e.def === HIM) return null;
       return own(ROOM_SOUND, e.def as string) ?? (bosses.has(e.def) ? "thing.arrive.boss" : fromTheDoor(e.from) ? "door.opens" : "thing.arrive");
     case "defeated":
       // A caged thing rings the bell: one more subscribed (style packet 2's bell).
       return e.caged === true ? "cell.head" : null;
-    case "encounterEnded":
-      // A lost fight ends the run, and the run's end is heard.
-      return e.result === "victory" ? "fight.won" : null;
+    // The Grey Man's begins in the dark: it, and his coming in, are heard as the lamps are (client/beats.tsx `roomComes`).
+    case "encounterStarted":
+      return (e.case as string) === HIS_CASE ? null : "fight.start";
     case "runEnded":
       return e.result === "won" ? "run.won" : "run.lost";
     case "gold":
