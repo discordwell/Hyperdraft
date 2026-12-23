@@ -1,6 +1,7 @@
 // What a won fight leaves to choose from, where it is cards: her own entry lies open, and beside it, under one another,
-// the entries that could be written into it. Pointed at, one has its place opened in hers; taken, the pen
-// writes it there, and the leaf turns.
+// the entries that could be written into it. Pointed at, one has its place opened in hers, and stands over them all with
+// what it is made better and what its words mean (place.tsx), as any of hers does; taken, the pen writes it there, and the
+// leaf turns.
 
 import type { ReactNode } from "react";
 import { useLayoutEffect, useState } from "react";
@@ -17,7 +18,9 @@ import { INK } from "../inks.ts";
 import { useTipOn } from "./meaning.tsx";
 import type { Props } from "./page.tsx";
 import { FRIEZE, onPhone, roomOf, unitOf } from "./page.tsx";
+import { Place } from "./place.tsx";
 import { Becomes } from "./said.tsx";
+import { changed } from "./whole.tsx";
 
 type Offered = CardFaceView & { readonly card: string };
 /** All of it, px: where it begins, her lines, the line over the entries, how high one is, how large its words, its name in those, and its miniature are, and the line under them. */
@@ -41,14 +44,14 @@ function sizeFor(longest: Longest, w: number, h: number, name: number, most: num
 }
 
 /** `lines`: how many her entry comes to with one more in it. */
-export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number, strip: boolean): Look {
+export function layTakes(box: Props["box"], n: number, longest: Longest, lines: number): Look {
   const room = roomOf(box);
   if (onPhone(box)) {
     const top = 4, h = room.h - top - 4, side = 12, between = 14, head = 34, foot = 44, apart = 4.6, name = 1.85, k = 0.46, pitch = 25.4, rows = Math.floor(h / pitch), colW = 212;
     const each = (h - head - foot - n * apart) / n, wide = room.w - 2 * side - MARGIN * k - colW - between;
     return { top, h, side, between, k, head, hers: { pitch, letters: 16, rows, fill: rows, cols: 1, colW, gap: 0 }, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 17.5, [Math.min(104, (each - 6) * 1.5), 62], LONG) };
   }
-  const u = unitOf(box), top = (strip ? FRIEZE + 24 : 44) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
+  const u = unitOf(box), top = (FRIEZE + 24) * u, h = room.h - top - 20 * u, side = 30 * u, head = 66 * u, foot = 56 * u, apart = 13 * u;
   // One column for as long as it can be read, and only a longer list takes a second.
   const least = Math.max(23.5 * u, 20.5), one = lines <= Math.floor(h / least), pitch = Math.max(least, Math.min((one ? 48 : 30) * u, h / Math.ceil(one ? lines : lines / 2))), rows = Math.floor(h / pitch + 0.01);
   const hers: Laid = { pitch, letters: Math.max(0.57 * pitch, Math.min(0.66 * pitch, 18.5 * u), 14), rows, fill: one ? rows : Math.ceil(lines / 2), cols: one ? 1 : 2, colW: one ? Math.max(340 * u, 8.75 * pitch) : 250 * u, gap: 14 * u }, name = 2.25, between = (one ? 84 : 44) * u;
@@ -56,28 +59,33 @@ export function layTakes(box: Props["box"], n: number, longest: Longest, lines: 
   return { top, h, side, between, k: u, head, hers, each, apart, foot, name, ...sizeFor(longest, wide, each, name, 28 * u, [Math.min(250 * u, (each - 10 * u) * 1.5), 130 * u]) };
 }
 
-export function Takes(props: { readonly box: Props["box"]; readonly deck: readonly Owned[]; readonly relics: readonly string[]; readonly cards: readonly { readonly of: Offered; readonly k: ActionKey | null }[]; /** The one she has just taken, while the page is held for the pen. */ readonly took: string | null; readonly strip: boolean; readonly none: ReactNode; readonly paid: ReactNode }) {
+export function Takes(props: { readonly box: Props["box"]; readonly deck: readonly Owned[]; readonly relics: readonly string[]; readonly cards: readonly { readonly of: Offered; readonly k: ActionKey | null }[]; /** The one she has just taken, while the page is held for the pen. */ readonly took: string | null; readonly none: ReactNode; readonly paid: ReactNode }) {
   const { box, deck, cards, took } = props, phone = onPhone(box), [aim, setAim] = useState<string | null>(null), [told, setTold] = useState<string | null>(null);
   const could = cards.find((c) => c.of.card === (took ?? told ?? aim)) ?? null, one = (id: string, on: boolean) => (was: string | null): string | null => (on ? id : was === id ? null : was), as = (of: Offered): Owned => ({ ...of, uid: -1 }) as unknown as Owned;
   const lines = Math.max(...cards.map((c) => linesOf(deck, as(c.of)).length));
-  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines, props.strip);
-  return (
-    <div className="m-takes" data-taking={took === null ? undefined : ""} style={{ left: look.side, right: look.side, top: look.top, height: look.h, columnGap: look.between, ["--h" as string]: `${look.k}px`, ["--e" as string]: `${look.e}px`, ["--mini" as string]: `${look.mini}px`, ["--apart" as string]: `${look.apart}px`, ["--name" as string]: look.name, ["--title" as string]: look.title }}>
-      <Hers deck={deck} could={could === null ? null : as(could.of)} writes={took !== null} laid={look.hers} h={look.h} k={look.k} narrow={phone} says={phone && told !== null && took === null} />
+  const look = layTakes(box, cards.length, { text: Math.max(...cards.map((c) => c.of.text.length)), name: Math.max(...cards.map((c) => nameOf(faceOf(c.of, 0)).length)) }, lines), u = unitOf(box), [near, setNear] = useState<CardFace | null>(null);
+  return (<>
+    {!phone && near !== null && took === null && (
+      <div className="m-over" style={{ left: 20 * u, top: 2 * u }}>
+        <Place face={near} n={1} relics={props.relics} next="better" size={{ w: roomOf(box).w - 40 * u, h: (FRIEZE - 4) * u }} form="over" u={u} zone="reward" />
+      </div>
+    )}
+    <div onPointerLeave={() => setNear(null)} className="m-takes" data-taking={took === null ? undefined : ""} style={{ left: look.side, right: look.side, top: look.top, height: look.h, columnGap: look.between, ["--h" as string]: `${look.k}px`, ["--e" as string]: `${look.e}px`, ["--mini" as string]: `${look.mini}px`, ["--apart" as string]: `${look.apart}px`, ["--name" as string]: look.name, ["--title" as string]: look.title }}>
+      <Hers deck={deck} could={could === null ? null : as(could.of)} writes={took !== null} laid={look.hers} h={look.h} k={look.k} narrow={phone} onNear={(f) => setNear(changed(f, props.relics))} says={phone && told !== null && took === null} />
       <div className="m-could" data-zone="reward">
         <header style={{ height: look.head }}><h1 className="m-rubric">Take a card</h1>{props.paid}</header>
-        {cards.map((c, i) => <Could key={c.of.card} card={c.of} uid={1000 + i} k={c.k} look={look} relics={props.relics} on={could === c} onAim={(on) => setAim(one(c.of.card, on))} onTold={(on) => { if (phone) setTold(one(c.of.card, on)); }} />)}
+        {cards.map((c, i) => <Could key={c.of.card} card={c.of} uid={1000 + i} k={c.k} look={look} relics={props.relics} phone={phone} on={could === c} onAim={(on) => { setAim(one(c.of.card, on)); if (on) setNear(changed(faceOf(c.of, 0), props.relics)); }} onTold={(on) => { if (phone) setTold(one(c.of.card, on)); }} />)}
         <div className="m-foot" style={{ height: look.foot }}>{props.none}</div>
       </div>
     </div>
-  );
+  </>);
 }
 
 /** A finger is off it before its press is one: so long the place stays open for that, ms. */
 const TAPS_MS = 120;
 
 /** One that could be written in. What points at it opens its place, a finger as it comes down; its press takes it. */
-function Could(props: { readonly card: Offered; readonly uid: number; readonly k: ActionKey | null; readonly look: Look; readonly relics: readonly string[]; readonly on: boolean; readonly onAim: (on: boolean) => void; readonly onTold: (on: boolean) => void }) {
+function Could(props: { readonly card: Offered; readonly uid: number; readonly k: ActionKey | null; readonly look: Look; readonly relics: readonly string[]; readonly phone: boolean; readonly on: boolean; readonly onAim: (on: boolean) => void; readonly onTold: (on: boolean) => void }) {
   const { k, look, onAim, onTold } = props, face = faceOf(props.card, props.uid), store = useStore();
   const tip = useTipOn({ title: (k === null ? undefined : store.nameOf(k)) ?? face.title, line: "", held: "", beside: { key: nameOf(face), node: <Becomes face={face} relics={props.relics} /> } }, face.text), told = tip["aria-describedby"] !== undefined;
   useLayoutEffect(() => { onTold(told); }, [told]);
@@ -86,13 +94,13 @@ function Could(props: { readonly card: Offered; readonly uid: number; readonly k
       className="m-one" data-on={props.on ? "" : undefined} onPointerEnter={() => onAim(true)} onPointerDown={() => onAim(true)} onPointerLeave={(e) => void (e.pointerType === "mouse" ? onAim(false) : setTimeout(() => onAim(false), TAPS_MS))}
       onFocus={(e) => { if (e.target.matches(":focus-visible")) onAim(true); }} onBlur={() => onAim(false)}
     >
-      <ActionButton actionKey={k} className="m-card" tip={tip}><EntryFace face={face} h={look.each} e={look.e} k={Math.max(0.5, look.k)} /></ActionButton>
+      <ActionButton actionKey={k} className="m-card" tip={props.phone ? tip : null}><EntryFace face={face} h={look.each} e={look.e} k={Math.max(0.5, look.k)} /></ActionButton>
     </div>
   );
 }
 
 export const TAKES_CSS = `
-.m-takes { position: absolute; display: flex; }
+.m-takes { position: absolute; display: flex; } .m-over { position: absolute; z-index: 2; }
 .m-could { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .m-could > header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: calc(28 * var(--u)); padding-bottom: calc(6 * var(--u)); box-sizing: border-box; }
 /* A rubric: what is to be done here, in red. */
