@@ -48,7 +48,9 @@ function meadow(lit: boolean): Raster {
     r.lamp(her.x+20, 58, her.z-24, 62, 10);
     for (const [u, reach, most] of [[76,26,6],[96,32,7],[118,34,8],[146,38,9]] as const) { const at = groundAt(r, u, 42, 1); r.lamp(at.x, 8, at.z, reach, most); }
     r.lamp(wolf.x-18, 28, wolf.z-14, 46, 9);
-    r.lamp(miner.x-22, 40, miner.z-14, 34, 6);
+    // The edge of his hat, his shoulder and his pick: on a tile 320 wide one sees that somebody stands there.
+    r.lamp(miner.x-24, 62, miner.z-16, 56, 8);
+    r.lamp(miner.x-16, 38, miner.z-22, 40, 9);
   }
   for (let i = -16; i <= 16; i++) for (let j = -14; j <= 16; j++) {
     const x = i*12, z = 12*(j+Math.floor(i/2)), seed = noise(i, j, 2);
@@ -58,7 +60,7 @@ function meadow(lit: boolean): Raster {
   wren(m, { ...REST, yaw: 22, look: 33, twist: 5, hx: 14, hy: 22, hz: -3, ta: 14, fx: 2, bx: -1 }, { lead: { kind: "pick" }, off: null });
   stand(r, m, her, 2.4, true, NIGHT);
   stand(r, modelOf("enemy/delve_wolf", "attack"), wolf, 1.85, false, NIGHT);
-  stand(r, modelOf("enemy/delve_hallminer", "idle"), miner, 1.75, false, NIGHT-2);
+  stand(r, modelOf("enemy/delve_hallminer", "idle"), miner, 1.75, false, NIGHT);
   return r.contact();
 }
 
