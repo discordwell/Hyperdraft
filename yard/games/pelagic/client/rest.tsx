@@ -19,10 +19,11 @@ import { den, frame } from "../skin/stops/frame.ts";
 import { RunBar, barHeight, lostNow } from "./bar.tsx";
 import { betterThan, faceOf } from "./cards.tsx";
 import { StaysHome } from "./deck.tsx";
+import { readable } from "./letters.ts";
 import { Place, withHer } from "./place.tsx";
 import type { GlyphName, Model, PgObs, Shape } from "./shape.tsx";
 import { ART, THING, VALUE, pageObs } from "./shape.tsx";
-import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, othersOf, stopLayout } from "./stops.tsx";
+import { CARD, Foot, MoveOn, STOP_WORDS, StopPage, Title, at, facesFor, isWide, keyWhere, kindsOf, othersOf, stopLayout } from "./stops.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -200,13 +201,16 @@ function Practise(props: Props) {
   const s = o.screen;
   const finish = keyWhere(m.legal, (a) => a.t === "finishStudy");
   const drawn = new Set<string>(finish === null ? [] : [finish]);
-  const pairs = s.upgrades.flatMap((up) => {
+  const each = s.upgrades.flatMap((up) => {
     const was = o.run.deck.find((c) => c.uid === up.uid);
     if (was === undefined) return [];
     const key = keyWhere(m.legal, (a) => a.t === "upgrade" && a.card === up.uid);
     if (key !== null) drawn.add(key);
     return [{ was, up, key }];
   });
+  // Of its kind the one that goes down: what is practised at home goes down with nobody.
+  const home = new Set((o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : [])));
+  const pairs = kindsOf([...each].sort((a, b) => Number(home.has(a.was.uid)) - Number(home.has(b.was.uid))), (p) => p.was);
   const others = othersOf(m, drawn);
   const l = stopLayout(props.box, o, true);
   const size = props.box.form === "phone" ? CARD : facesFor(props.box, l, pairs.length, { under: 24, pair: true });
@@ -219,10 +223,10 @@ function Practise(props: Props) {
   return (
     <StopPage m={m} box={props.box} send={props.send} region="study" foot={foot} behind={{ art: ART.stop(denArt(o)) }} head={<Title word={STOP_WORDS.practise} thing={THING.term(TERM.practised)} box={props.box}><span>{STOP_WORDS.practiseLeft(s.left)}</span></Title>}>
       <div className="row" data-zone="study" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
-        {pairs.map((p) => (
+        {pairs.map(({ one: p, n }) => (
           // Each pair at the printed size or over, the page scrolling past the box: a practised card's longer name and
           // words were cut at the deck's small size (the slice's fixer, 2026-12-20, screen.clipping's 121 on this page).
-          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} />
+          <Pair key={p.was.uid} was={p.was} up={p.up} k={p.key} size={size} like={n} />
         ))}
       </div>
     </StopPage>
@@ -230,18 +234,21 @@ function Practise(props: Props) {
 }
 
 /** A card beside what practice makes it, the pair the button that improves it. */
-function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size }) {
+function Pair(props: { readonly was: CardView; readonly up: CardView; readonly k: ActionKey | null; readonly size: Size; /** How many of it can be improved: a practice is of one. */ readonly like: number }) {
   const tip = useTip({ title: `Practise ${props.was.name}`, line: props.up.text }, { page: THING.card(props.was.card) });
   const tips = useForm() !== "phone";
   return (
     <span style={{ display: "inline-flex" }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-pair": String(props.was.uid) }} style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: 4, minHeight: 0, textTransform: "none" }}>
-        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} />
-        <span aria-hidden="true" className="display">
-          →
+        <Card face={faceOf(props.was, props.was.uid)} w={props.size.w} h={props.size.h} zone="study" tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
+        <span className="col" style={{ alignItems: "center", gap: 2, flex: "none" }}>
+          <span aria-hidden="true" className="display">
+            →
+          </span>
+          {props.like > 1 && <span style={{ fontSize: "var(--fs-sm)", whiteSpace: "nowrap" }}>{STOP_WORDS.like(props.like)}</span>}
         </span>
         <StaysHome uid={props.was.uid} />
-        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} />
+        <Card face={betterThan(faceOf(props.up, -props.up.uid), props.was)} w={props.size.w} h={props.size.h} tips={tips} kindWord={false} {...readable(!tips, props.size.w)} />
       </ActionButton>
     </span>
   );
