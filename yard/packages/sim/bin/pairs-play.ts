@@ -106,7 +106,6 @@ export type Fight = {
 };
 
 const optional = core as unknown as {
-  readonly compareRiskWrites?: (on: boolean) => void;
   readonly isOffered?: (game: Game, id: string) => boolean;
   readonly mechOfferCards?: (game: Game, run: RunState, cards: readonly { readonly id: CardId }[]) => readonly { readonly id: CardId }[];
   readonly mechOffersRelic?: (game: Game, run: RunState, id: RelicId) => boolean;
@@ -116,8 +115,6 @@ const optional = core as unknown as {
 // ---- what can be owned ----------------------------------------------------------------------------------------------
 
 const HARD: Difficulty = "hard";
-// A check of the rules' own hygiene at every hook: a quarter of a fight's time, and the build's gates have made it.
-optional.compareRiskWrites?.(false);
 const quietLog = core.createLog(false);
 
 export type Usual = { readonly act: number; readonly tier: string; readonly run: RunState };

@@ -41,6 +41,15 @@ describe("a fight's start on the stage", () => {
     expect(xAt(d, "hero", t)).toBe(HERO.x);
   });
 
+  it("has him stand there who stood in the picture before it, and only the others walk in", () => {
+    const d = new Director(tableEnv());
+    d.enters = true;
+    d.there = ["hero"];
+    d.place(fight(), 0);
+    expect([xAt(d, "hero", 0), d.present(0)]).toEqual([HERO.x, ["hero"]]);
+    expect(xAt(d, "e1", 0)).toBeGreaterThan(1440);
+  });
+
   // Regression (played, 2026-12-23): a run's first foes came in behind the introduction's pictures.
   it("comes in once the introduction over it is gone, whoever stood there under it", () => {
     let now = 0;

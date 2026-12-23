@@ -8,6 +8,7 @@ import type { Rect } from "../../../packages/shell/src/game.ts";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import { useStill } from "../../../packages/shell/src/cinema/use-still.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
+import { useTaken } from "../../../packages/shell/src/ui/CardList.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Alive, dims, mote, type Patch } from "./alive.tsx";
@@ -97,15 +98,15 @@ function Thing(props: { readonly of: Offer["what"]; readonly side: number }) {
   return <img alt="" draggable={false} src={still.url} style={{ display: "block", width: side, height: side }} />;
 }
 
-function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: number; readonly study: number; readonly line: ReactNode; readonly form: Form }) {
-  const { offer, at, form } = props;
+function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: number; readonly study: number; readonly line: ReactNode; readonly form: Form; readonly up: boolean }) {
+  const { offer, at, form, up } = props;
   const w = offerWords(offer.what, props.heal, props.study);
   const tip = useTip(w.tip);
   const tag = TAG[form];
   const px = barPx(w.n === null ? w.label : `${w.label} +${w.n}`, at.w, form);
   const over = at.h - tagH(form), side = Math.floor(Math.min(at.w * WIDE, over * (1 - 2 * STANDS)));
   return (
-    <ActionButton actionKey={offer.k} tip={tip} control={`choose-${offer.what}`} style={{ ...BARE, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h }}>
+    <ActionButton actionKey={offer.k} tip={tip} control={`choose-${offer.what}`} style={{ ...BARE, position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, ...(up ? { outline: `3px solid ${PALETTE.pink}` } : {}) }}>
       <span aria-hidden="true" style={{ height: over, flex: "none", boxSizing: "border-box", paddingBottom: over * STANDS, display: "flex", alignItems: "flex-end", justifyContent: "center", overflow: "hidden", position: "relative" }}>
         <span data-stands={offer.what} style={{ display: "flex", transformOrigin: "50% 100%" }}>
           <Thing of={offer.what} side={side} />
@@ -114,7 +115,7 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
       </span>
       <span style={{ flex: "none", height: tagH(form), boxSizing: "border-box", padding: tag.pad, display: "flex", flexDirection: "column", gap: tag.pad, background: PALETTE.paper, color: PALETTE.ink }}>
         <span style={{ height: lineH(tag.line), display: "flex", alignItems: "center", justifyContent: "center", gap: 6, fontSize: tag.line, lineHeight: `${lineH(tag.line)}px`, whiteSpace: "nowrap" }}>{props.line}</span>
-        <span style={{ height: tag.bar, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.5, borderRadius: "var(--radius)", background: PALETTE.ink, color: PALETTE.paper, fontSize: px, whiteSpace: "nowrap" }}>
+        <span style={{ height: tag.bar, display: "flex", alignItems: "center", justifyContent: "center", gap: px * 0.5, borderRadius: "var(--radius)", ...(up ? { background: "var(--btn)", color: "var(--on-btn)", boxShadow: `inset 0 0 0 3px ${PALETTE.pink}` } : { background: PALETTE.ink, color: PALETTE.paper }), fontSize: px, whiteSpace: "nowrap" }}>
           <Glyph name={w.glyph} size={Math.round(px * 1.3)} />
           <span className="display">{w.label}</span>
           {w.n !== null && (
@@ -132,8 +133,10 @@ function Bay(props: { readonly offer: Offer; readonly at: Rect; readonly heal: n
 const BetterCards = (props: { readonly n: number; readonly size: number }) => <>{Array.from({ length: props.n }, (_, i) => <Glyph key={i} name="raised" size={Math.round(props.size * 1.2)} />)}</>;
 
 /** The room `w` by `h`; `radius`: its window's, which the dark fills; `sleeps`: what the sleep now told heals him, null off one. */
-export function RestRoom(props: { readonly things: readonly Offer[]; readonly sleeps: number | null; readonly hp: number; readonly most: number; readonly heal: number; readonly study: number; readonly w: number; readonly h: number; readonly form: Form; readonly radius?: number }) {
+export function RestRoom(props: { readonly things: readonly Offer[]; readonly sleeps: number | null; readonly hp: number; readonly most: number; readonly heal: number; readonly study: number; readonly w: number; readonly h: number; readonly form: Form; readonly radius?: number; /** The newest observation. */ readonly now: unknown }) {
   const { things, w, h, form, sleeps } = props;
+  // The first press on the bunk takes it up, and the next one sleeps, for that ends the stop. Ruth's page has a way back (2026-12-23).
+  const taken = useTaken(props.now);
   const store = useStore();
   const dark = useRef<HTMLDivElement>(null);
   const chip = useRef<HTMLSpanElement>(null);
@@ -161,7 +164,9 @@ export function RestRoom(props: { readonly things: readonly Offer[]; readonly sl
       <div data-region="choice" role="group" aria-label="Rest" style={{ position: "relative", flex: "none", width: w, height: h }}>
         <Painted w={w} h={h} of={`rest ${form} ${things.map((t) => t.what).join()}`} draw={(b, pen) => wall(b, pen, p, h, things.map((t) => THINGS[t.what].lamp), tagH(form))} />
         {things.map((t, i) => (
-          <Bay key={t.what} offer={t} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : <BetterCards n={props.study} size={size} />} />
+          <span key={t.what} {...(t.what === "rest" ? taken.on(t.what) : {})} style={{ display: "contents" }}>
+            <Bay offer={t} up={taken.up === t.what} at={p.bays[i]!} heal={props.heal} study={props.study} form={form} line={t.what === "rest" ? <><Glyph name="health" size={size} /><span>{props.hp} → {props.hp + props.heal}/{props.most}</span></> : <BetterCards n={props.study} size={size} />} />
+          </span>
         ))}
       </div>
       {/* The dark, over the whole room: while he sleeps a press anywhere on it goes on. */}
