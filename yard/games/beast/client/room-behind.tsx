@@ -16,7 +16,7 @@ import { gameAt } from "./acts.ts";
 import { CorridorAlive } from "./alive.tsx";
 import { look } from "./art.tsx";
 import { useMoves } from "./door.tsx";
-import type { Dress } from "./dress.tsx";
+import { windowIn, type Dress } from "./dress.tsx";
 import { FROZEN } from "./end-screen.tsx";
 import { CellOver, DrawnBox, cellDrawn } from "./fight.tsx";
 import { lastDoor, wonAct } from "./last-door.ts";
@@ -64,7 +64,10 @@ export function stageScene(m: Model, box: DesignBox, page: PageKind = "fight"): 
   // The fight's last picture, with what he does in it for having won (2026-12-23, as asked), stands quite still behind what it pays
   // (end-screen.tsx); behind a card made better for it, those caught breathe.
   const figures = ownStage() ? scene.figures.map((f) => (f.id === HERO ? { ...f, art: stanced(f.art, wonAct(lastDoor(pageObs(won)), pageObs(m))) } : f)) : scene.figures;
-  return { ...scene, figures, quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
+  // Its floor goes on under him to the window's foot (2026-12-23, as asked: he stands on something).
+  const at = windowIn(box);
+  const below = page === "reward" && ownStage() ? Math.max(0, at.y + at.h - scene.rect.y - scene.rect.h) : 0;
+  return { ...scene, figures, ...(below > 0 ? { below } : {}), quiet: { alive: page === "reward" ? [] : things.filter((uid) => standOf(won, uid) !== "loose").map(thingFigure) } };
 }
 
 /** What the fight's page drew over its stage that is the room and not a number: his camera, the cells and the cage. */
@@ -155,12 +158,14 @@ function Pane(props: { readonly at: Rect; readonly radius: number | string; read
     const now = page == null ? null : writtenOn(page, pane.current!, at.w);
     if (now?.[0] !== written?.[0] || now?.[1] !== written?.[1]) setWritten(now);
   });
+  // Behind what a fight pays the stage draws the floor on to the window's foot by itself (`stageScene`).
+  const goesOn = props.frozen === true && ownStage();
   const blur = props.frozen === true ? "none" : `blur(${BLUR}px)`;
   const over: CSSProperties = { position: "absolute", left: 0, width: at.w, ...(props.comes ? { animation: `yard-comes ${COMES}ms ease-out` } : {}) };
   return (
     <div ref={pane} style={{ position: "absolute", left: at.x, top: at.y, width: at.w, height: at.h, borderRadius: props.radius, overflow: "hidden", zIndex: 2 }}>
       {props.place !== null && <PlaceBehind place={props.place} w={at.w} h={at.h} />}
-      {foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
+      {!goesOn && foot < at.h && props.ground !== undefined && <div style={{ ...over, top: foot - MELTS, height: at.h - foot + MELTS, background: `linear-gradient(transparent, ${floorOf(props.ground).near} ${MELTS}px)` }} />}
       <div data-shade="" style={{ ...over, top: 0, height: at.h, background: props.frozen === true ? black(FROZEN) : shadeOver(written), backdropFilter: blur, WebkitBackdropFilter: blur }} />
       {props.place !== null && <PlaceAlive place={props.place} w={at.w} h={at.h} />}
     </div>

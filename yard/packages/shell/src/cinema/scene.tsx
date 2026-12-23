@@ -342,28 +342,36 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
   // window's pixel ratio alone, a stage in a box scaled to 1.2 drew 1440 buffer pixels across where 1728 show
   // (gfx/input/resize.spec.ts "stretch" at 1920 by 1080).
   // The 3D caps are the function's (1.6 on desk, 1.5 on a phone, the buffer 2048 px across at most).
-  function size(scale = 1, form: Form = "desk") {
+  // `whole`: the stage's own share of the canvas from its top, where the place goes on under its foot (game.ts `below`).
+  let wholeNow = 1;
+  function size(scale = 1, form: Form = "desk", whole = 1) {
     const ratio = stageResolution(devicePixelRatio || 1,scale,form,"three",canvas.clientWidth);
     const nextWidth = Math.max(1,Math.round(canvas.clientWidth * ratio));
     const nextHeight = Math.max(1,Math.round(canvas.clientHeight * ratio));
-    if (width === nextWidth && height === nextHeight) return;
+    if (width === nextWidth && height === nextHeight && wholeNow === whole) return;
+    wholeNow = whole;
     width = nextWidth;
     height = nextHeight;
     renderer.setSize(width,height,false);
-    seaCamera.aspect = width / height;
+    seaCamera.aspect = width / (height * wholeNow);
     seaCamera.updateProjectionMatrix();
     camera.top = 2.5;
     camera.bottom = -2.5;
     camera.right = 2.5 * seaCamera.aspect;
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
+    uncut();
+  }
+  /** All of the stage, and what is under its foot. */
+  function uncut() {
+    for (const eye of [camera,seaCamera]) if (wholeNow < 1) eye.setViewOffset(width,height*wholeNow,0,0,width,height); else if (eye.view?.enabled) eye.clearViewOffset();
   }
   // A camera that comes nearer draws who stands before it larger, and the place behind them less so.
   const BEHIND = .45;
   /** Cuts the picture to a part of one `w` by `h` (game.ts `Shot`), or back to all of it. */
   function look(part: Rect | null, w:number, h:number) {
     if (part === null) {
-      if (camera.view?.enabled) for (const eye of [camera,seaCamera]) eye.clearViewOffset();
+      if (camera.view?.enabled) uncut();
       return;
     }
     const wide = part.w + (w - part.w) * BEHIND, tall = part.h + (h - part.h) * BEHIND;
@@ -452,10 +460,10 @@ export function world(canvas:HTMLCanvasElement, style:Cinema, backdrop:string, t
     if (shaken || quake[0] !== 0 || quake[1] !== 0) {
       shaken = quake[0] !== 0 || quake[1] !== 0;
       for (const eye of [seaCamera,camera]) {
-        if (shaken) eye.setViewOffset(width,height,-quake[0]*width,-quake[1]*height,width,height);
-        else eye.clearViewOffset();
+        if (shaken) eye.setViewOffset(width,height*wholeNow,-quake[0]*width,-quake[1]*height*wholeNow,width,height);
         eye.updateProjectionMatrix();
       }
+      if (!shaken) uncut();
     }
     const zoom = 1 + .045 * jolt;
     if (camera.zoom !== zoom) {
