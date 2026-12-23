@@ -20,7 +20,7 @@ export const boughtRule: RoomRule<Slow | null> = {
         es.run.gold += n;
         es.log.emit({ e: "gold", delta: n, after: es.run.gold });
       },
-      text: (n) => `gives you ${n} gold`,
+      text: (n) => `gives you $${n}`,
     },
     // `n`: the energy you go without.
     slow: {

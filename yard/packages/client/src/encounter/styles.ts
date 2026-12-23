@@ -235,7 +235,7 @@ button.enc-block { --tick: 1.05; }
 .enc-optional-first { position: absolute; left: calc(8 * var(--u)); top: calc(-9 * var(--u)); padding: calc(1 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: var(--spot); color: var(--on-spot); font-size: calc(15 * var(--u)); line-height: 1.1; pointer-events: none; }
 .enc-pay { display: inline-flex; align-items: center; gap: calc(3 * var(--u)); }
 .enc-tile:focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
-.enc-tile-name { font-size: calc(15.5 * var(--u)); line-height: 1; white-space: nowrap; }
+.enc-tile-name { font-size: calc(16 * var(--u)); line-height: 1; white-space: nowrap; }
 .enc-ways { display: flex; align-items: center; }
 .enc-way { display: flex; flex-direction: column; align-items: center; gap: calc(4 * var(--u)); }
 .enc-syms { display: flex; align-items: center; gap: calc(2 * var(--u)); }

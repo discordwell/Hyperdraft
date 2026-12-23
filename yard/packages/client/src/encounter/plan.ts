@@ -112,7 +112,7 @@ export function heartOf(plan: EndTurnPlan, enc: EncounterView, enemyName: (uid: 
   const floor = plan.unknown.length > 0;
   const more = besides(plan);
   const said = sources.length === 0 ? (floor ? ["No hit you can see."] : more.length > 0 ? [] : ["Nothing you can see."]) : [`${and(sources)}.`];
-  const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−${gold} gold${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
+  const title = floor ? (loss > 0 ? (onTop(plan) ? `At least −${loss} if you end now` : `−${loss} if you end now, as far as you can see`) : "Not known if you end now") : gold > 0 ? `−$${gold}${loss > 0 ? ` and −${loss}` : ""} if you end now` : loss > 0 ? `−${loss} if you end now` : afterBlock > 0 ? "No health lost if you end now" : "All blocked";
   const line = [...(swap !== undefined && total === 0 ? [] : said), ...(blocked > 0 ? [`Your Block takes ${afterBlock + gold === 0 ? "all " : ""}${blocked}.`] : []), ...more, ...(swap === undefined ? [] : [swapLine(swap, enc)]), ...plan.unknown.map(unknownLine)].join(" ");
   return { loss, then: swap?.gets ?? null, gold, unknown: plan.unknown, tip: { page: "t:incoming", title, line } };
 }

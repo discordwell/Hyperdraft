@@ -88,7 +88,7 @@ function Price(props: { readonly price: number; readonly list?: number | null; r
       {props.list != null && props.list > props.price && <s>{props.list}</s>}
       <Sym name="coin" size={20} />
       <span>{props.price}</span>
-      {asked > 0 && props.short > 0 && <span className="short-by">{props.short} short</span>}
+      {asked > 0 && props.short > 0 && <span className="short-by">${props.short} short</span>}
     </span>
   );
 }
@@ -277,7 +277,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
                       list={list}
                       short={short}
                       id={c.card.card}
-                      tip={short > 0 ? { ...cardWords(c.card), line: `${c.price} gold. You need ${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `${c.price} gold${list !== null && list > c.price ? `, down from ${list}` : ""}. ${cardLine(c.card)}` }}
+                      tip={short > 0 ? { ...cardWords(c.card), line: `$${c.price}. You need $${short} more.` } : { ...cardWords(c.card), title: `Buy ${c.card.name}`, line: `$${c.price}${list !== null && list > c.price ? `, down from $${list}` : ""}. ${cardLine(c.card)}` }}
                     >
                       <Find rarity={c.card.rarity}>
                         <ScaledCard face={c.card} act={act} tip={false} textFloor={floor} />
@@ -293,7 +293,7 @@ export function Fence(props: { readonly frame: Frame; readonly look?: Observatio
               const key = r.sold ? null : keyOf(obs, "buyRelic", (a) => a.relic === r.relic);
               const short = Math.max(0, r.price - gold);
               const under = keptBack(r.relic);
-              const line = `${r.price} gold. ${short > 0 ? `You need ${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
+              const line = `$${r.price}. ${short > 0 ? `You need $${short} more.` : under ? "He keeps one of these under the counter. Otherwise only a boss's case pays one." : "A relic works for the rest of the run."}`;
               return (
                 <div key={r.relic} className="relic-offer" data-relic-id={r.relic} data-sold={r.sold ? "true" : undefined} data-bought={bought?.t === "buyRelic" && bought.relic === r.relic ? "true" : undefined}>
                   {r.sold ? (
@@ -328,9 +328,9 @@ function RemoveTile(props: { readonly act: number; readonly label: string; reado
   const words: TipWords = props.used
     ? { page: "t:removal", title: "Removed", line: "One card a visit." }
     : props.can
-      ? { page: "t:removal", title: "Remove a card", line: `Take one card out of your deck for good, for ${props.price} gold.` }
+      ? { page: "t:removal", title: "Remove a card", line: `Take one card out of your deck for good, for $${props.price}.` }
       : props.short > 0
-        ? { page: "t:removal", title: `${props.price} gold`, line: `You need ${props.short} more to remove a card.` }
+        ? { page: "t:removal", title: `$${props.price}`, line: `You need $${props.short} more to remove a card.` }
         : { page: "t:removal", title: "Remove a card", line: "No card in your deck can go." };
   const tip = useTip(words);
   const body = (asked: number) => (
