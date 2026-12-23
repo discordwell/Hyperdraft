@@ -12,7 +12,7 @@ import type { Owed } from "../../mechanics/road.ts";
 import type { Tally } from "../../mechanics/tally.ts";
 import { tallyOf } from "../../mechanics/tally.ts";
 import type { JarOnShelf } from "../../mechanics/things.ts";
-import { jarShelf } from "../../mechanics/things.ts";
+import { ONCE, jarShelf } from "../../mechanics/things.ts";
 import type { Shape } from "../engine.tsx";
 
 type Jar = JarOnShelf & { readonly sold: boolean };
@@ -63,6 +63,10 @@ function paidBy(run: RunState): Paid | null {
   return had === undefined || had.stop !== (run.map?.at ?? null) ? null : { gold: run.gold - had.gold, jars: favorsOf(run).slice(had.jars), healed: Math.max(0, run.hp - (had.hp ?? run.hp)) };
 }
 
+/** With the Bill of Fare her cards cost nothing, and say so wherever one is seen: core prints what a card costs in anybody's hand. */
+const free = <T>(seen: T): T =>
+  (Array.isArray(seen) ? seen.map(free) : seen === null || typeof seen !== "object" ? seen : Object.fromEntries(Object.entries(seen).map(([k, v]) => [k, k === "cost" && typeof v === "number" && "text" in seen ? 0 : free(v)]))) as T;
+
 export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
   ...inner,
   observe: (state: GameState) => {
@@ -75,6 +79,7 @@ export const withMore = (inner: Engine<Shape>): Engine<Shape> => ({
       paid: screen === "reward" ? paidBy(run) : null,
       fought: screen === "reward" ? (run.lastEncounter?.case ?? null) : null,
     };
-    return { ...inner.observe(state), more } as Observation;
+    const seen = inner.observe(state);
+    return { ...(run.relics.includes(ONCE) ? free(seen) : seen), more } as Observation;
   },
 });

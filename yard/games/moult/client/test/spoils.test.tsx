@@ -40,3 +40,17 @@ describe.each([["desk", 1728, 934], ["phone", 844, 390]] as const)("the relics a
     expect(page).not.toContain("chest-");
   });
 });
+
+// With "Your cards cost nothing" beside it, a card of 2 was offered at 2 (seen on a phone, 2026-12-23).
+it("with the Bill of Fare a card costs nothing on every page she sees one", () => {
+  const costs = (relics: readonly string[]): readonly (number | null)[] => {
+    const storage = memoryStore(), store = new Store({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage, replayer: fakeReplayer });
+    store.newRun("regular", { seed: 3, intro: false });
+    const { state } = JSON.parse(storage.getItem(storageKey(client.ns, "save"))!) as { readonly state: Parameters<typeof store.loadFixture>[0] };
+    store.loadFixture({ ...state, run: { ...state.run, relics }, screen: { screen: "reward", queue: [{ choice: "card", options: ["crusher", "brace", "bigger"].map((card) => ({ card, tier: 0 })) }], later: [], followUps: [], bossClosed: false } } as never);
+    const { run, screen } = store.getSnapshot().model.obs!;
+    return [...(screen.view === "reward" && screen.choice.choice === "card" ? screen.choice.options : []), ...run.deck].map((c) => c.cost);
+  };
+  expect(costs([]).slice(0, 3)).toEqual([2, 2, 2]);
+  expect(new Set(costs(["fare"]))).toEqual(new Set([0]));
+});
