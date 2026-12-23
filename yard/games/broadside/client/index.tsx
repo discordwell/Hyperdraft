@@ -8,6 +8,7 @@ import { engine } from "./engine.ts";
 import { Menu } from "./menu.tsx";
 import { MENU, Play } from "./play.tsx";
 import { skins } from "./theme.ts";
+import { terms } from "../wiki/terms.ts";
 import { Title } from "./title.tsx";
 
 const { VITE_YARD_TITLE: title, VITE_YARD_HOOK: hook } = import.meta.env as { readonly VITE_YARD_TITLE?: string; readonly VITE_YARD_HOOK?: string | null };
@@ -26,7 +27,7 @@ export default defineGame<Shape>({
   forms: ["desk", "phone"],
   fillsWindow: true,
   bleeds: true,
-  words: { title: title ?? "Ponderous", hook: hook ?? null, drawers: { [MENU]: "Settings" }, keywords: {} },
+  words: { title: title ?? "Ponderous", hook: hook ?? null, drawers: { [MENU]: "Settings" }, keywords: {}, terms },
   art: { picture: () => null, figure: () => null, standIn: nothing },
   // Nothing stands on the shell's stage, and none is fetched.
   stage: { renderer: () => null, drawsFlat: true, poses: () => ["idle"], looks: () => ({ hit: "none", defeat: "fade" }), backdrop: () => ({ drawn: () => "<svg xmlns='http://www.w3.org/2000/svg'/>" }), pool: null },

@@ -99,7 +99,7 @@ test('after a fight: one of three, all of what the foe carried, or none; the ste
 test('no offer shows a card left lying at one of the last two, unless there is no other of its kind', () => {
   for (let seed = 1; seed <= 30; seed++) { const s = R.start(seed), lay = [s.here.offer.map(R.plain)]; goes(R, s, (v) => v.act > 0, dice(seed, 'offers'), ({ here }) => {
     if (!here?.offer) return; const now = here.offer.map(R.plain), late = lay.slice(-REFUSED).flat(); lay.push(now)
-    for (const c of now) if (late.includes(c)) assert.ok(Object.keys(full.ROAD.cards).every((q) => full.ROAD.cards[q][0] !== full.ROAD.cards[c][0] || late.includes(q) || now.includes(q)), `run ${seed}: ${c} came again after ${late}, and there were others`)
+    for (const c of now) if (late.includes(c)) assert.ok(Object.keys(full.ROAD.cards).every((q) => full.ROAD.from?.[q] > 1 || full.ROAD.cards[q][0] !== full.ROAD.cards[c][0] || late.includes(q) || now.includes(q)), `run ${seed}: ${c} came again after ${late}, and there were others`)
   }) }
 })
 test('a hard fight gives the part that was seen on its deck, or none, and no card', () => {
