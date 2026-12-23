@@ -1,6 +1,7 @@
 /** Your cards: alike ones lie on each other, and they are kept in order (Pokémon, then what is played, then Energy). */
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Thing, usePlay } from '../../kit';
+import { makesWay } from '../../kit/read';
 import type { Card, PokemonBoard } from './types';
 import { handCame } from './arrive';
 import { Scan } from './Mon';
@@ -12,15 +13,15 @@ const STAGES = { Basic: 0, 'Stage 1': 1, 'Stage 2': 2 };
 interface Heap { id: string; n: number; ghost: boolean; picked: boolean; card: Card | undefined }
 
 export function PokemonHand() {
-  const { zone, card, raised, hold, bind, board, table: { moves, step: last } } = usePlay<PokemonBoard>();
+  const { zone, card, raised, hold, bind, board, looking, pointer, table: { moves, step: last } } = usePlay<PokemonBoard>();
   const box = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 0, card: 0 });
+  const [size, setSize] = useState({ width: 0, card: 0, read: 0 });
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
     const measure = () => {
-      const w = el.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? 0;
-      setSize((was) => (was.width === el.clientWidth && was.card === w ? was : { width: el.clientWidth, card: w }));
+      const w = el.querySelector<HTMLElement>('.t-hand-gauge')?.offsetWidth ?? 0, read = el.querySelector<HTMLElement>('.t-read-gauge')?.offsetWidth ?? 0;
+      setSize((was) => (was.width === el.clientWidth && was.card === w && was.read === read ? was : { width: el.clientWidth, card: w, read }));
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
@@ -55,9 +56,11 @@ export function PokemonHand() {
   const n = heaps.length;
   const step = n > 1 ? Math.min(size.card + 8, (size.width - size.card - 12) / (n - 1)) : 0;
   const inside = Math.max(0, (size.width - size.card * 1.5) / 2); // one that is raised grows, and stays in the window
+  const read = hold === null && looking && !pointer.current.touch ? heaps.findIndex((h) => h.id === looking.id && !h.ghost) : -1; // the others make way for the one that is read
+  const way = read < 0 ? null : makesWay({ n, up: read, wide: size.read, card: size.card, box: size.width, step });
   return (
     <div ref={box} className="t-hand pk-hand" data-hand="" role="group" aria-label="Your hand">
-      <span className="t-hand-gauge" aria-hidden />
+      <span className="t-hand-gauge" aria-hidden><i className="t-read-gauge" /></span>
       <span ref={bind('pk:hand:you')} className="pk-hand-mid" aria-hidden />
       {heaps.map((h, i) => {
         const off = i - (n - 1) / 2;
@@ -65,7 +68,7 @@ export function PokemonHand() {
           <Thing
             key={h.id} id={h.id} ghost={h.ghost} className="t-hand-card" data-id={h.id} data-kind={h.card?.kind} data-heap={h.n > 1 ? h.n : undefined} data-picked={h.picked ? '' : undefined} data-own-way={own.has(h.id) ? '' : undefined}
             data-raised={raised === h.id && hold === null ? '' : undefined}
-            style={{ '--x': `${off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1 } as CSSProperties}
+            style={{ '--x': `${way ? way.at[i] : off * step}px`, '--up-x': `${Math.max(-inside, Math.min(inside, off * step))}px`, '--turn': `${off * (n > 9 ? 0.5 : 0.9)}deg`, '--sink': `${off * off * (n > 9 ? 0.35 : 0.7)}px`, zIndex: i + 1, ...(way && i === read && { '--read-x': `${way.middle}px` }) } as CSSProperties}
           >
             {h.card ? <Scan card={h.card} width={170} /> : <Back />}
             {h.n > 1 && <b className="pk-heap">×{h.n}</b>}

@@ -1,5 +1,5 @@
 /** The clock of a blow, one for both games of Magic: drawn back, there and held for a moment, and only then what comes of it. */
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { usePlay } from '../kit';
 import type { Beat } from '../types';
 import type { Hit } from './strikes';
@@ -25,10 +25,12 @@ export function clockOf(beatMs: number, beat: Beat | null): Clock {
 
 const NONE: readonly Hit[] = [];
 const Flying = createContext<readonly Hit[]>(NONE);
+const NOBODY: ReadonlySet<string> = new Set();
+const Fallen = createContext<ReadonlySet<string>>(NOBODY);
 
 /** Holds what a blow takes until the blow is felt. */
 export function InAir({ children }: { children: ReactNode }) {
-  const { beat, beatMs } = usePlay().table, [felt, feel] = useState<Beat | null>(null);
+  const { beat, beats, beatMs } = usePlay().table, [felt, feel] = useState<Beat | null>(null);
   const blow = beat?.kind === 'blow' ? beat : null;
   useEffect(() => {
     if (!blow) return;
@@ -36,11 +38,18 @@ export function InAir({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blow]);
-  return <Flying.Provider value={blow && felt !== blow ? (blow.blows as Hit[]) : NONE}>{children}</Flying.Provider>;
+  const fallen = useMemo(() => {
+    const ids = beats.flatMap((b) => (b.kind === 'blow' && !(b === blow && felt !== b) ? (b.falls as string[] | undefined) ?? [] : []));
+    return ids.length ? new Set(ids) : NOBODY;
+  }, [beats, blow, felt]);
+  return <Flying.Provider value={blow && felt !== blow ? (blow.blows as Hit[]) : NONE}><Fallen.Provider value={fallen}>{children}</Fallen.Provider></Flying.Provider>;
 }
 
 /** All that is on its way. */
 export const useFlying = (): readonly Hit[] => useContext(Flying);
+
+/** Who has died in the blows felt so far. They lie torn in their lanes until the fight is over and the rows close up (`Blows`). */
+export const useFallen = (): ReadonlySet<string> => useContext(Fallen);
 
 /** What is on its way to this one and not felt yet: null, or how much. The board has it already. */
 export function useAir(id: string | undefined): number | null {

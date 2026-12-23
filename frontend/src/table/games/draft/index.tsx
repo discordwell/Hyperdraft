@@ -7,6 +7,7 @@ import { diningCar } from './match';
 import { runOf } from './run/api';
 import { RunPage } from './run/RunPage';
 import './draft.css';
+import './read.css';
 
 export default defineGame<MagicBoard>({
   ...magic,
@@ -30,4 +31,5 @@ export default defineGame<MagicBoard>({
   wiki: true,
   about: (card, id, board) => ({ ...magic.about!(card, id, board), wiki: `card-src-cards-cube-${card.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}` }),
   intro,
+  greets: true,
 });

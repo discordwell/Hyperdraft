@@ -4,9 +4,10 @@ import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { flat } from './layout';
-import { lifeAt, reach, useBlock, useFight } from './Field';
+import { lifeAt, reach, useBack, useBlock, useFight } from './Field';
 import { Sign } from './signs';
 import { panOf, toneOf, useCourt } from './Slab';
+import { castOf, comesAfter } from './cast';
 import { chips, dust, glare, jolt, whirl } from './grit';
 import { STONE } from './stone';
 import { clockOf, hardness, poise, strike } from './strike';
@@ -66,7 +67,7 @@ interface Struck { key: string; kind: BlowKind; light: string; x: number; y: num
 
 /** The blow itself: what is drawn of it, and at the same time what it does to the two that meet and to the court (strike.ts). */
 export function Blow() {
-  const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), [now, setNow] = useState<Struck | null>(null);
+  const court = useCourt(), { board, table, el, aimed, sent } = usePlay<DuelBoard>(), fight = useFight(), blockOf = useBlock(), back = useBack(), [now, setNow] = useState<Struck | null>(null);
   const beat = table.beat as unknown as { what?: string; card?: string; attack?: number; to_attacker?: number; to_target?: number; lasts?: number; last?: boolean; rams?: boolean } | null;
   const key = beat?.what === 'clash' ? `${table.coming?.n}.${table.beats.length}` : null, ends = useRef<() => void>();
   // It has been sent to strike and has not struck: it waits before its target for whoever may still answer.
@@ -74,7 +75,7 @@ export function Blow() {
   if (!fight) struck.current = false;
   if (key) struck.current = true;
   const waits = attacks && !struck.current ? attacks : null;
-  useLayoutEffect(() => (waits ? poise(el(`thing:${waits}`)?.querySelector<HTMLElement>('.yg-body') ?? null, blowOf(board.cards[waits]), board.you.monsters.includes(waits) ? -1 : 1) : undefined), [waits]); // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => (waits ? poise(el(`thing:${waits}`)?.querySelector<HTMLElement>('.yg-body') ?? null, blowOf(board.cards[waits]), board.you.monsters.includes(waits) ? -1 : 1, back) : undefined), [waits, back]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const from = fight && blockOf(fight.a);
     if (!key || !fight || !from) return;
@@ -157,21 +158,26 @@ export function Sky() {
   useEffect(() => {
     if (!kind || !key) return;
     const by = beat!.who ?? 'you', other: Side = by === 'you' ? 'foe' : 'you', base = own.current?.getBoundingClientRect();
-    const aimed = board.chain.find((l) => l.card === beat!.card)?.targets ?? [], one = kind === 'quake' || (kind === 'hole' && board.cards[beat!.card!]?.kind === 'trap'), hit = one && !aimed.length && board.moment?.cards ? board.moment.cards : aimed;
+    const aimed = board.chain.find((l) => l.card === beat!.card)?.targets ?? [], one = kind === 'quake' || (kind === 'hole' && board.cards[beat!.card!]?.kind === 'trap'), cast = castOf(board, table), hit = one && !aimed.length ? cast?.on ?? board.moment?.cards ?? [] : aimed;
     const ids = hit.length ? hit : kind === 'bolts' || kind === 'swords' ? board[other].monsters.filter((id): id is string => id !== null) : [];
     const spots = ids.flatMap((id) => {
       const at = el(`thing:${id}`), r = (at?.querySelector('.yg-body') ?? at)?.getBoundingClientRect(); // an attacker stands before its target
       return r && base ? [{ x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top }] : [];
     });
-    setNow({ kind, key, by, spots, ms: table.beatMs });
-    if (kind === 'mirror') {
-      const way = by === 'you' ? -1 : 1;
-      glare(middle, court.W, court.H * 0.5, way, LASTS * 0.8);
-      for (const x of [0.2, 0.5, 0.8]) chips(court.W * x, middle.y, [0, way], 0.5, ['#fffdf2', '#dff4ff', '#ffdc76', '#a9dcff']);
-    }
-    if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 230 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 34 : 70);
-    const goes = (table.beatMs * BURSTS) / 1000, pan = panOf(court, spots[0]?.x ?? middle.x), theirs = by === 'foe';
+    const goes = (table.beatMs * BURSTS) / 1000, pan = panOf(court, spots[0]?.x ?? middle.x), theirs = by === 'foe', after = still() ? 0 : comesAfter(kind, !!cast, table.beatMs);
     if (kind === 'quake') say('quake', { after: goes, pan, theirs });
+    else if (kind !== 'ring') say(kind, { after: after / 1000, theirs });
+    const breaks = () => {
+      setNow({ kind, key, by, spots, ms: table.beatMs });
+      if (kind === 'mirror') {
+        const way = by === 'you' ? -1 : 1;
+        glare(middle, court.W, court.H * 0.5, way, LASTS * 0.8);
+        for (const x of [0.2, 0.5, 0.8]) chips(court.W * x, middle.y, [0, way], 0.5, ['#fffdf2', '#dff4ff', '#ffdc76', '#a9dcff']);
+      }
+      if (kind === 'storm') for (const at of spots.length ? spots : [middle]) whirl(at, spots.length ? 230 * court.s : court.W * 0.52, (spots.length ? 260 : 520) * court.s, Math.min(LASTS, table.beatMs * 1.7), spots.length ? 34 : 70);
+    };
+    const waits = after ? setTimeout(breaks, after) : undefined; // the card that does it is on its way (cast.ts)
+    if (!after) breaks();
     if (kind === 'swords') {
       const lands = swordsAt(other).map(({ x, y }, i) => setTimeout(() => {
         dust({ x, y, w: 120 * court.s, h: 44 * court.s }, 0.5);
@@ -180,7 +186,7 @@ export function Sky() {
       }, FALLS + i * APART));
       return () => lands.forEach(clearTimeout);
     }
-    if (kind !== 'ring') return;
+    if (kind !== 'ring') return () => clearTimeout(waits);
     say('blocked', { after: goes * 0.56, pan, theirs });
     say('ring', { after: goes - 0.05, pan, theirs });
     const bursts = setTimeout(() => spots.forEach(({ x, y }) => chips(x, y, [0, 0], 0.8, ['#30323f', '#171923', '#ff9a2e', '#5c6072'])), table.beatMs * BURSTS); // the iron itself flies apart

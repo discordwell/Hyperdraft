@@ -91,6 +91,14 @@ const voices = {
     clack(s, 0, 176, 1);
     rubble(s, 0.05, 0.32, 9, 260, 0.35);
   }), 2),
+  /** Something moves under a stone that lies in its hollow: it grinds along the edge, knocks against it and drops. */
+  stirs: voice(520, -9, (s) => {
+    drag(s, 0, 0.29, 210, 420, 0.9);
+    [0.04, 0.1, 0.17, 0.23].forEach((at, i) => clack(s, at, s.vary(330 - i * 24, 0.05), 0.34));
+    clack(s, 0.29, 252, 0.6, 128);
+  }),
+  /** It lies still again. */
+  lies: voice(260, -8, (s) => clack(s, 0, 290, 1, 124)),
   turnup: voice(400, -9, (s) => {
     drag(s, 0, 0.17, 620, 1200, 0.7);
     clack(s, 0.2, 330, 1, 140);
@@ -99,6 +107,11 @@ const voices = {
     for (const [i, name] of (['D4', 'A4', 'E5'] as const).entries()) glass(s, i * 0.07, note(name), 0.4, 0.5);
     rush(s, 0, 0.4, 500, 2200, 0.4, 0.5);
   }, 1),
+  /** A card is flung: what it is flung at is heard by itself. */
+  flung: voice(300, -12, (s) => {
+    rush(s, 0, 0.19, 420, 1900, 1, 0.8);
+    drag(s, 0, 0.07, 700, 1300, 0.5);
+  }),
   play: voice(200, -13, (s) => {
     drag(s, 0, 0.15, 800, 1700);
     knock(s, 0, 620, 0.4, 0.012);
@@ -327,10 +340,7 @@ function hears({ is, step, beat, after, before, usual }: Moment<DuelBoard>): Cue
     case 'play': return [{ voice: card?.kind === 'trap' ? 'trap' : 'spell' }];
     case 'answer': return [{ voice: card?.kind === 'spell' ? 'spell' : 'trap' }];
     case 'use': return [{ voice: 'spell', gain: -4 }];
-    case 'works': {
-      const weather = weatherOf(card?.name);
-      return weather && weather !== 'ring' && weather !== 'quake' ? [{ voice: weather }] : null; // those two are heard as they go off (Blow.tsx)
-    }
+    case 'works': return null; // heard as it goes off (Blow.tsx)
     case 'negate': case 'nothing': return [{ voice: 'undone' }];
     case 'guess': return null; // Guessed says it, with the stamp
     case 'up': return [{ voice: 'turnup' }];
