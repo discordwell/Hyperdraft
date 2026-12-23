@@ -129,7 +129,7 @@ function NameUnder(props: { readonly of: string; readonly name: string }) {
 }
 
 /** A glyph and its number, its name under it with Names on; a number not known yet (null) is left blank, never 0. */
-function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly name?: string; readonly line: string; readonly valueOf: string; readonly zone?: string; readonly style?: CSSProperties }) {
+function Counter(props: { readonly glyph: string; readonly glyphInk?: string; readonly n: number | null; readonly title: string; readonly name?: string; readonly line: string; readonly valueOf: string; readonly zone?: string; /** How many of them are coal just thrown there, which coal.tsx counts in as it lands. */ readonly coal?: number; readonly style?: CSSProperties }) {
   const tip = useTip({ title: props.title, line: props.line });
   // On a phone the glyph and two figures stand whole in the count's place, a finger's size.
   const phone = useForm() === "phone";
@@ -137,7 +137,7 @@ function Counter(props: { readonly glyph: string; readonly glyphInk?: string; re
     <span {...tip} data-zone={props.zone} role="img" aria-label={props.n === null ? props.title : `${props.title} ${props.n}`} className="display" style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-start", ...props.style }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: phone ? 4 : 6, fontSize: phone ? 20 : "var(--fs-xl)" }}>
         <Glyph name={props.glyph} size={phone ? 18 : 24} {...(props.glyphInk === undefined ? {} : { style: { color: props.glyphInk } })} />
-        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf}>{props.n}</span>}
+        {props.n === null ? <span style={{ minWidth: "1.2em" }} /> : <span data-value-of={props.valueOf} data-coal={props.coal === undefined || props.coal === 0 ? undefined : props.coal}>{props.n}</span>}
       </span>
       <NameUnder of={props.glyph} name={props.name ?? props.title} />
     </span>
@@ -1048,7 +1048,7 @@ export function Fight(props: Props) {
             {left !== null ? <EnergyLeft n={left} /> : turn !== null && <NextTurn of="energy" n={turn.next.energy} />}
           </span>
           <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
-            <Counter glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+            <Counter glyph="draw" n={held.draw} coal={held.coal} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
             {turn !== null && <NextTurn of="draw" n={turn.next.draw} />}
             <Counter glyph="discard" n={held.discard} title="Discard pile" name={PILE_NAMES.discard} line="Played and spent cards." valueOf={VALUE.discard} zone={ZONE.discard} />
           </span>
@@ -1339,7 +1339,7 @@ const PILE_FILL: CSSProperties = { width: "100%", height: "100%", minWidth: PHON
  */
 function PhoneParts(props: {
   readonly l: PhoneTrainLayout;
-  readonly held: { readonly draw: number | null; readonly discard: number | null };
+  readonly held: { readonly draw: number | null; readonly coal: number; readonly discard: number | null };
   readonly energy: number | null;
   readonly full: number;
   /** What a card held over a place would leave of it. */
@@ -1363,7 +1363,7 @@ function PhoneParts(props: {
         {props.left !== null ? <EnergyLeft n={props.left} corner /> : props.next !== null && <NextTurn of="energy" n={props.next.energy} corner />}
       </GroundCount>
       <GroundCount r={p.piles[0]}>
-        <Counter style={PILE_FILL} glyph="draw" n={held.draw} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
+        <Counter style={PILE_FILL} glyph="draw" n={held.draw} coal={held.coal} title="Draw pile" name={PILE_NAMES.draw} line="Cards still to draw." valueOf={VALUE.draw} zone={ZONE.draw} />
         {props.next !== null && <NextTurn of="draw" n={props.next.draw} corner />}
       </GroundCount>
       <GroundCount r={p.piles[1]}>

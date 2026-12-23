@@ -423,7 +423,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
   const { cinders } = f;
   // Where it burns her too, that is written in the heap's place, and the coal lies small beside the energy.
   const beside = f.burns > 0 && cinders > 0;
-  const price = beside ? 12.5 : phone ? 19 : 16;
+  const price = beside ? 15 : phone ? 19 : 16;
   const small = phone ? 17 : 12.5;
   switch (props.notch) {
     // It shows no price: it is pressed every turn and costs nothing.
@@ -447,7 +447,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
       return (
         <>
           <Name x={-109} y={phone ? -121 : -122} size={phone ? 17.5 : 16.5} w={64}>HIGHBALL</Name>
-          <Price x={beside ? -117 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -86, foot: -101, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
+          <Price x={beside ? -114 : -101} y={phone ? -99 : -102} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -83.5, foot: -100, size: 10.5 } : { x: -73, foot: -73.5, size: 14.5 }} />
           {f.burns > 0 && <Burns n={f.burns} x={-71} y={phone ? -80 : -79} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );
@@ -458,7 +458,7 @@ function Words(props: { readonly notch: Notch; readonly face: NotchFace; readonl
         <>
           <Name x={-41} y={(phone ? -169 : -170) - up} size={phone ? 20.5 : 20} w={phone ? 47 : 45}>WIDE</Name>
           <Name x={-38.5} y={(phone ? -149 : -150.5) - up} size={phone ? 20.5 : 20} w={phone ? 50 : 48}>OPEN</Name>
-          <Price x={beside ? -49 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -24, foot: -126, size: 9 } : { x: -31, foot: -103, size: 10.8 }} />
+          <Price x={beside ? -50 : -41} y={-129 - up / 1.5} size={price} energy={f.energy} cinders={cinders} heap={beside ? { x: -23.5, foot: -127, size: 8 } : { x: -31, foot: -103, size: 10.8 }} />
           {f.burns > 0 && <Burns n={f.burns} x={-30} y={phone ? -107 : -104} size={small} as={phone ? "heart" : "rows"} />}
         </>
       );

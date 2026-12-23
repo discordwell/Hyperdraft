@@ -7,7 +7,7 @@
 
 import type { StampDrawn } from "../../../packages/shell/src/stage/fx/numbers.ts";
 import { placeIn } from "../../../packages/shell/src/stage/fx/fx.ts";
-import { FIG, ZONE } from "./shape.tsx";
+import { FIG, VALUE, ZONE } from "./shape.tsx";
 import { DRAW } from "./skin.tsx";
 
 /** One lump, about 0, one across: broken coal, its body and the two faces the light lies on, the upper one brighter. */
@@ -47,7 +47,7 @@ export const COAL_MS = { flies: 520, each: 85, gives: 130 } as const;
 /** The mouth of the engine's stack, as shares of the engine and tender's length and height. */
 const STACK = { x: 0.185, y: 0.02 } as const;
 /** How high a lump goes over the mouth, and how large it is on its way, px in a window 934 high. */
-const [UP, SIZE] = [86, 27];
+const [UP, SIZE] = [86, 32];
 
 /** Where a lump is at `u` of its way from `a` to `b`: up out of the stack and down, faster as it falls. */
 export function lumpAt(a: { readonly x: number; readonly y: number }, b: { readonly x: number; readonly y: number }, up: number, u: number): { readonly x: number; readonly y: number } {
@@ -55,6 +55,8 @@ export function lumpAt(a: { readonly x: number; readonly y: number }, b: { reado
   const fall = b.y - a.y, v = 2 * up + 2 * Math.sqrt(up * Math.max(0, up + fall)), g = 2 * (fall + v);
   return { x: a.x + (b.x - a.x) * u, y: a.y - v * u + (g * u * u) / 2 };
 }
+
+const COUNT = `[data-zone="${ZONE.draw}"] [data-value-of="${VALUE.draw}"]`;
 
 export function CoalThrown(props: Pick<StampDrawn, "delta" | "age">) {
   const { delta, age } = props;
@@ -64,10 +66,15 @@ export function CoalThrown(props: Pick<StampDrawn, "delta" | "age">) {
   const k = Math.max(0.55, Math.min(1, page.h / 934));
   const [from, to] = [{ x: e.x + STACK.x * e.w, y: e.y + STACK.y * e.h }, { x: p.x + Math.min(p.w / 2, 14 * k), y: p.y + p.h / 2 }];
   const since = Array.from({ length: delta }, (_, i) => age - COAL_MS.each * i);
-  const down = since.map((t) => t - COAL_MS.flies).filter((t) => t >= 0 && t < COAL_MS.gives).at(-1);
+  const landed = since.map((t) => t - COAL_MS.flies).filter((t) => t >= 0);
+  const down = landed.at(-1) ?? COAL_MS.gives;
+  // The pile's count takes each as it lands.
+  const count = pile!.querySelector<HTMLElement>(`[data-value-of="${VALUE.draw}"]`);
+  const says = count === null || landed.length === delta ? null : Number(count.textContent) - Number(count.dataset["coal"] ?? 0) + landed.length;
   return (
     <>
-      {down !== undefined && <style>{`[data-zone="${ZONE.draw}"]{scale:${(1 + 0.28 * (1 - down / COAL_MS.gives) ** 2).toFixed(3)}}`}</style>}
+      {says !== null && <style>{`${COUNT}{visibility:hidden;position:relative}${COUNT}::after{content:"${says}";visibility:visible;position:absolute;left:0;top:0}`}</style>}
+      {down < COAL_MS.gives && <style>{`[data-zone="${ZONE.draw}"]{scale:${(1 + 0.28 * (1 - down / COAL_MS.gives) ** 2).toFixed(3)}}`}</style>}
       <svg data-coal-thrown={delta} aria-hidden="true" width={page.w} height={page.h} style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none", color: DRAW.line }}>
         {since.map((t, i) => {
           if (t < 0 || t >= COAL_MS.flies) return null;

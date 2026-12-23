@@ -24,6 +24,7 @@ import { cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import type { LtEvent, LtState, Shape } from "../shape.tsx";
 import { FIG, ZONE, layKey, liftKey } from "../shape.tsx";
+import { presentedHand } from "../table.tsx";
 
 const DEV = seedsOf("dev", 1)[0]!;
 const HB = [1, 2, 3, 4, 5] as const;
@@ -96,7 +97,11 @@ describe("the coal a highball throws", () => {
     const key = engine.observe(s).legal.map((l) => l.key as string).find((k) => k.startsWith("endTurn:") && k.endsWith(":hb"))!;
     const { laid } = stepLaid(s, key);
     const coal = laid.findIndex((c) => c.beats.some((b) => b.beat === "status" && b.glyph === "cinder"));
-    expect(laid[coal]!.beats).toContainEqual(expect.objectContaining({ beat: "status", who: FIG.engine, delta: engine.observe(s).fight!.pulls.highball.cinders }));
+    const o = engine.observe(s), n = o.fight!.pulls.highball.cinders;
+    expect(laid[coal]!.beats).toContainEqual(expect.objectContaining({ beat: "status", who: FIG.engine, delta: n }));
+    // The draw pile counts them from then on, though the rules lay them there as the next turn starts.
+    const draw = (cues: number): number => presentedHand({ obs: o, shown: o, view: laid.slice(0, cues).reduce((v, c) => (c.cue.t === "event" ? engine.fold(v, c.cue.event) : v), engine.present(s)) })!.draw!;
+    expect(draw(coal + 1) - draw(coal)).toBe(n);
     const act = laid.findIndex((c) => c.cue.t === "block" && c.cue.edge === "start" && c.cue.block.block === "enemyAct");
     const pass = laid.findLastIndex((c, i) => i < act && c.cue.t === "block" && c.cue.block.block === "car");
     expect(pass).toBeLessThan(coal);

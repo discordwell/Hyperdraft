@@ -214,6 +214,8 @@ export type LtView = {
   /** The foe standing on each boarded flatcar, by flatcar as text. */
   readonly boarders: Readonly<Record<string, number>>;
   readonly lays: readonly Lay[];
+  /** The Cinders thrown this turn: the rules lay them on the draw pile as the next turn starts, and she sees them go there now (coal.tsx). */
+  readonly coal: number;
   /** The carriages alight, the cows aboard each and those in the cab (rail/parts.ts). */
   readonly riding: Riding;
 };

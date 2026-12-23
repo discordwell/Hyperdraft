@@ -41,7 +41,7 @@ import {
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, Stepped, Variant } from "../../../packages/shell/src/game.ts";
 import { game } from "../content/index.ts";
-import { BOXCAR, fight } from "../content/keys.ts";
+import { BOXCAR, CINDER, fight } from "../content/keys.ts";
 import { RIDERS, isRider } from "../content/riders.ts";
 import type { StartId } from "../content/starts.ts";
 import { STARTS, openFight, startRun } from "../content/starts.ts";
@@ -61,7 +61,7 @@ import { ctxOf, trainIn } from "../mechanics/train/port.ts";
 import { boltedOf } from "../mechanics/train/bolted.ts";
 import { berthCards, fightFlatcars } from "../mechanics/train/runstate.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
-import type { Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
+import type { AshState, Lever, TrainCtx, TrainRun } from "../mechanics/types.ts";
 import { ASH, LEVERS, TRAIN, at } from "../mechanics/types.ts";
 import { keepAhead } from "./ahead.tsx";
 import type { Riding } from "./rail/parts.ts";
@@ -428,13 +428,13 @@ const sceneless = (blocks: readonly EventBlock[]): EventBlock[] => blocks.map((b
 // ---- the presented view --------------------------------------------------------------------------------------------
 
 /** The cars, boarders, laid cards and what rides the train of the fight on `s` (none off a fight); a boarder felled stands nowhere (run.ts `sitsOut`). */
-function trainOn(s: GameState): Pick<LtView, "cars" | "boarders" | "lays" | "riding"> {
+function trainOn(s: GameState): Omit<LtView, "inner"> {
   const g = played(s);
   const ts = s.screen.screen === "encounter" ? trainIn(quiet(g, s)) : null;
-  if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], riding: NO_RIDING };
+  if (ts === null || s.screen.screen !== "encounter") return { cars: {}, boarders: {}, lays: [], coal: 0, riding: NO_RIDING };
   const standing = new Set(s.screen.enc.enemies.filter((e) => e.hp > 0).map((e) => e.uid as number));
   const boarders = Object.fromEntries(Object.entries(ts.boarders).filter(([, foe]) => standing.has(foe)));
-  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), riding: { alight: ts.alight, cows: ts.cows, cab: ts.cab } };
+  return { cars: { ...ts.cars }, boarders, lays: laidOn(g, s), coal: (s.screen.enc.mech?.[ASH] as unknown as AshState | undefined)?.owed ?? 0, riding: { alight: ts.alight, cows: ts.cows, cab: ts.cab } };
 }
 
 const without = (r: Readonly<Record<string, number>>, drop: (k: string, v: number) => boolean): Record<string, number> => Object.fromEntries(Object.entries(r).filter(([k, v]) => !drop(k, v)));
@@ -451,6 +451,13 @@ function swapped(r: Readonly<Record<string, number>>, a: string, b: string): Rec
 
 /** `r` with each place counted from the other end of a train of `last` places. */
 const turnedRound = (r: Readonly<Record<string, number>>, last: number): Record<string, number> => Object.fromEntries(Object.entries(r).map(([k, v]) => [String(last + 1 - Number(k)), v]));
+
+/** Each Cinder comes off the ones thrown as it is made on the draw pile. */
+function foldCoal(coal: number, e: GameEvent): number {
+  if (e.e === "mech" && e.by === ASH) return e.ev === "thrown" ? coal + e.n : e.ev === "landed" ? 0 : coal;
+  if (e.e === "cardGained" && e.def === CINDER) return Math.max(0, coal - 1);
+  return clearsLays(e) && e.e !== "turnStarted" ? 0 : coal;
+}
 
 function foldTrain(v: LtView, e: GameEvent): Pick<LtView, "cars" | "boarders" | "lays"> {
   const { cars, boarders, lays } = v;
@@ -667,11 +674,11 @@ export const engine: Engine<Shape> = {
       return { ...v, inner: foldEvents(v.inner, [{ block: "play", label: "", children: there }], STATUSES), cars: { ...v.cars, ...e.cars } };
     }
     const g = e as GameEvent;
-    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), riding: foldRiding(v, g) };
+    return { inner: foldEvents(v.inner, [{ block: "play", label: "", children: [g] }], STATUSES), ...foldTrain(v, g), coal: foldCoal(v.coal, g), riding: foldRiding(v, g) };
   },
   differ: (a, b) => {
     const keys: string[] = (Object.keys(a.inner) as (keyof View)[]).filter((k) => JSON.stringify(a.inner[k]) !== JSON.stringify(b.inner[k]));
-    for (const k of ["cars", "boarders", "lays", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
+    for (const k of ["cars", "boarders", "lays", "coal", "riding"] as const) if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) keys.push(k);
     return keys.length === 0 ? null : `the presented ${keys.join(", ")} differ`;
   },
   shown: (log, before, after) => [...leaves(before.inner, after.inner), ...withBoxcars(withLastWords(soaks(carBlocks(playerEvents(blocksOf(log), before.inner, after.inner) as readonly EventBlock[])), before.inner), after.inner)] as unknown as Log<LtEvent>,
