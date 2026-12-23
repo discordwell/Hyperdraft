@@ -119,6 +119,8 @@ export type Group = {
   readonly rank: Rank;
   /** Mild enough to stand next to the gate. */
   readonly soft?: boolean;
+  /** So many fights at least lie before it on every way there. */
+  readonly late?: number;
   /** Foe ids. */
   readonly foes: readonly string[];
 };
