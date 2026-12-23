@@ -75,7 +75,7 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
   const face = <ListFace face={c.face} zone={props.zone} at={at} />;
   const name = `${c.face.title}${c.face.upgraded ? "+" : ""}`;
   return (
-    <div data-pile={n} onPointerEnter={(e) => e.pointerType === "mouse" && show()} onFocus={show} style={{ position: "relative", flex: "none", width: at.w + PILE, height: at.h }}>
+    <div data-pile={cards.map((x) => x.uid).join(" ")} onPointerEnter={(e) => e.pointerType === "mouse" && show()} onFocus={show} style={{ position: "relative", flex: "none", width: at.w + PILE, height: at.h }}>
       {cards.slice(1).map((_, i) => (
         <span key={i} aria-hidden="true" style={{ position: "absolute", left: step * (i + 1), bottom: 0, width: at.w, height: at.h * 0.9 - 3 * i, zIndex: -i - 1, boxSizing: "border-box", background: "var(--card)", border: "2px solid var(--ink)", borderRadius: 8 }} />
       ))}

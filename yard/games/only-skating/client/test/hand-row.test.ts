@@ -12,15 +12,15 @@ import { phoneCard, phoneLayoutOf, phoneRow } from "../phone/table.ts";
 import { HAND_ROW, layoutOf } from "../table.tsx";
 import { drawnBox, liesWith, rowOf } from "./hand-boxes.ts";
 
-const boxOf = (w: number, h: number) => {
-  const b = boxFor({ w, h });
+const boxOf = (w: number, h: number, form?: "phone") => {
+  const b = boxFor({ w, h }, form);
   if (!b.ok) throw new Error(`no box at ${w} by ${h}`);
   return b.box;
 };
 const FOES = [{ uid: 1, enemy: "trooper" }];
 const ROOMS: readonly (readonly [string, number, HandRules])[] = [
   ...SIZE_GRID.map(([w, h]) => [`${w}x${h}`, layoutOf(boxOf(w, h), FOES).hand.w, HAND_ROW] as const),
-  ...PHONE_GRID.map(([w, h]) => [`a phone of ${w}x${h}`, phoneLayoutOf(boxOf(w, h), FOES, "holy-ground").hand.w, phoneRow(phoneCard(boxOf(w, h)), 150)] as const),
+  ...PHONE_GRID.map(([w, h]) => [`a phone of ${w}x${h}`, phoneLayoutOf(boxOf(w, h, "phone"), FOES, "holy-ground").hand.w, phoneRow(phoneCard(boxOf(w, h, "phone")), 150)] as const),
 ];
 const MOST = 12;
 
@@ -104,10 +104,16 @@ describe("the hand in its row", () => {
             const next = rowAfter(row, uids, x), i = uids.indexOf(uid), name = `${did}, the pointer on ${at + 1} of ${n}, ${what}`;
             const boxes = drawn(next, i);
             expect(onAt(next, x), name).toBe(i);
-            expect(holds(boxes[i]!, x), name).toBe(true);
+            // It stands still but for the last two of a row, which slide a little under the pointer; past that, several at once in a narrow window, the row gives way.
+            if (room > 1000 && uids.length <= n + 1) {
+              expect(next.off ?? 0, name).toBe(0);
+              expect(Math.abs(boxes[i]!.x - drawn(row, at)[at]!.x), name).toBeLessThanOrEqual(at < n - 2 ? 12 : 48);
+            }
+            if ((next.off ?? 0) === 0) expect(holds(boxes[i]!, x), name).toBe(true);
             if (uids.length > 12) continue;
             for (const s of sights(boxes, i)) expect(s.px, name).toBeGreaterThanOrEqual(20);
-            for (const b of boxes) expect(b.x >= -0.5 && b.x + b.w <= room + 0.5, name).toBe(true);
+            // The shell lays a row round a card in whole px, each rounded by itself.
+            for (const b of boxes) expect(b.x >= -0.5 && b.x + b.w <= room + 1, name).toBe(true);
           }
         }
       }

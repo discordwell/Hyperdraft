@@ -278,7 +278,10 @@ describe("every page of a run on a phone", () => {
         pages++;
         if (drawerTag === "deck") {
           const deck = store.getSnapshot().model.obs?.run.deck ?? [];
-          for (const c of deck) if (!drawn(html, { "data-card-uid": String(c.uid), "data-card-zone": "deck" })) missing.push(`${f.id}: the deck's card ${c.uid}`);
+          // Cards alike lie on one pile (card-list.tsx).
+          const piles = [...html.matchAll(/data-pile="([^"]*)"/g)].map((x) => x[1]!.split(" "));
+          for (const pile of piles) if (!drawn(html, { "data-card-uid": pile[0]!, "data-card-zone": "deck" })) missing.push(`${f.id}: the pile of ${pile.join()}`);
+          for (const c of deck) if (!piles.some((pile) => pile.includes(String(c.uid)))) missing.push(`${f.id}: the deck's card ${c.uid}`);
           continue;
         }
         if (drawerTag === "map") {

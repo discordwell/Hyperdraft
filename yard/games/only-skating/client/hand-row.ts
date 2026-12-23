@@ -55,11 +55,27 @@ const largeOf = (p: HandPlace, r: HandRules): number => (p.narrow ? r.large : Ma
 /** The card at `at` come up large: where it stands and how wide, and how far each of the others goes aside for it. */
 export const madeWay = (row: HandRow, at: number): Aside | null => (row.spots[at] === undefined ? null : goAside(row.spots, at, largeOf(row.spots[at], row.rules), { left: 0, right: row.room }));
 
-/** The row after cards came and went under a pointer that rests at `x` of it: the card it is on stays there. */
+/** The least of a card in sight while the row lies round another, and how narrow one that comes may stand there till the pointer has gone. */
+const SIGHT_LEAST = 40;
+const COMES = [Number.POSITIVE_INFINITY, 96, 76, 58, 44] as const;
+
+/**
+ * The row after cards came and went under a pointer that rests at `x` of it: the card it is on stays there. Where the ones
+ * that come have no room beside it as wide as the others, they stand as narrow as they must; past that the row gives way.
+ */
 export function rowAfter(was: HandRow, uids: readonly number[], x: number): HandRow {
-  const { room, rules } = was;
-  const wide = Math.max(...was.spots.map((p) => largeOf(p, rules)));
-  return { room, rules, ...stays(was, handRowOf(uids, room, rules), x, { room: { left: 0, right: room }, wide }) };
+  const { room, rules } = was, now = handRowOf(uids, room, rules), [a, b] = now.spots;
+  const keeps = { room: { left: 0, right: room }, wide: Math.max(...was.spots.map((p) => largeOf(p, rules))), gives: a === undefined || b === undefined ? 1 : Math.min(1, SIGHT_LEAST / (b.x - a.x)) };
+  const lies = COMES.map((most) => {
+    const spots = now.spots.map((p, i) => (p.w <= most || was.uids.includes(uids[i]!) ? p : { ...p, w: most, inSight: Math.min(p.inSight, most), narrow: true }));
+    return stays(was, { uids, spots }, x, keeps);
+  });
+  /** How far that row has gone from under the pointer. */
+  const gave = (row: Row<HandPlace>): number => {
+    const at = placeAt(was.spots, x + (was.off ?? 0)), i = at === null ? -1 : row.uids.indexOf(was.uids[at]!);
+    return i < 0 ? 0 : Math.abs(row.spots[i]!.x - was.spots[at!]!.x);
+  };
+  return { room, rules, ...lies.reduce((best, row) => (gave(row) < gave(best) ? row : best)) };
 }
 
 /** How far inside a card the pointer counts as on it, where it came onto one that had gone aside. */

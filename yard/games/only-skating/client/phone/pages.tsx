@@ -197,12 +197,6 @@ function Offered(props: { readonly onLook?: (name: string) => void; readonly car
   );
 }
 
-/** A few cards as large as the room leaves them over a row of buttons (pick.tsx `pickSize`), at least the small size. */
-function fewCards(room: { readonly w: number; readonly h: number }, n: number, under = PHONE.tap + PHONE.gap): { readonly w: number; readonly h: number } {
-  const size = pickSize(n, { w: room.w, h: room.h - under }, PHONE.gap, cardMost(room.h));
-  return size.h < SMALL.h ? SMALL : size;
-}
-
 /** The wall after a won fight, as the desk has it (views.tsx `WALL`): a sticker at its widest and at its least height, the room between two, her board at its widest and its least, and how high parts hang with their words. */
 const WALLED = { card: 200, least: 184, between: 36, board: 500, smallest: 320, parts: 236, beside: 96 } as const;
 
