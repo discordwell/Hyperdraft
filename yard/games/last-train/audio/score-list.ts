@@ -13,11 +13,11 @@ export type ScoreId = "fight" | "fire" | "boss" | "fire-boss" | "boss-late";
 export type Score = { readonly id: ScoreId; readonly file: string; readonly joints: number; readonly lufs: number };
 
 export const SCORES: readonly Score[] = [
-  { id: "fight", file: "fight", joints: 112, lufs: -22 },
-  { id: "fire", file: "fire", joints: 48, lufs: -28 },
-  { id: "fire-boss", file: "fire", joints: 48, lufs: -28 },
-  { id: "boss", file: "boss", joints: 96, lufs: -21 },
-  { id: "boss-late", file: "boss-late", joints: 48, lufs: -25 },
+  { id: "fight", file: "fight", joints: 112, lufs: -20 },
+  { id: "fire", file: "fire", joints: 48, lufs: -26 },
+  { id: "fire-boss", file: "fire", joints: 48, lufs: -26 },
+  { id: "boss", file: "boss", joints: 96, lufs: -19 },
+  { id: "boss-late", file: "boss-late", joints: 48, lufs: -23 },
 ];
 
 export const secondsOf = (s: Pick<Score, "joints">): number => s.joints * BEAT;

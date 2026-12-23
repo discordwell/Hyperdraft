@@ -201,6 +201,9 @@ function* comes(t: Tape, rides: boolean): Generator<void> {
 
 type Bed = Extract<AudioBed, { readonly seconds: number }>;
 
+/** How loud all of it is on the bus of the music (client/audio.ts `mix`). */
+const LEVEL = 1.25;
+
 /** How long a page is kept from drawing at most while a loop is written, ms. */
 const SLICE_MS = 5;
 
@@ -219,8 +222,7 @@ function drawn(id: string, seconds: number, rate: number, write: (t: Tape) => Ge
         since = performance.now();
       }
       const b = ctx.createBuffer(2, t.l.length, rate);
-      b.getChannelData(0).set(t.l);
-      b.getChannelData(1).set(t.r);
+      for (const [c, x] of [t.l, t.r].entries()) b.getChannelData(c).set(x.map((v) => v * LEVEL));
       const src = ctx.createBufferSource();
       src.buffer = b;
       src.connect(ctx.destination);

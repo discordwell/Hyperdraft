@@ -85,9 +85,16 @@ const here = <T extends string>(ids: readonly T[]): readonly T[] => ids.filter((
 const SOUNDS = { ...Object.fromEntries(Object.entries(soundsFrom<string>(HAND)).map(([id, s]) => [id, { ...s, bus: handBus(id) }])), ...soundsFrom({ ...SHARED_PATCHES, ...HERS }) };
 const hers = hand(() => performance.now());
 
+/**
+ * A session, the chart, three fights, a shop and a boss, is heard at -20 LUFS, as every game of the
+ * yard is; a chart with the track on it is no louder than the fight it leads to.
+ */
+const GAIN = { master: 5.8, music: -8 } as const;
+
 export const audio: GameAudio<Shape> = {
   sounds: SOUNDS,
   beds,
+  mix: { gain: GAIN },
   early: true,
   at: bedAt,
   bed: (page, at) => here(bedsUnder(page, at)),
