@@ -17,10 +17,10 @@ const written = (n: number, phone: boolean): number => [...dealt(n, phone)].redu
 
 describe("a landing's button", () => {
   it("writes what it deals and what that leaves inside its own width, at any size of number", () => {
-    for (const [wide, phone] of [[204, false], [181, false], [150, false], [110, false], [124, true], [92, true], [66, true]] as const)
+    for (const [wide, phone] of [[204, false], [181, false], [150, false], [110, false], [124, true], [92, true], [62, true]] as const)
       for (const n of [7, 38, 420, 2119, 11816, 118164, 1181640, 98765432])
         for (const from of [36, 895, 7000, 250000]) {
-          // Six figures of health leave a sign beside them no 66 px: it stands at his feet then, as wide as his part.
+          // Six figures of health leave a sign beside them no 62 px: it lies over his health then, as wide as his part.
           if (wide < 80 && from > 7000) continue;
           const to = Math.max(0, from - n);
           const s = landSizes(wide, n, from, to, null, phone);

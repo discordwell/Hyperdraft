@@ -11,8 +11,7 @@ import { drags } from "../../../packages/shell/src/ui/drag.ts";
 import type { SkateObs } from "./shape.tsx";
 import { ZONE } from "./shape.tsx";
 import type { HandLies } from "./hand-on.ts";
-import type { HandPlace, HandRules } from "./hand-row.ts";
-import { wordless } from "./hand-row.ts";
+import { laidW } from "./hand-row.ts";
 import type { LineView } from "./shape.tsx";
 import { pageRate } from "./pace.ts";
 
@@ -28,9 +27,6 @@ const LEAN = 8;
 
 /** A card looked at stands over its neighbours. */
 export const OVER_THE_ROW = 60;
-
-/** How wide a card is laid out to be looked at: as in its place, or, where that shows no words, as wide as has them whole. */
-export const laidW = (p: HandPlace, r: HandRules): number => (wordless(p) ? Math.round(r.large / r.grows) : p.w);
 
 /**
  * Where the hand's `i`th card stands and how large, in the row's own px: in its place, aside for the one looked at, or
