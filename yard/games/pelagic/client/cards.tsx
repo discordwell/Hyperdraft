@@ -89,17 +89,17 @@ export function faceOf(c: CardFaceView, uid: number): PgFace {
 const samePips = (a: ManaCost, b: ManaCost): boolean => a.generic === b.generic && ORDER.every((c) => (a.pips[c] ?? 0) === (b.pips[c] ?? 0));
 
 /**
- * The face of a card in her hand as it is there now: the body it would join with, grown and all, what it costs now, and
- * what it counts, small after its words, as the pack writes a number it says itself ("(3 now)"). Regression (the player of
+ * The face of a card in her hand as it is there now: the body it would join with, grown and all, and what it costs now.
+ * What it counts is in its words where that decides a play (words.ts `COUNTED`). Regression (the player of
  * 2026-12-22): a Lanternfish back in the hand a second time was 3/3 by the engine and 1/1 on its card.
  */
-export const faceInHand = (c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost" | "counts"> | null): PgFace => asInHand(faceOf(c, uid), view);
+export const faceInHand = (c: CardFaceView, uid: number, view: Pick<HandView, "body" | "cost"> | null): PgFace => asInHand(faceOf(c, uid), view);
 /** Any face of a card, as it is, or would be, in her hand. */
-export function asInHand(f: PgFace, view: Pick<HandView, "body" | "cost" | "counts"> | null): PgFace {
+export function asInHand(f: PgFace, view: Pick<HandView, "body" | "cost"> | null): PgFace {
   if (view === null || f.head === null) return f;
-  const { body, cost, counts } = view;
+  const { body, cost } = view;
   const head: CardHead = { ...f.head, body: body === null ? null : plateOf(body.printed, body.now, 0), cost: cost === null ? null : cost.now, ...(cost !== null && !samePips(cost.now, cost.printed) ? { free: wholeCost(cost.now) === 0, less: wholeCost(cost.now) < wholeCost(cost.printed) } : {}) };
-  return { ...f, head, marks: marksOf(f.card, head.body), ...(counts.length === 0 ? {} : { text: `${f.text} (${counts.map((x) => `${x.n} ${x.says}`).join(", ")})` }) };
+  return { ...f, head, marks: marksOf(f.card, head.body) };
 }
 
 /** The head a face carries: the one place the shell's face is read as Pelagic's (ask T7-face-head). */
