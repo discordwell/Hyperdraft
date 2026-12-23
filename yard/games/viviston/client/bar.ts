@@ -7,17 +7,17 @@ import { BAR } from "./words.ts";
 /** The bar in a fight goes by the board, at every moment: one screen never shows two numbers for one thing. */
 export const fighting = (purse: Purse, now: Partial<Purse> | null): Purse => (now === null ? purse : { ...purse, ...now });
 
+/** How much of a face shows beside the next one at the least: with half of each covered, nobody could be told from anybody (asked for so by the lead, 2026-12-23). */
+const SHOWS = 2 / 3;
 /**
- * The faces of those aboard in a room of the bar: how many are shown, how far it is from one to the next, and how many
- * only the "+3" at the end tells. They lie over each other as far as half, and never over what stands beside them.
+ * The faces of those aboard in a room of the bar: how many are shown, how large, how far it is from one to the next, and
+ * how many only the "+3" at the end tells. Where there are many they are a little smaller before anybody is left to the "+3".
  */
-export function crewRow(many: number, room: number, size: number): { readonly shown: number; readonly step: number; readonly more: number } {
-  const [most, least] = [size * 0.84, size * 0.5];
-  const step = (places: number): number => (places < 2 ? most : Math.min(most, (room - size) / (places - 1)));
-  if (many === 0 || step(many) >= least) return { shown: many, step: step(many), more: 0 };
+export function crewRow(many: number, room: number, whole: number): { readonly shown: number; readonly size: number; readonly step: number; readonly more: number } {
+  const small = whole * (5 / 6), fits = Math.max(1, Math.floor((room - small) / (small * SHOWS) + 1e-9) + 1), places = Math.min(many, fits);
+  const size = Math.max(small, Math.min(whole, room / (1 + (places - 1) * SHOWS))), step = places < 2 ? size : Math.min(size * 0.84, (room - size) / (places - 1));
   // The "+3" takes a face's place.
-  const places = Math.max(1, Math.min(many, Math.floor((room - size) / least) + 1));
-  return { shown: places - 1, step: step(places), more: many - places + 1 };
+  return many <= fits ? { shown: many, size, step, more: 0 } : { shown: places - 1, size, step, more: many - places + 1 };
 }
 
 /** What the bar's card says of the lights: ours first, and what fewer of them cost: the mark of the siege we are past, and the next. */

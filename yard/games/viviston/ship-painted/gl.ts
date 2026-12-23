@@ -146,6 +146,8 @@ export class Sheet {
   constructor(canvas: HTMLCanvasElement) { this.canvas = canvas; }
   /** Off the page: small and empty until it is drawn again. */
   rest(): void { this.canvas.width = this.canvas.height = 1; this.last = null; }
+  /** What lies under it is another: it is drawn once more, also where nothing on it has changed. */
+  again(): void { this.last = null; }
   size(w: number, h: number, dpr: number): void { this.w = Math.max(1, w); this.h = Math.max(1, h); this.dpr = dpr; }
   /** Whether this picture has to be drawn; the canvas has its size then. `busy`: something goes on besides `what`. */
   turn(what: readonly unknown[], busy: boolean, calm: boolean): boolean {

@@ -17,12 +17,13 @@ test("in a fight the bar shows what the board shows, and the day of the run", ()
 
 test("the faces of those aboard stay in their room, however many they are, and nobody is left out", () => {
   for (const size of [26, 36]) for (let room = size; room < 460; room += 7) for (let many = 0; many <= Object.keys(PEOPLE).length; many++) {
-    const { shown, step, more } = crewRow(many, room, size), places = shown + (more > 0 ? 1 : 0);
+    const { shown, size: face, step, more } = crewRow(many, room, size), places = shown + (more > 0 ? 1 : 0);
     expect(shown + more).toBe(many);
     expect(more).not.toBe(1);
-    expect(places === 0 ? 0 : size + (places - 1) * step).toBeLessThanOrEqual(room + 0.001);
-    // A face is never covered further than half.
-    if (places > 1) expect(step).toBeGreaterThanOrEqual(size * 0.5);
+    expect(places === 0 ? 0 : face + (places - 1) * step).toBeLessThanOrEqual(room + 0.001);
+    expect(face >= size * 0.833 && face <= size).toBe(true);
+    // Nobody is covered by more than a third (2026-12-23: with half of each covered, eleven could not be told apart).
+    if (places > 1) expect(step).toBeGreaterThanOrEqual(face * 0.666);
   }
 });
 

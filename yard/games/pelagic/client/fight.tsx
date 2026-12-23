@@ -45,6 +45,8 @@ import { GuideLook } from "./guide.tsx";
 import { Backs, HandLook, PhoneLook, cardsOf, heldOver, placesOf, ringOf, useCardHeld, useEnterFrom } from "./hand.tsx";
 import { Ink, inkPainter } from "./ink.tsx";
 import { KeptTricks } from "./kept.tsx";
+import { Looking } from "./looking.tsx";
+import { useAway } from "./offered.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
 import type { Colour, FallView, FightLayout, GlyphName, Model, OrderChoice, PgObs, Shape, TurnView } from "./shape.tsx";
 import { CONTROL, FIG, KEY, THING, VALUE, ZONE, mechOf, pageObs } from "./shape.tsx";
@@ -382,6 +384,7 @@ export function Fight(props: Props) {
   const hands = presentedHand(m);
   const board = boardOf(m, held);
   const riser = useRiser(m, board);
+  const away = useAway();
   // A hand too long for its room scrolls to its end while one that may rise is held, and once its card has come: there it lies.
   const rose = useRef<number | null>(null);
   const row = handRow(m);
@@ -425,8 +428,7 @@ export function Fight(props: Props) {
     send({ kind: "act", key: inkKey(arms) });
   };
   const pending = enc.pending;
-  // A look the engine waits on: the shell's shared panel shows its cards and takes her pick (packages/shell ui/Sort.tsx;
-  // Pelagic's words for it are index.tsx `sort`). Nothing of it is drawn here: the page under it rests.
+  // A look the engine waits on stands in the water (looking.tsx): the page under it rests.
   const looking = pending !== null && pending.choice === "scryPlace";
   const choice = pending !== null && pending.choice !== "scryPlace" ? pending : null;
 
@@ -468,8 +470,8 @@ export function Fight(props: Props) {
   const openPiles = (): void => void send({ kind: "drawer", open: GANG_DRAWER });
   const piles = (
     <div data-region="piles" className={phone ? "row" : "col"} style={{ ...(l.piles === null ? {} : at(l.piles)), gap: phone ? 4 : 12, alignItems: phone ? "center" : "flex-start", flexWrap: "nowrap" }}>
-      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
-      <Pile kind="spent" zone={ZONE.discard} n={hands.discard} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
+      <Pile kind="unseen" zone={ZONE.draw} n={hands.draw === null ? null : hands.draw - away.draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
+      <Pile kind="spent" zone={ZONE.discard} n={hands.discard === null ? null : hands.discard - away.spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       <Count n={fall.handLimit} title="Hand limit" line={`You may end the turn holding ${fall.handLimit} cards; past that, you spend the rest.`} field={VALUE.handLimit} thing={THING.term(TERM.handLimit)} size={pileSize} style={{ ...CHIP, padding: "2px 6px" }}>
         <span aria-hidden="true">≤</span>
@@ -484,12 +486,13 @@ export function Fight(props: Props) {
       <RunBar m={m} box={box} send={send} {...(phone ? { middle: piles } : {})} />
       <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: l.bandTop, bottom: 0, background: "var(--ink)", borderTop: "var(--stroke-hair) solid var(--line)" }} />
       <Ink fall={fall} stage={l.stage} u={u} phone={phone} planning={t !== null && !looking} arms={m.local.arms} faceOf={handFace} held={spending || card === null ? null : { view: card.view, over: card.now.over }} onBack={(uid) => send({ kind: "local", msg: { t: "arms", arms: m.local.arms.filter((x) => x.card !== uid) } })} />
-      {/* While a look waits, its panel stands over the water: what lies under it takes no press (inert) until she picks. */}
+      {/* While a look waits, what is in the water takes no press (inert) until she picks. */}
       <div inert={looking} style={{ display: "contents" }}>
         <Water m={m} send={send} board={board} stage={l.stage} measure={u} turn={t} />
         <KeptTricks kept={fall.kept} stage={l.stage} u={u} phone={phone} />
         {!phone && floorMarks(cornerSize, corner)}
       </div>
+      <Looking m={m} stage={l.stage} board={board} u={u} card={z.card} phone={phone} />
       {plays !== null && <Ways ways={waysOf(plays.plays, plays.view)} card={cardOfHand(plays.now.uid)!.card} view={plays.view} stage={l.stage} phone={phone} over={plays.now.over} />}
       {spentCards.length > 0 && <SpentRow cards={spentCards} row={spentIn} />}
       {l.math !== null && <MathToggle rect={l.math} />}
