@@ -158,7 +158,7 @@ export const WOOD: Table<WoodRule> = {
   },
   // n: steps down; more: what its sand has grown by; done: the sand has taken health this turn.
   pit: {
-    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step, your hits deal ${r.more} more; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
+    words: { name: "The pit", says: (r) => `You slide a step each turn, two if the sand takes health. Each step adds ${r.more} to your hits; ${r.deep} down, it bites for ${r.bite}. A moult puts you back at the top.` },
     from: (r) => r.from,
     live: true,
     put: (a, r) => (a.mine.n >= r.deep ? "jaws" : null),
@@ -206,7 +206,7 @@ export const WOOD: Table<WoodRule> = {
     size: (a, _r, move, n) => (move === "throws" ? a.es.enc.player.block : n),
   },
   rasps: {
-    words: { name: "Wants lime", says: () => "The Shell it rasps off you, it puts on." },
+    words: { name: "Wants lime", says: () => "It puts on the Shell it rasps off you." },
     landed: (a, r, hit, move) => void (move === r.on && addBlock(a.es, unit(a.e), hit.absorbed ?? 0)),
   },
   // in: it is behind its lid; done: it has had it.
