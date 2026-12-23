@@ -109,6 +109,23 @@ describe("staged spends through a card's choice", () => {
     expect(store.getSnapshot().status).toBe("Jab came out of its spend slot: it is further down your draw pile now.");
   });
 
+  // Clipping played with the rest of the hand staged asked for a card and showed none to press (2026-12-23).
+  it("lie in the hand again when a card has to be chosen from it and all of it is staged", () => {
+    const { store, press } = dealt(noir, ["clipping", "clipping", "jab", "duck", "snoop"]);
+    const e = () => enc(store.getSnapshot().obs);
+    const [jab, duck, snoop] = [uidOf(e(), "Jab"), uidOf(e(), "Duck"), uidOf(e(), "Snoop")];
+    store.stage(jab);
+    store.stage(duck);
+    press(actionKey({ t: "play", card: uidOf(e(), "Clipping"), target: null }));
+    expect(store.getSnapshot().staging.spend).toEqual([jab, duck]);
+    press(actionKey({ t: "chooseCard", card: snoop }));
+    press(actionKey({ t: "play", card: uidOf(e(), "Clipping"), target: null }));
+    expect(e().pending?.choice).toBe("topdeck");
+    expect(store.getSnapshot().staging.spend).toEqual([]);
+    press(actionKey({ t: "chooseCard", card: jab }));
+    expect(e().pending).toBeNull();
+  });
+
   // Ahead of the Story left noir's pool with the retune (tune-cards, 2026-12-06); its static (spendFromWindow, V34a) is
   // still the engine's and the client's, so this plays a copy of noir that holds the card (the join, 2026-12-07).
   const ahead: CardDef = {

@@ -133,8 +133,8 @@ describe("wording 8: wilds lost are not called spent symbols, and a Fill says it
     const r = act(game, s, spendAction([cardUid(2), cardUid(3)]));
     const said = narrate(r.events, observe(game, s), observe(game, r.state));
     expect(said).toContain("2 spent symbols lost: no step could take them.");
-    expect(said).toContain("The Floor: 1 wild.");
-    expect(said).toContain("1 Floor wild lost: no step could take it.");
+    expect(said).toContain("None of the cards you spent fit: you get 1 wild.");
+    expect(said).toContain("1 wild lost: no step could take it.");
   });
 });
 

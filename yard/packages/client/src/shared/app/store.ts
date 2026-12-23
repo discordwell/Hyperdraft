@@ -1409,6 +1409,10 @@ export class Store {
       return gone === null;
     });
     const { optionalFirst } = this.staging;
+    // A card has to be chosen from the hand, and every card left in it is staged: they lie in the hand again to be chosen
+    // from (a player's log, 2026-12-23: empty places, END TURN gray, and nothing to press).
+    const waits = enc.pending !== null && enc.pending.choice !== "scryPlace" && !obs.legal.some((l) => l.action.t === "doneChoosing");
+    if (waits && enc.hand.length > 0 && enc.hand.every((h) => spend.includes(h.uid))) spend = spend.filter((u) => !enc.hand.some((h) => h.uid === u));
     if (enc.pending === null) {
       while (spend.length > 0 && s.endTurnKey(spend, optionalFirst) === null) {
         const back = spend[spend.length - 1]!;
