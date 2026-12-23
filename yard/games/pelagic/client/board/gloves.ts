@@ -48,7 +48,8 @@ export const RING = { x: 58, y: 23 } as const;
 
 /** Where his pack has its teeth in him: the end of the glove he holds out, over the open water between his strikes and what is written under his life. */
 export function biteAt(m: Measure, H: Pick<Actor, "goal" | "h">): Pt {
-  const left = lifeLeft(m, m.hunterBar.x, lifeBox(m, { moves: true, doubt: false, marks: 0 }), false) / m.k;
+  // What a small screen writes toward the open water counts too: a promise, and his one mark.
+  const left = lifeLeft(m, m.hunterBar.x, lifeBox(m, { moves: true, doubt: false, marks: 1 }), false) / m.k;
   return { x: left - 25, y: H.goal.y + H.h * 0.44 };
 }
 
