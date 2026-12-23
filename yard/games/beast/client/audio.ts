@@ -211,6 +211,8 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and
     // the browser fetched all seven beds (about 15 MB) before the run had played one.
     loads: "wanted",
+    // The bed of the fight behind START is fetched while the run is set up, and nothing on the title (asked for so, 2026-12-23).
+    fetches: (page) => (page === "newRun" ? [bedFor("fight", { act: 1, boss: false })].filter((id) => beds[id] !== undefined) : []),
   };
 }
 
