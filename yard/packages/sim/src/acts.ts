@@ -448,8 +448,14 @@ export class ActsRecord {
       const extra = !this.meant.has(uid);
       if (extra) this.meant.add(uid);
       const events = flat(x.children);
+      const fallen = this.denied.has(uid);
       this.walk(x.children, "foe", before);
-      if (this.denied.has(uid)) continue;
+      if (this.denied.has(uid)) {
+        // One that fell or left in the course of its own move made it all the same.
+        const till = events.findIndex((e) => e.e === "defeated" && e.enemy === uid);
+        if (fallen || held || action === HESITATES || this.cameToNothing(before, foe, events.slice(0, till))) continue;
+        this.denied.delete(uid);
+      }
       if (held) this.keptStill(uid);
       else if (action === HESITATES) this.meant.delete(uid);
       else if (this.cameToNothing(before, foe, events)) {
