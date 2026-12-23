@@ -154,7 +154,7 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
     /** The place she has come to is seen on the lower part of the page: key, which one; kind and here as ../pieces/places.js has them. Null where there is none to see. */
     holds(key, kind, here) { if (held?.key !== key) { held?.leave(); held = key ? stop(R, kind, here, { act, calm }) : null; if (held) held.key = key; stale = true } return held }, get held() { return held },
     /** Whatever goes on is over. */
-    now() { if (goes) { const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
+    now() { if (goes) { self.holds(null); const [x, z] = goes.f(1); put(x, z, wayOf(goes.f, 1)); goes = null; grows.u.uRun.value = 1 } else if (dive?.back) put(...dive.at, dive.back.turn); lands(); stale = true },
     frame(dt, time) {
       if (play) { const { seconds, each, end } = play, t = time - (play.t0 ??= time); each?.(Math.min(t, seconds)); if (t >= seconds) { play = null; return end() } }
       if (calm && rests() && !flies()) return; stale = moves() || flies() // and the picture after that way is one more. Else it goes on for as long as somebody looks: everything there is a little alive (pulse.js spares a slow machine)
@@ -165,7 +165,8 @@ export function chart({ R, cam, space, ship, her, flies = () => false }, { rows,
       } else if (dive?.back) { const { t0, seconds, turn } = dive.back, q = clamp((clock - (dive.back.t0 ??= clock)) / seconds), k = 1 - slowly(q); put(...dive.at, turn + wrap((dive.near.turn ?? turn) - turn) * k); comes(k); if (q >= 1) lands() }
       if (!moves() && !calm) her.at0.burn = 0.10 + 0.07 * Math.sin(clock * 1.25) // from so high one does not see into her engines: what burns there while she waits comes a little out of them
       for (const o of scene.children) if (o.visible && !o.isLight && !hers.has(o)) { o.visible = false; away.add(o) }
-      ship.frame(cam, clock); space.render(cam); if (!moves() || clock - (goes?.t0 ?? 0) < FADES) held?.frame(dt, clock); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
+      if (goes && clock - goes.t0 >= FADES) self.holds(null) // she has left it for good: nothing of it is in a picture that is taken when she is there (it lay for a moment under a captain's entrance)
+      ship.frame(cam, clock); space.render(cam); if (!moves() || goes) held?.frame(dt, clock); if (!self.seen) { self.seen = true; shows() } // the marks wait for the space they stand in
     },
     leave() { gone = true; held?.leave(); held = null; for (const o of away) o.visible = true; all.removeFromParent(); all.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() }); scene.background = was.back; put(was.x, was.z, was.turn); cam.near = was.near; cam.far = was.far },
   }
