@@ -22,6 +22,7 @@ import { isRider } from "../content/riders.ts";
 import { backdropOf } from "./scene.tsx";
 import { TrainBar, bible } from "./chart.tsx";
 import { takenOn } from "./engine.tsx";
+import { pastOf } from "./covers.ts";
 import { lostLayout, wonLayout } from "./ends.ts";
 import { CutTitle, Say, press } from "./kit.tsx";
 import { landLay, lostUnder } from "./land.tsx";
@@ -96,7 +97,8 @@ function Won(props: Props & { readonly o: Observation }) {
   const { size } = props.box;
   const form = props.box.form ?? "desk";
   const comes = useComes(props);
-  const l = wonLayout(size, form, (pageObs(props.model)?.aboard ?? []).map((a) => a.key).filter(isRider));
+  const past = pastOf(props.box);
+  const l = wonLayout(size, past, form, (pageObs(props.model)?.aboard ?? []).map((a) => a.key).filter(isRider));
   const cars = trainBuilt(props.model);
   const { cars: c, k, rail } = l;
   const whole = (key: string, r: Rect): ReactNode => (
@@ -115,9 +117,9 @@ function Won(props: Props & { readonly o: Observation }) {
         {whole("engine", l.engine)}
         {cars.map((art, i) => {
           const x = c.x + i * (c.each + c.gap);
-          return x > size.w ? null : <Standing key={i} art={art} h={c.each / aspectDrawn(art)} style={{ position: "absolute", left: x, top: rail + 2 * k - c.each / aspectDrawn(art), maxWidth: "none" }} />;
+          return x > size.w + past.right ? null : <Standing key={i} art={art} h={c.each / aspectDrawn(art)} style={{ position: "absolute", left: x, top: rail + 2 * k - c.each / aspectDrawn(art), maxWidth: "none" }} />;
         })}
-        {after < size.w && whole("car_caboose", { x: after, y: rail - 259 * k, w: c.caboose, h: (c.caboose * 415) / 776 })}
+        {after < size.w + past.right && whole("car_caboose", { x: after, y: rail - 259 * k, w: c.caboose, h: (c.caboose * 415) / 776 })}
       </div>
       {l.herd.map((g, i) => {
         const w = g.h * aspectDrawn(g.art);
@@ -207,10 +209,12 @@ function Lost(props: Props & { readonly o: Observation }) {
       <Say mouth={hers.side === "below" ? { side: "below", at: 18 } : { side: "left", at: hers.h / 2 }} style={{ position: "absolute", left: hers.x + (hers.side === "left" ? 13 : 0), top: hers.y, fontSize: l.says.px, whiteSpace: "nowrap", ...comes("word", 820) }}>
         {said("player", "loss/answer")}
       </Say>
-      <div data-region="ending-ran" style={{ position: "absolute", left: l.beat.x, top: l.beat.y, width: l.beat.w, fontSize: l.beat.px.line, fontWeight: 600, lineHeight: 1.25, ...over, ...comes("word", 460) }}>
-        <BeatBy size={l.beat.foe} style={{ fontSize: l.beat.px.by }} />
+      <div style={{ position: "absolute", left: l.beat.x, top: l.beat.y, width: l.beat.w, height: l.beat.foe, display: "flex", justifyContent: l.beat.x > l.devil.x ? "flex-end" : "flex-start", lineHeight: 1.05, ...over, ...comes("word", 460) }}>
+        <BeatBy size={l.beat.foe} style={{ fontSize: l.beat.px, minHeight: 0 }} />
+      </div>
+      <div data-region="ending-ran" style={{ position: "absolute", left: l.ran.x, top: l.ran.y, width: l.ran.w, fontSize: l.ran.px, fontWeight: 600, lineHeight: 1.25, ...over, ...comes("word", 460) }}>
         <EndLine />
-        <LastRuns named={!phone} />
+        <LastRuns named />
       </div>
       <Ways send={props.send} choose={l.choose} back={l.back} px={{ choose: l.px.choose, back: l.px.choose }} won={false} style={comes("press", 260)} />
       <AgainButton label={AGAIN} difficulty={o.run.difficulty} send={props.send} style={{ ...at(l.fresh), minWidth: 0, minHeight: 0, padding: 0, background: "none", border: 0, color: "var(--game-ink-plum)", ...comes("press", 260) }} says={(on) => <FreshTicket size={l.fresh} label={AGAIN} on={on} px={l.px} phone={phone} />} />
@@ -221,13 +225,14 @@ function Lost(props: Props & { readonly o: Observation }) {
 export function Ending(props: Props) {
   const o = pageObs(props.model)?.inner;
   const won = o?.screen.view === "over" && o.screen.result === "won";
+  const { left, right } = pastOf(props.box);
   // The last page waits until its pictures have been gone through: nothing of it shows under them as they come in.
   const waits = won && props.model.seamAt < picturesOver(props.model).length;
   return (
     <>
-      <div data-region="ending" data-ended={won ? "won" : "lost"} style={{ position: "absolute", inset: 0, overflow: "hidden" }}>
+      <div data-region="ending" data-ended={won ? "won" : "lost"} style={{ position: "absolute", top: 0, bottom: 0, left: -left, right: -right, overflow: "hidden" }}>
         <style>{CSS}</style>
-        {o === undefined || waits ? null : won ? <Won {...props} o={o} /> : <Lost {...props} o={o} />}
+        <div style={{ position: "absolute", top: 0, bottom: 0, left, width: props.box.size.w }}>{o === undefined || waits ? null : won ? <Won {...props} o={o} /> : <Lost {...props} o={o} />}</div>
       </div>
       <TrainBar model={props.model} send={props.send} />
     </>

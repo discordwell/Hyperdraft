@@ -15,7 +15,8 @@ import { at } from "../../../packages/shell/src/ui/place.ts";
 import { art } from "./art.tsx";
 import { drawnAt } from "./front.ts";
 import { CutTitle, Say } from "./kit.tsx";
-import { covers } from "./covers.ts";
+import type { Past } from "./covers.ts";
+import { covers, pastOf } from "./covers.ts";
 import { STILLS, standing } from "./telling.ts";
 import { TURNS } from "./turn.tsx";
 
@@ -41,7 +42,7 @@ export const PAGES: readonly Page[] = [
       ],
     },
     phone: {
-      keeps: [0.5, 0.18],
+      keeps: [0.5, 0.35],
       told: { x: 18 / 844, y: 14, px: 28 },
       said: [
         { mouth: [0.683, 0.369], side: "below", toward: "right", along: 42, w: 60 },
@@ -57,7 +58,7 @@ export const PAGES: readonly Page[] = [
   },
   {
     breaks: [],
-    desk: { keeps: [0.5, 0.5], said: [{ mouth: [0.707, 0.162], side: "below", toward: "left", along: 26, w: 520, lines: HIS }] },
+    desk: { keeps: [0.5, 0.15], said: [{ mouth: [0.707, 0.162], side: "below", toward: "left", along: 26, w: 520, lines: HIS }] },
     phone: { keeps: [0.5, 0.22], said: [{ mouth: [0.706, 0.195], side: "below", toward: "left", along: 40, w: 268, lines: HIS }] },
   },
 ];
@@ -66,11 +67,11 @@ const SAID = { desk: { px: 26, least: 16, tail: { w: 26, h: 24 } }, phone: { px:
 /** The least a plate stands off the page's edge. */
 const EDGE = 12;
 /** Where a plate of `s` stands on the page, held to it, and where along it its corner then is. Its foot stands over a mouth that is below it, its head under one that is above; one at its left has it to its right. */
-export function plateAt(size: Size, form: Form, p: Placed, s: Said): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
+export function plateAt(size: Size, form: Form, p: Placed, s: Said, past: Past): { readonly x: number; readonly edge: number; readonly mouth: number; readonly px: number; readonly w: number } {
   const t = SAID[form];
   const px = Math.max(t.least, t.px * drawnAt(form, size));
   const k = px / t.px;
-  const on = covers(size, p.keeps);
+  const on = covers(size, p.keeps, past);
   const [mx, my] = [on.x + s.mouth[0] * on.w, on.y + s.mouth[1] * on.h];
   const w = s.w * k;
   if (s.side === "left") return { x: Math.min(size.w - EDGE - w, mx + t.tail.h), edge: my - s.along * k, mouth: s.along * k, px, w };
@@ -117,44 +118,46 @@ body:has([data-region="intro"]) [data-region="run-bar"] { visibility: hidden }
 `;
 
 /** One page of it: its painting and its words, on their way in, standing, or on their way out. */
-function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonly size: Size; readonly form: Form; readonly goes: boolean; readonly k: number }) {
-  const { screen, size, form, k } = props;
+function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonly size: Size; readonly past: Past; readonly form: Form; readonly goes: boolean; readonly k: number }) {
+  const { screen, size, past, form, k } = props;
   const page = PAGES[props.n] ?? PAGES[0]!;
   const placed = page[form];
-  const on = covers(size, placed.keeps);
+  const on = covers(size, placed.keeps, past);
   const d = drawnAt(form, size);
   const lines = screen.lines.map(introLine);
   const after = (ms: number, name: string): CSSProperties => (k === 0 ? {} : { animation: `${name} ${COMES.takes * k}ms cubic-bezier(.2, .8, .3, 1) ${ms * k}ms both` });
   const url = art.picture(screen.picture);
   let said = 0;
   return (
-    <div {...(props.goes ? { "aria-hidden": true } : { "data-region": "intro-picture" })} style={{ position: "absolute", inset: 0, overflow: "hidden", ...(k === 0 ? {} : { animation: `${props.goes ? "lt-pan-out" : "lt-pan-in"} ${TURNS.leaves * k}ms ${PAN} both` }) }}>
-      <div data-opening="" style={at(on, { background: `center / 100% 100% url("${STILLS[screen.picture] ?? ""}")` })}>
-        {url !== null && <Picture url={url} artKey={screen.picture} style={{ display: "block", width: "100%", height: "100%" }} />}
-      </div>
-      {lines.map((l, i) => {
-        if (l.by === null) {
-          const t = placed.told;
-          return t === undefined ? null : (
-            <div key={i} data-words="story" style={{ position: "absolute", left: t.x * size.w, top: t.y * d, whiteSpace: "nowrap", ...after(COMES.told, "lt-told") }}>
-              <CutTitle own as="p" px={t.px * d}>
-                {broken(l.text, page.breaks)}
-              </CutTitle>
+    <div {...(props.goes ? { "aria-hidden": true } : { "data-region": "intro-picture" })} style={{ position: "absolute", top: 0, bottom: 0, left: -past.left, right: -past.right, overflow: "hidden", ...(k === 0 ? {} : { animation: `${props.goes ? "lt-pan-out" : "lt-pan-in"} ${TURNS.leaves * k}ms ${PAN} both` }) }}>
+      <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: size.w }}>
+        <div data-opening="" style={at(on, { background: `center / 100% 100% url("${STILLS[screen.picture] ?? ""}")` })}>
+          {url !== null && <Picture url={url} artKey={screen.picture} style={{ display: "block", width: "100%", height: "100%" }} />}
+        </div>
+        {lines.map((l, i) => {
+          if (l.by === null) {
+            const t = placed.told;
+            return t === undefined ? null : (
+              <div key={i} data-words="story" style={{ position: "absolute", left: t.x * size.w, top: t.y * d, whiteSpace: "nowrap", ...after(COMES.told, "lt-told") }}>
+                <CutTitle own as="p" px={t.px * d}>
+                  {broken(l.text, page.breaks)}
+                </CutTitle>
+              </div>
+            );
+          }
+          const s = placed.said[said++];
+          if (s === undefined) return null;
+          const p = plateAt(size, form, placed, s, past);
+          return (
+            <div key={i} style={{ position: "absolute", left: p.x, ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" ? `0 ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
+              <Say mouth={{ side: s.side, at: p.mouth, toward: s.toward }} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
+                <span className="sr-only" data-intro-by="">{`${l.by}: `}</span>
+                <span data-words="story">{broken(l.text, s.lines ?? [])}</span>
+              </Say>
             </div>
           );
-        }
-        const s = placed.said[said++];
-        if (s === undefined) return null;
-        const p = plateAt(size, form, placed, s);
-        return (
-          <div key={i} style={{ position: "absolute", left: p.x, ...(s.side === "below" ? { bottom: size.h - p.edge } : { top: p.edge }), transformOrigin: s.side === "left" ? `0 ${p.mouth}px` : `${p.mouth}px ${s.side === "below" ? "100%" : "0"}`, ...after(COMES.said + (said - 1) * COMES.each, "lt-said") }}>
-            <Say mouth={{ side: s.side, at: p.mouth, toward: s.toward }} style={{ fontSize: p.px, whiteSpace: "nowrap" }}>
-              <span className="sr-only" data-intro-by="">{`${l.by}: `}</span>
-              <span data-words="story">{broken(l.text, s.lines ?? [])}</span>
-            </Say>
-          </div>
-        );
-      })}
+        })}
+      </div>
     </div>
   );
 }
@@ -162,6 +165,7 @@ function Leaf(props: { readonly screen: IntroScreen; readonly n: number; readonl
 export function Opening(props: IntroDrawn & { readonly screens: readonly IntroScreen[] }) {
   const { screens, box } = props;
   const form = box.form ?? "desk";
+  const past = pastOf(box);
   const { w: W, h: H } = box.size;
   const d = drawnAt(form, box.size);
   const n = Math.max(0, screens.indexOf(props.screen));
@@ -172,15 +176,17 @@ export function Opening(props: IntroDrawn & { readonly screens: readonly IntroSc
   const [go, skip]: [Rect, Rect] =
     form === "desk" ? [{ x: W - 360 * d, y: H - 128 * d, w: 320 * d, h: 92 * d }, { x: 40 * d, y: H - 84 * d, w: 400 * d, h: Math.max(44, 50 * d) }] : [{ x: W - 186, y: H - 64, w: 170, h: 52 }, { x: 14, y: H - 56, w: 260, h: 44 }];
   return (
-    <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "var(--ground)" }}>
+    <div style={{ position: "absolute", top: 0, bottom: 0, left: -past.left, right: -past.right, overflow: "hidden", background: "var(--ground)" }}>
       <style>{CSS}</style>
-      {/* The one before goes as this one comes: the window's next view. */}
-      {screens.map((screen, i) => (i === n || (i === n - 1 && k > 0) ? <Leaf key={i} screen={screen} n={i} size={box.size} form={form} goes={i !== n} k={k} /> : null))}
-      <div data-opening-press="skip" style={at(skip, { fontSize: form === "desk" ? 25 * d : 17 })}>
-        {props.skip}
-      </div>
-      <div data-opening-press="go" style={at(go, { fontSize: form === "desk" ? 58 * d : 29 })}>
-        {props.go}
+      <div style={{ position: "absolute", top: 0, bottom: 0, left: past.left, width: W }}>
+        {/* The one before goes as this one comes: the window's next view. */}
+        {screens.map((screen, i) => (i === n || (i === n - 1 && k > 0) ? <Leaf key={i} screen={screen} n={i} size={box.size} past={past} form={form} goes={i !== n} k={k} /> : null))}
+        <div data-opening-press="skip" style={at(skip, { fontSize: form === "desk" ? 25 * d : 17 })}>
+          {props.skip}
+        </div>
+        <div data-opening-press="go" style={at(go, { fontSize: form === "desk" ? 58 * d : 29 })}>
+          {props.go}
+        </div>
       </div>
     </div>
   );

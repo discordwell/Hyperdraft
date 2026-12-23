@@ -6,11 +6,13 @@ import type { GameState } from "../../../../packages/core/src/index.ts";
 import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { Rect, Size } from "../../../../packages/shell/src/game.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
+import { game } from "../../content/index.ts";
 import { STOPS, lostLayout, lostRail, wonLayout } from "../ends.ts";
-import { PHONE_GRID, TAP, TEXT_LEAST, inside, least, meets } from "../phone/rect.tsx";
+import { PHONE_GRID, TAP, TEXT_LEAST, inside, least, meets, textW, wrap } from "../phone/rect.tsx";
 import type { LtState } from "../shape.tsx";
 import { drawnAt, frameOf, redraw, tagsWith } from "./page-at.tsx";
 
+const NAMES = [...new Set(Object.values(game.content.enemies).map((e) => e.name))];
 const DESKS: readonly Size[] = [1024, 1280, 1440, 1665, 1800].flatMap((w) => [768, 860, 900].map((h) => ({ w, h })));
 const PAGES: readonly (readonly [Form, readonly Size[]])[] = [["desk", DESKS], ["phone", PHONE_GRID]];
 
@@ -26,7 +28,7 @@ describe("a run's last page", () => {
   it("stands a won run's words and buttons whole and apart, each a finger tall on a phone", () => {
     for (const [form, sizes] of PAGES)
       for (const box of sizes) {
-        const l = wonLayout(box, form, []);
+        const l = wonLayout(box, { left: 0, right: 0 }, form, []);
         const where = `${form} ${box.w}x${box.h}`;
         const presses = { back: l.back, choose: l.choose, again: l.again, ...(l.past === null ? {} : { past: { x: l.past.x, y: l.past.y, w: 200, h: 24 } }) };
         apart({ ...presses, said: { x: l.said.x, y: l.said.y, w: l.said.w, h: l.said.px * 2.6 } }, box, where);
@@ -47,13 +49,15 @@ describe("a run's last page", () => {
             const where = `${form} ${box.w}x${box.h}, act ${act} stop ${stop}`;
             const presses = { choose: l.choose, back: l.back, fresh: l.fresh };
             apart({ ...presses, ticket: l.ticket }, box, where);
-            apart({ ...presses, beat: { x: l.beat.x, y: l.beat.y, w: l.beat.w, h: l.beat.foe } }, box, where);
-            expect(l.beat.w, `room for what beat her at ${where}`).toBeGreaterThanOrEqual(form === "phone" ? 190 : 280);
+            const says = { x: l.says.x, y: l.says.y, w: l.says.w, h: l.says.px * 2.2 };
+            apart({ ...presses, beat: { x: l.beat.x, y: l.beat.y, w: l.beat.w, h: l.beat.foe }, ran: { x: l.ran.x, y: l.ran.y, w: l.ran.w, h: l.ran.px * 3 }, says, ticket: l.ticket }, box, where);
+            // A foe's picture beside its name, in two lines at most.
+            for (const name of NAMES) expect(wrap(name, l.beat.px, l.beat.w - l.beat.foe * 2 - 8, "display"), `${name} at ${where}`).toMatchObject({ fits: true, lines: expect.toSatisfy((n: number) => n * l.beat.px * 1.05 <= l.beat.foe + 3) });
+            expect(l.ran.w, `room for what it did to his row at ${where}`).toBeGreaterThanOrEqual(textW(34, l.ran.px));
             expect(l.ticket.y, where).toBeGreaterThan(rail);
             expect(l.torn >= 0 && l.torn < l.ticket.w, where).toBe(true);
-            apart({ says: { x: l.says.x, y: l.says.y, w: l.says.w, h: l.says.px * 2.2 }, fresh: l.fresh }, box, where);
             if (form === "phone") for (const r of Object.values(presses)) expect(least(r), where).toBeGreaterThanOrEqual(TAP);
-            expect(Math.min(l.says.px, l.beat.px.line), where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 16);
+            expect(Math.min(l.says.px, l.ran.px), where).toBeGreaterThanOrEqual(form === "phone" ? TEXT_LEAST : 16);
           }
   });
 });

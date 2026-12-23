@@ -44,7 +44,7 @@ describe("the run's opening", () => {
       for (const size of sizes)
         for (const [n, page] of PAGES.entries())
           for (const [i, s] of page[form].said.entries()) {
-            const p = plateAt(size, form, page[form], s);
+            const p = plateAt(size, form, page[form], s, { left: 0, right: 0 });
             const where = `${form} ${size.w}x${size.h}, page ${n + 1}, plate ${i + 1}`;
             const h = ((s.lines?.length ?? 0) + 1) * 1.2 * p.px + 26 * (p.px / 26);
             const top = s.side === "below" ? p.edge - h : p.edge;

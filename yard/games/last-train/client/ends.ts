@@ -8,6 +8,7 @@ import type { Rect, Size } from "../../../packages/shell/src/game.ts";
 import type { Form } from "../../../packages/shell/src/layout/screens.ts";
 import type { RiderKey } from "../content/riders.ts";
 import { drawnAt } from "./front.ts";
+import type { Past } from "./covers.ts";
 import { covers } from "./covers.ts";
 import { RIDER_TALL } from "./road.tsx";
 
@@ -29,14 +30,14 @@ const GRASS = {
   phone: { rail: 206, back: [{ x: 760, feet: 266, h: 74 }], ox: { x: 575, feet: 350, h: 153 }, fore: { x: 400, feet: 356, h: 119 }, daisy: { x: 211, feet: 380, h: 156 }, stoker: { x: 743, feet: 333, h: 82 } },
 } as const;
 
-export function wonLayout(box: Size, form: Form, riders: readonly RiderKey[]) {
+export function wonLayout(box: Size, past: Past, form: Form, riders: readonly RiderKey[]) {
   const { w: W, h: H } = box;
   const desk = form === "desk";
   const d = drawnAt(form, box);
   const at = (px: number): number => px * d;
   const D = DRAWN[form];
   const bar = BAR[form];
-  const on = covers({ w: W, h: H - bar }, FIELD[form].keeps);
+  const on = covers({ w: W, h: H - bar }, FIELD[form].keeps, past);
   const field: Rect = { ...on, y: on.y + bar };
   const rail = field.y + FIELD[form].rail * field.h;
   const k = (desk ? 1 : 0.37) * d;
@@ -103,21 +104,25 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
   const fresh: Rect = desk ? { x: W - d * 444, y: H - d * 192, w: d * 396, h: d * 160 } : { x: W - 204, y: H - 84, w: 188, h: 76 };
   // He keeps clear of the fresh ticket, whose press he would stand behind.
   const x = Math.max(at(desk ? 150 : 74), Math.min(fresh.x - devil * 0.2, ticket.x + torn - at(desk ? 66 : 27)));
-  const feet = down(desk ? 770 : 330);
+  const feet = ticket.y + at(desk ? 284 : 134);
   const plate = desk ? { px: Math.max(16, d * 26), w: 404, h: 57, tail: 24, along: 28 } : { px: 13.5, w: 212, h: 30, tail: 13, along: 14 };
   const pw = (plate.w * plate.px) / (desk ? 26 : 13.5);
   const head = feet - devil;
   const right = x + devil * 0.2 + plate.tail + pw < W - 12;
   const says = { x: right ? x + devil * 0.2 : x - devil * 0.2 - pw, y: head + devil * 0.09, w: pw, px: plate.px, along: plate.along, mouth: right ? ("left" as const) : ("right" as const) };
-  // What beat her, and what the run was to him, stand on the ground beside him: at whichever side has the room.
   const chosen: Rect = desk ? { x: d * 48, y: H - d * 88, w: d * 262, h: d * 54 } : { x: 14, y: H - 54, w: 148, h: 44 };
   const title: Rect = desk ? { x: d * 330, y: H - d * 88, w: d * 118, h: d * 54 } : { x: 172, y: H - 54, w: 66, h: 44 };
+  // What beat her stands between her train and the ticket, on whichever side of him and his words has the more room.
   const gap = at(desk ? 96 : 42);
+  const edge = d * (desk ? 48 : 22);
   const sides = [
-    { x: title.x + title.w + d * (desk ? 30 : 12), to: x - gap },
-    { x: x + gap, to: fresh.x - d * (desk ? 24 : 8) },
+    { x: edge, to: right ? x - gap : says.x - 16 },
+    { x: right ? says.x + pw + 16 : x + gap, to: W - edge },
   ].map((r) => ({ x: r.x, w: Math.max(0, r.to - r.x) }));
   const side = sides[0]!.w > sides[1]!.w ? sides[0]! : sides[1]!;
+  const sleepers = rail + s * (desk ? 30 : 22);
+  const foe = Math.min(d * (desk ? 64 : 44), ticket.y - sleepers - 2);
+  const from = title.x + title.w + d * (desk ? 30 : 12);
   return {
     d,
     t,
@@ -128,7 +133,9 @@ export function lostLayout(box: Size, form: Form, rail: number, act: number, sto
     torn,
     devil: { x, feet, h: devil },
     says,
-    beat: { ...side, y: ticket.y + ticket.h + at(desk ? 22 : 6), foe: desk ? d * 64 : 44, px: desk ? { by: d * 34, line: Math.max(16, d * 21) } : { by: 17, line: 12 } },
+    beat: { ...side, y: (sleepers + ticket.y - foe) / 2, foe, px: desk ? d * 34 : 17 },
+    /** What the run was to him, under all of it. */
+    ran: { x: from, y: title.y, w: fresh.x - d * (desk ? 24 : 8) - from, px: desk ? Math.max(16, d * 21) : 12 },
     choose: chosen,
     back: title,
     fresh,

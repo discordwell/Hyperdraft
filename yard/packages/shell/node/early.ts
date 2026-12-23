@@ -14,7 +14,7 @@ import { boxOf } from "../src/layout/screens.ts";
 import { SKIN_STYLE } from "../src/theme/css.ts";
 import type { ShellClient } from "./load.ts";
 import { loadClientWith } from "./load.ts";
-import { stillFrom, stillOfPainting } from "./pictures.ts";
+import { stillFrom, stillOfPainting, stillPixels } from "./pictures.ts";
 
 const SHELL = join(import.meta.dirname, "..");
 const DRAW = join(SHELL, "src/app/early-draw.tsx");
@@ -113,7 +113,7 @@ const ASKED: readonly Partial<Asked>[] = [{}, { notice: true }, { save: true }, 
 async function stillsOf(game: Client, draw: Draw): Promise<Readonly<Record<string, string>>> {
   const boxes = (game.forms ?? (["desk"] as const)).flatMap((form) => boxesOf(form, game.fillsWindow === true));
   const shown = draw.shownOn([draw.titleOf(game, NEW_TITLE), draw.newRunOf(game, NEW_RUN)], boxes);
-  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across)] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
+  const made = [...[...shown.pictures].map(async ([url, across]) => [url, await stillFrom(fileOf(url), across, stillPixels(shown.pictures.size))] as const), ...[...shown.paintings].map(async ([name, paint]) => [name, await stillOfPainting(paint())] as const)];
   return Object.fromEntries((await Promise.all(made)).flatMap(([name, still]) => (still === null ? [] : [[name, still] as const])));
 }
 

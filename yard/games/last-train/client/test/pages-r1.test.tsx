@@ -45,11 +45,14 @@ const unescape = (s: string): string => s.replace(/&#x27;|&#39;/g, "'").replace(
 
 describe("the new-run page", () => {
   const m = drawn("new-run");
-  it("stands on the title's poster: its place, the logo and the railway's marks", () => {
+  it("stands in the title's night: the same land and moon, her caboose, and the Devil after it", () => {
     expect(m).toContain('data-region="new-run"');
-    expect(m).toContain('data-logo="title"');
-    expect(m).toContain('data-logo="cowtrain"');
-    expect(m).toContain('data-logo="cowtrans"');
+    for (const key of ["land/1-sky", "page/moon", "char/car_caboose/idle", "char/devil/idle"]) expect(m).toContain(`data-art="${key}"`);
+  });
+  // Regression (the owner's local agent, 2026-12-23): what Hard does was said only to somebody who pointed at it.
+  it("writes what Hard does on its button", () => {
+    const button = /<button[^>]*data-setting="difficulty-hard"[^>]*>(.*?)<\/button>/.exec(m)?.[1] ?? "";
+    expect(button.replace(/<[^>]*>/g, "")).toBe(`HARD${client.words.hard}`);
   });
   it("keeps the shell's controls: the difficulty, BACK and START", () => {
     expect(m).toContain('data-setting="difficulty-regular"');

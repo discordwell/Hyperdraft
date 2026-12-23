@@ -12,8 +12,8 @@ export const runSaid: NonNullable<GameClient<Shape>["runSaid"]> = (o, end) => {
 };
 
 /** What stands before her health where a saved run says where it is: the title draws its sign there. */
-export const HEALTH = "\u2665";
-/** Where the run CONTINUE goes back to stands (title.tsx): "Act 1, stop 6", and her health of what she can have. */
+export const HEALTH = ", health ";
+/** Where the run CONTINUE goes back to stands (title.tsx): "Act 1, stop 6, health 52/80". */
 export const goesOn: NonNullable<GameClient<Shape>["goesOn"]> = (o) => {
   const { act, day, hp, maxHp } = o.inner.run;
   return `Act ${act}, stop ${Math.max(1, day)}${HEALTH}${hp}/${maxHp}`;

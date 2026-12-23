@@ -115,19 +115,22 @@ export function titleLayout(box: Size, form: Form) {
     first,
     second: { x: left, y: secondY, w: W - left, h: second },
     small: { x: sill.x + (desk ? 14 : 4) * d, y: smallY, w: W - sill.x - (desk ? 14 : 4) * d, h: low },
-    px: desk ? { first: at(96), alone: at(112), second: at(54), where: at(21), small: at(25) } : { first: at(42), alone: at(56), second: at(28), where: at(12.5), small: at(14.5) },
+    px: desk ? { first: at(96), alone: at(112), second: at(54), where: at(21), small: at(25) } : { first: at(42), alone: at(56), second: at(28), where: 6 + at(6.5), small: at(14.5) },
     railway: mark(x + 905 * k, rail - 146 * k, 214 * k, LOGO_ASPECT.railway, desk),
-    authority: mark(W - at(desk ? 196 : 104), H - at(desk ? 50 : 27), at(desk ? 172 : 94), LOGO_ASPECT.authority, desk),
+    authority: mark(W - at(desk ? 196 : 104), H - at(desk ? 50 : 27), at(desk ? 172 : 94), LOGO_ASPECT.authority, desk, H),
     start: { x: at(desk ? 44 : 12), y: H - 44 - (desk ? 14 * d : 0), px: desk ? 7.1 + 11.6 * d : 12 },
   };
 }
 
 /** The logos' own sizes (their finals' width over height), so each is drawn whole at its height. */
 export const LOGO_ASPECT = { title: 2193 / 426, railway: 2055 / 426, authority: 2166 / 426 } as const;
-/** A mark's picture, and the room a finger has on it. */
-const mark = (x: number, y: number, w: number, aspect: number, desk: boolean): Rect & { readonly picture: number } => {
+/** A mark: the room a pointer or a finger has on it, how tall its picture is in that and how far over its foot. */
+export type MarkAt = Rect & { readonly picture: number; readonly foot: number };
+/** `least`: how low a finger's room may reach. */
+const mark = (x: number, y: number, w: number, aspect: number, desk: boolean, least = Infinity): MarkAt => {
   const picture = w / aspect;
-  return desk ? { x, y, w, h: picture, picture } : { x, y: y + picture / 2 - 22, w, h: 44, picture };
+  const top = Math.min(y + picture / 2 - 22, least - 44);
+  return desk ? { x, y, w, h: picture, picture, foot: 0 } : { x, y: top, w, h: 44, picture, foot: top + 44 - y - picture };
 };
 
 /** The new-run page: `hard` as it is picked. A phone's row of buttons keeps a finger's height and is as wide as the page. */

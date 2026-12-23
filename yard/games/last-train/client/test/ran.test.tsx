@@ -60,7 +60,7 @@ describe("his runs, remembered", () => {
       // Regression (a player's three runs, 2026-12-23): the ticks and crosses stood there with no word of what they were.
       expect(m).toMatch(/data-region="last-runs"[^>]*><span[^>]*>Last runs</);
       expect(m).toContain(`aria-label="${run.by} beat you"`);
-      expect(m).toMatch(new RegExp(`data-control="again"[^>]*>(?:<[^>]+>)*${AGAIN}(?:<!-- -->)?, on (?:<!-- -->)?Hard`));
+      expect(/<button[^>]*data-control="again"[^>]*>(.*?)<\/button>/s.exec(m)?.[1]?.replace(/<[^>]*>/g, "")).toMatch(new RegExp(`^${AGAIN}.*on Hard$`));
       for (const c of ["choose-run", "to-title"]) expect(m).toContain(`data-control="${c}"`);
     }
   });
@@ -89,7 +89,10 @@ describe("his runs, remembered", () => {
       return [...html.matchAll(/<button\b[^>]*data-control="(?:continue|new-run|settings)"[^>]*>(.*?)<\/button>/gs)].map((m) => m[1]!.replace(/<[^>]*>/g, "").trim());
     };
     for (const [size, form] of [...SIZES, [{ w: 712, h: 300 }, "phone"]] as const) {
-      expect(buttons(true, size, form)).toEqual(["CONTINUE", "NEW RUN", "SETTINGS"]);
+      const [on, ...rest] = buttons(true, size, form);
+      // What it is, and where that run stands.
+      expect(on).toMatch(/^CONTINUEAct \d, stop \d+\d+\/\d+$/);
+      expect(rest).toEqual(["NEW RUN", "SETTINGS"]);
       expect(buttons("won", size, form)).toEqual(["NEW RUN", "SEE THE ENDING", "SETTINGS"]);
       expect(buttons(false, size, form)).toEqual(["NEW RUN", "SETTINGS"]);
     }

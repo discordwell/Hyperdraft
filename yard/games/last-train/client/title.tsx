@@ -38,6 +38,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PLAN_PAGE, openWiki } from "../../../packages/shell/src/wiki/store.ts";
 import { story } from "../bible/story.ts";
 import { LOGO } from "./art.tsx";
+import type { MarkAt } from "./front.ts";
 import { newRunLayout, titleLayout } from "./front.ts";
 import { lettered } from "./kit.tsx";
 import { Painted, PaintedPlace } from "./night.tsx";
@@ -61,11 +62,11 @@ export const MARK_TIPS = {
 const MARKS = { desk: 12, phone: 5 } as const;
 
 /** One of the two bodies' marks, its owner behind a hover. */
-function Mark(props: { readonly artKey: string; readonly alt: string; readonly tip: { readonly title: string; readonly line: string }; readonly r: Rect & { readonly picture: number }; readonly name: string }) {
+function Mark(props: { readonly artKey: string; readonly alt: string; readonly tip: { readonly title: string; readonly line: string }; readonly r: MarkAt; readonly name: string }) {
   const { r } = props;
   const tip = useTip(props.tip);
   return (
-    <span {...tip} data-logo={props.name} role="img" aria-label={props.alt} style={at(r, { display: "flex", alignItems: "center", pointerEvents: "auto" })}>
+    <span {...tip} data-logo={props.name} role="img" aria-label={props.alt} style={at(r, { boxSizing: "border-box", display: "flex", alignItems: "flex-end", paddingBottom: r.foot, pointerEvents: "auto" })}>
       <Art artKey={props.artKey} w={r.w} h={r.picture} alt={props.alt} fit="contain" />
     </span>
   );
