@@ -1,14 +1,14 @@
 {
- "commit": "30a82b6ff82cd197d760dd9d0ed95359bd3aec88",
+ "commit": "5c256fea6ed75cc0bd026556ae9869e84906473f",
  "art": "art-runs/yard-beast/final/gloss",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:10:00Z"
  },
- "moved": "2026-12-23T07:28:55Z",
+ "moved": "2026-12-23T09:10:09Z",
  "news": {
-  "said": "polish: no page blinks any more",
-  "at": "2026-12-23T07:28:55Z"
+  "said": "Learn it in six small steps",
+  "at": "2026-12-23T09:10:09Z"
  }
 }

@@ -5,7 +5,7 @@ import { tellingOf } from '../../pace';
 import recorded from '../../recorded/depths.json';
 import type { Board as AnyBoard, Step } from '../../types';
 import game from '.';
-import { beat } from './beats';
+import { beat, tell } from './beats';
 import type { DepthsBoard } from './board';
 import sound from './sound';
 
@@ -57,4 +57,10 @@ it('does not wait before a shape in the dark, where there is nothing to read', (
   expect(steps[6]).toMatchObject({ kind: 'launch', by: 'foe' });
   expect(told(6).stands).toBeLessThan(0.3);
   expect(told(45).stands).toBeGreaterThan(1); // an order of theirs is read
+});
+
+it('says what a guard takes and gives in a line', () => {
+  const said = (label: string) => tell({ kind: 'guard', label } as Step<DepthsBoard>);
+  expect(said('Your Ace guards: it takes 3 damage (3 → 0, sinks) and fires back for 2 damage (25 → 23)')).toBe('guards with Ace: it takes 3 and sinks and fires back for 2');
+  expect(said('Their Flagship guards: it takes 2 damage (24 → 22) and fires back for 4 damage (4 → 0, sinks)')).toBe('guards with Flagship: it takes 2 and fires back for 4, which sinks it');
 });

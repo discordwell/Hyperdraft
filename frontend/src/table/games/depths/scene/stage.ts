@@ -170,8 +170,8 @@ export class Stage {
   private bodies = new Map<string, Body>();
   private torpedoes: Torpedo[] = [];
   private trails: Trail[] = [];
-  /** A card of theirs was held up here: if it is a boat, it goes in from there. */
-  private raised: { id: string; at: XY } | null = null;
+  /** Where the card is that a side plays: the boats it brings go in from there. */
+  private raised: { who: Who; at: XY } | null = null;
   private specks: Speck[] = [];
   private shoal = new Shoal();
   private afloat = false;
@@ -230,8 +230,9 @@ export class Stage {
     this.rests = false;
   }
 
-  raise(id: string, at: XY): void {
-    this.raised = { id, at };
+  /** A card is held up here, by whom; null: it is down. */
+  raise(card: { who: Who; at: XY } | null): void {
+    this.raised = card;
   }
 
   start(): void {
@@ -347,8 +348,8 @@ export class Stage {
         tube: pose.tube, hush: pose.hidden ? 1 : 0, away: false, veil: berth.seen === 'hull' ? 0 : 1, known: berth.seen !== 'dark', shake: 0, reel: 0, lamp: first && pose.ready ? 1 : 0, waits: 0, near: 0, vents: 0, falls: false, goal: null,
         sinking: null, born: first ? 1 : 0, ghost: false, seed: [...id].reduce((s, c) => s * 31 + c.charCodeAt(0), 7) % 997,
       };
-      if (!first && !this.still && this.raised?.id === id) Object.assign(b, { ...this.raised.at, born: 0.5, falls: true });
-      this.raised = null;
+      const { raised } = this;
+      if (raised?.who === b.who && !first && !this.still) Object.assign(b, { ...raised.at, born: 0.5, falls: true });
       this.bodies.set(id, b);
     }
     if (b.ghost) this.launched(b, at.y);
@@ -649,7 +650,7 @@ export class Stage {
     this.blasts.clear();
     this.fresh.clear();
     this.held = this.jolt = this.parts = 0;
-    this.pulled = null;
+    this.pulled = this.raised = null;
     for (const [id, b] of this.bodies) if (b.sinking !== null) this.bodies.delete(id);
   }
 
@@ -1482,7 +1483,7 @@ export class Stage {
     const z = m.phone ? 0.55 : 1;
     const R = rng(4);
     const rise = (1 - left) * 16;
-    const n = this.slow > 40 ? 40 : m.phone ? 60 : 110;
+    const n = (this.slow > 40 ? 40 : m.phone ? 60 : 110) * (0.3 + 0.7 * left); // it thins out as it goes
     const at = (f: number, s: number): [number, number] => {
       const p = curve(o.a, o.b, o.c, t1 * f);
       const old = 1 - f;
@@ -1505,13 +1506,14 @@ export class Stage {
       g.stroke();
     }
     g.fillStyle = '#fbfdf0';
+    const D = rng(5);
     for (let i = 0; i < n * 2; i++) {
-      const f = Math.sqrt(R());
+      const f = Math.sqrt(D());
       const old = 1 - f;
-      const [x, y] = at(f, (R() + R() + R() - 1.5) * 1.7);
-      g.globalAlpha = (1 - old * 0.7) * (0.25 + R() * 0.7) * left;
+      const [x, y] = at(f, (D() + D() + D() - 1.5) * 1.7);
+      g.globalAlpha = (1 - old * 0.7) * (0.25 + D() * 0.7) * left;
       g.beginPath();
-      g.arc(x, y - R() * old * 20 * z, (0.5 + R() * R() * 2.6) * z, 0, 7);
+      g.arc(x, y - D() * old * 20 * z, (0.5 + D() * D() * 2.6) * z, 0, 7);
       g.fill();
     }
     g.restore();
