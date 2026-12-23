@@ -5,7 +5,7 @@ import { addBlock, applyStatus, dealHit, defOf, defeatEnemies, enemyByUid, healE
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PLAYER, SELF, STAYS_DRAWN, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, might, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -46,7 +46,7 @@ const others = (a: At, of: string): EnemyState[] => a.es.enc.enemies.filter((e) 
 function tears(a: At, of: string): void {
   const [left, two] = others(a, of);
   if (a.mine.in || left === undefined || two !== undefined || a.e.hp <= 0) return;
-  say(a, "tears", 1, "It tears the other one in two.");
+  say(a, "tears", 1, "Tears the other in two.");
   healEnemy(a.es, left.uid, left.maxHp);
   comeIn(a.es, of);
 }
@@ -89,7 +89,7 @@ function breaks(a: At, order: number | undefined): void {
 function fastens(a: At): void {
   if (a.mine.in || a.e.hp <= 0) return;
   a.mine.in = true;
-  say(a, "fastens", 1, "It has hold of your arm.");
+  say(a, "fastens", 1, "Takes hold of your arm.");
   if (yourTurn(a.es)) a.show();
 }
 
@@ -98,7 +98,7 @@ export const KING: Table<KingRule> = {
     words: { name: "Sours your shell", says: (r) => `While it lives, you lose ${r.n} Shell as each of your turns starts.` },
     turn(a, r) {
       const n = loseBlock(a.es, PLAYER, r.n);
-      if (n > 0) say(a, "sours", n, null);
+      if (n > 0) say(a, "sours", n, `Sours off ${n} Shell.`);
     },
   },
   // in: she has hit it this turn.
@@ -108,7 +108,7 @@ export const KING: Table<KingRule> = {
     struck: (a) => void (a.mine.in = true),
     acted(a, r) {
       if (a.mine.in) return;
-      say(a, "drinksDeep", r.might, null);
+      say(a, "drinksDeep", r.might, "Not hit, so it drinks.");
       healEnemy(a.es, a.e.uid, r.heals);
       might(a.es, a.e, r.might);
     },
@@ -121,7 +121,7 @@ export const KING: Table<KingRule> = {
     dusk(a, r) {
       if (shows(a.e) !== r.on || !soft(a.es)) return;
       a.mine.in = true;
-      say(a, "seen", 1, "It has seen you.");
+      say(a, "seen", 1, "Has seen you Soft.");
     },
     acted: (a, r, move) => void (move !== r.on && (a.mine.in = false)),
     marks(a, r) {
@@ -157,9 +157,9 @@ export const KING: Table<KingRule> = {
   tastes: {
     words: { name: "Tastes everything first", says: () => "The first card you play each turn does nothing." },
     eats: (a) => !a.mine.in,
-    ate(a) {
+    ate(a, _r, card) {
       a.mine.in = true;
-      say(a, "ate", 1, "It has had that one.");
+      say(a, "tasted", 1, `Eats ${cardName(a.es, card)}.`);
     },
     turn: (a) => void (a.mine.in = false),
     marks: ({ mine }) => (mine.in ? [{ id: "fed", name: "Has had its taste", says: "Your cards work for the rest of this turn." }] : [{ id: "hungry", name: "Tastes the next card", says: "It will do nothing." }]),
@@ -168,7 +168,7 @@ export const KING: Table<KingRule> = {
     words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead.` },
     landed(a, r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= r.under) return;
-      say(a, "head", 1, "It has your head.");
+      say(a, "head", 1, "Takes your head.");
       loseHp(a.es, PLAYER, a.es.run.hp, { src: "enemy", enemy: a.e.uid });
     },
     worth: (a, r) => (a.es.run.hp < r.under + 12 ? -8 : 0),
@@ -189,7 +189,7 @@ export const KING: Table<KingRule> = {
     words: { name: "Minds the Sac", says: () => "All its Shell goes on the Sac. Kill the Sac and it gives up. Kill it first and the Sac grows into you." },
     mourns(a, r, fallen) {
       if ((fallen.enemy as string) !== r.what) return;
-      say(a, "sits", 1, "Sir Aubrey puts the sword down and sits.");
+      say(a, "sits", 1, "Puts the sword down.");
       defeatEnemies(a.es, [a.e.uid], "fled");
     },
   },
@@ -203,7 +203,7 @@ export const KING: Table<KingRule> = {
     mourns(a, r, fallen) {
       if ((fallen.enemy as string) !== r.in || a.mine.in) return;
       a.mine.in = true;
-      say(a, "takesRoot", 1, "It has nobody else. It grows into you.");
+      say(a, "takesRoot", 1, "Grows into you.");
       if (yourTurn(a.es)) a.show();
     },
     marks: (a) => (a.mine.in ? [{ id: "inYou", name: "In you", says: "Kill it to be rid of it." }] : []),
@@ -282,7 +282,7 @@ export const KING: Table<KingRule> = {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");
       Object.assign(up.mine, { flat: true, done: yourTurn(a.es) });
-      say(up, "climbsOut", 1, "It splits down the back and climbs out.");
+      say(up, "climbsOut", 1, "Climbs out, a size larger.");
       applyStatus(a.es, unit(up.e), "exposed", 3, SELF);
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },
@@ -334,7 +334,7 @@ export const KING_DEEDS = {
   trims: {
     says: (n) => `takes a limb off you, and you heal ${n}`,
     does(a, now) {
-      say(a, "trims", 1, null);
+      say(a, "trims", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }, { op: "heal", amount: now }], SELF, null);
     },
   },

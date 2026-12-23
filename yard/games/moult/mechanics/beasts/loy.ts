@@ -131,7 +131,7 @@ export const LOY_DEEDS = {
     now: (a) => Math.floor(a.e.block / TUNING.per),
     does(a, now) {
       loseBlock(a.es, unit(a.e), a.e.block);
-      say(a, "sheds", now, "He climbs out, the way you do.");
+      say(a, "sheds", now, "Loy climbs out, the way you do.");
       might(a.es, a.e, now);
     },
   },

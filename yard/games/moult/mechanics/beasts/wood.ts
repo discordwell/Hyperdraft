@@ -68,7 +68,7 @@ export const WOOD: Table<WoodRule> = {
     // Sprung, it shows itself spent before the bite lands.
     landed(a, r, hit, move) {
       if ((move !== r.on && move !== "spent") || (hit.lost ?? 0) <= 0 || !spare(a)) return;
-      say(a, "takesLimb", 1, "It has a limb.");
+      say(a, "takesLimb", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
   },
@@ -124,11 +124,11 @@ export const WOOD: Table<WoodRule> = {
     landed(a, r, hit, move) {
       if (move !== "bite" || (hit.lost ?? 0) <= 0) return;
       a.mine.in = true;
-      say(a, "staysOn", r.n, "It sheds its wings. It is on.");
+      say(a, "staysOn", r.n, "Clings to you.");
     },
     moulted(a) {
       if (!a.mine.in) return;
-      say(a, "shedOff", 1, "It is still holding the empty shell.");
+      say(a, "shedOff", 1, "Left on the old shell.");
       return true;
     },
     marks: ({ mine }, r) => (mine.in ? [{ id: "on", name: "On you", n: r.n, says: "A moult takes it off for good." }] : []),
@@ -150,7 +150,7 @@ export const WOOD: Table<WoodRule> = {
       Object.assign(mine, { in: true, n: cast });
       s.cast = left;
       addBlock(es, unit(e), cast);
-      say(a, "dresses", cast, "The squire gets into it.");
+      say(a, "dresses", cast, "Gets into your cast.");
     },
     fell: (a) => void (a.mine.in && a.e.block > 0 && (a.s.cast = a.e.block)),
     marks: ({ mine }) => (mine.in ? [{ id: "cast", name: "In your cast", says: "It dies, and the cast lies there again with what is left in it." }] : []),
@@ -167,7 +167,7 @@ export const WOOD: Table<WoodRule> = {
       if (a.mine.n === 0) return;
       a.mine.n = 0;
       a.mine.more += r.sand;
-      say(a, "climbs", 0, "You are back at the lip.");
+      say(a, "climbs", 0, "Back at the lip.");
     },
     acted(a, r, move) {
       if (move === "sand") a.mine.n += 1;
@@ -239,7 +239,7 @@ export const WOOD: Table<WoodRule> = {
     landed(a, _r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.mine.done || !spare(a)) return;
       a.mine.done = true;
-      say(a, "takesLimb", 1, "It has a limb.");
+      say(a, "takesLimb", 1, "Takes a limb.");
       pushEffect(a.es, [{ op: "mech", id: MOULT, ev: "limb", n: 1 }], SELF, null);
     },
     acted: (a) => void (a.mine.done = false),
@@ -281,7 +281,7 @@ export const WOOD_DEEDS = {
     now: (a, n) => Math.min(n, a.es.enc.player.block),
     does: (a, now) => addBlock(a.es, unit(a.e), loseBlock(a.es, PLAYER, now)),
   },
-  trips: { says: () => "you draw 1 card fewer", does: (a) => void (a.s.beasts.fewer = 1) },
+  trips: { says: () => "you draw 1 card fewer", does(a) { a.s.beasts.fewer = 1; say(a, "trips", 1, "You draw one fewer."); } },
   shut: { says: (n) => `heals ${n}`, does(a, now) { healEnemy(a.es, a.e.uid, now); say(a, "shut", now, null); } },
   out: { says: (n) => `${n} next turn`, now: (a) => a.hits(a.order(1)).all },
 } satisfies Record<string, DeedOf>;

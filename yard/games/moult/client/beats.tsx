@@ -97,10 +97,22 @@ function risesIn(uid: number, e: GameEvent, within: Within): string | null {
   return up === undefined ? null : (up.def as string);
 }
 
+/**
+ * What a beast's rule did that changes something for her and that nothing else on the page says: its words stand on a small
+ * plate over the beast. Not what is seen anyway: a door that shuts, a beast on its back, young that come out, an order's
+ * own plate, a number.
+ */
+const PLATES: ReadonlySet<string> = new Set([
+  "springs", "takesLimb", "staysOn", "shedOff", "dresses", "climbs", "trips",
+  "sham", "real", "drinks", "whirls", "headless", "roused", "breaks", "movesUp", "ceiling", "robbed", "drops", "cools", "lays", "undoes", "glues", "blunders",
+  "sours", "drinksDeep", "seen", "tasted", "trims", "fastens", "head", "tears", "bare", "sits", "takesRoot", "climbsOut",
+]);
 /** What Moult's own rules and the beasts' say has happened, as the stage shows it: and whoever speaks in it is heard. */
 function told(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
-  const who = (e.about as { readonly foe?: number } | undefined)?.foe, said = /“([^”]+)”/.exec((e as { readonly told?: string | null }).told ?? "")?.[1];
-  return e.by !== "moult" ? [] : [...happened(e, at), ...(who === undefined || said === undefined ? [] : [own(`says:${said}`, enemyId(who), 0)])];
+  if (e.by !== "moult") return [];
+  const foe = (e.about as { readonly foe?: number } | undefined)?.foe, words = e.told ?? null, said = /“([^”]+)”/.exec(words ?? "")?.[1];
+  const aloud = foe === undefined || words === null ? [] : said !== undefined ? [own(`says:${said}`, enemyId(foe), 0)] : PLATES.has(e.ev) ? [own(`did:${words}`, enemyId(foe), 0)] : [];
+  return [...happened(e, at), ...aloud];
 }
 function happened(e: Extract<GameEvent, { readonly e: "mech" }>, at: At): readonly Beat[] {
   const uid = (e.about as { readonly foe?: number } | undefined)?.foe;

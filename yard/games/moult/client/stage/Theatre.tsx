@@ -9,7 +9,7 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { SHARP } from "../../../../packages/shell/src/stage/resolution.ts";
-import { alone, castNow, spoken } from "./castnow.ts";
+import { alone, castNow, did, spoken } from "./castnow.ts";
 import { CAST, Company } from "./company.ts";
 import { flatPainter } from "./flat.ts";
 import { numbersIn } from "./numbers.ts";
@@ -103,6 +103,8 @@ function Stage(props: StageProps) {
       return company.placed(now) && (levelOf(latest.current.motion()) === "off" || clock.now() - told >= 260);
     });
     const unsubscribe = replay.subscribe((d) => {
+      // Said too where the player has gone on before it played: it holds nothing up.
+      for (const b of d.beats) if (b.beat === "own" && b.move.startsWith("did:")) did.tell(b.who, b.move.slice(4), d.replay, clock.now());
       if (d.snap) company.snap();
       else if (d.beats.length > 0) {
         const { t, dur } = time.of(d);
@@ -138,6 +140,7 @@ function Stage(props: StageProps) {
       if (graphics?.gone() === true) { setFlat(true); return false; }
       const p = latest.current;
       spoken.heard(clock.now());
+      did.seen(clock.now());
       if (company.moving(time.now()) || facts.moving || (!p.frozen && !company.still && clock.now() - drawn >= IDLE_MS)) end.ask();
       return active;
     });
@@ -146,6 +149,7 @@ function Stage(props: StageProps) {
       active = false;
       alone.set(false);
       spoken.say(null);
+      did.put([]);
       graphics?.stop();
       unsubscribe();
       replay.setReach(null);

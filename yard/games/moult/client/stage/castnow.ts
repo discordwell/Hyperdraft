@@ -44,6 +44,38 @@ export const spoken = {
   },
 };
 
+export type Deed = { readonly who: string; readonly words: string; readonly until: number };
+let deeds: readonly Deed[] = [], step = -1;
+/** What has been told in the step that plays. */
+const once = new Set<string>();
+const sees = new Set<() => void>();
+const DEED_MS = 1200;
+/** What the beasts' rules have just done, each over its beast for a moment: the same thing once in a step, whoever does it, and one plate over each. */
+export const did = {
+  get: (): readonly Deed[] => deeds,
+  subscribe: (f: () => void): (() => void) => {
+    sees.add(f);
+    return () => void sees.delete(f);
+  },
+  put(now: readonly Deed[]): void {
+    if (now.length === deeds.length && now.every((d, i) => d === deeds[i])) return;
+    deeds = now;
+    for (const f of sees) f();
+  },
+  /** `replay`: the step that plays. `clock`: the stage's own. */
+  tell(who: string, words: string, replay: number, clock: number): void {
+    if (replay !== step) once.clear();
+    step = replay;
+    if (once.has(words)) return;
+    once.add(words);
+    did.put([...deeds.filter((d) => d.who !== who), { who, words, until: clock + DEED_MS }]);
+  },
+  /** Once a frame. */
+  seen(clock: number): void {
+    if (deeds.some((d) => clock > d.until)) did.put(deeds.filter((d) => clock <= d.until));
+  },
+};
+
 let gone = false;
 const told = new Set<() => void>();
 /** The last blow of a boss has landed and he starts to fall: the page goes away, and she and he are alone on it. */

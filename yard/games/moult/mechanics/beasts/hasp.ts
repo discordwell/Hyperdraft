@@ -7,7 +7,7 @@ import {
 import { MOULT } from "../kinds.ts";
 import { LUNGE, holdsNow } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { BANG, PLAYER, SELF, comeIn, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
+import { BANG, PLAYER, SELF, cardName, comeIn, counted, nameOf, pick, say, shows, soft, unit, yourTurn } from "./own.ts";
 
 /** The card a Sabre Wasp leaves. */
 export const GRUB = "grub_in";
@@ -53,7 +53,7 @@ function found(a: At): void {
   mine.done = true;
   mine.in = first === null ? pick(es, "sham", [true, false]) : !first;
   s.beasts.sham ??= mine.in;
-  say(a, mine.in ? "sham" : "real", 1, mine.in ? "It rings like a tray. There is nothing in it." : "That claw is real.");
+  say(a, mine.in ? "sham" : "real", 1, mine.in ? "The claw is empty." : "The claw is real.");
 }
 
 /** What she reddens as this turn ends. */
@@ -83,7 +83,7 @@ export const HASP: Table<HaspRule> = {
       if ((hit.lost ?? 0) <= 0 || a.mine.n > 0) return;
       a.mine.n = r.turns;
       a.mine.flat = true;
-      say(a, "drinks", r.turns, "It fills, and goes tight.");
+      say(a, "drinks", r.turns, "Full: your hits do double.");
     },
     // The bite that filled it is no turn of lying up.
     acted: (a) => void (a.mine.flat ? (a.mine.flat = false) : a.mine.n > 0 && (a.mine.n -= 1)),
@@ -101,7 +101,7 @@ export const HASP: Table<HaspRule> = {
     takes: (a, _r, n) => (a.mine.n % 2 === 1 ? 0 : n),
     struck(a) {
       a.mine.n += 1;
-      if (a.mine.n % 2 === 0) say(a, "whirls", 1, "It spins, and you hit nothing.");
+      if (a.mine.n % 2 === 0) say(a, "whirls", 1, "Spins, and you miss.");
     },
     instead: (a) => (a.mine.n % 2 === 1 ? "This hit will miss." : null),
     marks: ({ mine }) => [mine.n % 2 === 1 ? { id: "misses", name: "Next hit misses", says: "It is spinning." } : { id: "lands", name: "Next hit lands", says: "The one after it will miss." }],
@@ -122,7 +122,7 @@ export const HASP: Table<HaspRule> = {
       Object.assign(a.mine, { in: true, n: r.turns });
       const up: At = { ...a, e };
       walksInto(up);
-      say(up, "headless", r.turns, "Its head is off. It gets up.");
+      say(up, "headless", r.turns, "Gets up without its head.");
       if (mine) showMove(a.es, e.uid, actionId(a.mine.at === null ? "kicks" : "blunders"));
     },
     turn: (a) => void (a.mine.in && walksInto(a)),
@@ -159,7 +159,7 @@ export const HASP: Table<HaspRule> = {
       if (a.mine.in || a.e.hp <= 0) return;
       a.mine.in = true;
       a.s.smelt = a.s.smelt.filter((uid) => uid !== a.e.uid);
-      say(a, "roused", 1, "It leaves the eggs and comes for you.");
+      say(a, "roused", 1, "Leaves the eggs.");
       if (yourTurn(a.es)) a.show();
     },
     acted(a, r, move) {
@@ -183,7 +183,7 @@ export const HASP: Table<HaspRule> = {
     landed(a, _r, hit) {
       if (hit.flags.includes(BANG)) return;
       Object.assign(a.mine, { done: true, flat: (hit.absorbed ?? 0) > 0 && soft(a.es) });
-      if (a.mine.flat) say(a, "breaks", 1, "The fist breaks the shell.");
+      if (a.mine.flat) say(a, "breaks", 1, "The bang does double.");
     },
     acted: (a) => void Object.assign(a.mine, { done: false, flat: false }),
   },
@@ -195,7 +195,7 @@ export const HASP: Table<HaspRule> = {
         if (at <= r.at) continue;
         const suit = r.suits[at - 1]! as EnemyId, hp = enemyMaxHp(a.es.game, a.es.run, enemyDef(a.es.game.content, suit));
         Object.assign(e, { enemy: suit, hp, maxHp: hp });
-        say({ es: a.es, e }, "movesUp", at - 1, "The next one gets into the suit.");
+        say({ es: a.es, e }, "movesUp", at - 1, "Gets into the suit.");
       }
     },
   },
@@ -237,7 +237,7 @@ export const HASP: Table<HaspRule> = {
       if (r.drops === null || a.mine.n < r.drops || n === 0) return;
       a.mine.more = 0;
       for (const card of has) toDiscard(a.es, card);
-      say(a, "drops", n, "It drops the lot.");
+      say(a, "drops", n, "Drops your cards.");
     },
     dusk(a) {
       const { last } = a.s.beasts, { discard } = a.es.enc.piles;
@@ -245,7 +245,7 @@ export const HASP: Table<HaspRule> = {
       // One that stays in force, or is used up, only counts.
       if (discard.includes(last)) takeCard(a.es, last, a.e.uid);
       else a.mine.more += 1;
-      say(a, "robbed", 1, "It has the last card you played.");
+      say(a, "robbed", 1, `Keeps ${cardName(a.es, last)}.`);
     },
     marks(a, r) {
       const n = heldBy(a.es, a.e.uid).length + a.mine.more;
@@ -262,7 +262,7 @@ export const HASP: Table<HaspRule> = {
     dusk: (a, r) => void Object.assign(a.mine, { n: a.mine.n + reddens(a, r), flat: true }),
     moulted(a) {
       Object.assign(a.mine, { n: 0, more: a.mine.more + 1 });
-      say(a, "cools", a.mine.more, "The red stays in the old shell. More wood goes on the fire.");
+      say(a, "cools", a.mine.more, "Puts more wood on.");
     },
     acted: (a, _r, move) => void (move === "eats" && (a.mine.n = 0)),
     marks: (a, r) => [{ id: "red", name: "Red", n: a.mine.n, says: `${reddens(a, r)} more as this turn ends.` }],
@@ -294,7 +294,7 @@ export const HASP_DEEDS = {
     now: (a, n) => ((yourTurn(a.es) ? a.es.enc.player.block : a.s.beasts.missed ? 99 : a.s.beasts.found) < n ? 1 : 0),
     does(a, now) {
       if (now === 0) return say(a, "noGrub", 1, null);
-      say(a, "lays", 1, "It leaves a grub in there.");
+      say(a, "lays", 1, "Leaves you a Grub.");
       pushEffect(a.es, [{ op: "addJunk", card: GRUB as CardId, to: "discard" }], SELF, null);
     },
   },
@@ -305,7 +305,7 @@ export const HASP_DEEDS = {
       const { es, s } = a, less = Math.min(n, s.holds);
       s.holds -= less;
       s.beasts.undone += less;
-      say(a, "undoes", n, "A strap goes.");
+      say(a, "undoes", n, "Undoes a strap.");
       const over = es.enc.player.block - holdsNow(s);
       if (over > 0) loseBlock(es, PLAYER, over);
     },
@@ -315,7 +315,7 @@ export const HASP_DEEDS = {
     now: (a) => a.es.enc.piles.hand.length,
     does(a, now) {
       a.s.beasts.glued = a.es.enc.piles.hand.map((h) => h.uid);
-      say(a, "glues", now, now === 0 ? null : "Your hand is glued to you.");
+      say(a, "glues", now, now === 0 ? null : `Glues ${counted(now, "card")}.`);
     },
   },
   blunders: {
@@ -323,7 +323,7 @@ export const HASP_DEEDS = {
     does(a, now) {
       const to = a.mine.at === null ? null : enemyByUid(a.es, a.mine.at);
       if (to === null) return;
-      say(a, "blunders", now, `It walks into ${nameOf(a.es, to)}.`);
+      say(a, "blunders", now, `Walks into ${nameOf(a.es, to)}.`);
       dealHit(a.es, { src: "enemy", enemy: a.e.uid }, unit(a.e), unit(to), now, false);
     },
   },

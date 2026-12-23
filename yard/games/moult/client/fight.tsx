@@ -7,7 +7,7 @@
 // its line over the stage and draws END TURN beside its own drawing.
 
 import type { CSSProperties } from "react";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import type { EncounterView, Observation } from "../../../packages/core/src/index.ts";
 import type { ActionKey, Intent, Legal, Rect, ViewProps } from "../../../packages/shell/src/game.ts";
 import type { Says } from "../../../packages/shell/src/page.ts";
@@ -38,7 +38,7 @@ import { BehindItem } from "./grid.tsx";
 import { viewOf } from "../mechanics/moult.ts";
 import { said } from "../mechanics/words.ts";
 import { useMeanings } from "./pages/meaning.tsx";
-import { alone, spoken } from "./stage/castnow.ts";
+import { alone, did, spoken } from "./stage/castnow.ts";
 import { LOY } from "../content/story.ts";
 import type { BeastsView } from "../mechanics/beasts.ts";
 import type { Going, Question } from "./stage/Give.tsx";
@@ -101,6 +101,12 @@ function Says(props: { readonly words: string; readonly f: Placed; readonly clea
   const { f } = props, w = 380;
   const x = Math.max(props.clear.x + 12, f.feet.x - f.before * 0.5 - w - 24), y = Math.max(props.clear.y + 18, f.feet.y - f.height * 0.98);
   return <p data-region="says" role="status" className="plate" style={{ position: "absolute", left: x, top: y, width: "max-content", maxWidth: w, boxSizing: "border-box", margin: 0, padding: "10px 18px 12px", fontSize: 23, lineHeight: 1.3, textWrap: "pretty", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>&ldquo;{props.words}&rdquo;</p>;
+}
+
+/** What a beast's rule has just done, over the beast. */
+function Did(props: { readonly words: string; readonly f: Placed }) {
+  const { f } = props;
+  return <p data-region="did" role="status" className="plate" style={{ position: "absolute", left: f.feet.x, top: f.feet.y - f.height * 0.62, translate: "-50% -50%", width: "max-content", margin: 0, padding: "5px 14px 7px", fontSize: "var(--fs-lg)", lineHeight: 1.15, whiteSpace: "nowrap", zIndex: "calc(var(--z-live) + 1)", pointerEvents: "none" }}>{props.words}</p>;
 }
 
 /** The order of this turn, and of the next, of one that gives them. */
@@ -229,6 +235,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const [going, setGoing] = useState<readonly Going[]>([]);
   const won = useSyncExternalStore(alone.subscribe, alone.get, alone.get);
   const heard = useSyncExternalStore(spoken.subscribe, spoken.get, spoken.get);
+  const deeds = useSyncExternalStore(did.subscribe, did.get, did.get), stood = useRef(new Map<string, Placed>());
   const dress = props.dress ?? null;
   const o = m.shown ?? m.obs;
   const enc = encounterOf(o);
@@ -243,6 +250,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
   const l = layoutOf(box, enc, enemies, framedOf(dress, box, o));
   const caption = dress?.caption?.(m) ?? null;
   const placed = (id: string) => l.figures.find((f) => f.id === id)!;
+  for (const f of l.figures) stood.current.set(f.id, f);
   const end = endTurnKey(m.legal);
   const hp = m.view?.hp ?? o.run.hp;
   // The hand and its piles as the replay folds them: the turn's discards leave and its draws come in on their cues.
@@ -357,6 +365,8 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         );
       })}
       {enemies.map((e) => <Orders key={e.uid} e={e} at={l.window} />)}
+      {/* One that gives up is gone as it does: it is told where it stood. */}
+      {deeds.map((d) => { const f = l.figures.find((x) => x.id === d.who) ?? stood.current.get(d.who); return f === undefined ? null : <Did key={d.who} words={d.words} f={f} />; })}
       {heard !== null && l.figures.some((f) => f.id === heard.who) && !(o === m.obs && enemies.some((e) => (e.enemy as string) === MAN)) && <Says words={heard.words} f={placed(heard.who)} clear={l.window} />}
       {((enc.mech?.["moult"] as { readonly beasts?: BeastsView } | undefined)?.beasts?.eats ?? false) && choice === null && (
         <span data-region="eats" role="status" className="display" style={{ position: "absolute", left: l.hand.x, width: l.hand.w, top: l.hand.y + l.hand.h * 0.36, zIndex: "calc(var(--z-live) + 1)", display: "grid", placeItems: "center", pointerEvents: "none" }}>

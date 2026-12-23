@@ -3,7 +3,7 @@
 // them is ../beasts.ts.
 
 import type { CardUid, EffectCtx, EncSim, EnemyId, EnemyState, EnemyUid, FallenFoe, FoeAttack, FoeHit, FoeTrait, LandedOnYou, UnitRef } from "../../../../packages/core/src/index.ts";
-import { actionId, addEnemy, applyStatus, arrivalOrigin, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, rngKeys } from "../../../../packages/core/src/index.ts";
+import { actionId, addEnemy, applyStatus, arrivalOrigin, defOf, drawFrom, emitMech, enemyByUid, enemyDef, enemyMaxHp, raiseFallen, rngKeys } from "../../../../packages/core/src/index.ts";
 import { MOULT } from "../kinds.ts";
 import type { Fight } from "../moult.ts";
 import { TUNING } from "../moult.ts";
@@ -145,12 +145,16 @@ export const spare = (a: Pick<At, "s">): boolean => a.s.lost < TUNING.limbs - 1;
 export const soft = (es: EncSim): boolean => es.enc.player.block === 0;
 /** The move it shows; null for one that will make none. */
 export const shows = (e: EnemyState): string | null => (e.intent === null || e.intent.hesitate ? null : (e.intent.action as string));
+/** What a rule has done, in two to five words: the page puts those that change something for her on a plate over the beast (client/beats.tsx `PLATES`). */
 export const say = (a: Pick<At, "es" | "e">, ev: string, n: number, words: string | null): void => emitMech(a.es, MOULT, ev, n, () => words, { foe: a.e.uid });
 export const might = (es: EncSim, e: EnemyState, n: number): void => {
   if (n > 0) applyStatus(es, unit(e), "grit", n, { ...SELF, source: { src: "enemy", enemy: e.uid } });
 };
 export const nameOf = (es: EncSim, e: Pick<EnemyState, "enemy">): string => enemyDef(es.game.content, e.enemy).name;
 export const comeIn = (es: EncSim, enemy: string): EnemyUid => addEnemy(es, enemy as EnemyId, { origin: arrivalOrigin(es, enemy as EnemyId), cast: null, ownStep: null, from: null });
+export const cardName = (es: EncSim, card: CardUid): string => defOf(es.game, es.run, card).name;
+/** A few of them, in words: "a card", "two cards". */
+export const counted = (n: number, what: string): string => (n === 1 ? `a ${what}` : `${["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][n] ?? n} ${what}s`);
 /** One that has just left the board gets up as another beast, whole or with `hp`, and shows `move` if it is her turn. */
 export function risesAs(a: At, fallen: FallenFoe, as: string, move: string, hp?: number): At {
   const { es } = a, def = enemyDef(es.game.content, as as EnemyId), max = enemyMaxHp(es.game, es.run, def), { intent, cursor } = fallen.was;
