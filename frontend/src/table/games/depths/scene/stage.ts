@@ -1088,9 +1088,9 @@ export class Stage {
         this.wreck(g, b, view);
       } else this.boat(g, b, lightOf(b), view);
     }
-    if (!this.afloat && (T > 1.5 || order.every((b) => this.dresses.get(b.hull, b.long * this.scale)))) {
+    if (!this.afloat && (T > 1.5 || (this.lighted && order.every((b) => this.dresses.get(b.hull, b.long * this.scale))))) {
       this.afloat = true;
-      this.live.dataset.afloat = '';
+      delete this.live.dataset.arriving;
       if (!this.still) for (const b of order) b.born = 0; // all of them at once, out of the dark
     }
     this.waves(g, m);
