@@ -26,7 +26,8 @@ export function onHer(): On | null {
   const at = (along: number, up: number, w: number, h: number): Sized => ({ x: stern.x + x * along, y: stern.y + y * along - up * long, w: w * long, h: h * long }), side = at(0.53, 0.1, 0.9, 0.27);
   return { ribs: at(0.79, 0.1, 0.42, 0.27), racks: at(0.27, 0.1, 0.42, 0.27), mouth: at(1.41, 0.06, 0.34, 0.24), side, berth: side };
 }
-export const meets = (g: Sized, p: Spot): boolean => Math.abs(p.x - g.x) < g.w * 0.56 && Math.abs(p.y - g.y) < g.h * 0.72;
+/** Whether what is pulled to `p` is over it. A small one, as her hatch is, takes it from a little further off (asked for so, 2026-12-23). */
+export const meets = (g: Sized, p: Spot): boolean => { const least = innerHeight * 0.1; return Math.abs(p.x - g.x) < Math.max(least, g.w * 0.56) && Math.abs(p.y - g.y) < Math.max(least, g.h * 0.72); };
 
 /** `children`: what is pressed there, `.hf-put`, as large as the place. */
 export function Places<G extends string>({ all, where, box, lifted, goal, shows, none, says, children }: {
