@@ -1020,19 +1020,33 @@ export const stoppedBy = (o: EndOffer): "bars" | "block" | null => (o.clears || 
 /** Whether an end says a price in health: it takes some, or a hidden move may. */
 export const pricedEnd = (o: EndOffer): boolean => o.costs > 0 || mayBeMore(o);
 
-/** The words behind an end's price: the number, then what it is made of. */
+/** What an end's door does, in one short sentence: the sign beside its price, whose own hover says the rest. */
+function doorSaid(o: EndOffer): string {
+  if (o.does === "burst") return `The bars are short, so the cage bursts and ${numberWord(o.out.length)} ${o.out.length === 1 ? "gets" : "get"} out.`;
+  if (o.does !== "shut") return "";
+  return o.caught.length === 0 ? "The door shuts on nobody." : `The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`;
+}
+
+/**
+ * The words behind an end's price: the number, then what it is made of, and what the sign beside it stands for.
+ * Regression (a fresh player on Hard, 2026-12-23): under END TURN stood a burst door with a 1 beside the health lost, and
+ * the words told only of the health.
+ */
 export function costTip(o: EndOffer): TipWords {
   const what = o.payload === "hold" ? "Holding the door" : "Ending the turn";
   const stop = stoppedBy(o);
   const title = stop !== null ? (stop === "bars" ? "The bars stop every hit" : "Your Block stops every hit") : o.costs === 0 ? `${what} may take health` : `${what} takes ${o.costs} health${mayBeMore(o) ? " or more" : ""}`;
-  const door = o.payload === "hold" ? [`The door takes ${o.takes}, which Block does not stop.`] : [];
-  const shut = o.payload === "hold" ? [`The door shuts on ${numberWord(o.caught.length)}: one cell, out of the fight.`] : [];
-  const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, o.payload === "hold" ? "Then they" : "When the turn ends, they", o.endsRun, o.doors)];
-  return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] }), ...shut].join(" ") };
+  const door = [...(o.payload === "hold" ? [`The door takes ${o.takes}, which Block does not stop.`] : []), doorSaid(o)].filter((x) => x !== "");
+  const hits = o.clears || (o.hits.total === 0 && !o.hits.unknown) ? [] : [hitsLine(o.hits, door.length > 0 ? "Then they" : "When the turn ends, they", o.endsRun, o.doors)];
+  return { title, line: [...door, ...hits, ...dareSaid({ won: [], lost: o.dare.lost, owed: [] })].join("\n") };
 }
 
-/** What an end's price claims of his health, on the end's own key (page.ts `Says`): the sweep holds it to the step. None where part of it is hidden, or the run ends on it. */
-export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || mayBeMore(o) || o.endsRun ? [] : [{ what: "costs", of: valueField.hp(HERO), n: o.costs, on: [o.key] }]);
+/**
+ * What an end's price claims of his health, on the end's own key (page.ts `Says`): the sweep holds it to the step. None
+ * where part of it is hidden, where the run ends on it, or where it wins the room, whose bonus may heal him in the same
+ * step (The Padded Room's 7, off a door held for 20; 2026-12-23).
+ */
+export const costClaims = (o: EndOffer): readonly Says[] => (o.costs === 0 || mayBeMore(o) || o.endsRun || o.clears ? [] : [{ what: "costs", of: valueField.hp(HERO), n: o.costs, on: [o.key] }]);
 
 /**
  * What an end costs him in health, under its control: one number, the same chip for END TURN and HOLD DOOR, so the two
