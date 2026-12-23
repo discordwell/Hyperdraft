@@ -441,8 +441,13 @@ export function paintOver(g: G, s: Scene, act: Act): void {
       if (e !== null && eye !== undefined) shut(g, eye.x, eye.y, Math.max(e.r * a.h * 1.05, 4), a.rot, laidAt(a.end, s.calm ? Infinity : clock).lids);
       continue;
     }
+    // One that has no eye in sight has the same cross in the middle of it. Regression (a stranger's play, 2026-12-23): of a
+    // Herring Ball and a Basket Star that would die only the red numbers said so, and he nearly missed it.
+    if (e === null && gone > 0.05 && a.id !== FIG.hero) crossed(g, a.x, a.y, clamp(Math.min(a.w, a.h) * 0.17, 9, 17), gone);
     if (e === null || (gone < 0.05 && slept < 0.05 && dozes < 0.05)) continue;
     const { x, y } = s.marks.get(eyeMark(a.id)) ?? eyeOn(a);
+    // A ghost of the ink has its own (skin-cloud.ts `ghost`), and does not roll over.
+    if (gone > 0.05 && inInk(a)) continue;
     if (gone > 0.05) crossed(g, x, y, Math.max(e.r * a.h * 1.12, 7.5), gone);
     else shut(g, x, y, Math.max(e.r * a.h, 4), a.rot, Math.max(slept, dozes));
   }
@@ -542,7 +547,7 @@ function ink(g: G, s: Scene): void {
 /** What each blow takes, as it lands: over everything. */
 function losses(g: G, s: Scene): void {
   const o = s.over();
-  for (const d of s.drops) loss(g, d.x, heightOf(d, d.age, o), d.s, sizeOf(d, o.px), d.good ? WATER.foeLoss : LOSS, d.age / STANDS, d.hard !== undefined);
+  for (const d of s.drops) loss(g, d.x, heightOf(d, d.age, o), d.s, sizeOf(d, o.px), d.held === true ? "held" : d.good ? WATER.foeLoss : LOSS, d.age / STANDS, d.hard !== undefined);
 }
 
 /** What an Act does, for its button's picture. */

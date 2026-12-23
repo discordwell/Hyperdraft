@@ -25,6 +25,9 @@ const railed = (p: Piece, bar: number, rail: number, many: number, wide: number,
   for (let k = 0; k < many; k++) post(p, bar, (k / (many - 1) - .5) * wide, -high / 2, 0, thick, thick, high);
   for (const side of sides) p.box(rail, 0, side * (high / 2 - 3), 0, wide + 10, 6, 7);
 };
+/** His own fist, and a finger of it from `x`, `y` to where it ends, with its nail. */
+const fist = (p: Piece) => { p.ball(plum, 0, 0, 5, 11, 11, 10); p.ball(0x934387, 4, -4, 13, 8, 3.6, 5); };
+const digit = (p: Piece, x: number, y: number, tipX: number, tipY: number) => { p.cord(plum, 3.9, [x, y, 6], [(x + tipX) / 2, (y + tipY) / 2, 7], [tipX, tipY, 6]); p.ball(plum, tipX, tipY, 6, 4.2); p.ball(lilac, tipX, tipY + 1, 9.4, 2.6, 3.2, 1.4); };
 /** A box with its ribbon. */
 const boxed = (p: Piece, paper: number, ribbon: number, size: number) => {
   p.box(paper, 0, 0, 0, size, size * .86, size * .86);
@@ -150,6 +153,13 @@ const BUILDS = {
   thumb: (p) => { p.box(blue, 0, 6, 0, 28, 24, 12); post(p, blue, -7, 14, 0, 6.6, 6, 22); p.ball(blue, -7, 37, 0, 6.2); for (const up of [-1, 6, 13]) p.ball(blue, 13, up, 3, 6, 3.6, 6); p.box(white, 0, -10, 0, 26, 9, 14); },
   // His own hand, shut, its thumb up.
   thumb_up: (p) => { p.ball(plum, 0, 0, 5, 11, 11, 10); for (const up of [-7, -.5, 6]) p.ball(0x934387, 4, up, 12, 7.6, 3.3, 5.4); p.cord(plum, 4.6, [-4, 6, 6], [-5, 15, 7], [-3, 24, 6]); p.ball(plum, -3, 24, 6, 4.9); p.ball(lilac, -3, 25, 10, 3.1, 3.8, 1.5); },
+  // His own hand again: one finger out, and three, four and five of them up.
+  finger: (p) => { fist(p); digit(p, -4, 6, -5, 27); p.ball(0x934387, 3, 8, 11, 5, 3.4, 5); },
+  up_3: (p) => { fist(p); for (const k of [-1, 0, 1]) digit(p, k * 6, 6, k * 12, 27 - Math.abs(k) * 2); },
+  up_4: (p) => { fist(p); for (const k of [-1.5, -.5, .5, 1.5]) digit(p, k * 5, 6, k * 10, 28 - Math.abs(k) * 3); },
+  up_5: (p) => { fist(p); for (const k of [-1.5, -.5, .5, 1.5]) digit(p, k * 5, 6, k * 10, 28 - Math.abs(k) * 3); digit(p, -8, -2, -19, 9); },
+  // Flat, its palm down: so tall.
+  flat_hand: (p) => { p.ball(plum, 0, 0, 4, 12, 5, 11); for (const k of [-1.5, -.5, .5, 1.5]) p.cord(plum, 3.4, [k * 5, 0, 10], [k * 6, 1, 18], [k * 7, 0, 25]); p.cord(plum, 3.4, [-9, 0, 4], [-16, 1, 8], [-20, 0, 13]); },
   grabber: (p) => { tube(p, orange, -24, 0, 0, 2.2, 2.2, 50); for (const side of sides) p.cord(steel, 2.4, [26, 0, 0], [34, side * 11, 0], [47, side * 4, 0]); p.box(black, -22, -5, 0, 5, 12, 5); },
   gloves: (p) => { p.ball(red, 4, 4, 0, 14, 13, 12); p.ball(red, -2, 12, 6, 6, 7, 6); tube(p, white, -17, 1, 0, 8, 9, 9); },
   puppet: (p) => { p.ball(leaf, 0, 18, 0, 14, 12, 12); p.ball(ink, 7, 14, 4, 9, 4.4, 8); for (const side of sides) { p.ball(white, side * 6, 28, 5, 5.4); p.ball(ink, side * 6 + 1.5, 28, 10, 2.2); } for (let k = -2; k <= 2; k++) p.tuft(orange, k * 5, 32 - Math.abs(k) * 2, -3, 3, 13, -k * .3); post(p, leaf, 0, -10, 0, 10, 9, 20); p.box(red, 14, 13, 5, 10, 2, 5, -.3); },
