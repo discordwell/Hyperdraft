@@ -1,6 +1,6 @@
 // A number changed for one measure, without touching the content: `--dial corpse_carrier.hp=22,corpse_carrier.bodies.n=3,all.hits*0.9`.
 // `foe.hp`, `foe.hits` (every blow), `foe.<move>` (that move's blow), `foe.<rule>.<number>`, `foe.grows.<move>`; `all`, `normal`, `elite`,
-// `boss` for every foe of that kind; `=` sets, `*` multiplies. Cards and rules: `card.<id>.cost=1`, `rule.per=4`.
+// `boss` for every foe of that kind; `=` sets, `*` multiplies. Cards and rules: `card.<id>.cost=1`, `card.<id>.shell=7`, `rule.per=4`.
 
 import type { EnemyDef, Game } from "../../../packages/core/src/index.ts";
 import { opsIn } from "../../../packages/core/src/index.ts";
@@ -17,6 +17,7 @@ export function dial(game: Game, said: string): void {
     if (who === "rule") { (TUNING as Loose)[path[0]!] = to((TUNING as Loose)[path[0]!]); continue; }
     if (who === "card") {
       const def = game.content.cards[path[0] as never] as Loose;
+      if (path[1] === "shell") { for (const face of [def["base"], def["upgraded"]]) for (const op of opsIn(face.effect) as Loose[]) if (op["op"] === "gainBlock") op["amount"] = to(op["amount"]); continue; }
       for (const face of path[1] === "up" ? [def["upgraded"]] : [def["base"], def["upgraded"]]) face.cost = to(face.cost);
       continue;
     }

@@ -21,6 +21,7 @@ export type Offer = { readonly of: readonly string[]; readonly took: string | nu
 export type Ran = {
   readonly pilot: string; readonly seed: number; readonly won: boolean; readonly act: number; readonly row: number; readonly by: string | null; readonly hp: number;
   readonly fights: readonly Fought[]; readonly offers: readonly Offer[]; readonly deck: readonly string[]; readonly relics: readonly string[]; readonly stuck: string | null; readonly ms: number; readonly kinds: string;
+  /** What she had as each act ended. */ readonly ends: readonly { readonly deck: readonly string[]; readonly relics: readonly string[]; readonly hp: number }[];
 };
 
 export type Pilot = { readonly fight: (g: Game, s: GameState, o: Observation, roll: (n: number) => number) => Action | string; readonly road: (g: Game, s: GameState, o: Observation, roll: (n: number) => number) => string };
@@ -38,6 +39,23 @@ function thinker(m: Mind): Pilot["fight"] {
   };
 }
 const knowing = (m: Mind, t: Taste): (() => Pilot) => () => ({ fight: thinker(m), road: (g, s, o) => knows(g, s, o, t) });
+/** One lazy answer to "do I climb out now?", given as each turn begins and after each card; the rest of the turn and the road as well played as by the one that knows. */
+const lazy = (answer: (v: MoultView, coming: number) => boolean, fill = false) => (): Pilot => {
+  const mind: Mind = { ...KNOWS, moults: false };
+  let rest = thinker(mind);
+  return {
+    fight: (g, s, o, roll) => {
+      const v = o.screen.view === "encounter" ? viewOf(o.screen as never) : null;
+      const out = o.legal.find((l) => l.key.startsWith("mech:moult:moult"));
+      const plate = fill && v !== null && v.shell < v.holds ? o.legal.find((l) => l.action.t === "play" && ["plate", "brace"].includes(s.run.deck[(l.action as unknown as { card: never }).card]!.card)) : undefined;
+      const now = out !== undefined && v !== null && v.shell >= 5 && answer(v, o.screen.view === "encounter" ? o.screen.incoming.total : 0) ? out : plate;
+      if (now === undefined) return rest(g, s, o, roll);
+      rest = thinker(mind);
+      return now.key;
+    },
+    road: (g, s, o) => knows(g, s, o, PLAIN),
+  };
+};
 export const PILOTS: Readonly<Record<string, () => Pilot>> = {
   knows: knowing(KNOWS, PLAIN),
   hasty: knowing(QUICK, PLAIN),
@@ -61,8 +79,11 @@ export const PILOTS: Readonly<Record<string, () => Pilot>> = {
   },
   bold: knowing(KNOWS, { ...PLAIN, bold: 1.9 }),
   meek: knowing(KNOWS, { ...PLAIN, bold: -1 }),
-  // Two that break the rule of the game: no moult of her own at all, and the shiniest card with the best hands.
+  // Those that break the rule of the game: no moult at all, every turn, only when nothing is coming, and sitting at a full shell. And the shiniest card with the best hands.
   never: knowing({ ...KNOWS, moults: false }, PLAIN),
+  always: lazy(() => true),
+  still: lazy((_v, coming) => coming === 0),
+  full: lazy(() => false, true),
   shiny: () => ({ fight: thinker(KNOWS), road: blind }),
   blind: () => ({ fight: thinker(FIRST), road: blind }),
   // Worse than anybody: one card at a time.
@@ -82,7 +103,7 @@ const rand = (n: number): ((below: number) => number) => {
   };
 };
 
-export function run(name: string, n: number, g: Game = game, make: () => Pilot = PILOTS[name]!): Ran {
+export function run(name: string, n: number, g: Game = game, make: () => Pilot = PILOTS[name]!, to = 3): Ran {
   const pilot = make();
   const roll = rand(n * 7919);
   const began = performance.now();
@@ -90,6 +111,8 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
   const fights: Fought[] = [], offers: Offer[] = [];
   let at: { id: string; from: number; moults: Moulted[]; turn: number; soft: number; full: number; row: number; act: number } | null = null;
   let stuck: string | null = null, kinds = "";
+  const ends: Ran["ends"][number][] = [];
+  const bag = (): Ran["ends"][number] => ({ deck: Object.values(state.run.deck).map((c) => c.card + (c.tier > 0 ? "+" : "")), relics: [...state.run.relics] as readonly string[], hp: state.run.hp });
   const close = (to: number): void => {
     if (at === null) return;
     fights.push({ id: at.id, tier: caseDef(g.content, at.id as never).tier, act: at.act, row: at.row, from: at.from, to, turns: at.turn, moults: at.moults, deck: Object.keys(state.run.deck).length, soft: at.soft, full: at.full });
@@ -125,7 +148,9 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
     const coming = enc?.incoming.total ?? 0;
     const next = step(g, state, a);
     if (!next.ok) throw new Error(`${name} ${n}: ${key}`);
+    if (next.state.run.act > state.run.act) ends.push(bag());
     state = next.state;
+    if (state.run.act > to) break;
     if (before !== null && at !== null && state.screen.screen === "encounter") {
       const now = (state.screen.enc.mech as Record<string, unknown>)[MOULT] as MoultView & { moults: number; shedLast: number };
       if (now.moults > before.moults && !key.startsWith("endTurn")) {
@@ -139,7 +164,7 @@ export function run(name: string, n: number, g: Game = game, make: () => Pilot =
   const by = won ? null : (lost?.id ?? null);
   close(won ? state.run.hp : 0);
   return {
-    pilot: name, seed: n, won, act: state.run.act, row: state.run.day, by, hp: state.run.hp, fights, offers, stuck, kinds, ms: Math.round(performance.now() - began),
-    deck: Object.values(state.run.deck).map((c) => c.card + (c.tier > 0 ? "+" : "")), relics: state.run.relics as readonly string[],
+    pilot: name, seed: n, won, act: state.run.act, row: state.run.day, by, hp: state.run.hp, fights, offers, stuck, kinds, ends, ms: Math.round(performance.now() - began),
+    deck: bag().deck, relics: bag().relics,
   };
 }
