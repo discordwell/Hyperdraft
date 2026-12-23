@@ -527,6 +527,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {phone && <PhoneSheet box={box} foes={enemies.length} />}
       <Binding box={box} model={m} send={send} fight />
       <Tags faces={enc.habits.map((h) => faceOf(h))} most={shell?.most ?? null} fired={m.fired} phone={phone} style={{ left: l.stage.x + INSIDE.x, top: l.stage.y + INSIDE.y }} />
+      <FigureTip name="Dame Gunnora Tull" line={mine.tip ?? ""} own={toldOf(mine)} rect={bodyRect(hero)} />
       <AtFeet plate={mine} name="Dame Gunnora Tull" rect={hero.plate} written={l.written!.get(HERO)!} vellum={phone} />
       {hers !== undefined && <HerSays took={hers} hp={hp} shell={v?.block ?? enc.block} at={hero} phone={phone} />}
       {shell !== null && <Shelled view={shell} adds={adds} hardens={hardens} told={o !== m.obs} climb={{ then: climb, hit: atMoult(o, enemies), ends: ((now, after) => (now === null || after === null ? null : { now, after }))(endsOf(null), endsOf([MOULT_KEY as ActionKey])) }} peek={wakesAs ?? viewOf(then ?? {})} woken={woken !== null} wakes={theirs ? null : ends?.shell ?? null} onPeek={peeks("moult")} shell={v?.block ?? enc.block} field={countField("holds")} legal={m.legal} phone={box.form === "phone"} wide={l.shell.w} style={{ ...at(l.shell), height: "auto" }} />}
