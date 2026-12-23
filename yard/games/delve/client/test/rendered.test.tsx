@@ -2082,7 +2082,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     const page = renderStore(store);
     const won = tagsWith(page, { "data-won-gold": "" }).length + (page.match(/data-won-gold="\d+"/g) ?? []).length;
     expect(won, "the fight's gold is drawn").toBeGreaterThan(0);
-    const order = (p: string) => [...p.matchAll(/data-tip="Forge ([^"]+?) to /g)].map((m) => m[1]);
+    const order = (p: string) => [...p.matchAll(/aria-label="Forge ([^"]+?) to /g)].map((m) => m[1]);
     const tilesBefore = order(page);
     const offers = forgeOffers(o, o.legal);
     expect(offers.length).toBeGreaterThan(1);
@@ -2096,7 +2096,7 @@ describe("the reward after a fight won, what the fight paid", () => {
     // Every tile still offered stands where it stood; the raised card stands in its tile's place.
     const tilesAfter = order(after);
     expect(tilesAfter.filter((n) => n !== last.card!.name)).toEqual(tilesBefore.filter((n) => n !== last.card!.name && tilesAfter.includes(n)));
-    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`data-tip="Forge ${tilesBefore[0]}`));
+    expect(after.indexOf(`data-raised="${last.card!.uid}"`), "the raised card's tile").toBeGreaterThan(after.indexOf(`aria-label="Forge ${tilesBefore[0]}`));
     // And over a reload: the save keeps what the fight gave while its reward stands.
     const model = store.getSnapshot().model;
     expect(model.gained, "the fight put gold in the run").not.toBeNull();
