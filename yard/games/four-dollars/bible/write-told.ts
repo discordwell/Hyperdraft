@@ -144,7 +144,6 @@ const HINTED: readonly { readonly scene: string; readonly says: RegExp; readonly
 /** The dates a line states (rule 12), found by the words that state them. */
 const DATED: readonly { readonly scene: string; readonly says: RegExp; readonly dates: NonNullable<Line["dates"]> }[] = [
   { scene: "a1.intro", says: /^Ten years ago/, dates: [{ since: "dot-went-on-account", years: 10 }, { person: "dot", age: 9, year: 1921 }] },
-  { scene: "a1.intro", says: /when she was nine/, dates: [{ person: "dot", age: 9, year: 1921 }] },
   { scene: "a2.plates", says: /at the flood in 1889/, dates: [{ event: "first-flood", year: 1889 }] },
   { scene: "a3.every-death", says: /for eighty-two years/, dates: [{ since: "charter", years: 82 }] },
 ];
