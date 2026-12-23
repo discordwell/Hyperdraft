@@ -1,0 +1,17 @@
+{
+  "seed": 31,
+  "later": "Nothing for that now. Ring the bell.",
+  "steps": [
+    { "say": "Choose who goes in front. Only the two in front fight.", "do": { "kind": "open" } },
+    { "say": "Burn a card at it. Its light stays in the cup.",
+      "do": { "kind": "feed", "card": "Dawn Glass", "at": "you.front" }, "or": [{ "kind": "feed", "at": "you.front" }] },
+    { "say": "Its cups are full. Put it in its shadow.", "do": { "kind": "grow" },
+      "else": [
+        { "say": "One light is missing. Burn another card at it.", "do": { "kind": "feed", "at": "you.front" } },
+        { "say": "First put another one in front.", "do": { "kind": "lay", "at": "front" } }
+      ] },
+    { "say": "Now strike. What falls puts out candles on its side.", "do": { "kind": "attack" } },
+    { "say": "What fell left a ghost. Burn that at one of yours.", "do": { "kind": "feed", "card": ["you.ghosts", "foe.ghosts"] },
+      "else": [{ "say": "First put another one in front.", "do": { "kind": "lay", "at": "front" } }] }
+  ]
+}

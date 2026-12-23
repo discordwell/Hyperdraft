@@ -1,5 +1,8 @@
 /** What is seen where a cat strikes: each cat has a mark and a word of its own, over the breed's way of fighting. */
-import type { CSSProperties, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { moves } from './act';
+import { Drawing } from './Drawn';
+import type { Bout } from './fight';
 import { Z } from './Stage';
 
 const ring = (n: number, draw: (x: number, y: number, i: number) => ReactNode, r = 62, from = 0) =>
@@ -55,12 +58,35 @@ const BLOWS: Record<string, [mark: keyof typeof MARKS, word: string, ink: string
   delilah: ['claws', 'MINE!', '#e04b72'], burglar: ['glints', 'Yoink', '#bfe3ef'], whispertoes: ['bite', '…gnaw', '#e6f2d8'], shadowloaf: ['dark', 'Loaf.', '#3a3064'],
 };
 
-export function Blow({ of, u, over, style }: { of: string; u: number; over: number; style: CSSProperties }) {
-  const [mark, word, ink] = BLOWS[of] ?? BLOWS.tabitha, size = 250 * u;
+/** It is there with the contact and stands as long as the blow is held; the word comes out of it and is read a little longer. */
+export function Blow({ of, bout, hard, u, over, style }: { of: string; bout: Bout; hard: number; u: number; over: number; style: CSSProperties }) {
+  const [mark, word, ink] = BLOWS[of] ?? BLOWS.tabitha, size = 250 * u, big = 0.56 + 0.4 * hard, own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const at = bout.hits[bout.hits.length - 1], left = bout.ms - at, k = (ms: number) => Math.min(1, ms / left), [svg, b] = own.current?.children ?? [], when = { delay: at, fill: 'both' as const };
+    const s = (n: number) => `scale(${(n * big).toFixed(3)})`, w = (up: number, n: number, turn: number) => `translateY(${up}%) ${s(n)} rotate(${turn}deg)`;
+    const runs = [
+      moves(svg, [{ transform: `${s(0.55)} rotate(-14deg)`, opacity: 0 }, { transform: s(1.22), opacity: 1, offset: k(20) }, { transform: s(1.16), opacity: 1, offset: k(bout.hold * 1.2) }, { transform: s(1.24), opacity: 0.6, offset: k(bout.hold * 3) }, { transform: s(1.36), opacity: 0, offset: k(bout.hold * 5) }, { transform: s(1.36), opacity: 0 }], left, when),
+      moves(b, [{ transform: w(10, 0.4, -10), opacity: 0 }, { transform: w(10, 0.4, -10), opacity: 0, offset: k(bout.hold * 0.6), easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: w(-155, 1.22, -7), opacity: 1, offset: k(bout.hold * 2.4) }, { transform: w(-140, 1, -5), opacity: 1, offset: k(bout.hold * 4) }, { transform: w(-144, 1, -5), opacity: 1, offset: 0.86 }, { transform: w(-172, 1, -5), opacity: 0 }], left, when),
+    ];
+    return () => runs.forEach((run) => run?.cancel());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bout]);
   return (
-    <span className="cats-blow" data-mark={mark} style={{ ...style, '--ink': ink } as CSSProperties} aria-hidden>
+    <span ref={own} className="cats-blow" data-mark={mark} style={{ ...style, '--ink': ink } as CSSProperties} aria-hidden>
       <svg viewBox="-125 -125 250 250" width={size} height={size} fill={ink} style={{ zIndex: over }}>{MARKS[mark]}</svg>
       <b style={{ fontSize: (word.length > 9 ? 34 : 46) * u, zIndex: Z.raised }}>{word}</b>
     </span>
   );
+}
+
+/** Two Scrappy cats, or one and what it has caught, in a cloud of dust that gives with every hit in it. */
+export function Cloud({ bout, u, style }: { bout: Bout; u: number; style: CSSProperties }) {
+  const own = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const [first] = bout.hits, last = bout.hits[bout.hits.length - 1], from = first * 0.84, ends = last + bout.hold * 3.4, k = (ms: number) => (ms - from) / (ends - from);
+    const hits = bout.hits.flatMap((ms, i) => [{ transform: `scale(${1.02 + 0.05 * i}) rotate(${i % 2 ? 9 : -9}deg)`, opacity: 1, offset: k(ms) }, { transform: `scale(${1.2 + 0.08 * i}) rotate(${i % 2 ? 4 : -4}deg)`, opacity: 1, offset: k(ms + 45 * (bout.ms / 1365)) }]);
+    const run = moves(own.current, [{ transform: 'scale(.3)', opacity: 0 }, ...hits, { transform: 'scale(1.7) rotate(6deg)', opacity: 0 }], ends - from, { delay: from, fill: 'both' });
+    return () => run?.cancel();
+  }, [bout]);
+  return <span ref={own} className="cats-at cats-cloud" style={style}><Drawing name="dust" u={u} /></span>;
 }
