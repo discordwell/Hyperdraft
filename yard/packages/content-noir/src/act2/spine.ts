@@ -35,7 +35,7 @@ export const sectionFour: CaseDef = {
   place: { plate: "bg/case/section_four", mirror: false, ways: [] },
   // BUILD-WORDS W2 (2026-12-09): Strand's warning, moved here by the words table, in his voice at the gate; after an Act 2
   // death the profile swaps it (rule 150, client LineBubble.tsx PROFILE_LINES).
-  opening: { who: { by: "person", person: STRAND }, says: "This is company business, Mr. Sloane. Go home." },
+  opening: null,
   people: [{ who: COMPANY_GUARD, at: 0.04 }, { who: STRAND, at: 0.11 }, { who: TRAPPED_SANDHOG, at: 0.72 }],
   enemies: [],
   waves: [],
@@ -78,7 +78,7 @@ export const downNumberNine: CaseDef = {
   id: DOWN_NUMBER_NINE, name: "Down Number Nine", act: 2, tier: "normal", street: false,
   mech: says(`One more comes out of the dark every turn. Each man on his feet when the cage goes up is ${A_MAN} more max health.`, "Bring them up", { rule: { id: "cage", men: [DEEP_SHIFT, SANDHOG], dark: DEEP_SHIFT, n: 3, room: 5, from: { x: 0.02, lift: 0.12 }, cage: THE_CAGE_GOES_UP, each: A_MAN } }),
   place: deepHeading,
-  opening: { who: { by: "enemy", enemy: SANDHOG }, says: "Turn that lamp out. They don't like the light down here." },
+  opening: null,
   people: [{ who: NELL, at: 0.06 }],
   // Her Mark 5 (Act 2 on Hard): one Deep Shift moved from the first wave to the last. The first pass's first wave (two
   // Deep Shifts and the Miner, 94 of the case's 160 HP, 21.3 shown a turn) carried the case and its last wave (one, 32
@@ -148,7 +148,7 @@ export const unionHallTheLastRally: CaseDef = {
         step("the_mens_debts", "The men's debts", [symbols(3, "lens", "book")], {
           at: 0.2, pose: "book", faces: "left", subject: { thing: "the steward's file box", at: 0.06 },
           onFill: [fleeAll(SANDHOG), { op: "swapAction", actor: { actor: "enemy", enemy: PICKET_CAPTAIN }, from: CALL_THE_LINE.id, to: SIGN.id }],
-          line: { who: { by: "person", person: DUNNE }, says: "Go on, sit down in Number Nine! I hope you drown down there." },
+          line: { who: { by: "person", person: DUNNE }, says: "Sit down in Number Nine, then. Gate Nine's mine to open." },
         }),
         step("hold_the_floor", "Hold the floor", [symbols(4, "boot", "lips")], { at: 0.3, pose: "lips" }),
       ],
@@ -229,7 +229,7 @@ const draining = action("draining", "Draining", [
 export const sluiceGateNine: CaseDef = {
   id: SLUICE_GATE_NINE, name: "Sluice Gate Nine", act: 2, tier: "boss", street: false,
   place: vault,
-  opening: { who: { by: "enemy", enemy: MAYOR_HALE }, says: "Come on in, Mr. Sloane. The water's fine." },
+  opening: null,
   people: [{ who: STRIKERS, at: { x: 0.2, lift: 0.12 }, until: GET_THE_MEN_OUT }],
   // The Divers stand right of Hale, each keeping Block on him (Stand Between).
   enemies: [slot(MAYOR_HALE), slot(DIVER), slot(DIVER)],

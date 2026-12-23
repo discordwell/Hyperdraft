@@ -8,8 +8,9 @@ import { contentHash, dealsOf, gameForRun, newRun, observe, playsDeal, seed } fr
 import { game } from "../content/index.ts";
 import { DEALS } from "../deals/index.ts";
 import { FEWER, MORE, THEIRS } from "../mechanics/deals.ts";
+import { carriedWords } from "../mechanics/road.ts";
 import { flameOf, lanternOf } from "../mechanics/wick.ts";
-import { costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
+import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const ROOT = join(import.meta.dirname, "..");
 /** Every deal a rule of the game asks for by `playsDeal(game, "<id>")`, with its file. */
@@ -126,6 +127,12 @@ describe("Stolen Light", () => {
     const [plain, s] = [undefined, deal].map((d) => marks(fight(FILL, { room: "2_porch", ...(d === undefined ? {} : { deal: d }) })));
     expect(s!["grit"]).toBe((plain!["grit"] ?? 0) + THEIRS);
   });
+  it("adds none at a beacon, and gives what a foe there has all the same", () => {
+    for (const room of ["1_beacon", "1_quay"]) {
+      const s = fight(["beam", ...FILL], { deal, room, foes: [400] });
+      expect(marks(s)["grit"] ?? 0, room).toBe(marks(fight(FILL, { room }))["grit"] ?? 0);
+    }
+  });
   it("gives what bled out as it moved, and what answers Flame answers it", () => {
     const hurt = (cards: readonly string[]) => {
       const s = play(withEnergy(fight([...cards, ...FILL], { deal, room: "1_nets", foes: [2, 400, 400] }), 9), "play:1");
@@ -136,6 +143,22 @@ describe("Stolen Light", () => {
     const plain = hurt(["spray", ...FILL]), anchored = hurt(["anchor", ...FILL]);
     expect(plain.flame).toBe(THEIRS);
     expect(anchored.lost).toBeLessThan(plain.lost);
+  });
+  it("carries the Flame of the last to fall into the next fight, and no further", () => {
+    const s = fight(["beam", "beam", "beam", ...FILL], { deal, room: "1_nets", foes: [1, 1, 1] });
+    enc(s).enemies[2]!.statuses.grit = 7;
+    const won = play(s, "play:1:e1", "play:2:e2", "play:3:e3");
+    expect(won.screen.screen).toBe("reward");
+    const waits = (state: typeof won) => carriedWords(state.run.mech!["wick"]!);
+    expect(waits(won)).toEqual(["next fight: you start with 7 more Flame"]);
+    const next = begin(won, "1_steps", [2]);
+    expect(flame(next)).toBe(7 + flameOf(lanternOf(next.run).lit, game));
+    Object.assign(enc(next).enemies[0]!.statuses, { bleeding: 5, grit: 3 });
+    expect(waits(play(next, "endTurn:"))).toEqual(["next fight: you start with 3 more Flame"]);
+  });
+  it("carries nothing in a run under no deal", () => {
+    const won = play(fight(["beam", ...FILL], { room: "1_steps", foes: [1] }), "play:1:e1");
+    expect(carriedWords(won.run.mech!["wick"]!)).toEqual([]);
   });
   it("gives it once the card is done, so each hit lands for the number on the card", () => {
     const s = fight(["groundswell+", ...FILL], { deal, room: "1_nets", foes: [1, 400, 400] });

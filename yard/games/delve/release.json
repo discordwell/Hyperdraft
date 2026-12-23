@@ -1,10 +1,14 @@
 {
- "commit": "ebfc43dcd277632e7eabed2378d3f4a5fce8aa71",
+ "commit": "aaf9c40cb92844044a06134287c0ecb74ccc9bed",
  "art": "art-runs/yard-delve/final/voxel",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "we should just host the damn thing",
   "at": "2026-12-20T06:30:28Z"
  },
- "moved": "2026-12-22T07:20:05Z"
+ "moved": "2026-12-23T03:54:17Z",
+ "news": {
+  "said": "Something hits you from behind",
+  "at": "2026-12-23T03:54:17Z"
+ }
 }

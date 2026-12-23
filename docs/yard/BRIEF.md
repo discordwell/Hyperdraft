@@ -5048,3 +5048,137 @@ What it asks:
   screen:** figures, cards, signs, map, buttons, letters. Realistic
   figures on a flat modern page looked ugly to him although each picture
   was good.
+
+### 5.109 HOLD FAST's look, Twig, and one manner (2026-12-23)
+
+The owner, playing its new look, word for word:
+
+> with viviston, the new map is ugly. The new art is ugly too; we need actual ship pieces and it should look like a ship piece kinda organically integrated. We don't need a whole thing to explain the shields
+>
+> anyhow it's good to be able to choose if you want to take someone, but that only applies to forced options. buy someone at a dock and you always want them; the choice screen also looks like ass.
+>
+> oh and you can drop your starting components; IDK if that's intended or not
+
+And then:
+
+> I think we can have escape pods force at least one non-downside passenger so you never have to take nobody there.
+>
+> the knocking event. what does the "we will hear of this again" do?
+
+And then:
+
+> so I don't think the original art matched either!
+
+And then:
+
+> go and search the webnovel Twig then come back. I think that would be a good art inspiration.
+
+What it asks: parts are real pieces of ships, grown into her; the shields
+are not explained; people bought at a dock come aboard without a question,
+and one of the three in the escape pods has no drawback; a promise says
+what it promises. The look is one manner for everything, bioengineered and
+futuristic, with *Twig* for its way of seeing things joined.
+
+### 5.110 The Ponderous Battleship; why story and theming fail (2026-12-23)
+
+> A few asks, do these in parallel:
+>
+> 1) anyhow while you are building this I would like you to make *yet another* game with the harness. This one is going to be the Ponderous Battleship where positioning matters, and you deploy fighters and smaller vessels and torpedos.
+>
+> 2) honestly I've been pretty happy with the balance of hold fast. Where the harness is most obviously weak is the story and theming. IDK if this is because builders aren't getting the right context, or if it's because of the janky way that we're doing art generation, or what exactly it is. But two consistent problems: this happened for this and the beast.
+> 1. The story just doesn't make sense. There are a lot of words and they just mean nothing. It talks about, "Oh we got back and slept." It's just pointless words.
+>
+> Roguelikes are usually better with a story that is invisible if you have to have one. I don't know. I like the beast cutscenes, some of them, but even there you had things like Grandma Nan. It's like, "What the what, what is this person? What is she doing? Okay you need to take a relic early on." It's fine if you pick one up from a low-security area. I don't know. There's a concept of having an explanation for something and not needing to say it. A lot of the story is told in the gameplay and let's talk about theming. The problem is, half the art looked like ships, like sailing ships, it just didn't fit my sci-fi bioengineering concept.
+>
+> really just think bioengineering that is how you draw the main ship.
+
+And then:
+
+> twig is fine but it needs to be more futuristic
+
+What it asks:
+
+- **The battleship** is built whole: position, and small ships and
+  torpedoes that are launched and stay.
+- **A story is invisible:** everything has its reason and nobody says it.
+  No line that only sounds. A first gift, a shop or a rest is a place and
+  not a person.
+- **The setting is his, in his words,** at the head of the page everybody
+  builds from; and one whole screen is painted first, chosen by him, and
+  everything is made from that picture. How the inquiry that he asked for
+  came out, and what it changed, is in HOW.md.
+
+### 5.111 Strong combinations, and what a relic should be (2026-12-23)
+
+> hauling hook plus the one guy who increases strength and respawns hands when they weaken is kind of a stupid busted combo BTW
+>
+> IMO it's close to good enough to beat the game with. In general it's not bad to have incredibly strong combos; having the strengthened hand not immediately come back if it's hauling hook is fine.
+>
+> limiting hauling hook to one catch per fight seems... I mean, it's a strong card but it's kind of a one-trick pony; if can only catch once then it's just kinda shit
+>
+> ulla brandt is also shit, BTW.
+>
+> sorry I mean a few combos that are just good are fine, it's a roguelike, it feels good to break the game; I guess I'm just a little disappointed because I got it in like my first couple of fights and it's like okay that run is locked
+>
+> like, having a hand that can never let go is a significant cost; you want hands to be letting go because then they get replaced. Like something replacing is good. I mean she's fine with certain hands I guess if you have the tea kettle she can be a fantastic combo piece but IMO artifacts can have downsides they generally shouldn't be one-trick-combo-ponies
+
+What it asks, for every game:
+
+- **An incredibly strong combination is good,** and breaking the game
+  feels good. Its pieces are not both met in the first fights.
+- **When a pair is too much, the place where the two meet is changed**
+  (here: the hand comes back a turn later), never the card down to a
+  single use.
+- **A relic or a person is good by itself in most decks.** A drawback is
+  fine; half of one combination is not.
+
+### 5.112 The harness mended for later games; the battleship; a whale carrying cargo (2026-12-23)
+
+> Yeah figure out how to fix it for future games. I do want the ponderous battleship battlefleet gothic roguelike; I know it might be hard to do like a proper roguelike for this b/c BFG is a pvp game but we're going to test harness tek and my playing abilities
+
+And of Hold Fast's own ship, looking at a frame of bone with organs in clear sacs:
+
+> I like the hands as cranes; I do think that she should look more like a whale carrying cargo, less like a laboratory.
+
+What it asks: what let the story and the look of two games go wrong is changed
+in the harness, and proven on a new game, by its pictures and not by its words.
+The battleship may be hard to make and hard to beat: a match between two
+captains under the same rules, in open space.
+
+### 5.113 Action economy (2026-12-23)
+
+The owner, after playing Hold Fast:
+
+> so it turns out that you can remove original organic parts... once I realized that I realized that I almost always wanted to be removing a normal hand
+>
+> the "can throw enemies immedaitely" upgrade is really good becuase, when a hand drops, it respawns fresh the next turn. So you *want* to cause hands to go limp.
+>
+> The key principle here is action economy, and I think that's something the harness should be aware of because it applies to pretty much all roguelike deckbuilders. Here, if your hands do something and it's left uncompleted, they keep doing it next turn (but they are now weaker). Having an upgrade throw part lets you take only a single turn of *many* hands to grab a ship and toss it, which usually destroys 1.5 entire enemies. Very powerful. Combined with the "first ship you can just pick up power, or the hook, you can save all your other hands and just chuck an enemy straight into another enemy.
+>
+> I suspect that the "bite" ability that spawns 3 hands is really good, though I haven't seen it in play yet. Especially if you get the upgrade where he spawns hands by damaging enemies! And I'd still like to try the wound-throwing hand; I suspect it's really good. There seems to be a "increase your own wounds and then throw them" strategy which is honestly wacky enough that I want to try it!
+
+What it asks, for every game:
+
+- **What somebody gets to do in a turn is the currency under all the others.**
+  A thing gives an act, saves one, gives one back, or takes one from the foes.
+  The harness asks this of a card before its numbers, and the test players
+  count it, turn by turn.
+- **A way to play that is a little mad is worth having whole** (opening one's
+  own wounds and throwing them), and a player can find it.
+- **A choice that is always right is none:** it gets a price, or a second side.
+
+### 5.114 The production quality of a professionally made game (2026-12-23)
+
+> I'd like you to work on the polish. Basically these deckbuilders should have the production quality of a professionally made game; [...] IMO this is well within your capabilities!
+
+> ohh I like the tutorial for the battleship!
+
+What it asks:
+
+- **Polish is the main job of every game.** It is judged by what a player sees
+  and hears, from film, against what professional games do at the same moment.
+  What is met most comes first: the hand, the blow, the end of a fight, the way
+  over the map.
+- **Each game keeps its own hand.** Machinery is shared, a look never.
+- **A game with a rule nobody knows begins with a short lesson** on the real
+  board, one thing to do and one sentence at a time, that can be skipped.

@@ -7,8 +7,10 @@
 // (core-deal.ts) deals runs by core's own functions, and the game's test holds the plan against ten thousand of them.
 
 import * as core from "@yard/core";
-import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKindDef, StopPay } from "@yard/core";
+import type { ActNo, CaseDef, CaseId, CaseTier, Game, ModulePay, PayWay, PlayableCardDef, RelicDef, RunState, StopKind, StopKindDef, StopPay } from "@yard/core";
 import {
+  LAST_STOP,
+  UNKNOWN_STOP,
   andList,
   capitalize,
   cardLabel,
@@ -46,12 +48,12 @@ import { healGroups, lostShare, onHard, startsWith } from "../hard.ts";
 import { fightHealSaid, fightsHeal, healOnHard, healsBetween } from "../heals.ts";
 import type { WikiOwn } from "../own.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
-import { layActs } from "./core-acts.ts";
+import { layActs, layings } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
 import { changesPages, endsFor } from "./core-deal.ts";
 import type { OwnDeal } from "./core-deal.ts";
-import { BOSS, eachKind, stopGroups, waitsFor } from "./core-stops.ts";
+import { BOSS, apartOf, eachKind, stopGroups, waitsFor } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { numberWord, shareWords, upgradeWord } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
@@ -100,8 +102,16 @@ export type OwnPlan = {
    * What a stop gives that core does not say, by its id in the plan: lines after core's, or in their place with `instead`;
    * offers beside core's. Where the map hides several kinds under one word they are one stop, `hidden`, and what is said
    * of each kind by its own id stands behind the press.
+   *
+   * Kinds the map says and does alike are one stop, by the id of the one met most. `apart` keeps one of them, by its own id
+   * in the map, a stop of its own for what stands at it alone: `first: { apart: true, name: "First fight", offers }`.
    */
-  readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once" | "mayPay">> & { readonly instead?: true }>>;
+  readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once" | "mayPay">> & { readonly instead?: true; readonly apart?: true }>>;
+  /**
+   * The mark of each kind of stop as the game's map draws it, by the map's own ids, core's `LAST_STOP` and `UNKNOWN_STOP`
+   * among them (plan.ts `Stop.sign`). Absent, the page draws its own.
+   */
+  readonly signs?: Readonly<Record<StopKind, string>>;
   /** What a stop of a kind pays in an act beside core's money, as numbers for the sum of a way (`Act.pays`): Delve!'s ore, by its metal. More of what core or a module pays there already is added to it. */
   readonly pays?: (stop: StopId, act: ActNo) => readonly Pay[];
   /** What a run is given before its first stop, beside core's first choice. */
@@ -519,10 +529,18 @@ function partnerPool(game: Game): Pool {
   return { holds: [...by].map(([id, n]) => ({ id: cardId(id), ...(n === least ? {} : { weight: n / least }) })) };
 }
 
+/** The set of the cards that spend a thing others only make (core CardDef `spends`). */
+const spendsIt = (what: string): string => `spends:${what}`;
+function spendersOf(game: Game): Readonly<Record<string, readonly string[]>> {
+  const cards = Object.values(game.content.cards).flatMap((c) => (c.type === "junk" ? [] : [c]));
+  const made = new Set(cards.flatMap((c) => c.onlyMakes ?? []));
+  return Object.fromEntries([...made].map((what) => [spendsIt(what), cards.filter((c) => c.spends?.includes(what)).map((c) => cardId(c.id))]));
+}
+
 /** Core's pools, by the rarities and the marks its rolls read, and the game's own over them. */
 function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
-  const waits = waitsFor(game, own.late?.(run) ?? run);
+  const waits = waitsFor(game, own.late?.(run) ?? run, apartOf(own));
   const leaves = game.content.economy.leftLast === true ? "left" : "owned";
   const poolOf = (from: readonly RelicDef[]): Pool => ({
     leaves,
@@ -537,7 +555,8 @@ function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Rec
   const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
   const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
   const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
-  const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
+  // A card that only makes a thing comes once he holds a card that spends it, or beside one (core `ofUse`).
+  const ofCards = (cards: readonly { readonly id: string; readonly onlyMakes?: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id), ...(c.onlyMakes === undefined ? {} : { weight: 0, leans: { once: spendsIt(c.onlyMakes), weight: 1, beside: true as const } }) })) });
   const { economy, firstChoice } = game.content;
   const all: Record<string, Pool> = {
     [POOL.cards]: ofCards(rewardCards(game)),
@@ -683,7 +702,7 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
   const { game } = r;
   const eco = game.content.economy;
   const { does } = g.def;
-  const base = { id: g.id, name: g.word, as: g.as };
+  const base = { id: g.id, name: g.word, as: g.as, ...(g.like === undefined ? {} : { like: g.like }) };
   switch (does.does) {
     case "fight": {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
@@ -763,11 +782,17 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
   };
 }
 
+/** A stop with the mark the game's map draws it by (`OwnPlan.signs`): one mark for whatever the map hides. */
+function signed(s: Stop, own: OwnPlan, hides: (stop: StopId) => boolean): Stop {
+  const sign = own.signs?.[s.id === BOSS ? LAST_STOP : hides(s.id) ? UNKNOWN_STOP : s.id];
+  return sign === undefined ? s : { ...s, sign };
+}
+
 /** What a stop gives with the game's own lines and offers in or beside core's. */
 function withOwn(s: Stop, own: OwnPlan): Stop {
   const o = own.stops?.[s.id];
   if (o === undefined) return s;
-  const { instead, gives, offers, hidden, ...rest } = o;
+  const { instead, apart: _, gives, offers, hidden, ...rest } = o;
   const lines = [...(instead === true ? [] : (s.gives ?? [])), ...(gives ?? [])];
   const all = [...(s.offers ?? []), ...(offers ?? [])];
   const shut = [...(s.hidden ?? []), ...(hidden ?? [])];
@@ -900,11 +925,13 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const luck: Luck | null = pity.start === 0 && pity.perCommon === 0 ? null : { raises: "rare", from: "common", start: pity.start / 100, adds: { common: pity.perCommon / 100 } };
   const r: Reader = { source, folds: Math.min(foldsFrom(game, source.foldsFrom), lastAct(game)), own, game, run, pools, rarity, luck };
   const { map } = game.content;
-  const groups = map === undefined ? boardGroups(game) : stopGroups(map);
+  const apart = apartOf(own);
+  for (const kind of apart.keys()) if (map?.kinds[kind] === undefined || map.kinds[kind].hidden === true) throw new Error(`${game.content.name}'s wiki/plan.ts keeps ${kind} apart (OwnPlan.stops), and its map shows no stop of that kind`);
+  const groups = map === undefined ? boardGroups(game) : stopGroups(map, apart);
   for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
-  const laid = map === undefined ? layBoards(game) : layActs(game);
+  const laid = map === undefined ? layBoards(game) : layActs(game, layings(game), apart);
   const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
-  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => ({ ...(g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid)), ...(mayPay(g) ? { mayPay: true as const } : {}) })), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
+  const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => ({ ...(g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid)), ...(mayPay(g) ? { mayPay: true as const } : {}) })), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => signed(withOwn(s, own), own, (id) => groups.some((g) => g.id === id && g.def.hidden === true)));
   const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, cases));
   const opens = [...opensOf(r), ...(own.opens ?? [])];
   // Only the pools an offer draws from, and only the things a pool holds, that he starts with, or that the game speaks of.
@@ -916,6 +943,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const changing = Object.values(game.content.relics).filter((d) => pooled.has(relicId(d.id)) && changesPages(d)).map((d) => d.name);
   const taken = [...(changing.length === 0 ? [] : [`What ${orList(changing)} does to a page of cards is not counted.`]), ...(game.content.jobs === undefined ? [] : ["Every lead pays as its case does, whatever its stamp."]), ...(own.taken === undefined ? [] : [own.taken])].join(" ");
   const steps = own.steps?.["card"] ?? cardSteps(game);
+  const sets = { ...spendersOf(game), ...own.sets };
   return {
     game: game.content.name,
     title: source.wiki.title,
@@ -927,7 +955,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
     ],
     things: thingsOf(source, own, pooled),
     pools: used,
-    ...(own.sets === undefined ? {} : { sets: own.sets }),
+    ...(Object.keys(sets).length === 0 ? {} : { sets }),
     ...(own.keeps === undefined ? {} : { keeps: own.keeps }),
     ...(luck === null && own.luck === undefined ? {} : { luck: { ...(luck === null ? {} : { [LUCK]: luck }), ...own.luck } }),
     stops,

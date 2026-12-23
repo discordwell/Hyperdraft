@@ -42,13 +42,13 @@ import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
 import { plainPay, plainPayWords } from "../mechanics/course/forge.ts";
+import { behindSays, holeIn, partWord } from "../mechanics/course/behind.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
 import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
-import { MOUNTAIN } from "../bible/story.ts";
 import { wakingWords } from "../mechanics/noise/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
@@ -104,29 +104,19 @@ const PLATE: Readonly<Record<Place, string>> = { fell: "bg/meadow/night", salt: 
 
 /**
  * The picture table: each key the wiki names that the client draws by another. A foe by its figure (`enemy/<id>`), and a
- * fight by its place's plate. A person as the game draws them elsewhere (W1 r1 p1, looker-screen 7, looker-rules F20:
- * the People page showed four empty frames): Marl by his bust at the stops (client views.tsx `HOSTS.surveyor`), and the
- * tinker by his pack at his event (content/events.ts, the tinker of Caught Out), and Tansy and Keld by theirs. The
- * client draws the wild sheep and Tansy's mule nowhere (ask W1-people-drawn).
+ * fight by its place's plate. The tinker as his event draws him.
  */
 const PICTURES: Readonly<Record<string, string>> = {
   ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `enemy/${id}`])),
   ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, PLATE[placeOf(game, c.id, c.act)]])),
-  "person/delve_surveyor": "bust/surveyor",
   "person/delve_tinker": "event/tinker",
   "person/delve_trader": "bust/trader",
-  "person/delve_smith": "bust/smith",
 };
 
-/** The people the fights and the rules name, each with what the game says of them (bible/story.ts, client views.tsx `HOSTS`). */
+/** The people a run meets, each with what the game says of them. 2026-12-23: a stop is a place, so only the tinker, who walks the road. */
 const PEOPLE: NonNullable<PackWikiData["people"]> = [
-  { id: "delve_surveyor", name: "Marl", also: [], line: `He maps the ground under ${MOUNTAIN}, and leaves his marks for whoever comes after.` },
-  { id: "delve_tinker", name: "The tinker", also: [], line: "He sits up a tree while the night's things wait underneath. Later he opens his pack of odd things by the road." },
-  { id: "delve_flock", name: "The wild sheep", also: [], line: "Wolves came up out of the hole after them." },
-  { id: "delve_mule", name: "Tansy's mule", also: [], line: "It ran off down Wren's tunnel, and something has it cornered." },
-  // W1 r1 p1 (looker-rules F17): the rules name Keld ("Keld raises one card"), who was on no page.
+  { id: "delve_tinker", name: "The tinker", also: [], line: "He walks the road with a pack of odd things. He sells one, swaps one for a card of yours, or plays you at cups for one." },
   { id: "delve_trader", name: "Tansy", also: [], line: "She trades a card of yours for one of hers. For gold she sells keepsakes and two cards of her own, and takes a card out of your deck." },
-  { id: "delve_smith", name: "Keld", also: [], line: "She makes things from stone and metal, and what she makes costs." },
 ];
 
 /**
@@ -159,11 +149,13 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
   // place comes in").
   const sends = (c as { readonly mech?: { readonly noise?: { readonly sends?: string } } }).mech?.noise?.sends;
   const pay = plainPay(game, caseId);
+  const hole = holeIn(game, c.id, COURSE);
   const woken = sends === undefined ? undefined : game.content.enemies[sends as keyof typeof game.content.enemies]?.name;
   const lines = [
     `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
     ...(pay === null ? [] : [`Won, it pays ${plainPayWords(pay)} beyond what was dug.`]),
+    ...(hole === null ? [] : [`On Hard a boarded hole is in the rock behind Wren here. ${behindSays(hole.from, hole.part)}`]),
     ...(woken === undefined ? [] : [`${WAKES_AT[at]} the dark hears you here, ${oneOf(woken)} wakes and comes in.`]),
   ];
   return [{ title: "The place and its seam", lines }];
@@ -212,8 +204,8 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
   return ECO.cardPrice[rarity] + Math.floor((ECO.cardPrice[rarity] * (p !== undefined && "markup" in p ? p.markup : 0)) / 10000);
 };
 
-/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act: its ore's metal. */
-const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
+/** A run state at an act, for the event words (mechanics/course/events.ts), which read only the act, for its ore's metal, and the deck: with no card in it, a card an event's keeper picks out is said by his rule. */
+const atAct = (act: number): RunState => ({ act, deck: {} }) as unknown as RunState;
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 /** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
@@ -376,6 +368,11 @@ export const wikiData: PackWikiData = {
         title: "Guard, then walls",
         text: "A hit on Wren meets her Guard first, then her walls, the one nearest the foes first, then her health. A battering hit strikes walls twice as hard, and a hit that reaches passes them.",
         rules: rules("course.wall-flat", "course.guard-first"),
+      },
+      {
+        title: "From behind, on Hard",
+        text: `On Hard, most fights of Acts 2 and 3 have a boarded hole in the rock behind Wren. From turn ${COURSE.behindFrom[1]} ${partWord(COURSE.behindPart[1]!)} of each blow comes out of it, where no wall stands, and her Guard meets that part first. The plan over a foe's head shows both numbers. A boss's fight has no such hole, and each fight's page says whether it has one.`,
+        rules: rules("course.behind"),
       },
       {
         title: "Dig the seam, raise your cards",

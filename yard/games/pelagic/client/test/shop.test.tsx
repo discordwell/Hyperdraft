@@ -14,7 +14,7 @@ import { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Clock, GameShape } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
-import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { clicksOf, firstControl } from "../../../../packages/shell/src/page.ts";
 import { game } from "../../content/index.ts";
 import { STOP } from "../../content/keys.ts";

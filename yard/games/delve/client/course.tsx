@@ -859,7 +859,7 @@ function Den(props: { readonly l: FightLayout; readonly place: Place; readonly n
       <Drawing drawn={look.den({ place: props.place, who: who?.kind ?? null, ...waves, heard: after.heard, of: after.of, wakes: wakes !== null, grown: now.carried })} r={{ x: 0, y: 0, w: r.w, h: r.h }} />
       {who !== null && (
         <span aria-hidden="true" style={{ position: "absolute", right: 2, top: phone ? -l.course.marks : -30, pointerEvents: "none" }}>
-          <ChipFace glyph="arrive" u={0.8} dashed={wakes !== null} label={`${who.hp} health`}><span>{who.hp}</span></ChipFace>
+          <ChipFace glyph={wakes === null ? "asleep" : "arrive"} u={0.8} dashed={wakes !== null} label={`${who.hp} health`}><span>{who.hp}</span></ChipFace>
         </span>
       )}
       {does !== null && (

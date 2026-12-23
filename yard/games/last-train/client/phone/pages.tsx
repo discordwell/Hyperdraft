@@ -57,7 +57,10 @@ export function phoneFaces(n: number, room: Pick<Rect, "w" | "h">, gap = GAP): {
 }
 
 /** A control's width for words at `px` in the display face's capitals, with its padding; a tap at least. */
-export const wordsW = (text: string, px: number): number => Math.max(TAP, Math.ceil(textW(text.length, px, "caps") + 28));
+export const wordsW = (text: string, px: number, pad: number = BUTTON_PAD): number => Math.max(TAP, Math.ceil(textW(text.length, px, "caps") + 2 * pad));
+/** What a button leaves beside its words, and the least where a row of them has no room for that. */
+export const BUTTON_PAD = 14;
+const PAD_LEAST = 6;
 
 /** A way on's words' size on a phone. */
 export const WAY_PX = 15;
@@ -89,7 +92,7 @@ const MARK_LEAST = 88;
  * the board between the marks, under the rail, as wide as its buttons in one row and its line, the line at 14 px, the buttons in one row, and under them his
  * wins in a row beside the marks of his last runs (`marks` of them; none for a browser that finished no run).
  */
-export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number }): Page & { readonly past: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
+export function phoneTitleLayout(size: Size, need: { readonly line: string; readonly rows: readonly (readonly string[])[]; readonly notes?: readonly string[]; readonly marks?: number; readonly link?: string }): Page & { readonly past: Rect | null; readonly link: Rect | null; readonly rail: number; readonly logo: Rect; readonly board: Rect; readonly pad: number; readonly buttons: readonly (readonly Rect[])[]; readonly lineBox: Rect; readonly noteBoxes: readonly Rect[] } {
   const { w: W, h: H } = size;
   const rail = Math.round(PLACE_PX.rail * PLACE_PX.h * Math.max(W / PLACE_PX.w, H / PLACE_PX.h));
   const markW = { railway: Math.round(TAP * LOGO_ASPECT.railway), authority: Math.round(TAP * LOGO_ASPECT.authority) };
@@ -100,12 +103,15 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const engine: Rect = { x: (W - engineH * ENGINE_ASPECT) / 2, y: rail - engineH, w: engineH * ENGINE_ASPECT, h: engineH };
   // The board: its rows of buttons, each in one row, the widest row its width; the line and the notes wrapped across it.
   const gap = 8;
-  const rowsW = need.rows.map((r) => r.reduce((a, t) => a + wordsW(t, WAY_PX), 0) + Math.max(0, r.length - 1) * gap);
+  const most = W - 2 * (SIDE + MARK_LEAST + GAP);
+  // A row too wide for that leaves less beside each of its words, so that none breaks over two lines (SEE THE ENDING at 712 by 300).
+  const rowOf = (r: readonly string[], pad: number): number => r.reduce((a, t) => a + wordsW(t, WAY_PX, pad), 0) + Math.max(0, r.length - 1) * gap;
+  const pad = Math.max(PAD_LEAST, Math.min(...need.rows.map((r) => BUTTON_PAD - Math.ceil(Math.max(0, rowOf(r, BUTTON_PAD) + 2 * BOARD_PAD - most) / (2 * r.length)))));
+  const rowsW = need.rows.map((r) => rowOf(r, pad));
   const marks = need.marks ?? 0;
   const pastW = marks === 0 ? 0 : PAST_LINE_W + gap + marks * TAP;
   const under = rail + 2 * GAP;
   // As wide as its widest row; where that stands too tall for the ground under the rail, all the marks leave it, if its words take fewer lines there.
-  const most = W - 2 * (SIDE + MARK_LEAST + GAP);
   const least = Math.min(most, Math.max(320, pastW + 2 * BOARD_PAD, ...rowsW.map((x) => x + 2 * BOARD_PAD)));
   const laid = (bw: number) => {
     const inner = bw - 2 * BOARD_PAD;
@@ -117,13 +123,17 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   };
   const narrow = laid(least);
   const wide = laid(most);
-  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= H - FOOT || wide.bh >= narrow.bh ? narrow : wide;
+  // A quiet line under the board stands in the marks' row, and the board keeps clear of it.
+  const foot = need.link === undefined ? H - FOOT : H - FOOT - TAP - GAP;
+  const { bw, inner, lineLines, noteLines, lineHgt, bh } = under + narrow.bh <= foot || wide.bh >= narrow.bh ? narrow : wide;
   // Under the rail where the box has room; else as low as the box lets it stand.
-  const by = Math.min(under, H - FOOT - bh);
+  const by = Math.min(under, foot - bh);
   const board: Rect = { x: Math.round((W - bw) / 2), y: by, w: bw, h: bh };
   const mark = (w: number): { readonly w: number; readonly h: number; readonly y: number } => ({ w: Math.min(w, board.x - GAP - SIDE), h: TAP, y: H - FOOT - TAP });
   const railway: Rect = { x: SIDE, ...mark(markW.railway) };
   const authority: Rect = { x: W - SIDE - mark(markW.authority).w, ...mark(markW.authority) };
+  const linkW = need.link === undefined ? 0 : Math.ceil(textW(need.link.length, TITLE_LINE_PX)) + 2 * GAP;
+  const link: Rect | null = need.link === undefined ? null : { x: Math.round((W - linkW) / 2), y: H - FOOT - TAP, w: linkW, h: TAP };
   let y = by + BOARD_PAD;
   const parts: Part[] = [part("place", "picture", { x: 0, y: 0, w: W, h: H }, { layer: -1 }), part("engine", "picture", engine, { layer: -1 }), part("logo", "picture", logo), part("the shell's corner", "control", corner), part("cowtrain", "explain", railway), part("cowtrans", "explain", authority), part("board", "area", board)];
   const lineBox: Rect = { x: board.x + BOARD_PAD, y, w: inner, h: lineHgt };
@@ -140,7 +150,7 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   const buttons = need.rows.map((row, ri) => {
     let x = board.x + (bw - rowsW[ri]!) / 2;
     const rects = row.map((t) => {
-      const r: Rect = { x, y, w: wordsW(t, WAY_PX), h: TAP };
+      const r: Rect = { x, y, w: wordsW(t, WAY_PX, pad), h: TAP };
       parts.push(part(`${t}`, "control", r, { in: "board", px: WAY_PX }));
       x += r.w + gap;
       return r;
@@ -150,7 +160,8 @@ export function phoneTitleLayout(size: Size, need: { readonly line: string; read
   });
   const past: Rect | null = marks === 0 ? null : { x: board.x + (bw - pastW) / 2, y, w: pastW, h: TAP };
   if (past !== null) parts.push(part("his wins in a row", "words", { ...past, w: PAST_LINE_W }, { in: "board", px: PAST_LINE_PX }), ...Array.from({ length: marks }, (_, i) => part(`last run ${i + 1}`, "explain", { x: past.x + PAST_LINE_W + gap + i * TAP, y, w: TAP, h: TAP }, { in: "board" })));
-  return { size, parts, rail, logo, board, buttons, lineBox, noteBoxes, past };
+  if (link !== null) parts.push(part("link", "control", link, { px: TITLE_LINE_PX }));
+  return { size, parts, rail, logo, board, pad, buttons, lineBox, noteBoxes, past, link };
 }
 
 // ---- the reward ------------------------------------------------------------------------------------------------------
@@ -160,11 +171,11 @@ export const REWARD_HEAD_PX = 18;
 export const PAID = { w: 72, h: TAP } as const;
 
 /**
- * The reward on a phone: the heading and what the fight paid over the cards offered (or the fittings), in the content's
- * column; the fight's closing line at the head of the right column; SKIP (or LEAVE) at its foot. A Berth's row, where
+ * The reward on a phone: the heading and what the fight paid over the cards offered, in the content's column (fittings
+ * have a page of their own, find.tsx); the fight's closing line at the head of the right column; SKIP at its foot. A Berth's row, where
  * one waits, stands under the offer in the same column, which scrolls down to it.
  */
-export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
+export function phoneRewardLayout(size: Size, need: { readonly cards: number; readonly paid: number; readonly ways: number; readonly berth: number; readonly close: string; readonly set?: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly berthFace: { readonly w: number; readonly h: number }; readonly berthScrolls: boolean; readonly closeBox: Rect; readonly setBox: Rect } {
   const f = phoneFrame(size);
   const ways = phoneWays(f.column, need.ways);
   const closeH = Math.min(ways.top - f.column.y, wrap(need.close, 12, f.column.w).lines * lineH(12));
@@ -191,48 +202,44 @@ export function phoneRewardLayout(size: Size, need: { readonly cards: number; re
       if (r.x + r.w <= f.content.x + f.content.w + 0.5 && r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`card ${i + 1}`, "control", r, { in: "content" }));
     }
   }
-  // A fitting offered: the shell's ThingOffer, a row on a phone (`phoneOfferWidth`): a row each, a tap's height at least.
-  for (let i = 0; i < need.relics; i++) {
-    const r: Rect = { x: f.content.x, y: y + i * (RELIC_ROW + GAP), w: f.content.w, h: RELIC_ROW };
-    if (r.y + r.h <= f.content.y + f.content.h + 0.5) parts.push(part(`fitting ${i + 1}`, "control", r, { in: "content" }));
-  }
   const berth = phoneFaces(Math.max(1, need.berth), { w: f.content.w, h: PHONE_FACE.h });
   return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, berthFace: berth.face, berthScrolls: berth.scrolls, closeBox, setBox };
 }
 
-/** A fitting's row on a phone: the shell's offer row, its picture, name and words, and the control that takes it. */
-export const RELIC_ROW = 72;
-
 // ---- the shop ---------------------------------------------------------------------------------------------------------
 
-/** A price under a card on the crate: its glyph and number at 14 px. */
-export const PRICE_H = TAP;
+/** A price under a card on the crate, its glyph and number at 14 px: the least height it is drawn whole in. */
+const PRICE_LEAST = 22;
 
 /**
  * The Cash Cow's shop on a phone: her picture and line at the column's head, LEAVE at its foot and over it the one
- * control that opens Daisy's deck to take a card off her hands, with its price (LN539); the crate in the content: each
- * card at the least face with its price under it, then her fittings, in one row that scrolls sideways. With the deck
- * open, its piles stand in the content (scrolling down) and BACK takes the removal's place.
+ * control that opens Daisy's deck to take a card off her hands, with its price (LN539), and the one to sell her a card; the crate in the content: each
+ * card at the least face with its price under it, then her fittings, in one row that scrolls sideways. A price is a
+ * finger's size where the page has the height for it (`priceH`); on a page too short for that it is words alone, since a
+ * card held says its price too. Regression (2026-12-22): at 712 by 300 every price was cut in half by the window's foot.
  */
-export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly open: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly remove: Rect | null; readonly lineBox: Rect } {
+export function phoneShopLayout(size: Size, need: { readonly cards: number; readonly relics: number; readonly removal: boolean; readonly sells: boolean; readonly line: string }): Page & { readonly frame: PhoneFrame; readonly face: { readonly w: number; readonly h: number }; readonly scrolls: boolean; readonly priceH: number; readonly remove: Rect | null; readonly lineBox: Rect; /** Whether her picture stands over her line: a short window keeps the room for the line. */ readonly trader: boolean } {
   const f = phoneFrame(size);
-  // Over LEAVE, the removal's one control; with the deck open, BACK in its place.
-  const ways = phoneWays(f.column, need.removal ? 2 : 1);
+  // Over LEAVE, the removal's one control and what she buys back.
+  const names = [...(need.removal ? ["remove a card"] : []), ...(need.sells ? ["sell a card"] : []), "leave"];
+  const ways = phoneWays(f.column, names.length);
   const remove = need.removal ? ways.ways[0]! : null;
-  const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(ways.top - GAP - f.column.y, TRADER.h + GAP + (1 + wrap(`${castName("trader")}: ${need.line}`, 12, f.column.w).lines) * lineH(12))) };
-  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r) => part(r !== remove ? "leave" : need.open ? "back" : "remove a card", "control", r, { px: WAY_PX }))];
-  const room = { w: f.content.w, h: f.content.h - PRICE_H };
+  const line = (1 + wrap(`${castName("trader")}: ${need.line}`, 12, f.column.w).lines) * lineH(12);
+  const over = ways.top - GAP - f.column.y;
+  const trader = TRADER.h + GAP + line <= over;
+  const lineBox: Rect = { x: f.column.x, y: f.column.y, w: f.column.w, h: Math.max(0, Math.min(over, (trader ? TRADER.h + GAP : 0) + line)) };
+  const parts: Part[] = [part("bar", "area", f.bar), part("content", "area", f.content), part("trader", "words", lineBox, { px: 12 }), ...ways.ways.map((r, i) => part(names[i]!, "control", r, { px: WAY_PX }))];
+  const priceH = Math.max(PRICE_LEAST, Math.min(TAP, f.content.h - PHONE_FACE.h));
+  const room = { w: f.content.w, h: f.content.h - priceH };
   const n = need.cards + need.relics;
   const row = phoneFaces(n, room);
-  if (!need.open) {
-    for (let i = 0; i < n; i++) {
-      const r: Rect = { x: f.content.x + i * (row.face.w + GAP), y: f.content.y, w: row.face.w, h: row.face.h };
-      if (r.x + r.w > f.content.x + f.content.w + 0.5) break;
-      parts.push(part(`${i < need.cards ? "card" : "fitting"} ${i + 1}`, "control", r, { in: "content" }));
-      parts.push(part(`price ${i + 1}`, "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: PRICE_H }, { in: "content", px: 14 }));
-    }
+  for (let i = 0; i < n; i++) {
+    const r: Rect = { x: f.content.x + i * (row.face.w + GAP), y: f.content.y, w: row.face.w, h: row.face.h };
+    if (r.x + r.w > f.content.x + f.content.w + 0.5) break;
+    parts.push(part(`${i < need.cards ? "card" : "fitting"} ${i + 1}`, "control", r, { in: "content" }));
+    parts.push(part(`price ${i + 1}`, priceH < TAP ? "words" : "explain", { x: r.x + (r.w - 72) / 2, y: r.y + r.h, w: 72, h: priceH }, { in: "content", px: 14 }));
   }
-  return { size, parts, frame: f, face: row.face, scrolls: !need.open && row.scrolls, remove, lineBox };
+  return { size, parts, frame: f, face: row.face, scrolls: row.scrolls, priceH, remove, lineBox, trader };
 }
 
 /** The Cash Cow's picture at the column's head, beside her line's first words. */
@@ -328,6 +335,36 @@ export function phoneSceneLayout(panel: Pick<Rect, "w" | "h">, lines: readonly (
   return at(s.shares[s.shares.length - 1]!, last.px, last.name, false);
 }
 
+/** Cards held out on a phone: the least the picture's column is wide, its share of the panel where the cards leave it, the least the picture is tall. */
+const GIFT = { least: 200, share: 0.34, picture: 72 } as const;
+
+/**
+ * Cards held out in a scene on a phone (gift.tsx), relative to the panel: its picture at the left over what is said and
+ * the row that leaves them, and `n` cards at the right, as large as the panel is tall.
+ */
+export function phoneGiftLayout(size: Size, lines: readonly Said[], n = 3): Page & { readonly panel: Rect; readonly picture: Rect; readonly words: Rect; readonly go: Rect; readonly cards: Rect; readonly face: { readonly w: number; readonly h: number }; readonly px: number; readonly namePx: number } {
+  const s = PHONE_SCENE;
+  const panel = phoneSeamPanel(size);
+  const w = Math.max(GIFT.least, Math.min(Math.round(panel.w * GIFT.share), panel.w - 2 * s.pad - n * PHONE_FACE.w - (n - 1) * GAP));
+  const cards: Rect = { x: w + s.pad, y: s.pad, w: panel.w - w - 2 * s.pad, h: panel.h - 2 * s.pad };
+  const { face } = phoneFaces(n, cards);
+  const go: Rect = { x: s.pad, y: panel.h - s.pad - TAP, w: w - s.pad, h: TAP };
+  const most = go.y - s.gap - GIFT.picture - s.gap;
+  const { px, name } = s.px.find((p) => captionNeed(lines, go.w, p.px, p.name) <= most) ?? s.px[s.px.length - 1]!;
+  const h = Math.min(most, captionNeed(lines, go.w, px, name));
+  const words: Rect = { x: go.x, y: go.y - s.gap - h, w: go.w, h };
+  const picture: Rect = { x: 0, y: 0, w, h: words.y - s.gap };
+  const on = (r: Rect): Rect => ({ ...r, x: panel.x + r.x, y: panel.y + r.y });
+  const x0 = cards.x + (cards.w - n * face.w - (n - 1) * GAP) / 2;
+  const parts: Part[] = [
+    part("picture", "picture", on(picture)),
+    part("words", "words", on(words), { px }),
+    part("leave", "control", on(go), { px: WAY_PX }),
+    ...Array.from({ length: n }, (_, i) => part(`card-${i + 1}`, "control", on({ x: x0 + i * (face.w + GAP), y: cards.y + (cards.h - face.h) / 2, ...face }), { px: 12 })),
+  ];
+  return { size, parts, panel, picture, words, go, cards, face, px, namePx: name };
+}
+
 // ---- the run's introduction ------------------------------------------------------------------------------------------
 
 /**
@@ -341,12 +378,12 @@ export const PHONE_INTRO = { aspect: 1672 / 941, pad: SIDE, controls: TAP + 8, g
 /** A line of the introduction: its words, and who says them (null: the telling's own). */
 export type IntroSaid = { readonly by: string | null; readonly text: string };
 
-/** The height the shell gives `lines` in a column `w` wide, their words at `px` and each speaker's name at `namePx` over its line. */
+/** The height the shell gives `lines` in a column `w` wide, their words at `px` and a speaker's name at `namePx` over the first of the lines they say one after another. */
 export function introNeed(lines: readonly IntroSaid[], w: number, px: number, namePx: number): number {
   const s = PHONE_INTRO;
   return lines.reduce((t, l, i) => {
     const rows = wrap(l.text, px, w);
-    return t + (i > 0 ? s.lineGap : 0) + (l.by === null ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
+    return t + (i > 0 ? s.lineGap : 0) + (l.by === null || l.by === lines[i - 1]?.by ? 0 : Math.ceil(namePx * s.byLead) + s.byGap) + (rows.fits ? rows.lines * Math.ceil(px * s.lead) : Infinity);
   }, 0);
 }
 

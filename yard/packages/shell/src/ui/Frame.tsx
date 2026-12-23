@@ -3,9 +3,9 @@
 // its lines, which the run's introduction uses and a game's own panel (an act's close) may. The inks are the skin's
 // (`ShellTokens.frame`); where and how round the window is, the game's. A game with no frame draws none of these.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { MotionLevel } from "../game.ts";
+import type { MotionLevel, Size } from "../game.ts";
 import type { Rect } from "../page.ts";
 import { ATTR } from "../page.ts";
 import { useForm } from "../app/box.ts";
@@ -108,7 +108,7 @@ export const PHONE_PICTURE = 0.58;
 export const PHONE_SCENE_SHARES = [PHONE_PICTURE, 0.5, 0.42, 0.34] as const;
 
 /** The least a scene's window is wide for its lines and what goes on from them to share a row, and the room each side of the lines keeps for the latter. */
-const ONE_ROW = 1300;
+export const ONE_ROW = 1300;
 const ROW_SIDE = 150;
 
 /** The lines' room a scene keeps on every page, in caption rows, so its picture stands still from page to page. */
@@ -116,6 +116,23 @@ export const SCENE_ROWS = 2;
 
 /** The height of `rows` caption rows (Caption.tsx: a row at --fs-lg and 1.3, its padding, the gap between rows). */
 const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 + 6px) + ${Math.max(0, rows - 1) * 6}px)`;
+
+/**
+ * How large a scene's picture's own place came out, and the ref that reads it: `told` until the page is laid out, and
+ * where it never is (a page made as text). A game that draws its picture at a size draws it at the size shown.
+ * Regression (a player's page, 2026-12-23): a picture was drawn for three quarters of the window's height, its place
+ * was wider than that, and what stood at the picture's head or its side was cut off.
+ */
+function usePlace(told: Size): readonly [RefObject<HTMLDivElement | null>, Size] {
+  const box = useRef<HTMLDivElement>(null);
+  const [laid, setLaid] = useState<Size | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el === null || el.clientWidth === 0 || el.clientHeight === 0) return;
+    if (laid?.w !== el.clientWidth || laid.h !== el.clientHeight) setLaid({ w: el.clientWidth, h: el.clientHeight });
+  });
+  return [box, laid ?? { w: Math.round(told.w), h: Math.round(told.h) }];
+}
 
 /**
  * A scene in the window: its picture filling the window above its lines, drawn as captions, and what goes on from it
@@ -129,6 +146,7 @@ const rowsRoom = (rows: number): string => `calc(${rows} * (var(--fs-lg) * 1.3 +
 export function SceneWindow(props: { readonly at: WindowAt; readonly picture: string | null; readonly lines: readonly Said[]; readonly words: "line" | "story"; readonly by?: Parameters<typeof Captions>[0]["by"]; readonly pictureRegion?: string; readonly oneRow?: true; readonly rows?: number; readonly children?: ReactNode; readonly over?: ReactNode; readonly style?: CSSProperties | undefined }) {
   const r = props.at.rect;
   const phone = useForm() === "phone";
+  const [box, size] = usePlace({ w: r.w, h: r.h * 0.75 });
   const lines = (
     <div data-scene-lines="" className="col" style={{ alignItems: "center", justifyContent: "center", alignSelf: "stretch", minHeight: rowsRoom(Math.max(SCENE_ROWS, props.rows ?? 0)) }}>
       <Captions lines={props.lines} words={props.words} {...(props.by === undefined ? {} : { by: props.by })} />
@@ -142,8 +160,8 @@ export function SceneWindow(props: { readonly at: WindowAt; readonly picture: st
       data-region="scene"
       style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}
     >
-      <div data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
-        {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w)} h={Math.round(r.h * 0.75)} fit="cover" />}
+      <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} style={{ flex: 1, minHeight: 0, position: "relative" }}>
+        {props.picture !== null && <Art artKey={props.picture} {...size} fit="cover" />}
         {props.over}
       </div>
       {props.oneRow === true ? (
@@ -179,6 +197,7 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   const share = PHONE_SCENE_SHARES[n]!;
   const column = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
+  const [box, size] = usePlace({ w: r.w * share, h: r.h });
   useLayoutEffect(() => {
     const el = column.current;
     if (el === null || el.clientHeight === 0) return;
@@ -187,8 +206,8 @@ function PhoneScene(props: Parameters<typeof SceneWindow>[0]) {
   });
   return (
     <div data-region="scene" style={{ ...place(r), borderRadius: props.at.radius, overflow: "hidden", display: "flex", flexDirection: "row", background: "var(--ground)", border: "var(--stroke-hair) solid var(--frame-line, var(--line))", ...props.style }}>
-      <div data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
-        {props.picture !== null && <Art artKey={props.picture} w={Math.round(r.w * share)} h={Math.round(r.h)} fit="cover" />}
+      <div ref={box} data-region={props.pictureRegion ?? "scene-picture"} data-scene-share={share} style={{ flex: `0 0 ${share * 100}%`, minWidth: 0, position: "relative" }}>
+        {props.picture !== null && <Art artKey={props.picture} {...size} fit="cover" />}
         {props.over}
       </div>
       <div className="col" style={{ flex: 1, minWidth: 0, alignItems: "stretch", gap: PHONE.gap, padding: PHONE.edge }}>

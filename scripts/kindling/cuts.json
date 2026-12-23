@@ -1,0 +1,6 @@
+{
+"bookdrop":["isnet-general-use", 0.35, 0.85],
+"skyfork":["isnet-anime", 0.4, 0.9],
+"monsoon":["isnet-anime", 0.45, 0.9],
+"fenking":["birefnet-general-lite", 0.4, 0.85]
+}

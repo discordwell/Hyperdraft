@@ -17,7 +17,7 @@ import type { ActionKey, Clock, GameShape } from "../../../../packages/shell/src
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { createReplayer } from "../../../../packages/shell/src/stage/timeline.ts";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
-import { saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import { PHONE_GRID, SIZE_GRID } from "../../../../harness/targets.ts";
 import { game } from "../../content/index.ts";
 import { FIGHTS, STOP } from "../../content/keys.ts";

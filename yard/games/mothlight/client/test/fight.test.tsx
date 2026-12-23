@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { renderState } from "../../../../harness/checks/page/sweep.tsx";
+import { renderState } from "../../../../packages/shell/node/sweep.tsx";
 import type { GameEvent, GameState } from "../../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";

@@ -57,6 +57,13 @@ describe("the deck a card is taken out of", () => {
       expect(m.slice(m.indexOf(take!)).split("</button>")[0], "its price").toMatch(/>50$/);
     });
 
+  it("opens with a card picked where the way in named one, and with none for one that stays in", () => {
+    const m = drawn(at(1440, 900), { first: 1 });
+    expect(tagsWith(m, { "data-take-out-large": "" })).toHaveLength(1);
+    expect(tagsWith(m, { "data-control": TAKE_OUT.take })[0]).not.toContain("Pick a card first.");
+    expect(tagsWith(drawn(at(1440, 900), { first: 2 }), { "data-take-out-place": "" })).toHaveLength(1);
+  });
+
   it("a card that stays in is no control, and says why", () => {
     const m = drawn(at(1440, 900));
     expect(tagsWith(m, { "data-control": TAKE_OUT.pick(2) })).toHaveLength(0);

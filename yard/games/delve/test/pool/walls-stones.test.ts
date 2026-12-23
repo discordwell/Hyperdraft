@@ -148,7 +148,7 @@ describe("the faces at stone", () => {
     ["staggered", "Each wall after the first gains the health of the one before it, and 5 more."],
     ["buttress", "Stays. Each hit on a wall to its right hits back for 10."],
     ["gatepost", "Stays. Walls to its right gain 2 health each Work. No hit batters them or reaches past them."],
-    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls. The Guard you have left then hits the front foe."],
+    ["getbehind", "Guard 5. Until your next turn, every hit meets your walls before your Guard, even one that reaches past walls or comes from behind. The Guard you have left then hits the front foe."],
     ["rebuild", "Stays. Throw the wall just left at the front foe. Fallen walls and Cairns return next turn, a tier higher."],
     ["niche", "Walls beside it hold a light while they stand, and gain 5 health per light."],
     ["digin", "Guard 2, then your Guard doubles."],

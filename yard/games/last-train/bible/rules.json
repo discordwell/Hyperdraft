@@ -72,7 +72,7 @@
     {
       "id": "train.sit-out",
       "by": "train",
-      "text": "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass.",
+      "text": "A carriage a foe stands on does not activate. Drag: the back carriages, as many as the Drag, sit out each pass. A carriage that a card or a foe makes sit out a pass misses its own turn in it, once; another card can still activate it.",
       "kind": "exact",
       "examples": [
         "boarder-sits",
@@ -122,7 +122,7 @@
     {
       "id": "train.highball",
       "by": "train",
-      "text": "Highball: pay 2 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every two carriages that activated in it, rounded up.",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every two carriages that activated in it, rounded up.",
       "kind": "exact",
       "examples": [
         "highball-runs-all",
@@ -132,7 +132,7 @@
     {
       "id": "train.wide",
       "by": "train",
-      "text": "Wide open: a Highball with your whole train set alight first. It costs 3 energy, 1 more than a Highball.",
+      "text": "Wide open: a Highball with your whole train set alight first. It costs 3 energy.",
       "kind": "exact",
       "examples": [
         "wide-open"
@@ -150,7 +150,7 @@
     {
       "id": "train.cows",
       "by": "train",
-      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple.",
+      "text": "Each cow aboard a carriage adds 1 to every damage and Block number on its Couple side, every time that number is dealt or gained. When the carriage is destroyed its cows climb onto the next one behind, or else the one ahead. With no carriage left they wait in the cab for the next card you couple. A carriage has room for 99 cows, and any more wait in the cab too.",
       "kind": "exact",
       "examples": [
         "cows-climb"
@@ -163,6 +163,15 @@
       "kind": "exact",
       "examples": [
         "flagged-two"
+      ]
+    },
+    {
+      "id": "train.rattled",
+      "by": "train",
+      "text": "A Rattled foe deals a quarter less with every hit, for as many turns as it says. Rattled for 2 turns is this turn and the next.",
+      "kind": "exact",
+      "examples": [
+        "rattled-two"
       ]
     },
     {
@@ -235,9 +244,18 @@
       ]
     },
     {
+      "id": "train.pick-up",
+      "by": "train",
+      "text": "Two riders wait at each Pick-up, and you can stop for one. A rider brings a carriage, and helps you for the rest of the run. The one you leave is at the act's next Pick-up.",
+      "kind": "behaviour",
+      "examples": [
+        "pick-up"
+      ]
+    },
+    {
       "id": "train.pick-up-cap",
       "by": "train",
-      "text": "A Pick-up at eight carriages brings no more. Its riders pay you 15 instead.",
+      "text": "At eight carriages a rider brings no more. You get 15 money instead.",
       "kind": "exact",
       "examples": [
         "pick-up-cap"
@@ -255,20 +273,39 @@
       ]
     },
     {
-      "id": "train.offer",
+      "id": "train.wreck",
       "by": "train",
-      "text": "The Offer pays you the shop's price for the card you leave on the siding. That card is gone for the run.",
+      "text": "A Wreck has a loose common fitting you can take. Or go under it for 8 health, and choose 1 of 2 better ones.",
+      "kind": "exact",
+      "examples": [
+        "wreck-loose",
+        "wreck-under"
+      ]
+    },
+    {
+      "id": "train.bill",
+      "by": "train",
+      "text": "What the Devil gives you costs a bill of sale. It is nailed to the card whose carriage has activated most so far, among the cards you have added to your deck. If that card leaves your deck, the bill goes to the next. As Act 3 starts, the Devil takes each card with a bill on it, and a carriage for each.",
       "kind": "behaviour",
       "examples": [
-        "offer-pays",
+        "bill-nailed",
         "offer-left"
       ],
-      "edge": "The Offer takes a card from the deck as the shop's removal does: never the deck's last attack, a card its definition keeps, or a card that never leaves. It also takes no junk, which the shop's removal takes when the junk can leave: the Devil pays for a car, and junk is worth none."
+      "edge": "A bill goes to a card the run started with only when it has no other, and never to junk; a card has one bill at most."
+    },
+    {
+      "id": "train.sell-back",
+      "by": "train",
+      "text": "The shop buys one card from you at each visit, for half its price.",
+      "kind": "exact",
+      "examples": [
+        "sell-back"
+      ]
     },
     {
       "id": "train.berth",
       "by": "train",
-      "text": "A Berth's card starts each fight on top of your draw pile. After your first draw it couples free on its carriage, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight.",
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside your whole first hand, so its carriage activates in the fight's first pass. Once that carriage is destroyed, the Berth does no more in that fight.",
       "kind": "exact",
       "examples": [
         "berth-turn-one"
@@ -327,7 +364,7 @@
     },
     {
       "n": 2,
-      "text": "A laid card is only marked until the whistle: naming it in the end of the turn changes nothing of the fight before the whistle, and an end of the turn without it couples nothing.",
+      "text": "A card laid is paid for and stands on its carriage, and does nothing until the whistle; until then it can be taken back, with what it cost, unless a card played has counted it. The whistle couples the cards laid and no others.",
       "rules": [
         "train.lay",
         "train.whistle"
@@ -405,7 +442,7 @@
     },
     {
       "n": 9,
-      "text": "A highball costs 2 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
+      "text": "A highball costs 1 energy, runs the whole train again at the whistle, ignores Drag and clears it.",
       "rules": [
         "train.highball"
       ],
@@ -519,7 +556,7 @@
     },
     {
       "n": 21,
-      "text": "A Berth's card starts each fight on top of the draw pile and couples free on its carriage after the first draw, so its carriage runs on turn 1.",
+      "text": "The First-Class Berth's card starts each fight coupled on its carriage, beside a whole first hand, so its carriage runs on turn 1.",
       "rules": [
         "train.berth"
       ],
@@ -529,9 +566,10 @@
     },
     {
       "n": 22,
-      "text": "A Pick-up brings one carriage, to the cap of eight; at the cap its riders pay money instead.",
+      "text": "A Pick-up brings one of two riders and one carriage, to the cap of eight; at the cap money comes with her instead.",
       "rules": [
         "train.cars",
+        "train.pick-up",
         "train.pick-up-cap"
       ],
       "examples": [
@@ -552,12 +590,12 @@
     },
     {
       "n": 24,
-      "text": "The Offer pays the shop's price for the card left on the siding, and the card is gone for the run.",
+      "text": "The Devil's offer says which card his bill of sale goes on, and what it takes as Act 3 starts, before it is answered.",
       "rules": [
-        "train.offer"
+        "train.bill"
       ],
       "examples": [
-        "offer-pays"
+        "bill-nailed"
       ]
     }
   ]

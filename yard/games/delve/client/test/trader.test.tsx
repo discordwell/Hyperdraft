@@ -268,7 +268,9 @@ describe("a card of the pack held at her stall", () => {
     const as = inMetal(c.card, 2, engine.observe(s).inner);
     expect(as.tier).toBe(2);
     const store = storeOf(s);
-    expect(store.press(letGoAt(stall(s), COMMON, DROP.trade(c.card.card))!)).toBeNull();
+    const sent = letGoAt(stall(s), COMMON, DROP.trade(c.card.card));
+    if (sent?.kind !== "act") throw new Error("the drop makes no trade");
+    expect(store.press(sent.key)).toBeNull();
     store.settleNow();
     const deck = store.obs()!.inner.run.deck;
     const got = deck.find((x) => x.card === c.card.card)!;
@@ -541,14 +543,37 @@ describe("taking a card out for gold (LN539)", () => {
   const uidIn = (l: { readonly action: DelveAction }): number => (l.action.t === "inner" && l.action.action.t === "removeCard" ? (l.action.action.card as unknown as number) : -1);
   const stall = (s: DelveState) => stallOf(engine.observe(s), engine.observe(s).legal)!;
 
-  it("stands as a tile with its price, which takes out the card let go on it and no other", () => {
+  it("stands as a tile with its price, a press and a drop on it both open the deck", () => {
     const fence = fenceOf(base);
     const tile = zone(pageOf(storeOf(base)), 'data-removal="open"');
     expect(tile).toContain(`data-drop="${DROP.takeOut}"`);
     expect(tile).toContain(`data-control="${TAKE_OUT.open}"`);
     expect(tile).toContain(html(removalLine("open", fence.removalPrice, 999)));
     expect(tile).toContain(`<span>${fence.removalPrice}</span>`);
-    for (const l of removeKeys(base)) expect(letGoAt(stall(base), uidIn(l), DROP.takeOut)).toBe(l.key);
+    for (const l of removeKeys(base)) expect(letGoAt(stall(base), uidIn(l), DROP.takeOut)).toEqual({ kind: "local", msg: { t: "removing", open: true, card: uidIn(l) } });
+  });
+
+  // Regression (a fresh player, 2026-12-23): a card dropped on the tile was out of the deck at once, with no way back, where
+  // a press on the tile opened the deck and asked first (LN539).
+  it("a card let go on the tile stands picked in the opened deck, nothing gone or paid until the button is pressed", () => {
+    const store = storeOf(base);
+    const was = store.obs()!.inner.run;
+    const [one, other] = removeKeys(base) as [ReturnType<typeof removeKeys>[number], ReturnType<typeof removeKeys>[number]];
+    const large = (page: string): string => zone(page, 'data-take-out-large=""');
+    for (const draw of [pageOf, onPhone]) {
+      store.send(letGoAt(stall(base), uidIn(one), DROP.takeOut)!);
+      expect(large(draw(store))).toContain(`data-card-uid="${uidIn(one)}"`);
+      expect(draw(store)).toContain(`data-action-key="${html(one.key)}"`);
+      expect([store.obs()!.inner.run.gold, store.obs()!.inner.run.deck.length]).toEqual([was.gold, was.deck.length]);
+      store.cancel();
+      expect(draw(store)).not.toContain('data-region="take-out"');
+      // Opened by a press after that, none is picked.
+      store.send({ kind: "local", msg: OPEN_REMOVAL });
+      expect(draw(store)).toContain('data-take-out-place=""');
+      store.send(letGoAt(stall(base), uidIn(other), DROP.takeOut)!);
+      expect(draw(store)).toContain(`data-action-key="${html(other.key)}"`);
+      store.send({ kind: "local", msg: SHUT_REMOVAL });
+    }
   });
 
   it("opens the deck at a press, each card that may go to be picked and none taken yet, and Back or Escape shuts it with nothing paid", () => {

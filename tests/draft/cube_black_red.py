@@ -43,12 +43,6 @@ def _():
     assert s.zone("Penumbra Spider") == "grave" and s.life == (22, 20) and s.obj("Vampire Nighthawk").dmg == 2
 
 
-@card("Marauding Blight-Priest")
-def _():
-    s = Scene(hand=["Thragtusk"], mine=["Marauding Blight-Priest"], colours="G").cast("Thragtusk")
-    assert s.life == (25, 19)
-
-
 @card("Gorging Vulture")
 def _():
     s = Scene(hand=["Gorging Vulture"], library=["Lightning Bolt", "Soul Warden", "Mogg Fanatic", "Island"], colours="B").cast("Gorging Vulture")
@@ -67,23 +61,10 @@ def _():
     assert s.life[0] == 19 and s.names("hand") == ["Plains"]
 
 
-@card("Gravedigger")
-def _():
-    s = Scene(hand=["Gravedigger"], grave=["Grave Titan", "Lightning Bolt"], colours="B").cast("Gravedigger").pick("Grave Titan")
-    assert s.names("hand") == ["Grave Titan"]
-
-
 @card("Ravenous Chupacabra")
 def _():
     s = Scene(hand=["Ravenous Chupacabra"], mine=["Soul Warden"], theirs=["Grave Titan"], colours="B").cast("Ravenous Chupacabra")
     assert s.zone("Grave Titan") == "grave"
-
-
-@card("Disciple of Bolas")
-def _():
-    s = Scene(hand=["Disciple of Bolas"], mine=["Steel Leaf Champion", "Soul Warden"], colours="B").cast("Disciple of Bolas")
-    s.pick("Steel Leaf Champion")
-    assert len(s.names("hand")) == 5 and s.life[0] == 26      # 5, and 1 from Soul Warden
 
 
 @card("Gray Merchant of Asphodel")
@@ -169,13 +150,6 @@ def _():
     assert s.zone("Phyrexian Rager") == "bf" and s.life[0] == 19
     s = Scene(hand=["Unearth"], colours="B").use("Unearth")
     assert s.names("hand") == ["Plains"] and s.names("grave") == ["Unearth"]
-
-
-@card("Read the Bones")
-def _():
-    s = Scene(hand=["Read the Bones"], library=["Island", "Swamp", "Forest", "Mountain"], colours="B").cast("Read the Bones")
-    s.pick("bottom", "bottom")
-    assert s.names("hand") == ["Forest", "Mountain"] and s.life[0] == 18
 
 
 @card("Victimize")

@@ -6,8 +6,9 @@
 // stage, so it is twelve words or fewer (core content.ts `Line`, lint 20).
 //
 // Block world plays no story pages (LN306, LN370): the act's opening, its call, its home, its late scene and its closing
-// are kept as the bible holds them, for the story checks and the record, and no page is put back to pass a check. What a
-// player meets of this act in play is each fight's name, its line, its foes and its close in the log.
+// are kept as the bible holds them, for the story checks and the record, and no page is put back to pass a check. Since
+// 2026-12-23 no fight says its line or its close either (content/told.ts): what a player meets of this act in play is each
+// fight's name, its foes and its place, and one line of the Mason's.
 
 import type { Line, Scene, Speaker } from "../../../../packages/lint/src/story/types.ts";
 
@@ -65,7 +66,7 @@ export const ACT_TWO_SCENES: Scene[] = [
     ],
   },
   {
-    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "Marl's Lamp", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
+    key: "a2.mid", act: 2, day: 6, slot: "midpoint", title: "A Lamp on the Stair", fight: true, names: { people: ["surveyor", "boss-2"] }, states: ["boss-2.harm"],
     opening: n("Marl's lamp sits on the stair, still lit, and Marl is gone."),
     close: n("Marl has chalked on a step, \"The Mason's got me. Gone down.\""),
   },
@@ -74,8 +75,8 @@ export const ACT_TWO_SCENES: Scene[] = [
     opening: n("The stair ends at a door set flat in the floor."),
     close: n("Under the door, something knocks, slow and patient."),
   },
-  // As the bible has it: his line is the cast list's voice for him (story.cast-wants plays it). His fight opens on the
-  // line the join kept (content/told.ts `bossOpening`, LN306: "One more step and I’m in your cellar."), as before A4.
+  // As the bible has it: his line is the cast list's voice for him (story.cast-wants plays it), and his fight opens on its
+  // first sentence (content/told.ts `BOSS_SAYS`).
   {
     key: "a2.boss", act: 2, day: 12, slot: "boss", title: "The Mason", fight: true, names: { people: ["surveyor"], ...HOUSE },
     opening: n("The Mason stands on the door among his cut stone, and Marl is tied up on the stair behind him."),
@@ -110,7 +111,7 @@ export const ACT_TWO_SCENES: Scene[] = [
   // The story's follow-up to the Scaffold, built as the act's second harder fight (story 12: the second elites are A4's
   // to build): its way in reads alone, since a run may meet him with no scaffold felled.
   elite("a2.foreman", 6, "The Foreman", n("The foreman swings a hammer as big as you are."), n("He drops the hammer and runs for the stair.")),
-  find("a2.chalk", 5, "Marl's Chalk", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
+  find("a2.chalk", 5, "A Chalk Arrow", n("Marl has chalked an arrow on the wall pointing down, and under it, \"Older than anything up top.\""), n("The stone under the chalk is as cold as ice."),
     { names: { people: ["surveyor"] }, optional: { name: "Read the rest of his marks", pays: [{ kind: "tip" }] } }),
   fight("a2.shell", 5, "Shell and Eel", n("An eel waits beside a shell as big as a cart."), n("The shell is empty now."),
     { optional: { name: "Take its pearl", pays: [{ kind: "gold", amount: 30 }] } }),

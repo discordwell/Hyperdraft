@@ -2,7 +2,7 @@
 // (T3 round 5), with what the late notes placed at T4 settle (LN649 to LN652) and the owner's rules bound to
 // `engine.promise-examples` named in the promises that keep them (LN262, LN263). The T4 architect, round 4, 2026-12-20.
 //
-// It is the one place the checks read the game's plan (`harness/cmd/check.ts` `planPath`): `mechanic.contract` reads it
+// It is the one place the checks read the game's plan: `mechanic.contract` reads it
 // beside the two modules, `mechanic.scales-said` reads `scalesSaid` against every card's words, and
 // `engine.promise-examples` reads `promises` (promise N is `PROMISES[N - 1]`; a test names each by its number).
 //
@@ -10,7 +10,7 @@
 // equal to the pack. No number of a target in `yard/harness/targets.ts`
 // is copied here.
 
-import type { Plan } from "../../../harness/checks/types.ts";
+import type { Plan } from "../../../packages/lint/src/types.ts";
 import { FIGHT_KEYS, FOE_KEYS, PART_KEYS } from "../content/keys.ts";
 import { POOL } from "../mechanics/line/cards.ts";
 import { SCALES_SAID } from "../mechanics/line/scales.ts";

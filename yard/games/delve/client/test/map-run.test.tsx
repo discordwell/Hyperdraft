@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { heldTo, saysIn } from "../../../../harness/checks/page/sweep.tsx";
+import { heldTo, saysIn } from "../../../../packages/shell/node/sweep.tsx";
 import type { ActionKey, GameShape } from "../../../../packages/shell/src/game.ts";
 import { ENVELOPE_VERSION, openEnvelope } from "../../../../packages/shell/src/game.ts";
 import { expectOf } from "../../../../packages/shell/src/session/session.ts";
@@ -27,6 +27,7 @@ import { firstControl } from "../../../../packages/shell/src/page.ts";
 import { TAKE_OUT } from "../../../../packages/shell/src/ui/TakeOut.tsx";
 import { STAGE_LINE_MS } from "../fight.tsx";
 import { LAST_STOP, facesTaken } from "../../../../packages/core/src/index.ts";
+import { masonSpeaks } from "./boss-speaks.ts";
 import { script } from "./scripted.ts";
 
 const frames = script(null).frames;
@@ -147,9 +148,9 @@ describe("the run's first choice (LN122, LN123)", () => {
 
 describe("the stops of the map that are no fight", () => {
   // A4 r3 (2026-12-19; LN469, LN480): the stop that was Keld's bench, a card for the taking, opens an event drawn from
-  // the act's pool, on its own page: its picture from the voxel models (LN491), its keeper's bust where it has one, and
+  // the act's pool, on its own page: its picture from the voxel models (LN491) and
   // a control for each choice the engine takes, never a fight won.
-  it("draws an event as its own page, its picture and its keeper by it, a control for every choice", () => {
+  it("draws an event as its own page, its picture, a control for every choice", () => {
     const s = frame(FRAME.bench);
     const o = engine.observe(s);
     const ev = o.event;
@@ -159,7 +160,6 @@ describe("the stops of the map that are no fight", () => {
     expect(page).not.toContain("data-won");
     expect(page).toContain(`data-event-art="${ev.id}"`);
     expect(page).toContain(`data-art="event/${ev.id}"`);
-    if (ev.host !== null) expect(page).toContain(`data-host="${ev.host}"`);
     for (const l of o.legal) expect(page, l.key).toContain(`data-action-key="${html(l.key)}"`);
     // Every choice is a control, Walk on among them; one the run cannot pay stands with why.
     expect(ev.choices.filter((c) => c.walk)).toHaveLength(1);
@@ -335,13 +335,15 @@ const RESTS: readonly RestAt[] = (() => {
   const run = found.inner.run;
   const key = nightsAt(engine.observe(found))!.sleep;
   const course = (run.mech?.["course"] ?? {}) as { readonly ore?: Readonly<Record<string, number>> };
-  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { ...course.ore, "2": 60 } } } } } } as DelveState;
+  const rich: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: { "2": 60, "3": 60, "4": 60 } } } } } } as DelveState;
   const to = (board: DelveState): string => {
     const r = engine.step(board, key);
     if (!r.ok) throw new Error(r.reason);
     return r.state.inner.screen.screen;
   };
-  return [found, rich].map((board) => ({ board, key, to: to(board) }));
+  // The run comes to it with whatever its events gave: with no ore and no raise owed, the forge offers nothing.
+  const poor: DelveState = { ...found, inner: { ...found.inner, run: { ...run, mech: { ...run.mech, course: { ...course, ore: {}, free: 0 } } } } } as DelveState;
+  return [poor, rich].map((board) => ({ board, key, to: to(board) }));
 })();
 
 describe("a rest (A1 r2 verifier finding 5)", () => {
@@ -551,24 +553,19 @@ describe("uninterrupted play", () => {
 
 describe("a boss's opening line (LN46, LN162)", () => {
   it("is said as its fight opens, and goes with the player's first Work", () => {
-    // ADDENDUM 10 item 7 (2026-12-19): the boss is gone to from the run page, its one stop.
-    const s = frame(FRAME.bossWay);
-    const [boss] = travels(s);
-    expect(travels(s)).toHaveLength(1);
-    const r = engine.step(s, boss!.key);
-    if (!r.ok) throw new Error(r.reason);
-    const fight = engine.observe(r.state).inner.screen;
+    const s = masonSpeaks(frame(FRAME.bossWay));
+    const fight = engine.observe(s).inner.screen;
     if (fight.view !== "encounter") throw new Error("no boss fight");
     const line = fight.stage.line!;
     expect(line).not.toBeNull();
-    const page = pageOf(storeOf(r.state));
+    const page = pageOf(storeOf(s));
     const at = page.indexOf("data-stage-line");
     expect(at).toBeGreaterThan(0);
     const caption = page.slice(at, page.indexOf("</div>", at));
     expect(caption).toContain(html(line.says));
     expect(caption).toContain(html(line.name));
     // The first Work is the player's next action: the stage holds no line after it.
-    const w = engine.step(r.state, KEY.work);
+    const w = engine.step(s, KEY.work);
     if (!w.ok) throw new Error(w.reason);
     if (w.state.inner.screen.screen === "encounter") expect(pageOf(storeOf(w.state))).not.toContain("data-stage-line");
   });
@@ -577,10 +574,8 @@ describe("a boss's opening line (LN46, LN162)", () => {
   // their previews under it, since only the Work cleared it in core. It goes at the player's first action, a lay among
   // them, and stays gone; and it goes by itself after a few seconds (fight.tsx `STAGE_LINE_MS`).
   it("goes at the player's first lay too, and does not come back when the lay is taken back", () => {
-    const s = frame(FRAME.bossWay);
-    const store = storeOf(s);
+    const store = storeOf(masonSpeaks(frame(FRAME.bossWay)));
     const legal = () => store.obs()!.legal;
-    press(store, travels(s)[0]!.key);
     expect(pageOf(store)).toContain("data-stage-line");
     const lay = legal().find((l) => l.action.t === "lay")!;
     press(store, lay.key);

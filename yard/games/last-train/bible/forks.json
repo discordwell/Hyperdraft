@@ -36,13 +36,14 @@
    "population": "whole runs, three acts x 40 dev seeds",
    "arms": [
     {
-     "name": "two-and-cinders",
+     "name": "one-energy",
      "sets": {}
     },
     {
-     "name": "one-energy",
+     "name": "two-and-cinders",
      "sets": {
-      "tuning.mech.train.highball": 1
+      "tuning.mech.train.highball": 2,
+      "tuning.mech.train.wideOpen": 1
      }
     },
     {
@@ -54,9 +55,9 @@
    ],
    "settled": {
     "state": "closed",
-    "arm": "two-and-cinders",
-    "by": "T5 r1 fixer, on the triage's reading (results/T5/r1/p1/triage.md)",
-    "why": "Its share of turns sits in range in play: taken on about 11% of turns at the median (model-b 9 of 81, model-d 7 of 44 and 19 of 50, first-timer-a 3 of 77). The job: a highball that does not end the fight on 0.1% and 2.1% of turns (Acts 1, 2), against 1.0% and 4.2% for one-energy; two seats would take one-energy on most turns with a Steam Hammer and Heat, and under cinders-stay a hand held 5 Cinders. The job's drafter took no train card and its runner granted four Pick-ups the game did not give (triage finding 1, finding 2), so its whole-run numbers are read again once the measuring player drafts."
+    "arm": "one-energy",
+    "by": "the grown game's tuning (players/levers.ts and players/whole.ts, 2026-12-22)",
+    "why": "Settled before at two energy, on a game of 41 cards. On the grown one, at two energy with three trains over eleven fights, the best end of a turn was a Highball on 15 of 213 turns: the energy buys two cards. At one energy, with Wide open at three as before, it is on 25 of the 126 turns of Acts 1 and 2 and Wide open on 14, and over whole runs a Highball that costs one is pulled in 44 to 68% of fights and Wide open in 50 to 86%. A price by the train's length (one for each three carriages) made it no better than two did. Bigger Whistle makes it free."
    }
   },
   {
@@ -124,8 +125,8 @@
     {
      "name": "past-hand",
      "sets": {
-      "cards.dining_car.mech.train.coupled.0.0.hears": "thirdPast",
-      "cards.dining_car.mech.train.coupled.1.0.hears": "thirdPast"
+      "cards.dining_car.mech.train.coupled.0.0.hears": "drawnPast",
+      "cards.dining_car.mech.train.coupled.1.0.hears": "drawnPast"
      }
     }
    ],
@@ -234,13 +235,7 @@
     {
      "name": "free",
      "sets": {
-      "tuning.mech.train.flyingSwitch": "free"
-     }
-    },
-    {
-     "name": "idle",
-     "sets": {
-      "tuning.mech.train.flyingSwitch": "idle"
+      "relics.flying_switch.mech.rules.1.n": 0
      }
     }
    ],
@@ -331,7 +326,7 @@
  ],
  "job": {
   "what": "last-train's train forks on the real modules, each arm on its population for its fork's players (players/forks.ts), with LN280's four numbers on every arm",
-  "arms": 27,
+  "arms": 26,
   "seeds": 40,
   "interval": "whole runs of 40 dev seeds, paired by seed across arms: a difference in runs won under about seven runs is noise (binomial at the 10 to 25% won read at four seeds); a share of fights, read over the about 200 Act 1 fights a population of whole runs plays, about 0.07 either way, and wider in Acts 2 and 3 while runs end in Act 1; LN280's payback and every-flatcar-against-half are read on the chunk's first 8 seeds, a direction and not a size (measured by the forks unit, T4 r1, 2026-12-13)",
   "chunks": [
@@ -382,14 +377,14 @@
     "to": 40
    },
    {
-    "id": "highball-two-and-cinders",
+    "id": "highball-one-energy",
     "cmd": [
      "node",
      "games/last-train/players/forks.ts",
      "--fork",
      "highball",
      "--arm",
-     "two-and-cinders",
+     "one-energy",
      "--pool",
      "dev",
      "--from",
@@ -405,14 +400,14 @@
     "to": 40
    },
    {
-    "id": "highball-one-energy",
+    "id": "highball-two-and-cinders",
     "cmd": [
      "node",
      "games/last-train/players/forks.ts",
      "--fork",
      "highball",
      "--arm",
-     "one-energy",
+     "two-and-cinders",
      "--pool",
      "dev",
      "--from",
@@ -781,29 +776,6 @@
      "flying-switch",
      "--arm",
      "free",
-     "--pool",
-     "dev",
-     "--from",
-     "{from}",
-     "--to",
-     "{to}",
-     "--workers",
-     "{workers}",
-     "--out",
-     "{out}"
-    ],
-    "from": 0,
-    "to": 40
-   },
-   {
-    "id": "flying-switch-idle",
-    "cmd": [
-     "node",
-     "games/last-train/players/forks.ts",
-     "--fork",
-     "flying-switch",
-     "--arm",
-     "idle",
      "--pool",
      "dev",
      "--from",
