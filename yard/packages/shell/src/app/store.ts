@@ -348,6 +348,17 @@ export class Store<G extends GameShape> {
     return run === null ? null : { where: this.said(run.obs, null).where, difficulty: run.difficulty, ends: run.counts ? this.pastNow.streaks[run.difficulty].now : 0 };
   }
 
+  /** Where the run CONTINUE goes back to stands, in the game's words (game.ts `goesOn`); null for a game that says nothing, or with no such run. */
+  goesOnAt(): string | null {
+    const env = this.slot.env;
+    if (env === null || this.game.goesOn === undefined) return null;
+    try {
+      return this.game.goesOn(this.game.engine.observe(env.state));
+    } catch {
+      return null;
+    }
+  }
+
   /** Whether a saved state's page is a fight: the first fight of a run left the moment it began, or of a save that says nothing of it. */
   private opensOnFight(state: G["state"]): boolean {
     try {
