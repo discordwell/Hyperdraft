@@ -13,7 +13,6 @@ import { sheetOf } from "../wiki/source.ts";
 import * as WORDS from "../client/words.ts";
 import { NAMES, SIGNAL_NAMES } from "../content/names.ts";
 import { PEOPLE } from "../story/people.ts";
-import * as SEAMS from "../story/seams.ts";
 import { BOSSES, HARD, SHIPS } from "../story/ships.ts";
 import { SIGNALS } from "../story/signals.ts";
 
@@ -63,7 +62,7 @@ const sentences = (x: unknown): string[] => (typeof x === "string" ? [x] : typeo
 const SEARCHED = Object.values(QUESTIONS).flat().flatMap((q) => q.also);
 /** All of it that a player reads: ids are left out, and so is `pic`, which is for whoever paints. */
 const said = [
-  WORDS, NAMES, SIGNAL_NAMES, Object.values(PEOPLE).map(({ pic, ...p }) => p), SEAMS, SHIPS, HARD, BOSSES, SIGNALS,
+  WORDS, NAMES, SIGNAL_NAMES, Object.values(PEOPLE).map(({ pic, ...p }) => p), SHIPS, HARD, BOSSES, SIGNALS,
   Object.values(PARTS).map((p) => [p.name, "own" in p ? [p.own?.name, p.metal?.name] : [], ([null, "own", "metal"] as const).filter((way) => way === null || "own" in p).map((way) => textOf(p, way))]),
   // What somebody may type into the search stands in a page's text too and is never shown: the old words find it there.
   ENTRIES.map((e) => [e.title, SEARCHED.reduce((text, words) => text.replace(words, ""), e.text)]),
