@@ -36,12 +36,19 @@ function laid(): Laid | null {
 /** The openings between her ribs, by their middles, from the stern. */
 const OPEN = (() => { const xs = F.lanes.map(([x]) => x).sort((a, b) => a - b), step = (xs.at(-1)! - xs[0]!) / (xs.length - 1); return Array.from({ length: 2 * xs.length }, (_, i) => xs[0]! - step / 4 + (i * step) / 2); })();
 
+/** How far round her it is dark, in dots of her picture; how dark is told by drawing it more than once. */
+const DARK = 46;
+/** Her shape in the colour of the ground, soft at its edge: her arms come out of that and not out of a line (asked for so, 2026-12-23). At half her size. */
+function darkOf(own: HTMLImageElement): HTMLCanvasElement {
+  const c = Object.assign(document.createElement('canvas'), { width: F.w / 2 + 2 * DARK, height: F.h / 2 + 2 * DARK }), g = c.getContext('2d')!; /* as it is under the light of `.lk-limbs` */ g.shadowColor = '#16031b'; g.shadowBlur = DARK * 0.8; g.shadowOffsetX = 4000;
+  for (let i = 0; i < 2; i++) g.drawImage(own, DARK - 4000, DARK, F.w / 2, F.h / 2); return c;
+}
 export type Told = { readonly boxes: number; readonly racks: number; readonly arms: readonly Float[]; readonly ends: readonly Berth[] };
 /** `behind` her are her arms and `before` her the containers. `out`: so many of them have left her. */
 export function adrift(behind: HTMLElement, before: HTMLElement, makeArms: (host: HTMLElement) => Arms, { calm, pace, out }: { readonly calm: boolean; readonly pace: number; out(many: number): void }): { tell(told: Told): void; dispose(): void } {
   const arms = makeArms(behind), [palms, q] = layer(behind), [canvas, g] = layer(before), hands = new Map<string, HTMLImageElement>();
-  let told: Told | null = null, crates: readonly Crate[] | null = null, ribs: HTMLImageElement | null = null, frame = 0, size = '', from: number | null = null, gone = -1, drawn = '', over = false;
-  void Promise.all([picture(F.picture), ...[0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`))]).then(([own, ...boxes]) => { if (over) return; ribs = own!; crates = boxes.map(crateOf); });
+  let told: Told | null = null, crates: readonly Crate[] | null = null, ribs: HTMLImageElement | null = null, dark: HTMLCanvasElement | null = null, frame = 0, size = '', from: number | null = null, gone = -1, drawn = '', over = false;
+  void Promise.all([picture(F.picture), ...[0, 1, 2, 3, 4, 5].map((n) => picture(`box-${n}`))]).then(([own, ...boxes]) => { if (over) return; ribs = own!; dark = darkOf(own!); crates = boxes.map(crateOf); });
 
   function boxes(t: number, sec: number, on: Laid, { boxes: many, racks, ends }: Told): void {
     const d = canvas.width / innerWidth; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high'; const long = F.hold.w * on.k, free: (() => void)[] = []; let within = false, left = 0;
@@ -74,6 +81,7 @@ export function adrift(behind: HTMLElement, before: HTMLElement, makeArms: (host
       reaches.push({ id: `loose${i}`, looks: 'plain', metal: false, root, palm: begins, on: null, size: half[0] * 1.7, shut: 0, tremble: 0, tired: 0, limp: 0, lit: 0, cuff: { begins, whole: ends, half, elbow, shade, past: false, dim: 0, round: 9 } });
       q.save(); q.translate(pose.at.x, pose.at.y); q.rotate(pose.turn); q.scale(other ? -size : size, size); q.drawImage(im, -hand.pinch.x, -hand.pinch.y); q.restore();
     });
+    if (dark !== null) { const o = on.at(0, 0.05 * F.h); q.save(); q.translate(o.x, o.y); q.rotate(on.turn); q.scale(on.k * 2, on.k * 2); q.drawImage(dark, -DARK, -DARK); q.restore(); }
     arms.draw(reaches, sec, calm); return whole;
   }
   const draw = (now: number): void => {

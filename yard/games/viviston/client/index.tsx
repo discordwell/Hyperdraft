@@ -53,6 +53,7 @@ import { TITLE, TITLE_WORDS } from "./words.ts";
 import { HELD_CSS } from "../look/hold-css.ts";
 import { AskedPage } from "../look/aboard.tsx";
 import { HeldPage } from "../look/hold.tsx";
+import { lookAhead, useDocksAhead } from "../look/ahead.ts";
 
 /** The narrowest desk page: a window narrower than this gets the whole page smaller. */
 const NARROWEST = 1440;
@@ -79,7 +80,7 @@ function dress(): void {
   // The chart's first bars wait for nobody: they are made off the page, and Hard may be pressed at once (asked for so, 2026-12-23).
   void begin(["chart.1.opens"]);
   // Her hands come first of what waits for her.
-  afterHer(() => setTimeout(() => { fetchAhead(); spare(readAhead()); void begin(["title"]); }, 1500));
+  afterHer(() => setTimeout(() => { if (wanted) void lookAhead().then(fetchAhead); else fetchAhead(); spare(readAhead()); void begin(["title"]); }, 1500));
 }
 const styled = (page: View<Shape>): View<Shape> => {
   const Of = fitted(page);
@@ -88,6 +89,7 @@ const styled = (page: View<Shape>): View<Shape> => {
     dress();
     // Her own page and a scene take her canvas: the page under them is not drawn meanwhile.
     const lies = useLesson(props);
+    useDocksAhead(wanted ? props.model.obs : null);
     return <>{lies ? <Lesson {...props} /> : !((props.model.local?.look === "her" || props.model.local?.meeting === true) && props.model.obs !== null) && <Of {...props} />}<Handbook run={props.model.obs} /></>;
   };
 };

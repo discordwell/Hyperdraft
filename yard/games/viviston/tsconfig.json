@@ -27,6 +27,7 @@
     "test/voice.test.ts",
     "test/pages.test.ts",
     "test/lesson.test.ts",
+    "test/dock.test.ts",
     "players/retell.ts"
   ]
 }

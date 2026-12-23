@@ -75,6 +75,8 @@ export function groupName(id: string): string {
   const all = [kinds.slice(0, -1).join(", "), kinds.at(-1)].filter((x) => x !== "").join(" and ");
   return all.charAt(0).toUpperCase() + all.slice(1);
 }
+/** The same where it is spoken of: one that is only its name is the one there is, "against the Flayer" (asked for so, 2026-12-23). */
+export function groupSaid(id: string): string { const name = groupName(id); return nameOf(id) === name && !name.startsWith("The ") ? `The ${name}` : name; }
 export const cardName = (c: Pick<CardOffer, "id" | "level">): string => `${tongue.name(c.id)}${c.level > 0 ? "+" : ""}`;
 
 /** A short print of everything a saved run depends on: one saved under other numbers or words is brought up to this build and asked whether it can go on (`goesOn`). */

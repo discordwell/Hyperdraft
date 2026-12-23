@@ -22,6 +22,7 @@ import { usePull } from './pull.ts';
 import type { InRow } from './row.ts';
 import { rowOf } from './row.ts';
 import { standsOf } from './stand.ts';
+import { useThere } from './there.ts';
 
 type Quiet = PageOf<'quiet'>;
 const DEEDS = ['heal', 'further', 'grow'] as const;
@@ -65,8 +66,9 @@ export function DriftPage(props: Props) {
   const way = (deed: Deed) => (): Spot => { if (deed !== 'heal') return { x: 0, y: -(grown[deed][1] - grown[deed][0]) * row[1]!.thing.h * 1.36 * box.scale }; const at = flankOf(); return at === null ? { x: 0, y: 1 } : { x: 0, y: at.on.y - at.over.y }; };
   const pulled = usePull(props, root, Object.fromEntries(DEEDS.map((d) => [d, { open: page?.[d].open === true, way: way(d), tells: { will: wills[d] }, skin: d !== 'heal' }])), { done: (id) => { if (id === 'heal') sound.palm(); pays(page === null ? null : { days: page.days, blood: page.heal.n }); } });
   const { held, near, far, grips } = pulled, still = useStill(far('heal'), near === 'heal', ghost), was = (deed: Deed): typeof paid => (held?.id === deed && held.is === 'done' ? paid : null);
+  const part = obs === null ? EMPTY : shows(obs), pictures: Readonly<Record<Deed, string>> = { heal: url('hand-flat'), further: part.src, grow: EMPTY.src }, there = useThere(Object.values(pictures));
   if (page === null || obs === null) return null;
-  const stand = standsOf(box), part = shows(obs);
+  const stand = standsOf(box);
   const said: Readonly<Record<Deed, ReactNode>> = {
     heal: <span className="lk-good"><Mark name="blood" size={phone ? 13 : 20} />{QUIET.heal.gives(was('heal')?.blood ?? page.heal.n)}</span>,
     further: SAYS.further, grow: <>{SAYS.grow(page.grow.n)}{page.grow.open && page.grow.overboard && <small className="lk-why">{full(obs.containers)}</small>}</>,
@@ -80,9 +82,9 @@ export function DriftPage(props: Props) {
       <Dust obs={obs} />
       <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
-      <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)]} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
+      <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!.src]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
-        {DEEDS.map((deed, i) => <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={was(deed)?.days ?? page.days} is={held?.id === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={grips(deed)}>{said[deed]}</Rises>)}
+        {DEEDS.map((deed, i) => there([pictures[deed]]) && <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={was(deed)?.days ?? page.days} is={held?.id === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={grips(deed)}>{said[deed]}</Rises>)}
       </div>
     </Page>
   );
