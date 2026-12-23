@@ -27,6 +27,7 @@ NUMBERS = {   # "Card's cost": ("Card", served, other, ..): the last word is a f
     "Sacrificial Plating's body": ("Sacrificial Plating", 3, 4), "BUZZSAW MK-III's body": ("BUZZSAW MK-III", 2, 3),
     "Bunker Cradle's cost": ("Bunker Cradle", 4, 3), "Containment Lining's cost": ("Containment Lining", 3, 2), "Containment Baffle's cost": ("Containment Baffle", 3, 2),
     "Mortar Lieutenant's body": ("Mortar Lieutenant", 7, 8), "Bastion Frame's body": ("Bastion Frame", 9, 10), "Counterweight Walker's cost": ("Counterweight Walker", 6, 5),
+    "Repair Subroutine's cost": ("Repair Subroutine", 2, 1), "Sentinel Crane's cost": ("Sentinel Crane", 5, 4),
 }
 PLAIN = {c: C.card(c) for c in list(C.catalog())}
 

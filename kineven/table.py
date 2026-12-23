@@ -8,4 +8,4 @@ print(len(rs), 'matches; who begins wins %.3f' % (sum(r['w'] == r['first'] for r
 print(' ' * 9 + ' '.join(f'{b[:7]:>7}' for b in D) + '    all')
 for a in D:
     n = sum(w[a, b][1] for b in D if b != a); print(f'{a:9}' + ' '.join(f'{100 * w[a, b][0] / max(1, w[a, b][1]):7.1f}' if a != b else '      -' for b in D) + f'  {100 * sum(w[a, b][0] for b in D if b != a) / max(1, n):5.1f}')
-print('worst first:', '; '.join(f'{a}-{b} {100 * x / n:.0f}+-{196 * (x / n * (1 - x / n) / n) ** .5:.0f} of {n}' for (a, b), (x, n) in sorted(w.items(), key=lambda y: -y[1][0] / max(1, y[1][1])) if x / n >= .5))
+print('worst first:', '; '.join(f'{a}-{b} {100 * x / n:.0f}+-{196 * (x / n * (1 - x / n) / n) ** .5:.0f} of {n}' for (a, b), (x, n) in sorted(w.items(), key=lambda y: -y[1][0] / max(1, y[1][1])) if n and x / n >= .5))

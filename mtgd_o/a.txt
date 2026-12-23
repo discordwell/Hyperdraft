@@ -1,0 +1,7 @@
+Jeskai Landfall 1 16 153 [0, 20] 5.7
+Azorius Red 1 11 38 [0, 19] 1.8
+Izzet Dimir 0 15 137 [14, 0] 8.2
+Jeskai Golgari 0 34 404 [29, 0] 12.2
+Azorius Simic 1 30 256 [0, 10] 23.5
+Azorius Izzet 1 21 257 [0, 4] 13.7
+mean 10.85

@@ -10,3 +10,4 @@ dawn storm {'lamplighter': 1, 'firecracker': -1} {'sparkwright': -1, 'lullaby': 
   File "src/ai/kindling/win.py", line 132, in _guesses
 IndexError: tuple index out of range
 
+959 matches in 1480 s, 1 broke

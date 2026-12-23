@@ -1,0 +1,1556 @@
+def steady_gen.__mypyc_generator_helper__(__mypyc_self__, type, value, traceback, arg, stop_iter_ptr):
+    __mypyc_self__ :: src.engine.steady.steady_gen
+    type, value, traceback, arg :: object
+    stop_iter_ptr :: object_ptr
+    r0 :: i32
+    r1 :: object
+    r2 :: bit
+    r3 :: dict
+    r4 :: str
+    r5 :: object
+    r6 :: src.engine.steady._Here
+    r7 :: str
+    r8, r9 :: object
+    r10 :: bit
+    r11 :: object
+    r12 :: bool
+    r13 :: object
+    r14 :: bit
+    r15 :: object
+    r16 :: bool
+    r17 :: i32
+    r18 :: dict
+    r19 :: str
+    r20 :: object
+    r21 :: src.engine.steady._Here
+    r22 :: str
+    r23 :: object
+    r24 :: dict
+    r25 :: str
+    r26 :: object
+    r27 :: src.engine.steady._Here
+    r28 :: str
+    r29 :: object
+    r30 :: dict
+    r31 :: tuple[object, dict]
+    r32 :: bool
+    r33 :: object
+    r34, r35 :: dict
+    r36 :: str
+    r37 :: object
+    r38 :: src.engine.steady._Here
+    r39 :: str
+    r40 :: i32
+    r41 :: bit
+    r42 :: dict
+    r43 :: str
+    r44 :: object
+    r45 :: src.engine.steady._Here
+    r46 :: str
+    r47 :: i32
+    r48 :: bit
+    r49 :: object
+    r50 :: bool
+    r51 :: object
+    r52 :: bit
+    r53, r54, r55 :: tuple[object, object, object]
+    r56 :: tuple[union[object, None], dict]
+    r57 :: union[object, None]
+    r58 :: tuple[union[object, None], dict]
+    r59 :: dict
+    r60 :: tuple[union[object, None], dict]
+    r61 :: union[object, None]
+    r62 :: dict
+    r63 :: str
+    r64 :: object
+    r65 :: src.engine.steady._Here
+    r66 :: str
+    r67 :: i32
+    r68 :: bit
+    r69, r70 :: dict
+    r71 :: str
+    r72 :: object
+    r73 :: src.engine.steady._Here
+    r74 :: str
+    r75 :: i32
+    r76, r77 :: bit
+    r78 :: object
+    r79 :: bool
+    r80 :: i32
+    r81 :: bool
+    r82 :: i32
+    r83 :: object
+    r84, r85, r86 :: bit
+    r87 :: bool
+    r88 :: object
+L0:
+    r0 = __mypyc_self__.__mypyc_next_label__
+    goto L62
+L1:
+    r1 = load_address _Py_NoneStruct
+    r2 = type != r1
+    if r2 goto L2 else goto L4 :: bool
+L2:
+    CPyErr_SetObjectAndTraceback(type, value, traceback)
+    if not 0 goto L61 (error at steady:30) else goto L3 :: bool
+L3:
+    unreachable
+L4:
+    r3 = src.engine.steady.globals :: static
+    r4 = '_here'
+    r5 = CPyDict_GetItem(r3, r4)
+    if is_error(r5) goto L61 (error at steady:33) else goto L5
+L5:
+    r6 = cast(src.engine.steady._Here, r5)
+    if is_error(r6) goto L61 (error at steady:33) else goto L6
+L6:
+    r7 = 'state'
+    r8 = CPyObject_GetAttr(r6, r7)
+    dec_ref r6
+    if is_error(r8) goto L61 (error at steady:33) else goto L7
+L7:
+    r9 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__state
+    if is_error(r9) goto L68 (error at steady:33) else goto L8
+L8:
+    r10 = r8 == r9
+    dec_ref r8
+    if r10 goto L9 else goto L18 :: bool
+L9:
+    r11 = box(None, 1)
+    __mypyc_self__.__mypyc_next_label__ = 1
+    inc_ref r11
+    return r11
+L10:
+    r13 = load_address _Py_NoneStruct
+    r14 = type != r13
+    if r14 goto L11 else goto L13 :: bool
+L11:
+    CPyErr_SetObjectAndTraceback(type, value, traceback)
+    if not 0 goto L61 (error at steady:34) else goto L12 :: bool
+L12:
+    unreachable
+L13:
+    r15 = box(None, 1)
+    inc_ref r15
+    __mypyc_self__.__mypyc_next_label__ = -1
+    r17 = steady_gen_clear_on_completion(__mypyc_self__)
+L14:
+    if is_error(stop_iter_ptr) goto L15 else goto L17
+L15:
+    CPyGen_SetStopIterationValue(r15)
+    dec_ref r15
+    if not 0 goto L67 else goto L16 :: bool
+L16:
+    unreachable
+L17:
+    set_mem stop_iter_ptr, r15 :: builtins.object*
+    return 0
+L18:
+    r18 = src.engine.steady.globals :: static
+    r19 = '_here'
+    r20 = CPyDict_GetItem(r18, r19)
+    if is_error(r20) goto L61 (error at steady:36) else goto L19
+L19:
+    r21 = cast(src.engine.steady._Here, r20)
+    if is_error(r21) goto L61 (error at steady:36) else goto L20
+L20:
+    r22 = 'state'
+    r23 = CPyObject_GetAttr(r21, r22)
+    dec_ref r21
+    if is_error(r23) goto L61 (error at steady:36) else goto L21
+L21:
+    r24 = src.engine.steady.globals :: static
+    r25 = '_here'
+    r26 = CPyDict_GetItem(r24, r25)
+    if is_error(r26) goto L69 (error at steady:36) else goto L22
+L22:
+    r27 = cast(src.engine.steady._Here, r26)
+    if is_error(r27) goto L69 (error at steady:36) else goto L23
+L23:
+    r28 = 'answers'
+    r29 = CPyObject_GetAttr(r27, r28)
+    dec_ref r27
+    if is_error(r29) goto L69 (error at steady:36) else goto L24
+L24:
+    r30 = cast(dict, r29)
+    if is_error(r30) goto L69 (error at steady:36) else goto L25
+L25:
+    r31 = (r23, r30)
+    __mypyc_self__.__mypyc_generator_frame_attribute__before = r31; r32 = is_error
+    if not r32 goto L61 (error at steady:36) else goto L26 :: bool
+L26:
+    r33 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__state
+    if is_error(r33) goto L61 (error at steady:37) else goto L27
+L27:
+    inc_ref r33
+    r34 = PyDict_New()
+    if is_error(r34) goto L70 (error at steady:37) else goto L28
+L28:
+    r35 = src.engine.steady.globals :: static
+    r36 = '_here'
+    r37 = CPyDict_GetItem(r35, r36)
+    if is_error(r37) goto L71 (error at steady:37) else goto L29
+L29:
+    r38 = cast(src.engine.steady._Here, r37)
+    if is_error(r38) goto L71 (error at steady:37) else goto L30
+L30:
+    r39 = 'state'
+    r40 = PyObject_SetAttr(r38, r39, r33)
+    dec_ref r38
+    dec_ref r33
+    r41 = r40 >= 0 :: signed
+    if not r41 goto L72 (error at steady:37) else goto L31 :: bool
+L31:
+    r42 = src.engine.steady.globals :: static
+    r43 = '_here'
+    r44 = CPyDict_GetItem(r42, r43)
+    if is_error(r44) goto L72 (error at steady:37) else goto L32
+L32:
+    r45 = cast(src.engine.steady._Here, r44)
+    if is_error(r45) goto L72 (error at steady:37) else goto L33
+L33:
+    r46 = 'answers'
+    r47 = PyObject_SetAttr(r45, r46, r34)
+    dec_ref r45
+    dec_ref r34
+    r48 = r47 >= 0 :: signed
+    if not r48 goto L61 (error at steady:37) else goto L34 :: bool
+L34:
+    r49 = box(None, 1)
+    __mypyc_self__.__mypyc_next_label__ = 2
+    inc_ref r49
+    return r49
+L35:
+    r51 = load_address _Py_NoneStruct
+    r52 = type != r51
+    if r52 goto L36 else goto L38 :: bool
+L36:
+    CPyErr_SetObjectAndTraceback(type, value, traceback)
+    if not 0 goto L39 (error at steady:39) else goto L37 :: bool
+L37:
+    unreachable
+L38:
+    r53 = <error> :: tuple[object, object, object]
+    r54 = r53
+    goto L40
+L39:
+    r55 = CPy_CatchError()
+    r54 = r55
+L40:
+    r56 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__before
+    if is_error(r56) goto L52 (error at steady:36) else goto L41
+L41:
+    r57 = borrow r56[0]
+    r58 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__before
+    if is_error(r58) goto L52 (error at steady:36) else goto L42
+L42:
+    r59 = borrow r58[1]
+    r60 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__before
+    if is_error(r60) goto L52 (error at steady:41) else goto L43
+L43:
+    inc_ref r60
+    r61 = unborrow r57
+    r62 = src.engine.steady.globals :: static
+    r63 = '_here'
+    r64 = CPyDict_GetItem(r62, r63)
+    if is_error(r64) goto L73 (error at steady:41) else goto L44
+L44:
+    r65 = cast(src.engine.steady._Here, r64)
+    if is_error(r65) goto L73 (error at steady:41) else goto L45
+L45:
+    r66 = 'state'
+    r67 = PyObject_SetAttr(r65, r66, r61)
+    dec_ref r65
+    dec_ref r61
+    r68 = r67 >= 0 :: signed
+    if not r68 goto L52 (error at steady:41) else goto L46 :: bool
+L46:
+    r69 = unborrow r59
+    r70 = src.engine.steady.globals :: static
+    r71 = '_here'
+    r72 = CPyDict_GetItem(r70, r71)
+    if is_error(r72) goto L74 (error at steady:41) else goto L47
+L47:
+    r73 = cast(src.engine.steady._Here, r72)
+    if is_error(r73) goto L74 (error at steady:41) else goto L48
+L48:
+    r74 = 'answers'
+    r75 = PyObject_SetAttr(r73, r74, r69)
+    dec_ref r73
+    dec_ref r69
+    r76 = r75 >= 0 :: signed
+    if not r76 goto L52 (error at steady:41) else goto L49 :: bool
+L49:
+    if is_error(r54) goto L56 else goto L50
+L50:
+    CPy_Reraise()
+    if not 0 goto L52 else goto L75 :: bool
+L51:
+    unreachable
+L52:
+    if is_error(r54) goto L54 else goto L53
+L53:
+    CPy_RestoreExcInfo(r54)
+    xdec_ref r54
+L54:
+    r77 = CPy_KeepPropagating()
+    if not r77 goto L61 else goto L55 :: bool
+L55:
+    unreachable
+L56:
+    r78 = box(None, 1)
+    inc_ref r78
+    __mypyc_self__.__mypyc_next_label__ = -1
+    r80 = steady_gen_clear_on_completion(__mypyc_self__)
+L57:
+    if is_error(stop_iter_ptr) goto L58 else goto L60
+L58:
+    CPyGen_SetStopIterationValue(r78)
+    dec_ref r78
+    if not 0 goto L67 else goto L59 :: bool
+L59:
+    unreachable
+L60:
+    set_mem stop_iter_ptr, r78 :: builtins.object*
+    return 0
+L61:
+    __mypyc_self__.__mypyc_next_label__ = -1
+    r82 = steady_gen_clear_on_completion(__mypyc_self__)
+    r83 = <error> :: object
+    return r83
+L62:
+    r84 = r0 == 0
+    if r84 goto L1 else goto L63 :: bool
+L63:
+    r85 = r0 == 1
+    if r85 goto L10 else goto L64 :: bool
+L64:
+    r86 = r0 == 2
+    if r86 goto L35 else goto L65 :: bool
+L65:
+    r87 = raise StopIteration
+    if not r87 goto L67 (error at steady:30) else goto L66 :: bool
+L66:
+    unreachable
+L67:
+    r88 = <error> :: object
+    return r88
+L68:
+    dec_ref r8
+    goto L61
+L69:
+    dec_ref r23
+    goto L61
+L70:
+    dec_ref r33
+    goto L61
+L71:
+    dec_ref r33
+    dec_ref r34
+    goto L61
+L72:
+    dec_ref r34
+    goto L61
+L73:
+    dec_ref r61
+    goto L52
+L74:
+    dec_ref r69
+    goto L52
+L75:
+    xdec_ref r54
+    goto L51
+
+def steady_gen.__next__(__mypyc_self__):
+    __mypyc_self__ :: src.engine.steady.steady_gen
+    r0, r1, r2 :: object
+L0:
+    r0 = load_address _Py_NoneStruct
+    r1 = steady_gen.__mypyc_generator_helper__(__mypyc_self__, r0, r0, r0, r0, 0)
+    if is_error(r1) goto L2 else goto L1
+L1:
+    return r1
+L2:
+    r2 = <error> :: object
+    return r2
+
+def steady_gen.send(__mypyc_self__, arg):
+    __mypyc_self__ :: src.engine.steady.steady_gen
+    arg, r0, r1, r2 :: object
+L0:
+    r0 = load_address _Py_NoneStruct
+    r1 = steady_gen.__mypyc_generator_helper__(__mypyc_self__, r0, r0, r0, arg, 0)
+    if is_error(r1) goto L2 else goto L1
+L1:
+    return r1
+L2:
+    r2 = <error> :: object
+    return r2
+
+def steady_gen.__iter__(__mypyc_self__):
+    __mypyc_self__ :: src.engine.steady.steady_gen
+L0:
+    inc_ref __mypyc_self__
+    return __mypyc_self__
+
+def steady_gen.throw(__mypyc_self__, type, value, traceback):
+    __mypyc_self__ :: src.engine.steady.steady_gen
+    type, value, traceback, r0 :: object
+    r1 :: bit
+    r2, r3 :: object
+L0:
+    r0 = load_address _Py_NoneStruct
+    if is_error(value) goto L1 else goto L8
+L1:
+    inc_ref r0
+    value = r0
+L2:
+    if is_error(traceback) goto L3 else goto L9
+L3:
+    inc_ref r0
+    traceback = r0
+L4:
+    r1 = CPyGen_CheckThrowArgs(type, value, traceback)
+    if not r1 goto L10 else goto L5 :: bool
+L5:
+    r2 = steady_gen.__mypyc_generator_helper__(__mypyc_self__, type, value, traceback, r0, 0)
+    dec_ref value
+    dec_ref traceback
+    if is_error(r2) goto L7 else goto L6
+L6:
+    return r2
+L7:
+    r3 = <error> :: object
+    return r3
+L8:
+    inc_ref value
+    goto L2
+L9:
+    inc_ref traceback
+    goto L4
+L10:
+    dec_ref value
+    dec_ref traceback
+    goto L7
+
+def steady_gen.close(__mypyc_self__):
+    __mypyc_self__ :: src.engine.steady.steady_gen
+    r0 :: object
+    r1 :: str
+    r2, r3, r4, r5 :: object
+    r6 :: tuple[object, object, object]
+    r7 :: object
+    r8 :: str
+    r9 :: object
+    r10 :: tuple[object, object]
+    r11 :: object
+    r12 :: bit
+    r13 :: object
+    r14 :: bool
+    r15 :: object
+L0:
+L1:
+    r0 = builtins :: module
+    r1 = 'GeneratorExit'
+    r2 = CPyObject_GetAttr(r0, r1)
+    if is_error(r2) goto L3 else goto L2
+L2:
+    r3 = load_address _Py_NoneStruct
+    r4 = load_address _Py_NoneStruct
+    r5 = __mypyc_self__.throw(r2, r3, r4)
+    if is_error(r5) goto L3 else goto L11
+L3:
+    r6 = CPy_CatchError()
+    r7 = builtins :: module
+    r8 = 'StopIteration'
+    r9 = CPyObject_GetAttr(r7, r8)
+    if is_error(r9) goto L12 else goto L4
+L4:
+    r10 = (r2, r9)
+    r11 = box(tuple[object, object], r10)
+    r12 = CPy_ExceptionMatches(r11)
+    dec_ref r11
+    if r12 goto L5 else goto L13 :: bool
+L5:
+    CPy_RestoreExcInfo(r6)
+    dec_ref r6
+    r13 = load_address _Py_NoneStruct
+    inc_ref r13
+    return r13
+L6:
+    CPy_Reraise()
+    if not 0 goto L10 else goto L7 :: bool
+L7:
+    unreachable
+L8:
+    r14 = raise RuntimeError('generator ignored GeneratorExit')
+    if not r14 goto L10 else goto L9 :: bool
+L9:
+    unreachable
+L10:
+    r15 = <error> :: object
+    return r15
+L11:
+    dec_ref r2
+    dec_ref r5
+    goto L8
+L12:
+    dec_ref r2
+    dec_ref r6
+    goto L10
+L13:
+    dec_ref r6
+    goto L6
+
+def steady(state):
+    state :: object
+    r0 :: src.engine.steady.steady_gen
+    r1, r2 :: bool
+    r3 :: object
+L0:
+    r0 = steady_gen()
+    if is_error(r0) goto L3 (error at steady:30) else goto L1
+L1:
+    r0.__mypyc_next_label__ = 0
+    inc_ref state
+    r0.__mypyc_generator_frame_attribute__state = state; r2 = is_error
+    if not r2 goto L4 (error at steady:30) else goto L2 :: bool
+L2:
+    return r0
+L3:
+    r3 = <error> :: object
+    return r3
+L4:
+    dec_ref r0
+    goto L3
+
+def supposing_gen.__mypyc_generator_helper__(__mypyc_self__, type, value, traceback, arg, stop_iter_ptr):
+    __mypyc_self__ :: src.engine.steady.supposing_gen
+    type, value, traceback, arg :: object
+    stop_iter_ptr :: object_ptr
+    r0 :: i32
+    r1 :: object
+    r2 :: bit
+    r3 :: dict
+    r4 :: str
+    r5 :: object
+    r6 :: src.engine.steady._Here
+    r7 :: str
+    r8 :: object
+    r9 :: dict
+    r10 :: str
+    r11 :: object
+    r12 :: src.engine.steady._Here
+    r13 :: str
+    r14 :: object
+    r15 :: dict
+    r16 :: tuple[object, dict]
+    r17 :: bool
+    r18, r19 :: dict
+    r20 :: str
+    r21 :: object
+    r22 :: src.engine.steady._Here
+    r23 :: str
+    r24 :: object
+    r25 :: i32
+    r26 :: bit
+    r27 :: dict
+    r28 :: str
+    r29 :: object
+    r30 :: src.engine.steady._Here
+    r31 :: str
+    r32 :: i32
+    r33 :: bit
+    r34 :: object
+    r35 :: bool
+    r36 :: object
+    r37 :: bit
+    r38, r39, r40 :: tuple[object, object, object]
+    r41 :: tuple[union[object, None], dict]
+    r42 :: union[object, None]
+    r43 :: tuple[union[object, None], dict]
+    r44 :: dict
+    r45 :: tuple[union[object, None], dict]
+    r46 :: union[object, None]
+    r47 :: dict
+    r48 :: str
+    r49 :: object
+    r50 :: src.engine.steady._Here
+    r51 :: str
+    r52 :: i32
+    r53 :: bit
+    r54, r55 :: dict
+    r56 :: str
+    r57 :: object
+    r58 :: src.engine.steady._Here
+    r59 :: str
+    r60 :: i32
+    r61, r62 :: bit
+    r63 :: object
+    r64 :: bool
+    r65 :: i32
+    r66 :: bool
+    r67 :: i32
+    r68 :: object
+    r69, r70 :: bit
+    r71 :: bool
+    r72 :: object
+L0:
+    r0 = __mypyc_self__.__mypyc_next_label__
+    goto L47
+L1:
+    r1 = load_address _Py_NoneStruct
+    r2 = type != r1
+    if r2 goto L2 else goto L4 :: bool
+L2:
+    CPyErr_SetObjectAndTraceback(type, value, traceback)
+    if not 0 goto L46 (error at supposing:45) else goto L3 :: bool
+L3:
+    unreachable
+L4:
+    r3 = src.engine.steady.globals :: static
+    r4 = '_here'
+    r5 = CPyDict_GetItem(r3, r4)
+    if is_error(r5) goto L46 (error at supposing:48) else goto L5
+L5:
+    r6 = cast(src.engine.steady._Here, r5)
+    if is_error(r6) goto L46 (error at supposing:48) else goto L6
+L6:
+    r7 = 'state'
+    r8 = CPyObject_GetAttr(r6, r7)
+    dec_ref r6
+    if is_error(r8) goto L46 (error at supposing:48) else goto L7
+L7:
+    r9 = src.engine.steady.globals :: static
+    r10 = '_here'
+    r11 = CPyDict_GetItem(r9, r10)
+    if is_error(r11) goto L52 (error at supposing:48) else goto L8
+L8:
+    r12 = cast(src.engine.steady._Here, r11)
+    if is_error(r12) goto L52 (error at supposing:48) else goto L9
+L9:
+    r13 = 'answers'
+    r14 = CPyObject_GetAttr(r12, r13)
+    dec_ref r12
+    if is_error(r14) goto L52 (error at supposing:48) else goto L10
+L10:
+    r15 = cast(dict, r14)
+    if is_error(r15) goto L52 (error at supposing:48) else goto L11
+L11:
+    r16 = (r8, r15)
+    __mypyc_self__.__mypyc_generator_frame_attribute__before = r16; r17 = is_error
+    if not r17 goto L46 (error at supposing:48) else goto L12 :: bool
+L12:
+    r18 = PyDict_New()
+    if is_error(r18) goto L46 (error at supposing:49) else goto L13
+L13:
+    r19 = src.engine.steady.globals :: static
+    r20 = '_here'
+    r21 = CPyDict_GetItem(r19, r20)
+    if is_error(r21) goto L53 (error at supposing:49) else goto L14
+L14:
+    r22 = cast(src.engine.steady._Here, r21)
+    if is_error(r22) goto L53 (error at supposing:49) else goto L15
+L15:
+    r23 = 'state'
+    r24 = box(None, 1)
+    r25 = PyObject_SetAttr(r22, r23, r24)
+    dec_ref r22
+    r26 = r25 >= 0 :: signed
+    if not r26 goto L53 (error at supposing:49) else goto L16 :: bool
+L16:
+    r27 = src.engine.steady.globals :: static
+    r28 = '_here'
+    r29 = CPyDict_GetItem(r27, r28)
+    if is_error(r29) goto L53 (error at supposing:49) else goto L17
+L17:
+    r30 = cast(src.engine.steady._Here, r29)
+    if is_error(r30) goto L53 (error at supposing:49) else goto L18
+L18:
+    r31 = 'answers'
+    r32 = PyObject_SetAttr(r30, r31, r18)
+    dec_ref r30
+    dec_ref r18
+    r33 = r32 >= 0 :: signed
+    if not r33 goto L46 (error at supposing:49) else goto L19 :: bool
+L19:
+    r34 = box(None, 1)
+    __mypyc_self__.__mypyc_next_label__ = 1
+    inc_ref r34
+    return r34
+L20:
+    r36 = load_address _Py_NoneStruct
+    r37 = type != r36
+    if r37 goto L21 else goto L23 :: bool
+L21:
+    CPyErr_SetObjectAndTraceback(type, value, traceback)
+    if not 0 goto L24 (error at supposing:51) else goto L22 :: bool
+L22:
+    unreachable
+L23:
+    r38 = <error> :: tuple[object, object, object]
+    r39 = r38
+    goto L25
+L24:
+    r40 = CPy_CatchError()
+    r39 = r40
+L25:
+    r41 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__before
+    if is_error(r41) goto L37 (error at supposing:48) else goto L26
+L26:
+    r42 = borrow r41[0]
+    r43 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__before
+    if is_error(r43) goto L37 (error at supposing:48) else goto L27
+L27:
+    r44 = borrow r43[1]
+    r45 = borrow __mypyc_self__.__mypyc_generator_frame_attribute__before
+    if is_error(r45) goto L37 (error at supposing:53) else goto L28
+L28:
+    inc_ref r45
+    r46 = unborrow r42
+    r47 = src.engine.steady.globals :: static
+    r48 = '_here'
+    r49 = CPyDict_GetItem(r47, r48)
+    if is_error(r49) goto L54 (error at supposing:53) else goto L29
+L29:
+    r50 = cast(src.engine.steady._Here, r49)
+    if is_error(r50) goto L54 (error at supposing:53) else goto L30
+L30:
+    r51 = 'state'
+    r52 = PyObject_SetAttr(r50, r51, r46)
+    dec_ref r50
+    dec_ref r46
+    r53 = r52 >= 0 :: signed
+    if not r53 goto L37 (error at supposing:53) else goto L31 :: bool
+L31:
+    r54 = unborrow r44
+    r55 = src.engine.steady.globals :: static
+    r56 = '_here'
+    r57 = CPyDict_GetItem(r55, r56)
+    if is_error(r57) goto L55 (error at supposing:53) else goto L32
+L32:
+    r58 = cast(src.engine.steady._Here, r57)
+    if is_error(r58) goto L55 (error at supposing:53) else goto L33
+L33:
+    r59 = 'answers'
+    r60 = PyObject_SetAttr(r58, r59, r54)
+    dec_ref r58
+    dec_ref r54
+    r61 = r60 >= 0 :: signed
+    if not r61 goto L37 (error at supposing:53) else goto L34 :: bool
+L34:
+    if is_error(r39) goto L41 else goto L35
+L35:
+    CPy_Reraise()
+    if not 0 goto L37 else goto L56 :: bool
+L36:
+    unreachable
+L37:
+    if is_error(r39) goto L39 else goto L38
+L38:
+    CPy_RestoreExcInfo(r39)
+    xdec_ref r39
+L39:
+    r62 = CPy_KeepPropagating()
+    if not r62 goto L46 else goto L40 :: bool
+L40:
+    unreachable
+L41:
+    r63 = box(None, 1)
+    inc_ref r63
+    __mypyc_self__.__mypyc_next_label__ = -1
+    r65 = supposing_gen_clear_on_completion(__mypyc_self__)
+L42:
+    if is_error(stop_iter_ptr) goto L43 else goto L45
+L43:
+    CPyGen_SetStopIterationValue(r63)
+    dec_ref r63
+    if not 0 goto L51 else goto L44 :: bool
+L44:
+    unreachable
+L45:
+    set_mem stop_iter_ptr, r63 :: builtins.object*
+    return 0
+L46:
+    __mypyc_self__.__mypyc_next_label__ = -1
+    r67 = supposing_gen_clear_on_completion(__mypyc_self__)
+    r68 = <error> :: object
+    return r68
+L47:
+    r69 = r0 == 0
+    if r69 goto L1 else goto L48 :: bool
+L48:
+    r70 = r0 == 1
+    if r70 goto L20 else goto L49 :: bool
+L49:
+    r71 = raise StopIteration
+    if not r71 goto L51 (error at supposing:45) else goto L50 :: bool
+L50:
+    unreachable
+L51:
+    r72 = <error> :: object
+    return r72
+L52:
+    dec_ref r8
+    goto L46
+L53:
+    dec_ref r18
+    goto L46
+L54:
+    dec_ref r46
+    goto L37
+L55:
+    dec_ref r54
+    goto L37
+L56:
+    xdec_ref r39
+    goto L36
+
+def supposing_gen.__next__(__mypyc_self__):
+    __mypyc_self__ :: src.engine.steady.supposing_gen
+    r0, r1, r2 :: object
+L0:
+    r0 = load_address _Py_NoneStruct
+    r1 = supposing_gen.__mypyc_generator_helper__(__mypyc_self__, r0, r0, r0, r0, 0)
+    if is_error(r1) goto L2 else goto L1
+L1:
+    return r1
+L2:
+    r2 = <error> :: object
+    return r2
+
+def supposing_gen.send(__mypyc_self__, arg):
+    __mypyc_self__ :: src.engine.steady.supposing_gen
+    arg, r0, r1, r2 :: object
+L0:
+    r0 = load_address _Py_NoneStruct
+    r1 = supposing_gen.__mypyc_generator_helper__(__mypyc_self__, r0, r0, r0, arg, 0)
+    if is_error(r1) goto L2 else goto L1
+L1:
+    return r1
+L2:
+    r2 = <error> :: object
+    return r2
+
+def supposing_gen.__iter__(__mypyc_self__):
+    __mypyc_self__ :: src.engine.steady.supposing_gen
+L0:
+    inc_ref __mypyc_self__
+    return __mypyc_self__
+
+def supposing_gen.throw(__mypyc_self__, type, value, traceback):
+    __mypyc_self__ :: src.engine.steady.supposing_gen
+    type, value, traceback, r0 :: object
+    r1 :: bit
+    r2, r3 :: object
+L0:
+    r0 = load_address _Py_NoneStruct
+    if is_error(value) goto L1 else goto L8
+L1:
+    inc_ref r0
+    value = r0
+L2:
+    if is_error(traceback) goto L3 else goto L9
+L3:
+    inc_ref r0
+    traceback = r0
+L4:
+    r1 = CPyGen_CheckThrowArgs(type, value, traceback)
+    if not r1 goto L10 else goto L5 :: bool
+L5:
+    r2 = supposing_gen.__mypyc_generator_helper__(__mypyc_self__, type, value, traceback, r0, 0)
+    dec_ref value
+    dec_ref traceback
+    if is_error(r2) goto L7 else goto L6
+L6:
+    return r2
+L7:
+    r3 = <error> :: object
+    return r3
+L8:
+    inc_ref value
+    goto L2
+L9:
+    inc_ref traceback
+    goto L4
+L10:
+    dec_ref value
+    dec_ref traceback
+    goto L7
+
+def supposing_gen.close(__mypyc_self__):
+    __mypyc_self__ :: src.engine.steady.supposing_gen
+    r0 :: object
+    r1 :: str
+    r2, r3, r4, r5 :: object
+    r6 :: tuple[object, object, object]
+    r7 :: object
+    r8 :: str
+    r9 :: object
+    r10 :: tuple[object, object]
+    r11 :: object
+    r12 :: bit
+    r13 :: object
+    r14 :: bool
+    r15 :: object
+L0:
+L1:
+    r0 = builtins :: module
+    r1 = 'GeneratorExit'
+    r2 = CPyObject_GetAttr(r0, r1)
+    if is_error(r2) goto L3 else goto L2
+L2:
+    r3 = load_address _Py_NoneStruct
+    r4 = load_address _Py_NoneStruct
+    r5 = __mypyc_self__.throw(r2, r3, r4)
+    if is_error(r5) goto L3 else goto L11
+L3:
+    r6 = CPy_CatchError()
+    r7 = builtins :: module
+    r8 = 'StopIteration'
+    r9 = CPyObject_GetAttr(r7, r8)
+    if is_error(r9) goto L12 else goto L4
+L4:
+    r10 = (r2, r9)
+    r11 = box(tuple[object, object], r10)
+    r12 = CPy_ExceptionMatches(r11)
+    dec_ref r11
+    if r12 goto L5 else goto L13 :: bool
+L5:
+    CPy_RestoreExcInfo(r6)
+    dec_ref r6
+    r13 = load_address _Py_NoneStruct
+    inc_ref r13
+    return r13
+L6:
+    CPy_Reraise()
+    if not 0 goto L10 else goto L7 :: bool
+L7:
+    unreachable
+L8:
+    r14 = raise RuntimeError('generator ignored GeneratorExit')
+    if not r14 goto L10 else goto L9 :: bool
+L9:
+    unreachable
+L10:
+    r15 = <error> :: object
+    return r15
+L11:
+    dec_ref r2
+    dec_ref r5
+    goto L8
+L12:
+    dec_ref r2
+    dec_ref r6
+    goto L10
+L13:
+    dec_ref r6
+    goto L6
+
+def supposing():
+    r0 :: src.engine.steady.supposing_gen
+    r1 :: bool
+    r2 :: object
+L0:
+    r0 = supposing_gen()
+    if is_error(r0) goto L2 (error at supposing:45) else goto L1
+L1:
+    r0.__mypyc_next_label__ = 0
+    return r0
+L2:
+    r2 = <error> :: object
+    return r2
+
+def answers(state):
+    state :: object
+    r0 :: dict
+    r1 :: str
+    r2 :: object
+    r3 :: src.engine.steady._Here
+    r4 :: str
+    r5 :: object
+    r6 :: bit
+    r7 :: dict
+    r8 :: str
+    r9 :: object
+    r10 :: src.engine.steady._Here
+    r11 :: str
+    r12 :: object
+    r13 :: dict
+    r14 :: union[dict, None]
+    r15 :: object
+    r16 :: union[dict, None]
+L0:
+    r0 = src.engine.steady.globals :: static
+    r1 = '_here'
+    r2 = CPyDict_GetItem(r0, r1)
+    if is_error(r2) goto L11 (error at answers:58) else goto L1
+L1:
+    r3 = cast(src.engine.steady._Here, r2)
+    if is_error(r3) goto L11 (error at answers:58) else goto L2
+L2:
+    r4 = 'state'
+    r5 = CPyObject_GetAttr(r3, r4)
+    dec_ref r3
+    if is_error(r5) goto L11 (error at answers:58) else goto L3
+L3:
+    r6 = r5 == state
+    dec_ref r5
+    if r6 goto L4 else goto L9 :: bool
+L4:
+    r7 = src.engine.steady.globals :: static
+    r8 = '_here'
+    r9 = CPyDict_GetItem(r7, r8)
+    if is_error(r9) goto L11 (error at answers:58) else goto L5
+L5:
+    r10 = cast(src.engine.steady._Here, r9)
+    if is_error(r10) goto L11 (error at answers:58) else goto L6
+L6:
+    r11 = 'answers'
+    r12 = CPyObject_GetAttr(r10, r11)
+    dec_ref r10
+    if is_error(r12) goto L11 (error at answers:58) else goto L7
+L7:
+    r13 = cast(dict, r12)
+    if is_error(r13) goto L11 (error at answers:58) else goto L8
+L8:
+    r14 = r13
+    goto L10
+L9:
+    r15 = box(None, 1)
+    inc_ref r15
+    r14 = r15
+L10:
+    return r14
+L11:
+    r16 = <error> :: union[dict, None]
+    return r16
+
+def kept(state, key, work_out, args):
+    state, key, work_out :: object
+    args :: tuple
+    r0 :: dict
+    r1 :: str
+    r2 :: object
+    r3 :: src.engine.steady._Here
+    r4 :: str
+    r5 :: object
+    r6, r7 :: bit
+    r8 :: object
+    r9 :: dict
+    r10 :: str
+    r11 :: object
+    r12 :: src.engine.steady._Here
+    r13 :: str
+    r14 :: object
+    r15 :: dict
+    r16 :: i32
+    r17 :: bit
+    r18, r19 :: bool
+    r20 :: object
+    r21 :: i32
+    r22 :: bit
+    r23, r24 :: object
+L0:
+    r0 = src.engine.steady.globals :: static
+    r1 = '_here'
+    r2 = CPyDict_GetItem(r0, r1)
+    if is_error(r2) goto L16 (error at kept:63) else goto L1
+L1:
+    r3 = cast(src.engine.steady._Here, r2)
+    if is_error(r3) goto L16 (error at kept:63) else goto L2
+L2:
+    r4 = 'state'
+    r5 = CPyObject_GetAttr(r3, r4)
+    dec_ref r3
+    if is_error(r5) goto L16 (error at kept:63) else goto L3
+L3:
+    r6 = r5 == state
+    dec_ref r5
+    r7 = r6 ^ 1
+    if r7 goto L4 else goto L6 :: bool
+L4:
+    r8 = PyObject_CallObject(work_out, args)
+    if is_error(r8) goto L16 (error at kept:64) else goto L5
+L5:
+    return r8
+L6:
+    r9 = src.engine.steady.globals :: static
+    r10 = '_here'
+    r11 = CPyDict_GetItem(r9, r10)
+    if is_error(r11) goto L16 (error at kept:65) else goto L7
+L7:
+    r12 = cast(src.engine.steady._Here, r11)
+    if is_error(r12) goto L16 (error at kept:65) else goto L8
+L8:
+    r13 = 'answers'
+    r14 = CPyObject_GetAttr(r12, r13)
+    dec_ref r12
+    if is_error(r14) goto L16 (error at kept:65) else goto L9
+L9:
+    r15 = cast(dict, r14)
+    if is_error(r15) goto L16 (error at kept:65) else goto L10
+L10:
+    r16 = PyDict_Contains(r15, key)
+    r17 = r16 >= 0 :: signed
+    if not r17 goto L17 (error at kept:66) else goto L11 :: bool
+L11:
+    r18 = truncate r16: i32 to builtins.bool
+    r19 = r18 ^ 1
+    if r19 goto L12 else goto L14 :: bool
+L12:
+    r20 = PyObject_CallObject(work_out, args)
+    if is_error(r20) goto L17 (error at kept:67) else goto L13
+L13:
+    r21 = CPyDict_SetItem(r15, key, r20)
+    dec_ref r20
+    r22 = r21 >= 0 :: signed
+    if not r22 goto L17 (error at kept:67) else goto L14 :: bool
+L14:
+    r23 = CPyDict_GetItem(r15, key)
+    dec_ref r15
+    if is_error(r23) goto L16 (error at kept:68) else goto L15
+L15:
+    return r23
+L16:
+    r24 = <error> :: object
+    return r24
+L17:
+    dec_ref r15
+    goto L16
+
+def __top_level__():
+    r0 :: c_ptr
+    r1 :: str
+    r2, r3 :: object
+    r4 :: bit
+    r5, r6 :: object
+    r7 :: str
+    r8 :: dict
+    r9 :: object
+    r10, r11 :: c_ptr
+    r12 :: c_ptr[1]
+    r13 :: c_ptr
+    r14 :: native_int[1]
+    r15 :: c_ptr
+    r16 :: object
+    r17 :: dict
+    r18, r19 :: str
+    r20 :: bit
+    r21 :: object
+    r22 :: str
+    r23 :: dict
+    r24 :: object
+    r25 :: c_ptr
+    r26 :: object
+    r27 :: str
+    r28 :: dict
+    r29 :: object
+    r30, r31 :: c_ptr
+    r32 :: c_ptr[1]
+    r33 :: c_ptr
+    r34 :: native_int[1]
+    r35 :: c_ptr
+    r36 :: object
+    r37 :: dict
+    r38, r39 :: str
+    r40 :: bit
+    r41 :: c_ptr
+    r42 :: str
+    r43, r44 :: object
+    r45 :: bit
+    r46 :: object
+    r47 :: dict
+    r48 :: str
+    r49 :: object
+    r50 :: str
+    r51 :: object
+    r52 :: tuple
+    r53, r54 :: object
+    r55 :: str
+    r56 :: i32
+    r57 :: bit
+    r58 :: bool
+    r59, r60 :: str
+    r61 :: object
+    r62 :: object[2]
+    r63 :: object_ptr
+    r64 :: object
+    r65, r66, r67, r68 :: dict
+    r69 :: object
+    r70 :: str
+    r71 :: i32
+    r72 :: bit
+    r73 :: str
+    r74 :: object
+    r75 :: i32
+    r76 :: bit
+    r77 :: object
+    r78 :: str
+    r79 :: i32
+    r80 :: bit
+    r81 :: dict
+    r82 :: str
+    r83 :: i32
+    r84 :: bit
+    r85, r86 :: str
+    r87 :: i32
+    r88 :: bit
+    r89, r90 :: str
+    r91 :: i32
+    r92 :: bit
+    r93, r94 :: str
+    r95 :: i32
+    r96 :: bit
+    r97 :: object[3]
+    r98 :: object_ptr
+    r99, r100 :: object
+    r101 :: str
+    r102, r103 :: object
+    r104 :: object[1]
+    r105 :: object_ptr
+    r106, r107 :: object
+    r108 :: object[1]
+    r109 :: object_ptr
+    r110 :: object
+    r111 :: dict
+    r112 :: str
+    r113 :: i32
+    r114 :: bit
+    r115, r116, r117 :: object
+    r118 :: src.engine.steady._Here
+    r119 :: dict
+    r120 :: str
+    r121 :: i32
+    r122 :: bit
+    r123 :: dict
+    r124 :: str
+    r125 :: object
+    r126 :: dict
+    r127 :: str
+    r128 :: object
+    r129 :: object[1]
+    r130 :: object_ptr
+    r131 :: object
+    r132 :: dict
+    r133 :: str
+    r134 :: i32
+    r135 :: bit
+    r136 :: dict
+    r137 :: str
+    r138 :: object
+    r139 :: dict
+    r140 :: str
+    r141 :: object
+    r142 :: object[1]
+    r143 :: object_ptr
+    r144 :: object
+    r145 :: dict
+    r146 :: str
+    r147 :: i32
+    r148 :: bit
+    r149 :: None
+L0:
+    r0 = load_address builtins :: module
+    r1 = 'builtins'
+    r2 = CPyImport_GetModuleCacheForImport(r0, r1)
+    if is_error(r2) goto L52 (error at <module>:1) else goto L1
+L1:
+    r3 = load_address _Py_NoneStruct
+    r4 = r2 != r3
+    if r4 goto L4 else goto L2 :: bool
+L2:
+    r5 = PyImport_Import(r1)
+    if is_error(r5) goto L52 (error at <module>:1) else goto L3
+L3:
+    CPyImport_ReplaceModuleCacheForImport(r0, r5)
+    dec_ref r5
+L4:
+    r6 = ('annotations',)
+    r7 = '__future__'
+    r8 = src.engine.steady.globals :: static
+    r9 = CPyImport_ImportFromMany(r7, r6, r6, r8)
+    if is_error(r9) goto L52 (error at <module>:7) else goto L5
+L5:
+    r10 = load_address __future__ :: module
+    CPyImport_ReplaceModuleCacheForImport(r10, r9)
+    dec_ref r9
+    r11 = load_address threading :: module
+    r12 = [r11]
+    r13 = load_address r12
+    r14 = [9]
+    r15 = load_address r14
+    r16 = (('threading', 'threading', 'threading'),)
+    r17 = src.engine.steady.globals :: static
+    r18 = 'src/engine/steady.py'
+    r19 = '<module>'
+    r20 = CPyImport_ImportMany(r16, r13, r17, r18, r19, r15)
+    if not r20 goto L52 else goto L6 :: bool
+L6:
+    r21 = ('contextmanager',)
+    r22 = 'contextlib'
+    r23 = src.engine.steady.globals :: static
+    r24 = CPyImport_ImportFromMany(r22, r21, r21, r23)
+    if is_error(r24) goto L52 (error at <module>:10) else goto L7
+L7:
+    r25 = load_address contextlib :: module
+    CPyImport_ReplaceModuleCacheForImport(r25, r24)
+    dec_ref r24
+    r26 = ('TYPE_CHECKING', 'Any', 'Iterator', 'Optional')
+    r27 = 'typing'
+    r28 = src.engine.steady.globals :: static
+    r29 = CPyImport_ImportFromMany(r27, r26, r26, r28)
+    if is_error(r29) goto L52 (error at <module>:11) else goto L8
+L8:
+    r30 = load_address typing :: module
+    CPyImport_ReplaceModuleCacheForImport(r30, r29)
+    dec_ref r29
+    if 0 goto L9 else goto L9 :: bool
+L9:
+    r31 = load_address mypy_extensions :: module
+    r32 = [r31]
+    r33 = load_address r32
+    r34 = [17]
+    r35 = load_address r34
+    r36 = (('mypy_extensions', 'mypy_extensions', 'mypy_extensions'),)
+    r37 = src.engine.steady.globals :: static
+    r38 = 'src/engine/steady.py'
+    r39 = '<module>'
+    r40 = CPyImport_ImportMany(r36, r33, r37, r38, r39, r35)
+    if not r40 goto L52 else goto L10 :: bool
+L10:
+    r41 = load_address _thread :: module
+    r42 = '_thread'
+    r43 = CPyImport_GetModuleCacheForImport(r41, r42)
+    if is_error(r43) goto L52 (error at <module>:19) else goto L11
+L11:
+    r44 = load_address _Py_NoneStruct
+    r45 = r43 != r44
+    if r45 goto L14 else goto L12 :: bool
+L12:
+    r46 = PyImport_Import(r42)
+    if is_error(r46) goto L52 (error at <module>:19) else goto L13
+L13:
+    CPyImport_ReplaceModuleCacheForImport(r41, r46)
+    dec_ref r46
+L14:
+    r47 = PyImport_GetModuleDict()
+    r48 = '_thread'
+    r49 = CPyDict_GetItem(r47, r48)
+    if is_error(r49) goto L52 (error at <module>:19) else goto L15
+L15:
+    r50 = '_local'
+    r51 = CPyObject_GetAttr(r49, r50)
+    dec_ref r49
+    if is_error(r51) goto L52 (error at <module>:19) else goto L16
+L16:
+    r52 = PyTuple_Pack(1, r51)
+    dec_ref r51
+    if is_error(r52) goto L52 (error at <module>:19) else goto L17
+L17:
+    r53 = load_address PyType_Type
+    r54 = CPy_CalculateMetaclass(r53, r52)
+    if is_error(r54) goto L53 (error at <module>:19) else goto L18
+L18:
+    r55 = '__prepare__'
+    r56 = PyObject_HasAttrWithError(r54, r55)
+    r57 = r56 >= 0 :: signed
+    if not r57 goto L53 (error at <module>:19) else goto L19 :: bool
+L19:
+    r58 = truncate r56: i32 to builtins.bool
+    if r58 goto L20 else goto L24 :: bool
+L20:
+    r59 = '_Here'
+    r60 = '__prepare__'
+    r61 = CPyObject_GetAttr(r54, r60)
+    if is_error(r61) goto L53 (error at <module>:19) else goto L21
+L21:
+    r62 = [r59, r52]
+    r63 = load_address r62
+    r64 = PyObject_Vectorcall(r61, r63, 2, 0)
+    dec_ref r61
+    if is_error(r64) goto L53 (error at <module>:19) else goto L22
+L22:
+    r65 = cast(dict, r64)
+    if is_error(r65) goto L53 (error at <module>:19) else goto L23
+L23:
+    r66 = r65
+    goto L26
+L24:
+    r67 = PyDict_New()
+    if is_error(r67) goto L53 (error at <module>:19) else goto L25
+L25:
+    r66 = r67
+L26:
+    r68 = PyDict_New()
+    if is_error(r68) goto L54 (error at <module>:19) else goto L27
+L27:
+    r69 = load_address PyType_Type
+    r70 = 'state'
+    r71 = PyDict_SetItem(r68, r70, r69)
+    r72 = r71 >= 0 :: signed
+    if not r72 goto L55 (error at <module>:22) else goto L28 :: bool
+L28:
+    r73 = 'state'
+    r74 = box(None, 1)
+    r75 = CPyDict_SetItem(r66, r73, r74)
+    r76 = r75 >= 0 :: signed
+    if not r76 goto L55 (error at <module>:22) else goto L29 :: bool
+L29:
+    r77 = load_address PyDict_Type
+    r78 = 'answers'
+    r79 = PyDict_SetItem(r68, r78, r77)
+    r80 = r79 >= 0 :: signed
+    if not r80 goto L55 (error at <module>:23) else goto L30 :: bool
+L30:
+    r81 = PyDict_New()
+    if is_error(r81) goto L55 (error at <module>:23) else goto L31
+L31:
+    r82 = 'answers'
+    r83 = CPyDict_SetItem(r66, r82, r81)
+    dec_ref r81
+    r84 = r83 >= 0 :: signed
+    if not r84 goto L55 (error at <module>:23) else goto L32 :: bool
+L32:
+    r85 = '_Here'
+    r86 = '__annotations__'
+    r87 = CPyDict_SetItem(r66, r86, r68)
+    dec_ref r68
+    r88 = r87 >= 0 :: signed
+    if not r88 goto L54 (error at <module>:19) else goto L33 :: bool
+L33:
+    r89 = 'mypyc filler docstring'
+    r90 = '__doc__'
+    r91 = CPyDict_SetItem(r66, r90, r89)
+    r92 = r91 >= 0 :: signed
+    if not r92 goto L54 (error at <module>:19) else goto L34 :: bool
+L34:
+    r93 = 'src.engine.steady'
+    r94 = '__module__'
+    r95 = CPyDict_SetItem(r66, r94, r93)
+    r96 = r95 >= 0 :: signed
+    if not r96 goto L54 (error at <module>:19) else goto L35 :: bool
+L35:
+    r97 = [r85, r52, r66]
+    r98 = load_address r97
+    r99 = PyObject_Vectorcall(r54, r98, 3, 0)
+    if is_error(r99) goto L54 (error at <module>:19) else goto L36
+L36:
+    dec_ref r52
+    dec_ref r66
+    r100 = mypy_extensions :: module
+    r101 = 'mypyc_attr'
+    r102 = CPyObject_GetAttr(r100, r101)
+    if is_error(r102) goto L56 (error at <module>:18) else goto L37
+L37:
+    r103 = box(bool, 0)
+    r104 = [r103]
+    r105 = load_address r104
+    r106 = ('native_class',)
+    r107 = PyObject_Vectorcall(r102, r105, 0, r106)
+    dec_ref r102
+    if is_error(r107) goto L56 (error at <module>:18) else goto L38
+L38:
+    r108 = [r99]
+    r109 = load_address r108
+    r110 = PyObject_Vectorcall(r107, r109, 1, 0)
+    dec_ref r107
+    if is_error(r110) goto L56 (error at <module>:19) else goto L39
+L39:
+    dec_ref r99
+    src.engine.steady._Here = r110 :: type
+    r111 = src.engine.steady.globals :: static
+    r112 = '_Here'
+    r113 = PyDict_SetItem(r111, r112, r110)
+    dec_ref r110
+    r114 = r113 >= 0 :: signed
+    if not r114 goto L52 (error at <module>:19) else goto L40 :: bool
+L40:
+    r115 = src.engine.steady._Here :: type
+    r116 = src.engine.steady._Here :: type
+    r117 = PyObject_Vectorcall(r116, 0, 0, 0)
+    if is_error(r117) goto L52 (error at <module>:26) else goto L41
+L41:
+    r118 = cast(src.engine.steady._Here, r117)
+    if is_error(r118) goto L52 (error at <module>:26) else goto L42
+L42:
+    r119 = src.engine.steady.globals :: static
+    r120 = '_here'
+    r121 = CPyDict_SetItem(r119, r120, r118)
+    dec_ref r118
+    r122 = r121 >= 0 :: signed
+    if not r122 goto L52 (error at <module>:26) else goto L43 :: bool
+L43:
+    r123 = src.engine.steady.globals :: static
+    r124 = 'steady'
+    r125 = CPyDict_GetItem(r123, r124)
+    if is_error(r125) goto L52 (error at <module>:29) else goto L44
+L44:
+    r126 = src.engine.steady.globals :: static
+    r127 = 'contextmanager'
+    r128 = CPyDict_GetItem(r126, r127)
+    if is_error(r128) goto L57 (error at <module>:29) else goto L45
+L45:
+    r129 = [r125]
+    r130 = load_address r129
+    r131 = PyObject_Vectorcall(r128, r130, 1, 0)
+    dec_ref r128
+    if is_error(r131) goto L57 (error at <module>:29) else goto L46
+L46:
+    dec_ref r125
+    r132 = src.engine.steady.globals :: static
+    r133 = 'steady'
+    r134 = PyDict_SetItem(r132, r133, r131)
+    dec_ref r131
+    r135 = r134 >= 0 :: signed
+    if not r135 goto L52 (error at <module>:29) else goto L47 :: bool
+L47:
+    r136 = src.engine.steady.globals :: static
+    r137 = 'supposing'
+    r138 = CPyDict_GetItem(r136, r137)
+    if is_error(r138) goto L52 (error at <module>:44) else goto L48
+L48:
+    r139 = src.engine.steady.globals :: static
+    r140 = 'contextmanager'
+    r141 = CPyDict_GetItem(r139, r140)
+    if is_error(r141) goto L58 (error at <module>:44) else goto L49
+L49:
+    r142 = [r138]
+    r143 = load_address r142
+    r144 = PyObject_Vectorcall(r141, r143, 1, 0)
+    dec_ref r141
+    if is_error(r144) goto L58 (error at <module>:44) else goto L50
+L50:
+    dec_ref r138
+    r145 = src.engine.steady.globals :: static
+    r146 = 'supposing'
+    r147 = PyDict_SetItem(r145, r146, r144)
+    dec_ref r144
+    r148 = r147 >= 0 :: signed
+    if not r148 goto L52 (error at <module>:44) else goto L51 :: bool
+L51:
+    return 1
+L52:
+    r149 = <error> :: None
+    return r149
+L53:
+    dec_ref r52
+    goto L52
+L54:
+    dec_ref r52
+    dec_ref r66
+    goto L52
+L55:
+    dec_ref r52
+    dec_ref r66
+    dec_ref r68
+    goto L52
+L56:
+    dec_ref r99
+    goto L52
+L57:
+    dec_ref r125
+    goto L52
+L58:
+    dec_ref r138
+    goto L52

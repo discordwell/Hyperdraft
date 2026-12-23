@@ -1,0 +1,8 @@
+finance phone: "moves": 40, "over": null, "pressed": 38, "previews": 36, "preview_ms": { "median": 79, "worst": 96 }, "wrong": {}}
+finance desk: "moves": 40, "over": null, "pressed": 42, "previews": 59, "preview_ms": { "median": 89, "worst": 121 }, "wrong": {}}
+minecraft desk: "moves": 15, "over": { "won": false, "cause": "no health left and no Bed to wake in", "turns": 11, "broke": false }, "pressed": 26, "previews": 23, "preview_ms": { "median": 87, "worst": 129 }, "wrong": {}}
+yugioh phone: "moves": 40, "over": null, "pressed": 42, "previews": 29, "preview_ms": { "median": 82, "worst": 123 }, "wrong": {}}
+hearthstone desk: "moves": 18, "over": { "won": false, "cause": "the hero fell", "turns": 11, "broke": false }, "pressed": 118, "previews": 14, "preview_ms": { "median": 88, "worst": 104 }, "wrong": {}}
+kindling phone: "moves": 31, "over": { "won": false, "cause": "The last candle went out: Doorstone fell", "turns": 10, "broke": false }, "pressed": 98, "previews": 44, "preview_ms": { "median": 74, "worst": 183 }, "wrong": { "could not be made on the board: feed (Feed Three Halberds to Doorstone (sun)), its place or target is not on the board": 1, "could not be made on the board: feed (Feed Musketeer to Doorstone (ember)), its place or target is not on the board": 1, "could not be made on the board: feed (Feed Downy to Doorstone (sun)), its place or target is not on the board": 1, "could not be made on the bo
+mtg phone: "moves": 40, "over": null, "pressed": 60, "previews": 36, "preview_ms": { "median": 149, "worst": 254 }, "wrong": {}}
+clankers desk: "moves": 40, "over": null, "pressed": 68, "previews": 32, "preview_ms": { "median": 83, "worst": 104 }, "wrong": {}}

@@ -27,8 +27,27 @@ NOT = {       # what would make it another deck
     "Naptime Denial": "mittens ottoman",
 }
 OUT = {d: {c: 1 for c in x if c not in SOUL[d].split()} for d, x in DECKS.items()}
-IN = {d: {c: 1 for c in CATS if c not in x and c not in NOT[d].split()} for d, x in DECKS.items()}
+ALL_IN = {d: {c: 1 for c in CATS if c not in x and c not in NOT[d].split()} for d, x in DECKS.items()}    # the first cloud, c1: whatever is not another deck
+CHOICES = {      # the second cloud, h1, and the pick: out | in, what points the right way in c1 and still fits what the deck is about
+    "Couch Empire": "brigadier whiskers pomf biscuit primadonna | landlord twin pillow loafington",
+    "Naptime Tyrants": "toby whiskers duchess bartholomew cinnamon | twin pillow crumpet pancake",
+    "Snack Rush": "eclipse eduardo kevin carnage delilah | shadowloaf pancake landlord garyjunior",
+    "Shadow Cats": "delilah eclipse dinners eduardo | inkblot doctor landlord loafington snuggles",
+    "Greg's Diary": "biscuit brigadier hairball loafington | burglar tabitha pomf doctor",
+    "Naptime Denial": "landlord dinners whispertoes inkblot phantom | pillow pancake tufts garyjunior",
+}
+if not os.environ.get('WIDE'): OUT, IN = ({d: {c: 1 for c in x.split('|')[k].split()} for d, x in CHOICES.items()} for k in (0, 1))
+else: IN = ALL_IN
 NUMBERS = {}
+
+
+def allowed(decks):
+    """Every cat keeps a house, and none is in more than four (``decks``: the changes of each deck)."""
+    n = dict.fromkeys(CATS, 0)
+    for d, x in DECKS.items():
+        for c in x: n[c] += 1
+        for c, k in decks.get(d, {}).items(): n[c] += k
+    return 1 <= min(n.values()) and max(n.values()) <= 4
 
 
 def line(i, r, looks):
