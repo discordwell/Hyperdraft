@@ -126,8 +126,8 @@
 .tag.does{font:700 22px/1.05 "Barlow Condensed";color:#fff;background:#0b1424e0;border:2px solid #8ff0c8;border-radius:6px;padding:5px 9px;translate:0 -46px;white-space:nowrap}.phone .tag.does{font-size:16px;padding:3px 7px;translate:0 -58px}
 .tb-way,.tb-right,.tb-orders{transition:opacity .2s}.playing .tb-way{opacity:0}.playing :is(.tb-right,.tb-orders){opacity:.35}.card.goes{pointer-events:none}.piles span{display:block;transform-origin:0 60%}.piles b{font-weight:700}.playing .tb-first{opacity:0}.playing .tb-end span{visibility:hidden}
 .tb-way:empty{display:none}
-.tb-him{pointer-events:auto}.tb-him q{quotes:none;display:none;position:absolute;right:0;top:calc(100% + 6px);width:max-content;max-width:300px;padding:6px 9px;border-radius:5px;background:#fff;color:#14203a;font:600 max(15px,var(--least))/1.25 Barlow;z-index:3}.tb:not(.phone) .tb-him:hover q{display:block}
-.tb .tb-end em.soon{color:#14203a}.tb .tb-end em.soon.good{color:#0c5a34}@media (max-width:760px){.phone .tb-him small{display:none}}
+.tb-him{pointer-events:auto}
+.tb .tb-end em.soon{color:#14203a}.tb .tb-end em.soon.good{color:#0c5a34}@media (max-width:760px){.phone .tb-him .who{display:none}}
 .phone.sending .tb-info{display:none}
 
 /* looking back over a match: a bar where the hand was, the turns with what each cost her and him, and what both ordered */
