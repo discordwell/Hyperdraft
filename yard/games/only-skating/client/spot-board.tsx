@@ -352,14 +352,17 @@ const CHALKED: Readonly<Record<string, readonly (Share & { /** And on a phone. *
 const GOES_WITH_THE_THING: ReadonlySet<string> = new Set(["a2-boss"]);
 
 /** The numbers as they stand while what the place did is played: `paid` is the last of it, or null with nothing playing. */
-const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null): SpotTrickView["chalked"] => (paid === null || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null ? null : paid.n]);
+const chalkedNow = (trick: Pick<SpotTrickView, "key" | "chalked">, paid: Paid | null, since: number | null): SpotTrickView["chalked"] => (paid === null || !GOES_WITH_THE_THING.has(trick.key) ? trick.chalked : [paid.to === null || (since ?? BROUGHT_MS) < BROUGHT_MS ? null : paid.n]);
+/** How long the next one is on its way to its place, ms at Normal (skin/spots/camp.ts `PUSHED`). */
+const BROUGHT_MS = 500;
 
 /** The rule's own numbers, in chalk on the place, once its set is drawn. */
 function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly paid: Paid | null; readonly stage: Rect; readonly lit: boolean; readonly phone: boolean }) {
   const { stage } = props;
+  const since = useSince(props.paid);
   return (
     <>
-      {chalkedNow(props.trick, props.paid).map((n, i) => {
+      {chalkedNow(props.trick, props.paid, since).map((n, i) => {
         const at = CHALKED[props.trick.key]?.[i], to = props.phone ? (at?.near ?? at) : at;
         return to === undefined || n === null ? null : (
           <span key={i} aria-hidden="true" data-chalked={n} className="display" style={{ position: "absolute", left: stage.x + to.x * stage.w, top: stage.y + to.y * stage.h, transform: "translate(-50%, -100%) rotate(-5deg)", fontSize: props.phone ? 17 : 40, lineHeight: 1, color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.85, textShadow: "0 2px 6px var(--ink)", pointerEvents: "none", zIndex: "var(--z-live)" }}>
