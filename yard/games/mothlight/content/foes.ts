@@ -75,7 +75,7 @@ function foe(act: ActNo, key: string, name: string, role: Role, written: number,
   return id;
 }
 
-const returns = (says: string, ...then: readonly Rise[]): Rule => ({ is: "returns", then, says });
+const returns = (says: string, ...then: readonly Rise[]) => ({ is: "returns", then, says }) as const;
 
 // ---- Act 1, Glass Harbour: one plain question each ----
 
@@ -103,6 +103,9 @@ const harbour = {
   // Two hard turns, then three light ones that leave you worse off for the next two: waiting him out costs more each round.
   master: foe(1, "master", "The Harbour Master", "boss", 160, [{ is: "arms", n: ARMS }],
     ["Harbour dues", hit(2, ARMS)], ["All hands", hit(3, ARMS)], ["Ink", on("shaken", 1), hit(1, ARMS)], ["Batten down", block(8), hit(1, ARMS)], ["Roll call", hit(1, ARMS), flame(1)]),
+  // Most decks here build up to their heaviest blow; it asks for that one first, while the light is still held.
+  whiskers: foe(1, "catfish", "Grey Whiskers", "boss", 115, [{ is: "fog", n: 2 }],
+    ["Whiskers", hit(4, 3)], ["Roll over", hit(16)], ["Stir the mud", block(8), flame(1), hit(6)], ["Barb", on("bleeding"), hit(8)]),
 };
 
 // ---- Act 2, the Drowned Choir: a shell, a hide, and foes who listen to what you play ----
@@ -117,8 +120,9 @@ const choir = {
   beadle: foe(2, "beadle", "Beadle", "regular", 80, [{ is: "counts", every: 5, hit: 6 }], ["Tut", on("shaken", 1), hit(6)], ["Rap", hit(10)]),
   gargoyle: foe(2, "stone", "Gargoyle", "regular", 78, [{ is: "hide", n: 4 }], ["Grind", hit(14)], ["Perch", block(9), hit(6)]),
   effigy: foe(2, "effigy", "Effigy", "regular", 105, [{ is: "asleep" }], ["Topple", hit(18)], ["Grope", hit(8, 2)]),
-  // Louder each time round: with the Great Bell to come at once after the last of them, one alone was let sing for a hundred turns (a test player, 2026-12-23).
-  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "shoal", n: 2 }], ["Sing", hit(4)], ["Descant", hit(3), on("exposed", 1), flame(1)]),
+  // It played as the Sprat of Act 1 did (three guests, 2026-12-23): now many light hits are safe, or one that fells it, and with the
+  // Great Bell after them, who minds many hits, the two ask for opposite things. The Flame grows each time round: with the Great Bell to come at once after the last of them, one alone was let sing for a hundred turns (a test player, 2026-12-23).
+  chorister: foe(2, "chorister", "Chorister", "regular", 38, [{ is: "echoes" }], ["Sing", hit(7)], ["Descant", hit(5), on("exposed", 1), flame(1)]),
   ray: foe(2, "ray", "Organ Ray", "elite", 165, [{ is: "tolls", n: 2 }], ["Undertow", hit(11), on("shaken")], ["Breach", hit(12)], ["Bass note", on("exposed"), block(12)]),
   pane: foe(2, "pane", "Pane", "regular", 75, [], ["Shard", hit(13)], ["Glint", hit(9), on("bleeding")]),
   precentor: foe(2, "cantor", "Precentor", "elite", 136, [{ is: "leads" }], ["Give the note", rally(2), hit(9)], ["Beat time", hit(20)]),
@@ -137,6 +141,10 @@ const eel = foe(2, "pipe", "Pipe Eel", "boss", 38, [{ is: "shoal", n: 2 }], ["Bl
 const organ = foe(2, "organ", "The Drowned Organ", "boss", 145, [
   { is: "counts", every: 5, hit: 8 }, returns("When it falls, 3 Pipe Eels swim free. When they fall, the Organist.", [eel, eel, eel], [organist])],
   ["Prelude", hit(16)], ["Stops out", hit(7, 2)], ["Swell", block(10), flame(2), hit(12)]);
+// Two who sing by turns: while one strikes hard the other catches breath, so whom to fell first is a question of whose blows you would rather keep.
+const ebb = foe(2, "ebb", "Brother Ebb", "boss", 125, [{ is: "calls", n: 3 }], ["Long note", hit(13)], ["Undertone", on("shaken", 1), hit(5)], ["Breathe out", block(9), flame(1), hit(4)]);
+const flow = foe(2, "flow", "Brother Flow", "boss", 125, [{ is: "calls", n: 3 }], ["Run of notes", hit(3, 3)], ["High note", hit(12)], ["Breathe in", block(9), flame(1), hit(4)]);
+const abbot = foe(2, "abbot", "The Abbot", "boss", 180, [{ is: "withdraws" }], ["Crozier", hit(22)], ["Rosary", hit(6, 3)], ["Kneel", block(14), flame(2), hit(9)], ["Penance", on("exposed"), hit(14)]);
 
 // ---- Act 3, Midnight Sound: the same questions with more at stake ----
 
@@ -144,8 +152,8 @@ const sound = {
   droplet: foe(3, "drop", "Droplet", "regular", 24, [{ is: "joins", into: enemyId("moth_3_jelly"), name: "Moon Drop" }], ["Drip", hit(8)], ["Burst", hit(11)]),
   pearl: foe(3, "crab", "Black Pearl", "regular", 142, [{ is: "hide", n: 8, cracks: 20 }], ["Pincer", hit(21)], ["Black nacre", block(16), shadow], ["Scuttle", hit(10, 2)]),
   heron: foe(3, "gull", "Night Heron", "regular", 172, [{ is: "cornered" }], ["Snatch", shadow, hit(13)], ["Stab", hit(18)], ["Bank", block(8), hit(13)]),
-  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "drinks", n: 5 }], ["Lure", hit(11)], ["Bite", hit(16)]),
-  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Close in", hit(26)], ["Smother", on("bleeding"), hit(18)]),
+  angler: foe(3, "angler", "Angler", "regular", 155, [{ is: "baits", n: 4 }], ["Lure", hit(13)], ["Bite", hit(18)]),
+  gloam: foe(3, "gloam", "Gloam", "regular", 144, [{ is: "last" }], ["Smother", on("bleeding"), hit(16)], ["Close in", hit(26)]),
   urchin: foe(3, "urchin", "Black Urchin", "regular", 112, [{ is: "spines", n: 3 }], ["Roll", hit(16)], ["Bristle", block(12), hit(9)]),
   // Two of three guests struck 200 to 300 with a dozen small hits and never met its blow (2026-12-22): here a few great ones count.
   weight: foe(3, "weight", "Deadweight", "regular", 180, [{ is: "heavy", n: 5 }], ["Haul up", block(14), hit(8)], ["Drop", hit(30)]),
@@ -169,8 +177,16 @@ const lighthouse = foe(3, "light", "The Dead Light", "boss", 195, [
   { is: "crust", n: 10 }, returns("When it falls the Keeper leaves the shell. When the Keeper falls, the light comes on.", [keeper], [lit])],
   ["Slam", hit(26)], ["Grind", hit(11, 2), shadow], ["Dig in", block(16), hit(16)]);
 
+const rib = foe(3, "rib", "Rib", "boss", 80, [], ["Press", hit(10)], ["Splinters", hit(4, 3)], ["Close up", block(10), hit(6)]);
+const heart = foe(3, "heart", "The Heart", "boss", 300, [{ is: "caged", by: rib, n: 3, name: "Rib" }, { is: "leads" }],
+  ["Beat", hit(7)], ["Flutter", on("shaken", 1), hit(4, 2)], ["Quicken", block(14), flame(1), hit(6)]);
+const whale = foe(3, "whale", "The Whale", "boss", 440, [
+  { is: "swallows", n: 2, every: 80, hits: 3 },
+  { ...returns("When it falls it swallows you. Inside, its Heart lies behind 3 Ribs, and the cards it still holds cost you nothing.", [rib, rib, rib, heart]), apart: true }],
+  ["Fluke", hit(5, 3)], ["Come down", hit(26)], ["Old song", on("exposed"), hit(13)], ["Draw breath", block(20), flame(2), hit(13)]);
+
 export const cast = {
   1: harbour,
-  2: { ...choir, window, verger, mother, organ },
-  3: { ...sound, moon, eclipse, lighthouse },
+  2: { ...choir, window, verger, mother, organ, ebb, flow, abbot },
+  3: { ...sound, moon, eclipse, lighthouse, whale },
 } as const;

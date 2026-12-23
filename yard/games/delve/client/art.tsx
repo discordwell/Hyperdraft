@@ -21,6 +21,7 @@ import { construction } from "./skin/equipment.ts";
 import { cached } from "./skin/voxels.ts";
 import { Theatre } from "./skin/theatre.tsx";
 export { familyOf as standInFamily, figureAspect, ownLook } from "./skin/cast.ts";
+export { holeAt } from "./skin/hole.ts";
 
 export const HERO_ART = "player";
 

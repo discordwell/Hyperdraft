@@ -127,6 +127,21 @@ Who has only been painted standing fights all the same: his standing body strike
   One who strikes nobody shows his painted `attack` as his `move`. A blow painted drawn back strikes by `past`: his arm swings
   from the painting out to where it lands (Royce). Give `body` an `under` over the whole breadth such an arm covers.
 
+## One who is no living man
+
+Everybody breathes and shifts his weight of himself. What frightens does not: it has one idea of its own, small and slow, and
+is still but for that. Three keys say what moves on such a one at rest, in every pose of his (`person.sh acts` writes them into
+the baked body, so they are tried in seconds):
+
+| Key | What it does |
+| --- | --- |
+| `rest` | `[]`: he is dead still (the mannequins). Or moves he goes over into and back by turns: every `every` seconds, `at` seconds in, `takes` seconds for it all, `to` a pose (the crawler's hand feels the floor ahead) |
+| `stirs` | Up to four strands of cloth or hair that drift with no wind: from where it hangs (`from`) to its free end (`to`), as far as `wide` from that line, `sway` pixels to each side in `every` seconds (the Dead Man's coat) |
+| `runs` | Up to four boxes (left, top, right, bottom) whose paint runs down him, `falls` pixels in `every` seconds; `hangs` lets its lower end hang lower by turns, and `light` lets only paint brighter than that run: the water and not the shirt (the drowned miner; Hale's unfinished legs) |
+
+In `acts`, a `hit` with `"rocks": true` tips him over about his feet and back in one piece, less each time. How such a one gets
+about, how far a blow moves him and whether he goes down through the floor is in `../manner.ts`, by his id.
+
 ## What makes a body good, and what made one fail
 
 - **Cut a sleeve at its own edge.** If the cut takes coat from below the hand, that coat swings off with the arm and leaves a
@@ -163,7 +178,7 @@ Who has only been painted standing fights all the same: his standing body strike
 - **A long coat walks with him** when both legs are cut, however little of them shows: each side of the skirt goes with its
   own leg (the usher, Hale).
 - **One who lies or crawls bends along his spine.** Put `hip` and `chest` where they are in the painting, and the tool sees
-  that he lies (the pale crawler). His tail is no coat: left on `body` it bends with him, cut as `coatA` it slides off.
+  that he lies (the pale crawler).
 - **A hand that shows only under a chin goes with the head**: `"armA": "head"` among the joints. Alone, it floats when the
   head lifts.
 - **Name `body` before the legs under a coat or a gown.** They then go on up behind the cloth, and the cloth goes with them as

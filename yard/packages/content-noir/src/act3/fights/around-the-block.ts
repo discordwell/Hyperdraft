@@ -24,7 +24,7 @@ export const aroundTheBlock: Fight = {
     id: CASE, name: "Around the Block", act: 3, tier: "normal", street: false,
     mech: says("Every third turn the street starts over: their health, yours, your deck. The case keeps what's on it, and every lead is a day older.", "Until the street starts over", { rule: { id: "laps", turns: 3, grit: 2 } }),
     place: { plate: "bg/case/around_the_block", mirror: false, ways: [] },
-    opening: { who: { by: "enemy", enemy: GRAY }, says: "Evening, Mr. Sloane. Ten past three." },
+    opening: null,
     people: [],
     enemies: [slot(GRAY), slot(GRAY), slot(GRAY), slot(GRAY)],
     waves: [],
@@ -42,7 +42,7 @@ export const aroundTheBlock: Fight = {
   leads: [
     {
       def: { id: leadId("a3_71_around_the_block"), act: 3, kind: "pool", title: "Around the Block", lifespan: 4, cold: { cold: "vanish" }, target: { kind: "case", case: CASE }, reads: [] },
-      says: "I left the bar at ten past three. I've walked home six times now, and it's ten past three.",
+      says: "I've walked home six times now, and it's still ten past three.",
       by: "bust/drifter",
       story: { channel: "door", circles: ["flats", "street"] },
     },
@@ -51,7 +51,7 @@ export const aroundTheBlock: Fight = {
   story: {
     speaker: "bust/drifter", knows: ["flats", "street"],
     cracked: ["Eleven past! Mister, it's eleven past!"],
-    passed: ["They're lying in the street. It's still ten past three."],
+    passed: [],
     hands: {},
   },
 };

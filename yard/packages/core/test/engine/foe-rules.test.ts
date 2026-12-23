@@ -23,6 +23,7 @@ const was = drinkModule.hooks;
 afterEach(() => {
   drink.hooks = was;
   delete module.foes;
+  delete drink.foes;
   delete module.intentHidden;
   delete module.hitWords;
   delete module.beforeBlock;
@@ -74,6 +75,21 @@ describe("a module's rules for its foes", () => {
     const still = fight(rules(false));
     still.enc.enemies[0]!.intent = { action: A.jab, hesitate: true };
     expect([hits(still).length, did]).toEqual([0, []]);
+  });
+
+  // Regression (a test player on Mothlight, 2026-12-23): Whalebone's Flame felled a foe that had just struck, and the game's next rule for it broke the run.
+  it("a foe that one module's rule fells after its move is no longer there for the next module's", () => {
+    const asked: string[] = [];
+    const fells = (by: string): FoeRules => ({
+      acted: (es, _s, uid) => {
+        asked.push(by);
+        defeatEnemies(es, [uid], "killed");
+      },
+    });
+    const es = fight(fells("one"), { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }, { enemy: E.dummy, intent: null }] });
+    drink.foes = fells("other");
+    runEnemyTurn(es);
+    expect([asked.length, es.enc.enemies.length, es.enc.outcome]).toEqual([1, 1, null]);
   });
 
   it("a module may have a foe show another of its moves, which it then makes, with its pattern where it was", () => {

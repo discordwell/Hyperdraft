@@ -32,6 +32,27 @@ export const THINGS = {
     paper(s, 0, 0.12, 1700, 700);
     s.burst({ at: 0.06, dur: 0.05, type: "lowpass", freq: 520, q: 0.7, attack: 0.002, peak: 0.7 });
   }),
+  // The player's own hand: a card stirred, a card taken up, a latch pressed, and one that does not give.
+  "touch.card": fx("ui", 70, -17, 4, (s) => paper(s, 0, 0.055, 1900, 2600)),
+  "touch.over": fx("ui", 60, -20, 2, (s) => s.modal(0, [{ f: s.vary(1480, 0.02), decay: 0.03, amp: 0.4 }, { f: 2950, decay: 0.015, amp: 0.15 }])),
+  "touch.press": fx("ui", 130, -8, 3, (s) => {
+    s.burst({ at: 0, dur: 0.012, type: "bandpass", freq: 1900, q: 0.9, attack: 0.0008, peak: 0.5 });
+    s.modal(0.006, [{ f: s.vary(620, 0.02), decay: 0.045, amp: 0.55 }, { f: 1480, decay: 0.025, amp: 0.25 }]);
+  }),
+  "touch.lift": fx("ui", 110, -8, 3, (s) => {
+    paper(s, 0, 0.09, 1300, 2700);
+    s.burst({ at: 0.01, dur: 0.012, type: "bandpass", freq: s.vary(1700, 0.1), q: 1, attack: 0.001, peak: 0.3 });
+  }),
+  "touch.no": fx("ui", 170, -7, 2, (s) => {
+    s.modal(0, [{ f: s.vary(196, 0.02), decay: 0.06, amp: 0.7 }, { f: 410, decay: 0.03, amp: 0.3 }]);
+    s.burst({ at: 0, dur: 0.02, type: "lowpass", freq: 700, q: 0.7, attack: 0.001, peak: 0.5 });
+  }),
+  // A card swallowed: the sea draws it down, and shuts over it.
+  "card.gulp": fx("effects", 420, -4, 2, (s) => {
+    s.burst({ at: 0, dur: 0.2, type: "bandpass", freq: 420, to: 1500, q: 1.1, attack: 0.14, peak: 0.5 });
+    s.tone({ type: "sine", freq: 250, to: 92, at: 0.17, dur: 0.17, attack: 0.006, peak: 0.8 });
+    thud(s, 0.2, 74, 0.16, 0.55);
+  }),
   // The Verger's locks on two cards of the hand: two clacks as they shut, and a spring let go as they open.
   "lock.shut": fx("effects", 420, -3, 2, (s) => {
     for (const [at, f, peak] of [[0, 310, 0.8], [0.13, 262, 1]] as const) {

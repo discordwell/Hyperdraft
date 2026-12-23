@@ -49,6 +49,26 @@ export const tableaux: Tableau[] = [
       ['maren', .549, .737, .186, -.24], ['whisk', .754, .841, .126, -.56]
     ]
   },
+  // The two of the act's other boss (bible/story.ts `SECONDS`): Gloves across the way down with three behind him, and in the red water with them round him.
+  {
+    key: 'a1-late-1b', place: 'blue', ground: 'passage', light: [[.6, .36, .47, .23, p.glow, .66]],
+    cast: [
+      ['silky', .9, .2, .17, .06, 'idle', 'left', { mist: .5 }], ['silky', .895, .47, .2, -.05, 'idle', 'left', { mist: .42 }], ['silky', .8, .66, .15, .04, 'idle', 'left', { mist: .55 }],
+      ['gloves', .625, .4, .5, -.04, 'idle', 'left', { bank: .1 }],
+      ['bosun', .165, .446, .26, .18, 'idle', 'right', { torn: true }],
+      ['whisk', .231, .242, .12, .11], ['maren', .315, .7, .193, .08]
+    ]
+  },
+  {
+    key: 'a1-boss-out-1b', place: 'blue', ground: 'passage',
+    light: [[.52, .3, .7, .42, '#a3213c', .92], [.6, .3, .36, .24, '#7d1530', .7], [.47, .9, .39, .2, p.mat, .39]],
+    cast: [
+      ['silky', .3, .17, .2, -.1, 'attack', 'right'], ['silky', .87, .2, .19, -.12, 'attack', 'left'], ['silky', .84, .52, .22, .14, 'attack', 'left'],
+      ['gloves', .59, .32, .46, .12, 'hit', 'left'],
+      ['bosun', .2, .67, .2, -.3, 'idle', 'left', { torn: true }],
+      ['maren', .43, .77, .186, -.24], ['whisk', .66, .87, .11, .5]
+    ]
+  },
   {
     key: 'a2-open', title: 'Lights All the Way Down', speaker: 'Bosun', line: 'I can’t see a thing down there.',
     place: 'sparks', ground: 'a2', light: [[.27, .322, .24, .16, p.light, .34]],

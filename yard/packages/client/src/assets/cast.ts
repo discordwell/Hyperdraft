@@ -72,6 +72,10 @@ export const VOICES: readonly string[] = ["doc", "desk_sergeant", "housekeeper",
 /** Who stands on top of a pole (`ActLook.onPole`). */
 export const ON_POLE: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onPole ?? []));
 
+/** The fights whose bystanders sleep standing (`ActLook.asleep`), and those the detective is in on his back (`ActLook.onHisBack`). */
+export const ASLEEP_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.asleep ?? []));
+export const ON_HIS_BACK_IN: ReadonlySet<string> = new Set(looks.flatMap((l) => l.onHisBack ?? []));
+
 export const DRAWN_AS_ENEMY: Readonly<Record<string, string>> = Object.assign({}, ...looks.map((l) => l.standsAs));
 
 /** A person who stands in another person's painting until their own is made: person id to that person (acts/ `wears`). */

@@ -60,7 +60,7 @@ const ratsUp = action("rats_up_the_chute", "Rats", [summon(SEWER_RAT, 1, 4)]);
 export const coalCellar3: CaseDef = {
   id: COAL_CELLAR_3, name: "Rats in the Coal Cellar", act: 3, tier: "normal", street: true, once: true,
   place: coalCellarPlace,
-  opening: { who: { by: "person", person: SUPER }, says: "I saw something long and white down there this morning. I ain't going back down." },
+  opening: null,
   people: [],
   enemies: [slot(SEWER_RAT), slot(SEWER_RAT), slot(SEWER_RAT), slot(PALE_CRAWLER), leagueFirst],
   waves: [tenantOut, wave([slot(PALE_CRAWLER), slot(PALE_CRAWLER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: COAL })],
@@ -107,7 +107,7 @@ const BIG_ONE = "the big one";
 export const twoDrunks3: CaseDef = {
   id: TWO_DRUNKS_3, name: "Two Drunks Swinging", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/two_drunks_swinging_act1", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: USHER, cast: BIG_ONE }, says: "Buried a nobody today. Drinks on the League!" },
+  opening: null,
   people: [],
   enemies: [cast(USHER, BIG_ONE), cast(USHER, "the little one"), leagueFirst],
   waves: [tenantOut, wave([cast(USHER, "the undertaker's man"), slot(USHER), slot(LAMPLIGHTER), leagueLast], LAST_WAVE_TURN.normal)],
@@ -125,7 +125,7 @@ const WAGON = wayId("wagon");
 export const paddyWagon3: CaseDef = {
   id: PADDY_WAGON_3, name: "The Paddy Wagon", act: 3, tier: "normal", street: true, once: true,
   place: { plate: "bg/case/the_paddy_wagon_act1", mirror: false, ways: [{ id: WAGON, at: { x: 0.76, lift: 0.1 } }] },
-  opening: { who: { by: "person", person: DRIFTER }, says: "Sloane! They chalked my hand! Don't let 'em take me!" },
+  opening: null,
   people: [{ who: DRIFTER, at: 0.07 }],
   enemies: [cast(USHER, "the hearse man"), cast(LAMPLIGHTER, "the chalker"), leagueFirst],
   waves: [tenantOut, wave([slot(USHER), slot(USHER), leagueLast], LAST_WAVE_TURN.normal, undefined, { via: WAGON })],
@@ -155,7 +155,7 @@ export const deadCart: CaseDef = {
   id: DEAD_CART, name: "The Dead Cart", act: 3, tier: "normal", street: false,
   mech: says(`While the driver is up, one gets off his cart every turn. Put anybody on it, and you get ${A_BODY} gold.`, `Back on the cart: ${A_BODY} gold`, { rule: { id: "cart", driver: { enemy: LAMPLIGHTER, cast: CARTER }, pays: A_BODY, off: CART_PASSENGER, aboard: ABOARD, from: CART_TAIL } }),
   place: { plate: "bg/case/the_dead_cart_act3", mirror: false, ways: [] },
-  opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "League pays a dollar a body. Finders keepers." },
+  opening: { who: { by: "enemy", enemy: LAMPLIGHTER, cast: CARTER }, says: "The League pays a dollar a body." },
   people: [],
   enemies: [cast(LAMPLIGHTER, CARTER), cast(MASKED_GUEST, "a masked gentleman")],
   // The gentleman rings for a Lamplighter of his own, so nobody else comes in on turn 2 (the owner, BRIEF 5.13: "It's more

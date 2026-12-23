@@ -9,7 +9,7 @@ Usage:
     python -m scripts.play.finance_tournament \\
         --games 10 --out logs/fina_round_1.json
 
-JSON output shape (same contract as custom_set_tournament.py):
+JSON output shape:
     {
       "card_scores": {
         "FINA_high_frequency::Speed Trade": {
