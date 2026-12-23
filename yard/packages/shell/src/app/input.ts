@@ -62,15 +62,26 @@ export function setInputKind(next: InputKind, doc: Document | undefined = global
   for (const l of [...listeners]) l();
 }
 
+/** The control a pointer pressed last, until the keys go on from it. */
+let pressed: Element | null = null;
+
+/**
+ * Whether the keys stand on this control only because a pointer pressed it: a browser leaves the focus there, and no key
+ * has gone to it. Enter would press it a second time (app/keys.ts `pressesAgain`).
+ */
+export const leftByPointer = (el: Element): boolean => el === pressed;
+
 /** Marks the page with the last input from now on, starting from the device's; returns the uninstall. A no-op without a document (Node). */
 export function trackInput(doc: Document | undefined = globalThis.document): () => void {
   if (doc === undefined) return () => {};
   setInputKind(inputKind(), doc);
   // Modifier keys alone (a screenshot shortcut, Shift held over a click) are not the keyboard being used.
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === "Tab") pressed = null;
     if (e.key !== "Shift" && e.key !== "Control" && e.key !== "Alt" && e.key !== "Meta") setInputKind("keys", doc);
   };
   const onPointer = (e: PointerEvent) => {
+    pressed = typeof Element !== "undefined" && e.target instanceof Element ? e.target.closest("button") : null;
     const k = kindOfPointer(e.pointerType);
     if (k !== null) setInputKind(k, doc);
   };

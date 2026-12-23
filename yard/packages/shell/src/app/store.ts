@@ -4,7 +4,7 @@
 // React reads it through useSyncExternalStore; the stage subscribes to the replayer's cues. No state library (SPEC §12).
 
 import type { ClientInfo } from "@yard/protocol";
-import type { Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
+import type { ActionKey, Clock, Committed, Deal, DealMark, Delivered, Difficulty, Envelope, EventOf, FigureId, GameClient, GameShape, Input, Legal, LocalOf, ModelOf, MsgOf, Namespace, ObsOf, ProfileOf, Replayer, ReplayerDeps, ReplayProgress, Settings, Settled, ShellState, Skin, Slice, StageApi, StageScene, ViewOf } from "../game.ts";
 import { DEFAULT_SETTINGS, KEY, SAVE_REFUSED, introScreens, storageKey } from "../game.ts";
 import type { Checks } from "../hooks/checks.ts";
 import { checksOf, fetchChecks } from "../hooks/checks.ts";
@@ -59,6 +59,8 @@ export type Snapshot<G extends GameShape> = {
   /** The newest observation, and the legal actions on it. */
   readonly obs: ObsOf<G> | null;
   readonly legal: readonly Legal<G>[];
+  /** What the page that stands offers: `legal`, or until the page changes what was legal when it was drawn (`Store.offers`). */
+  readonly offers: readonly Legal<G>[];
   /** The observation the page is drawn from while a step plays (§3.4): the step's first until a cut, then the newest. */
   readonly shown: ObsOf<G> | null;
 };
@@ -472,15 +474,34 @@ export class Store<G extends GameShape> {
   private build(): Snapshot<G> {
     const shell = this.shellState();
     const obs = this.session?.obs() ?? null;
-    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], shown: this.shownObs ?? obs };
+    return { shell, model: this.modelNow(shell), obs, legal: this.session?.legal() ?? [], offers: this.offers(), shown: this.shownObs ?? obs };
   }
 
   /** The game's model of this moment. */
   private modelNow(shell: ShellState = this.shellState()): ModelOf<G> {
     const obs = this.session?.obs() ?? null;
-    const legal = this.session?.legal() ?? [];
+    const legal = this.offers();
     const view: ViewOf<G> | null = this.session === null ? null : this.replayer.view();
     return this.game.slice.model({ obs, shown: this.shownObs ?? obs, view, legal, local: this.local, shell, profile: this.profileNow() });
+  }
+
+  /** What was legal on the page the last step was taken on, for as long as that page stands; null on a fight's. */
+  private had: readonly Legal<G>[] | null = null;
+
+  /**
+   * What the page that stands offers. A step's page stays on the glass until its replay cuts to the next, and its controls
+   * stay with it: the next page's never stand on it. A fight goes on through its replays, so it offers what is legal now,
+   * and the next card can be played while the last one lands. Regression (a player's film, 2026-12-23): for 150 ms after a
+   * card was taken the reward's Skip read "Go to the Fight", and after a Stash was opened its thirteen "Fix" buttons stood
+   * on it in a row.
+   */
+  private offers(): readonly Legal<G>[] {
+    return this.keeps() ? this.had! : (this.session?.legal() ?? []);
+  }
+
+  /** Whether the page the last step was taken on still stands, with what it had. */
+  private keeps(): boolean {
+    return this.session !== null && this.had !== null && this.shownObs !== null && this.shownObs !== this.session.obs();
   }
 
   // -------------------------------------------------------------------------
@@ -491,6 +512,8 @@ export class Store<G extends GameShape> {
   }
 
   nameOf(key: string): string {
+    // What the page that still stands had is named on that page.
+    if (this.keeps() && this.had!.some((l) => l.key === key)) return this.game.engine.name(this.shownObs!, key as ActionKey);
     return this.session?.nameOf(key) ?? key;
   }
 
@@ -592,28 +615,37 @@ export class Store<G extends GameShape> {
     if (this.isInert()) return "inert";
     // No action is taken behind the run's introduction: the player acts on the page once they can see it.
     if (this.introOpen) return INTRO_OPEN;
+    // A press on what the page that still stands had, and the step it was left by took away: a second one on the same thing
+    // is that step's, and one on anything else hurries the page on.
+    if (!s.isLegal(key) && this.offers().some((l) => l.key === key)) {
+      if (this.lastCommitted?.key !== key) this.skip();
+      return "skipped";
+    }
     // §6.10: during the player's own replay, a new action first jumps it to its end.
     if (this.replayer.busy()) {
       this.fx.flyOn();
       this.replayer.finish();
     }
+    const had = s.legal();
     const r = s.act(key);
     if (!r.ok) {
       this.status = r.reason;
       this.emit();
       return r.reason;
     }
-    this.afterCommit(r);
+    this.afterCommit(r, had);
     return null;
   }
 
-  private afterCommit(r: Accepted<G>): void {
+  private afterCommit(r: Accepted<G>, had: readonly Legal<G>[]): void {
     const c = r.committed;
     this.lastCommitted = c;
     this.changedAt = this.deps.clock.now();
     // A step that leaves nothing to undo, and the page it was taken on (read before this step's snapshot is built).
     const depth = this.session?.undoDepth() ?? 0;
-    if (depth === 0) this.keptOn = this.pageNow();
+    const on = this.pageNow();
+    if (depth === 0) this.keptOn = on;
+    this.had = on === "fight" ? null : had;
     // The slice before this step, beside the session's frame of it, for an undo of it to bring back.
     this.undoLocals = this.undoLocals.slice(0, Math.max(0, depth - 1));
     if (depth > 0) this.undoLocals[depth - 1] = this.local;
