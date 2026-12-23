@@ -332,7 +332,7 @@ export const countChips = (counts: readonly Count[], foe: number): StatusChip[] 
   });
 
 /** A beast's live count, and the rule of its own that it is the count of (mechanics/beasts.ts `marks`): they are one mark. */
-const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews" };
+const COUNTS_OF: Readonly<Record<string, string>> = { bodiesLeft: "bodies", on: "stays", steps: "pit", cast: "dresses", grave: "buries", ways: "either", edge: "waits", eggs: "broods", headless: "walks", count: "knocks", counted: "door", took: "robs", red: "cooks", loaded: "loads", half: "mended", keeps: "strikesFirst", down: "wears", sewn: "sews", deep: "begs" };
 
 /** When a blow comes that does not wait for the turn's end: said in the sign over its head (overhead.ts `SAYS`). */
 const COMES: ReadonlySet<string> = new Set(["atFirst", "primed"]);
