@@ -7,7 +7,7 @@ import { Photo } from './Floor';
 import type { Hall } from './layout';
 import SAID from './said.json';
 import { Cutout, Duo, useStands } from './Machine';
-import { Crate, Digits, Sign } from './signs';
+import { Crate, Digits, Sign, says } from './signs';
 import { isPart, type Card, type Clankers } from './types';
 
 const LEAN = [-3, 2.4, -1.8, 1.4, -2.6, 2];
@@ -47,7 +47,7 @@ export function Gauge({ board, hall }: { board: Clankers; hall: Hall }) {
   };
   const changes = then !== undefined && next !== now;
   return (
-    <div className="clk-gauge" style={{ fontSize: (phone ? 27 : 54) * s }} data-say={SAID.compute.you} aria-label={`${now} compute left, ${coming} next turn`}>
+    <div className="clk-gauge" style={{ fontSize: (phone ? 27 : 54) * s }} {...says(`${now} compute left, ${coming} next turn`, SAID.compute.you)}>
       <svg viewBox="-1.15 -1.15 2.3 2.3">
         <circle r="1.1" fill="url(#clk-brass)" stroke="#3e2a0a" strokeWidth=".04" /><circle r=".92" fill={yours ? 'url(#clk-glass)' : 'url(#clk-glass-off)'} />
         {Array.from({ length: 10 }, (_, i) => <path key={i} d={arc(i)} fill={yours && i < Math.min(now, next) ? '#2c7453' : yours && i < now ? '#fffaf0' : '#cfc6ac'} stroke={yours && i >= next && i < now ? '#cf3f1f' : 'none'} strokeWidth=".05" />)}
@@ -68,7 +68,7 @@ export function Bench({ board, hall }: { board: Clankers; hall: Hall }) {
     <div className="clk-bench" data-hand="" style={{ top: hall.bench * s, '--t-card-w': `${card * s}px` } as CSSProperties}>
       <Hand fan={0} className="clk-hand">{(c) => <Item id={c.id} card={board.cards[c.id]} i={board.you.hand.indexOf(c.id) + 6} box={{ w: card * s, h: (phone ? 96 : 158) * s }} />}</Hand>
       <Gauge board={board} hall={hall} />
-      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} aria-label={`Your deck: ${board.you.library}`} data-say={SAID.deck.you}><Crate n={board.you.library} /></span>
+      <span ref={bind('zone:you.library')} className="clk-left" style={{ fontSize: Math.max(10, (phone ? 11 : 16) * s) }} {...says(`Your deck: ${board.you.library}`, SAID.deck.you)}><Crate n={board.you.library} /></span>
       <Controls className="clk-box-of-buttons">{all && <MoveButton move={all} className="clk-all">Send all</MoveButton>}</Controls>
     </div>
   );
