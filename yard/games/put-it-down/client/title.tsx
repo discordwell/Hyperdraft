@@ -36,7 +36,7 @@ export function TitlePage({ box: { size } }: Props) {
     press({ control: "rules", tip: RULES_TIP, says: "RULES", go: () => openWiki() }),
   ];
   return (
-    <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer }}>
+    <div data-region="title" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer }}>
       <Front size={size} picture="bg/title" title={words.title} says={words.hook} items={items} />
       <div data-region="past" style={{ position: "absolute", left: phone ? 10 : 24, top: phone ? 8 : 20, color: INK.ivory }}>{store.past.last.length > 0 && <><StreakLine /><LastRuns /></>}{save.kind === "stale" && <SaveRefused save={save} />}</div>
     </div>
@@ -59,7 +59,7 @@ export function NewRunPage({ box: { size }, send }: Props) {
     ...(laid ? [] : [press({ control: "start", tip: { title: "Start", line: `Begin the run on ${hard ? "Hard" : "Regular"}.` }, says: "START", go: () => store.send({ kind: "newRun", difficulty, variant }), first: true, moveOn: "start" })]),
   ];
   return (
-    <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "hidden", background: INK.lacquer, color: INK.ivory }}>
+    <div data-region="new-run" style={{ position: "absolute", inset: 0, overflow: "clip", background: INK.lacquer, color: INK.ivory }}>
       <Front size={size} picture="bg/start" title={words.title} says={<>{difficultyLine(words, difficulty)}<StreakLine difficulty={difficulty} /><GivesUp /><RecordNotice style={{ margin: "4px auto 0", fontSize: 16, color: INK.bone }} /></>} items={items}>
         <Tunings variant={variant} onPick={setVariant} />
         {laid && <DealOffer send={send} style={{ alignSelf: "stretch", minHeight: 280 }} />}
