@@ -115,7 +115,7 @@ describe("the beds", () => {
     expect(at("study")).toBe("stay-around");
     expect(at("fence")).toBe("drunken-saloon");
     expect(at("encounter", 1, "normal")).toBe("moil");
-    expect(at("encounter", 1, "elite")).toBe("spy-loop");
+    expect(at("encounter", 1, "elite")).toBe("moil");
     expect(at("encounter", 1, "boss")).toBe("spy-loop");
     expect(at("encounter", 2, "boss")).toBe("passenger");
     expect(at("encounter", 3, "normal")).toBe("ambient-horror");

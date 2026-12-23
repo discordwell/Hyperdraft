@@ -56,7 +56,7 @@ export const PAGES = {
     metal(s, 0.001, s.vary(1350, 0.04), 0.02, 0.25);
   }, 4),
   // It will not go down.
-  "ui.no": fx(170, -17, (s) => {
+  "ui.no": fx(170, -14, (s) => {
     push(s, 0, 150, 105, 0.07, 0.5);
     wood(s, 0, 210, 1, 0.04);
     edge(s, 0.06, 900, 0.5);
@@ -122,7 +122,7 @@ export const PAGES = {
     for (const [i, f] of [220, 261.6, 329.6, 493.9].entries()) vibe(hall, 0.95 + i * 0.09, f, 2.6, 0.19 - i * 0.02);
   }, 1),
   // The telephone on his desk: 400 ms of it, 600 of nothing, 400 again.
-  "phone.ring": fx(1900, -8, (s) => {
+  "phone.ring": fx(1900, -16, (s) => {
     const r = office(s, 0.4);
     rings(r, 0, 0.4, 1);
     rings(r, 1, 0.4, 1);
