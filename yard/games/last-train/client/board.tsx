@@ -6,13 +6,18 @@
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
+import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import type { SoundAsk } from "../../../packages/shell/src/game.ts";
+import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { Coming } from "./arrival.ts";
 import { comesNow, comingIn, fightOf } from "./arrival.ts";
 import { INK } from "./skin.tsx";
 import { sounds } from "./heard-now.ts";
 import { voiceOf } from "./heard.ts";
+
+/** What the shell opens as a drawer and the game stands on the board (rows.tsx). */
+export const ON_BOARD: ReadonlySet<string | null> = new Set([SETTINGS_DRAWER, CREDITS_DRAWER]);
 
 /** How long one flap takes to turn over, and how long after the first of a row the last sets out. */
 export const TURN_MS = 150;

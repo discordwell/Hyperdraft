@@ -21,6 +21,7 @@ import client from "../index.tsx";
 import { ROWS_CSS } from "../rows-css.ts";
 import { boardAt } from "../rows.tsx";
 import type { Shape } from "../shape.tsx";
+import { turn } from "../turn.tsx";
 import { PHONES, boxAt, drawnAt } from "./page-at.tsx";
 
 const DESKS: readonly Size[] = [{ w: 1728, h: 934 }, { w: 1440, h: 900 }, { w: 1024, h: 768 }];
@@ -64,6 +65,11 @@ describe("the settings on the board", () => {
     expect(off.match(/style="[^"]*animation:/g)).toBeNull();
     expect(off.match(/ data-turns=/g)).toBeNull();
   });
+});
+
+it("stands still from the settings to the credits, whose flaps turn, and comes and goes over a page as anything laid over it does", () => {
+  expect(turn("drawer:settings", "drawer:credits")).toBeNull();
+  for (const [from, to] of [["fight", "drawer:settings"], ["drawer:settings", "fight"], ["title", "drawer:credits"], ["fight", "drawer:deck"]] as const) expect(turn(from, to), `${from} ${to}`).toBeUndefined();
 });
 
 it("says every line of the credits, with the page it stands on", () => {

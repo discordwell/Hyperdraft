@@ -16,17 +16,16 @@
 
 import { introScreens } from "../../../packages/shell/src/game.ts";
 import type { SoundAsk, Touch, Touched } from "../../../packages/shell/src/game.ts";
-import { SETTINGS_DRAWER } from "../../../packages/shell/src/app/store.ts";
 import { LATEST_MS } from "../../../packages/shell/src/app/turn.ts";
 import { sayTouch, thingAt } from "../../../packages/shell/src/audio/touch.ts";
 import { refusals } from "../../../packages/shell/src/ui/refused.ts";
-import { CREDITS_DRAWER } from "../../../packages/shell/src/ui/Credits.tsx";
 import { tips } from "../../../packages/shell/src/ui/Tip.tsx";
 import { wiki } from "../../../packages/shell/src/wiki/store.ts";
 import type { SharedSound } from "../../../packages/shell/src/audio/patches.ts";
 import type { HandSound } from "../audio/hand.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import type { RiderKey } from "../content/riders.ts";
+import { ON_BOARD } from "./board.tsx";
 import { CLOSES_HEARD, COMES_HEARD, OWED_HEARD, PULLED_HEARD, TAGGED_HEARD, aboardHeard, kindOf } from "./going.ts";
 import { INTRO } from "./intro.ts";
 import { RIDER_TALL } from "./road.tsx";
@@ -178,9 +177,6 @@ function turned(from: string | null, to: string | null): Ask | null {
   if (from.startsWith("intro:") && from !== LAST && to?.startsWith("intro:") !== true) return SKIPS;
   return to === null ? GOES_ON : PICTURE;
 }
-
-/** What the shell opens as a drawer and the game stands on the board. */
-const ON_BOARD: ReadonlySet<string | null> = new Set([SETTINGS_DRAWER, CREDITS_DRAWER]);
 
 /** What the page's own state says was done where no control was pressed. A step the run took is its cues'. */
 function changed(from: Model, to: Model): Ask | null {
