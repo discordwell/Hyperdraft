@@ -14,7 +14,7 @@ import { courseTuning } from "../../mechanics/course/tuning.ts";
 import { cardText, tierName } from "../../mechanics/course/words.ts";
 import { TIER_NAMES } from "../../mechanics/types.ts";
 import { HERO } from "../shape.tsx";
-import { PEEK_LINE, hitRoom, tallOf } from "../table.tsx";
+import { hitRoom, tallOf } from "../table.tsx";
 import { PARTNERS } from "../../content/seeds.ts";
 import { STALL_WHYS } from "./stall-whys.ts";
 import { OPENING_RULE, OPENING_STORY } from "../views.tsx";
@@ -63,7 +63,7 @@ const LONGEST = (() => {
       if (t === null) continue;
       const data = cardData(played, c.id);
       const dug = data !== null && (data.wall?.healthPer?.count === "oreDug" || data.ops.some((op) => op.op === "hitPer" && (op.count === "oreDug" || op.count === "oreBeyond"))) ? " So far you have dug 999 ore beyond the seam's own in this fight." : "";
-      const text = `This Work raises it to ${tierName(top)}. ${t}${dug} ${PEEK_LINE}`;
+      const text = `This Work raises it to ${tierName(top)}. ${t}${dug}`;
       if (text.length > worst.text.length) worst = { name: c.name, text };
     }
   return worst;
@@ -232,7 +232,7 @@ describe("a raised card on a phone", () => {
     for (const c of CARDS)
       for (let tier = 0; tier < TIER_NAMES.length; tier++) {
         const t = cardText(played, c, tier);
-        if (t !== null) expect(sheetHolds(sheet.words, c.name, `${t} ${PEEK_LINE}`), `${c.name} at level ${tier}`).not.toBeNull();
+        if (t !== null) expect(sheetHolds(sheet.words, c.name, t), `${c.name} at level ${tier}`).not.toBeNull();
       }
   });
 });

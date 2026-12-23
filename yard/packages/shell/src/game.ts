@@ -460,6 +460,8 @@ export type Views<G extends GameShape> = {
   readonly ending?: View<G>;
   /** The game's drawers (the deck, the log), by name; the shell adds its own settings drawer. */
   readonly drawers: Readonly<Record<string, View<G>>>;
+  /** Those of them that hold a list of cards with the one pointed at large beside it (ui/CardList.tsx): on a desk they stand wide (ui/Drawer.tsx `wideDrawer`). */
+  readonly wide?: readonly string[];
   /** The game's own page of settings, drawn in place of the shell's drawer (ui/Settings.tsx) and opened and shut as it is. */
   readonly settings?: View<G>;
   route(model: ModelOf<G>, shell: ShellState): Route;
@@ -510,6 +512,8 @@ export type Clock = {
   loop(frame: () => boolean): void;
   /** Whether time is held, so the loops run only when a test moves it. */
   frozen(): boolean;
+  /** Time stands until what this returns is called, and the loops go on (stage/clock.ts); a clock without it cannot. */
+  stand?(): () => void;
 };
 
 /** The browser's clock, which the test hooks freeze and step. */
@@ -1219,10 +1223,10 @@ export type CardSlots = {
   /**
    * The least sizes, in design px, a desk's face `w` by `h` keeps its name and its words at, before its picture; null for a
    * face too small to be read there (2026-12-23, as asked for one game: "nothing one has to read stands under 16 px at 1728
-   * wide, in the hand too"). Absent: the shell's own steps. A phone keeps to its own sizes. `text`: its words as they
-   * break there, where that is not as they are, or without what the mark over its picture says (`over`): a face whose
-   * picture has no room for the mark says all its words. `whole`: its name's letters get smaller than that
-   * before a word of it is broken.
+   * wide, in the hand too"). Absent: the shell's own steps. `text`: its words as they break there, where that is not as
+   * they are, or without what the mark over its picture says (`over`): a face whose picture has no room for the mark says
+   * all its words. A phone keeps to its own sizes, and takes `text` where the game draws such a mark. `whole`: its name's
+   * letters get smaller than that before a word of it is broken.
    */
   readonly reads?: (face: CardFace, w: number, h: number) => { readonly name: number; readonly words: number; readonly text?: string; readonly whole?: true; /** Its name as it is written there, where that is not whole: its peek and its tooltip say it whole. */ readonly title?: string } | null;
   /** The mark a card wears for a term of the game's, by the term's id: drawn in the term's own tip, so its word and its mark are known as one. Null for a term with none. */
@@ -1256,6 +1260,8 @@ export type IntentChip = {
   readonly n: number | null;
   readonly times: number;
   readonly tip: string;
+  /** It comes a turn after this one: its chip is dashed, as all is that is not yet. */
+  readonly later?: true;
   /** The wiki page of what it shows where its glyph's name says none (a move that is one foe's own: the foe's `e:<id>`). */
   readonly page?: string;
 };
@@ -1923,7 +1929,8 @@ export type GameClient<G extends GameShape> = {
   /**
    * How the cards of the hand move where the page only says where they stand (ui/hand/moves.ts; ui/hand/way.ts `HAND_MOVES`): those that
    * stay glide to their new places (`glide`), the one shown large grows out of its place and goes back into it (`grows`,
-   * `back`), all in ms at Normal, and the cards beside it make way, at most by `way` of their own width. A card played
+   * `back`), all in ms at Normal, and the cards beside it go aside, so that each shows as much of itself as before (`way` is
+   * how much of that they do: 0 in a hand that has them go aside by itself). A card played
    * goes to where it acts in `plays`, and on to its pile. One an undo brings back glides home in `undone` from where it lay,
    * or out of the pile it had gone to, and is heard as a card put back is. 0 for none of it. Absent: the shell's. `false`: each stands where
    * the page puts it at once, and a card played flies only by a `card` beat of the game's.
@@ -2198,6 +2205,8 @@ export type DressItem = {
   readonly field?: string;
   /** What pointing at it says, as a bar item's tooltip does (ask T7-dress-tips); it is still never a control. */
   readonly tip?: { readonly title: string; readonly line: string };
+  /** It is not drawn now and keeps its room, so that what stands beside it is where it was when it is. */
+  readonly waits?: true;
 };
 
 /**

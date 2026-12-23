@@ -53,6 +53,26 @@ describe("a tooltip inside another's anchor", () => {
     expect(open()).toBeNull();
   });
 
+  // Regression (the kit's look at a train game, 2026-12-23): a hand card came up under the mouse with one of its words there,
+  // and the word said nothing while the card's own words, which wait longer, were waited for.
+  it("gives the wait under way to the innermost the mouse moves on, where the browser says no enter for it", () => {
+    const card = { ...anchor("Pick"), rests: 3 * TIP_HOVER_MS };
+    const word = anchor("Block");
+    tips.hover(card);
+    move();
+    tips.movedOn(word);
+    move();
+    tips.movedOn(word);
+    wait();
+    expect(open()).toBe("Block");
+    tips.unhover(word.id);
+    move();
+    wait();
+    expect(open()).toBeNull();
+    vi.advanceTimersByTime(2 * TIP_HOVER_MS);
+    expect(open()).toBe("Pick");
+  });
+
   it("opens only the inner's when the pointer enters both at once, and nothing when it leaves both at once", () => {
     const card = anchor("Pick");
     const corner = anchor("Uncommon");
