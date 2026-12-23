@@ -358,6 +358,14 @@ function bossIn(caseId: string, at: At): readonly Ask[] {
   return [wagon ? { sound: "boss.rolls", after: 330, dip: 9 } : { sound: "boss.step", after: 620, dip: 9 }];
 }
 
+/** Her way over the map: a push, and then her wheels until she stops in the ring. */
+function rideAsks(beats: readonly Beat[]): readonly Ask[] {
+  const way = heldFor(beats);
+  if (way < MAP_RIDE) return [];
+  rides = true;
+  return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
+}
+
 /** What an event says that no beat does. */
 function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[] {
   const e = cue.event, fight = at.view.encounter !== null && at.view.encounter !== undefined, won = cue.within.some((b) => b.block === "encounterEnd");
@@ -388,12 +396,6 @@ function eventAsks(cue: EventCue, at: At, beats: readonly Beat[]): readonly Ask[
       const way = heldFor(beats);
       // While hers is on its way the two she did not take drop off the page.
       return [{ sound: "card.taken", after: way }, ...(way === 0 ? [] : [0, 1].map((i): Ask => ({ sound: "card.slide", after: 35 * i, rate: 0.84 - 0.05 * i, gain: -4 })))];
-    }
-    case "day": {
-      const way = heldFor(beats);
-      if (way < MAP_RIDE) return [];
-      rides = true;
-      return [{ sound: "board.push", gain: -3 }, { sound: "map.ride", after: way - MAP_RIDE }];
     }
     case "cardRemoved":
       // What was hers for one fight only goes with the fight.
@@ -500,6 +502,7 @@ export function asksOf(base: CueTable<Shape>, cue: Cue<GameEvent>, at: At, beats
     }
   }
   if (cue.t === "event") out.push(...eventAsks(cue, at, beats));
+  if (cue.t === "panel") out.push(...rideAsks(beats));
   if (ridesOn(cue)) out.push({ sound: "board.push" });
   if (bootsStart(cue, at)) out.push({ sound: "foes.boots" });
   return out;
