@@ -707,4 +707,79 @@ export const STAGED: Readonly<Record<string, Staged>> = {
     things: [{ name: "horn_ring", at: [0, 0.07, 0.75], size: 0.5 }],
     marks: [["rings", 0.88, 0.5, 0.6]],
   },
+  // The wall of screens a guard sits before: the thing on three of them, from three sides, and on the last one him.
+  knitted: {
+    kind: "dread", eye: { from: [0, 0.02, 2.4], to: [0, 0.02, 0], sees: 29 }, middle: [0.5, 0.5],
+    things: [{ name: "monitors", at: [0, 0.02, 0], size: 0.92 }, { name: "eyes", at: [0.38, -0.24, 0.1], size: 0.6 }, { name: "grin", at: [0.38, -0.34, 0.1], size: 0.75 }],
+    moths: [{ at: [-0.38, 0.29, 0.05], tall: 0.36, turn: [0.28] }, { at: [0.38, 0.29, 0.05], tall: 0.36, turn: [1.6] }, { at: [-0.38, -0.25, 0.05], tall: 0.36, turn: [Math.PI + 0.28] }],
+  },
+  // The moment before they meet.
+  make_noise: {
+    kind: "crowd", eye: { from: [0, 0, 2.4], to: [0, 0.08, 0], sees: 30 }, middle: [0.5, 0.5],
+    him: { at: [0, 0, 0], stance: { yaw: 0, jaw: 1.2, eyes: 0.2, near: [50, 14, 10], far: [-50, 14, 10], curl: 1 } },
+    things: [{ name: "cymbal", at: [0.56, 0.14, 0.2], size: 1, turn: [-0.75] }, { name: "cymbal", at: [-0.56, 0.14, 0.2], size: 1, turn: [0.75] }],
+  },
+  // The keys, near; what they lock, far off and small.
+  hundred_days: {
+    kind: "bars", tone: 2, eye: { from: [0, 0, 2], to: [0, 0, 0], sees: 30 }, middle: [0.5, 0.5], floor: 0.72,
+    things: [{ name: "keys", at: [-0.16, 0.06, 0.4], size: 1.6, turn: [0.2, 0, 0.12] }, { name: "taps", at: [-0.12, 0.3, 0.4], size: 0.7, turn: [0, 0, 0] }, { name: "small_cage", at: [0.42, -0.1, -0.9], size: 0.55, turn: [-0.3] }],
+    moths: [{ at: [0.42, -0.1, -0.9], tall: 0.42, turn: [0.1] }],
+  },
+  // It is late, and that is a large cup.
+  night_shift: {
+    kind: "desk", eye: { from: [0, 0.1, 2], to: [0, 0.08, 0], sees: 30 }, middle: [0.5, 0.55],
+    him: { at: [0, -0.02, -0.35], stance: { yaw: 0, nod: 0.1, eyes: 0.42, jaw: 0, near: [30, -40, 10], far: [-30, -40, 10] } },
+    things: [{ name: "big_mug", at: [0, -0.32, 0.35], size: 0.85 }],
+  },
+  // Between the board and its stick, before it shuts.
+  cut_to_black: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.04, 2.1], to: [0, 0.04, 0], sees: 30 }, middle: [0.5, 0.5], burst: [0.6, 0.4],
+    him: { at: [0.14, -0.06, -0.3], looks: -0.3, stance: { yaw: 0, eyes: 1.5, jaw: 0.4, near: [24, -20, 10], far: [-24, -20, 10] } },
+    things: [{ name: "jaws", at: [0, -0.06, 0.3], size: 0.82 }],
+  },
+  // From the cheap seats: the ring, him in his corner and it in the other.
+  final_round: {
+    kind: "crowd", eye: { from: [0, 1.7, 2.6], to: [0, 0.02, 0], sees: 25 }, middle: [0.5, 0.45], crowd: "beyond",
+    things: [{ name: "ropes", at: [0, -0.24, 0], size: 0.95, turn: [Math.PI / 4] }],
+    him: { at: [-0.34, 0.06, 0], size: 0.5, turn: [1.3], stance: { near: [24, 4, 36], far: [-24, 4, 36], curl: 1.6, jaw: 0.4 } },
+    moths: [{ at: [0.36, 0.02, 0], tall: 0.4, turn: [-1.1] }],
+  },
+  // Three of them at the door, and one is far too big.
+  trick_or_treat: {
+    kind: "dread", eye: { from: [0, -0.2, 2.3], to: [0, 0.02, 0], sees: 28 }, middle: [0.5, 0.5],
+    things: [{ name: "sheeted", at: [0, 0.06, 0], size: 0.98 }, { name: "grin", at: [0, 0.12, 0.32], size: 1.05 }, { name: "sheeted", at: [-0.56, -0.26, 0.25], size: 0.4, turn: [0.3] }, { name: "sheeted", at: [0.56, -0.26, 0.25], size: 0.4, turn: [-0.3] }, { name: "pumpkin", at: [0.2, -0.3, 0.5], size: 0.8 }],
+  },
+  // What the stage sees of its front row.
+  front_row: {
+    kind: "crowd", eye: { from: [0, 0.35, 2.4], to: [0, -0.02, 0], sees: 28 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0, 0.02, 0.04], size: 0.8, stance: { yaw: 0, jaw: 0.9, nod: -0.1, liftNear: 30, liftFar: 30, stepNear: 1.4, stepFar: 1.4, wide: 0.6, near: [40, 40, 12], far: [-20, -6, 26] }, holds: { name: "popcorn", size: 1, grip: "far" } },
+    things: [{ name: "seats", at: [0, 0, -0.1], size: 0.95 }],
+    moths: [{ at: [-0.52, 0.04, 0.12], tall: 0.44, turn: [0.28] }, { at: [0.52, 0.04, 0.12], tall: 0.44, turn: [0.28] }],
+  },
+  // He made it with his hands, and it is all for the one in the middle.
+  superfan: {
+    kind: "crowd", eye: { from: [0, 0.02, 1.9], to: [0, -0.02, 0], sees: 32 }, middle: [0.5, 0.45], crowd: "away",
+    things: [{ name: "heart_hands", at: [0, 0, 0.2], size: 0.95 }],
+    moths: [{ at: [0, 0.02, -0.5], tall: 0.5, turn: [0.28] }],
+    marks: [["hearts", 0.84, 0.24, 0.5]],
+  },
+  // Down the carpet to where he comes from, and he waves to both sides of it.
+  premiere: {
+    kind: "scare", tone: 3, eye: { from: [0, 0.35, 2.9], to: [0, -0.06, 0], sees: 26 }, middle: [0.5, 0.45], burst: [0.5, 0.3],
+    him: { at: [0, 0.1, -0.5], size: 0.85, stance: { yaw: 0, jaw: 0.9, near: [46, 44, 4], far: [-30, 6, 20], stepNear: 0.7, stepFar: -0.4 } },
+    things: [{ name: "carpet", at: [0, -0.33, 0], size: 0.9 }],
+    marks: [["flash", 0.2, 0.26, 0.6], ["flash", 0.8, 0.34, 0.5]],
+  },
+  // As loud as it goes, and then the one he is on.
+  eleven: {
+    kind: "crowd", eye: { from: [0, 0.02, 2.6], to: [0, 0.08, 0], sees: 32 }, middle: [0.5, 0.5], crowd: "away",
+    him: { at: [0.61, 0.5, 0], size: 0.52, stance: { yaw: 0, jaw: 1.2, near: [36, 48, 6], far: [-40, 40, 6] } },
+    things: [{ name: "columns", at: [-0.04, -0.1, 0], size: 0.72 }],
+  },
+  // It has his teeth. So has the next one.
+  contagious: {
+    kind: "dread", eye: { from: [0, 0.04, 2], to: [0, 0.02, 0], sees: 30 }, middle: [0.5, 0.5],
+    moths: [{ at: [0, -0.04, 0.1], tall: 0.78, turn: [0.28] }, { at: [-0.62, 0.12, -0.2], tall: 0.5, turn: [0.28] }, { at: [0.62, 0.12, -0.2], tall: 0.5, turn: [0.28] }],
+    things: [{ name: "grin", at: [0, -0.03, 0.34], size: 0.56 }, { name: "grin", at: [-0.61, 0.12, -0.04], size: 0.36 }, { name: "grin", at: [0.61, 0.12, -0.04], size: 0.36 }],
+  },
 };

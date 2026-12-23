@@ -74,28 +74,22 @@ type Row = readonly [Kind, Partial<Omit<Shot, "kind">>?];
 export const SHOTS: Readonly<Record<string, Row>> = {
   // ---- for one loose thing: it jumps out of its skin
   thumbnail: ["scare", { tone: 2, view: 0.8, marks: [["arrow", 0.62, 0.24, 0.5]] }],
-  premiere: ["scare", { tone: 3, turn: 0.5 }],
   boo: ["scare", { tone: 1, view: 0.8, face: [0.36, 0.5] }],
 
   // ---- for every loose thing: all of them do
   conga_line: ["scare", { tone: 2, things: EVERY, marks: [["notes", 0.5, 0.2, 0.6]] }],
-  cut_to_black: ["scare", { tone: 3, dark: true, things: EVERY }],
   dinner_gong: ["scare", { tone: 0, view: 0.98, face: [0.28, 0.36], things: [[0.6, 0.26, 0.4], [0.78, 0.24, 0.42], [0.95, 0.27, 0.44]], turn: 0.5, marks: [["rings", 0.72, 0.62, 0.5]] }],
   warehouse: ["scare", { tone: 1, at: 0.43, things: EVERY }],
 
   // ---- the ones that creep: a night with eyes in it
-  trick_or_treat: ["dread", { things: EVERY, marks: [] }],
-  contagious: ["dread", { things: EVERY, marks: [["slime", 0.6, 0.55, 0.6]] }],
   nightmare_fuel: ["dread", { marks: [["slime", 0.7, 0.6, 0.6]] }],
   double_feature: ["dread", { turn: 0.5, marks: [["glow", 0.9, 0.76, 0.6]] }],
   // Under Observation: the thing behind one-way glass, his camera's red light over it.
-  knitted: ["dread", { turn: 0.5, view: 0.84, face: [0.29, 0.4], things: [[0.76, 0.56, 0.62]], marks: [["shiver", 0.76, 0.56, 0.62], ["glass", 0.76, 0.52, 0.86]] }],
 
   // ---- for the cage: it is in the picture
   packed_house: ["bars", { tone: 1, things: HEADS }],
   deluxe_cage: ["bars", { tone: 1, at: 0.55, view: 0.95, face: [0.25, 0.38], marks: [["stars", 0.56, 0.24, 0.7]] }],
   help_me_out: ["bars"],
-  hundred_days: ["bars", { tone: 2, view: 0.9 }],
 
   // ---- hush: it is asleep
   mic_drop: ["calm", { view: 0.88, face: [0.4, 0.56] }],
@@ -105,12 +99,7 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   cage_match: ["block"],
 
   // ---- for the audience: a stage, and the crowd before him
-  make_noise: ["crowd", { turn: 0.6 }],
-  front_row: ["crowd"],
-  superfan: ["crowd", { marks: [["hearts", 0.2, 0.2, 0.6]] }],
-  eleven: ["crowd"],
   triple_dog: ["crowd", { view: 0.9, face: [0.44, 0.54] }],
-  final_round: ["crowd", { view: 0.9, face: [0.46, 0.38], turn: 0.6 }],
 
   // ---- given away
   gift_card: ["gift", { things: [], face: [0.46, 0.33], view: 0.72, marks: [["stars", 0.8, 0.5, 0.6]] }],
@@ -118,7 +107,6 @@ export const SHOTS: Readonly<Record<string, Row>> = {
   jumble_sale: ["gift", { things: [], face: [0.32, 0.36], view: 0.76, marks: [["chute", 0.76, 0.6, 0.8]] }],
 
   // ---- for the hand and the deck
-  night_shift: ["desk", { view: 0.82, face: [0.4, 0.56] }],
   bury_tape: ["desk", { turn: 0.6 }],
 };
 

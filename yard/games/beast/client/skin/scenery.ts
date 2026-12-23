@@ -313,6 +313,69 @@ const BUILDS = {
   low_lamp: (p) => {
     p.cord(ink, 2, [0, 24, 0], [0, 80, 0], [0, 160, 0]); p.shape(gilt, new THREE.CylinderGeometry(12, 74, 44, 40), 0, 0, 0); p.shape(beam, new THREE.CylinderGeometry(70, 70, 1, 40), 0, -22.4, 0);
   },
+  /** Four screens in a wall of them, their glass lit, a lamp on each. */
+  monitors: (p) => {
+    for (const x of [-1, 1]) for (const y of [-1, 1]) {
+      board(p, noon, x * 47, y * 33, -8, 84, 56, 2);
+      for (const k of [-1, 1]) { p.box(slate, x * 47, y * 33 + k * 28, 0, 94, 9, 18); p.box(slate, x * 47 + k * 43, y * 33, 0, 9, 65, 18); }
+      p.ball(x < 0 && y > 0 ? red : pool, x * 47 + 35, y * 33 - 28, 9, 2.6);
+    }
+  },
+  /** One of a pair of cymbals, as it comes at us, its strap in the middle. */
+  cymbal: (p) => {
+    p.shape(gilt, new THREE.CylinderGeometry(44, 42, 3, 48).rotateX(PI / 2), 0, 0, 0);
+    for (const r of [22, 30, 37]) p.ring(tang, 0, 0, 1.4, r, .7);
+    p.ball(gilt, 0, 0, 1, 15, 15, 8); p.ball(red, 0, 0, 8, 5, 5, 3);
+  },
+  /** A clapper wide open, its hinge to the left. */
+  jaws: (p) => {
+    p.box(ink, 0, -42, 0, 150, 60, 6); p.box(ink, 0, -6, 0, 150, 15, 7); p.box(ink, -4, 42, 0, 150, 15, 7, .46);
+    for (let k = -2; k <= 2; k++) { p.box(paper, k * 30, -6, 1, 13, 15.4, 7, -.5); p.box(paper, k * 27 - 4, 42 + k * 13.2, 1, 13, 15.4, 7, .96); }
+    p.box(paper, 0, -34, 3, 126, 3, 3); p.box(paper, 0, -52, 3, 126, 3, 3); p.ball(steel, -70, 4, 4, 5);
+  },
+  /** The ring they box in, from the corner: its floor, its posts and three ropes round it. */
+  ropes: (p) => {
+    p.box(paper, 0, 0, 0, 150, 12, 150); p.box(navy, 0, -10, 0, 156, 14, 156);
+    for (const x of [-1, 1]) for (const z of [-1, 1]) { post(p, x === z ? red : pool, x * 70, 28, z * 70, 4.4, 52); p.ball(gilt, x * 70, 56, z * 70, 6); }
+    for (const y of [22, 36, 50]) for (const k of [-1, 1]) { p.cord(red, 1.6, [-70, y, k * 70], [70, y, k * 70]); p.cord(red, 1.6, [k * 70, y, -70], [k * 70, y, 70]); }
+  },
+  /** A sheet over somebody, two holes in it. */
+  sheeted: (p) => {
+    p.ball(paper, 0, 26, 0, 34, 32, 28); p.shape(paper, new THREE.CylinderGeometry(33.6, 48, 78, 30), 0, -12, 0);
+    for (let k = 0; k < 14; k++) { const a = k * PI / 7; p.ball(paper, Math.sin(a) * 41, -50, Math.cos(a) * 41, 11, 9, 11); }
+    for (const side of [-1, 1]) p.ball(dark, side * 12, 28, 26, 7, 10, 4);
+  },
+  /** Five seats of a row, as the stage sees them. */
+  seats: (p) => { for (let k = -2; k <= 2; k++) { p.box(red, k * 62, 14, -10, 56, 76, 12); p.box(red, k * 62, -30, 10, 52, 16, 40); p.box(shade, k * 62 + 31, -18, 6, 7, 40, 44); } p.box(shade, -155, -18, 6, 7, 40, 44); p.box(ink, 0, -48, 6, 316, 14, 36); },
+  /** His two hands, the fingers bent to each other over and the thumbs under, a heart between them. */
+  heart_hands: (p) => {
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 3; k++) { const z = 2 - k * 11; p.cord(plum, 8.6, [side * 58, 6 - k, z], [side * 47, 40 - k * 2, z], [side * 22, 48 - k * 2, z + 1], [side * 7, 27 - k * 2, z + 2]); p.ball(chalk, side * 7, 27 - k * 2, z + 2, 9); }
+      p.cord(plum, 9, [side * 56, -8, 6], [side * 34, -26, 10], [side * 8, -44, 8]); p.ball(chalk, side * 8, -44, 8, 9.4);
+      p.ball(plum, side * 64, -6, -6, 18, 25, 18); p.cord(plum, 16, [side * 66, -16, -8], [side * 82, -50, -12], [side * 104, -110, -18]);
+      for (let k = 0; k < 6; k++) p.tuft(k % 2 === 0 ? plum : 0x934387, side * (84 + k * 5), -36 - k * 11, -10, 7, 21, PI + side * -.5);
+    }
+  },
+  /** A red carpet that comes at us, its gold posts and their ropes down both sides of it. */
+  carpet: (p) => {
+    board(p, red, 0, 0, 0, 74, 2, 420); for (const side of [-1, 1]) {
+      board(p, gilt, side * 35, .6, 0, 3, 2, 420);
+      for (let k = -2; k <= 3; k++) { post(p, gilt, side * 56, 20, k * 62, 2.6, 40); p.ball(gilt, side * 56, 42, k * 62, 4.6); if (k < 3) p.cord(plum, 2.6, [side * 56, 36, k * 62], [side * 56, 22, k * 62 + 31], [side * 56, 36, k * 62 + 62]); }
+    }
+  },
+  /** Eleven columns of a sound, each higher than the last, and red at the end. */
+  columns: (p) => { for (let k = 0; k < 11; k++) for (let n = 0; n <= k; n++) p.box(n > 8 ? red : n > 5 ? gilt : pool, (k - 5) * 21, n * 11 - 62, 0, 18, 9, 18); },
+  /** His teeth, two rows of them, for somebody else to wear. */
+  grin: (p) => {
+    for (const up of [1, -1]) for (let k = -3; k <= 3; k++) p.box(up > 0 ? paper : cream, k * 8.4, up * 5 + k * k * .8, -k * k * .7, 7.8, up > 0 ? 10 : 8, 6, k * .06);
+    p.ball(dark, 0, 1, -7, 30, 11, 6);
+  },
+  /** The largest cup there is, full, and his fingers round it from behind. */
+  big_mug: (p) => {
+    p.shape(paper, new THREE.CylinderGeometry(42, 40, 88, 40), 0, 0, 0); p.shape(shade, new THREE.CylinderGeometry(38, 38, 2, 40), 0, 44, 0); p.ring(paper, 0, 44, 0, 40, 3.4, PI / 2);
+    p.cord(paper, 8, [-38, 24, 0], [-66, 22, 4], [-70, -6, 6], [-60, -24, 4], [-37, -26, 0]); p.ball(red, 0, -4, 38, 17, 17, 5);
+    for (let k = 0; k < 3; k++) { p.cord(plum, 7, [46, 24 - k * 15, -14], [44, 24 - k * 15, 18], [27, 23 - k * 15, 37]); p.ball(chalk, 26, 23 - k * 15, 37.4, 7.6); }
+  },
 } satisfies Readonly<Record<string, (p: Piece) => void>>;
 
 export type SceneryName = keyof typeof BUILDS;
