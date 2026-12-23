@@ -21,7 +21,7 @@ import { cardText } from "../../mechanics/course/words.ts";
 import type { CourseState } from "../../mechanics/types.ts";
 import { COURSE } from "../../mechanics/types.ts";
 import type { CourseView } from "../../mechanics/course/words.ts";
-import { builtSaid } from "../course.tsx";
+import { besideWords } from "../course.tsx";
 import { honedLine } from "../ops/edges.tsx";
 import { nextFace } from "../peek.tsx";
 import { faceOf } from "../table.tsx";
@@ -130,7 +130,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     expect([text.includes(honedLine(2)), text.includes(honedLine(1))]).toEqual([true, false]);
   });
 
-  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands on its stone after", () => {
+  it("a card after Draw the Edge is counted on the row, and what a Keld's Mark will give the edges is said before Work and stands by it after, beside the course (2026-12-23)", () => {
     const s = fight(["drawedge", "drive", "mark", "pick", "brace"]);
     const at = (k: KindKey, block: number) => ({ uid: inHand(s, k).uid as number, at: block });
     const drive = at("drive", 1);
@@ -139,8 +139,9 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const mark = at("mark", 0);
     expect(turnOf(game, s, [mark, at("pick", 1)])!.after.edgesUp).toEqual({ [mark.uid]: 1 });
     expect(turnOf(game, s, [mark])!.after.edgesUp).toEqual({});
-    const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.blocks[0]!.stands!;
-    expect(builtSaid(stone, null, false).edges).toMatchObject({ n: 1, line: "It has given your edges a tier, kept for the rest of this fight." });
+    const stone = (observe(game, work(s, ["mark", "pick"])).screen as unknown as { readonly mech: Record<string, CourseView> }).mech[COURSE]!.beside[0]!;
+    expect(stone).toMatchObject({ uid: mark.uid, edgesUp: 1 });
+    expect(besideWords({ name: stone.name, look: "spike", n: 1, edgesUp: stone.edgesUp! }, null).line).toContain("It has given your edges a tier, kept for the rest of this fight.");
   });
 
   it("Keld's Stamp: a Pick's face shows the tier it fires at and no dig, as its words say", () => {

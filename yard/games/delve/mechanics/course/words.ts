@@ -872,7 +872,7 @@ export type CourseView = {
    * Room after the Work each is set), with a spike's number and what it grows by, as on a block; `lights` the lights a
    * thing is whose count grows (Glowworm Jar).
    */
-  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly lift?: number }[];
+  readonly beside: readonly { readonly uid: number; readonly name: string; readonly n: number; readonly grows: number; readonly lights?: number; readonly edgesUp?: number; readonly lift?: number }[];
   readonly seam: { readonly metal: number; readonly ore: number; readonly start: number };
   readonly dug: number;
   readonly loose: number;
@@ -1006,6 +1006,9 @@ function snapLines(foes: CourseView["foes"]): string[] {
  */
 const firedLine = (n: number, grows: number): string | null => (grows > 0 && n > 0 ? `fired ${timesWord(Math.round(n / grows))}` : null);
 
+/** What a Keld's Mark has given the edges, or null while it has given none. */
+const edgesUpLine = (n: number | undefined): string | null => (n !== undefined && n > 0 ? `your edges fire ${n === 1 ? "a tier" : `${n} tiers`} higher by it` : null);
+
 /** A block as the course line shows it: frozen is the one word for rime on the screen (T5 r4 looker-first-timer F4). */
 function blockLine(b: BlockView): string {
   const face = b.face ? " (the face)" : "";
@@ -1013,7 +1016,7 @@ function blockLine(b: BlockView): string {
   const s = b.stands;
   const what = s.wall ? (s.flat ? `${s.name}, flat` : `${s.name}, health ${s.health}`) : s.name;
   const fired =
-    s.of !== undefined ? `${s.n} of ${s.of} cards counted` : s.edgesUp !== undefined && s.edgesUp > 0 ? `your edges fire ${s.edgesUp === 1 ? "a tier" : `${s.edgesUp} tiers`} higher by it` : firedLine(s.n, s.grows);
+    s.of !== undefined ? `${s.n} of ${s.of} cards counted` : (edgesUpLine(s.edgesUp) ?? firedLine(s.n, s.grows));
   // On a full course a card may be laid over it (rule course.full).
   return `${b.at + 1} ${what}${fired === null ? "" : `, ${fired}`}${b.free ? ", may be laid over" : ""}`;
 }
@@ -1039,7 +1042,7 @@ export function courseLines(view: Json): string[] {
     lines.push(
       `  Beside the course: ${v.beside
         .map((b) => {
-          const fired = b.lights === undefined ? firedLine(b.n, b.grows) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
+          const fired = b.lights === undefined ? (edgesUpLine(b.edgesUp) ?? firedLine(b.n, b.grows)) : b.lights === 1 ? "1 light" : `${b.lights} lights`;
           return fired === null ? b.name : `${b.name} (${fired})`;
         })
         .join(", ")}`,

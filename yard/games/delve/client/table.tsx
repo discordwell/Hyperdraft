@@ -1744,7 +1744,7 @@ function wallLine(wall: WallData, tier: number, t: CourseTuning): string {
   const health = per === undefined ? `${base}` : `${base > 0 ? `${base}+` : ""}${n(per.per)}×${g(countGlyph(per.count))}`;
   const gain = n(wall.mend);
   const bites = wall.bites === undefined ? "" : ` ${statusGlyph(wall.bites.status)}${n(wall.bites.stacks)}`;
-  return `${g("wall")}${health}${gain > 0 ? ` +${gain}${wall.byWall === true ? ` by ${g("wall")}` : ""}` : ""}${bites}${wall.guards === true ? ` ${g("guard")}+` : ""}`;
+  return `${g("wall")}${health}${gain > 0 ? ` +${gain}${wall.byWall === true ? `${g("wall")}` : ""}` : ""}${bites}${wall.guards === true ? ` ${g("guard")}+` : ""}`;
 }
 
 /** A space no line breaks at. */
@@ -1863,7 +1863,8 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // which a number is what it grows by, and last on a wall. Struck Lode's is its ore's.
   const rings = data.kind === "spike" && data.spike !== undefined && data.spike.ring !== "ore" ? opLine({ op: "noise", n: 1 }, tier, t) : "";
   if (rings !== "" && data.wall === undefined) parts.push(rings);
-  if (data.spike !== undefined && (data.spike.grows > 0 || data.wall === undefined)) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
+  // One that is a light says so by the light's sign, which stands as every light does (2026-12-23: with its second block Light the Room had no room for both).
+  if (data.spike !== undefined && (data.spike.grows > 0 || (data.wall === undefined && !data.ops.some((op) => op.op === "light")))) parts.push(data.spike.grows > 0 ? `${g("spike")}+${data.spike.grows}` : g("spike"));
   // A4 r2 (LN446, LN457): laid, with the Work as laid previewed, the hits it shows are the hits it deals (`dealt`, the
   // preview's own turn end), in the place of its first op that hits; an op that hits and deals nothing this Work (a
   // digger on the face, a foe already down) shows none, but one that counted nothing says its 0 (2026-12-22, played: a
@@ -1877,10 +1878,12 @@ export function faceLine(data: CourseCardData | null, tier: number, width: numbe
   // And the tiers it gives the same cards, its own and by its count (Night Eyes), in one number.
   const lifts = (at: Where): number[] => data.ops.flatMap((op) => (counted === undefined || !("at" in op) || op.at !== at || idleAt(op, own) ? [] : op.op === "tier" ? [stepsAt(op.n, own)] : op.op === "tierPer" ? [tierPerTiers(settled(op, own), counted[op.count] ?? 0)] : []));
   const lifted = new Set<Where>();
+  // 2026-12-23: a lift that counted nothing yet shows no 0 on a card that lifts another way (Light the Room under three lights).
+  const lifting = (["next", "right"] as const).some((at) => lifts(at).some((n) => n > 0));
   for (const op of data.ops) {
     const read = op.op === "hitStanding" ? counted?.times : op.op === "foldMend" ? counted?.gives : op.op === "edgeTier" ? counted?.lifts : "count" in op ? counted?.[op.count] : undefined;
     const line = countedRise(opLine(withRise(op, rise), tier, t, read, own), op, rise);
-    if (line === "") continue;
+    if (line === "" || (op.op === "tierPer" && counted !== undefined && lifting && lifts(op.at).every((n) => n === 0))) continue;
     const kind = kindNamed(op);
     if (kind !== null && counted?.[kind] === 0) parts.push(onNobody(line, kind));
     else if ((op.op === "tier" || op.op === "tierPer") && lifts(op.at).length > 1) {
@@ -2468,7 +2471,7 @@ export function besideShown(m: Pick<Model, "obs" | "shown" | "view">): readonly 
 }
 
 /** A thing beside the course as the page reads it: its look, its number when it grows, its count when it reads one, and what its card says it does. */
-export type BesideShown = { readonly uid: number; readonly name: string; readonly card: string | null; readonly look: BuiltLook; readonly n: number | null; readonly scale: Scale | null; readonly fires: number; readonly does: string };
+export type BesideShown = { readonly uid: number; readonly name: string; readonly card: string | null; readonly look: BuiltLook; readonly n: number | null; readonly scale: Scale | null; readonly fires: number; readonly does: string; /** The tiers Keld's Mark has given the edges. */ readonly edgesUp?: number };
 
 /** Each thing beside the course on a page, with what the turn's forecast says of it (`CourseTurn.beside`, `scales`). */
 export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly BesideShown[] {
@@ -2479,7 +2482,7 @@ export function besideOf(m: Pick<Model, "obs" | "shown" | "view">): readonly Bes
   return besideShown(m).map((b) => {
     const said: Beside | undefined = turn?.beside.find((x) => x.uid === b.uid);
     const data = b.card === null ? null : cardData(played, b.card);
-    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? null), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier + (b.lift ?? 0), courseTuning(played), b.tier) };
+    return { uid: b.uid, name: b.name, card: b.card, look: lookOfData(data), n: b.grows > 0 ? (said?.n ?? b.n) : (b.lights ?? b.edgesUp ?? null), ...(b.edgesUp === undefined ? {} : { edgesUp: b.edgesUp }), scale: turn?.scales[b.uid] ?? null, fires: said?.fires.length ?? 0, does: data === null ? "" : doesText(data, b.tier + (b.lift ?? 0), courseTuning(played), b.tier) };
   });
 }
 
