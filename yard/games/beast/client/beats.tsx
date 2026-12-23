@@ -44,8 +44,10 @@ import { BOSSES_LATER, gameAt } from "./acts.ts";
 import type { BeastEvent, BeastObs, FoeSign, GlyphName, Shape } from "./shape.tsx";
 import { HERO, MARK_GLYPH, SIGN_GLYPH, ZONE, isMade, thingFigure } from "./shape.tsx";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
-import { BOSS_SLAM, slam, struck } from "../audio/cues.ts";
-import { slamOf } from "./skin/foe-bodies.ts";
+import type { BeastSound } from "../audio/cues.ts";
+import { BOSS_SLAM, COMES_SOUND, slam, struck } from "../audio/cues.ts";
+import { bodyKind, slamOf } from "./skin/foe-bodies.ts";
+import { FIRST_NAMES } from "./skin/names.ts";
 import { ANSWERS, BURSTS, BURSTS_MS, FLEES, FLEES_MS, FOE_ACTS, FOE_LEAD, SEAMS, UNLOCKS, foeActOf } from "./skin/foe-acts.ts";
 import { INTO_THE_LIGHT, LIGHT_FALLS, LIGHT_FULL, ROOM_OPENS, STANDS_EMPTY, UNFOLDS } from "./room-door.ts";
 import { LAST_DOOR, THUMB_AT, THUMB_MS, lastDoor, slamFor } from "./last-door.ts";
@@ -239,6 +241,12 @@ function swingOf(uid: number, at: At): Swing {
   const how = shown ?? (hows.length === 1 ? hows[0] : undefined);
   if (how === "reach" && STAYS.has(s?.def?.id as string)) return "sweep";
   return how === undefined ? "blow" : (SWING[how] ?? "blow");
+}
+
+/** What it is heard as when it comes for him: its kind of body's own, else a growl. */
+function comesAs(uid: number, at: At): BeastSound {
+  const id = ((standing(uid, at)?.def?.id as string | undefined) ?? "").replace(/^beast_/, "");
+  return COMES_SOUND[bodyKind(FIRST_NAMES[id] ?? id)] ?? "thing.lunge";
 }
 
 /** Who acts in an `enemyAct` block: the k-th thing of the row as the turn stands (the core runs one a row, left to right). */
@@ -496,7 +504,7 @@ const lands = (sound: "hit.beast" | "fright.land", force: number, own: boolean, 
 const popOf = (l: Landing, at: At, over: number | null = null, heard: Heard | null = null, force = 0): readonly Beat[] => [{ beat: "hit", who: thingFigure(l.uid), amount: l.amount, blocked: false, by: null, ...(force === 0 ? {} : { force }), ...(over === null ? {} : { over: thingFigure(over) }), ...heard }, ...(l.panic > 0 ? stampOn(thingFigure(l.uid), "panic", at) : [])];
 
 /** The setting out for a blow, in place of its beat's own sound: the heavier the blow to come (`force`), the lower and louder. */
-const rush = (sound: "beast.leaps" | "thing.lunge", force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
+const rush = (sound: BeastSound, force: number): Beat => ({ beat: "sound", sound, instead: true, rate: 1.12 - 0.3 * force, gain: 4 * (force - 1) });
 
 /**
  * His attack for a play's own blows, set on the play's start so he winds up before the first lands: a sweep from where
@@ -580,7 +588,9 @@ function frightBeats(cue: EventCue, at: At): readonly Beat[] {
   const pops = [...g.landings.flatMap((l, i) => (g.kind === "blow" ? popOf(l, at, steppedFor(block, l.uid), null, blowForce(l.amount)) : popOf(l, at, null, heard[i], i === hardest ? blowForce(l.amount) : 0))), ...rolls];
   const force = blowForce(his ? head.amount : most);
   // He sounds his horn in its face, not as he sets out for it, the lower the bigger the scare (2026-12-23).
-  const honks: readonly Beat[] = [...lands("fright.land", force, isFright(cue.event)), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
+  // The noise after his own blow is seen on each and not heard as a second one (2026-12-23), but where it is the harder.
+  const after = g.kind !== "blow" && !his && most <= PLAIN && block?.block === "play" && hisOf(block, groups, at) !== undefined;
+  const honks: readonly Beat[] = [...(after ? [] : lands("fright.land", force, isFright(cue.event))), ...(his ? [{ beat: "sound", sound: "beast.honk", rate: 1.12 - 0.27 * force } as const] : [])];
   return g.kind === "blow" ? [...pops, ...honks] : [hold(HOLD.volley, at, Math.max(...g.landings.map((l) => l.amount))), ...pops, ...honks];
 }
 
@@ -956,7 +966,7 @@ function actBeats(act: Block<BeastEvent>, within: readonly Block<BeastEvent>[], 
     // One that reaches him from its place has no way to come that says so beforehand: it draws back for as long as he does.
     const swing = swingOf(uid, at);
     const most = Math.max(...evs.map((e) => (e.e === "hit" && e.attack && e.target.unit === "player" ? e.amount : 0)));
-    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush("thing.lunge", blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
+    return [turn, { beat: "attack", who, at: [HERO], hits, swing, weight: weightOf(who, at) }, rush(comesAs(uid, at), blowForce(most)), ...(swing === "sweep" && at.level !== "off" ? [hold(ACT_LEAD, at)] : [])];
   }
   return evs.some((e) => isCage(e, "cut")) ? [turn, { beat: "pose", who, pose: "attack" }] : [turn];
 }

@@ -7,6 +7,7 @@ import type { GameState, Json } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
 import { engine } from "../engine.tsx";
+import { marksOf } from "../pages/waiting.tsx";
 
 const CASE = Object.keys(game.content.cases).find((id) => game.content.cases[id as never]!.act === 1)!;
 
@@ -46,4 +47,14 @@ describe("a fight an earlier build saved", () => {
     const opened = engine.migrateSave!({ ...structuredClone(at), contentHash: "an-earlier-build" } as GameState, "an-earlier-build", "this-build") as GameState;
     expect(opened.screen).toEqual(at.screen);
   });
+});
+
+// A run saved before the promise of a cast had its name of today opened as a blank page (found on a run of the bench, 2026-12-23).
+it("a run an earlier build saved still says what an event had promised it", () => {
+  const at = newRun(game, { seed: seed(7), difficulty: "hard" });
+  const owed = [{ what: "cast", n: 25, lasts: 3, from: "A Penny to Guess the Weight" }, { what: "holds", n: 9, lasts: "run", from: "The Lick" }];
+  const old = { ...at, contentHash: "an-earlier-build", run: { ...at.run, mech: { ...at.run.mech, [MOULT]: { ...(at.run.mech?.[MOULT] as object | undefined), owed } } } } as unknown as GameState;
+  const opened = engine.migrateSave!(old, "an-earlier-build", "this-build") as GameState;
+  const { owed: now } = opened.run.mech![MOULT] as unknown as { readonly owed: Parameters<typeof marksOf>[0] };
+  expect(marksOf(now).map((m) => m.line)).toEqual(["In every fight your shell holds 9 more.", "A cast in front of you takes the first 25 damage in each of your next 3 fights."]);
 });

@@ -19,7 +19,7 @@ export const ghostTop = (s: Pick<DragState, "y" | "grab">): number => Math.max(G
 /** Room over the ghost for the corner its tilt lifts. */
 const GHOST_TOP = 6;
 
-/** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (Pelagic, 2026-12-23). */
+/** The ghost is painted by itself: without this the whole page is painted anew at every step it goes (2026-12-23). */
 const OWN_LAYER = { willChange: "transform" } as const;
 
 /** The way home of a card nothing took, from the middle of where it was let go to the middle of its place, at its place's size (theme/css.ts `yard-home`). */
