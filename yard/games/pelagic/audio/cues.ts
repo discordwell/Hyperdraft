@@ -292,7 +292,7 @@ export function cueOf(e: GameEvent): Cue | null {
     }
     case "cardMoved":
       // Where a card goes after its play is told by the fall: a join, a lay, an arm.
-      if (e.to === "hand" && (e.from === "unseen" || e.from === "window")) return "draw";
+      if (e.to === "hand" && (e.from === "unseen" || e.from === "window" || e.from === "discard")) return "draw";
       return e.from === "hand" && e.to === "resolving" ? "card.play" : null;
     case "hit": {
       // A foe's hits are the fall's to tell (`hit`, `strike`, `blow`), and a guard's (`guard`); this is Maren's own.

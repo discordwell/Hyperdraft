@@ -22,9 +22,10 @@ export const paceOf = (s: Pick<Settings, "motion" | "speed">): number => (levelO
 
 /**
  * Where `n` things of a size stand: in the open water between the food's number and those of the strikes, or the first of the
- * kin that swim as low, on the bed, clear of the lives. Narrower where there is not the room.
+ * kin that swim as low, on the bed, clear of the lives. Narrower where there is not the room. `past`: right of this where
+ * there is.
  */
-export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number }, n: number, gap: number): readonly Rect[] {
+export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Measure, size: { readonly w: number; readonly h: number }, n: number, gap: number, past = 0): readonly Rect[] {
   const foot = stage.y + stage.h - (u.phone ? 5 : 9);
   const at = homes(b, u);
   const low = b.kin.map((x) => ({ p: at.get(x.uid)!, s: kinSize(x) })).filter(({ p, s }) => stage.y + (p.y + s.h / 2) * u.k > foot - size.h);
@@ -34,7 +35,7 @@ export function offerPlaces(stage: Rect, b: Pick<Board, "kin" | "hunter">, u: Me
   // With no room between them it stands over the kin's side, never over her own.
   const w = Math.min(size.w, Math.max(u.phone ? LEAST.phone : LEAST.desk, Math.floor((free - from - gaps) / n)));
   const all = n * w + gaps;
-  const x0 = Math.max(from, Math.min(free - all, stage.x + stage.w * 0.55 - all / 2));
+  const x0 = Math.max(from, Math.min(free - all, Math.max(past, stage.x + stage.w * 0.55 - all / 2)));
   return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (w + gap), y: foot - size.h, w, h: size.h }));
 }
 /** The narrowest a card is still read at. */

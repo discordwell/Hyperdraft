@@ -66,7 +66,7 @@ export function Stones(props: { readonly m: Model; readonly fall: FallView; read
   const waits = fall.stones.wait && !board.playing;
   const pace = paceOf(m.shell.settings);
   const { size, gap, lift } = OFFERED[phone ? "phone" : "desk"];
-  const row = waits || n > 0 ? offerPlaces(stage, board, u, { w: size, h: size }, COLOURS.length, gap).map((r) => ({ ...r, y: r.y - lift })) : [];
+  const row = n > 0 ? offerPlaces(stage, board, u, { w: size, h: size }, COLOURS.length, gap, stage.x + u.bed.r * u.k + (phone ? 8 : 16)).map((r) => ({ ...r, y: r.y - lift })) : [];
   const homeOf = (c: Colour): Rect => row[COLOURS.indexOf(c)]!;
   /** The colours chosen, first to last, and the stones under way. */
   const [set, setSet] = useState<readonly Colour[]>([]);
