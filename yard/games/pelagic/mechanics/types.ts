@@ -158,7 +158,7 @@ export type Follower = {
   /** Its card's key, or "fry", "pup", "ghost", or a kit piece's key. A copy has the key of what it copies, a kin that joined her the enemy's id ("kin_squid_1"). */
   readonly key: string;
   readonly tier: number;
-  /** The order it joined in: every "in the order they joined" and every tie reads it. */
+  /** The order it joined in: every "in the order they joined" and every tie reads it. Those that eat or strike do so in the order they were told to (`inPlace`). */
   readonly joined: number;
   /** Its body without growth: printed, a 1/1 while young, what the card that made it said for a pup or a kin. */
   power: number;
@@ -274,15 +274,25 @@ export type KinBlock = { readonly kin: number; readonly striker: number; readonl
 /** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
 
+/** Whether two of hers do one thing one after another, so that who was told first is heard: both strike, both eat, or both guard against one strike. */
+const inTurn = (a: Order, b: Order): boolean => (a.kind === b.kind && (a.kind === "s" || a.kind === "e")) || (a.guards !== undefined && a.guards === b.guards);
+
 /**
- * Orders in the one order they are written in: by follower, but the guards of one strike, in the places they have so,
- * stand in the order given. In that order the strike meets them.
- * Regression (three runs by hand, 2026-12-23): they met it as they had joined, whichever she put first.
+ * Orders in the one order they are written in: by follower, but those that do one thing one after another stand in the
+ * order they were told to. In that order they eat, strike and meet a strike.
+ * Regression (three runs by hand, 2026-12-23): guards met a strike as they had joined, whichever she put first. Then the
+ * first stranger's run, 2026-12-23: five guesses at who strikes first, all wrong; it was the order they had joined.
  */
 export function inPlace(orders: readonly Order[]): readonly Order[] {
-  const guards = new Map<StrikeRef, Order[]>();
-  for (const o of orders) if (o.guards !== undefined) guards.set(o.guards, [...(guards.get(o.guards) ?? []), o]);
-  return [...orders].sort((a, b) => a.follower - b.follower).map((o) => (o.guards === undefined ? o : guards.get(o.guards)!.shift()!));
+  const left = [...orders];
+  const out: Order[] = [];
+  while (left.length > 0) {
+    const free = left.filter((o, i) => !left.slice(0, i).some((x) => inTurn(x, o)));
+    const next = free.reduce((a, b) => (b.follower < a.follower ? b : a));
+    out.push(next);
+    left.splice(left.indexOf(next), 1);
+  }
+  return out;
 }
 
 /** The payload as a string, in the one order `parsePayload` reads: the orders (`inPlace`), then the cards given up. */

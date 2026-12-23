@@ -192,7 +192,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("fry", "A fry is a 1/1 with no words. A pup is a plain creature of the size its card says. Neither has a card, so off the floor it is gone."),
     // Food.
     rule("drop", "To drop N food is to put N food into the fall now."),
-    rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tapped. Eaters eat in the order they joined.`),
+    rule("eat", `A follower told to eat eats up to ${t.eat} food as your turn ends, before anything strikes, and is tapped. Eaters eat in the order you told them to.`),
     rule("fed", "Each food a follower eats makes it grow 1."),
     rule("gulp", "A follower that gulps N eats up to N food at once, and is not tapped by it. One with Gulp N does so each time it strikes, before its strike lands. Gulps from several places do not add up: the largest counts. What a guest gives its host comes on top."),
     rule("vent", `To Vent N is to burn up to N food out of the fall. The hunter takes ${t.vent} for each. With no food in the fall it is no Vent.`),
@@ -209,7 +209,7 @@ export function fallRules(t: FallTuning): readonly MechRule[] {
     rule("order-of-lines", "Those that wait for the same thing answer in this order: the tricks in your arms, followers in the order they joined, keepsakes."),
     rule("line-most", "One line of a card happens at most 99 times a turn."),
     rule("aim", "A card asks what it needs before you let go of it. What it has to pick after that, it picks: the hunter if it hurts, your biggest if it helps, your smallest if it sinks one."),
-    rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order they joined, and what says as your turn ends happens."),
+    rule("turn-end", "When you end your turn, eaters eat, strikers strike in the order you sent them, and what says as your turn ends happens."),
     rule("mana-gone", "Mana you did not spend is gone as your turn ends."),
     rule("hand-limit", `You keep ${cards(t.hand.limit)} from one turn to the next, ${numberWord(t.hand.late)} from Act ${t.hand.lateAct}.`),
     rule("full-floor", "A follower can join a full floor. It does what it does as it joins, and then your smallest sinks to make room, even if it has just joined. Of two as small, a fry goes first. A card let go on one of yours takes that one's place."),

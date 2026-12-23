@@ -148,6 +148,8 @@ export type Board = {
   readonly nears: boolean;
   readonly lanes: readonly Lane[];
   /** `simmers`: of the food there now, what her Kettle burns as her turn ends. */
+  /** Who was sent to strike, the first of them first: in that order they land. */
+  readonly sent: readonly number[];
   readonly food: { readonly now: number; readonly after: number; readonly eaten: number; readonly simmers: number; /** Who leaves and who takes what of it (heap.ts). */ readonly parts: readonly FoodPart[] };
   /** Her places: how many are hers now, of how many, and how many as her next turn starts. */
   readonly floor: { readonly now: number; readonly all: number; readonly next: number };
@@ -409,6 +411,7 @@ export function boardOf(m: Pick<Model, "obs" | "shown" | "view" | "shell"> & Par
     hunter,
     nears: hunter === null && enc.enemies.some((e) => isHunter(e) && isBoss(e)),
     lanes,
+    sent: (draft?.orders ?? []).flatMap((x) => (x.kind === "s" ? [x.follower] : [])),
     food: { now: fall.fall, after: foodAfter, eaten: out?.huntEats ?? 0, simmers: fall.simmers, parts: playing ? [] : foodParts(told, fall.fall, foodAfter, artOf) },
     floor: { now: fall.floor, all: fall.places, next: out?.ring?.places ?? fall.floor },
     maren: { hp: m.view?.hp ?? o.run.hp, max: o.run.maxHp, after: after?.hp ?? key?.hp ?? o.run.hp, arms: fall.ink.takes },

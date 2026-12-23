@@ -236,7 +236,7 @@ export function termsOf(g: Game): GameTerms {
       "A kin is tapped by its Eat, so it cannot block in your next turn.",
     ], "hunt-eats hunt-eat-shown hunt-eat-gone tapped"),
     row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, before anything strikes. It grows 1 for each, and is tapped.`, [
-      "Followers eat in the order they joined, and all of them before any of yours strikes.",
+      "Followers eat in the order you told them to, and all of them before any of yours strikes.",
       "A follower that gulps eats too: a card that waits for one to eat hears both.",
     ], "eat fed tapped gulp"),
     // The owner's own model for a page (2026-12-21): "Eats up to N food while attacking or guarding, before damage is
@@ -257,7 +257,7 @@ export function termsOf(g: Game): GameTerms {
       "A kin is tapped by its Strike, so it cannot block in your next turn.",
     ], "guard through stages tapped"),
     row(TERM.strike, "Strike", "term", ["strikes?", "striking", "strikers?", "struck"], "It deals its power to the hunter as your turn ends, unless a kin blocks it. It is tapped by it.", [
-      "Strikers strike in the order they joined, after your followers have eaten.",
+      "Strikers strike in the order you sent them, after your followers have eaten.",
       "A striker a kin blocks deals its power to that kin, and the kin deals its power back.",
       "A follower that strikes twice strikes again on the same kin while that kin stands, and the hunter after that.",
       "A follower told to strike now strikes at once, whether it is new or tapped.",

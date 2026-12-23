@@ -492,8 +492,8 @@ export function Water(props: Props) {
   const corners = stingCorners(b, u, rest, pinsAt, [...b.fish.filter((f) => fishSting(f) > 0), ...b.kin.filter((x) => kinSting(x) > 0)].map((x) => x.fig));
   const ways = [...rest.ways.values()];
   const names = new Map(b.fish.map((f) => [f.id, f.name]));
-  // The order her strikes land in: the order they joined.
-  const ordered = b.fish.filter((f) => f.strike !== null).map((f) => f.id);
+  // The order her strikes land in: the order she sent them.
+  const ordered = b.sent.filter((id) => b.fish.some((f) => f.id === id && f.strike !== null));
   const foeName = (uid: number): string => b.kin.find((x) => x.uid === uid)?.name ?? b.hunter?.name ?? "the hunter";
   const after = b.outcome?.after ?? null;
   const heldId = live.scene?.hand?.id ?? null;
