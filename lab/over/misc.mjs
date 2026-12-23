@@ -12,7 +12,7 @@ const wait = (ms) => new Promise((done) => setTimeout(done, ms))
 await page.waitForFunction(() => !document.querySelector('.t-covered') && !document.querySelector('.t-play')?.hasAttribute('data-watching'), null, { timeout: 90000 }).catch(() => console.log('still being told'))
 await wait(2500)
 const middle = (css, k) => page.evaluate(([css, k]) => {
-  const all = [...document.querySelectorAll(css)].filter((x) => x.getBoundingClientRect().width)
+  const all = [...document.querySelectorAll(css)].filter((x) => { const r = x.getBoundingClientRect(); return r.width && r.top > 70 && r.bottom < innerHeight })
   if (!all[k]) return null
   const r = all[k].getBoundingClientRect()
   return { x: r.left + Math.min(r.width / 2, 120), y: r.top + r.height / 2 }
