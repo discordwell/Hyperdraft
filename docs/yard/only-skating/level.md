@@ -68,8 +68,8 @@ closed.
 | `careful`, before its last fault was mended | 11 of 25 | 2 | 4 | 3 | 5 |
 
 So a careful, strong hand wins about half, somebody who plays by habit one in five, and both lose most at the last fight.
-Nobody falls to one blow out of good health: of `careful`'s 14 lost runs one had 60 health left when its last turn ended,
-and twelve had 15 or less. Cards taken at random have not been counted on this build. The first two were counted before the
+Hardly anybody falls to one blow out of good health: of `careful`'s 14 lost runs one went into its last turn with 60
+health, one with 33, and the other twelve with 15 or less. Cards taken at random have not been counted on this build. The first two were counted before the
 test players' fault at Suet was mended (below), so they win a little more than this now, if anything. Health and turns, in
 the fights won:
 
@@ -205,7 +205,6 @@ from before 15:26 UTC on 23 December 2026 can't be set beside a later one.
   strongest way wins 14. It pays too little.
 - The Last Park ends 8 of the 22 runs the strongest test player brings there, and 8 of the 14 that habits do. If that is too
   often, its `parts` come down first; if strong decks walk through it, `grows` goes up.
-- The Oathless take little from a deck that clears one a turn behind good Block.
 
 ## A trick again is worth less
 

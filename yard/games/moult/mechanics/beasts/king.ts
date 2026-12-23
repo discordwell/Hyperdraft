@@ -5,7 +5,7 @@ import { actionId, addBlock, applyStatus, changeStacks, dealHit, defOf, defeatEn
 import { MOULT } from "../kinds.ts";
 import { LUNGE } from "../moult.ts";
 import type { At, DeedOf, Table } from "./own.ts";
-import { PAST, PLAYER, SELF, STAYS_DRAWN, cardName, comeIn, nameOf, pick, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
+import { PAST, PLAYER, SELF, STAYS_DRAWN, breaksBy, cardName, comeIn, isRest, nameOf, nextBlow, pick, quarterOf, risesAs, say, shows, soft, spare, unit, whole, yourTurn } from "./own.ts";
 
 /** On the hit that comes from the guards, for an order she broke. */
 export const GUARDS = "guards";
@@ -17,7 +17,8 @@ export type KingRule =
   | { readonly is: "drinks"; readonly might: number }
   /** The move it looks in. */
   | { readonly is: "courses"; readonly on: string; readonly under: number }
-  | { readonly is: "doors"; readonly on: string; readonly shell: number }
+  /** The move it stands shut in, the blow that comes after it, and the least single hit that shuts it. */
+  | { readonly is: "doors"; readonly on: string; readonly then: string; readonly shell: number; readonly least: number }
   /** What each turn puts in, and how many it fires at once. */
   | { readonly is: "loads"; readonly on: string; readonly n: number; readonly full: number }
   | { readonly is: "barbers"; readonly heals: number }
@@ -39,6 +40,8 @@ export type KingRule =
   /** Its next size, and the shell it leaves standing. */
   | { readonly is: "climbsOut"; readonly into: string | null; readonly leaves: string | null }
   | { readonly is: "empty" }
+  /** `but`: moves of its that are no blow. */
+  | { readonly is: "strikesFirst"; readonly but: readonly string[] }
   | { readonly is: "suit"; readonly shell: number }
   | { readonly is: "levers"; readonly n: number; readonly grows: Readonly<Record<string, number>>; /** Its lever draws a blow back. */ readonly draws?: true };
 
@@ -109,6 +112,12 @@ function fastens(a: At): void {
   if (yourTurn(a.es)) a.show();
 }
 
+/** It has made a move that is a blow, since it came or became what it is. */
+const hasStruck = (a: At, r: { readonly but: readonly string[] }): boolean => Object.keys(a.mine.made).some((move) => !r.but.includes(move));
+
+/** What no hit takes it below, as a mark of its own. */
+const notBelow = (a: At, says: string) => ({ id: "keeps", name: "Not below", n: quarterOf(a.e), says }) as const;
+
 /** The shells the Dowager has left standing. */
 const empties = (a: At): readonly EnemyState[] => a.es.enc.enemies.filter((e) => (e.enemy as string).startsWith("dowager_empty"));
 
@@ -152,14 +161,16 @@ export const KING: Table<KingRule> = {
     },
   },
   doors: {
-    words: { name: "Is the door", says: (r) => `Hit it while it is open and it shuts until its next move: ${r.shell} Shell, no blow, and you cannot hit anybody behind it.` },
+    words: { name: "Is the door", says: (r) => `One hit of ${r.least} or more while it is open and it shuts until its next move: ${r.shell} Shell, no blow, you cannot hit anybody behind it, and no hit takes it below a quarter.` },
     // It puts up again what she has knocked off it.
     turn: (a, r) => void (shows(a.e) === r.on && addBlock(a.es, unit(a.e), r.shell - a.e.block)),
     bars: (a, r) => shows(a.e) === r.on,
     // flat: it was open, and a hit has shut it.
     shutNow: (a) => a.mine.flat,
-    struck(a, r) {
-      if (shows(a.e) === null || shows(a.e) === r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
+    // So its blow comes, whatever she deals: shut, it could be broken in the same turn.
+    floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
+    blow(a, r, hit) {
+      if (hit.foe !== a.e.uid || hit.amount < r.least || shows(a.e) === null || shows(a.e) === r.on || a.e.hp <= 0 || !yourTurn(a.es)) return;
       a.mine.flat = true;
       showMove(a.es, a.e.uid, actionId(r.on));
       say(a, "shuts", r.shell, "Shuts.");
@@ -170,7 +181,10 @@ export const KING: Table<KingRule> = {
       if (a.mine.flat) a.e.cursor.taken -= 1;
       a.mine.flat = false;
     },
-    marks: (a, r) => [shows(a.e) === r.on ? { id: "shutDoor", name: "Shut", says: "You cannot hit anybody behind it." } : { id: "openDoor", name: "Open", says: "You can hit whoever is behind it. Hit this one and it shuts." }],
+    marks: (a, r) => {
+      if (shows(a.e) !== r.on) return [{ id: "openDoor", name: "Open", n: r.least, says: `You can hit whoever is behind it. One hit of ${r.least} or more on this one and it shuts.` }];
+      return [{ id: "shutDoor", name: "Shut", says: `You cannot hit anybody behind it.${a.mine.flat ? ` No hit takes it below ${quarterOf(a.e)} now.` : ""}`, ...(a.mine.flat ? { n: quarterOf(a.e) } : {}) }, ...nextBlow(a, r.then)];
+    },
   },
   // n: turns it has loaded.
   loads: {
@@ -180,7 +194,7 @@ export const KING: Table<KingRule> = {
     put: (a, r) => (a.mine.n >= r.full - 1 ? "fires" : r.on),
     size: (a, r, move, n) => (move === r.on ? n : r.n * (a.mine.n + 1)),
     acted: (a, r, move) => void (a.mine.n = move === r.on ? a.mine.n + 1 : 0),
-    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }],
+    marks: (a, r) => [{ id: "loaded", name: "In the claw", n: r.n * (a.mine.n + 1), says: "What it fires if you moult now." }, ...(shows(a.e) === r.on && a.mine.n + 1 === r.full - 1 ? nextBlow(a, "fires", { n: a.mine.n + 1 }) : [])],
     worth: (a, r) => -0.4 * r.n * a.mine.n,
   },
   barbers: {
@@ -201,7 +215,7 @@ export const KING: Table<KingRule> = {
   },
   heads: {
     words: { name: "Wants the head", says: (r) => `If its blow reaches your health and leaves you under ${r.under}, you are dead. That number rises by ${r.more} each turn.` },
-    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `If its blow reaches your health and leaves you under ${lineOf(a, r)}, you are dead.` }],
+    marks: (a, r) => [{ id: "line", name: "Dead under", n: lineOf(a, r), says: `It is ${lineOf(a, r)} now.` }],
     landed(a, r, hit) {
       if ((hit.lost ?? 0) <= 0 || a.es.run.hp <= 0 || a.es.run.hp >= lineOf(a, r)) return;
       say(a, "head", 1, "Takes your head.");
@@ -331,27 +345,36 @@ export const KING: Table<KingRule> = {
       ];
     },
   },
-  // flat: it is stepping out; done: the rest of the blow that broke it is lost.
+  // flat: it is stepping out.
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and broke two sizes in it. Each is held only till it has stepped out; it need not have struck.
   climbsOut: {
-    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
+    words: { name: "Climbs out", says: (r) => (r.into === null ? "There is no size after this one." : "Break it and it climbs out a size larger, Cracked 3. In the turn it climbs out, no hit takes it below a quarter. As the turn ends it eats what is left of the empty one: that much Shell, and it is no longer Cracked.") },
     put: (a) => (a.mine.flat ? "steps_out" : null),
-    takes: (a, _r, n) => (a.mine.done ? 0 : n),
+    takes: (a, _r, n) => (isRest(a) ? 0 : n),
+    floor: (a) => (a.mine.flat ? quarterOf(a.e) : null),
+    marks: (a) => (a.mine.flat ? [notBelow(a, `No hit takes it below ${quarterOf(a.e)} this turn.`)] : []),
     gone(a, r, was) {
       if (was.was.hp > 0 || r.into === null || r.leaves === null) return;
       const at = a.es.enc.enemies.length, up = risesAs(a, was, r.into, "steps_out");
-      Object.assign(up.mine, { flat: true, done: yourTurn(a.es) });
+      up.mine.flat = true;
+      breaksBy(up);
       say(up, "climbsOut", 1, "Climbs out, a size larger.");
       applyStatus(a.es, unit(up.e), "exposed", 3, SELF);
       moveEnemy(a.es, comeIn(a.es, r.leaves), at);
     },
     toCome: (a, r) => (r.into === null || r.leaves === null ? [] : [whole(a.es, r.leaves), whole(a.es, r.into), ...a.after(r.into)]),
-    card: (a) => void (a.mine.done = false),
-    turn: (a) => void (a.mine.done = false),
     acted(a, _r, move) {
       if (move !== "steps_out") return;
       a.mine.flat = false;
       a.e.cursor.taken = 0;
     },
+  },
+  // 2026-12-23, the lead: the great hands dealt 450 to 740 in a turn, and Loy never struck. A deck that needs two turns for a shell of his never meets this.
+  strikesFirst: {
+    words: { name: "Strikes before it breaks", says: () => "Until Loy has struck from it, no hit takes it below a quarter." },
+    floor: (a, r) => (hasStruck(a, r) ? null : quarterOf(a.e)),
+    over: hasStruck,
+    marks: (a, r) => (hasStruck(a, r) ? [] : [notBelow(a, `That is ${quarterOf(a.e)}.`)]),
   },
   empty: { words: { name: "Empty", says: () => "There is nobody in it. While it stands you cannot reach what is behind it." }, bars: () => true },
   suit: {

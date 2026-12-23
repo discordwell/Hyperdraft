@@ -586,6 +586,10 @@ function onward(s: S): S {
 
 // ---- the frames: what is drawn -------------------------------------------------------------------------------------------
 
+/** Whether a run opens on the Levy's three on the stair, and how many runs may go by before one does. */
+const opensOnTheLevy = (s: S): boolean => s.screen.screen === "encounter" && partyOfMark(game.content.cases[s.screen.enc.caseId]?.marks?.[0]) === "conscripts";
+const LONGEST = 12;
+
 /** The scripted frames under a variant, and each moment the script missed, with why; `runSeed` the new runs' seed. */
 export function script(variant: string | null = null, runSeed = RUN_SEED): { readonly frames: readonly FrameRecord[]; readonly missed: readonly string[] } {
   const out: FrameRecord[] = [
@@ -607,8 +611,13 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
       missed.push(`${name}: ${e instanceof Error ? e.message : String(e)}${at}`);
     }
   };
-  /** A new run of a player who has started one before; `fresh`: a player's very first. */
-  const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => engine.newRun({ seed: runSeed, difficulty, variant }, fresh ? engine.profiles.fresh : engine.profiles.started(engine.profiles.fresh, engine.newRun({ seed: runSeed, difficulty, variant }, engine.profiles.fresh)));
+  /** A new run of a player who has started some before, the first of theirs to open on the Levy's three; `fresh`: a player's very first. */
+  const run = (difficulty: "regular" | "hard" = "regular", fresh = false): S => {
+    const start = (profile: typeof engine.profiles.fresh): S => engine.newRun({ seed: runSeed, difficulty, variant }, profile);
+    let profile = engine.profiles.fresh, s = start(profile);
+    for (let i = 0; !fresh && i < LONGEST && (i === 0 || !opensOnTheLevy(s)); i++) s = start((profile = engine.profiles.started(profile, s)));
+    return s;
+  };
   /** A fight a moment enters, with the deck and debts it needs. */
   const at = (id: string, setup: Omit<Setup, "variant"> = {}): S => enter(id, { variant, ...setup });
   /** A frame held at a step's moment of action: the step taken on the frame's save, held where its first blow lands. */
@@ -636,8 +645,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // the sticker saying "Ride on" (`compose:fight`); and the landing held where it lands, at each motion level.
   moment("the cold open", () => {
     const s = run();
-    const c = s.screen.screen === "encounter" ? game.content.cases[s.screen.enc.caseId] : undefined;
-    if (c === undefined || partyOfMark(c.marks?.[0]) !== "conscripts") throw new Missed(`a new run opens on ${c?.id ?? s.screen.screen}, not the Levy's cold open`);
+    if (!opensOnTheLevy(s)) throw new Missed("no new run opens on the Levy's cold open");
     push("fight", s);
     push("fight-deck", s, [`drawer:${CONTROL.deck}`]);
     push("fight-map", s, [`drawer:${CONTROL.map}`]);
@@ -808,7 +816,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // go (LN263, LN498) and the gods say the owner's line.
   moment("a feat at the boss", () => {
     let s = withHealth(at("a1_boss", { deck: kindDeck("spin"), owes: ["frenzy"] }), TOUGH);
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the boss opens with no Bailiff standing for the debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the boss opens with no Bailiff standing for the debt");
     push("boss-bailiff", asDrawn(s));
     let counted = false;
     s = kindLine(s, "spin", lineTuningOf(s).seven20, (x) => {
@@ -867,7 +875,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
   // A Bailiff in a plain fight while she owes (every fight until the debt is paid).
   moment("a Bailiff comes in", () => {
     const s = at("a1_first_boots", { owes: ["callus"] });
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("no Bailiff stands for the debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("no Bailiff stands for the debt");
     push("bailiff-in", s);
   });
 
@@ -937,7 +945,7 @@ export function script(variant: string | null = null, runSeed = RUN_SEED): { rea
     const asked = at(String(fightId(PARK)), { deck, paid: eight.slice(0, -1), owes: eight.slice(-1) });
     push("last-ask", asked);
     let s = press(asked, must(asked, (k) => k === "mech:line:call:spin", "her answer to the crowd"));
-    if (!mechIn(s).debt.owed.some((d) => d.bailiff === "standing")) throw new Missed("the park opens with no Bailiff standing for her debt");
+    if (!mechIn(s).debt.owed.some((d) => d.stands !== null)) throw new Missed("the park opens with no Bailiff standing for her debt");
     const kindOfUid = (uid: number): Kind | null => {
       const card = (s.run.deck as unknown as Record<number, { readonly card: string }>)[uid]?.card;
       const key = CARD_KEYS.find((k) => cardId(k) === card);

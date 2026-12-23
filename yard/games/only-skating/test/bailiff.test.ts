@@ -201,15 +201,15 @@ describe("a debt's Bailiff in her fights (promise 44)", () => {
     expect(bailiffOf(fixture, r.state, "spin")).toBeDefined();
   });
 
-  it("promise 44: knocked out, his debt cannot be let go in that fight: the feat needs him standing", () => {
+  it("promise 44: knocked out, his debt is still paid by the feat landed in that fight", () => {
     const deck = ["nine_hundred", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie", "ollie"];
     const s0 = structuredClone(fightOf(quiet, FX.rail, deck, { debt: owing("spin") }));
     defeatEnemies(read(quiet, s0), [bailiffOf(quiet, s0, "spin")!.uid], "killed");
     // A turn goes by, and the next lands the Carver's Ultimate with him gone.
     const s = endTurn(quiet, s0, "ride").state;
     const r = playAndLand(quiet, s, ["nine_hundred"]);
-    expect(debtIn(quiet, r.state).owed.map((x) => x.id)).toEqual([1]);
-    expect(debtIn(quiet, r.state).out).toEqual([1]);
+    expect(debtIn(quiet, r.state).owed).toEqual([]);
+    expect(debtIn(quiet, r.state).letGo).toEqual([1]);
   });
 });
 
