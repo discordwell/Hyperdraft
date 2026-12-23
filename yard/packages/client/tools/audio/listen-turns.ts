@@ -1,4 +1,4 @@
-// Whole turns of Harrow as files, each sound of them written down with its moment (turns.ts), how loud the whole is and a
+// Whole turns of Harrow, and a whole session of it, as files, each sound of them written down with its moment (turns.ts), how loud the whole is and a
 // picture of it. From yard/, with ffmpeg and ImageMagick on the machine:
 //
 //   node packages/client/tools/audio/listen-turns.ts --out <dir> [--only <word>[,<word>…]] [--fast] [--stems] [--quiet]
@@ -13,7 +13,9 @@ import { heard, over, picture } from "./ears.ts";
 import { PATCHES, take } from "./draw.ts";
 import type { SoundId } from "./draw.ts";
 import type { Turn } from "./turns.ts";
-import { RATE, SCRIPTS, played } from "./turns.ts";
+import "./tsx.ts";
+
+const { RATE, SCRIPTS, played } = await import("./turns.ts");
 
 const flag = (name: string): string | undefined => {
   const i = process.argv.indexOf(name);

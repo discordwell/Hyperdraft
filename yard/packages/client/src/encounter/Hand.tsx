@@ -8,6 +8,7 @@
 // While a scry is placing a card the hand stays drawn under an ink veil that dims it and takes its presses (the
 // owner's first game, 2026-12-06: the scry tray hid the hand, and the turn read as over).
 
+import type { CSSProperties } from "react";
 import { useEffect, useSyncExternalStore } from "react";
 import type { CardUid } from "@yard/core";
 import { useSnap, useStore } from "../shared/app/context.tsx";
@@ -18,6 +19,7 @@ import { designPoint, dragOf } from "./drag.ts";
 import { HandCard } from "./HandCard.tsx";
 import { handTags } from "./Holds.tsx";
 import { Sym } from "../shared/ui/Sym.tsx";
+import { useTip } from "../shared/ui/Tip.tsx";
 import { useVeil } from "./veil.ts";
 import type { EncounterModel } from "./model.ts";
 import { at } from "./place.ts";
@@ -29,6 +31,17 @@ const LINK = 30;
 export function pullsOf(m: EncounterModel): readonly CardUid[] {
   const view = m.enc.mech?.["case"] as { readonly now?: { readonly pulls?: readonly CardUid[] | null } } | null | undefined;
   return view?.now?.pulls ?? [];
+}
+
+/** The cuffs between two cards: they say the fight's rule all along, and in words under the pointer. */
+function CuffLink(props: { readonly m: EncounterModel; readonly style: CSSProperties }) {
+  const says = (props.m.enc.mech?.["case"] as { readonly says?: { readonly line: string } | null } | null | undefined)?.says;
+  const tip = useTip({ page: "t:odd-rule", title: "The odd rule here", line: says?.line ?? "" }, { focusable: false });
+  return (
+    <span {...tip} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={props.style}>
+      <Sym name="cuff" size={LINK * 0.72} />
+    </span>
+  );
 }
 
 export function Hand(props: { readonly m: EncounterModel }) {
@@ -61,7 +74,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
   const chosen = useSnap().selected;
   const up = carried ? null : (pointed ?? chosen);
   const aside = asideOf([...rects], up);
-  const ties: Rect[] = [];
+  const ties: (Rect & { readonly drop: number })[] = [];
   for (let i = 0; i + 1 < m.hand.length; i++) {
     const a = m.hand[i]!;
     const b = m.hand[i + 1]!;
@@ -72,7 +85,7 @@ export function Hand(props: { readonly m: EncounterModel }) {
     if (ra === undefined || rb === undefined) continue;
     const x0 = Math.min(ra.x + ra.w, rb.x) - 10;
     const x1 = Math.max(ra.x + ra.w, rb.x) + 10;
-    ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10 });
+    ties.push({ x: x0, y: ra.y + ra.h - 44, w: x1 - x0, h: 10, drop: rb.y - ra.y });
   }
   // Cuffed to somebody (mechanics case/rooms/act1/cuffed.ts): a link from each card to the one it pulls along as it is played.
   const tags = handTags(m);
@@ -101,15 +114,13 @@ export function Hand(props: { readonly m: EncounterModel }) {
         return <HandCard key={h.uid} up={up === h.uid} aside={aside.get(h.uid) ?? 0} m={m} slot={h} index={i} rect={r} shownW={shown} spendable={spendable.has(h.uid)} pulls={pulls.has(h.uid)} {...(tags.has(h.uid) ? { tag: tags.get(h.uid)! } : {})} />;
       })}
       {links.map((l, i) => (
-        <span key={i} data-cuff-link="true" className="enc-cuff-link" aria-hidden="true" style={at({ x: l.x - LINK / 2, y: l.y - LINK / 2, w: LINK, h: LINK }, { zIndex: 14 })}>
-          <Sym name="cuff" size={LINK * 0.72} />
-        </span>
+        <CuffLink key={i} m={m} style={at({ x: l.x - LINK / 2, y: l.y - LINK / 2, w: LINK, h: LINK }, { zIndex: 14 })} />
       ))}
       {ties.map((t, i) => (
         <svg key={i} data-pair-tie="true" width={t.w} height={t.h} style={{ ...at(t), zIndex: 3, pointerEvents: "none", overflow: "visible" }} aria-hidden="true">
-          <path d={`M4 ${t.h / 2}H${t.w - 4}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />
+          <path d={`M4 ${t.h / 2}L${t.w - 4} ${t.h / 2 + t.drop}`} style={{ stroke: "var(--paper)", strokeWidth: 3 }} />
           <circle cx={4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
-          <circle cx={t.w - 4} cy={t.h / 2} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
+          <circle cx={t.w - 4} cy={t.h / 2 + t.drop} r={4} style={{ fill: "var(--paper)", stroke: "var(--ink)", strokeWidth: 1.5 }} />
         </svg>
       ))}
     </>

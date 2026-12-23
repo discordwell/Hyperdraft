@@ -46,6 +46,7 @@ import { at } from "./place.ts";
 import type { PlayAfter } from "./targeting.ts";
 import type { PennantState } from "./pulp.tsx";
 import { ClipFace } from "./ClipFace.tsx";
+import { Clip } from "../shared/ui/His.tsx";
 import { PennantArt } from "./pulp.tsx";
 
 const KINDS: readonly SymId[] = ["boot", "lens", "lips", "key", "book"];
@@ -70,6 +71,9 @@ function EndFace(props: { readonly label: string; readonly state: PennantState; 
     </>
   );
 }
+
+/** END TURN on its cloth: how the turn ends is read first at the right end. */
+const END_FS = "calc(var(--fs-xl) * 1.2)";
 
 const FORECAST = "At the end of this turn";
 
@@ -337,7 +341,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   const rowsAt: CSSProperties =
     layout.phone === true
       ? { left: layout.clip.x, width: right(layout.endTurn) - layout.clip.x, bottom: layout.backdrop.h - layout.clip.y + 8, maxHeight: layout.clip.y - layout.stage.y, alignContent: "flex-end", justifyContent: "flex-end" }
-      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.bottom.y + layout.bottom.h - layout.endTurn.y + 8, alignContent: "flex-start" };
+      : { left: layout.clip.x + 8, width: layout.clip.w - 16, top: rowsTop, bottom: layout.backdrop.h - layout.clip.y - layout.clip.h + 3, alignContent: "flex-start" };
   const rows = useRowsFit(layout.phone !== true);
   const rule = (
     <>
@@ -353,12 +357,13 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
   );
   return (
     <>
-      <div data-region="clip" className="enc-panel" style={at(layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
+      <div data-region="clip" className="enc-file" style={at(layout.phone === true ? { x: layout.clip.x - 3, y: layout.clip.y - 5, w: layout.clip.w + 6, h: layout.clip.h + 10 } : layout.clip, { outline: hot ? "var(--stroke-heavy) solid var(--spot)" : undefined })} />
       {slots.map((r, i) => {
         const uid = staged[i];
         if (uid !== undefined && m.faceOf(uid) !== null) return <SlotCard key={uid} m={m} uid={uid} r={r} i={i} hidden={dragging?.uid === uid} reduced={reduced} />;
         return <EmptySlot key={`slot${i}`} i={i} r={r} closes={i >= limit - cracked && i < limit} opens={i >= limit} u={u} reduced={reduced} />;
       })}
+      {layout.phone !== true && slots.map((r, i) => <Clip key={`wire${i}`} className="enc-paper-clip" style={{ left: r.x + r.w / 2 - 12, top: r.y - 32 }} />)}
       {/* On the phone the last man's plate stands over END TURN: the rule and the pay go under the bar, over the heads,
           from its right end so the widest case leaves them clear. */}
       {layout.phone === true && (
@@ -366,7 +371,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
           {rule}
         </div>
       )}
-      <div data-region="clip-rows" style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", overflow: "hidden", zIndex: 2, ...({ "--cut": "var(--panel)" } as object) }}>
+      <div data-region="clip-rows" className={layout.phone === true ? undefined : "enc-on-file"} style={{ position: "absolute", ...rowsAt, display: "flex", flexWrap: "wrap", overflow: "hidden", zIndex: 2, ...(layout.phone === true ? ({ "--cut": "var(--panel)" } as object) : {}) }}>
         <div ref={rows} style={{ flex: "0 0 100%", minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: rowsAt.justifyContent, gap: 6 * u, fontFamily: "var(--font-display)", fontSize: Math.max(12, 18 * u), lineHeight: 1 }}>
         {layout.phone !== true && rule}
         {/* Who is coming in stands where a phone has its rule, so what this turn costs him stands by END TURN there too. */}
@@ -482,7 +487,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             aria-label={store.nameOf(key)}
             data-danger={guard === "kills" ? "true" : undefined}
             onClick={() => pressEndTurn(store, snap)}
-            style={{ flex: 1, fontSize: "var(--fs-xl)" }}
+            style={{ flex: 1, fontSize: END_FS }}
           >
             <EndFace label={label} state={guard === "kills" ? "armed" : "ready"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
           </button>
@@ -498,7 +503,7 @@ export function SpendClip(props: { readonly m: EncounterModel; readonly plan: En
             </ActionButton>
           </div>
         ) : (
-          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : "var(--fs-xl)", borderWidth: "var(--stroke)" }}>
+          <ActionButton actionKey={key} danger={armed} className={pennant ? "pennant" : undefined} moveOn="end-turn" style={{ flex: 1, fontSize: armed ? "var(--fs-md)" : END_FS, borderWidth: "var(--stroke)" }}>
             {/* A choice pending keeps the ready cloth: the turn goes on after the choice (the owner's first game,
                 2026-12-06: the slate "off" cloth under the scry tray read as the turn being over). */}
             <EndFace label={label} state={armed ? "armed" : legal || pending ? "ready" : "off"} w={layout.endTurn.w} h={layout.endTurn.h} prompt={label !== "END TURN"} />
@@ -519,11 +524,12 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
   const w = words("undo");
   const tip = useTip(snap.undoDepth > 0 ? w : { title: "Nothing to undo", line: w.line }, { reduced: props.reduced });
   // A press on the phone (DESIGN 1.1 sizes).
-  const side = layout.phone === true ? 44 : Math.min(layout.endTurn.h, 48 * layout.u);
+  const side = layout.phone === true ? 44 : Math.min(layout.endTurn.h, 60 * layout.u);
   return (
     <button
       type="button"
       {...tip}
+      className="enc-undo"
       data-control="undo"
       data-undo-depth={snap.undoDepth}
       aria-label={snap.undoDepth > 0 ? `Undo ${snap.undoDepth}` : "Nothing to undo"}
@@ -531,7 +537,7 @@ function UndoButton(props: { readonly m: EncounterModel; readonly reduced: boole
       onClick={() => {
         if (snap.undoDepth > 0) store.undo();
       }}
-      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, borderStyle: "dashed", opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "var(--btn)" } as object) })}
+      style={at({ x: layout.endTurn.x - side - (layout.phone === true ? 12 : 8), y: layout.endTurn.y + (layout.endTurn.h - side) / 2, w: side, h: side }, { zIndex: 2, minHeight: 0, minWidth: 0, padding: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 1, opacity: snap.undoDepth === 0 ? 0.55 : 1, ...({ "--cut": "#f3ecda" } as object) })}
     >
       <Sym name="undo" size={Math.max(12, side * 0.4)} />
       <span className="display" style={{ fontSize: "var(--fs-md)", lineHeight: 1 }}>

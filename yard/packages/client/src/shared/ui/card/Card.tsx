@@ -71,6 +71,8 @@ export type CardProps = {
   readonly style?: CSSProperties | undefined;
   /** Rules 166-170 and 81 on a hand card, exactly as the engine rolled this turn's draw (ui-v2 D18). */
   readonly marks?: CardMarks | undefined;
+  /** The symbols the open step takes, yellow on the foot of a card in the hand. */
+  readonly lit?: ReadonlySet<CardSymbol> | undefined;
   /**
    * The card as it is now, when this face is its upgrade (Study, screen R4): what the upgrade changes is marked on the
    * face itself, the old words and cost struck beside the new.
@@ -490,7 +492,7 @@ export function Card(props: CardProps) {
       {!junk &&
         (props.onSpend === undefined ? (
           <div className="enc-band" style={{ height: band }}>
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} was={props.was?.symbols} lit={props.lit} size={narrow ? 18 : 20} />}
           </div>
         ) : (
           <button
@@ -504,7 +506,7 @@ export function Card(props: CardProps) {
             }}
             style={{ height: band }}
           >
-            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} size={narrow ? 18 : 20} />}
+            {dead ? <DeadSymbols marks={marks!} size={narrow ? 18 : 20} /> : <Symbols symbols={f.symbols} struck={f.struck} lit={props.lit} size={narrow ? 18 : 20} />}
             <span className="enc-band-say" aria-hidden="true" style={{ display: "inline-flex", ...({ "--cut": "var(--band)" } as object) }}>
               <Sym name="spend" size={narrow ? 15 : 17} />
             </span>

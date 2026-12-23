@@ -145,7 +145,9 @@ async function wholeRun(page: Page, runSeed: number, difficulty: Difficulty, pla
   // name over its first frame (W3: no case card).
   for (let i = 0; i < 3 && (await page.locator("[data-region=prologue]").count()) > 0; i++) await page.keyboard.press("Escape");
   await expect(page.locator("body")).toHaveAttribute("data-screen", "encounter");
-  await expect(page.locator("[data-region=case-name]")).toBeVisible();
+  // The fight itself, its hand dealt: the case's name stands over it for a moment only, gone on a slow page before it is looked for.
+  await expect(page.locator("[data-region=prologue]")).toHaveCount(0);
+  await expect(page.locator("[data-select]").first()).toBeVisible();
   await hooks(page, (y) => y.setSpeed("fast"));
   await waitIdle(page);
   await page.evaluate(([s, d, c]) => (window as unknown as { __yard: { load(x: unknown, o: unknown): Promise<void> } }).__yard.load({ newRun: { seed: s, difficulty: d, coldOpen: c } }, { save: true }), [runSeed, difficulty, COLD_OPEN] as const);

@@ -22,20 +22,38 @@ import { OfflineAudioContext as Offline } from "./render-sfx.ts";
 export const RATE = 48_000;
 /** The place alone before the first press, and what rings on after the last, s. */
 const BEFORE = 1.6, AFTER = 2.5;
+/** How long a page is looked at before anything on it is pressed, ms. */
+const LOOKS = 3200;
 /** Where in its tune it is heard, s. */
 const INTO = 24;
 
 /**
  * A fight to be heard and what is done in it: `hit` plays the first card that strikes, or the first that can be played, `spend` ends the turn with as
- * much spent as can be, `end` with nothing.
+ * much spent as can be, `end` with nothing. `pages`: then what comes after it is gone through as a player does, each page
+ * looked at for a while: the reward, the close, the way home, the office and the map.
  */
-export type Script = { readonly name: string; readonly fight: string; readonly how?: FirstTurn; readonly act: readonly ("hit" | "spend" | "end")[] };
+export type Part = { readonly fight: string; readonly how?: FirstTurn; readonly act: readonly ("hit" | "spend" | "end")[]; readonly pages?: true };
+export type Script = { readonly name: string; readonly parts: readonly Part[]; /** How long it may take, s. */ readonly seconds?: number };
+
+const CLOSED: Part = { fight: "ninth_street_shakedown", how: { oneBlow: true }, act: ["hit"] };
+const BOSS = "the_ledger_cage";
 
 export const SCRIPTS: readonly Script[] = [
-  { name: "a-first-fight", fight: "shell_game_act1", act: ["hit", "spend", "hit", "hit", "end", "hit", "spend"] },
-  { name: "a-case-closed", fight: "ninth_street_shakedown", how: { oneBlow: true }, act: ["hit"] },
-  { name: "a-hard-night", fight: "the_paddy_wagon_act3", act: ["hit", "hit", "spend", "hit", "end"] },
-  { name: "at-the-dance", fight: "the_eleventh_day_of_the_dance", act: ["spend", "hit", "end"] },
+  { name: "a-first-fight", parts: [{ fight: "shell_game_act1", act: ["hit", "spend", "hit", "hit", "end", "hit", "spend"] }] },
+  { name: "a-case-closed", parts: [CLOSED] },
+  { name: "a-hard-night", parts: [{ fight: "the_paddy_wagon_act3", act: ["hit", "hit", "spend", "hit", "end"] }] },
+  { name: "at-the-dance", parts: [{ fight: "the_eleventh_day_of_the_dance", act: ["spend", "hit", "end"] }] },
+  {
+    // What the game is heard at (mix.ts): a case, the pages after it, the office, and a boss to his end.
+    name: "a-session",
+    seconds: 180,
+    parts: [
+      { fight: "shell_game_act1", act: ["hit", "spend", "hit", "hit", "end", "hit", "spend"] },
+      { ...CLOSED, pages: true },
+      { fight: BOSS, act: ["hit", "hit", "spend", "hit", "end", "hit", "spend"] },
+      { fight: BOSS, how: { oneBlow: true }, act: ["hit"] },
+    ],
+  },
 ];
 
 export type Started = { readonly at: number; readonly sound: string; readonly gain: number; readonly what: string; readonly from: string };
@@ -158,13 +176,14 @@ async function asPage<T>(ctx: OfflineAudioContext, clock: ManualClock, fn: () =>
 export type Played = { readonly volumes?: Partial<Volumes>; readonly speed?: Settings["speed"] };
 
 /** Plays one script and gives what the page sounded like, `seconds` of it at most. */
-export async function played(script: Script, set: Played = {}, seconds = 48): Promise<Turn> {
-  const clock = new ManualClock(), ctx = new Offline(2, seconds * RATE, RATE) as unknown as OfflineAudioContext;
+export async function played(script: Script, set: Played = {}): Promise<Turn> {
+  const seconds = script.seconds ?? 48, clock = new ManualClock(), ctx = new Offline(2, seconds * RATE, RATE) as unknown as OfflineAudioContext;
   return asPage(ctx, clock, async () => {
     const { installAudio } = await import("../../src/audio/install.ts");
     const store = new Store({ game: noir, clock, storage: null, strict: false, randomSeed: () => 1 });
     store.setSettings({ speed: "instant", volumes: { ...store.getSnapshot().settings.volumes, ...set.volumes } });
-    store.load(firstTurnSession(noir, script.fight, script.how));
+    const sits = (p: Part) => store.load(firstTurnSession(noir, p.fight, p.how));
+    sits(script.parts[0]!);
     clock.advance(400);
     store.timeline.finish();
     store.setSettings({ speed: set.speed ?? "normal" });
@@ -181,46 +200,75 @@ export async function played(script: Script, set: Played = {}, seconds = 48): Pr
     const heard = () => {
       for (const e of hooks.drain()) started.push({ at: (clock.now() + e.after) / 1000, sound: e.file ?? e.sound, gain: e.gain, what: e.outcome, from: e.event });
     };
+    /** A bed comes over the line and is drawn in time that is not on this clock: it is waited for, as a page's is there before anybody listens. */
+    const beds = async () => {
+      const waits = () => [engine.state().music, engine.state().ambience, engine.state().rain].some((b) => b.id !== null && !b.playing && b.error === null);
+      for (let i = 0; i < 1500 && waits(); i++) await new Promise((r) => setTimeout(r, 10));
+    };
     const run = async (ms: number, going: () => boolean = () => true) => {
       for (let t = 0; t < ms && going(); t += 4) {
         clock.advance(4);
         heard();
-        if (t % 32 === 0) await tick();
+        if (t % 32 === 0) await tick().then(beds);
       }
     };
     const strikes = (uid: CardUid): boolean => noir.content.cards[faceOf(store, uid)?.card as CardId]?.type === "attack";
     const room = () => (seconds - AFTER) * 1000 - clock.now();
     await run(BEFORE * 1000);
-    for (const what of script.act) {
-      const o = store.getSnapshot().obs;
-      if (o === null || o.screen.view !== "encounter") break;
-      const ends = o.legal.filter((l) => l.action.t === "endTurn"), most = [...ends].sort((a, b) => b.key.length - a.key.length)[0], least = [...ends].sort((a, b) => a.key.length - b.key.length)[0];
-      const key = (what === "hit" ? (o.legal.find((l) => l.action.t === "play" && strikes(l.action.card)) ?? o.legal.find((l) => l.action.t === "play") ?? least) : what === "spend" ? most : least)?.key;
-      if (key === undefined) break;
-      // The hand that does it: along the cards, one lifted, carried over a man and let go; or two of them clipped in.
-      for (let i = 0; i < 4; i++) {
-        sound("over");
-        await run(110);
-      }
-      if (what === "hit") {
-        sound("lift");
-        await run(120);
-        sound("carry");
-        await run(140);
-        sound("aim");
-        await run(160);
-      } else if (what === "spend") for (const more of ["lift", "clip", "lift", "clip"] as const) {
-        sound(more);
-        await run(210);
-      }
-      if (what !== "hit") sound("press");
-      pressed.push({ at: clock.now() / 1000, key });
-      const refused = store.press(key);
-      if (refused !== null) throw new Error(`${script.name}: ${key}: ${refused}`);
-      const enc = store.getSnapshot().encounter;
-      if (enc !== null) fx.setScene(enc, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+    /** A page is looked at, and then something on it is pressed. */
+    const turns = async (go: () => void) => {
+      await run(Math.min(LOOKS, room()));
+      sound("press");
+      go();
       await run(room(), () => store.timeline.busy());
-      await run(420);
+    };
+    const pages = async () => {
+      for (let seen = 0; seen < 12 && room() > LOOKS; seen++) {
+        const { obs: o, screen, hub } = store.getSnapshot();
+        const legal = o?.legal ?? [], first = (...kinds: readonly string[]) => legal.find((l) => kinds.includes(l.action.t))?.key;
+        if (screen === "reward") {
+          const key = first("takeCard", "takeRelic", "skipCard");
+          if (key === undefined) return;
+          await turns(() => store.press(key));
+        } else if (screen === "board" && hub.at !== "map") await turns(() => store.goHub({ at: hub.at === "close" ? "walk" : hub.at === "walk" ? "office" : "map" }));
+        else return run(Math.min(LOOKS, room()));
+      }
+    };
+    for (const [i, p] of script.parts.entries()) {
+      if (i > 0) sits(p);
+      if (i > 0) await run(BEFORE * 1000);
+      for (const what of p.act) {
+        const o = store.getSnapshot().obs;
+        if (o === null || o.screen.view !== "encounter") break;
+        const ends = o.legal.filter((l) => l.action.t === "endTurn"), most = [...ends].sort((a, b) => b.key.length - a.key.length)[0], least = [...ends].sort((a, b) => a.key.length - b.key.length)[0];
+        const key = (what === "hit" ? (o.legal.find((l) => l.action.t === "play" && strikes(l.action.card)) ?? o.legal.find((l) => l.action.t === "play") ?? least) : what === "spend" ? most : least)?.key;
+        if (key === undefined) break;
+        // The hand that does it: along the cards, one lifted, carried over a man and let go; or two of them clipped in.
+        for (let i = 0; i < 4; i++) {
+          sound("over");
+          await run(110);
+        }
+        if (what === "hit") {
+          sound("lift");
+          await run(120);
+          sound("carry");
+          await run(140);
+          sound("aim");
+          await run(160);
+        } else if (what === "spend") for (const more of ["lift", "clip", "lift", "clip"] as const) {
+          sound(more);
+          await run(210);
+        }
+        if (what !== "hit") sound("press");
+        pressed.push({ at: clock.now() / 1000, key });
+        const refused = store.press(key);
+        if (refused !== null) throw new Error(`${script.name}: ${key}: ${refused}`);
+        const enc = store.getSnapshot().encounter;
+        if (enc !== null) fx.setScene(enc, () => null, { x: 470, y: 400 }, { w: 152, h: 212 });
+        await run(room(), () => store.timeline.busy());
+        await run(420);
+      }
+      if (p.pages === true) await pages();
     }
     await run(AFTER * 1000);
     const end = Math.min(seconds * RATE, Math.round((clock.now() / 1000) * RATE)), buf = await ctx.startRendering();
