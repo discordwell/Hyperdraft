@@ -9,6 +9,8 @@ export type Part = {
   at?: number;
   /** -1 port, 0 the back, 1 starboard, 2 the belly */
   around?: number;
+  /** a part that joined her: which berth in her bays it keeps (`berthsOf`) */
+  berth?: number;
   /** 1 is ordinary */
   size?: number;
   /** upgrades: 0, 1, 2 */

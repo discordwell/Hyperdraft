@@ -12,6 +12,7 @@ import { KINDS } from "../content/foes.ts";
 import { book, run } from "../content/index.ts";
 import { RESTS } from "../content/parts/found.ts";
 import type { State } from "../fight/types.ts";
+import { berthsOf } from "../rules/reckon.ts";
 import type { RunState } from "../rules/types.ts";
 import { ask } from "./board.ts";
 
@@ -39,6 +40,17 @@ test.each(Object.entries(old.saves))("a run saved by an older build stands where
     if (!r.ok) throw new Error(r.why);
     s = r.state;
   }
+});
+
+test("a part keeps its berth while others go and come, also in a run an older build saved", () => {
+  const joined = ["hug", "cork", "hush"].map((id, i) => ({ uid: `old${i}`, id, level: 0 as const, way: null, from: "port" })), port = Object.values(old.saves).find((s) => s.place.at === "port")!;
+  const had: RunState = { ...port, deck: [...port.deck.filter((c) => c.from === "start"), ...joined], containers: 2, asks: [{ ask: "home", back: true, then: [] }] }, before = berthsOf(had.deck);
+  expect([...before.values()]).toEqual([0, 1, 2]);
+  const r = run.step(had, "home:old0"); if (!r.ok) throw new Error(r.why);
+  expect(berthsOf(r.state.deck)).toEqual(new Map([["old1", before.get("old1")], ["old2", before.get("old2")]]));
+  // The next one gets the berth that is free.
+  const more = [...r.state.deck, { uid: "new", id: "hug", level: 0 as const, way: null, from: "port" }];
+  expect(berthsOf(more).get("new")).toBe(0);
 });
 
 // Until 2026-12-23 a part went home from a dock for nothing.

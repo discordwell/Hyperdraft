@@ -22,12 +22,13 @@ import { rules } from "./rules.ts";
 import type { Ev, Fight } from "./seam.ts";
 import { handsOn } from "./seam.ts";
 import type { Goes, Living, Shown } from "./stage.ts";
+import { torn } from "./shows.ts";
 import { voice } from "./voice.ts";
 
 const calm = (): boolean => new URLSearchParams(location.search).has("still") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const quick = (): boolean => readSettings(localStorage, namespaceOf("viviston")).speed !== "normal";
 
-const longer = (v: Fight): Longer => (by) => 1000 * (wayOf(v.foes.find((f) => f.id === by)?.kind ?? "")?.longer ?? 0);
+const longer = (v: Fight): Longer => (by, of = "comes") => { const f = v.foes.find((q) => q.id === by), way = f === undefined ? null : wayOf(f.kind); return f === undefined || way == null ? 0 : 1000 * ((of !== "comes" ? way[of] : torn(f, v) === "rams" ? (way.rams ?? way).longer : way.longer) ?? 0); };
 
 /** `containers`: how many she has on her back, as she is drawn. `lifted`: told which of them the fight has moved. */
 export type Rest = { readonly obs: Observation | null; readonly containers: number; readonly lifted: (parts: readonly string[]) => void; /** Told what the bar shows, now and when the turn ends, at every change. */ readonly living: (now: Living, goes: Goes) => void; };
@@ -46,8 +47,8 @@ export function Board(p: BoardProps & Rest) {
     const it = mount(p.under(), at.current as HTMLElement, {
       rules, calm: calm(), brief: quick, longer, say: heard.say, city: painted("sky/viviston-far"), act: (key) => now.current.act(key), living: (at, goes) => now.current.living(at, goes),
       her: {
-        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: phone ? body.arms : (body.cranes ?? body.arms), ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.loosens === undefined ? {} : { loosens: (won: boolean) => { const { obs, box } = now.current; return obs === null ? null : body.loosens!(obs, isPhone(box), won); } }), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
-        boxes: () => Array.from({ length: Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
+        place: placeOf, coming: () => her()?.coming() ?? isOnHerWay(), under: (x) => her()?.under(x) ?? null, paint: (id) => her()?.paint(id) ?? null, canvas: () => her()?.canvas() ?? null, arms: phone ? body.arms : (body.cranes ?? body.arms), ...(body.grasps === true ? { grasps: true } : {}), ...(body.rests === true ? { rests: true } : {}), ...(body.stacks === true ? { stacks: true, pick: (x: number, y: number) => her()?.pick(x, y) ?? null } : {}), ...(body.loosens === undefined ? {} : { loosens: (won: boolean) => { const { obs, box } = now.current; return obs === null ? null : body.loosens!(obs, isPhone(box), won); } }), ...(body.tool === undefined ? {} : { tool: body.tool }), ...(body.shard === undefined ? {} : { shard: body.shard }), tell: (what) => void her()?.tell(what),
+        boxes: () => Array.from({ length: body.stacks === true ? now.current.containers : Math.min(SLOTS, now.current.containers) }, (_, i) => boxPart(i)), lifted: (parts) => now.current.lifted(parts),
       },
     });
     up.current = laid = it;

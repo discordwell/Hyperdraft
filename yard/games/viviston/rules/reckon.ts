@@ -33,6 +33,13 @@ export function rulesOf(book: Book, s: RunState): Rules {
 
 /** The parts that take a rack: all that joined her after the start. */
 export const joinedParts = (s: RunState): CardInDeck[] => s.deck.filter((c) => c.from !== "start");
+/** The berth of each part that joined her, by its uid. One that has none yet gets the first that is free, in the order they joined. */
+export function berthsOf(deck: readonly CardInDeck[]): ReadonlyMap<string, number> {
+  const joined = deck.filter((c) => c.from !== "start"), taken = new Set(joined.flatMap((c) => c.berth ?? []));
+  return new Map(joined.map((c) => { let berth = c.berth; if (berth === undefined) { berth = 0; while (taken.has(berth)) berth++; taken.add(berth); } return [c.uid, berth] as const; }));
+}
+/** Each has its berth written down before another one comes or goes. */
+export function housed(deck: readonly CardInDeck[]): void { const berths = berthsOf(deck); for (const c of deck) { const berth = berths.get(c.uid); if (berth !== undefined) c.berth = berth; } }
 export const grafted = (s: RunState): number => joinedParts(s).length;
 
 /** Racks with nothing in them. */

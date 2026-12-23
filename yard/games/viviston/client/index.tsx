@@ -27,6 +27,8 @@ import { DOCK_CSS } from "./dock-css.ts";
 import { SHORT_CSS } from "./short.tsx";
 import { ENDING_CSS } from "./ending-css.ts";
 import { PortPage } from "./dock-page.tsx";
+import { NewArmPage } from "../look/new-arm.tsx";
+import { LOOK_ARM_CSS } from "../look/new-arm-css.ts";
 import { wanted } from "../look/wanted.ts";
 import { DockPage } from "../look/dock.tsx";
 import { LOOK_DOCK_CSS } from "../look/dock-css.ts";
@@ -80,7 +82,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_SEAM_CSS + LOOK_ENDING_CSS + LOOK_DRAWER_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_LIST_CSS + LOOK_SIGNAL_CSS + LOOK_FIELD_CSS + LOOK_SEAM_CSS + LOOK_ARM_CSS + LOOK_ENDING_CSS + LOOK_DRAWER_CSS }));
   listen();
   softly();
   answers(sound);
@@ -124,7 +126,7 @@ function route({ obs }: Model): Route {
 const Reward: View<Shape> = (props) => {
   const page = props.model.obs?.page;
   if (page === undefined || !("ask" in page)) return null;
-  return page.ask === "wrecks" ? (wanted ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? <ArmPage {...props} /> : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
+  return page.ask === "wrecks" ? (wanted ? <HeldPage {...props} /> : AT_HER.hands[props.box.form ?? "desk"] ? <HandsPage {...props} /> : <WrecksPage {...props} />) : page.ask === "arm" ? (wanted && !isPhone(props.box) ? <NewArmPage {...props} /> : <ArmPage {...props} />) : wanted ? <GrowPage {...props} /> : <PartsPage {...props} />;
 };
 
 const glyphs: GlyphSet = {};

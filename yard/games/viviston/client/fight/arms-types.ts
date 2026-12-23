@@ -89,6 +89,8 @@ export type Arms = {
   heel?(id: string): Spot | null;
   /** Where what hangs from a hand (`hull` "box") hangs, the middle of its upper edge, as it was drawn last, and how far that is turned; null for a hand that has nothing so. */
   web?(id: string): (Spot & { readonly turn: number }) | null;
+  /** Where an arm grows out of her and where its hand is, as it was drawn last: whoever looks after it asks here (asked for so, 2026-12-23). Null for one that was not drawn. */
+  ends?(id: string): { readonly foot: Spot; readonly hand: Spot } | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;
