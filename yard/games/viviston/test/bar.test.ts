@@ -37,7 +37,7 @@ test("an act ends at the way out, the last at the berth, and of four of a kind t
   expect(last).toEqual([{ id: "everythingInItsPlace", n: 1 }, { id: "station", n: 4 }]);
 });
 
-// Player four took the city's lights for the enemy's: the card said only what fewer of them cost (2026-12-22).
+// A player took the city's lights for the enemy's: the card said only what fewer of them cost (2026-12-22).
 test("the card of the lights says what they do for us, and at every count how hard their shots hit now", () => {
   expect(lightsCard(18, 3)).toEqual({
     title: "Lights",

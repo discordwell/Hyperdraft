@@ -199,7 +199,7 @@ export const TIP_SAY = {
 export const FAR_SAY = (n: number, share: string): string => `${days(n)} from the way in: ${share}`;
 
 export const HOW_SAY = { words: "The words on a part", turn: { hers: "Her turn", ends: "When you end the turn, in this order" }, turnOf: "How a turn goes",
-  // Player two, 2026-12-22: "far clearer than the mouse. Why does the page never tell me these keys?" (client/fight/mount.ts)
+  // 2026-12-22: "far clearer than the mouse. Why does the page never tell me these keys?" (client/fight/mount.ts)
   keysOf: "By keys", keys: ["1 to 9 take up the hand with that number.", "The arrows carry it from place to place, and each place says what would come of it.", "Enter lets go there. Escape takes it back.", "Space ends the turn. Ctrl+Z, on a Mac Command+Z, is Undo."],
 } as const;
 

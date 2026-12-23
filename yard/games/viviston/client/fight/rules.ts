@@ -25,7 +25,7 @@ const ended = new WeakMap<Fight, Tried>(), noticed = new WeakMap<Foe, Map<Act, s
 const SHOWN: ReadonlySet<string> = new Set(["shot", "lob", "blast", "graze", "load", "none"]);
 /** One act of a foe in the words of the fight, whatever holds the foe. `arms`: her hands count: whom they break this turn is not there when somebody is called. */
 const OURS: Readonly<Record<string, string>> = { crate: "container", wreck: "wreck", shell: "slug" };
-/** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (player six, 2026-12-22; both lines were asked for so by the lead). */
+/** What it takes and what it leaves with is ours: "Takes Container." is how a machine talks (2026-12-22; both lines were asked for so by the lead). */
 function spoils(s: State, x: Foe, a: Act): string | null {
   if (a.t === "seize") { const it = s.things.find((q) => q.id === a.id); return it === undefined ? null : `Takes our ${OURS[it.kind] ?? "container"}.`; }
   const has = a.t === "leave" ? (s.foes.find((q) => q.id === x.id)?.has ?? []) : [];
@@ -46,7 +46,7 @@ function barred(s: State, id: string): { readonly grab: boolean; readonly hit: b
 }
 const drawn = new WeakMap<Fight, Map<string, number | null>>();
 const reached = new WeakMap<Fight, Map<string, Reach | null>>();
-/** Whom it waits for is found by trying: the ship that, once it is caught or gone, leaves this one in reach (player six, 2026-12-22, planned a turn on a Tagalong that looked like all others). */
+/** Whom it waits for is found by trying: the ship that, once it is caught or gone, leaves this one in reach (2026-12-22, planned a turn on a Tagalong that looked like all others). */
 function reach(f: Fight, id: string): Reach | null {
   const s = state(f), no = barred(s, id);
   if (!no.grab || f.arms.some((a) => a.on === id)) return null;
@@ -79,7 +79,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   const anything = who === to || a === undefined, able = (...verbs: readonly string[]): readonly string[] => [...new Set(can.flatMap(([verb = "", by = "", on]) => ((verbs.includes(verb) || (anything && verb === "strike")) && (anything || on === to) && by !== who && by !== to ? [by] : [])))];
   // One that holds something can go over to it as well; first come those that hold nothing.
   const empty = able("grab"), others = [...new Set([...empty, ...able("move")])];
-  // Two turns were planned on a throw of Cold Hands (player six, 2026-12-22).
+  // Two turns were planned on a throw of Cold Hands (2026-12-22).
   const load = a === undefined ? who : a.on, never = foe === undefined || load === null || isWound(load) || (foe.id === load) ? null : e.neverThrown(load);
   if (never !== null) return no(never.who === null ? `${called(never.hand.card)} can't throw what it holds.` : `${tongue.name(never.who)} never lets that hand let go.`);
   if (a !== undefined) {
@@ -123,7 +123,7 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
     const k = e.kind(g), did: Did = { verb: a === undefined ? "throw" : "grab", hand: by.id, on: a === undefined ? who : to, at: a === undefined ? to : null };
     if (k.hooks.forbids?.(e, g, k.n, did) === true || (foe !== undefined && (a === undefined ? k.hooks.canHit?.(e, g, k.n, foe) : k.hooks.canGrab?.(e, g, k.n, foe, by)) === false)) return no(HAD[g.kind] ?? said(g.kind));
   }
-  // Another hand can shut a wound that this one cannot: "There is nothing to hold here." sent a player away from it (player five, 2026-12-22; the words were asked for so by the lead).
+  // Another hand can shut a wound that this one cannot: "There is nothing to hold here." sent a player away from it (2026-12-22; the words were asked for so by the lead).
   if (a !== undefined && a.on === null) { const d = e.def(a); if (d.on.canGrab?.(e, a, d.n, "w0") === false) return foe !== undefined && barred(s, foe.id).hit ? no(HAD[foe.kind] ?? said(foe.kind), others) : no("This hand holds nothing. It only hits.", others); }
   if (a !== undefined && handOf(f, to) !== undefined) return no(rules.tosses(a as unknown as Hand) ? "It throws another hand, if that one is empty." : "Pull it to a ship, a wound or a container.");
   const flies = e.foe(who), under = e.thing(to);
@@ -132,11 +132,11 @@ function refusal(f: Fight, who: string, to: string): Refusal | null {
   // Brought to nothing at all: to a rib ("r2"), or into the empty sky ("").
   if (to === "" || /^([rw]\d$|x)/.test(to)) {
     if (a !== undefined) return no("There is nothing to hold here.");
-    // Brought to a wound, it is the hand that was meant, and not the ship in it (player seven, 2026-12-22).
+    // Brought to a wound, it is the hand that was meant, and not the ship in it (2026-12-22).
     if (flies !== undefined && !e.caught(flies) && by !== undefined && to[0] === "w") return no(empty.length > 0 ? "That hand is busy with the ship. Use an empty one." : "That hand is busy with the ship, and no other is free.", empty);
     if (flies !== undefined && !e.caught(flies)) return no("Catch it first. Then it can be thrown, or stand before a rib.");
     if (to === "") return no("Bring it to a ship, or to a rib.");
-    // "It stands here already." was said of a rib where the Fourth Warden lets nothing stand, and cost 30 blood (player seven, 2026-12-22): it is said only where the thing does stand, and otherwise whose words are in the way.
+    // "It stands here already." was said of a rib where the Fourth Warden lets nothing stand, and cost 30 blood (2026-12-22): it is said only where the thing does stand, and otherwise whose words are in the way.
     const shot = to[0] === "x" ? /^x(.+)\.(\d+)$/.exec(to) : null, at = shot === null ? Number(to[1]) : (foeOf(f, shot[1])?.acts[Number(shot[2])]?.rib ?? null);
     if (at !== null && (e.thing(who) ?? flies)?.rib === at) return no("It stands here already.");
     const off = at === null ? null : e.keepsOff(who, at), hand = off === null ? undefined : e.hand(off), place = hand === undefined ? undefined : s.places[hand.at];
@@ -178,7 +178,7 @@ function begins(f: Fight): Next | null {
   const costs = first === undefined ? [] : aimed(first).flatMap(taken);
   return { hands: [Math.min(...came), Math.max(...came)], full: sure(({ at }) => at.arms.every((a) => a.on !== null)) === true, free: new Map(free), grips: new Map(grips), bleeds: costs.length === 0 ? [0, 0] : [Math.min(...costs), Math.max(...costs)] };
 }
-/** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (a tester, 2026-12-22). */
+/** What somebody aboard takes off a ship as the turn ends: 9 went from every ship at the end of a third turn, and only that person's own card said why (2026-12-22). */
 function aboard(f: Fight, x: Foe): { readonly name: string; readonly n: number }[] {
   const by = new Map<string, number>();
   for (const e of rules.ends(f).events) if (e.t === "hurt" && e.id === x.id && e.by?.[0] === "q") by.set(e.by, (by.get(e.by) ?? 0) + (e.n ?? 0));
