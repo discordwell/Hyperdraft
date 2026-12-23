@@ -31,21 +31,22 @@ export const learners = (cards: readonly StepCard[]): readonly Learner[] =>
     return up === undefined ? [] : [{ was: c.face as CardView, up, k: c.key }];
   });
 
-/** One kind of card on the stones, by the one of it that is practised, and how many of it there are. */
+/** One kind of card on the stones, by the one of it that is practised, and how many of it are in her deck. */
 type Kind = Learner & { readonly n: number };
 /**
- * One of each kind, and how many of it there are: three Rockfish are one stone (2026-12-23). One that differs from its like
- * (a Greenland Shark grown for the run) is a kind of its own. Of its kind the one that goes down: what is practised at home
- * goes down with nobody.
+ * One of each kind, and how many of it she has: three Rockfish are one stone (2026-12-23). Counted in her deck, since the
+ * cleaners name one of each already. One that differs from its like (a Greenland Shark grown for the run) is a kind of its
+ * own. Of its kind the one that goes down: what is practised at home goes down with nobody.
  */
-export function kindsOf(all: readonly Learner[], home: (uid: number) => boolean): readonly Kind[] {
-  const kinds = new Map<string, Kind>();
-  for (const x of [...all].sort((a, b) => Number(home(a.was.uid)) - Number(home(b.was.uid)))) {
-    const kind = JSON.stringify(faceOf(x.was, 0));
-    const has = kinds.get(kind);
-    kinds.set(kind, has === undefined ? { ...x, n: 1 } : { ...has, n: has.n + 1 });
+export function kindsOf(all: readonly Learner[], deck: readonly CardView[], home: (uid: number) => boolean): readonly Kind[] {
+  const kindOf = (c: CardView): string => JSON.stringify(faceOf(c, 0));
+  const kinds = new Map<string, Learner>();
+  for (const x of all) {
+    const had = kinds.get(kindOf(x.was));
+    if (had === undefined || (home(had.was.uid) && !home(x.was.uid))) kinds.set(kindOf(x.was), x);
   }
-  return [...kinds.values()].sort((a, b) => inOrder(a.was, b.was));
+  const has = deck.map(kindOf);
+  return [...kinds].map(([kind, x]) => ({ ...x, n: has.filter((k) => k === kind).length })).sort((a, b) => inOrder(a.was, b.was));
 }
 
 /** A card's face is laid out at this share of the size it is drawn at, so that its words are larger than the shell's largest. */
@@ -145,7 +146,7 @@ export function YardPage(props: YardPage) {
   const { m, box, send, region, zone, title, under, foot, behind, met } = props;
   const o = pageObs(m)!;
   const home = new Set((o.deck?.cards ?? []).flatMap((c) => (c.home ? [c.uid] : [])));
-  const all = kindsOf(props.all, (uid) => home.has(uid));
+  const all = kindsOf(props.all, o.run.deck, (uid) => home.has(uid));
   const act = o.run.act;
   const pairs = useRef<HTMLDivElement>(null);
   const [at, slid] = useState(0);
