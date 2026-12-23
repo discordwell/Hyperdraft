@@ -560,6 +560,8 @@ function Hunt(props: Props) {
             // before the words go under 14, and all of it where they need it.
             least={wordsAt(laid[0])}
             wordsFirst
+            // The card that is up is raised.tsx's.
+            {...(phone ? {} : { look: () => null })}
             {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : thin.size > 0 ? { draw: (c, s, on) => (thin.has(c.uid) ? <Thin card={c} spot={s} on={on} /> : undefined) } : small ? { draw: () => undefined } : {})}
           />
         )}

@@ -32,6 +32,8 @@ import { HAND_WORDS, raisedSize, wordsAt } from "./table.tsx";
 
 /** How far over the row's foot the raised card's foot stands: clear of the heap at it (ground.tsx `HEAP`). */
 const CLEAR = 10;
+/** How far over its place a card's upper corner reaches as it leans, by its width (ground.tsx `leanOf`, 3 degrees at most). */
+const CORNER = 0.03;
 /** How long the cards beside it take to go aside and to come back, in ms: the time their heaps take. */
 const ASIDE_MS = 180;
 
@@ -248,7 +250,7 @@ export function InSand(props: {
   return (
     <>
       <Hollows backdrop={backdrop} cards={lain} pace={pace} />
-      {cards.map((c, i) => { const r = seen(i); return r === undefined ? null : <span key={c.uid} {...(card === null || phone ? SPARED : { "data-tip-clear": "" })} aria-hidden="true" style={placed(r, { pointerEvents: "none" })} />; })}
+      {cards.map((c, i) => { const r = seen(i); return r === undefined ? null : <span key={c.uid} {...(card === null || phone ? SPARED : { "data-tip-clear": "" })} aria-hidden="true" style={placed({ ...r, y: r.y - r.w * CORNER, h: r.h + r.w * CORNER }, { pointerEvents: "none" })} />; })}
       {drawn}
       {!phone && <Places uids={uids} reading={reading} rises={rises} pace={pace} />}
       {card !== null && read !== undefined && <Raised key={read.uid} card={read} rect={card.rect} up={props.up === read.uid || read.picked === true} playable={canPlay(read)} backdrop={backdrop} pace={pace} />}

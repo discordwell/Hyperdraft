@@ -16,6 +16,7 @@ import type { GameClient } from "../../../../packages/shell/src/game.ts";
 import type { ShellHooks } from "../../../../packages/shell/src/page.ts";
 import { LEFT_MS } from "../../../../packages/shell/src/ui/hand/use-row.ts";
 import { NAMED_CARDS } from "../../content/cards.ts";
+import { idOf } from "../../mechanics/fall/data.ts";
 import type { Shape } from "../shape.tsx";
 import { busyTurn, handOf } from "./held.ts";
 
@@ -25,7 +26,7 @@ type Win = { __yard: ShellHooks };
 /** How long the mouse rests on a card before its words open (the shell's Tip.tsx `TIP_HOVER_MS`). */
 const TIP_HOVER_MS = 250;
 
-const POOL = Object.keys(NAMED_CARDS);
+const POOL = Object.keys(NAMED_CARDS).map((name) => idOf(name) as string);
 const browser = await launch();
 let faults = 0, read = 0;
 const fault = (...a: unknown[]): void => void (faults++, console.log("FAULT", ...a));
