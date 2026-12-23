@@ -137,9 +137,9 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "From there it strikes for what is printed, and never more.",
   },
   looseOne: {
-    as: "After the other throw is done. It is not its act, but it has let go. If that ship is gone, it throws at the one with the least hull. It only answers a throw you made, not one that a part made.",
-    own: "Rounded down. What it holds gets that much smaller and stays in the hand. When it is nearly nothing, all of it goes.",
-    metal: "The first ship that strikes each turn, before that blow lands. If the ship breaks by it, the blow does not come.",
+    as: "It need not hold anything itself, but it must not have let go this turn. A grab of its own does nothing.",
+    own: "Rounded down. What it holds stays in the hand, as large as it was.",
+    metal: "Before that blow lands, and again before each further one. If the ship breaks by it, the blow does not come.",
   },
   kettleLid: {
     as: "Its largest blow of this turn. Of two that are equal, the first. A ship with one blow does not strike. The others come.",
@@ -163,7 +163,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, uncommon.
   bigLoudOne: {
-    as: "You name the ship when it throws. On its way no hand is on it. It doubles at the end of this turn and lands at the end of the next, before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, at the number it has then. What is left of it drifts.",
+    as: "You name the ship when it throws. It doubles then, and on its way no hand is on it. It lands before the ships act. If that ship is gone, it lands on the one with the least hull. Until then any hand can take hold of it, as large as it is now. What is left of it drifts.",
     own: "Its whole number on each of them. Nothing is left of it.",
     metal: "If it lives.",
   },
@@ -214,8 +214,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
   },
   // Taken, rare.
   halfABridge: {
-    as: "The same number again, once. It is not carried on a second time. With two of them on two ships, each carries what has not been carried yet.",
-    own: "Every other ship.",
+    as: "After the last ship on the right comes the first. The same number again, once: it is not carried on from there. With no other ship it does nothing.",
+    own: "Held by a hand or not. What hurts the ship it holds still goes on to the right.",
     metal: "For as long as that other ship is caught.",
   },
   somebodysAnchor: {
@@ -244,8 +244,8 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For this fight, and each time once more.",
   },
   politeCough: {
-    as: "Three times by its whole grip, each time a hurt of its own. For catching it is its grip once.",
-    own: "The hands on that ship as the turn ends.",
+    as: "Each time by its whole grip, and each a hurt of its own. For catching it is its grip once.",
+    own: "The hands on that ship at that moment.",
     metal: "First the one it holds, then the one to the right, and so on. With fewer than three ships it goes round again.",
   },
   sundayBest: {
@@ -254,7 +254,7 @@ export const EXACT_PARTS: Readonly<Record<string, Exact>> = {
     metal: "For containers, wrecks, missiles and caught ships in any of her hands, one blow each, for as long as this hand has grip left.",
   },
   goodSilver: {
-    as: "However many hands are on the ship, their squeezes as the turn ends are one hurt, and what the Flaying Edge adds is added once, not for each hand. A throw, a hit, the city's light and what the ship bleeds are a hurt each.",
+    as: "This hand is one of them. The squeezes of all hands as the turn ends are one hurt together. A throw, a hit, the city's light and what the ship bleeds are a hurt each.",
     own: "It starts again each turn.",
     metal: "For the rest of the fight. A pull never falls under 1.",
   },
