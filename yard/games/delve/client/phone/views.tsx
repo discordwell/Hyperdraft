@@ -566,8 +566,8 @@ function PhoneKeepsake(props: { readonly relic: FenceView["relics"][number]; rea
   );
 }
 
-/** The caption of the two for gold on a phone, over the first of them and no wider, since the shelf shows one of the two before the other. */
-export const OWN_CAPTION = "No fight gives these.";
+/** The caption of the two for gold on a phone, the desk's, over the first of them and no wider, since the shelf shows one of the two before the other. */
+export const OWN_CAPTION = "Only at a stall";
 
 /**
  * The trader on a phone (stall.tsx has what is traded and why; ADDENDUM-12, LN538, LN541): the cart's shelf across the
