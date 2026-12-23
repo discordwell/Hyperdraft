@@ -222,7 +222,9 @@ export const HIT_FLAGS: readonly HitFlag[] = ["cue", "loot", "lantern", "oath", 
  * with half its health, unless a landing with three kinds of trick felled it (`line/habits.ts` `getsUpTrait`): a hard
  * fight's or a boss's second part, and the deck and the line that answer it.
  */
-export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true };
+export type FoeLine = { readonly party: PartyId; readonly role?: "boss" | "velvet" | "receiver" | "rails"; readonly habit?: FoeHabit; readonly getsUp?: true; readonly parts?: FoeParts };
+/** The Receiver's, on each setting: the health it stands up with each time, the first among them, and what each card of a landing that takes it down costs her (`line/park.ts`; the numbers are content/park-level.ts's). */
+export type FoeParts = Readonly<Record<"regular" | "hard", { readonly parts: readonly number[]; readonly card: number }>>;
 
 /**
  * What one of the Management, or a boss, does to her skating for as long as it stands (`line/habits.ts`, its words from `habitTrait`).
@@ -407,7 +409,7 @@ export type LineState = {
   /** The kind of trick Old No's sign forbids this turn, or null (`habits.ts`). */
   sign: Kind | null;
   /** Tricks a Wright holds out of her discard pile, and cards Lost Property ate out of her hand, by the holder's uid. */
-  seized: { readonly by: number; readonly uid: number }[];
+  seized: { readonly by: number; readonly uid: number; /** The turn the Receiver took it on: hers again as her next one ends. */ readonly since?: number }[];
   /** Each foe she landed on this turn. */
   landedOn: number[];
   /** By arrival (a foe's uid less 1), the most health taken off that foe: what `progress` keeps through a mend (promise 40). */
@@ -428,6 +430,9 @@ export type LineState = {
   reached: number;
   /** The Receiver came out as her last turn ended: as this one starts it takes the Block she keeps. */
   cameOut: boolean;
+  /** How many times the Receiver has gone down, and that it has only just stood up: no landing reaches it before her next turn. */
+  downs?: number;
+  rising?: boolean;
   /** She has landed the 8x4 in this fight (`payload.ts` `skateFor` reads it: half of what earns the secret ending). */
   doubled: boolean;
   /** Landings this fight. */
@@ -546,6 +551,8 @@ export type Landing = {
   readonly takes: number;
   /** What Dead Hang holds that this landing pays: 0 when it ends the fight (promise 14). */
   readonly heldLands: number;
+  /** It puts the Receiver down, or brings it out of her, and this many cards of the line are its for a turn. */
+  readonly keeps?: number;
   /** The spot's trick, where this landing does it. */
   readonly trick?: SpotDid;
 };
@@ -743,7 +750,7 @@ export type ManagementView = {
   /** The foes in hot fat, each by uid with the health of a landing that spits back 1. */
   readonly fat: readonly { readonly uid: number; readonly per: number }[];
   /** The foes that will get back up when they fall, each by uid with the health it gets up with. */
-  readonly getsUp: readonly { readonly uid: number; readonly with: number }[];
+  readonly getsUp: readonly { readonly uid: number; readonly with: number; /** The Receiver's: how many times more, and nothing keeps it down. */ readonly times?: number }[];
 };
 
 /**

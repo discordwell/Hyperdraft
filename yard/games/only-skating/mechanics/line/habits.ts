@@ -11,6 +11,7 @@ import { barLanded } from "./bar.ts";
 import { encoreUp, isEncore } from "./boards.ts";
 import { foeLineOf } from "./data.ts";
 import { FOE_EV, FOE_STATUS, foeName, setStacks } from "./foes.ts";
+import { partsLeft, standsAgain } from "./park.ts";
 import { KIND_WORD, numberWord } from "./say.ts";
 
 const NTH = ["", "first", "second", "third", "fourth", "fifth"] as const;
@@ -65,7 +66,7 @@ export function secondPart(game: Game, act: number, enemy: EnemyId, maxHp: numbe
 }
 
 /** The same of a foe on the board, in this fight: 0 once it has got up, or is kept down. */
-export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
+export const getsUpWith = (es: EncSim, s: LineState, e: EnemyState): number => partsLeft(es, s, e)[0] ?? (s.gotUp.includes(e.uid) || s.keptDown.includes(e.uid) ? 0 : secondPart(es.game, es.run.act, e.enemy, e.maxHp));
 
 /** The foes the case set out with, one by one: the health each came with, what it gets back up with, and itself while it is on the board. */
 export function ownFoes(es: EncSim): { readonly uid: number; readonly max: number; readonly back: number; readonly on: EnemyState | undefined }[] {
@@ -88,13 +89,14 @@ export function wholeFight(es: EncSim): number {
 }
 
 /** Whether what the line fells as it stands stays down. */
-export const keepsDown = (es: EncSim, s: LineState): boolean => !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
+export const keepsDown = (es: EncSim, s: LineState, e?: EnemyState): boolean => (e === undefined || partsLeft(es, s, e).length === 0) && !isEncore(es.game) && kindsOn(barLanded(es, s.bar)).length >= KEEPS_DOWN;
 
 /**
  * A foe has left the board: one that fell and gets back up does, and makes the move it was about to; one kept down is said
  * to be. What fells him in the wake of her landing is part of it.
  */
 export function getUp(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  if (fallen.was.hp <= 0 && standsAgain(es, s, fallen)) return;
   if (s.keeps && fallen.was.hp <= 0 && getsUpWith(es, s, fallen.was) > 0) s.keptDown.push(uid);
   if (s.keptDown.includes(uid)) emitMech(es, LINE, FOE_EV.staysDown, KEEPS_DOWN, () => `${fallen.was.cast ?? enemyDef(es.game.content, fallen.was.enemy).name} stays down.`, { foe: uid });
   const hp = fallen.was.hp > 0 ? 0 : getsUpWith(es, s, fallen.was);
@@ -249,6 +251,6 @@ export function managementNow(es: EncSim, s: LineState): ManagementView {
     eats: eaten(es, s)?.uid ?? null,
     seen: having(es, "seen").map(({ foe }) => ({ uid: foe.uid as number, best: s.biggestOn[foe.uid - 1] ?? 0 })),
     fat: having(es, "fat").map(({ foe, n }) => ({ uid: foe.uid as number, per: n })),
-    getsUp: es.enc.enemies.flatMap((e) => (e.hp > 0 && getsUpWith(es, s, e) > 0 ? [{ uid: e.uid as number, with: getsUpWith(es, s, e) }] : [])),
+    getsUp: es.enc.enemies.flatMap((e) => (e.hp > 0 && getsUpWith(es, s, e) > 0 ? [{ uid: e.uid as number, with: getsUpWith(es, s, e), ...(partsLeft(es, s, e).length === 0 ? {} : { times: partsLeft(es, s, e).length }) }] : [])),
   };
 }

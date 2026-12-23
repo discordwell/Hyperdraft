@@ -20,14 +20,15 @@ import { KIND_WORD } from "./say.ts";
 import { SPOTS1 } from "./spots1.ts";
 import { SPOTS2 } from "./spots2.ts";
 import { SPOTS3 } from "./spots3.ts";
+import { SPOTS4 } from "./spots4.ts";
 import type { Says, SpotAt, SpotBlow, SpotEnd, SpotMoment, SpotRow } from "./spot-verbs.ts";
 import { LICENCE_PAYS, LICENCE_TRAIT, TIP_PARTS, callOff, heHitsHer, holdsMark, isHard, kindOf, moved, payOf, placeCostsHer, stepped, theirs, useMark, waits } from "./spot-verbs.ts";
 
 /** A fight's row by its key ("a2-gap"), or null for one with no trick. */
-export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? null;
+export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? SPOTS4[key] ?? null;
 
 /** The keys of every fight that has a row. */
-export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3].flatMap((x) => Object.keys(x));
+export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3, SPOTS4].flatMap((x) => Object.keys(x));
 
 /** A row's words at this difficulty. */
 export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));

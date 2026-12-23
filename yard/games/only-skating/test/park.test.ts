@@ -150,7 +150,7 @@ describe("the Last Park, fought directly (the pack's game)", () => {
     const lined = play(game, s, inHand(game, s, "ollie")[0]!).state;
     const after = endTurn(game, lined, `land:${velvet.uid}`).state;
     const receiver = read(game, after).enc.enemies.find((e) => e.enemy === foe("receiver"));
-    expect(receiver?.hp).toBe(PARK_LEVEL.regular.hp);
+    expect(receiver?.hp).toBe(PARK_LEVEL.regular.parts[0]);
   });
 
   /** Velvet alone at 1 with the arm out, her turn begun, `block` hers. */

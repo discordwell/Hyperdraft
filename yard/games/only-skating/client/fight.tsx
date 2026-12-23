@@ -496,7 +496,7 @@ export function saidLines(said: Said, mech: FightMech | null): readonly Line_[] 
 export const PARK_RULE = {
   start: "At 1 health she stops. Land on her again.",
   hangs: "What holds her up hits harder every turn. Land on her again.",
-  receiver: "It takes the Block you have left, and hits you with half.",
+  receiver: "It keeps what brought it out for a turn, and takes the Block you have left.",
 } as const;
 
 /** What one of the Last Park's two says in the fight (the bible's `a4-boss`), as captions under their name. */

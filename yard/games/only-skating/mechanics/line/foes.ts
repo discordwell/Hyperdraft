@@ -146,6 +146,8 @@ export const FOE_EV = {
   staysDown: "staysDown",
   /** A foe's aim broken: it loses its move; n: the health she took. */
   aimBroken: "aimBroken",
+  /** The Receiver keeps the cards of the landing that put it down; n: how many. */
+  kept: "kept",
   /** The Receiver took the Block she had left; n: how much. */
   collected: "collected",
   /** The Pay Wagon paid for those it called; n: the health it paid. */

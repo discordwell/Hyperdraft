@@ -164,8 +164,8 @@ export type LineTurn = {
  */
 export type Gods = DebtView;
 
-/** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name (the line's state; ask the line for its view). */
-export type Seized = { readonly by: number; readonly card: string };
+/** A trick a Wright holds out of her discard pile: the Wright's uid and the card's name; `aTurn`: the Receiver has it until her turn ends (the line's state; ask the line for its view). */
+export type Seized = { readonly by: number; readonly card: string; readonly aTurn?: true };
 
 /** Somebody of the undercity who turns up again on this page (trace.tsx); `card`: a card of hers it has, where it has one. */
 export type Trace = { readonly who: "worms" | "lost" | "inspector" | "bedtime" | "quiet"; readonly card?: CardFaceView };

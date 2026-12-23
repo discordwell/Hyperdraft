@@ -33,18 +33,16 @@ import { castName } from "./act2.ts";
 import { DOUBLES } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
+import type { ParkLevel } from "./park-level.ts";
+import { PARK_LEVEL } from "./park-level.ts";
 
 /** The Last Park's page key (content/keys.ts `FIGHTS`); its scene is the bible's `a4-boss`. */
 export const PARK = "a4-park";
 
-/** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
-export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly fast: number; readonly block: number; readonly hooks: number };
-export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 10, hp: 2500, reach: 16, fast: 12, block: 35, hooks: 5 },
-  hard: { velvet: 60, arm: 14, hp: 7000, reach: 22, fast: 22, block: 60, hooks: 7 },
-};
+export { PARK_LEVEL };
+export type { ParkLevel };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
-export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 10 };
+export const INTEREST: FoeHabit = { does: "interest", n: PARK_LEVEL.regular.grows, hard: PARK_LEVEL.hard.grows };
 
 /** Velvet: an offer with a small hit, and a shove; held up at 1, the arm that comes out of her. */
 const velvet = (at: ParkLevel): Foe => ({
@@ -58,8 +56,9 @@ const velvet = (at: ParkLevel): Foe => ({
 /** The Receiver: a long reach, a blow from behind its Block, then three hooks, and after each it takes the Block she has left. Its interest is on every hook, so the third turn is the one to be ready for, or to win before. */
 const receiver = (at: ParkLevel): Foe => ({
   name: castName("holder"),
-  hp: at.hp,
+  hp: at.parts[0],
   habit: INTEREST,
+  parts: { regular: PARK_LEVEL.regular, hard: PARK_LEVEL.hard },
   traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
   cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
 });

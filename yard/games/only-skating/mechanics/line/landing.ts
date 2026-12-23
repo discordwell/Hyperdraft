@@ -22,6 +22,7 @@ import { encoreTimes } from "./boards.ts";
 import { cardLineOf, foeLineOf, symbolsAt } from "./data.ts";
 import { loseHealth, spinsCounted, timesMore } from "./effects.ts";
 import { partNow } from "./fit.ts";
+import { heldUp, partsLeft, wouldTake } from "./park.ts";
 import { getsUpWith, keepsDown, landedOnHabit, seenShare, shrugsOff } from "./habits.ts";
 import { partDid } from "./parts.ts";
 import { beforeBlow, spotCounts, spotOut, withTrick } from "./spots.ts";
@@ -209,6 +210,7 @@ export function landingOf(es: EncSim, s: LineState, foe: number | null, share = 
     takes: carry.takes,
     endsFight: carry.endsFight,
     heldLands: carry.endsFight ? 0 : s.held,
+    ...(carry.putsDown ? { keeps: wouldTake(es, s.cards).length } : {}),
   };
   return withTrick(es, s, foe, landing, carry.clears);
 }
@@ -282,21 +284,23 @@ export function standsAt(es: EncSim, s: LineState, uid: EnemyUid, deals: number)
 }
 
 /** The foes a landing of `deals` on `at` fells, in order, and which of them get back up (with no `at`, each of them gets the whole of it and nothing carries on); what it takes off the foes in all, the health one would have got back up with among it; whether it clears the room for good, and whether that ends the fight (no wave is left to come). Reads, never writes. */
-function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly clears: boolean; readonly endsFight: boolean } {
+function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): { readonly fells: EnemyUid[]; readonly up: EnemyUid[]; readonly takes: number; readonly clears: boolean; readonly endsFight: boolean; readonly putsDown: boolean } {
+  const out = heldUp(es)?.uid;
+  let putsDown = false;
   const fells: EnemyUid[] = [];
   const up: EnemyUid[] = [];
-  const forGood = keepsDown(es, s);
   let left = deals;
   let takes = 0;
   for (const uid of at === null ? inReach(es, s) : carryOrder(es, s, at)) {
     if (left <= 0) break;
     const r = onFoe(es, s, uid, left);
     const e = enemyByUid(es, uid)!;
+    putsDown ||= uid === out || (r.fells && partsLeft(es, s, e).length > 0);
     takes += r.fells ? e.hp + e.block : Math.min(e.hp + e.block, hitOn(es, uid, r.dealt));
     if (r.fells) {
       fells.push(uid);
       const back = getsUpWith(es, s, e);
-      if (back > 0 && !forGood) up.push(uid);
+      if (back > 0 && !keepsDown(es, s, e)) up.push(uid);
       else takes += back;
     }
     if (at === null) continue;
@@ -304,7 +308,7 @@ function reckon(es: EncSim, s: LineState, at: EnemyUid | null, deals: number): {
     if (isVelvet(es, uid)) break;
   }
   const clears = es.enc.enemies.length > 0 && fells.length === es.enc.enemies.length && up.length === 0;
-  return { fells, up, takes, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0) };
+  return { fells, up, takes, clears, endsFight: clears && es.enc.waves.every((w) => w.came > 0), putsDown };
 }
 
 /**
@@ -381,7 +385,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { reado
   const r = onFoe(es, s, uid, left);
   const had = e.hp;
   if (!s.landedOn.includes(uid)) s.landedOn.push(uid);
-  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s)) s.keptDown.push(uid);
+  if (r.fells && getsUpWith(es, s, e) > 0 && keepsDown(es, s, e)) s.keptDown.push(uid);
   if (r.dealt > 0) dealHit(es, LINE_SOURCE, { unit: "player" }, { unit: "enemy", uid }, r.dealt, true);
   if (r.on > 0 && es.enc.outcome === null && holds(es, "kicker")) partDid(es, "kicker", r.on - Math.floor(r.on / lineTuning(es.game).parts.kicker));
   // One that fell lost all it had, whether or not it got back up.
@@ -399,7 +403,7 @@ function hitWith(es: EncSim, s: LineState, uid: EnemyUid, left: number): { reado
  * Blood In is paid once, and the foes it fells are all of them it fells.
  */
 export function dealAll(es: EncSim, s: LineState): Landing {
-  const each = es.enc.enemies.filter((e) => e.hp > 0 && !spotOut(es, s, e.uid as number)).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
+  const each = es.enc.enemies.filter((e) => e.hp > 0 && inReach(es, s).includes(e.uid)).map((e) => ({ uid: e.uid, landing: landingOf(es, s, e.uid) }));
   beforeBlow(es, s, each[0]!.landing);
   if (blessingWorks(es, "bloodIn")) loseHealth(es, s, blessingSize(es, "bloodIn", "hp", 1));
   const fells: EnemyUid[] = [];
