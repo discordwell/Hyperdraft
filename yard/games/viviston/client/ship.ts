@@ -56,6 +56,8 @@ export type Told = {
   readonly open?: boolean;
   /** These containers stand in another cubicle than their own just now, by its number: where an arm at a dock has put them. It stays as it was told last, and in a fight none does (asked for so, 2026-12-23). */
   readonly stands?: Readonly<Record<string, number>>;
+  /** They are seen to move there, and heard, or not heard; else they are at once as they should be. "early": the fight is won, and its page still stands. */
+  readonly swings?: boolean | "unheard" | "early";
   /** So many racks she has: each is one of her cubicles, and what she has more of hangs under her stem. It stays as it was told last. */
   readonly hold?: number;
   /** What her eyes have to look at beside the pointer; null: nothing. It stays as it was told last. */

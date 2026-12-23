@@ -2,6 +2,7 @@
 // A blow hits one bay. Another body of her brings its own numbers (`body/make.py`), and nothing that draws or moves a thing in her asks for more than this. All in dots of her picture.
 import type { Spot } from "../client/fight/arms-types.ts";
 import { BAYS, IN_BAY, SEATS } from "../rules/cubicles.ts";
+import type { Doors } from "./doors.ts";
 import type { Colour, Tones } from "./hide.ts";
 
 /** What a thing takes up: its middle, how wide and how high. */
@@ -21,7 +22,7 @@ export type Laid = Room & { /** a file of `art/` */ readonly picture: string };
 /** A painted body in numbers, as `body/make.py` writes them. `back`: the line of her back with its doors open, over a bay from wall to wall; `armour`: the same with them shut. `columns`: by rib, 0 at her bow: its two halves, the strip where a blow opens her, and how far down her belly is. `cubicles`: for each bay, from her tail on, the clear inside of its four, two above and two below, the one nearer her tail first. */
 export type Painted = {
   /** a file of `art/` */ readonly picture: string; /** the same body without the posts in the middle of her bays */ readonly bare: string; readonly w: number; readonly h: number; readonly back: readonly (readonly [number, number])[]; readonly armour: readonly (readonly [number, number])[];
-  /** what lies over her back: shut in a fight, and open everywhere else */ readonly doors: { readonly shut: Laid; readonly open: Laid }; /** the plate of a cubicle, from the left top corner of that */ readonly plate: Laid;
+  /** what lies over her back */ readonly doors: Doors; /** the plate of a cubicle, from the left top corner of that */ readonly plate: Laid;
   readonly columns: readonly { readonly high: Room; readonly low: Room; readonly wound: Room; readonly belly: number }[]; readonly cubicles: readonly (readonly Room[])[]; readonly roots: Roots;
   /** how large a container is */ readonly crate: { readonly wide: number; readonly high: number }; /** how far the seats at her last post go towards her head */ readonly neck?: number; /** the seats on the stem of her tail, from that end of her strip on */ readonly stem?: readonly Room[]; readonly hatch: Room; readonly eyes: Panes; readonly tones: Tones & { /** her strip, where the pieces stand */ readonly strip: Colour };
 };

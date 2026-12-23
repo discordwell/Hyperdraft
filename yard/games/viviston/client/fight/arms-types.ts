@@ -41,7 +41,7 @@ export type Reach = {
   readonly tone?: number;
   readonly palm: Spot;
   /** What it holds: its middle, how large it is, and what: a ship, a wound of hers, or another thing. The fingers close round it. Null: it holds nothing. */
-  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from the ends of her fingers, that are before its upper edge; "up": it is held up from below, the fingers before it and the thumb behind it. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" }) | null;
+  readonly on: (Spot & { readonly r: number; readonly is?: "ship" | "wound" | "thing"; /** A place on a hull that is this hand's own, and `r` is half as thick as the hull is there: the fingers lie over it, or the whole hand is behind it; "box": it hangs from the hand, that lies on its upper edge; "edge": it hangs from her hand, the fingers before it from above and the thumb behind it; "up": it is held up from below, the fingers before it and the thumb behind it. */ readonly hull?: "over" | "under" | "box" | "edge" | "up" }) | null;
   /** What it holds is as thin as a spar there: the fingers close round it. */
   readonly round?: boolean;
   /** Half the width of the palm. */
@@ -60,6 +60,8 @@ export type Reach = {
   readonly lit: number;
   /** How plainly it is seen, 0 to 1: it steps back while something is read where it is. */
   readonly seen?: number;
+  /** How far it has come out from behind her, 0 to 1: the whole arm slides, and what is still behind her line is not seen. Without it, wholly (asked for so, 2026-12-23). */
+  readonly comes?: number;
   /** What people aboard have left on it (asked for by the lead, 2026-12-23): white chalk on its palm, a small steady warm light under its skin, a broad band of worn orange webbing round its wrist. */
   readonly chalk?: boolean; readonly light?: boolean; readonly band?: boolean;
   /** It is on its way to strike, and shut. */
@@ -93,6 +95,8 @@ export type Arms = {
   web?(id: string): (Spot & { readonly turn: number }) | null;
   /** Where an arm grows out of her, where its elbow is and where its hand, as it was drawn last: whoever looks after it asks here (asked for so, 2026-12-23). Null for one that was not drawn. */
   ends?(id: string): { readonly foot: Spot; readonly elbow: Spot; readonly hand: Spot } | null;
+  /** How far a hand that hangs with this part reaches to each side of its arm, and how far left of it its number stands, clear of the part. `size`: half of its palm, `down`: how far that is under her, whose belly is at `line`. Without it, or null: its picture is not there yet. */
+  spans?(part: string, size: number, down: number, line: number): { readonly left: number; readonly right: number; readonly number: number } | null;
   /** The canvas's place in CSS pixels, and pixels for each. */
   size(w: number, h: number, dpr: number): void;
   dispose(): void;

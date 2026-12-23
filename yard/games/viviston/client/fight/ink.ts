@@ -16,13 +16,16 @@ export const font = (px: number, face: Face = "serif", weight = 700): string => 
 /** The words on a canvas since it was wiped. Whatever is written is among them, so that no note lies on a word nobody thought of: one lay on "can't be caught" (asked for so, 2026-12-23). */
 type Word = { readonly text: string; readonly x: number; readonly y: number; readonly px: number; readonly font: string; readonly align: CanvasTextAlign };
 const STAND = new WeakMap<CanvasRenderingContext2D, Word[]>();
-export const wiped = (g: CanvasRenderingContext2D): void => void STAND.set(g, []);
+export const wiped = (g: CanvasRenderingContext2D): void => { STAND.set(g, []); ICONED.set(g, []); };
 const stands = (g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, align: CanvasTextAlign): void => void STAND.get(g)?.push({ text, x, y, px, font: g.font, align });
+/** An icon is read as words are. */
+const ICONED = new WeakMap<CanvasRenderingContext2D, { readonly x: number; readonly y: number; readonly r: number }[]>();
+export const stood = (g: CanvasRenderingContext2D, at: { readonly x: number; readonly y: number; readonly r: number }): void => void ICONED.get(g)?.push(at);
 /** The same as marks, side by side along each. */
 export function standing(g: CanvasRenderingContext2D): readonly { readonly x: number; readonly y: number; readonly r: number }[] {
   g.save();
   const all = (STAND.get(g) ?? []).flatMap(({ text, x, y, px, font: f, align }) => { g.font = f; const w = g.measureText(text).width, n = Math.max(1, Math.ceil(w / px)), left = align === "left" ? x : align === "right" ? x - w : x - w / 2; return Array.from({ length: n }, (_, i) => ({ x: left + ((i + 0.5) * w) / n, y, r: 0.62 * px })); });
-  g.restore(); return all;
+  g.restore(); return [...all, ...(ICONED.get(g) ?? [])];
 }
 /** Writes with a dark edge, so that it can be read on her and on the water. */
 export function write(g: CanvasRenderingContext2D, text: string | number, x: number, y: number, px: number, color: string = C.chalk, align: CanvasTextAlign = "center", face: Face = "serif", weight = 700): void {

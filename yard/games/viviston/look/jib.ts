@@ -33,7 +33,7 @@ export const ACROSS = [-1, -0.88, -0.7, -0.35, 0, 0.35, 0.7, 0.88, 1] as const;
 /** The way to the light. */
 const LIGHT = { x: -0.55, y: -0.835 };
 export type Drawn = {
-  readonly line: readonly Spot[]; /** At which place of it its bend is, and the first that is outside of her. */ readonly bend: number; readonly from: number; readonly unit: number; /** It stands on a bare post: as thick there as all along, and nothing of her goes over into it to its sides. */ readonly post: boolean; /** The line of her that it leaves, told at any place along her. */ readonly her: (x: number) => number;
+  readonly line: readonly Spot[]; /** At which place of it its bend is, and the first that is outside of her. */ readonly bend: number; readonly from: number; readonly unit: number; /** It stands on a bare post: as thick there as all along, and nothing of her goes over into it to its sides. */ readonly post?: boolean; /** The line of her that it leaves, told at any place along her. */ readonly her: (x: number) => number;
   readonly tones: Tones; /** The colours of its hand where that begins, across it as `ACROSS` goes; null: they are not known yet. */ readonly hand: readonly Colour[] | null;
   /** 1 as it is, and how much of its strength is gone. */ readonly light: number; readonly spent: number;
 };

@@ -28,14 +28,14 @@ type Asks = {
   /** How high the line of her back is there. */ readonly back: (x: number) => number;
   /** So far the foot of this piece has sunk in; null: it stands there and nothing more is to be said of it. */ readonly sinks: (what: string, how: number | null) => void;
 };
-export type Cargo = { readonly sheets: readonly HTMLCanvasElement[]; haul(what: Haul): Promise<Hauling | null> };
+export type Cargo = { readonly sheets: readonly HTMLCanvasElement[]; haul(what: Haul): Promise<Hauling | null>; /** All that is on its way is there at once, and its hands are home. */ ends(): void };
 
 const come = new Map<string, Promise<HTMLImageElement>>();
 const pictureAt = (src: string): Promise<HTMLImageElement> => { let it = come.get(src); if (it === undefined) { const im = new Image(); im.src = src; come.set(src, (it = im.decode().then(() => im))); } return it; };
 
 export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): Promise<Cargo> {
   type Going = { load: Load; readonly stands: () => void; readonly done: () => void; readonly sinks: ((how: number | null) => void) | null; };
-  const loads = await loadsOn(host, before), all = new Map<string, Going>(); let frame = 0, count = 0;
+  const loads = await loadsOn(host, before), all = new Map<string, Going & { readonly end: () => void }>(); let frame = 0, count = 0;
   const seconds = (): number => performance.now() / 1000;
   const step = (): void => {
     for (const { id, is } of loads.step(seconds(), [...all.values()].map((q) => q.load))) { const q = all.get(id)!; if (is.stands) { q.sinks?.(Math.max(0.01, is.sunk)); q.stands(); } if (is.done) { all.delete(id); q.sinks?.(null); q.done(); } }
@@ -43,6 +43,7 @@ export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): P
   };
   return {
     sheets: loads.sheets,
+    ends() { for (const { end } of [...all.values()]) end(); },
     async haul({ what, from, to: goal, large, small, size, arm, rests, palm, held = false, pace = PACE }) {
       const got = what === null ? null : asks.look(what), box = got !== null && 'paint' in got ? got : null, [other, piece] = await Promise.all([large?.src ?? null, got !== null && 'piece' in got ? got.piece : small?.src ?? null].map((src) => (src === null ? null : pictureAt(src))));
       const own = asks.arm(arm), stood = what === null ? null : asks.place(what), /* the place of another one in her */ there = typeof goal === 'string' ? asks.place(goal) : null, to = typeof goal === 'string' ? there : goal; if (typeof goal === 'string' && there === null) return null; if (own === null || (from ?? stood) === null || (to ?? stood) === null) return null;
@@ -56,8 +57,8 @@ export async function cargoOn(host: HTMLElement, before: Element, asks: Asks): P
       const goes: Way = { from: at(from ?? stood!, ends[0] ? high : outer.high, from === null), to: at(to ?? { x: stood!.x, y: stood!.y - deep }, ends[1] ? high : outer.high, to === null || there !== null), high, before: hand, after: hand, ...(deep > 0 ? { sinks: { deep, long: SINKS } } : {}) }, dim = stood === null || stood.deck || box === null ? 0 : 1;
       const id = `${what} ${++count}`, skips = held ? HELD : 0, now = seconds(); let stands = (): void => undefined, done = (): void => undefined;
       const load: Load = { id, way: goes, root: own.root, began: now - skips / pace, quick: pace, look, palm: palm ?? own.palm, close: GIVES[arm[0] % GIVES.length]!, k: asks.dot(), shade: [from === null ? dim : 0, to === null || there?.deck === false ? dim : 0], hers: () => (to === null && asks.has(what!)) || (typeof goal === 'string' && asks.has(goal)) };
-      const told = { stands: new Promise<void>((r) => { stands = r; }), done: new Promise<void>((r) => { done = r; }) }, sinks = deep > 0 ? (how: number | null): void => asks.sinks(what!, how) : null; sinks?.(0); all.set(id, { load, stands, done, sinks }); if (frame === 0) frame = requestAnimationFrame(step);
-      const end = (): void => { if (!all.delete(id)) return; sinks?.(null); stands(); done(); };
+      const told = { stands: new Promise<void>((r) => { stands = r; }), done: new Promise<void>((r) => { done = r; }) }, sinks = deep > 0 ? (how: number | null): void => asks.sinks(what!, how) : null; sinks?.(0); const end = (): void => { if (!all.delete(id)) return; sinks?.(null); stands(); done(); };
+      all.set(id, { load, stands, done, sinks, end }); if (frame === 0) frame = requestAnimationFrame(step);
       return { ...told, end, hurry: () => { const q = all.get(id); if (q === undefined || q.load.quick === HURRIES) return; const t = (seconds() - q.load.began) * q.load.quick; if (t >= lasts(goes).all) return end(); q.load = { ...q.load, quick: HURRIES, began: seconds() - t / HURRIES }; } };
     },
   };
