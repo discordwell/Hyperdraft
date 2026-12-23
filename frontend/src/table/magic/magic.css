@@ -42,6 +42,7 @@
 .mx-landcard b { position: absolute; left: 0; right: 0; bottom: 0; padding: 26cqw 6cqw 5cqw; background: linear-gradient(transparent, rgb(12 10 8 / .78)); color: #fff; font: 800 13cqw/1 var(--t-font); }
 .mx-tiny .t-painting { background: color-mix(in srgb, var(--edge) 45%, #fff); } .mx-tiny { width: 100%; aspect-ratio: 5 / 7; overflow: hidden; border: 3px solid var(--edge); border-radius: 5px; }
 .mx-back { width: 100%; }
+.t-table [data-leaves] { visibility: hidden; } /* it is held up just now */
 .t-face.mx-back .t-face-in { --t-frame: #3a2f45; border-width: 4cqw; background: radial-gradient(ellipse 58% 62% at 50% 50%, #b98f52 0 38%, #6b4a34 40% 60%, #3a2f45 62%); }
 
 /* ---- the table */

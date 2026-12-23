@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { say } from '../../audio';
 import { usePlay } from '../../kit';
 import { still } from '../../kit/motion';
-import type { MagicBoard } from '../../magic';
+import { outOf, type MagicBoard } from '../../magic';
 import { burst, ring, wool, type Bit, type Bits } from '../../magic/bits';
 import { jolts } from '../../magic/felt';
 import { INK, LAND } from './cloth/dye';
@@ -12,7 +12,7 @@ import { manaOf } from './cut';
 import { FOLDS, folds, laysOn, lifted, sewn, stripOf, type Laid } from './flights';
 import { coloursOf } from './threads';
 
-const WEAVES = 320, SETTLES = 200, ROWS = 14, GOES = 170;
+const WEAVES = 320, SETTLES = 200, ROWS = 14, GOES = 170, SPUN = 260;
 
 /** The shuttle, back and forth over the row that is being woven. */
 const shuttle = (x: number, y: number, w: number, h: number, colours: readonly string[], after: number): Bit => ({
@@ -62,13 +62,13 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     // What happens at once was never seen to lie on the table: until then it is where it was let go of.
     up.current = { board, seen: false, cards: new Map([...(seen ? [] : cards), ...comes.flatMap(([id, by]) => { const card = had.has(id) ? null : lifted(id, el(`thing:${id}`) ?? null, by); return card ? [[id, card] as const] : []; })]) };
   }
-  const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string } | null>(null);
+  const was = useRef<{ n: number; creatures: Set<string>; lands: Set<string>; others: Set<string>; active: string; board: MagicBoard } | null>(null);
 
   useLayoutEffect(() => {
     const drawn = up.current;
     requestAnimationFrame(() => setTimeout(() => (drawn.seen = true)));
     const creatures = new Set([...board.you.creatures, ...board.foe.creatures]), lands = new Set([...board.you.lands, ...board.foe.lands]), before = was.current, n = step?.n ?? 0;
-    was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active };
+    was.current = { n, creatures, lands, others: new Set([...board.you.others, ...board.foe.others]), active: board.active, board };
     const home = own.current?.getBoundingClientRect(), table = own.current?.parentElement;
     if (!before || lookingBack || n < before.n || step?.undoes != null || !home || !table) return;
     const spells = laid.current;
@@ -82,7 +82,7 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
     for (const id of creatures) {
       // A land that begins to fight has been there all along.
       if (before.creatures.has(id) || before.lands.has(id)) continue;
-      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), from = up.current.cards.get(id) ?? spells.get(id), after = nth++ * 130 + (from && !still() ? GOES : 0);
+      const thing = el(`thing:${id}`), on = thing?.querySelector<HTMLCanvasElement>('.ty-on'), power = Number(card(id)?.power ?? 1), from = up.current.cards.get(id) ?? spells.get(id), out = from || !step ? null : outOf(id, step, before.board, board), maker = out && !still() ? el(out)?.getBoundingClientRect() ?? spells.get(out.slice(6))?.rect : undefined, /* a spell is gone by now */ after = nth++ * 130 + (still() ? 0 : from ? GOES : maker?.width ? SPUN - 60 : 0);
       if (!thing) continue;
       const late = (after + WEAVES + 40) / 1000;
       if (!still()) stop(thing); // it does not slide in, it is woven where it stands
@@ -91,6 +91,11 @@ export function useComings(own: RefObject<HTMLElement>, bits: RefObject<Bits | n
       say('beater', { after: late, pan: pan(x + r.width / 2), gain: Math.min(3, power * 0.7 - 2) });
       if (still()) continue;
       if (from) becomes(from, own.current!, home, r);
+      // What nobody played is woven of a thread that runs there from where it was: its pile, or who made it.
+      else if (maker?.width) {
+        const mx = maker.left + maker.width / 2 - home.left, my = maker.top + maker.height / 2 - home.top, way = { dx: x + r.width / 2 - mx, dy: y + r.height * 0.97 - my, high: 40 };
+        for (const [i, colour] of [...new Set(coloursOf(on))].slice(0, 3).entries()) bits.current?.add([{ ...sewn(mx + (i - 1) * 7, my, way, SPUN, colour, 6), after: after - SPUN + 60 + i * 24 }]);
+      }
       const time = { duration: WEAVES, delay: after, easing: `steps(${ROWS})`, fill: 'backwards' as const };
       on?.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], time);
       thing.querySelector<HTMLElement>('.ty-lift')?.animate([
