@@ -104,6 +104,6 @@ export const fight = (act: CaseDef["act"], id: string, name: string, tier: CaseT
 export function or(room: CaseDef, ...foes: string[]): CaseDef {
   const other = foes.map(placed);
   if (other.map((f) => f.enemy).join() !== room.enemies.map((e) => e.enemy).join()) throw new Error(`${room.id} opens on the same foes either way`);
-  const data: RoomData = { or: other.map(({ at }): Begins => (at === undefined ? null : /^\d+$/.test(at) ? Number(at) : actionId(at))) };
+  const data: RoomData = { or: other.map(({ at }): Begins => (at === undefined ? null : at === "0" ? 0 : actionId(at))) };
   return { ...room, mech: { [MOULT]: data as unknown as Json } };
 }

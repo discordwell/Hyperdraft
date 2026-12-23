@@ -133,7 +133,7 @@ export const left2: CardDef[] = [
 export const fights2: CaseDef[] = [
   fight(2, "a2_men", "The Victualler's Men", "normal", "victuallers_man", "victuallers_man", "victuallers_man"),
   or(fight(2, "a2_beetles", "Two Blackbeetles", "normal", "blackbeetle@bites", "blackbeetle@bites"), "blackbeetle", "blackbeetle@feelers"),
-  or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter", "long_legs@reaches"),
+  or(fight(2, "a2_cellar", "Spitter and Long-legs", "normal", "spitter", "long_legs@line"), "spitter@walks_up", "long_legs@hook"),
   or(fight(2, "a2_tank", "Spitter and the Men", "normal", "spitter", "victuallers_man", "victuallers_man"), "spitter@bite", "victuallers_man", "victuallers_man"),
   fight(2, "a2_drill", "Dubber and Sabre Wasp", "normal", "dubber@picks", "sabre_wasp@drill"),
   fight(2, "a2_chinches", "Two Chinches", "normal", "chinch", "chinch"),

@@ -27,8 +27,8 @@ export type Rule = WoodRule | HaspRule | KingRule | LoyRule;
 /** A beast's own data, under `mech.moult`: its rules, what each of its moves grows by, and the moves in which it cannot smell. */
 export type BeastData = { readonly rules: readonly Rule[]; readonly grows: Readonly<Record<string, number>>; readonly blind: readonly string[] };
 
-/** Where a foe begins: on this move of its order, or on the first of it, or on that with this for its own count (`RuleOf.from`). */
-export type Begins = ActionId | number | null;
+/** Where a foe begins: on this move of its order, or on the first of it (null), or on that with none of the count of its own that it comes in with (0; `RuleOf.from`). */
+export type Begins = ActionId | 0 | null;
 /** A room's own data, under `mech.moult`: where each of its foes begins when the room opens the other way. */
 export type RoomData = { readonly or: readonly Begins[] };
 
@@ -110,7 +110,7 @@ function opensEither(es: EncSim): Beasts["foes"] {
     const from = typeof begins === "string" ? [...opener, ...(then.kind === "cycle" ? then.order : [])].indexOf(begins) : 0;
     if (from < 0) throw new Error(`${e.enemy} has no ${begins} in its order to begin on`);
     e.cursor = { taken: from, ...(from === 0 ? {} : { from }), lastPick: null, prevPick: null };
-    return [e.uid, { ...fresh(es, e), ...(typeof begins === "number" ? { n: begins } : {}) }];
+    return [e.uid, { ...fresh(es, e), ...(begins === 0 ? { n: 0 } : {}) }];
   }));
 }
 
