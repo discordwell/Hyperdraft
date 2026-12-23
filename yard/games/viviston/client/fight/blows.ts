@@ -22,6 +22,8 @@ export type Blow = {
   /** How long it takes to come, stays in, and goes home. `stays` is heard too: client/sound has the same numbers. */
   readonly sets: number; readonly stays: number; readonly home: number;
   /** Where the bow of the ship is as it strikes: the weapon is made fast there. */ readonly stand: P;
+  /** It lies along the ship from bow to stern, and this far behind its point it is made fast: `stand` is not asked. */ readonly along?: number;
+  /** Too large to be held ready as it is: until it comes it lies folded under the hull, turned so far from where the bow points, in radians. */ readonly folds?: number;
   /** How far the ship turns its bow to where it goes, in radians at most. */ readonly turns: number;
   /** Half how wide it is, for the hole it makes in her shield. */ readonly wide: number;
   /** Before it comes and after it has gone home this is how it is held: drawn back, for all to see, from the turn before. */
@@ -114,14 +116,14 @@ export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   },
   // It closes on the rib from two sides, one a little after the other.
   press: {
-    sets: 0.7, stays: 0.55, home: 0.5, stand: [0, -108], turns: 0.1, wide: 44,
+    sets: 0.7, stays: 0.55, home: 0.5, stand: [0, -108], folds: 0, turns: 0.6, wide: 44,
     pose: (t) => ({ near: comes(t, 0.7, 0.55, 0.5), open: 1 - fall(-0.24, 0, t, 1.8) + up(0.5, 0.75, t), late: 1 - fall(-0.12, 0.1, t, 1.8) + up(0.5, 0.75, t) }),
     draw: (g, p, now, m) => { for (const [side, how] of [[-1, p.open ?? 1], [1, p.late ?? p.open ?? 1]] as const) { const off = 3.4 * how, turn = (s: Shape): Shape => (side > 0 ? s : flip(s)), block = turn(PRESS.block(off)); for (const x of [-4.2, -0.6]) form(g, m, turn(PRESS.rod(x, off))); form(g, m, block); edge(g, block.slice(0, 2)); } form(g, m, PRESS.frame); },
     mark: [box(-12, -9, 7, 18), box(5, -9, 7, 18), box(-2, -6, 4, 12)],
   },
   // Between its posts a slab drops, exactly straight.
   guillotine: {
-    sets: 0.7, stays: 0.45, home: 0.5, stand: [0, -202], turns: 0.05, wide: 44,
+    sets: 0.7, stays: 0.45, home: 0.5, stand: [0, -202], folds: 0, turns: 0.05, wide: 44,
     pose: (t) => ({ near: comes(t, 0.7, 0.55, 0.5), open: t < 0 ? 1 + 0.08 * up(-0.4, -0.18, t) - 1.08 * fall(-0.15, 0, t, 2.2) : up(0.45, 0.8, t) }),
     draw: (g, p, now, m) => { const y = 14 - 90 * (p.open ?? 1), at = (s: Shape): Shape => s.map(([a, b]) => [a, b + y] as const); form(g, m, at(FALLS.slab), 0.12); form(g, m, at(FALLS.band)); edge(g, at(FALLS.low), 3); form(g, m, FALLS.post); form(g, m, flip(FALLS.post)); form(g, m, FALLS.beam); },
     mark: [box(-12, -12, 3.5, 24), box(8.5, -12, 3.5, 24), [[-6.5, -10], [6.5, -10], [6.5, 7], [-6.5, 0]]],
@@ -135,28 +137,28 @@ export const BLOWS: Readonly<Record<Weapon, Blow>> = {
   },
   // It goes in, and is drawn out.
   lance: {
-    sets: 0.65, stays: 0.55, home: 0.5, stand: [50, -146], turns: 0.35, wide: 16,
+    sets: 0.65, stays: 0.55, home: 0.5, stand: [0, 0], along: 150, turns: 0.6, wide: 16,
     pose: (t) => ({ near: comes(t, 0.65, 0.55, 0.5), out: t < 0 ? 0.35 - 0.25 * up(-0.5, -0.24, t) + 0.9 * fall(-0.2, 0, t, 2) : 1 + 0.2 * up(0, 0.2, t) - 0.85 * up(0.2, 0.6, t) }),
-    draw: (g, p, now, m) => { g.save(); if (p.long !== undefined) form(g, m, box(-8, -p.long, 16, Math.max(1, p.long - 180))); else { g.rotate(0.33); g.translate(0, -92 * (1 - (p.out ?? 0.35))); } form(g, m, LANCE); edge(g, LANCE.slice(0, 3), 1.6); g.restore(); },
+    draw: (g, p, now, m) => { g.save(); if (p.long !== undefined) form(g, m, box(-8, -p.long, 16, Math.max(1, p.long - 180))); else g.translate(0, -92 * (1 - (p.out ?? 0.35))); form(g, m, LANCE); edge(g, LANCE.slice(0, 3), 1.6); g.restore(); },
     mark: [[[0, 12], [-4.5, 1], [-1.8, -1], [-1.8, -12], [1.8, -12], [1.8, -1], [4.5, 1]], box(-7, -8, 14, 2.6)],
   },
   // It leans in, and goes on leaning.
   drill: {
-    sets: 0.6, stays: 0.7, home: 0.5, stand: [44, -128], turns: 0.3, wide: 26,
+    sets: 0.6, stays: 0.7, home: 0.5, stand: [0, 0], along: 120, turns: 0.6, wide: 26,
     pose: (t) => ({ near: comes(t, 0.6, 0.7, 0.5), out: (t < 0 ? 0.5 + 0.5 * up(-0.3, 0, t) : 1 + 0.3 * up(0, 0.6, t)) - 0.5 * up(0.7, 0.95, t), bite: up(-0.02, 0.05, t) * (1 - up(0.62, 0.72, t)) }),
-    draw: (g, p, now, m) => { g.save(); g.rotate(0.33); g.save(); g.translate(0, -64 * (1 - (p.out ?? 0.5))); const b = bit(now); form(g, m, b, 0.12); edge(g, b.slice(0, 45), 1); form(g, m, DRILL.body); form(g, m, DRILL.ring); g.restore(); g.restore(); sparks(g, p.bite ?? 0, 0.2, now); },
+    draw: (g, p, now, m) => { g.save(); g.translate(0, -64 * (1 - (p.out ?? 0.5))); const b = bit(now); form(g, m, b, 0.12); edge(g, b.slice(0, 45), 1); form(g, m, DRILL.body); form(g, m, DRILL.ring); g.restore(); sparks(g, p.bite ?? 0, 0.2, now); },
     mark: [box(-9, -12, 18, 5), [[-9, -5], [9, -5], [6.2, 0], [-6.2, 0]], [[-5, 2], [5, 2], [0, 12]]],
   },
   // One long edge goes over her.
   blade: {
-    sets: 0.55, stays: 0.45, home: 0.5, stand: [30, -86], turns: 0.1, wide: 50,
+    sets: 0.55, stays: 0.45, home: 0.5, stand: [30, -86], folds: -Math.PI / 2, turns: 0.1, wide: 50,
     pose: (t) => ({ near: comes(t, 0.55, 0.45, 0.5), aside: t < 0 ? -50 - 90 * (1 - up(-0.5, 0, t)) : -50 + 130 * clamp(t / 0.5), bite: 0.5 * up(-0.02, 0.05, t) * (1 - up(0.36, 0.46, t)) }),
     draw: (g, p, now, m) => { form(g, m, [[6, -44], [34, -44], [44, -92], [18, -92]]); const b: Shape = [[-132, -52], [-60, -60], [60, -56], [118, -44], [118, -22], [70, -4], [20, 5], [-34, 1], [-88, -18]]; form(g, m, b); form(g, m, [[-40, -48], [70, -44], [84, -32], [-30, -34]]); edge(g, [...b.slice(4), b[0] as P], 2.4); sparks(g, p.bite ?? 0, 0.3, now); },
     mark: [[[-12, -5], [0, -1], [12, -5], [7.5, 4], [0, 7], [-7.5, 4]]],
   },
   // Two long blades, open, that close.
   shears: {
-    sets: 0.65, stays: 0.35, home: 0.5, stand: [0, -172], turns: 0.05, wide: 30,
+    sets: 0.65, stays: 0.35, home: 0.5, stand: [0, -172], folds: 0, turns: 0.05, wide: 30,
     pose: (t) => ({ near: comes(t, 0.65, 0.35, 0.5), open: t < 0 ? (0.45 + 0.55 * up(-0.55, -0.22, t)) * (1 - fall(-0.16, 0, t, 2)) : 0.45 * up(0.12, 0.35, t) }),
     draw: (g, p, now, m) => { form(g, m, box(-13, -178, 26, 74)); for (const side of [-1, 1]) { g.save(); g.translate(0, -108); g.rotate(side * -0.72 * (p.open ?? 0.45)); g.scale(side, 1); form(g, m, [[-8, -26], [14, -32], [26, 4], [25, 70], [9, 116], [-2, 122], [-3, 40]]); edge(g, [[-3, 24], [-2, 122], [9, 116]]); g.restore(); } form(g, m, wheel(11, 18, 0, -108)); },
     mark: [[[-10, -12], [-5, -12], [1.4, 3], [0.4, 12], [-2.4, 5]], [[10, -12], [5, -12], [2.4, -5.4], [4.6, -0.6]]],

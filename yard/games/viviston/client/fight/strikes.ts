@@ -27,16 +27,17 @@ const turn = (p: Spot, a: number): Spot => { const c = Math.cos(a), s = Math.sin
 const blowOf = (a: Aim): Blow => (a.self === true ? GOES : BLOWS[a.weapon]);
 /** How far a ship at `home` goes to strike there, and how it leans then. `side`, `down`: which way round its weapon is held: -1 for a bow that points right, and for a ship that is below. */
 export function stand(aim: Omit<Aim, "id">, home: Spot, z: number): Spot & { readonly lean: number; readonly side: 1 | -1; readonly down: 1 | -1 } {
-  const { to, size, fixed } = aim, bow = aim.self === true ? { x: 0, y: 0 } : aim.bow, { stand: [x, y], turns, by } = blowOf({ ...aim, id: "" }), side = aim.bow.x <= 0 ? 1 : -1, down = to.y >= home.y ? 1 : -1; if (fixed || by === "flies") return { x: 0, y: 0, lean: 0, side, down };
-  const off = Math.atan2(to.y - home.y, to.x - home.x) - Math.atan2(aim.bow.y, aim.bow.x), lean = Math.max(-turns, Math.min(turns, Math.atan2(Math.sin(off), Math.cos(off)))), b = turn(bow, lean);
+  const { to, size, fixed } = aim, bow = aim.self === true ? { x: 0, y: 0 } : aim.bow, { stand: [x, y], along, turns, by } = blowOf({ ...aim, id: "" }), side = aim.bow.x <= 0 ? 1 : -1, down = to.y >= home.y ? 1 : -1; if (fixed || by === "flies") return { x: 0, y: 0, lean: 0, side, down };
+  const off = Math.atan2(to.y - home.y, to.x - home.x) - Math.atan2(aim.bow.y, aim.bow.x), lean = Math.max(-turns, Math.min(turns, Math.atan2(Math.sin(off), Math.cos(off)))), b = turn(bow, lean), out = ((along ?? 0) * z * size) / Math.max(1, Math.hypot(b.x, b.y));
+  if (along !== undefined) return { x: to.x - home.x - b.x * (1 + out), y: to.y - home.y - b.y * (1 + out), lean, side, down };
   return { x: to.x + side * x * z * size - home.x - b.x, y: to.y + down * y * z * size - home.y - b.y, lean, side, down };
 }
 /** Seconds after it fell at which a blow is as one remembers it, and how long it is seen so, at least, where nothing moves. */
 const LANDED = 0.08, SEEN = 0.4;
 /** A ship that strikes with itself hangs back this share of its way from the turn before, its bow on what it means to strike. */
 const BACK = 0.07;
-/** Wider than the ship that has them: held ready through a whole turn they hide it, its name and her. They are seen as they come. */
-const AS_IT_FALLS: ReadonlySet<Weapon> = new Set<Weapon>(["press", "guillotine"]);
+/** How large what is folded is, against what it is as it strikes: at its full size it hid its ship, that ship's name and her through a whole turn. And how much of it looks out past the bow, for all to see. */
+const FOLDED = 0.42, OUT = 0.6;
 
 export class Strikes {
   private all: Strike[] = []; private readonly held = new Map<string, Held>();
@@ -79,18 +80,25 @@ export class Strikes {
   draw(g: CanvasRenderingContext2D, now: number, runs: number, at: Home, away: ReadonlyMap<string, Away>, z: number, seen: (id: string) => number, metal: (id: string) => Metal): void {
     for (const [id, h] of this.held) {
       const mine = this.all.filter((s) => s.id === id).map((s) => ({ s, ...this.state(s, now) })).reduce<{ readonly s: Strike; readonly p: Pose; readonly to: Spot; readonly has: number } | null>((a, b) => (a === null || b.has > a.has ? b : a), null);
-      const aim: Aim = mine?.s ?? h.aim, b = blowOf(aim); if (mine === null && AS_IT_FALLS.has(aim.weapon)) continue; if (aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
+      const aim: Aim = mine?.s ?? h.aim, b = blowOf(aim); if (aim.self === true || (b.by === "ship" && !aim.fixed) || h.how < 0.02) continue;
       const m = metal(id), p = mine?.p ?? b.pose(-99), q = at(id), bow = turn(aim.bow, away.get(id)?.lean ?? 0), one = z * aim.size, side = aim.bow.x <= 0 ? 1 : -1, tip = { x: q.x + bow.x, y: q.y + bow.y }, to = mine?.to ?? aim.to, down = to.y >= q.y ? 1 : -1;
       g.save(); g.globalAlpha *= h.how * seen(id);
       if (b.by === "flies") {
         // It hangs under the hull, its nose where the bow points, and turns to its way once it is let go.
         const lies = Math.atan2(bow.y, bow.x), out = p.out ?? 0, from = { x: q.x + 0.62 * bow.x + side * Math.sin(lies) * 48 * one, y: q.y + 0.62 * bow.y - side * Math.cos(lies) * 48 * one }, off = Math.atan2(to.y - from.y, to.x - from.x) - lies;
         g.translate(from.x + (to.x - from.x) * out, from.y + (to.y - from.y) * out); g.rotate(lies + Math.atan2(Math.sin(off), Math.cos(off)) * up(0, 0.35, out) - Math.PI / 2); g.scale(one, one); b.draw(g, p, runs, m);
-      } else if (aim.fixed) {
+      } else if (aim.fixed && (b.by === "ship" || b.along !== undefined)) {
         // It lies along its way, and is pushed out as far as it goes.
         const way = Math.atan2(to.y - tip.y, to.x - tip.x), out = mine === null ? 0 : Math.max(0, p.near), go = Math.hypot(to.x - tip.x, to.y - tip.y) * out + 22 * one * (1 - out);
         g.translate(tip.x + Math.cos(way) * go, tip.y + Math.sin(way) * go); g.rotate(way - Math.PI / 2); g.scale(one, one); b.draw(g, { ...p, long: go / one }, runs, m);
-      } else { const [x, y] = b.stand; g.translate(tip.x - side * x * one, tip.y - down * y * one); g.scale(side * one, down * one); b.draw(g, p, runs, m); }
+      } else if (b.along !== undefined) { const lies = Math.atan2(bow.y, bow.x), far = b.along * one; g.translate(tip.x + Math.cos(lies) * far, tip.y + Math.sin(lies) * far); g.rotate(lies - Math.PI / 2); g.scale(side * one, one); b.draw(g, p, runs, m); }
+      else {
+        // What strikes from where it hangs, because a hand has it, is hinged at the bow and reaches as far as that hand.
+        const [x, y] = b.stand, long = Math.hypot(x, y), there = Math.hypot(to.x - tip.x, to.y - tip.y), open = aim.fixed && mine === null ? 0 : b.folds === undefined ? 1 : up(0, 0.75, p.near), size = one * FOLDED * (1 - open) + (aim.fixed ? Math.min(one, there / long) : one) * open;
+        const looks = b.folds === undefined ? 0 : Math.max(0, -y * Math.cos(b.folds)) * FOLDED * one, on = 1 - (1 - open) * Math.min(1, ((1 - OUT) * looks) / Math.max(1, Math.hypot(bow.x, bow.y)));
+        const lies = Math.atan2(down * bow.y, side * bow.x) - Math.PI / 2 + (b.folds ?? 0), goes = aim.fixed ? Math.atan2(down * (to.y - tip.y), side * (to.x - tip.x)) - Math.atan2(-y, -x) : 0;
+        g.translate(q.x + bow.x * on, q.y + bow.y * on); g.scale(side * size, down * size); g.rotate(goes + Math.atan2(Math.sin(lies - goes), Math.cos(lies - goes)) * (1 - open)); g.translate(-x, -y); b.draw(g, p, runs, m);
+      }
       g.restore();
     }
   }
