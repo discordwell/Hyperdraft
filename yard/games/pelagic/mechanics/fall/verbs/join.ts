@@ -154,6 +154,7 @@ function hadKeywords(es: EncSim, s: FallState, f: Follower): void {
 function hasJoined(es: EncSim, s: FallState, f: Follower, cause: Cause, named?: Named, keepsake?: ToldOf["keepsake"]): void {
   // "All followers join Quick" (The Night Rise): from her hand, again, off a host's back, or grown up.
   if (s.kept.length > 0 && keptStatic(es, s, "nightrise") > 0) f.quick = true;
+  if (!(s.ledger.last.bled > 0) && keepsakeStatic(es, s, "clean_quick") > 0) f.quick = true;
   const who = { f: f.id };
   tell(es, s, FALL_EV.join, f.id, { who, cause, was: lastOf(es, s, f), ...(keepsake === undefined ? {} : { keepsake }) });
   happen(es, s, { what: "joins", who, n: s.ledger.turn.joined + 1, cause }, { body: f, ...(named === undefined ? {} : { named }) });

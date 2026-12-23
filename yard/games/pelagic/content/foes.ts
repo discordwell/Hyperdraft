@@ -103,6 +103,8 @@ export const KIN_SPECS: Readonly<Record<Kin, KinSpec>> = {
   "kin-cookie": { name: "Cookiecutter", family: "teeth", bodies: [[1, 1], [2, 1], [3, 1]], moves: ["strike", "strike"] },
   // Carmine's own. It strikes every turn, so it never blocks.
   "kin-pack": { name: "Pale Squid", family: "flashes", bodies: [[2, 2], [2, 3], [2, 3]], moves: ["strike", "strike"], how: "reach" },
+  // Its pack's: whom it bites is the hunter's rule. It strikes every turn, so it never blocks.
+  "kin-silky": { name: "Silky", family: "teeth", bodies: [[2, 2], [2, 3], [3, 3]], moves: ["strike", "strike"] },
   // One of hers that the Pram Bug sank. It blocks in her next turn before it strikes in the hunt's.
   "kin-barrel": { name: "Pram", family: "slime", bodies: [[2, 2], [3, 3], [4, 4]], moves: ["strike", "wait"] },
   // It strikes every turn, so it never blocks, and left alone it is soon the worst of them. Whoever guards against it may bite it first.
@@ -209,6 +211,14 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
     turns: [[grow(1)], [light(3), light(2)], [sword(7)], [sword(10), light(2)], [sword(13), light(2)], [sword(16), light(2)]],
     frenzy: [[sword(18), light(3)]],
     turned: { turns: [[light(3), light(2), light(2)], [heavy(7), light(2)]], frenzy: true } },
+  // Who bleeds this turn, she or he: a strike of hers sets his pack on him, and a strike of his that gets past her guards sets it
+  // on her. So she strikes with what she can and keeps every drop, or holds still a turn and they bite nobody. His own strikes
+  // are few and thick early, then a light one beside the thick, which is the one that is let through.
+  "boss-1b": { name: "Gloves", health: 66,
+    own: { word: "blood", at: 35, kin: kinKey("kin-silky", 1), more: 2, says: "His pack bites whoever bled this turn, even him." },
+    turns: [[grow(1)], [light(3), light(1)], [heavy(6)], [light(4), light(3)], [heavy(8, "through"), light(3)], [light(5), light(4), light(2)], [heavy(10, "through"), light(4)]],
+    frenzy: [[heavy(10, "through"), light(5), light(2)]],
+    turned: { turns: [[heavy(8, "through"), light(4), light(2)]], frenzy: true } },
   // ---- Act 2, the Sparks
   // A small body you can spare: it calls the smallest in front of it.
   "a2-first-lamp": { name: "Dragonfish", health: 52, dark: true,

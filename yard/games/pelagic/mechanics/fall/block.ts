@@ -16,7 +16,8 @@ import type { BlockWhy, Ev, FallState, FallTuning, Follower, KinBlock, Order, St
 import { FALL_EV, payloadText } from "../types.ts";
 import { FALL_SOURCE, acts, fallFoeDeals, fallIntentHidden, foeCause, foeData, foeTakes, ruleCause, showMarks, shownAction } from "./foes.ts";
 import { anyStatic, biggest, byId, canBlock, causeOf, floorStatic, foeMark, foeRead, has, isKin, keepsakeStatic, kinBySize, kinPower, leftOf, powerOf, sizeOf, staticOf, strikesOf, theHunter, topOf, toughnessOf } from "./floor.ts";
-import { ownBites, ownBitten, ownHears, ownHeeds } from "./own.ts";
+import { countTurn } from "./ledger.ts";
+import { ownBites, ownBitten, ownGoesAt, ownHears, ownHeeds } from "./own.ts";
 import { ordersTaken } from "./payload.ts";
 import { ENDED, bearerId, happen, hurtFrom, oneThing, tell } from "./queue.ts";
 import { fallTurnEnd, setOut, strikersOf } from "./round.ts";
@@ -429,6 +430,15 @@ export function fallBeforeBlock(es: EncSim, s: FallState, hit: IncomingHit): Hit
     return { pass: 0, block: true, amount: 0 };
   }
   const amount = n;
+  if (isKin(es, e)) {
+    const at = ownGoesAt(es, s);
+    const hunter = theHunter(es);
+    if (at.him && hunter !== null) {
+      foeTakes(es, s, hunter, n, FALL_SOURCE, { told: (lost) => tell(es, s, FALL_EV.blood, lost, { who: { e: hunter }, foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) }) });
+      if (es.enc.outcome !== null) return { pass: 0, block: true, amount };
+    } else if (!at.her) tell(es, s, FALL_EV.circles, 0, { foe: { e: e.uid }, cause: foeCause(es, e.uid), strike: strikeOf(es, s, e.uid) });
+    if (!at.her) return { pass: 0, block: true, amount: 0 };
+  }
   const word = (w: string): boolean => hit.flags.includes(w);
   const tuning = fallTuning(es.game);
   const threads = foeData(es, e)?.threads ?? (word("sting") ? tuning.threads : 0);
@@ -455,5 +465,6 @@ export function fallAfterHit(es: EncSim, s: FallState, hit: IncomingHit): void {
   const lost = s.hpAtHit - es.run.hp;
   if (lost <= 0) return;
   s.touched = true;
+  countTurn(s.ledger, "bled", lost);
   if (hit.source.src === "enemy") tell(es, s, FALL_EV.reaches, lost, { foe: { e: hit.source.enemy }, cause: foeCause(es, hit.source.enemy), strike: strikeOf(es, s, hit.source.enemy) });
 }

@@ -91,6 +91,8 @@ type Word<R> = {
   readonly bitten?: true;
   /** A kin's strike that no guard meets lands on her biggest, and what a kin's strike takes is gone for the fight. */
   readonly bites?: true;
+  /** Whom a kin's strike goes at as it comes: Maren, the hunter, both or neither. */
+  readonly goesAt?: (at: At<R>) => { readonly her: boolean; readonly him: boolean };
   /** Whether it has room to swallow whole what it sinks next, and hold it. */
   readonly keeps?: (at: At<R>) => boolean;
 } & { readonly [M in keyof Moments]?: (at: At<R>, ...x: Moments[M]) => void };
@@ -312,6 +314,25 @@ const WORDS: { readonly [W in OwnWord]: Word<Extract<OwnRule, { readonly word: W
       swimOut(es, s, { e: e.uid });
     },
   },
+  // Whose blood they smell: what each of the two has lost since her turn started, his Sting too, read as each of the pack strikes.
+  blood: {
+    later: (own, at) => `At ${at(own.at)} health his pack goes mad: ${numberWord(own.more)} more come, and all bite you both every turn.`,
+    now: ({ s }) => (s.flags[TURNED] === undefined ? null : "His pack is mad: it bites you both every turn."),
+    // His blood brings more of them on the first of those turns.
+    starts: ({ es, s, own }) => {
+      if (s.flags[TURNED] === es.enc.turn) for (let i = 0; i < own.more; i++) joinsHunt(es, s, own.kin);
+    },
+    figure: ({ s }) => (s.flags[TURNED] === undefined ? 0 : 1),
+    hurt: ({ es, s, e, own }) => {
+      if (s.flags[TURNED] !== undefined || e.hp > onHealth(es, e, own.at)) return;
+      turnsHunt(es, s);
+      tell(es, s, FALL_EV.mad, own.more, { who: { e: e.uid }, cause: ruleCause("own") });
+    },
+    goesAt: ({ es, s }) => {
+      const mad = es.enc.turn >= (s.flags[TURNED] ?? Infinity);
+      return { her: mad || s.ledger.turn.bled > 0, him: mad || s.ledger.turn.hunterbled > 0 };
+    },
+  },
   smallest: {
     later: (own) => `When he falls he eats his pack and rises. Then he strikes three times a turn, light and heavy by turns, and eats ${numberWord(own.risen)} and one more for each he ate.`,
     // Any guard stops a heavy strike of his, and only a thick one a light one, so which comes next is told a turn ahead.
@@ -430,6 +451,11 @@ export function ownBack(es: EncSim, s: FallState): { readonly turn: number; read
 }
 /** Whether no strike of hers finds the hunter. */
 export const ownHides = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.hides === true;
+/** Whom a strike of the kin goes at. */
+export const ownGoesAt = (es: EncSim, s: FallState): { readonly her: boolean; readonly him: boolean } => {
+  const r = ownNow(es, s);
+  return r?.word.goesAt?.(r.at) ?? { her: true, him: false };
+};
 /** Whether a guard hits the hunter back. */
 export const ownBitten = (es: EncSim, s: FallState): boolean => ownNow(es, s)?.word.bitten === true;
 /** Whether a kin's strike goes for her biggest, and what it takes stays gone. */

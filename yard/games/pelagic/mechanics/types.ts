@@ -128,7 +128,9 @@ export type Was = { readonly key: string; readonly side: "mine" | "kin"; readonl
 /** What the ledger counts. A turn's counts are since that turn of hers started; a fight's never go back. */
 export type TurnCount =
   | "joined" | "sunk" | "sunkany" | "lifted" | "tricks" | "cards" | "drawn" | "laid" | "vented" | "burned" | "eaten"
-  | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks";
+  | "dropcount" | "mydropped" | "struckcount" | "inked" | "looks"
+  /** Health lost: Maren's to the hunt's strikes, and the hunter's to anything. */
+  | "bled" | "hunterbled";
 export type FightCount = "inks" | "inkcards" | "mysunk" | "allsunk" | "fries" | "sourcessunk";
 export type Ledger = {
   turn: Record<TurnCount, number>;
@@ -354,6 +356,9 @@ export type FallFoe = {
  *   light goes out and all of them swim out; that turns it. `holds`: the card of hers that is in there from the start.
  * - `smallest`: as the hunt's turn begins he eats the smallest creature, and each strike of that turn has its power. Rising
  *   turns it: he eats `risen` a turn from then on, and one more for each kin he ate as he fell.
+ * - `blood`: a kin's strike goes for whoever has lost health this turn: Maren, the hunter himself, both or neither. With `at`
+ *   health left (Hard's number) his pack goes mad: `more` of `kin` come on the next turn, and all go for both from then on;
+ *   that turns it.
  */
 export type OwnRule = { readonly says: string } & (
   | { readonly word: "fewer"; readonly each: number }
@@ -379,9 +384,10 @@ export type OwnRule = { readonly says: string } & (
   | { readonly word: "sword" }
   | { readonly word: "mouth"; readonly at: number; readonly holds: string }
   | { readonly word: "smallest"; readonly risen: number }
+  | { readonly word: "blood"; readonly at: number; readonly kin: string; readonly more: number }
 );
 export type OwnWord = OwnRule["word"];
-export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "races", "bites", "smells", "arms", "buried", "ribbons", "breath", "keeps", "hungry", "carries", "watch", "sword", "mouth", "smallest", "blood"];
 /**
  * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
  * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
@@ -500,6 +506,9 @@ export const FALL_EV = {
   finds: "finds", // as the hunt's turn begins the hungry one looks in the fall; n: the food it finds there, no more than it wants
   wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
   bitten: "bitten", // a kin's strike that nobody guards lands on her biggest: about.foe; n: the toughness it takes for good; `strike` in own
+  blood: "blood", // one of his pack bites the hunter himself, who has bled this turn: about.foe is who bites; n: the health it takes; `strike` in own
+  circles: "circles", // one of his pack bites nobody, for neither he nor Maren has bled this turn: about.foe; n: 0; `strike` in own
+  mad: "mad", // his blood drives his pack mad: from the next turn it bites them both; n: how many more come then
   sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
   mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own
   lightOut: "light-out", // her light goes out, and all in her mouth swim out (a `join` each follows); n: how many

@@ -40,6 +40,7 @@ const WHO: Readonly<Record<FightKey, string>> = {
   "a1-shark": "It comes down out of the light above, long and blue, and goes back up there when it has had enough.",
   "a1-biggest": "The biggest squid of Carmine's pack. Carmine said it could have Maren if it wanted her.",
   "boss-1": "A swordfish who hunts squid at the edge of the light every night. Carmine told him that Maren's friends are slower, and softer. A swordfish that hits something hard enough can leave its sword in it.",
+  "boss-1b": "A whitetip shark with long pale fins, slow and polite, who lets his pack do the biting. Carmine told him that Maren's friends are slower than squid, and softer.",
   "a2-first-lamp": "A small light bobbing in the dark, and a fish's open jaws under it.",
   "a2-first-teeth": "A thin fish whose teeth do not fit in its mouth.",
   "a2-first-cold": "Squid of Carmine's pack, cold and tired, who were told to keep going. They are hungry, and quicker than you.",
@@ -79,6 +80,7 @@ const KIN_WHO: Readonly<Record<Kin, string>> = {
   "kin-barrel": "An empty body as clear as glass, with a Pram Bug's young inside. She pushes it about like a pram.",
   "kin-waver": "A small crab that waves its arms to feed what grows on them. With every wave they are bigger.",
   "kin-sponge": "It is alive, and does nothing. The crab holds it in front of whatever comes.",
+  "kin-silky": "One of the smooth grey sharks that go where he goes.",
   "kin-gannet": "One bird of the flock. It drops in beak first, and is up and gone again in one breath.",
 };
 
@@ -157,6 +159,7 @@ function turnLines(key: FightKey): string[] {
 const TURNS: Readonly<Partial<Record<OwnWord, string>>> = {
   sword: "From the turn after his sword breaks he frenzies, whatever turn it is",
   mouth: "From the turn after her light goes out she frenzies, whatever turn it is, and no more kin come",
+  blood: "On the turn after he is down to that, two more Silkies come and he frenzies, whatever turn it is",
   smallest: "From the turn after he falls and rises he has no frenzy, and no more kin come",
 };
 /** The turns that come once a boss's own rule has turned its hunt, from the first of them on, with what its strikes have grown by then. */

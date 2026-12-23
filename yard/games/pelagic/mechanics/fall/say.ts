@@ -14,7 +14,7 @@ import type { Cause, Colour, FallState, FightDeed, Follower, Gives, How, Keyword
 import { fallRunOf } from "../state.ts";
 import { COLOUR_WORD, COLOURS, FALL_EV } from "../types.ts";
 import { cardByUid, faceAt, idOf } from "./data.ts";
-import { borrowed, byId, foodNeeded, has, hunterOf, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
+import { borrowed, byId, foodNeeded, has, isKin, kinPower, powerOf, strikesOf, topOf, toughnessOf } from "./floor.ts";
 import type { FallView } from "./observe.ts";
 import { CROWD_AT_WIN, TOGETHER, fightDeeds, kitName } from "./run.ts";
 import { fallTuning } from "./tuning.ts";
@@ -441,6 +441,12 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
       return `the ring closes a place: your floor has ${numberWord(n)}`;
     case FALL_EV.wakes:
       return n > es.enc.turn ? `the hunter wakes, and strikes from turn ${n}` : "the hunter wakes";
+    case FALL_EV.blood:
+      return `${foeOfTold(es, t, "")} bites ${hunterName(es)} for ${n}`;
+    case FALL_EV.mad:
+      return "his own blood is too much for them: the pack goes mad";
+    case FALL_EV.circles:
+      return `${foeOfTold(es, t, "")} circles: neither of you bled`;
     case FALL_EV.sword:
       return `his sword breaks off in ${who}, who keeps it: +${n} power${now === null ? "" : `, ${now}`}`;
     case FALL_EV.mouth:
@@ -467,10 +473,10 @@ function sentenceOf(es: EncSim, s: FallState, t: Told): string {
   }
 }
 
-/** The hunter by its own name, for a boss's own rule. */
+/** The hunter by its own name, for a boss's own rule: also as it falls, for what felled it may be the rule itself. */
 function hunterName(es: EncSim): string {
-  const e = hunterOf(es);
-  return e === null ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
+  const e = es.enc.enemies.find((x) => !isKin(es, x));
+  return e === undefined ? "The hunter" : enemyDef(es.game.content, e.enemy).name;
 }
 
 /** What a card has grown for the rest of the run, and the body it joins with from now on. */
