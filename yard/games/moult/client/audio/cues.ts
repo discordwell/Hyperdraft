@@ -26,6 +26,8 @@ const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x 
 const semitones = (n: number): number => 2 ** (n / 12);
 const held = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
 const fightOf = (o: ObsOf<Shape> | null | undefined) => (o?.screen.view === "encounter" ? o.screen : null);
+/** She stands at a stop of the kind `chest`, which is an oyster. */
+const atOyster = (o: ObsOf<Shape> | null | undefined): boolean => o != null && fightOf(o) === null && o.run.map?.stops.find((s) => s.id === o.run.map!.at)?.kind === "chest";
 const inside = (within: Within, kind: Block<GameEvent>["block"]) => within.find((b) => b.block === kind) ?? null;
 
 /** The foe `uid`, by what the step began or ended with. */
@@ -171,7 +173,8 @@ function own(e: Event<"mech">, within: Within, at: At): Ask[] {
     case "castHit": return e.n > 0 ? [{ sound: "cast.held", rate: semitones(held(3 - e.n / 6, -4, 3)) }] : [];
     case "castBroken": return [{ sound: "cast.breaks", dip: 5 }];
     case "missed": return [{ sound: "misses" }];
-    case "wedge": return [{ sound: "wedge", after: 140 }];
+    // The relic she starts with: a hurdle now, whatever its id says (2026-12-23). The iron wedge is Annis's (foes.ts).
+    case "wedge": return [{ sound: "hurdle", after: 140 }];
     case "decoy": return [{ sound: "cast.held" }];
     case "barely": return [{ sound: "shell.held", rate: 1.2, gain: -4 }];
     case "pinch": return [{ sound: "limb.pinch" }];
@@ -243,7 +246,7 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
     case "cardGained": return [{ sound: isJunk(e.def) ? "card.bad" : "card.gain" }];
     case "cardUpgraded": return [{ sound: "card.better" }];
     case "cardRemoved": return fightOf(at.before) === null ? [{ sound: "card.gone" }] : [];
-    case "relic": return [{ sound: "relic" }];
+    case "relic": return [{ sound: atOyster(at.before) ? "oyster.shuts" : "relic" }];
     case "gold": return e.delta === 0 || overHim(at) ? [] : [{ sound: e.delta > 0 ? "gold.in" : "gold.out", after: Math.max(0, lastDown(at) - 800) }];
     case "mech": return own(e, within, at);
     case "arrived": {
@@ -265,7 +268,11 @@ function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
       return [...scraped, { sound: foe.falls, rate: foe.size, after: comesDown(id, foe, foe.size), dip: 3 }, ...(foe.oneMan === true ? [] : [{ sound: foe.voice, rate: foe.size * 0.86, gain: -9 } as const])];
     }
     case "encounterStarted": return [{ sound: tierOf(at) === null ? "fight.begins" : "fight.hard", dip: 4 }];
-    case "day": return [{ sound: "pen" }, { sound: "road", after: 130 }];
+    case "day": {
+      // Out of the oyster, once it has shut.
+      const shut = atOyster(at.before) && inside(within, "reward")?.label === "takeRelic" ? 420 : 0;
+      return [{ sound: "pen", after: shut }, { sound: "road", after: shut + 130 }];
+    }
     // The last of it is a man on a floor, and then pictures.
     case "runEnded": return e.result === "won" && overHim(at) ? [] : [e.result === "won" ? { sound: "run.won", after: 1200, dip: 12, alone: 4200 } : { sound: "run.lost", dip: 14, alone: 5200 }];
     default: return [];
@@ -293,6 +300,8 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
     if (!flat(cue.block).some((e) => e.e === "cardMoved" && e.to === "resolving")) return [];
     return [{ sound: "card.lay" }, ...(seen.some((b) => b.beat === "attack") && toolOf(cue.block.label) === "blow.crusher" ? [{ sound: "crusher.opens", after: 60 } as const] : [])];
   }
+  // The road to an oyster ends with its page (the leaf turns first), and there it is pulled open.
+  if (block === "day") return cue.block.label === "travel" && atOyster(at.obs) ? [{ sound: "oyster.opens", after: 180 }] : [];
   if (block === "endTurn") return [{ sound: "turn.over" }];
   if (block === "enemyTurn") return theirs(cue.block, at, 0);
   if (block === "encounterEnd") return tierOf(at) === "boss" ? [] : flat(cue.block).some((e) => e.e === "encounterEnded" && e.result === "victory") ? [{ sound: "fight.won", after: Math.max(620, lastDown(at) - 50) }] : [];

@@ -2,7 +2,7 @@
 // her when there is nothing in its way. The moult is three sounds, so that each can wait for its own moment of the
 // picture (cues.ts `MOULT`): the seam goes, she slides out, the empty suit knocks on the ground.
 
-import { fx, ground, hollow, horn, plate, swell } from "./matter.ts";
+import { fx, ground, hollow, horn, plate, swell, timber } from "./matter.ts";
 import type { Take } from "./matter.ts";
 
 /** A plate finding its place: a latch of horn, then the seat. */
@@ -225,5 +225,14 @@ export const SHELL = {
     t.strike(0, [...ground(120), ...horn(1250, 0.02).map((m) => ({ ...m, a: m.a * 0.35 }))], 0.8, 0.0014);
     t.strike(0.17, [...ground(132), ...horn(1420, 0.02).map((m) => ({ ...m, a: m.a * 0.4 }))], 1, 0.0012);
     t.creak(0.18, 0.08, { slips: [120, 60], body: [{ f: 310, t: 0.03, a: 1 }], peak: 0.4 });
+  }),
+  /** Her hurdle set up in front of her: its two stakes go into the earth, and the split hazel takes the strain (2026-12-23, the lead). */
+  "hurdle": fx(760, -6, 2, (t) => {
+    for (const [at, f, a] of [[0, 92, 0.85], [0.19, 84, 1]] as const) {
+      t.strike(at, [...ground(f), ...timber(t.vary(205, 0.05), 0.05).map((m) => ({ ...m, a: m.a * 0.45 }))], a, 0.003, 0.4);
+      t.grains(at + 0.004, 0.09, { rate: 900, f: [500, 1500], peak: 0.3 * a, shape: (u) => (1 - u) ** 2 });
+    }
+    t.creak(0.31, 0.36, { slips: [38, 92], body: timber(430, 0.026), peak: 0.75, rise: 0.45, fall: 0.35, loose: 0.38 });
+    for (const [at, f] of [[0.37, 1500], [0.49, 1850], [0.56, 1320]] as const) t.crack(t.vary(at, 0.02), { f, bits: 2, spread: 0.03, peak: 0.2, give: 0 });
   }),
 } as const;
