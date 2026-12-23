@@ -12,7 +12,7 @@ import { makePip } from "./pip.ts";
 
 type V3 = readonly [x: number, y: number, z: number];
 /** Directions as we see them, before the figure is turned to the left: right, up, toward us. Angles in radians. */
-type Pose = {
+export type Pose = {
   /** The lantern's arm and the free hand; in a stance that reaches, the longer arm does, and the lantern hangs from the other hand. */
   readonly arm: V3; readonly hand: V3; readonly swaps?: true;
   /** How far the wings are folded back, each, and how far they are raised. */
@@ -72,7 +72,8 @@ function aim(limb: THREE.Object3D, rest: V3, to: V3) {
   limb.updateMatrixWorld(true);
 }
 
-function strike(j: Joints, pose: Pose, [turn, look]: readonly [number, number]) {
+/** Puts him in a pose, turned and looking so many degrees. */
+export function strike(j: Joints, pose: Pose, [turn, look]: readonly [number, number]) {
   const yaw = (turn * Math.PI) / 180, away = Math.abs(yaw) > 1.7;
   // He turns about his own middle first and then leans, or lies down, as we see it.
   j.flight.quaternion.setFromEuler(new THREE.Euler(0, 0, pose.lean?.[1] ?? 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.lean?.[0] ?? 0, yaw, 0, "YXZ")));
