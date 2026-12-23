@@ -36,8 +36,8 @@ export function stopArt(name: string): ((size: Size) => Drawing) | undefined {
   return undefined
 }
 
-/** The last place drawn alive: a page asks for its own again each time it is drawn, and no other. */
-let last: { readonly of: string, readonly html: string } | null = null
+/** The last few places drawn alive: a page asks for its own again each time it is drawn, and the slope for those she can go to. */
+const made = new Map<string, string>(), KEPT = 4
 /**
  * The same picture alive, for a page (alive.ts `living`), `w` by `h` in its own px; null for one that is a still drawing.
  * Lively, it goes as it is drawn; else slower and less far.
@@ -46,11 +46,12 @@ export function stopAlive(name: string, size: Size, level: 'light' | 'lively' = 
   const [, kind, act, full] = /^(shop|rest|treasure)-([123])(-full)?$/.exec(name) ?? []
   if (!kind) return null
   const f = kind === 'rest' ? frame : filled(size), of = `${name} ${f.w} ${f.h} ${level}`, depth = acts[Number(act)-1]!
-  if (last?.of !== of) {
+  if (!made.has(of)) {
     const all = kind === 'rest' ? restPieces(depth,full !== undefined) : (kind === 'shop' ? shopPieces : treasurePieces)(depth,f.w,f.h)
-    last = { of, html: living(name,level === 'light' ? calmer(all) : all,f.w,f.h) }
+    for (const old of [...made.keys()].slice(0,1-KEPT)) made.delete(old)
+    made.set(of,living(name,level === 'light' ? calmer(all) : all,f.w,f.h))
   }
-  return { w: f.w, h: f.h, html: last.html }
+  return { w: f.w, h: f.h, html: made.get(of)! }
 }
 
 /** Half of a hoop of the act's yard (things.ts `hoop`), `rx` and `ry` to its sides, with `room` round it for its thickness. */
