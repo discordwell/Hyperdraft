@@ -21,6 +21,13 @@ function without(lights: Light[], lost: Light[]): Light[] {
   return left;
 }
 
+/** The attack that was under way there, if any; and whether what is told there is that blow itself landing on whom it was meant for. */
+const attackBefore = (all: Told[], at: number): Told | undefined => all.slice(0, at).reverse().find((x) => x.kind === 'attack');
+function isBlow(all: Told[], at: number): boolean {
+  const x = all[at], blow = attackBefore(all, at);
+  return !!blow && x?.kind === 'hurt' && x.id === blow.on && x.by === blow.id;
+}
+
 /** Seen on the table where it happens, by whoever does it: no card is held up for it first, unless its words are new. (What a charm does is seen after the charm.) */
 const ACTS = new Set(['lay', 'front', 'feed', 'eat', 'grow', 'shrink', 'blow', 'swallow']);
 /** How long each stays, against a blow. A turn has about ten of these, and most are over at a glance. */
@@ -30,25 +37,28 @@ const GROWS = { vast: 1.7, other: 1.3 };
 /** Who spits at what it is fed has swallowed first. */
 const SPITS = 1.35;
 
-/** What hurts somebody next and is no blow comes from somebody: who was fed spits, who came or grew or fell takes one along, and a blow
- * goes over to the next or back at who struck. (A charm's and a power's light is on its way by itself, and a fire burns where it is.) */
-function sendsAfter(b: Told, board: KinBoard, all: Told[]): { from: string; to: string } | null {
+/** What hurts somebody next and is no blow is seen to come from whoever does it, and a blow goes over from whom it struck to the next. (The server
+ * tells whose doing it is. A charm's and a power's light is on its way by itself, and a fire burns where it is: they are nobody's.) */
+function sendsAfter(b: Told, all: Told[]): { from: string; to: string } | null {
   const seen = (x: Told) => !/^(light|heal)$/.test(x.kind) && !(x.kind === 'lay' && all.some((y) => y.kind === 'front' && y.id === x.id)); // who comes to the front is laid there, too
-  const at = all.indexOf(b), next = all.findIndex((x, i) => i > at && seen(x)), to = all[next]?.kind === 'hurt' ? all[next].id : undefined;
-  if (!to || !seen(b)) return null;
-  const why = all.slice(0, next).reverse().find((x) => seen(x) && x.kind !== 'hurt');
-  const struck = why?.kind === 'attack' ? why.on : undefined;
-  if (struck === to) return null;
-  const by = why?.kind === 'attack' ? struck : why?.kind === 'feed' || why?.kind === 'eat' ? why.to : /^(lay|front|grow|fall)$/.test(why?.kind ?? '') ? why!.id : undefined;
-  const side = sideOf(board, to);
-  const from = by === to ? side && board[side === 'you' ? 'foe' : 'you'].front : by; // they were waiting for whoever comes
-  return from ? { from, to } : null;
+  const at = all.indexOf(b), next = all.findIndex((x, i) => i > at && seen(x)), hurt = all[next];
+  if (hurt?.kind !== 'hurt' || !hurt.id || !hurt.by || !seen(b)) return null;
+  const blow = attackBefore(all, next);
+  if (blow?.id !== hurt.by) return { from: hurt.by, to: hurt.id };
+  return blow.on && blow.on !== hurt.id ? { from: blow.on, to: hurt.id } : null;
+}
+
+/** What flies in a moment of `ms`: when it sets off, so that it is there at the end, and how long it is on its way. Late in a long turn a
+ * moment is shorter than the way: then it sets off at once. (Their charm asked for a time below nothing, and the table was gone, 2026-12-23.) */
+export function flight(ms: number, part: number, least: number, most: number): { sets: number; takes: number } {
+  const takes = Math.min(ms, Math.max(least, Math.min(most, ms * part)));
+  return { sets: ms - takes, takes };
 }
 
 export function beat(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBoard>): Beat | null {
   const b = changed(raw, board, step);
   const lasts = b?.kind === 'grow' ? GROWS[step.board.cards[b.id as string]?.size === 'vast' ? 'vast' : 'other'] : LASTS[b?.kind ?? ''] ?? 1;
-  const sends = b && sendsAfter(raw as unknown as Told, board, step.beats as unknown as Told[]);
+  const sends = b && sendsAfter(raw as unknown as Told, step.beats as unknown as Told[]);
   return b && { ...b, lasts: sends && b.kind === 'feed' ? SPITS : lasts, ...(sends && { sends }), ...(step.kind !== 'play' && ACTS.has(b.kind) && { acts: true }) };
 }
 
@@ -166,8 +176,8 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
     }
     case 'hurt': {
       if (c?.health !== undefined) set[`${id}.health`] = Math.max(0, c.health - (b.n ?? 0));
-      const blow = all.slice(0, at).reverse().find((x) => x.kind === 'attack'); // a card or a fire hurts from nowhere
-      return { ...raw, kind: 'hurt', force: weight(b.n ?? 0, step), struck: blow?.on === id, striker: blow?.id, more: !!blow && after?.kind === 'hurt' && after.id === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.some((x, i) => i > at && x.kind === 'fall' && x.id === id), set };
+      const blow = attackBefore(all, at);
+      return { ...raw, kind: 'hurt', took: Math.min(b.n ?? 0, c?.health ?? Infinity), force: weight(b.n ?? 0, step), struck: isBlow(all, at), striker: blow?.id, more: isBlow(all, at + 1) && after?.id === id, how: blow?.id ? board.cards[blow.id]?.attacks?.[blow.n ?? 0]?.name : undefined, last: all.slice(at + 1).find((x) => x.id === id && /^(hurt|fall)$/.test(x.kind))?.kind === 'fall', set };
     }
     case 'heal':
       if (c?.health !== undefined) set[`${id}.health`] = Math.min(c.full_health ?? Infinity, c.health + (b.n ?? 0));
@@ -196,8 +206,9 @@ function changed(raw: Record<string, unknown>, board: KinBoard, step: Step<KinBo
       set[`cards.${id}`] = known('ghost') ?? { ...c, kind: 'ghost', name: `Ghost of ${c.name}`, gives: c.ghost?.gives ?? form?.gives, haunt: undefined };
       set[`${side}.ghosts`] = [...board[side].ghosts, id];
       const home = !step.board[side].ghosts.includes(id) && !all.some((x, i) => i > at && x.id === id); // it leaves no ghost: its card "comes home"
-      const blow = all.slice(0, at).reverse().find((x) => x.kind === 'hurt' && x.id === id);
-      return { ...raw, kind: 'fall', side, force: blow?.n, set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
+      let last = at - 1; // what brought it down
+      while (last >= 0 && !(all[last].kind === 'hurt' && all[last].id === id)) last--;
+      return { ...raw, kind: 'fall', side, struck: isBlow(all, last), ...(last >= 0 && { force: weight(all[last].n ?? 0, step) }), set, ...(home && { says: `${c.name} falls and comes back to ${side === 'you' ? 'your' : 'their'} hand` }) };
     }
     case 'back':
     case 'gone': {

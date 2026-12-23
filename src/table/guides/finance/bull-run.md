@@ -30,7 +30,7 @@ A tape with 3 and 2 next to each other is no time to borrow for tempo. Hold the 
 
 ## Against the other decks
 
-- Bear Raid: hard. They hold one Black Swan, at 5 Cash: where she came they won four of five. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
+- Bear Raid: a little worse for you. They hold one Black Swan, at 5 Cash: where she came they won four of five. Until Too Big to Fail lies there with 8 Debt, what falls due for your dead costs as much as their attacks.
 - Old Money: even. Win before the Elephants: where one was played they won seven of ten. A Landlord makes your free days cost 1.
 - Vulture Fund: a little better for you. Swing wide and early, and take their best with Buyout. Zombie Company is how they come back: leave it unblocked only when you can stand 9.
 - Quick Money: a little better for you, and short. To the Moon wins it, and Buyout takes the Trader they have built up.

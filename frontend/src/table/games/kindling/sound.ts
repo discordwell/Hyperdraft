@@ -79,10 +79,8 @@ const voices: Record<string, Voice> = {
     thud(s, 0, 132, 0.12, 0.4);
     paper(s, 0.01, 0.09, 1500, 700, 0.25);
   }),
-  draw: v(150, -12, (s) => {
-    paper(s, 0, 0.1, 2700, 1000);
-    knock(s, 0, 2400, 0.3, 0.006);
-  }),
+  /** Heard more often than anything else, and so the softest of what the cards do. */
+  draw: v(110, -20, (s) => paper(s, 0, 0.08, s.vary(2100, 0.12), s.vary(1000, 0.1))),
   deal: v(740, -10, (s) => {
     for (let i = 0; i < 5; i++) {
       paper(s, i * 0.11, 0.07, 2600, 1100, 0.6);
@@ -132,6 +130,11 @@ const voices: Record<string, Voice> = {
     glass(s, 0, note('D5'), 0.42, 0.8);
     breath(s, 0, 0.3, 900, 500, 0.2);
   }, 2),
+  /** A light on its way to somebody: a breath, and one tooth of the comb, gone as it arrives. */
+  flit: v(300, -15, (s) => {
+    breath(s, 0, 0.24, s.vary(800, 0.1), 2700);
+    tine(s, 0.05, s.vary(note('A5'), 0.004), 0.2, 0.3);
+  }),
   /** A light goes out of a cup. */
   dim: v(330, -13, (s) => {
     pinched(s, 0, 0.6);
@@ -314,22 +317,29 @@ const voices: Record<string, Voice> = {
     s.brushed(note('D3'), 0.3, 1.2, 0.25);
   }), 1),
   // They are told 0.6 s after the last blow, and whoever lost goes down in it: 0.16 s, and those behind at 0.28 s.
-  win: v(2900, -3, (s) => s.hall(1.1, 2200, -13, () => {
-    topple(s, 0.16, 0.7);
-    topple(s, 0.28, 0.45);
-    flame(s, 0.3, 0.7, 130, 0.7);
-    tines(s, ['D4', 'A4', 'D5', 'F#5', 'A5', 'D6'], 0.42, 0.095, 1.1, 0.5);
-    for (const name of ['D3', 'A3', 'F#4']) s.brushed(note(name), 0.9, 1.3, 0.24);
-    bell(s, 1.05, 1174, 0.9, 0.16, 6);
+  // The last page, to its picture: the lanterns are hung, each takes light 90 ms after the one before it, and at 0.6 s the theatre stands up.
+  win: v(2600, -4.5, (s) => s.hall(0.9, 2200, -13, () => {
+    paper(s, 0, 0.14, 1500, 700, 0.6);
+    crumple(s, 0.02, 0.22, 10, 0.3);
+    for (const [i, name] of ([[0, 'D4'], [1, 'F#4'], [2, 'A4'], [4, 'D5'], [5, 'F#5'], [6, 'A5']] as const)) {
+      const at = 0.27 + i * 0.09;
+      s.burst({ at, dur: 0.13, type: 'bandpass', freq: 420, to: 1500, q: 0.8, attack: 0.03, peak: 0.4 });
+      tine(s, at, note(name), 1, 0.5);
+    }
+    topple(s, 0.6, 0.45);
+    for (const name of ['D3', 'A3', 'F#4']) s.brushed(note(name), 0.95, 1.1, 0.24);
+    tine(s, 0.99, note('D6'), 0.9, 0.35);
   }), 1),
-  loss: v(2700, -5, (s) => s.hall(1.2, 900, -10, () => {
-    topple(s, 0.16);
-    topple(s, 0.28, 0.6);
-    thud(s, 0.17, 84, 0.4, 0.7);
-    breath(s, 0.3, 1.3, 900, 260, 0.5);
-    for (const [name, at] of [['D4', 0.5], ['Bb3', 0.78], ['G3', 1.1]] as const) {
-      tine(s, at, note(name), 1, 0.7);
-      s.brushed(note(name) / 2, at, 0.8, 0.22);
+  loss: v(2600, -6, (s) => s.hall(0.9, 900, -10, () => { // nobody lights them: they sway, and the music box runs down
+    paper(s, 0, 0.14, 1500, 700, 0.7);
+    crumple(s, 0.02, 0.22, 10, 0.35);
+    pinched(s, 0.3, 0.22);
+    topple(s, 0.6, 0.7);
+    thud(s, 0.6, 88, 0.3, 0.5);
+    breath(s, 0.5, 1.2, 800, 260, 0.35);
+    for (const [name, at] of [['D4', 0.32], ['Bb3', 0.66], ['G3', 1.1], ['D3', 1.66]] as const) {
+      tine(s, at, note(name), 0.8, 0.65);
+      s.brushed(note(name) / 2, at, 0.6, 0.2);
     }
   }), 1),
 };

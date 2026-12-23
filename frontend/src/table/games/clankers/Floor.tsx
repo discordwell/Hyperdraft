@@ -8,7 +8,7 @@ import { cutOf, hangOf } from './art';
 import { styleOf } from './beat';
 import type { Foreseen } from './foresee';
 import type { Struck } from './Board';
-import { across, inPack, sizeOf, type Hall, type Lying, type Spot } from './layout';
+import { across, inPack, sizeOf, type Hall, type Lying, type Spot, type Way } from './layout';
 import { Chains, Cutout, Duo, Machine, Pips, Tags, Worn, partsOf, usePart } from './Machine';
 import { Digits, Live, Sign } from './signs';
 import { isShot, moves, recoil, revs, settles, strike, thrown, walks } from './strike';
@@ -17,10 +17,12 @@ import { bulkOf, hangs as hangsNow, isDead, isPart, shopOf, type Card, type Clan
 
 const aboutTo = <T,>(seen: ReadonlyMap<string, T>, id: string): T | undefined => (seen.has(id) ? seen.get(id) : undefined);
 
-export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes }: {
+export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes, home }: {
   id: string; board: Clankers; spot: Spot; hall: Hall; seen: Foreseen; ghost?: boolean; who: Who; struck: Struck | null;
   /** It goes at somebody: from where it stands to there, and how wide that one is, in the hall's units. */
   goes?: { x: number; y: number; wide: number } | null;
+  /** The fight is over, and it walks home by itself. */
+  home?: Way;
 }) {
   const play = usePlay<Clankers>();
   const part = usePart();
@@ -57,7 +59,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes 
     at.current = spot;
     gone_.current = !!robot?.sent;
     if (goes_ && !ghost && !still()) fig.current?.animate?.(revs(who === 'you' ? -1 : 1, u), { duration: 400 });
-    else if (robot && !ghost && !hung && far > (hall.phone ? 26 : 70) && !still()) fig.current?.animate?.(walks(far, bulkOf(robot), u), { duration: 330 });
+    else if (robot && !ghost && !hung && far > (hall.phone ? 26 : 70) && !still()) fig.current?.animate?.(walks(far, bulkOf(robot), u), { duration: home?.ms ?? 330, delay: home?.wait ?? 0 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spot.x, spot.y, robot?.sent]);
   // Your turn begins, and those that slept straighten up, one after another.
@@ -86,7 +88,7 @@ export function RobotAt({ id, board, spot, hall, seen, ghost, who, struck, goes 
 
   return (
     <Thing
-      id={id} ghost={ghost} label={robot.called} className="clk-robot" data-side={who} data-hangs={hangs ? '' : undefined} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
+      id={id} ghost={ghost} label={robot.called} className="clk-robot" data-own-way={home ? '' : undefined} data-side={who} data-hangs={hangs ? '' : undefined} data-tired={tired ? '' : undefined} data-dead={isDead(table.over, who) && !table.lookingBack ? '' : undefined}
       data-sent={robot.sent ? '' : undefined} data-goes={style && (isShot(style) ? 'shot' : 'hand')} data-hit={isHit ? '' : undefined} data-gone={gone ? '' : undefined}
       style={{ left: px(spot.x) - box.w / 2, top: px(spot.y - lift) - box.h, width: box.w, height: box.h, '--row': Math.round(spot.y), '--way': way } as CSSProperties}
     >
@@ -184,34 +186,30 @@ export function Core({ who, board, struck, hall, next, open, at }: { who: Who; b
       <span className="clk-front-box" style={{ height: deep * s }} />
       <span className="clk-shop" style={{ left: (at.x - mid + box / 2) * s, top: (at.y - foot + high) * s, fontSize: (phone ? 19 : 43) * s }}>
         <Live of={`${who}.workshop`} kind="nut" n={side.workshop} next={next} gone={next === 0} side={who === 'you' ? 1 : -1} label="workshop" late={late} holds={late} />
-        {lost && <Lost key={lost.nth} n={lost.n} first={lost.nth === 1} />}
+        {lost.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < lost.length - 1} />)}
         {open && next !== undefined && <span className="clk-if"><small>{open}</small></span>}
       </span>
     </Thing>
   );
 }
 
-/** What a workshop has lost under the blows of the last moment, all of them together: it comes off beside the number. */
-const Lost = ({ n, first }: { n: number; first: boolean }) => (
-  <svg className="clk-lost" data-first={first ? '' : undefined} viewBox="-1.6 -.9 3.2 1.8" aria-hidden>
-    {([['#1c1a22', 3.9], ['#fff3d8', 1.75]] as const).map(([ink, thick]) => <Digits key={ink} n={`-${n}`} high={1.36} ink={ink} thick={thick} />)}
+/** What a blow took of a workshop: it comes off beside the number. `up`: the next one is there, and pushes it away. */
+const Lost = ({ n, up, small }: { n: number; up: boolean; /** Dark on the bright wall, with a thin edge: outlined in the dark, a small -3 is read as =8. */ small?: boolean }) => (
+  <svg className="clk-lost" data-up={up ? '' : undefined} viewBox="-1.6 -.9 3.2 1.8" aria-hidden>
+    {(small ? [['#fff3d8', 3.2], ['#20292c', 1.6]] as const : [['#1c1a22', 3.9], ['#fff3d8', 1.75]] as const).map(([ink, thick]) => <Digits key={ink} n={`-${n}`} high={1.36} ink={ink} thick={thick} />)}
   </svg>
 );
 const STANDS = 1000;
-function useLoss(left: number): { n: number; nth: number } | null {
-  const was = useRef(left), from = useRef(left), [lost, setLost] = useState<{ n: number; nth: number } | null>(null);
+function useLoss(left: number): { n: number; nth: number }[] {
+  const was = useRef(left), [lost, setLost] = useState<{ n: number; nth: number }[]>([]);
   useLayoutEffect(() => {
-    if (left === was.current) return;
-    const less = left < was.current;
-    if (!lost) from.current = was.current;
+    const n = was.current - left;
     was.current = left;
-    setLost(less && !still() ? { n: from.current - left, nth: (lost?.nth ?? 0) + 1 } : null);
-    // Only its going down.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (n) setLost((all) => (n > 0 && !still() ? [...all.slice(-1), { n, nth: (all[all.length - 1]?.nth ?? 0) + 1 }] : []));
   }, [left]);
   useEffect(() => {
-    if (!lost) return;
-    const timer = setTimeout(() => setLost(null), STANDS);
+    if (!lost.length) return;
+    const timer = setTimeout(() => setLost([]), STANDS);
     return () => clearTimeout(timer);
   }, [lost]);
   return lost;
@@ -241,14 +239,42 @@ export function MachineAt({ id, i, who, board, hall }: { id: string; i: number; 
 
 /** What the other shop holds, on boards on the wall beside it: cards in hand, cards left in its crate, compute on its turn. */
 export function TheirStore({ board, hall }: { board: Clankers; hall: Hall }) {
-  const { bind } = usePlay();
+  const { bind, table: { coming } } = usePlay<Clankers>();
+  // What a card of theirs costs is paid as the crane takes it, and not when all it does has been seen.
+  const paid = coming?.by === 'foe' && coming.board.active === 'foe' ? Math.min(board.foe.compute, coming.board.foe.compute) : board.foe.compute;
   const { s, phone } = hall, { foe } = board, x = phone ? 8 : hall.mid - 565 * hall.k, y = phone ? 48 : 148;
   return (
     <div className="clk-store" style={{ left: x * s, top: y * s, fontSize: (phone ? 9.5 : 19) * s }}>
       <span ref={bind('zone:foe.hand')} title={`${foe.hand_size} cards in their hand`}><Papers n={foe.hand_size} /></span>
       <span ref={bind('zone:foe.library')} title={`${foe.library} cards left in their deck`}><Crate n={foe.library} /></span>
-      {board.active === 'foe' && board.phase !== 'mulligan' && <span title={`${foe.compute} compute left`}><Sign kind="dial" n={foe.compute} /></span>}
+      {board.active === 'foe' && board.phase !== 'mulligan' && <TheirDial n={paid} />}
     </div>
+  );
+}
+
+/** Ms for which what the crane takes out of their store hangs before their dial. */
+const HIDES = 230;
+/** Their compute: it runs down with a tick for each that is spent, and how much it was falls off it. */
+function TheirDial({ n }: { n: number }) {
+  const [shown, setShown] = useState(n), spent = useLoss(n), runs = useRef(false);
+  useLayoutEffect(() => {
+    if (shown === n) return void (runs.current = false);
+    if (shown < n || still()) {
+      if (shown > n) say('tick', { theirs: true, gain: 7, pan: -0.5 });
+      return setShown(n);
+    }
+    const timer = setTimeout(() => {
+      runs.current = true;
+      setShown(shown - 1);
+      say('tick', { theirs: true, gain: 7, pitch: Math.min(6, shown - n) - 3, pan: -0.5 });
+    }, (runs.current ? 0 : HIDES) + Math.min(75, 420 / (shown - n)));
+    return () => clearTimeout(timer);
+  }, [shown, n]);
+  return (
+    <span className="clk-their-dial" title={`${n} compute left`} data-spends={spent.length ? '' : undefined}>
+      <Sign kind="dial" n={shown} />
+      {spent.map(({ n, nth }, i) => <Lost key={nth} n={n} up={i < spent.length - 1} small />)}
+    </span>
   );
 }
 
