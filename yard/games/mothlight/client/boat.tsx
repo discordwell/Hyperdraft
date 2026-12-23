@@ -61,7 +61,7 @@ function Pile({ berth, at, piles, of }: { readonly berth: Berth; readonly at: Ce
 /** All the piles in one thumb's press, which lists them. */
 function SmallPiles({ berth, at, piles }: { readonly berth: Berth; readonly at: Cell; readonly piles: Piles }) {
   const n = (key: (typeof PILES)[number]["key"]): number => piles[key] ?? 0, seen = PILES.filter(({ key }) => key !== "exhausted" || n(key) > 0), wide = (berth.w - 8) / 2 / seen.length;
-  const tip = listed("Your cards", "pip", [
+  const tip = listed("Your piles", "", [
     { glyph: "draw", name: `Draw ${n("draw")}.`, line: piles.top.length === 0 ? "Cards still to draw." : `Next, in this order: ${piles.top.join(", ")}.` },
     { glyph: "discard", name: `Discard ${n("discard")}.`, line: "Shuffled back in when the draw pile runs out." },
     { glyph: "exhausted", name: `Burned ${n("exhausted")}.`, line: "Cards out of this fight." },
