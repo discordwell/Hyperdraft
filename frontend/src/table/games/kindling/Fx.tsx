@@ -85,6 +85,11 @@ export function Fx() {
     }
   }, [board, el]);
 
+  useLayoutEffect(() => {
+    const base = own.current?.getBoundingClientRect();
+    if (base) for (const e of own.current!.closest('.kin')!.querySelectorAll<HTMLElement>('.kin-take [data-look]')) stood.current.set(e.dataset.look!, place(e, base)!);
+  }, [board, table.yours]); // they lie there once it is yours to choose
+
   // What is drawn here is over in a moment: a picture that came after it would never be seen.
   useLayoutEffect(() => own.current?.querySelectorAll<HTMLImageElement>('img').forEach((i) => { i.decoding = 'sync'; paintNow(i); }), [items]);
   useEffect(() => () => setItems([]), []);
@@ -436,6 +441,15 @@ function show(beat: Beat, s: Stage) {
           s.add(<><span className="kin-bloom" style={{ ...wick, '--s': px(190 * unit), '--l': COLOURS.sun, animationDelay: `${delay}ms` } as CSSProperties} /><Sparks x={at.x} y={at.y - at.h / 2} w={30 * unit} h={90 * unit} n={6} size={8 * unit} colours={SPARK} delay={delay} over={90} /></>, delay + 1000);
         }
       }
+      return;
+    }
+    case 'take': {
+      const deck = s.rect('zone:you.deck');
+      const back = (s.board.looking ?? []).filter((id) => id !== b.id);
+      if (deck) s.add(<>{back.map((id) => {
+        const at = s.was(id);
+        return at && <span key={id} className="kin-returns" style={{ left: px(at.x), top: px(at.y), '--w': px(at.w), '--dx': px(deck.x - at.x), '--dy': px(deck.y - at.y), '--k': (deck.w / at.w).toFixed(2) } as CSSProperties}><Slip id={id} card={cardOf(id)} size="hand" /></span>;
+      })}</>, 340);
       return;
     }
     case 'charm': {
