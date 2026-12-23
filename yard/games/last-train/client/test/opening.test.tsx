@@ -13,7 +13,7 @@ import type { Store } from "../../../../packages/shell/src/app/store.ts";
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import client from "../index.tsx";
 import { INTRO } from "../intro.ts";
-import { PAGES, plateAt } from "../opening.tsx";
+import { PAGES, Standing, plateAt } from "../opening.tsx";
 import { PHONE_GRID } from "../phone/rect.tsx";
 import { drawnAt } from "./page-at.tsx";
 
@@ -46,6 +46,23 @@ describe("the run's opening", () => {
     const jaws = (n: number, level: "off" | "lively") => drawn(n, "desk", level).match(/<img data-jaw=/g)?.length ?? 0;
     expect(INTRO.screens!.map((_, n) => jaws(n, "lively"))).toEqual([2, 0, 0]);
     expect(jaws(0, "off")).toBe(0);
+  });
+
+  // Regression (played by mouse on a slow machine, 2026-12-23): a double click on CONTINUE went past a painting nobody had seen.
+  it("takes no press past a painting that has not stood: a press while it comes ends its coming", () => {
+    const s = new Standing();
+    s.comes();
+    // Asked for and not yet drawn, however long that takes.
+    expect(s.goesOn(5000)).toBe(false);
+    s.comes();
+    s.drawn(6000, 420);
+    expect([6120, 6300, 6400].map((at) => s.goesOn(at))).toEqual([false, false, false]);
+    expect(s.goesOn(6420)).toBe(true);
+    // With the motion off it stands at once, and is still seen first.
+    s.comes();
+    s.drawn(7000, 0);
+    expect(s.goesOn(7120)).toBe(false);
+    expect(s.goesOn(7400)).toBe(true);
   });
 
   it("stands every plate of speech whole on the page, clear of its buttons, at every size", () => {
