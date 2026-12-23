@@ -14,7 +14,7 @@ import { preview } from "../mechanics/course/forecast.ts";
 import { STATUS_ID } from "../content/statuses.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { cardText } from "../mechanics/course/words.ts";
-import { STATUS_WORDS } from "../mechanics/types.ts";
+import { COURSE, STATUS_WORDS } from "../mechanics/types.ts";
 
 /** A sentence that says how hard a card hits and whom: "Hit 5." is the front foe, "Hit 5 twice.", "Hit 5 or dig 2.", "Hit every foe for 5, twice." */
 const HIT = /(?<=^|\. )Hit (?:(the last|every) foe for )?(\d+)(,? twice)?(?:\.| or dig \d+\.)/g;
@@ -31,12 +31,13 @@ function promised(text: string): number[][] {
   return out.map((xs) => xs.sort((a, b) => a - b));
 }
 
-/** The card alone in hand with two Braces, laid on block 1 of the wolves' meadow fight; three foes at 300 health, bare. */
+/** The card alone in hand with two Braces, laid on block 1 of the wolves' meadow fight; three foes at 300 health, bare; ore in the pack for a card that costs some. */
 function laidAlone(card: string, tier: number): { readonly s: GameState; readonly uid: number; readonly foes: readonly number[] } {
   const deck = [card, kindId("brace"), kindId("brace")].map((c, i) => ({ card: c as never, upgraded: true, tier: i === 0 ? tier : 1 }));
   const s = cloneState(encounterState(game, { caseId: "delve_fight_5" as CaseId, difficulty: "regular", soured: false, deck, relics: [], flags: [], hp: 70 }, 3));
   const es = encSim({ game, state: s, log: createLog(false) });
   for (const e of es.enc.enemies) Object.assign(e, { hp: 300, maxHp: 300, block: 0, statuses: Object.fromEntries(Object.keys(e.statuses).map((k) => [k, 0])) });
+  es.run.mech = { ...(es.run.mech ?? {}), [COURSE]: { ore: { "1": 9 } } };
   const uid = Number(Object.keys(s.run.deck).find((u) => s.run.deck[Number(u) as CardUid]!.card === card));
   return { s, uid, foes: es.enc.enemies.map((e) => e.uid) };
 }
