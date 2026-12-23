@@ -14,7 +14,7 @@ import { STAMP } from "../../../packages/shell/src/stage/timing.ts";
 import { heavyBlow } from "../../../packages/shell/src/stage/weight.ts";
 import type { DelveSound } from "../audio/cues.ts";
 import { soundOf } from "../audio/cues.ts";
-import { BOSS_FALLS, COMES_UP, CRACKS_ON, CRACKS_OPEN, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
+import { BOSS_FALLS, COMES, COMES_UP, CRACKS_ON, CRACKS_OPEN, DIGS_SEAM, FELLED, FREEZES, GNAWS, GOES_UNDER, HURLS, KING_CALLS, KING_COMES, KING_DARKENS, KING_HEAVES, KING_HELD, KING_SETS, LETS_GO, MASON_HAULS, MASON_RINGS, ROLLS_INTO, ROUNDS, RUNS_BACK, STONE_FROM, TOPPLES, TOR_GATHERS } from "./foe-looks.ts";
 import { signIn } from "../mechanics/course/forecast.ts";
 import type { FoeSign } from "../mechanics/types.ts";
 import { COURSE } from "../mechanics/types.ts";
@@ -135,9 +135,15 @@ const MOVES: Readonly<Record<string, (ms: number) => readonly Ask[]>> = {
   [CRACKS_OPEN]: () => [ask("body.stone", { gain: -9, rate: 1.5 })],
   [MASON_HAULS]: () => [ask("move.drag")],
   [MASON_RINGS]: () => [ask("course.rang", { rate: 0.7, gain: -3 })],
+  // His gate goes open and stops, his staff is on the sill, his steps, and his staff again where he stands.
+  [KING_COMES]: () => [
+    ask("move.drag", { rate: 0.6 }), ask("course.stood", { after: COMES.open, rate: 0.6 }), ask("king.staff", { after: COMES.stands }),
+    ...[1, 2].map((n) => ask("blow.deep", { after: COMES.goes + n * COMES.step, gain: -9 })), ask("king.staff", { after: COMES.home, gain: 2 }), ask("blow.deep", { after: COMES.home }),
+  ],
   // He calls, and nobody is struck: his staff on the slab, and what stirs in the rows.
   [KING_CALLS]: () => [ask("king.staff", { after: 60, rate: 1.1, gain: -3 })],
-  [KING_DARKENS]: () => [ask("wind.breath", { rate: 0.7, gain: -2 })],
+  // His breath, and the hall's three lamps going out one after another, each lower than the last (skin/king.ts `OUT`; 2026-12-23: they went out unheard).
+  [KING_DARKENS]: (ms) => [ask("wind.breath", { rate: 0.7, gain: -2 }), ...[0.8, 0.68, 0.56].map((rate, n) => ask("swing.light", { after: Math.max(0, ms - 420) + 60 + n * 140, rate, gain: -4 }))],
   [TOR_GATHERS]: () => [ask("wind.stone", { rate: 0.55 }), ask("course.stood", { after: 260, rate: 0.7 })],
   [KING_SETS]: () => [ask("king.staff", { after: STAFF.sets * STAFF.down })],
   [KING_HEAVES]: (ms) => [ask("king.under", { after: Math.max(0, ms * STAFF.up - 400) })],
