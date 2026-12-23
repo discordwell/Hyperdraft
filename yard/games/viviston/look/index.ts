@@ -33,6 +33,7 @@ export const whale: HerBody = {
     };
   },
   shard(g, n, long, of) {
+    /* a tether is all strands: hands that haul on it break nothing off */ if (of === 'cable') return true;
     const spars = of !== undefined && shipOf(of, 0)?.glass !== undefined, name = spars ? SHEET : 'splinters', im = pieces.get(name);
     if (im === undefined) { pieces.set(name, null); void import('./art.ts').then(async (m) => { pieces.set(name, await m.picture(name)); }); } if (im == null) return false;
     if (spars) { /* where it breaks its own long ones fly already (parting.ts) */ if (n < 4) splinter(g, im, n, 1.25 * long); return true; }
