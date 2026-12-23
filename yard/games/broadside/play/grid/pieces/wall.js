@@ -13,8 +13,8 @@ import { Light } from './light.js'
 
 /** The seconds from the press. Every needle goes round to forty; her guns speak from her stern to her bow, then all of them at once, and it stops. Nothing, longer than one likes. It comes back through her deck; the crack runs; the wall opens, and stands open. Then from high up astern of her: she goes in. */
 export const WHEN = { needles: 0.5, guns: 4.2, all: 8.4, stop: 9.8, back: 15.2, crack: 16.9, opens: 18.7, stands: 25.4, goes: 26.4, up: 29.4, end: 41 }
-/** What is said, and when. The words are the bible's, section 2: another hand may change them here */
-const SAYS = [{ at: 21.4, for: 4.8, who: 'Una Hale', says: ['That was for the ice.', 'For people we load a fortieth.'] }, { at: 35, for: 9, low: true, who: 'Sabine Orr', says: ['To everyone.', 'The lane is open in both directions.'] }]
+/** What is said, and when: nothing (own.md: no line whose only work is to sound). */
+const SAYS = []
 
 // ---------------------------------------------------------------- where everything is, one unit twenty metres. She lies along x with her bow at 172, and the wall is to port of her
 const SUN = dir(-2.2, 14.6), PLANET = dir(7.4, 0), WIDE = 17.0 * Math.PI / 180, FAR = 26000, INNER = 15500 // the sun stands over the edge of the planet, and that is where the light comes from when the wall is gone. The ring goes round the planet's middle, and begins that far out from it

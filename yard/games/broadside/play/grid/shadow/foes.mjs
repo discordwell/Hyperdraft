@@ -1,7 +1,7 @@
 // Who comes at her: what each foe is, how it aims, fires and moves, what falls on her from afar, who is still to come and who breaks off. Rules only, like core.mjs, which plays the turn and calls what is exported here.
 // The two files import each other. So nothing here may use anything of core.mjs before a fight begins: only inside functions.
-import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, lying, none, reach, say, smallOf, sunk } from './core.mjs'
-import { hurt, touches, trail } from './ships.mjs'
+import { B, CARDS, D, H, IN, RULES, W, bayAt, cell, clone, course, free, gone, grid, her, hitHer, lying, none, reach, say, smallOf, struck, sunk } from './core.mjs'
+import { hurt, lure, stopper, trail } from './ships.mjs'
 
 // ---------------------------------------------------------------- what they are
 /** chain: every so many turns something comes down where she would lie, told so many turns before, for so many lights: from one ferry's side to the other's (far), or only at her bow. apart: so long the next foe waits with its own. It asks for the wheel two turns early, and no card answers it (the lead, 2026-12-22).
@@ -44,7 +44,7 @@ export function theyFire(s) { for (const f of s.foes.slice()) if (!s.over && s.f
 /** The first thing in the line out of its front, row by row: [what the grid holds there, x, y, how far, the cells up to it]. A Flight has no line: it goes for the nearest small ship within its reach, and for one of her bays when none is out. */
 export function lineOf(f, g, s, far = FOES[f.kind].reach) {
   const z = wideOf(f), [dx, dy] = D[f.face], out = []
-  const K = FOES[f.kind], shot = (x, y, d) => (d > far ? out : [{ v: g[y * W + x], x, y, far: d, cells: [[x, y]] }]), stop = K.hits && s.ships.find((p) => CARDS[p.card].stops && p.bay === null && touches(f, p.x, p.y)); if (stop && !K.sends) return shot(stop.x, stop.y, 1) // nobody shoots past a Corvette that has learned to stand close
+  const K = FOES[f.kind], shot = (x, y, d) => (d > far ? out : [{ v: g[y * W + x], x, y, far: d, cells: [[x, y]] }]), stop = K.hits && !K.sends && stopper(s, f); if (stop) return shot(stop.x, stop.y, 1)
   if (K.sends) return out
   if (K.flight) return shot(...prey(s, f, lying(s)))
   const d = K.long ? null : lure(s, f); if (d) return shot(d.x, d.y, span(f, d))
@@ -61,12 +61,6 @@ function prey(s, f, at) {
   return near(out.length ? out.map((p) => [p.x, p.y]) : [-3, -2, -1, 0, 1, 2, 3].flatMap((t) => [cell(at, t, -1), cell(at, t, 1)]))
 }
 const span = (f, p) => { let d = 99; for (const [x, y] of cellsOf(f)) d = Math.min(d, Math.abs(x - p.x) + Math.abs(y - p.y)); return d }
-/** A Decoy that lies as near to f as she does, or nearer: whoever aims, aims at it. (Only nearer did nothing against a Gunboat: that one touches her.) */
-function lure(s, f) {
-  let best = null, d = 99; for (const p of s.ships) if (CARDS[p.card].lures && p.bay === null && span(f, p) < d) { best = p; d = span(f, p) } if (!best) return null
-  for (const [x, y] of B.cells(her(s))) if (span(f, { x, y }) < d) return null
-  return best
-}
 export const inWake = (s, f) => cellsOf(f).some(([x, y]) => s.wake.includes(y * W + x))
 function shoot(s, f) {
   const K = FOES[f.kind]; if (!f.aims || K.lays) return
@@ -88,7 +82,7 @@ function shoot(s, f) {
 /** What stands first in its line takes it, whoever that is: she, a small ship or a torpedo of hers, or one of their own. */
 function lands(s, f, { v, x, y }, n, more) {
   if (v === 1) hitHer(s, x, y, f.kind === 'flight' ? sideways(s, x, y) : f.face, n, fid(f), more)
-  else if (v >= 70) sunk(s, s.torps[v - 70]); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
+  else if (v >= 70) struck(s, s.torps[v - 70]); else if (v >= 40) hurt(s, s.ships[v - 40], n, fid(f)); else if (v >= 10) reach(s, s.foes[v - 10], n, fid(f), [x, y])
 }
 /** Which way a hit on her side cell [x, y] flies that comes from outside. */
 const sideways = (s, x, y) => (s.face + (-(x - s.x) * D[s.face][1] + (y - s.y) * D[s.face][0] < 0 ? 1 : 3)) % 4
@@ -268,15 +262,8 @@ export function spot(s) { s.late = s.late.map((q) => (q.from && q.t - s.turn < R
 export function come(s) { // who is due comes on; when something lies there, as near to it as there is room
   for (const q of s.late.slice()) if (q.t <= s.turn || !s.foes.length) {
     const p = q.from ? spotted(s, q) : q, g = grid(s), z = FOES[q.kind].wide; let x = 0, y = 0, far = 999; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - p.x) + Math.abs(b - p.y); if (d < far && free(g, a, b, z)) { far = d; x = a; y = b } }
-    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 })
+    s.late = s.late.filter((r) => r !== q); const f = foe(s, q.kind, x, y, p.face); f.count = 0; s.foes.push(f); say({ t: 'new', piece: bodyOf(f), due: 1 }); trips(s, f)
   }
-}
-/** The rim of the window has brought two of them to the same place: the later one lies as near to it as there is room. */
-export function part(s) {
-  s.foes.forEach((f, i) => {
-    const z = wideOf(f), on = (x, y) => s.foes.some((q, k) => k < i && x < q.x + wideOf(q) && q.x < x + z && y < q.y + wideOf(q) && q.y < y + z); if (!on(f.x, f.y)) return
-    const g = grid({ ...s, foes: [] }); let far = 999, at = [f.x, f.y]; for (let a = 0; a <= W - z; a++) for (let b = 0; b <= H - z; b++) { const d = Math.abs(a - f.x) + Math.abs(b - f.y); if (d < far && !on(a, b) && free(g, a, b, z)) { far = d; at = [a, b] } } [f.x, f.y] = at
-  })
 }
 /** One Freighter is left, or a Laden one that is empty, nobody is due, and no hit of it can sink her: it turns away and the fight is won. (A fresh player, 2026-12-23, of the last three turns of two fights: "one lone Freighter, no danger, and I still had to wait for steam and load again". The rule is Full Side's.) many: a fight that began with one is fought to its end. */
 const decided = (s) => { const [f] = s.foes; return s.many && s.foes.length === 1 && !s.late.length && ['freighter', 'gunboat'].includes(FOES[f.kind].as ?? f.kind) && sizeOf(f) === 4 && s.lights > FOES[f.kind].hits }

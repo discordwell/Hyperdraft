@@ -13,7 +13,7 @@ export const NOTES = given.notes
 /** { id: its upgrade } */
 export const DRILLED = Object.fromEntries(Object.keys(CARDS).filter((id) => CARDS[id].of).map((id) => [CARDS[id].of, id]))
 const cards = Object.fromEntries(Object.entries(CARDS).map(([id, K]) => {
-  if (id === 'petition') return [id, { name: 'Petition', text: 'Does nothing. Somebody aboard has written to you.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
+  if (id === 'jammed') return [id, { name: 'Jammed', text: 'Does nothing. Quiet water clears it.', goes: 'It lies in your hand', tone: '#66708a', cost: 0 }]
   const { name, text, drilled, goes, short } = given.cards[plain(id)]
   return [id, { name, text: K.of ? drilled : text, goes, tone: toneOf(K), pic: plain(id), cost: K.cost, ...(short && { short }), ...(K.of && { drilled: true }) }]
 }))

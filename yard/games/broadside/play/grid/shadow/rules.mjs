@@ -139,7 +139,8 @@ const DOES = {
 function shipsOf(s, a, g) {
   return s.ships.map((p) => {
     const id = sid(p), K = CARDS[p.card], q = a.after.ships.find((r) => r.id === p.id), mine = a.events.filter((e) => e.t === 'work' && e.id === id), end = a.events.find((e) => e.t === 'gone' && e.id === id), to = p.sent || p.bay !== null ? new Map() : ways(s, p, g), cells = [...to.keys()].map((c) => [c % W, Math.floor(c / W)])
-    const does = p.bay !== null ? 'Comes aboard' : mine.length ? mine.map((e) => DOES[e.how](e, e.to && nameOf(s, e.to), e.n >= (K.boards ?? 0))).join('. ') : K.loads && !p.load ? 'Empty: it loads aboard' : ''
+    const once = mine.reduce((l, e) => { const was = l.find((o) => o.how === e.how && o.to === e.to); if (!was) l.push({ ...e }); else was.n = e.how === 'hit' ? was.n + e.n : e.n; return l }, []) // told to work twice, it is said once
+    const does = p.bay !== null ? 'Comes aboard' : once.length ? once.map((e) => DOES[e.how](e, e.to && nameOf(s, e.to), e.n >= (K.boards ?? 0))).join('. ') : K.loads && !p.load ? 'Empty: it loads aboard' : ''
     return {
       ...shipOf(p), id, kind: p.kind, card: p.card, name: NAMES[p.card], cell: [p.x, p.y], of: K.hull, fuel: p.fuel, move: K.go, load: K.loads ? p.load : null, sent: !!p.sent, on: p.on === null ? null : `f${p.on}`, bay: p.bay,
       next: q ? [q.x + a.dx, q.y + a.dy] : null, does, work: mine.map(({ to, n, how }) => ({ to, n, how })), hit: a.events.reduce((m, e) => m + (e.t === 'hit' && e.to === id ? e.dmg : 0), 0), ends: !end ? null : end.why === 'destroyed' ? 'lost' : end.why,
