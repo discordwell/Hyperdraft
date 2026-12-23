@@ -16,7 +16,6 @@ import { cup } from "../skin/ui.ts";
 import type { Laying } from "./board/live.ts";
 import { live } from "./board/live.ts";
 import { CHIP, Count } from "./count.tsx";
-import { Stone } from "./ground.tsx";
 import { landed, nudge, swim } from "./offered.tsx";
 import type { Colour, FallView, GlyphName } from "./shape.tsx";
 import { THING, VALUE, ZONE } from "./shape.tsx";
@@ -64,30 +63,32 @@ function ManaCup(props: { readonly fall: FallView; readonly then: number | null;
   const kinds = pool.length + (fall.mana.any > 0 ? 1 : 0);
   const only = kinds > 1 ? null : (pool[0] ?? "generic");
   const few = fall.manaNow <= (props.quiet ? 4 : 6);
-  // On a phone the two numbers of a held card stand past the cup's sides, as large as its text is anywhere.
-  const big = Math.max(props.quiet && then !== null ? PHONE.text : 0, Math.round(Math.min(props.h * (only === null ? 0.36 : 0.44), only === null ? 30 : 36) * (then === null ? 1 : 0.8)));
-  const bead = Math.max(PHONE.text, Math.round(props.h * 0.2));
+  const beads = only !== null ? 1 : few ? fall.manaNow : kinds;
+  // On a phone all of it stands in one row, as large as the cup is wide: the beads three quarters of the number, a count at each past a few.
+  const wide = 0.75 * (beads + (only === null && !few ? 0.7 * kinds : 0)) + 0.64 * String(fall.manaNow).length + (then === null ? 0 : 1 + 0.64 * String(then).length);
+  const big = props.quiet ? Math.max(PHONE.text, Math.floor(Math.min(props.h * 0.68, 20, (props.w * 0.84 - 2 * beads) / wide))) : Math.round(Math.min(props.h * (only === null ? 0.36 : 0.44), only === null ? 30 : 36) * (then === null ? 1 : 0.8));
+  const bead = props.quiet ? Math.round(big * 0.75) : Math.max(PHONE.text, Math.round(props.h * 0.2));
+  const kindsIn = only !== null ? null : (
+    <>
+      {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} each={few} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
+      {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} each={few} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
+    </>
+  );
   return (
     <div data-region="mana" style={{ position: "relative", width: props.w, height: props.h, flex: "none" }}>
       <svg aria-hidden="true" viewBox="-76 -54 152 108" preserveAspectRatio="none" width={props.w} height={props.h} style={{ position: "absolute", inset: 0 }} dangerouslySetInnerHTML={{ __html: CUP_SVG }} />
-      <span className="row" style={{ position: "absolute", left: "8%", right: "8%", ...(only === null ? { top: "21%" } : { top: "14%", bottom: "8%" }), justifyContent: "center", alignItems: "center", gap: 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
+      <span className="row" style={{ position: "absolute", left: "8%", right: "8%", ...(only === null && !props.quiet ? { top: "21%" } : { top: "14%", bottom: "8%" }), justifyContent: "center", alignItems: "center", gap: props.quiet ? 2 : 3, flexWrap: "nowrap", fontSize: big, lineHeight: 1, color: "var(--game-glow)" }}>
         {only !== null && (
           <span aria-hidden="true" style={{ display: "grid", placeItems: "center", flex: "none", color: "var(--paper)" }}>
             <Glyph name={only} size={big} />
             {only !== "generic" && <span className="sr-only" data-value-of={VALUE.mana(only)}>{fall.mana[only]}</span>}
           </span>
         )}
+        {props.quiet && kindsIn}
         <Count n={fall.manaNow} title="Mana" line={manaLine(fall)} field={VALUE.manaNow} thing={THING.term(TERM.mana)} size={big} quiet={props.quiet} style={{ minWidth: 0, minHeight: 0, ...(then === null ? {} : { color: "var(--paper)", fontSize: props.quiet ? big : Math.round(big * 0.8) }) }} />
         {then !== null && <span className="display" data-mana-then={then} style={{ whiteSpace: "nowrap" }}>→ {then}</span>}
       </span>
-      {/* On a phone the cup is as small as its number: they lie beside it. */}
-      {only === null && (
-        <div style={{ position: "absolute", display: "flex", ...(props.quiet ? { left: "calc(100% + 4px)", bottom: 0, isolation: "isolate", ...(few ? { width: 2 * bead + 1, flexWrap: "wrap", gap: 1 } : { flexDirection: "column" }) } : { left: "4%", right: "4%", top: "57%", gap: few ? 3 : kinds > 3 ? 3 : 6 }), justifyContent: "center", alignItems: "center", lineHeight: 1 }}>
-          {props.quiet && <Stone nth={4} />}
-          {pool.map((c) => <Beads key={c} glyph={c} n={fall.mana[c]} each={few} title={word(c)} line={`${word(c)} mana in the pool.`} field={VALUE.mana(c)} thing={THING.term(c)} size={bead} quiet={props.quiet} />)}
-          {fall.mana.any > 0 && <Beads glyph="generic" n={fall.mana.any} each={few} title="Any colour" line="Mana of any colour in the pool." size={bead} quiet={props.quiet} />}
-        </div>
-      )}
+      {!props.quiet && kindsIn !== null && <div style={{ position: "absolute", display: "flex", left: "4%", right: "4%", top: "57%", gap: few || kinds > 3 ? 3 : 6, justifyContent: "center", alignItems: "center", lineHeight: 1 }}>{kindsIn}</div>}
     </div>
   );
 }
@@ -131,9 +132,8 @@ export function Sources(props: {
   const { rect, size, pace } = props;
   const phone = useForm() === "phone";
   const { tokens, cupH } = props.laid;
-  const cupW = Math.min(rect.w, Math.round(cupH * (phone ? 1.4 : 1.75)));
-  // On a phone each colour stands beside it, clear of the hand's first card.
-  const cupX = phone ? 8 : (rect.w - cupW) / 2;
+  const cupW = phone ? rect.w - 8 : Math.min(rect.w, Math.round(cupH * 1.75));
+  const cupX = (rect.w - cupW) / 2;
   const { fall, beads, over } = usePour(props);
   const stones = fall.stones.colours ?? [];
   const laid = fall.sources.length === 0 ? "No source laid." : `${fall.sources.length} ${fall.sources.length === 1 ? "source" : "sources"} laid: ${fall.sources.map((s) => `${s.colours.join(" or ")}${s.rested ? " (spent)" : ""}`).join(", ")}.`;
