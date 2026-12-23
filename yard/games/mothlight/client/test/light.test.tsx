@@ -11,7 +11,7 @@ import client from "../index.tsx";
 import type { Shape } from "../engine.tsx";
 import { FELT_MS } from "../fell.ts";
 import { blowOf, blowOfDef, foeBlow } from "../skin/blows.ts";
-import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, reachOf } from "../skin/light.ts";
+import { AFTER_MS, beaconAt, BEACON, burnOf, eclipseOf, givenAt, moodOf, nearOf, reachOf, say } from "../skin/light.ts";
 import { PAINT, answerToLight } from "../skin/dusk.ts";
 import { makeFoe } from "../skin/foes.ts";
 import { OWNS } from "../skin/rares.ts";
@@ -62,6 +62,16 @@ it("gives the stage the fight's own numbers to light by", () => {
   expect(moodOf(o, v.encounter)).toMatchObject({ act: 2, tier: 0, flame: 7, energy: 1, lit: 0, beacons: 1, waiting: 0 });
   const later = stepped(state, "play:2").state;
   expect(moodOf(client.engine.observe(later), playerView(later).encounter)?.waiting).toBe(1);
+});
+
+it("has the act's beacon nearer with every stop toward it, at its foot by the keeper, and the eclipse further on", () => {
+  const o = client.engine.observe(stepped(client.engine.newRun({ seed: 7, difficulty: "hard", variant: null }, client.engine.profiles.fresh), "leaveRelic").state);
+  const map = o.run.map!, from = (at: (typeof map)["at"]) => nearOf({ ...o, run: { ...o.run, map: { ...map, at } } });
+  const rows = [...new Set(map.stops.map((s) => s.row))].sort((a, b) => a - b).map((row) => from(map.stops.find((s) => s.row === row)!.id));
+  expect([from(null), rows[0], rows.at(-1), nearOf(null)]).toEqual([0, 0, 1, 1]);
+  for (let i = 1; i < rows.length; i++) expect(rows[i]!).toBeGreaterThan(rows[i - 1]!);
+  expect(eclipseOf(3, 0, 1)).toBeGreaterThan(eclipseOf(3, 0, 0));
+  expect(eclipseOf(3, 1, 1)).toBeLessThan(eclipseOf(3, 2, 1));
 });
 
 it("covers the moon in Act 3 alone, and wholly only before its keeper", () => {
@@ -151,7 +161,7 @@ it("sends a foe down with the blow that fells it, and is heard then and once", (
     const state = fight("1_shore", ["beam", "fold", "fold", "fold", "fold"], (enc) => { enc.enemies.length = 1; enc.enemies[0]!.hp = hp; });
     const cues = toldOf(state, "play:1:e1"), blow = cues.find((c) => c.of === "hit")!;
     const heard = cues.flatMap((c) => c.beats.flatMap((b) => (b.beat === "sound" && b.sound === "foe.falls" ? [c.at - blow.at + (b.after ?? 0)] : [])));
-    return { fells: kind(blow.beats, "own"), heard };
+    return { fells: blow.beats.find((b) => b.beat === "own" && b.move === say.fells), heard };
   };
   expect(kill(1)).toMatchObject({ fells: { move: "fells", who: "e1" }, heard: [FELT_MS] });
   expect(kill(500)).toEqual({ fells: undefined, heard: [] });

@@ -70,6 +70,9 @@ export function hitPause(amount: number, attacker: Weight | null): number {
 /** How much longer a blow built up to its fullest holds at contact (game.ts Beat "hit" `force`). */
 export const FORCE_PAUSE = 110;
 
+/** How long the stage holds a blow at contact (director.ts `hit`): `hitPause`, shorter for one that Block stopped whole, and what its `force` adds. */
+export const blowPause = (b: { readonly amount: number; readonly by: Weight | null; readonly blocked: boolean; readonly force?: number }): number => hitPause(b.amount, b.by) * (b.blocked || b.amount <= 0 ? 0.7 : 1) + FORCE_PAUSE * (b.force ?? 0);
+
 /**
  * The pause a hit's window holds (timing.ts `hit`: 220 plus it): `hitStop`, or a heavy blow's longer one, and what its
  * `force` adds. Never shorter.
@@ -77,6 +80,9 @@ export const FORCE_PAUSE = 110;
 export function windowPause(amount: number, attacker: Weight | null, force = 0): number {
   return Math.max(hitStop(amount), hitPause(amount, attacker)) + FORCE_PAUSE * force;
 }
+
+/** A figure begins to fall this long after the pause of the blow that fells it. */
+export const KILL_GAP = 60;
 
 /** A fall (400 ms); a boss holds its defeat drawing before it goes, 800. A flight off the stage, 350. */
 export function defeatMs(how: Exclude<FallHow, "down">, w: Weight | null): number {

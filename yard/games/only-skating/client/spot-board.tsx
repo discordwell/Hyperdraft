@@ -25,8 +25,8 @@ import { figure, whole } from "./sum.tsx";
 import type { End, FightLayout, GlyphName, LineTurn, LineView, Paid, Share } from "./shape.tsx";
 import { CONTROL, DROP, FIG, VALUE } from "./shape.tsx";
 import { drawn as setDrawn } from "./skin/sets.ts";
-import { asked, play, run } from "./spot-play.ts";
-import { spotOf, spotOfFight } from "./spots.ts";
+import { asked, chalk, play, run, strike } from "./spot-play.ts";
+import { signOf, spotOfFight } from "./spots.ts";
 import { clamp01, useSince } from "./sum.tsx";
 import type { EndNumbers, Numbers } from "./would.ts";
 
@@ -117,6 +117,8 @@ export function boardAt(w: number, phone: boolean, foes: FightLayout["foes"] = [
 
 /** Whether the line as it stands would do the trick, by one end of the turn or another. */
 export const wouldDo = (turn: LineTurn | null): boolean => turn?.ends.some((e) => e.trick !== undefined) === true;
+/** Whether the thing's chalk is awake: the line would do the trick, or it would with the card looked at (`then`). */
+export const wakes = (turn: LineTurn | null, then: Numbers["spot"] | undefined): boolean => (then == null ? wouldDo(turn) : then.does === true || then.state === "done");
 
 /**
  * The board: the place's name with how far its thing is, the sentence and what it pays. Lit while the line would do it; dark once it can't be done
@@ -219,7 +221,7 @@ export function SpotBoard(props: { readonly trick: SpotTrickView; readonly place
 /** Where the thing the trick is done to stands on the page: its set's own point, else the floor between her and them. */
 export function thingAt(l: Pick<FightLayout, "stage" | "hero" | "foes">, key: string): { readonly at: Point; readonly own: boolean } {
   const id = spotOfFight(key);
-  const s = id === null ? null : spotOf(id).sign;
+  const s = id === null ? null : signOf(id, l.stage.w / l.stage.h);
   if (s !== null) {
     return { at: { x: Math.round(l.stage.x + s.x * l.stage.w), y: Math.round(l.stage.y + s.y * l.stage.h) }, own: true };
   }
@@ -237,9 +239,10 @@ export function guardOf(key: string, foes: readonly { readonly uid: unknown; rea
 /**
  * Keeps the things of the place where the fight has them, and plays one's move as it moves, at the feet of whoever it is
  * done to. What came down on somebody stays on him; what comes again (the tram, the pram) is back in its place as her next
- * turn begins (`turn`). `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
+ * turn begins (`turn`). The chalk on the thing is awake while the line would do the trick (`lit`), and struck as it is done.
+ * `guard`: the Block a boss has as the page shows it now, whose plates go as it does.
  */
-export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly paid: Paid | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
+export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn: number; readonly lit: boolean; readonly paid: Paid | null; readonly guard: number | null; readonly l: Pick<FightLayout, "stage" | "foes"> }) {
   const { turn, paid, guard } = props;
   const now = props.trick.things;
   const trick = guard === null || props.trick.n === 0 || now["plates"] === undefined ? props.trick : { ...props.trick, things: { ...now, plates: Math.min(1, guard / props.trick.n) } };
@@ -258,8 +261,14 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     }
     // The record is new with every step: its things are set when one of them is elsewhere, or a turn begins.
   }, [things, turn, him?.x, him?.y]);
+  const stands = trick.state !== "open" ? trick.state : props.lit ? "lit" : "plain";
+  useEffect(() => {
+    chalk(stands);
+    return () => chalk("off");
+  }, [stands]);
   const when = paid === null ? null : `${paid.replay}:${paid.at}`;
   useEffect(() => {
+    if (paid !== null && paid.to === null) strike();
     const name = paid?.thing ?? own;
     if (name === null || paid === null) return;
     if (paid.thing !== null || paid.to === null || (paid.to === 1 && (trick.things[name] ?? 0) < 1)) run(name, HOLD.trick / 1000, where(paid.foe));
@@ -267,18 +276,6 @@ export function SpotMoves(props: { readonly trick: SpotTrickView; readonly turn:
     // Once a trick, by its moment.
   }, [when]);
   return null;
-}
-
-;
-
-/** Chalk round the thing the trick is done to, lit with the board. */
-function ChalkMark(props: { readonly at: Point; readonly lit: boolean; readonly size: number }) {
-  const s = props.size;
-  return (
-    <svg aria-hidden="true" data-chalk={props.lit ? "lit" : "plain"} width={s} height={s} viewBox="0 0 60 60" style={{ position: "absolute", left: props.at.x - s / 2, top: props.at.y - s / 2, pointerEvents: "none", overflow: "visible", zIndex: "var(--z-live)", color: props.lit ? "var(--hot)" : "var(--paper)", opacity: props.lit ? 1 : 0.8 }}>
-      <path d="M31 5C14 4 5 17 6 31c1 15 12 24 26 23 14-1 23-12 22-26C53 14 43 6 27 7" fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeDasharray="9 1.5 14 1" />
-    </svg>
-  );
 }
 
 /** Where a place has the rule's own numbers chalked on it, as shares of its stage, left to right: on the Bell Tower's three bells, and at either lip of the Flyover's gap. */
@@ -312,36 +309,28 @@ function ChalkedNumbers(props: { readonly trick: SpotTrickView; readonly stage: 
   );
 }
 
-/** What of the trick stands on the stage: the button on a thing she can land on, else chalk where the set has the thing. */
+/** What of the trick stands on the page over the stage: the button on a thing she can land on, and the rule's numbers. The ring round the thing is the stage's own (skin/chalk.ts). */
 export function SpotThing(props: { readonly line: LineView; readonly turn: LineTurn | null; readonly l: Pick<FightLayout, "stage" | "hero" | "foes">; readonly legal: ReadonlySet<string>; readonly name: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly live: boolean; readonly phone?: boolean; /** With the card looked at: whether an end would do it, and what the landing on the thing comes to. */ readonly then?: { readonly spot: Numbers["spot"]; readonly end: EndNumbers | null | undefined } | undefined }) {
   const trick = props.line.spot.trick;
   if (trick === null) return null;
   const { at: to, own } = thingAt(props.l, trick.key);
-  // The ring stands on the thing, so it waits for the thing to be drawn.
+  // The numbers stand on the thing, so they wait for the thing to be drawn.
   const id = spotOfFight(trick.key);
   const drawn = id !== null && setDrawn(id);
   const hers = props.l.hero.plate;
-  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_LINE), to.x < hers.x + hers.w + MARK / 2 ? hers.y - MARK / 2 : Infinity) } : to;
+  const p = props.phone === true ? { x: to.x, y: Math.min(Math.max(to.y, UNDER_THE_LINE), to.x < hers.x + hers.w + OVER_PLATE ? hers.y - OVER_PLATE : Infinity) } : to;
   const end = props.turn?.ends.find((e) => e.kind === "thing");
   if (end !== undefined && props.line.thing !== null && props.live && props.legal.has(end.key)) return <ThingMark end={end} name={props.line.thing.name} at={p} foeName={props.name} hp={props.hp} ringed={props.ringed} ready={props.ready} then={props.then?.end} {...(props.phone === true ? { phone: true } : {})} />;
-  // It is over, and gone from there.
-  if (!own || !drawn || (trick.things["pot"] ?? 0) >= 1) return null;
-  const lit = props.live && (props.then?.spot == null ? wouldDo(props.turn) : props.then.spot.does === true || props.then.spot.state === "done");
-  return (
-    <>
-      <ChalkedNumbers trick={trick} stage={props.l.stage} lit={lit} phone={props.phone === true} />
-      {/* A number of its own says where it is. */}
-      {trick.key !== "a2-boss" && <ChalkMark at={p} lit={lit} size={props.phone === true ? MARK : 72} />}
-    </>
-  );
+  if (!own || !drawn) return null;
+  return <ChalkedNumbers trick={trick} stage={props.l.stage} lit={props.live && wakes(props.turn, props.then?.spot)} phone={props.phone === true} />;
 }
 
 const THING = { w: 156, h: 76 } as const;
 const THING_TOUCH = { w: 104, h: 44 } as const;
 /** On a phone the line's counts run over the top of the stage to y 96: the button and the name of what it does stay under them. */
 const UNDER_THE_LINE = 136;
-/** The chalk ring's size on a phone. It stands clear over her plate, which covers the foot of the stage there. */
-const MARK = 34;
+/** On a phone her plate covers the foot of the stage: the button's middle stands this far over it. */
+const OVER_PLATE = 17;
 
 /** The button that lands the line on the thing in the row that is no foe, and the place it is dropped on. */
 function ThingMark(props: { readonly end: End; readonly name: string; readonly at: Point; readonly foeName: (uid: number) => string; readonly hp: number | null; readonly ringed: boolean; readonly ready: boolean; readonly phone?: boolean; readonly then?: EndNumbers | null | undefined }) {

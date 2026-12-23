@@ -63,6 +63,10 @@ describe("a card's numbers before it is played", () => {
       for (const p of plays(state)) {
         const then = played(state, p.key);
         const comes = numbersOf(engine.observe(after(state, p.key)));
+        if (comes === null) {
+          expect(then?.foes ?? {}, `${id}: ${p.key} ends the fight`).toEqual({});
+          continue;
+        }
         const all = told(then, comes);
         expect(all.filter((x) => !Object.is(x.then, x.comes)), `${id}: ${p.key}`).toEqual([]);
         cards++;
@@ -97,9 +101,9 @@ describe("a card's numbers before it is played", () => {
 // ---- the page ---------------------------------------------------------------------------------------------------------------
 
 /** The page of a fight at rest, with a card picked up; its hand has been worked out. */
-async function page(state: GameState, phone: boolean, card: number | null): Promise<string> {
+async function page(state: GameState, phone: boolean, card: number | null, motion: "full" | "reduced" = "full"): Promise<string> {
   const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
-  store.setSettings({ speed: "instant" });
+  store.setSettings({ speed: "instant", motion });
   store.loadFixture(state as Shape["state"]);
   store.settleNow();
   if (card !== null) {
@@ -146,6 +150,23 @@ describe.each([
       }
     }
     expect(changed).toBeGreaterThan(10);
+  });
+
+  it("marks who goes down with it that does not now, a line open or none, and marks nobody at rest", async () => {
+    const weak = structuredClone(kept.find((f) => f.id === "fight-first-run")!.state);
+    if (weak.screen.screen !== "encounter") throw new Error("no fight");
+    weak.screen.enc.enemies[0]!.hp = 1;
+    const ollie = weak.screen.enc.piles.hand.map((c) => c.uid as number).at(-1)!;
+    const marks = (html: string) => [...html.matchAll(/data-would-fall="(\w+)"/g)].map((m) => m[1]);
+    expect(marks(await page(weak, phone, null))).toEqual([]);
+    expect(marks(await page(weak, phone, ollie))).toEqual(["true"]);
+  });
+
+  it("comes in over 90 ms, and at once with motion off", async () => {
+    const { state } = kept.find((f) => f.id === "fight-first-run")!;
+    const card = plays(state)[0]!.card;
+    expect(await page(state, phone, card)).toContain("--would-ms:90ms");
+    expect(await page(state, phone, card, "reduced")).toContain("--would-ms:0ms");
   });
 
   it("changes nothing else: at rest no number stands twice", async () => {

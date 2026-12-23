@@ -108,13 +108,13 @@ export function FixNotes(props: { readonly o: Observation; readonly phone?: bool
   );
 }
 
-/** Beside a Bailiff's intent under the Crossed Ledger: whose his hits are now. */
-export function SentMark(props: { readonly line: LineView; readonly foe: number; readonly name: (uid: number) => string; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number }; readonly size: number }) {
+/** Beside a Bailiff's intent under the Crossed Ledger: whose his hits are now. `at` null: left of the row it is drawn in, so it covers none of his signs. */
+export function SentMark(props: { readonly line: LineView; readonly foe: number; readonly name: (uid: number) => string; readonly relics: Observation["run"]["relics"]; readonly at: { readonly x: number; readonly y: number } | null; readonly size: number }) {
   const to = props.line.sent.find((x) => x.from === props.foe)?.to;
   const held = props.relics.find((r) => r.relic === ("crossed_ledger" satisfies PartKey as string));
   if (to === undefined || held === undefined) return null;
   return (
-    <span data-sent={to} style={{ position: "absolute", left: props.at.x, top: props.at.y - props.size, zIndex: "var(--z-live)" }}>
+    <span data-sent={to} style={{ position: "absolute", ...(props.at === null ? { right: "100%", bottom: 0, marginRight: 4 } : { left: props.at.x, top: props.at.y - props.size }), zIndex: "var(--z-live)" }}>
       <ThingHeld thing={{ picture: ART.part(held.relic), name: held.name, text: `He hits ${props.name(to)}, not you.` }} size={props.size} />
     </span>
   );

@@ -29,8 +29,21 @@ function begun(s: LineState, kinds: readonly Kind[]): number {
   return line.length <= kinds.length && line.every((c, i) => c.put[kinds[i]!] > 0) ? line.length : 0;
 }
 
-/** The one who steps in does her landing back at her: so much for each trick on it. */
-const again = (hard: boolean): number => (hard ? 3 : 2);
+/** The one who steps in does her landing over again, badly: the health each trick on it costs her. */
+const AGAIN = 1;
+
+/** The health each card left in her hand costs her as the next Attendant sweeps up. */
+const swept = (hard: boolean): number => (hard ? 2 : 1);
+
+/** Do not touch: the health each hand trick in a landing costs her. */
+const touch = (hard: boolean): number => (hard ? 2 : 1);
+const touched = (s: LineState): number => tricksOf(s).filter((c) => c.put.hands > 0).length;
+
+/** They have come to see her fall off: the health it costs her to land with any Grip left. */
+const heldOn = (hard: boolean): number => (hard ? 6 : 4);
+
+/** The health each of the next two costs her, where nobody went home to turn them round. */
+const longWay = (hard: boolean): number => (hard ? 5 : 3);
 
 const LEDGES = 6;
 /** The health each trick over six or short of it costs her. */
@@ -103,8 +116,8 @@ const number = (n: number): string => n.toLocaleString("en-US");
 
 export const SPOTS3: Readonly<Record<string, SpotRow>> = {
   "a3-first-brooms": {
-    says: "Ride on: each of them takes your last trick instead of hitting you.",
-    rule: "The place does this by itself, all fight. When you ride on, each of them who was about to do something takes the last trick off your line instead, and nobody closes in. One who finds no trick left does what he shows.",
+    says: (h) => `Ride on: each takes your last trick. The next one: ${swept(h)} health a card in hand.`,
+    rule: (h) => `The place does this by itself, all fight. When you ride on, each of them who was about to do something takes the last trick off your line instead, and nobody closes in. One who finds no trick left does what he shows. The one who steps in sweeps up what you left: ${swept(h)} health for each card still in your hand.`,
     name: "On show",
     thing: "case",
     pays: [],
@@ -124,12 +137,16 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
         if (!whole) polish(es, s, 1, uid as EnemyUid);
       }
     },
+    swings: ({ es }) => {
+      const n = es.enc.piles.hand.length * swept(isHard(es));
+      return { n, noHit: true, says: n === 0 ? "" : `Who steps in sweeps up what's in your hand: you lose ${n} health.` };
+    },
     quiet: (at) => active(at).length > 0 && tricksOf(at.s).length >= active(at).length,
     at: ({ s }) => (s.rode && s.cards.length > 0 ? 1 : 0),
   },
   "a3-first-play": {
     says: "Land only the first three tricks of your last fight again, in order.",
-    rule: (h) => `Once, while both of them stand: land a line of tricks of the kinds of the first three you landed in your last fight, in the same order, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, the one still to come doesn't. Else he does your landing over again as he steps in: he hits you for ${again(h)} for each trick on it.`,
+    rule: `Once, while both of them stand: land a line of tricks of the kinds of the first three you landed in your last fight, in the same order, and no other trick with them. Plain cards don't count. The one you didn't land on goes. If both of them fall to it, the one still to come doesn't. Else he does your landing over again as he steps in: you lose ${AGAIN} health for each trick on it.`,
     name: "Same again",
     thing: "sea",
     pays: [{ pays: "here", says: "one foe fewer" }, { pays: "coin", n: 20 }],
@@ -147,9 +164,9 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       if (did.foe !== undefined) goes(es, did.foe);
     },
     asks: ({ s }) => asked(s).map((kind, i) => ({ kind, has: i < begun(s, asked(s)) })),
-    swings: ({ es, s }) => {
-      const n = tricksOf(s).length * again(isHard(es));
-      return { n, says: `Who steps in does it over again: ${again(isHard(es))} a trick, ${n}.` };
+    swings: ({ s }) => {
+      const n = tricksOf(s).length * AGAIN;
+      return { n, noHit: true, says: n === 0 ? "" : `Who steps in does it over again, and you lose ${n} health.` };
     },
     things: ({ s }) => Object.fromEntries(asked(s).map((_, i) => [`sun-${i + 1}`, i < begun(s, asked(s)) ? 1 : 0])),
     worth: ({ s }) => (begun(s, asked(s)) / asked(s).length) * 0.5,
@@ -174,8 +191,8 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     worth: ({ s }) => (tricksOf(s).length > LEDGES ? 0 : (0.5 * tricksOf(s).length) / LEDGES),
   },
   "a3-seen": {
-    says: "Hit a man and leave him up: he can't hit back, nor be hit next turn.",
-    rule: "The place does this by itself, all fight. Whoever a landing reaches and leaves standing is roped off. He does nothing this turn, and in your next one no landing reaches him. Then the rope comes down, and he does what he shows. Whoever steps in comes in behind the rope: no landing reaches him in your next turn.",
+    says: (h) => `Don't touch: ${touch(h)} health a hand trick landed. Who you leave up is roped off.`,
+    rule: (h) => `The place does this by itself, all fight. Whoever a landing reaches and leaves standing is roped off. He does nothing this turn, and in your next one no landing reaches him. Then the rope comes down, and he does what he shows. Whoever steps in comes in behind the rope: no landing reaches him in your next turn. Nothing here is to be touched: each hand trick on a line you land costs you ${touch(h)} health, unless it wins the fight.`,
     name: "Roped off",
     thing: "rope",
     pays: [],
@@ -201,6 +218,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
       at.now.on = [...at.now.on, uid];
     },
     swings: () => ({ n: 0, says: "Who steps in is behind the rope: no landing reaches him the turn after." }),
+    landCosts: ({ es, s }) => ({ n: touched(s) * touch(isHard(es)), says: `Don't touch: you lose ${touched(s) * touch(isHard(es))} health.` }),
     out: ({ es, now }, uid) => now.on.includes(uid) && es.enc.turn > now.n,
     // With nobody she can reach, nobody closes in on her for riding.
     quiet: ({ es, now }) => es.enc.turn > now.n && theirs(es).length > 0 && theirs(es).every((uid) => now.on.includes(uid)),
@@ -407,18 +425,19 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     at: ({ now }) => Math.min(1, now.n / 3),
   },
   "a3-rewrite": {
-    says: "Wipe out here and the fight is over. Nobody else comes.",
-    rule: "Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then.",
+    says: (h) => `Landing with any Grip left costs ${heldOn(h)} health. Wipe out: the fight is over.`,
+    rule: (h) => `Once, while both of them stand: wipe out, by riding on into a hit you can't cover with Grip or any other way, and the fight is over there and then. They have come to see you fall: a landing with any Grip left costs you ${heldOn(h)} health, unless it wins the fight.`,
     name: "The new ending",
     thing: "curtain",
     alone: true,
     pays: [{ pays: "coin", n: 30 }],
+    landCosts: ({ es, s }) => (s.grip === 0 ? null : { n: heldOn(isHard(es)), says: `Still holding on: you lose ${heldOn(isHard(es))} health.` }),
     falls: () => ({ n: 1, ends: true, says: "You fall off, and that's the end: the fight is over." }),
     did: ({ es }) => walkOff(es),
   },
   "a3-lost": {
-    says: "Leave one man up and ride on: the fight is over, and nobody else comes.",
-    rule: "While the first three are here: end your turn on a ride, with a line up and exactly one of them left standing. He goes home, and the two still to come go with him.",
+    says: (h) => `Leave one up and ride on: it is over. Else the next two: ${longWay(h)} health each.`,
+    rule: (h) => `While the first three are here: end your turn on a ride, with a line up and exactly one of them left standing. He goes home, and the two still to come go with him. With nobody to turn them round they have come all this way, and each of them costs you ${longWay(h)} health as he steps in.`,
     name: "He goes home",
     thing: "bag",
     alone: true,
@@ -426,6 +445,7 @@ export const SPOTS3: Readonly<Record<string, SpotRow>> = {
     allFight: true,
     does: ({ es, s }, end) => (end.t === "ride" && s.cards.length > 0 && firstRoom(es) && theirs(es).length === 1 ? { n: 1, foe: theirs(es)[0]!, ends: true, says: "He goes home and takes the others with him: the fight is over." } : null),
     did: ({ es }) => walkOff(es),
+    swings: ({ es }) => ({ n: longWay(isHard(es)), noHit: true, says: `The next two have come a long way: you lose ${2 * longWay(isHard(es))} health.` }),
     came: ({ es, now }) => {
       if (!firstRoom(es)) now.state = "gone";
     },

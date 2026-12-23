@@ -107,6 +107,9 @@ export function headOfFace(f: CardFace): CardHead | null {
   return (f as Partial<PgFace>).head ?? null;
 }
 
+/** A face beside the card it is made of by practice: what is new in its words is marked (`CardFace.was`). */
+export const betterThan = (up: PgFace, was: Pick<CardFaceView, "text">): PgFace => ({ ...up, was: { text: was.text, cost: null } });
+
 /** The card id a face is of, or null for a face that is not Pelagic's. */
 export function cardOfFace(f: CardFace): string | null {
   return (f as Partial<PgFace>).card ?? null;
@@ -139,5 +142,7 @@ export function upgradesOf(face: CardFace): readonly PgFace[] | null {
   if (cardOf(game, def.id) === null) return [];
   const top = game.content.tuning.topTier ?? 1;
   const from = face.tier ?? (face.upgraded ? 1 : 0);
-  return Array.from({ length: Math.max(0, top - from) }, (_, i) => printedFace(def, from + i + 1));
+  // Each read against the one before it, so what a practice changes is marked wherever the shell shows them.
+  const tiers = Array.from({ length: Math.max(1, top - from + 1) }, (_, i) => printedFace(def, from + i));
+  return tiers.slice(1).map((up, i) => betterThan(up, tiers[i]!));
 }

@@ -160,7 +160,7 @@ export function PhoneLine(props: { readonly line: LineView; readonly cards: read
   const points = figure(sum.points);
   const stacked = sum.plain > 0 && inCell(`${points}×${figure(times)}`, 12) < 12;
   const changes = props.dealt && then !== null && (["points", "times", "plain"] as const).some((p) => then[p] !== sum[p]);
-  const steps: CSSProperties = { transition: "opacity var(--would-ms, 0ms)", ...(changes ? { opacity: 0 } : {}) };
+  const steps: CSSProperties = changes ? { opacity: 0 } : {};
   const named = props.cards.map((c) => `${c.name} +${c.points}${c.framed === undefined ? "" : ` (${c.framed} has it in a frame: it counts only if you land there)`}`).join(", ");
   const pointsLine = `What your cards add up to: ${v.points.tricks} from tricks${times === 1 ? "" : `, times ${figure(times)} (${partsSaid(v.times.parts)})`}, and ${v.points.plain} from plain cards, added after. Nothing hits until you land it.${named === "" ? "" : ` In it: ${named}.`}${v.counter === null ? "" : ` ${v.counter}`}`;
   // The line's points are the line's own words, not an anchor of their own: every other cell of the row is one, so a hold

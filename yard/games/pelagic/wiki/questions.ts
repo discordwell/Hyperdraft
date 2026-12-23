@@ -138,7 +138,6 @@ export const QUESTIONS: Readonly<Record<string, readonly Question[]>> = {
     { id: "frenzy-end", q: "Does the frenzy ever stop?", a: "No. From the turn on its plate the hunter strikes harder every turn until one of you is gone." },
     { id: "frenzy-when", q: "Do all hunters frenzy on the same turn?", a: "No. Each has a turn of its own for it, and its plate shows which.", also: ["When does the frenzy start?"] },
   ],
-  "t:dark": [{ id: "dark-light", q: "How do I see a dark hunter's numbers?", a: "They show while a follower with Glow among its colours stands on your floor." }],
   // ---- cards
   "t:source": [
     { id: "source-at-once", q: "Does a source give mana on the turn I lay it?", a: "Yes, unless its card says it gives none that turn. The special ones mostly do.", also: ["Do lands come in tapped?"] },
