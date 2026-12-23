@@ -595,10 +595,9 @@ export type NightWork = "sit" | "burn";
 /** How a night at the bunk is spent. */
 export type Night = "sleep" | NightWork;
 /**
- * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it, and how many copies went); and
- * how many tiles the forge held before it (`tiles`), the room the forge keeps on the page after, so it stays where it stood.
+ * A night spent on a card: raised (its uid, and the tier it stands at now), or burned (the card as the deck held it, and how many copies went).
  */
-export type Spent = { readonly tiles: number } & ({ readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView; readonly n: number });
+export type Spent = { readonly on: "sit"; readonly uid: number; readonly tier: number } | { readonly on: "burn"; readonly card: CardView; readonly n: number };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }

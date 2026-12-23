@@ -152,8 +152,11 @@ export function sheetParts(s: ReturnType<typeof phoneCardSheet>, layer: number):
 
 /** The right column's width: a forge tile and the slab's room round it. */
 export const COL_W = 156;
-/** A forge tile on a phone (views.tsx `PHONE_TILE`): the card's picture, its name, the tier it rises to, the ore it costs. */
+/** A card of the forge in a phone's column (forge.tsx), the least of it that shows; and in the row at a won fight's foot, its name over two lines of its words. */
 export const TILE = { w: 140, h: 52 } as const;
+export const ROW_TILE = 60;
+/** The most room the forge's cards take in the column of a phone too short for that row: one of them whole. */
+const BESIDE = 124;
 /** The forge's head: its line ("Raise a card with ore.") in two lines at 12 px. */
 export const FORGE_HEAD = 2 * lineH(12) + 4;
 /** The least room the forge stands in: its head and the room round it. */
@@ -448,7 +451,7 @@ function relicParts(room: Rect, n: number, chars: number, inset = 0): { readonly
 }
 
 /** How far down a won fight's page she stands, a little over the row her tiles lie in, and how far up from there the rock's foot is (../slabs.tsx). */
-export const wonGround = (size: Size): number => size.h - FOOT - TILE.h - 4 - 14;
+export const wonGround = (size: Size): number => size.h - FOOT - ROW_TILE - 4 - 14;
 export const WON_SILL = 18;
 
 /**
@@ -457,7 +460,7 @@ export const WON_SILL = 18;
  * Wren, and her pack's tiles in a row at the foot; a phone too short for that has them between the way out and the hole.
  */
 function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneRewardLayout> {
-  const col = column(size), c = content(size, true), parts: Part[] = [], row = TILE.h + 4;
+  const col = column(size), c = content(size, true), parts: Part[] = [], row = ROW_TILE + 4;
   const ledge = need.tiles > 0 && c.h - Math.ceil(READ_FACE_LEAST * 1.4) - GAP >= row;
   const room: Rect = { ...c, h: c.h - (ledge ? row + GAP : 0) };
   // The column, from its foot: the hole, a leftover action, and the way out takes what is left.
@@ -481,13 +484,14 @@ function wonLayout(size: Size, need: RewardNeeds): ReturnType<typeof phoneReward
   const past = ledge && need.gains * GAIN.h > room.h ? GAIN.w + GAP : 0;
   let forge: Rect | null = ledge ? { x: c.x + past, y: c.y + c.h - row, w: c.w - past, h: row } : null;
   if (beside) {
-    forge = { x: col.x, y: foot - row, w: col.w, h: row };
-    foot -= row + GAP;
+    const h = Math.max(row, Math.min(BESIDE, foot - col.y - TAP - GAP));
+    forge = { x: col.x, y: foot - h, w: col.w, h };
+    foot -= h + GAP;
   }
   if (forge !== null) {
     parts.push(part("forge", "area", forge));
     const fit = ledge ? Math.floor((forge.w - 4 + TILE_GAP) / (TILE.w + TILE_GAP)) : 1;
-    for (let i = 0; i < Math.min(fit, need.tiles); i++) parts.push(part(`tile ${i + 1}`, "control", { x: forge.x + 2 + i * (TILE.w + TILE_GAP), y: forge.y + 2, w: TILE.w, h: TILE.h }, { in: "forge", px: 12 }));
+    for (let i = 0; i < Math.min(fit, need.tiles); i++) parts.push(part(`tile ${i + 1}`, "control", { x: forge.x + 2 + i * (TILE.w + TILE_GAP), y: forge.y + 2, w: TILE.w, h: forge.h - 4 }, { in: "forge", px: 12 }));
   }
   // The fight that comes next stands over the way to it, or on a short phone under what this one gave.
   const over = need.next && foot - col.y >= 2 * TAP + GAP;

@@ -60,8 +60,9 @@ import type { EventChoiceView, Gave } from "../event.ts";
 import { Given } from "../gave.tsx";
 import { EventPlace } from "../places.tsx";
 import { stopOf } from "../skin/wayside.ts";
-import { DarkHere, Forge, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeGrid, forgeShort, healedWords, leftOver, pageLegal, paidWords, PHONE_TILE, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
-import type { Stock } from "../views.tsx";
+import { Forge } from "../forge.tsx";
+import { DarkHere, Gain, NextFight, ON_TAG, OPENING_RULE, OPENING_STORY, OfferedCard, RUN_LINE, EmptyPlace, CARD_BUTTON, CardForGold, WarePrice, dugWords, forgeShort, healedWords, leftOver, pageLegal, paidWords, rewardHeading, rewardKind, rewardParts, runParts, skipWords, stockLine, wareInk, wonGoldWords } from "../views.tsx";
+import type { ForgeTile, Stock } from "../views.tsx";
 import type { Page as Laid } from "./rect.tsx";
 import { GAP } from "./fight.tsx";
 import { TAB_GHOST } from "./hand.tsx";
@@ -128,22 +129,24 @@ function Ways(props: { readonly l: Laid; readonly keys: readonly (readonly [stri
   );
 }
 
-/** The forge in the column's room `r`: one tile a row, the rest scrolling under them. */
-function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof forgeGrid>[1] }) {
+/** The forge in the column's room `r`: a card under a card, the rest scrolling. */
+function ForgeColumn(props: { readonly r: Rect | null; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   if (props.r === null) return null;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), ...SLAB, padding: 1, overflowY: "auto", overflowX: "hidden", display: "flex", justifyContent: "center" }}>
-      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, 1, props.r.h - 60, 0, PHONE_TILE)} o={props.o} short={forgeShort(props.o)} />
+      <Forge tiles={props.tiles} raised={props.m.raised} o={props.o} lay={IN_COLUMN} short={forgeShort(props.o)} />
     </div>
   );
 }
 
-/** Her pack's tiles in a won fight's room: a row on its ledge, or one over the other where a short phone has them beside it. */
-function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: Parameters<typeof forgeGrid>[1] }) {
+const IN_COLUMN = { cols: 1, w: COL_W - 8, narrow: true } as const;
+
+/** Her pack's cards in a won fight's room: a row on its ledge, or one over the other where a short phone has them beside it. */
+function LedgeTiles(props: { readonly r: Rect; readonly m: Model; readonly o: DelveObs; readonly tiles: readonly ForgeTile[] }) {
   const across = props.r.w > COL_W;
   return (
     <div data-phone-forge="" style={{ ...at(props.r), overflowX: across ? "auto" : "hidden", overflowY: across ? "hidden" : "auto", display: "flex", justifyContent: across ? "flex-start" : "center" }}>
-      <Forge grid={forgeGrid(props.o, props.tiles, props.m.raised, across ? 99 : 1, across ? props.r.h : 999, 0, { ...PHONE_TILE, on: "var(--plate)", h: Math.min(PHONE_TILE.h, props.r.h - 4) })} bare o={props.o} />
+      <Forge tiles={props.tiles} raised={props.m.raised} bare o={props.o} lay={across ? { row: props.r.h - 4 } : IN_COLUMN} />
     </div>
   );
 }

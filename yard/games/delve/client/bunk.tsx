@@ -47,7 +47,8 @@ import { NEVER_RAISED, neverRaised, numberWord } from "../mechanics/course/words
 import { faceOf, playedGame, raisedTier } from "./table.tsx";
 import { Alike, DeckOut, TAKE_OUT_WORDS, eachForFire } from "./takeout.tsx";
 import type { Faced } from "./table.tsx";
-import { BAR, CARD, CARD_BUTTON, Forge, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeGrid, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
+import { FORGE_W, Forge } from "./forge.tsx";
+import { BAR, CARD, CARD_BUTTON, Gain, GoneCard, Leftover, ON_SLAB, PAD, Page, RUN_SLAB, SmallCard, forgeShort, forgeTop, pageObs, runForge, runParts } from "./views.tsx";
 
 type Props = ViewProps<Shape>;
 
@@ -384,7 +385,6 @@ export function Rest(props: Props) {
   const { w, h } = props.box.size;
   const room = { w, h: h - BAR };
   const f = runForge(room);
-  const grid = forgeGrid(o, tiles, m.raised, f.cols, f.maxH, m.spent?.tiles);
   const mid = (room.w - f.clear) / 2;
   const at = choicesAt(room, f.clear);
   const open = nights === null ? null : (m.night ?? null);
@@ -417,10 +417,8 @@ export function Rest(props: Props) {
             )}
           </div>
         )}
-        <div style={{ position: "absolute", right: PAD, top: grid.grew, bottom: 0, display: "flex", alignItems: "center" }}>
-          <div style={{ ...ON_SLAB, ...comes(1) }}>
-            <Forge grid={grid} o={o} short={forgeShort(o)} />
-          </div>
+        <div style={{ position: "absolute", right: PAD, top: PAD, ...ON_SLAB, ...comes(1) }}>
+          <Forge tiles={tiles} raised={m.raised} o={o} lay={{ cols: 1, w: FORGE_W, maxH: f.maxH }} pane="left" short={forgeShort(o)} />
         </div>
         {rest.length > 0 && (
           <div style={{ position: "absolute", left: 0, right: 0, bottom: PAD, ...comes(1) }}>
@@ -495,9 +493,9 @@ function NightDone(props: { readonly model: Model; readonly o: DelveObs }) {
 /** The gap between an open list's cards, its most cards a line, and the sheet's own room round them, in px. */
 const LIST = { gap: 10, most: 8, pad: 18, between: 28 } as const;
 /** The place between a card as it is and as it would be: the hammer that makes the one of the other. */
-const FORGED_W = 52;
+export const FORGED_W = 52;
 /** The two faces beside a list: as large as two of them stand in a third of the page, and no smaller than a card. Read as it is drawn: this file and views.tsx import each other. */
-function paneFace(room: Size): Size {
+export function paneFace(room: Size): Size {
   const w = Math.round(Math.max(CARD.w, Math.min(232, (room.w / 3 - FORGED_W - 2 * RAISE.pad) / 2)));
   return { w, h: Math.round((w * LISTED.h) / LISTED.w) };
 }
@@ -562,7 +560,7 @@ function NightList(props: { readonly picks: readonly RaisedCard[]; readonly kept
     <div data-region="night-list" className="col" style={{ position: "absolute", inset: 0, zIndex: 2, alignItems: "center", justifyContent: "center", padding: PAD, boxSizing: "border-box", background: "color-mix(in srgb, var(--ground) 60%, transparent)" }}>
       <div className="row" style={{ gap: LIST.between, flexWrap: "nowrap", alignItems: "stretch", ...ON_SLAB, padding: LIST.pad, maxHeight: "100%", boxSizing: "border-box" }}>
         <div className="col" style={{ minHeight: 0, flex: "none", justifyContent: "center" }}>
-          <div ref={list} data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${LISTED.w}px)`, columnGap: LIST.gap, rowGap: all.some((p) => p.alike > 1) ? ALIKE_H + 4 : LIST.gap, padding: `6px 8px ${ALIKE_H + 2}px`, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
+          <div ref={list} data-zone="sit" style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${LISTED.w}px)`, columnGap: LIST.gap, rowGap: all.some((p) => p.alike > 1) ? ALIKE_H + 4 : LIST.gap, padding: `6px 8px ${ALIKE_H + 2}px 14px`, minHeight: 0, overflowY: "auto", overflowX: "hidden" }}>
             {picks.map((p) => listed(p.card, <NightPick pick={p} picked={p === held} o={o} send={props.send} />))}
             {kept.map((k) => listed(k.card, <NightKept kept={k} o={o} />))}
           </div>
