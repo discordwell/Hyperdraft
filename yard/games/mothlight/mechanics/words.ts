@@ -173,7 +173,8 @@ function lands(now: Now, n: number, on: Now["ctx"]["target"], whole = false): nu
  * shut clam. "I could not make 8 out of 10 + 2 halved. The card face never says that the number is already halved."
  */
 function halved(now: Now, a: Amount, foe: Now["ctx"]["target"]): string {
-  if (foe === null || now.later === true) return "";
+  // What the card does first may have felled it.
+  if (foe === null || now.later === true || now.es.enc.enemies.every((e) => e.uid !== foe)) return "";
   const n = evalAmount(now.es, a, { ...now.ctx, target: foe }), whole = lands(now, n, foe, true);
   return whole > 1 && lands(now, n, foe) === Math.ceil(whole / 2) ? " (halved)" : "";
 }
