@@ -61,7 +61,14 @@ class Knot {
   /** Of what a page asks for by a selector, a class alone (`.card-window`). */
   querySelector(what: string) { return this.all().slice(1).find((k) => (k.attrs.get("class") ?? "").split(" ").includes(what.slice(1))) ?? null; }
   querySelectorAll() { return []; }
-  closest() { return null; }
+  /** Of the selectors a page asks up the tree for: tags, and attributes with their values or without (`button, [data-x="1"]`). */
+  closest(what: string): Knot | null {
+    const is = what.split(",").some((one) => {
+      const [, tag, attr, value] = /^([a-z]*)(?:\[([\w-]+)(?:="([^"]*)")?\])?$/.exec(one.trim() || "-") ?? [];
+      return tag !== undefined && (tag === "" || this.nodeName === tag.toUpperCase()) && (attr === undefined || (value === undefined ? this.attrs.has(attr) : this.attrs.get(attr) === value));
+    });
+    return is ? this : (this.parentNode?.closest(what) ?? null);
+  }
   getClientRects() { return []; }
   getBoundingClientRect() { return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }; }
   /** What react-dom listens for here, and what it hears first, on the way down (its capture). */
@@ -87,6 +94,7 @@ export async function mounted(node: ReactNode) {
   Object.assign(doc, { body, documentElement: body, head: new Knot(doc, 1, "head"), activeElement: body, defaultView: win });
   vi.stubGlobal("window", win);
   vi.stubGlobal("document", doc);
+  vi.stubGlobal("Element", Knot);
   vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
   vi.stubGlobal("getComputedStyle", () => ({}));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
