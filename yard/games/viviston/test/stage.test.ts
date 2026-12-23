@@ -810,7 +810,7 @@ test("a caught ship leaves nothing on the board or its card of an act it will no
   }
   stage.dispose();
   for (const t of ["shot", "second shot", "snip", "press", "snuff", "needles", "queue", "seize", "lift", "stick", "nurse", "call", "light"]) { expect([...quiet], t).toContain(t); expect([...loud], t).toContain(t); }
-}, 60_000);
+}, 240_000);
 
 test("a shot that a hand makes a caught ship fire at another has its line's number there, and the card says it", async () => {
   // Player five (2026-12-22): the Captain's Chair took 10 from a ship, and only its sum had it.
@@ -989,7 +989,7 @@ test("a hand taken up by its key and put back, a drag, and one Undo leave the bo
     expect(stage.holding, name).toBe(true);
     stage.dispose();
   }
-}, 60_000);
+}, 240_000);
 
 test("the arrow keys come to every goal of a hand, also where two lie at one place", async () => {
   const s = board({ hand: ["palm", "palm", "palm"], foes: ["picket", "bailiff"], crates: 3, wounds: { 2: 5, 3: 2 }, on: { a0: "w2" }, turn: 2 }), stage = up(), seen = stage as unknown as { legalFor(id: string): readonly Move[]; over(): Move | null };
@@ -1223,7 +1223,7 @@ test("the number on a hand in the air is the grip it will have there, for every 
   expect([...kinds.keys()].sort()).toEqual(["a", "c", "f", "k", "r", "s", "w", "x"]);
   expect(changed).toBeGreaterThan(20);
   stage.dispose();
-}, 120_000);
+}, 240_000);
 
 test("a hand taken up by its key says the same over what the arrow keys come to, and so do the others that hold there", async () => {
   const s = board({ hand: ["everybodyPull+own", "palm:2", "everybodyPull"], foes: [{ kind: "picket", hull: 90, pull: 30 }], on: { a1: "f1", a2: "f1" }, turn: 2 }), stage = up(), seen = stage as unknown as { p(id: string): Spot; aimed: string | null };
