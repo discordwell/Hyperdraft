@@ -681,14 +681,19 @@ export type Beat =
    * `over`: whom the blow was aimed at, where `who` has stepped in front to take it: a move that goes there goes to that one's place.
    * `after`: how much later than its cue it lands, in ms at Normal, one of a ripple that passes along the row: no flash on it.
    * `toward`: the way it throws, 1 to the right, where it does not come from the other side.
+   * `pause`: how long it holds, in ms at Normal, instead of what its amount and force would. `next`: how long after it the
+   * attack's next blow lands: what this one does goes on under that, so a row goes down like stones that push each other.
    * `jolt`: how far the whole picture jolts for it on a 3D stage (cinema/stage.tsx), figures and place together, in px at 1440
    * wide, in place of the figures' own small shake. Absent: the stage reckons that shake by the blow.
    */
-  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly jolt?: number }
+  | { readonly beat: "hit"; readonly who: FigureId; readonly amount: number; readonly blocked: boolean; readonly by: Weight | null; readonly force?: number; readonly over?: FigureId; readonly after?: number; readonly toward?: 1 | -1; readonly jolt?: number; readonly pause?: number; readonly next?: number }
   | { readonly beat: "guard"; readonly who: FigureId; readonly amount: number }
   | { readonly beat: "heal"; readonly who: FigureId; readonly amount: number }
-  /** A status stamp slams onto the figure and drops to its plate. */
-  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number }
+  /**
+   * A status stamp slams onto the figure and drops to its plate. `by`: it comes across from the one who did it, and lands
+   * as it is there. `pieces`: so many of it cross over from `by` one after another and are his, with no stamp: coin.
+   */
+  | { readonly beat: "status"; readonly who: FigureId; readonly glyph: string; readonly delta: number; readonly by?: FigureId; readonly pieces?: number }
   /** A figure comes in from an edge, or, with `out`, out of a way open on another figure's body; or, one that fell, gets up `from` the floor where it lay. */
   | { readonly beat: "arrive"; readonly who: FigureId; readonly from: "left" | "right" | "floor"; readonly out?: WayOut }
   /**
@@ -697,8 +702,11 @@ export type Beat =
    * A fall that comes straight after the blow it is from begins with that blow, a moment after its pause (stage/timeline.ts
    * `withItsBlow`), and is heard there; what its event changes on the page keeps its time. `late`: it waits for its own
    * cue. `after` is the replay's word for one that goes with the blow in its cue: how long after it, ms.
+   *
+   * `own`, with `down`: a stage that has a move of the figure's named `defeat` shows that instead of turning it over, `ms`
+   * long; at each of its `knocks` it comes down, and the picture feels it.
    */
-  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number }
+  | { readonly beat: "defeat"; readonly who: FigureId; readonly how: FallHow; readonly weight: Weight; readonly force?: number; readonly late?: true; readonly after?: number; readonly own?: { readonly ms: number; readonly knocks: readonly number[] } }
   /**
    * A figure shows a pose: the hero playing a card. A play's pose is the card's art slug (its picture's key without
    * `card/`), set on the figure that acts for the card before the play's attack, so a stage that has a move for that
@@ -714,10 +722,17 @@ export type Beat =
   | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
-  /** A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it. */
-  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean }
-  /** The picture changes: a dip to dark while the stage is set again. */
-  | { readonly beat: "cut" }
+  /**
+   * A card flies between zones (page.ts `data-zone`). `quick`: one of a whole hand on the move, the next close behind it;
+   * `gap`: how soon the next sets out, ms at Normal, where that is not what the shell gives it. `behind`: what comes next
+   * does not wait till it is there. `turns`: it sets out face down and is turned up on its way.
+   */
+  | { readonly beat: "card"; readonly uid: number; readonly from: string; readonly to: string; readonly quick?: boolean; readonly gap?: number; readonly behind?: true; readonly turns?: true }
+  /**
+   * The picture changes: a dip to dark while the stage is set again, and the page is drawn from what the step came to.
+   * `same`: the picture stays and nothing waits for it; only the page is drawn anew (a card played is in its place).
+   */
+  | { readonly beat: "cut"; readonly same?: true }
   /**
    * The game's own moment, with no motion of the shell's: time for its view to show something. `press`: a press while it
    * holds goes straight to its end, and what follows it is still seen. `real`: it waits for something that goes by the
@@ -916,9 +931,10 @@ export type DefeatLook = "ink" | "split" | "stone" | "fade" | "stays" | "slides"
 /**
  * How a figure comes into the fight: walking in strides, or `slides`, on from its side's edge with no step (a car
  * coupled on, a vehicle drawing up; ask last-train T6-train-stage), or `stands`, in its place from the first frame (a
- * train the fight finds already running). One that does not walk in rolls to a new place too, with no step.
+ * train the fight finds already running). One that does not walk in rolls to a new place too, with no step. `brakes`: it
+ * walks in and stops hard: its head goes down and comes back, and the picture jolts.
  */
-export type EnterLook = "walks" | "slides" | "stands";
+export type EnterLook = "walks" | "slides" | "stands" | "brakes";
 
 /** A drawing made in code: SVG markup for a box of the given size. The stage rasterizes it; the fallback shows it. */
 export type Drawn = (size: Size) => string;
@@ -1184,6 +1200,11 @@ export type PlateModel = {
    * `hp` null). Absent: nothing is said.
    */
   readonly after?: { readonly hp: number | null; readonly glyph?: string; readonly mark?: string };
+  /**
+   * Block as something the player looks at would make it (Only Skating's card under the pointer), as the game draws it in
+   * the shield, the Block there is on it as `VALUE`'s own number. Absent: the Block there is, and no shield for none.
+   */
+  readonly blockThen?: ReactNode;
   /**
    * Health it will lose by itself before it next moves (delve's Cracks), out of the `hp` it will have then: the health bar
    * draws that part striped. Absent: none.
@@ -1663,9 +1684,10 @@ export type GameAudio<G extends GameShape = GameShape> = {
   /**
    * Given once, as the game's sound is installed, to a game with something to be heard that no cue, page or touch asks
    * for: a thing of the place, now and then, by itself. What it is given plays a sound of the table; nothing before the
-   * player's first press nor while the page is hidden. `now`: the page that is up, and whether a replay plays on it.
+   * player's first press nor while the page is hidden. `now`: the page that is up, the place it is in (`at`), and whether
+   * a replay plays on it.
    */
-  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly busy: boolean }): void;
+  byItself?(play: (a: SoundAsk) => void, now: () => { readonly page: PageKind; readonly at: BedAt; readonly busy: boolean }): void;
   /**
    * Draws the page's drawn beds and the interface's sounds before the first press, once the page waits for none of its
    * pictures, so that press neither stalls nor waits. Absent: all is drawn from the first press on.

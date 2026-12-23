@@ -29,7 +29,7 @@ import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.ts
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { BarItem } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { PLOT_LINE, keyKinds, mapLayout, stopLine, stopSays } from "../../../packages/shell/src/ui/RunMap.tsx";
-import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
+import { TIP_SPARE, useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { parties } from "../bible/story.ts";
 import { UNDER_PAYS } from "../content/act1.ts";
@@ -39,6 +39,7 @@ import type { CaseLine, SpotPay } from "../mechanics/types.ts";
 import { LINE } from "../mechanics/types.ts";
 import { POCKET, SIGN_RED } from "./skin/palette.ts";
 import { StopBarred } from "./barred.tsx";
+import { mapSeen } from "./life.ts";
 import { PageLife, ToAndFro } from "./living-page.tsx";
 import type { Figure } from "./quits.tsx";
 import { Standing, WantsOut, heldAt, quitterOf } from "./quits.tsx";
@@ -407,8 +408,8 @@ export function ZineMap(props: ZineMapProps) {
       {/* The act's painted place, clear along the top where no stop stands and dark under the stops. A picture, never a control. */}
       <div aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, width: w, height: mapH, overflow: "hidden", background: INK.page }}>
         <Art artKey={ART.plate(props.act)} w={w} h={mapH} fit="cover" />
+        <PageLife on={mapSeen(props.act)} sky={props.act} />
         <div style={{ position: "absolute", inset: 0, background: `linear-gradient(${INK.page}, ${INK.page})`, opacity: 0.7, maskImage: PAGE_VEIL }} />
-        <PageLife on="map" />
       </div>
       {geo.below !== null && <Pocket box={geo.below} w={w} h={mapH} across={geo.orient === "across"} />}
       <svg width={w} height={mapH} viewBox={`0 0 ${w} ${mapH}`} aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, pointerEvents: "none" }}>
@@ -851,7 +852,8 @@ function ZineStop(props: {
     boxShadow: [props.hard ? `inset 0 0 0 3px ${INK.paper}, inset 0 0 0 5px ${INK.key}` : "", props.planned ? `0 0 0 4px ${INK.pen}` : "", hole ? `0 0 ${Math.round(size * 0.5)}px ${Math.round(size * 0.12)}px ${SIGN_RED}` : ""].filter((x) => x !== "").join(", ") || undefined,
     overflow: "visible",
   };
-  const attrs: Record<string, string> = { [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}) };
+  // A stop's words stand on none of the stops she chooses between, and on as little of the rest as they can.
+  const attrs: Record<string, string> = { ...(props.lit || props.here ? { "data-tip-clear": "" } : { [TIP_SPARE]: "stops" }), [ATTR.stop]: s.id, [ATTR.stopKind]: s.kind, "data-stop-been": s.been ?? (props.lit ? "next" : "ahead"), ...(props.bound ? { "data-bound": "" } : {}), ...(props.here ? { "aria-current": "location" } : {}) };
   const face = props.here ? <HerOnTheStop size={size} /> : <StopFace stop={s} word={props.word} glyph={props.glyph} size={size} open={props.lit} kinds={props.kinds} drawn={bossStands(props.act)} />;
   if (open)
     return (
@@ -901,7 +903,7 @@ function TrickTag(props: { readonly stop: string; readonly trick: string; readon
   if (pays.length === 0) return null;
   const h = props.px + 4;
   return (
-    <span aria-hidden="true" data-trick-of={props.stop} data-trick={props.trick} className="display" style={{ position: "absolute", left: props.x, top: props.y - h / 2, transform: "translateX(-50%)", height: h, padding: "0 4px", display: "flex", alignItems: "center", gap: 4, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, fontSize: props.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
+    <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} data-trick-of={props.stop} data-trick={props.trick} className="display" style={{ position: "absolute", left: props.x, top: props.y - h / 2, transform: "translateX(-50%)", height: h, padding: "0 4px", display: "flex", alignItems: "center", gap: 4, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, fontSize: props.px, lineHeight: 1, whiteSpace: "nowrap", pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
       {pays.map((p, i) => (
         <PayMark key={i} pay={p} size={props.px} bare />
       ))}
@@ -923,7 +925,7 @@ function KindsTag(props: { readonly stop: string; readonly kinds: readonly Kind[
   const w = props.kinds.length * (props.px + 2) + 6;
   const h = props.px + 4;
   return (
-    <span aria-hidden="true" data-kinds-of={props.stop} data-kinds={props.kinds.join(" ")} style={{ position: "absolute", left: props.x - w / 2, top: props.y - h / 2, width: w, height: h, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
+    <span aria-hidden="true" {...{ [TIP_SPARE]: "stops" }} data-kinds-of={props.stop} data-kinds={props.kinds.join(" ")} style={{ position: "absolute", left: props.x - w / 2, top: props.y - h / 2, width: w, height: h, display: "flex", alignItems: "center", justifyContent: "center", gap: 2, background: INK.tag, border: `var(--stroke-hair) solid ${INK.pencil}`, borderRadius: h / 2, pointerEvents: "none", opacity: props.faded ? 0.55 : 1 }}>
       {props.kinds.map((k) => (
         <Glyph key={k} name={kindGlyph(k)} size={props.px} />
       ))}
@@ -937,7 +939,7 @@ function HerOnTheStop(props: { readonly size: number }) {
   const url = useStore().game.art.figure(FIG.hero, "idle");
   return (
     <span aria-hidden="true" style={{ width: s, height: s, borderRadius: "50%", overflow: "hidden", display: "block" }}>
-      <ToAndFro>{url === null ? <Art artKey={ART.hero} w={s} h={s} fit="contain" /> : <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />}</ToAndFro>
+      <ToAndFro>{url === null ? <Art artKey={ART.hero} w={s} h={s} fit="contain" /> : <img src={url} alt="" draggable={false} style={{ display: "block", width: "100%", height: "100%", objectFit: "cover", objectPosition: "bottom" }} />}</ToAndFro>
     </span>
   );
 }

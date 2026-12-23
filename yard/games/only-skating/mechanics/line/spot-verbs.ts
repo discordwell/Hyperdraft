@@ -2,7 +2,7 @@
 // and a few lines that say when, and these are its verbs. The table itself, and where the line asks it, is spots.ts.
 
 import type { ActionId, CardUid, EffectSource, EncSim, EnemyId, EnemyUid, FoeAttack, FoeTrait, RewardGrant, SizedAttack } from "../../../../packages/core/src/index.ts";
-import { dealHit, defeatEnemies, emitMech, enemyByUid, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
+import { addEnemy, arrivalOrigin, dealHit, defeatEnemies, emitMech, enemyByUid, enemyDef, gainGold, hesitate, resume } from "../../../../packages/core/src/index.ts";
 import type { PartKey } from "../../content/keys.ts";
 import type { FoeKey } from "../../content/keys.ts";
 import { foe, part } from "../../content/keys.ts";
@@ -62,8 +62,8 @@ export type SpotRow = {
   readonly hard?: true;
   /** The last fight's: the same, and its boss is on nobody's board yet as it begins, so no row's `boss` can name it. */
   readonly last?: true;
-  /** A thing in the row she can land on, by its name: every one of them gets this share of the landing. */
-  readonly target?: { readonly name: string; readonly share: number };
+  /** A thing in the row she can land on, by its name: every one of them gets this share of the landing; or what it holds (`all`), where the landing is as big as that, and one that is smaller can't be made. `held`: whoever has hold of her doesn't keep her from it. */
+  readonly target?: { readonly name: string; readonly held?: true } & ({ readonly share: number; readonly all?: never } | { readonly all: (at: SpotAt) => number; readonly share?: never });
   /** Whether this end of the turn does it, and what comes of it. Asked with the line still up, before anything of the end has happened, of ends she may never choose: it changes nothing. */
   readonly does?: (at: SpotAt, end: SpotEnd) => SpotDid | null;
   /** What a landing that does it changes before its blow: who is still to come. */
@@ -195,6 +195,9 @@ const partName = (k: PartKey): string => `the ${k.split("_").map((w) => w.charAt
 export const LICENCE_PAYS = 15;
 export const LICENCE_TRAIT: FoeTrait = { id: "her_licence", name: "You have the licence", says: "He charges you nothing for riding." };
 
+/** On the Pay Wagon, for the men she has sent home before she met it: so many of those it calls never come for her. */
+export const homeTrait = (n: number): FoeTrait => ({ id: "sent_home", name: `${n} ${n === 1 ? "plate" : "plates"} off`, says: `You sent ${n === 1 ? "one" : numberWord(n)} of its men home. The first ${n === 1 ? "one it calls pulls" : `${numberWord(n)} it calls each pull`} a plate off it at once and ${n === 1 ? "goes" : "go"} home.`, n });
+
 /** Keeps a mark for the rest of the act. */
 export function mark(s: LineState, m: ActMark, n = 1): void {
   s.marks = { ...s.marks, of: { ...s.marks.of, [m]: (s.marks.of[m] ?? 0) + n } };
@@ -242,6 +245,12 @@ export const acts = (es: EncSim, uid: number): boolean => {
 };
 export const isDoing = (es: EncSim, uid: number, move: ActionId): boolean => acts(es, uid) && enemyByUid(es, uid as EnemyUid)!.intent!.action === move;
 
+/** The name of the move he shows, or null where he has none. */
+export function showing(es: EncSim, uid: number): string | null {
+  const e = enemyByUid(es, uid as EnemyUid);
+  return e === null || e.intent === null ? null : (enemyDef(es.game.content, e.enemy).pattern.actions.find((a) => a.id === e.intent!.action)?.name ?? null);
+}
+
 /** The tricks of the line, its plain cards left out. */
 export const tricksOf = (s: LineState): readonly LineCard[] => s.cards.filter((c) => !c.plain);
 
@@ -270,6 +279,12 @@ export const kindOf = (es: EncSim, k: FoeKey): number[] => theirs(es).filter((ui
 export function onlyCome(es: EncSim, n: number): void {
   if (n <= 0) callOff(es);
   else for (const w of es.enc.waves) if (w.came === 0) w.brings = Array.from({ length: n }, (_, i) => i);
+}
+
+/** One more of theirs comes in before her next turn, at `at` in the row, and does nothing else this turn. */
+export function stepsIn(es: EncSim, k: FoeKey, at?: number): number {
+  const id = foe(k);
+  return addEnemy(es, id, { origin: arrivalOrigin(es, id), cast: null, ownStep: null, from: null, ...(at === undefined ? {} : { at }) }) as number;
 }
 
 /** One of them walks off. */

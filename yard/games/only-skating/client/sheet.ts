@@ -75,16 +75,29 @@ const letters = `
 /** The live picture comes up over the still of her in one short fade, and no second one of the shell's. */
 const picture = `[data-region="cover-picture"] > div:has([data-cinema="title"]) { animation: none !important; }`;
 
+/** A picture of the story comes slowly nearer while it stands. */
+const story = `
+[data-region="intro-picture"], [data-region="scene-picture"] { overflow: hidden; }
+:is([data-region="intro-picture"], [data-region="scene-picture"]) > div > :first-child { animation: skate-nearer 6000ms linear both; }
+@keyframes skate-nearer { to { scale: 1.04; } }
+`;
+
 /** Over a button it is lighter and 1 px up; pressed, darker and 2 px down on that frame. A card and a thing on a shelf answer in their own way. */
 const PLAIN = "button:not(:disabled, [data-hand-card] *, [data-own-touch], :has([data-card]))";
+/** The cards a won fight offers: the one under the pointer comes forward and the others stand back. */
+const ROW = '[data-region="reward"] > [data-zone="reward"]';
 const buttons = `
 button { transition: translate var(--let-go) ease-out, filter var(--let-go) ease-out, opacity var(--let-go) ease-out, color var(--let-go) ease-out; }
 @media (hover: hover) {
   button:hover:not(:disabled) { outline: none; }
   ${PLAIN}:hover { translate: 0 -1px; filter: brightness(1.22); opacity: 1; transition-duration: var(--grab); }
+  ${ROW} > button { transition: scale var(--grab) var(--ride-ease), opacity var(--grab) linear; }
+  ${ROW} > button:hover { scale: 1.06; z-index: 1; }
+  ${ROW}:has(> button:hover) > button:not(:hover) { opacity: 0.75; }
 }
 ${PLAIN}:active { translate: 0 2px; filter: brightness(0.8); transition-duration: 0s; }
 button[data-selected="true"]:focus-visible { outline: 3px solid var(--focus); }
 `;
 
-export const SHEET = [letters, STICKERS, buttons, title, newRun, picture, TURNS].join("\n");
+export const SHEET = [letters, STICKERS, buttons, title, newRun, picture, story, TURNS].join("
+");

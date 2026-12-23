@@ -275,10 +275,10 @@ export const PART_ROWS: Readonly<Record<PartKey, PartRow>> = {
   },
   provosts_whistle: {
     suits: (c) => rides(c.card),
-    says: () => "The first time you ride on in a fight, and when a line rides on a second time, every foe loses its turn.",
+    says: () => "When a line rides on a second time, every foe loses its turn.",
     did: () => "They lose their turn",
-    // Their turn, and the closing in with it, on the first of her rides.
-    worth: (w) => Math.min(1, w.rides) * w.hits,
+    // Their turn, and the closing in with it, on the second of her rides: the first costs what it costs.
+    worth: (w) => Math.min(1, Math.max(0, w.rides - 1)) * w.hits,
     reads: ["closing-in", "ride"],
   },
   shopping_cart: {

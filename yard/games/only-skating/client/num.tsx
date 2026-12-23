@@ -3,8 +3,11 @@
 // both are read at once and which way it goes with them. What was there stands aside from the first frame and only the
 // new number comes in, so no two ever cross. Nothing else on the page moves for it. What the numbers are is would.ts's.
 
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { comesDown, pageRate } from "./pace.ts";
+import { SIGN_RED } from "./skin/palette.ts";
 
 /** What hangs on a card nobody has seen: no number, but the sign that a hidden move has. */
 export const UNSURE = "unsure";
@@ -23,6 +26,9 @@ export const WOULD_FRAMES = `@keyframes skate-would { from { opacity: 0; transfo
 /** What a card would change, on the page's iron, and on a landing's paper. */
 export const WOULD_INK = "var(--hot)";
 export const WOULD_ON_PAPER = "color-mix(in srgb, var(--hot) 46%, #000)";
+/** A number the card makes worse for her. */
+export const WORSE_INK = SIGN_RED;
+export const WORSE_ON_PAPER = `color-mix(in srgb, ${SIGN_RED} 70%, #000)`;
 /** A sign that comes with the card. */
 export const wouldCome = (ink: string = WOULD_INK): CSSProperties => ({ color: ink, animation: `skate-would ${PACE} ease-out` });
 /** What the card would take away: struck out where it stands. */
@@ -36,18 +42,87 @@ const aside = ({ to, size, gap = 0, ink }: Aside): CSSProperties => ({
 });
 
 /**
+ * How a number takes its new value, in ms at Normal: `after` a wait, running up to it for `roll`, or coming down onto its
+ * place from `slam` times its size. `fresh`: it comes down from so many times its size where there was none before.
+ * `clicks`: it goes up one at a time, each so long after the one before.
+ */
+export type Takes = { readonly after?: number; readonly roll?: number; readonly slam?: number; readonly fresh?: number; readonly clicks?: number };
+
+/** What is written while a number is on its way to `now`. */
+function useTaken(now: string, takes: Takes | undefined, box: RefObject<HTMLElement | null>): string {
+  const was = useRef(now);
+  const [on, setOn] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    if (takes?.fresh !== undefined) comesDown(box.current, takes.fresh, takes.after);
+  }, []);
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = now;
+    const k = takes === undefined || from === now ? 0 : pageRate();
+    if (takes === undefined || k === 0) return;
+    const { after = 0, slam, clicks } = takes;
+    const [a, b] = [wholeIn(from), wholeIn(now)];
+    const ups = clicks !== undefined && a !== null && b !== null && b > a ? b - a : 0;
+    const roll = ups > 0 ? clicks! * (ups - 1) : (takes.roll ?? 0);
+    const t0 = performance.now();
+    let raf = 0;
+    const step = (): void => {
+      const t = (performance.now() - t0) / k - after;
+      if (t >= 0 && (t >= roll || a === null || b === null)) {
+        setOn(null);
+        if (slam !== undefined) comesDown(box.current, slam);
+        return;
+      }
+      setOn(t < 0 || a === null || b === null ? from : now.replace(/[\d,]+/, (ups > 0 ? a + Math.floor(t / clicks!) + 1 : Math.round(a + ((b - a) * t) / roll)).toLocaleString("en-US")));
+      raf = requestAnimationFrame(step);
+    };
+    step();
+    return () => {
+      cancelAnimationFrame(raf);
+      setOn(null);
+    };
+  }, [now]);
+  return on ?? now;
+}
+/** A number by itself that comes to its new value so. */
+export function Taking(props: { readonly now: string; readonly takes: Takes; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties }) {
+  const box = useRef<HTMLSpanElement>(null);
+  return (
+    <span ref={box} {...props.attrs} style={{ display: "inline-block", ...props.style }}>
+      {useTaken(props.now, props.takes, box)}
+    </span>
+  );
+}
+/** A whole number as the page writes it, its sign aside; null for one written shorter. */
+const wholeIn = (text: string): number | null => (/^[+×−]?[\d,]+$/.test(text) ? Number(text.replace(/[^\d]/g, "")) : null);
+
+/** What was there `ms` at Normal ago: a thing drawn late takes all it says with it. `key` says whether it changed. */
+export function useLater<T>(value: T, key: string, ms: number): T {
+  const [seen, setSeen] = useState({ key, value });
+  useLayoutEffect(() => {
+    const wait = ms * pageRate();
+    if (wait === 0) return setSeen({ key, value });
+    const timer = setTimeout(() => setSeen({ key, value }), wait);
+    return () => clearTimeout(timer);
+  }, [key]);
+  return seen.key === key ? value : seen.value;
+}
+
+/**
  * A number, `now` as the page writes it. `would`: what it would be, as the page would write it; the same or none changes
  * nothing. `anew`: what stands before it changes, so it is told again though it reads the same. `size`: the px it is
  * written at with the card, where it is not the size it has. `holds`: another number stands right after it, so it takes
  * the room of the longer of the two.
  */
-export function Num(props: { readonly now: string; readonly would?: string | undefined; readonly by: Aside; readonly anew?: boolean; /** The sign that goes aside with it, where it changes too. */ readonly sign?: ReactNode; readonly ink?: string; readonly size?: number; readonly holds?: boolean; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties; readonly children?: ReactNode }) {
-  const { now, would, by, ink = WOULD_INK } = props;
+export function Num(props: { readonly now: string; readonly would?: string | undefined; readonly by: Aside; readonly anew?: boolean; /** How it comes to a new `now`; absent, it is there at once. */ readonly takes?: Takes | undefined; /** The sign that goes aside with it, where it changes too. */ readonly sign?: ReactNode; readonly ink?: string; readonly size?: number; readonly holds?: boolean; readonly attrs?: Readonly<Record<string, string | undefined>>; readonly style?: CSSProperties; readonly children?: ReactNode }) {
+  const { would, by, ink = WOULD_INK } = props;
+  const box = useRef<HTMLSpanElement>(null);
+  const now = useTaken(props.now, props.takes, box);
   const changes = would !== undefined && (would !== now || props.anew === true);
   // It grows to the right where the old one goes left or another stands after it, else both ways.
   const from = props.holds === true || by.to === "left" ? ({ left: 0, justifyContent: "flex-start" } as const) : ({ left: "50%", justifyContent: "center" } as const);
   return (
-    <span style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap", ...(props.holds === true && changes && would !== UNSURE ? { minWidth: `${Math.max(now.length, would.length)}ch` } : {}), ...props.style }}>
+    <span ref={box} style={{ position: "relative", display: "inline-block", whiteSpace: "nowrap", ...(props.holds === true && changes && would !== UNSURE ? { minWidth: `${Math.max(now.length, would.length)}ch` } : {}), ...props.style }}>
       <span {...props.attrs} {...(changes ? { "data-was": by.to } : {})} style={{ position: "relative", display: "inline-block", ...(changes ? { ...aside(by), opacity: 0.8 } : {}) }}>
         {changes && props.sign}
         {now}
