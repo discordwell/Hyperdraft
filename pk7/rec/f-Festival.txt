@@ -1,0 +1,113 @@
+f-Festival 99 steps {"won":false,"cause":"prizes","turns":13,"broke":false}
+0 null deal The cards are dealt 
+1 foe pick Go first draw7,mulligan7,draw1
+2 foe pick Puts a Pokémon face down 
+3 foe stop Ready 
+4 you pick Start with Drifloon 
+-- turn 1 foe
+5 you stop Ready 
+6 foe energy Attach Grass Energy to Applin (Active) 
+-- turn 2 you
+7 foe end End your turn 
+8 you play Give Technical Machine: Evolution to Drifloon (Active) 
+9 you play Play Buddy-Buddy Poffin 
+10 you part Put Mimikyu on the Bench 
+11 you pick Put Ralts on the Bench 
+12 you play Play Iono draw6
+13 you bench Put Scream Tail on your Bench 
+14 you play Play Ultra Ball 
+15 you part Discard Gardevoir ex 
+16 you pick Discard Night Stretcher 
+17 you pick Take Gardevoir ex 
+-- turn 3 foe
+18 you end End your turn 
+19 foe bench Put Applin on your Bench 
+20 foe play Play Festival Grounds 
+21 foe play Play Professor's Research discard4,draw7
+22 foe play Play Bug Catching Set 
+23 foe pick Take Grass Energy find1
+24 foe energy Attach Grass Energy to Applin (Bench 1) 
+-- turn 4 you
+25 foe attack Tumbling Attack: up to 30 damage to Drifloon flip,strike10,damage10
+26 you play Play Arven 
+27 you pick Take Buddy-Buddy Poffin 
+28 you pick Take Bravery Charm 
+29 you play Play Buddy-Buddy Poffin 
+30 you pick 2 Ralts 
+31 you play Give Bravery Charm to Drifloon (Active) 
+32 you evolve Evolve Ralts (Bench 2) into Kirlia 
+33 you ability Use Refinement, Kirlia (Bench 2) strike0
+34 you pick Discard Counter Catcher 
+35 you play Play Earthen Vessel 
+36 you part Take Darkness Energy 
+37 you pick Take Darkness Energy 
+38 you energy Attach Darkness Energy to Drifloon (Active) 
+39 you retreat Retreat Drifloon (Active), send in Mimikyu (Bench 1) for Darkness Energy 
+-- turn 5 foe
+40 you end End your turn 
+41 foe play Play Arven 
+42 foe pick Take Hyper Aroma find1
+43 foe pick Take Vitality Band find1
+44 foe play Give Vitality Band to Applin (Active) 
+45 foe play Play Hyper Aroma 
+46 foe pick Take Dipplin find3
+47 foe evolve Evolve Applin (Active) into Dipplin 
+48 foe evolve Evolve Applin (Bench 1) into Dipplin 
+49 foe energy Attach Grass Energy to Dipplin (Active) 
+50 foe retreat Retreat Dipplin (Active), send in Dipplin (Bench 1) for Grass and Grass Energy 
+51 foe attack Do the Wave: 20 damage to Mimikyu (70 → 50), then it may attack again strike20,damage20
+-- turn 6 you
+52 foe attack Do the Wave: 20 damage to Mimikyu (50 → 30) strike20,damage20
+53 you evolve Evolve Kirlia (Bench 2) into Gardevoir ex 
+54 you energy Attach Darkness Energy to Mimikyu (Active) 
+55 you retreat Retreat Mimikyu (Active), send in Drifloon (Bench 1) for Darkness Energy 
+-- turn 7 foe
+56 you end End your turn 
+57 foe energy Attach Grass Energy to Dipplin (Bench 1) 
+58 foe play Play Bug Catching Set 
+59 foe stop No more find1
+60 foe bench Put Applin on your Bench 
+61 foe play Play Boss's Orders: pull up their Ralts (Bench 4) 
+62 foe attack Do the Wave: 40 damage to Ralts (70 → 30), then it may attack again strike40,damage40
+63 foe attack Do the Wave: 40 damage to Ralts (30 → 0) strike40,damage40,ko,prize1
+-- turn 8 you
+64 you promote Send in Mimikyu (Bench 1) 
+65 you bench Put Munkidori on your Bench 
+-- turn 9 foe
+66 you end End your turn 
+67 foe evolve Evolve Applin (Bench 2) into Dipplin 
+68 foe play Play Professor's Research discard4,draw7
+69 foe play Play Nest Ball 
+70 foe pick Put Manaphy on the Bench 
+71 foe energy Attach Grass Energy to Dipplin (Bench 2) 
+72 foe bench Put Grookey on your Bench 
+73 foe bench Put Goldeen on your Bench 
+74 foe play Play Bug Catching Set 
+75 foe pick Take Grookey find2
+76 foe attack Do the Wave: 100 damage to Mimikyu (30 → 0), then it may attack again strike100,damage100,ko,prize1
+77 you promote Send in Gardevoir ex (Bench 1) 
+-- turn 10 you
+78 foe attack Do the Wave: 100 damage to Gardevoir ex (310 → 210) strike100,damage100
+79 you energy Attach Psychic Energy to Gardevoir ex (Active) 
+-- turn 11 foe
+80 you end End your turn 
+81 foe energy Attach Grass Energy to Goldeen (Bench 5) 
+82 foe evolve Evolve Grookey (Bench 4) into Thwackey 
+83 foe ability Use Boom Boom Groove, Thwackey (Bench 4) strike0
+84 null still  
+85 foe play Play Black Belt's Training 
+86 foe attack Do the Wave: 140 damage to Gardevoir ex (210 → 70), then it may attack again strike140,damage140
+87 foe attack Do the Wave: 140 damage to Gardevoir ex (70 → 0) strike140,damage140,ko,prize2
+-- turn 12 you
+88 you promote Send in Scream Tail (Bench 1) 
+89 you energy Attach Psychic Energy to Scream Tail (Active) 
+-- turn 13 foe
+90 you attack Slap: 30 damage to Dipplin (80 → 50) strike30,damage30
+91 foe ability Use Boom Boom Groove, Thwackey (Bench 4) strike0
+92 null still  
+93 foe energy Attach Grass Energy to Dipplin (Active) 
+94 foe retreat Retreat Dipplin (Active), send in Dipplin (Bench 1) for Grass and Grass Energy 
+95 foe attack Do the Wave: 110 damage to Scream Tail (90 → 0), then it may attack again strike110,damage110,ko,prize1
+96 you promote Send in Drifloon (Bench 1) 
+97 foe attack Do the Wave: 110 damage to Drifloon (110 → 0) strike110,damage110,ko,prize1
+98 null over prizes 

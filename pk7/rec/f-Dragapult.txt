@@ -1,0 +1,176 @@
+f-Dragapult 162 steps {"won":false,"cause":"prizes","turns":13,"broke":false}
+0 null deal The cards are dealt 
+1 foe pick Go first draw7,mulligan7,draw1
+2 foe pick Puts a Pokémon face down 
+3 foe pick Puts a Pokémon face down 
+4 foe stop Ready 
+5 you pick Start with Drifloon 
+-- turn 1 foe
+6 you stop Ready 
+7 foe play Play Buddy-Buddy Poffin 
+8 foe pick 2 Dreepy 
+9 foe energy Attach Psychic Energy to Dreepy (Active) 
+10 foe play Play Ultra Ball 
+11 foe pick Discard Earthen Vessel discard2
+12 foe pick Take Drakloak find1
+-- turn 2 you
+13 foe end End your turn 
+14 you play Play Boss's Orders: pull up their Bloodmoon Ursaluna ex (Bench 1) 
+15 you play Play Buddy-Buddy Poffin 
+16 you part Put Mimikyu on the Bench 
+17 you pick Put Ralts on the Bench 
+18 you play Give Technical Machine: Evolution to Drifloon (Active) 
+19 you energy Attach Psychic Energy to Drifloon (Active) 
+20 you attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+-- turn 3 foe
+21 you pick Evolve Ralts (Bench 2) 
+22 foe evolve Evolve Dreepy (Bench 1) into Drakloak 
+23 foe ability Use Recon Directive, Drakloak (Bench 1) strike0
+24 null still  
+25 foe evolve Evolve Dreepy (Bench 2) into Drakloak 
+26 foe ability Use Recon Directive, Drakloak (Bench 2) strike0
+27 null still  
+28 foe evolve Evolve Dreepy (Bench 3) into Drakloak 
+29 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+30 null still  
+31 foe play Play Night Stretcher recover1
+32 foe energy Attach Psychic Energy to Bloodmoon Ursaluna ex (Active) 
+33 foe play Play Arven 
+34 foe pick Take Buddy-Buddy Poffin find1
+35 foe pick Take Technical Machine: Evolution find1
+36 foe play Play Buddy-Buddy Poffin 
+37 foe pick Put Dreepy on the Bench 
+38 foe play Give Technical Machine: Evolution to Bloodmoon Ursaluna ex (Active) 
+39 foe attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+40 foe pick Evolve Dreepy (Bench 4) 
+-- turn 4 you
+41 foe pick Evolve Drakloak (Bench 1) 
+42 you retreat Retreat Drifloon (Active), send in Mimikyu (Bench 1) for Psychic Energy 
+43 you ability Use Refinement, Kirlia (Bench 2) strike0
+44 you pick Discard Iono 
+45 you play Play Super Rod 
+46 you evolve Evolve Kirlia (Bench 2) into Gardevoir ex 
+47 you bench Put Munkidori on your Bench 
+48 you play Play Buddy-Buddy Poffin 
+49 you pick 2 Ralts 
+-- turn 5 foe
+50 you end End your turn 
+51 foe ability Use Recon Directive, Drakloak (Bench 2) strike0
+52 null still  
+53 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+54 null still  
+55 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+56 null still  
+57 foe energy Attach Fire Energy to Dragapult ex (Bench 1) 
+58 foe play Play Ultra Ball 
+59 foe pick Discard Rare Candy discard2
+60 foe pick Take Dragapult ex find1
+61 foe evolve Evolve Drakloak (Bench 2) into Dragapult ex 
+62 foe play Play Boss's Orders: pull up their Gardevoir ex (Bench 2) 
+-- turn 6 you
+63 foe end End your turn 
+64 you energy Attach Psychic Energy to Gardevoir ex (Active) 
+-- turn 7 foe
+65 you end End your turn 
+66 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+67 null still  
+68 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+69 null still  
+70 foe play Play Artazon 
+71 foe play Play Switch: send in Dragapult ex (Bench 1) 
+72 foe play Play Super Rod 
+73 foe stadium Use Artazon nothing
+74 foe attack Phantom Dive: 200 damage to Gardevoir ex (310 → 110) strike200,damage200
+75 null still  
+76 null still  
+77 null still  
+78 null still  
+79 null still  
+-- turn 8 you
+80 foe pick Puts 6 damage counters: 6 on their Ralts (Bench 4) counters60
+81 you play Play Professor's Research 
+82 you energy Attach Darkness Energy to Gardevoir ex (Active) 
+83 you play Play Earthen Vessel 
+84 you pick Discard Artazon 
+85 you part Take Darkness Energy 
+86 you pick Take Psychic Energy 
+87 you retreat Retreat Gardevoir ex (Active), send in Drifloon (Bench 1) for Darkness and Psychic Energy 
+88 you play Play Earthen Vessel 
+89 you pick Discard Professor's Research 
+90 you pick 2 Psychic Energy 
+91 you ability Use Psychic Embrace, Gardevoir ex (Bench 1): on Drifloon (Active) strike0,counters20
+-- turn 9 foe
+92 you end End your turn 
+93 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+94 null still  
+95 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+96 null still  
+97 foe play Play Crispin 
+98 foe pick Take Fire Energy find1
+99 foe pick Attach Psychic Energy 
+100 foe pick Attach Psychic Energy to Dragapult ex (Bench 2) 
+101 foe energy Attach Fire Energy to Dragapult ex (Bench 2) 
+102 foe attack Phantom Dive: 200 damage to Drifloon (50 → 0) strike200,damage200
+103 null still  
+104 null still  
+105 null still  
+106 null still  
+107 null still  
+108 foe pick Puts 6 damage counters: 1 on their Ralts (Bench 4), 5 on their Ralts (Bench 5) strike60,counters10,counters50,ko,ko,prize2
+-- turn 10 you
+109 you promote Send in Gardevoir ex (Bench 1) 
+110 you energy Attach Darkness Energy to Gardevoir ex (Active) 
+111 you ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) strike0,counters20
+112 you play Play Arven 
+113 you pick Take Counter Catcher 
+114 you pick Take Bravery Charm 
+115 you evolve Evolve Ralts (Bench 3) into Kirlia 
+116 you play Play Counter Catcher: pull up their Bloodmoon Ursaluna ex (Bench 1) 
+117 you ability Use Refinement, Kirlia (Bench 3) strike0
+118 you pick Discard Buddy-Buddy Poffin 
+119 you play Give Bravery Charm to Gardevoir ex (Active) 
+120 you bench Put Scream Tail on your Bench 
+121 you stadium Use Artazon 
+122 you pick Put Ralts on the Bench 
+123 you retreat Retreat Gardevoir ex (Active), send in Mimikyu (Bench 1) for Darkness and Psychic Energy 
+124 you ability Use Psychic Embrace, Gardevoir ex (Bench 1): on Mimikyu (Active) strike0,counters20
+-- turn 11 foe
+125 you end End your turn 
+126 foe ability Use Recon Directive, Drakloak (Bench 3) strike0
+127 null still  
+128 foe ability Use Recon Directive, Drakloak (Bench 4) strike0
+129 null still  
+130 foe energy Attach Fire Energy to Bloodmoon Ursaluna ex (Active) 
+131 foe evolve Evolve Drakloak (Bench 3) into Dragapult ex 
+132 foe bench Put Manaphy on your Bench 
+133 foe play Play Earthen Vessel 
+134 foe pick Discard Artazon discard1
+135 foe pick Take Psychic Energy find2
+136 foe play Play Professor's Research discard4,draw7
+137 foe play Play Switch: send in Dragapult ex (Bench 1) 
+138 foe attack Phantom Dive: 0 damage to Mimikyu (50 → 50) strike0,damage0
+139 null still  
+140 null still  
+141 null still  
+142 null still  
+143 null still  
+-- turn 12 you
+144 foe pick Puts 6 damage counters: 3 on their Kirlia (Bench 3), 3 on their Ralts (Bench 5) strike60,counters30,counters30,ko,prize1
+145 you retreat Retreat Mimikyu (Active), send in Gardevoir ex (Bench 1) for Psychic Energy 
+146 you play Play Arven 
+147 you pick Take Earthen Vessel 
+148 you pick Take Bravery Charm 
+149 you energy Attach Psychic Energy to Gardevoir ex (Active) 
+150 you ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) strike0,counters20
+151 you play Play Earthen Vessel 
+152 you pick Discard Psychic Energy 
+153 you pick 2 Psychic Energy 
+154 you ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) strike0,counters20
+-- turn 13 foe
+155 you attack Miracle Force: 190 damage to Dragapult ex (320 → 130) strike190,damage190
+156 foe attack Phantom Dive: 200 damage to Gardevoir ex (50 → 0) strike200,damage200
+157 null still  
+158 null still  
+159 null still  
+160 foe pick Puts 4 damage counters: 4 on their Ralts (Bench 4) strike40,counters40,ko,ko,prize3
+161 null over prizes 

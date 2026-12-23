@@ -1,0 +1,137 @@
+f-Charizard 123 steps {"won":false,"cause":"prizes","turns":13,"broke":false}
+0 null deal The cards are dealt 
+1 foe pick Go first draw7,mulligan7,draw1
+2 foe pick Puts a Pokémon face down 
+3 foe pick Puts a Pokémon face down 
+4 foe stop Ready 
+5 you pick Start with Drifloon 
+-- turn 1 foe
+6 you stop Ready 
+7 foe energy Attach Fire Energy to Charmander (Active) 
+8 foe play Play Ultra Ball 
+9 foe pick Discard Fire Energy discard2
+10 foe pick Take Fezandipiti ex find1
+11 foe bench Put Fezandipiti ex on your Bench 
+-- turn 2 you
+12 foe end End your turn 
+13 you play Play Boss's Orders: pull up their Duskull (Bench 1) 
+14 you play Play Buddy-Buddy Poffin 
+15 you part Put Mimikyu on the Bench 
+16 you pick Put Ralts on the Bench 
+17 you play Give Technical Machine: Evolution to Drifloon (Active) 
+18 you energy Attach Psychic Energy to Drifloon (Active) 
+19 you attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+-- turn 3 foe
+20 you pick Evolve Ralts (Bench 2) 
+21 foe play Play Professor's Research discard3,draw7
+22 foe energy Attach Fire Energy to Duskull (Active) 
+23 foe bench Put Charmander on your Bench 
+-- turn 4 you
+24 foe end End your turn 
+25 you retreat Retreat Drifloon (Active), send in Mimikyu (Bench 1) for Psychic Energy 
+26 you ability Use Refinement, Kirlia (Bench 2) strike0
+27 you pick Discard Iono 
+28 you play Play Super Rod 
+29 you evolve Evolve Kirlia (Bench 2) into Gardevoir ex 
+30 you bench Put Ralts on your Bench 
+31 you play Play Professor's Research 
+32 you bench Put Munkidori on your Bench 
+33 you play Play Ultra Ball 
+34 you part Discard Gardevoir ex 
+35 you pick Discard Psychic Energy 
+36 you pick Take Gardevoir ex 
+37 you energy Attach Psychic Energy to Mimikyu (Active) 
+38 you play Play Night Stretcher 
+39 you pick Take back Psychic Energy 
+-- turn 5 foe
+40 you end End your turn 
+41 foe play Play Ultra Ball 
+42 foe pick Discard Fire Energy discard2
+43 foe pick Take Charmeleon find1
+44 foe evolve Evolve Charmander (Bench 3) into Charmeleon 
+45 foe bench Put Pidgey on your Bench 
+46 foe play Play Boss's Orders: pull up their Gardevoir ex (Bench 2) 
+-- turn 6 you
+47 foe end End your turn 
+48 you play Play Earthen Vessel 
+49 you pick Discard Kirlia 
+50 you part Take Darkness Energy 
+51 you pick Take Darkness Energy 
+52 you energy Attach Psychic Energy to Gardevoir ex (Active) 
+-- turn 7 foe
+53 you end End your turn 
+54 foe evolve Evolve Charmeleon (Bench 3) into Charizard ex strike0
+55 foe pick Fire Energy to Charizard ex (Bench 3) 
+56 foe pick Fire Energy to Charizard ex (Bench 3) 
+57 foe pick Fire Energy to Charizard ex (Bench 3) 
+58 foe retreat Retreat Duskull (Active), send in Charizard ex (Bench 3) for Fire Energy 
+59 foe attack Burning Darkness: 360 damage to Gardevoir ex (310 → 0) strike360,damage360,ko,prize2
+-- turn 8 you
+60 you promote Send in Drifloon (Bench 1) 
+61 you energy Attach Darkness Energy to Drifloon (Active) 
+62 you evolve Evolve Ralts (Bench 2) into Kirlia 
+63 you retreat Retreat Drifloon (Active), send in Mimikyu (Bench 1) for Darkness Energy 
+64 you ability Use Refinement, Kirlia (Bench 2) strike0
+65 you pick Discard Gardevoir ex 
+66 you play Play Iono draw4
+67 you bench Put Scream Tail on your Bench 
+68 you play Play Counter Catcher: pull up their Charmander (Bench 1) 
+69 you play Play Earthen Vessel 
+70 you pick Discard Ralts 
+71 you part Take Darkness Energy 
+72 you pick Take Psychic Energy 
+73 you play Play Earthen Vessel 
+74 you pick Discard Psychic Energy 
+75 you pick 2 Psychic Energy 
+-- turn 9 foe
+76 you end End your turn 
+77 foe energy Attach Fire Energy to Charmander (Active) 
+78 foe play Play Professor's Research discard3,draw7
+79 foe play Play Rare Candy: on Duskull (Bench 3) 
+80 foe bench Put Charmander on your Bench 
+81 foe ability Use Cursed Blast, Dusknoir (Bench 3): on their Mimikyu (Active) strike130,counters130,ko,ko,prize1,prize1
+82 you promote Send in Drifloon (Bench 1) 
+83 foe retreat Retreat Charmander (Active), send in Charizard ex (Bench 1) for Fire Energy 
+84 foe attack Burning Darkness: 420 damage to Drifloon (70 → 0) strike420,damage420,ko,prize1
+-- turn 10 you
+85 you promote Send in Kirlia (Bench 1) 
+86 you ability Use Refinement, Kirlia (Active) strike0
+87 you pick Discard Darkness Energy 
+88 you play Play Arven 
+89 you pick Take Buddy-Buddy Poffin 
+90 you pick Take Bravery Charm 
+91 you play Play Buddy-Buddy Poffin 
+92 you pick Put Ralts on the Bench 
+93 you play Give Technical Machine: Evolution to Kirlia (Active) 
+94 you energy Attach Psychic Energy to Kirlia (Active) 
+95 you attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+-- turn 11 foe
+96 you pick Evolve Ralts (Bench 3) 
+97 foe bench Put Chi-Yu on your Bench 
+98 foe play Play Arven 
+99 foe pick Take Rare Candy find1
+100 foe pick Take Technical Machine: Evolution find1
+101 foe attack Burning Darkness: 210 damage to Kirlia (80 → 0) strike210,damage210,ko,prize1
+-- turn 12 you
+102 you promote Send in Munkidori (Bench 1) 
+103 you play Play Arven 
+104 you pick Take Buddy-Buddy Poffin nothing
+105 you play Give Bravery Charm to Munkidori (Active) 
+106 you ability Use Refinement, Kirlia (Bench 2) strike0
+107 you pick Discard Psychic Energy 
+108 you play Play Buddy-Buddy Poffin nothing
+109 you energy Attach Psychic Energy to Munkidori (Active) 
+110 you retreat Retreat Munkidori (Active), send in Scream Tail (Bench 1) for Psychic Energy 
+111 you play Play Secret Box 
+112 you part Discard Psychic Energy 
+113 you part Discard Bravery Charm 
+114 you pick Take Nest Ball nothing
+115 you pick Take Boss's Orders 
+116 you pick Take Artazon 
+117 you play Play Nest Ball nothing
+118 you play Play Artazon 
+119 you stadium Use Artazon nothing
+-- turn 13 foe
+120 you end End your turn 
+121 foe attack Burning Darkness: 420 damage to Scream Tail (90 → 0) strike420,damage420,ko,prize1
+122 null over prizes 

@@ -78,7 +78,7 @@ def bedtheirs(w):
     add(w, me, "Iron Golem", "lane1"); add(w, me, "Zombie", "lane0"); add(w, me, "Skeleton Archer", "lane2"); add(w, foe, "Zombie", "lane0"); add(w, foe, "Village Guard", "lane0"); add(w, foe, "Wolf Pack", "lane2"); add(w, foe, "Torch", "sq4"); C.bed(w, foe).hp = 4
 def bedfew(w):
     """Me at three with a Bed, their Iron Golem before the lane I stand in: I fall and wake, and the Bed is gone."""
-    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); add(w, foe, "Iron Golem", "lane1"); add(w, foe, "Wolf Pack", "lane0"); add(w, me, "Zombie", "lane0"); w.seats[me].hp = 3; w.seats[me].out = 1; w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); add(w, foe, "Iron Golem", "lane1"); add(w, foe, "Wolf Pack", "lane0"); add(w, me, "Zombie", "lane0"); w.seats[me].hp = 3; w.seats[me].out = 1; add(w, me, "Wall", "sq1"); add(w, me, "Wall", "sq4"); w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
 def torches(w):
     """The day before the night, wood for torches on their side and nothing in their hand."""
     me = w.me; foe = 1 - me; w.turn = 2 + me; plain(w, "Zombie", "Wall"); add(w, me, "Zombie", "lane0"); add(w, foe, "Wolf Pack", "lane0", tired=True); w.seats[foe].mats[:] = [4, 0, 0, 0, 0]; hand(w, foe)

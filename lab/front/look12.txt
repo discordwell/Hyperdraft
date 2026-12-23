@@ -1,2 +1,3 @@
 every game has a picture
-pokemon: Error: : 400 {"detail":"There is no deck called charizard."}
+pokemon: turn3 (11), turn3-played (11), turn4 (12), turn4-played (12)
+(16), turn7-played (16)

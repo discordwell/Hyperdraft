@@ -1,0 +1,2 @@
+pokemon desk: "moves": 51, "over": { "won": false, "cause": "prizes", "turns": 18, "broke": false }, "pressed": 68, "previews": 131, "preview_ms": { "median": 63, "worst": 64 }, "wrong": {}}
+pokemon phone: "moves": 51, "over": { "won": false, "cause": "prizes", "turns": 18, "broke": false }, "pressed": 68, "previews": 129, "preview_ms": { "median": 63, "worst": 65 }, "wrong": {}}

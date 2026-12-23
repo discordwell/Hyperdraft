@@ -1,2 +1,2 @@
 every game has a picture
-pokemon: Error: : 400 {"detail":"There is no deck called charizard."}
+pokemon: Error: the match ended before a turn worth a picture

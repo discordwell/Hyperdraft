@@ -1,0 +1,158 @@
+f-Miraidon 132 steps {"won":false,"cause":"prizes","turns":25,"broke":false}
+0 null deal The cards are dealt 
+1 foe pick Go first draw7,mulligan7,draw1
+2 foe pick Puts a Pokémon face down 
+3 foe pick Puts a Pokémon face down 
+4 foe pick Puts a Pokémon face down 
+5 foe stop Ready 
+6 you pick Start with Drifloon 
+-- turn 1 foe
+7 you stop Ready 
+8 foe play Play Nest Ball 
+9 foe pick Put Latias ex on the Bench 
+10 foe ability Use Tandem Unit, Miraidon ex (Active) strike0
+11 foe stop No more 
+12 foe play Play Electric Generator 
+13 foe pick Lightning Energy to Iron Thorns ex (Bench 4) 
+14 foe play Play Battle Cage 
+15 foe energy Attach Lightning Energy to Iron Thorns ex (Bench 4) 
+16 foe bench Put Iron Hands ex on your Bench 
+-- turn 2 you
+17 foe end End your turn 
+18 you play Play Boss's Orders: pull up their Fezandipiti ex (Bench 1) 
+19 you play Play Buddy-Buddy Poffin 
+20 you part Put Mimikyu on the Bench 
+21 you pick Put Ralts on the Bench 
+22 you play Give Technical Machine: Evolution to Drifloon (Active) 
+23 you energy Attach Psychic Energy to Drifloon (Active) 
+24 you attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+-- turn 3 foe
+25 you pick Evolve Ralts (Bench 2) 
+26 foe energy Attach Lightning Energy to Iron Thorns ex (Bench 4) 
+27 foe retreat Retreat Fezandipiti ex (Active), send in Iron Thorns ex (Bench 4) for free 
+28 foe attack Volt Cyclone: 140 damage to Drifloon (70 → 0) strike140,damage140
+29 foe pick Move it to Raikou (Bench 2) ko,prize1
+-- turn 4 you
+30 you promote Send in Mimikyu (Bench 1) 
+31 you ability Use Refinement, Kirlia (Bench 1) strike0
+32 you pick Discard Iono 
+33 you play Play Super Rod 
+34 you part Shuffle back Psychic Energy 
+35 you pick Shuffle back Drifloon 
+36 you evolve Evolve Kirlia (Bench 1) into Gardevoir ex 
+37 you bench Put Ralts on your Bench 
+-- turn 5 foe
+38 you end End your turn 
+39 foe play Give Bravery Charm to Iron Thorns ex (Active) 
+40 foe energy Attach Lightning Energy to Iron Thorns ex (Active) 
+41 foe play Play Arven 
+42 foe pick Take Electric Generator find1
+43 foe pick Take Bravery Charm find1
+44 foe play Play Electric Generator 
+45 foe pick Lightning Energy to Raikou (Bench 2) 
+46 foe play Give Bravery Charm to Miraidon ex (Bench 1) 
+-- turn 6 you
+47 foe end End your turn 
+48 you bench Put Ralts on your Bench 
+-- turn 7 foe
+49 you end End your turn 
+50 foe energy Attach Lightning Energy to Miraidon ex (Bench 1) 
+51 foe attack Volt Cyclone: 0 damage to Mimikyu (70 → 70) strike0,damage0
+-- turn 8 you
+52 foe pick Move it to Miraidon ex (Bench 1) 
+53 you play Play Buddy-Buddy Poffin 
+54 you part Put Drifloon on the Bench 
+55 you pick Put Ralts on the Bench 
+-- turn 9 foe
+56 you end End your turn 
+57 foe play Play Boss's Orders: pull up their Ralts (Bench 2) 
+-- turn 10 you
+58 foe end End your turn 
+-- turn 11 foe
+59 you end End your turn 
+60 foe play Give Bravery Charm to Iron Hands ex (Bench 5) 
+-- turn 12 you
+61 foe end End your turn 
+-- turn 13 foe
+62 you end End your turn 
+-- turn 14 you
+63 foe end End your turn 
+64 you play Give Bravery Charm to Ralts (Active) 
+-- turn 15 foe
+65 you end End your turn 
+-- turn 16 you
+66 foe end End your turn 
+67 you play Play Counter Catcher: pull up their Miraidon ex (Bench 1) 
+-- turn 17 foe
+68 you end End your turn 
+69 foe retreat Retreat Miraidon ex (Active), send in Raikou (Bench 2) for free 
+70 foe attack Electro Fall: 120 damage to Ralts (120 → 0) strike120,damage120,ko,prize1
+-- turn 18 you
+71 you promote Send in Gardevoir ex (Bench 1) 
+72 you bench Put Munkidori on your Bench 
+73 you play Play Night Stretcher 
+-- turn 19 foe
+74 you end End your turn 
+75 foe energy Attach Lightning Energy to Iron Thorns ex (Bench 1) 
+76 foe play Play Boss's Orders: pull up their Ralts (Bench 2) 
+77 foe attack Electro Fall: 120 damage to Ralts (70 → 0) strike120,damage120,ko,prize1
+-- turn 20 you
+78 you promote Send in Mimikyu (Bench 1) 
+79 you play Play Nest Ball 
+80 you pick Put Scream Tail on the Bench 
+81 you play Play Secret Box 
+82 you part Discard Gardevoir ex 
+83 you part Discard Gardevoir ex 
+84 you pick Take Buddy-Buddy Poffin 
+85 you pick Take Bravery Charm 
+86 you pick Take Arven 
+87 you pick Take Artazon 
+88 you play Give Bravery Charm to Mimikyu (Active) 
+89 you play Play Arven 
+90 you pick Take Earthen Vessel nothing
+91 you play Play Artazon 
+92 you play Play Earthen Vessel 
+93 you part Take Darkness Energy 
+94 you pick Take Darkness Energy 
+95 you energy Attach Darkness Energy to Mimikyu (Active) 
+96 you retreat Retreat Mimikyu (Active), send in Gardevoir ex (Bench 1) for Darkness Energy 
+-- turn 21 foe
+97 you end End your turn 
+98 foe play Play Battle Cage 
+-- turn 22 you
+99 foe attack Electro Fall: 120 damage to Gardevoir ex (310 → 190) strike120,damage120
+100 you energy Attach Darkness Energy to Gardevoir ex (Active) 
+101 you play Play Professor's Research 
+102 you evolve Evolve Ralts (Bench 3) into Kirlia 
+103 you play Play Ultra Ball 
+104 you part Discard Iono 
+105 you pick Discard Ultra Ball 
+106 you pick Take Kirlia 
+107 you ability Use Refinement, Kirlia (Bench 3) strike0
+108 you pick Discard Psychic Energy 
+109 you play Play Earthen Vessel 
+110 you pick Discard Kirlia 
+111 you pick 2 Psychic Energy 
+112 you play Play Ultra Ball 
+113 you part Discard Kirlia 
+114 you pick Discard Boss's Orders nothing
+115 you ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) strike0,counters20
+116 you retreat Retreat Gardevoir ex (Active), send in Mimikyu (Bench 1) for Darkness and Psychic Energy 
+117 you ability Use Psychic Embrace, Gardevoir ex (Bench 1): on Mimikyu (Active) strike0,counters20
+-- turn 23 foe
+118 you end End your turn 
+119 foe energy Attach Lightning Energy to Miraidon ex (Bench 2) 
+120 foe attack Electro Fall: 120 damage to Mimikyu (100 → 0) strike120,damage120,ko,prize1
+-- turn 24 you
+121 you promote Send in Gardevoir ex (Bench 1) 
+122 you ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) strike0,counters20
+123 you ability Use Refinement, Kirlia (Bench 2) strike0
+124 you energy Attach Psychic Energy to Gardevoir ex (Active) 
+125 you play Play Arven 
+126 you pick Take Earthen Vessel nothing
+127 you ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Active) strike0,counters20
+128 you attack Miracle Force: 190 damage to Raikou (120 → 0) strike190,damage190,ko,prize1
+-- turn 25 foe
+129 foe promote Send in Miraidon ex (Bench 2) 
+130 foe attack Photon Blaster: 220 damage to Gardevoir ex (130 → 0) strike220,damage220,ko,prize2
+131 null over prizes 

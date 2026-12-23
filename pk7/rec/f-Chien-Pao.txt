@@ -1,0 +1,97 @@
+f-Chien-Pao 87 steps {"won":false,"cause":"no_pokemon","turns":9,"broke":false}
+0 null deal The cards are dealt 
+1 foe pick Go first draw7,mulligan7,draw1
+2 foe pick Puts a Pokémon face down 
+3 foe pick Puts a Pokémon face down 
+4 foe stop Ready 
+5 you pick Start with Drifloon 
+-- turn 1 foe
+6 you stop Ready 
+7 foe play Play Nest Ball 
+8 foe pick Put Mew ex on the Bench 
+9 foe play Play Nest Ball 
+10 foe pick Put Chien-Pao ex on the Bench 
+11 foe ability Use Shivery Chill, Chien-Pao ex (Active) strike0
+12 foe pick 2 Water Energy find2
+13 foe energy Attach Water Energy to Chien-Pao ex (Active) 
+14 foe play Play Switch: send in Chien-Pao ex (Bench 3) 
+15 foe ability Use Shivery Chill, Chien-Pao ex (Active) strike0
+16 foe pick 2 Water Energy find2
+-- turn 2 you
+17 foe end End your turn 
+18 you play Play Boss's Orders: pull up their Frigibax (Bench 1) 
+19 you play Play Buddy-Buddy Poffin 
+20 you part Put Mimikyu on the Bench 
+21 you pick Put Ralts on the Bench 
+22 you play Give Technical Machine: Evolution to Drifloon (Active) 
+23 you energy Attach Psychic Energy to Drifloon (Active) 
+24 you attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+-- turn 3 foe
+25 you pick Evolve Ralts (Bench 2) 
+26 foe bench Put Chien-Pao ex on your Bench 
+27 foe energy Attach Water Energy to Frigibax (Active) 
+28 foe retreat Retreat Frigibax (Active), send in Chien-Pao ex (Bench 3) for Water Energy 
+29 foe ability Use Shivery Chill, Chien-Pao ex (Active) strike0
+30 foe pick 2 Water Energy find2
+31 foe evolve Evolve Frigibax (Bench 3) into Arctibax 
+-- turn 4 you
+32 foe end End your turn 
+33 you retreat Retreat Drifloon (Active), send in Mimikyu (Bench 1) for Psychic Energy 
+34 you ability Use Refinement, Kirlia (Bench 2) strike0
+35 you pick Discard Iono 
+36 you play Play Super Rod 
+37 you evolve Evolve Kirlia (Bench 2) into Gardevoir ex 
+38 you energy Attach Psychic Energy to Mimikyu (Active) 
+39 you play Play Earthen Vessel 
+40 you part Take Darkness Energy 
+41 you pick Take Darkness Energy 
+-- turn 5 foe
+42 you end End your turn 
+43 foe energy Attach Water Energy to Chien-Pao ex (Active) 
+44 foe ability Use Shivery Chill, Chien-Pao ex (Active) strike0
+45 foe pick 2 Water Energy find2
+46 foe evolve Evolve Arctibax (Bench 3) into Baxcalibur 
+47 foe ability Use Super Cold, Baxcalibur (Bench 3): on Baxcalibur (Bench 3) strike0
+48 foe ability Use Super Cold, Baxcalibur (Bench 3): on Chien-Pao ex (Bench 1) strike0
+49 foe ability Use Super Cold, Baxcalibur (Bench 3): on Chien-Pao ex (Bench 1) strike0
+50 foe ability Use Super Cold, Baxcalibur (Bench 3): on Chien-Pao ex (Bench 4) strike0
+51 foe ability Use Super Cold, Baxcalibur (Bench 3): on Chien-Pao ex (Bench 4) strike0
+52 foe retreat Retreat Chien-Pao ex (Active), send in Baxcalibur (Bench 3) for Water and Water Energy 
+53 foe ability Use Super Cold, Baxcalibur (Active): on Baxcalibur (Active) strike0
+54 foe ability Use Super Cold, Baxcalibur (Active): on Baxcalibur (Active) strike0
+55 foe ability Use Restart, Mew ex (Bench 2) strike0,draw2
+56 foe play Play Irida 
+57 foe pick Take Baxcalibur find1
+58 foe pick Take Superior Energy Retrieval find1
+59 foe attack Buster Tail: 130 damage to Mimikyu (70 → 0) strike130,damage130,ko,prize1
+-- turn 6 you
+60 you promote Send in Drifloon (Bench 1) 
+61 you ability Use Psychic Embrace, Gardevoir ex (Bench 1): on Drifloon (Active) strike0,counters20
+62 you energy Attach Darkness Energy to Drifloon (Active) 
+-- turn 7 foe
+63 you attack Gust: 10 damage to Baxcalibur (160 → 150) strike10,damage10
+64 foe bench Put Radiant Greninja on your Bench 
+65 foe play Play Superior Energy Retrieval 
+66 foe pick Discard Frigibax discard2
+67 foe pick 3 Water Energy recover3
+68 foe energy Attach Water Energy to Radiant Greninja (Bench 5) 
+69 foe ability Use Super Cold, Baxcalibur (Active): on Radiant Greninja (Bench 5) strike0
+70 foe ability Use Super Cold, Baxcalibur (Active): on Radiant Greninja (Bench 5) strike0
+71 foe ability Use Restart, Mew ex (Bench 2) strike0,draw1
+72 foe play Play Boss's Orders: pull up their Gardevoir ex (Bench 1) 
+73 foe retreat Retreat Baxcalibur (Active), send in Chien-Pao ex (Bench 1) for Water and Water Energy 
+74 foe attack Hail Blade: up to 480 damage to Gardevoir ex 
+75 foe pick Discard Water Energy from Radiant Greninja (Bench 5): 60 more 
+76 foe pick Discard Water Energy from Chien-Pao ex (Bench 4): 60 more 
+77 foe pick Discard Water Energy from Radiant Greninja (Bench 5): 60 more 
+78 foe pick Discard Water Energy from Baxcalibur (Bench 1): 60 more 
+79 foe pick Discard Water Energy from Chien-Pao ex (Bench 4): 60 more 
+80 foe pick Discard Water Energy from Radiant Greninja (Bench 5): 60 more 
+-- turn 8 you
+81 foe stop Strike for 360 strike360,damage360,ko,prize2
+-- turn 9 foe
+82 you attack Gust: 10 damage to Chien-Pao ex (220 → 210) strike10,damage10
+83 foe attack Hail Blade: up to 120 damage to Drifloon 
+84 foe pick Discard Water Energy from Chien-Pao ex (Active): 60 more 
+85 foe stop Strike for 60 strike60,damage60,ko,prize1
+86 null over no_pokemon 
