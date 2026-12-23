@@ -90,7 +90,7 @@ export const SAVES: Readonly<Record<string, readonly [number, number, number]>> 
 };
 /** What somebody aboard saves her in a fight, measured the same way against nobody; who is not here saves next to nothing, or what they do lies between the fights. */
 export const HELPS: Readonly<Record<string, number>> = {
-  fatoumata: 5.3, colin: 4.0, luis: 2.2, pim: 1.5, keepDry: 1.4, tam: 1.4, warden: 0.9, ngaire: 0.8, maud: 0.6, norm: 0.6, bashir: 0.4, usher: 0.4, agnieszka: -0.3, ifeoma: -0.7, sixtieth: -1.0, wiebke: -1.1, lunt: -1.2, bernadette: -1.6,
+  fatoumata: 5.3, colin: 4.0, luis: 2.2, pim: 1.5, keepDry: 1.4, tam: 1.4, warden: 0.9, ngaire: 0.8, maud: 0.6, norm: 0.6, junho: 0.5, bashir: 0.4, usher: 0.4, agnieszka: -0.3, ifeoma: -0.7, sixtieth: -1.0, wiebke: -1.1, lunt: -1.2, bernadette: -1.6,
 };
 const AVERAGE = 0.3;
 

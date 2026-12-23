@@ -3,19 +3,34 @@
 
 import type { People } from "../peoples.ts";
 import { peopleOf } from "../peoples.ts";
+import type { How } from "../sound/mouth.ts";
 import { sound } from "../sound/mouth.ts";
+import type { Weapon } from "../weapons.ts";
+import { takesOf, weaponOf } from "../weapons.ts";
 import type { Ev, Fight } from "./seam.ts";
 
 /** Between two lights that go out together. */
 const LIGHT = 450;
 /** Shields that burn within this of each other are one burning. */
 const ONE = 900;
+/** What a ship does to her hands with an edge or a weight, by the name of the act (content/foes). */
+const EDGES: Readonly<Record<string, Weapon>> = { snip: "shears", needles: "saw", squeeze: "press", tidy: "blade" };
 
 export type Voice = { readonly knows: (f: Fight) => void; readonly say: (e: Ev) => void };
 export function voice(): Voice {
   const kinds = new Map<string, string>();
   const whose = (id: string | null | undefined): { readonly whose: People } => ({ whose: peopleOf(kinds.get(id ?? "") ?? "") ?? "melk" });
   let burnt = -ONE;
+
+  /** What somebody strikes her with is in the rib now; what has no weapon is heard by the wound alone. */
+  const strikes = (by: string | null | undefined, n: number, how: How = {}): void => {
+    const weapon = weaponOf(kinds.get(by ?? "") ?? "");
+    if (weapon !== null) sound.blow(weapon, n, { ...how, ...whose(by) });
+  };
+  const takes = (by: string | null | undefined): void => {
+    const tool = takesOf(kinds.get(by ?? "") ?? "");
+    if (tool !== null) sound.taking(tool);
+  };
 
   /** A hand closes on something: on a wound, a container, a wreck; on a ship it goes through her shield first, slowly. */
   const holds = (id: string): void => {
@@ -42,33 +57,41 @@ export function voice(): Voice {
       case "sit": return sound.lay();
       case "born": case "become": return sound.grow();
       case "drink": return n >= 4 ? sound.eat({ gain: -6 }) : undefined;
-      // What she throws, and what is shot.
+      // What she throws.
       case "throw": return sound.tumble();
       // A container that is no more bursts, whatever it was thrown at; the hull it struck says so by itself.
       case "gone": return id[0] === "c" ? sound.burst(10) : undefined;
-      case "blast": return sound.shot(n + 8, { ...whose(id), gain: 2 });
-      case "gun": return sound.shot(n, whose(id));
-      case "lob": return sound.shot(n, whose(e.by));
+      // What sets out toward her is through her shield before it is in the rib: `now`, the time it still needs.
+      case "sets": return sound.dints({ after: Math.max(0, (e.now ?? 0) * 0.7 - 400), gain: (e.now ?? 0) < 250 ? -9 : -5 });
+      case "blast": return sound.blow("missile", n + 8, { ...whose(id), gain: 2 });
+      case "gun": return strikes(id, n, { gain: -5 });
+      case "lob": return sound.tumble();
+      // It is held at her shield, and does not get in.
       case "blank": return sound.stops();
       // The city asks for a quarter of itself, over the radio; the ship it hits says the rest.
       case "city": return sound.word();
-      case "block": sound.shot(n, whose(e.by)); return id[0] === "c" ? sound.burst(n, { after: 90, gain: -7 }) : sound.stops();
+      case "block": strikes(e.by, n); return id[0] === "c" ? sound.burst(n, { after: 90, gain: -7 }) : undefined;
       // What her hands do to a hull is heard as they press.
       case "hurt": return n > 0 && e.by !== "hands" && e.by !== "bleeding" ? sound.dent(n, whose(id)) : undefined;
       case "break": return sound.hull(whose(id));
       // Her wounds.
-      case "wound": sound.shot(n, whose(e.by)); return sound.wound(n, { after: 80 });
+      case "wound": strikes(e.by, n); return sound.wound(n, { after: 80 });
       case "knit": return e.left === 0 ? sound.seal() : sound.shut({ gain: -4 });
-      // They are about to fire: she holds her breath.
+      // They are about to strike: she holds her breath.
       case "ends": return n > 0 ? sound.brace({ gain: -4 }) : undefined;
       case "enter": return sound.comes(whose(id));
-      case "seize": return sound.leaves();
-      case "stick": case "cut": return sound.holds(whose(e.by));
+      case "seize": takes(e.by); return sound.leaves({ gain: -3 });
+      case "stick": return takes(e.by);
+      case "cut": return sound.holds(whose(e.by));
       case "act": {
-        if (e.act !== "graze") return sound.holds(whose(e.by));
-        const again = performance.now() - burnt < ONE;
-        burnt = performance.now();
-        return sound.burn(again ? { gain: -8 } : {});
+        if (e.act === "graze") {
+          const again = performance.now() - burnt < ONE;
+          burnt = performance.now();
+          return sound.burn(again ? { gain: -8 } : {});
+        }
+        const edge = EDGES[e.act ?? ""];
+        // What they do among themselves does not touch her, and nothing is heard of it.
+        return edge !== undefined ? sound.blow(edge, 6, whose(e.by)) : e.act === "press" ? takes(e.by) : undefined;
       }
       case "dark": for (let i = 0; i < n; i++) sound.day({ after: i * LIGHT }); return;
       default: return undefined;
@@ -78,6 +101,7 @@ export function voice(): Voice {
     knows: (f) => {
       for (const x of f.foes) kinds.set(x.id, x.kind);
       for (const x of f.things) if (x.of) kinds.set(x.id, x.of);
+      sound.creeps(creeping(f));
     },
     say: (e) => {
       if (e.t === "enter" && e.id !== undefined && e.kind !== undefined) kinds.set(e.id, e.kind);
@@ -86,4 +110,11 @@ export function voice(): Voice {
       says(e);
     },
   };
+}
+
+/** How near the nearest thing is that creeps toward her, 0 to 1; null: nothing does. It comes nearer as her hands are spent, and by the turn. */
+export function creeping(f: Fight): number | null {
+  const spent = f.arms.length === 0 ? 1 : f.arms.filter((a) => a.acted || a.on !== null).length / f.arms.length;
+  const all = f.foes.filter((x) => weaponOf(x.kind) === "missile").flatMap((x) => x.acts.filter((a) => a.t === "shot" || a.t === "blast").map((a) => (0.25 + 0.75 * spent) / (1 + (a.in ?? 0))));
+  return f.over !== null || all.length === 0 ? null : Math.max(...all);
 }

@@ -159,36 +159,6 @@ export const MODELS: Record<string, Kind> = {
     const at = (q: V3[], v: number): V3 => { const a = mix(q[0]!, q[1]!, v), b = mix(q[1]!, q[2]!, v); return add(mix(a, b, v), mul(sub(q[1]!, mix(q[0]!, q[2]!, 0.5)), v * (1 - v) * 1.0)); };
     S.sheet((n - 1) * 6, 16, (u, v) => { const f = u * (n - 1), i = Math.min(n - 2, Math.floor(f)), w = f - i, V = 0.03 + v * (0.95 - 0.2 * Math.sin(w * Math.PI)), c = mix(at(rods[i]!, V), at(rods[i + 1]!, V), w); return add(c, mul(g.F.s, 0.09 * z * Math.sin(w * Math.PI) * v)); }, { is: 'wet', free: (_u, v) => 0.35 * v });
   } },
-  gun: { origin: 'taken', about: 'twin guns cut from a warship, half swallowed', where: [0.05, 0.6, [0, 0.55, -0.55, 1, -1]], mass: 0.4, grow: (g) => {
-    const { S, z, r } = g, L = 1.0 + 0.18 * g.level, y = 0.46; mound(g, 0.68, 0.24, 0.46); roots(g, 7, 0.8, 0.11);
-    const X = unit(g.d(1, 0.1, 0)), Y = unit(g.d(-0.1, 1, 0)), b = g.p(-0.18, y, 0), at = (d: number, n = 0, s = 0): V3 => add(b, add(mul(X, d * z), add(mul(Y, n * z), mul(g.F.s, s * z))));
-    // the ring it turned on, the house, its hatches and sights
-    S.barrel(g.p(-0.18, 0.2, 0), g.F.n, 0.1 * z, 0.5 * z, 0.47 * z, { round: 0.02 * z, groove: 0.02 * z, grooves: 9 / z });
-    S.slab(at(0), X, Y, 0.42 * z, 0.2 * z, 0.36 * z, 0.035 * z, -0.3, -0.24);
-    S.slab(at(-0.16, 0.16), X, Y, 0.2 * z, 0.09 * z, 0.2 * z, 0.02 * z, -0.2, 0);
-    S.slab(at(-0.42, -0.02), X, Y, 0.13 * z, 0.13 * z, 0.24 * z, 0.02 * z);
-    for (const s of [0.37, -0.37]) S.slab(at(-0.06, -0.02, s), X, Y, 0.24 * z, 0.13 * z, 0.045 * z, 0.015 * z, -0.2, 0);
-    S.barrel(at(0.1, 0.24, 0.12), X, 0.12 * z, 0.05 * z, 0.05 * z);
-    for (const s of g.level > 1 ? [0.2, 0, -0.2] : [0.17, -0.17]) { const e = s === 0 ? 0.12 : 0;
-      S.slab(at(0.4, e, s), X, Y, 0.14 * z, 0.12 * z, 0.11 * z, 0.02 * z, -0.25, -0.25);
-      S.barrel(at(0.66, e, s), X, 0.26 * z, 0.092 * z, 0.084 * z, { groove: 0.014 * z, grooves: 7 / z });
-      S.barrel(at(0.75 + 0.5 * L, e, s), X, 0.62 * L * z, 0.07 * z, 0.058 * z);
-      S.barrel(at(0.72 + 1.06 * L, e, s), X, 0.12 * z, 0.085 * z, 0.088 * z, { round: 0.015 * z });
-      S.barrel(at(0.82 + 1.06 * L, e, s), X, 0.14 * z, 0.045 * z, 0.05 * z, { layer: LAYER.METALCUT, k: 0.008 }); }
-    // she has hold of it: cords drawn up over the house from every side
-    for (let i = 0; i < 9; i++) { const a = 0.5 + (i / 9) * TAU * 0.86 + 0.2 * r(), c = Math.cos(a), s = Math.sin(a), w = 0.75 + 0.5 * r(); if (c > 0.75) continue; S.tube([g.p(-0.18 + c * 0.86, -0.02, s * 0.66), g.p(-0.18 + c * 0.62, 0.2, s * 0.53), g.p(-0.16 + c * 0.46, y + 0.02, s * 0.42), g.p(-0.14 + c * 0.26, y + 0.21, s * 0.27), g.p(-0.1 + c * 0.05 + 0.2 * r(), y + 0.27, s * 0.08)], [0.13, 0.095, 0.07, 0.045, 0.014].map((v) => v * z * w), { k: 0.12, is: i % 2 ? 'tendon' : 'skin', fine: 4 }); }
-  } },
-  battery: { origin: 'taken', about: 'launch tubes that stand in her like organ pipes', where: [0.12, 0.75, [0.45, -0.45, 0, 1, -1]], mass: 0.45, grow: (g) => {
-    const { S, z, r } = g, n = 5 + g.level; mound(g, 0.95, 0.34, 0.5); roots(g, 8, 0.95, 0.12);
-    for (let i = 0; i < n; i++) {
-      const t = i / (n - 1) - 0.5, H = (1.3 - 1.2 * Math.abs(t + 0.1)) * (0.9 + 0.3 * r()), s = (i % 2 ? 0.15 : -0.13), X = unit(g.d(1.0 - 0.45 * t, 1, s * 0.6)), o = g.p(-1.35 * t, 0.12, s), w = 0.145 * (1 - 0.25 * Math.abs(t)), at = (d: number) => add(o, mul(X, d * z));
-      S.barrel(at(0.42 * H), X, 0.62 * H * z, w * z, w * z, { round: 0.015 * z, groove: 0.018 * z, grooves: 3.1 / z });
-      S.barrel(at(0.98 * H), X, 0.09 * z, (w + 0.035) * z, (w + 0.05) * z, { round: 0.02 * z });
-      S.barrel(at(1.08 * H), X, 0.36 * z, (w - 0.05) * z, (w - 0.04) * z, { layer: LAYER.METALCUT, k: 0.01 });
-      S.sac(at(1.08 * H - 0.3), X, g.F.s, 0.1 * z, (w - 0.06) * z, (w - 0.06) * z, { layer: LAYER.INNER, is: 'wet', glow: 0.45, k: 0.01 });
-      for (let k = 0; k < 3; k++) { const a = k * 2.1 + i, e = unit(cross(X, g.F.s)), v = add(mul(e, Math.cos(a)), mul(g.F.s, Math.sin(a))); S.tube([add(at(-0.1), mul(v, 0.36 * z)), add(at(0.22 * H), mul(v, (w + 0.07) * z)), add(at(0.5 * H), mul(add(v, mul(g.F.s, 0.5)), (w + 0.02) * z)), add(at((0.62 + 0.2 * r()) * H), mul(add(v, mul(g.F.s, 0.9)), (w - 0.02) * z))], [0.13 * z, 0.085 * z, 0.055 * z, 0.014], { k: 0.13, is: k === 1 ? 'raw' : k ? 'tendon' : 'skin', fine: 4 }); }
-    }
-  } },
   engine: { origin: 'grown', about: 'a soft nozzle that pushes', where: [0.72, 0.97, [1, -1, 1.5, -1.5, 0.4, -0.4, 2]], mass: 0.45, grow: (g) => {
     const { S, z } = g, L = 1 + 0.15 * g.level, y = 0.42; mound(g, 0.9, 0.42, 0.5); roots(g, 6, 0.85, 0.13);
     S.tube([g.p(0.7, 0.05, 0), g.p(0.25, y, 0), g.p(-0.4, y + 0.06, 0), g.p(-1.0 * L, y + 0.14, 0), g.p(-1.4 * L, y + 0.2, 0)], [0.2 * z, 0.36 * z, 0.36 * z, 0.29 * z, 0.45 * z], { k: 0.2, ring: 0.03 * z, rings: 2.6 / z, fine: 7 });
@@ -221,9 +191,10 @@ const SIDE = [0.9, -0.9, 0.5, -0.5, 1.4, -1.4], BACK = [0, 0.2, -0.2, 0.4, -0.4]
 Object.assign(MODELS, {
   tongue: like('whip', 'grown', 'a long wet lash', [0.05, 0.8, SIDE], 0.2), fan: like('ticklishBit', 'grown', 'a tuft of feelers that flinch', [0.1, 0.85, SIDE], 0.2),
   jaw: like('milkTeeth', 'grown', 'a gum with a row of teeth', [0.05, 0.7, SIDE], 0.3), heart: like('badBlood', 'grown', 'a dark heart with its veins on the outside', [0.25, 0.7, SIDE], 0.35),
-  lamp: like('readingLamp', 'taken', 'a hard white lamp on a bent arm', [0.05, 0.8, BACK], 0.2), cable: like('dogLead', 'taken', 'a long black chain', [0.1, 0.8, [1.5, -1.5, 1.2, -1.2]], 0.15), hook: like('coatHooks', 'taken', 'a rail of hooks', [0.1, 0.85, SIDE], 0.2),
-  horn: like('bootScraper', 'taken', 'a ram with an edge on it', [0.02, 0.4, SIDE], 0.35), furnace: like('teaUrn', 'taken', 'a boiler with a tap', [0.3, 0.85, SIDE], 0.4), clamp: like('coldHands', 'taken', 'a pair of steel grabs', [0.1, 0.8, [1.4, -1.4, 1.0, -1.0]], 0.3),
-  net: like('bagOfBolts', 'taken', 'a hopper full of scrap', [0.2, 0.85, SIDE], 0.35), bell: like('dinnerGong', 'taken', 'a bronze gong with a dent in it', [0.1, 0.8, SIDE], 0.25),
+  lamp: like('readingLamp', 'taken', 'a ring of theirs that pulls', [0.05, 0.8, BACK], 0.2), cable: like('dogLead', 'taken', 'a line wound on a spindle', [0.1, 0.8, [1.5, -1.5, 1.2, -1.2]], 0.15), hook: like('coatHooks', 'taken', 'one iron hook', [0.1, 0.85, SIDE], 0.2),
+  horn: like('bootScraper', 'taken', 'the split head of a ram', [0.02, 0.4, SIDE], 0.35), furnace: like('teaUrn', 'taken', 'two rollers of ribbed glass', [0.3, 0.85, SIDE], 0.4), clamp: like('coldHands', 'taken', 'two iron jaws', [0.1, 0.8, [1.4, -1.4, 1.0, -1.0]], 0.3),
+  net: like('bagOfBolts', 'taken', 'a net between two iron arms', [0.2, 0.85, SIDE], 0.35), bell: like('dinnerGong', 'taken', 'a square plate that stands free', [0.1, 0.8, SIDE], 0.25),
+  gun: like('looseOne', 'taken', 'a thin black lance', [0.05, 0.6, [0, 0.55, -0.55, 1, -1]], 0.4), battery: like('churchOrgan', 'taken', 'heavy blades in one frame', [0.12, 0.75, [0.45, -0.45, 0, 1, -1]], 0.45),
 } satisfies Record<string, Kind>);
 
 export type { Kind };

@@ -46,6 +46,10 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 
 - Somebody you would know again, first: a head, a face, a bearing, and **one change, made beautifully**, that one looks at twice and half wants. A real person with an age, a trade and a way of standing, who had the body changed as one learns a trade
   or has a suit made, long ago, and wears it with complete ease. In clothes of their time, which are cut for the body they have.
+- **The change is seen from across a room,** and at the size of a pod's window: it alters an outline or a whole colour. Four arms, not a finer finger; and nothing in the clothes hides it.
+- **The clothes are of no century we know.** People who work wear heavy matt cloth, closed slantwise from the left shoulder to the right hip with three flat knots, a low standing collar, seams
+  that run in a slow spiral round sleeve and leg, gathered at wrist and ankle because there is often no down, soft boots with a parted toe. No buttons, zips, lapels, caps or aprons with strings.
+  An old fashion of ours, worn for style, is a good joke once; it belongs to the wolf, Maud and the Abernathys.
 - **For the work:** one thing done very well, and thought through (ears, arms, eyes, fingers); the rest of the person quite ordinary.
 - **Terratos**, a few. The owner, 2026-12-23: "Terratos should be like a humanoid ball of tentacles; it's still a person but it's deeply inhuman and would be real biohorror if they
   weren't having a good time." A living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, a human face deep in the
@@ -159,6 +163,10 @@ Each keeps the question it asks, and its form shows it. Names and peoples stand.
 | scrapes us | burns us (the shields rub) |
 | a shell, a slug | a missile, slow and heavy |
 | shoots, fires, a shot | strikes, a blow |
+| a slug in the air, comes down | a missile on its way, lands |
+| loads | gets ready |
+| the city fires | the city's light burns the last ship |
+| hit, of anybody | only what a hand of ours does. A ship strikes, and what it does is a blow |
 | a window, lit | a shutter, open |
 | overboard | cut loose |
 | cast off, sail | undock, go |

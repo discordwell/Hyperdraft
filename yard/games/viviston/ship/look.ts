@@ -136,26 +136,36 @@ float wave(float x, float amp){ float w = fwidth(x), k = amp/(1.+w*w*.6); float 
 vec4 last(vec3 col){ return vec4(film(mix(vec3(dot(col,vec3(.3,.5,.2)))*vec3(.30,.34,.42), col, smoothstep(.15,.7,vMine))), 1.); }
 
 #ifndef SHEET
-// what is made and not grown, by its ink (tools.ts): dark steel, a sleeve of ours, bright steel, a black vane, brass
+// what is made and not grown, by its ink (tools.ts): 0 forged iron, 1 the Court's dark block, 2 a sleeve of ours, 3 the Court's pale plate, 4 bright steel,
+// 5 a pale hollow spar, 6 a black vane, 7 glass with something green behind it, 8 brass
 vec4 made0(vec3 N0, vec3 V, float big, float mid, float fine, float ao){
-  int stuff = int(floor(vAnimZ*4.+.5)); float glow = vBake.w, curve = vBake.z*2.-1., rough, sheen = 0.; vec3 base, f0; dh = vec2(0.);
+  int stuff = int(floor(vAnimZ*8.+.5)); float glow = vBake.w, curve = vBake.z*2.-1., rough, sheen = 0.; vec3 base, f0, ember = mix(vec3(1.,.36,.08), vec3(1.,.8,.6), .5*glow*glow); dh = vec2(0.);
   float sc = fine; if (grain > .5) { vec3 k = vPos*.55, an = abs(N0); vec4 p = texture(painted, vec3(an.z > an.y ? k.xy : k.xz, 4.)); sc = mix(fine, p.b, .6); }
-  if (stuff == 1) { // faded orange webbing wound round and round, and grey where it is worn
+  if (stuff == 2) { // faded orange webbing wound round and round, and grey where it is worn
     float w = wave(vQ.x*92.+atan(vQ.y,vQ.z), .0060), worn = smoothstep(.46,.66,mid*.6+fine*.4); base = mix(C(.72,.36,.17), C(.50,.44,.40), worn)*(.45+.65*w)*(.75+.5*fine); f0 = vec3(.03); rough = .85;
-  } else if (stuff == 3) { // black, with nothing on it but its edge
+  } else if (stuff == 6) { // black, with nothing on it but its edge
     wave(vQ.y*40., .006); base = vec3(.006,.0065,.008); f0 = vec3(.015); rough = .60; sheen = .8;
+  } else if (stuff == 1) { // one piece, as it was cast: no seam, no wear
+    base = C(.150,.165,.185)*(.92+.16*mid); f0 = vec3(.045); rough = .50; sheen = .35; ember = vec3(1.,.74,.33);
+  } else if (stuff == 3) {
+    base = C(.70,.69,.66)*(.93+.14*mid); f0 = vec3(.22); rough = .38; ember = vec3(1.,.74,.33);
+  } else if (stuff == 5) { // light as a bird's bone, scraped along its length, a dull red worn into it here and there
+    float l = wave(vQ.y*58.+vQ.z*31., .0025); base = mix(C(.80,.755,.655), C(.60,.545,.46), smoothstep(.45,.70,mid*.6+fine*.4))*(.88+.14*l); base = mix(base, C(.46,.15,.11), smoothstep(.60,.70,big*.55+mid*.45)*.8); f0 = vec3(.045); rough = .52;
+  } else if (stuff == 7) {
+    float in0 = pow(sat(dot(N0,V)),2.2), leaf = smoothstep(.38,.66,mid*.55+fine*.45); base = mix(C(.05,.09,.08), C(.17,.27,.13), in0*(.25+.75*leaf)); f0 = vec3(.09); rough = .10; ember = vec3(.13,.34,.09)*in0*(.12+1.1*leaf);
   } else {
-    vec3 seams = abs(fract(vQ*vec3(3.1,2.6,2.6)+.5)-.5)/vec3(3.1,2.6,2.6); float seam = smoothstep(.012,.004,seams.x); dh += vec2(dFdx(seam),dFdy(seam))*-.006;
+    vec3 seams = abs(fract(vQ*vec3(3.1,2.6,2.6)+.5)-.5)/vec3(3.1,2.6,2.6); float seam = stuff != 8 ? 0. : smoothstep(.012,.004,seams.x); dh += vec2(dFdx(seam),dFdy(seam))*-.006;
     float worn = smoothstep(.34,.62,mid*.6+fine*.4);
-    base = mix(C(.13,.13,.14), C(.30,.29,.29), sat(curve*1.6)*.8 + smoothstep(.62,.75,sc)*.35)*(1.-.7*seam); f0 = vec3(.20,.20,.21); rough = .36+.35*(sc-.35)+.2*sat(1.-ao);
-    if (stuff == 2) { base = mix(C(.62,.63,.64), C(.38,.38,.40), smoothstep(.55,.75,sc)); f0 = vec3(.62,.63,.64); rough = .20+.14*mid; }
-    if (stuff == 4) { base = mix(C(.58,.44,.27), C(.28,.20,.13), worn); f0 = mix(vec3(.55,.40,.24), vec3(.20,.14,.09), worn); rough = .30+.30*worn; }
+    // scorched black, rust at the edge of the black, and grey where it has rubbed
+    float burnt = smoothstep(.42,.58, big*.5+mid*.5); base = mix(C(.30,.285,.27), C(.115,.105,.10), burnt); base = mix(base, C(.36,.20,.12), smoothstep(.10,.0,abs(burnt-.45))*.55*smoothstep(.4,.6,fine)); base += C(.30,.29,.28)*smoothstep(.62,.75,sc)*.35; base *= 1.-.7*seam; f0 = vec3(.16,.155,.15); rough = .46+.35*(sc-.35)+.2*sat(1.-ao);
+    if (stuff == 4) { base = mix(C(.62,.63,.64), C(.38,.38,.40), smoothstep(.55,.75,sc)); f0 = vec3(.62,.63,.64); rough = .20+.14*mid; }
+    if (stuff == 8) { base = mix(C(.58,.44,.27), C(.28,.20,.13), worn); f0 = mix(vec3(.55,.40,.24), vec3(.20,.14,.09), worn); rough = .30+.30*worn; }
   }
   rough = clamp(rough,.10,.9); base *= mix(vec3(1.),vec3(.6,.5,.5),vState.z);
-  vec3 N = bend(N0, vW, dh); float nv = sat(max(dot(N,V), .7*fwidth(dot(N0,V)))), kl = dot(N,sunDir), sh = shade(vW,N0), lit = sat(kl)*sh, bright = stuff == 2 || stuff == 4 ? .35 : .75;
+  vec3 N = bend(N0, vW, dh); float nv = sat(max(dot(N,V), .7*fwidth(dot(N0,V)))), kl = dot(N,sunDir), sh = shade(vW,N0), lit = sat(kl)*sh, bright = stuff == 4 || stuff == 8 ? .35 : .75;
   vec3 col = base*bright*(SUN*lit*.355 + amb(N)*ao) + spec(N,V,sunDir,rough,f0)*SUN*sh + sky(reflect(-V,N),rough)*fres(f0,nv,rough)*ao*1.6;
   col += sheen*pow(1.-nv,3.)*vec3(.10,.115,.14)*(lit*1.6+.12)*ao;
-  col += mix(vec3(1.,.36,.08), vec3(1.,.8,.6), .5*glow*glow)*glow*glow*1.6 + brim(nv,lit)*.7;
+  col += ember*glow*glow*1.6 + brim(nv,lit)*.7;
   col += vState.y*C(1.,.90,.78)*(.07+.55*pow(1.-nv,2.2)) + vState.w*C(1.,.93,.84)*(.18+.7*pow(1.-nv,2.));
   return last(col);
 }

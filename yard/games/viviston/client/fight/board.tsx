@@ -50,7 +50,7 @@ export function Board(p: BoardProps & Rest) {
   // Her own arms hang under her while she fights with these; she has them back, and is whole, on every other page.
   useEffect(() => {
     her()?.arms(false);
-    return () => { const it = her(); it?.arms(true); for (let rib = 0; rib < 5; rib++) it?.wound(rib, 0); sound.blood(null); sound.open(0); };
+    return () => { const it = her(); it?.arms(true); for (let rib = 0; rib < 5; rib++) it?.wound(rib, 0); sound.blood(null); sound.open(0); sound.creeps(null); };
   }, []);
   useLayoutEffect(() => {
     const size = (): void => up.current?.size(innerWidth, innerHeight, bar, phone);
