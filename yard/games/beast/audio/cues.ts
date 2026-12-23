@@ -36,7 +36,7 @@ export const SOUNDS = [
   // The cage's bars
   "cage.rattle", "bars.up", "bars.down", "bars.taken", "bars.broken", "bars.cut",
   // The door, and a thing caged
-  "door.shut", "door.quake", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
+  "door.shut", "door.quake", "door.boss", "door.held", "door.burst", "door.locked", "door.opens", "gate.unlocks", "gate.changes", "line.door", "room.opens", "room.takes", "price.counts", "cell.sits", "cell.head",
   // The show: Hype, the noise, and the trophies that change them
   "hype.up", "hype.spent", "show.power", "show.megaphone", "megaphone.blast", "show.louder", "show.bullhorn", "show.hush",
   "show.confetti", "show.popper", "show.muffled", "crowd.wild", "ring.light", "keys.jingle", "keys.clink",
@@ -270,6 +270,9 @@ export function slam(force: number): readonly (SoundAsk & { readonly sound: Beas
   const door = { sound: "door.shut", rate: 1 - 0.2 * force, dip: 3 + 6 * force } as const;
   return force === 0 ? [door] : [door, { sound: "door.quake", rate: 1.15 - 0.3 * force, gain: 10 * (force - 1) }];
 }
+
+/** The door that wins a boss's fight (client/boss-door.ts; 2026-12-23, as asked): a slam of its own, the lowest in the game, and the music ends with it. */
+export const BOSS_SLAM: readonly (SoundAsk & { readonly sound: BeastSound })[] = [{ sound: "door.boss", dip: 30 }];
 
 /** The dare's own events (mechanics/dare `DareEvent`): a lost dare is the trombone, whether its forfeit is now or owed. */
 export const DARE_SOUND: ModuleSounds<DareEvent, BeastSound> = {

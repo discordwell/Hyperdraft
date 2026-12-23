@@ -33,6 +33,8 @@ const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost
  */
 export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats" | "at">>): CageTold | null {
   for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
+  // The replay waits as a fight ends only for a boss's cell to be carried off (beats.tsx `carriedOff`).
+  if (d.cue.t === "block" && d.cue.edge === "start" && d.cue.block.block === "encounterEnd" && d.beats?.some((b) => b.beat === "hold") === true) return { ...(told ?? { ran: [], burst: false }), carried: true };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
   if (e.e === "mech" && e.by === CAGE && e.ev === "script") {
