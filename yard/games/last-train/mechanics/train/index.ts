@@ -9,6 +9,7 @@
 // - `hooks.turnEnd`: `whistle.ts`. `cardOp`: `acts.ts` `playCard`. A foe's hit and what you keep of your Block: `hits.ts`.
 // - `acts`: `lay:<card>@<flatcar>` and `lift:<card>`, a card laid and taken back (`lays.ts`), and `aim:<foe>`, the sight
 //   (`aim.ts`). The menu lists the sight's moves and the lays a card of the hand counts; a page asks `problem` of any other.
+//   And `cinder:<foe>`, a Cinder of the ash pan thrown at a foe (`fling.ts`), the one of them a search weighs with the plays.
 // - What a card costs, what may be played, and where a card goes once it has been: `family/play.ts`.
 // - `fellToWin`: each boss whose fall ends the fight now, so the goal line names it and not a count of its helpers.
 //   `cleared`: a foe that becomes another as it falls holds the fight open, once.
@@ -224,7 +225,9 @@ const typed: Mechanic<TrainState, TrainRun> = {
     },
   },
   acts: {
-    menu: (es, s) => [...aimMenu(ctxOf(es, s)), ...layMenu(ctxOf(es, s)), ...flingMenu(ctxOf(es, s))],
+    menu: (es, s) => [...aimMenu(ctxOf(es, s)), ...layMenu(ctxOf(es, s))],
+    // A Cinder thrown out of the pan is a card played; the sight and the lays are none.
+    play: { is: (payload) => flungAt(payload) !== null, menu: (es, s) => flingMenu(ctxOf(es, s)) },
     problem: (es, s, payload) => {
       const ctx = ctxOf(es, s);
       const [laid, lifted, flung] = [layOf(payload), liftOf(payload), flungAt(payload)];
