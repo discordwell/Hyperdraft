@@ -141,9 +141,9 @@ export function OfferedCard(props: { readonly face: CardFaceView; readonly uid: 
 
 /**
  * How far each copy of a card in a pile stands right of the one under it: its cost and its glyph in sight (the shell's
- * spine), and room for a pointer.
+ * spine) with the numbers under them (44 px or more on a face drawn wide), and room for a pointer.
  */
-export const PILE_STEP = 40;
+export const PILE_STEP = 44;
 
 /** A pile's width at a face `w` wide is `a * w + b`. */
 export type Span = { readonly a: number; readonly b: number };
