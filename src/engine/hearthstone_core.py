@@ -27,6 +27,7 @@ HEARTH_MAX = 9
 FIRE = 1  # the mana a hearth gives with no stone in it
 DRAWS = 2
 LATE_FIRE = 1  # more mana for the seat that does not start, on its first turn
+MELLOW = 1  # how much cheaper a card gets with each turn it lies in a hearth, when it says nothing else
 OPENING = (4, 6)  # cards dealt to the seat that starts, and to the other
 
 # Keywords, as bits.
@@ -75,7 +76,7 @@ class Def:
     glow_aura: Optional[Callable] = None  # the same while it is a stone
     trap: Optional[tuple[str, Callable]] = None  # (event, fn -> True when it sprang)
     chosen: Optional[Callable] = None  # (g, me, ask, id): the answer to an ``Ask`` it raised; 0 for "none"
-    mellow: int = 1  # how much cheaper it gets with each turn it lies in a hearth
+    mellow: int = MELLOW
     spell_damage: int = 0  # its owner's spells deal this much more while it is in play
     worth: float = 0.0  # what the bot adds for what the numbers do not show, while it is in play
     aim: str = ""  # for the bot: "foe", "own" or "both": whom it is worth aiming at

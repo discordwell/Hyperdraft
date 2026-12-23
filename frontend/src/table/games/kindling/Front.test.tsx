@@ -90,3 +90,11 @@ it('when it is your own: from the moment he sets off', async () => {
   await time(1500);
   expect(seen).toEqual(['skyfork']);
 });
+
+// "Who begins in front?", "No attack in the first turn" and "Your turn" stood there one over the other before anything was done (2026-12-23).
+it('calls your turn out from your second on: in the first you are asked who stands in front', async () => {
+  const { banner } = (await loadGame('kindling'))!, call = (more: object) => banner!({ ...board('you', false), ...more });
+  expect(call({ deciding: 'open', no_attack_yet: true })).toBeNull();
+  expect(call({ no_attack_yet: true })).toBeNull();
+  expect(call({})).toBe('Your turn');
+});
