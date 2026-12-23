@@ -31,7 +31,7 @@ import { glyphs } from "./glyphs.tsx";
 import { hardLine, regularLine } from "./hard.ts";
 import { heard } from "./heard.ts";
 import { INTRO } from "./intro.ts";
-import { lessons } from "./lesson.ts";
+import { lesson } from "./lesson.ts";
 import { nextPictures } from "./next.ts";
 import { sent } from "./sent.ts";
 import type { Shape } from "./shape.tsx";
@@ -156,7 +156,7 @@ const client: Omit<GameClient<Shape>, "views" | "frame"> = {
   // the kicktail sticker clicked to ride on or end the turn, every other action clicked.
   gestures,
   // Six positions before a new player's first run (lesson.ts).
-  lessons,
+  lesson,
   frames,
   facts,
   // The desk and a phone held on its side (LN4011 to LN4014; the architect's decision 3).

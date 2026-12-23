@@ -16,7 +16,7 @@ export type Step<S> = {
   /** The orders that are open until the one that is asked for is `given`. */
   readonly moves: RegExp;
   given(now: S): boolean;
-  /** What stays open beside the end of the turn once it is given. */
+  /** What stays open beside the end of the turn once it is given; with it the end is one of the ways on, and is not marked as the one. */
   readonly also?: RegExp;
   readonly asks: Say<S>;
   /** Said once it is given, and after each end of a turn but the last: so many ends it has. None, and the order itself is the end of it. */
@@ -47,7 +47,7 @@ export function opens<S extends Turns>(l: Step<S>, now: S, key: string): boolean
 export function told<S extends Turns>(l: Step<S>, now: S): Pick<Said, "text" | "waits" | "good"> {
   const say = (x: Say<S>): string => (typeof x === "string" ? x : x(now, l.state)), n = ends(l, now);
   if (played(l, now)) { const good = l.good(now, l.state); return { text: say(good ? l.answer : (l.wrong ?? l.answer)), waits: null, good }; }
-  return n > 0 || l.given(now) ? { text: say(l.then[n] as Say<S>), waits: "end", good: null } : { text: say(l.asks), waits: "order", good: null };
+  return n > 0 || l.given(now) ? { text: say(l.then[n] as Say<S>), waits: n === 0 && l.also !== undefined ? "order" : "end", good: null } : { text: say(l.asks), waits: "order", good: null };
 }
 
 /** Leads through the steps. `leave` when they are over, or skipped, which can be done at every moment. */
