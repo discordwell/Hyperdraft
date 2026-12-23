@@ -130,11 +130,12 @@ def label(w: C.World, act: tuple, after: C.World, reader: Optional[int] = None) 
 def _words_for(w: C.World, act: tuple, after: C.World, seat: int, me: int, own: bool, whose: tuple[str, str], kind: str) -> str:
     if kind == "end":
         return "End turn"
+    got = tuple(max(0, now - was) for now, was in zip(after.seats[seat].mats, w.seats[seat].mats))  # with what a card adds to the ground's
     if kind == "mine":
-        return f"Mine the {C.LANES[act[1]]}{' yourself' if own else ''}: {materials(C.yields(w, seat, act[1]))}"
+        return f"Mine the {C.LANES[act[1]]}{' yourself' if own else ''}: {materials(got)}"
     if kind == "work":
         m = w.pieces[act[1]]
-        return f"{title(w, m.id)} mines the {C.LANES[m.lane]}: {materials(C.yields(w, seat, m.lane, m))}"
+        return f"{title(w, m.id)} mines the {C.LANES[m.lane]}: {materials(got)}"
     if kind == "step":
         return f"{title(w, act[1])} steps from the {C.LANES[w.pieces[act[1]].lane]} to the {C.LANES[act[2]]}"
     if kind in ("strike", "hit"):
