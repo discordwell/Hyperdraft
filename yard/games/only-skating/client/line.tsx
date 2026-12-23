@@ -791,7 +791,8 @@ function Harm(props: { readonly after: End["after"]; readonly own?: number | und
 
 /**
  * At the foot of a landing's button, in RIDE ON's own iron: what those it leaves standing do to her this turn (`Harm`), or
- * that it leaves none. Where her turn goes on, what the place asks for the landing, or nothing. Regression (2026-12-23, a fresh player): a landing said what it did
+ * that it leaves none. Where the place or a gift takes a price for the landing and they hit her too, the two stand small
+ * after the whole (`twoOf`). Regression (2026-12-23, a fresh player): a landing said what it did
  * to them alone, and one that stopped at Velvet's 1 let the four beside her kill the player unsaid.
  */
 export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "after" | "own">; readonly hp: number | null; readonly phone: boolean; readonly wide: number; readonly then?: EndNumbers | null | undefined }) {
@@ -805,6 +806,7 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
   // What it takes off her though nobody is left to do it (Blood In). Regression (2026-12-23, a fresh player): the seal
   // said that all of them were down, and the landing took the last of her health.
   const asks = (then ?? e.after)?.takes ?? 0;
+  const two = twoOf(then ?? e.after, props.hp);
   const size = phone ? 11 : 15;
   const says = ALL_DOWN.length * EM.letter + (asks === 0 ? 0 : 1.4 + String(asks).length * EM.digit);
   const fits = Math.min(1, (props.wide - (phone ? 10 : 18)) / (says * size));
@@ -817,13 +819,22 @@ export function LandHarm(props: { readonly end: Pick<End, "goesOn" | "wins" | "a
           {asks > 0 && `−${asks}`}
         </span>
       ) : (
-        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, phone ? 11 : 15, props.wide - (phone ? 14 : 22)) }}>
+        <span style={{ display: "inline-flex", alignItems: "center", gap: "inherit", ...harmMoves(now, then === undefined ? null : harmOf(then, props.hp, thenOwn), glyph, phone ? 11 : 15, props.wide - (phone ? 14 : 22), two === null ? 0 : (String(two.join("")).length * EM.digit + 1.5) * size) }}>
           <Harm after={e.after} own={e.own} thenOwn={thenOwn} hp={props.hp} glyph={glyph} then={then} />
+          {two !== null && (
+            <span data-land-two={two.join("+")} style={{ display: "inline-flex", alignItems: "center", marginLeft: 2, fontSize: "0.8em", opacity: 0.8, ...(then === undefined || twoOf(e.after, props.hp)?.join() === two.join() ? {} : wouldCome()) }}>
+              {two[0]}+<Glyph name="hit" size={glyph - 2} />
+              {two[1]}
+            </span>
+          )}
         </span>
       )}
     </span>
   );
 }
+
+/** What an end's harm is made of, where that is two things she reads in two places: the price of the landing itself, and their hits. Not where it ends her. */
+const twoOf = (a: End["after"], hp: number | null): readonly [price: number, hits: number] | null => (a?.price === undefined || a.bail !== undefined || (hp !== null && a.takes >= hp) ? null : [a.price, a.takes - a.price]);
 
 /** An end's harm as it can be known: null where a move of theirs, or a card nobody has seen, decides it. */
 export const sureAfter = (a: EndNumbers["after"]): End["after"] => (a === UNSURE || a === null || (Object.values(a) as readonly unknown[]).includes(UNSURE) ? null : a);
