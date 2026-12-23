@@ -2,6 +2,7 @@
 import { Painting, pic } from '../../kit';
 import type { FaceProps } from '../../module';
 import { DEPTHS, DEPTH_NAMES, type Card } from './board';
+import { hullOf, hullUrl } from './scene/hulls';
 import { Plate, Price } from './signs';
 
 /** Which depths it can go to: five marks, the ones it reaches filled. */
@@ -36,6 +37,7 @@ export function Face({ card, size }: FaceProps<Card>) {
   const large = size === 'large';
   return (
     <div className="dp-face" data-size={size} data-kind={card.kind}>
+      {large && floats && <img className="dp-face-hull" src={hullUrl(hullOf(card))} alt="" />} {/* until its painting has come */}
       <Painting art={card.art} width={large ? LARGE : size === 'tiny' ? 60 : 170} />
       {!card.flagship && <span className="dp-face-price"><Price of={price} /></span>}
       {floats && (
