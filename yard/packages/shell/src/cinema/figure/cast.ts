@@ -275,6 +275,7 @@ export function stand(figure: Figure, as: Stands): Cast {
     });
   }
 
+  const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined);
   /** What brings each leg down onto the floor with the rest of him once he lies, where his fall says nothing of his knees: a turn about an axis of the figure. Found the first time he falls. */
   let laid: readonly { readonly axis: THREE.Vector3; readonly by: number }[] | null = null;
   function layLegs(): NonNullable<typeof laid> {
@@ -302,13 +303,15 @@ export function stand(figure: Figure, as: Stands): Cast {
     round.rotation.y += -faces * fallen.round * left;
     model.rotation.x = fallen.pitch * left;
     model.position.set(0, -figure.legs.hip, 0).applyEuler(model.rotation).add(at.set(0, figure.legs.hip - figure.low, 0));
-    legs([fallen.knees * left, fallen.knees * left], fallen.close * left);
+    // One with knees goes down on those, his thighs under him, whatever his fall says of legs in one piece.
+    const knees = fallen.knees * left, bent = fallen.shins ?? (kneed ? 1.35 * fallen.knees * (1 - 0.8 * down) : 0), back = kneed && fallen.shins === undefined ? -0.15 * knees : knees;
+    legs([back, back], fallen.close * left);
     laid?.forEach(({ axis, by }, i) => bones.turn(LEGS[i]!, axis, by * down));
     bones.turn(trunk, X, fallen.chest * left);
     bones.turn("crown", X, fallen.crown * left);
     for (const arm of arms) bones.turn(arm, X, fallen.arm * left);
     for (const side of ["1", "-1"]) {
-      bones.turn(`shin${side}`, X, (fallen.shins ?? 0) * left);
+      bones.turn(`shin${side}`, X, bent * left);
       bones.turn(`sleeve${side}`, X, (fallen.arms ?? 0) * left);
     }
     over.position.y = as.ground - (lowest((fallen.shins === undefined ? 0.8 : 0.3) * down) - rests);
