@@ -181,7 +181,7 @@ const OUTLINED: CSSProperties = { color: "var(--paper)", WebkitTextStroke: "4px 
  */
 function MathToggle(props: { readonly rect: Rect; /** On a phone what a finger finds is higher than what is drawn. */ readonly phone: boolean }) {
   const on = useMath();
-  const tip = useTip({ title: "Math", line: "Shows the working on the water: what each strike lands and what it is made of, what each creature takes, and the order guards are met in." });
+  const tip = useTip({ title: "Math", line: "Shows the working: what each strike is made of, what of it lands, and what each creature takes." });
   const { rect, phone } = props;
   const chip: CSSProperties = { ...CHIP, borderRadius: 10, fontWeight: 750, letterSpacing: 0.4, ...(on ? { background: "var(--paper)", color: "var(--on-paper)", border: "1.5px solid var(--ink)" } : { opacity: 0.86 }) };
   const button: CSSProperties = { ...at(rect), minWidth: 0, minHeight: 0, padding: 0, zIndex: 13, cursor: "pointer" };
@@ -487,7 +487,7 @@ function Hunt(props: Props) {
   const piles = l.piles !== null && (
     <div data-region="piles" className="col" style={{ ...at(l.piles), gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
       <GangItem send={send} />
-      <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`The cards you have not drawn yet, face down. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
+      <Pile kind="unseen" zone={ZONE.draw} n={draw} title="Still to draw" line={`Cards you have not drawn yet. ${deckSaid(fallTuning(game))}`} size={pileSize} thing={THING.term(TERM.draw)} onOpen={openPiles} />
       <Pile kind="spent" zone={ZONE.discard} n={spent} title="Spent pile" line="The cards you have played or spent this fight." size={pileSize} thing={THING.term(TERM.spent)} onOpen={openPiles} />
       {exhausted > 0 && <Pile kind="out" zone={ZONE.exhausted} n={exhausted} title="On the floor" line="The cards you have laid this fight: the followers standing and the sources." size={pileSize} thing={THING.term(TERM.floor)} />}
       {limit({ ...CHIP, padding: "2px 6px" })}

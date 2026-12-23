@@ -236,7 +236,7 @@ export function termsOf(g: Game): GameTerms {
       "Without that food a kin skips its Eat and shows its next move, and the hunter strikes without one.",
       "Its Eat tires a kin, so it cannot block in your next turn.",
     ], "hunt-eats hunt-eat-shown hunt-eat-gone tapped"),
-    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends, before anything strikes. It grows 1 for each, and is tired.`, [
+    row(TERM.eat, "Eat", "term", ["eats?", "eating", "eaten", "eaters?", "ate"], `Told to eat, a follower takes up to ${t.eat} food as your turn ends. It grows 1 for each, and is tired.`, [
       "Followers eat in the order you told them to, and all of them before any of yours strikes.",
       "A follower that gulps eats too: a card that waits for one to eat hears both.",
     ], "eat fed tapped gulp"),
@@ -293,7 +293,8 @@ export function termsOf(g: Game): GameTerms {
     ], "young fed"),
     ...(printed(g, "guest") ? [row(TERM.guest, "Guest", "keyword", ["Guest", "guests?"], "Play it on to one of your followers, and the two are one creature with both bodies. Or play it by itself.", ["A guest takes no place on your floor.", `A follower carries ${numberWord(t.guests)} guests at most.`, "When its host leaves, a guest stands by itself, unhurt."], "guest")] : []),
     row(TERM.shoal, "Shoal", "keyword", ["Shoal"], "When it strikes, it has +1 power for each other follower that strikes this turn.", ["Shoal adds power for that strike alone."], "shoal"),
-    row(TERM.through, "Through", "keyword", ["Through"], "What the creature in its way does not take goes on: yours to the hunter, a foe's to Maren.", [
+    row(TERM.through, "Through", "keyword", ["Through"], `The strike goes on past whoever is in its way, but loses that one's toughness and ${t.through[0] ?? 0} more.`, [
+      "What goes on of yours hits the hunter, and of a foe's Maren.",
       "A strike without Through stops at the first creature in its way, however big it is.",
     ], "through"),
     row(TERM.shell, "Shell", "term", ["shell"], "Each hit on it is 1 smaller.", ["A shell stops no Sting."], "shell stung"),
@@ -331,9 +332,9 @@ export function termsOf(g: Game): GameTerms {
     row(TERM.stones, "Mana stones", "term", ["mana stones?", "stones?"], `Each gives you one mana a turn, of a colour you choose, from the start of every fight. You have ${numberWord(t.stones[1] ?? 0)} in Act 2 and ${numberWord(t.stones[2] ?? 0)} in Act 3.`, ["You choose the colours of your mana stones on turn 1, with your hand showing.", "No card sinks or moves a mana stone."], "stones"),
     row(TERM.mana, "Mana", "term", ["mana"], "What sources give and cards cost. What you do not spend is gone as your turn ends.", ["Mana of a colour pays that colour's part of a cost, and any mana pays the rest.", "Mana of any colour pays for every part of a cost.", "When a card of two colours gets so cheap that one of them falls away, any mana pays what is left."], "cost source mana-gone"),
     row(TERM.glow, "Glow", "term", ["Glow"], "The colour of light: many small followers. In the ink it flashes, and every foe is Dazzled.", ["A follower with Glow among its colours makes the floor glow."], "ink-glow dark"),
-    row(TERM.drift, "Drift", "term", ["Drift"], `The colour of the dead and what eats them: food, and followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
-    row(TERM.heat, "Heat", "term", ["Heat"], `The colour of the hot deep: damage that goes past the kin. In the ink it scalds each kin for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
-    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards from your hand, and each does what its colour does: Glow stops the kin, Drift makes a guard, Heat burns them.", [
+    row(TERM.drift, "Drift", "term", ["Drift"], `The colour of food, and of followers that sink and come back. In the ink it makes a 0/${t.ink.ghost} ghost.`, [], "ink-drift"),
+    row(TERM.heat, "Heat", "term", ["Heat"], `The colour of damage that goes past the kin. In the ink it scalds each kin for ${t.ink.kin} and the hunter for ${t.ink.hunter}.`, [], "ink-heat"),
+    row(TERM.ink, "Ink", "term", ["inks?", "inked", "inking", "Ink"], "Once a turn, give Maren cards: Glow stops the kin, Drift makes a guard, Heat burns them.", [
       "The first ink of a fight takes one card, the second two, and so on.",
       "The cards you ink with go to your spent pile.",
       "A card of no colour does in the ink what the colour you pick does.",
