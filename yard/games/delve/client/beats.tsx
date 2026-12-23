@@ -41,6 +41,7 @@ import { brokenAt } from "./skin/tor.ts";
 import { nightBeats } from "./nights.ts";
 import type { DelveEvent, GlyphName, Laid, Shape } from "./shape.tsx";
 import { HERO, HERO_OUT, ZONE, foeFigure, turnIn } from "./shape.tsx";
+import { raiseBeats } from "./raise.tsx";
 import { handedBeats } from "./stall-times.ts";
 import { VILLAIN, courseOf, reachHeld } from "./table.tsx";
 import { gainBeats, leftBeats } from "./taken.tsx";
@@ -788,6 +789,8 @@ function eventBeats(cue: EventCue, at: At): readonly Beat[] {
     case "relic":
       // What a keepsake makes as the next fight opens is no prize, though the step began on the page of prizes.
       return at.before?.inner.screen.view === "reward" && at.view.inner.encounter == null ? gainBeats(e, at.before, at.level ?? "light") : handedBeats(e, at);
+    case "cardUpgraded":
+      return raiseBeats(e, at.before, at.level ?? "light");
     case "cardRemoved":
       return handedBeats(e, at);
     case "gold":

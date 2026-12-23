@@ -68,6 +68,8 @@ import { ACTS } from "./skin/lastdig.ts";
 import type { DelveObs, ForgePlace, GlyphName, Model, Msg, Next, OrePay, Raised, Shape } from "./shape.tsx";
 import { CONTROL, DRAWER, HOUSE_ART, VALUE, ZONE, actWord, keepsakeArt } from "./shape.tsx";
 import { Trader } from "./stall.tsx";
+import { usePace } from "./lively.ts";
+import { RAISE, Raises, STRUCK_CSS } from "./raise.tsx";
 import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
@@ -373,16 +375,16 @@ function ShortTile(props: { readonly raise: ForgeRaise; readonly o: DelveObs; re
 }
 
 /** The card the forge just raised, in the forge's row: as its tile was, with the tier it stands at now. */
-function RaisedTile(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox }) {
+function RaisedTile(props: { readonly card: CardView; readonly o: Observation; readonly box: TileBox; /** How long the last blow's answer takes, on the card it fell on. */ readonly struck: number | null }) {
   const c = props.card;
   const f = faceOf(c, c.uid, props.o);
   const tip = useSaid({ title: `${c.name}, raised to ${metalName(c.tier)}`, line: `It reads now: ${f.said.line}` });
   return (
     <Peekable card={c} uid={c.uid as unknown as number} o={props.o} w={props.box.w} h={props.box.h} face={CARD}>
-      <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} className="display" style={{ ...tileLook(c.tier, c.tier, props.box), border: "var(--stroke) dashed var(--focus)" }}>
+      <span {...tip} role="img" aria-label={`${c.name}, raised to ${metalName(c.tier)}`} data-raised={c.uid} {...(props.struck === null ? {} : { "data-struck": "" })} className="display" style={{ ...tileLook(c.tier, c.tier, props.box), border: "var(--stroke) dashed var(--focus)", ...({ "--struck": props.struck ?? 0 } as CSSProperties) }}>
         <TileCard card={c} o={props.o} box={props.box}>
           <Glyph name="tier" size={18} />
-          <span>{firesAtMetal(c.card, c.tier, props.o)}</span>
+          <span data-new-tier="">{firesAtMetal(c.card, c.tier, props.o)}</span>
         </TileCard>
       </span>
     </Peekable>
@@ -507,7 +509,7 @@ export const forgePlaces = (stands: readonly ForgeStand[]): readonly ForgePlace[
   });
 
 /** The forge's grid: its columns, the height its tiles stand in, and how much of that a raise on this page added. */
-export type ForgeGrid = { readonly box: TileBox; readonly stands: readonly ForgeStand[]; readonly room: number; readonly cols: number; readonly h: number; readonly grew: number };
+export type ForgeGrid = { readonly raised: Raised | null; readonly box: TileBox; readonly stands: readonly ForgeStand[]; readonly room: number; readonly cols: number; readonly h: number; readonly grew: number };
 
 /**
  * The grid of a forge of `cols` columns that may stand `maxH` tall in a column centred on its page. It keeps the room it
@@ -526,7 +528,7 @@ export function forgeGrid(o: DelveObs, tiles: readonly ForgeTile[], raised: Rais
   const most = Math.max(box.h + 4, maxH);
   const opened = Math.min(tall(first), most);
   const h = Math.max(opened, Math.min(tall(room), Math.floor((opened + most) / 2)));
-  return { box, stands, room, cols: wide, h, grew: h - opened };
+  return { raised, box, stands, room, cols: wide, h, grew: h - opened };
 }
 
 /**
@@ -540,7 +542,7 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
   // looker-first-timer F8: after one raise Drive Home was no longer offered, and nothing said bluesilver is as high as
   // the Fell's forge goes).
   const tip = useTip({ title: "The forge", line: forgeWords(props.o.inner) });
-  const { box, stands, room, cols, h } = props.grid;
+  const { raised, box, stands, room, cols, h } = props.grid, pace = usePace();
   const list = useRef<HTMLDivElement>(null);
   const open = stands.filter((t) => "open" in t).length;
   return (
@@ -560,11 +562,13 @@ export function Forge(props: { readonly grid: ForgeGrid; readonly o: DelveObs; r
           </span>
         )}
       </span>
+      <style>{STRUCK_CSS}</style>
+      <Raises raised={raised} tile={() => list.current?.children[stands.findIndex((s) => ("made" in s ? s.made : tileCard(s))?.uid === (raised?.uid as unknown))]} />
       <div data-forge-tiles={room} className="col" style={{ minHeight: h, maxHeight: h, gap: 0 }}>
         <div ref={list} style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, ${box.w}px)`, gap: 10, flex: "1 1 auto", minHeight: 0, alignContent: "start", overflowY: "auto", overflowX: "hidden", padding: 2 }}>
           {stands.map((t, i) =>
             "made" in t ? (
-              <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} />
+              <RaisedTile key={`raised:${t.made.uid}:${t.from}`} card={t.made} o={props.o.inner} box={box} struck={raised?.uid === (t.made.uid as unknown as number) && pace > 0 ? RAISE.answers * pace : null} />
             ) : "open" in t ? (
               <ForgeButton key={t.open.key} offer={t.open} o={props.o.inner} named={i === 0} box={box} />
             ) : (

@@ -53,8 +53,8 @@ export function eventSound(e: DelveEvent): DelveSound | null {
   // A fight's blows, and what the course and the foes do, are asked for by the cue's own beats (blow-sounds.ts), each on the millisecond it is seen (2026-12-23).
   if (placed(e)) return null;
   // Her steps over the map are its beats' (walk.tsx). A card or a keepsake is heard as it comes where it is kept (taken.tsx), what changes hands at a stall as it gets
-  // where it goes (stall-times.ts `handedBeats`), and what a fight won pays as it lands on the page after it (won.tsx).
-  if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "cardRemoved" || e.e === "relic" || e.e === "gold") return null;
+  // where it goes (stall-times.ts `handedBeats`), what a fight won pays as it lands on the page after it (won.tsx), and a card raised as the hammer falls on it (raise.tsx, nights.ts).
+  if (e.e === "walk" || e.e === "left" || e.e === "cardGained" || e.e === "cardRemoved" || e.e === "relic" || e.e === "gold" || e.e === "cardUpgraded") return null;
   if (e.e !== "row") return soundOf(e as GameEvent);
   // A card laid or moved along the course is heard as it lands there (beats.tsx).
   if (e.from?.startsWith("block:") === true && e.to === "hand") return "row.lift";
