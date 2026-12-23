@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
 import { SHELF_URL } from '../roguelike/games';
-import { CARD_GAMES, sorted } from './cards';
+import { CARD_GAMES, boxes } from './cards';
 import { opened } from './news';
 import { CardShelfPage, rows, ShelfPage } from './Shelf';
 
@@ -46,7 +46,7 @@ describe('the shelf', () => {
   it('has the roguelikes first, in the order the site lists them, then the card games under the link to them', async () => {
     open();
     await screen.findByTestId('shelf-delve');
-    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...sorted().boxes.map((g) => g.id)].map((id) => `shelf-${id}`));
+    expect(screen.getAllByRole('article').map((a) => a.dataset.testid)).toEqual(['four-dollars', 'delve', ...boxes().map((g) => g.id)].map((id) => `shelf-${id}`));
     expect(box('four-dollars').getByRole('link', { name: 'Play Harrow, 1931' }).getAttribute('href')).toBe('/roguelike/four-dollars/');
     expect(screen.getByRole('link', { name: 'Traditional deckbuilders' }).getAttribute('href')).toBe('/draft');
     // A game with no wiki had a link to one that answered 404 (2026-12-08).
@@ -58,7 +58,7 @@ describe('the shelf', () => {
     served = { [SHELF_URL]: 'down', '/api/table/games': 'down' };
     open();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
-    expect(screen.getAllByRole('article')).toHaveLength(sorted().boxes.length);
+    expect(screen.getAllByRole('article')).toHaveLength(boxes().length);
   });
 
   // Three finished builds sat for days because the owner never saw that they were there (2026-12-22).
@@ -182,7 +182,7 @@ describe('the shelf', () => {
     await screen.findByTestId('shelf-delve');
     expect(container.querySelectorAll('img')).toHaveLength(2);
     act(() => near.forEach((seen) => seen([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)));
-    expect(container.querySelectorAll('img').length).toBeGreaterThanOrEqual(2 + sorted().boxes.length);
+    expect(container.querySelectorAll('img').length).toBeGreaterThanOrEqual(2 + boxes().length);
   });
 
   // The link stands after every roguelike, so a visitor presses it far down the page; the next page opened as far down.
@@ -306,15 +306,17 @@ describe('which card games have a box', () => {
     expect(CARD_GAMES.map((g) => g.id)).toEqual(expect.arrayContaining(boards));
   });
 
-  it('gives Kindling the place of Pokémon, which is said by name; one still being built is in neither', () => {
-    const ids = (drawn: string[]) => Object.values(sorted((id) => drawn.includes(id))).map((games) => games.map((g) => g.id));
-    expect(ids(['cats', 'pokemon'])).toEqual([['pokemon', 'cats'], []]);
-    expect(ids(['cats', 'pokemon', 'kindling'])).toEqual([['kindling', 'cats'], ['pokemon']]);
+  it('leaves out one that is still being built', () => {
+    expect(boxes((id) => ['cats', 'pokemon', 'kindling'].includes(id)).map((g) => g.id)).toEqual(['kindling', 'pokemon', 'cats']);
   });
 
-  // It lay behind "Older boards" on an empty page, with the newest of boards (2026-12-23).
-  it('leads from under the boxes straight to its door', () => {
-    open(<CardShelfPage />);
-    expect(screen.getByRole('link', { name: 'Pokémon' }).getAttribute('href')).toBe('/draft/pokemon');
+  // The Mac session for the owner, 2026-12-23: Pokemon beside Kindling; the row moves when there are more than four.
+  it('begins the row on the front page with Kindling and Pokémon, and lets one push it along; the card games alone stand all at once', () => {
+    const front = open(<ShelfPage />);
+    const row = front.container.querySelector('.shelf-row')!;
+    expect([...row.querySelectorAll('article')].slice(0, 2).map((a) => (a as HTMLElement).dataset.testid)).toEqual(['shelf-kindling', 'shelf-pokemon']);
+    expect(screen.getByRole('button', { name: 'Further along the row' })).toBeInTheDocument();
+    front.unmount();
+    expect(open(<CardShelfPage />).container.querySelector('.shelf-row')).toBeNull();
   });
 });
