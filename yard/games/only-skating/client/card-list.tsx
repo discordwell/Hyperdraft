@@ -65,12 +65,23 @@ export function ListFace(props: { readonly face: CardFace; readonly zone: string
   );
 }
 
+/** A card under the top one of a pile: what shows of it can be pressed, and says what the top one says. */
+function Edge(props: { readonly at: string; readonly name: string; readonly says: TipWords; readonly onLook: (name: string) => void; readonly style: CSSProperties }) {
+  const tip = useTip(props.says, { hovers: false });
+  return (
+    <UiButton control={CLOSER.at(props.at)} label={props.name} tip={tip} attrs={{ tabIndex: "-1" }} onClick={() => props.onLook(props.at)} style={{ ...BARE, position: "absolute", bottom: 0, minWidth: 0, minHeight: 0, ...props.style }}>
+      {null}
+    </UiButton>
+  );
+}
+
 /** The one or more cards alike. Each of a pile can be pressed: the top one on its face, the ones under it on their edge. */
 function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string; readonly at: Shape; readonly onShow: (uid: number) => void; readonly onLook: ((name: string) => void) | undefined }) {
   const { cards, at, onLook } = props;
   const c = cards[0]!, n = cards.length, step = n === 1 ? 0 : Math.min(6, PILE / (n - 1));
   // What it says stands beside the list: held, it opens as everywhere.
-  const tip = useTip(c.tip ?? { title: c.face.title, line: c.face.text }, { hovers: false, page: cardPage(c.face), ...(onLook === undefined && at === LISTED.desk ? { acts: false } : {}) });
+  const says = c.tip ?? { title: c.face.title, line: c.face.text };
+  const tip = useTip(says, { hovers: false, page: cardPage(c.face), ...(onLook === undefined && at === LISTED.desk ? { acts: false } : {}) });
   const show = () => props.onShow(c.uid);
   const face = <ListFace face={c.face} zone={props.zone} at={at} />;
   const name = `${c.face.title}${c.face.upgraded ? "+" : ""}`;
@@ -90,9 +101,7 @@ function Pile(props: { readonly cards: readonly Listed[]; readonly zone: string;
               {face}
             </UiButton>
           ) : (
-            <UiButton key={k.uid} control={CLOSER.at(k.at!)} label={name} attrs={{ tabIndex: "-1" }} onClick={() => onLook(k.at!)} style={{ ...BARE, position: "absolute", left: at.w + step * (i - 1), bottom: 0, width: step, height: at.h * 0.85, minWidth: 0, minHeight: 0 }}>
-              {null}
-            </UiButton>
+            <Edge key={k.uid} at={k.at!} name={name} says={says} onLook={onLook} style={{ left: at.w + step * (i - 1), width: step, height: at.h * 0.85 }} />
           ),
         )
       )}
