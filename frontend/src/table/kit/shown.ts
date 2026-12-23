@@ -3,12 +3,14 @@
  * from where it lay. While it is read it moves a little, as one that is held does.
  */
 import type { Play } from '../here';
-import { zonesOf } from './compare';
+import { GONE, zonesOf } from './compare';
 import { still } from './motion';
 import { thing } from './acting';
 
 const DEEP = 'perspective(900px)';
 const SWAYS_MS = 3600;
+/** The animation that takes a held card on its way while it is read (`goesOn`): by this name it is known where it would stand without it. */
+export const GOES = 't-goes';
 
 export interface From {
   x: number;
@@ -28,7 +30,7 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   if (letGo?.id === id && seen(letGo.rect)) return middle(letGo.rect, letGo.rect.width, false);
   const lies = play.el(thing(id))?.getBoundingClientRect();
   if (seen(lies)) return middle(lies, lies.width, false);
-  const zone = zonesOf(play.board).get(id), pile = zone === undefined ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
+  const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
   if (seen(pile)) return middle(pile, Math.min(pile.width, pile.height * 0.72), false);
   const leaves = by === 'foe' ? document.querySelector('.t-table [data-leaves]')?.getBoundingClientRect() : undefined;
   if (seen(leaves)) return { ...middle(leaves, Math.min(leaves.width, leaves.height * 0.72), true), seen: true };
@@ -74,4 +76,27 @@ export function comesUp({ box, face, back }: { box: HTMLElement; face: HTMLEleme
     for (const a of all) a.cancel();
     flat();
   };
+}
+
+/** For as long as it is read the card goes on, slower and slower, so many px on its way. */
+export function goesOn(box: HTMLElement, { x, y }: { x: number; y: number }, ms: number): Animation | null {
+  if (still() || typeof box.animate !== 'function' || !(x || y)) return null;
+  return box.animate([{ translate: '0 0' }, { translate: `${x}px ${y}px` }], { id: GOES, duration: ms, easing: 'cubic-bezier(.25, .45, .6, 1)', fill: 'forwards', composite: 'add' });
+}
+
+/** Everything that goes on with a held card without an end, and how far it is, for a copy that takes its place (`takesOver`). */
+export type Goings = { frames: Keyframe[]; timing: EffectTiming; id: string; at: number }[];
+export const goingsOf = (el: Element): Goings => (el.getAnimations?.() ?? []).flatMap((a) => {
+  const effect = a.effect as KeyframeEffect | null, timing = effect?.getTiming();
+  return effect && timing && (a.id === GOES || timing.iterations === Infinity) ? [{ frames: effect.getKeyframes(), timing, id: a.id, at: Number(a.currentTime ?? 0) }] : [];
+});
+export function takesOver(el: Element, goings: Goings): void {
+  if (typeof el.animate !== 'function') return;
+  for (const { frames, timing, id, at } of goings) el.animate(frames, { ...timing, id, composite: id === GOES ? 'add' : 'replace' } as KeyframeAnimationOptions).currentTime = at;
+}
+/** How far `goesOn` has taken it until now. */
+export function goneBy(el: Element): { x: number; y: number } {
+  const effect = (el.getAnimations?.() ?? []).find((a) => a.id === GOES)?.effect as KeyframeEffect | null | undefined, part = effect?.getComputedTiming().progress ?? 0;
+  const [x = 0, y = 0] = String(effect?.getKeyframes()[1]?.translate ?? '').split(' ').map((n) => parseFloat(n) || 0);
+  return { x: x * part, y: y * part };
 }

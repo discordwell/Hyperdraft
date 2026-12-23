@@ -1,6 +1,6 @@
 /** Cards are held out to choose from: whoever asks is seen, either where it stands on the board or beside them. */
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import { Here, type Play } from '../here';
 import type { Move, Step } from '../types';
 import { Choice } from './Choice';
@@ -11,13 +11,13 @@ const cards = { tip: { name: 'Hot Tip' }, pig: { name: 'Piggy Bank' }, goose: { 
 const moves = ['pig', 'goose'].map((source) => ({ id: source, kind: 'pick', label: `Take ${source}`, source, targets: [], placement: null, x: null, why_not: null })) as unknown as Move[];
 const step = (kind: string, source: string | null, undoes: number | null = null) => ({ kind, source, by: 'you', undoes }) as unknown as Step;
 
-function shows(steps: Step[], standing: string[] = []) {
+function shows(steps: Step[], standing: string[] = [], more: Partial<Play> = {}, onClose?: () => void) {
   const none = () => undefined, nowhere = { current: { x: 0, y: 0 } }, stands = document.createElement('i');
   const play = {
     game: { Face: ({ id }: { id: 'tip' }) => <b>{cards[id].name}</b> }, table: { steps, step: { n: steps.length - 1 } }, board: { cards }, card: (id: 'tip') => cards[id], landed: { current: null },
-    el: (key: string) => (standing.includes(key) ? stands : null), hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere,
+    el: (key: string) => (standing.includes(key) ? stands : null), hold: null, aimed: null, rest: none, make: none, bind: () => none, pointer: nowhere, pressedAt: nowhere, ...more,
   } as unknown as Play;
-  render(<Here.Provider value={play}><Choice moves={moves} title="Take one" /></Here.Provider>);
+  render(<Here.Provider value={play}><Choice moves={moves} title="Take one" onClose={onClose} /></Here.Provider>);
 }
 
 it('a card that was played and is gone lies beside what it holds out', () => {
@@ -40,4 +40,16 @@ it('nothing is said to ask where nobody knows who does', () => {
   shows([step('play', 'tip'), step('end', null)]);
   expect(screen.queryByText('Hot Tip')).toBeNull();
   expect(screen.getByText('Piggy Bank')).toBeTruthy();
+});
+
+// Finance on a phone: a tap on the pump opened "1, 2, Put back" under the finger, and the click of that same tap pressed "Put back" (2026-12-23).
+it('the tap that opened it presses nothing in it; the next one does', () => {
+  const make = vi.fn(), back = vi.fn();
+  shows([step('play', 'tip')], [], { make }, back);
+  fireEvent.click(screen.getByText('Put back'), { detail: 1 });
+  fireEvent.click(screen.getByText('Piggy Bank'), { detail: 1 });
+  expect([make, back].map((f) => f.mock.calls.length)).toEqual([0, 0]);
+  fireEvent.pointerDown(screen.getByText('Put back'));
+  fireEvent.click(screen.getByText('Put back'), { detail: 1 });
+  expect(back).toHaveBeenCalledOnce();
 });

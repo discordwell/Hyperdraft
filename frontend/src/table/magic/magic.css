@@ -122,6 +122,8 @@
 .mx-row { --one: calc((var(--tall) - var(--pad)) * var(--a)); --two: calc((var(--tall) / 2 - var(--pad) * .75) * var(--a)); --three: calc((var(--tall) / 3 - var(--pad) * .67) * var(--a)); --w: max(min(var(--one), var(--long) / var(--n1) - var(--gap)), min(var(--two), var(--long) / var(--n2) - var(--gap)), min(var(--three), var(--long) / var(--n3) - var(--gap))); display: flex; flex-wrap: wrap; justify-content: center; }
 .mx-row { --tall: var(--row); --pad: 14px; --long: calc(100cqw - 60px); left: 0; right: 0; height: var(--row); align-items: center; align-content: center; gap: 7px var(--gap); border-radius: 0; }
 .mx-bunch { display: flex; }
+/* What they hold up to be read has nobody under it: whoever stood there steps aside (`held.ts`). */
+.mx-row > *, .mx-lanes > * { transition: translate .34s cubic-bezier(.3, .7, .25, 1), scale .34s cubic-bezier(.3, .7, .25, 1); } .mx[data-closes] :is(.mx-row, .mx-lanes) > * { transition: none; }
 .mx-row[data-who=foe] { top: var(--far); }
 .mx[data-fight] .mx-row { --w: var(--home); display: block; }
 .mx[data-fight] .mx-row > * { position: absolute; top: calc(7px + var(--line) * (var(--w) / var(--a) + 7px)); }
@@ -156,6 +158,7 @@
 /* Who will fall is torn from its upper edge to the middle (`Rip`), and shivers. */
 :is(.mx-unit, .mx-other)[data-doom] > .t-fate { display: none; }
 .mx-rip { position: absolute; inset: 0; z-index: 4; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mx-rip[data-met] { animation: mx-met 1ms backwards; } @keyframes mx-met { from { visibility: hidden; } }
 .mx-rip-hole { fill: var(--mx-cloth, #7d86b4); } .mx-rip-edge { fill: none; stroke: var(--mx-paper); stroke-width: 6px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .mx-unit[data-doom] > :is(.mx-unit-in, .mx-rip) { animation: mx-shivers 1.5s linear infinite; }
 @keyframes mx-shivers { 0%, 60%, 100% { rotate: 0deg; } 66%, 78%, 90% { rotate: -.7deg; } 72%, 84%, 95% { rotate: .7deg; } }

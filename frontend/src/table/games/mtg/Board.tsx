@@ -12,7 +12,7 @@ import { useArrival } from '../../kit';
 import { fatesOf, type Dies } from '../../kit/compare';
 import { still } from '../../kit/motion';
 import { Aims, Asked, Buried, Uses, drawn, fit, has, signsOf, useLeaving, useStays, withSigns, type Card, type Combat, type MagicBoard } from '../../magic';
-import { InAir, clockOf } from '../../magic/clock';
+import { InAir, clockOf, useFelt, useForetold } from '../../magic/clock';
 import { Blow, type Hit } from './Blow';
 import { upright } from './flights';
 import { doesOf } from './blows';
@@ -77,12 +77,12 @@ function useSoon(): MagicBoard | null {
 const open = (fight: Combat | null | undefined): Combat | null => (fight && fight.stage !== 'done' && fight.lanes.length ? fight : null);
 
 /** What the fight, the move in the hand or the spell on its way does to each creature. */
-function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: readonly Hit[], dies: Dies): Map<string, Fall> {
+function fallsOf(board: MagicBoard, then: MagicBoard | null, fight: Combat | null, struck: readonly Hit[], dies: Dies, fallen: readonly string[]): Map<string, Fall> {
   const falls = new Map<string, Fall>();
   const at = (id: string) => falls.get(id) ?? falls.set(id, { dies: false, hurt: 0 }).get(id)!;
   if (fight?.result) for (const s of (fight as Combat & { strikes: { to: string; amount: number }[] }).strikes ?? []) at(s.to).hurt += s.amount;
   for (const [, to, n] of struck) at(to).hurt = Math.max(0, at(to).hurt - n);
-  for (const id of fight?.result?.dies ?? []) at(id).dies = true;
+  for (const id of [...(fight?.result?.dies ?? []), ...fallen]) at(id).dies = true;
   if (then) for (const [id, fate] of fatesOf(board, then, dies)) if (fate.kind === 'dies') at(id).dies = true;
   return falls;
 }
@@ -497,7 +497,8 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
   const shown = striking ? fight : open(then?.combat) ?? (then ? null : fight);
   const now = !fight ? 'calm' : fight.stage === 'placing' && fight.by === 'you' ? 'short' : 'full';
   const { stands, lanes, mode, fight: flown } = useScene(board, { ...useStands(l, fight, now), fight, mode: now }, lands ?? 0);
-  const falls = fallsOf(board, striking && fight ? null : then, shown, struck, game.dies!);
+  // Where they block and nobody asks you, a creature comes undone by the blow, and nothing of it is told before.
+  const told = useForetold(fight), hit = useFelt().struck, falls = fallsOf(board, striking && fight ? null : then, told ? shown : null, struck, game.dies!, told ? [] : (fight?.result?.dies ?? []).filter((id) => hit.has(id)));
   const deck = { you: page.decks.you.id, foe: page.decks.foe.id }, dyes = useMemo(() => ({ you: dyesOf(deck.you), foe: dyesOf(deck.foe) }), [deck.you, deck.foe]);
   // What is in your hand, and what is a spell until it stands, is woven before it is played.
   const comes = [...board.you.hand, ...board.stack.map((it) => it.card)].join();
@@ -547,7 +548,7 @@ export function Table({ board, table }: BoardProps<MagicBoard>) {
         <i className="ty-ache" />
         <div className="ty-plates">
           {stands.map((s) => !undone.includes(s.who) && (s.count > 0 || falls.get(s.id)?.dies) && (
-            <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} then={then} count={s.count} mine={s.who === 'you'}>
+            <Plate key={s.id} id={s.id} ghost={s.ghost} spot={s.spot} fall={falls.get(s.id) ?? null} told={told} then={then} count={s.count} mine={s.who === 'you'}>
               {(s.fights || mode === 'calm' || (mode === 'short' && s.who === 'you')) && !(s.spot.bare && signsOf(card(s.id)).length) && <Called card={card(s.id)} room={s.spot.room} phone={l.phone} />}
             </Plate>
           ))}
