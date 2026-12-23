@@ -343,7 +343,7 @@ function YourTurn({ table, game }: { table: Table; game: GameModule }) {
     setWords(null);
     const timer = setTimeout(() => {
       setWords(say);
-      if (table.steps.length > 1) hear('turn'); // the first of all begins with the match
+      if (table.step?.n) hear('turn'); // the first of all begins with the match
     }, 0);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps

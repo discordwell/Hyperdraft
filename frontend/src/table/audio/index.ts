@@ -40,17 +40,20 @@ export function setPlaceLoud(loud: PlaceLoud): void {
 type Made = [typeof import('./player'), typeof import('./common')];
 let made: Made | null = null;
 let coming: Promise<void> | null = null;
-/** What draws and plays, fetched when the page stands, so that it is there for the first press. */
+const contextOf = (): AudioContext => (context ??= new AudioContext({ latencyHint: 'interactive' }));
+/** What draws and plays, fetched when the page stands, and a context that is not running yet: making one takes a moment, which
+ * the first press would have to wait for. Nothing is drawn. */
 const bring = (): Promise<void> => (coming ??= Promise.all([import('./player'), import('./common')]).then((all) => {
   made = all;
+  if (soundOn() && typeof AudioContext !== 'undefined') contextOf();
 }, () => {
   coming = null; // the next press asks again
 }));
 
-/** In a press: only there may a context begin. */
+/** In a press: only there may a context run. */
 function wake(): void {
   if (!soundOn() || typeof AudioContext === 'undefined' || document.hidden) return;
-  context ??= new AudioContext({ latencyHint: 'interactive' });
+  const context = contextOf();
   if (context.state !== 'running') context.resume().then(() => player?.settleOwed(), () => {});
   if (player) return;
   if (made) begin();
