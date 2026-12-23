@@ -53,6 +53,9 @@ const nameOf = (t: ForgeStand): string => ("made" in t ? t.made.name : ("open" i
 const TAKES_W = 96;
 const textOf = (says: readonly Say[]): string => says.map((s) => s.words).join(" ");
 
+/** The least height the ledge keeps, a card's name over three lines: one row stands at one height on every page after a fight, whatever its cards say. */
+const LEDGE_LEAST = 91;
+
 /** The forge's cards on the ledge of a won fight, `room` wide: their columns, as even as they go, and about how tall their rows stand. What a raise made on this page adds does not count, so the ledge stays where it was. */
 export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised | null, room: number): { readonly cols: number; readonly w: number; readonly h: number } {
   const stands = forgeStands(o, tiles, raised?.places), first = stands.slice(0, raised?.opened ?? stands.length);
@@ -60,7 +63,7 @@ export function onLedge(o: DelveObs, tiles: readonly ForgeTile[], raised: Raised
   const inner = FORGE_W - STRIP.pic - STRIP.round;
   const tall = first.map((t) => Math.max(STRIP.least, 14 + 18 * (textW(nameOf(t).length, STRIP.name, "display") + TAKES_W > inner ? 2 : 1) + 18.3 * wrap(textOf(saysOf(t, o.inner)), STRIP.words, inner).lines));
   const rows = Array.from({ length: Math.ceil(tall.length / cols) }, (_, i) => Math.max(...tall.slice(i * cols, (i + 1) * cols)));
-  return { cols, w: FORGE_W, h: Math.ceil(rows.reduce((a, h) => a + h + GAP, 0) - GAP + 4) };
+  return { cols, w: FORGE_W, h: Math.max(LEDGE_LEAST, Math.ceil(rows.reduce((a, h) => a + h + GAP, 0) - GAP + 4)) };
 }
 
 /** A glyph beside a forge card's name, its own name after it with Names on, as a card face's glyphs take theirs. */
