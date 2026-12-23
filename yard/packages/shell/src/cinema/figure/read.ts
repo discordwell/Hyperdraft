@@ -23,7 +23,8 @@ export type Figure = {
   /** Points of its body by which it is laid on the floor, however it lies. */
   readonly points: readonly Point[];
 };
-export type Point = { readonly mesh: string; readonly at: number; readonly leg: boolean };
+/** `leg`: the leg it is part of, by its name (legs.ts), or null. */
+export type Point = { readonly mesh: string; readonly at: number; readonly leg: string | null };
 
 const nameOf = (clip: THREE.AnimationClip): string => clip.name.toLowerCase().replace(/^.*[|/]/, "");
 /** What it carries is named so, and is no part of its height. */
@@ -99,6 +100,6 @@ export function figureOf(scene: THREE.Group, animations: readonly THREE.Animatio
     }
   }
   const legs = giveLegs(scene, low, high - low), every = Math.max(1, Math.floor(corners / ASKED));
-  const points = meshes.filter((m) => !isWeapon(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) }));
+  const points = meshes.filter((m) => !isWeapon(m)).flatMap((m) => Array.from({ length: Math.floor(m.geometry.getAttribute("position").count / every) }, (_, i) => ({ mesh: m.name, at: i * every, on: holderOf(m, i * every) }))).filter(({ on }) => !HANGS.test(on)).map(({ mesh, at, on }) => ({ mesh, at, leg: LEG.test(on) ? on.replace(LEG, "leg") : null }));
   return { scene, clips, tall: high - low, low, legs, points };
 }

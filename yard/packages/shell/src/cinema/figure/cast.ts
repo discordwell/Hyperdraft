@@ -16,6 +16,7 @@ import { copyOf } from "./copy.ts";
 import type { Fallen, Falls } from "./falls.ts";
 import { FALLS } from "./falls.ts";
 import { LEGS } from "./legs.ts";
+import { standsOf } from "./limbs.ts";
 import type { Piece, Pieces } from "./pieces.ts";
 import { piecesOf } from "./pieces.ts";
 import type { Clips, Figure } from "./read.ts";
@@ -270,16 +271,41 @@ export function stand(figure: Figure, as: Stands): Cast {
     });
   }
 
+  const kneed = LEGS.every((leg) => model.getObjectByName(leg.replace("leg", "shin")) !== undefined);
+  /** What brings each leg down onto the floor with the rest of him once he lies: a turn about an axis of the figure. Found the first time he falls. */
+  let laid: readonly { readonly axis: THREE.Vector3; readonly by: number }[] = [];
+  function layLegs(): typeof laid {
+    rest();
+    fall(falls.at(LYING_MS, own), 1);
+    settle(root);
+    const inside = model.matrixWorld.clone().invert(), down = new THREE.Vector3(0, -1, 0).transformDirection(inside);
+    return LEGS.map((leg) => {
+      const none = { axis: down, by: 0 }, bone = model.getObjectByName(leg);
+      if (bone === undefined) return none;
+      // Its foot: what of it is furthest from the hip.
+      const hip = standsOf(bone, model).at, foot = points.flatMap((p) => (p.leg === leg ? [cornerOf(p.mesh, p.at, new THREE.Vector3()).applyMatrix4(inside).sub(hip)] : [])).reduce<THREE.Vector3 | null>((far, p) => (far === null || p.lengthSq() > far.lengthSq() ? p : far), null);
+      if (foot === null) return none;
+      const long = foot.length(), high = (root.worldToLocal(model.localToWorld(foot.clone().add(hip))).y - as.ground) / size;
+      const under = (by: number): number => Math.asin(Math.max(-1, Math.min(1, (foot.dot(down) + by) / long))), by = under(high) - under(0);
+      return { axis: foot.cross(down).normalize(), by };
+    });
+  }
+
   function fall(fallen: Fallen, left: number): void {
+    const down = soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left, knees = fallen.knees * left;
     over.rotation.z = faces * fallen.over * left;
     round.rotation.y += -faces * fallen.round * left;
     model.rotation.x = fallen.pitch * left;
     model.position.set(0, -figure.legs.hip, 0).applyEuler(model.rotation).add(at.set(0, figure.legs.hip - figure.low, 0));
-    legs([fallen.knees * left, fallen.knees * left], fallen.close * left);
+    // One with knees goes down on those, his thighs under him.
+    const back = kneed ? -0.15 * knees : knees;
+    legs([back, back], fallen.close * left);
+    laid.forEach(({ axis, by }, i) => bones.turn(LEGS[i]!, axis, by * down));
+    if (kneed) for (const leg of LEGS) bones.turn(leg.replace("leg", "shin"), X, 1.35 * knees * (1 - 0.8 * down));
     bones.turn("chest", X, fallen.chest * left);
     bones.turn("crown", X, fallen.crown * left);
     for (const arm of arms) bones.turn(arm, X, fallen.arm * left);
-    over.position.y = as.ground - (lowest(0.8 * soft(clamp(Math.max(fallen.over, fallen.pitch) / 1.2 - 0.2)) * left) - rests);
+    over.position.y = as.ground - (lowest(0.8 * down) - rests);
     lies = Math.min(1, fallen.over / 1.3 + 0.8 * clamp(fallen.pitch)) * left * -faces;
   }
 
@@ -291,16 +317,20 @@ export function stand(figure: Figure, as: Stands): Cast {
     model.rotation.set(0, 0, 0);
     model.position.set(0, -figure.low, 0);
   }
+  /** As he stands in his clips before any of it. */
+  function rest(): void {
+    bones.back();
+    show(0, still, 0, still);
+    bones.keep();
+    stands();
+  }
   const ends = new Map<Blow, number | null>();
   /** How far ahead of its middle a blow of it ends as it lands. */
   function reach(using: string | null, by?: Swing | null): number {
     const blow = blowOf(by, using), known = blow === null ? undefined : ends.get(blow);
     if (by == null || blow === null || body === null) return as.paces ?? 0.3 * as.height;
     if (known !== undefined) return known ?? as.paces ?? 0;
-    bones.back();
-    show(0, still, 0, still);
-    bones.keep();
-    stands();
+    rest();
     body.strikes(blow, { at: 1, left: 1 }, 1);
     const far = body.ends(blow);
     ends.set(blow, far);
@@ -321,6 +351,7 @@ export function stand(figure: Figure, as: Stands): Cast {
       const flees = steps?.off === true && steps.way !== faces, backs = steps !== null && steps.way !== faces && !flees, trod = steps && (backs ? steps.of - steps.at : steps.at);
       const stride = steps && goes.at(trod!, steps.of);
       footfalls(steps);
+      if (felled && laid.length === 0) laid = layLegs();
       // As he stands among the others of his kind; in his blow he is the clip's alone.
       const blow = swing && body ? blowOf(swing.by, swing.with) : null, calm = 1 - (swing ? soft(swing.left) * soft(swing.at / 0.12) : 0);
       bones.back();
