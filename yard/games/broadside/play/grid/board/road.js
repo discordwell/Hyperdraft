@@ -143,10 +143,12 @@ export function makeRoad(table, toy, words) {
   const refits = (ids, is) => `<div class="picks refits">${ids.map((id) => pick(`refit:${id}`, face(R.refitted(id)), is(id))).join('')}</div>`
   /** What a captain leaves: one thing of all that stands here, or none. */
   const spoils = () => { const { cards, part: p, crew } = s.here.one ?? {}, one = (key, html, cls) => pick(key, html, s.want.one === key, cls); return cards ? `<div class="spoils"><h3>One thing of his, or none <small>A card is in your first hand in the next fight.</small></h3><div class="picks">${cards.map((id, i) => one(`card:${i}`, face(id) + ofTrade(id))).join('')}${p ? one('part', partFace(p) + '<span class="of">His part</span>') : ''}${crew ? one('crew', none('His yard crew', `Mends <b>${crew}</b> hull.`)) : ''}${one('none', none('None'), 'thin')}</div></div>` : '' }
+  /** What lies about in the fights of the act that opens here, in the rules' own words. */
+  const ground = () => { const t = R.act(s.act).ground; return t ? `<p>${esc(t)}</p>` : '' }
   const cost = (n) => `<b class="cost">${n} steel</b>`, first = '<h3>One card for your deck, or none'
   const PAGES = {
-    start: () => [`<h2>${esc(ACTS[s.act].name)}</h2><p>${rows()} stops, then ${esc(R.captain(s.chart.end).name)}.</p>`, `${first} <small>It is in your first hand. ${news(s.here.offer)}</small></h3>${offers()}`],
-    gap: () => [won(s.here.won, `${ACTS[s.act - 1].name} lies behind her`), spoils()],
+    start: () => [`<h2>${esc(ACTS[s.act].name)}</h2><p>${rows()} stops, then ${esc(R.captain(s.chart.end).name)}.</p>${ground()}`, `${first} <small>It is in your first hand. ${news(s.here.offer)}</small></h3>${offers()}`],
+    gap: () => [`${won(s.here.won, `${ACTS[s.act - 1].name} lies behind her`)}<p><b>${esc(ACTS[s.act].name)}</b>: ${rows()} stops, then ${esc(R.captain(s.chart.end).name)}.</p>${ground()}`, spoils()],
     fight: () => [won(s.here.won), `${first} <small>It is in your first hand in the next fight. ${news(s.here.offer)}</small></h3>${offers()}`],
     captain: (v) => [won(s.here.won, `${R.captain(v.stop.id).name}${s.here.won.away ? ' got away' : s.here.won.his?.[0] ? ': beaten' : ': broken'}`), spoils()],
     signal: (v) => {
