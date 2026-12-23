@@ -82,6 +82,8 @@ export function useCarriedBack(): void {
         if (home !== undefined && flies !== undefined) current({ x: flies.x + flies.width / 2, y: flies.y + flies.height / 2 }, { x: home.x + home.width / 2, y: home.y + home.height / 2 }, home.width * 0.7, BACK_MS + 60);
         return;
       }
+      // A fish is carried back in the water itself (board/live.ts `carries`).
+      if (on.id.startsWith("follower:")) return;
       const el = thingOf(on);
       if (el?.closest("[data-short]") === null) carriedBack(el, on.kind === "card" ? UP : RIGHT);
     });

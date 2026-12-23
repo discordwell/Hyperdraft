@@ -79,6 +79,17 @@ type May = (fish: number, order: OrderChoice) => boolean;
 /** The order a fish takes put at a place: one that can strike or eat and still guard keeps the one when it is given the other (turn.tsx `putAt`). */
 type Put = (fish: number, place: OrderChoice) => OrderChoice;
 
+/** The current that carries back what she holds where it may not go, toward her: a few bubbles that go the same way past it. */
+function carries(s: Scene, h: Pt): void {
+  if (s.calm) return;
+  const d = Math.hypot(s.m.maren.x - h.x, s.m.maren.y - h.y) || 1;
+  const [ux, uy] = [(s.m.maren.x - h.x) / d, (s.m.maren.y - h.y) / d];
+  for (const i of [-2, -1, 0, 1, 2]) {
+    const v = 230 + 40 * (i % 2);
+    s.bits.push({ kind: "bubble", x: h.x - ux * 46 - uy * i * 15, y: h.y - uy * 46 + ux * i * 15, vx: ux * v, vy: uy * v, r: 4 + (i & 1) * 2, life: 0.5, age: 0 });
+  }
+}
+
 /** What a fish was let go to do: the order of the place it was over, or what it does there. `refused`: that place would not have it. */
 export type Dropped = { readonly fish: number; readonly order: OrderChoice; readonly does: Does | null; readonly refused: boolean };
 
@@ -346,10 +357,7 @@ class Live {
     if (h.refused !== null) {
       if (h.no === 0) {
         h.no = 1;
-        // What carries it: a few bubbles that go the same way past it.
-        const d = Math.hypot(s.m.maren.x - h.x, s.m.maren.y - h.y) || 1;
-        const [ux, uy] = [(s.m.maren.x - h.x) / d, (s.m.maren.y - h.y) / d];
-        if (!s.calm) for (const i of [-2, -1, 0, 1, 2]) s.bits.push({ kind: "bubble", x: h.x - ux * 46 - uy * i * 15, y: h.y - uy * 46 + ux * i * 15, vx: ux * (230 + 40 * (i % 2)), vy: uy * (230 + 40 * (i % 2)), r: 4 + (i & 1) * 2, life: 0.5, age: 0 });
+        carries(s, h);
       }
     } else h.no = 0;
     if (h.does !== did || (now !== null && (now.order.kind !== was.kind || now.order.guards !== was.guards))) this.told();
@@ -383,7 +391,10 @@ class Live {
     tips.quiet(false);
     const a = s.actor(`f${h.id}`);
     if (!back) {
-      if (h.refused !== null) this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
+      if (h.refused !== null) {
+        carries(s, h);
+        this.say(h.refused === "act" || h.refused === "rise" ? sentence(s.fish(h.id)?.[h.refused]?.why) : REFUSED[h.refused === "empty" && s.board.food.now > 0 ? "taken" : h.refused], "water", { x: h.x, y: h.y - 58 });
+      }
       // One that strikes and is given a guard beside it strikes from where it was.
       if (h.does === null && !(h.order.kind === "g" && this.put(h.id, h.order).kind === "s")) this.spots.set(h.id, spotAt(s, h, h.side, ++this.count));
       if (a !== undefined) s.bits.push({ kind: "ring", x: a.x, y: a.y, vx: 0, vy: 0, r: a.w * 0.42, life: 0.5, age: 0 });
