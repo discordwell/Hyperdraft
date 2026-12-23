@@ -234,6 +234,9 @@ const TRAY = "M336 532C352 520 372 520 392 524C410 528 420 534 424 538L418 556L4
 export const morning: Drawn = (painting, size) =>
   `${laid(painting, size)}${washed()}${holding()}<defs><clipPath id="tray"><path d="${TRAY}"/></clipPath></defs><g clip-path="url(#tray)">${laid(painting, size)}</g>`;
 
+/** Day one ("Day one."): the morning with his first mark on the clean wall. */
+export const dayOne: Drawn = (painting, size, him) => morning(painting, size, him) + chalk("M700 150L690 268", 13);
+
 /** The block through the open door by night, where Ruth stands by day. */
 function blockByNight(): string {
   let out = flat(poly([[145, 128], [331, 188], [331, 846], [145, 884]]), "#1c6a70") + flat(poly([[145, 128], [331, 188], [331, 330], [145, 316]]), "#175a62");
