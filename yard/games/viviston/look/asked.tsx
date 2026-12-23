@@ -89,7 +89,7 @@ const named = ({ name, n }: Asked): ReactNode => <>{name}{n > 1 && <small> ×{n}
 function Told({ at, phone, one }: { readonly at: { readonly top: number; readonly h: number }; readonly phone: boolean; readonly one: Asked | null }) {
   const face = one?.card == null ? null : faceOf(one.card), w = phone ? 590 : 660, size = face === null ? (phone ? 12 : 18) : lettersIn(face, w, at.h, phone ? 9.5 : 15.4, phone ? 12 : 18, true, 1.36) || (phone ? 9.5 : 15.4);
   return (
-    <div className="lk-asks" style={{ top: at.top, height: at.h, fontSize: size, ...(phone ? { left: 226, right: 10 } : {}) }}>
+    <div className="lk-told" style={{ top: at.top, height: at.h, fontSize: size, ...(phone ? { left: 226, right: 10 } : {}) }}>
       {one !== null && <p className="lk-one" style={{ width: w }}><b>{face !== null && <span className="lk-grip" data-by=""><Grip face={face} size={size * 1.36} /></span>}{one.name}{face !== null && face.way !== null && <i>{face.way}</i>}</b>{face !== null && <span><Does face={face} /></span>}{one.note !== undefined && <small className={one.good === true ? 'lk-good' : undefined}>{one.note}</small>}</p>}
     </div>
   );
