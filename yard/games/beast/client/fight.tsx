@@ -1892,11 +1892,13 @@ export function watchPointed(win: Pick<EventTarget, "addEventListener" | "remove
  * his crown at 1024, and a wrap left a word alone on a line.
  */
 export function captionSpot(l: Pick<FightLayout, "window">, figures: readonly Stand[], said: readonly Said[] = []): CSSProperties {
-  // In the free middle between the picture's two top corners.
-  const left = l.window.x + CORNERS.left;
-  const top = l.window.y + 12;
+  // In the free middle between the picture's two top corners, or under them where that is too narrow for a line.
+  const under = l.window.w - CORNERS.left - CORNERS.right < CAPTION_LEAST;
+  const side = under ? { left: 24, right: 24 } : CORNERS;
+  const left = l.window.x + side.left;
+  const top = l.window.y + (under ? HEAD : 12);
   const things = figures.filter((f) => f.id !== HERO);
-  const wide = l.window.w - CORNERS.left - CORNERS.right;
+  const wide = l.window.w - side.left - side.right;
   const rows = captionRows(said, wide);
   const clear = (box: Rect): boolean =>
     rows.every((w, i) => {
@@ -1905,7 +1907,7 @@ export function captionSpot(l: Pick<FightLayout, "window">, figures: readonly St
     });
   const keep = [...things.map((f) => ({ x: f.intent.x - INTENT_REACH, y: f.intent.y - INTENT_ROOM, w: 2 * INTENT_REACH, h: INTENT_ROOM })), ...figures.filter((f) => f.id === HERO).map(headOf)];
   if (said.length > 0 && keep.every(clear)) return { position: "absolute", left, width: wide, top, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "flex-start", textWrap: "balance" };
-  const right = Math.min(l.window.x + l.window.w - CORNERS.right, ...things.map((f) => f.intent.x - CAPTION_CLEAR));
+  const right = Math.min(l.window.x + l.window.w - side.right, ...things.map((f) => f.intent.x - CAPTION_CLEAR));
   if (right - left >= CAPTION_LEAST) return { position: "absolute", left, width: right - left, top, alignItems: "flex-start", textWrap: "balance" };
   return { position: "absolute", left, width: wide, top, textWrap: "balance" };
 }
