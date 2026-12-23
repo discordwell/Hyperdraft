@@ -31,6 +31,8 @@ export interface Told {
   /** One sentence, at most twelve words. */
   say: string;
   do: Act;
+  /** Said only while it is true: paths of the board, each with what has to stand there (of a number: that many or more). */
+  if?: Readonly<Record<string, string | number | boolean>>;
 }
 export interface LessonStep extends Told {
   /** What does as well, though nothing points to it. */
@@ -44,6 +46,8 @@ export interface Lesson {
   /** Made for the person before the board is shown: an opening hand that is kept. */
   before?: readonly Act[];
   steps: readonly LessonStep[];
+  /** What to try, at any step, where neither it nor its own `else` can be done. */
+  else?: readonly Told[];
   /** Said when nothing of it can be done this turn; the button that ends the turn is pointed out. */
   later: string;
 }
@@ -53,11 +57,18 @@ const LETS = 2;
 
 const listed = (one: string | readonly string[]): readonly string[] => (typeof one === 'string' ? [one] : one);
 
+const at = (board: Board, path: string) => path.split('.').reduce<unknown>((here, key) => (here as Record<string, unknown> | undefined | null)?.[key], board);
+
+const isTrue = (told: Told, board: Board) => Object.entries(told.if ?? {}).every(([path, want]) => {
+  const is = at(board, path);
+  return typeof want === 'number' ? typeof is === 'number' && is >= want : is === want;
+});
+
 function isIt(what: string, id: string | null, boards: readonly Board[]): boolean {
   if (id === null) return false;
   return boards.some((board) => {
     if (!/^(you|foe)\./.test(what)) return board.cards[id]?.name === what;
-    const here = what.split('.').reduce<unknown>((at, key) => (at as Record<string, unknown> | undefined)?.[key], board);
+    const here = at(board, what);
     return Array.isArray(here) ? here.includes(id) : here === id;
   });
 }
@@ -98,7 +109,8 @@ export function follow(lesson: Lesson, steps: readonly Step[], moves: readonly M
   const step = lesson.steps[done];
   if (!step) return { done, over: true, say: lesson.steps[done - 1].say, moves: [] };
   const { board } = shown[shown.length - 1], open = moves.filter(can);
-  const told = open.length ? [step, ...step.else ?? []].map(({ say, do: act }) => ({ say, moves: open.filter((m) => meets(act, m, [board])) })).find((t) => t.moves.length) : undefined;
+  const told = open.length ? [step, ...step.else ?? [], ...lesson.else ?? []].filter((t) => isTrue(t, board))
+    .map(({ say, do: act }) => ({ say, moves: open.filter((m) => meets(act, m, [board])) })).find((t) => t.moves.length) : undefined;
   const end = open.length && !told ? endMove([...moves]) : undefined;
   return { done, over: turns.size > LETS, say: told?.say ?? (end ? lesson.later : step.say), moves: told?.moves ?? (end ? [end] : []) };
 }
