@@ -2,6 +2,7 @@
 // painted while the page before it still stands (offered.tsx `useDrawnAhead`), and a map come to before that holds the page
 // before it until its rock is drawn (painted.tsx).
 
+import type { ReactElement } from "react";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,8 +36,8 @@ function opened(s: DelveState): Store<Shape> {
   store.settleNow();
   return store;
 }
-const pageOf = (store: Store<Shape>, b: DesignBox): string =>
-  renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, createElement(Page, { box: b }))));
+const drawnIn = (store: Store<Shape>, b: DesignBox, what: ReactElement): string => renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: b }, what)));
+const pageOf = (store: Store<Shape>, b: DesignBox): string => drawnIn(store, b, createElement(Page, { box: b }));
 const MAP = 'data-region="section"', WITH_ROCK = `${MAP} data-drawn=""`;
 
 /** The browser's idle moments, had when a test says so. */
@@ -85,7 +86,7 @@ describe("the act's map", () => {
   // Regression (a card taken after a fight, filmed 2026-12-23): it came as flat green under a flat sky, its signs already on it.
   it("comes with its rock where no moment was free to paint it before", () => {
     for (const b of BOXES) {
-      const [rock] = rocksOf(opened(save(FRAME.runElite)), b), drawn = () => renderToStaticMarkup(createElement(HillPicture, rock!));
+      const store = opened(save(FRAME.bossWay)), [rock] = rocksOf(store, b), drawn = () => drawnIn(store, b, createElement(HillPicture, rock!));
       expect(drawn(), b.form).not.toContain(WITH_ROCK);
       vi.stubGlobal("document", {});
       expect(drawn(), b.form).toContain(WITH_ROCK);
