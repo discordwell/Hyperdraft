@@ -11,6 +11,11 @@ import { Told } from "../stage/told.ts";
 import { FLASH_LIGHT } from "./skin.ts";
 /** One unit of a figure's model, and how far over its feet the model's middle stands, as shares of its height. */
 const UNIT = .92, MIDDLE = .53;
+/**
+ * How many of its own breaths' phases (rig.ts) a figure is ahead of the page's time: two alike beat their wings, blink and
+ * sway each in its own time.
+ */
+const OWN_TIME = 3;
 /** How fast what is alive in a quiet scene (`StageScene.quiet`) goes on, and the least between two of its pictures, ms. */
 const QUIET = {pace:.5, every:80};
 /** A cut (`StageScene.shot`) goes on coming nearer by this share of it, over so long, ms. */
@@ -98,7 +103,7 @@ export function makeStage(style:Cinema) {
         const size = rig.height * UNIT;
         const left = (pose.x-width/2+director.punchAt(stamp))*unit;
         const up = (height/2-pose.y+rig.height*MIDDLE*pose.whole+rise-director.punchDownAt(stamp))*unit;
-        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? now/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
+        const group = scene.place(rig.who,rig.art,left,up,size*unit,idle ? (now+rig.seed.phase*OWN_TIME)/1000 : 0,attack,hit,guard,shot === null || shot.who.includes(rig.who) ? pose.alpha : 0,rig.dark ? .18 : pose.value,act,director.awayAt(rig,stamp),force,director.toldOf(rig,stamp));
         group.scale.x *= pose.sx;
         group.scale.y *= pose.sy;
         group.rotation.z = -pose.rotation-pose.skew*.45;
