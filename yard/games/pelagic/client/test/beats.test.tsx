@@ -15,6 +15,7 @@ import { layoutReplay } from "../../../../packages/shell/src/stage/timeline.ts";
 import { FULL_LINKS, cues } from "../beats.tsx";
 import { engine } from "../engine.tsx";
 import { frames, proposedKey } from "../facts.tsx";
+import { isHunter } from "../foes.ts";
 import type { PgObs, PgState, Shape } from "../shape.tsx";
 import { FIG, ZONE, mechOf } from "../shape.tsx";
 
@@ -117,7 +118,8 @@ describe("a turn's end", () => {
       // Each blow on a kin, and each strike on the hunter, in the order they were told.
       const met = ev.flatMap((e) => (e.e === "mech" && (e.ev === "strike" || e.ev === "blow") && e.about?.block !== undefined && e.about.foe !== undefined ? [`${FIG.follower(e.about.block)} on ${FIG.foe(e.about.foe as number)} ${e.n}`] : []));
       const lunges = own(st).filter((x) => x.b.move === "lunge");
-      const lands = own(st).filter((x) => x.b.move === "land" && x.b.who.startsWith("f") && (x.b.n ?? 0) > 0);
+      const hunter = st.before.screen.view === "encounter" ? st.before.screen.enemies.filter(isHunter).map((e) => FIG.foe(e.uid as number)) : [];
+      const lands = own(st).filter((x) => x.b.move === "land" && x.b.who.startsWith("f") && ((x.b.n ?? 0) > 0 || hunter.includes(x.b.to!)));
       expect(lands.map((x) => `${x.b.who} on ${x.b.to} ${x.b.n}`), st.key).toEqual(met);
       strikes += lunges.length;
       lunges.forEach((x, i) => {
@@ -133,7 +135,7 @@ describe("a turn's end", () => {
       });
       // The hunter's life falls as each lands, and not before.
       const hp = (i: number, foe: string) => st.laid[i]?.view.encounter?.enemies.find((e) => FIG.foe(e.uid as number) === foe)?.hp;
-      for (const y of lands) {
+      for (const y of lands.filter((x) => x.b.n! > 0)) {
         const [was, now] = [hp(y.i - 1, y.b.to!), hp(y.i, y.b.to!)];
         if (was !== undefined && now !== undefined) expect(now, `${st.key}: ${y.b.to}'s life falls as it lands`).toBeLessThan(was);
       }
@@ -169,6 +171,22 @@ describe("a turn's end", () => {
     expect(guards + reached).toBeGreaterThan(20);
   });
 
+  it("raises the health of one that feeds on hers as it has each of them down, and not before", () => {
+    let fed = 0;
+    for (const st of ends) {
+      const moves = own(st);
+      const hp = (i: number, foe: string) => st.laid[i]?.view.encounter?.enemies.find((e) => FIG.foe(e.uid as number) === foe)?.hp;
+      const [goes, eats] = [moves.filter((x) => x.b.move === "fed"), moves.filter((x) => x.b.move === "feeds")];
+      expect(goes.length, st.key).toBe(eats.length);
+      eats.forEach((x, i) => {
+        fed++;
+        expect(goes[i]!.i).toBeLessThan(x.i);
+        expect(hp(x.i, x.b.who)! - hp(x.i - 1, x.b.who)!, st.key).toBe(x.b.n);
+      });
+    }
+    expect(fed).toBeGreaterThan(2);
+  });
+
   it("shows whoever goes to go, and what each eats, over every walked fight", () => {
     const faults: string[] = [];
     let gone = 0;
@@ -180,7 +198,7 @@ describe("a turn's end", () => {
       const foes = (o: PgObs) => new Set(o.screen.view === "encounter" ? o.screen.enemies.map((e) => FIG.foe(e.uid as number)) : []);
       for (const [was, now] of [[fol(st.before), fol(st.after)], [foes(st.before), foes(st.after)]] as const) for (const id of was) if (!now.has(id)) {
         gone++;
-        if (!b.some((x) => (x.beat === "defeat" && x.who === id) || (x.beat === "own" && ["die", "fell", "leave", "into", "swallow", "mouth", "meal"].includes(x.move) && x.who === id))) faults.push(`${st.key}: ${id} goes and is not seen to`);
+        if (!b.some((x) => (x.beat === "defeat" && x.who === id) || (x.beat === "own" && ["die", "fell", "leave", "into", "swallow", "mouth", "meal", "fed"].includes(x.move) && x.who === id))) faults.push(`${st.key}: ${id} goes and is not seen to`);
       }
       const ate = eventsOf(st).reduce((n, e) => n + (e.e === "mech" && (e.ev === "eat" || e.ev === "gulp" || e.ev === "hunt-eats") ? e.n : 0), 0);
       expect(own(st).filter((x) => x.b.move === "eat").reduce((n, x) => n + (x.b.n ?? 0), 0), st.key).toBe(ate);

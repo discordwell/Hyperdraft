@@ -216,7 +216,8 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("the Frozen Squid's hooks are on each guard that lives, and still on it, tapped, all through the next turn", () => {
-    const [first, next] = turns({ hunt: "a3-first-frozen", floor: ["sperm-whale", "krill"], health: 80 }, 2, (ids) => ids.slice(0, 1), { kind: "g", guards: "h" }) as [Turn, Turn];
+    let turn = 0;
+    const [first, next] = turns({ hunt: "a3-first-frozen", floor: ["sperm-whale", "krill"], health: 80 }, 2, (ids) => ids.slice(0, turn++ === 0 ? 1 : 0), { kind: "g", guards: "h2" }) as [Turn, Turn];
     const whale = first.was.fish[0]!.id;
     expect([first.was.hunter!.tail?.by, heldBy(first.was)]).toEqual(["hooks", [whale]]);
     expect([next.was.fish.find((f) => f.id === whale)!.tapped, heldBy(next.was)]).toEqual([true, [whale]]);
