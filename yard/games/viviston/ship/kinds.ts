@@ -23,6 +23,8 @@ export type Grow = {
   readonly skull: boolean;
   /** a place on her own outline: dx along her from here, phi round from her back, r of the way out */
   readonly on: (dx: number, phi: number, r?: number) => V3;
+  /** the same place on her skin as it has truly grown, every fold of it, and `out` from there */
+  readonly skin: (dx: number, phi: number, out?: number) => V3;
   /** how far round she is here */
   readonly phi: number;
   /** it sits in one of the bays of the cage, not on her skin */

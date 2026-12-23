@@ -4,7 +4,8 @@
 import { LAYER } from './field.ts';
 import { FORE, PITCH, WOUNDS } from './body.ts';
 import type { V3 } from './sculpt.ts';
-import { add, cross, len, mul, sub, unit } from './sculpt.ts';
+import { add, cross, dot, len, mul, sub, unit } from './sculpt.ts';
+import type { Grow } from './kinds.ts';
 import type { Thing } from './things.ts';
 import type { Tools } from './tools.ts';
 import { BRASS, MOSS, STEEL } from './tools.ts';
@@ -14,6 +15,9 @@ const along = (x: number) => (8.3 - x) / 16.4;
 /** somebody who has left no sign: a place at x, and how far round */
 const quiet = (x: number, around: number): Thing => ({ at: [along(x), around] });
 
+/** how high her skin truly stands over somebody's place, in the place's own unit: a sign laid lower than that is lost in her folds */
+const height = (g: Grow): number => dot(sub(g.skin(0, g.phi), g.F.o), g.F.n) / g.z;
+
 /** What Lucian Abbey paints on her bow: he puts back all three O's. Her name, settled 2026-12-22. Late, when the bone lies bare over her brow, it stands smaller, under the bone and over the row of openings. */
 const HER_NAME = 'GOOD HOPE';
 
@@ -21,9 +25,9 @@ export const FOLK: Readonly<Record<string, Thing>> = {
   // her name on the bow in fresh white
   lucian: { look: (g) => ({ c: g.on(0, 0.98), r: 1.5, cut: true }), at: [along(7.2), 0.95], draw: (t, g) => { if (g.skull) t.paint(HER_NAME, (u, v) => g.on(u * 0.31 - 0.7, 1.34 - v * 0.24, 1.03), 0.025); else t.paint(HER_NAME, (u, v) => g.on(u * 0.37, 0.98 - v * 0.29, 1.022 + Math.max(0, -u) * 0.022), 0.028); } },
   // the round window of the bar, lit
-  fatoumata: { look: { r: 0.7, cut: true }, at: [along(-7.5), 0.86], draw: (t) => {
-    t.sac([0, -0.03, 0], 0.36, 0.09, 0.34, { k: 0.12 }); t.ring([0, 0.05, 0], [0, 1, 0], 0.235, 0.036, STEEL); t.bolts([0, 0.085, 0], [0, 1, 0], 0.235, 8, 0.017);
-    t.sac([0, 0.02, 0], 0.22, 0.045, 0.22, { is: 'wet', glow: 1, layer: LAYER.INNER, k: 0.004 });
+  fatoumata: { look: { r: 0.7, cut: true }, at: [along(-7.5), 0.86], draw: (t, g) => {
+    const h = height(g); t.sac([0, h + 0.02, 0], 0.36, 0.09, 0.34, { k: 0.12 }); t.ring([0, h + 0.11, 0], [0, 1, 0], 0.235, 0.036, STEEL); t.bolts([0, h + 0.145, 0], [0, 1, 0], 0.235, 8, 0.017);
+    t.sac([0, h + 0.09, 0], 0.22, 0.045, 0.22, { is: 'wet', glow: 1, layer: LAYER.INNER, k: 0.004 });
   } },
   // leaf-green skin where the sun falls on her back
   colin: { look: { r: 1.4, cut: true }, at: [along(-2.2), 0.2], draw: (t, g) => { for (let i = 0; i < 26; i++) { const q = Math.sqrt((i + 0.5) / 26), a = i * 2.4, x = 1.35 * q * Math.cos(a), ph = 0.34 + 0.30 * q * Math.sin(a), w = 0.42 - 0.24 * q + 0.08 * t.r(); g.S.sac(g.on(x, ph, 0.985), [1, 0, 0], unit(cross([1, 0, 0], [0, Math.cos(ph), Math.sin(ph)])), w * 1.25, w * 0.8, 0.055, { ...MOSS, k: 0.03, own: 0.9 }); } } },
@@ -31,14 +35,14 @@ export const FOLK: Readonly<Record<string, Thing>> = {
   warden: { look: { r: 1.0, cut: true }, at: [along(WOUNDS[2]! + 0.1), 1.12], draw: (t) => { t.sac([0, 0.02, 0], 0.46, 0.15, 0.72, { is: 'horn', k: 0.05 }); t.ring([0, 0.0, 0], [0, 1, 0], 0.50, 0.06, { stretch: 1, squash: 1.55, k: 0.10 }); } },
   // a seam down her spine, fine and straight and healed a long time
   obuya: { look: (g) => ({ c: g.on(0.4 - g.F.o[0], 0.40), r: 0.9, d: [0.1, 0.85, 0.6], cut: true }), at: [along(0.4), 0.25], draw: (_t, g) => {
-    const P = (x: number, ph: number, r: number) => g.on(x - g.F.o[0], ph, r), Q: V3[] = []; for (let x = 4.4; x > -4.45; x -= 0.4) Q.push(P(x, 0.42, 1.004));
+    const P = (x: number, ph: number, out: number) => g.skin(x - g.F.o[0], ph, out), Q: V3[] = []; for (let x = 4.4; x > -4.45; x -= 0.24) Q.push(P(x, 0.42, 0.012));
     g.S.thread(Q, Q.map((_, i) => (i === 0 || i === Q.length - 1 ? 0.006 : 0.036)), { is: 'bone', sides: 6, fine: 2, u0: 0, u1: 0 });
-    for (let x = 4.2; x > -4.3; x -= 0.24) g.S.thread([P(x, 0.355, 0.996), P(x, 0.42, 1.022), P(x, 0.485, 0.996)], [0.010, 0.020, 0.010], { is: 'bone', sides: 5, fine: 1, u0: 0, u1: 0 });
+    for (let x = 4.2; x > -4.3; x -= 0.24) g.S.thread([P(x, 0.355, -0.004), P(x, 0.42, 0.04), P(x, 0.485, -0.004)], [0.010, 0.020, 0.010], { is: 'bone', sides: 5, fine: 1, u0: 0, u1: 0 });
   } },
   // grey plates in a row over her shoulder, one behind the other like the cells of a battery
   tam: { look: { r: 1.2, cut: true }, at: [along(4.6), 0.2], draw: (t) => { t.base(1.0, 0.12, 0.4, 0); for (let i = 0; i < 10; i++) { const f = 0.95 - 0.21 * i, h = 0.33 + 0.09 * Math.sin((i + 0.5) * 0.314); t.slab([f, h * 0.62, 0.02], h, 0.028, 0.40, { is: 'tendon', ink: 0.52, round: 0.02, layer: LAYER.METAL, k: 0.02 }, [-0.55, 1, 0], [1, 0.55, 0]); } } },
   // a pale polished patch where he pushes
-  norm: { look: { r: 0.9, cut: true }, at: [along(-6.15), 0.42], draw: (t) => { t.sac([0, -0.02, 0], 0.62, 0.10, 0.34, { is: 'horn', k: 0.05 }); t.ring([0, -0.03, 0], [0, 1, 0], 0.5, 0.05, { stretch: 1.25, k: 0.12 }); } },
+  norm: { look: { r: 0.9, cut: true }, at: [along(-6.15), 0.42], draw: (t, g) => { const h = height(g); t.sac([0, h - 0.02, 0], 0.62, 0.10, 0.34, { is: 'horn', k: 0.05 }); t.ring([0, h - 0.03, 0], [0, 1, 0], 0.5, 0.05, { stretch: 1.25, k: 0.12 }); } },
 
   pim: quiet(FORE - PITCH * 2.35, 1.72), ulla: quiet(6.5, 1.62), keepDry: quiet(0.1, 1.66), sixtieth: quiet(5.75, 1.15), lunt: quiet(6.1, 0.42), bashir: quiet(8.75, 0.3), esperanza: quiet(1.7, 0.4), bernadette: quiet(0.6, 0.2),
   usher: quiet(5.95, 1.0), wilf: quiet(-0.7, 0.3), maud: quiet(-5.35, 1.0), doreen: quiet(0, 0.6), szabo: quiet(1.7, 1.86), petty: quiet(0, 1.75), luis: quiet(0.5, 1.9), agnieszka: quiet(4.3, 1.5), abernathys: quiet(-0.4, 0.3), nasrin: quiet(-4.9, 0.95),
