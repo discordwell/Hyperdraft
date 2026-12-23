@@ -7,6 +7,7 @@
 
 import type { ScriptLine } from "../content/act3/script.ts";
 import { AFTER_FIVE, CLOSING, SCRIPT } from "../content/act3/script.ts";
+import type { ClosePart } from "./shape.tsx";
 
 /** Where a line is said: over him, over her at the laptop, or on the machine's own screen. */
 export type Place = "him" | "her" | "machine";
@@ -38,6 +39,18 @@ export function verbOf(l: ScriptLine): string {
 /** The lines a turn's scene holds the replay for: what is said as T5 is over, and the close as T7 is survived. */
 const SCENES: Readonly<Record<number, readonly ScriptLine[]>> = { 6: AFTER_FIVE, 8: CLOSING };
 export const sceneAt = (turn: number): readonly ScriptLine[] => SCENES[turn] ?? [];
+
+/** The turn that opens on the close. Its scene is one hold, so one press ends all of it. */
+export const CLOSES_ON = 8;
+/** How many of a turn's lines the replay waits on, each as it is told. */
+export const heldAt = (turn: number): number => (turn === CLOSES_ON ? 1 : sceneAt(turn).length);
+
+const asks = 500, finger = asks + readsIn(CLOSING[0]!.text);
+/** When the close goes on, in ms from its start at Normal: the room has gone still; the machine asks; the camera is on her finger; ENTER is down. */
+export const CLOSE = { asks, finger, down: finger + 1050 } as const;
+// 2026-12-23, as asked: a full second of nothing after the key, no sound, no motion and no line. Fast does not shorten it.
+export const NOTHING = 1000;
+export const closePart = (ms: number): ClosePart => (ms < CLOSE.asks ? "still" : ms < CLOSE.finger ? "asks" : ms < CLOSE.down ? "finger" : "down");
 
 /** The lines a turn opens on: all of them, or without its scene where that was `seen`. */
 export function linesAt(turn: number, seen: boolean): readonly ScriptLine[] {

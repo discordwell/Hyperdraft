@@ -62,6 +62,17 @@ describe("one who stood there under another id", () => {
     }
   });
 
+  // 2026-12-23 (the beast game): a boss that lets himself out of his cell grows as he comes, and his cue is read before he is there.
+  it("makes the move its own cue names for it, though the scene places it only after", () => {
+    const d = room();
+    d.beat({ beat: "pose", who: "e2", pose: "grows", as: "attack", ms: 900 }, 3000, 900, []);
+    d.place(after(), 3016, true);
+    expect(d.rigs.get("e2")!.acts.map((a) => [a.name, a.t0, a.t1])).toEqual([["grows", 3000, 3900]]);
+    // Once.
+    d.place(after(), 4000, true);
+    expect(d.rigs.get("e2")!.acts.filter((a) => a.t1 > 4000)).toEqual([]);
+  });
+
   it("stands in the light at once at motion off", () => {
     const d = room();
     d.reduced = true;

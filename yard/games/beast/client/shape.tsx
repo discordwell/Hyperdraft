@@ -319,8 +319,10 @@ export type WasCut = { readonly card: number; readonly n: number };
  * to its place or is set down in it (door.tsx; 2026-12-23).
  */
 export type Heard = { readonly n: number; readonly what: "lands" | "counts" | "goes" | "sits" | ScriptHeard; readonly step?: number };
-/** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER. */
-export type ScriptHeard = "opens" | "shuts" | "his" | "hers" | "types" | "keys" | "enter";
+/** The close of the last room's script: the room goes still, the machine asks, her finger is on ENTER, and it is down. */
+export type ClosePart = "still" | "asks" | "finger" | "down";
+/** What is heard of the last room's lines as they are drawn (script-stage.tsx): the window up and back, his line and hers, the machine's keys and hers, ENTER, and the ENTER that ends it. */
+export type ScriptHeard = "opens" | "shuts" | "his" | "hers" | "types" | "keys" | "enter" | "sends";
 
 /**
  * Before an action: a card picked up, waiting for its target (a click on the card, then on a thing); a heal just taken
@@ -406,12 +408,17 @@ export type CageTold = {
   /** The thing whose blow is on its way to him, and those whose blow has landed since the step began (2026-12-22): they are not ready to strike any more (skin/foe-acts.ts `READY`). */
   readonly strikes?: FigureId;
   readonly struck?: readonly FigureId[];
-  /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on. */
-  readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true };
+  /** What the front gate's chain has told since the step began (mechanics/cage/gate.ts): the cell the Doorman was shut in stands `open` with him in it as he was, he `changes` there (`gateAt`: when that was told), then he is `free` of it and goes to his place; or the Beast is `in` SCP-3125's room. */
+  readonly gate?: "open" | "changes" | "free" | "in";
+  readonly gateAt?: number;
+  /** The last room's script (content/act3/script.ts; 2026-12-23): its turn, which of the turn's lines was told last and when in the replay, and whether what follows it is on; `part`: how far the close is. */
+  readonly script?: { readonly turn: number; readonly line: number; readonly at: number; readonly over?: true; readonly part?: ClosePart };
 };
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
   | { readonly t: "drop" }
+  /** The close of the last room's script goes on (script-lines.ts `CLOSE`). */
+  | { readonly t: "closes"; readonly part: ClosePart }
   /** Something on the page is to be heard. */
   | ({ readonly t: "heard" } & Omit<Heard, "n">)
   /** The card he holds came over something it can be played on, or left it. */
@@ -890,6 +897,8 @@ export type CagePlateProps = { readonly cage: CageView; readonly box: Rect; read
  */
 export type ThingLineProps = {
   readonly thing: CageThing;
+  /** It is standing up on the page: its nerve is counted up as it does (door.tsx `useRises`). */
+  readonly rises?: boolean;
   readonly enemy: EncounterView["enemies"][number] | null;
   readonly box: Rect;
   readonly preview: PlayPreview["things"][string] | null;
@@ -941,6 +950,10 @@ export type Look = {
   corridor(act: number): string;
   /** The open cage (2.4: a frame and a few thick bars, packet 9), drawn over what is in it, at the cage's box. */
   cage: (size: Size, bent?: CageBent) => string;
+  /** The Doorman's own key in his glove, in the lock of the cell he was shut in, drawn at the cell's size: how far `into` it, and how far `turned`. */
+  hisKey: (size: Size, o: { readonly into: number; readonly turned: number }) => string;
+  /** That cell with its whole front swung out (`open`, 0 to 1), and as it gives way round what stands up in it, `apart` ms into his change, his livery flying. */
+  ownCell: (size: Size, o: { readonly open: number; readonly apart?: number }) => string;
   /** The open cage's gate by itself, as it flies off. */
   gate: Drawn;
   /** The star behind what a full cage pays, as it is counted out. */

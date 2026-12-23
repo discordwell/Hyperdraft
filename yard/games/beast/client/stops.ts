@@ -10,8 +10,8 @@ import type { BeastEvent, BeastObs } from "./shape.tsx";
 
 /** When each thing comes, in ms at Normal from the press. */
 export const STOPS = {
-  /** His coin is in the slot, and his prize money runs down so long. */
-  pays: { coin: 140, runs: 260 },
+  /** His coin is in the slot, and his prize money runs down. */
+  pays: { coin: 140 },
   /** The coils turn; what stood on them tips over the edge and hits the tray; its flap opens; the first thing is in the bar, and so long after it the next. */
   buys: { turns: 180, tips: 400, drops: 520, opens: 570, lands: 800, next: 80 },
   /** The card is in the chute's mouth, and down it; the flap is shut. */

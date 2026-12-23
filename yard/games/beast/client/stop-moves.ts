@@ -57,18 +57,18 @@ function told({ clock, replayer }: ReturnType<typeof useStore>, draw: (t: number
   return () => void (on = false);
 }
 
-/** His prize money as the page says it: it runs down as the machine takes it, from the coin on. Null off a run. */
+/** His prize money as the page says it: less by the price once his coin is in the slot. The shell counts it down (its ui/numbers.ts). Null off a run. */
 export function useMoney(m: Pick<Model, "obs" | "shown">): number | null {
   const store = useStore();
-  const stop = stopNow(m), was = pageObs(m)?.run.gold ?? null, then = m.obs?.run.gold ?? null;
-  const pays = stop !== null && (stop.on === "buys" || stop.on === "takesOut") && was !== null && then !== null;
-  const [now, set] = useState(was);
+  const stop = stopNow(m), was = pageObs(m)?.run.gold ?? null;
+  const pays = stop?.on === "buys" || stop?.on === "takesOut";
+  const [isIn, set] = useState(false);
   useLayoutEffect(() => {
     if (!pays) return;
-    const { coin, runs } = STOPS.pays;
-    return told(store, (t) => set(Math.round(was + (then - was) * Math.min(1, Math.max(0, (t - coin) / runs)))));
-  }, [store, pays, was, then]);
-  return pays ? now : was;
+    const ends = told(store, (t) => set(t >= STOPS.pays.coin));
+    return () => (ends(), set(false));
+  }, [store, pays]);
+  return pays && isIn ? (m.obs?.run.gold ?? was) : was;
 }
 
 /**

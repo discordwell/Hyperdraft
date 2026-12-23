@@ -28,7 +28,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { CardFaceView, DeckWork, EndingPanel, FenceView, Game, Observation } from "../../../packages/core/src/index.ts";
 import { LAST_STOP, andList, relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, CardFace, DesignBox, Legal, Rect, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
-import { SCENE_OVER } from "../../../packages/shell/src/page.ts";
+import { ATTR, SCENE_OVER } from "../../../packages/shell/src/page.ts";
 import { levelOf } from "../../../packages/shell/src/stage/level.ts";
 import { rewardPart } from "./turns.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
@@ -139,27 +139,22 @@ export function MapButton(props: { readonly send: Props["send"]; readonly here: 
 /** Whether this is the first page after a fight just won, its pay still being told. */
 const justPaid = (m: Model): boolean => m.won != null && m.won.obs === m.obs;
 
-/** The prize money as the bar says it: what a won fight paid runs up from the first of its coins to the last (asked for so, 2026-12-23). */
-function usePurse(m: Model, gold: number): number {
+/** Whether the bar's prize money still says what it was: what a won fight paid counts up from the first of its coins (asked for so, 2026-12-23). */
+function usePurseWaits(m: Model): boolean {
   const store = useStore();
-  const moves = useMoves();
-  const from = moves && justPaid(m) ? (m.won?.shown?.run.gold ?? gold) : gold;
-  const [now, setNow] = useState<number | null>(null);
+  const told = useMoves() && justPaid(m);
+  const [waits, setWaits] = useState(told);
   useLayoutEffect(() => {
-    if (from === gold) return;
-    const stop = run(store.clock, (ms) => {
-      // On a held clock it stands as it ends up.
-      if (ms === 0 && store.clock.frozen()) return true;
-      const k = Math.min(1, Math.max(0, (ms - PAYS.coins) / PAYS.rings));
-      setNow(k === 1 ? null : from + Math.round((gold - from) * k));
-      return k < 1;
+    setWaits(told);
+    if (!told) return;
+    return run(store.clock, (ms) => {
+      // The page stands a moment after its sounds were asked for, as the sum's parts do.
+      if (ms < PAYS.coins - PAYS_IN.lead) return true;
+      setWaits(false);
+      return false;
     });
-    return () => {
-      stop();
-      setNow(null);
-    };
-  }, [store, from, gold]);
-  return now ?? gold;
+  }, [store, told]);
+  return told && waits;
 }
 
 /**
@@ -177,7 +172,8 @@ function Bar(props: Dressed) {
 
 function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pageObs>> }) {
   const { o } = props;
-  const purse = usePurse(props.model, useMoney(props.model) ?? o.run.gold);
+  const waits = usePurseWaits(props.model);
+  const gold = useMoney(props.model) ?? o.run.gold;
   const hp = props.model.view?.hp ?? o.run.hp;
   const block = o.block ?? [];
   const ahead = aheadNow(o);
@@ -193,7 +189,9 @@ function WideBar(props: Dressed & { readonly o: NonNullable<ReturnType<typeof pa
       left={
         <>
           <BarItem glyph="health" n={`${hp}/${o.run.maxHp}`} valueOf={valueField.hp(HERO)} label={`Health ${hp} of ${o.run.maxHp}`} tip={{ title: `Health ${hp} of ${o.run.maxHp}`, line: "At 0 the run is over." }} />
-          <BarItem glyph="prize" n={purse} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          <span {...(waits ? { [ATTR.valueWaits]: "" } : {})} style={{ display: "contents" }}>
+            <BarItem glyph="prize" n={gold} valueOf={VALUE.prize} label={`Prize money ${o.run.gold}`} tip={{ title: `${o.run.gold} prize money`, line: PRIZE_LINE }} />
+          </span>
         </>
       }
       right={
@@ -1059,7 +1057,7 @@ export type Gone = { readonly name: string; readonly card: Dropped };
 export function PurseAt(props: { readonly model: Model; readonly size: number }) {
   const gold = useMoney(props.model);
   return (
-    <span aria-hidden="true" className="display" style={{ display: "grid", placeItems: "center", height: "100%", color: PALETTE.highlight, fontSize: props.size, lineHeight: 1 }}>
+    <span aria-hidden="true" {...{ [ATTR.valueOf]: VALUE.prize }} className="display" style={{ display: "grid", placeItems: "center", height: "100%", color: PALETTE.highlight, fontSize: props.size, lineHeight: 1 }}>
       {gold}
     </span>
   );
