@@ -3,9 +3,16 @@
 
 const near = (a, b, x, y) => Math.abs(a - x) + Math.abs(b - y)
 
+/** The cells she sweeps in the turn after this one, from where this one leaves her. By then the window has gone with her (follow in ../shadow/core.mjs), and in this one she may lie outside: so it is reckoned in the middle of a window and told in the places of this one. What she sweeps outside is left out, for nobody lies there. */
+function after(G, s, black) {
+  const { W, IN, MIDDLE: [mx, my] } = G, dx = black.x - mx, dy = black.y - my, swept = new Uint8Array(W * G.H)
+  const to = G.course({ ...s, x: mx, y: my, face: black.face, dash: 0, helm: s.helm && s.helm.in === 2 ? { ...s.helm, in: 1 } : null, mass: s.mass && [s.mass[0] - dx, s.mass[1] - dy] })
+  for (let n = 0; n < swept.length; n++) if (to.swept[n]) { const x = (n % W) + dx, y = Math.floor(n / W) + dy; if (IN(x, y)) swept[y * W + x] = 1 }
+  return { swept }
+}
 /** What this turn looks like from her: who is aimed at her and along which cells, where she will lie after this turn and after the next. */
 export function look(G, s) {
-  const g = G.grid(s), black = G.course(s), then = G.course({ ...s, x: black.x, y: black.y, face: black.face, dash: 0, helm: s.helm && s.helm.in === 2 ? { ...s.helm, in: 1 } : null })
+  const g = G.grid(s), black = G.course(s), then = after(G, s, black)
   const lines = [], hit = new Set()
   const meets = (f, l) => { if (l?.v !== 1) return; lines.push({ f, cells: l.cells }); const b = bayOf(G, s, l.x, l.y, f.face); if (b >= 0) hit.add(b) }
   for (const f of s.foes) if (f.aims && G.FOES[f.kind].reach) for (const l of G.lineOf(f, g, s)) meets(f, l)
