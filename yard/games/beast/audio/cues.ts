@@ -20,6 +20,7 @@ import { CORNERED, COUNTED, STARSTRUCK } from "../content/keys.ts";
 import type { DareEvent } from "../mechanics/dare/index.ts";
 import type { CageEvent } from "../mechanics/types.ts";
 import { CAGE, DARE } from "../mechanics/types.ts";
+import type { Move } from "../client/turns.ts";
 import type { BedId } from "./beds.ts";
 
 /** Every sound the game plays, each a synthesized patch (patches.ts). `ui.` sounds are on the interface's bus. */
@@ -43,6 +44,8 @@ export const SOUNDS = [
   // The run
   "thing.arrive", "thing.arrive.boss", "fight.start", "fight.won", "card.gain", "card.remove", "card.better",
   "trophy.take", "trophy.wake", "day.chalk", "act.up", "run.won", "run.lost",
+  // How one page becomes the next
+  "turn.swing", "turn.shutter", "turn.lights", "turn.opens", "turn.falls", "turn.shuts",
   // The interface
   "ui.full", "ui.dud",
 ] as const;
@@ -308,6 +311,17 @@ export function soundOf(e: GameEvent, bosses: ReadonlySet<string> = PACK_BOSSES)
 export function beatSoundOf(hero: string): (b: Beat) => BeastSound | null {
   return (b) => (b.beat === "attack" ? (b.who === hero ? "beast.honk" : "thing.lunge") : null);
 }
+
+/** What is heard as one page becomes the next, by what the camera does (client/turns.ts; 2026-12-23). */
+export const TURN_SOUND: Readonly<Record<Move, SoundAsk & { readonly sound: BeastSound }>> = {
+  swing: { sound: "turn.swing" },
+  back: { sound: "turn.swing", rate: 0.92 },
+  shutter: { sound: "turn.shutter" },
+  lights: { sound: "turn.lights" },
+  opens: { sound: "turn.opens" },
+  falls: { sound: "turn.falls" },
+  shuts: { sound: "turn.shuts" },
+};
 
 // ---- the beds ------------------------------------------------------------------------------------------------------
 

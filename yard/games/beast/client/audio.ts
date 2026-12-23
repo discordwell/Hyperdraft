@@ -11,11 +11,12 @@ import type { AudioBed, AudioSound, BedAt, GameAudio } from "../../../packages/s
 import { Synth, hashString } from "../../../packages/client/tools/audio/synth.ts";
 import type { BedId } from "../audio/beds.ts";
 import type { BeastSound } from "../audio/cues.ts";
-import { PACK_BOSSES, SOUNDS, beatSoundOf, bedFor, busOf, soundOf } from "../audio/cues.ts";
+import { PACK_BOSSES, SOUNDS, TURN_SOUND, beatSoundOf, bedFor, busOf, soundOf } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { gameAt } from "./acts.ts";
 import type { BeastObs, Shape } from "./shape.tsx";
 import { HERO } from "./shape.tsx";
+import { moveOf } from "./turns.ts";
 
 /** A take's seed, as `renderPatch` seeds it: the sound's id hashed, and a prime step for each take. */
 export const takeSeed = (id: BeastSound, variant: number): number => hashString(id) + variant * 7919;
@@ -65,6 +66,10 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     bed: (page, where) => {
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
+    },
+    page: (from, to, o) => {
+      const move = moveOf(from, to, o?.screen.view === "over" && o.screen.result === "lost");
+      return move === null ? null : TURN_SOUND[move];
     },
     // LN673 (2026-12-20): a bed's file is fetched when its bed is first wanted, as block world's are. Regression (the
     // Mac's browser check of the hosted build): the press that unlocks sound on the title made every bed's element, and

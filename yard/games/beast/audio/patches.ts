@@ -626,6 +626,49 @@ export const PATCHES: { readonly [K in BeastSound]: Patch } = {
     s.burst({ at: 1.25, dur: 0.01, type: "bandpass", freq: 1500, q: 2, attack: 0.0005, peak: 0.5 });
   }, 1),
 
+  // ---- How one page becomes the next (client/turns.ts): what is heard is his camera
+  // It swings round: the air past it, its head turning, and the stop.
+  "turn.swing": fx(300, -7, (s) => {
+    swish(s, 0, 0.12, 500, s.vary(2300, 0.06), 0.7);
+    swish(s, 0.09, 0.13, s.vary(2300, 0.06), 600);
+    latch(s, 0.21, 0.4);
+  }, 2),
+  // The shutter: its leaves meet, and part.
+  "turn.shutter": fx(190, -7, (s) => {
+    latch(s, 0, 0.7);
+    s.burst({ at: 0.012, dur: 0.03, type: "bandpass", freq: s.vary(2900, 0.05), q: 1.4, attack: 0.0006, peak: 0.6 });
+    latch(s, 0.092, 1);
+    s.burst({ at: 0.1, dur: 0.045, type: "bandpass", freq: s.vary(1900, 0.05), q: 1.1, attack: 0.0006, peak: 0.7 });
+  }, 2),
+  // The room's strip lights: the switch, a stutter, and the hum as they stay on.
+  "turn.lights": fx(420, -7, (s) => {
+    latch(s, 0, 0.8);
+    buzz(s, 0.06, 0.05, 0.9);
+    buzz(s, 0.14, 0.22, 0.6);
+    bell(s, 0.14, s.vary(2960, 0.02), 0.16, 0.25);
+  }, 2),
+  // The lens opens: its small motor running up, and the beep that says it is recording.
+  "turn.opens": fx(420, -8, (s) => {
+    const o = s.osc("sawtooth", 190, 0, 0.24, 430);
+    s.chain(o, s.filter("bandpass", 1300, 1.6, { to: 2100, at: 0, until: 0.24 }), s.swell(0, 0.03, 0.17, 0.05, 0.8));
+    beep(s, 0.27, 2093, 0.09, 0.7);
+  }, 1),
+  // He drops it: the air as it goes, the floor, and twice more as it settles.
+  "turn.falls": fx(720, -4, (s) => {
+    swish(s, 0.02, 0.24, 1900, 500, 0.6);
+    thump(s, 0.28, 96, 0.16);
+    steel(s, 0.28, 620, 0.2, 0.5);
+    latch(s, 0.28, 1);
+    latch(s, 0.43, 0.6);
+    latch(s, 0.52, 0.35);
+  }, 1),
+  // The lens shuts: its leaves home, and the motor's last knock.
+  "turn.shuts": fx(340, -8, (s) => {
+    scrape(s, 0, 0.17, 3000, 900, 0.6);
+    thump(s, 0.17, 150, 0.12, 0.9);
+    latch(s, 0.17, 0.7);
+  }, 1),
+
   // ---- The interface
   // The hand is full: a dull refusal.
   "ui.full": fx(130, -2, (s) => {
