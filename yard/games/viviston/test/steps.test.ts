@@ -78,6 +78,17 @@ describe("held and caught", () => {
     expect(cut(past(word, card, 164, 56, page), 164, 56, slip)).toBe(true);
     const at = past(word, card, 164, 56, page, [slip, { left: 970, top: 820, right: 1210, bottom: 860 }]);
     expect(cut(at, 164, 56, slip) || cut(at, 164, 56, card)).toBe(false);
+    // Under the cards of a wreck lie its buttons and what the card can grow into: as narrow as the card, a meaning lies on the card's own picture.
+    const [left, own, right] = cards, name = { left: 412, top: 600, right: 580, bottom: 622 }, buttons = { left: 340, top: 777, right: 665, bottom: 818 }, grows = { left: 240, top: 830, right: 1140, bottom: 920 };
+    if (left === undefined || own === undefined || right === undefined) throw new Error("three cards");
+    const near = [wreck, left, right, buttons, grows], said = { left: 480, top: 660, right: 525, bottom: 680 }, on = past(said, own, 210, 92, page, near, { ...own, bottom: name.top });
+    expect(on.far).toBeLessThan(past(said, own, 300, 72, page, near, { ...own, bottom: name.top }).far);
+    expect(on.covers).toBe(0);
+    for (const b of [...near, name]) expect(cut(on, 210, 92, b)).toBe(false);
+    // One that is taller than the picture goes past the wreck's name, and stays by its card.
+    const far = past(said, own, 210, 162, page, near, { ...own, bottom: name.top });
+    expect(far.covers).toBe(0);
+    expect(own.top - far.y - 162).toBeLessThan(60);
   });
   test("on her page the steps of a small card leave the large one beside it to be read", () => {
     for (const page of [{ w: 1280, h: 720 }, { w: 1728, h: 934 }]) for (let left = 60; left < page.w - 170; left += 35) for (let top = 330; top < page.h - 110; top += 25) {
