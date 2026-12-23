@@ -8,7 +8,7 @@ export const MIX = {
   peak: -4,
   underPeak: 11,
   /** Each bus, dB. */
-  gain: { master: 0, music: -8, ambience: -9, effects: 0, ui: 0 },
+  gain: { master: 6, music: -16, ambience: -23, effects: 0, ui: 0 },
   /** What leaves the page: held down from here on, dBFS, and never over `ceiling`. */
   hold: -5,
   ceiling: -1.2,

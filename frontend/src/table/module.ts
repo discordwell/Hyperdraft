@@ -1,7 +1,9 @@
 /** What a card game gives the frame: `games/<id>/index.tsx`, default export `defineGame({...})`. Loaded when its page opens. */
 import type { ComponentType, ReactNode } from 'react';
-import type { Beat, Board, Deck, Move, Page, Step } from './types';
+import { late } from '../anew';
+import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
+import type { Dies } from './kit/compare';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -31,6 +33,10 @@ export interface Screen {
 /** What `Inspect` shows about a card beside its face. */
 export interface About {
   text?: string;
+  /** What is told under it while the other side plays it. Null: nothing, the table shows it. Default: `text`. */
+  announced?: string | null;
+  /** Nothing on it is there to be read or weighed (a plain land): it is held up only in passing. */
+  glance?: boolean;
   /** Words under the name: the kind of card, its class. */
   line?: string;
   flavour?: string;
@@ -52,6 +58,10 @@ export interface GameModule<B extends Board = Board> {
   name: string;
   /** One line for its door: what you do in it. */
   line: string;
+  /** The game it grew out of, told in small letters on its door. */
+  grewFrom?: string;
+  /** Whose work it builds on and under what licence: told in small letters on its door and at the foot of its wiki. */
+  credit?: ReactNode;
   theme: Theme;
   /** The address of a font stylesheet to load, if the game has its own. */
   fonts?: string;
@@ -60,28 +70,55 @@ export interface GameModule<B extends Board = Board> {
   intro: readonly [Screen, Screen];
 
   /** The door's picture: fills its box. Default: the painting of the first match's decks, or the ground. */
-  Picture?: ComponentType;
+  Picture?: ComponentType<{ you: string; foe: string }>;
   /** A deck's face card on the door. Default: its `art`. */
   DeckFace?: ComponentType<{ deck: Deck }>;
+  /** A picture the game draws itself, for an `art` that is no file. It fills its box, about `width` px wide (the wiki shows cards and decks by it). */
+  Art?: ComponentType<{ art: string; width: number }>;
   /** Something that stands first on the door, above the decks (Magic: the draft). */
-  DoorTop?: ComponentType;
+  DoorTop?: ComponentType<{ level: Level; onLevel: (level: Level) => void }>;
+  /** What there is between the matches of a run (`/draft/<id>/run/<run>`), and where the end of one of its matches leads
+   * instead of a rematch. */
+  Run?: ComponentType<{ id: string; onIntro: () => void }>;
+  after?: (page: Omit<Page, 'steps'>) => { to: string; word: string } | null;
   /** What each word on the cards means, for hover. The key is the word as it is printed. */
   terms?: Readonly<Record<string, string>>;
+  /** The words a card's text is read for, with what each means there, where that is not `terms`: in a game whose keywords
+   * are everyday verbs, a card that says "it burns the first thing" does not have Burns. */
+  spoken?: Readonly<Record<string, string>>;
   about?: (card: CardOf<B>, id: string, board: B) => About;
+  /** How the signs a card prints in a text or a cost ("{2}{W}") are drawn. Default: as they are written. */
+  signs?: (text: string) => ReactNode;
+  /** What it means to draw from an empty deck: said to who points at a deck. */
+  emptyDeck?: string;
+  /** Running out of cards costs nothing here: a deck that runs low says so without alarm. */
+  calmDeck?: boolean;
+  /** The one rule of the game that people forget, in a few words: it stands by the button that ends the turn. Null: not now. */
+  reminder?: string | ((board: B) => string | null);
   /** The game has a wiki page (`/draft/<id>/wiki`). */
   wiki?: boolean;
 
   /** How a step reads, from its verb on: "plays Fireball on Leper Gnome". The frame puts the name before it, and turns the
-   * verb for "You". Default: "Warrior: " and the step's label. */
+   * verb for "You". Empty for what is no news: the log leaves it out. After "· " it has
+   * no name put before it: a thing did it. Default: "Warrior: " and the step's label. */
   tell?: (step: Step<B>, before: B) => string;
   /** How one of the server's beats is shown (`Beat`), given the board as the beats before it left it. Null: it is not.
    * Default: as it came, if it has something the frame can draw. */
   beat?: (raw: Record<string, unknown>, board: B, step: Step<B>) => Beat | null;
-  /** Why the match ended, in words: "Your hero fell". Default: the server's words. */
-  cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>) => string;
+  /** Whether the card the other side uses in this step is to be read, when it is new to the match. No: it only burns, is
+   * discarded, pays for something; it is held up just long enough to be known. Default: yes. */
+  reads?: (step: Step<B>) => boolean;
+  /** How the match went, on its last page, in place of its last move. `onRound` looks back at a step. */
+  Story?: ComponentType<{ steps: readonly Step<B>[]; onRound: (n: number) => void }>;
+  /** Why the match ended, in words: "Warrior's hero fell". `whose` names a side: "Your", "Warrior's". Default: the server's words. */
+  cause?: (over: NonNullable<Page['over']>, last: Step<B>, page: Omit<Page<B>, 'steps'>, whose: (side: Who) => string) => string;
+  /** How long the board shows the last blow, in ms, before the last page comes. Default: 1300. */
+  ends?: (steps: readonly Step<B>[]) => number;
   /** What the strip and the banner call this turn. Default: "Turn 4". */
   turnName?: (board: B) => string;
 
+  /** What the strip says while it is your move, where that is not always your turn. Default: "Your turn". */
+  yourMove?: (board: B) => string;
   /** What is called out when your turn begins (the first time it is your move in a turn). Null: nothing. Default: "Your turn". */
   banner?: (board: B) => string | null;
 
@@ -90,13 +127,32 @@ export interface GameModule<B extends Board = Board> {
   endMove?: (moves: Move[]) => Move | undefined;
   /** Its word. Default: "End turn", or the move's label when it ends something else. */
   endWord?: (move: Move, board: B) => string;
+  /** What the button says that gives the answer pointed out on the board: short, since the answer is seen there. Default: the move's label. */
+  pickWord?: (move: Move, board: B) => string;
+  /** What it says while a card that may be aimed at one thing more is held: the move is made without that. Default: "Done". */
+  stopWord?: (move: Move, board: B) => string;
+  /** A kind of move that takes one card of several ("back under", before the first turn): a click marks its card, a second
+   * click takes the mark off, and the big button makes it for each that is marked, before its own move. `word`: what the
+   * button then says ("Put back 2"). */
+  gathers?: { kind: string; word: (n: number) => string };
+  /** The card whose question stands open. When it was let go on one of the answers, that is the answer. */
+  asking?: (board: B) => string | null;
   /** What a mode or a number choice of a move is called. Default: the move's label. */
   modeName?: (move: Move, board: B) => ReactNode;
+  /** What several of the ways to make a move have in common: they stand together under it, and it is said once. */
+  modeGroup?: (move: Move, board: B) => string | undefined;
 
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
-   * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
-  dies?: (from: string, to: string | null) => boolean;
+   * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
+   * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
+  dies?: Dies;
+  /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
+  saysGone?: (step: Step<B>, name: string) => boolean;
 }
+
+/** What is told of a card beside its face: by the game, or the text it was sent with. */
+export const aboutOf = (game: Pick<GameModule, 'about'>, card: Board['cards'][string], id: string, board: Board): About =>
+  game.about?.(card, id, board) ?? { text: typeof card.text === 'string' ? card.text : undefined };
 
 /** Keeps the board's type inside the module and forgets it outside, where every game is the same. */
 export function defineGame<B extends Board>(game: GameModule<B>): GameModule {
@@ -111,5 +167,5 @@ export function hasModule(id: string): boolean {
 
 export async function loadGame(id: string): Promise<GameModule | null> {
   const load = found[`./games/${id}/index.tsx`];
-  return load ? (await load()).default : null;
+  return load ? (await late(load)()).default : null;
 }

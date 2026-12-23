@@ -35,7 +35,7 @@ from src.engine.targeting import (
 )
 from src.engine.types import PendingChoice, TargetGroupMetadata, DivideAllocation
 from src.engine.game import make_land
-from src.cards.test_cards import SOUL_WARDEN, LIGHTNING_BOLT
+from mtg_small_cards import LIGHTNING_BOLT, SOUL_WARDEN
 
 
 # ---------------------------------------------------------------------------
@@ -214,7 +214,7 @@ def test_multi_target_chain_emits_per_requirement_with_group_progress():
     Uses Huatli's Final Strike (LCI) as the canonical 2-target case:
     target creature you control + target creature opponent controls.
     """
-    from src.cards.lost_caverns_ixalan import HUATLIS_FINAL_STRIKE
+    from mtg_small_cards import HUATLIS_FINAL_STRIKE
 
     game = Game()
     p1 = game.add_player("Caster")

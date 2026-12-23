@@ -7,7 +7,7 @@ export const wingCards: CardDef[] = [
   card("openjar", "Open the Jar", "common", 1, (up) => [block(4), up ? either(sparked, [does("firefly", 5)], [does("firefly", 3)]) : does("firefly", 3)],
     ["Gain $0. Put $1 in your hand.",
     "Gain $0. Put $1!0 in your hand, or #1.0 with 1 energy left."]),
-  card("foam", "Sea Foam", "common", 1, () => [block(scale(plays, 3, 3))],
+  card("foam", "Sea Foam", "common", 1, () => [block(scale(plays, 4, 4))],
     ["Gain $0.",
     "Gain $0. After 4 cards, costs nothing."], { less: (up) => (up ? { free: atLeast(plays, 4) } : null) }),
   card("launch", "Cast Off", "common", 1, (up) => [block(7), when(opener, oil(1), ...(up ? [does("firefly")] : []))],
@@ -34,7 +34,7 @@ export const wingCards: CardDef[] = [
   card("swarm", "Moth Swarm", "uncommon", 1, (up) => [does("firefly", scale(plays, 1)), ...(up ? [does("brighter", 2)] : [])],
     ["Put a Firefly in your hand for each card you played this turn, this one too.",
     "Put a Firefly in your hand for each card you played this turn, this one too. Your Fireflies do #1 more damage this fight."], { burns: true }),
-  card("echo", "Echo Chamber", "rare", 2, (up) => [(up ? sweep : hit)(10, just(plays))],
+  card("echo", "Echo Chamber", "rare", 1, (up) => [(up ? sweep : hit)(10, just(plays))],
     "Deal $0."),
   habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(9 + 4 * up)], atLeast(own("drew"), 1))],
     // The hand a turn begins with struck too, and won three fights before a card was played (a test player, 2026-12-22).

@@ -27,14 +27,16 @@ export function handLimit(game: Game, run: RunState): number {
 /** How many cards are over the limit now. */
 export const handExtra = (es: EncSim): number => Math.max(0, es.enc.piles.hand.length - handLimit(es.game, es.run));
 
+/** Her cards, the oldest first, in the order they go when there are too many: those she named, then the newest. */
+export const goingFirst = <C extends number | null>(cards: readonly C[], named: readonly number[]): readonly C[] => [
+  ...named.flatMap((u) => cards.filter((c) => c === u)),
+  ...[...cards].reverse().filter((c) => c === null || !named.includes(c)),
+];
+
 /** Spends what is over the limit: the cards she named first, then the newest. */
 export function spendExtra(es: EncSim, s: FallState, named: readonly number[]): void {
-  const { hand } = es.enc.piles;
-  const extra = handExtra(es);
-  const held = hand.map((h) => h.uid as number);
-  const chosen = named.filter((u) => held.includes(u));
-  const rest = held.reverse().filter((u) => !chosen.includes(u));
-  for (const uid of [...chosen, ...rest].slice(0, extra)) {
+  const held = es.enc.piles.hand.map((h) => h.uid as number);
+  for (const uid of goingFirst(held, named).slice(0, handExtra(es))) {
     moveCard(es, s, uid, "spent");
     tell(es, s, FALL_EV.spend, uid, { who: { c: uid }, cause: { by: "rule", key: "hand" } });
   }

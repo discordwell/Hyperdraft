@@ -1,7 +1,7 @@
 // The cards of two colours: each is a bridge between two ways to build a deck.
 
 import type { Cards } from "./form.ts";
-import { anyOf, cost, follower, maybe, one, some, trick } from "./form.ts";
+import { anyOf, cost, follower, one, some, trick } from "./form.ts";
 
 export const GOLD: Cards = {
   // ---- common ----------------------------------------------------------------------------------------------------
@@ -157,7 +157,7 @@ export const GOLD: Cards = {
     plain: {
       text: "When it joins, another follower that costs less leaves and joins again.",
       rule: ["joins: rejoin_other(aim or cheap)"],
-      ask: maybe("mine", "cost(it)<cost(me)"),
+      ask: one("mine", "cost(it)<cost(me)"),
     },
     practised: {
       text: "When it joins, each follower that costs less leaves and joins again.",
@@ -170,11 +170,11 @@ export const GOLD: Cards = {
     name: "King Crab", animal: "king crab", rarity: "uncommon", step: 2, builds: ["bones", "shoal"], starts: true,
     cost: cost(0, "drift", "heat"), body: [1, 3],
     plain: {
-      text: "When a follower sinks, the hunter takes damage equal to its power, at least 2.",
+      text: "When a follower sinks, the hunter takes damage equal to that one's power, at least 2.",
       rule: ["sinks yours: hit(hunter,max(2,pw(it)))"],
     },
     practised: {
-      text: "When anything sinks, on either side, the hunter takes damage equal to its power, at least 2.",
+      text: "When anything sinks, on either side, the hunter takes damage equal to that one's power, at least 2.",
       rule: ["sinks any: hit(hunter,max(2,pw(it)))"],
     },
     fact: "The young hide under sea pigs until their shells are hard.",
@@ -200,12 +200,12 @@ export const GOLD: Cards = {
     plain: {
       text: "When it joins, sink another follower. From then on, a fry joins as each of your turns starts.",
       rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1)"],
-      ask: maybe("mine"),
+      ask: one("mine"),
     },
     practised: {
       text: "When it joins, sink another follower. From then on, a fry joins as each of your turns starts, and one more for every 3 toughness that one had.",
       rule: ["joins: remember(th(aim or small_other)); sink(aim or small_other)", "starts: fry(1+num//3)"],
-      ask: maybe("mine"),
+      ask: one("mine"),
     },
     fact: "Hollows out a salp, moves in, and raises its young in the barrel.",
   }),
@@ -393,8 +393,10 @@ export const GOLD: Cards = {
       rule: ["joins once: rejoin_all()"],
     },
     practised: {
-      text: "Young 4. The first time it joins each turn and each time it strikes, every other follower leaves and joins again, with all it has grown.",
-      rule: ["joins once: rejoin_all()", "strikes: rejoin_all()"],
+      // Once a turn on its strike too: with a Moray, who has it strike as she joins, each strike brought her back and every
+      // hunt was over at a press (run 5201, played by hand, 2026-12-23: nine of them, "dull after the first").
+      text: "Young 4. The first time it joins and the first time it strikes each turn, every other follower leaves and joins again, with all it has grown.",
+      rule: ["joins once: rejoin_all()", "strikes once: rejoin_all()"],
     },
     fact: "One held its breath for three hours and forty-two minutes.",
   }),

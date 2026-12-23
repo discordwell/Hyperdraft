@@ -148,7 +148,7 @@ def _answer(game, player_id, picked_ids):
 
 
 async def test_vampiric_rites_sacrifices_the_creature_its_controller_chose():
-    from src.cards.foundations import VAMPIRIC_RITES
+    from mtg_small_cards import VAMPIRIC_RITES
 
     game, a, b = _game()
     _main(game, a.id)
@@ -166,7 +166,7 @@ async def test_vampiric_rites_sacrifices_the_creature_its_controller_chose():
 
 
 async def test_wanderbrine_trapper_taps_the_creature_chosen_and_not_itself_twice():
-    from src.cards.lorwyn_eclipsed import WANDERBRINE_TRAPPER
+    from mtg_small_cards import WANDERBRINE_TRAPPER
     from src.engine.targeting import Target
 
     game, a, b = _game()
@@ -185,7 +185,7 @@ async def test_wanderbrine_trapper_taps_the_creature_chosen_and_not_itself_twice
 
 
 async def test_blight_1_puts_the_counter_on_the_creature_chosen():
-    from src.cards.lorwyn_eclipsed import GRISTLE_GLUTTON
+    from mtg_small_cards import GRISTLE_GLUTTON
 
     game, a, b = _game()
     _main(game, a.id)
@@ -245,7 +245,7 @@ async def test_a_cost_with_exactly_one_candidate_is_paid_without_asking():
 
 
 async def test_a_bot_pays_its_choice_at_once_with_its_least_valuable_creature():
-    from src.cards.foundations import VAMPIRIC_RITES
+    from mtg_small_cards import VAMPIRIC_RITES
 
     game, a, b = _game()
     game.set_ai_player(a.id)
@@ -320,11 +320,11 @@ async def test_a_text_minus_three_takes_three_with_or_without_the_planeswalker_w
 
 
 async def test_ral_is_offered_its_registered_loyalty_abilities_only():
-    from src.cards.bloomburrow import BLOOMBURROW_CARDS
+    from mtg_small_cards import CARDS
     from src.engine.priority import ActionType, PlayerAction
 
     game, a, b = _game()
-    ral = _walker(game, a.id, BLOOMBURROW_CARDS["Ral, Crackling Wit"])
+    ral = _walker(game, a.id, CARDS["Ral, Crackling Wit"])
     offered = sorted(la.ability_id for la in game.priority_system.get_legal_actions(a.id) if la.source_id == ral.id)
     assert offered == ["activated:0", "activated:1"]
 

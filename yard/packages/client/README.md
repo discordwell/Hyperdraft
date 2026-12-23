@@ -50,6 +50,12 @@ into a link back to the site's roguelike shelf (`run/Title.tsx`), worded by
 `VITE_YARD_HOME_LABEL` ("HYPERDRAFT / ROGUELIKE"); every other build leaves the
 kicker as text. On the site the art is the frozen finals folder bind-mounted
 over `art/B/`, and the server writes `status.json` from what is mounted.
+A new run begins on the build that is live, whatever build the tab was opened
+on (`src/shared/app/newest.ts`; `docs/yard/shell/pages.md`, "A run begins on
+the newest build"): the build writes `dist/build.json`, which names the page's
+first script. Every press that begins a run goes through `store.askFor`; a page
+under `?hooks=1` stays the build it was opened on.
+
 `pnpm client:build` also writes `dist/save-format.json` (the save slot and the
 content hash this build loads), which the site's shelf reads so it offers to
 continue only a run the game will load.

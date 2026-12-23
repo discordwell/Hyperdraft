@@ -7,7 +7,7 @@ This module owns the engine glue for the four set-defining BLB mechanics:
 1. **Offspring {cost}** — when a creature with offspring enters the battlefield,
    create a 1/1 token copy of it. The "may pay an additional cost" portion is
    modeled as an unconditional ETB trigger (an "engine gap" simplification, in
-   the same spirit as many other BLB cards in `src/cards/bloomburrow.py`).
+   the same spirit as many other BLB cards in the Bloomburrow set, kept under the tag card-library-2026-12-22).
 
 2. **Forage** — "Exile three cards from your graveyard or sacrifice a Food."
    It is a *cost*, not a trigger. ``pay_forage_cost`` consumes the resource

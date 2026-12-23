@@ -1,0 +1,26 @@
+import { expect, it } from 'vitest';
+import type { Step } from '../../types';
+import { beat } from './beat';
+import type { Clankers } from './types';
+
+const board = { cards: {}, you: { core: 'a', robots: [], workshop: 9 }, foe: { core: 'b', robots: [], workshop: 9 }, yard: [] } as unknown as Clankers;
+const says = (cause: string) => beat({ what: 'workshop', side: 'foe', amount: 2, cause }, board, { board } as Step<Clankers>)?.says;
+
+it('what a card takes off a workshop is told as that card, not as overtime', () => {
+  expect(says('Riot Mortar')).toMatch(/Riot Mortar/);
+  expect(says('overtime')).toMatch(/Overtime/);
+  expect(says('Riot Mortar')).toMatch(/their workshop/);
+});
+
+it('a robot that loses a part and breaks under one hit is told to break, and what is left to go on', () => {
+  const lance = { name: 'Lance', power: 3, body: 1 }, engine = { name: 'Engine', called: 'Engine', power: 6, body: 3, parts: ['p'] }, frame = { name: 'Frame', called: 'Frame', power: 13, body: 9, parts: [] };
+  const was = { cards: { p: lance, r: engine, f: frame }, you: { core: 'a', robots: ['r'], workshop: 36 }, foe: { core: 'b', robots: ['f'], workshop: 9 }, yard: [] } as unknown as Clankers;
+  const then = { ...was, cards: { p: lance, f: frame }, you: { ...was.you, robots: [], workshop: 26 }, yard: ['p'] } as unknown as Clankers;
+  const off = beat({ what: 'off', robot: 'r', part: 'p', off: ['p'] }, was, { board: then } as Step<Clankers>)!;
+  const without = off.set!.r as { parts: string[]; body: number; power: number };
+  expect(without).toMatchObject({ parts: [], body: 2, power: 3 });
+  const hit = beat({ what: 'hit', robot: 'r', amount: 13, by: 'f' }, { ...was, cards: { ...was.cards, r: without } } as unknown as Clankers, { board: then } as Step<Clankers>)!;
+  expect(hit.says).toMatch(/breaks/);
+  expect(hit.source).toBe('f');
+  expect(beat({ what: 'workshop', side: 'you', amount: 10, by: 'f', cause: 'Frame', goes_on: true }, was, { board: then } as Step<Clankers>)!.says).toMatch(/10 goes on into your workshop/);
+});

@@ -7,7 +7,7 @@ import type { BlockKind, CardId, Content, GameEvent, GameEventKind, HowDone, Uni
 import type { Actor, EventOf, MarkKind } from "../shared/timeline/cue.ts";
 import type { ScreenKind } from "../shared/app/store.ts";
 import { FALL_LANDS_MS, weightOf } from "../shared/theme/weight.ts";
-import { cardBlow, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
+import { DEEP, cardBlow, deepOf, foeBlow, guardOf, heftOf, loudOf, lowOf } from "./blows.ts";
 import type { SoundId } from "./patches.ts";
 import type { Doer } from "./sounds/blows.ts";
 
@@ -108,6 +108,7 @@ function hitSounds(e: EventOf<"hit">, c: SoundCtx): readonly Sound[] {
   if (through <= 0) return out;
   const h = heftOf(through), duck = (him ? TO_HIM : TO_THEM)[h - 1];
   out.push({ id: `blow.${how}.${h}`, db: loudOf(through) + (him ? 1 : 0), detune: lowOf(through), ...(duck == null ? {} : { duck }) });
+  if (through >= DEEP.from) out.push({ id: "blow.deep", db: deepOf(through), detune: lowOf(through) });
   if (him) out.push({ id: `hurt.${h}`, db: h === 3 ? Math.min(4, loudOf(through)) : 0, delay: 34 });
   return out;
 }
@@ -169,7 +170,8 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
         return one("status.bleed");
     }
   },
-  energy: (e, c) => (e.delta > 0 && !c.within.includes("turnStart") ? one("energy.gain") : none),
+  // The turn's own comes back just before the first of the new hand, and quieter: it is no gain.
+  energy: (e, c) => (e.delta > 0 ? one("energy.gain", c.within.includes("turnStart") ? { db: -5 } : {}) : none),
   drunk: (e) => (e.delta > 0 ? one("drink.pour") : none),
   spendLimit: (e) => one(e.delta > 0 ? "ui.drawer" : "ui.lock"),
   arrived: (e, c) => {

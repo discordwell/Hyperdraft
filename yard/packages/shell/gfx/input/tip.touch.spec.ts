@@ -157,7 +157,8 @@ test("a word in a card or a control takes no press: a hold opens the card's or t
   const f = await finger(page, browserName);
   await hold(page, f, a.word!);
   await expect.poll(() => openTip(page), { message: `${a.word!.outer}'s words, not ${a.word!.title}'s` }).toBe(a.word!.outer);
-  await tap(f, a.empty);
+  // Looked for now: the words may stand over what was empty before them.
+  await tap(f, (await page.evaluate(emptyPoint))!);
   await expect.poll(() => openTip(page)).toBeNull();
   await settle(page);
   await tap(f, a.word!);

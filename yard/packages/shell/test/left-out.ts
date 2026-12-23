@@ -48,6 +48,7 @@ export function checkoutAt(dir: string): Checkout | null {
     top: top.stdout.trim(),
     sparse: git("config", "--get", "core.sparseCheckout").stdout.trim() === "true",
     exists: existsSync,
-    tracked: (path) => git("cat-file", "-e", `HEAD:${path}`).status === 0,
+    // Asked of the tree alone: a partial clone has not got the file itself, and would go and fetch it.
+    tracked: (path) => git("ls-tree", "--name-only", "--full-tree", "HEAD", path).stdout.trim() === path,
   };
 }

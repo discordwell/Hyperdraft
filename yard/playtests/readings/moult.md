@@ -1,9 +1,10 @@
-# Moult: the build of 02:40 on 23 December 2026 (da0d318bc), read by 03:30, put right at 04:00
+# Moult: the build of 23 December 2026, 06:11 (b9351856d), read by 07:45
 
-- **A strong human should win about four runs in five on Hard.** The game's own test player, which knows how a moult pays, won 24 of 30 runs, so 63 to 90 in 100. This page first said one in ten: our own strongest player won 3 of the same 30, and that said how little it knows of moulting, not how hard the game is.
-- **What it takes to know this game is the road and the cards, more than the fights.** Our player on the other's road won 16 of 30, and the other on our player's road 5 of 30.
-- **For that strong player nothing here is dear.** An ordinary fight takes 2 to 4 of 70 health and a hard one 5 to 9, in every act. The three bosses take 7, 2 and 1.
-- **It goes round most hard fights:** a little over one in a run. What a hard fight gives is not yet worth going there for.
-- **For a player with a person's habits the game is hard:** 2 of 30, and 25 of its 28 lost runs end in Act 1. There the hard fights Annis Thrupp and The Ant-lion end the most, and fights with two foes cost three to five times what one foe does.
-- **What to change first:** Act 3 and the bosses of Acts 2 and 3 up, for whoever knows the game; the pairs of Act 1 a little down, for whoever is learning it.
-- How: 60 runs on Hard by our two test players and 90 by the game's own and its two halves, all on the same 30 starts. All of them see only what a player sees. The kinds of deck were not played.
+- **A strong human who plans two turns ahead should win nine runs in ten on Hard.** Ten starts were played by hand and nine were won, six of them with full health at the end. The game's own test player, which knows how a moult pays but plans less far, won 11 of 30, and a player with a person's habits 1 of 30.
+- **The first moult is hardly a decision after the tenth fight.** The test player makes it on turn 1 in 314 of 348 late fights, and the ten players by hand did so in nearly every fight of Acts 2 and 3. They waited only where the foe answers a moult: The Queue, The Victualler's Men, The King's Tongue and Perkin Loy.
+- **Act 3 before its boss is too kind.** Most of its fights were over on turn 1 or 2, some of 237 to 416 health, and took nothing.
+- **Perkin Loy is the best fight of the game.** He lost the one run that was lost. Every shell of his that breaks comes down on you for 55 to 65, and any cast left lying becomes his next one, so the moult is a choice again.
+- **A new player stops at two hard fights of Act 1.** The Ant-lion ended 6 of the 11 runs with habits that met it and The Slater 5 of 13. Played by hand both have a way through that costs little.
+- **Four things on the screen misled several players:** Loy out of his shell cannot fall below a quarter, Number Nine's door is already shut when it is announced, The Sac's burst goes past Shell, and Dealer's Contract forces two of its three relics on you.
+- **What to change first:** give two or three ordinary foes of Acts 2 and 3 an answer to a moult made at once. Rivet It Shut and Brass Gauge paid twice in this build; that is mended in the next one, and these numbers carry it.
+- How: ten runs on Hard played card by card by readers who see only the screen, and 60 by computer on the same kind of starts.

@@ -257,7 +257,13 @@ const thick = (s: Synth, w: number): Synth => pressed(room(s, { long: 0.16 + 0.1
 const UNDER = { 1: -2, 2: -1, 3: 0 } as const;
 const OVER: Partial<Readonly<Record<Doer, number>>> = { gun: 2.5, blast: 2.5 };
 
-export const BLOW_SOUNDS: Readonly<Record<BlowName | GuardName | HurtName | SwingName, Patch>> = {
+export const BLOW_SOUNDS: Readonly<Record<BlowName | GuardName | HurtName | SwingName | "blow.deep", Patch>> = {
+  // The floor under a heavy one, whatever struck it (`deepOf`).
+  "blow.deep": fx(640, -1, (s) => {
+    push(s, 0.004, 78, 34, 0.5, 1.2);
+    push(s, 0.004, 156, 68, 0.2, 0.5);
+    s.burst({ at: 0.004, dur: 0.16, type: "lowpass", freq: 210, q: 0.6, attack: 0.004, peak: 0.8 });
+  }),
   ...table(DOERS.flatMap((how) => HEFTS.map((h) => [`blow.${how}.${h}`, fx(LONG[how][h - 1]!, UNDER[h] + (OVER[how] ?? 0), (s) => BLOWS[how](FIRED.has(how) ? s : thick(s, HEFT[h]), HEFT[h]))] as const))),
   ...table((Object.keys(GUARDS) as Guard[]).flatMap((g) => HEFTS.map((h) => [`guard.${g}.${h}`, fx(g === "shot" ? 700 : 260 + 60 * h, UNDER[h] - 2.5, (s) => GUARDS[g](g === "shot" ? s : thick(s, HEFT[h]), HEFT[h]))] as const))),
   ...table(HEFTS.map((h) => [`hurt.${h}`, fx(200 + 90 * h, -12 + 2 * h, (s) => hurt(s, HEFT[h]))] as const)),

@@ -20,7 +20,7 @@ def resolve_pool(set_codes: list[str]) -> dict[str, CardDefinition]:
     Union the card registries for the given set codes.
 
     Args:
-        set_codes: Ordered list of set codes (e.g. ``["FDN", "OTJ"]``).
+        set_codes: Ordered list of set codes (e.g. ``["MTG"]``).
             Set codes are upper-cased for lookup. Unknown codes are
             silently skipped — the caller is responsible for validating
             input. An empty list returns an empty dict.

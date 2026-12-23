@@ -164,8 +164,8 @@ describe("a guest", () => {
 describe("a source", () => {
   it("is laid by letting it go on the water, over the mana or on a source that lies there", () => {
     // Regression (2026-12-22): over the mana, where a player carries it first, it went back to the hand without a word.
-    const h = fallView(engine, start).hand.find((x) => x.kind === "source")!;
-    const { s, uid } = { s: start, uid: h.card };
+    const { s, uid } = holding(start, "source_glow");
+    const h = fallView(engine, s).hand.find((x) => x.card === uid)!;
     const t = engine.observe(s).turn!;
     const lays = { do: "act", key: `play:${uid}` };
     for (const drop of [DROP.stage, DROP.pool, DROP.source(fallView(engine, s).sources[0]!.card)]) expect(dropOn(t, h, null, drop), drop).toEqual(lays);
