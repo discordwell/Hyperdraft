@@ -61,7 +61,9 @@ Every `Thing`, and every card of a `<Hand>`, has this without asking; a game tha
 - **It comes down** with a weight, and what stands beside it feels it. At that moment the thing sends **`t-lands`** (it bubbles; `detail`: `id`, `heavy` 0 to 1, `x`, `y` in the window): hang your dust, sparks or light on that. `heavy` is read off `cost`, `value`, `level` or `power`; the module's `heavy(card, id, board)` says better.
 - **Drawn cards** come from the element bound as `zone:<side>.deck` or `.library` (a `<Pile>` is), one after another, back first. The back is your `Face` without a card.
 - **What dies** lies there for a moment (`data-gone` on the thing itself, which the frame lays to rest), and then the gap closes.
-- **A thing you bring in yourself** has `data-own-way`: the frame leaves its way to you. **A board that draws its blows itself** has `data-own-blow` on its root: the frame sends nobody at anybody.
+- **A blow** (a beat or a step of kind attack, strike or fight, from its `source` to its first target) draws back, drives, holds for a moment where the two touch, and goes home; who is struck is knocked away along it, as far as it was hard. `kit/strike.ts` has its times, and everything that comes of a blow falls on its contact: the hit is heard, the number flies off (larger for a great blow), what dies begins to fade, and who is struck sends **`t-blow`** (it bubbles; `detail`: `by`, `at`, `x`, `y`, the way of the blow `dx`, `dy`, `heavy` 0 to 1). Both have `--blow-x`, `--blow-y` and `--blow-heavy`, the striker `data-striking`, and the other `data-struck` from the contact on. `strike(source, target, { by, at, heavy, has })` from the kit does the same whenever you call it.
+- **Your own blows**: `data-own-blow` on your board's root, and the frame sends nobody at anybody. Say in the module when yours land, `lands: (beatOrStep, has) => ms`: the frame's sounds, numbers and deaths then wait for that moment.
+- **A thing you bring in yourself** has `data-own-way`: the frame leaves its way to you.
 
 ## Moves become touch by their fields
 
