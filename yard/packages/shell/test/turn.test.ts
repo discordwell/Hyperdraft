@@ -92,8 +92,10 @@ describe("a turn of the page", () => {
     // The first one's end is not the second's.
     t.begun[0]!.gone(true);
     await settled();
-    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", `newRun > title ${TURN_MS.page}`]);
+    // The page that goes stands still for its picture, whatever brought it.
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["goes", null]);
     await t.picture();
+    expect([t.store.turning, t.dressed.at(-1)]).toEqual(["comes", `newRun > title ${TURN_MS.page}`]);
     await t.gone(true);
     expect([t.on(), t.store.turning, t.clock.stands]).toEqual(["title", null, 0]);
   });

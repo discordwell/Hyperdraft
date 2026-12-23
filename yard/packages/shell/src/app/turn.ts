@@ -130,6 +130,8 @@ export function installTurns<G extends GameShape>(store: Store<G>, clock: Standi
   function turn(how: NonNullable<ReturnType<typeof turnOf>>): void {
     const mine = ++turns;
     goes = true;
+    // One made under the last one's picture: the page that goes now stands still for its own.
+    if (store.turning !== null) world!.dress(null);
     store.turning = "goes";
     const go = clock.stand();
     const change = () => {
