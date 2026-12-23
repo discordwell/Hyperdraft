@@ -186,8 +186,34 @@ export const voxel: Skin = {
   // LN121 (the maintainer, 2026-12-12; ask T7-card-metal): a card's frame is its metal (packet section 8), so the shell
   // strokes every frame in `--card-frame` and marks rarity by its printed corner alone. A card's drawer sets that ink to
   // the card's metal with `cardFrame`; one that does not draws the skin's `card.frame`, the keyline.
-  card: { frame: "game" },
+  // 2026-12-23: the frame is cut with a notch for each tier the card fires at (`Notches`), and no sign on the face says it.
+  card: { frame: "game", pinned: (what, h) => <Notches n={Number(what)} h={h} /> },
 };
+
+/** The most notches drawn one by one; past them (a card honed all fight) a number stands in the metal. */
+const NOTCHES = 5;
+
+/**
+ * A card's tier on its frame (2026-12-23): a strap of the tier's metal over the frame's left edge, beside the picture, with
+ * a notch cut in it for each tier. It stands in the frame and the face's own margin, so it covers no word and no picture,
+ * and in the metal of the tier itself, so a card fired higher than its own metal shows both. Wood has none.
+ */
+function Notches(props: { readonly n: number; readonly h: number }) {
+  const { n } = props;
+  if (!(n > 0)) return null;
+  const u = Math.max(0.8, Math.min(1.6, props.h / 157));
+  const many = n > NOTCHES, w = many ? 17 : 10, tall = many ? 16 : n * 11 + 5;
+  return (
+    <svg data-notches={n} aria-hidden="true" width={w * u} height={tall * u} viewBox={`0 0 ${w} ${tall}`} style={{ position: "absolute", left: -4 * u, top: 32 * u, pointerEvents: "none", overflow: "visible" }}>
+      <path d={`M0 0H${w}V${tall}H0Z`} style={{ fill: cardFrame(n)["--card-frame" as keyof CSSProperties] as string, stroke: INK.text, strokeWidth: 1.5 }} />
+      {many ? (
+        <text x={w / 2} y={12.5} textAnchor="middle" className="display" style={{ fontSize: 13, fill: INK.text }}>{n}</text>
+      ) : (
+        Array.from({ length: n }, (_, i) => <path key={i} d={`M0 ${5 + i * 11}h6.5v6h-6.5Z`} style={{ fill: INK.text }} />)
+      )}
+    </svg>
+  );
+}
 
 /**
  * The style a card's wrapper sets so the card is drawn in its metal (LN121): `--card-frame` as the skin's ink for the

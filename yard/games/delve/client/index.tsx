@@ -115,11 +115,20 @@ export const words: GameWords = {
   },
 };
 
+/**
+ * 2026-12-23, off a film: a card's signs are half as large again as its fitted words' size, which the fit measures as
+ * drawn (in em); with Names on, whose words are longer, they stay as they were. And the notes a mouse opens are 17 px.
+ */
+const SIGNS_CSS = `
+.card-text > div:not(:has([data-label-of])) { font-size: 1.5em; line-height: 1.15; }
+@media (hover: hover) { .tip { --fs-sm: 17px; } }
+`;
+
 // The turns' dress stands with the document, over whichever two pages turn.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS;
+  dress.textContent = TURN_CSS + SIGNS_CSS;
   document.head.append(dress);
 }
 

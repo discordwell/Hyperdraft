@@ -1858,17 +1858,16 @@ export const NOBODY: Readonly<Record<FoeKind, { readonly words: string; readonly
 const OTHERS_HITS: ReadonlySet<CourseOp["op"]> = new Set(["statusOnHits", "statusLifts", "statusByNext", "fireHand", "edgesFromHand"]);
 
 /**
- * A card's line of glyphs: its width as blocks, its tier, what it builds (a cairn for a card that stands, looker-rules
- * 5), what it does, what it digs. A line breaks only between its groups; with Names on, between its marks too (`faceFor`).
+ * A card's line of glyphs: its width as blocks where it takes more than one, what it builds (a cairn for a card that
+ * stands, looker-rules 5), what it does, what it digs. Its tier is the notches of its frame (skin.tsx `Notches`,
+ * 2026-12-23: every card began with the same two small signs). A line breaks only between its groups; with Names on,
+ * between its marks too (`faceFor`).
  */
 export function faceLine(data: CourseCardData | null, tier: number, width: number, t: CourseTuning, counted?: LaidCounts, dealt?: readonly Struck[], own: number = tier, guards?: readonly number[], rise = 0): string {
   // A card the course never lays (Rubble) shows no width: width is what laying costs, and it has none to pay (T7 r7
   // fixer, 2026-12-10, looker-rules 5).
   if (data === null) return "";
-  const blocks = g("width").repeat(Math.max(1, width));
-  // The width and the tier are two groups a line may break between: held as one, with Names on they ran "Width Width
-  // Tier 1" past the Mattock's face at every size, its tier's number cut off (T7 r9 p1 fixer, 2026-12-11, looker-screen 4).
-  const parts: string[] = [blocks, `${g("tier")}${tier}`];
+  const parts: string[] = width > 1 ? [g("width").repeat(width)] : [];
   if (data.kind === "stands" && data.wall === undefined) parts.push(g("stands"));
   // A3 r1 (the integrator, P-counts's join): what a card counts as (a Cairn, two, a footing for the cards to its right),
   // by the sign that it stands (2026-12-22: last, it took a line of its own on Counting Stones).
@@ -1958,19 +1957,19 @@ const HIT_PART = /^(\{glyph:hit\}\d+)( [a-z{}:]+)?$/;
  */
 export function faceFor(face: CardFace, names: boolean): CardFace {
   if (!names) return face;
-  return { ...face, text: face.text.split(" ").map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
+  const line = [...(face.pinned === undefined ? [] : [`tier ${face.pinned}`]), ...face.text.split(" ").filter((x) => x !== "")];
+  return { ...face, text: line.map(namedMark).flatMap((g) => byMark(g.replaceAll(NBSP, " "))).map(held).join(" ") };
 }
 
-/** A card's width as `faceLine` writes it, its blocks one group; and its tier, the mark and the number. */
+/** A card's width as `faceLine` writes it, its blocks one group. */
 const WIDTH_GROUP = /^(?:\{glyph:width\})+$/;
-const TIER_GROUP = /^\{glyph:tier\}(\d+)$/;
 
 /** A face's line with no width: a laid card's (course.tsx `rowFace`). */
 export const withoutWidth = (line: string): string => line.replace(/^(?:\{glyph:width\})+ /, "");
 
 /**
- * With Names on, the two marks every card carries, its width and its tier, are written as their words and numbers
- * ("Width 2", "tier 1": both keywords, each a tooltip away), not as marks with a name under each. Every other mark keeps
+ * With Names on, a card's width and its tier are written as their words and numbers ("Width 2", "tier 1": both keywords,
+ * each a tooltip away; the tier first, beside the notches it names), not as marks with a name under each. Every other mark keeps
  * its name under it. Regression (G2 r2, LN191; looker-screen 3 and 4, looker-rules 2, looker-first-timer F4): each mark's
  * name under it made a line of marks 24 px tall at 11 px, and "Width" and "Tier" alone took the first of a hand face's
  * lines, so at 1024 by 768 and 1280 by 720 every hand and laid face gave its picture's height to its words (the Mattock's,
@@ -1979,9 +1978,7 @@ export const withoutWidth = (line: string): string => line.replace(/^(?:\{glyph:
  * blanked the fight page (looker-screen 1).
  */
 function namedMark(group: string): string {
-  if (WIDTH_GROUP.test(group)) return `Width ${group.split("{glyph:width}").length - 1}`;
-  const tier = TIER_GROUP.exec(group);
-  return tier === null ? group : `tier ${tier[1]}`;
+  return WIDTH_GROUP.test(group) ? `Width ${group.split("{glyph:width}").length - 1}` : group;
 }
 
 /**
@@ -2025,7 +2022,8 @@ export function windowGlyph(data: CourseCardData | null): GlyphName {
   if (has("reveal")) return "reveal";
   if (has("tierKeep")) return "hone";
   if (has("climb")) return "grain";
-  if (has("tier")) return "tier";
+  // Not one that lifts only from a higher tier on (Follow the Vein): its face says no lift at its first (2026-12-23).
+  if (data.ops.some((op) => op.op === "tier" && !idleAt(op, 1))) return "tier";
   if (has("guard")) return "guard";
   // Three cards that hit wore one pick-head on the forge's tiles (G2 r2, looker-first-timer F6's kin): a hit on every
   // foe is the Sledge's, a hit on the lit ones the Dazzle's.
@@ -2166,12 +2164,15 @@ export function faceOf(c: CardFaceView, uid: number, o: Observation, width?: num
   // A3 r1 B2: Drive Home's face reads its hits (each of its size), so its count is how many it makes.
   const read = scale?.op === "hitStanding" ? { ...counted, times: scale.times } : scale?.op === "foldMend" ? { ...counted, gives: scale.counts ? scale.gives : 0 } : scale?.op === "edgeTier" ? { ...counted, lifts: scale.counts ? scale.tiers : 0 } : counted;
   return {
-    // Not drawn as upgraded: every card has a tier (the starter's is slate), and the face says it by its tier mark.
+    // Not drawn as upgraded: every card has a tier (the starter's is slate), and its frame says it by its notches.
     // Its pack id and its own tier: the page it opens (`c:<id>`) and the upgrades a right-click shows (client/wiki.tsx).
-    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, dealt === undefined ? rise + more : 0), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false },
-    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}` },
+    face: { uid, id: c.card, tier: c.tier, title: c.name, text: honedOn(faceLine(data, tier, w, t, read, dealt, own, guards, dealt === undefined ? rise + more : 0), data, own, honed), kind: c.type, rarity: c.rarity, art: look.cardArt(c.card), glyph: windowGlyph(data), cost: null, upgraded: false, ...(data === null ? {} : { pinned: String(tier) }) },
+    said: { title: c.name, line: `${says}${rise > 0 ? ` Your Rise adds ${rise} to each hit.` : ""}${more > 0 ? ` Your keepsakes add ${more} to each hit.` : ""}${honed > 0 ? ` ${honedWords(honed)}` : ""}${dugSoFar(o, data)}${lostSoFar(o, data)}${nobodySaid(data, counted)}${data === null ? "" : ` ${tierSaid(tier)}`}` },
   };
 }
+
+/** A card's tier in words, by the notches of its frame (skin.tsx `Notches`), so that what a notch is has its answer where one points (2026-12-23). */
+export const tierSaid = (tier: number): string => `Tier ${tier} (${tierName(tier)}): ${tier === 0 ? "no notch" : tier === 1 ? "one notch" : `${tier} notches`} on its frame.`;
 
 /** Why a card's face says a higher tier than its own metal's: the keepsakes held (`faceTiers`). */
 export const liftWords = (n: number): string => `Your keepsakes fire it ${n === 1 ? "a tier" : `${n} tiers`} higher.`;

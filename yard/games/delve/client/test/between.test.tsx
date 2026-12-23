@@ -244,7 +244,7 @@ describe("the forge lists every raise (screens.json: Crafting table, The anvil, 
       const from = page.indexOf(`data-action-key="${html(f.key)}"`);
       const tile = page.slice(from, page.indexOf("</button>", from));
       const words = offerWords(f);
-      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], /\{glyph:tier\}(\d+)/.exec(up.face.text)?.[1], words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
+      expect([/data-tile-tier="\d-(\d)"/.exec(tile)?.[1], up.face.pinned, words.title], f.hub.name).toEqual([String(f.to + 1), String(f.to + 1), `Forge ${f.card!.name} to ${metalName(f.to)}`]);
       expect(up.said.line, "the peek says the forge's own words").toContain(f.hub.gives!);
       for (const line of [words.line, up.said.line]) expect(line).toContain(liftWords(1));
     }
