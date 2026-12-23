@@ -28,7 +28,7 @@ import { FIG, ZONE } from "../shape.tsx";
 import { PACE } from "../pace.ts";
 import { landingOn } from "../playback.ts";
 import { fallenAt } from "../slice.tsx";
-import { inLine } from "../skin/plays.ts";
+import { BOSS_GOES, inLine } from "../skin/plays.ts";
 import { claimsOf, leavesAt, tookWords, upAt } from "../line.tsx";
 import { godsOfRun, turnOf } from "../turn.tsx";
 import { blessingOfGod, handUid, lineData, owing, plantHand, tricksOf } from "./pack.tsx";
@@ -252,7 +252,7 @@ describe("a landing", () => {
     expect(posesOf(landed).at(-1)!.pose).toMatch(/^slam-720\//);
     expect(landed.beats.at(-1)).toMatchObject({ beat: "attack", who: FIG.hero });
     const letGo = only(land.laid.filter((c) => isMech(c, DEBT, DEBT_EV.letGo)), "debts let go");
-    expect(letGo.beats).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
+    expect(letGo.beats).toEqual([{ beat: "hold", ms: HOLD.letGo, press: "ends" }]);
   });
 });
 
@@ -416,7 +416,7 @@ describe("the gods' moments", () => {
   it("hold for a Bailiff come in, and stamp a debt opened", () => {
     expect(debtCue(DEBT_EV.bailiff)).toEqual([{ beat: "hold", ms: HOLD.bailiff }]);
     expect(debtCue(DEBT_EV.owed)).toEqual([{ beat: "status", who: FIG.hero, glyph: "debt", delta: 1 }]);
-    expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen }]);
+    expect(debtCue(DEBT_EV.seen)).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 
   it("hold every one of the game's own moments to one look at a number with motion off, but the gods' lines", () => {
@@ -424,8 +424,8 @@ describe("the gods' moments", () => {
     const ride = take(one.state, "endTurn:ride", "off");
     expect(only(ride.laid.filter((c) => isMech(c, LINE, LINE_EV.rode)), "rides").beats).toEqual([{ beat: "hold", ms: READ_MS }]);
     expect(debtCue(DEBT_EV.bailiff, "off")).toEqual([{ beat: "hold", ms: READ_MS }]);
-    expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo }]);
-    expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen }]);
+    expect(debtCue(DEBT_EV.letGo, "off")).toEqual([{ beat: "hold", ms: HOLD.letGo, press: "ends" }]);
+    expect(debtCue(DEBT_EV.seen, "off")).toEqual([{ beat: "hold", ms: HOLD.seen, press: "ends" }]);
   });
 });
 
@@ -535,5 +535,18 @@ describe("the Last Park", () => {
     const receiver = read(game, land.state).enc.enemies.find((e) => e.enemy === foe("receiver"));
     expect(receiver).toBeDefined();
     expect(beatsOf(land.laid, "arrive").map((b) => b.who)).toContain(FIG.foe(receiver!.uid as number));
+  });
+});
+
+describe("a boss", () => {
+  it("felled by a landing goes by his own wreck where he stands, and the page turns when he has been seen to lie", () => {
+    const wagon = edit(game, plays(fightOf(game, fight("a1-boss"), STARTER, { seed: SEED, act: 1 }), ["ollie", "ollie", "ollie", "brace", "boneless"], ["ollie"]).state, (es) => {
+      for (const e of es.enc.enemies) e.hp = 1;
+    });
+    const { laid } = take(wagon, "endTurn:land:1");
+    const blow = laid.find((c) => c.beats.some((b) => b.beat === "hit"))!;
+    expect(beatsOf([blow], "defeat")).toMatchObject([{ who: FIG.foe(1), how: "down", own: BOSS_GOES }]);
+    expect(laid.find((c) => c.beats.some((b) => b.beat === "cut"))!.at).toBe(blow.at + BOSS_GOES.ms);
+    expect(beatsOf([blow], "hold")).toEqual([{ beat: "hold", ms: BOSS_GOES.ms, press: "ends" }]);
   });
 });

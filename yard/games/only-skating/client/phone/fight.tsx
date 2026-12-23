@@ -38,8 +38,9 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import { game } from "../../content/index.ts";
 import { Chipper, feedOf, mealOf } from "../chipper.tsx";
 import { BoardSign, NotYet } from "../board-sign.tsx";
+import { BossName, bossName } from "../boss-name.tsx";
 import { CrowdAsk, CrowdSign } from "../crowd.tsx";
-import { AIMED_LOOK, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, getsNext, stoppedBy, wholeLine } from "../fight.tsx";
+import { AIMED_LOOK, CLICKS, FEED_LINE, FallsMark, LosesTurn, OWN_LAYER, OnceOff, RideAsked, StageTake, choiceSays, costSays, freePlay, lineChips, nothingToPlay, plannedCost, playAt, playsOf, saidLines, boardLine, notYet, openingLines, getsNext, stoppedBy, WheelRim, wholeLine } from "../fight.tsx";
 import { OwesMark, PartPops } from "../pops.tsx";
 import { Companion } from "../quits.tsx";
 import { spineFace } from "../hand-face.tsx";
@@ -201,9 +202,10 @@ function Wheel(props: { readonly n: number | null; readonly then?: N | undefined
   const tip = useTip({ title: "Energy", line: "Pays for the cards you play this turn." }, { focusable: false });
   return (
     <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 1, width: WHEEL }}>
-      <span style={{ width: WHEEL, height: WHEEL, borderRadius: "50%", boxSizing: "border-box", border: "6px solid var(--paper)", outline: "var(--stroke-base) solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ink)" }}>
-        <span className="display" style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--hot)", color: "var(--on-hot)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
-          {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.7, gap: 18, ink: "var(--paper)" }} ink="var(--on-hot)" attrs={{ "data-value-of": VALUE.energy }} />}
+      <span style={{ position: "relative", width: WHEEL, height: WHEEL, borderRadius: "50%", boxSizing: "border-box", border: "6px solid var(--paper)", outline: "var(--stroke-base) solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ink)" }}>
+        <WheelRim n={props.n} size={WHEEL} tread={6} />
+        <span className="display" style={{ position: "relative", width: 28, height: 28, borderRadius: "50%", background: "var(--hot)", color: "var(--on-hot)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-lg)", lineHeight: 1 }}>
+          {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={{ to: "over", size: 0.7, gap: 18, ink: "var(--paper)" }} ink="var(--on-hot)" takes={CLICKS} attrs={{ "data-value-of": VALUE.energy }} />}
         </span>
       </span>
       <span className="display" style={{ fontSize: PHONE.rules, lineHeight: 1 }}>
@@ -452,6 +454,7 @@ export function PhoneFight(props: Props) {
       {/* Under what her parts do and what is said, which stand over it. */}
       {chipper !== null && dealt && <Chipper view={chipper} layout={l} pops={m.pops ?? []} takes={heldUid === null ? null : feedOf(m.legal, heldUid)} picked={dragged === null && aim !== null ? aimName : null} over={over === DROP.chipper} meal={mealOf(held.hand, heldUid)} touch />}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.0 }} />
+      <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={48} />
       <FourLit landed={m.landed ?? null} obs={o} unit={PHONE_UNIT} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.66 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} unit={PHONE_UNIT} />
       <FightEnds ends={m.ends ?? null} hero={l.hero} />

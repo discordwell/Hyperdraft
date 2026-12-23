@@ -544,7 +544,7 @@ function newRig(who: FigureId, side: 1 | -1, kind: FigureKind): Rig {
 
 /** Whether a figure goes to a new place on wheels rather than on its feet: one whose looks bring it in with no step. */
 function rolls(r: Pick<Rig, "looks">): boolean {
-  return r.looks.enters !== undefined && r.looks.enters !== "walks";
+  return r.looks.enters !== undefined && r.looks.enters !== "walks" && r.looks.enters !== "brakes";
 }
 
 /** How long a figure takes up to a victim on higher ground, and down again. */
@@ -1074,6 +1074,10 @@ export class Director {
     this.stride(r, t, ms, steps);
     const way = Math.sign(x - start) * r.side;
     if (b.lean > 0 && way !== 0 && ms > 240) r.tilt.to(t, 120, way * this.lv(b.lean), ease.out).to(t + ms - 120, 160, 0, ease.out);
+    if (r.looks.enters === "brakes") {
+      r.tilt.to(t + ms - 60, 60, way * 3 * DEG, ease.out).to(t + ms, 160, 0, ease.inOut);
+      this.punch(t + ms, r.side === 1 ? 1 : -1, 4, 8);
+    }
     if (r.weight === "boss" || (r.weight === "heavy" && this.level === "lively")) for (let k = 1; k < steps && k <= 4; k++) this.dust(r, t + (k * ms) / steps, 0.6);
     // It lands with a settle, and dust at its feet.
     r.squash.set(t + ms, 0.04).to(t + ms, 220, 0, ease.out);

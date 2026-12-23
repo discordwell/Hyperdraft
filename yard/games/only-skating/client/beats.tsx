@@ -239,6 +239,18 @@ function endsHer(cue: EventCue, at: At): boolean {
 
 /** From the last blow on everything goes slower until he lies; a press goes on to the page. */
 const LAST = { beat: "pace", rate: 0.6, press: "ends" } as const satisfies Beat;
+/** A boss's name comes over the stage as he comes to a stop, `there` after his fight's first turn is told, stands to be read and goes, ms at Normal. */
+export const BOSS_COMES = { there: 980, comes: 160, stands: 900, goes: 120 } as const;
+/** The cards wait for it; a press goes on to them. */
+const BOSS_IN = { beat: "hold", ms: BOSS_COMES.there + BOSS_COMES.comes + BOSS_COMES.stands + BOSS_COMES.goes, press: "ends" } as const satisfies Beat;
+/** Whether a boss comes in with this cue. */
+export const bossIn = (beats: readonly Beat[]): boolean => beats.includes(BOSS_IN);
+/** Whether this step begins a boss's fight. */
+function bossComes(at: At): boolean {
+  const now = at.obs?.screen;
+  return at.before?.screen.view !== "encounter" && now?.view === "encounter" && now.turn === 1 && now.enemies.some((e) => foeWeight(e.enemy) === "boss");
+}
+
 /** The page stands until a boss who was the last of them has been seen to go. */
 const BOSS_LAST = { beat: "hold", ms: BOSS_GOES.ms, press: "ends" } as const satisfies Beat;
 /** The quiet once he lies, back at the replay's own pace. */
@@ -684,7 +696,7 @@ function lineBeats(e: Mech, cue: EventCue, at: At): readonly Beat[] {
       return [...(v === null ? [] : [stamp(FIG.foe(v), "debt")]), hold(HOLD.receiver, at.level)];
     }
     case LINE_EV.skated:
-      return [{ beat: "hold", ms: HOLD.letGo }];
+      return [{ beat: "hold", ms: HOLD.letGo, press: "ends" }];
     case FOE_EV.seized: {
       const by = actorAt(cue, at);
       return by === null ? [] : [stamp(FIG.foe(by), "seized")];
@@ -730,9 +742,9 @@ function debtBeats(e: Mech, at: At): readonly Beat[] {
       return [hold(HOLD.bailiff, at.level)];
     case DEBT_EV.letGo:
       // The gods' line takes as long to read whatever the motion; the Bailiff's walk off is his `defeated` after it.
-      return [{ beat: "hold", ms: HOLD.letGo }];
+      return [{ beat: "hold", ms: HOLD.letGo, press: "ends" }];
     case DEBT_EV.seen:
-      return [{ beat: "hold", ms: HOLD.seen }];
+      return [{ beat: "hold", ms: HOLD.seen, press: "ends" }];
     case DEBT_EV.away:
       return [{ beat: "hold", ms: HOLD.away }];
     default:
@@ -834,6 +846,7 @@ export const cues: CueTable<Shape> = {
     if (cue.t === "event") return eventBeats(cue, at);
     if (cue.t !== "block" || cue.edge !== "start") return [];
     if (cue.block.block === "play") return playBeats(cue.block, at);
+    if (cue.block.block === "turnStart" && bossComes(at)) return [BOSS_IN];
     if (cue.block.block === "enemyAct") return actBeats(cue.block, cue.within, at);
     if (cue.block.block === "endTurn") {
       const landed = landedIn(cue.block);

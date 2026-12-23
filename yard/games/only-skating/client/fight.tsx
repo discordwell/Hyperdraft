@@ -58,6 +58,7 @@ export { RAISED } from "./hand-moves.tsx";
 import { useHandKeys } from "./hand-keys.ts";
 import { Chipper, feedOf, mealOf } from "./chipper.tsx";
 import { BoardSign, NotYet } from "./board-sign.tsx";
+import { BossName, bossName } from "./boss-name.tsx";
 import { CrowdAsk, CrowdSign } from "./crowd.tsx";
 import { OwesMark, PartPops } from "./pops.tsx";
 import { Companion } from "./quits.tsx";
@@ -249,12 +250,11 @@ function Pile(props: { readonly glyph: string; readonly n: number | null; readon
 const OFF_THE_WHEEL: Aside = { to: "left", size: 0.7, gap: 28, ink: "var(--paper)" };
 
 /** A point of energy a click, as she gets them back. */
-const CLICKS: Takes = { clicks: PACE.row, slam: 1.15 };
+export const CLICKS: Takes = { clicks: PACE.row, slam: 1.15 };
 
-/** Energy as a skate wheel seen face-on (the packet's section 4): the count on its rose hub, the word under it. It turns once as she gets some back. */
-function Wheel(props: { readonly n: number | null; readonly then?: N | undefined }) {
-  const tip = useTip({ title: "Energy", line: "Pays for the cards you play this turn." });
-  const { n } = props;
+/** The marks round a wheel's rim, `size` across with a tread of `tread`: it turns once as she gets some energy back. */
+export function WheelRim(props: { readonly n: number | null; readonly size: number; readonly tread: number }) {
+  const { n, size, tread } = props;
   const rim = useRef<SVGSVGElement>(null);
   const had = useRef(n);
   useLayoutEffect(() => {
@@ -264,13 +264,21 @@ function Wheel(props: { readonly n: number | null; readonly then?: N | undefined
     if (more && k > 0) rim.current?.animate([{ rotate: "0deg" }, { rotate: "360deg" }], { duration: PACE.spin * k, easing: CURVE.ride });
   }, [n]);
   return (
+    <svg ref={rim} viewBox="-31 -31 62 62" aria-hidden="true" style={{ position: "absolute", inset: -tread, width: size, height: size }}>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <path key={a} d="M0 -30V-25.5" transform={`rotate(${a})`} stroke="var(--ink)" strokeWidth={3} strokeLinecap="round" />
+      ))}
+    </svg>
+  );
+}
+
+/** Energy as a skate wheel seen face-on (the packet's section 4): the count on its rose hub, the word under it. */
+function Wheel(props: { readonly n: number | null; readonly then?: N | undefined }) {
+  const tip = useTip({ title: "Energy", line: "Pays for the cards you play this turn." });
+  return (
     <span {...tip} role="img" aria-label={props.n === null ? "Energy" : `Energy ${props.n}`} className="col" style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
       <span style={{ position: "relative", width: 62, height: 62, borderRadius: "50%", boxSizing: "border-box", border: "7px solid var(--paper)", outline: "var(--stroke-base) solid var(--line)", display: "flex", alignItems: "center", justifyContent: "center", background: "var(--ink)" }}>
-        <svg ref={rim} viewBox="-31 -31 62 62" aria-hidden="true" style={{ position: "absolute", inset: -7, width: 62, height: 62 }}>
-          {[0, 72, 144, 216, 288].map((a) => (
-            <path key={a} d="M0 -30V-25.5" transform={`rotate(${a})`} stroke="var(--ink)" strokeWidth={3} strokeLinecap="round" />
-          ))}
-        </svg>
+        <WheelRim n={props.n} size={62} tread={7} />
         <span className="display" style={{ position: "relative", width: 36, height: 36, borderRadius: "50%", background: "var(--hot)", color: "var(--on-hot)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "var(--fs-xl)", lineHeight: 1 }}>
           {props.n === null ? null : <Num now={String(props.n)} would={written(props.then)} by={OFF_THE_WHEEL} ink="var(--on-hot)" takes={CLICKS} attrs={{ "data-value-of": VALUE.energy }} />}
         </span>
@@ -776,6 +784,7 @@ export function Fight(props: Props) {
         </div>
       )}
       <PartPops pops={m.pops ?? []} relics={o.run.relics} at={{ x: Math.max(8, l.hero.feet.x - l.hero.height * 0.42), y: l.hero.feet.y - l.hero.height * 1.02 }} />
+      <BossName comes={m.comes ?? null} name={bossName(o)} wide={box.size.w} y={l.stage.y + l.stage.h * 0.34} size={96} />
       <FourLit landed={m.landed ?? null} obs={o} />
       <LandingCount landed={m.landed ?? null} obs={o} at={{ x: l.hero.feet.x + l.hero.height * 0.46, y: l.hero.feet.y - l.hero.height * 0.72 }} on={(uid) => chestIn(l, uid)} wide={box.size.w} />
       <FightEnds ends={m.ends ?? null} hero={l.hero} />
