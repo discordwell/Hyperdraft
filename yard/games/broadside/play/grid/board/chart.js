@@ -105,7 +105,7 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
   /** Where a stop is on the page when the eye has all of it. */
   function dives(stop, near) { lands(); const [x, z] = place(...stop); dive = { stop, near, at: [x, z], page: px([x, z]), he: who.find((q) => q.at === stop[0] && q.lane === stop[1]), k: 0 } }
   /** The eye has the whole map, and everything lies where it lies there. */
-  function lands() { dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); far.dark = 0; net.u.uSeen.value = grows.u.uSeen.value = 1; stand(eye); map.copy(cam); disc = discOf(far, cam); waits(); aim() }
+  function lands() { const there = dive?.back?.there; dive = null; planet.position.copy(ground); planet.scale.setScalar(1); planet.updateMatrixWorld(true); far.dark = 0; net.u.uSeen.value = grows.u.uSeen.value = 1; stand(eye); map.copy(cam); disc = discOf(far, cam); waits(); aim(); there?.() }
   let play = null // something of the page that goes by the clock of the space: { seconds, each, end, t0 }
   const rests = () => !stale && !moves()
   const self = {
@@ -125,8 +125,8 @@ export function chart({ R, cam, space, ship, her }, { rows, abreast = 3, act = 0
     lies(at, lane) { const [x, z] = place(at, lane), [a, b] = flow(at, lane); if (goes || dive) return; if (Math.hypot(her.at0.x - x, her.at0.z - z, wrap(Math.atan2(b, a) - her.at0.turn)) > 0.001) { stale = true; put(x, z, Math.atan2(b, a)) } },
     /** She goes there in so many seconds, and her line grows behind her. near: how the fight that waits there will show her, { x, y, far, turn, him } (scene.js, seen and lies): then the eye comes down on her while she goes. */
     sails(from, to, seconds, near = null) { self.now(); goes = { f: course(from, to), seconds, t0: null, end: to, near }; if (near) dives(to[0] > rows ? [rows + 1, null] : to, near); grows.draw([{ way: line(from, to), ink: INK.herEdge, plain: 1, wide: phone ? 2 : 2.8 }]); grows.u.uRun.value = 0; grows.m.visible = true },
-    /** The eye is close to her, as a fight has shown her or as an act begins, and draws back to the whole map in so many seconds. */
-    draws(at, lane, seconds, near) { self.now(); dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn } },
+    /** The eye is close to her, as a fight has shown her or as an act begins, and draws back to the whole map in so many seconds. there: called when it has all of it, however it came to that. */
+    draws(at, lane, seconds, near, there) { self.now(); dives([at, lane], near); dive.back = { t0: null, seconds, turn: her.at0.turn, there } },
     /** The eye has all of the map. */
     get whole() { return !dive },
     /** How she is seen now, for the fight that comes next. */

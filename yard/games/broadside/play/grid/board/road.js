@@ -238,7 +238,7 @@ export function makeRoad(table, toy, words) {
     table.faces?.now([...[...sheet.querySelectorAll('.has [data-pic]')].map((e) => e.dataset.pic), ...[s.here.part && part(s.here.part), s.here.card && card(s.here.card)].flatMap((q, i) => (q ? [q.pic ?? s.here[['part', 'card'][i]]] : [])) /* what a signal has, when it comes out */]) // no offer opens before the pictures of all its cards are there (the lead, 2026-12-23)
     sheet.hidden = false; root.classList.add('on-road'); sheet.dataset.place = place; herself(v.seats.sits); for (const [i, e] of sheet.querySelectorAll('.tale,.has').entries()) if (was[i]) e.scrollTop = was[i]; if (v.asks !== asked) { asked = v.asks; const e = sheet.querySelector({ refit: '.has .refits', strike: '.has .chips', keep: '.has .yes:not(:has(.on))' }[asked] ?? 'none'); if (e) brings(e) } more(); marked(); tip(); beside(); guess(); fought = false; if (last) melts(last.shot)
     const opens = comes && s.at === 0 && !s.want.next && draws, news = place !== stood; stood = place; if (calm) return; if (news && !opens) rises(last); if (!comes) return
-    if (opens) { draws = false; W.draws(0, null, OPENS, last?.near ?? { x: innerWidth * 0.4, y: innerHeight * 0.4, far: 1300 }); goes(OPENS, 'coming', {}, () => { W.now(); if (phone) { enter(); rises() } }) } else if (last) { W.draws(s.at, laneOf(s.at), OUT, last.near); sheet.classList.add('backs'); W.plays(OUT, null, () => sheet.classList.remove('backs')) }
+    if (opens) { draws = false; W.draws(0, null, OPENS, last?.near ?? { x: innerWidth * 0.4, y: innerHeight * 0.4, far: 1300 }); goes(OPENS, 'coming', {}, () => { W.now(); if (phone) { enter(); rises() } }) } else if (last) { W.draws(s.at, laneOf(s.at), OUT, last.near, () => sheet.classList.remove('backs')); sheet.classList.add('backs') }
   }
   /** What is at a new stop comes up. On a phone it lies over the whole map: out of a fight it waits there until one has seen her go. */
   function rises(waits = false) { sheet.querySelector('section.here').animate(phone ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: '0 28px' }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: phone && waits ? 600 : 0, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.3,1)' }) }
@@ -294,7 +294,7 @@ export function makeRoad(table, toy, words) {
   /** Something is seen for so many seconds by the clock of the map; then, or at any press, the end of it stands there. how: 'taking' goes on to `next`, and a press leaves that out as well. */
   function goes(seconds, how, { at, end } = {}, next = enter) {
     const over = (then) => { sailing = null; W.stops(); end?.(); sheet.classList.remove(...cls); then() }, cls = how === 'taking' ? ['sailing', how] : how.split(' ')
-    sheet.classList.remove('backs'); sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { done: () => over(() => { W.now(); enter() }) }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
+    sheet.classList.add(...cls); for (const e of sheet.querySelectorAll('.tip,.beside')) e.hidden = true; sailing = { done: () => over(() => { W.now(); enter() }) }; W.plays(seconds, at, () => over(next === enter ? () => { W.now(); enter() } : next))
   }
   function act(key) {
     const [what, arg] = key.split(':')
