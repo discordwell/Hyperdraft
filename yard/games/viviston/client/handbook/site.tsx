@@ -11,6 +11,7 @@ import { CSS } from "../css.ts";
 import { CSS as STEPS_CSS } from "../steps/css.ts";
 import { skins } from "../theme.ts";
 import { Book } from "./book.tsx";
+import { LOOK_BOOK_CSS } from "../../look/book-css.ts";
 import { BOOK_CSS } from "./css.ts";
 
 const here = (): string | null => {
@@ -32,6 +33,6 @@ function Site() {
 const [skin] = skins.skins;
 installSkin(skin);
 const css = document.createElement("style");
-css.textContent = CSS + STEPS_CSS + BOOK_CSS;
+css.textContent = CSS + STEPS_CSS + BOOK_CSS + LOOK_BOOK_CSS;
 document.head.append(css);
 void skin.fonts.load(document.fonts).finally(() => createRoot(document.getElementById("root") as HTMLElement).render(<Site />));

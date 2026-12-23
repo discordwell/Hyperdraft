@@ -192,7 +192,7 @@ export function Hands({ things, arms, box, root, near = null, lifted = null, at,
         /* the arm goes over into the wrist that both have */ if (fist !== undefined) fist.style.transform = laidOn(closed(pose));
         const foot = onPage(pose, hand.wrist), much = mine.becomes ?? 1;
         for (const el of all) if (el.dataset["ghost"] !== undefined) el.style.transform = laidOn({ ...pose, size: large * much, at: between(foot, g, much) });
-        const cuff = imgs[0] === undefined ? null : wristIn(imgs[0]);
+        const cuff = imgs[0] === undefined ? null : wristIn(imgs[0], hand);
         if (cuff === null) return [];
         const begins = onPage(pose, cuff.begins), ends = onPage(pose, cuff.whole), half = [cuff.begins.half * large, cuff.whole.half * large] as const, far = Math.max(1, Math.hypot(ends.x - begins.x, ends.y - begins.y)), [x, y] = [(ends.x - begins.x) / far, (ends.y - begins.y) / far];
         // Deep behind her back: where it begins is never seen.

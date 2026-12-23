@@ -9,6 +9,8 @@ import { FIGHT_RULES, crewOf, entryAt, holdsBack, pieces } from "../../wiki/page
 import { besideLast, book, nameOf, tongue } from "../../wiki/source.ts";
 import type { Water } from "../../wiki/waters.ts";
 import { sample } from "../../wiki/waters.ts";
+import { partIn } from "../../look/parts.ts";
+import { wanted } from "../../look/wanted.ts";
 import type { Hers } from "../../wiki/hers.ts";
 import { FAR_SAY, HERS_SAY, PARTS_SAY, TIP_SAY, percent } from "../../wiki/words.ts";
 import { Craft, Piece } from "../craft.tsx";
@@ -131,10 +133,16 @@ export function Hovers({ go, children }: { readonly go: (page: string) => void; 
 // ---------------------------------------------------------------------------
 // Pictures.
 
-/** A part's own picture, in a frame. */
+/** The part in her hand, as this look paints it; null while there is no such picture of it. */
+const inHand = (id: string): ReturnType<typeof partIn> => (wanted ? partIn(id) : null);
+/** In a small place of about these shares it is as broad as that, and the middle of the thing in the middle. */
+const SMALL = 0.85;
+/** A part's own picture, small. */
 export function PartArt({ id, way = null, style }: { readonly id: string; readonly way?: Way | null; readonly style?: CSSProperties }) {
+  const own = inHand(id);
+  if (own !== null) { const { w, h, pinch } = own.hand, seen = Math.min(h, SMALL * w); return <span className="hb-art" style={style}><img src={own.src} alt="" style={{ objectPosition: `50% ${h === seen ? 50 : Math.round(100 * Math.min(1, Math.max(0, (pinch.y - seen / 2) / (h - seen))))}%` }} /></span>; }
   const pic = partPicture({ id, way }), people = madeBy(id);
-  return <span className="hb-art" data-bare={pic?.shows === false || undefined} style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
+  return <span className="hb-art" data-bare={pic?.shows === false || undefined} data-old={pic !== null || undefined} style={style}>{pic === null ? (people === null ? <Mark name="her" /> : <Piece people={people} />) : <img src={pic.url} alt="" />}</span>;
 }
 const Drawn = ({ slot, children }: { readonly slot: string; readonly children: ReactNode }) => { const url = painted(slot); return url === null ? <>{children}</> : <img src={url} alt="" />; };
 export const PersonArt = ({ id, size }: { readonly id: string; readonly size: number }) => <span className="hb-face" style={{ width: size, height: size }}>{size < 80 ? <Face id={id} size={size} /> : <Figure id={id} w={size} h={size} />}</span>;
@@ -191,13 +199,21 @@ export function Leaf({ id, way = null, w, linked = false, foot }: { readonly id:
   }, [id, way, w, h, foot === undefined]);
   // As on a card (`PartCard`): a twentieth stays free below the words, and the last line hangs down a little.
   const pic = Math.max(0.2, Math.min(0.62, 0.95 - (words + size * 0.25) / h));
+  const said = <><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</>, sign = way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>;
+  // In the new look it is no card: the part in her hand, and under it what it does, however long that is (asked for so, 2026-12-23).
+  if (wanted) { const own = inHand(id), src = own?.src ?? partPicture({ id, way })?.url; return (
+    <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} style={{ width: w, fontSize: `max(var(--least), ${Math.max(12.5, w * 0.057)}px)` }}>
+      <span className="hb-hand" data-old={own === null || undefined} style={{ height: w * 0.94 }}>{src !== undefined && <img src={src} alt="" />}</span>
+      <Grip face={view} size={w * 0.2} />{sign}<span className="hf-words">{said}</span>
+    </span>
+  ); }
   const drawn = picOf({ id, way }, w, h * pic);
   return (
     <span className="hf-card hb-leaf" data-family={view.family} data-card={id} data-way={way ?? undefined} data-rarity={view.rarity} data-ground={drawn.ground} style={{ width: w, height: h, fontSize: size }}>
       <Hide family={view.family} id={id} w={w} h={h} pic={drawn.ground ? { ...drawn, h: h * (pic + 0.03) } : drawn} />
       <Grip face={view} size={w * 0.2} />
-      {way !== null && <span className="hf-way" data-way={way}><Mark name={way} size={w * 0.13} /></span>}
-      <span ref={at} className="hf-words" style={{ top: h * pic }}><b className="hf-card-name">{view.name}{view.way !== null && <i>{view.way}</i>}</b><Kin face={view} />{linked ? <ChangedSay id={id} way={way} /> : <Changed id={id} way={way} />}{foot !== undefined && <small>{foot}</small>}</span>
+      {sign}
+      <span ref={at} className="hf-words" style={{ top: h * pic }}>{said}</span>
     </span>
   );
 }
