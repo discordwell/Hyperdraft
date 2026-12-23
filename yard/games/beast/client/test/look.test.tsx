@@ -26,7 +26,7 @@ import { REDO_ONLY, art as tables } from "../../art/tables.ts";
 import { game } from "../../content/index.ts";
 import { PIECES } from "../../content/fights.ts";
 import { PREFIX, THING_KEYS } from "../../content/keys.ts";
-import { ACT_PLATE, CROWD, FINAL_NAMES, NINE_CROWD, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, art, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
+import { ACT_PLATE, FINAL_NAMES, PLATE, PLAN_ROWS, ROLE_ART, ROOMS, art, figureReach, figureScale, groundOf, look, planRowY, sceneOf, smudgeIn, stage, standIns, standInFamily } from "../art.tsx";
 import { story } from "../../bible/story.ts";
 import { glyphs } from "../glyphs.tsx";
 import type { FallenRole } from "../shape.tsx";
@@ -399,8 +399,8 @@ describe("the drawings made in code", () => {
     expect(room("scene/a1-mid")).toEqual(["lockers"]);
     expect(room("scene/a1-late")).toEqual(["tally"]);
     expect(room("scene/a1-home")).toEqual(["nan"]);
-    expect(story.scenes.find((x) => x.key === "a1-mid")!.opening!.text).toMatch(/locker/);
-    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/tally marks/);
+    expect(story.scenes.find((x) => x.key === "a1-mid")!.lines![0]!.text).toMatch(/locker/);
+    expect(story.scenes.find((x) => x.key === "a1-late")!.lines![0]!.text).toMatch(/tally marks/);
     // Regression (a first-time player, 2026-12-22, shot 0155): Gus says "We all hid in these" through his locker's door,
     // and the picture had no locker and stood him out in the hall. He is in the room's shut locker, and nowhere else.
     expect(story.scenes.find((x) => x.key === "a1-locker")!.lines![0]!.when).toMatch(/through the locker door/);
@@ -408,30 +408,14 @@ describe("the drawings made in code", () => {
     expect(room("scene/a1-locker")).toEqual(["lockers"]);
     expect(locker.match(/data-who="guard"/g)).toHaveLength(1);
     expect(locker).not.toContain('data-who-painted="beast_guard"');
-    // Regression (the looker-screen and the first-timer, T7 r7, 2026-12-12): no things crowded round the shut end locker,
-    // and it stood behind his head. Things stand round it, and he stands left of the row.
+    // Each of the two rows deals one of three rooms (2026-12-23), so its picture shows the things of none, and he stands
+    // left of the lockers (regression, T7 r7, 2026-12-12: the shut one stood behind his head).
+    for (const key of ["scene/a1-mid", "scene/a1-late"]) expect(art.standIn(key)({ w: 640, h: 400 }), key).not.toContain("data-crowd");
     for (const [w, h] of [[640, 400], [1280, 560]] as const) {
-      const drawn = art.standIn("scene/a1-mid")({ w, h });
-      const at = (who: string): number[] => [...drawn.matchAll(new RegExp(`data-who-painted="${who}" transform="translate\\(([\\d.]+) `, "g"))].map((m) => Number(m[1]) / w);
-      expect(at("player").length).toBe(1);
-      expect(at("player")[0]!).toBeLessThan(0.45);
-      const things = [...at("beast_moth"), ...at("beast_hands")];
-      expect(things.length).toBe(CROWD.length);
-      for (const x of things) expect(Math.abs(x - 0.83)).toBeLessThan(0.12);
+      const at = [...art.standIn("scene/a1-mid")({ w, h }).matchAll(/data-who-painted="player" transform="translate\(([\d.]+) /g)].map((m) => Number(m[1]) / w);
+      expect(at.length).toBe(1);
+      expect(at[0]!).toBeLessThan(0.45);
     }
-    // Regression (ask A1-nine-crowd, G2 2026-12-17): Cell Nine's words say "rats and grey hands have moved in", and its
-    // picture drew the tally marks, Ruth and him alone. The rats stand on its floor in their drawing (not painted), the
-    // hands painted past them, both right of Ruth and turned toward her and him.
-    expect(story.scenes.find((x) => x.key === "a1-late")!.opening!.text).toMatch(/rats and grey hands/);
-    for (const [w, h] of [[640, 400], [1280, 560]] as const) {
-      const drawn = art.standIn("scene/a1-late")({ w, h });
-      expect([...drawn.matchAll(/data-crowd="([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(NINE_CROWD.map((c) => c.id).sort());
-      expect(drawn).toMatch(/data-who-drawn="beast_rats"/);
-      expect(drawn).toMatch(/data-who-painted="beast_hands"/);
-      const ruth = Number(/data-who-painted="keeper" transform="translate\(([\d.]+) /.exec(drawn)![1]) / w;
-      for (const c of NINE_CROWD) expect(c.x, c.id).toBeGreaterThan(ruth + 0.1);
-    }
-    expect(NINE_CROWD.every((c) => c.left)).toBe(true);
   });
 
   // Regression (a first-time player, 2026-12-22, shots 0055, 0092 and 0155): the first three scenes after the opening stood

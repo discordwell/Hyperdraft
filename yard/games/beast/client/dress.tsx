@@ -28,7 +28,7 @@ import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import type { Said } from "../../../packages/shell/src/ui/Caption.tsx";
 import { PROGRESS_H } from "../../../packages/shell/src/ui/RunBar.tsx";
 import { story } from "../bible/story.ts";
-import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../content/fights.ts";
+import { PIECES, pieceCaseId, saidByRow, sceneOf } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { LAST_TURN, SCRIPT } from "../content/act3/script.ts";
 import type { ScriptLine } from "../content/act3/script.ts";
@@ -344,11 +344,11 @@ function piecesOf(sentence: string, room: number): readonly string[] {
 type StoryScene = (typeof story.scenes)[number];
 
 /**
- * Every room a fight stands in, by its case id, with the bible's scene it plays and its kind: the pieces of the three acts
- * (content/fights.ts). Regression (the G2 integrator and verifier, 2026-12-17): the captions read Act 1's pieces alone,
+ * Every room a fight stands in, by its case id, with the bible's scene it plays and whether its row's scene says its way
+ * in: the pieces of the three acts (content/fights.ts). Regression (the G2 integrator and verifier, 2026-12-17): the captions read Act 1's pieces alone,
  * so no line stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
  */
-const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly kind: (typeof PIECES)[number]["kind"] }[] = PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), kind: p.kind }));
+const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; readonly byRow: boolean }[] = PIECES.map((p) => ({ case: pieceCaseId(p) as string, scene: sceneOf(p.scene), byRow: saidByRow(p) }));
 
 /**
  * The lines said in each room's fight, by its case id: the room's way in (its scene's `opening`), then the bible's lines
@@ -358,7 +358,7 @@ const ROOMS: readonly { readonly case: string; readonly scene: StoryScene; reado
  * "There are moths as big as dogs on my block" was never on the screen.
  */
 export const FIGHT_LINES: ReadonlyMap<string, readonly (readonly Said[])[]> = new Map(
-  ROOMS.filter((r) => !SAID_BY_ROW.includes(r.kind)).map((r) => {
+  ROOMS.filter((r) => !r.byRow).map((r) => {
     const lines = r.scene.lines ?? [];
     const after = lines.findIndex((l) => /^after the fight/i.test(l.when ?? ""));
     const said = [...(r.scene.opening === undefined ? [] : [r.scene.opening]), ...(after < 0 ? lines : lines.slice(0, after))];

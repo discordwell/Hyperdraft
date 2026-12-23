@@ -173,19 +173,19 @@ describe("a way out", () => {
 // the Coat Rack a coat rack over an Office Chair, the Gym "something doing push-ups" over rats and a guard, One Wish
 // "something very old" over one Drain Hands, and Cell Nine's scene "The Counting Man. Do not hide from it." over rats,
 // hands and a moth. Each thing the pack deals is named by its kind's word; a possessive names whose a place is. Act 1's
-// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "three chairs" is the Third
-// Chair's, not two Office Chairs'.
+// pieces are content/act1's (A4 r1, 2026-12-19), with the act's own six kinds' words: "the third chair" is the Third
+// Chair's, not an Office Chair's.
 describe("a room's lines", () => {
   const WORD: Readonly<Record<Foe, RegExp>> = {
     moth: /\bmoths?\b/i,
-    chair: /\b(?<!three )chairs?\b/i,
+    chair: /\b(?<!three |third )chairs?\b/i,
     guard: /\bguards?\b/i,
     hands: /\bhands\b/i,
     rats: /\b(rats?|swarm)\b/i,
     eyes: /\beyes\b/i,
     monitor: /\bmonitor\b/i,
     grey: /\bGrey Man\b(?!'s)/,
-    third_chair: /\b(three chairs|third)\b/i,
+    third_chair: /\bthird chair\b/i,
     shoes: /\bshoes?\b/i,
     tapper: /\b(inside|in) the wall\b|\btapp(ing|ed)\b/i,
     gold: /\bgold\b/i,

@@ -31,15 +31,18 @@ export const ACTS = [ACT_ONE, ACT_TWO, ACT_THREE] as const;
 /** Every room of the three acts, Act 1's first, each act's in the bible's order. */
 export const PIECES: readonly Piece[] = ACTS.flatMap((a) => a.pieces.map((p): Piece => ({ act: a.act.act, key: p.key, scene: p.scene, kind: p.kind })));
 
-/** The kinds whose rooms the run comes to by a row's scene: its way in is said there, not in the room (every act's). */
-export const SAID_BY_ROW: readonly PieceKind[] = ["middle", "post"];
-
 /** The bible's scene of a room by its key (keys are the bible's own, one act's each); a key the bible lacks fails as the pack loads. */
 export function sceneOf(key: string): Scene {
   const s = story.scenes.find((x) => x.key === key);
   if (s === undefined) throw new Error(`content/fights.ts: the bible has no scene ${key}`);
   return s;
 }
+
+/**
+ * Whether a room's way in is said by its row's scene and not in the room: a middle room or a last guard post that stands
+ * on its row in every run. One of the rooms a row deals from says its own (its scene's `group`; Act 1's since 2026-12-23).
+ */
+export const saidByRow = (p: Pick<Piece, "kind" | "scene">): boolean => (p.kind === "middle" || p.kind === "post") && sceneOf(p.scene).group === undefined;
 
 /** A room's case id: the pack's prefix and its key. */
 export const pieceCaseId = (p: Pick<Piece, "key">): CaseId => caseId(`${PREFIX}${p.key}`);
@@ -77,7 +80,7 @@ export const LOOSE: Readonly<Record<CaseId, FlagId>> = Object.assign({}, ...ACTS
 /** Each pool room's own row, counted from 0 as the core counts (map.ts `PLAN.caseRows`): the bible's day less one. */
 export const OWN_ROWS: Readonly<Record<CaseId, number>> = Object.assign({}, ...ACTS.map((a) => a.caseRows));
 
-/** A follow-up and the case it follows (map.ts `PLAN.follows`): The Third Chair, The Last One from Lab Four, The Extra Dog. */
+/** A follow-up and the case it follows (map.ts `PLAN.follows`): The Last One from Lab Four, The Extra Dog. */
 export const FOLLOWS: Readonly<Record<CaseId, CaseId>> = Object.assign({}, ...ACTS.map((a) => a.follows));
 
 /** Each map kind's pool, the three acts' rooms of it (map.ts `PLAN.kinds`); core deals a stop from its own act's alone. */

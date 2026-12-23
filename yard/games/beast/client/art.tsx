@@ -93,12 +93,11 @@ const MANIFEST = Object.values(import.meta.glob("../../../../art-runs/yard-beast
  * script, they and the plates below were 858 KB of the first page (2026-12-22).
  */
 const PAINTED: Readonly<Record<string, string>> = Object.fromEntries(
-  // Him with his camera and his thumb up, him sulking, Nan, Ruth, and the moth and the drain's hands that crowd round
-  // the shut locker (story a1-mid) and Cell Nine (a1-late): the glob names each, so no other picture is held. G2 adds
+  // Him with his camera and his thumb up, him sulking, Nan and Ruth: the glob names each, so no other picture is held. G2 adds
   // the Thing from the Bottom and the Site's guard, standing and caught (the Director, the
   // office security and Gus in Acts 2 and 3), and him waving (the end card, his own reading). His poses with the camera
   // in a scene of his own (`STAGED`): waving at somebody, his hand held out, hugging it.
-  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,trader.idle,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat,beast_moth.idle,beast_hands.idle}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
+  Object.entries(import.meta.glob("../../../../art-runs/yard-beast/final/gloss/char.{player.host,player.idle,player.defeat,player.camidle,player.camhit,player.camattack,trader.idle,keeper.idle,runner.idle,beast_guard.idle,beast_guard.defeat}.webp", { eager: true, query: "?url", import: "default" }) as Record<string, string>).map(
     ([path, url]) => [path.split("/").at(-1)!.replace(/\.webp$/, ""), url] as const,
   ),
 );
@@ -902,35 +901,17 @@ function smudgeAt(id: string, x: number, foot: number, tall: number): string {
   return `<g data-smudge="${id}" transform="translate(${n(x - 61 * k)} ${n(foot - tall)}) scale(${n(k)})">${d.body}</g>`;
 }
 
-/**
- * The things crowding round the shut locker on the end of the night shift's row (story a1-mid: "things are crowding
- * round it"): a moth either side of it and the drain's hands past it, painted, each turned to the locker, stood a little
- * back. Where the lockers stand is `roomProps`' (the row ends at 0.855 of the width). Regression (the looker-screen and
- * the first-timer, T7 r7, 2026-12-12): the picture held the lockers and him alone.
- */
+/** A thing or a guard a scene's room holds beside its people: where it stands, and which way it looks. */
 type CrowdThing = { readonly id: string; readonly x: number; readonly left: boolean };
-export const CROWD: readonly CrowdThing[] = [
-  { id: "beast_moth", x: 0.74, left: false },
-  { id: "beast_moth", x: 0.79, left: false },
-  { id: "beast_hands", x: 0.93, left: true },
-];
-
-/**
- * Who has moved into Cell Nine (story a1-late: "Whatever counted in here has gone, and rats and grey hands have moved
- * in"): the rats on its floor and the drain's hands past them, both turned toward Ruth and him at its door. The rats are
- * not painted, so their drawing in code stands for them. Regression (ask A1-nine-crowd, G2 2026-12-17): the scene's
- * words named rats and hands and its picture drew the tally marks, Ruth and him alone.
- */
-export const NINE_CROWD: readonly CrowdThing[] = [
-  { id: "beast_rats", x: 0.8, left: true },
-  { id: "beast_hands", x: 0.93, left: true },
-];
 
 /** The second of her guards at the control room's door (story a2-late: "Two of her guards"), beside the one who speaks. */
 const LATE_GUARD: readonly CrowdThing[] = [{ id: "beast_guard", x: 0.47, left: true }];
 
-/** The things a scene's room holds beside its people, until its fight is over: the lockers' crowd, Cell Nine's, the second guard. */
-const CROWDS: Readonly<Record<string, readonly CrowdThing[]>> = { "a1-mid": CROWD, "a1-late": NINE_CROWD, "a2-late": LATE_GUARD };
+/**
+ * What a scene's room holds beside its people: the second guard. The night shift's row and Cell Nine hold nobody now: each
+ * row deals one of three rooms since 2026-12-23, so its scene does not show the things of one.
+ */
+const CROWDS: Readonly<Record<string, readonly CrowdThing[]>> = { "a2-late": LATE_GUARD };
 
 /**
  * A room's crowd, each a little back (`s * 0.8`): painted where the style kept the thing, else its drawing in code at

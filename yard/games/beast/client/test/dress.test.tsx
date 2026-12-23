@@ -20,7 +20,7 @@ import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import type { KeyValueStore } from "../../../../packages/shell/src/session/save.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { PIECES, SAID_BY_ROW, pieceCaseId, sceneOf } from "../../content/fights.ts";
+import { PIECES, pieceCaseId, saidByRow, sceneOf } from "../../content/fights.ts";
 import { game } from "../../content/index.ts";
 import { COVER_DISC, COVER_LINE, COVER_TIPS, Cover } from "../cover.tsx";
 import { BOSSES_LATER, atAct, gameAt, gameOf, packRun } from "../acts.ts";
@@ -180,7 +180,7 @@ describe("the lines said over a fight", () => {
   // moths' "There are moths as big as dogs on my block" was never on the screen.
   it("open each room with its way in, said whole in its clauses, and keep its way out for the reward page", () => {
     let rooms = 0;
-    for (const p of PIECES.filter((x) => !SAID_BY_ROW.includes(x.kind))) {
+    for (const p of PIECES.filter((x) => !saidByRow(x))) {
       const scene = sceneOf(p.scene);
       const beats = FIGHT_LINES.get(pieceCaseId(p))!;
       if (scene.opening !== undefined) {
@@ -235,7 +235,7 @@ describe("the lines said over a fight", () => {
   // stood over a fight of Acts 2 and 3, the Director's and the gate's among them.
   it("say each room's way in over the later acts' fights, the Director's and the gate's among them", () => {
     const start = packRun({ seed: 7, difficulty: "regular", variant: null });
-    const fights = PIECES.filter((p) => p.act > 1 && !SAID_BY_ROW.includes(p.kind) && story.scenes.find((x) => x.key === p.scene)?.opening !== undefined).map((p) => ({ case: pieceCaseId(p), scene: p.scene }));
+    const fights = PIECES.filter((p) => p.act > 1 && !saidByRow(p) && story.scenes.find((x) => x.key === p.scene)?.opening !== undefined).map((p) => ({ case: pieceCaseId(p), scene: p.scene }));
     expect(fights.map((r) => r.case)).toEqual(expect.arrayContaining([BOSSES_LATER.cases.director, BOSSES_LATER.cases.gate]));
     for (const act of [2, 3] as const) {
       const s = atAct(start, act);
@@ -290,7 +290,7 @@ describe("the lines said over a fight", () => {
     expect(captions(at(o, 0))).toEqual([]);
     expect(captions({ obs: o, shown: o, view: null })).toEqual([]);
     expect(captions(at({ ...o, screen: { view: "over", result: "won", ending: [] } }, 1))).toEqual([]);
-    const byRow = PIECES.filter((p) => SAID_BY_ROW.includes(p.kind));
+    const byRow = PIECES.filter(saidByRow);
     expect(byRow.length).toBeGreaterThan(0);
     for (const p of byRow) expect(captions(at(inRoom(o, p.key), 1))).toEqual([]);
   });
