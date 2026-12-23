@@ -2,6 +2,7 @@
 // where a small window would make words too small to read. One warm light: `--lamp` marks what is lit and what goes on.
 
 import { fires } from "../skin-sprites.ts";
+import { FLOAT_CSS } from "./float.ts";
 import { cornerStyle } from "./harbour.ts";
 import { PANEL_CSS } from "./panels.ts";
 
@@ -372,6 +373,6 @@ export function installPageCss(doc: Document | undefined = globalThis.document):
   installed = true;
   const el = doc.createElement("style");
   el.id = "mothlight-pages";
-  el.textContent = PAGE_CSS;
+  el.textContent = PAGE_CSS + FLOAT_CSS;
   doc.head.appendChild(el);
 }

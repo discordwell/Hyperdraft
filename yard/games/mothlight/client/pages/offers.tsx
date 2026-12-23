@@ -27,6 +27,7 @@ import type { Sum } from "../sums.ts";
 import { pour } from "../taken.ts";
 import { PHONE_SIDE, lampOn, otherOf, sideOf } from "../water.ts";
 import { Pile, pilesOf } from "./deck.tsx";
+import { ABOVE, APART, Float, SITS, floatVars } from "./float.tsx";
 
 type Box = ShoreProps["box"];
 /** What a page of a run is given: the shell's props, and the line and the boat over it. */
@@ -74,6 +75,13 @@ export function fitCards(n: number, room: { readonly w: number; readonly h: numb
   return { face, gap, cols, size: least, scrolls: Math.ceil(n / cols) * (face.h * least + under + gap) - gap > room.h };
 }
 
+/** Cards that are the fronts of lanterns on the water, in one row, or null where a window has no room for the floats under them. On a desk the row takes some of the shore's own margin, so that no card is smaller for its lantern. */
+export function floatFit(n: number, room: { readonly w: number; readonly h: number }, u: number, phone: boolean): Fit | null {
+  const face = phone ? FACE.phone : FACE.desk, most = phone ? 1.25 : DRAWN.most * u, least = phone ? 1 : Math.min(most, DRAWN.least), sits = phone ? SITS.phone : SITS.desk, wide = room.w + (phone ? 0 : 60 * u);
+  const size = Math.min(most, wide / (face.w * (n + (n - 1) * APART)), room.h / (face.h * (1 + ABOVE) + face.w * sits));
+  return size < least ? null : { face, gap: APART * face.w * size, cols: n, size, scrolls: false };
+}
+
 /**
  * The room a page's middle has (skin/pages.ts lays it out): `sides` for a page with something standing at each side,
  * `strip` where a phone's head stands beside its buttons, as it does on a page full of cards (skin/phone.ts); `sea`
@@ -98,18 +106,19 @@ export const overBoat = (box: Box): boolean => box.size.h - berthOf(box, false).
 export type Dealt = { readonly face: CardFace; readonly k: ActionKey | null; readonly under?: ReactNode; readonly copies?: readonly (ActionKey | null)[]; readonly deed?: ReactNode; readonly now?: CardFace | undefined; readonly sold?: boolean };
 
 /** Cards laid out to choose from, each its own button. */
-export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit }) {
+export function Deal(props: { readonly cards: readonly Dealt[]; readonly zone: string; readonly fit: Fit; /** Each is the front of a lantern on the water (float.tsx). */ readonly floats?: boolean }) {
   const { face, size, gap, cols, scrolls } = props.fit;
-  const w = face.w * size;
+  const w = face.w * size, floats = props.floats === true, low = face === FACE.phone;
   /** The one pointed at, and the side of it with room for the card as it is. */
   const [over, setOver] = useState<{ readonly uid: number; readonly side: "left" | "right" } | null>(null);
   // A copy's edge is a mouse's to press: under a finger the pile is one press, and its copies are the same card.
   const reads = useReading() !== null;
   return (
-    <div className="deal" data-zone={props.zone} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1) }}>
+    <div className="deal" data-zone={props.zone} data-floats={floats ? "" : undefined} data-glide="" data-scrolls={scrolls ? "" : undefined} style={{ gap, maxWidth: cols * w + (cols - 1) * gap + (scrolls ? 40 : 1), ...(floats ? floatVars(w, low) : {}) }}>
       {props.cards.map((c, n) => (
         <div key={c.face.uid} data-sold={c.sold === true ? "" : undefined} data-over={over?.uid === c.face.uid ? "" : undefined} style={{ "--n": n } as CSSProperties} {...(c.now === undefined || reads ? {} : { onPointerEnter: (e: PointerEvent<HTMLElement>) => setOver({ uid: c.face.uid, side: roomLeft(e.currentTarget) > w * WAS ? "left" : "right" }), onPointerLeave: () => setOver(null) })}>
           {over?.uid === c.face.uid && c.now !== undefined && <WasCard now={c.now} becomes={c.face} side={over.side} at={face} size={size * WAS} />}
+          {floats && <Float w={w} low={low} />}
           <Pile of={1 + (c.copies?.length ?? 0)} {...(c.copies === undefined || reads ? {} : { keys: c.copies })}>
             <DealCard {...c} at={face} size={size} zone={props.zone} />
           </Pile>
@@ -182,6 +191,7 @@ export function Reward(props: PageProps) {
   const phone = props.box.form === "phone", sea = useSea();
   // Regression (750 by 340, 2026-12-22): the cards stood taller than their room, and the last line of each faded over Skip.
   const strip = phone && roomOf(props.box, true).h < FACE.phone.h;
+  const n = Math.max(1, cards.length), room = roomOf(props.box, true, strip, sea), u = unitOf(props.box), floats = floatFit(n, room, u, phone);
   return (
     <Shore
       {...props}
@@ -197,7 +207,7 @@ export function Reward(props: PageProps) {
         </OnButton>
       ))}
     >
-      <Deal zone="reward" fit={fitCards(Math.max(1, cards.length), roomOf(props.box, true, strip, sea), unitOf(props.box), phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
+      <Deal zone="reward" floats={floats !== null} fit={floats ?? fitCards(n, room, u, phone)} cards={cards.map((f, i) => ({ face: faceOf(f, 1000 + i), k: keyOf(legal, (a) => a.t === "takeCard" && a.card === f.card) }))} />
     </Shore>
   );
 }
