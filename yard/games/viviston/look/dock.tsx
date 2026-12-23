@@ -179,7 +179,7 @@ const deep = (o: Offer, w: number, size: number, name: number): number => (o.way
 /** How much wider the letters of a name are than those of a sentence. */
 const NAMED = 1.1;
 /** How much of their height her arms at rest have room for under the station (asked for so, 2026-12-23). */
-const HIGH = 0.55;
+const HIGH = 0.3;
 /** So far a collar goes from the wrist, for the height of a hand, and there what it costs begins; and how wide a container is there (`.lk-cost` in dock-css.ts). */
 const COST = 0.2, BOX = 58;
 /** So wide is somebody at the most, and their words at the least; how wide what they cost is. */

@@ -25,7 +25,7 @@ export const firstOf = (act: number, at: string): number => Math.floor(hash(`${a
 /** How light the painted skin is in shadow, between, and in the light; and from which redness on it is skin: the metal is all below, there is hardly a dot between. */
 const LIGHT = [0.30, 0.62, 0.82] as const, RED = [40, 56] as const;
 /** Blood, and what has dried of it, is as red but far darker than skin, and leans to blue: it keeps its colour in every hand (a drop went brown, 2026-12-23). So much of a dot is blood. */
-const bloody = (r: number, g: number, b: number): number => clamp((0.44 - g / Math.max(1, r)) / 0.06) * clamp((b / Math.max(1, g) - 1.16) / 0.08);
+const bloody = (r: number, g: number, b: number): number => clamp((0.42 - g / Math.max(1, r)) / 0.05) * clamp((b / Math.max(1, g) - 1.2) / 0.06) * clamp(Math.max((130 - r) / 20, (0.2 - g / Math.max(1, r)) * 50));
 const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
 function ramp([dark, mid, light]: Tone['ramp'], v: number, i: 0 | 1 | 2): number {
   return v <= LIGHT[0] ? dark[i] * (v / LIGHT[0]) : v <= LIGHT[1] ? mix(dark[i], mid[i], (v - LIGHT[0]) / (LIGHT[1] - LIGHT[0])) : mix(mid[i], light[i], Math.min(1.15, (v - LIGHT[1]) / (LIGHT[2] - LIGHT[1])));
