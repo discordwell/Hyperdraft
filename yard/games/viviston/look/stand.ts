@@ -29,8 +29,11 @@ export const LONG = 960; const PAGE = { w: 1440, h: 800, /** her middle */ x: 71
 export const unitOf = ({ w, h }: { readonly w: number; readonly h: number }): number => Math.min(w / PAGE.w, h / PAGE.h);
 /** The row of what blocks in a window: its middle, and the room it takes from top to bottom. Ships and all that is written at them stay over it (asked for so, 2026-12-23). */
 export const rowIn = (size: { readonly w: number; readonly h: number }): { readonly y: number; readonly top: number; readonly bottom: number } => { const u = unitOf(size), y = (ARRANGED.row.y / PAGE.h) * size.h, half = (ARRANGED.row.high / 2) * u; return { y, top: y - half, bottom: y + half }; };
+/** Where all that is pointed at in a fight says what it is: always in this one place, over the middle of her, under the ships and over the line of her back, for there nothing else is read (asked for so, 2026-12-23). In pixels of a window: its middle, its top, how low it goes, how wide it is at most, how large it is written, and where it may begin and end at the sides. */
+export type Says = { readonly x: number; readonly top: number; readonly foot: number; readonly wide: number; readonly px: number; readonly from: number; readonly to: number };
+export const saysIn = (size: { readonly w: number; readonly h: number }): Says => { const u = unitOf(size), y = (at: number): number => (at / PAGE.h) * size.h; return { x: (PAGE.x / PAGE.w) * size.w, top: y(281), foot: y(430), wide: 900 * u, px: Math.max(15, 16 * u), from: 20 * u, to: size.w - 20 * u }; };
 /** Where along her back or under her, in lengths of hers from her stern, the feet of so many arms are: spread evenly over the part of her that is broad enough, and under her over that where her belly is level, for any number of them. No arm belongs to a rib (asked for so, 2026-12-23). */
-const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.215, to: 0.815 } } as const;
+const FEET = { back: { from: 0.155, to: 0.815 }, under: { from: 0.262, to: 0.862 } } as const;
 export const footAt = (i: number, many: number, side: 'back' | 'under' = 'back'): number => { const { from, to } = FEET[side]; return from + ((to - from) * (i + 0.5)) / Math.max(1, many); };
 /** Where the foot of an arm is that works over her back, in pixels of a window: it slides along behind her, where nobody sees it, to beside what its hand has, so that the arm stands up there and does not lie along her back; but never beyond the first pane by her tail or the one before the stone of her brow, and from there it leans. Where the others rest in a row over her back it comes up between two of them (asked for so, 2026-12-23). `i` and `many`: its seat, and `seat` where its foot is when it rests; `hand`: where its hand is, and `over` how high over her line. */
 export const slides = (i: number, many: number, seat: number, hand: number, over: number, u: number): number => {
@@ -42,7 +45,7 @@ export const smaller = (many: number): number => Math.max(0.72, Math.min(1, (((F
 /** Half of a palm of so many hands, in lengths of hers. */
 export const palmOf = (many: number): number => ((KNUCKLES / 2) * smaller(many)) / LONG;
 /** Where the palm of a hand is that has nothing to do, from where its arm leaves her, in pixels of that page: it hangs straight down, and the finger tips of one over her back are just over that. The one next to her brow lies along her back, for there it has room (asked for so, 2026-12-23). */
-const RESTS = { back: { x: 68, y: -62 }, brow: { x: 106, y: -13 }, under: { x: 46, y: 88 } } as const;
+const RESTS = { back: { x: 68, y: -62 }, brow: { x: 106, y: -13 }, under: { x: 0, y: 88 } } as const;
 /** The same for the arm in this seat, in lengths of hers. */
 export const restOf = (side: 'back' | 'under', i: number, many: number, /** It has nothing in it. */ bare = true): { readonly x: number; readonly y: number } => { const { x, y } = RESTS[side === 'back' && bare && i === many - 1 ? 'brow' : side]; const k = smaller(many) / LONG; return { x: x * k, y: y * k }; };
 /** Where she stands open her arms stand on their posts as cranes do, and no two rest alike: the palm of each from its foot, in pixels of that page. Its bend is so much higher than its palm (asked for so, 2026-12-23). */

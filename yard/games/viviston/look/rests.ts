@@ -25,8 +25,9 @@ export type Rest = { readonly palm: Spot; readonly root: Spot; readonly out: Spo
 export function restsAt(i: number, { many, mid, long, high = 1, cranes }: Row): Rest | null {
   if (long === 0) return null;
   if (ROOTED) {
-    const over = her()?.place(`arm:${i}/${many}`) ?? null, below = ARRANGED.free === 'under' ? (her()?.place(`under:${i}/${many}`) ?? null) : null; if (over === null) return null;
-    const low = cranes !== true && below !== null && innerHeight - below.y > ROOM * long, root = low ? below : over, at = cranes === true ? craneAt(i, many) : restOf(low ? 'under' : 'back', i, many); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
+    const over = her()?.place(`arm:${i}/${many}`) ?? null; if (over === null) return null;
+    // All of them hang, or none: under her tail there is room on every page, and one hung there alone.
+    const below = cranes !== true && ARRANGED.free === 'under' ? Array.from({ length: many }, (_, n) => her()?.place(`under:${n}/${many}`) ?? null) : [], low = below.length > 0 && below.every((at) => at !== null && innerHeight - at.y > ROOM * long), root = low ? below[i]! : over, at = cranes === true ? craneAt(i, many) : restOf(low ? 'under' : 'back', i, many); return { palm: { x: root.x + at.x * long, y: root.y + at.y * long }, root: { x: root.x, y: root.y }, out: { x: 0, y: low ? 1 : -1 }, slack: GIVES[i % GIVES.length]! };
   }
   const step = Math.min(APART, (LAST - FIRST) / Math.max(1, many - 1)), first = Math.max(FIRST, ASIDE - ((many - 1) / 2) * step), x = mid + (first + i * step) * long;
   const on = her()?.under(x), root = her()?.under(x - BACK * long); if (on == null || root == null) return null;

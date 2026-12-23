@@ -5,7 +5,7 @@ import type { Stand } from '../client/her-layer.tsx';
 import { bear, her, placeOf, under } from '../client/her-layer.tsx';
 import { sound } from '../client/sound/mouth.ts';
 import { clamp, picture } from './art.ts';
-import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room } from './calls/call.ts';
+import { bowed, type Call, type Deed, type Lay, type Moment, type Moved, type Room, type Web } from './calls/call.ts';
 import { atRest, PALM, type Rest, restsAt, type Row, SEEN } from './rests.ts';
 
 /** How long a hand takes to the thing, at the pointer's press and by itself; how long it then goes by itself, lays down what the pointer has brought, or brings it back; how long a hand folds; how closely what it has goes after the pointer; how long all of it takes to go with its page: ms. */
@@ -155,9 +155,14 @@ export class Calling {
     g.setTransform(dots, 0, 0, dots, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight); g.imageSmoothingQuality = 'high';
     const near = (id: string): number => this.near.get(id) ?? 0, { behind } = this;
     if (moment.behind !== undefined) { behind.setTransform(dots, 0, 0, dots, 0, 0); behind.clearRect(0, 0, innerWidth, innerHeight); behind.imageSmoothingQuality = 'high'; behind.save(); /* what ends behind her is not seen under her */ behind.beginPath(); behind.rect(0, 0, innerWidth, (ship.under(this.mid)?.y ?? innerHeight) + 0.1 * this.long); behind.clip(); moment.behind(behind, (name) => this.art.get(name)!, near); behind.restore(); }
-    moment.draw?.(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near);
+    moment.draw?.(g, (name) => this.art.get(name)!, (i) => this.arms.web?.(`call${this.works[i]}`) ?? null, near, (i) => this.wrist(this.works[i]));
     for (const [id, deed] of Object.entries(moment.deeds)) if (deed.takes === 'box' && deed.bare !== true && carried?.done == null) this.waits(deed, Math.max(near(id), carried?.box != null ? 0.7 : 0), clamp(time / 1500 - 0.6));
     if (carried !== null && carried.box !== null) this.hangs(carried, now, k);
+  }
+  /** The wrist of that arm, and how far it is turned from upright. */
+  private wrist(arm: number | undefined): Web | null {
+    const ends = this.arms.ends?.(`call${arm}`) ?? null; if (ends === null) return null; const { hand, elbow } = ends, long = Math.max(1, far(hand, elbow)), x = (elbow.x - hand.x) / long, y = (elbow.y - hand.y) / long, down = Math.min(0.5 * long, 0.036 * this.long);
+    return { x: hand.x + x * down, y: hand.y + y * down, turn: Math.atan2(-x, y) };
   }
   /** Where a container is asked for: the empty outline of one. */
   private waits({ to, turn, wide, n = 1 }: Extract<Deed, { takes: 'box' }>, near: number, seen: number): void {
