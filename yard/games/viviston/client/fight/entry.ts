@@ -1,9 +1,10 @@
 // How a boss comes (asked for so, 2026-12-23): she holds her breath. As soon as she is there something becomes of the light
-// over her, and nothing is heard but her heart, once; then the ship itself is there. The Harrow's shadow goes over her, and
-// it pushes in, slow and heavy. Under the Winter Garden she turns cold and pale from the bow to the stern, her hands go
-// stiff, and it slides in without a sound. Before Absolute the light goes out strip by strip, as shutters fall, and with the
-// last of them it stands there. What is written of it comes as it rests. A press cuts all of it. It is given the board's
-// clock and keeps none of its own.
+// over her, and nothing is heard but her heart, once; then the ship itself is there. The Harrow's shadow goes over her from
+// her head on and stays, and each of her hands shuts and draws back as it is reached; then it comes out of the dark behind
+// its shadow, further down than its place, stands wide open over her, shuts once before her, and only then goes back up.
+// Under the Winter Garden she turns cold and pale from the bow to the stern, her hands go stiff, and it slides in without a
+// sound. Before Absolute the light goes out strip by strip, as shutters fall, and with the last of them it stands there. What
+// is written of it comes as it rests. A press cuts all of it. It is given the board's clock and keeps none of its own.
 
 import type { Spot } from "./arms-types.ts";
 import { picture, ship } from "./foes.ts";
@@ -16,12 +17,14 @@ const SPENT = 3.7, GIVES = 3, OVER = PUSHES + Math.PI / GIVES;
 /** The shutters: how many, one after the other by so much, each down in so long; and when the last one is. */
 const STRIPS = 7, APIECE = 0.25, DROPS = 0.2, SHUT = FALLS + (STRIPS - 1) * APIECE + DROPS;
 /** What becomes of the light, when the ship sets out, and when its one sound and its music begin. `stiff`: her hands don't draw in, they stop. */
-type Way = { readonly light: "shadow" | "cold" | "strips"; readonly comes: number; readonly heard: number; readonly stiff: boolean };
-const SHADOW: Way = { light: "shadow", comes: PUSHES, heard: PUSHES, stiff: false };
+type Way = { readonly light: "shadow" | "cold" | "strips"; readonly comes: number; readonly heard: number; readonly stiff: boolean; /** When it rests. */ readonly over: number };
+/** The Harrow (asked for so, 2026-12-23): its shadow lies on her after so long; it sets out, and is above its place; it leans down over her, its rake opens, and shuts; it goes back up, and rests. */
+const HARROW = { lies: 1.5, sets: 1.2, there: 2.5, leans: [1.8, 3.0], opens: [2.1, 2.95], shuts: 3.12, back: [3.55, 4.6] } as const;
+const SHADOW: Way = { light: "shadow", comes: HARROW.sets, heard: HARROW.shuts, stiff: false, over: HARROW.back[1] };
 const WAYS: Readonly<Record<string, Way>> = {
   usualChannels: SHADOW,
-  properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true },
-  everythingInItsPlace: { light: "strips", comes: SHUT, heard: SHUT, stiff: false },
+  properDistance: { light: "cold", comes: PUSHES, heard: OVER - 0.1, stiff: true, over: OVER },
+  everythingInItsPlace: { light: "strips", comes: SHUT, heard: SHUT, stiff: false, over: OVER },
 };
 /** Whoever comes with it sets out so long after it. */
 const COMPANY = 0.2;
@@ -48,12 +51,12 @@ export class Entry {
   constructor(id: string, kind: string, quick: number, own: () => HTMLImageElement | null = () => null) { this.id = id; this.kind = kind; this.quick = quick; this.own = own; this.way = WAYS[kind] ?? SHADOW; }
 
   private t(now: number): number { return (now - (this.began ??= now)) / this.quick; }
-  over(now: number): boolean { return this.t(now) >= OVER; }
+  over(now: number): boolean { return this.t(now) >= this.way.over; }
   /** What is written on the board may come: it is as good as at rest. */
-  written(now: number): boolean { return this.t(now) >= OVER - 0.1; }
+  written(now: number): boolean { return this.t(now) >= this.way.over - 0.1; }
   /** What is heard now, each once: its shadow, for so many ms as it passes; her heart; and the ship with its music, which is owed to whoever cuts it short. */
   tells(now: number, cut = false): readonly Ev[] {
-    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * PASSES * this.quick }], [HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }]] as const)
+    const t = this.t(now), { id } = this, all = ([[FALLS, { t: "shadows", id, n: 1000 * HARROW.sets * this.quick }], [HEART, { t: "beats", id }], [this.way.heard, { t: "pushes", id }], ...(this.way.light === "shadow" ? [[HARROW.shuts, { t: "snaps", id }] as const] : [])] as const)
       .filter(([at, e]) => !this.told.has(e.t) && (e.t !== "shadows" || this.way.light === "shadow") && (cut ? e.t === "pushes" : t >= at)).map(([, e]) => e);
     for (const e of all) this.told.add(e.t); return all;
   }
@@ -62,9 +65,18 @@ export class Entry {
   /** How far a ship still is from its place, 1 out of the picture to 0; null: it goes there by itself. `rides`: it is a part of the great one, or hangs on it. */
   off(id: string, rides: boolean, now: number): number | null {
     const t = this.t(now) - this.way.comes;
+    if ((id === this.id || rides) && this.way.light === "shadow") { const q = share(t / (HARROW.there - HARROW.sets)); return (1 - q) ** 2.4; }
     if (id === this.id || rides) return this.way.light === "strips" ? (t < 0 ? 1 : 0) : t <= 0 ? 1 : Math.exp(-SPENT * t) * (Math.cos(GIVES * t) + (SPENT / GIVES) * Math.sin(GIVES * t));
     return t < COMPANY ? 1 : null;
   }
+  /** What the Harrow does when it is there: how far it leans over her, 0 to 1, and how wide its rake stands open. Null: it hangs in its place. */
+  rears(now: number): { readonly near: number; readonly open: number } | null {
+    if (this.way.light !== "shadow") return null; const t = this.t(now), { leans, opens, shuts, back } = HARROW, part = ([a, b]: readonly [number, number]): number => ease((t - a) / (b - a));
+    // It bends back a little before it shuts, and goes on a little as it does.
+    const bites = share((t - shuts + 0.09) / 0.09) ** 2; return { near: part(leans) * (1 - part(back)) - 0.10 * ease((t - shuts + 0.35) / 0.25) * (1 - bites) + 0.10 * bites * (1 - ease((t - shuts) / 0.35)), open: part(opens) * (1 - bites) };
+  }
+  /** How far a hand shuts and draws back, 0 to 1, that lies so far from her head, by parts of the page: as the edge of the shadow comes to it, and until that is off her again. */
+  shrinks(along: number, now: number): number { if (this.way.light !== "shadow") return 0; const t = this.t(now); return ease((t - FALLS - along * HARROW.lies * 0.82) / 0.24) * (1 - ease((t - HARROW.back[0] - 0.3 - 0.7 * along) / 0.45)); }
   /** How far a hand is drawn in, 0 to 1: the `i`th from the ship. */
   draws(i: number, now: number): number { if (this.way.stiff) return 0; const t = this.t(now) - this.way.comes - 0.1 - i * APART; return ease(t / IN) * (1 - ease((t - STAY) / OUT)); }
 
@@ -73,7 +85,7 @@ export class Entry {
   private lit: CanvasRenderingContext2D | null = null; private asked = false; private cast: HTMLCanvasElement | null = null; private laid: CanvasRenderingContext2D | null = null;
   /** Looks at her for as long as that lasts, for she moves. What she has drawn is there to be read only until the page shows it: after her own drawing, in the same frame. */
   looks(w: number, h: number, now: number, seen: () => readonly (HTMLCanvasElement | null)[]): void {
-    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || t < -0.1 || t > (this.way.light === "cold" ? OVER - FALLS : PASSES) || seen()[0] == null) return;
+    const t = this.t(now) - FALLS; if (this.asked || this.way.light === "strips" || t < -0.1 || t > this.way.over - FALLS || seen()[0] == null) return;
     this.asked = true;
     setTimeout(() => requestAnimationFrame(() => {
       this.asked = false; this.lit ??= paper(w / 4, h / 4);
@@ -85,7 +97,7 @@ export class Entry {
   /** Its own outline, black and without an edge: drawn small, and small again. */
   private shape(): HTMLCanvasElement {
     if (this.cast !== null) return this.cast;
-    const im = this.own() ?? picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, /* a painted one keeps its points */ n = this.own() === null ? 1 : 3, a = paper(56 * n, (56 * k + 8) * n), b = paper(224 * n, (224 * k + 32) * n);
+    const im = this.own() ?? picture(`foe/${this.kind}`), k = im === null ? 1 : im.naturalHeight / im.naturalWidth, /* a painted one keeps its points */ n = this.own() === null ? 1 : 8, a = paper(56 * n, (56 * k + 8) * n), b = paper(224 * Math.min(4, n), (224 * k + 32) * Math.min(4, n));
     if (im !== null) a.drawImage(im, 4 * n, 4 * n, 48 * n, 48 * n * k); else { a.translate(28, 32); ship(a, this.kind, 22); }
     a.globalCompositeOperation = "source-in"; a.fillStyle = "#04080c"; a.setTransform(1, 0, 0, 1, 0, 0); a.fillRect(0, 0, a.canvas.width, a.canvas.height);
     b.imageSmoothingQuality = "high"; b.drawImage(a.canvas, 0, 0, b.canvas.width, b.canvas.height);
@@ -100,11 +112,11 @@ export class Entry {
     l.globalCompositeOperation = "copy"; l.drawImage(this.lit.canvas, 0, 0); l.globalCompositeOperation = "source-in"; lays(l);
     g.save(); g.globalAlpha = alpha; g.imageSmoothingQuality = "high"; g.drawImage(l.canvas, 0, 0, width, height, 0, 0, w, h); g.restore();
   }
-  /** It goes over her from her head to her tail. */
+  /** It goes over her from her head to her tail and lies on her, until what throws it goes back up. */
   private shadow(g: CanvasRenderingContext2D, w: number, h: number, now: number): void {
-    const q = (this.t(now) - FALLS) / PASSES; if (q <= 0 || q >= 1) return;
+    const t = this.t(now), q = share((t - FALLS) / HARROW.lies), dark = DARK * (1 - ease((t - HARROW.back[0]) / (HARROW.back[1] - HARROW.back[0]))); if (q <= 0 || dark <= 0) return;
     const c = this.shape(), wide = WIDE * w, tall = Math.max((wide * c.height) / c.width, 1.25 * h);
-    this.on(g, w, h, DARK, (l) => l.drawImage(c, (w - (w + wide) * q) / 4, (0.56 * h - tall / 2) / 4, wide / 4, tall / 4));
+    this.on(g, w, h, dark, (l) => l.drawImage(c, (w - 1.16 * w * (1 - (1 - q) ** 1.3)) / 4, (0.56 * h - tall / 2) / 4, wide / 4, tall / 4));
   }
   /** She turns pale from the bow to the stern, and stays so until it rests. */
   private cold(g: CanvasRenderingContext2D, w: number, h: number, now: number): void {
