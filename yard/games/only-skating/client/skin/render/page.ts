@@ -5,6 +5,7 @@ import { makeWorld } from '../world.ts';
 import { gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
 import { drawCover } from '../cover.ts';
 import { coverOf, lightOf } from '../covers.ts';
+import { fetchEveryBody } from '../figures.ts';
 import { mapPage } from '../map.ts';
 import { home } from '../home.ts';
 import { offer } from '../offer.ts';
@@ -94,6 +95,7 @@ function changesAtFightSize(s: ReturnType<typeof stage>) {
   });
 }
 async function draw(id: string, { mask }: { mask: boolean }) {
+  await fetchEveryBody();
   await Promise.all(['League Gothic','Courier Prime','Source Serif 4'].map(name=>document.fonts.load('18px "'+name+'"')));
   const shot = shots.find(x => x.id === id)!;
   if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }

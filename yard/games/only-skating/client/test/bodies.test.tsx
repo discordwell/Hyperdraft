@@ -46,7 +46,7 @@ describe("the bodies out of files", () => {
   it("goes to a hand's screen with smaller pictures and the same shapes", async () => {
     for (const id of IDS) {
       const whole = readFileSync(fileOf(id)), small = await withSmallPictures(whole), [a, b] = [costsOf(whole), costsOf(small)];
-      expect(Math.max(...b.pictures), id).toBeLessThanOrEqual(BUDGET.picture / 2);
+      expect(b.pictures, id).toEqual(a.pictures.map((wide) => Math.max(512, Math.min(1024, wide / 2))));
       expect({ ...b, pictures: 0, bytes: 0 }, id).toEqual({ ...a, pictures: 0, bytes: 0 });
       expect(b.bytes, id).toBeLessThan(a.bytes);
     }
