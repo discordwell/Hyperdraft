@@ -22,6 +22,7 @@
 .mc-end .mc-end-board { box-sizing: border-box; min-width: 400px; max-width: 100%; padding: 9px 20px 12px; text-align: center; text-wrap: balance; box-shadow: inset 0 4px 0 #dcb57c, inset 0 -5px 0 #8a6138, inset 4px 0 0 #cda26a, inset -4px 0 0 #a87a49, 0 0 0 3px #231a33; background: #c1935a; }
 .mc-end .mc-end-board:first-child { font-size: 27px; padding: 11px 24px 14px; }
 .mc-end .mc-end-board:nth-child(2) { font-size: 19px; }
+.mc-end .mc-end-board:empty { display: none; } /* a match nobody won is in no record */
 .mc-end-board .t-record { gap: 4px 12px; font-size: 16px; justify-content: center; }
 .mc-end-sign > .t-end-again { min-width: 400px; min-height: 64px; padding: 4px 26px 8px; background: #f7c52c; color: #3b2410; font-size: 28px; box-shadow: inset 0 4px 0 #ffe98a, inset 0 -7px 0 #c98a14, 0 0 0 3px #231a33; }
 .mc-end-sign > .t-end-again:hover { background: #ffd64a; }
