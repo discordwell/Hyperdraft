@@ -11,7 +11,8 @@ import { goldRange, pluralOf } from "../../../packages/core/src/index.ts";
 import type { MapRules, StopKindDef } from "../../../packages/core/src/index.ts";
 import { UNDER } from "../content/events/wreck.ts";
 import { ROOMS, fightsOf, markOf } from "../content/fights.ts";
-import { FOES } from "../content/foes.ts";
+import type { Foe } from "../content/foes.ts";
+import { FOES, HARD } from "../content/foes.ts";
 import { game } from "../content/index.ts";
 import type { ActNo, FightKey, FoeKey } from "../content/keys.ts";
 import type { FightKind } from "../content/fights/rows.ts";
@@ -56,8 +57,21 @@ const pays = (tier: "normal" | "elite" | "boss"): string => {
 
 /** Where a foe stands, as a sentence says it of one. */
 const STANDS: Readonly<Record<Trouble, string>> = { ahead: "stands ahead, on the line", alongside: "rides alongside", aboard: "climbs aboard, onto one of your carriages" };
+/** A foe's sentence with each number that Hard has another for followed by it: "with 15 (18 on Hard) health". The two say the same words. */
+const onBoth = (regular: string, hard: string): string => {
+  const theirs = hard.match(/\d+/g) ?? [];
+  let i = 0;
+  return regular.replace(/\d+/g, (n) => {
+    const h = theirs[i++];
+    return h === undefined || h === n ? n : `${n} (${h} on Hard)`;
+  });
+};
 /** What a foe's place does to the train, and a boss's own way with it. */
 export function foeParts(id: string): OwnPart[] {
+  const [regular, hard] = [FOES, HARD].map((all) => partsOf(id, all)) as [OwnPart[], OwnPart[]];
+  return regular.map((p, i) => ({ ...p, lines: p.lines.map((x, j) => onBoth(x, hard[i]!.lines[j]!)) }));
+}
+function partsOf(id: string, FOES: Readonly<Record<FoeKey, Foe>>): OwnPart[] {
   const foe = FOES[id as FoeKey];
   if (foe === undefined) return [];
   const d = foe.data;

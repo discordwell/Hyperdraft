@@ -243,6 +243,18 @@ describe("what the page promises, played", () => {
     keeps(game, moved, takes(s, `mech:train:aim:${second}`), "");
   });
 
+  // Regression (a player's run, 2026-12-23): the Town's move said "a model with 11 health", what the next pass would leave of the 35 it came with.
+  it("a Model the Town builds: the health it comes with, and what the next pass leaves of it", () => {
+    const s = fightStart(game, { caseId: fight("a2_town"), deck: Array(8).fill({ card: card("headbutt"), tier: 0 }), hp: 80, maxHp: 80, flatcars: 3, seed: 5 });
+    const butt = handOf(s)[0]!;
+    const [model] = turnAhead(game, s, `${butt}@1:hb`)!.arrives;
+    const after = uids(takes(s, `endTurn:${butt}@1:hb`));
+    const came = (takes(s, `endTurn:${butt}@1:hb`).screen as { enc: { enemies: readonly { uid: number; hp: number; maxHp: number }[] } }).enc.enemies.find((e) => e.uid === model!.foe)!;
+    expect(after).toContain(model!.foe);
+    expect([came.maxHp, came.hp]).toEqual([model!.came, model!.hp]);
+    expect(model!.hp).toBeLessThan(model!.came);
+  });
+
   it("a Model in the way: the train's hits land on it and the sight can't reach past it, but a card can", () => {
     let s = fightStart(game, { caseId: fight("a2_town"), deck: [...Array(6).fill("headbutt"), ...Array(4).fill("brace")].map((k: "headbutt" | "brace") => ({ card: card(k), tier: 0 })), hp: 80, maxHp: 80, flatcars: 3, seed: 5 });
     const [town] = uids(s) as [number];

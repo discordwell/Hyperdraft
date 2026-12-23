@@ -11,6 +11,11 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { aspectOf } from "../art.tsx";
 import type { EnemyView } from "../../../../packages/core/src/index.ts";
+import { cloneState, enemyId, observe } from "../../../../packages/core/src/index.ts";
+import { foeDataOf } from "../../mechanics/train/data.ts";
+import { take } from "../../test/helpers/chart-walk.ts";
+import { DIFFICULTIES, inFight, standing } from "../../test/helpers/road-stops.ts";
+import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { RATTLED, STRENGTH } from "../../content/foes.ts";
 import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
@@ -215,7 +220,7 @@ describe("what a foe has of its own", () => {
     const signs = new Map<string, string>();
     for (const [kind, d] of Object.entries(game.content.enemies)) {
       const { at: _at, role: _role, town: _town, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
-      const badge = badgeOf(kind);
+      const badge = badgeOf(foeDataOf(game, enemyId(kind)));
       expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {
         expect(Object.keys(glyphs), kind).toContain(s.glyph);
@@ -223,8 +228,28 @@ describe("what a foe has of its own", () => {
       }
     }
     expect(new Set(signs.values()).size).toBe(signs.size);
-    expect(badgeOf("fence")!.rules.join(" ")).toContain("each time you hit it, with a card or a carriage, you lose 2 health");
-    expect(badgeOf("ramrod")!.rules.join(" ")).toContain("call in a Fence Rider");
+    expect(badgeOf(foeDataOf(game, enemyId("fence")))!.rules.join(" ")).toContain("each time you hit it, with a card or a carriage, you lose 2 health");
+    expect(badgeOf(foeDataOf(game, enemyId("ramrod")))!.rules.join(" ")).toContain("call in a Fence Rider");
+  });
+
+  // Regression (a player's runs on Hard, 2026-12-23): the Fence Rider was said to come with 15 health and came with 18, the
+  // Fence with 20 and came with 24; and Death's hand took a tenth off every foe but the ones that came in later.
+  it("says the health its helper then comes with, on both difficulties, and with Death's hand shaken", async () => {
+    const { badgeOf } = await import("../table.tsx");
+    for (const difficulty of DIFFICULTIES)
+      for (const [room, helper] of [["a1_drive", "fence_rider"], ["a2_wire", "fence"]] as const)
+        for (const owed of [{}, { deaths_hand: { run: true } as const }]) {
+          let s = inFight(standing("find", { act: room === "a1_drive" ? 1 : 2, difficulty, train: { owed } }), room);
+          const caller = room === "a1_drive" ? "ramrod" : "wire_stringer";
+          const said = Number(/ with (\d+) health/.exec(badgeOf(engine.observe({ inner: s, seam: [] }).fight!.foes[caller])!.rules.join(" "))![1]);
+          const came = (): number | undefined => (s.screen.screen === "encounter" ? s.screen.enc.enemies.find((e) => e.enemy === helper)?.maxHp : undefined);
+          for (let i = 0; i < 6 && came() === undefined; i++) {
+            s = cloneState(s);
+            s.run.hp = s.run.maxHp;
+            s = take(s, observe(game, s).legal.map((l) => l.key).find((k) => k.startsWith("endTurn"))!).state;
+          }
+          expect([difficulty, helper, came()]).toEqual([difficulty, helper, said]);
+        }
   });
 });
 

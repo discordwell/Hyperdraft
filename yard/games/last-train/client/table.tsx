@@ -277,16 +277,14 @@ function roleName(role: FoeRole, otherwise: string): string {
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
 export type Badge = { readonly signs: readonly (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS][]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
-const badges = new Map<string, Badge | null>();
-/** A foe kind's badge, or null for one with nothing of its own. */
-export function badgeOf(kind: string): Badge | null {
-  const made = badges.get(kind);
-  if (made !== undefined) return made;
-  const data = foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined;
-  const traits = data === undefined ? [] : traitsOf(data);
-  const badge = traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
-  badges.set(kind, badge);
-  return badge;
+/**
+ * A foe's badge from what it has of its own in this fight (`FightObs.foes`), or null for one with nothing. Regression (a
+ * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
+ * come back with 179 health and came with 210.
+ */
+export function badgeOf(data: FoeData | null | undefined): Badge | null {
+  const traits = data == null ? [] : traitsOf(data);
+  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
 }
 
 /** A sentence's first word with its capital. */
@@ -385,12 +383,16 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
   }
 }
 
-/** What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another foe, or where the turn does not say. */
+/**
+ * What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another
+ * foe, or where the turn does not say. Regression (a player's run, 2026-12-23): it said a model with 11 health, what the
+ * next pass would leave of one that came with 35.
+ */
 export function townWork(turn: TurnAhead | null, uid: number): { readonly builds: number } | { readonly shells: true } | null {
   const w = turn?.acts.find((x) => x.foe === uid);
   if (w === undefined) return null;
   const model = w.builds ? turn!.arrives.find((x) => foeRole(x.key) === "model") : undefined;
-  return model !== undefined ? { builds: model.hp } : w.builds ? null : { shells: true };
+  return model !== undefined ? { builds: model.came } : w.builds ? null : { shells: true };
 }
 
 /**

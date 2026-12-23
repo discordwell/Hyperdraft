@@ -204,6 +204,7 @@ function fightOf(g: Game, s: LtState, o: Observation, legal: readonly Legal<Shap
     unreached: Object.fromEntries(sights(g, s.inner).flatMap((x) => (x.why === null ? [] : [[String(x.foe), sentence(x.why)]]))),
     aim: aimOf(ctx),
     aimed: carsAimed(es, ts),
+    foes: Object.fromEntries(o.screen.enemies.map((e) => [String(e.enemy), ctx.foe(String(e.enemy))])),
     ...(decoy === null ? {} : { decoy }),
     ...(train.seesTwo ? { after: movesAfter(g, s.inner) } : {}),
   };

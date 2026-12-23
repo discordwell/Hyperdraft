@@ -125,8 +125,8 @@ export type TurnAhead = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
-  /** Foes that come in by then (the Company Town's next model), each with the health it is left with. */
-  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly hp: number }[];
+  /** Foes that come in by then (the Company Town's next model), each with the health it comes with (`came`) and what the next pass leaves it (`hp`). */
+  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number }[];
   /** The carriages that burn up as this turn ends or as the next one does, or null when none does. */
   readonly fire: FireAhead | null;
 };
@@ -206,7 +206,7 @@ type Read = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
-  readonly arrives: readonly { readonly foe: number; readonly key: string }[];
+  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number }[];
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
   /** The next hand was drawn: the fight was not over by then. */
@@ -268,7 +268,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
   const cows: CowsClimb[] = [];
-  const arrives: { readonly foe: number; readonly key: string }[] = [];
+  const arrives: { readonly foe: number; readonly key: string; readonly came: number }[] = [];
   const gone: Write<Omit<Gone, "sure">>[] = [];
   const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
@@ -467,7 +467,7 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         break;
       case "arrived":
         hp.set(e.enemy as number, e.hp);
-        arrives.push({ foe: e.enemy as number, key: String(e.def) });
+        arrives.push({ foe: e.enemy as number, key: String(e.def), came: e.hp });
         break;
       case "defeated":
         hp.set(e.enemy as number, 0);
