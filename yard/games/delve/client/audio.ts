@@ -16,6 +16,7 @@ import type { DelveSound } from "../audio/cues.ts";
 import { SOUNDS, beatSound, bedFor, busOf, pageSound, soundOf, touchSound } from "../audio/cues.ts";
 import { PATCHES } from "../audio/patches.ts";
 import { placed } from "./blow-sounds.ts";
+import { takeBeds } from "./skin/quiet.ts";
 import type { DelveEvent, Shape } from "./shape.tsx";
 import { dugOnSounds, nextDealtSounds, wonSounds } from "./won.tsx";
 
@@ -74,6 +75,7 @@ export function audioOf(beds: Readonly<Partial<Record<BedId, AudioBed>>>): GameA
     model: (from, to) => dugOnSounds(from, to) ?? nextDealtSounds(from, to),
     touch: (what, on) => asked(touchSound(what, on)),
     at: (o) => at(o.inner),
+    bedHand: takeBeds,
     bed: (page, where) => {
       const id = bedFor(page, where);
       return beds[id] === undefined ? null : id;
