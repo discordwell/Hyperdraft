@@ -37,6 +37,14 @@ export function thingAt(el: Element | null): Thing | null {
   return { on: { kind: "control", id }, live };
 }
 
+/** Who hears what a game says of its own hand (`sayTouch`). */
+const hears = new Set<(what: Touch, on: Touched) => void>();
+/**
+ * What a game's own drag does to its thing: `lift` as it leaves its place, then `back` or `refused` where nothing took it
+ * (asked by a game's lead, 2026-12-23: its fish and guests are dragged by its own hand, and only cards by ui/drag.ts).
+ */
+export const sayTouch = (what: Extract<Touch, "lift" | "back" | "refused">, on: Touched): void => hears.forEach((hear) => hear(what, on));
+
 const same = (a: Touched | null, b: Touched | null): boolean => a?.kind === b?.kind && a?.id === b?.id && a?.zone === b?.zone;
 
 /** The card of the hand the page shows picked up, or null. */
@@ -62,13 +70,15 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
   let mouse = { x: Number.NaN, y: Number.NaN };
   let up: Touched | null = null;
   let back = drags.getBack()?.id ?? 0;
+  /** A thing of the game's own is in its hand (`sayTouch`), until the press that holds it ends. */
+  let own = false;
 
   const come = (el: Element | null, moved: boolean): void => {
     const thing = thingAt(el);
     const on = thing?.live === true ? thing.on : null;
     if (same(on, over)) return;
     over = on;
-    if (on !== null && moved && !busy() && drags.get() === null) say("over", on);
+    if (on !== null && moved && !busy() && drags.get() === null && !own) say("over", on);
   };
   const onOver = (e: PointerEvent): void => {
     if (e.pointerType !== "mouse") return;
@@ -109,11 +119,24 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
     const thing = thingAt(e.target as Element);
     if (thing === null || busy()) return;
     const [was, step] = [up, now()];
+    const presses = thing.on.kind === "control" || thing.on.zone !== "hand";
+    // Heard before the page draws what the press does: a heavy page took a fifth of a second, and the sound came after it
+    // (asked by a game's lead, 2026-12-23). What lets a press go by (app/App.tsx, ui/click.ts) has said so by the time the
+    // click is at the page's root, after the page's own listener there.
+    const root = page.getElementById("root") ?? page.body;
+    let asked = false;
+    const press = (): void => {
+      asked = true;
+      if (!e.defaultPrevented && !e.cancelBubble) say("press", thing.on);
+    };
+    if (presses) root.addEventListener("click", press, { capture: true, once: true });
     // Once the page has taken the press or let it go by.
     win.setTimeout(() => {
+      root.removeEventListener("click", press, { capture: true });
       if (e.defaultPrevented) return;
       hold();
-      if (thing.on.kind === "control" || thing.on.zone !== "hand") return say("press", thing.on);
+      // One that stands outside the root, as a window of the game's own may, is heard now.
+      if (presses) return asked ? undefined : press();
       // A finger's tap on a card that can go nowhere reads it.
       if (same(was, up) && step === now() && !thing.live && inputKind() !== "touch") say("refused", thing.on);
     }, 0);
@@ -126,6 +149,13 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
     if (thing !== null && !thing.live && at?.closest(":disabled") !== null) say("refused", thing.on);
   };
 
+  const hear = (what: Touch, on: Touched): void => {
+    own = what === "lift";
+    say(what, on);
+  };
+  const letGo = (): void => void (own = false);
+  hears.add(hear);
+
   const marks = new win.MutationObserver(holdSoon);
   marks.observe(page.body, { subtree: true, attributes: true, attributeFilter: ["data-selected"] });
   const off = drags.subscribe(holdSoon);
@@ -135,13 +165,18 @@ export function watchTouch(page: Document, drags: Drags, busy: () => boolean, no
   win.addEventListener("pointerdown", onDown, quiet);
   win.addEventListener("focusin", onFocus, quiet);
   win.addEventListener("click", onClick, quiet);
+  win.addEventListener("pointerup", letGo, quiet);
+  win.addEventListener("pointercancel", letGo, quiet);
   return () => {
     marks.disconnect();
     off();
+    hears.delete(hear);
     win.removeEventListener("pointerover", onOver, quiet);
     win.removeEventListener("pointermove", onMove, quiet);
     win.removeEventListener("pointerdown", onDown, quiet);
     win.removeEventListener("focusin", onFocus, quiet);
     win.removeEventListener("click", onClick, quiet);
+    win.removeEventListener("pointerup", letGo, quiet);
+    win.removeEventListener("pointercancel", letGo, quiet);
   };
 }

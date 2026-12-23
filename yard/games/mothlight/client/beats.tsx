@@ -2,6 +2,7 @@
 import type { GameEvent, UnitRef, Zone } from "../../../packages/core/src/index.ts";
 import type { Beat, Block, Cue, CueTable, FigureId, Swing } from "../../../packages/shell/src/game.ts";
 import type { Shape } from "./engine.tsx";
+import { fallBy } from "./fell.ts";
 import { blowOf, foeBlow } from "./skin/blows.ts";
 import { AFTER_MS, BEACON, LOST_MS, moodOf, say } from "./skin/light.ts";
 import { HERO, enemyId, weightOf } from "./table.tsx";
@@ -90,7 +91,8 @@ function eventBeats(e: GameEvent, cue: Cue<GameEvent>, at: At): readonly Beat[] 
   switch (e.e) {
     case "hit": {
       const through = e.amount - (e.taken ?? 0) - e.absorbed;
-      return [{ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }];
+      const falls = fallBy(e, cue.t === "event" ? cue.within : []) !== null && weightAt(whoOf(e.target), at) !== "boss";
+      return some({ beat: "hit", who: whoOf(e.target), amount: through > 0 ? through : e.amount, blocked: e.amount > 0 && through <= 0, by: null }, falls ? { beat: "own", move: say.fells, who: whoOf(e.target), ms: 0 } : null);
     }
     case "block":
       return e.delta > 0 ? [{ beat: "guard", who: whoOf(e.unit), amount: e.delta }] : [];

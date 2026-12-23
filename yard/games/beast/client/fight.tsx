@@ -48,6 +48,7 @@ import type { HandKey } from "../../../packages/shell/src/ui/hand/now.ts";
 import { HAND_KEYS, takeHandKeys } from "../../../packages/shell/src/ui/hand/now.ts";
 import { keyDoes } from "./hand-keys.ts";
 import { wornBy } from "./plate-signs.ts";
+import { CAGE_BODY } from "./shares.ts";
 import { UndoButton } from "../../../packages/shell/src/ui/UndoButton.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { openWhy } from "../../../packages/shell/src/wiki/store.ts";
@@ -1323,6 +1324,14 @@ export function figureLine(stand: ThingStand, x: CageThing | null, name = x?.nam
   return asWho(name, standLine(stand, x));
 }
 
+/** What the dark figure of a thing still to come says, and the hit its sign shows: null for one that waits for the room to be shut in (mechanics/cage/words.ts `CageView.coming`). */
+export function comingLine(cage: Pick<CageView, "coming"> | null, next: { readonly enemy: string; readonly name: string }): { readonly line: string; readonly hit: number | null } {
+  const told = cage?.coming?.find((c) => c.enemy === next.enemy);
+  if (told === undefined) return { line: figureLine("coming", null, next.name), hit: null };
+  const hits = told.hit > 0 ? ` It hits for ${told.hit} as that turn ends.` : "";
+  return { line: asWho(next.name, `Not in the fight yet. It comes in as your next turn starts, or once everything here is shut in.${hits}`), hit: told.hit > 0 ? told.hit : null };
+}
+
 function standLine(stand: ThingStand, x: CageThing | null): string {
   if (stand === "coming") return "Not in the fight yet. It comes in when everything here is shut in.";
   if (stand === "shut") return "Caught. It's shut in a cell for the rest of the fight.";
@@ -1408,16 +1417,31 @@ function RoomSpot(props: { readonly width: number; readonly words: TipWords }) {
   return <div {...tip} data-room-bar="" aria-hidden="true" style={{ position: "absolute", left: 0, top: -TIMELINE_H, width: props.width, height: 2 * TIMELINE_H }} />;
 }
 
-/** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the sign over its head, one tip on both. */
-export function ComingSpot(props: { readonly figure: FigureId; readonly name: string; readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
+type Next = { readonly figure: FigureId; readonly name: string; readonly says: ReturnType<typeof comingLine> };
+const nextTip = (next: Next): TipWords => ({ title: `Next: ${next.name}`, line: next.says.line });
+
+/** The signs over a thing still to come, the phone's too: that it is next, and by the hourglass, as over a thing that winds up, what it hits for next turn. */
+export function ComingSigns(props: Next & { readonly size?: number }) {
   const arrived = useArrived(props.figure);
-  const tip = { title: `Next: ${props.name}`, line: figureLine("coming", null, props.name) };
-  const words = useTip(tip, { focusable: false });
+  const tip = nextTip(props);
+  const size = props.size === undefined ? {} : { size: props.size };
+  return (
+    <span style={{ display: "inline-flex", gap: 2, ...arrivedStyle(arrived) }}>
+      <Count glyph="waits" chip n={null} {...size} attrs={{ "data-coming-of": props.figure }} tip={tip} />
+      {props.says.hit !== null && <Count glyph="winds" chip n={props.says.hit} {...size} attrs={{ "data-coming-hit": props.figure }} tip={tip} />}
+    </span>
+  );
+}
+
+/** A thing still to come (table.tsx `comingOf`): the hover over its dark figure, and the signs over its head, one tip on both. */
+export function ComingSpot(props: Next & { readonly box: Rect; readonly over: { readonly x: number; readonly y: number } }) {
+  const arrived = useArrived(props.figure);
+  const words = useTip(nextTip(props), { focusable: false });
   return (
     <>
       <div {...words} data-coming={props.figure} aria-hidden="true" style={{ ...at(props.box), ...arrivedStyle(arrived) }} />
-      <span style={{ position: "absolute", left: props.over.x, top: props.over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)", ...arrivedStyle(arrived) }}>
-        <Count glyph="waits" chip n={null} attrs={{ "data-coming-of": props.figure }} tip={tip} />
+      <span style={{ position: "absolute", left: props.over.x, top: props.over.y, transform: "translate(-50%, -100%)", zIndex: "var(--z-live)" }}>
+        <ComingSigns figure={props.figure} name={props.name} says={props.says} />
       </span>
     </>
   );
@@ -1596,7 +1620,7 @@ const CAGED_INTENTS_OVER = 40;
  */
 export function CagedIntents(props: { readonly cage: Rect; readonly top: number; readonly rows: readonly { readonly figure: FigureId; readonly intent: Intent | null }[] }) {
   if (props.rows.length === 0) return null;
-  const w = props.cage.w + 2 * CAGED_INTENTS_OVER;
+  const w = props.cage.w * CAGE_BODY + 2 * CAGED_INTENTS_OVER;
   return (
     <div data-caged-intents="" style={{ position: "absolute", left: props.cage.x - CAGED_INTENTS_OVER, top: props.top, width: w, transform: "translateY(-100%)", display: "flex", flexWrap: "wrap-reverse", justifyContent: "center", alignItems: "flex-end", columnGap: 10, rowGap: 4, zIndex: "var(--z-live)", pointerEvents: "none" }}>
       {props.rows.map((r) => (
@@ -2301,7 +2325,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
         if (c !== undefined) return <FigureTip key={`tip-${t.uid}`} box={figureBox(s, c.enemy, played)} held={lifted !== null} id={t.figure} {...pageOf(c.enemy)} title={c.name} line={figureLine("shut", null, c.name)} />;
         if (t.stand === "shut") return null;
         const next = coming.find((x) => x.uid === t.uid);
-        if (next !== undefined) return <ComingSpot key={`tip-${t.uid}`} figure={t.figure} name={next.name} box={figureBox(s, next.enemy, played)} over={s.intent} />;
+        if (next !== undefined) return <ComingSpot key={`tip-${t.uid}`} figure={t.figure} name={next.name} says={comingLine(cage, next)} box={figureBox(s, next.enemy, played)} over={s.intent} />;
         if (e === undefined) return null;
         const x = lineOf(cage, t.uid);
         const key = t.stand === "loose" ? (aimKeys.find((k) => k.target === t.uid)?.key ?? null) : null;
@@ -2335,7 +2359,7 @@ export function Fight(props: Props & { readonly dress?: Dress | null }) {
       {dealt && cage !== null && !shutting && door !== "there" && <CagePay pays={cage.pays} preview={preview} rect={l.cage} tight={tight} burst={burst} clear={lifted !== null} />}
       {dealt && cage?.pairs !== undefined && !shutting && door !== "there" && <CagePairs cage={cage} preview={preview} rect={l.cage} things={l.things} />}
       {dealt && cage?.oneHand !== undefined && !shutting && door !== "there" && <RungTag room={cage.oneHand} plays={heldPlays} rect={l.cage} />}
-      {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.stands.get(thingFigure(uid))?.feet ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
+      {dealt && cage?.oneHand !== undefined && <Mores cage={cage} turn={shownTurn} plays={heldPlays} feetOf={(uid) => l.signs.get(uid) ?? null} drawn={(uid) => <Twice uid={uid} o={o} />} />}
       {dealt && <OfferFan offer={cage?.offer} preview={preview} boxOf={(on) => (on === "cage" ? l.cage : door !== null ? null : cellBoxOf({ m, l, enemyOf, g: played }, on))} />}
       {dealt && cage !== null && <CagePlate cage={cage} box={l.plate} preview={preview} />}
       {things.map((e) => {

@@ -155,10 +155,10 @@ describe("P-rules: the probe's words and trophies, the rest of what the pool cha
     const r = fakeRoom([BIG]);
     for (const k of ["deluxe_cage", "speaker_stack", "live_stream", "measure", "eleven"] as const) playKind(r, k);
     const v = cageView(r.port.things(), new Map(), r.s, r.port, r.ctx, new Set());
-    expect(v.fight.join(" | ")).toMatch(/every card that puts up bars puts up/);
-    expect(v.fight.join(" | ")).toMatch(/On Camera on a loose thing/);
+    expect(v.fight.join(" | ")).toMatch(/cards that put up bars put up/);
+    expect(v.fight.join(" | ")).toMatch(/for each loose On Camera/);
     expect(v.fight.length).toBe(3);
-    expect(v.turn.join(" | ")).toMatch(/a shut door takes only the bars it needs/);
+    expect(v.turn.join(" | ")).toMatch(/doors take only the bars they need/);
     expect(v.turn.length).toBe(2);
     for (const line of [...v.fight, ...v.turn]) expect(line).not.toMatch(/^(?:for the rest of the fight|this turn),/);
   });

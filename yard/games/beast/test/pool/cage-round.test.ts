@@ -352,21 +352,21 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
     const cells = (n: number): Change => (_es, c) => void c.cells.push(...Array.from({ length: n }, () => cell("moth")));
 
     it("counts the room, the cells, the push and the guests", () => {
-      expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, and 1 more for each loose thing (5 now). Loud 2.");
-      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, and 1 more for each cell shut this fight (3 now). Put up 5 bars for each card drawn after your five (15 now). Quiet.");
-      expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the push in the cage, and 3 more (14 now). Used up. Quiet.");
-      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("off both as your Block (5 now). Quiet.");
-      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("off both as your Block (9 now). Again while two push. Quiet.");
+      expect(says("three", "hello", 1)).toBe("Frighten every loose thing 2, +1 for each loose thing (5 now). Loud 2.");
+      expect(says("eyes", "check_locks", 1, cells(2))).toBe("Draw a card, +1 for each cell this fight (3 now). Put up 5 bars for each drawn after your five (15 now). Quiet.");
+      expect(says("eyes", "squeeze_in", 0, inside(0))).toBe("Put up as many bars as the cage pushes, +3 (14 now). Used up. Quiet.");
+      expect(says("mixed", "cage_match", 0, inside(0, 0, 0))).toContain("off both as Block (5 now). Quiet.");
+      expect(says("mixed", "cage_match", 1, inside(0, 0, 0))).toContain("off both as Block (9 now). Quiet.");
       expect(says("mixed", "cage_match", 0, inside(0))).toContain("(0 now)");
       expect(says("mixed", "slam", 1, both(inside(0), (_es, c) => void (c.bars = 11)))).toContain("(6 now)");
     });
     it("Not You counts the push of the one it would let out, and with nobody in the cage says no number", () => {
-      expect(says("mixed", "not_you", 0, inside(1, 0, 3))).toContain("Put up 4 bars, and as many more as it pushed (9 now). Quiet.");
-      expect(says("mixed", "not_you", 1)).toContain("Put up 4 bars, and as many more as it pushed. Quiet.");
+      expect(says("mixed", "not_you", 0, inside(1, 0, 3))).toContain("Put up 4 bars, plus its push (9 now). Quiet.");
+      expect(says("mixed", "not_you", 1)).toContain("Put up 4 bars, plus its push. Quiet.");
     });
     it("counts the guest its own card makes, and leaves the number out where the target decides it", () => {
       const guests = (...at: readonly number[]): Change => (es, c) => at.forEach((i) => guest(c, es.enc.enemies[i]!.uid));
-      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, and 4 more for each Special Guest, loose or caged (9 now).");
+      expect(says("mixed", "plus_one", 1)).toContain("Frighten it 5, +4 for each Special Guest (9 now).");
       expect(says("mixed", "knitted", 1, guests(0, 1, 2))).toContain("(9 now)");
       expect(says("mixed", "plus_one", 1, guests(1))).not.toContain("now)");
     });
@@ -388,10 +388,10 @@ describe("the cage, the Crowd and the Build of the cards round, each new face pl
       }));
       const deckSays = (x: GameState): string => observe(fixture, x).run.deck.find((c) => c.uid === u)!.text;
       expect([face(s, u!), deckSays(s)].map((t) => /\((\d+) now\)/.exec(t)?.[1])).toEqual(["8", "8"]);
-      expect(face(s, u!)).toContain("in this run (8 now). Count them again for each cell shut this fight. Quiet.");
+      expect(face(s, u!)).toContain("in this run (8 now), again for each cell this fight. Quiet.");
       const done = endTurn(play(s, bars!).state, "press").state;
       expect(done.screen.screen).toBe("reward");
-      expect(deckSays(done)).toBe("Put up 6 bars, and 1 more for every 5 things shut in this run (7 now). Count them again for each cell shut this fight. Quiet.");
+      expect(deckSays(done)).toBe("Put up 6 bars, +1 for every 5 things shut in this run (7 now), again for each cell this fight. Quiet.");
     });
   });
 });

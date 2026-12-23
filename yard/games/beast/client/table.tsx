@@ -42,8 +42,8 @@ import { SCENE_ART, figureAir, figureReach, figureScale, look, reachDrawn } from
 import { gameAt } from "./acts.ts";
 import { asWho } from "./who.ts";
 import { cardPicture } from "./pictured.tsx";
-import { sleeps } from "./one-hand.tsx";
-import type { RoomNow } from "./one-hand.tsx";
+import { besideWide, signsLaid, sleeps } from "./one-hand.tsx";
+import type { Feet, RoomNow } from "./one-hand.tsx";
 import { DOORMAN_READY, inWall, keysOn, memoryOn, readyFor, shutAs, stanced } from "./skin/foe-acts.ts";
 import type { Stance } from "./skin/foe-acts.ts";
 import type { CagedScene } from "./skin/theatre.tsx";
@@ -53,7 +53,7 @@ import type { BeastObs, CageThing, CageTurn, CageView, CardPick, EncounterOf, Fa
 import { ART, HERO, SCENE_FIGURE, dueOf, thingFigure } from "./shape.tsx";
 import type { Floor, Lain } from "./fallen.tsx";
 import { fallenCarried, fallenColumn, fallenFigures, fallenLaid, fallenPlaces, fallenShares } from "./fallen.tsx";
-import { HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
+import { CAGE_BODY, HUDDLE, cagedSpots, lastRoom, rowRoom, sharesOf } from "./shares.ts";
 import { phoneFightLayout } from "./phone/fight.tsx";
 import { wrap } from "./phone/rect.tsx";
 import { firstSentence } from "./plate-signs.ts";
@@ -396,6 +396,8 @@ export type FightLayout = Layout & {
   readonly stands: ReadonlyMap<FigureId, Stand>;
   /** Each thing's line under its home, by uid: the same all fight. */
   readonly lines: ReadonlyMap<number, Rect>;
+  /** The floor before each thing's home in a one-hand room, where its sign stands (one-hand.tsx `Mores`), by uid; empty in any other. */
+  readonly signs: ReadonlyMap<number, Feet>;
   /** The cells shut this fight, each the figures standing in it (`cellGroups`): one door's things stand in one cell. */
   readonly cells: readonly (readonly FigureId[])[];
   /** By his plate, from the plate up: the counts a card brings (Hype, the big noise, the chalk), his dares, a note. */
@@ -459,6 +461,8 @@ export type LayoutInput = {
   readonly atDoor?: number | null;
   /** The things in the cage as they pair off (`CageView.pairs`); absent, they stand in one huddle. */
   readonly pairs?: CageView["pairs"];
+  /** The room as one hand long, whose signs stand before its things (one-hand.tsx `signsLaid`); absent in any other. */
+  readonly oneHand?: CageView["oneHand"];
   /** The cells shut this fight, each by its things' uids (`cellGroups`); absent, each shut thing is a cell of its own. */
   readonly cells?: readonly (readonly number[])[];
   readonly fallen: readonly Fallen[];
@@ -498,7 +502,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   const tallest = Math.max(80, ground - (stage.y + CAPTION_ROOM + INTENT_H + 12));
   const heroH = Math.min(HERO_TALLEST, stage.h * 0.78, tallest);
   // The next move of one that hops stands over its head in the air (`FigureSize.air`), on the floor too, so it stays put.
-  const stand = (id: FigureId, x: number, height: number, air = 0): Stand => ({ id, feet: { x, y: ground }, height, intent: { x, y: ground - height * (1 + air) - 12 } });
+  const stand = (id: FigureId, x: number, height: number, air = 0, y = ground): Stand => ({ id, feet: { x, y }, height, intent: { x, y: y - height * (1 + air) - 12 } });
   const cageFrom = win.x + w * ACROSS.cageFrom;
   const cageTo = win.x + w * ACROSS.cageTo;
   // The Scene that acts (the gate's Porter until A4 r3; none since, LN696) stands in a room of its own at the start of
@@ -523,12 +527,18 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // holds it by (`whole`). Regression (the cast-3d looker, 2026-12-20): a home wanted only as wide as its figure, so a
   // figure narrower than its box (`BOX_HALF`) was held under its height in a share it was given whole: the Tall Thing,
   // "as tall as the floodlight poles", stood at 0.72 of the Beast and the Thing up the Flagpole at 0.72.
-  const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP);
+  const wants = row.map((uid) => 2 * Math.max(size(uid).reach, BOX_HALF) * styled(uid) + GAP + besideWide(i.oneHand, uid));
   // The fallen lie past the last home (`fallenColumn`); none in the last rooms, whose far end is the desk's (`lastRoom`).
   const rowW = to - from + GAP;
   const column = i.fallen.length === 0 || spots.size > 0 ? 0 : fallenColumn(heroH, rowW, row.length * (PLATE_LEAST + GAP), wants.reduce((a, x) => a + x, 0));
   const widths = sharesOf(rowW - column, wants, PLATE_LEAST + GAP, row.map((uid) => size(uid).keep === true));
   const starts = widths.map((_, k) => from - GAP / 2 + widths.slice(0, k).reduce((a, b) => a + b, 0));
+  // The share of a home its thing has: all but what a card beside it takes.
+  const shares = widths.map((x, k) => x - besideWide(i.oneHand, row[k]!));
+  const middles = row.map((uid, k) => ({ uid, x: starts[k]! + shares[k]! / 2 }));
+  const signed = signsLaid(i.oneHand, middles, to + GAP / 2, false);
+  const back = ground - signed.deep;
+  const signs = new Map<number, Feet>(i.oneHand === undefined ? [] : middles.map(({ uid, x }, k) => [uid, { x: signed.x.get(uid) ?? x, y: ground, beside: starts[k]! + shares[k]! }]));
   const stands = new Map<FigureId, Stand>([[HERO, hero]]);
   const lines = new Map<number, Rect>();
   const things: (Placed & { readonly uid: number; readonly stand: ThingStand })[] = [];
@@ -547,13 +557,13 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     things.push({ figure: s.id, box, uid, stand: i.stands.get(uid) ?? "loose" });
   }
   row.forEach((uid, k) => {
-    const share = widths[k]!;
-    const x = starts[k]! + share / 2;
+    const share = shares[k]!;
+    const x = middles[k]!.x;
     // As tall as its share holds its box whole: a thing narrower than its box (`BOX_HALF`) is held by its box.
     const whole = share / 2 / Math.max(size(uid).reach, BOX_HALF);
     const lineW = Math.min(PLATE_W, share - (share < 118 ? 3 : GAP));
     lines.set(uid, { x: Math.round(x - lineW / 2), y: ground + UNDER_FEET, w: Math.round(lineW), h: PLATE_H + extra });
-    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, ground - ceiling - INTENT_H - 12), size(uid).air);
+    const s = stand(thingFigure(uid), x, Math.min(styled(uid), whole, back - ceiling - INTENT_H - 12), size(uid).air, back);
     homes.push(boxOf(s, size(uid).reach), { x: Math.round(x - INTENT_REACH), y: Math.round(s.intent.y - INTENT_ROOM), w: 2 * INTENT_REACH, h: INTENT_ROOM });
     if (i.stands.get(uid) === "cage") return;
     const near = uid === i.atDoor && k === 0 ? s.height * DOOR_STEP : 0;
@@ -583,7 +593,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     members.forEach((uid, k) => {
       const w = wideOf[k]! * fit;
       if (k > 0) x0 -= HUDDLE * Math.min(w, wideOf[k - 1]! * fit);
-      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit, size(uid).air);
+      const st = stand(thingFigure(uid), x0 + w / 2, tallOf(uid) * fit, size(uid).air, back);
       x0 += w;
       stands.set(st.id, st);
       const t = things.findIndex((x) => x.uid === uid);
@@ -600,9 +610,10 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
   // the narrower, all shrunk by one measure where the huddle is wider than the cage, the outer two inside its bars. A
   // crowd in a cage stands close; two moths each held to half the cage stood a third of their size (the fight unit's
   // own screenshots, T7 r10, 2026-12-15).
-  const room = cageTo - cageFrom - 2 * CAGE_PAD;
+  const room = (cageTo - cageFrom) * CAGE_BODY - 2 * CAGE_PAD;
   const tall = (uid: number): number => Math.min(styled(uid), heroH * CAGE_MOST - 2 * CAGE_PAD);
-  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * size(uid).reach * tall(uid));
+  // Each as wide as the box it stands in, so a figure drawn narrower than that is not huddled past the bars.
+  const { inCage, fit, x: middle } = cagedSpots(i, room, (uid) => 2 * Math.max(BOX_HALF, size(uid).reach) * tall(uid));
   let high = heroH * CAGE_LEAST;
   inCage.forEach((uid) => {
     const s = stand(thingFigure(uid), cageFrom + CAGE_PAD + middle.get(uid)!, tall(uid) * fit, size(uid).air);
@@ -645,6 +656,7 @@ function deskFight(i: LayoutInput): { readonly layout: FightLayout; readonly flo
     fallen,
     stands,
     lines,
+    signs,
     cells,
     counts,
     dares: { ...counts, y: counts.y - 34 },
@@ -722,7 +734,7 @@ export function layoutWith(dress: Dress | null): LayoutOf {
     if (o === null || encounterOf(o) === null) return null;
     const roster = rosterOf(m);
     const aside = sceneAsideOf(gameAt(o), encounterOf(o)!.case.id as string);
-    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), cells: cellGroups(m), pairs: cageOf(o)?.pairs, fallen: fallenOf(m), aside };
+    const input: LayoutInput = { box, framed: framedOf(dress, box, o), roster, sizes: sizesOf(m), stands: new Map(roster.map((uid) => [uid, standOf(m, uid)])), atDoor: atTheDoor(turnShown(m)?.cage ?? cageOf(o)), cells: cellGroups(m), pairs: cageOf(o)?.pairs, oneHand: cageOf(o)?.oneHand, fallen: fallenOf(m), aside };
     if (box.form !== "phone") return layoutFrom(input);
     // A phone's box lays the same parts out for a finger (phone/fight.tsx), the fallen carried from the desk's floor.
     const laid = (x: LayoutInput) => phoneFightLayout(x, (floor) => (x.fallenShares === undefined ? fallenPlaces(x.fallen, floor) : fallenCarried(x.fallen, floor, x.fallenShares)));
@@ -1247,12 +1259,12 @@ const WORD_GLYPH: Readonly<Record<string, { readonly glyph: GlyphName; readonly 
   // Ghost Story, Night Terrors, Cold Spot and four more stood in the deck's list with no sign at all.
   creep: { glyph: "creeped" },
   creepLoose: { glyph: "creeped" },
-  creepOthers: { glyph: "creeped" },
   creepByQuiet: { glyph: "creeped", per: "quiet", as: "every" },
   creepLooseByNoise: { glyph: "creeped", per: "noise", as: "share" },
   creepByFright: { glyph: "creeped", per: "scare", as: "share" },
   creepByGuests: { glyph: "creeped", per: "guest" },
   doubleCreep: { glyph: "creeped", bare: true },
+  doubleCreepLoose: { glyph: "creeped", bare: true },
   copyCreep: { glyph: "creeped", per: "creeped", as: "share" },
   blockByCreep: { glyph: "block", per: "creeped", as: "share" },
   jitter: { glyph: "jittery" },

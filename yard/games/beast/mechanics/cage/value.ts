@@ -30,7 +30,7 @@
 // hand could land, the big noise and Megaphone by the readers in hand): no leaf ever read them.
 
 import type { CardFace, CardId, CardUid, EncSim, EnemyState, Game, RelicId } from "../../../../packages/core/src/index.ts";
-import { cardOf, caseDef, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
+import { cardOf, caseHere, defOf, enemyDef, faceOf } from "../../../../packages/core/src/index.ts";
 import { CORNERED, trophyId } from "../../content/keys.ts";
 import { BUILT_TROPHY_KEYS, CAGE, DARE_TROPHIES, TROPHY_KEYS } from "../types.ts";
 import type { CageTrophyKey } from "./words.ts";
@@ -91,7 +91,7 @@ export function cellPay(cell: Pick<Cell, "heads" | "classes">, mixedBag: boolean
  */
 export function roomsBrought(es: EncSim): number {
   const { content } = es.game;
-  const written = caseDef(content, es.enc.caseId).waves;
+  const written = caseHere(es).waves;
   let v = 0;
   const s = es.enc.mech?.[CAGE] as unknown as CageState | undefined;
   for (const room of s?.brought ?? []) v += room.came.reduce((n, e) => n + FOE_HP * enemyDef(content, e as never).hp + FOE_STANDS, 0) + FOE_STANDS + BAR * room.bars;

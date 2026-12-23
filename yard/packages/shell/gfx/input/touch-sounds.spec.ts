@@ -10,11 +10,11 @@ const ENTRY = join(import.meta.dirname, "../../src/audio/touch.ts");
 
 /** A control and one shut; a hand of two cards, one that can go nowhere; and a table that takes the card that is up. */
 const HTML = `<!doctype html><style>button, [data-hand-card] { position: absolute; width: 90px; height: 60px; padding: 0 } [data-card-uid] { display: block; width: 100%; height: 100% }</style>
-<button data-control="deck" style="left: 20px; top: 20px"><span>Deck</span></button>
+<div id="root"><button data-control="deck" style="left: 20px; top: 20px"><span>Deck</span></button>
 <button data-action-key="endTurn" disabled style="left: 140px; top: 20px">End</button>
 <div data-hand-card="1" style="left: 20px; top: 300px"><button style="left: 0; top: 0"><span data-card-uid="1" data-card-zone="hand">One</span></button></div>
 <div data-hand-card="2" data-cant="true" style="left: 140px; top: 300px"><button aria-disabled="true" style="left: 0; top: 0"><span data-card-uid="2" data-card-zone="hand">Two</span></button></div>
-<button data-action-key="play:1" style="left: 260px; top: 160px">Foe</button>`;
+<button data-action-key="play:1" style="left: 260px; top: 160px">Foe</button></div>`;
 
 let code = "";
 test.beforeAll(async () => {
@@ -80,10 +80,42 @@ test("a press on a control, on a shut one, and on a card that can go nowhere", a
   expect(await heard()).toEqual(["refused control endTurn"]);
   await page.mouse.click(180, 330);
   expect(await heard()).toEqual(["refused card 2 in hand"]);
-  // A click the page let go by (app/App.tsx: it ended a replay) is no press.
-  await page.evaluate(() => document.querySelector('[data-control="deck"]')!.addEventListener("click", (e) => e.preventDefault(), { once: true }));
+  // A click the page let go by, at its root (app/App.tsx: it ended a replay) or before it (ui/click.ts), is no press.
+  for (const at of ["root", "window"]) {
+    await page.evaluate((at) => {
+      const on = at === "root" ? document.getElementById("root")! : window;
+      on.addEventListener("click", (e) => (e.preventDefault(), e.stopImmediatePropagation()), { capture: true, once: true });
+    }, at);
+    await page.mouse.click(40, 40);
+    expect((await heard()).filter((s) => s.startsWith("press"))).toEqual([]);
+  }
   await page.mouse.click(40, 40);
-  expect((await heard()).filter((s) => s.startsWith("press"))).toEqual([]);
+  expect(await heard()).toEqual(["press control deck"]);
+});
+
+// Asked by a game's lead, 2026-12-23: on a page that took a fifth of a second to draw a step, its sound came after it.
+test("a press is heard before the page draws what it does", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    const { game } = window as unknown as Win;
+    document.querySelector('[data-control="deck"]')!.addEventListener("click", () => void game.said.push("drawn"));
+  });
+  await page.mouse.click(40, 40);
+  expect((await page.evaluate(() => (window as unknown as Win).game.said)).filter((s) => !s.startsWith("over"))).toEqual(["press control deck", "drawn"]);
+});
+
+test("a thing a game's own hand lifts is heard, and what it is carried over is not", async ({ page }) => {
+  const heard = await open(page);
+  await page.mouse.move(400, 400);
+  await page.mouse.down();
+  await page.evaluate(() => (window as unknown as Win).Hand.sayTouch("lift", { kind: "control", id: "follower:3" }));
+  await page.mouse.move(40, 40, { steps: 4 });
+  await page.evaluate(() => (window as unknown as Win).Hand.sayTouch("back", { kind: "control", id: "follower:3" }));
+  await page.mouse.up();
+  expect(await heard()).toEqual(["lift control follower:3", "back control follower:3"]);
+  await page.mouse.move(400, 400);
+  await page.mouse.move(40, 40, { steps: 4 });
+  expect(await heard()).toEqual(["over control deck"]);
 });
 
 test("a card picked up, put back, and played, which is no way back", async ({ page }) => {
