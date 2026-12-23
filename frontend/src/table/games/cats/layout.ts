@@ -6,6 +6,9 @@
 import type { PoseName } from './paint/poses';
 import type { PlaceName, Who } from './types';
 
+/** The board in this window, under the frame's strip. */
+export const windowBox = () => ({ w: window.innerWidth, h: window.innerHeight - (window.innerWidth < 700 ? 44 : 40) });
+
 export type Dot = [number, number];
 export interface Area { x: number; y: number; w: number; h: number }
 /** Someone's three places. `base` lines are where feet stand. */
@@ -175,12 +178,12 @@ function small(H: number): Omit<Layout, 's'> {
       couch: { x: 28, y: 134, w: 126 },
       beam: [[166, 78], [222, 78], [262, 142], [164, 142]],
       beamFrom: 0.36,
-      bowl: { x: 316, y: 128, w: 56 },
+      bowl: { x: 316, y: 123, w: 56 },
       head: { x: 176, y: 54, u: 0.42 },
       shelf: { x: 176, y: 54, w: 50 },
       score: { x: 220, y: 38, h: 33 },
       rule: { x: 266, y: 14, w: 99, h: 42 },
-      signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 186, y: 91 }, bowl: { x: 316, y: 121 } },
+      signs: { couch: { x: 91, y: 127 }, sunbeam: { x: 186, y: 91 }, bowl: { x: 316, y: 115 } },
       sign: 19,
       touch: {
         couch: { x: 24, y: 62, w: 132, h: 82 },
@@ -201,6 +204,13 @@ function small(H: number): Omit<Layout, 's'> {
     basket: { x: 44, y: H - 8, w: 68 },
     tools: { x: 92, y: H - 52, w: 292, h: 46 },
   };
+}
+
+/** Where two cats fight: in the middle of the garden, near each other and as much larger as it has room for. */
+export interface Ring { mid: number; y: number; half: number; grow: number }
+export function ringOf({ phone, stand: { you, foe }, standU, s }: Pick<Layout, 'phone' | 'stand' | 'standU' | 's'>): Ring {
+  const grow = phone ? 1.36 : 1.65;
+  return { mid: (you.x + foe.x) / 2, y: you.y, half: (phone ? 68 : 100) * standU * s * grow, grow };
 }
 
 export const edgeAt = (lap: Layout['lap'], x: number) => lap.y + lap.amp * Math.cos((x - lap.mid) / lap.len);

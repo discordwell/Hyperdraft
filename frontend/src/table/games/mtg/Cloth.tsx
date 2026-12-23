@@ -1,6 +1,6 @@
 /** What comes off the loom, laid on the page. */
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, type CSSProperties } from 'react';
-import { useBaked, type Job } from './cloth/bake';
+import { bake, useBaked, type Job } from './cloth/bake';
 import type { Who } from '../../types';
 import { FIELD, LAND, type Dye } from './cloth/dye';
 import { treeBox } from './cloth/ground';
@@ -47,20 +47,25 @@ export function groundOf(l: Layout, dyes: Record<Who, Dye[]>): Job {
   };
 }
 
-/** The countries as they are dyed, plain until the flowers are in. */
-export function Ground({ l, dyes }: { l: Layout; dyes: Record<Who, Dye[]> }) {
+/** The countries as they are dyed, plain until the flowers are in. `awaited`: the page is not turned to it before (the frame reads `data-arriving`). */
+export function Ground({ l, dyes, awaited = false }: { l: Layout; dyes: Record<Who, Dye[]>; awaited?: boolean }) {
   const of = (who: Who) => LAND[dyes[who][0]].ground, { foe, you } = l.hem, a = `${(((foe.y + foe.hang * 0.6) / l.H) * 100).toFixed(1)}%`, b = `${(((you.y + you.hang * 0.6) / l.H) * 100).toFixed(1)}%`;
+  const job = groundOf(l, dyes), here = useBaked(job) !== undefined;
   return (
     <>
-      <div className="ty-ground" style={{ background: `linear-gradient(${of('foe')} ${a}, ${FIELD.ground} ${a} ${b}, ${of('you')} ${b})` }} />
-      <Woven job={groundOf(l, dyes)} className="ty-ground" />
+      <div className="ty-ground" data-arriving={awaited && !here ? '' : undefined} style={{ background: `linear-gradient(${of('foe')} ${a}, ${FIELD.ground} ${a} ${b}, ${of('you')} ${b})` }} />
+      <Woven job={job} className="ty-ground" />
     </>
   );
 }
 
+const treeOf = (h: number, dyes: Dye[], k: number, seed: number): Job => ({ what: 'tree', h, dyes, k, seed });
+/** The tree `Tree` draws, woven before it is asked for. */
+export const plant = (h: number, dyes: Dye[], seed: number): Promise<unknown> => bake(treeOf(h, dyes, 2, seed));
+
 export function Tree({ x, y, h, dyes, seed }: { x: number; y: number; h: number; dyes: Dye[]; seed: number }) {
   const k = useGrain(), { w, up, foot } = treeBox(h);
-  return <Woven job={{ what: 'tree', h, dyes, k, seed }} style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
+  return <Woven job={treeOf(h, dyes, k, seed)} className="ty-tree" style={{ left: u(x - w / 2), top: u(y - up), width: u(w), height: u(up + foot) }} />;
 }
 
 /** The end: the loser's half comes off the loom, from its edge to its hem, and the bare warp is left. */

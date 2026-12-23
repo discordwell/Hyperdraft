@@ -1,9 +1,11 @@
 // A test hook's gallery (SPEC §14.2, `__yard.gallery`): every card in the
-// content, plain and upgraded, drawn by the client's own Card at the sizes the
-// game uses, and every lead, plain and soured, as a LeadCard at the sizes a
-// board gives it (a lead card has no back, BUILD-WORDS W5), over the page, so
-// an e2e check can measure each for cut text. The faces come from core's observe on a run that holds every card and
-// lead; nothing here is a rule.
+// content, plain and upgraded, and each of them Paired (the PAIRED tab keeps
+// the text's foot), drawn by the client's own Card at the sizes the game uses,
+// and every lead, plain and soured, as a LeadCard at the sizes a board gives it
+// (a lead card has no back, BUILD-WORDS W5), over the page, so an e2e check can
+// measure each for cut text. The faces come from core's observe on a run that holds every card and lead; nothing here
+// is a rule. Regression (the doubled pool's review, 2026-12-20): the deck named `upgraded` where a card instance holds
+// its `tier`, so every face was drawn plain twice and no upgraded face was measured.
 
 import { createRoot } from "react-dom/client";
 import type { GameState } from "@yard/core";
@@ -23,7 +25,7 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
   let uid = 1;
   for (const id of Object.keys(game.content.cards)) {
     for (const upgraded of [false, true]) {
-      deck[uid] = { uid, card: id, upgraded, lifetime: "run", origin: `${uid}` } as never;
+      deck[uid] = { uid, card: id, tier: upgraded ? 1 : 0, lifetime: "run", origin: `${uid}` } as never;
       uid++;
     }
   }
@@ -42,11 +44,13 @@ export async function mountGallery(store: Store, sizes: readonly GallerySize[], 
     <StoreContext.Provider value={store}>
       {sizes.map((s) => (
         <div key={`${s.w}x${s.h}`} data-gallery={`${s.w}x${s.h}`} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
-          {faces.map((f) => (
-            <div key={f.uid} data-gallery-card={`${f.card}${f.upgraded ? "+" : ""}`} style={{ position: "relative", width: s.w, height: s.h }}>
-              <Card face={f} act={1} w={s.w} h={s.h} />
-            </div>
-          ))}
+          {[false, true].flatMap((paired) =>
+            faces.map((f) => (
+              <div key={`${f.uid}${paired ? "p" : ""}`} data-gallery-card={`${f.card}${f.upgraded ? "+" : ""}`} data-gallery-paired={paired} style={{ position: "relative", width: s.w, height: s.h }}>
+                <Card face={f} act={1} w={s.w} h={s.h} paired={paired} />
+              </div>
+            )),
+          )}
         </div>
       ))}
       {leadSizes.map((s) => (

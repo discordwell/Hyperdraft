@@ -190,7 +190,7 @@ function pack(hall: Hall, attack: Attack, home: readonly string[], theirs: numbe
     : { lo: line?.aside.lo ?? 130, hi: 596 * hall.k, low: back, top: 306, roof: 218, tall: 112 });
   bySize(home).forEach((id, i) => spots.set(id, wall[i]));
   const roof = back + (wall.length ? (phone ? 14 : 22) : phone ? 16 : -136);
-  const lo = line ? line.aside.lo - 4 : hall.phone ? 8 : 44;
+  const lo = line ? line.aside.lo - 4 : hall.phone ? 2 : -84; // with nobody in their way they come over the line
   const places = ranks(hall, by, free.length, hall.phone ? { lo, hi: 192, low: line?.aside.low ?? hall.bench - 16, top: hall.wall + 72, roof, tall: 112 } : { lo, hi: 850 * hall.k, low: 698, top: 440, roof, tall: 270, short: { y: 486, hi: 636 * hall.k } });
   bySize(free.map((l) => l.attacker)).forEach((id, i) => spots.set(id, places[i]));
   return { spots, aside: line?.aside ?? AT_HOME(hall), alone: line?.alone ?? AT_HOME(hall) };
@@ -213,13 +213,31 @@ export function placesOf(hall: Hall, board: Clankers, zone: (who: Who) => readon
   return seen(hall, board, out);
 }
 
-/** Every number stands inside the hall; and who has another right before it is marked. */
+/**
+ * They send a crowd, one after another. Whoever is sent goes at once to where it will stand when all have gone; everybody else
+ * stays where he is until then, and the hall is laid out once and not for each of them. `last`: the attack as far as it is known.
+ */
+export function settingOut(hall: Hall, board: Clankers, last: Attack, zone: (who: Who) => readonly string[]): Map<string, Spot> {
+  const at = placesOf(hall, { ...board, attack: null }, zone), then = placesOf(hall, { ...board, attack: last }, zone);
+  for (const { attacker } of board.attack?.lanes ?? []) if (then.has(attacker)) at.set(attacker, then.get(attacker)!);
+  return at;
+}
+/** The attack that comes of what they are sending now: `n` is the step on the screen. Null while they send nobody, and as soon as the last has gone. */
+export function sending(steps: readonly { kind: string; by: string | null; board: Clankers }[], n: number | undefined): Attack | null {
+  if (n === undefined || steps[n]?.kind !== 'send' || steps[n].by !== 'foe') return null;
+  let last = n;
+  while (steps[last + 1]?.kind === 'send' && steps[last + 1].by === 'foe') last++;
+  return steps[last].board.phase === 'attacking' && (last > n || !steps[last + 1]) ? steps[last].board.attack : null;
+}
+
+/** Every figure and every number stands inside the hall; and who has another right before it is marked. */
 function seen(hall: Hall, board: Clankers, places: Map<string, Spot>): Map<string, Spot> {
   const all = [...places].flatMap(([id, spot]) => {
     const card = board.cards[id];
     if (!card) return [];
-    const reach = Math.min(hall.w / 2, (spot.spread + 1.13) * spot.r), { w, h } = sizeOf(card, spot);
-    return [{ id, w, h, spot: { ...spot, x: Math.max(reach, Math.min(hall.w - reach, spot.x)) } }];
+    const figure = sizeOf(card, spot).w / 2, reach = Math.min(hall.w / 2, Math.max((spot.spread + 1.13) * spot.r, hall.phone ? Math.min(figure + 1, hall.w / 2 - Math.abs(spot.x - hall.w / 2) + 5) : 0));
+    const x = Math.max(reach, Math.min(hall.w - reach, spot.x)), wide = Math.min(spot.wide, 2 * (Math.min(x, hall.w - x) - (hall.phone ? 1 : 4))), { w, h } = sizeOf(card, { h: spot.h, wide }); // it steps in a little, and what still sticks out is drawn smaller
+    return [{ id, w, h, spot: { ...spot, x, wide } }];
   });
   return new Map(all.map(({ id, spot, w, h }) => {
     const covers = ({ id: other_, w: w2, h: h2, spot: s2 }: (typeof all)[number]) => {

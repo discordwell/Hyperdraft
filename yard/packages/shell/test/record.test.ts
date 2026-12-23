@@ -4,8 +4,7 @@
 // and the reader reads them whole, unchanged. A run is replayed from its setup and keys through the game's own engine
 // (node/replay.ts), the client template's (the stub's) and the fixture game's alike.
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ID_PATTERN, RUNLOG_FORMAT, parseChunk, readRunLog, refusalText } from "@yard/protocol";
@@ -22,6 +21,7 @@ import type { Shape } from "../../../harness/scaffold/client/engine.tsx";
 import { engine as tinyEngine } from "./fixture/engine.ts";
 import { tiny } from "./fixture/game.tsx";
 import { choose, rand } from "./helpers.ts";
+import { testDir } from "../../tmp/src/test.ts";
 
 const YARD = join(import.meta.dirname, "../../..");
 const template = ((await import(/* @vite-ignore */ join(YARD, "harness/scaffold/client/index.tsx"))) as { readonly default: GameClient<Shape> }).default;
@@ -61,7 +61,7 @@ describe("the shell's record of any game", () => {
     s.abandon();
     await b.flush();
     expect(k.posted.length).toBeGreaterThan(1);
-    const dir = mkdtempSync(join(tmpdir(), "yard-record-"));
+    const dir = testDir("yard-record-");
     try {
       const store = makeRunlogStore(dir);
       for (const c of k.posted) {
@@ -133,6 +133,59 @@ describe("the shell's record of any game", () => {
     expect(moved.ok ? null : refusalText(moved.refusal)).toMatch(/content hash is tiny-1-sharp, this build's is tiny-2.*Replay it with commit abc12345/);
     const started = replayShellRun(tiny, { ...log, header: { ...log.header, start: "0000000000000000" } }, null);
     expect(started.ok ? null : started.refusal.reason).toBe("this build starts the run in another state");
+  });
+
+  it("replays an action the engine takes though its legal list left it out, and refuses one the engine does not take", () => {
+    // Regression (Pelagic, 2026-12-21): the owner's run stopped replaying at a look's answer, both cards let go: the look
+    // sends any order of its cards, the list holds a few, and the reader asked the list.
+    const s = Session.newRun(tiny, { seed: 5, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
+    play(s, 5, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+    const log = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join("")).log;
+    expect(log.actions.some((a) => a.key.startsWith("play"))).toBe(true);
+    // The same game, whose list names no card: a hand that drags a card anywhere is given a sample of places at most.
+    const sampled = { ...tiny, engine: { ...tinyEngine, legal: (o: Parameters<typeof tinyEngine.legal>[0]) => tinyEngine.legal(o).filter((l) => !l.key.startsWith("play")) } };
+    const ok = replayShellRun(sampled, log, null);
+    if (!ok.ok) throw new Error(refusalText(ok.refusal));
+    expect(tinyEngine.observe(ok.run.final)).toEqual(s.obs());
+    // The key taken is among the options its row shows, listed or not.
+    expect(ok.run.steps.every((x) => x.options.some((o) => o.key === x.entry.key))).toBe(true);
+    const wrong = replayShellRun(sampled, { ...log, actions: [{ ...log.actions[0]!, key: "play:999" }, ...log.actions.slice(1)] }, null);
+    expect(wrong.ok ? null : wrong.refusal).toMatchObject({ at: 1, reason: expect.stringMatching(/^play:999 was refused/) });
+  });
+
+  it("refuses a run at an action whose key the engine cannot read", () => {
+    const s = Session.newRun(tiny, { seed: 6, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: tinyEngine.profiles.fresh, runlog: box(tiny.ns, keeper().transport) });
+    play(s, 6, 400, (keys, r) => keys[Math.floor(r() * keys.length)]!);
+    const { log } = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    const step: typeof tinyEngine.step = (st, k) => {
+      if (k === "{") throw new Error("no such key");
+      return tinyEngine.step(st, k);
+    };
+    const r = replayShellRun({ ...tiny, engine: { ...tinyEngine, step } }, { ...log, actions: log.actions.map((a, n) => (n === 2 ? { ...a, key: "{" } : a)) }, null);
+    expect(r.ok ? null : r.refusal).toMatchObject({ at: 3, reason: "{ was refused (no such key)" });
+  });
+
+  it("replays a run of a build whose states change when they are looked at: each is looked at once and then hashed, as the page does", () => {
+    const { engine } = template;
+    const marked: typeof engine = {
+      ...engine,
+      step: (s, k) => {
+        const r = engine.step(s, k);
+        return r.ok ? { ...r, state: { ...r.state, looks: (s as { looks?: number }).looks ?? 0 } as typeof r.state } : r;
+      },
+      observe: (s) => {
+        if ("looks" in s) (s as { looks: number }).looks++;
+        return engine.observe(s);
+      },
+    };
+    const s = Session.newRun({ ...template, engine: marked }, { seed: 11, difficulty: "regular", variant: null }, { mode: "run", store: memoryStore(), profile: engine.profiles.fresh, runlog: box(template.ns, keeper().transport) });
+    const r = rand(11);
+    for (let i = 0; i < 160 && s.legal().length > 0; i++) s.act(templatePick(s.legal().map((l) => l.key), r));
+    s.abandon();
+    const { log } = readRunLog(s.recordLines()!.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    expect(log.actions.filter((a) => a.hash !== undefined)).not.toEqual([]);
+    const again = replayShellRun({ ...template, engine: marked }, log, null);
+    expect(again.ok ? "replayed" : refusalText(again.refusal)).toBe("replayed");
   });
 
   it("a record saved with the run reads back, and one that is not a record reads as none", () => {

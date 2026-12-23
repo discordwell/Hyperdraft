@@ -12,7 +12,8 @@ of yours with a free mount, run a program, set up a machine, use what your robot
 - **A robot rests the turn it is built.** It cannot attack that turn. A part works at once.
 - **A hit goes from the outside in**: the outermost part takes it first, the chassis last. A part with no body left
   comes off; a robot whose chassis has none left breaks. Damage stays.
-- **What is left of an attack goes on into the workshop**, blocked or not.
+- **What is left of an attack goes on into the workshop**, blocked or not. What a card's hit leaves does so only where
+  the card says it.
 - **What comes off lies in the yard**, between the two workshops, as good as new. Either side may weld it on its own
   turn for one compute.
 
@@ -584,7 +585,7 @@ def strike(s: State, i: int, r: Robot, n: int, by: Optional[tuple[int, Robot]] =
         took = min(n, r.body)
         r.dmg += took
         n -= took
-    note(s, "hit", robot=r.id, amount=came, left=n)
+    note(s, "hit", robot=r.id, amount=came, left=n, by=by[1].id if by else None)
     return n
 
 
@@ -716,7 +717,8 @@ def resolve_fight(s: State) -> None:
             fire_on(s, i, won, "wins")
 
 
-def fight(s: State) -> None:
+def _set_out(s: State) -> None:
+    """The robots sent are on their way: what their attack sets off, and what falls off them or breaks before they are there."""
     a, d = s.active, 1 - s.active
     note(s, "attack", robots=list(s.sent))
     for x in s.sent:
@@ -734,6 +736,11 @@ def fight(s: State) -> None:
             strike(s, a, find(s, x)[1], guards)
         settle(s)
     s.sent = [x for x in s.sent if has(s, x)]
+
+
+def fight(s: State) -> None:
+    d = 1 - s.active
+    _set_out(s)
     if s.phase == "over":
         return
     if not s.sent:
@@ -756,14 +763,36 @@ def forecast(s: State) -> State:
     return c
 
 
-def struck_back(s: State) -> int:
-    """What is left of the workshop of the seat whose turn it is if every robot that stands on the other side now attacks
-    in its next turn and what is ready here then stands in the way, the most body before the hardest hit. An attack under
-    way is fought out first, as ``forecast`` does."""
+def hits_for(s: State) -> dict[str, int]:
+    """How hard each robot in the attack under way hits when the pairs meet, with the blocks as they stand now. Who breaks on
+    the way is not in it."""
+    c = clone(s)
+    if c.phase == "main":
+        _set_out(c)
+    _brace(c)
+    a, d = c.active, 1 - c.active
+    hits = {x: power(c, a, find(c, x)[1]) for x in c.sent}
+    hits.update({b: power(c, d, find(c, b)[1]) for b in c.blocks.values()})
+    return hits
+
+
+def turn_ended(s: State) -> State:
+    """A copy in which the side whose turn it is does nothing more: its cards have done what they do at the end of it."""
+    c = clone(s)
+    if c.phase != "over":
+        c.asks = []
+        fire(c, c.active, "end")
+        settle(c)
+    return c
+
+
+def blow_back(s: State) -> State:
+    """A copy in which every robot that stands on the other side now has attacked in its next turn, and what is ready here then
+    stood in the way, the most body before the hardest hit. An attack under way is fought out first, as ``forecast`` does."""
     c = forecast(s) if s.sent else clone(s)
     i, d = c.active, 1 - c.active
     if c.phase == "over":
-        return c.seats[i].life
+        return c
     c.asks, c.sent, c.blocks, c.fought, c.phase, c.active, c.log = [], [], {}, False, "main", d, None
     for _, r in robots(c):
         r.turn = 0
@@ -771,7 +800,7 @@ def struck_back(s: State) -> int:
         r.ready, r.fresh = not r.stuck, False
     c.sent = [r.id for r in c.seats[d].floor if why_no_attack(c, r) is None]
     if not c.sent:
-        return c.seats[i].life
+        return c
     fight(c)
     if c.phase == "block":
         free = sorted((b for b in c.seats[i].floor), key=body, reverse=True)
@@ -781,14 +810,22 @@ def struck_back(s: State) -> int:
                 free.remove(b)
                 c.blocks[r.id] = b.id
         hold(c)
-    return max(0, c.seats[i].life)
+    return c
+
+
+def struck_back(s: State) -> int:
+    """What ``blow_back`` leaves of the workshop of the seat whose turn it is."""
+    return max(0, blow_back(s).seats[s.active].life)
+
+
+def _brace(s: State) -> None:
+    for b in list(s.blocks.values()):
+        fire_on(s, 1 - s.active, find(s, b)[1], "blocks")
 
 
 def hold(s: State) -> None:
     """The defender is done: its robots stand where they were put."""
-    d = 1 - s.active
-    for b in list(s.blocks.values()):
-        fire_on(s, d, find(s, b)[1], "blocks")
+    _brace(s)
     resolve_fight(s)
 
 

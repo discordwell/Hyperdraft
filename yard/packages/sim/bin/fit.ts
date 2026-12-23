@@ -5,7 +5,7 @@
 //   pnpm sim:fit [--runs 40,20] [--rounds N] [--samples 3] [--workers N] [--dir DIR] [--write PATH]
 //                [--from 5000] [--seeds dev] [--census-runs 40] [--holdout 5] [--lambdas 3,10,30,100,300,1000] [--passes 2]
 //                [--death 100] [--bench-acts 0] [--bench] [--race CAP,Z,FLOOR | off] [--la-beam N] [--la-nodes N] [--la-chance N] [--refit]
-//                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...]
+//                [--content path=value ...] [--tuning path=value ...] [--hard] [--policy START.json] [--skill/--bot ...] [--census-only]
 //
 // Stages, each saved under --dir and skipped when its file is there, so a
 // stopped fit carries on where it stopped, a round from the labels it has (rerun the same command):
@@ -19,6 +19,7 @@
 //                              the workers stay busy to the round's end and a stopped round loses only the labels
 //                              in progress (loops-game, 2026-12-05; the jobs were two whole runs each)
 //   round-R/table.json         the table fitted on every label of rounds 1..R; round R+1 plays by it
+// --census-only stops after the census and writes its rates to <dir>/census-rates.json.
 // The last round's table is written to --write: by default policy/run-policy.json, which the bots load,
 // or, with any --content, --tuning or --hard, or another --game than the first, <dir>/table.json (load it with
 // --policy). Another game's fit has a folder of its own (out/fit-<id>), so it never resumes the first game's labels.
@@ -39,13 +40,13 @@
 // tune-fights keep their rollouts' builds, so a refit at another weight or model needs no new labels.
 // --hold (fit time, default rest,restLow): weights kept at their priors. T2's labels hold almost no hurt
 // board day, so the terms that scale with missing HP cannot be read from them; label a weaker player
-// (--skill mid) to fit them.
+// (--bot greedy) to fit them.
 
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Agreement, BuildModel, CensusSums, FitDecisions, FitLabel, FitParams, FitResult, JobKind, PolicyTable, RunPolicy } from "../src/index.ts";
-import { DEFAULT_GAME } from "@yard/core";
+import { DEFAULT_GAME, contentHash } from "@yard/core";
 import { FIT_DEFAULTS, MATTERS, PRIOR_RATES, PRIOR_WEIGHTS, agreement, applyOverrides, boardVerdicts, cardVerdicts, chunk, decisionsOf, describeSpec, fitWeights, loadGame, needBench, parseFlags, priorWeights, ratesOf, runJobs, seedsOf, tableOf, withBench, withBuildValue } from "../src/index.ts";
 
 const argv = process.argv.slice(2);
@@ -54,11 +55,13 @@ const OWN = ["--dir", "--write", "--rounds", "--census-runs", "--holdout", "--la
 const rest: string[] = [];
 let refit = false;
 let benchFlag = false;
+let censusOnly = false;
 for (let i = 0; i < argv.length; i++) {
   const f = argv[i]!;
   if (OWN.includes(f)) own[f.slice(2)] = argv[++i] ?? "";
   else if (f === "--refit") refit = true;
   else if (f === "--bench") benchFlag = true;
+  else if (f === "--census-only") censusOnly = true;
   else rest.push(f);
 }
 // sim:runs's flags, with --runs and --samples read as the fit's (--samples is T2's own flag there).
@@ -83,7 +86,7 @@ const buildModel = own["build-value"] === undefined ? null : (JSON.parse(readFil
 const bench = benchFlag || (benchActs > 0 && buildModel === null);
 const hold = (own["hold"] ?? "rest,restLow").split(",").filter((k) => k.length > 0);
 const overridden = flags.overrides.tuning.length + flags.overrides.content.length > 0 || flags.difficulty === "hard";
-// policy/run-policy.json is the table every game's bots load: only the first game's plain fit writes it.
+// policy/run-policy.json is the table the first game's bots load: only that game's plain fit writes it.
 const other = flags.gameId !== DEFAULT_GAME;
 const dir = resolve(own["dir"] ?? fileURLToPath(new URL(`../out/fit${other ? `-${flags.gameId}` : ""}${overridden ? "-overridden" : ""}`, import.meta.url)));
 const write = resolve(own["write"] ?? (overridden || other ? join(dir, "table.json") : fileURLToPath(new URL("../policy/run-policy.json", import.meta.url))));
@@ -113,7 +116,7 @@ const log = (s: string) => console.log(`[${secs()} s] ${s}`);
 const setup = { game: flags.game, overrides: flags.overrides, difficulty: flags.difficulty };
 const game = applyOverrides(await loadGame(flags.game), flags.overrides);
 if (bench) needBench(game, flags.gameId, "sim:fit with the bench");
-const start = tableOf(spec);
+const start = tableOf(spec, game);
 log(`run policy refit: ${describeSpec({ spec, overrides: flags.overrides, difficulty: flags.difficulty, gameId: flags.gameId })}; ${rounds} round(s) of ${Array.from({ length: rounds }, (_, r) => roundRuns(r + 1)).join(", ")} runs, ${samples} samples a decision, ${workers} workers; dir ${dir}`);
 
 /** Runs jobs of one kind, each result saved to its file; a file already there is read back instead. */
@@ -143,9 +146,18 @@ const censusSpec = (i: number) => (i % 2 === 0 ? spec : { ...spec, run: { ...(sp
 const sums = (await staged("census", chunk(censusSeeds, 2).map((seeds, i) => ({ ...setup, spec: censusSpec(i), seeds })), (i) => join(dir, "census", `${i}.json`))) as CensusSums[];
 const rates = ratesOf(sums, PRIOR_RATES);
 log(`census: ${censusRuns} runs; ${rates.turns} turns and ${rates.plays} plays an encounter; ${Object.keys(rates.hooks).length} hooks, ${Object.keys(rates.counts).length} counts`);
+if (censusOnly) {
+  // The play rates alone (the doubled pool's U4 took the rates its new forms read from a census, beside the table's).
+  const out = join(dir, "census-rates.json");
+  writeFileSync(out, JSON.stringify(rates, null, 1) + "\n");
+  log(`wrote ${out}`);
+  process.exit(0);
+}
 
 // 2 and 3. Rounds of labels and fits.
-let policy: RunPolicy = { weights: start.weights, rates };
+// A table that prices in the deck (PolicyTable.readsDeck) is fitted and written so.
+const reads = start.readsDeck === true ? ({ readsDeck: true } as const) : {};
+let policy: RunPolicy = { weights: start.weights, rates, ...reads };
 const labels: FitLabel[] = [];
 let result: FitResult | null = null;
 for (let r = 1; r <= rounds; r++) {
@@ -167,15 +179,15 @@ for (let r = 1; r <= rounds; r++) {
   const tablePath = join(rdir, "table.json");
   if (existsSync(tablePath)) {
     const saved = JSON.parse(readFileSync(tablePath, "utf8")) as PolicyTable & { fit: FitResult };
-    policy = { weights: saved.weights, rates };
+    policy = { weights: saved.weights, rates, ...reads };
     result = saved.fit;
     log(`round ${r}: fitted table already saved`);
     continue;
   }
   const holdSet = new Set([...new Set(labels.map((l) => l.seed))].sort((a, b) => a - b).filter((_, i) => i % holdout === 0));
   // A card its module fires is fitted by a weight of its own (policy.ts priorWeights; A2, 2026-12-12, LN164).
-  result = fitWeights(game, labels, { weights: start.weights, rates }, priorWeights(game, PRIOR_WEIGHTS), (s) => holdSet.has(s), { lambdas, passes, benchActs, hold });
-  policy = { weights: result.weights, rates };
+  result = fitWeights(game, labels, { weights: start.weights, rates, ...reads }, priorWeights(game, PRIOR_WEIGHTS), (s) => holdSet.has(s), { lambdas, passes, benchActs, hold });
+  policy = { weights: result.weights, rates, ...reads };
   writeFileSync(tablePath, JSON.stringify({ version: 1, about: {}, weights: result.weights, rates, fit: result }));
   log(`round ${r}: fitted (lambda ${result.lambda})`);
 }
@@ -191,9 +203,9 @@ if (result !== null) {
     console.log(line(`${kind} fit`, h.fitted));
   }
   // The labels' own repeatability over every label, not only the held-out fifth.
-  const whole = agreement(decisionsOf(game, labels, { weights: result.weights, rates }, benchActs), result.weights);
+  const whole = agreement(decisionsOf(game, labels, { weights: result.weights, rates, ...reads }, benchActs), result.weights);
   const byKind = (["card", "board", "fence"] as const).map((k) => {
-    const a = agreement(decisionsOf(game, labels.filter((l) => l.kind === k), { weights: result!.weights, rates }, benchActs), result!.weights);
+    const a = agreement(decisionsOf(game, labels.filter((l) => l.kind === k), { weights: result!.weights, rates, ...reads }, benchActs), result!.weights);
     return `${k} ${pc(a.splitHalf)} (where it matters ${pc(a.splitHalfMatters)} of ${a.matters})`;
   });
   console.log(`every label's split-half: ${pc(whole.splitHalf)} of ${whole.n}; where the decision matters (its best ${MATTERS} paired SEs past its second) ${pc(whole.splitHalfMatters)} of ${whole.matters}; ${byKind.join(", ")}`);
@@ -215,11 +227,11 @@ if (result !== null) {
     heldOut: Object.fromEntries(Object.entries(result.heldOut).map(([k, h]) => [k, { n: h.fitted.n, lostStart: +h.start.lost.toFixed(3), lostFit: +h.fitted.lost.toFixed(3), lostRandom: +h.fitted.lostRandom.toFixed(3), strictFit: +h.fitted.strict.toFixed(3), splitHalf: +h.fitted.splitHalf.toFixed(3) }])),
   };
   // What the labels say of each reward card and of each board option, beside what each table does on the same decisions.
-  const fitted: RunPolicy = { weights: result.weights, rates };
+  const fitted: RunPolicy = { weights: result.weights, rates, ...reads };
   // The labels as the fit read them: the act's result plus the bench's.
   const objective = withBench(labels, benchActs);
   const raw = new Map(cardVerdicts(game, labels, {}).map((c) => [c.card, c]));
-  const cards = cardVerdicts(game, objective, { start: { weights: start.weights, rates }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
+  const cards = cardVerdicts(game, objective, { start: { weights: start.weights, rates, ...reads }, fit: fitted }).sort((a, b) => a.takeLessSkip - b.takeLessSkip);
   const tsv = [
     "card\toffers\ttake-skip\tse\ttake-skip, act damage only\tse\tlookahead best\tstart picks\tfit picks",
     ...cards.map((c) => `${c.card}\t${c.offers}\t${c.takeLessSkip.toFixed(2)}\t${c.se.toFixed(2)}\t${raw.get(c.card)?.takeLessSkip.toFixed(2)}\t${raw.get(c.card)?.se.toFixed(2)}\t${pc(c.lookaheadBest)}\t${pc(c.picked["start"] ?? 0)}\t${pc(c.picked["fit"] ?? 0)}`),
@@ -230,7 +242,7 @@ if (result !== null) {
   console.log(`\nBoard days: each off-duty option and elite lead less the best other lead (HP of act damage plus ${benchActs} act(s) of the STAND-IN bench, + is better), by day and HP:`);
   for (const b of boardRows) console.log(`  ${b.option.padEnd(10)} ${b.when.padEnd(22)} n ${String(b.n).padStart(4)}  ${b.lessBestLead >= 0 ? "+" : ""}${b.lessBestLead.toFixed(2)} +- ${(1.96 * b.se).toFixed(2)}  best ${pc(b.best)}`);
   console.log(`Per-card lookahead verdicts and picks: ${join(dir, "cards.tsv")}`);
-  const table: PolicyTable = { version: 1, about, weights: result.weights, rates };
+  const table: PolicyTable = { version: 1, fitted: { game: flags.gameId, name: game.content.name, content: contentHash(game.content) }, about, weights: result.weights, rates, ...reads };
   mkdirSync(dirname(write), { recursive: true });
   writeFileSync(write, JSON.stringify(table, null, 1) + "\n");
   log(`wrote ${write}`);

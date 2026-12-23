@@ -1,12 +1,13 @@
 /** One draft from its first pack to its last match. The server's page says where it stands; this shows that part of it. */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
+import { useTurning } from '../../../../turning';
 import { DRAFT, doorOf, playOf } from '../../../../routes';
 import { CallBack, Connect, drafterWords, quietWords, Said } from '../../../Guest';
 import { codeOf } from '../../../memory';
 import { BookSign } from '../../../kit/icons';
 import { TableError } from '../../../api';
-import { draft, keep, unkeep, whereOf, type Run } from './api';
+import { draft, handed, keep, unkeep, whereOf, type Run } from './api';
 import { Build } from './Build';
 import { Over } from './Over';
 import { Pick } from './Pick';
@@ -28,8 +29,9 @@ const LOOK_MS = 2000;
 const stepsOf = (run: Run): number => run.picks.made + (run.phase === 'pick' ? 0 : run.matches.length);
 
 export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
-  const go = useNavigate();
-  const [run, setRun] = useState<Run | null>(null);
+  const go = useTurning();
+  const [run, setRun] = useState(() => handed(id));
+  const first = useRef(run);
   const [coming, setComing] = useState<Run | null>(null);
   const [calling, setCalling] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -58,7 +60,11 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
       } else setWrong('The server does not answer. Try again.');
     });
   }, [id, show]);
-  useEffect(look, [look]);
+  useEffect(() => {
+    if (first.current) keep(first.current);
+    else look();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [look]);
 
   // An AI drafts here and the person watches: look again and again at where it is.
   const shown = useRef(run);
@@ -97,7 +103,7 @@ export function RunPage({ id, onIntro }: { id: string; onIntro: () => void }) {
         <Link className="t-button dr-wiki" to={`${DRAFT}/draft/wiki`} target="_blank">Wiki</Link>
         <button type="button" className="t-icon" aria-label="How it plays" title="How it plays" onClick={onIntro}><BookSign /></button>
       </header>
-      {run === null ? <span className="t-waiting dr-waiting" aria-label="Loading" />
+      {run === null ? <span className="t-waiting dr-waiting" data-arriving="" aria-label="Loading" />
         : run.phase === 'pick' ? <Pick run={run} does={does} show={show} coming={coming} />
           : run.phase === 'spoils' ? <Spoils run={run} does={does} show={show} />
             : run.phase === 'over' ? <Over run={run} />

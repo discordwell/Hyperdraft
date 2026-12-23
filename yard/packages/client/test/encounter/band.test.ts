@@ -125,7 +125,7 @@ describe("a staged spend's ghost pips are where its symbols land (ui-v2 D9, D21)
     }
     expect(spends).toBeGreaterThan(50);
     expect(ghosts).toBeGreaterThan(50);
-  }, 120_000);
+  });
 });
 
 /** A fixture's screen as the page draws it at 1440 by 900, and its case band alone. */
@@ -157,7 +157,8 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     const { markup, band } = await bandMarkup(referenceSession("v2-elite"));
     expect(tagsWith(markup, { "data-current": "true" })).toHaveLength(2);
     expect(tagsWith(band, { "data-defeat": "peacoat" })).toHaveLength(1);
-    expect(tagsWith(band, { "data-face": "peacoat" })).toHaveLength(1);
+    // On his burst, and on the tab of the step that stops his laughing.
+    expect(tagsWith(band, { "data-face": "peacoat" })).toHaveLength(2);
     // The Defeat alone carries no name (mock 4); the beat before is done, its tile stamped with the tick.
     expect(band).not.toMatch(/DEFEAT THE PEACOAT|Defeat the Peacoat<\/div>/);
     expect(tagsWith(band, { "data-filled": "true", "data-tone": "done" })).toHaveLength(1);
@@ -176,7 +177,7 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
       { sym: "flee", faces: ["debtor"] },
       { sym: "swap", faces: ["ragman"] },
     ]);
-    expect(b.beats[0]!.tiles[0]!.tip).toEqual({ title: read.name, line: `${read.text}. ${read.onFill}`, math: null });
+    expect(b.beats[0]!.tiles[0]!.tip).toEqual({ page: "t:step", title: read.name, line: `${read.text}. ${read.onFill}`, math: null });
   });
 
   // The words build's cold look (2026-12-09): the tray draws which steps are open together and which wait, so a tile's
@@ -188,15 +189,15 @@ describe("the case's beats (rule 183; ui-v2 D9)", () => {
     if (o.screen.view !== "encounter") throw new Error("not an encounter");
     const b = bandOf(o.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
     const [who, floor] = b.beats[0]!.tiles;
-    expect(who!.tip).toEqual({ title: "Ask who sent them", line: "1 of boot or lips.", math: null });
+    expect(who!.tip).toEqual({ page: "t:step", title: "Ask who sent them", line: "1 of boot or lips.", math: null });
     expect(floor!.tip.line).toBe("2 of lens or book.");
-    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ title: "Down the stairs", line: "3 of boot or key.", math: null });
-    expect(b.tip).toEqual({ title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
+    expect(b.beats[1]!.tiles[0]!.tip).toEqual({ page: "t:step", title: "Down the stairs", line: "3 of boot or key.", math: null });
+    expect(b.tip).toEqual({ page: "t:case", title: "Somebody's Been in Her Room", line: "Ask who sent them and The loose floorboard, then Down the stairs." });
     // The elite's Defeat names the one to beat as the board shows him.
     const el = referenceSession("v2-elite").obs();
     if (el.screen.view !== "encounter") throw new Error("not an encounter");
     const eb = bandOf(el.screen, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });
-    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Beat the Peacoat.");
+    expect(eb.beats[1]!.tiles.find((t) => t.key === "defeat_the_peacoat")!.tip.line).toBe("Beat the Peacoat. When it fills, everybody else runs and the case closes.");
   });
 });
 
@@ -281,10 +282,12 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     expect(tile).toHaveLength(1);
     expect(tile[0]).toContain('data-tone="optional"');
     expect(tile[0]).not.toContain("data-current");
-    expect(tile[0]).toContain(`data-tip="${opt.name} · optional"`);
-    expect(tile[0]).toContain("If it fills: 10 gold.");
+    // The step and its pay are one control, not pressed, and it carries the step's words.
+    const control = tagsWith(band, { "data-control": "optional-first", "aria-pressed": "false", "data-tip": `${opt.name} · optional` });
+    expect(control).toHaveLength(1);
+    expect(control[0]).toContain("If it fills: 10 gold.");
     // After it, its reward as the coin and "+10" (mock r-rain), from rewardParts.
-    expect(opt.rewardParts).toEqual([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
+    expect(opt.rewardParts).toMatchObject([{ part: "reward", grant: { grant: "gold", amount: 10 } }]);
     expect(tagsWith(band, { "data-reward": "coin", "data-reward-n": "+10" })).toHaveLength(1);
   });
 
@@ -294,8 +297,8 @@ describe("the drawings the band lacked (ui-v2-additions)", () => {
     const e = exampleSession(noir, "client-pier-nine", "start").obs().screen as EncounterView;
     const parts = [
       { part: "flag", flag: flagId("cufflink"), meaning: "x" },
-      { part: "reward", grant: { grant: "gold", amount: 10 } },
-      { part: "reward", grant: { grant: "card", tier: "normal" } },
+      { part: "reward", grant: { grant: "gold", amount: 10 }, says: "10 gold" },
+      { part: "reward", grant: { grant: "card", tier: "normal" }, says: "a card" },
       { part: "heal", amount: 3 },
     ] as unknown as NonNullable<EncounterView["optional"]>["rewardParts"];
     const band = bandOf({ ...e, optional: { ...e.optional!, rewardParts: parts } }, { shown: [], meter: null, landing: () => 0, preview: null, meanings: {} });

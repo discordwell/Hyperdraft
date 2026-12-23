@@ -27,10 +27,10 @@ import { Drawer } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Settings } from "../../../../packages/shell/src/ui/Settings.tsx";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { SIZE_GRID } from "../../../../harness/targets.ts";
-import { script } from "../facts.tsx";
 import client from "../index.tsx";
 import type { DelveState, Shape } from "../shape.tsx";
 import { CONTROL, DRAWER, FRAME } from "../shape.tsx";
+import { script } from "./scripted.ts";
 
 /** An element of rendered markup: its tag, its attributes, the element it stands in, its children, and its own words. */
 type El = { readonly tag: string; readonly attrs: Readonly<Record<string, string>>; readonly parent: El | null; readonly kids: El[]; text: string };
@@ -47,7 +47,8 @@ function elements(markup: string): El[] {
       continue;
     }
     if (m[1] === "/") {
-      at = at.parent ?? at;
+      // A shape's closing tag closes nothing: it was never gone into.
+      if (!VOID.has(m[2]!.toLowerCase())) at = at.parent ?? at;
       continue;
     }
     const attrs: Record<string, string> = {};
@@ -158,5 +159,26 @@ describe("every control delve draws", () => {
     // (2026-12-12): the run bar's button to the run's counts.
     for (const k of [CONTROL.work, CONTROL.toTitle, CONTROL.deck, CONTROL.stats, "lay", "lift", "takeCard", "skipCard", "takeRelic", "mech", "stop", "buyCard", "leaveFence"]) expect([...keys], k).toContain(k);
     expect(Object.keys(client.views.drawers)).toContain(DRAWER.stats);
+  });
+});
+
+// A4 r3 fixer (2026-12-19; LN449, LN450, LN451, the owner: "We are overloading the word 'work'"): 'Work' keeps one
+// meaning, the turn's act. A4 r2's words test reads the keywords and the glyphs' titles; the discard pile's tooltip still
+// said "Cards laid and Worked". Here every scripted frame is read whole, its words and every tooltip and label on it.
+describe("every word a frame draws, its tooltips and labels among them", () => {
+  const frames = script(null).frames;
+  /** A use of the root 'work' for anything but the Work: "worked", "working", "works" in lower case, a lower "work". */
+  const other = (text: string): string[] =>
+    [...text.replace(/\b(?:Works?|WORKS?)\b/g, "").matchAll(/.{0,40}\bwork(?:ed|s|ing|er|ers)?\b.{0,40}/gi)].map((m) => m[0].replace(/\s+/g, " ").trim());
+
+  it("says 'work' for the Work alone (LN449)", () => {
+    const said = new Set<string>();
+    for (const f of frames) {
+      const markup = rendered(loaded(f), 1440, 900);
+      for (const e of elements(markup))
+        for (const [k, v] of Object.entries(e.attrs)) if (k.startsWith("data-tip") || k === "aria-label" || k === "title") for (const x of other(v)) said.add(`${k}: ${x}`);
+      for (const x of other(markup.replace(/<[^>]*>/g, " "))) said.add(`text: ${x}`);
+    }
+    expect([...said]).toEqual([]);
   });
 });

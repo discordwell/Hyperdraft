@@ -65,5 +65,5 @@ export function tell(step: Step<KinBoard>, before: KinBoard): string {
   if (step.kind === 'step' || step.kind === 'promote') return `brings ${name(step.source)} to the front`;
   if (step.kind === 'power') return `uses ${label}`;
   const [first, ...rest] = label.split(' ');
-  return VERBS[first] ? `${VERBS[first]} ${rest.join(' ')}` : label;
+  return `${VERBS[first] ?? first.toLowerCase()} ${rest.join(' ')}`; // it follows a side's name
 }

@@ -245,6 +245,22 @@ def test_cards_that_like_to_burn_pay_when_they_do():
     assert len(s.hand[THIEVES]) == hand  # two gone, two drawn by the bell
 
 
+def test_a_vault_that_opens_again_is_still_the_door_the_thieves_saw_close():
+    s = site("corridor", "graves")
+    vault = hold(s, GUARDS, lambda card: card.key == "vault")
+    s.money = [20, 20]
+    laid(s, hold(s, GUARDS, lambda card: card.kind == "order"), 1, 0, vault)
+    assert s.hidden_from(THIEVES, vault)
+    s.do(("run", 1))
+    s.do(("close",))
+    s.do(("back",))
+    pass_turn(s)
+    assert vault not in s.shut and not s.hidden_from(THIEVES, vault)
+    s.wreck(vault)
+    s.deck[GUARDS].append(s.gone[GUARDS].pop())
+    assert s.hidden_from(THIEVES, vault)  # shuffled in again, it is any card
+
+
 def test_a_door_of_an_anchored_site_lets_nobody_walk_on():
     s = site("corridor", "graves")
     anchor, alarm = hold(s, GUARDS, lambda card: card.key == "anchor"), hold(s, GUARDS, is_door("alarm"))
@@ -372,3 +388,77 @@ def test_a_fourth_door_is_refused_with_its_reason():
     game = Game(s)
     told = {a.placement: a.disabled_reason for a in HAND.legal(game, HAND.decision(game)) if a.source == f"k{doors[3]}" and a.kind == "door"}
     assert told["door/2"] and told["door/1"] is None
+
+
+# The curtain said "If it is a lie: 1", it was The Answer Box and three cards went; with one card fewer that was the match (2026-12-23).
+@pytest.mark.parametrize("money", [0, 2, 9])
+def test_the_curtain_never_promises_less_than_a_lie_takes(money):
+    from src.table.games.scp import GAME, lies
+
+    s = site("blackfiles", "wreckers")
+    table(s, THIEVES, "benefactor")
+    box, post = hold(s, GUARDS, lambda card: card.key == "answerbox"), hold(s, GUARDS, lambda card: card.kind == "post")
+    laid(s, box, 1, 1)
+    s.money[THIEVES] = money
+    cell = GAME.board(Game(s), "thieves")["cells"][0]
+    assert cell["lies"] == lies(s, 1) and {x["burns"] for x in cell["lies"] if x["money"] == 0} <= {2, 4}
+    for c in (box, post):
+        s.cells[1].card = c
+        opened, name = s.clone(), s.cards[c].name
+        opened.do(("run", 1))
+        said = next((x for x in cell["lies"] if x.get("name") == name), cell["lies"][-1])
+        lost = len(s.hand[THIEVES]) - len(opened.hand[THIEVES]), money - opened.money[THIEVES]
+        assert lost == (said["burns"], said["money"]) and lost[0] <= cell["lie_burns"]
+
+
+def test_the_lies_a_curtain_may_hide_tell_nothing_of_where_a_card_lies():
+    from src.table.games.scp import GAME
+
+    for seed in range(40):
+        game = played_to(seed, 20 + 2 * seed)
+        said = [c.get("lies") for c in GAME.board(game, "thieves")["cells"]]
+        for n in range(3):
+            other = game.copied()
+            redeal(other.site, THIEVES, random.Random(n))
+            assert [c.get("lies") for c in GAME.board(other, "thieves")["cells"]] == said
+
+
+# The Burning Elevator named the hidden door it wrecked, and Undo gave card, money and action back: every "?" could be read for nothing (2026-12-23).
+def test_what_showed_something_hidden_cannot_be_taken_back():
+    """Every card of the game in one pair of decks, played on whatever is hidden: a move that leaves its side with another
+    board in another deal of what it cannot see has shown it something, and Undo must be closed."""
+    from src.table.games.scp import GAME
+
+    cards = [[c for c in C.BOOK.values() if c.side == side and c.kind != C.BOSS and c is not FRONT] for side in (GUARDS, THIEVES)]
+    bosses = [[d.boss for d in decks] for decks in (SITES, CREWS)]
+    tried: dict[tuple, int] = {}
+    for seed in range(40):
+        rng = random.Random(seed)
+        s = C.deal((bosses[0][seed % 4], cards[0]), (bosses[1][seed // 4 % 4], cards[1]), seed, FRONT)
+        for _ in range(120):
+            turn = s.to_move()
+            if turn is None:
+                break
+            s.money = [20, 20]
+            game, side = Game(s), turn[0]
+            moves = [a for a in HAND.legal(game, HAND.decision(game)) if not a.disabled_reason]
+            for a in moves:
+                key = s.cards[int(a.source[1:])].key if a.source and a.kind in ("play", "use") else turn[1]
+                what = a.kind, key, any("/" in t for t in a.targets), s.cards[s.table[side][0]].key  # some leaders draw when a card is shown
+                if tried.get(what, 0) >= 8:
+                    continue
+                tried[what] = tried.get(what, 0) + 1
+                after = []
+                for deal in range(4):
+                    world = game.copied()
+                    if deal:
+                        redeal(world.site, side, random.Random(deal))
+                    assert HAND.apply(world, a).ok
+                    after.append(world)
+                boards = [GAME.board(world, SEATS[side]) for world in after]
+                if any(b != boards[0] for b in boards):
+                    assert GAME.shows(game, after[0], SEATS[side], a), a.label
+            assert HAND.apply(game, rng.choice(moves)).ok
+            s = game.site
+    played = {key for kind, key, *_ in tried if kind in ("play", "use")}
+    assert played >= {c.key for side in cards for c in side if c.kind in (C.ORDER, C.JOB, C.POST, C.CREW, C.GEAR)}

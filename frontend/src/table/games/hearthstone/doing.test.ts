@@ -1,0 +1,102 @@
+import { renderHook } from '@testing-library/react';
+import { createElement, type PropsWithChildren } from 'react';
+import { expect, it } from 'vitest';
+import { Here, type Play } from '../../here';
+import { BLOW, doingOf, inTime, useDoing } from './doing';
+import { HIT_MS } from './paint/blow';
+import sound, { cuesOf } from './sound';
+import type { Hearthstone } from './types';
+
+const card = (id: string, attack: number, health: number, more: object = {}) => ({ id, name: id, kind: 'minion', class: 'Neutral', attack, health, max_health: health, keywords: [], ...more });
+const side = (who: string, minions: string[], more: object = {}) => ({ hero: `${who}-hero`, power: `${who}-power`, weapon: null, life: 30, armor: 0, damage_this_turn: 0, minions, hearth: [], face_down: [], graveyard: [], hand: [], hand_size: 0, stones: 1, dim_now: 0, dim_next: 0, mana: 2, ...more });
+const board = (you: object, foe: object, cards: ReturnType<typeof card>[]) => ({ turn: 5, active: 'you', phase: 'main', you, foe, cards: Object.fromEntries(cards.map((c) => [c.id, c])) }) as unknown as Hearthstone;
+const contact = BLOW.back + BLOW.drive;
+
+it('shows a trade in which both die as one blow, and both numbers with it', () => {
+  const was = board(side('you', ['bear', 'cat']), side('foe', ['wolf', 'owl']), [card('bear', 4, 2), card('cat', 1, 1), card('wolf', 3, 3), card('owl', 1, 4)]);
+  const now = board(side('you', ['cat'], { graveyard: ['bear'] }), side('foe', ['owl'], { graveyard: ['wolf'] }), [card('bear', 4, 2), card('cat', 1, 1), card('wolf', 3, 3), card('owl', 1, 4)]);
+  const d = doingOf(was, now, { kind: 'attack', source: 'bear', targets: ['wolf'], by: 'you' }, null, false, false, 1);
+  expect([...d.hits]).toEqual([['wolf', { much: 3, at: contact }], ['bear', { much: 2, at: contact }]]);
+  expect(d.late.get('wolf.health')).toBe(contact);
+});
+
+it('keeps a hero’s old number until the blow is there, in a match that is shown faster too', () => {
+  const was = board(side('you', []), side('foe', ['wolf']), [card('wolf', 5, 3)]), now = board(side('you', [], { life: 27, armor: 0 }), side('foe', ['wolf']), [card('wolf', 5, 3)]);
+  const d = doingOf(was, now, { kind: 'attack', source: 'wolf', targets: ['you-hero'], by: 'foe' }, null, false, false, 0.62);
+  expect(d.by).toBe('foe');
+  expect(d.hits.get('you-hero')).toEqual({ much: 3, at: contact * 0.62 });
+  expect(d.late.get('you.life')).toBe(contact * 0.62);
+});
+
+it('tells one that is set from those that are called, and a stone that is new', () => {
+  const cards = [card('wolf', 5, 3), card('hound', 1, 1), card('hound2', 1, 1)], was = board(side('you', [], { hand: ['wolf'] }), side('foe', []), cards);
+  const set = doingOf(was, board(side('you', ['wolf', 'hound']), side('foe', []), cards), { kind: 'play', source: 'wolf', targets: [], by: 'you' }, null, false, false, 1);
+  expect([set.set, set.called, set.born]).toEqual(['wolf', ['hound'], null]);
+  const power = doingOf(was, board(side('you', ['hound']), side('foe', []), cards), { kind: 'power', source: 'you-power', targets: [], by: 'you' }, null, false, false, 1);
+  expect([power.set, power.called]).toEqual([null, ['hound']]);
+  const burnt = doingOf(was, board(side('you', [], { hearth: ['wolf'] }), side('foe', []), cards), { kind: 'burn', source: 'wolf', targets: [], by: 'you' }, null, false, false, 1);
+  expect([burnt.set, burnt.born]).toEqual([null, 'wolf']);
+  expect(burnt.late.get('you.mana')).toBeGreaterThan(200); // the mana is there with the stone
+});
+
+it('shows and says that a minion has grown, and its numbers change as the gold closes', () => {
+  const was = board(side('you', ['bear', 'cat'], { hand: ['oath'] }), side('foe', []), [card('bear', 1, 1), card('cat', 2, 3), card('oath', 0, 0, { kind: 'spell', class: 'Paladin' })]);
+  const now = board(side('you', ['bear', 'cat']), side('foe', []), [card('bear', 5, 5), card('cat', 2, 2, { max_health: 3 }), card('oath', 0, 0, { kind: 'spell', class: 'Paladin' })]);
+  const d = doingOf(was, now, { kind: 'play', source: 'oath', targets: ['bear'], by: 'you' }, null, false, false, 1);
+  expect([...d.grown.keys()]).toEqual(['bear']);
+  expect(d.late.get('bear.attack')).toBe(d.grown.get('bear')!.at);
+  const says = cuesOf(d).find((c) => c.voice === 'growsGreat')!;
+  expect(says.after! * 1000).toBeCloseTo(d.grown.get('bear')!.at - 220);
+});
+
+it('melts a stone when the one who does it has landed, is healed then too, and takes a stone back at once', () => {
+  const cards = [card('breaker', 4, 3), card('ember', 1, 1)], was = board(side('you', [], { hand: ['breaker'], hearth: ['oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), cards);
+  const heard = (you: object, foe: object, kind = 'play', source = 'breaker') => new Map(cuesOf(doingOf(was, board(you, foe, cards), { kind, source, targets: [], by: 'you' }, null, false, false, 1)).map((c) => [c.voice, c.after! * 1000]));
+  const melts = heard(side('you', ['breaker'], { hearth: ['oak'], life: 20 }), side('foe', [], { graveyard: ['ember'] }));
+  expect(melts.get('melt')).toBeGreaterThan(melts.get([...melts.keys()].find((v) => v.startsWith('set'))!)!);
+  const heals = heard(side('you', ['breaker'], { hearth: ['oak'], life: 24 }), side('foe', [], { hearth: ['ember'] }));
+  expect(heals.get('heal')).toBeCloseTo(melts.get('melt')!);
+  expect(heard(side('you', [], { hand: ['breaker', 'oak'], life: 20 }), side('foe', [], { hearth: ['ember'] }), 'take', 'oak').get('take')).toBe(0);
+});
+
+it('knows a minion that steps out of a hearth as the stone it was, though it has another id', () => {
+  const cards = [card('river', 9, 9, { name: 'Old River' }), card('oak', 2, 2), card('new', 9, 9, { name: 'Old River' }), card('awaken', 0, 0, { kind: 'spell', class: 'Druid' })];
+  const was = board(side('you', []), side('foe', [], { hearth: ['oak', 'river'] }), cards), now = board(side('you', []), side('foe', ['new'], { hearth: ['oak'], graveyard: ['awaken'] }), cards);
+  const d = doingOf(was, now, { kind: 'play', source: 'awaken', targets: ['river'], by: 'foe' }, null, false, false, 1), heard = cuesOf(d).map((c) => c.voice);
+  expect([...d.rises]).toEqual([['new', 'river']]);
+  expect(heard).toContain('gather');
+  expect(heard).not.toContain('melt');
+});
+
+it('is heard as it is seen: the blow on the contact, the glass after it, and only with voices it has', () => {
+  const cards = [card('bear', 7, 2, { tribe: 'Beast', cost: 6 }), card('wolf', 3, 3, { cost: 2 })];
+  const was = board(side('you', ['bear']), side('foe', ['wolf']), cards), now = board(side('you', [], { graveyard: ['bear'] }), side('foe', [], { graveyard: ['wolf'] }), cards);
+  const heard = new Map(cuesOf(doingOf(was, now, { kind: 'attack', source: 'bear', targets: ['wolf'], by: 'you' }, null, false, false, 1)).map((c) => [c.voice, c.after! * 1000]));
+  expect(heard.get('Beast')).toBeCloseTo(contact);
+  expect(heard.get('fall')).toBeGreaterThan(contact);
+  expect(heard.get('fallGreat')).toBeGreaterThan(contact);
+  const turned = { ...board(side('you', [], { life: 20, hearth: ['bear'], stones: 3, dim_now: 0, dim_next: 0, mana: 4, face_down: [] }), side('foe', ['wolf'], { weapon: 'axe', armor: 5 }), cards), active: 'foe' } as Hearthstone;
+  const all = [...heard.keys(), ...['play', 'power', 'burn', 'trap', 'end', 'stone', 'tired'].flatMap((kind) => cuesOf(doingOf(board(side('you', ['bear'], { face_down: [] }), side('foe', []), cards), turned, { kind, source: 'bear', targets: ['you-hero'], by: 'you' }, null, false, true, 1)).map((c) => c.voice))];
+  expect(all.length).toBeGreaterThan(20);
+  expect(all.filter((voice) => !(voice in sound.voices))).toEqual([]);
+});
+
+it('gives the browser no moment before a movement begins: a hero that struck on Fast did not move', () => {
+  const back = BLOW.back + BLOW.drive, whole = 400, frames = [{}, { offset: (back * 0.62 - HIT_MS) / whole }, { offset: 0.2 }, { offset: 0.1 }, { offset: 1.2 }, {}];
+  expect(frames[1].offset).toBeLessThan(0);
+  expect(inTime(frames).map((f) => f.offset)).toEqual([undefined, 0, 0.2, 0.2, 1, undefined]);
+});
+
+it('a last blow that is told once more, as the match ends with it, is still on its way: his window broke before it was hit', () => {
+  const cards = [card('bow', 0, 0, { kind: 'power', class: 'Hunter' })], was = board(side('you', [], { life: 2 }), side('foe', []), cards), now = () => board(side('you', [], { life: 0 }), side('foe', []), cards);
+  const told = (n: number, b: Hearthstone) => ({ board: b, table: { step: { n, kind: 'power', source: 'foe-power', targets: [], by: 'foe', beats: [], undoes: null }, coming: null, beat: null, lookingBack: false } }) as unknown as Play;
+  let play = told(3, was);
+  const { result, rerender } = renderHook(() => useDoing(), { wrapper: ({ children }: PropsWithChildren) => createElement(Here.Provider, { value: play }, children) });
+  play = told(4, now());
+  rerender();
+  const late = result.current!.late.get('you-hero');
+  expect(late).toBeGreaterThan(100);
+  play = told(4, now());
+  rerender();
+  expect(result.current?.late.get('you-hero')).toBe(late);
+});

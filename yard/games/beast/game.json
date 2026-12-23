@@ -16,6 +16,7 @@
     "screens": "yard/games/beast/art/screens.ts"
   },
   "client": "yard/games/beast/client/index.tsx",
+  "wiki": "yard/games/beast/wiki/index.ts",
   "lanes": {
     "gameplay": [
       "yard/games/beast/test/**",

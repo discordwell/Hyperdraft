@@ -1,0 +1,179 @@
+// Wren's tag is her health as her next turn starts (ADDENDUM-13 item 1, 2026-12-20; LN446: a preview is as accurate as
+// the fight). The Mac's browser check of the hosted build: her tag read →70 and the turn ended at 69. The tag drew her
+// health once the course fired, before the foes act, and left out the foes' shown hits: there, a shown hit got past
+// the Guard the Work left her by 1 (found again below: the Work leaves 9 Guard and the foes' shown hits come to 10).
+//
+// Held here: on real fights in each act, under every keepsake and a deck of each road, the number the page draws before
+// End Turn is her health when her next turn starts wherever every foe that acts shows its move, and the most she can
+// have where a foe in the dark acts.
+
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { CaseId, EncounterView, GameState, RelicId } from "../../../../packages/core/src/index.ts";
+import { legalActions, observe, step } from "../../../../packages/core/src/index.ts";
+import type { GameShape } from "../../../../packages/shell/src/game.ts";
+import { Page } from "../../../../packages/shell/src/app/App.tsx";
+import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
+import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
+import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
+import { encounterState } from "../../../../packages/sim/src/index.ts";
+import { game } from "../../content/index.ts";
+import type { KindKey } from "../../mechanics/course/kinds.ts";
+import { kindId } from "../../mechanics/course/kinds.ts";
+import { rowOf } from "../../mechanics/course/row.ts";
+import { NEXT_TITLE, darkActing, darkWords, nextLine } from "../fight.tsx";
+import client from "../index.tsx";
+import type { DelveState, Laid, Shape } from "../shape.tsx";
+import { HERO, VALUE } from "../shape.tsx";
+import { turnOf, waits } from "../turn.tsx";
+import { firstFight } from "./first-fight.tsx";
+
+/** The page a state opens on, at 1440 by 900. */
+function render(state: DelveState): string {
+  const store = new Store<Shape>({ randomSeed: () => 1, strict: true, game: client, clock: new ManualClock(), storage: null, replayer: fakeReplayer });
+  store.setSettings({ speed: "instant" });
+  store.loadFixture(state);
+  const b = boxFor({ w: 1440, h: 900 });
+  if (!b.ok) throw new Error("no box");
+  return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box })));
+}
+
+const html = (s: string): string => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&#x27;");
+
+/** The starter twice over, and a deck of each road's cards raised once, with a Pick and a Brace among them. */
+const STARTER = (game.content as unknown as { readonly starterDeck: readonly string[] }).starterDeck;
+const ROADS: readonly (readonly KindKey[])[] = [
+  ["wall", "wall", "fold", "rampart", "buttress", "brace", "pick", "turf"],
+  ["lamp", "lightroom", "glowworm", "dazzle", "pail", "pick", "mattock", "brace"],
+  ["cairn", "cairn", "drive", "waymark", "standing", "pick", "brace", "wall"],
+  ["swing", "grain", "hail", "salt", "getbehind", "pick", "brace", "wall"],
+  ["split", "shatter", "wedge", "drill", "pick", "brace", "wall", "lamp"],
+];
+const DECKS = [[...STARTER, ...STARTER].map((c) => ({ card: c as never, upgraded: false, tier: 1 })), ...ROADS.map((ks) => ks.map((k) => ({ card: kindId(k) as never, upgraded: true, tier: 2 })))];
+
+/** A fight on deck `d` holding `relics`, at 90 health, Hard. */
+const fight = (caseId: string, d: number, relics: readonly string[], seed: number): GameState =>
+  encounterState(game, { caseId: caseId as CaseId, difficulty: "hard", soured: false, deck: DECKS[d]!, relics: relics as RelicId[], flags: [], hp: 90 }, seed);
+
+/** The rows of the turn the pack takes: up to three of the longest, in the pack's order, and none laid. */
+function rowsOf(s: GameState): string[] {
+  const pays = [...new Set(legalActions(game, s).flatMap((l) => (l.action.t === "endTurn" ? [l.action.payload] : [])))];
+  return [...new Set([...[...pays].sort((a, b) => b.length - a.length).slice(0, 3), ...(pays.includes("") ? [""] : [])])];
+}
+
+/** Her health as her next turn starts, the row worked by the step itself: 0 when she falls, null when the Work or the foes' turn ends the fight won. */
+function nextTurnHp(s: GameState, payload: string): number | null {
+  const r = step(game, s, { t: "endTurn", payload });
+  if (!r.ok) throw new Error(`the step refused a row the pack takes: ${payload}`);
+  const n = r.state;
+  if (n.screen.screen === "over") return 0;
+  if (n.screen.screen !== "encounter" || n.screen.enc.outcome !== null) return null;
+  return n.run.hp;
+}
+
+/** The foes in the dark that act after the row's Work, as the page counts them. */
+const darkAfter = (s: GameState, turn: NonNullable<ReturnType<typeof turnOf>>): number => darkActing((observe(game, s).screen as EncounterView).enemies, turn.after);
+
+const RELICS = Object.keys(game.content.relics);
+/** Every fight of the three acts, in their order, each with its place in it (the keepsake a deck holds there goes by it). */
+const CASES = [1, 2, 3].flatMap((act) => Object.values(game.content.cases).filter((x) => x.act === act)).map((c, at) => ({ id: c.id as string, act: c.act, at }));
+
+/** Up to five turns of a fight with deck `d`, the longest row worked each turn: each turn's state and its rows. */
+function* turnsOf(s0: GameState): Generator<{ readonly s: GameState; readonly t: number; readonly rows: readonly string[] }> {
+  let s = s0;
+  for (let t = 0; t < 5 && waits(s); t++) {
+    const rows = rowsOf(s);
+    yield { s, t, rows };
+    const r = step(game, s, { t: "endTurn", payload: rows[0] ?? "" });
+    if (!r.ok) return;
+    s = r.state;
+  }
+}
+
+describe("Wren's tag before End Turn (ADDENDUM-13 item 1, LN446)", () => {
+  // A test a fight, each with its own time: one test over them all ran out of its five minutes on a loaded machine
+  // (2026-12-22). What they met is counted together, in the last.
+  const met = { held: new Set<string>(), fights: 0, pastGuard: 0, dark: 0 };
+
+  it.each(CASES)("is her health when her next turn starts wherever every foe that acts shows its move: $id, act $act, every deck", ({ id, at }) => {
+    const wrong: string[] = [];
+    let shown = 0;
+    let dark = 0;
+    for (const d of DECKS.keys()) {
+      const relic = RELICS[(at * DECKS.length + d) % RELICS.length]!;
+      for (const { s, t, rows } of turnsOf(fight(id, d, [relic], 300 + d)))
+        for (const payload of rows) {
+          const turn = turnOf(game, s, rowOf(payload) ?? []);
+          if (turn === null) continue;
+          const real = nextTurnHp(s, payload);
+          if (real === null) continue;
+          const where = `deck ${d} ${relic} turn ${t + 1} row "${payload}"`;
+          const h = turn.after.hero;
+          met.held.add(relic);
+          if (darkAfter(s, turn) > 0) {
+            dark++;
+            if (h.next < real) wrong.push(`${where}: a foe in the dark acts, and the tag's most (${h.next}) is below her health then (${real})`);
+            continue;
+          }
+          shown++;
+          if (h.block > 0 && h.struck > 0) met.pastGuard++;
+          if (h.next !== real) wrong.push(`${where}: the tag says ${h.next}, her next turn starts at ${real} (once the course fires ${h.hp}, past her Guard ${h.struck})`);
+        }
+    }
+    met.fights++;
+    met.dark += dark;
+    expect(wrong.slice(0, 10), `${wrong.length} wrong of ${shown + dark}`).toEqual([]);
+  });
+
+  it("and those fights reach what they claim: shown hits past the Work's Guard, foes in the dark, every keepsake held", () => {
+    expect(met.fights, "every fight above ran (run the file whole)").toBe(CASES.length);
+    expect(met.pastGuard).toBeGreaterThan(20);
+    expect(met.dark).toBeGreaterThan(50);
+    expect(RELICS.filter((r) => !met.held.has(r))).toEqual([]);
+  });
+
+  it("draws, where the Work's Guard falls short of the foes' shown hits by 1, the health her next turn starts with, not the health once the course fires", () => {
+    // The Mac's →70 and 69, found again on the first fight that gives it: a Work that leaves her Guard one short of the
+    // foes' shown hits, every foe's move shown. Any fight may give it: the second Fell fight did until its foes changed.
+    const oneShort = (): { readonly s: GameState; readonly row: readonly Laid[]; readonly real: number; readonly once: number } | null => {
+      for (const { id } of CASES)
+        for (const d of DECKS.keys())
+          for (const { s, rows } of turnsOf(fight(id, d, ["delve_sunstone"], 300 + d)))
+            for (const payload of rows) {
+              const row = rowOf(payload) ?? [];
+              const turn = turnOf(game, s, row);
+              if (turn === null || turn.after.hero.block === 0 || turn.after.hero.struck !== 1 || darkAfter(s, turn) > 0) continue;
+              const real = nextTurnHp(s, payload);
+              if (real !== null) return { s, row, real, once: turn.after.hero.hp };
+            }
+      return null;
+    };
+    const found = oneShort();
+    expect(found, "a row whose Work's Guard a shown hit passes by 1").not.toBeNull();
+    const { real, once } = found!;
+    expect(real).toBe(once - 1);
+    const page = render({ inner: found!.s, row: found!.row });
+    expect(page).toContain(`data-value-of="${VALUE.afterHp(HERO)}">${real}<`);
+    expect(page).not.toContain(`data-value-of="${VALUE.afterHp(HERO)}">${once}<`);
+    expect(page).toContain(`aria-label="${NEXT_TITLE}: ${real} health. `);
+    expect(page).toContain(html("Then the foes' hits take 1 of your health."));
+  });
+
+  it("draws the most she can have, marked, where a foe in the dark acts, and says its hits are not counted", () => {
+    const s = firstFight(2734, "regular");
+    const o = s.inner.screen.screen === "encounter" ? observe(game, s.inner) : null;
+    const hidden = (o?.screen as EncounterView).enemies.filter((e) => e.intentHidden === true && !e.justIn).length;
+    expect(hidden, "the first fight has a foe in the dark").toBeGreaterThan(0);
+    const page = render(s);
+    expect(page).toContain(`data-after-most="${HERO}"`);
+    expect(page).toContain(`data-after-dark="${HERO}"`);
+    expect(page).toContain(`aria-label="${NEXT_TITLE}: at most `);
+    expect(page).toContain(html(darkWords(hidden)));
+    const h = { hp: 60, block: 0, snapped: 0, struck: 8, hits: 8, next: 52, kept: 0 };
+    expect(nextLine(h, 1, false)).toMatch(/^At most 52 health when your next turn starts\./);
+    expect(nextLine(h, 0, false)).toMatch(/^52 health when your next turn starts\./);
+    expect(nextLine(h, 0, false)).not.toContain("dark");
+  });
+});

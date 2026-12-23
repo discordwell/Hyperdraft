@@ -156,7 +156,7 @@ export function frameLoads(game: Game, frame: Frame): string | null {
 /** A client save's path, by its journal: the save converter's way (build.ts runLogFromSave). */
 export function pathOfSave(save: SavedRun): FramePath {
   const run = save.state.run;
-  return { start: { kind: "run", setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen } }, keys: save.journal.map((e) => e.key) };
+  return { start: { kind: "run", setup: { seed: run.seed, difficulty: run.difficulty, coldOpen: run.coldOpen, ...(run.deal === undefined ? {} : { deal: run.deal }) } }, keys: save.journal.map((e) => e.key) };
 }
 
 /** The path to the state after a run log's first `n` actions. */

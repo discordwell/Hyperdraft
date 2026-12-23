@@ -1,0 +1,182 @@
+// Every ordinary fight's own trick: the one thing skating can do to the place it is fought in (docs/yard/only-skating/spots.md,
+// "The rule of the whole"). A fight names its row by its key (`CaseLine.trick`, set by content/act1.ts `spotOf` for every
+// fight that has a row), and the row holds all of it: the sentence on the board, the exact rule, what it
+// pays, and when it is done. The rows are one file an act (spots1.ts, spots2.ts, spots3.ts), written
+// with the verbs of spot-verbs.ts. What stands in the place on the stage is client/spots.ts, which has a fight's key in
+// common with this and nothing else.
+//
+// Here is where the line asks a row: the preview of each end of the turn (`would`, read by `landingOf` and the ride's
+// price, so a button says the trick before she does it), the landing and the ride that do it (`spotLands`, `spotRides`),
+// the place's own moments, and what a screen and the test player read of it. Nothing outside this file and the rows knows
+// what any one trick is.
+
+import type { EncSim, EnemyUid, FallenFoe, Json } from "../../../../packages/core/src/index.ts";
+import { caseDef, emitMech, enemyByUid } from "../../../../packages/core/src/index.ts";
+import { debtOf } from "../state.ts";
+import type { CardKey, PartKey } from "../../content/keys.ts";
+import type { CaseLine, Landing, LineState, SpotDid, SpotNow, SpotPay, SpotTrickView } from "../types.ts";
+import { LINE, LINE_EV } from "../types.ts";
+import { SPOTS1 } from "./spots1.ts";
+import { SPOTS2 } from "./spots2.ts";
+import { SPOTS3 } from "./spots3.ts";
+import type { Says, SpotAt, SpotEnd, SpotRow } from "./spot-verbs.ts";
+import { TIP_PARTS, callOff, holdsMark, isHard, payOf, useMark } from "./spot-verbs.ts";
+
+/** A fight's row by its key ("a2-gap"), or null for one with no trick. */
+export const rowOf = (key: string): SpotRow | null => SPOTS1[key] ?? SPOTS2[key] ?? SPOTS3[key] ?? null;
+
+/** The keys of every fight that has a row. */
+export const spotKeys = (): readonly string[] => [SPOTS1, SPOTS2, SPOTS3].flatMap((x) => Object.keys(x));
+
+/** A row's words at this difficulty. */
+export const said = (w: Says, hard: boolean): string => (typeof w === "string" ? w : w(hard));
+
+/** What a trick pays, in words: "30 coin, and two fewer come". */
+export const payWords = (pays: readonly SpotPay[]): string => pays.map((p) => payOf(p).words).join(", and ");
+
+/** What reads a spot's kinds where the spot pays none of them: a part of hers, or a card in her deck. */
+const READS_KINDS: { readonly part: PartKey; readonly card: CardKey } = { part: "locals_only", card: "when_in_rome" };
+export const readsKinds = (parts: readonly string[], cards: readonly string[]): boolean => parts.includes(READS_KINDS.part) || cards.includes(READS_KINDS.card);
+
+/** The longest a board's sentence may be: two lines of a desk's board, three of a phone's. */
+export const LONGEST = 75;
+
+// ---- where it stands -------------------------------------------------------------------------------------------------------
+
+/** The trick as a fight opens, from its case; null at a spot with none. */
+export function spotStarts(kase: CaseLine): SpotNow | null {
+  const row = kase.trick === undefined ? null : rowOf(kase.trick);
+  return row === null ? null : { key: kase.trick!, state: "open", n: 0, on: [], won: 0 };
+}
+
+/** The row and its count while the trick is open (or the place does what it does by itself), or null. */
+function openAt(es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | null {
+  // A fight an earlier build saved has none.
+  const now = s.spot.trick ?? null;
+  const row = now === null || now.state !== "open" ? null : rowOf(now.key);
+  return row === null ? null : { es, s, now: now!, row };
+}
+
+/** Whether nobody else comes once this row's trick is done. */
+const callsOff = (row: SpotRow): boolean => row.pays.some((p) => p.pays === "fewer");
+
+/** What this end of the turn would do at the spot, or null. Asked with the line still up; it changes nothing. */
+export function would(es: EncSim, s: LineState, end: SpotEnd): SpotDid | null {
+  const at = openAt(es, s);
+  return at?.row.does?.(at, end) ?? null;
+}
+
+/** A landing with what it would do at the spot on it; one that keeps the next ones away ends the fight by clearing the room. */
+export function withTrick(es: EncSim, s: LineState, foe: number | null, l: Landing, clears: boolean): Landing {
+  const trick = would(es, s, foe === null ? { t: "thing", landing: l } : { t: "land", foe, landing: l });
+  if (trick === null) return l;
+  return clears && callsOff(openAt(es, s)!.row) ? { ...l, trick, endsFight: true, heldLands: 0 } : { ...l, trick };
+}
+
+/** The thing in the row she can land on now, or null: not while one of them has her, who is all she can land on. */
+export function targetNow(es: EncSim, s: LineState): NonNullable<SpotRow["target"]> | null {
+  return openAt(es, s)?.row.target ?? null;
+}
+
+// ---- done ------------------------------------------------------------------------------------------------------------------
+
+/** Before a landing's blow: where it does the trick, those still to come don't, so a blow that clears the room has won. */
+export function beforeBlow(es: EncSim, s: LineState, l: Landing): void {
+  const at = l.trick === undefined ? null : openAt(es, s);
+  if (at !== null && callsOff(at.row)) callOff(es);
+}
+
+/** The trick is done: the row does what it does, and each thing it pays is given. */
+function finish(at: SpotAt & { readonly row: SpotRow }, end: SpotEnd, did: SpotDid): void {
+  const { es, s, now, row } = at;
+  if (row.again !== true) now.state = "done";
+  const pays = did.pays ?? row.pays;
+  emitMech(es, LINE, LINE_EV.spotDone, did.n, () => did.says, { own: pays as unknown as Json });
+  row.did?.(at, end, did);
+  for (const p of pays) {
+    const paid = payOf(p);
+    paid.gives?.(es, s);
+    now.won += paid.worth;
+  }
+}
+
+/**
+ * A landing is over, its blow dealt and the line still in hand: the trick, where it did it, though it felled the first of
+ * them (`at` is the trick as it stood before the blow, `spotNow`).
+ */
+export function spotLands(at: ReturnType<typeof spotNow>, end: Extract<SpotEnd, { readonly landing: Landing }>): void {
+  if (at === null) return;
+  if (end.landing.trick !== undefined) finish(at, end, end.landing.trick);
+  else if (at.now.state === "open" && at.es.enc.outcome === null) at.row.ended?.(at, end);
+}
+
+/** The open trick as it stands, to be handed back once the blow is dealt. */
+export const spotNow = (es: EncSim, s: LineState): (SpotAt & { readonly row: SpotRow }) | null => openAt(es, s);
+
+/** She has ridden on, her cards and parts have said their piece, and nobody has acted: the trick, where this ride does it (`did`, asked before the ride). */
+export function spotRides(es: EncSim, s: LineState, did: SpotDid | null): void {
+  const at = openAt(es, s);
+  if (at === null) return;
+  if (did !== null) {
+    if (callsOff(at.row)) callOff(es);
+    finish(at, { t: "ride" }, did);
+  } else at.row.ended?.(at, { t: "ride" });
+}
+
+// ---- the place's own moments -------------------------------------------------------------------------------------------------
+
+/** Her turn starts: the place is set out on the first, and does what it does by itself. */
+export function spotTurnStarts(es: EncSim, s: LineState): void {
+  // The tip, kept: the act's hard fight has more parts to pick from.
+  if (es.enc.turn === 1 && holdsMark(s, "tip") > 0 && caseDef(es.game.content, es.enc.caseId).tier === "elite") {
+    es.enc.bonusRewards.push({ grant: "more", of: "relics", n: TIP_PARTS });
+    useMark(s, "tip");
+  }
+  const at = openAt(es, s);
+  if (at === null) return;
+  if (es.enc.turn === 1) at.row.opens?.(at);
+  at.row.turnStarts?.(at);
+}
+
+/** Her turn is over, landed or ridden, and they have still to act. */
+export function spotTurnEnds(es: EncSim, s: LineState): void {
+  const at = openAt(es, s);
+  at?.row.turnEnds?.(at);
+}
+
+/** One of them has gone: the first of the spot's own to fall takes the trick with him, unless it is open to the end. One who gets back up hasn't fallen, and a debt's Bailiff is none of theirs. */
+export function spotGone(es: EncSim, s: LineState, uid: EnemyUid, fallen: FallenFoe): void {
+  const at = openAt(es, s);
+  if (at === null) return;
+  at.row.gone?.(at, uid as number);
+  const up = enemyByUid(es, uid) !== null;
+  const debts = debtOf(es)?.standing.some((b) => b.uid === (uid as number)) === true;
+  if (at.row.allFight !== true && at.row.place !== true && !up && !debts && fallen.was.hp <= 0 && at.now.state === "open") at.now.state = "gone";
+}
+
+// ---- what is read of it ------------------------------------------------------------------------------------------------------
+
+/** The trick as a screen reads it. */
+export function spotView(es: EncSim, s: LineState): SpotTrickView | null {
+  const now = s.spot.trick ?? null;
+  if (now === null) return null;
+  const row = rowOf(now.key);
+  if (row === null) return null;
+  const at: SpotAt = { es, s, now };
+  return { key: now.key, state: now.state, n: now.n, on: [...now.on], at: now.state === "done" ? 1 : (row.at?.(at) ?? 0), note: now.state === "open" ? (row.note?.(at) ?? null) : null, says: said(row.says, isHard(es)), rule: said(row.rule, isHard(es)) };
+}
+
+/** A row's words and what it pays, at a difficulty: for the map and the wiki, where nobody is in the fight yet. */
+export function spotSays(key: string, hard: boolean): { readonly says: string; readonly rule: string; readonly pays: string } | null {
+  const row = rowOf(key);
+  return row === null ? null : { says: said(row.says, hard), rule: said(row.rule, hard), pays: payWords(row.pays) };
+}
+
+/** What the trick has paid the run, and how much of its pay the turns so far are worth, in coin: the test player's. */
+export function spotWorth(es: EncSim, s: LineState): number {
+  const now = s.spot.trick ?? null;
+  if (now === null) return 0;
+  const at = es.enc.outcome === null ? openAt(es, s) : null;
+  const all = at === null ? 0 : at.row.pays.reduce((n, p) => n + payOf(p).worth, 0);
+  return now.won + (at === null ? 0 : all * Math.min(1, Math.max(0, at.row.worth?.(at) ?? 0)));
+}

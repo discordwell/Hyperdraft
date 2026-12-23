@@ -3,8 +3,8 @@
 // Room 9 loads one.
 
 import type { Page } from "@playwright/test";
-import type { Action, GameState, Observation } from "@yard/core";
-import { contentHash, migrateSave, observe } from "@yard/core";
+import type { Action, CardId, GameState, Observation } from "@yard/core";
+import { contentHash, migrateSave, observe, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import type { Frame } from "../frames.ts";
 import { framePaths, hasTags, readFrames } from "../frames.ts";
@@ -42,6 +42,38 @@ export function frameObs(tags: readonly string[], want: (o: Observation) => bool
   if (f === undefined) throw new Error(`no frame tagged ${tags.join(" ")} like that`);
   return f;
 }
+
+/**
+ * A fight of the case `tag` names (`case:<id>`) at the start of a turn, a wave just in and another still to come, with
+ * `habits` in play: a recorded turn of it at full health, played on by ends of turn that spend nothing until the wave
+ * comes, and as many cards of its draw pile made those Habits. The doubled pool's record (2026-12-20) keeps the last
+ * act's coal cellar only before its waves, or after the last of them.
+ */
+export function waveInBeside(tag: string, habits: readonly string[]): GameState {
+  frame([tag]);
+  for (const f of frames!.filter((x) => hasTags(x, [tag, "turn-start"]))) {
+    let s: GameState = { ...f.save, run: { ...f.save.run, hp: f.save.run.maxHp } };
+    for (let turns = 0; turns < 6; turns++) {
+      const end = observe(noir, s).legal.find((l) => l.action.t === "endTurn");
+      const r = end === undefined ? null : step(noir, s, end.action);
+      if (r === null || !r.ok || r.state.screen.screen !== "encounter") break;
+      const came = wavesIn(r.state) > wavesIn(s);
+      s = r.state;
+      const { run, screen } = r.state;
+      if (!came || screen.enc.waves.every((w) => w.came > 0) || screen.enc.piles.unseen.length < habits.length) continue;
+      for (const h of habits) {
+        const uid = screen.enc.piles.unseen.pop()!;
+        run.deck[uid] = { ...run.deck[uid]!, card: h as CardId };
+        screen.enc.piles.habits.push(uid);
+      }
+      return r.state;
+    }
+  }
+  throw new Error(`no recorded turn of ${tag} comes to a wave with another to come`);
+}
+
+/** How many waves have come in, in the fight on the screen. */
+const wavesIn = (s: GameState): number => (s.screen.screen === "encounter" ? s.screen.enc.waves.reduce((n, w) => n + w.came, 0) : 0);
 
 /** Every frame of the file. */
 export function allFrames(): readonly Frame[] {

@@ -44,11 +44,11 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Elemental HERO Stratos
         3 Reinforcement of the Army
         2 The A. Forces
-        1 Pot of Greed
         1 Heavy Storm
         1 Mystical Space Typhoon
         2 Smashing Ground
         1 Nobleman of Crossout
+        1 Book of Moon
         1 Snatch Steal
         1 Premature Burial
         1 Mirror Force
@@ -65,13 +65,14 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Tribe-Infecting Virus
         1 Breaker the Magical Warrior
         1 D.D. Warrior Lady
+        2 Blade Knight
+        1 Cannon Soldier
         2 Magician of Faith
         1 Sangan
         1 Sinister Serpent
-        2 Spirit Reaper
+        1 Spirit Reaper
         2 Dekoichi the Battlechanted Locomotive
         1 Man-Eater Bug
-        1 Pot of Greed
         1 Graceful Charity
         1 Heavy Storm
         2 Mystical Space Typhoon
@@ -85,9 +86,8 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Torrential Tribute
         1 Ring of Destruction
         2 Sakuretsu Armor
+        1 Raigeki Break
         1 Call of the Haunted
-        1 Dust Tornado
-        1 Solemn Judgment
         1 Bottomless Trap Hole
     """), ("Thousand-Eyes Restrict", "Thousand-Eyes Restrict", "Dark Balter the Terrible")),
     DuelDeck("monarch", "Monarchs", "Trade a small monster for a king that breaks something as it lands.",
@@ -95,7 +95,7 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Mobius the Frost Monarch
         1 Thestalos the Firestorm Monarch
         1 Caius the Shadow Monarch
-        2 Raiza the Storm Monarch
+        1 Raiza the Storm Monarch
         2 Treeborn Frog
         1 Cyber Dragon
         3 Gravekeeper's Spy
@@ -107,8 +107,8 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         2 Dekoichi the Battlechanted Locomotive
         2 Soul Exchange
         1 Book of Moon
-        2 Enemy Controller
-        1 Pot of Greed
+        3 Enemy Controller
+        1 Lightning Vortex
         1 Graceful Charity
         1 Heavy Storm
         1 Mystical Space Typhoon
@@ -124,52 +124,51 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
     DuelDeck("burn", "Burn", "Few of them may attack, and everything they own costs them life points.",
              "Lava Golem", _cards("""
         3 Stealth Bird
-        3 Des Koala
+        2 Des Koala
         1 Marshmallon
         3 Giant Germ
         2 Lava Golem
         3 Solar Flare Dragon
-        1 Cannon Soldier
+        3 Cannon Soldier
         1 Spirit Reaper
         2 Chain Strike
-        1 Pot of Greed
         1 Wave-Motion Cannon
         1 Messenger of Peace
-        2 Poison of the Old Man
+        3 Poison of the Old Man
         1 Swords of Revealing Light
         1 Mystical Space Typhoon
-        1 Just Desserts
         1 Secret Barrel
         1 Nightmare Wheel
         1 Compulsory Evacuation Device
         1 Ojama Trio
         1 Gravity Bind
         1 Magic Cylinder
-        2 Dimension Wall
+        1 Dimension Wall
         1 Ceasefire
         1 Mirror Force
         1 Ring of Destruction
         1 Torrential Tribute
+        1 Just Desserts
         1 Waboku
     """)),
     DuelDeck("dragon", "Dragons", "The biggest attackers there are, and a graveyard they come back from.",
              "Blue-Eyes White Dragon", _cards("""
         3 Blue-Eyes White Dragon
         3 The White Stone of Legend
-        2 Luster Dragon
+        3 Luster Dragon
         3 Blizzard Dragon
-        2 Spear Dragon
+        3 Spear Dragon
         3 Masked Dragon
-        2 Decoy Dragon
-        1 Exploder Dragon
+        1 Decoy Dragon
         1 Dragon's Mirror
-        2 Ancient Rules
-        2 Trade-In
+        3 Ancient Rules
+        3 Trade-In
         2 Cards of Consonance
-        3 Stamping Destruction
-        1 Pot of Greed
+        1 Stamping Destruction
+        1 Lightning Vortex
         1 Graceful Charity
         1 Heavy Storm
+        1 Nobleman of Crossout
         1 Monster Reborn
         1 Premature Burial
         1 Snatch Steal
@@ -177,6 +176,5 @@ DECKS: dict[str, DuelDeck] = {d.id: d for d in (
         1 Ring of Destruction
         1 Call of the Haunted
         1 Torrential Tribute
-        1 Bottomless Trap Hole
     """), ("Five-Headed Dragon",)),
 )}

@@ -41,6 +41,9 @@ export interface Side {
   armor: number;
   /** The most that what stands on the other side can deal to this hero in that side's turn, now or next. */
   threat: number;
+  /** Yours only: how much more they can deal in that turn with one card that lies face up in their hearth, and which. */
+  threat_from_their_hearth?: number;
+  threat_from_their_hearth_by?: string | null;
   /** What blows have dealt to the hero in this turn, also what was more than he had left. */
   damage_this_turn?: number;
   mana: number;

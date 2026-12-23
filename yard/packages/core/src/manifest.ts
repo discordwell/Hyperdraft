@@ -6,7 +6,7 @@
 // is the manifest's shape and the reading of a command's `--game`, with no platform access (test/determinism.test.ts).
 // A part the game does not have yet (no wiki, no art run) is absent from its file, and `needPart` is the error a command
 // that needs it gives; a command that does not need it runs. Every path in a manifest is relative to the repository's
-// root, as the `lanes` that `stage end` reads (harness/run/guard.ts) always were.
+// root.
 
 /** The game a command plays when no `--game` is given: the first game. */
 export const DEFAULT_GAME = "four-dollars";
@@ -27,8 +27,7 @@ export type ArtPart = {
   readonly table: "noir-client" | "content";
   /**
    * The game's own screens tool, when it has one: a module run from yard/ with node and no arguments, which composes the
-   * game's screens from its client's build into `<run>/final/<style>/screens/`. A gate makes them again with it when they
-   * are not of the build it gates (harness/run/records.ts, HI-A 2026-12-09).
+   * game's screens from its client's build into `<run>/final/<style>/screens/`.
    */
   readonly screens?: string;
 };
@@ -50,6 +49,8 @@ export type Manifest = {
   readonly cover?: string;
   /** The content: the module that exports the game, and the name of the export that holds its `Game`. */
   readonly pack: { readonly module: string; readonly export: string };
+  /** "own": the game is not played by core's rules, so no tool that plays or reads a game on core takes it (`onCore`). */
+  readonly rules?: "own";
   /** The export of the pack's module that holds the story between cases, which the module's `toldOf` tells. */
   readonly story?: string;
   /** The game's documents. */
@@ -64,8 +65,6 @@ export type Manifest = {
   readonly wiki?: string;
   /** The trace gate's recorded lines (packages/sim/src/trace.ts). */
   readonly trace?: string;
-  /** Paths the game adds to each lane (DESIGN 2.3), as globs; `stage end` reads them at the base (harness/run/guard.ts). */
-  readonly lanes?: Readonly<Record<string, readonly string[]>>;
   /**
    * The game is still in tuning, so its new-run page may offer its named tunings. Absent (false): it shows one tuning,
    * with Regular and Hard the only choice (the maintainer's ruling for every game, 2026-12-08, from the owner's "we
@@ -81,7 +80,8 @@ export type Manifest = {
 export type Part = "story" | "docs" | "art" | "client" | "wiki" | "trace";
 
 const PARTS: readonly Part[] = ["story", "docs", "art", "client", "wiki", "trace"];
-const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", ...PARTS, "lanes", "inTuning"];
+/** `lanes` is in the files of games made by the old stage line; nothing reads it. */
+const KEYS = ["id", "title", "hook", "formerly", "cover", "pack", "rules", ...PARTS, "lanes", "inTuning"];
 
 export class ManifestError extends Error {
   override name = "ManifestError";
@@ -118,6 +118,10 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
   const module = path(p["module"], "pack.module");
   if (!exists(module)) bad(`its pack module ${module} does not exist`);
   const out: { -readonly [K in keyof Manifest]: Manifest[K] } = { id, title, pack: { module, export: text(p["export"], "pack.export") }, root };
+  if (m["rules"] !== undefined) {
+    if (m["rules"] !== "own") bad('rules must be "own", or left out for a game on core');
+    out.rules = "own";
+  }
   if (m["hook"] !== undefined) out.hook = text(m["hook"], "hook");
   if (m["formerly"] !== undefined) {
     const f = m["formerly"];
@@ -145,21 +149,17 @@ export function parseManifest(raw: unknown, id: string, shown: string, root: str
     if (screens !== undefined && !exists(screens)) bad(`its screens tool ${screens} does not exist`);
     out.art = { run: path(a["run"], "art.run"), style: text(a["style"], "art.style"), references, table: table as ArtPart["table"], ...(screens === undefined ? {} : { screens }) };
   }
-  if (m["lanes"] !== undefined) {
-    const l = m["lanes"];
-    if (typeof l !== "object" || l === null) bad("lanes must map a lane to a list of globs");
-    const lanes: Record<string, readonly string[]> = {};
-    for (const [lane, globs] of Object.entries(l as Record<string, unknown>)) {
-      if (!Array.isArray(globs)) bad(`lanes.${lane} must be a list of globs`);
-      lanes[lane] = (globs as unknown[]).map((g, i) => path(g, `lanes.${lane}[${i}]`));
-    }
-    out.lanes = lanes;
-  }
   if (m["inTuning"] !== undefined) {
     if (typeof m["inTuning"] !== "boolean") bad("inTuning must be true or false");
     out.inTuning = m["inTuning"] as boolean;
   }
   return out;
+}
+
+/** The manifest of a game on core; a ManifestError for one whose rules are its own, whose pack holds no core content. */
+export function onCore(m: Manifest, what = "this"): Manifest {
+  if (m.rules === "own") throw new ManifestError(`${m.id} is played by its own rules (yard/games/${m.id}/game.json: "rules": "own"), and ${what} reads games on core`);
+  return m;
 }
 
 /** The part a command needs, or a ManifestError that names it: "probe has no wiki: ...". */
