@@ -109,16 +109,20 @@ const voices = { // drawn in this order: what is heard first comes first
     knock(s, 0.09, 1700, 0.35, 0.008);
     rising(s, 0.05, 0.16, 4, 520, 0.14);
   }),
+  hushes: v(1000, -12, (s) => s.hall(0.8, 700, -10, () => { // all of them stop their screws, and the dark comes down
+    screw(s, 0, 0.8, 11, 3, 640, 0.9, 0.12);
+    s.burst({ at: 0, dur: 0.85, type: 'lowpass', freq: 1300, to: 210, q: 0.9, attack: 0.16, peak: 0.8 });
+    s.tone({ type: 'triangle', freq: 262, to: 147, at: 0.02, dur: 0.85, attack: 0.14, peak: 0.34 });
+    knock(s, 0.74, 800, 0.4, 0.012); // the last switch
+  }), 1),
   draw: v(160, -12, (s) => {
     paper(s, 0, 0.1, 2500, 900);
     slap(s, 0.075, 210, 0.3);
   }),
-  deal: v(760, -10, (s) => {
-    for (let i = 0; i < 5; i++) {
-      paper(s, i * 0.115, 0.07, 2500, 1100, 0.7);
-      slap(s, i * 0.115 + 0.055, s.vary(170, 0.08), 0.5);
-    }
-  }, 1),
+  dealt: v(190, -12, (s) => { // one of the first hand, on the chart table
+    paper(s, 0, 0.07, 2500, 1100, 0.7);
+    slap(s, 0.05, s.vary(170, 0.08), 0.6);
+  }),
 
   // the match begins, and goes from one side to the other
   begin: v(2700, -4, (s) => s.hall(0.8, 1200, -11, () => { // tanks open, and the water closes over her
@@ -150,6 +154,20 @@ const voices = { // drawn in this order: what is heard first comes first
     struck(s, { at: 0.006, f: s.vary(262, 0.05), ring: 0.16, peak: 0.22, dull: 1.4 });
     rising(s, 0.22, 0.4, 6, 420, 0.14);
   }),
+  moors: v(1000, -9, (s) => { // a mine: in she goes, her chain runs out, and the floor holds it
+    splash(s, 0, 0.3, 1700, 460, 0.8, 5);
+    for (let i = 0; i < 4; i++) chain(s, 0.06 + i * 0.15, 0.15, 3 + i, 0.32 + 0.07 * i); // faster and faster
+    thud(s, 0.7, 112, 0.16, 0.7);
+    struck(s, { at: 0.7, f: s.vary(208, 0.03), ring: 0.2, peak: 0.4, dull: 1.3 });
+  }),
+  pulls: v(900, -8, (s) => { // a mine has felt somebody: iron strains, the chain breaks, and she goes
+    s.tone({ type: 'triangle', freq: 165, to: 392, at: 0, dur: 0.62, attack: 0.3, peak: 0.4 });
+    creak(s, 0, 0.24, 88, 0.5);
+    struck(s, { at: 0.26, f: s.vary(523, 0.03), ring: 0.14, peak: 0.8, modes: MODES.steel, dull: 1.1 });
+    knock(s, 0.26, 2200, 0.9);
+    chain(s, 0.28, 0.3, 6, 0.3);
+    s.burst({ at: 0.28, dur: 0.42, type: 'bandpass', freq: 500, to: 1500, q: 0.8, attack: 0.3, peak: 0.7 });
+  }, 1),
   slides: v(1200, -5, (s) => { // a great one
     chain(s, 0, 0.12, 3, 0.18);
     thud(s, 0.03, 94, 0.32, 1);
@@ -401,6 +419,7 @@ function boatsMove(before: DepthsBoard, after: DepthsBoard, fall: boolean): Cue[
     if (!sideOf(before, id)) {
       const w = weight(card);
       if (howSeen(card, mine) !== 'hull' && (!fall || card.kind === 'dark')) heard.push({ voice: 'shadow', pan: pan(mine) });
+      else if (card.kind === 'mine') heard.push({ voice: 'moors', pan: pan(mine), after: fall ? FALLS_S : 0 });
       else heard.push({ voice: w >= 9 ? 'slides' : 'slips', pan: pan(mine), gain: w >= 9 ? 0 : Math.min(1, w * 0.7 - 4), after: fall ? FALLS_S : 0 });
     } else if (was && isBoat(was) && was.depth !== card.depth) {
       heard.push({ voice: card.depth! > was.depth! ? 'dives' : 'rises', pan: pan(mine), gain: Math.min(2, weight(card) * 0.35 - 2) });
