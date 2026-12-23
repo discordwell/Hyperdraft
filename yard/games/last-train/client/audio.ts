@@ -18,7 +18,6 @@ import { SOUNDS as HERS } from "../audio/sounds.ts";
 import type { TrainSound } from "../audio/sounds.ts";
 import { bedAt, bedsAhead, bedsUnder } from "./beds.ts";
 import { kindOf } from "./going.ts";
-import { waits } from "./heard.ts";
 import type { LtEvent, Model, Shape } from "./shape.tsx";
 import { COMES, FALLS_HOME_MS, ZONE } from "./shape.tsx";
 import { hand } from "./touch.ts";
@@ -103,7 +102,7 @@ export const audio: GameAudio<Shape> = {
   beat: beatSound,
   touch: hers.touch,
   // Her hand hears of every page that turns, for a press answers for one change of it (touch.ts).
-  page: (from, to, obs) => [hers.page() ?? [], pageSound(from, to) ?? [], to === "fight" && from !== "fight" ? (waits(obs) ?? []) : []].flat(),
+  page: (from, to) => [hers.page() ?? [], pageSound(from, to) ?? []].flat(),
   over: hers.over,
   model: (from, to) => [hers.model(from, to) ?? [], modelSound(from, to)].flat(),
 };

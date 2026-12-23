@@ -16,7 +16,7 @@ import { TRAIN, flatActs } from "../mechanics/types.ts";
 import type { Sound } from "./audio.ts";
 import { nearEnd } from "./beds.ts";
 import { LAYS_MS, sizeOf, sizeTold } from "./blow.ts";
-import type { LtEvent, LtObs, Shape } from "./shape.tsx";
+import type { LtEvent, Shape } from "./shape.tsx";
 import { FIG } from "./shape.tsx";
 
 type Table = CueTable<Shape>;
@@ -278,10 +278,3 @@ export function withSound(cue: Told, at: At, beats: readonly Beat[]): readonly B
 
 /** The cue table with what each cue is heard as. */
 export const heardIn = (table: Table): Table => ({ ...table, beats: (cue, at) => withSound(cue, at, table.beats(cue, at)) });
-
-/** Who waits in a fight, as its page comes: the first of them says so. */
-export function waits(o: LtObs | null): SoundAsk | null {
-  if (o === null || o.inner.screen.view !== "encounter") return null;
-  const it = FOES[o.inner.screen.enemies[0]?.enemy ?? ""];
-  return it === undefined ? null : { sound: it.voice, rate: it.rate ?? 1, gain: -3, after: 520 };
-}
