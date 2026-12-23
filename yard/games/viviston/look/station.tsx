@@ -6,6 +6,7 @@ import type { CardOffer } from '../rules/types.ts';
 import { painted, partPicture } from '../client/art.ts';
 import { HANDS, handPicture, takenBy } from '../client/hold-hand.ts';
 import { url } from './art.ts';
+import type { Reach } from './dock-lay.ts';
 import { partIn } from './parts.ts';
 import { shotOf } from './people.ts';
 import type { Stands } from './somebody.tsx';
@@ -45,10 +46,10 @@ function Holds({ high, skin, id, src, round = false }: Of & { readonly id: strin
   const [im, setIm] = useState<HTMLImageElement | null>(null), at = pinched(high), wide = im === null ? 1 : im.naturalWidth / Math.max(1, im.naturalHeight), h = Math.min(0.62 * high, (0.72 * high) / wide), w = h * wide, [edge, ty] = im === null ? [0.2, 0.64] : takenBy(id, im, false), /* it lies before the fingers, and only the thumb before it */ tx = Math.max(0.52, edge);
   return <Held pinch={at}><Fingers high={high} skin={skin} front={false} /><Thing lies={{ x: at[0] - tx * w, y: at[1] - ty * h, w, h, ox: w / 2, oy: 0 }} look={{ opacity: im === null ? 0 : 1 }}><img src={src} data-round={round} alt="" draggable={false} onLoad={(e) => setIm(e.currentTarget)} /></Thing><Fingers high={high} skin={skin} front /></Held>;
 }
-/** A part that is held out: painted hand and all, or its own picture in a hand. `reach`: so far it may go to the left of the wrist; what is longer there is smaller, or it would lie on what stands beside it. */
-export function PartHeld({ card, high, skin, reach: most }: Of & { readonly card: CardOffer; readonly reach: number }) {
+/** A part that is held out: painted hand and all, or its own picture in a hand. `less`: so much smaller than its hand is high, for the room it has. */
+export function PartHeld({ card, high, skin, less }: Of & { readonly card: CardOffer; readonly less: number }) {
   const own = partIn(card.id); if (own === null) { const by = pictureOf(card); return by === null ? <Held pinch={pinched(high)}><Fingers high={high} skin={skin} front={false} /></Held> : <Holds high={high} skin={skin} id={card.id} {...by} />; }
-  const { hand, src } = own, s = Math.min(high / (hand.wrist.y + 8), most / hand.wrist.x), reach = 176 * s;
+  const { hand, src } = own, s = (less * high) / (hand.wrist.y + 8), reach = 176 * s;
   return (
     <Held pinch={pinched(high)}>
       <Thing lies={{ x: -hand.wrist.x * s, y: -hand.wrist.y * s, w: hand.w * s, h: hand.h * s, ox: hand.pinch.x * s, oy: Math.max(0, (hand.pinch.y - 130) * s) }} look={{ '--round': `radial-gradient(circle at ${hand.pinch.x * s}px ${hand.pinch.y * s}px, #000 ${reach * 0.9}px, transparent ${reach}px)` } as CSSProperties}><InSkin src={src} skin={skin} style={{ clipPath: `inset(0 0 ${(hand.h - hand.wrist.y - 12) * s}px 0)` }} /></Thing>
@@ -56,8 +57,8 @@ export function PartHeld({ card, high, skin, reach: most }: Of & { readonly card
     </Held>
   );
 }
-/** Its picture goes far to the left of its wrist: it does not stand first, at the edge of the page. */
-export const isBroad = (card: CardOffer): boolean => { const own = partIn(card.id); return own !== null && own.hand.wrist.x > 0.47 * own.hand.wrist.y; };
+/** How far its picture goes to both sides of its wrist. */
+export function reachOf(card: CardOffer): { readonly reach?: Reach } { const hand = partIn(card.id)?.hand; if (hand === undefined) return {}; const high = hand.wrist.y + 8; return { reach: { left: hand.wrist.x / high, right: (hand.w - hand.wrist.x) / high } }; }
 /** A part by itself: cut free, or its old picture, whose ground is taken away. */
 export function pictureOf(card: Pick<CardOffer, 'id' | 'way'>): { readonly src: string; readonly round: boolean } | null { const cut = painted(`find/${card.id}`), old = partPicture(card); return cut !== null ? { src: cut, round: false } : old === null ? null : { src: old.url, round: old.shows }; }
 
