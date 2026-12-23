@@ -52,7 +52,9 @@ async function hand(name, size, touch) {
 
   // What the next turn costs stands there before: "The turn after: nothing" it said, and that turn sank her. And a foe a lifted card cannot go to says why.
   await begin({ ...board([['laden', 6, 9, 3, { count: 0 }], ['laden', 6, 2, 1, { count: 0 }]], { orders: 2 }), lights: 7 }); assert.match(await page.locator('.tb-end').innerText(), /next turn −8, and she is lost/); if (!touch) assert.match(await page.locator('.tb-way').innerText(), /Next turn[\s\S]*Starboard −4: Laden Freighter[\s\S]*She is lost[\s\S]*The turn after/)
-  await begin(board([['ferry', 6, 8, 2, { to: [6, 8, 2] }]], { hand: ['winch'], orders: 2 })); const w = await page.locator('.card').first().boundingBox(), ferry = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.foes[0].cells[0])) }); await press(w.x + 40, w.y + 18); await press(...ferry); await page.waitForTimeout(300); assert.match(await page.locator('.tag.whynot').innerText(), /beside her already/)
+  const winched = async (foe) => { await begin(board([foe], { hand: ['winch'], orders: 2 })); const w = await page.locator('.card').first().boundingBox(), at = await page.evaluate(() => { const t = window.table; return t.scene.px(t.scene.flat(t.seen.foes[0].cells[0])) }); await press(w.x + 40, w.y + 18); await press(...at); await page.waitForTimeout(300) }
+  await winched(['depot', 6, 9, 0]); assert.match(await page.locator('.tag.whynot').innerText(), /moored/)
+  await winched(['ferry', 6, 8, 2, { to: [6, 8, 2] }]); assert.equal(await page.evaluate(() => window.table.state.foes[0].held), 2, 'the Winch holds who lies at her side already')
 
   // What Fire says is what Fire does.
   await page.evaluate((s) => window.table.begin(s), rules.step(lessons[2].state, 'card:1.0:2').state); assert.match(await page.locator('[data-key="fire"]').innerText(), /Fire 2 of 3 bays\s+wrecks Freighter/)
