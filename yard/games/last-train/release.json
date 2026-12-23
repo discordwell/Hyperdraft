@@ -1,14 +1,14 @@
 {
- "commit": "d57f1c68cf855933c782f44d9d4248f8d0f818d5",
+ "commit": "1ce8e5f5e9aa49893c6ec45ca4794360cb901ffa",
  "art": "art-runs/yard-last-train/final/night-line",
  "note": "Early access, still being tuned",
  "yes": {
   "said": "We really should keep the site updated to the latest stable build!",
   "at": "2026-12-20T18:02:55Z"
  },
- "moved": "2026-12-23T02:16:42Z",
+ "moved": "2026-12-23T02:38:53Z",
  "news": {
-  "said": "Act 1 is shorter, Acts 2-3 bite",
-  "at": "2026-12-23T02:16:42Z"
+  "said": "The new map is finished",
+  "at": "2026-12-23T02:38:53Z"
  }
 }

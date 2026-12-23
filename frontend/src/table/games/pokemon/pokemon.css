@@ -255,6 +255,7 @@
 .pk-tray > span[data-laid] { opacity: .22; scale: .8; }
 .pk-tray strong { margin-left: calc(9 * var(--u)); }
 .pk-laid { position: absolute; left: 5%; bottom: 5%; z-index: 5; display: flex; align-items: center; gap: calc(4 * var(--u)); pointer-events: none; animation: pk-pop .18s cubic-bezier(.3, 1.8, .5, 1); }
+.pk-bench .pk-laid:has(.pk-bead) { bottom: 38%; } /* clear of the Energy it comes to and of the minus */
 .pk-laid .pk-counter { --size: calc(56 * var(--u)); }
 .pk-laid .pk-bead { --size: calc(38 * var(--u)); }
 .pk-laid .pk-bead + b { font-size: calc(30 * var(--u)); font-weight: 900; line-height: 1; color: #fff; -webkit-text-stroke: .2em var(--edge); paint-order: stroke fill; }
@@ -323,7 +324,7 @@
 .pk-shown small { padding: 4px 18px; border-radius: 20px; background: var(--edge); color: #fff; font-size: 18px; font-weight: 700; }
 .pk-shown[data-kind=discard] img { filter: saturate(.6); }
 .pk-shown[data-kind=look] { animation-duration: 2.55s; } /* nothing else shows what they were: time to read them (Fx.tsx) */
-.pk-shown[data-kind=nothing] { animation-duration: 1.85s; }
+.pk-shown[data-kind=nothing] { width: max-content; animation-duration: 1.85s; }
 .pk-shown[data-kind=nothing] > div { align-items: center; padding: 14px 24px 14px 16px; border-radius: 18px; background: rgb(246 250 251 / .97); color: var(--edge); box-shadow: 0 12px 30px rgb(20 35 60 / .5); }
 .pk-shown[data-kind=nothing] > div > * { flex: none; width: auto; box-shadow: none; }
 .pk-shown[data-kind=nothing] .pk-back { width: 52px; filter: saturate(.5); opacity: .75; }

@@ -3,6 +3,7 @@ import type { ComponentType, ReactNode } from 'react';
 import { late } from '../anew';
 import type { Beat, Board, Deck, Move, Page, Step, Who, Level } from './types';
 import type { Table } from './useTable';
+import type { Dies } from './kit/compare';
 
 export type CardOf<B extends Board> = B['cards'][string];
 
@@ -159,8 +160,9 @@ export interface GameModule<B extends Board = Board> {
   modeGroup?: (move: Move, board: B) => string | undefined;
 
   /** Whether a card that goes from one zone to another (null: nowhere to be seen) has died. Zones are paths in the
-   * board, "you.minions". Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
-  dies?: (from: string, to: string | null) => boolean;
+   * board, "you.minions". A card of theirs that goes back to their hand is nowhere to be seen either, and has not died.
+   * Default: it left any zone but a hand or a library for a graveyard, a discard pile or nowhere. */
+  dies?: Dies;
   /** Whether a step's own line says already that a card of this name is gone: the record does not say it again under it. */
   saysGone?: (step: Step<B>, name: string) => boolean;
 }
