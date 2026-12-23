@@ -21,13 +21,13 @@ const spare = scale(own("limbsLeft"), -1);
 
 const all: readonly Potion[] = [
   jar("slime", "Snail Slime", "common", "The fishmonger's. The rest of the snail went for soup.", [does("slip", 2)], "The next two hits on you miss."),
-  jar("chalk", "Wet Chalk", "common", "The armourer's, for filling dents.", [thingDoes("chalk", 20)], "Gain 20 Shell, even past what your shell holds."),
+  jar("chalk", "Wet Chalk", "common", "The armourer's, for filling dents.", [thingDoes("chalk", 20)], "Gain 20 Shell, even past what your shell holds. It has to dry: no moult this turn."),
   jar("vinegar", "Pickling Vinegar", "common", "The fishmonger's. It has had whelks in it.", [thingDoes("bare", 1, true), cracked(3)], "Take all the Shell off a foe. It is Cracked 3."),
   jar("ammonia", "Ammonia Rag", "common", "The kennel's. They clean the floor with it.", [{ op: "draw", n: 2, free: true }], "Draw 2 cards that cost nothing."),
   jar("broth", "Oyster Broth", "common", "The fishmonger's. It is what they bring you on the third day.", [either(isSoft, [heal(20)], [heal(8)])], "Heal 8, or 20 if you are Soft."),
   jar("guts", "Squid Guts", "uncommon", "The fishmonger's floor. Nobody can smell anything else.", [thingDoes("hush"), shell(10)], "Moult, then gain 10 Shell. Nobody smells it."),
   jar("glue", "Mussel Glue", "uncommon", "The armourer's. Sets in the wet.", [thingDoes("glue", 12)], "Your cast stands in front of you, with 12 more Shell in it."),
-  jar("blister", "Blister Powder", "uncommon", "The kennel's. It is ground beetle, and they give it to the old ones.", [thingDoes("blister", 2)], "Double your Might."),
+  jar("blister", "Blister Powder", "uncommon", "The kennel's. It is ground beetle, and they give it to the old ones.", [thingDoes("blister", 2)], "Double your Might until your turn ends."),
   jar("spirit", "Raw Spirit", "uncommon", "The armourer's, for cleaning joints. He is always short of it.", [energy(3)], "Gain 3 energy."),
   jar("clove", "Clove Oil", "uncommon", "The fishmonger's. A drop in the tank and they feel nothing.", [energy(spare), draw(spare), does("limb", spare)], "Lose every limb you can spare. Gain 1 energy and draw a card for each."),
   jar("lime", "Quicklime", "uncommon", "The dealers'. It gets the meat out of a shell.", [does("pierceAll", 18)], "Deal 18 damage to every foe, past Shell."),

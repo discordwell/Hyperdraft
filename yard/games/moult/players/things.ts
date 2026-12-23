@@ -27,7 +27,7 @@ const CUTS = "cut cut plate plate cut cut plate plate";
 /** What each is given to do. Anything not named here plays the last one. */
 const SCENES: Readonly<Record<string, Scene>> = {
   wedge: { hand: "cut plate", does: ["moult", "end", "end"] },
-  stone: { hand: "plate cut", does: ["play plate", "moult", "play cut", "end"] },
+  stone: { hand: "plate cut plate", does: ["moult", "play plate", "moult", "end"] },
   token: { hand: "plate cut", does: ["play plate", "moult", "kill"] },
   oil: { hand: "crusher cut plate", does: ["moult", "play crusher", "play cut"] },
   bud: { hand: "arm arm cut", does: ["play arm", "end", "play arm", "end"] },
@@ -78,7 +78,7 @@ const SCENES: Readonly<Record<string, Scene>> = {
   funnel: { at: "t_two", hand: "cut", jars: "lime clove", does: ["jar lime", "jar clove"] },
 
   jar_slime: { at: "t_two", hand: "cut", does: ["moult", "jar slime", "end"] },
-  jar_chalk: { hand: "plate plate plate brace", does: ["play plate", "play plate", "jar chalk", "end", "moult"] },
+  jar_chalk: { hand: "plate drop cut", jars: "guts", does: ["jar chalk", "moult", "jar guts", "end", "moult"] },
   jar_vinegar: { at: "t_two", hand: "cut cut", does: ["wall", "play cut", "jar vinegar", "play cut", "end"] },
   jar_ammonia: { hand: "cut", does: ["jar ammonia"] },
   jar_broth: { hand: "cut", hp: 30, does: ["moult", "jar broth"] },

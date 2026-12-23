@@ -32,7 +32,7 @@ export const relics: readonly RelicDef[] = [
   relic("wedge", "Iron Wedge", "starter", "The first time each fight you end your turn Soft, foes deal half damage until your next turn.", [rule("wedge")]),
 
   // ---- common ----------------------------------------------------------------------------------------------------------
-  relic("stone", "Stomach Stone", "common", "When you moult, gain 8 Shell straight after.", [on("moulted", [shell(8)])], { emptiedBy: ["grease"] }),
+  relic("stone", "Stomach Stone", "common", "When you shed 15 Shell or more, gain 8 straight after.", [on("moulted", [shell(8)], atLeast(own("shedLast"), 15))], { emptiedBy: ["grease"] }),
   relic("token", "Rag-and-Shell Token", "common", "When you win a fight, gain gold equal to the biggest shell you shed in it.", [thing("token")], { emptiedBy: ["grease"] }),
   relic("bud", "Spare Bud", "common", "You have a fifth limb, and draw a card more each turn for it.", [thing("bud")]),
   relic("peg", "Claw Peg", "common", "When you lose a limb, gain 6 Shell.", [on("limb", [shell(6)])]),
@@ -40,7 +40,7 @@ export const relics: readonly RelicDef[] = [
   relic("gauge", "Brass Gauge", "common", `End your turn in ${HEAVY} Shell or more and gain 1 energy next turn.`, [turnEnd([next(energy(1))], atLeast(worn, HEAVY))], { emptiedBy: ["grease"] }),
   relic("steel", "Butcher's Steel", "common", "Might counts twice in the first attack you play each turn.", [thing("steel", 1)], { emptiedBy: ["lodger"] }),
   relic("pauldron", "Cheap Pauldron", "common", "A foe that breaks the last of your Shell is Cracked 2.", [on("broken", [crackIt(2)])], { emptiedBy: ["grease"] }),
-  relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)], { emptiedBy: ["stone"] }),
+  relic("shirt", "Clean Shirt", "common", "Win a fight while you are Soft and heal 6.", [won([heal(6)], isSoft)]),
   relic("hook", "Belt Hook", "common", "The leftmost card in your hand stays when your turn ends.", [{ mod: "endOfTurnKeep", which: "leftmost", to: "hand" }], { emptiedBy: ["belt"] }),
   relic("aniseed", "Aniseed Bag", "common", "When you moult, every foe is Cracked 1.", [on("moulted", [cracked(1, "allEnemies")])], { emptiedBy: ["grease"] }),
 
@@ -72,13 +72,13 @@ export const relics: readonly RelicDef[] = [
   relic("sledge", "Long Sledge", "rare", "Attacks that cost 2 or more cost 1 more, and happen twice.", [thing("sledge")]),
 
   // ---- a boss's: strong, and most with a price. The first five from any of them, the others from the one that had it ----------
-  relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. You have 25 less health, for good.", [thing("awake"), thing("frail", 25)]),
+  relic("bolt", "Broken Bolt", "boss", "Every card you have is upgraded, and every card you get. You have 35 less health, for good.", [thing("awake"), thing("frail", 35)]),
   relic("key", "The Key to Your Room", "boss", "You can moult 3 times each turn, and it costs nothing. You walk into every fight having just moulted.", [rule("moults", 2), rule("freeMoult"), thing("left")], { emptiedBy: ["grease"], ways: ["quick", "suits"] }),
   relic("trap", "Gin Trap", "boss", "Your attacks happen twice. One of your limbs is in the trap, and no moult grows it back.", [thing("trap", 1)], { ways: ["short", "long"] }),
-  relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. Your Shell does not.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("sheds")], { ways: ["quick", "butter"] }),
+  relic("belt", "Long Belt", "boss", "Your hand and your energy stay from turn to turn. Only half your Shell does.", [{ mod: "endOfTurnKeep", which: "all", to: "hand" }, { mod: "energyCarry", cap: 99 }, thing("sheds")], { ways: ["quick", "butter"] }),
   relic("contract", "Dealer's Contract", "boss", "Fights leave you a jar and no card. Hard ones leave you three relics.", [thing("contract", 2), thing("creel")]),
-  relic("bed", "Camp Bed", "boss", "A moult gives twice the Might. You draw no cards on the first turn of a fight.", [rule("rate", 2), thing("bed")], { emptiedBy: ["grease", "lodger"], ways: ["long"] }),
-  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you misses. Every miss gives you 1 Might.", [thing("grease"), on("missed", [might(1)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
+  relic("bed", "Camp Bed", "boss", "A moult gives three times the Might. You draw no cards on the first turn of a fight.", [rule("rate", 3), thing("bed")], { emptiedBy: ["grease", "lodger"], ways: ["long"] }),
+  relic("grease", "Pot of Axle Grease", "boss", "You gain no Shell any more. Each time you would, the next hit on you misses. Every miss gives you 2 Might.", [thing("grease"), on("missed", [might(2)])], { emptiedBy: ["bed", "key", "lodger"], ways: ["butter"] }),
   relic("nippers", "Crabber's Nippers", "boss", "1 less energy each turn. A card you lack the energy for costs you a limb instead.", [more(-1), thing("nippers")], { ways: ["short"] }),
   relic("lodger", "Lodger", "boss", "As your turn ends, every foe takes as much damage as there is Shell in your cast. Moulting gives you no Might.", [on("dusk", [thingDoes("lodger")]), rule("broken", 999)], { emptiedBy: ["grease", "bed"], ways: ["suits"] }),
   relic("horn", "Horn of the Stag", "boss", "Moulting costs no energy, and no foe smells it. Your shell holds 10 less.", [rule("freeMoult"), rule("unsmelt"), rule("holds", -10)], { boss: "a1_stag" }),

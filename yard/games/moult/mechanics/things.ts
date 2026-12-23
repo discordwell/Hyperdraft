@@ -5,7 +5,7 @@
 
 import type { CardFace, CardUid, Effect, EffectCtx, EncSim, FavorId, Game, HubActs, HubOffer, Json, Mechanic, Op, RelicId, RunState, Seed, Sim, StaticMod, StopId, UnitRef } from "../../../packages/core/src/index.ts";
 import {
-  RACK, addBlock, applyStatus, cardDef, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
+  RACK, addBlock, applyStatus, cardDef, changeStacks, caseDef, deckCards, defOf, drawFrom, economyValue, faceOf, favorsOf, gainFavor, gainGold, isFavor, loseBlock, lowerMostHealth, modulesOf, pushEffect, raiseTier, relicId, relicPool, rngKeys, rollFenceStock, rollRelics, seed, staticsOf, stopAt, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Rule } from "./kinds.ts";
 import { MOULT } from "./kinds.ts";
@@ -45,7 +45,7 @@ export type ThingRule =
   | "grease"
   /** A card she has not the energy for costs a limb in its place (Crabber's Nippers). */
   | "nippers"
-  /** Her Shell is gone as her turn starts (Long Belt). */
+  /** Half her Shell is gone as her turn starts (Long Belt). */
   | "sheds"
   /** Every card she has or gets is upgraded (Broken Bolt). */
   | "awake"
@@ -106,6 +106,8 @@ type Kept = {
   shut: boolean; looked: boolean;
   /** Cards in her hand that cost nothing whatever is printed on them: a play cannot see it any more (Crabber's Nippers). */
   free: readonly CardUid[];
+  /** The turn the chalk was put on, in which she cannot moult; the Might that goes as her turn ends (Blister Powder). */
+  wet: number; lent: number;
 };
 type Fought = Fight & { things: Kept };
 /** What is kept through a run: the shell she walked out in, hard fights won with the cord on, jars sold at the shop she stands in. */
@@ -243,6 +245,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       does(es, s, "stand", 1, ctx);
     },
     chalk(es, s, n) {
+      s.things.wet = es.enc.turn;
       s.holds = Math.max(s.holds, es.enc.player.block + n);
       addBlock(es, PLAYER, n, SELF.source);
     },
@@ -250,12 +253,23 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const foe = es.enc.enemies.find((e) => e.uid === ctx.target);
       if (foe !== undefined) loseBlock(es, { unit: "enemy", uid: foe.uid }, foe.block);
     },
-    blister(es, _s, n, ctx) {
+    blister(es, s, n, ctx) {
       const more = es.enc.player.statuses.grit * (n - 1);
-      if (more > 0) applyStatus(es, PLAYER, "grit", more, ctx);
+      if (more <= 0) return;
+      applyStatus(es, PLAYER, "grit", more, ctx);
+      s.things.lent += more;
     },
   };
   const COUNTS: { readonly [K in ThingCount]: (es: EncSim, s: Fought) => number } = { shut: (_es, s) => (s.things.shut ? 1 : 0) };
+
+  /** Why no moult can be made now, while the chalk is wet. */
+  const dries = (es: EncSim, s: Json): string | null => (of(s).things.wet === es.enc.turn ? "The chalk is still wet." : null);
+  /** Whether a card or a jar is a moult too. */
+  function climbs(es: EncSim, card: CardUid): boolean {
+    const def = defOf(es.game, es.run, card);
+    if (def.type === "junk") return false;
+    return (def.mech?.[MOULT] as unknown as CardData | undefined)?.sides[es.run.deck[card]!.tier > 0 ? 1 : 0].moults !== undefined || /"ev":"hush"/.test(JSON.stringify(def));
+  }
 
   // ---- the moult she makes herself, where a relic changes its price or lets her do it Soft ---------------------------
 
@@ -336,7 +350,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, free: [] };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false, free: [], wet: 0, lent: 0 };
       s.lost = Math.min(TUNING.limbs - 1, sum(es, "trap") + sum(es, "jaws"));
       s.grown += sum(es, "bud");
       return s as unknown as Json;
@@ -375,8 +389,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     hub: shop,
     acts: {
       ...inner.acts!,
-      menu: (es, s) => eased(es, () => inner.acts!.menu(es, s)),
-      problem: (es, s, payload) => eased(es, () => inner.acts!.problem(es, s, payload)),
+      menu: (es, s) => (dries(es, s) === null ? eased(es, () => inner.acts!.menu(es, s)) : []),
+      problem: (es, s, payload) => dries(es, s) ?? eased(es, () => inner.acts!.problem(es, s, payload)),
       apply(es, s, payload) {
         const at = of(s);
         if (free(es)) es.enc.player.energy += moultCost(es);
@@ -412,6 +426,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     },
     costs: (es, s, card, face) => inner.costs!(es, s, card, dearer(es, card, face)),
     costLess: (es, s, card, face) => (byLimb(es, s, card, face) ? inner.costs!(es, s, card, dearer(es, card, face)) : inner.costLess!(es, s, card, dearer(es, card, face))),
+    canPlay: (es, s, card, face) => (climbs(es, card) ? dries(es, s) : null) ?? inner.canPlay?.(es, s, card, face) ?? null,
     draw: (es, s, chassis) => (es.enc.turn === 1 && has(es, "bed") ? 0 : inner.draw!(es, s, chassis)),
     cardText: (game, card, tier, relics, now) => {
       const said = inner.cardText!(game, card, tier, relics, now);
@@ -427,7 +442,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       return !run.relics.includes(ONCE) || String(card).startsWith("jar_") || as.keywords.includes("unplayable") ? as : { ...as, cost: 0, keywords: "passives" in as || as.keywords.includes("exhaust") ? as.keywords : [...as.keywords, "exhaust"] };
     },
     playedTo: (es, s, card) => (es.run.relics.includes(ONCE) && defOf(es.game, es.run, card).type !== "habit" ? "exhausted" : (inner.playedTo?.(es, s, card) ?? null)),
-    keepsBlock: (es, s) => (has(es, "sheds") ? 0 : inner.keepsBlock!(es, s)),
+    keepsBlock: (es, s) => { const kept = inner.keepsBlock!(es, s); return has(es, "sheds") ? Math.floor(kept / 2) : kept; },
     offerTier: (game, run, r, tier) => (held(game, run, "awake") > 0 ? 1 : (inner.offerTier?.(game, run, r, tier) ?? tier)),
     offer: {
       now: (es) => (has(es, "contract") ? 0 : es.game.content.economy.offerSize),
@@ -530,6 +545,8 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
         const at = of(s);
         if (has(es, "hinge") && es.enc.turnState.played === 0) at.things.shut = true;
         hooks.turnEnd?.(es, s, end);
+        changeStacks(es, PLAYER, "grit", -at.things.lent);
+        at.things.lent = 0;
       },
     },
     observe: (es, s) => {
@@ -537,7 +554,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       const view = eased(es, () => inner.observe!(es, s)) as unknown as MoultView;
       const shell = es.enc.player.block;
       const might = mightOf(es, at, shell) + (apronOn(es) ? apronMight(es, at, shell) : 0) + (at.moults === 0 ? trophyMight(es) : 0);
-      return { ...view, shell, soft: shell === 0, moult: { ...view.moult, cost: free(es) ? 0 : view.moult.cost, might }, shut: at.things.shut } as unknown as Json;
+      return { ...view, shell, soft: shell === 0, moult: { ...view.moult, why: dries(es, s) ?? view.moult.why, cost: free(es) ? 0 : view.moult.cost, might }, shut: at.things.shut } as unknown as Json;
     },
   };
 }
