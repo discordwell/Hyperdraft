@@ -143,7 +143,7 @@ export const plan: Plan = {
     // A4 r2 (LN456): Temper's steps by the edges to its right, and Edge on Edge's cards of the hand by the edges side by side.
     [SCALES.edges]: /per edge (?:there|you lay this Work|in a row to its right)\b/,
     [SCALES.oreDug]: "per ore dug this fight",
-    [SCALES.toppled]: /each hits for their total health/,
+    [SCALES.toppled]: /each hits for their combined health/,
     [SCALES.turns]: /(?<!Wall \d+), \+\d+ each fire/,
   },
   // Section 7 and 17.2, and the pool (A3 r1 synthesis, 2026-12-12): seven systems; the first five multiply inside one
