@@ -1,6 +1,6 @@
 {
   "seed": 31,
-  "later": "That has to wait, so ring the bell.",
+  "later": "What comes next has to wait, so ring the bell.",
   "steps": [
     { "say": "Only who stands in front fights, so choose who goes there.", "do": { "kind": "open" } },
     { "say": "Burn a card at it, and the light stays in its cup.",
