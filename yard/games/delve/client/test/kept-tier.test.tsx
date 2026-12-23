@@ -147,7 +147,7 @@ describe("a tier kept for the fight is on the card's face in the hand (LN449, LN
     const s = fight(["pick", "brace", "brace", "brace", "brace"], [keepsakeId("stamp")]);
     const got = shownAndFired(s, "pick");
     expect([got.shown, got.fired]).toEqual([2, 2]);
-    expect(got.line).not.toContain("{glyph:seam}");
+    expect(got.line).not.toContain("{glyph:digs}");
     expect(got.words).not.toMatch(/for the rest of this fight/);
   });
 });
@@ -220,7 +220,7 @@ describe("what a raise gives is shown before it is bought", () => {
       const face = cardFace(def.id)!;
       const shown = [face, ...upgradesOf(face, null)!];
       expect(new Set(shown.map((f) => f.text)).size, def.name).toBe(shown.length);
-      expect(cardText(game, def, 1, [])!.includes("No forge raises it."), def.name).toBe(shown.length === 1);
+      expect(cardText(game, def, 1, [])!.includes("The forge can't raise it."), def.name).toBe(shown.length === 1);
       if (shown.length === 1) none.push(def.name);
     }
     expect(none).toContain("Struck Lode");

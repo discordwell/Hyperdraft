@@ -45,7 +45,7 @@ import type { WikiGame } from "../build.ts";
 import { foesOf, healthSaid } from "../cases.ts";
 import type { Source } from "../game.ts";
 import { healGroups, lostShare, onHard, startsWith } from "../hard.ts";
-import { healsBetween } from "../heals.ts";
+import { fightHealSaid, fightsHeal, healOnHard, healsBetween } from "../heals.ts";
 import type { WikiOwn } from "../own.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
 import { layActs, layings } from "./core-acts.ts";
@@ -653,8 +653,11 @@ function fightGives(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readon
     return each.length > 0 && each[0] !== "" && each.every((e) => e === each[0]) ? [{ act, says: each[0]! }] : [];
   });
   if (pays.length > 0) out.push(new Set(pays.map((p) => p.says)).size === 1 ? `Pays ${pays[0]!.says}.` : `Pays ${pays.map((p) => `${p.says} in Act ${p.act}`).join(", ")}.`);
-  const { regular, hard } = tier === "boss" && healsAll(game) ? { regular: 0, hard: 0 } : eco.healAfterCase;
-  if (regular > 0) out.push(`Heals ${regular} health${hard === regular ? "" : ` (${hard === 0 ? "none" : hard} on Hard)`}.`);
+  if (fightsHeal(game, "regular") && !(tier === "boss" && healsAll(game))) {
+    const met = [...cases.keys()] as ActNo[];
+    const [regular, hard] = (["regular", "hard"] as const).map((on) => fightHealSaid(game, on, "none", met));
+    out.push(`Heals ${fightHealSaid(game, "regular", "none", met, " health")}${hard === regular ? "" : ` (${healOnHard(game, "none", met)})`}.`);
+  }
   // What one fight alone does is said by its name, but in an act whose foes a wiki holds back: that act's own are shut.
   const named = [...cases].flatMap(([act, ids]) =>
     ids.flatMap((id) => {
@@ -749,8 +752,8 @@ function bossHeals(game: Game): string[] {
   if (first.into.length === healsBetween(game).length) {
     if (!healsAll(game)) return [`Then you heal ${lostShare(first.regular)} of the health you have lost${hard(first)}.`];
     // The little that every fight heals is said nowhere here (`fightGives`), and where the boss does not heal all of it that is news.
-    const little = game.content.economy.healAfterCase.hard;
-    return [`Heals all the health you have lost${little > 0 && first.hard < ALL ? `. On Hard it heals ${little}, then ${lostShare(first.hard)} of the rest` : hard(first, " of it")}.`];
+    const before = acts(game).filter((a) => a !== lastAct(game)) as ActNo[];
+    return [`Heals all the health you have lost${fightsHeal(game, "hard") && first.hard < ALL ? `. On Hard it heals ${fightHealSaid(game, "hard", "nothing", before)}, then ${lostShare(first.hard)} of the rest` : hard(first, " of it")}.`];
   }
   const lines = groups.map((g, i) => `before ${g.into.length === 1 ? "Act" : "Acts"} ${andList(g.into.map(String))} ${i === 0 ? `you heal ${lostShare(g.regular)} of the health you have lost` : `${lostShare(g.regular)} of it`}${hard(g)}`);
   return [`${capitalize(lines.join(", "))}.`];
