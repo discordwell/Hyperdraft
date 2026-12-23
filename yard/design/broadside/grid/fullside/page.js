@@ -57,11 +57,12 @@ function marks(t, future) {
   }
   const falls = new Set(Object.values(t.sides).flatMap((q) => q.shot?.gone ?? []))
   const bombs = strikes(t, future); for (const q of now.foes) foe(t, q, falls.has(q.id), bombs[q.id])
-  apart(t)
   for (const q of now.small) if (q.mine && q.kind === 'barge') t.tag(sc.flat(q.at), 6, q.hull, `keeps ${from(now.me, q.at)[1] < 0 ? 'port' : ''}`)
   for (const q of now.small) if (q.mine && q.hits) t.tag(sc.flat(q.at), 6, q.hits, 'keeps')
   runs(t, future)
   coming(t, future)
+  first(t, future)
+  apart(t)
 }
 
 /** The card a key lays, by its name. */
@@ -86,6 +87,7 @@ function strikes(t, future) {
 /** What stands under a side's number: whom it wrecks if it fires now; if nobody, who is meant and why not. (The lead, 2026-12-22: "name who is meant, and say 'no gun faces the Fire Boat'".) */
 function fireSays(v, side, shot, later) {
   const n = v.me.power[side], the = (q) => `the ${kinds[q.kind].name}`
+  if (v.me.shut === side) return 'cannot fire this turn'
   if (!n) return later ? 'next turn' : v.me.loads.some((g) => g.side === side && g.id && !g.laid) ? (v.me.parts.some((q) => q.id === 'gallery') ? 'fewer than three' : 'no card here fires') : side
   if (shot?.gone?.length) return `fire: wrecks ${shot.gone.length > 1 ? `${shot.gone.length}${through(v, shot).length ? '<br>flies on through' : ''}` : kinds[[...v.foes, ...v.small].find((q) => q.id === shot.gone[0])?.kind]?.name ?? 1}`
   const bare = v.foes.filter((q) => q.bare === side).sort((a, b) => a.hull - b.hull)[0], weak = v.foes.find((q) => shot?.hits.some((h) => !h.dmg && h.to === q.id))
@@ -114,11 +116,28 @@ function foe(t, q, falls, bombs) {
 function apart(t) {
   const put = []
   for (const e of t.root.querySelectorAll('.tag.needs:not(.comes)')) {
-    const { left, right, top, height } = e.getBoundingClientRect(), on = (x, y) => put.filter((q) => q.left < right + x && left + x < q.right && Math.abs(q.top - top - y) < height)
+    const { left, right, top, bottom, height } = e.getBoundingClientRect(), on = (x, y) => put.filter((q) => q.left < right + x && left + x < q.right && Math.abs(q.top - top - y) < height)
     const aside = on(0, 0).flatMap((q) => [q.right - left + 2, q.left - right - 2]).filter((x) => Math.abs(x) < 0.6 * (right - left)).sort((a, b) => Math.abs(a) - Math.abs(b)), [x, y] = [[0, 0], ...aside.map((x) => [x, 0]), ...[-1, 1, -2, 2].map((k) => [0, k * (height + 2)])].find((d) => !on(...d).length) ?? [0, 0]
     if (x) e.style.marginLeft = `${x}px`; if (y) e.style.marginTop = `${y}px`
-    put.push({ left: left + x, right: right + x, top: top + y })
+    put.push({ left: left + x, right: right + x, top: top + y, bottom: bottom + y })
   }
+  // Who is only coming gives way to who is there: a line up or down, or aside, or without its words; `before she swings` is left out where there is no room. (A player, 2026-12-23, with four or five on the board.)
+  const box = (e) => { const all = [...e.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width); return all.length ? all : [e.getBoundingClientRect()] }
+  for (const e of t.root.querySelectorAll('.tag.when,.tag.needs.comes,.tag.first')) {
+    const free = (rs, x, y) => rs.every((r) => put.every((q) => q.left > r.right + x - 1 || r.left + x > q.right - 1 || q.top > r.bottom + y - 1 || r.top + y > q.bottom - 1))
+    const all = box(e), h = Math.max(...all.map((r) => r.height)) + 1, w = all[0].width + 2, ways = [[0, 0], [0, -h], [0, h], [w, 0], [-w, 0], [0, -2 * h], [0, 2 * h]]
+    let way = ways.find(([x, y]) => free(all, x, y)), rs = all
+    if (!way && e.matches('.first')) { e.remove(); continue }
+    if (!way && e.matches('.when')) way = [0, 0]
+    if (!way) { e.querySelector('span')?.remove(); e.classList.remove('left'); e.classList.add('mute'); rs = box(e); way = ways.find(([x, y]) => free(rs, x, y)) ?? [0, 0] }
+    const [x, y] = way; if (x) e.style.marginLeft = `${x}px`; if (y) e.style.marginTop = `${y}px`
+    put.push(...rs.map((r) => ({ left: r.left + x, right: r.right + x, top: r.top + y, bottom: r.bottom + y })))
+  }
+}
+/** In a turn at whose end she swings, the foes go to their places first. (A player, 2026-12-23, thought she swings and then they move.) */
+function first(t, future) {
+  const a = future.turns[0]; if (!a || a.after.me.face === t.seen.me.face) return
+  for (const q of a.after.foes) if ((a.paths.get(q.id)?.length ?? 0) > 1) t.tag(t.scene.flat(q.at), 0, 'before she swings', 'first')
 }
 /** Who comes at the end of this turn and of the next, where they will be. */
 function coming(t, future) {
