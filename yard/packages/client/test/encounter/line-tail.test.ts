@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { noir } from "@yard/content-noir";
 import { bubblePlace, speakerHead, tailWedge } from "../../src/encounter/LineBubble.tsx";
 import { encounterModel } from "../../src/encounter/model.ts";
+import { arrivalW, placeWays, ruleLine, standSpec } from "../../src/encounter/ways.ts";
+import { CHIP_H } from "../../src/shared/layout/encounter.ts";
 import { firstTurnSession } from "../../src/shared/hooks/fixtures.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameOf, triangleMeetsRect } from "../../src/shared/layout/screens.ts";
@@ -48,6 +50,34 @@ describe("a line of speech, the case band and the odd rule's line", () => {
       const p = bubblePlace(m, line, w, h, m.enc.scene.intent !== null, [], [wall, ...says]);
       if ([wall, ...says].some((r) => overlaps({ x: p.x, y: p.y, w, h }, r))) met.push(id);
     }
+    expect(met).toEqual([]);
+  });
+});
+
+// Regression (the second whole run, 2026-12-23): at the Civic Improvement Ball a spend brings two in, and one's chips lay on the odd rule's line.
+describe("two who come in at once on a phone", () => {
+  it("have their chips off the odd rule's line under the menu buttons, in every case", async () => {
+    await assets();
+    const met: string[] = [];
+    let ruled = 0;
+    for (const id of Object.keys(noir.content.cases)) {
+      const t = testStore();
+      t.store.load(firstTurnSession(noir, id));
+      const f = frameOf({ w: 844, h: 390 });
+      if (!f.ok) throw new Error("no frame");
+      const m = encounterModel(t.store.getSnapshot(), f.frame, noir.content);
+      const rule = m == null ? null : ruleLine(m);
+      if (m == null || rule === null) continue;
+      // The box with a man sitting on its lid (Ten Cards) lets nobody in, and he sits where they would stand.
+      if (m.layout.enemyFeet.some((p) => p.y < m.layout.floor)) continue;
+      ruled++;
+      const u = m.layout.u;
+      const slots = placeWays(m, [2, 1].map((chips) => standSpec(m, [], { x: 0.86, lift: 0.3 }, 1, arrivalW(chips, true))));
+      // Where a fighter's own chips fill that corner there is no place clear of both.
+      const taken = m.layout.chips.some((c) => c !== undefined && c.over + 48 * u > rule.from);
+      if (!taken && slots.some((s) => s.over + s.rowW / 2 > rule.from && s.foot - CHIP_H * u < rule.foot)) met.push(id);
+    }
+    expect(ruled).toBeGreaterThan(20);
     expect(met).toEqual([]);
   });
 });

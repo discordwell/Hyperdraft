@@ -4,8 +4,8 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardUid, Game, GameState, RunState } from "../../../packages/core/src/index.ts";
-import { applyHub, carriedOf, createLog, hubOffers, relicId } from "../../../packages/core/src/index.ts";
-import { card } from "../content/keys.ts";
+import { applyHub, carriedOf, createLog, hubOffers, legalActions, relicId } from "../../../packages/core/src/index.ts";
+import { card, fitting } from "../content/keys.ts";
 import { TRAIN_TUNING } from "../mechanics/train/tuning.ts";
 import { TRAIN_ACTS, berthCards, fightFlatcars, takeBackCar, trainCarried, trainHub, trainRunClose, trainRunInit } from "../mechanics/train/runstate.ts";
 import { train } from "../mechanics/train/index.ts";
@@ -120,6 +120,19 @@ describe("the train's acts in the chart's scenes", () => {
 });
 
 describe("the First-Class Berth, its card and carriage chosen between fights", () => {
+  // Regression (a player's look, 2026-12-23): the page asked for the Berth's card under the fittings the Town paid, and with
+  // two choices on it their carriage was drawn over the fight's name and what it paid.
+  it("asks for its card beside a card reward and on the chart, never while fittings are to be chosen", () => {
+    const s = win(fightOf("first", SECTION_9, { fittings: ["first_class_berth"] }));
+    const asks = (state: GameState): boolean => legalActions(fixture, state).some((l) => l.action.t === "mech" && l.action.payload.startsWith("berth:"));
+    if (s.screen.screen !== "reward") throw new Error(`the fight pays on ${s.screen.screen}`);
+    const { screen } = s;
+    expect(asks(s)).toBe(true);
+    const options = [fitting("ash_pan"), fitting("spark_arrestor")];
+    for (const choice of ["bossRelic", "eliteRelic", "prizeRelic"] as const) expect([choice, asks({ ...s, screen: { ...screen, queue: [{ choice, options }] } })]).toEqual([choice, false]);
+    expect(asks(onBoard(s))).toBe(true);
+  });
+
   /** A run on the board holding the Berth, open. */
   const boardWith = (run?: (r: TrainRun) => TrainRun): GameState => onBoard(win(fightOf("first", SECTION_9, { fittings: ["first_class_berth"], ...(run === undefined ? {} : { run }) })));
   const names = (s: GameState): string[] => hubOffers(fixture, s.run).map((o) => o.offer.name);

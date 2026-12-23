@@ -25,6 +25,8 @@ import type { Shape } from "../engine.tsx";
 import { overWindow, windowIn } from "../phone/edges.ts";
 import { Shore, unitOf } from "../shore.tsx";
 import { harbourStyle } from "../skin/harbour.ts";
+import { paceOf } from "../pace.ts";
+import { useTurning } from "../turning.ts";
 import { scaled } from "../skin/phone.ts";
 import { pipOn } from "../water.ts";
 
@@ -65,14 +67,14 @@ function Still({ box, gone }: { readonly box: Props["box"]; readonly gone: boole
 
 export function Title({ box, model, send }: Props) {
   const save = model.shell.save;
-  const going = goingOn(save), sea = useSeaDrawn();
+  const going = goingOn(save), sea = useSeaDrawn(), page = useTurning(sea ? "open" : "covered", paceOf(model));
   const onward = going !== null && (
     <TipButton words={going.words} data-control="continue" data-move-on="continue" onClick={() => send({ kind: "continue" })} className={going.first ? "first" : undefined}>
       {going.words.title}
     </TipButton>
   );
   return (
-    <div className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
+    <div ref={page} className="harbour" data-region="title" style={{ position: "absolute", inset: 0, ["--u" as string]: `${unitOf(box)}px`, ...scaled(box) }}>
       <div aria-hidden="true" style={{ ...overWindow(box), pointerEvents: "none" }}>
         <Still box={box} gone={sea} />
         <div className="title-shade" />

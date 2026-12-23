@@ -6,7 +6,7 @@ import { caseId, enemyId, leadId } from "@yard/core";
 import type { CaseRules } from "@yard/mechanics";
 import { eliteTake } from "../../act1/cases.ts";
 import type { Fight } from "../../act2/fight.ts";
-import { action, always, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, saysOnHard, step, summon, symbols, together } from "../../dsl.ts";
+import { action, always, asksMore, atIt, attack, cycle, defeat, exposes, fleeAll, heHesitates, onHard, onceFilled, saysOnHard, step, stoppedBy, summon, symbols, together } from "../../dsl.ts";
 
 const CASE = caseId("the_undertaker");
 const CRALE = enemyId("amos_crale");
@@ -22,10 +22,17 @@ const BEARERS = 3;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 
+/** The box you are at, and what two nails more are. */
+const BOX = "the_one_thats_nailed_shut";
+const NAILS = 2;
+const measure = onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"));
+const nails = stoppedBy({ symbol: "key" }, action("nails_it_shut", "Nails It Shut", [asksMore(NAILS, BOX)]));
+const nailsAgain = stoppedBy({ symbol: "key" }, action("nails_it_shut_again", "Nails It Shut Again", [asksMore(NAILS, BOX)]));
+
 const people: readonly EnemyDef[] = [
   {
     id: CRALE, name: "Amos Crale", named: true, acts: [3], role: "elite", hp: 136, getsUp: { after: 2, healthBps: 5000 }, triggers: [],
-    pattern: cycle([], [onHard([attack({ ...HITS_ON_HARD, ...beaten })], action("takes_your_measure", "Takes Your Measure", [attack({ ...HITS, ...beaten })], "club"))]),
+    pattern: atIt(cycle([nails], [measure, measure, nailsAgain], [onceFilled(BOX, nailsAgain, measure)])),
   },
   { id: BEARER, name: "Pallbearer", acts: [3], role: "minion", hp: 48, triggers: [], pattern: always("puts_a_shoulder_in", "Takes Hold", [attack(8)], "fist") },
 ];
@@ -46,7 +53,7 @@ export const undertaker: Fight = {
     beats: [
       together(
         step("the_register", "The register", [symbols(3, "lens", "book")], { at: 0.2, pose: "book", onFill: [fleeAll(BEARER)] }),
-        step("the_one_thats_nailed_shut", "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 }, onFill: [heHesitates(CRALE), exposes(CRALE, 3)] }),
+        step(BOX, "The one that's nailed shut", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the box that's nailed shut", at: 0.49 }, onFill: [heHesitates(CRALE), exposes(CRALE, 3)] }),
         step("defeat_crale", "Defeat Amos Crale", [defeat(CRALE)], { at: 0.36, pose: "boot" }),
       ),
     ],
@@ -65,7 +72,7 @@ export const undertaker: Fight = {
   spot: { district: "narrows", spot: [0.18, 0.8] },
   story: {
     speaker: "bust/doc", head: "bust/amos_crale", knows: ["morgue", "docks"],
-    cracked: ["The other two were alive when he nailed them in."],
+    cracked: [],
     hands: {},
   },
 };

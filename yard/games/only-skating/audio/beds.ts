@@ -40,18 +40,16 @@ function round(s: Synth): Synth {
 }
 
 const NOISE = new WeakMap<BaseAudioContext, AudioBuffer>();
-/** Noise as long as the loop: one that came round again each second would be heard to. Each that asks reads the same from a place of its own, for to draw it is all the work there is in an air. */
+/** The noise an air is made of, as long as its loop: one that came round again each second would be heard to. */
+function blow(s: Synth): void {
+  const long = Math.ceil(s.ctx.sampleRate * ALL), buffer = s.ctx.createBuffer(1, long, s.ctx.sampleRate), d = buffer.getChannelData(0);
+  for (let i = 0; i < long; i++) d[i] = s.rng() * 2 - 1;
+  NOISE.set(s.ctx, buffer);
+}
+/** It, read from a place of its own by each that asks. */
 function hiss(s: Synth): AudioBufferSourceNode {
-  const { ctx } = s, long = Math.ceil(ctx.sampleRate * ALL);
-  let buffer = NOISE.get(ctx);
-  if (buffer === undefined) {
-    buffer = ctx.createBuffer(1, long, ctx.sampleRate);
-    const d = buffer.getChannelData(0);
-    for (let i = 0; i < long; i++) d[i] = s.rng() * 2 - 1;
-    NOISE.set(ctx, buffer);
-  }
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
+  const src = s.ctx.createBufferSource();
+  src.buffer = NOISE.get(s.ctx)!;
   src.loop = true;
   src.start(0, s.between(0, ALL - 1));
   return src;
@@ -72,17 +70,17 @@ function gusts(s: Synth, every: number, low: number, high: number): readonly (re
  * `sings`: what it finds to sing on, bars and wires, narrow and hardly there until it blows.
  */
 function wind(s0: Synth, o: { readonly bands: readonly (readonly [hz: number, q: number, level: number])[]; readonly sings?: readonly (readonly [hz: number, level: number])[]; readonly every: number; readonly least: number }): void {
-  const s = round(s0), { ctx } = s, blow = gusts(s, o.every, o.least, 1);
+  const s = round(s0), { ctx } = s, gust = gusts(s, o.every, o.least, 1);
   o.bands.forEach(([hz, q, level], i) => {
     const f = s.filter("bandpass", hz, q), g = ctx.createGain(), p = ctx.createStereoPanner();
-    along(f.frequency, blow.map(([t, v]) => [t, hz * (0.72 + 0.56 * v)]));
-    along(g.gain, blow.map(([t, v]) => [t, level * v ** (1 + 0.35 * i)]));
+    along(f.frequency, gust.map(([t, v]) => [t, hz * (0.72 + 0.56 * v)]));
+    along(g.gain, gust.map(([t, v]) => [t, level * v ** (1 + 0.35 * i)]));
     p.pan.value = [-0.35, 0.4, 0, -0.6][i % 4]!;
     s.chain(hiss(s), f, g, p);
   });
   o.sings?.forEach(([hz, level], i) => {
     const f = s.filter("bandpass", hz, 55), f2 = s.filter("bandpass", hz * 1.004, 40), g = ctx.createGain(), p = ctx.createStereoPanner();
-    along(g.gain, blow.map(([t, v]) => [t, level * Math.max(0, v - 0.35) ** 2]));
+    along(g.gain, gust.map(([t, v]) => [t, level * Math.max(0, v - 0.35) ** 2]));
     along(f.detune, gusts(s, 2.4, -26, 26));
     p.pan.value = i % 2 === 0 ? -0.55 : 0.6;
     s.chain(hiss(s), f, f2, g, p);
@@ -160,21 +158,61 @@ function drain(s: Synth): void {
   }
 }
 
+/** How many beats the drum's loop has, and how long each is, s. */
+const BEATS = 8, BEAT = 1.36;
+
+/**
+ * At a boss's gate the song stops, and there is one drum: a big one with its skin let slack, struck once and once more
+ * lightly, as men are walked to a wall by it. The last beat of the round has the sticks run in front of it.
+ */
+function gate(s: Synth): void {
+  const yard = room(far(s, 1500, 1), { long: 2.2, wet: 0.55, bright: 900, near: 0.03 });
+  const drum = (t: number, k: number) => {
+    push(yard, t, 96, 52, 0.55, k * 0.9);
+    // The skin's own note over it: what a small loudspeaker has of the drum.
+    push(yard, t, 212, 138, 0.3, k * 0.5);
+    yard.burst({ at: t, dur: 0.09, type: "lowpass", freq: s.vary(430, 0.08), q: 0.8, attack: 0.001, peak: k * 1.5 });
+    knock(yard, t, 760, k * 0.7, 0.018, 0.8);
+  };
+  const start = 0.04;
+  for (let i = 0; i < BEATS; i++) {
+    const t = start + i * BEAT;
+    drum(t, i % 4 === 0 ? 0.62 : 0.5);
+    if (i % 2 === 1) drum(t + BEAT / 2, 0.2);
+  }
+  // The sticks on a slack snare, gathering to the round's first beat.
+  const sticks = aside(yard, 0.25), from = start + (BEATS - 1) * BEAT + BEAT / 2;
+  for (let i = 0; i < 9; i++) sticks.burst({ at: from + (i * BEAT) / 2 / 9, dur: 0.05, type: "bandpass", freq: s.vary(1150, 0.1), q: 0.7, attack: 0.001, peak: 0.09 + 0.03 * i });
+}
+
+/** The drum at a boss's gate: a tune, over the air of the place. */
+export const GATE: Readonly<Record<"drum.gate", AudioBed>> = {
+  "drum.gate": {
+    seconds: BEATS * BEAT,
+    tail: 3,
+    rate: AIR_RATE,
+    draw: (ctx) => gate(at(new Synth(ctx, takeSeed("drum.gate", 0)), 0.42)),
+  },
+};
+
 const air = (id: string, loud: number, lay: (s: Synth) => void): AudioBed => ({
   seconds: LONG,
   tail: TAIL,
   rate: AIR_RATE,
-  draw(ctx) {
+  async draw(ctx) {
     const s = new Synth(ctx, takeSeed(id, 0));
+    blow(s);
+    // The page draws a frame between the two halves of the work.
+    await new Promise((go) => setTimeout(go, 0));
     lay(at(s, loud));
   },
 });
 
 export const AIR = {
-  "air.city": air("air.city", 1.1, city),
-  "air.front": air("air.front", 1.1, front),
-  "air.halls": air("air.halls", 1.3, halls),
-  "air.drain": air("air.drain", 1.4, drain),
+  "air.city": air("air.city", 1, city),
+  "air.front": air("air.front", 1, front),
+  "air.halls": air("air.halls", 1.12, halls),
+  "air.drain": air("air.drain", 1.35, drain),
 } as const satisfies Readonly<Record<string, AudioBed>>;
 
 export type AirName = keyof typeof AIR;

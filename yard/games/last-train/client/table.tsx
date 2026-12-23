@@ -10,15 +10,15 @@ import type { ActionKey, DesignBox, FigureId, Intent, IntentChip, Legal, PlateMo
 import { game } from "../content/index.ts";
 import { aimedAt } from "../mechanics/train/aim.ts";
 import { dataOf } from "../mechanics/train/data.ts";
-import { FOE_CAR } from "../mechanics/train/foe-words/cars.ts";
 import { HIT_WORDS } from "../mechanics/train/foe-words/hurt.ts";
 import { foeTraitsSay, traitsOf } from "../mechanics/train/foe-words/table.ts";
 import { parsePayload } from "../mechanics/train/payload.ts";
 import type { FlatcarView } from "../mechanics/train/view.ts";
-import type { FoeCar, FoeData, FoeRole, Lever } from "../mechanics/types.ts";
+import type { FoeData, FoeRole, Lever } from "../mechanics/types.ts";
 import { THROUGH, TRAIN } from "../mechanics/types.ts";
 import { rulesAt } from "../mechanics/train/rulebook.ts";
 import { carWords } from "../mechanics/train/words.ts";
+import { FOE_CAR, isFoeCar } from "../mechanics/train/foe-words/cars.ts";
 import { trainTuning } from "../mechanics/train/tuning.ts";
 import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import { moveDoes } from "../../../packages/wiki/src/said.ts";
@@ -30,7 +30,7 @@ import type { Place, Way } from "../../../packages/shell/src/ui/hand/plays.ts";
 import { isPhoneLayout, phoneFoeDrop, phoneTrainLayout } from "./phone/fight.tsx";
 import { daisyAfter, daisyAfterLine, foeAfter, foeAfterLine } from "./ahead.tsx";
 import type { Aspect, CarSpot, FoePlace, FoeSpot, LayoutInput, LtObs, LtView, Made, Model, Paint, Shape, TrainLayout, TurnAhead } from "./shape.tsx";
-import { ART, DROP, FIG, cardKind, liftKey, pageObs, troubleOf } from "./shape.tsx";
+import { ART, DROP, FIG, cardKind, isTakes, liftKey, pageObs, troubleOf } from "./shape.tsx";
 
 export const HERO: FigureId = FIG.hero;
 export const enemyId = FIG.foe;
@@ -202,6 +202,12 @@ export function foeDrop(l: Pick<TrainLayout, "cars" | "rail" | "foes">, f: FoeSp
   return { x: left, y, w: Math.max(8, right - left), h: f.plate.y + f.plate.h - y };
 }
 
+/**
+ * How far past a carriage a card let go still lies on it, in design px: on the desk, and under a finger. Regression (a
+ * player's run by finger, 2026-12-23): let go 8 px beside a carriage, a card meant for it was played at the one foe.
+ */
+const SLIP = { desk: 10, phone: 16 } as const;
+
 /** Every drop of the page in the order it is drawn (the last drawn takes a point two share): the stage, the flatcars, the foes. */
 export function dropsOf(l: TrainLayout): readonly { readonly name: string; readonly rect: Rect }[] {
   return [{ name: DROP.stage, rect: stageDrop(l) }, ...l.cars.map((c) => ({ name: DROP.flatcar(c.flatcar), rect: c.drop })), ...l.foes.map((f) => ({ name: DROP.foe(f.uid), rect: isPhoneLayout(l) ? phoneFoeDrop(l, f) : foeDrop(l, f) }))];
@@ -220,8 +226,8 @@ export function placesOf(l: TrainLayout, held: { readonly name: string; readonly
     if (car !== undefined) {
       const on = loaded.get(car.flatcar);
       const over = held.lays.some((x) => x.flatcar === car.flatcar && x.over === true);
-      const line = over ? `Lay ${held.name} here. It couples on at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples on when you end the turn.`;
-      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
+      const line = over ? `Lay ${held.name} here. It couples at once, and ${on ?? "its card"} comes back to your hand.` : `Lay ${held.name} here. It couples when you end the turn.`;
+      return [{ ...d, says: `carriage ${car.flatcar}`, exact: true, near: isPhoneLayout(l) ? SLIP.phone : SLIP.desk, line, ...(on === undefined ? {} : { shut: "FULL" }) }];
     }
     const foe = l.foes.find((f) => DROP.foe(f.uid) === d.name);
     if (foe === undefined) return [];
@@ -277,16 +283,14 @@ function roleName(role: FoeRole, otherwise: string): string {
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
 export type Badge = { readonly signs: readonly (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS][]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
-const badges = new Map<string, Badge | null>();
-/** A foe kind's badge, or null for one with nothing of its own. */
-export function badgeOf(kind: string): Badge | null {
-  const made = badges.get(kind);
-  if (made !== undefined) return made;
-  const data = foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined;
-  const traits = data === undefined ? [] : traitsOf(data);
-  const badge = traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
-  badges.set(kind, badge);
-  return badge;
+/**
+ * A foe's badge from what it has of its own in this fight (`FightObs.foes`), or null for one with nothing. Regression (a
+ * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
+ * come back with 179 health and came with 210.
+ */
+export function badgeOf(data: FoeData | null | undefined): Badge | null {
+  const traits = data == null ? [] : traitsOf(data);
+  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
 }
 
 /** A sentence's first word with its capital. */
@@ -315,9 +319,17 @@ export function holdsFor(kind: string): Holds | null {
 }
 export const hookLine = (h: Holds): string => `${HOOK_TAKES}. ${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage it takes, until ${h.by} falls`;
 
+/**
+ * The cards this foe's own hook holds, by name. Regression (a player's run on Hard, 2026-12-23): the Widow has two hooks,
+ * and both wore the Brace that one of them had taken.
+ */
+export function hookedBy(train: { readonly hook: readonly string[]; readonly holders: readonly (number | null)[] }, uid: number, kind: string): readonly string[] {
+  return train.hook.filter((_, i) => (train.holders[i] ?? null) === (foeRole(kind) === "hook" ? null : uid));
+}
+
 /** What the cards on the hook do, said where the hook car shows them (fight.tsx `HookLoad`). */
 export function hookedLine(names: readonly string[], h: Holds = HANGMANS): { readonly title: string; readonly line: string } {
-  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Fell ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
+  return { title: `Taken by the hook: ${names.join(", ")}`, line: `${cap(h.gains)} hits ${HOOK_STEP} harder for each carriage the hook has taken. Beat ${h.by}, and ${names.length === 1 ? "the card drops" : "the cards drop"} into your discard pile.` };
 }
 
 /**
@@ -336,18 +348,19 @@ export function trainLine(ev: string, n: number, text: string, holds: Holds | nu
 export function carAimed(flags: readonly string[] | undefined): string | null {
   const f = (flags ?? []).find((x) => x.startsWith("car:"));
   if (f === undefined) return null;
-  const car = FOE_CAR[f.slice("car:".length) as FoeCar] ?? "one of your carriages";
-  return flags!.includes(THROUGH) ? `${car}, ${HIT_WORDS[THROUGH].says()}` : car;
+  const car = f.slice("car:".length);
+  const said = isFoeCar(car) ? FOE_CAR[car] : "one of your carriages";
+  return flags!.includes(THROUGH) ? `${said}, ${HIT_WORDS[THROUGH].says()}` : said;
 }
 
 /** What a Drag does, where the turn does not say which carriages it will hold. */
-const DRAG_RULE = "That many of your back carriages sit out every pass until you highball.";
+const DRAG_RULE = "That many of your back carriages sit out every pass until you Highball.";
 
 /** The train's rule for a hit on a car (mechanics/train/words.ts `train.car-hit`): what Block does and who takes it. */
 const CAR_HIT_RULE = rulesAt(trainTuning(game)).find((r) => r.id === "train.car-hit")?.text ?? "";
 
 /** One part of an intent as a chip, with its own words: the move's name and what this part does, never the others'. */
-function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS): IntentChip {
+function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: Holds | null = HANGMANS, beaten = ""): IntentChip {
   const said = (line: string) => `${i.name}: ${line}.`;
   switch (p.part) {
     case "hit": {
@@ -378,18 +391,33 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
     case "card":
       return { glyph: "act", n: null, times: 1, tip: said(`puts ${p.name} into your hand`) };
     case "mech":
-      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : said(trainLine(p.ev, p.n, p.text, holds)) };
+      return { glyph: foeSign(p.ev)?.glyph ?? "act", n: signNumber(p.ev, p.n), times: 1, tip: p.ev === "drag" ? `${said(trainLine(p.ev, p.n, p.text))} ${drags ?? DRAG_RULE}` : `${said(trainLine(p.ev, p.n, p.text, holds))}${isTakes(p.ev) ? beaten : ""}` };
     default:
       return { glyph: "act", n: null, times: 1, tip: i.text };
   }
 }
 
-/** What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another foe, or where the turn does not say. */
+/**
+ * What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another
+ * foe, or where the turn does not say. Regression (a player's run, 2026-12-23): it said a model with 11 health, what the
+ * next pass would leave of one that came with 35.
+ */
 export function townWork(turn: TurnAhead | null, uid: number): { readonly builds: number } | { readonly shells: true } | null {
   const w = turn?.acts.find((x) => x.foe === uid);
   if (w === undefined) return null;
   const model = w.builds ? turn!.arrives.find((x) => foeRole(x.key) === "model") : undefined;
-  return model !== undefined ? { builds: model.hp } : w.builds ? null : { shells: true };
+  return model !== undefined ? { builds: model.came } : w.builds ? null : { shells: true };
+}
+
+/**
+ * What a foe that takes a carriage is told of a turn in which another has taken it first: it takes none. Regression (a
+ * player's run on Hard, 2026-12-23): two Sawyers each said they destroy the back carriage, and one carriage went.
+ */
+function beatenLine(turn: TurnAhead | null, uid: number): string {
+  const i = turn?.acts.findIndex((a) => a.foe === uid) ?? -1;
+  if (i < 0 || turn!.acts[i]!.takes !== null) return "";
+  const first = turn!.acts.slice(0, i).find((a) => a.takes !== null);
+  return first === undefined ? "" : ` Another foe takes carriage ${first.takes} first, so it takes none.`;
 }
 
 /**
@@ -407,10 +435,10 @@ function townChips(p: Extract<PartView, { part: "mech" }>, i: IntentView, work: 
  * foe that falls before it acts does none of it, and the core gives its parts as 0: its chips show what the move was
  * and no number. Regression (a player's look, 2026-12-22): the struck-out move read "0" and "0".
  */
-export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town: ReturnType<typeof townWork> = null): Intent | null {
+export function intentOf(i: IntentView | null, hidden: boolean, drags: string | null = null, holds: Holds | null = HANGMANS, town: ReturnType<typeof townWork> = null, beaten = ""): Intent | null {
   if (hidden) return { chips: [], unread: true };
   if (i === null) return null;
-  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, holds)]));
+  const chips = i.parts.flatMap((p) => (p.part === "mech" && p.ev === "town" && town !== null ? townChips(p, i, town) : [chipOf(p, i, drags, holds, beaten)]));
   return { chips: i.nothing === "falls" ? chips.map((c) => ({ ...c, n: null, times: 1, tip: `${i.text}. It falls before it can act.` })) : chips, unread: false };
 }
 
@@ -423,28 +451,18 @@ function dragLine(turn: TurnAhead | null, uid: number): string | null {
   if (turn === null || !turn.acts.some((x) => x.foe === uid && x.drag > 0)) return null;
   const cs = turn.sitsOut;
   if (cs.length === 0) return "You have no carriage it can hold now.";
-  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you highball.`;
+  return `${cs.length === 1 ? `Your back carriage, no. ${cs[0]}, sits` : `Your back ${cs.length} carriages, no. ${cs.slice(0, -1).join(", ")} and ${cs.at(-1)}, sit`} out every pass until you Highball.`;
 }
 
 type Presented = NonNullable<View["encounter"]>;
 
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn: TurnAhead | null = null): PlateModel {
   const after = daisyAfter(turn);
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Daisy. Health ${hp} of ${o.run.maxHp}.${daisyAfterLine(turn)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Daisy. Health ${hp} of ${o.run.maxHp}.${daisyAfterLine(turn, (key) => o.run.relics.find((r) => r.relic === key)?.name)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
 const addsToHits = (id: string): boolean => (game.statuses ?? []).find((d) => d.id === id)?.behaviour === "hitBonus";
-
-/**
- * A foe whose next move is `next`, its opening no longer than what is left of it. Regression (a player's look,
- * 2026-12-22): "It opens with Snap, then Catch Up" on the Heeler whose first move was Catch Up (the front one of two
- * starts a move on: content/foes.ts `startOf`), and it still opened with them turns after it had.
- */
-export function orderFrom(def: EnemyDef, next: ActionId): Pick<EnemyDef, "id" | "pattern"> {
-  const at = def.pattern.opener.indexOf(next);
-  return { id: def.id, pattern: { ...def.pattern, opener: at < 0 ? [] : def.pattern.opener.slice(at) } };
-}
 
 /**
  * A foe's plate: its numbers, and its tooltip's line: its health, its next move in its page's words (a plain hit's
@@ -462,20 +480,22 @@ export function enemyPlate(e: EnemyView, v: Presented | null, hidden: boolean, h
   const uid = e.uid as unknown as number;
   const after = foeAfter(turn, uid, e.hp);
   const def = game.content.enemies[e.enemy]!;
-  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid));
+  const shown = intentOf(e.intent, hidden, dragLine(turn, uid), holds, townWork(turn, uid), beatenLine(turn, uid));
   const intent = shown !== null && e.justIn ? { ...shown, chips: shown.chips.map((c) => ({ ...c, tip: `Next turn. ${c.tip}` })) } : shown;
-  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, hidden || e.intent === null ? def : orderFrom(def, e.intent.action))}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: enemyId(uid), hp, maxHp: e.maxHp, block: p?.block ?? e.block, owner: "enemy", statuses, intent, tip: `Health ${hp} of ${e.maxHp}.${next} ${foeOrder(game, def, undefined, false, hidden ? undefined : e.intent?.action)}${foeAfterLine(turn, uid)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /**
- * A foe's plate while a decoy is on the train: every carriage its words name is the decoy, but the one it stands on.
- * Regression (found as the page was joined, 2026-12-22): a foe said "to your back carriage" while the bracket stood on
- * the decoy two carriages ahead, which is the one it hit.
+ * A foe's plate with the carriage it means told by its number, where its words alone would mislead. While a decoy is on the
+ * train, every carriage they name is the decoy, but the one it stands on. Regression (found as the page was joined,
+ * 2026-12-22): a foe said "to your back carriage" while the bracket stood on the decoy two carriages ahead, which is the
+ * one it hit. And the third carriage is the third with a card, whatever its number. Regression (a player's run on Hard,
+ * 2026-12-23): "climbs aboard your third carriage" stood on carriage 6.
  */
-export function onDecoy(p: PlateModel, decoy: number | undefined): PlateModel {
-  if (decoy === undefined || p.tip === undefined) return p;
+export function carsNumbered(p: PlateModel, { decoy, third }: { readonly decoy?: number | undefined; readonly third?: number | undefined }): PlateModel {
+  if ((decoy === undefined && third === undefined) || p.tip === undefined) return p;
   const names = Object.entries(FOE_CAR).flatMap(([car, said]) => (car === "mine" ? [] : [said])).sort((a, b) => b.length - a.length);
-  const said = (t: string): string => names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t);
+  const said = (t: string): string => (decoy === undefined ? t.replaceAll(FOE_CAR.third, `${FOE_CAR.third} (no. ${third})`) : names.reduce((x, name) => x.replaceAll(name, `your decoy (no. ${decoy})`), t));
   return { ...p, tip: said(p.tip), intent: p.intent === null ? null : { ...p.intent, chips: p.intent.chips.map((c) => ({ ...c, tip: said(c.tip) })) } };
 }
 
@@ -502,7 +522,11 @@ export type TrainCard = {
   readonly sits: FlatcarView["sits"];
   /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
   readonly cows: number;
+  /** What the cows give each of its damage and Block numbers. */
+  readonly herd: number;
   readonly alight: number | null;
+  /** Whether its fire goes out then, and leaves it. */
+  readonly goesOut: boolean;
 };
 
 /** What a flatcar holds as the page draws it: the card coupled there, the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none), and whether it fires next. */
@@ -533,7 +557,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
-  const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "alight"> => {
+  const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
@@ -544,7 +568,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, alight: held?.alight ?? null };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
@@ -552,7 +576,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const said = laid === null ? undefined : views.map((vs) => vs.find((x) => x.flatcar === f && x.laid?.uid === laid.uid)).find((x) => x !== undefined)?.chip;
     const line = laid === null || laid.kind === null ? "" : (said ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
-    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, alight: null, lift, stays };
+    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, herd: 0, alight: null, goesOut: false, lift, stays };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }

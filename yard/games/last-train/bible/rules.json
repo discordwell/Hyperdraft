@@ -13,7 +13,7 @@
     {
       "id": "train.lay",
       "by": "train",
-      "text": "Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost, but a lay never costs less than 1. A laid card couples on when you end your turn.",
+      "text": "Each card in your hand can be played, or laid on an empty carriage. Either way it costs its cost, but a lay never costs less than 1. A laid card couples when you end your turn.",
       "kind": "exact",
       "examples": [
         "play-or-lay",
@@ -101,7 +101,7 @@
     {
       "id": "train.whistle",
       "by": "train",
-      "text": "When you end your turn, the cards you laid couple on and each activates once, front to back.",
+      "text": "When you end your turn, the cards you laid couple and each activates once, front to back.",
       "kind": "exact",
       "examples": [
         "marked-until-whistle",
@@ -113,7 +113,7 @@
     {
       "id": "train.turn-end",
       "by": "train",
-      "text": "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn, the Cinders in your hand burn, and the foes act.",
+      "text": "As your turn ends, in this order: the cards you laid couple and activate, a Highball or Wide open makes its pass, Runaway Boiler burns you, carriages whose time is up burn up, the Cinders in your hand burn, and the foes act.",
       "kind": "exact",
       "examples": [
         "turns-end"
@@ -122,7 +122,7 @@
     {
       "id": "train.highball",
       "by": "train",
-      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder onto your next draw for every two carriages that activated in it, rounded up.",
+      "text": "Highball: pay 1 energy as you end your turn, and the train makes one more pass. Drag holds no carriage back in it, and is gone after it. It throws one Cinder into your next hand for every two carriages that activated in it, rounded up.",
       "kind": "exact",
       "examples": [
         "highball-runs-all",
@@ -296,7 +296,7 @@
     {
       "id": "train.sell-back",
       "by": "train",
-      "text": "The shop buys one card from you at each visit, for half its price.",
+      "text": "The shop buys one card from you at each visit, for half its price, but none you started with.",
       "kind": "exact",
       "examples": [
         "sell-back"

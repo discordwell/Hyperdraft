@@ -161,13 +161,13 @@ describe("boss relics", () => {
     expect(s.run.hp).toBe(67);
   });
 
-  // "Your hand is not discarded at the end of your turn. Draw 1 fewer card each turn."
-  it("Desk Drawer: 4 cards on turn 1; next turn the 4 kept plus 4 drawn", () => {
-    let s = begin("v4_post", [], { relics: ["desk_drawer"] });
-    expect(hand(s).length).toBe(4);
+  // "Your hand is not discarded at the end of your turn."
+  it("Desk Drawer: 5 cards on turn 1; next turn the 5 kept plus 5 drawn", () => {
+    let s = begin("v4_post", Array<string>(10).fill("f_boot"), { relics: ["desk_drawer"] });
+    expect(hand(s).length).toBe(5);
     s = end(s);
-    expect(hand(s).length).toBe(8);
-    expect(hand(s).slice(0, 4)).toEqual([1, 2, 3, 4]);
+    expect(hand(s).length).toBe(10);
+    expect(hand(s).slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
   });
   it("Desk Drawer keeps Junk too, and spent cards still leave", () => {
     let s = begin("v4_post", ["bruise", "f_boot", "f_lens", "f_lips"], { relics: ["desk_drawer"] });

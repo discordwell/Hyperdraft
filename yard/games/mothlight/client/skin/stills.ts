@@ -90,6 +90,11 @@ function drawPip(canvas: HTMLCanvasElement) {
   return flat.toDataURL("image/webp", 0.86);
 }
 
+/** The paintings of the road, and those who stand in them: figures.ts draws each. */
+export { castIn, fileOf } from "../road/skin/pictures/cast.ts";
+export { paintings, picture } from "../road/skin/pictures/index.ts";
+export { drawFigure } from "./figures.ts";
+
 export function drawStill(id: string, canvas: HTMLCanvasElement) {
   if (id === "pip") return drawPip(canvas);
   const s = STILLS[id]!, show = makeShow(canvas, s.act, s.beacons), fray = makeFray();

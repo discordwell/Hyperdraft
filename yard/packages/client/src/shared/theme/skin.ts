@@ -265,12 +265,6 @@ export type Skin = {
     readonly musicLufs: number;
     readonly ambienceLufs: number;
     readonly truePeak: number;
-    readonly effectPeak: number;
-    readonly uiPeak: number;
-    readonly gain: { readonly master: number; readonly music: number; readonly ambience: number; readonly effects: number; readonly ui: number };
-    readonly duckMusic: { readonly db: number; readonly downMs: number; readonly upMs: number };
-    readonly musicCrossfade: number;
-    readonly voices: { readonly effects: number; readonly ui: number };
   };
 };
 

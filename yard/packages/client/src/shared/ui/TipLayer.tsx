@@ -62,6 +62,36 @@ export function placeTip(anchor: Box, tip: Size, room: Size, want: { readonly be
   return { x: inX(anchor.x + anchor.w / 2 - tip.w / 2), y: want.below === true && fitsBelow ? below : above >= GAP ? above : inY(below) };
 }
 
+/** From this many cards on the hand's ends have no room for words: they stand over the card. */
+const FULL_ROW = 6;
+/** The narrowest column a card's words are set in at the row's end. */
+const ROW_COLUMN = 190;
+
+/** The hand as the page draws it: every card's box, and the panels at its two ends. */
+export type Row = { readonly cards: readonly Box[]; readonly from: number; readonly to: number };
+
+/**
+ * Where the words of a card of the hand stand, and how wide they are set: beside the row, at the end nearer to the card
+ * that has the room, else over the card. They never lie on another card.
+ */
+export function placeByRow(card: Box, row: Row, sized: (maxWidth: number) => Size, room: Size): At {
+  const inX = (x: number, w: number) => Math.max(GAP, Math.min(room.w - w - GAP, x));
+  const left = Math.min(card.x, ...row.cards.map((c) => c.x)) - GAP;
+  const right = Math.max(card.x + card.w, ...row.cards.map((c) => c.x + c.w)) + GAP;
+  const ends = [
+    { room: left - row.from - GAP, x: (w: number) => left - w, far: card.x + card.w / 2 - left },
+    { room: row.to - GAP - right, x: () => right, far: right - card.x - card.w / 2 },
+  ].sort((a, b) => a.far - b.far);
+  const end = row.cards.length < FULL_ROW ? ends.find((e) => e.room >= ROW_COLUMN) : undefined;
+  if (end !== undefined) {
+    const tip = sized(Math.min(WIDTH, end.room));
+    const foot = Math.max(...row.cards.map((c) => c.y + c.h));
+    return { x: end.x(tip.w), y: Math.max(GAP, foot - Math.max(tip.h, Math.min(...row.cards.map((c) => c.h)))) };
+  }
+  const tip = sized(WIDTH);
+  return { x: inX(card.x + card.w / 2 - tip.w / 2, tip.w), y: Math.max(GAP, card.y - GAP - tip.h) };
+}
+
 /**
  * Where an explanation opened inside another stands: beside the one it opened from (`prev`), level with the word that
  * opened it (`word`), so neither covers the other where the box allows: right, then left, then below, then above. Where
@@ -153,7 +183,7 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
   const face = (f: CardFaceView, was?: CardFaceView) => (
     <div style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
-        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / k : undefined} />
+        <Card face={f} was={was} act={act} w={w} h={h} tips tip={false} textFloor={props.phone ? PHONE.rules / k : undefined} scale={k} />
       </div>
     </div>
   );
@@ -379,6 +409,19 @@ export function TipLayer(props: { readonly height: number }) {
       if (i === 0) {
         // A word of the reason a card cannot be played is explained clear of the whole reason.
         const over = root.el.closest?.("[data-cannot-play]") ?? root.el;
+        const inRow = root.words.card === undefined || root.pinned ? null : (root.el.closest?.("[data-hand-uid]")?.parentElement ?? null);
+        if (inRow !== null && !phone) {
+          const box = (el: Element | null): Box | null => (el === null ? null : rel(el.getBoundingClientRect()));
+          const [from, to] = [box(inRow.querySelector("[data-region=left-column]")), box(inRow.querySelector("[data-region=clip]"))];
+          const row: Row = { cards: [...inRow.querySelectorAll("[data-hand-uid], [data-ghost-uid]")].map((c) => rel(c.getBoundingClientRect())), from: from === null ? 0 : from.x + from.w, to: to?.x ?? room.w };
+          const sized = (w: number): Size => {
+            el.style.maxWidth = `${Math.floor(w)}px`;
+            return { w: el.offsetWidth, h: el.offsetHeight };
+          };
+          const p = placeByRow(rel(root.el.getBoundingClientRect()), row, sized, room);
+          out.push({ id: o.id, box: { ...p, w: el.offsetWidth, h: el.offsetHeight } });
+          continue;
+        }
         out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });
         continue;
       }

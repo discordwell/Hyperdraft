@@ -7,7 +7,7 @@
 // What it plays is what the game's table (game.ts `GameAudio`) names, through pick.ts; install.ts wires it to the store.
 // What it asked for and what became of it is its log, which a test reads through `probe` (window.__yard.audio).
 
-import type { AudioBed, AudioSound, Delivered, GameAudio, GameEvent, GameShape, Settings, SoundAsk, SoundBus } from "../game.ts";
+import type { AudioBed, AudioSound, Delivered, GameAudio, GameEvent, GameShape, HeardAs, Settings, SoundAsk, SoundBus } from "../game.ts";
 import type { AudioProbe, SoundLog, SoundOutcome } from "../page.ts";
 import { RATE, dbToGain, levelTake } from "./level.ts";
 import type { Asked, Mix } from "./pick.ts";
@@ -113,6 +113,8 @@ const LOOPS_KEPT = 5;
  * fast they sink where a page asks for quiet with no blow to cover it.
  */
 const DIP = { down: 0.015, hold: 0.12, up: 0.4, hush: 0.08 } as const;
+/** The beds through a wall (game.ts `GameAudio.muffled`): what of them passes it, Hz, and in the open; and how fast it is between them, a time constant, s. */
+const WALL = { behind: 480, open: 18_000, opens: 0.12, shuts: 0.2 } as const;
 /**
  * The same sound asked for again this soon after itself, at the same pitch, is one of a burst (coins, points, ticks): each
  * stands `step` dB under the one before it, down to `most`, so a burst is no louder than two of them.
@@ -123,13 +125,20 @@ const CUT = { fade: 0.012, over: 0.07 } as const;
 /** How fast a tune comes in at its own beginning, how fast one stops for a sound that wants to be alone, and how fast a layer that `enters` does, s: its first stroke is to be heard whole. */
 const TUNE = { in: 0.25, stop: 0.5, enters: 0.03 } as const;
 
-type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode };
+/** A tune heard as it was made, for a game whose pages hear theirs otherwise too: nothing of it is taken away. */
+const OPEN: HeardAs = { from: 10, to: 20_000, gain: 0 };
+/** How long a tune takes from one way of being heard to the next, s. */
+const TURNS = 0.4;
+/** What a tune is heard through: two filters each way, so that what is outside is gone and not only less, and its level. */
+type Way = { readonly from: readonly BiquadFilterNode[]; readonly to: readonly BiquadFilterNode[]; readonly gain: GainNode };
+
+type Buses = { readonly master: GainNode; readonly music: GainNode; readonly effects: GainNode; readonly ui: GainNode; readonly dip: GainNode; readonly wall: BiquadFilterNode | null };
 /**
  * A bed playing: `resume` plays a file bed's element again (and fades it in), after the page was hidden. `loop`: when a
  * drawn loop's round began or will begin, on the audio clock, for a layer of it to join in step. `level`: how loud it
- * stands once it is in.
+ * stands once it is in. `way`: what a tune is heard through, where a page may hear it otherwise (`GameAudio.heard`).
  */
-type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null; level: number };
+type BedNow = { readonly id: string; readonly gain: GainNode; stop: (at: number) => void; resume: (() => void) | null; playing: boolean; error: string | null; loop: { readonly from: number } | null; level: number; way: Way | null };
 /** One sound playing: which, at what pitch, when it began, and the gain it dies away by. */
 type Voice = { readonly src: AudioBufferSourceNode; readonly gain: GainNode; readonly sound: string; readonly rate: number; readonly at: number };
 /** A drawn loop: its buffer once drawn, or why it could not be. */
@@ -170,6 +179,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private dipped = { dB: 0, until: 0 };
   /** How far they stand down whatever sounds, dB, for as long as the page asks for it (game.ts `GameAudio.hush`). */
   private hushed = 0;
+  /** Whether they are heard through a wall (game.ts `GameAudio.muffled`). */
+  private behind = false;
   private wanted: readonly string[] = [];
   private soon: readonly string[] = [];
   /** Whether a loop is being drawn ahead of its page. */
@@ -177,6 +188,8 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   private readonly beds = new Map<string, BedNow>();
   /** The wanted beds that are over: each stays so until the page asks for it no more (`endBeds`). */
   private over: ReadonlySet<string> = new Set();
+  /** How the page's tunes are heard (game.ts `GameAudio.heard`); null for as they were made. */
+  private heard: HeardAs | null = null;
   /** The bed playing that is its page's ground (game.ts `GameAudio.bed`). */
   private ground: string | null = null;
   /** No tune begins before this, on the audio clock: the last ones are going, or a sound wants to be alone. */
@@ -242,7 +255,15 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const master = gain(limiter);
     const dip = gain(master);
     dip.gain.value = dbToGain(-this.hushed);
-    this.buses = { master, music: gain(dip), effects: gain(master), ui: gain(master), dip };
+    // Only a game that has a wall has the filter in its beds' way.
+    const wall = this.audio.muffled === undefined ? null : ctx.createBiquadFilter();
+    if (wall !== null) {
+      wall.type = "lowpass";
+      wall.Q.value = 0.5;
+      wall.frequency.value = this.behind ? WALL.behind : WALL.open;
+      wall.connect(dip);
+    }
+    this.buses = { master, music: gain(wall ?? dip), effects: gain(master), ui: gain(master), dip, wall };
     this.applyVolumes();
     void ctx.resume();
     // Every file bed's element, loaded inside this press, so each may play later outside one (iOS); for a game whose beds
@@ -284,9 +305,15 @@ export class AudioPlayer<G extends GameShape = GameShape> {
   // -------------------------------------------------------------------------
   // Beds
 
-  /** The beds the page wants (pick.ts `bedsWanted`), and those to have ready. Before the first press they wait. */
-  setBeds(ids: readonly string[], soon: readonly string[] = []): void {
+  /**
+   * The beds the page wants (pick.ts `bedsWanted`), those to have ready, and how its tunes are heard. Before the first
+   * press they wait. One that goes out with the page before is heard to its end as it was.
+   */
+  setBeds(ids: readonly string[], soon: readonly string[] = [], heard: HeardAs | null = null): void {
     this.soon = soon;
+    const turned = heard?.from !== this.heard?.from || heard?.to !== this.heard?.to || heard?.gain !== this.heard?.gain;
+    this.heard = heard;
+    if (turned) for (const [id, bed] of this.beds) if (bed.way !== null && ids.includes(id)) this.hear(bed.way, TURNS);
     if (ids.length === this.wanted.length && ids.every((id, i) => id === this.wanted[i])) return this.drawAhead();
     this.wanted = ids;
     this.over = new Set(ids.filter((id) => this.over.has(id)));
@@ -355,6 +382,31 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     if (loop.buffer !== null || loop.error !== null) return true;
     void loop.done.then(() => this.layBeds());
     return false;
+  }
+
+  /** The way into the music for a tune, heard at once as the page hears it; null where the game's pages all hear alike. */
+  private wayIn(): Way | null {
+    if (this.audio.heard === undefined) return null;
+    const ctx = this.ctx!;
+    const cut = (type: "highpass" | "lowpass") => Array.from({ length: 2 }, () => Object.assign(ctx.createBiquadFilter(), { type }));
+    const way: Way = { from: cut("highpass"), to: cut("lowpass"), gain: ctx.createGain() };
+    const all = [...way.from, ...way.to, way.gain];
+    all.forEach((n, i) => n.connect(all[i + 1] ?? this.buses!.music));
+    this.hear(way, 0);
+    return way;
+  }
+
+  /** A tune comes to be heard as the page hears it, within `over` seconds. */
+  private hear(way: Way, over: number): void {
+    const { from, to, gain } = this.heard ?? OPEN, now = this.ctx!.currentTime;
+    const go = (p: AudioParam, v: number) => {
+      p.cancelScheduledValues(now);
+      p.setValueAtTime(over === 0 ? v : p.value, now);
+      if (over > 0) p.exponentialRampToValueAtTime(v, now + over);
+    };
+    for (const f of way.from) go(f.frequency, from);
+    for (const f of way.to) go(f.frequency, Math.min(to, this.ctx!.sampleRate * 0.45));
+    go(way.gain.gain, dbToGain(gain));
   }
 
   /** Fades a bed out over `fade` seconds. The next tune begins once a tune is gone. */
@@ -434,8 +486,9 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const fade = this.mix.riseMs / 1000;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    gain.connect(this.buses!.music);
-    const now: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null, loop: null, level: this.levelOf(id) };
+    const way = id === this.ground ? null : this.wayIn();
+    gain.connect(way?.from[0] ?? this.buses!.music);
+    const now: BedNow = { id, gain, stop: () => gain.disconnect(), resume: null, playing: false, error: null, loop: null, level: this.levelOf(id), way };
     this.beds.set(id, now);
     const fail = (why: string) => {
       now.error = why;
@@ -595,6 +648,11 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     for (const a of givingWay(asked, d.beats, this.mix, (sound) => (this.audio.sounds[sound] as AudioSound | undefined)?.bus === "effects")) this.ask(a, d, lateMs, pace, lasts);
   }
 
+  /** Something of the place, heard by itself (game.ts `GameAudio.byItself`). */
+  onItself(a: SoundAsk): void {
+    if (!this.hidden) this.ask({ ...a, from: "page" }, { snap: false, replay: -1, seq: -1 }, 0, 1, 0);
+  }
+
   /** The player's own hand on the page: the sound its table gives the touch (game.ts `GameAudio.touch`). */
   onTouch(a: SoundAsk): void {
     this.ask({ ...a, from: "touch" }, { snap: false, replay: -1, seq: -1 }, LEAD * 1000, 1, 0);
@@ -696,6 +754,16 @@ export class AudioPlayer<G extends GameShape = GameShape> {
     const dip = this.buses!.dip.gain;
     dip.cancelScheduledValues(at);
     dip.setTargetAtTime(dbToGain(-dB), at, lower ? DIP.hush : DIP.up);
+  }
+
+  /** The page's beds come through a wall from now on, or no longer (game.ts `GameAudio.muffled`). */
+  setMuffled(behind: boolean): void {
+    if (behind === this.behind) return;
+    this.behind = behind;
+    const to = this.buses?.wall?.frequency;
+    if (this.ctx === null || to === undefined) return;
+    to.cancelScheduledValues(this.ctx.currentTime);
+    to.setTargetAtTime(behind ? WALL.behind : WALL.open, this.ctx.currentTime, behind ? WALL.shuts : WALL.opens);
   }
 
   /** A sound dies away from `at`, too fast to hear it end and too slowly to click. */

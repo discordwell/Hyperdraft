@@ -46,7 +46,6 @@ export function caseDefOf(key: FightKey): CaseDef {
   const s = sceneOf(key);
   const id = fight(key);
   const data: CaseData = { trouble: f.trouble, ...(f.bringsBackCar === true ? { bringsBackCar: true as const } : {}) };
-  const told = s.close?.by === "player" && s.close.text !== "" ? s.close.text : null;
   // Two of a kind start a move apart (foes.ts `startOf`), unless the room says where one starts.
   const slot = (one: FightRow["room"][number], i: number): EnemySlot => {
     const k = typeof one === "string" ? one : one.foe;
@@ -71,7 +70,6 @@ export function caseDefOf(key: FightKey): CaseDef {
     rival: null,
     onClose: [],
     followUps: [],
-    ...(told === null ? {} : { told }),
     marks: [markOf(f.trouble)],
   };
 }

@@ -3,7 +3,7 @@
 //   WORKSHOP=<folder> node games/four-dollars/art/arrivals.ts <folder of raw paintings> [--again <key>]... [--look <folder>]
 //
 // The folder holds raw paintings by their key in an ask list (art-runs/yard-noir/asks/*.json): <key>.webp or <key>.png, a
-// figure or a relic cut out with real alpha, a room or a card whole. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
+// figure or a relic cut out with real alpha, a room, a page between fights (dayoff.*) or a card whole. What is new there (or painted again) since the last time is finished as `pnpm art:finals`
 // finishes it, at the size the ask list gives, and put into the frozen folder the build reads (packages/client/art/
 // paintings.json `folder`), with its entry in that folder's manifest and its line in that folder's .gitattributes: these
 // go into git as plain files, because not every machine can write to the art server. Of every figure a face is cut from the
@@ -27,7 +27,8 @@ import { ROOM_CUTS } from "./room-cuts.ts";
 import { PLATE_SCENES } from "./scenes.ts";
 import { ENEMY_NAMES } from "./skins.ts";
 
-type Ask = { readonly key: string; readonly kind: "char" | "person" | "bust" | "bgCase" | "card" | "relic"; readonly style: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
+type Kind = "char" | "person" | "bust" | "bgCase" | "card" | "relic";
+type Ask = { readonly key: string; /** Absent in a list that leaves it to the key. */ readonly kind?: Kind; readonly style?: string; readonly size: readonly [number, number]; readonly drawn_height?: number };
 /** What arrivals.py says of a raw painting. Shares are of the raw picture's own sides. */
 type Seen = {
   readonly key: string;
@@ -93,7 +94,12 @@ const SIZES: Readonly<Record<string, number>> = {
   "char.commissioner_haig.towel": 1,
   "char.judge_amory.towel": 1,
   "char.mr_lindauer.towel": 1.2,
+  // By the helmet and the boots: the face behind the glass is too small to go by.
+  "char.augie_diver.attack": 0.97,
+  "char.augie_diver.hurt": 1,
   "char.ma_mulcahy.attack": 1.2,
+  // By the cap and the boots.
+  "char.man_on_the_lid.hit": 0.96,
   "char.pale_crawler.attack": 1,
   "char.pale_crawler.hit": 1,
   "char.victor.attack": 1.1,
@@ -103,17 +109,19 @@ const SIZES: Readonly<Record<string, number>> = {
  * would sit beside his own plate and under the next one's: where that is across the picture of him, from its left side.
  * One who lies along the floor has it so in every pose that his trunk stays where it is while his arms and his neck move.
  */
-const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45, "char.pale_crawler.idle": 0.625, "char.pale_crawler.attack": 0.654, "char.pale_crawler.hit": 0.521 };
+const SITS: Readonly<Record<string, number>> = { "char.julian_voorhees.seated": 0.5, "char.voorhees_cousin_2.seated": 0.45, "char.pale_crawler.idle": 0.625, "char.pale_crawler.attack": 0.654, "char.pale_crawler.hit": 0.521, "char.hollow_man.hit": 0.377, "char.man_on_the_lid.idle": 0.529, "char.man_on_the_lid.attack": 0.538, "char.man_on_the_lid.hit": 0.417 };
 /**
  * Whoever does not touch the floor, and how far under the lowest of him it lies, in the raw picture's pixels: the Dead
- * Man hangs over it, and Hale of 1909 was never painted down to it. Each pose so that his head keeps its height.
+ * Man hangs over it, and Hale of 1909 was never painted down to it. Each pose so that his head keeps its height. The man
+ * on the lid is thrown up off it, and it is his spade that lies there.
  */
-const HANGS: Readonly<Record<string, number>> = { "char.hale_1909.idle": 95, "char.hale_1909.attack1": 50, "char.hale_1909.attack2": 80, "char.hollow_man.idle": 90, "char.hollow_man.attack": 60 };
+const HANGS: Readonly<Record<string, number>> = { "char.hale_1909.idle": 95, "char.hale_1909.attack1": 50, "char.hale_1909.attack2": 80, "char.hollow_man.idle": 90, "char.hollow_man.attack": 60, "char.hollow_man.hit": 170, "char.man_on_the_lid.hit": 0 };
 /**
  * How tall somebody is painted, in the measure of the ask lists' `drawn_height`, where that is not what was asked: one
- * who lies is measured by his length, one with no feet by his head.
+ * who lies is measured by his length, one with no feet by his head, a diver up to the end of his hose, and one asleep on
+ * his feet by his shoulders and his hems beside himself awake.
  */
-const TALL: Readonly<Record<string, number>> = { pale_crawler: 176, hale_1909: 835, hollow_man: 830 };
+const TALL: Readonly<Record<string, number>> = { pale_crawler: 176, hale_1909: 835, hollow_man: 830, augie_diver: 876, nell_asleep: 722, doc_asleep: 697, rosa_asleep: 735, tuesday_asleep: 709, ida_asleep: 678 };
 /**
  * Painted in one pose alone, with no standing picture to size it by: how tall it is on its canvas, in pixels. Ashworth's
  * chair is Judge Amory's, painted again, so it is as large as that one is finished.
@@ -127,7 +135,9 @@ const SAME = 0.06;
 const RAINS: Readonly<Record<string, { readonly raining: boolean }>> = { "bg/case/the_man_in_the_rain": { raining: true } };
 
 /** Painted to its frame's edge, with nothing to cut out; and who has a body: a face, a light to read, a way he looks. */
-const WHOLE = /^(?:bg|card)\./;
+const WHOLE = /^(?:bg|card|dayoff)\./;
+/** Of those, what fills the screen: a fight's room, and a page between fights. */
+const SCENE = /^(?:bg|dayoff)\./;
 const SOMEBODY = /^(?:char|person)\./;
 
 /** An enemy who was asked for as a bystander, looking right: he is taken in as the fighter he is, turned round. */
@@ -157,7 +167,9 @@ const save = (file: string, text: string): void => {
   renameSync(`${file}.part`, file);
 };
 
-const asks = new Map<string, Ask>(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { subjects: Ask[] }).subjects.map((s): [string, Ask] => (FIGHTERS[s.key] === undefined ? [s.key, s] : [FIGHTERS[s.key]!, { ...s, key: FIGHTERS[s.key]!, kind: "char" }]))));
+/** What a picture is, by its key: a list may leave it out. */
+const kindOf = (key: string): Kind => (key.startsWith("bg.") ? "bgCase" : (key.split(".")[0] as Kind));
+const asks = new Map<string, Ask>(readdirSync(ASKS).filter((f) => f.endsWith(".json")).sort().flatMap((f) => (JSON.parse(readFileSync(join(ASKS, f), "utf8")) as { subjects: Ask[] }).subjects.map((a) => ({ ...a, kind: a.kind ?? kindOf(a.key) })).map((s): [string, Ask] => (FIGHTERS[s.key] === undefined ? [s.key, s] : [FIGHTERS[s.key]!, { ...s, key: FIGHTERS[s.key]!, kind: "char" }]))));
 const pool = join(repo, (JSON.parse(readFileSync(join(client, "art/paintings.json"), "utf8")) as { folder: string }).folder);
 const ledgerFile = join(pool, "arrived.json");
 const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(readFileSync(ledgerFile, "utf8")) as Record<string, string>) : {};
@@ -165,7 +177,7 @@ const ledger: Record<string, string> = existsSync(ledgerFile) ? (JSON.parse(read
 /** The raw paintings on hand by key, each with the start of its hash. */
 const raw = new Map<string, { readonly file: string; readonly sha: string; readonly turned: boolean }>();
 for (const f of readdirSync(from).sort()) {
-  const m = /^((?:char|person|bust|bg|card|relic)\..+)\.(webp|png)$/.exec(f);
+  const m = /^((?:char|person|bust|bg|card|relic|dayoff)\..+)\.(webp|png)$/.exec(f);
   const key = m === null ? undefined : (FIGHTERS[m[1]!] ?? m[1]!);
   if (key !== undefined && !raw.has(key)) raw.set(key, { file: join(from, f), sha: createHash("sha256").update(readFileSync(join(from, f))).digest("hex").slice(0, 16), turned: m![1] !== key || TURNED.has(key) });
 }
@@ -211,10 +223,10 @@ try {
 
   const rows = todo.map((key): FinalsRow => {
     const [kind, id, pose] = key.split(".") as [string, string, string?];
-    const k = asks.get(key)!.kind;
+    const k = asks.get(key)!.kind!;
     return { key: key.replaceAll(".", "/"), kind: k, contentId: k === "bgCase" ? key.slice("bg.case.".length) : id, pose: kind === "char" ? (ALONE[key] === undefined ? pose! : "idle") : null, file: key, parent: null, facing: kind === "char" ? "left" : "right" };
   });
-  const shareOf = (key: string): number => ((key.startsWith("char.") ? TALL[personOf(key)] : undefined) ?? asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
+  const shareOf = (key: string): number => (TALL[personOf(key)] ?? asks.get(key)?.drawn_height ?? ORDINARY) / ORDINARY;
   const alone = new Map(todo.flatMap((k): [string, string][] => (ALONE[k] === undefined ? [] : [[personOf(k), k]])));
   const height = (key: string) => {
     const one = alone.get(personOf(key));
@@ -273,8 +285,8 @@ try {
   save(join(work, "cuts.json"), JSON.stringify(cuts));
   run("python3", [join(here, "arrivals.py"), "faces", join(work, "cuts.json")]);
 
-  // A room weighs what the folder's other rooms do.
-  const rooms = todo.filter((k) => k.startsWith("bg."));
+  // A scene weighs what the folder's other rooms do.
+  const rooms = todo.filter((k) => SCENE.test(k));
   save(join(work, "rooms.json"), JSON.stringify(rooms.map((k) => ({ from: join(rawDir, `${k}.png`), size: ROOM, to: join(out, `${k}.webp`) }))));
   run("python3", [join(here, "arrivals.py"), "rooms", join(work, "rooms.json")]);
 
@@ -303,7 +315,7 @@ try {
 
   for (const key of todo) {
     const s = seen.get(key)!;
-    const a = asks.get(key)!;
+    const { style } = asks.get(key)!;
     const said: string[] = [];
     if (!WHOLE.test(key)) said.push(`${s.pieces} piece${s.pieces === 1 ? "" : "s"}`, s.touches.length === 0 ? "whole" : `!! CUT at the ${s.touches.join(" and ")}`);
     if (SOMEBODY.test(key)) {
@@ -313,7 +325,7 @@ try {
       if (poses.includes(key)) said.push(`x${sizeOf(key) ?? "1 (not sized)"} of his size as painted`);
       if (l !== undefined) said.push(/^above|left/.test(l) ? `light from ${l}` : `!! light from ${l}`);
     }
-    console.log(`  ${key} (${a.style}): ${said.join(", ") || "in"}`);
+    console.log(`  ${key}${style === undefined ? "" : ` (${style})`}: ${said.join(", ") || "in"}`);
   }
   for (const key of todo) ledger[key] = raw.get(key)!.sha;
   save(ledgerFile, `${JSON.stringify(sorted(ledger), null, 1)}\n`);

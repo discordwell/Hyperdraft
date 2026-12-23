@@ -8,7 +8,7 @@ import type { Behaviour, Claim } from "../src/behaviour.ts";
 import { aboutPercent, describeEnemy, describePattern, foeHealth, foeOrder, healthBy, healthMet, longRunShares, movesAhead, pickOdds, plainSentence } from "../src/behaviour.ts";
 import { foeMoves } from "../src/said.ts";
 import type { Sighting, Track } from "../src/simulate.ts";
-import { SEEDS, checkClaim, simulateFights } from "../src/simulate.ts";
+import { SEEDS, TURN_CAP, checkClaim, simulateFights } from "../src/simulate.ts";
 
 const text = (id: EnemyId) => describeEnemy(noir, noir.content.enemies[id]!).sentences.map(plainSentence).join(" ");
 const track = (...xs: ActionId[]): Track => ({ actions: new Map(xs.map((x, i) => [i, x])), shown: [], flags: new Set(), pieces: new Set() });
@@ -244,9 +244,11 @@ describe("a move that grows", () => {
       ["P 10 (3 more each time it comes, up to 16)", "P 17 (4 more each time it comes, up to 25)"],
       ["C 1", null],
     ]);
-    // After an opening of its own, and one that comes twice in a round (Only Skating's Pay Wagon).
+    // After an opening of its own, and one that comes twice in a round.
     expect(said("S6 O3 G5 O4 G5", "O5 G5")).toBe("Always opens with S 6, then alternates O 3 (1 more each time it comes, up to 5) and G 5.");
     expect(said("A4 K10 B5 K12 A4 K14 B5 K16", "A4 K18 B5 K20")).toBe("Repeats in order: A 4, then K 10 (2 more each time it comes, up to 20), then B 5, then K again.");
+    // One that comes twice in a round at one size (Only Skating's Pay Wagon).
+    expect(said("A4 K10 B5 K10 A4 K12 B5 K12", "A4 K14 B5 K14")).toBe("Repeats in order: A 4, then K 10 (2 more each round, up to 14), then B 5, then K again.");
   });
 
   it("is held to the fights from its first size on, any of them where the order has the move", () => {
@@ -341,6 +343,19 @@ describe("claims against simulated tracks", () => {
     expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([2]) }]).ok).toBe(true);
     expect(checkClaim(cycle!, [{ ...track(a, b, b, b), ruled: new Set([1]) }]).ok).toBe(false);
     expect(checkClaim(opens!, [track(b, b)]).ok).toBe(false);
+    // An opener under a rule's own move likewise, as long as it is seen somewhere without one.
+    const ruled = { ...track(b, b), ruled: new Set([0]) };
+    expect(checkClaim(opens!, [track(a, b), ruled]).ok).toBe(true);
+    expect(checkClaim(opens!, [ruled]).ok).toBe(false);
+  });
+
+  // Regression (2026-12-23): a boss whose hits grow for twenty turns turns to its cycle after the last turn a fight here
+  // is played to, and its true sentence failed the check as "never seen".
+  it("a cycle that begins after the last turn played is told apart, and holds nobody back", () => {
+    // An opener of n moves, the last unlike the round's own last, so that none of it is a part of the round.
+    const after = (n: number): Claim => describePattern(noir, { ...pattern, opener: [...Array.from({ length: n - 1 }, () => a), b] }).claims.find((c) => c.kind === "cycle")!;
+    expect(checkClaim(after(TURN_CAP + 1), [track(a, a)])).toMatchObject({ ok: true, past: true, seen: 0 });
+    expect(checkClaim(after(TURN_CAP), [track(a, a)]).ok).toBe(false);
   });
 
   it("a claim that was never seen does not pass", () => {

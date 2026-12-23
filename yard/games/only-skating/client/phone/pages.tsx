@@ -10,41 +10,45 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import type { CardFaceView, Observation } from "../../../../packages/core/src/index.ts";
+import type { CardFaceView } from "../../../../packages/core/src/index.ts";
 import { relicsOffered } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Legal, ViewProps } from "../../../../packages/shell/src/game.ts";
 import type { MapFacts } from "../../../../packages/shell/src/page.ts";
-import { saysAttrs } from "../../../../packages/shell/src/page.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton } from "../../../../packages/shell/src/ui/Button.tsx";
 import { drawerWidth } from "../../../../packages/shell/src/ui/Drawer.tsx";
 import { Glyph } from "../../../../packages/shell/src/ui/Glyph.tsx";
-import { ThingOffer, phoneOfferWidth } from "../../../../packages/shell/src/ui/Offer.tsx";
 import { ScrollMore } from "../../../../packages/shell/src/ui/ScrollMore.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
-import { valueField } from "../../../../packages/shell/src/ui/plate/PlateParts.tsx";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
 import type { Reads } from "../grid.tsx";
 import { MapKey, ZineMap, keyFaces, lastDoor, layerOf, readsOf, stopsOpen, zineGeometry } from "../grid.tsx";
+import { offTo } from "../ways.ts";
 import { EndingPage } from "../end.tsx";
 import { Offer, WalkOn, blessingCloser, deckTricks, offerParts } from "../offer.tsx";
 import { FixNotes, OfferNotes, offerNotes, PartNote } from "../pops.tsx";
-import { PAGE_CARD, PageCard, cardMost, pickSize } from "../pick.tsx";
+import { PAGE_CARD, cardMost, pickSize } from "../page-card.ts";
+import { PageCard } from "../pick.tsx";
 import type { PhonePages, Shape, SkateObs } from "../shape.tsx";
-import { ART, FIG, PLATE, VALUE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
+import { ART, PLATE, ZONE, isUnder, offerOf, pageObs, readHub } from "../shape.tsx";
 import { faceOf } from "../table.tsx";
 import { FightWon, PlaceBehind, WheelsAtTheCart, WorkAsked, atPump, fixCloser, fixKey, fixName, isWork, lossLine, lossWhere, overPictures, workOf } from "../views.tsx";
 import { BARE, LookAt, WithCloser } from "../closer.tsx";
 import type { ShelfCard } from "../shop.tsx";
-import { FitStrip, fitsOf } from "../fit.tsx";
+import { fitsOf } from "../fit.tsx";
 import { QuitsHead } from "../quits.tsx";
-import { StashThings } from "../stash.tsx";
+import { PrizeTray, Sellers } from "../sellers.tsx";
+import { ThingPicture } from "../placed.tsx";
+import type { RestThing } from "../rest.tsx";
+import { RestPlace, restClose, restThings } from "../rest.tsx";
+import { StashPlace } from "../stash.tsx";
 import { TurnedUp } from "../trace.tsx";
 import { PartsForSale, Price, ShopWithDeck, TakeOutTile, shelfName, shopOf } from "../shop.tsx";
 import { PhoneBar } from "./bar.tsx";
+import { CardBarred } from "../barred.tsx";
 import { SmallCard } from "./card.tsx";
 
 type Props = ViewProps<Shape>;
@@ -110,7 +114,7 @@ function Rested(props: { readonly heal: number }) {
  * The gods' offer in its column at the page's right (offer.tsx `Offer`, laid in a column at this width): the blessings,
  * each its own control, Walk on apart.
  */
-function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }) {
+function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number; /** It lies over a place with its light on. */ readonly over?: boolean }) {
   const list = useRef<HTMLDivElement>(null);
   const o = props.o;
   const offer = offerOf(o);
@@ -122,7 +126,7 @@ function OfferColumn(props: Props & { readonly o: SkateObs; readonly w: number }
   const rect = { x: 0, y: 0, w, h: walk === null ? h : h - PHONE.tap - PHONE.edge };
   const gifts = { offer, gods: o.gods, act: o.run.act, deck: deckTricks(o), rect };
   const column = (look: (key: string) => void) => (
-    <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)", ...(atPump(o) ? { background: OVER_PEOPLE } : {}) }}>
+    <div className="col" style={{ position: "absolute", right: 0, top: PHONE.bar, width: props.w, bottom: 0, gap: 0, borderLeft: "var(--stroke-hair) solid var(--line)", ...(atPump(o) || props.over === true ? { background: OVER_PEOPLE } : {}) }}>
       <div ref={list} data-region="offer-column" style={{ position: "relative", flex: 1, minHeight: 0, overflowY: "auto", overflowX: "hidden", margin: PHONE.edge, ...(walk === null ? {} : { marginBottom: 0 }) }}>
         <Offer {...gifts} walkApart onLook={look} />
       </div>
@@ -164,7 +168,8 @@ function Actions(props: { readonly legal: readonly Legal<Shape>[]; readonly exce
 function OfferedCard(props: { readonly face: CardFaceView; readonly k: ActionKey | null; readonly uid: number; readonly zone: string; readonly size: { readonly w: number; readonly h: number }; readonly take: string; readonly price?: number | undefined; readonly full?: number | undefined; readonly sold?: boolean | undefined; /** The name it is looked at closer by, where taking it costs something (closer.tsx). */ readonly at?: string | undefined; readonly onLook?: ((name: string) => void) | undefined }) {
   const line = props.k === null && props.price !== undefined ? `You need ${props.price} coin.` : props.take;
   const tip = useTip({ title: props.face.name, line });
-  const face = props.size.w < CARD.w ? <SmallCard face={faceOf(props.face, props.uid)} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /> : <PageCard face={faceOf(props.face, props.uid)} size={props.size} zone={props.zone} />;
+  const shown = faceOf(props.face, props.uid);
+  const face = props.size.w < CARD.w ? <CardBarred face={shown} w={props.size.w} small><SmallCard face={shown} w={props.size.w} h={props.size.h} zone={props.zone} tips kindWord={false} /></CardBarred> : <PageCard face={shown} size={props.size} zone={props.zone} />;
   // A card bought leaves its place empty (T7 r5 p1, first-timer 5), as on the desk.
   if (props.sold === true)
     return (
@@ -234,7 +239,7 @@ const ZINE_MOST = { w: 1400, h: 640 } as const;
  * The act's page in a box of `room` that scrolls both ways where the page is larger (zineSize), brought on its first
  * draw to the stops open now (else where she stands), so the ways on are in sight.
  */
-function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number }) {
+function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly room: { readonly w: number; readonly h: number }; readonly reads: Reads; readonly act: number; readonly bound?: string | null }) {
   const ref = useRef<HTMLDivElement>(null);
   const { map } = props;
   // The key stands under the page's box, whole and in the window, never along the page's foot (grid.tsx `MapKey`).
@@ -284,7 +289,7 @@ function ZineBox(props: { readonly map: MapFacts; readonly open: Readonly<Record
     <div style={{ width: room.w, height: props.room.h, flex: "none", display: "flex", flexDirection: "column" }}>
       <div style={{ position: "relative", width: room.w, flex: "1 1 0", minHeight: PHONE.tap, display: "flex", flexDirection: "column" }}>
         <div ref={ref} data-region="map-scroll" onScroll={(e) => setRight(e.currentTarget.scrollLeft + e.currentTarget.clientWidth < e.currentTarget.scrollWidth - 2)} style={{ width: room.w, flex: "1 1 0", minHeight: 0, overflow: "auto", overscrollBehavior: "contain" }}>
-          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} keyApart />
+          <ZineMap map={map} open={props.open} w={size.w} h={size.h} act={props.act} reads={props.reads} bound={props.bound ?? null} keyApart />
         </div>
         <ScrollMore list={ref} name="map-scroll" />
         {/* The page goes on to the right: a chevron at the box's right edge says so (looker-screen 1: only the down chevron
@@ -322,7 +327,7 @@ function PhoneRun(props: Props) {
     <Page {...props} region="run" map={false}>
       {o !== null && map !== undefined && (
         <div style={{ position: "relative" }}>
-          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run)} />
+          <ZineBox map={map} open={stopsOpen(m.legal)} room={r} act={o.run.act} reads={readsOf(o.run)} bound={offTo(m.shown, m.obs)} />
           <div style={{ position: "absolute", left: 6, top: 4 }}>
             <PartNote part="bolt_cutters" relics={o.run.relics} phone />
           </div>
@@ -343,26 +348,26 @@ function PhoneMapDrawer(props: Props) {
 
 // ---- a Rest: rest, or fix a card --------------------------------------------------------------------------------------------
 
-/** What the stop she stands on offers, in the map's words ("heal 21 at most, or make 1 card better"), the part a choice says. */
-function stopSaysOf(o: Observation, starts: string): string | null {
-  const map = o.run.map;
-  const here = map?.stops.find((s) => s.id === map.at);
-  const part = here?.says.split(", or ").find((x) => x.startsWith(starts));
-  return part === undefined ? null : `${part.charAt(0).toUpperCase()}${part.slice(1)}.`;
-}
-
-/** One of a Rest's two things: its glyph, its word and what it gives, the whole of it the control that takes it; `low`, side by side in a plate no taller than the pump room's floor. */
-function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly word: string; readonly tip: { readonly title: string; readonly line: string }; readonly claim: Readonly<Record<string, string>>; readonly size: number; readonly low: boolean; readonly children?: ReactNode }) {
-  const tip = useTip(props.tip);
-  return (
-    <ActionButton actionKey={props.k} tip={tip} moveOn={props.glyph} control={`rest-${props.glyph}`} style={{ ...(props.low ? { height: FLOOR_H, padding: `0 ${PHONE.gap * 2}px`, flexDirection: "row", gap: PHONE.gap } : { width: props.size, height: props.size, flexDirection: "column", gap: 4 }), flex: "none", display: "flex", alignItems: "center", justifyContent: "center", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" }}>
-      <Glyph name={props.glyph} size={props.low ? 28 : Math.round(props.size * 0.36)} />
+/** One of the pump room's things: its picture, its word and what it gives, side by side in a plate no taller than the floor. */
+function OnTheFloor(props: { readonly thing: RestThing; readonly onLook: (key: string) => void }) {
+  const { k, name, art, word, gives, tip: said, once } = props.thing;
+  const tip = useTip(said);
+  const style: CSSProperties = { height: FLOOR_H, padding: `0 ${PHONE.gap * 2}px 0 ${PHONE.gap}px`, gap: PHONE.gap, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", textTransform: "none", background: "var(--game-iron)", color: "var(--paper)", border: "var(--stroke) solid var(--game-iron-edge)" };
+  const inner = (
+    <>
+      <ThingPicture art={art} px={FLOOR_H - 8} />
       <span className="display" style={{ fontSize: "var(--fs-lg)" }}>
-        {props.word}
+        {word} {gives}
       </span>
-      <span {...props.claim} className="display" style={{ fontSize: "var(--fs-md)", ...(props.low ? {} : { minHeight: "1.2em" }) }}>
-        {props.children}
-      </span>
+    </>
+  );
+  return once ? (
+    <LookAt at={k} label={`${word}. ${said.line}`} tip={said} onLook={props.onLook} style={style}>
+      {inner}
+    </LookAt>
+  ) : (
+    <ActionButton actionKey={k} tip={tip} moveOn={name} control={`rest-${name}`} style={style}>
+      {inner}
     </ActionButton>
   );
 }
@@ -370,59 +375,50 @@ function Choice(props: { readonly k: ActionKey; readonly glyph: string; readonly
 /** The pump room's floor on a phone, under everybody's feet: the choices there are this tall, so that nobody in the picture is behind them. */
 const FLOOR_H = 56;
 
+/** A Rest (rest.tsx), beside the gods' offer where it stands; at the pump room, whose picture has people in it, its things stand along the floor. */
 function PhoneRest(props: Props) {
   const m = props.model;
   const o = pageObs(m);
   if (o === null) return null;
-  const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
-  const rest = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "rest");
-  const fix = m.legal.find((l) => l.action.t === "offDuty" && l.action.what === "study");
-  const names = game.words?.dayOffName;
-  const door = lastDoor(m);
-  const r = columnRoom(props);
-  const size = Math.round(Math.max(PHONE.tap * 2, Math.min(160, r.h - PHONE.gap, (r.w - PHONE.gap * 3) / 2)));
-  const low = atPump(o);
+  const { w, h } = props.box.size;
+  const things = restThings(o, m.legal, lastDoor(m));
+  const note = <PartNote part="all_nighter" relics={o.run.relics} phone />;
+  if (atPump(o))
+    return (
+      <WithCloser
+        room={props.box.size}
+        zone="rest"
+        find={(key) => restClose(things, key, 130)}
+        page={(look) => (
+          <Page {...props} region="rest" align="flex-end" behind={<PlaceBehind o={o} w={w} h={h} region="rest" />}>
+            {note}
+            <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
+              {things.map((t) => (
+                <OnTheFloor key={t.k} thing={t} onLook={look} />
+              ))}
+            </div>
+          </Page>
+        )}
+      />
+    );
+  const side = offerStands(o) ? offerW(props) : 0;
   return (
-    <Page {...props} region="rest" {...(low ? { align: "flex-end" as const } : {})} behind={<PlaceBehind o={pageObs(props.model)} w={props.box.size.w} h={props.box.size.h} region="rest" />}>
-      <PartNote part="all_nighter" relics={o.run.relics} phone />
-      <div className="row" style={{ gap: PHONE.gap * 2, justifyContent: "center", flexWrap: "nowrap", flexShrink: 0 }}>
-        {door !== null && (
-          <Choice k={door.key} glyph="boss" word="Drop in" size={size} low={low} tip={{ title: door.name, line: "The last fight." }} claim={{}}>
-            {door.name}
-          </Choice>
-        )}
-        {rest !== undefined && (
-          <Choice k={rest.key} glyph="rest" word={names?.rest ?? "Rest"} size={size} low={low} tip={{ title: heal > 0 ? `Rest: heal ${heal}` : "Rest", line: heal > 0 ? `Sleep here and get ${heal} health back.` : "You are at full health: a rest heals nothing." }} claim={heal > 0 ? saysAttrs({ what: "gains", of: valueField.hp(FIG.hero), n: heal, on: [rest.key] }) : {}}>
-            <span data-value-of={VALUE.restHeal}>+{heal}</span>
-          </Choice>
-        )}
-        {fix !== undefined && <Choice k={fix.key} glyph="upgrade" word={names?.study ?? "Fix"} size={size} low={low} tip={{ title: names?.study ?? "Fix", line: stopSaysOf(o, "make") ?? "Make a card of your deck better." }} claim={{}} />}
-      </div>
-      <Actions legal={m.legal} except={(l) => l.action.t === "offDuty" || l.key === door?.key} />
-    </Page>
+    <>
+      <RestPlace things={things} pump={false} room={props.box.size} top={PHONE.bar} health={{ hp: o.run.hp, max: o.run.maxHp }} column={{ x: 0, w: w - side }}>
+        <TurnedUp o={o} w={w} h={h - PHONE.bar} side="left" foot={0} />
+        <div style={{ position: "absolute", left: PHONE.edge, top: 4 }}>{note}</div>
+      </RestPlace>
+      <PhoneBar {...props} {...(m.rest === null ? {} : { middle: <Rested heal={m.rest.heal} /> })} />
+      {side > 0 && <OfferColumn {...props} o={o} w={side} over />}
+    </>
   );
 }
 
 // ---- after a fight: the reward, and the opening stash -------------------------------------------------------------------------
 
-/** A Stash's word, the page key's (the bible's `page/key/stash`). */
-const STASH_WORD = story.strings?.find((x) => x.path === "page/key/stash")?.text ?? "Stash";
 
-/** The stash under the rail (Act 1's home, `ART.home`) behind the opening's page, darkened under its words. A picture, never a control. */
-function HomeBehind(props: Props) {
-  const { w, h } = props.box.size;
-  return (
-    <div data-region="home" aria-hidden="true" style={{ position: "absolute", left: 0, top: PHONE.bar, width: w, height: h - PHONE.bar, overflow: "hidden", pointerEvents: "none" }}>
-      <Art artKey={ART.home} w={w} h={h - PHONE.bar} fit="cover" />
-      <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.6 }} />
-    </div>
-  );
-}
-
-/** A part offered (the shell's ThingOffer) on a phone: its picture's share of the width it is given, what stands round the picture, and the least the picture is drawn. */
-const PART_PICTURE = 0.32;
-const PART_FRAME = 26;
-const PART_LEAST = 44;
+/** The parts a fight pays, one under another in one tray, have this much of the page across at most. */
+const PRIZE_W = 440;
 
 function PhoneReward(props: Props) {
   const m = props.model;
@@ -433,40 +429,35 @@ function PhoneReward(props: Props) {
   const choice = o?.screen.view === "reward" ? o.screen.choice : null;
   const relics = choice === null ? [] : relicsOffered(choice);
   const fit = o === null || relics.length === 0 ? null : fitsOf(o);
-  const home = o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0;
+  if (o?.screen.view === "reward" && o.screen.opening === true && relics.length > 0)
+    return (
+      <>
+        <Sellers o={o} parts={relics} legal={legal} room={props.box.size} top={PHONE.bar} />
+        <PhoneBar {...props} />
+      </>
+    );
   const r = columnRoom(props);
   // Every reward page a fight pays (a hard fight's part, then its card), with the cut a debt left unpaid took (T7 r5 p1).
-  const won = !home && m.won != null;
+  const won = m.won != null;
   const noted = o !== null && choice?.choice === "card" ? offerNotes(o.run, choice) : 0;
   const top = (won ? (m.beaten == null ? 32 : 42) + PHONE.gap : 0) + (noted === 0 ? 0 : 28 + PHONE.gap);
-  // Two parts or fewer side by side where the column is wide; else one under another, the column scrolling.
-  const across = relics.length > 0 && relics.length * Math.min(phoneOfferWidth(relics.length), 240) + (relics.length - 1) * PHONE.gap <= r.w;
-  const relicW = across ? Math.floor((r.w - (relics.length - 1) * PHONE.gap) / relics.length) : r.w;
-  // One under another, their pictures as small as lets every part and Leave stand in the page at once.
-  const tile = Math.floor((r.h - top - PHONE.tap - relics.length * PHONE.gap) / Math.max(1, relics.length)) - PART_FRAME;
-  const partW = across ? relicW : Math.min(relicW, Math.round(Math.max(PART_LEAST, tile) / PART_PICTURE));
-  const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic" || l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
+  const ways = <Actions legal={legal} except={(l) => l.action.t === "takeCard" || l.action.t === "takeRelic"} moveOn={(l) => (l.action.t === "skipCard" ? "skip" : l.action.t === "leaveRelic" ? "leave" : undefined)} />;
   // Parts one under another run past the page's foot: Leave is not among what is scrolled to.
-  const footed = relics.length > 1 && !across;
+  const footed = relics.length > 1;
+  if (choice?.choice === "thing")
+    return (
+      <>
+        <StashPlace things={choice.options} legal={legal} room={props.box.size} top={PHONE.bar} way={<Actions legal={legal} except={(l) => l.action.t === "takeThing"} moveOn={(l) => (l.action.t === "leaveRelic" ? "leave" : undefined)} />} />
+        <PhoneBar {...props} />
+      </>
+    );
   return (
-    <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={home ? <HomeBehind {...props} /> : <PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
-      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} phone />}
+    <Page {...props} region="reward" {...(footed ? { foot: ways } : {})} behind={<PlaceBehind o={o} w={props.box.size.w} h={props.box.size.h} region="reward" />}>
+      {won && <FightWon coin={m.won!} boss={m.beaten ?? null} later={m.later ?? null} phone />}
       {choice?.choice === "card" && o !== null && <OfferNotes run={o.run} choice={choice} phone />}
       {choice?.choice === "card" && <Offered zone={ZONE.reward} size={fewCards({ w: r.w, h: r.h - top }, choice.options.length)} take={choice.own === true ? "Tap to keep it. The others go." : "Tap to take it into your deck."} cards={choice.options.map((f, i) => ({ face: f, key: take(f.card), uid: 1000 + i }))} />}
-      {choice?.choice === "thing" && (
-        <h2 data-region="stash-title" className="display" style={{ margin: 0, fontSize: "var(--fs-lg)", flexShrink: 0 }}>
-          {STASH_WORD}
-        </h2>
-      )}
-      {choice?.choice === "thing" && <StashThings things={choice.options} legal={legal} size={fewCards({ w: r.w - PHONE.gap * 2, h: r.h - PHONE.tap }, choice.options.length)} gap={PHONE.gap * 2} />}
       {relics.length === 1 && <QuitsHead relic={relics[0]!.relic} tall={Math.round(r.h * 0.34)} phone />}
-      {relics.length > 0 && (
-        <div data-region="options" style={{ display: "flex", flexDirection: across ? "row" : "column", width: "100%", gap: PHONE.gap, alignItems: "stretch", justifyContent: "center", flexShrink: 0 }}>
-          {relics.map((x) => (
-            <ThingOffer key={x.relic} thing={{ picture: ART.part(x.relic), name: x.name, text: x.text }} actionKey={keep(x.relic)} width={partW} take={{ title: `Take ${x.name}`, line: "It works for the rest of the run." }} moveOn="relic" style={{ flex: across ? "1 1 0" : "none" }} under={<FitStrip fit={fit?.(x.relic) ?? null} phone left />} />
-          ))}
-        </div>
-      )}
+      {relics.length > 0 && <PrizeTray parts={relics} keep={keep} fit={(relic) => fit?.(relic) ?? null} wide={Math.min(r.w, PRIZE_W)} phone />}
       {!footed && ways}
     </Page>
   );
@@ -556,10 +547,12 @@ function PhoneEnding(props: Props) {
   const playing = props.model.scene < overPictures(props.model).length;
   return (
     <div data-region="ending" className="col" style={{ position: "absolute", inset: 0, alignItems: "center", justifyContent: "center", gap: PHONE.gap * 2, padding: PHONE.edge }}>
-      <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
-        <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
-        <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
-      </div>
+      {won && (
+        <div data-region="ending-picture" aria-hidden="true" style={{ position: "absolute", inset: 0, overflow: "hidden", pointerEvents: "none" }}>
+          <Art artKey={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} w={w} h={h} fit="cover" />
+          <div style={{ position: "absolute", inset: 0, background: "var(--back)", opacity: 0.72 }} />
+        </div>
+      )}
       {!playing && <EndingPage model={props.model} send={props.send} box={props.box} said={said} named={named} where={won ? null : lossWhere(o)} plate={isUnder(o) ? PLATE.undercity : ART.plate(o?.run.act ?? 1)} />}
     </div>
   );

@@ -332,6 +332,44 @@ describe("an attack", () => {
     expect(d.fx.some((f) => f.kind === "muzzle" && f.t0 === t)).toBe(true);
   });
 
+  // Only Skating's guns took health and nothing was seen to leave them (a player's film of it, 2026-12-23).
+  it("shoots what is seen on its way: it leaves as long before the blow as it flies, and lands on it", () => {
+    const d = stage([{ id: "e1", height: 340 }]);
+    const lead = ACT_LEAD.medium + 150;
+    d.beat({ ...(attack("e1", ["hero"], { swing: "shot" }) as Extract<Beat, { beat: "attack" }>), flies: 150 }, 0, lead);
+    const kick = () => look(d, "e1", ACT_LEAD.medium).x - rig(d, "e1").slot.final();
+    expect(d.fx.filter((f) => f.kind === "shot")).toMatchObject([{ who: "e1", to: "hero", t0: ACT_LEAD.medium, lands: lead }]);
+    expect(kick(), "the gun kicks as it goes off").toBeCloseTo(16, 0);
+    d.beat(hit("hero", 12, { by: "medium" }), lead, 400);
+    expect(d.fx.filter((f) => f.kind === "shot"), "the blow it lands with shoots no second one").toHaveLength(1);
+    expect(d.fx.some((f) => f.kind === "muzzle" || f.kind === "tracer")).toBe(false);
+  });
+
+  it("jolts the whole picture by the px a blow asks for, dying away, and moves no figure beside it", () => {
+    const d = stage([{ id: "e1", height: 340 }]);
+    d.beat({ ...(hit("hero", 14, { by: "medium" }) as Extract<Beat, { beat: "hit" }>), jolt: 8 }, 0, 400);
+    expect(Math.abs(d.quakeAt(0)[0])).toBeCloseTo(8, 0);
+    expect(d.punchAt(0)).toBe(0);
+    expect(d.quakeAt(1000)).toEqual([0, 0]);
+    const off = stage([{ id: "e1", height: 340 }]);
+    off.reduced = true;
+    off.beat({ ...(hit("hero", 14, { by: "medium" }) as Extract<Beat, { beat: "hit" }>), jolt: 8 }, 0, 400);
+    expect(off.quakeAt(0).map(Math.abs)).toEqual([0, 0]);
+  });
+
+  it("knows who passes the others: one on its way home from the blow it stepped out for, and none who stands", () => {
+    const d = stage([{ id: "e1", x: 900 }, { id: "e2", x: 1300 }]);
+    const t = ACT_LEAD.medium + d.reachMs("e2", "hero"), dur = 220 + windowPause(6, "medium");
+    d.beat(attack("e2", ["hero"]), 0, t);
+    d.beat(hit("hero", 6, { by: "medium" }), t, dur);
+    const [e1, e2] = [rig(d, "e1"), rig(d, "e2")];
+    expect(d.passing(e2, t), "it strikes in front of them").toBe(false);
+    const back = Math.max(beat.back, walkMs(e2.approach, 1440));
+    expect([0.1, 0.5, 0.9].map((k) => d.passing(e2, t + dur + back * k))).toEqual([true, true, true]);
+    expect(d.passing(e2, t + dur + back + 1)).toBe(false);
+    expect(d.passing(e1, t + dur + back / 2)).toBe(false);
+  });
+
   it("throws a thing that lands on the cue", () => {
     const { d, t } = blow({ id: "e1", height: 340 }, { swing: "throw" });
     expect(d.fx.find((f) => f.kind === "throw")).toMatchObject({ who: "e1", to: "hero", t1: t });

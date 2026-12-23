@@ -1,0 +1,93 @@
+// What a filled step told him (story/found.ts): once the stamp has landed on its tile, a slip of his notebook comes out
+// from under the case band, in the empty strip beside it (under the band where it runs across the page), and stands there
+// until the next one takes its place. It holds nothing up and takes no press. The ones before it are their tiles' words.
+
+import type { StepKey } from "@yard/core";
+import type { CaseView } from "@yard/mechanics";
+import type { RefObject } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { sound } from "../audio/door.ts";
+import type { Rect } from "../shared/layout/screens.ts";
+import { PHONE } from "../shared/layout/phone.ts";
+import { STAMP } from "../shared/timeline/durations.ts";
+import type { Band } from "./band.ts";
+import { ease } from "./fx/fx.ts";
+import { chipBox } from "./LineBubble.tsx";
+import type { EncounterModel } from "./model.ts";
+
+export type Told = { readonly key: StepKey; readonly text: string };
+
+/** The answers of the band's tiles as they are drawn now, in the order he found them; `order`, the steps in the order they filled. */
+export function foundSoFar(band: Band, order: readonly StepKey[]): readonly Told[] {
+  const tiles = [...band.beats.flatMap((b) => b.tiles), ...(band.optional === null ? [] : [band.optional])];
+  return tiles.flatMap((t) => (t.found === null ? [] : [{ key: t.key, text: t.found }])).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+}
+
+/**
+ * How far right of the band's corner the strip is empty: up to the first intent that rises into it (a big head's), and
+ * the band's tune over the dance floor (Tune.tsx).
+ */
+export function strip(m: EncounterModel): Rect {
+  const l = m.layout;
+  const now = (m.enc.mech?.["case"] as CaseView | undefined)?.now as { readonly tune?: unknown } | null | undefined;
+  const right = Math.min(l.backdrop.x + l.backdrop.w, ...l.chips.map((c) => chipBox(c, l.u)).filter((c) => c.y < l.band.y + l.band.h).map((c) => c.x), ...(now?.tune === undefined || l.phone === true ? [] : [l.backdrop.x + l.backdrop.w * 0.6 - 160 * l.u]));
+  return { ...l.band, w: right - 8 * l.u - l.band.x };
+}
+
+/** Its letters, its widest and the least it needs beside the band, its one line where it hangs under it, its margins and how far it reaches under the band's edge, in parts of the screen's u. */
+const SLIP = { letters: 21, wide: 230, least: 170, line: 420, tall: 32, pad: 12, under: 12 } as const;
+/** In ms from where the stamp begins to fall: the slip before is gone as the band has taken the blow, then the new one starts out, and is whole before the stamp's time is over (durations.ts `stepFilled`). */
+const GONE = STAMP + 60, OUT = GONE + 30, WHOLE = OUT + 240;
+
+export function FoundSlip(props: { readonly told: readonly Told[]; /** fx.ts `sinceStamp`. */ readonly since: (step: StepKey) => number | null; readonly panel: RefObject<HTMLDivElement | null>; /** The band's corner, and how far right the strip is empty. */ readonly room: Rect; readonly fit: number; readonly u: number; readonly phone: boolean; readonly reduced: boolean }) {
+  const { told, since, panel, room, fit, u } = props;
+  // The right edge and height of what it comes out from under: the band, or the list of what the case pays where that hangs
+  // beside it (Says.tsx). Measured again after the paint, for the list finds its place after its first drawing.
+  const [edge, setEdge] = useState<{ readonly x: number; readonly h: number; readonly full: number; readonly ruled: boolean } | null>(null);
+  const measure = () => {
+    const el = panel.current;
+    if (el === null) return;
+    const pays = el.querySelector<HTMLElement>("[data-region=pays]");
+    const beside = pays !== null && pays.offsetLeft >= el.offsetWidth;
+    const x = room.x + (beside ? pays.offsetLeft + pays.offsetWidth : el.offsetWidth) * fit;
+    const h = (beside ? Math.min(el.offsetHeight, pays.offsetHeight) : el.offsetHeight) * fit;
+    // The yellow slip with the fight's rule (Says.tsx), while it is out: this one keeps clear of it, under it or under the band.
+    const rule = el.querySelector<HTMLElement>("[data-region=says][data-out]");
+    const ruled = rule?.dataset["beside"] === "true";
+    const full = el.offsetHeight * fit + (rule === null || ruled ? 0 : rule.offsetHeight);
+    if (edge === null || Math.abs(edge.x - x) > 0.5 || Math.abs(edge.h - h) > 0.5 || Math.abs(edge.full - full) > 0.5 || edge.ruled !== ruled) setEdge({ x, h, full, ruled });
+  };
+  useLayoutEffect(measure);
+  useEffect(measure);
+  const last = told.at(-1);
+  const stamping = last === undefined ? null : since(last.key);
+  const starts = stamping !== null && stamping >= OUT;
+  useEffect(() => {
+    if (starts) sound("fly");
+  }, [starts]);
+  if (last === undefined || edge === null) return null;
+  const out = (k: StepKey): number => {
+    const ms = since(k);
+    return ms === null ? 1 : ease((ms - OUT) / (WHOLE - OUT));
+  };
+  const before = told.at(-2);
+  const leaving = stamping !== null && stamping < GONE && before !== undefined;
+  const slip = leaving ? before : last;
+  const shown = leaving ? Math.min(out(before.key), 1 - (stamping / GONE) ** 2) : out(last.key);
+  const beside = Math.min(SLIP.wide * u, room.x + room.w - (edge.x - SLIP.under * u));
+  const down = edge.ruled || beside < SLIP.least * u;
+  const box = down
+    ? { left: room.x + SLIP.pad * u, top: room.y + edge.full - 2, width: SLIP.line * u, height: SLIP.tall * u }
+    : { left: edge.x - SLIP.under * u, top: room.y, width: beside, height: edge.h };
+  const paper = down ? { top: 0, height: "100%", padding: `0 ${SLIP.pad * u}px`, whiteSpace: "nowrap" as const } : { top: "8%", height: "84%", padding: `0 ${SLIP.pad * u}px 0 ${(SLIP.under + SLIP.pad) * u}px` };
+  return (
+    // The pay list may come up beside the band while he reads: the slip is pushed along by it, and does not jump.
+    <div style={{ position: "absolute", ...box, transition: props.reduced ? undefined : "left 0.18s ease-out", overflow: "hidden", pointerEvents: "none", zIndex: "var(--z-live)", filter: "drop-shadow(3px 3px 0 var(--shadow))" }}>
+      {shown > 0 && (
+        <div className="enc-found" data-found-step={slip.key} role="status" style={{ left: 0, maxWidth: "100%", ...paper, fontSize: Math.max(SLIP.letters * u, props.phone ? PHONE.text : 0), transform: `${down ? `translateY(${(shown - 1) * 102}%)` : `translateX(${(shown - 1) * 102}%)`} rotate(${down ? 0 : 0.7}deg)` }}>
+          {slip.text}
+        </div>
+      )}
+    </div>
+  );
+}

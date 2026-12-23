@@ -17,6 +17,8 @@ const TRUNK = "what_the_divers_came_for";
 
 /** The tank: energy for the whole dive. */
 const TANK = 10;
+/** A dive takes six turns. From this one on the turn itself takes air, 1 more each time. */
+const THINS = 8;
 
 const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null });
 const got = (key: string) => [{ cond: "stepDone" as const, step: stepKey(key) }];
@@ -30,7 +32,7 @@ const diver: EnemyDef = {
 export const air: Fight = {
   kase: {
     id: AIR, name: "Air", act: 2, tier: "normal", street: false,
-    mech: says(`${TANK} energy, and it doesn't refill. Spending cards needs no air. Going up takes a turn.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK } }),
+    mech: says(`${TANK} energy, and it doesn't refill. From turn ${THINS}, every turn takes some too. Going up takes a turn.`, `${TANK} energy for the whole dive`, { rule: { id: "tank", energy: TANK, up: FIRST_DECK, thins: THINS } }),
     place: { plate: "bg/case/air", mirror: false, ways: [] },
     opening: null,
     people: [],

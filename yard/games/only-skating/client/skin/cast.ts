@@ -1,7 +1,7 @@
 import { tolley } from './tolley.ts';
 import { limb, join, hand, boot } from './limbs.ts';
 import { belowRig } from './below/index.ts';
-import { isBelow } from './below/names.ts';
+import { DIE, isBelow } from './below/names.ts';
 import { partyRig, isParty } from './parties.ts';
 import { receiver } from './receiver.ts';
 import { heroGodsOf, KINDS } from '../shape.tsx';
@@ -10,13 +10,14 @@ import { changes } from './changes.ts';
 import type { TrickMark } from './ui.ts';
 import { batches } from './batches.ts';
 import * as T from 'three';
+import { asked } from '../spot-play.ts';
 import { harness, gauntlet, sabaton } from './armour.ts';
 import { grasp, skeletalLimb, talus } from './bones.ts';
-import { buildAt, weather, finish, crack, group, box, egg, loft, rod, ring, both, v, type Pt } from './materials.ts';
+import { buildAt, weather, finish, crack, group, box, egg, loft, rod, ring, both, v, type Pt, type XY } from './materials.ts';
 import { payWagon } from './world.ts';
 import { P, random, step as defaultStep, type Step } from './palette.ts';
 import { beast, human, bell, skull } from './heads.ts';
-import { board, cart, wheel, glaive, pictureFrame, hammer, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
+import { board, cart, wheel, glaive, pictureFrame, hammer, crowbar, rifle, cleaver, hook, blackSword, pistolAndWhistle } from './props.ts';
 import { dress } from './costume.ts';
 import { ride, swing, blend, type Move } from './poses.ts';
 import { TALL, type Stance } from './tricks.ts';
@@ -34,7 +35,7 @@ import { TALL, type Stance } from './tricks.ts';
  * The Bailiff repeats the curve of the horns in the hooks and barbed tail.
  */
 export const aliases: Record<string, string> = {
-  holder: 'receiver', villain: 'velvet', mentor: 'wheels', hero: 'scuff', player: 'scuff', trooper: 'levy', sergeant: 'levy', grimshaw: 'levy', front_trooper: 'levy', deep_trooper: 'levy',
+  holder: 'receiver', villain: 'velvet', mentor: 'wheels', hero: 'scuff', player: 'scuff', trooper: 'levy', unpaid: 'levy', sergeant: 'levy', grimshaw: 'levy', front_trooper: 'levy', deep_trooper: 'levy',
   knight: 'unbending', knight_captain: 'unbending', oathless: 'unbending', crater_attendant: 'attendant',
   deep_attendant: 'attendant', framer: 'attendant', lord: 'alabaster', brute: 'greedygut', cook: 'greedygut',
   // T4 r4 (2026-12-20): the pack's foe ids since its Bailiff became one a god (LN617) and the Last Park's rails' Bailiffs
@@ -45,25 +46,100 @@ const dyes: Record<string, number> = { scuff: P.teal, velvet: P.velvet, wheels: 
   attendant: P.blue, alabaster: P.alabaster, greedygut: P.green, bailiff: P.purple };
 
 function wagonRig(step: Step) {
-  const root = new T.Group(), hull = payWagon(root);
+  const root = new T.Group(), hull = payWagon(root, false);
   root.name = 'enemy/pay_wagon';
   hull.position.y = -.5;
   hull.scale.setScalar(1/198);
-  const cannon = hull.getObjectByName('cannon')!;
-  const pose = (move: Move, t: number, a = +(move==='attack'), h = +(move==='hit')) => {
-    const down = move === 'defeat';
-    const kick = move === 'recover' ? .16 : a;
-    hull.rotation.set(0, .38-kick*.24, down ? -.24 : h*-.29+.044*kick);
-    hull.position.y = -.5 + 85*Math.abs(Math.sin(hull.rotation.z))/198;
-    hull.position.x = .08*h;
+  const cannon = hull.getObjectByName('cannon')!, chest = strongbox(hull);
+  let dead = false;
+  const put = (t: number, kick: number, h: number, over: number) => {
+    const lean = h*-.29+.044*kick;
+    const down = tips(over), z = lean*(1-Math.min(1,over*4))-down;
+    hull.rotation.set(0, .38-kick*.24, z);
+    // It goes over on the edge of its track, which slides out from under it: it comes down where it stood, inside the gate.
+    hull.position.y = -.5 + EDGE*Math.abs(Math.sin(z))/198;
+    hull.position.x = .08*h*(1-over) - 52*Math.sin(down)/198;
     cannon.position.x = kick*31;
-    cannon.rotation.z = down ? .29 : -.125+.22*kick-.23*h+.02*Math.sin(t*1.31);
+    cannon.rotation.z = -.125+.22*kick-.23*h+.02*Math.sin(t*1.31)+.55*Math.max(0,over*3-2);
+    chest.show(t, over);
   };
-  const animate = (t: number, a: number, h: number) => pose('idle', t, a, h);
+  const pose = (move: Move, t: number, a = +(move==='attack'), h = +(move==='hit')) => put(t, move === 'recover' ? .16 : a, h, +(move === 'defeat'));
+  const animate = (t: number, a: number, h: number, act?: { readonly name: string; readonly at: number } | null) => {
+    if (act?.name === DIE) { dead = true; put(t, 0, 1-act.at, act.at); return; }
+    put(t, dead ? 0 : a, dead ? 0 : h, +dead);
+  };
   animate(0, 0, 0);
   if(step==='beyond') finish(root,0,step);
-  batches(hull,[cannon],true);
-  return { root, pose, animate };
+  batches(hull,[cannon,...chest.joints],true);
+  group(cannon,-182,0,0).name='muzzle';
+  return { root, pose, animate, plays: (name: string) => name === DIE };
+}
+/** When it goes, and when it is down, of its end: the two knocks of `boss.falls` (audio/patches.ts; beats.tsx `END`). */
+const GOES = .4, LIES = .686;
+/** Half the width it goes over on. */
+const EDGE = 93;
+/** How far over it is, in radians, at `u` of its end: it hangs where the blow left it, goes, knocks, and gives a little once. */
+const tips = (u: number): number => {
+  const all = 1.46;
+  if (u < GOES) return .29*Math.min(1,u*8);
+  if (u < LIES) { const f = (u-GOES)/(LIES-GOES); return .29+(all-.29)*f*f*f; }
+  return all-.05*Math.sin(Math.min(1,(u-LIES)*6)*Math.PI);
+};
+
+/** How many plates it hangs over its doors, and how long each takes over the wall and down. */
+const PLATES = 7, OFF = .62, DOWN = .13, NEXT = .045, SLAM = .3;
+/** What the Pay Wagon pays out of: a box with its doors open and the pay lit in it, or shut, with its plates down over them (spot-play.ts `doors`, `plates`). */
+function strongbox(hull: T.Object3D) {
+  const front = new T.Group(); hull.add(front); front.position.z = 56;
+  const dark = 0x0b0a0c, W = 33, LOW = 70, HIGH = 146, MID = (LOW+HIGH)/2;
+  box(front, dark, 0, MID, -4, W*2, HIGH-LOW, 7);
+  for (const [w, h, x, y] of [[W*2+12, 7, 0, HIGH+2], [W*2+12, 7, 0, LOW-2], [7, HIGH-LOW+8, -W-3, MID], [7, HIGH-LOW+8, W+3, MID]] as const) box(front, P.bronze, x, y, 1, w, h, 9);
+  // Two shelves of it in rolls and loose, and none left on them once it lies on its side.
+  const pay = new T.Group(); pay.name = 'pay'; front.add(pay);
+  const r = random(83);
+  for (const y of [LOW+3, MID+1]) {
+    box(pay, P.bark, 0, y, 1, W*2-4, 3, 8);
+    for (let i = 0; i<9; i++) for (let j = 0; j<2+Math.floor(r()*4); j++) box(pay, j%2 ? P.wax : P.brass, -W+8+i*6.3, y+4+j*4.4, 2+r()*2, 5.4, 3.7, 5);
+  }
+  const doors = [-1, 1].map((s) => {
+    const door = new T.Group(); door.name = 'door'; door.position.set(s*W, 0, 4); front.add(door);
+    box(door, P.iron, -s*W/2, MID, 0, W-1, HIGH-LOW, 5); box(door, P.slate, -s*W/2, MID, 3, W-10, HIGH-LOW-14, 2);
+    for (const y of [LOW+9, HIGH-9]) box(door, P.nickel, -s*7, y, 3.6, 15, 4, 3);
+    if (s < 0) { egg(door, P.brass, W-6, MID, 5, 4, 4, 3); }
+    return { s, door };
+  });
+  // Laid like a roof's tiles from the top down, each a little askew, over the whole of its front.
+  const plates = Array.from({ length: PLATES }, (_, i) => {
+    const at: XY = [[-46, 128], [0, 132], [46, 127], [-25, 92], [24, 94], [-62, 88], [63, 90]][i]! as XY, g = new T.Group(); g.name = 'armour'; front.add(g);
+    const w = 47+r()*5, h = 43+r()*4;
+    box(g, i%3 === 1 ? P.steel : P.iron, 0, 0, 0, w, h, 5); box(g, P.edge, 0, h/2-1.4, 1, w-3, 1.6, 4.6);
+    for (const x of [-1, 1]) for (const y of [-1, 1]) egg(g, P.nickel, x*(w/2-6), y*(h/2-6), 3, 2.6, 2.6, 2);
+    return { g, x: at[0], y: at[1], tilt: (r()-.5)*.14, z: 9+i*1.1, on: false, since: -9 };
+  });
+  weather(front, 198);
+  let shut = -1, began = Number.NaN;
+  const show = (t: number, over: number) => {
+    const d = asked.get('doors'), share = asked.get('plates'), count = share !== undefined && 'at' in share ? Math.ceil(share.at*PLATES-1e-6) : 0;
+    const to = d === undefined ? 1 : 'at' in d ? d.at : 1;
+    // The doors go to on their own weight, slow and then all at once.
+    if (shut < 0 || t === 0 || to < shut) { shut = to; began = Number.NaN; }
+    else if (shut < to) { if (Number.isNaN(began)) began = t; const f = Math.min(1, (t-began)/SLAM); shut = f < 1 ? Math.min(to, f*f*f) : to; }
+    // On its side they hang open, and there is nothing in it to fall out.
+    const open = Math.max(1-shut, Math.min(1, Math.max(0, over*3.2-2.3)));
+    pay.visible = over === 0;
+    for (const { s, door } of doors) door.rotation.y = s*2.05*open;
+    let put = 0;
+    for (const [i, p] of plates.entries()) {
+      const on = i < count && shut === 1;
+      if (on !== p.on) { p.on = on; p.since = t === 0 ? -9 : t+(on ? NEXT*put++ : NEXT*(p.y > 100 ? 0 : 1)); }
+      const u = t === 0 ? 1 : Math.max(0, t-p.since)/(on ? DOWN : OFF);
+      p.g.visible = on ? u > 0 : u < 1;
+      if (!p.g.visible) continue;
+      if (on) { const f = Math.min(1, u); p.g.position.set(p.x, p.y+(1-f*f)*74, p.z); p.g.rotation.set(0, 0, p.tilt); }
+      else { p.g.position.set(p.x+u*(150+i*16), p.y+230*u-90*u*u, p.z+40*u); p.g.rotation.set(5*u, 3*u, p.tilt-(4+i*.5)*u); }
+    }
+  };
+  return { joints: [front, pay, ...doors.map((x) => x.door), ...plates.map((x) => x.g)], show };
 }
 
 export function makeCast(key: string, rank = 0, step: Step = defaultStep, close = false, gods: readonly TrickMark[] = [], eyesClosed = false) {
@@ -133,6 +209,7 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
   if (knight) (raw==='oathless' ? blackSword : hammer)(weapon);
   if(raw==='cook') crack(weapon,[[-22,32,3],[-15,36,3],[-14,32,3],[-7,28,3],[-9,23,3],[2,18,3]],1.19);
   if (sergeant) tolley(coat,head,weapon,second);
+  else if (raw === 'unpaid') crowbar(weapon);
   else if (levy) rifle(weapon);
   if (brute) cleaver(weapon);
   if (devil) {
@@ -388,6 +465,8 @@ function buildCast(key: string, rank: number, step: Step, gods: readonly TrickMa
       else if (levy || knight) {
         const handAt=s<0 ? (levy?23:15)+brace*7 : brace*13;
         target=v([0,handAt,0]).applyMatrix4(weapon.matrix).toArray();
+        // His pay, please: the front hand is held out until he goes for it.
+        if (raw==='unpaid' && s<0 && !drop) target=blend([-36,47+idle*.7,13],target,Math.min(1,k*1.6+h));
       }
       else if (s === -1) target = grip;
       else if (guard) target = blend([14, 44+idle, 14], v([0, -23, 0]).applyMatrix4(weapon.matrix).toArray(), k);

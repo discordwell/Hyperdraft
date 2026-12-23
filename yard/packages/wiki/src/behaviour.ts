@@ -143,7 +143,7 @@ export function describePattern(game: Game, pattern: PatternDef, actor: "enemy" 
   // (about 65%) or Grab (about 35%)".
   const told = new Set<ActionId>();
   const sizes = sizesOf(game, pattern);
-  const allOf = (id: ActionId): readonly ActionDef[] | undefined => sizes.find((x) => x.some((a) => a.id === id));
+  const allOf = (id: ActionId): Sizes | undefined => sizes.find((x) => x.some((a) => a.id === id));
   const part = (id: ActionId): Part => {
     if (told.has(id)) return actionOf(pattern, id).name;
     const all = allOf(id) ?? [actionOf(pattern, id)];
@@ -406,18 +406,21 @@ function stepOf(texts: readonly string[]): { readonly by: number; readonly last:
   return other.length === 1 && by !== 0 && of.every((n, i) => i === 0 || n - of[i - 1]! === by) ? { by, last: of.at(-1)! } : null;
 }
 
-const grown = new WeakMap<Game, Map<PatternDef, ReadonlyMap<ActionId, readonly ActionDef[]>>>();
+/** A move with all its sizes, in the order they come. `byRound`: it comes more than once in a round at one size, so it is more each round and not each time. */
+export type Sizes = readonly ActionDef[] & { readonly byRound?: true };
+
+const grown = new WeakMap<Game, Map<PatternDef, ReadonlyMap<ActionId, Sizes>>>();
 /**
  * The moves of a pattern that grow, each of their actions with all the sizes in the order they come: written as an action a
  * time, the same but for one number, which goes up by the same step each time it comes until its last size goes round, on
  * Hard too. One that changes in any other way (Pelagic's leviathans, whose blows grow each by its own) stays move by move.
  */
-function growing(game: Game, pattern: PatternDef): ReadonlyMap<ActionId, readonly ActionDef[]> {
-  const of = grown.get(game) ?? new Map<PatternDef, ReadonlyMap<ActionId, readonly ActionDef[]>>();
+function growing(game: Game, pattern: PatternDef): ReadonlyMap<ActionId, Sizes> {
+  const of = grown.get(game) ?? new Map<PatternDef, ReadonlyMap<ActionId, Sizes>>();
   grown.set(game, of);
   const had = of.get(pattern);
   if (had !== undefined) return had;
-  const out = new Map<ActionId, readonly ActionDef[]>();
+  const out = new Map<ActionId, Sizes>();
   of.set(pattern, out);
   if (pattern.then.kind !== "cycle") return out;
   const all = orderFrom(pattern, 0).map((id) => actionOf(pattern, id));
@@ -427,7 +430,10 @@ function growing(game: Game, pattern: PatternDef): ReadonlyMap<ActionId, readonl
   while (from > 0 && shapes[from - 1] === shapes[from - 1 + round]) from--;
   for (const shape of new Set(shapes.slice(from))) {
     const come = all.filter((_, i) => i >= from && shapes[i] === shape);
-    const sizes = come.filter((a, i) => come.findIndex((b) => sameMove(a, b)) === i);
+    const once = come.filter((a, i) => come.findIndex((b) => sameMove(a, b)) === i);
+    // Its last size goes round and so always comes again.
+    const byRound = once.slice(0, -1).some((a) => come.filter((b) => sameMove(a, b)).length > 1);
+    const sizes: Sizes = byRound ? Object.assign(once, { byRound } as const) : once;
     if (sizes.length > 1 && [false, true].every((hard) => stepOf(sizes.map((a) => wordsAt(game, a, hard))) !== null)) for (const a of come) out.set(a.id, sizes);
   }
   return out;
@@ -466,7 +472,7 @@ export const movesOf = (pattern: PatternDef): readonly ActionDef[] => pattern.ac
  * Skating's foes, its bosses among them, had their one growing move written out ten times on their pages, and the order
  * that holds it as often.
  */
-export function sizesOf(game: Game, pattern: PatternDef): readonly (readonly ActionDef[])[] {
+export function sizesOf(game: Game, pattern: PatternDef): readonly Sizes[] {
   const sizes = growing(game, pattern);
   return movesOf(pattern).flatMap((a, _, all) => {
     const mine = sizes.get(a.id) ?? [a];
@@ -477,12 +483,18 @@ export function sizesOf(game: Game, pattern: PatternDef): readonly (readonly Act
 /** A move's words as the setting has them: Hard's own where it has any. */
 const wordsAt = (game: Game, a: ActionDef, hard: boolean, actor: "enemy" | "scene" = "enemy"): string => actionText(tcOf(game), hard && a.hardEffect !== undefined ? { ...a, effect: a.hardEffect } : a, actor);
 
-/** A move's words, every size of it told at once: "Great Swing 19 (3 more each time it comes, up to 46)". */
-export function moveText(game: Game, sizes: readonly ActionDef[], actor: "enemy" | "scene" = "enemy", hard = false): string {
+/** How much more a growing move's number is each time it comes, or null for one that does not grow by an even step. */
+export const growsBy = (game: Game, sizes: readonly ActionDef[]): number | null => (sizes.length === 1 ? null : (stepOf(sizes.map((a) => wordsAt(game, a, false)))?.by ?? null));
+
+/**
+ * A move's words, every size of it told at once: "Great Swing 19 (3 more each time it comes, up to 46)". Regression
+ * (2026-12-23): the Pay Wagon's cannon, which fires twice a round at one size, was said to be 2 more each time.
+ */
+export function moveText(game: Game, sizes: Sizes, actor: "enemy" | "scene" = "enemy", hard = false): string {
   const all = sizes.map((a) => wordsAt(game, a, hard, actor));
   const step = all.length === 1 ? null : stepOf(all);
   if (step === null) return all[0]!;
-  const says = `${Math.abs(step.by)} ${step.by > 0 ? "more" : "less"} each time it comes, ${step.by > 0 ? "up" : "down"} to ${step.last}`;
+  const says = `${Math.abs(step.by)} ${step.by > 0 ? "more" : "less"} each ${sizes.byRound ? "round" : "time it comes"}, ${step.by > 0 ? "up" : "down"} to ${step.last}`;
   return all[0]!.endsWith(")") ? `${all[0]!.slice(0, -1)}; ${says})` : `${all[0]!} (${says})`;
 }
 

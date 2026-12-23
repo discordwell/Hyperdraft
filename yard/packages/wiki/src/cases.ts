@@ -266,9 +266,9 @@ function slotOnly(game: Game, slot: EnemySlot): string | null {
 /**
  * Who is in a fight and how much each can take there, for a page that sets fights side by side: those it opens with, each
  * kind once, then every later wave, then those a move or a step of it calls in. Regression (2026-12-22, hyperdraft): a
- * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act.
+ * reader who planned a run of Delve! had to open seventeen pages for the foes of its first act. `sized`: own.ts `health`.
  */
-export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
+export function foesOf(game: Game, c: CaseDef, sized?: WikiOwn["health"]): readonly Foes[] {
   const { enemies } = game.content;
   const said = (id: EnemyId, difficulty: "regular" | "hard"): string => [...new Set(healthIn(game, enemies[id]!, difficulty, c))].sort((a, b) => a - b).join(" to ");
   // `onHard`: foes no other setting has, whose one health is Hard's.
@@ -279,7 +279,7 @@ export function foesOf(game: Game, c: CaseDef): readonly Foes[] {
       const key = `${slot.enemy} ${only}`;
       const had = by.get(key);
       // A creature with a body of its own is said by it (core mechanic.ts `foeBody`), and no setting changes it here.
-      const body = mechFoeBody(game, slot.enemy);
+      const body = mechFoeBody(game, slot.enemy) ?? sized?.(slot.enemy, c.id) ?? null;
       const [health, hard] = body === null ? [said(slot.enemy, onHard ? "hard" : "regular"), said(slot.enemy, "hard")] : [body, body];
       by.set(key, had === undefined ? { name: enemies[slot.enemy]!.name, page: `e:${slot.enemy}`, health, ...(hard === health ? {} : { hard }), ...(only === null ? {} : { only }) } : { ...had, n: (had.n ?? 1) + 1 });
     }
@@ -410,6 +410,7 @@ function mapReach(game: Game, c: CaseDef): string[] {
   const flag = rules.passed?.[c.id];
   const f = flag === undefined ? undefined : game.content.flags[flag];
   if (f !== undefined) out.push(`If you go past its stop and take another on the same row: ${noDot(f.meaning)}.`);
+  if (act?.firstRun === c.id) out.push(`The first ${wordsOf(game).fight} of a player's very first run, and of no later one.`);
   if (out.length === 0) out.push("No stop on any act's map deals it, so a run never meets it.");
   return out;
 }

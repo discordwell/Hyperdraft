@@ -57,6 +57,11 @@ const set: SpotSet = {
     // ---- the thing: as high as the room, roped off, and not finished yet ----
     const zz = 1.25, it = k.pin(.428, footAt(floor, zz), zz), under = new T.Group(); it.add(under);
     for (const [a, b] of [[-150, 40], [-60, 70], [90, 66], [168, 36]] as const) { rod(under, P.iron, [a, 24, b-12], [a, 24, b+12], 22, 22); rod(under, P.scrap, [a, 24, b+10], [a, 24, b+15], 9); rod(under, P.iron, [a, 24, b], [a, 74, b], 7); } box(under, P.bark, 6, 58, 20, 400, 16, 110);
+    // Under the cloth: a looking-glass, and in it the room, the table and whoever is at it.
+    const pane: XY[] = [[-128, 92], [-128, 330], [-96, 392], [-34, 420], [34, 420], [96, 392], [128, 330], [128, 92]];
+    plate(it, BEAD, pane.map(([a, b]): XY => [a*1.14, 256+(b-256)*1.1]), 8, 16, 5); plate(it, plain(0x8fa7ae), pane, 31, 3, 0); plate(it, plain(0x5b727c), [[-124, 96], [-124, 236], [-30, 200], [60, 214], [124, 190], [124, 96]], 35, 1, 0);
+    plate(it, plain(0xd6e6e8), [[-96, 210], [-20, 396], [6, 402], [-66, 200]], 36, 1, 0); plate(it, plain(0xd6e6e8), [[-46, 196], [28, 398], [38, 396], [-34, 192]], 36, 1, 0);
+    for (const s of [-1, 1]) { rod(it, BEAD, [s*150, 74, 14], [s*150, 262, 14], 9, 7); egg(it, P.brass, s*150, 272, 14, 13, 15, 13); }
     const cloth = k.part(it);
     toned(cloth, shroud([[-226, 30], [-214, 92], [-186, 168], [-104, 208], [-70, 330], [-34, 412], [-8, 424], [16, 400], [44, 338], [92, 356], [146, 446], [164, 452], [174, 380], [184, 262], [192, 168], [222, 90], [234, 30]], 30, 19, 15), 0x413b33, 0xb3a98f);
     cord(cloth, P.hide, [[-206, 128, 20], [-120, 112, 98], [0, 106, 128], [120, 110, 102], [210, 124, 20]], 5, false); egg(cloth, P.hide, 40, 107, 132, 14, 11, 9); for (const s of [-1, 1]) cord(cloth, P.hide, [[40, 107, 136], [40+s*18, 72, 138], [40+s*12, 40, 138]], 3.6, false);
@@ -73,7 +78,9 @@ const set: SpotSet = {
     const halo = shine(k.back(.9), 1300, 900, [across(.36), 90, 0], [1, .66, .34], 's=.24*pow(max(0.,1.-length(q)),1.5);', clock);
     const side = k.pin(1.004, floor, 2.3); drape(side, 0x5e2630, -30, 700, 0, 170, 700, 4, 14, 6); cord(side, BEAD, [[-112, 270, 24], [-30, 244, 34], [50, 266, 24]], 8, false); frameOf(wall, across(.036), 160, 6, 90, 120, 12, BEAD, P.bronze);
 
-    return { idle(time) { clock.value = time; hung.rotation.z = time === 0 ? 0 : .008*Math.sin(time*.7); cloth.scale.set(1+(time === 0 ? 0 : .004*Math.sin(time*1.1)), 1+(time === 0 ? 0 : .006*Math.sin(time*1.1)), 1); halo.material.uniforms['push']!.value = time === 0 ? 1 : .95+.05*Math.sin(time*7.3)*Math.sin(time*3.1); } };
+    /** How far the cloth is off: it slips a hand at each trick, and at the last of them it falls. */
+    let off = 0;
+    return { play: { cloth(t) { off = t; } }, idle(time) { clock.value = time; hung.rotation.z = time === 0 ? 0 : .008*Math.sin(time*.7); cloth.scale.set((1+(time === 0 ? 0 : .004*Math.sin(time*1.1)))*(1+.1*off), (1+(time === 0 ? 0 : .006*Math.sin(time*1.1)))*(off<.9 ? 1-.42*off : Math.max(.12, .622-(off-.9)*5)), 1+.12*off); cloth.rotation.z = -.05*Math.sin(off*Math.PI); halo.material.uniforms['push']!.value = time === 0 ? 1 : .95+.05*Math.sin(time*7.3)*Math.sin(time*3.1); } };
   },
 };
 export default set;

@@ -6,7 +6,8 @@
 
 import { describe, expect, it, vi } from "vitest";
 import type { KeyPress } from "../src/app/keys.ts";
-import { pageTakenBy, routeKey, spendsOnSpace } from "../src/app/keys.ts";
+import { trackInput } from "../src/app/input.ts";
+import { pageTakenBy, pressesAgain, routeKey, spendsOnSpace } from "../src/app/keys.ts";
 import { undoKey } from "../src/app/machine.ts";
 import { drags } from "../src/ui/drag.ts";
 import { tiny } from "./fixture/game.tsx";
@@ -144,6 +145,69 @@ describe("Space on a card of the hand", () => {
         const down = at(" ", target);
         expect([routeKey(played().store, down), down.prevented, spendsOnSpace(down)]).toEqual([false, false, false]);
       }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe("Enter on a button the mouse pressed", () => {
+  class El {
+    readonly is: string;
+    readonly holds: readonly string[];
+    constructor(is: string, holds: readonly string[] = []) {
+      this.is = is;
+      this.holds = holds;
+    }
+    closest(q: string): El | null {
+      return q === this.is || (q === "button" && this.is.startsWith("button")) ? this : null;
+    }
+    querySelector(q: string): object | null {
+      return this.holds.includes(q) ? {} : null;
+    }
+  }
+  const STEP = "button[data-action-key]";
+  const enter = (target: El, repeat = false) => Object.assign(press("Enter"), { target: target as unknown as EventTarget, repeat });
+  /** The page's own listeners, and a press of the mouse or a key on it. */
+  function listened() {
+    const on = new Map<string, (e: unknown) => void>();
+    const stop = trackInput({ documentElement: { getAttribute: () => null, setAttribute: () => {} }, addEventListener: (t: string, f: (e: unknown) => void) => void on.set(t, f), removeEventListener: () => {} } as unknown as Document);
+    return { mouse: (target: El) => on.get("pointerdown")!({ target, pointerType: "mouse" }), key: (key: string) => on.get("keydown")!({ key }), stop };
+  }
+
+  // Regression (a player's film, 2026-12-23): RIDE ON was pressed by the mouse, which left the focus on it, and Enter, meant
+  // for a card, rode on a second time: 13 health gone.
+  it("does not press it again, until the keys have gone on from it", () => {
+    vi.stubGlobal("Element", El);
+    const page = listened();
+    try {
+      const [ride, other] = [new El(STEP), new El(STEP)];
+      page.mouse(ride);
+      const [again, elsewhere] = [enter(ride), enter(other)];
+      routeKey(played().store, again);
+      routeKey(played().store, elsewhere);
+      expect([again.prevented, elsewhere.prevented]).toEqual([true, false]);
+      page.key("Tab");
+      expect(pressesAgain(enter(ride))).toBe(false);
+      // A card of the hand was picked up by the press, and Enter plays it; a button that takes no step is its own.
+      const card = new El(STEP, ['[data-card-zone="hand"]']);
+      const plain = new El("button");
+      for (const b of [card, plain]) {
+        page.mouse(b);
+        expect(pressesAgain(enter(b))).toBe(false);
+      }
+    } finally {
+      page.stop();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("held down takes a step once", () => {
+    vi.stubGlobal("Element", El);
+    try {
+      const held = enter(new El(STEP), true);
+      expect(routeKey(played().store, held)).toBe(false);
+      expect(held.prevented).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }

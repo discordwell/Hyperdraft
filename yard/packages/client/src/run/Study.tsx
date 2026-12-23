@@ -123,7 +123,7 @@ export function Study(props: { readonly look?: Observation; readonly frame: Fram
         <header className="row study-head">
           {/* No heading (the words table, 2026-12-09): the lamp-lit desk says where you are. */}
           {/* Those left and those done this visit: the base economy's count is not the visit's when a relic moves it (screen look 5, defect 2). */}
-          {!closed && <CountPips on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />}
+          {!closed && <CountPips sym="upgrade" on={s.left} of={s.left + done.length} tip={{ page: "t:study", title: `${s.left} ${s.left === 1 ? "upgrade" : "upgrades"} left`, line: "Press a card to see it large. A second press upgrades it." }} data={{ left: s.left }} />}
           <DayMark off="study" taken={!look} />
           <span style={{ flex: 1 }} />
           {look ? <LookBack /> : <Done actionKey={keyOf(obs, "finishStudy")} left={s.left} />}

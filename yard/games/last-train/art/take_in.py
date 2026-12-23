@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
 """The half of take-in.ts that reads the painter's rows and looks at pictures (needs Pillow, numpy, scipy, scikit-image).
 
-  take_in.py words ASKS     every row of ASKS/rows/*.json in the words its pictures were painted from, by the kit beside
-                            them (ASKS/kit.py), as the game's art tables take them: one JSON object
+  take_in.py words ASKS     what the rows of ASKS/rows/*.json ask for, by what goes into the game together, in the words
+                            it is painted from by the kit beside them (ASKS/kit.py), as the game's art tables take them
   take_in.py fit JOBS.json  each job {"id", "wheels", "idle", "poses": {pose: file}}: how large each pose was drawn
                             against its idle, how it is turned and how far off its place it would stand, one line of
                             JSON a job
+  take_in.py same PAIRS     PAIRS is JSON, [[name, painting, final], ...]: the names whose painting shows what the final does
   take_in.py lay JOBS.json  each job {"from", "to", "degrees", "round"}: a painting turned about, or turned round
-  take_in.py stands FINALS FOES.json OUT.json [ID ...]
+  take_in.py stands FINALS FOES.json OUT.json [--only [ID ...]]
                             finds in the finals the wheels of every carriage and of every foe that FOES.json has on
                             wheels (or takes the ones that row sets by hand), and the boots of every one it has on a
                             trolley, into OUT.json: for all, or for these and any that FOES.json now says otherwise
+  take_in.py sheet JOB.json OUT.png
+                            {"finals", "stands", "sizes", "middles", "names"}: these finals as large as the
+                            game draws them, on as few pages as they fit to look at, whose files it prints
 """
 import json
 import math
+import re
 import sys
 
 from pathlib import Path
@@ -27,24 +32,39 @@ PAINT = {"blue": "azure", "white": "bone", "black": "ash", "yellow": "lemon", "g
 
 
 def words(asks):
+    """What goes into the game together, one a line: a card's picture; its carriage at rest and at work; a foe in all its
+    poses; a rider; a fitting; a scene. `names` are its pictures, whether or not its row has words for them all yet, and
+    `says` the words they are painted from."""
     sys.path.insert(0, str(asks))
     import kit
 
-    out = {"cards": {}, "foes": {}, "riders": {}, "fittings": {}}
+    # The kit of a later folder goes on from grown's, which has the carriages and the paints.
+    base = getattr(kit, "grown", kit)
+    out = []
     for file in sorted((asks / "rows").glob("*.json")):
         for r in json.loads(file.read_text()):
-            wide = {"wide": True} if r.get("wide") or r.get("like") in ("train", "horseman") else {}
+            id = r["id"]
+            say = lambda kind, names, says: out.append({"id": id, "kind": kind, "names": names, "says": says})
             if r["kind"] == "card":
-                # The deck's own sentence is the art tables' (ON_DECK).
-                car = kit.carriage(r).replace(kit.foot(r["foot"]) + " ", "")
-                out["cards"][r["id"]] = {"name": r["name"], "paint": PAINT[r["paint"]], "card": kit.card_subject(r), "car": car, "work": kit.filled(r, r["work"])}
+                own = {"name": r["name"], "paint": PAINT[r["paint"]]}
+                if "card" in r:
+                    say("cards", [f"card.{id}"], {**own, "card": kit.card_subject(r)})
+                if "car" in r:
+                    # The deck's own sentence is the art tables' (ON_DECK).
+                    car = base.carriage(r).replace(base.foot(r["foot"]) + " ", "")
+                    say("cards", [f"char.car_{id}.idle", f"char.car_{id}.attack"], {**own, "car": car, **({"work": base.filled(r, r["work"])} if "work" in r else {})})
             elif r["kind"] == "icon":
-                out["fittings"][r["id"]] = {"name": r["name"], "object": r["object"]}
+                say("fittings", [f"relic.{id}"], {"name": r["name"], "object": r["object"]})
+            elif r["kind"] == "panel":
+                # "the first shows Daisy, a cow, the second shows ...": the art tables number them themselves.
+                who = [w for w in re.split(r"(?:^|, )the \w+ shows ", r["people"]) if w]
+                say("panels", [f"panel.{id}"], {"act": int(re.search(r"\d", id)[0]), "scene": r["scene"], "cast": [{"file": f, "who": w} for f, w in zip(r["refs"], who, strict=True)]})
             else:
-                again = {"again": True} if r.get("again") else {}
-                poses = {p: kit.filled(r, r[p]) for p in ("idle", "attack", "hit") if p in r}
-                row = {"name": r["name"], "like": r["like"], **wide, **again, "who": f"{r['name']}, {r['who']}", "look": kit.filled(r, r["look"]), "poses": poses}
-                out["foes" if r["kind"] == "foe" else "riders"][r["id"]] = row
+                foe = r["kind"] == "foe"
+                wide = {"wide": True} if r.get("wide") or r.get("like") in ("train", "horseman") else {}
+                poses = ("idle", "attack", "hit") if foe else ("idle",)
+                says = {"name": r["name"], "like": r["like"], **wide, "who": f"{r['name']}, {r['who']}", "look": base.filled(r, r["look"]), "poses": {p: base.filled(r, r[p]) for p in poses if p in r}}
+                say("foes" if foe else "riders", [f"char.{id}.{p}" for p in poses], says)
     return out
 
 
@@ -57,6 +77,24 @@ def picture(path):
 
     with Image.open(path) as im:
         return np.asarray(im.convert("RGBA"))
+
+
+def alike(job):
+    """Whether two files show one picture, whatever their size: each cut to what is seen of it, and compared small. The
+    same picture comes to 0.999, and two paintings of one subject to 0.42 at most."""
+    import numpy as np
+    from PIL import Image
+
+    name, *files = job
+    seen = []
+    for f in files:
+        with Image.open(f) as im:
+            im = im.convert("RGBA")
+        im = im.crop(im.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox())
+        ground = Image.new("RGBA", im.size, (128, 128, 128, 255))
+        ground.alpha_composite(im)
+        seen.append(np.asarray(ground.convert("RGB").resize((64, 64), Image.LANCZOS), float).ravel())
+    return name if np.corrcoef(*seen)[0, 1] > 0.95 else None
 
 
 def trucks(px):
@@ -293,7 +331,7 @@ def stand(job):
     return id, how, at, said
 
 
-def stands(finals, foes, out, ids):
+def stands(finals, foes, out, only):
     ways = json.loads(foes.read_text())
     found = json.loads(out.read_text()) if out.exists() else {"wheels": {}, "boots": {}}
     jobs = []
@@ -304,7 +342,7 @@ def stands(finals, foes, out, ids):
         how = None if way.get("rig") else {"wheels": "wheels", "trolley": "boots"}.get("wheels" if id.startswith("car_") else way.get("gait"))
         # Its picture has not changed, nor how foes.json says it goes. A hand's wheels are laid again each time.
         same = all((id in rows) == (kind == how) for kind, rows in found.items()) and "wheels" not in way
-        if ids and id not in ids and same:
+        if only is not None and id not in only and same:
             continue
         for rows in found.values():
             rows.pop(id, None)
@@ -316,6 +354,111 @@ def stands(finals, foes, out, ids):
             print(line)
     rows = lambda d: "{\n" + ",\n".join(f"    {json.dumps(k)}: {json.dumps(d[k])}" for k in sorted(d)) + "\n  }" if d else "{}"
     out.write_text("{\n" + ",\n".join(f"  {json.dumps(k)}: {rows(v)}" for k, v in found.items()) + "\n}\n")
+
+
+def sheet(job, out):
+    """The cards as the game's frames cut them, and whole; the carriages and the foes behind the engine on one rail, and
+    larger with a ring on every wheel that turns and a bar under the boots a trolley carries; the fittings and the scenes.
+    Each page is of a size to be looked at whole; their files come back."""
+    from PIL import Image, ImageDraw, ImageOps
+
+    finals, at = Path(job["finals"]), job["sizes"]
+    stood = json.loads(Path(job["stands"]).read_text())
+    ink, sky, page = (255, 255, 255), (96, 84, 150), (1700, 1900)
+
+    def final(name):
+        with Image.open(finals / f"{name}.webp") as im:
+            return im.convert("RGBA")
+
+    def tile(name, im):
+        t = Image.new("RGB", (max(im.width, 6 * len(name)) + 12, im.height + 22), sky)
+        t.paste(im, (6, 18), im)
+        ImageDraw.Draw(t).text((6, 4), name, fill=ink)
+        return t
+
+    def tall(im, h):
+        return im.resize((max(1, round(im.width * h / im.height)), max(1, round(h))), Image.LANCZOS)
+
+    def line(vehicles):
+        """Side by side on one rail."""
+        h = max(v.height for v in vehicles)
+        strip = Image.new("RGBA", (sum(v.width + 8 for v in vehicles), h + 4), sky)
+        x = 0
+        for v in vehicles:
+            strip.alpha_composite(v, (x, h - v.height))
+            x += v.width + 8
+        ImageDraw.Draw(strip).line([(0, h + 1), (strip.width, h + 1)], fill=(190, 196, 210), width=3)
+        return strip
+
+    def ringed(name):
+        """A figure with what take_in.py found it stands on."""
+        _, id, pose = name.split(".")
+        im = final(name)
+        d = ImageDraw.Draw(im)
+        for x, y, r, *narrow in stood["wheels"].get(id, {}).get(pose, []):
+            n = narrow[0] if narrow else 1
+            d.ellipse([x - r * n, y - r, x + r * n, y + r], outline=(255, 240, 0), width=5)
+        if pose in stood["boots"].get(id, {}):
+            x, span = stood["boots"][id][pose]
+            foot = im.getchannel("A").getbbox()[3]
+            d.line([(x - span // 2, foot - 4), (x + span // 2, foot - 4)], fill=(255, 240, 0), width=8)
+        return im.crop(im.getchannel("A").getbbox())
+
+    engine = tall((e := final("char.engine.idle")).crop(e.getchannel("A").getbbox()), at["engine"])
+    figures = {}
+    tiles = []
+    for name in job["names"]:
+        kind, id, *_ = name.split(".")
+        if kind == "char":
+            figures.setdefault(id, []).append(name)
+        elif kind == "relic":
+            im = final(name)
+            tiles += [tile(name, tall(im, at["fitting"])), tile("", tall(im, 160))]
+        elif kind == "card":
+            im = final(name)
+            middle = tuple(job["middles"].get(name, (0.5, 0.5)))
+            cuts = [ImageOps.fit(im.convert("RGB"), tuple(size), Image.LANCZOS, centering=middle).convert("RGBA") for size in at["cards"]]
+            tiles += [tile(name, cuts[0]), *(tile("", c) for c in cuts[1:]), tile("", tall(im, 160))]
+        else:
+            tiles.append(tile(name, tall(final(name), 400)))
+    for id, names in figures.items():
+        idle = final(f"char.{id}.idle")
+        box = idle.getchannel("A").getbbox()
+        # As the stage: a carriage by its length, a foe by its height, and every pose by its rest's scale.
+        k = engine.width * at["car"] / (box[2] - box[0]) if id.startswith("car_") else at["foe"] / (box[3] - box[1])
+        shown = [(f := final(n)).crop(f.getchannel("A").getbbox()) for n in names]
+        fight, marks = line([engine, *(tall(im, im.height * k) for im in shown)]), line([ringed(n) for n in names])
+        marks = tall(marks, marks.height * min(1.3 * k, (page[0] - 12) / marks.width))
+        both = Image.new("RGBA", (max(fight.width, marks.width), fight.height + 8 + marks.height), sky)
+        both.paste(fight, (0, 0))
+        both.paste(marks, (0, fight.height + 8))
+        tiles.append(tile(f"{id}: " + ", ".join(n.split(".")[2] for n in names), both))
+
+    # Side by side, as many as fit, in rows down the pages.
+    rows = [[]]
+    for t in tiles:
+        if rows[-1] and sum(x.width for x in rows[-1]) + t.width > page[0]:
+            rows.append([])
+        rows[-1].append(t)
+    pages = [[]]
+    for r in rows:
+        if pages[-1] and sum(max(t.height for t in x) + 6 for x in [*pages[-1], r]) > page[1]:
+            pages.append([])
+        pages[-1].append(r)
+    files = []
+    for i, rows in enumerate(pages):
+        im = Image.new("RGB", (max(page[0], *(sum(t.width for t in r) for r in rows)), sum(max(t.height for t in r) + 6 for r in rows)), (40, 36, 60))
+        y = 0
+        for r in rows:
+            x = 0
+            for t in r:
+                im.paste(t, (x, y))
+                x += t.width
+            y += max(t.height for t in r) + 6
+        to = Path(out)
+        files.append(str(to if i == 0 else to.with_name(f"{to.stem}-{i + 1}{to.suffix}")))
+        im.save(files[-1])
+    return files
 
 
 def each(fn, jobs, workers):
@@ -335,9 +478,13 @@ if __name__ == "__main__":
     elif cmd == "fit":
         for r in each(fit, json.loads(Path(sys.argv[2]).read_text()), 4):
             print(json.dumps(r), flush=True)
+    elif cmd == "same":
+        print(json.dumps([n for n in each(alike, json.loads(sys.argv[2]), 4) if n]))
     elif cmd == "lay":
         list(each(lay, json.loads(Path(sys.argv[2]).read_text()), 4))
     elif cmd == "stands":
-        stands(*map(Path, sys.argv[2:5]), sys.argv[5:])
+        stands(*map(Path, sys.argv[2:5]), sys.argv[6:] if sys.argv[5:6] == ["--only"] else None)
+    elif cmd == "sheet":
+        print("\n".join(sheet(json.loads(Path(sys.argv[2]).read_text()), sys.argv[3])))
     else:
         raise SystemExit(__doc__)

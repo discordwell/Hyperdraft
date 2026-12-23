@@ -8,6 +8,7 @@ import { casesDealt, dealNamed, dealTable } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useEffect, useMemo, useState } from "react";
 import { useSnap, useStore } from "../shared/app/context.tsx";
+import type { Snapshot } from "../shared/app/store.ts";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { useForm } from "../shared/layout/phone.ts";
 import type { ClientProfile, Statement } from "../shared/session/profile.ts";
@@ -15,9 +16,9 @@ import { Art } from "../shared/ui/Art.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
 import { RunScreen } from "./parts.tsx";
-import { StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
+import { PaperDrops, StatementDays, StatementDeck, StatementRelics } from "./Statement.tsx";
 import { EndCount } from "./Streak.tsx";
-import { benchOf, calledFirst, strandLine, toldOf } from "./again.ts";
+import { benchOf, calledFirst, freshFirst, strandLine, toldOf } from "./again.ts";
 
 /** The cases of Harrow a player has never met, by name: two acts may hold one case. */
 export function unseenCases(game: Game, profile: Pick<ClientProfile, "met">): number {
@@ -48,8 +49,10 @@ function Called(props: { readonly id: string; readonly name: string; readonly fa
   );
 }
 
-/** The witnesses to call, whoever `first` names foremost, and Augie after them. A press begins a run on Hard. */
-export function Bench(props: { readonly witnesses: readonly DealOffer[]; readonly first: string | null; readonly act: number }) {
+const AUGIE = "augie";
+
+/** The witnesses to call, whoever `first` names foremost, and Augie after them unless the run was his. A press begins a run on Hard. */
+export function Bench(props: { readonly witnesses: readonly DealOffer[]; readonly first?: string; readonly augie: boolean; readonly act: number }) {
   const store = useStore();
   const snap = useSnap();
   const unseen = useMemo(() => unseenCases(store.pageGame, snap.profile), [store, snap.profile]);
@@ -59,9 +62,19 @@ export function Bench(props: { readonly witnesses: readonly DealOffer[]; readonl
         const w = witnessOf(d.tuning);
         return w === null ? null : <Called key={d.id} id={d.id} name={w.name} face={w.face} rule={d.face} first={d.id === props.first} act={props.act} onCall={() => store.callWitness(d.tuning)} />;
       })}
-      <Called id="augie" name="Augie Sloane" face="bust/augie" rule={augieOffers(unseen)} first={props.first === null} act={props.act} onCall={() => store.callWitness(null)} />
+      {props.augie && <Called id={AUGIE} name="Augie Sloane" face="bust/augie" rule={augieOffers(unseen)} first={props.first === AUGIE} act={props.act} onCall={() => store.callWitness(null)} />}
     </div>
   );
+}
+
+/** After a run lost on Hard: whoever else may tell the next, and Augie where a witness told this one. Null where it would be nobody. */
+export function othersFor(game: Game, { profile, past }: Pick<Snapshot, "profile" | "past">, run: RunView): { readonly witnesses: readonly DealOffer[]; readonly augie: boolean } | null {
+  const table = dealTable(game);
+  if (table === undefined || run.difficulty !== "hard") return null;
+  const teller = dealNamed(game, run.tuning?.name)?.id ?? null;
+  const offered = table.offered(past.streaks.hard.wins > 0 ? table.opened(profile) : profile);
+  const witnesses = freshFirst(offered.filter((d) => d.id !== teller), profile.lately);
+  return witnesses.length === 0 && teller === null ? null : { witnesses, augie: teller !== null };
 }
 
 /** The deck as its count, which opens onto its cards. */
@@ -93,10 +106,10 @@ export function WonOnHard(props: { readonly run: RunView }) {
     const table = dealTable(store.pageGame);
     const book = table?.opened(profile);
     if (table === undefined || book?.deals === undefined) return { witnesses: [], call: null };
-    const call = calledFirst(table.list, book.deals, toldOf(store.game.content, run, journal));
-    return { witnesses: benchOf(table.list, table.offered(book), call?.id ?? null), call };
+    const call = calledFirst(table.list, book.deals, toldOf(store.game.content, run, journal), profile.lately);
+    return { witnesses: benchOf(table.list, freshFirst(table.offered(book), profile.lately), call?.id ?? null), call };
   });
-  useEffect(() => store.markCalled(bench.witnesses.map((w) => w.id)), [store, bench]);
+  useEffect(() => store.markCalled(bench.witnesses.map((w) => w.id), bench.call?.id ?? null), [store, bench]);
   const teller = witnessOf(dealNamed(store.pageGame, run.tuning?.name)?.tuning);
   const kept = strandLine(profile, teller);
   const endingArt = (resolveAsset("panel/ending", run.act)?.status ?? "drawn") !== "drawn";
@@ -129,9 +142,9 @@ export function WonOnHard(props: { readonly run: RunView }) {
       <div className="won">
         <div className="won-head">
           {!phone && endingArt && (
-            <div className="won-ending">
+            <PaperDrops className="won-ending">
               <Art assetKey="panel/ending" act={run.act} />
-            </div>
+            </PaperDrops>
           )}
           <div className="won-result">
             <h1>You won.</h1>
@@ -141,7 +154,7 @@ export function WonOnHard(props: { readonly run: RunView }) {
           {phone ? strand : <StatementDays run={run} journal={journal} won />}
         </div>
         {!phone && strand}
-        <Bench witnesses={bench.witnesses} first={bench.call?.id ?? null} act={run.act} />
+        <Bench witnesses={bench.witnesses} augie first={bench.call?.id ?? AUGIE} act={run.act} />
         <div className="won-foot">
           {phone && (
             <button type="button" data-control="statement" data-move-on="statement" onClick={() => setSheet(true)}>
