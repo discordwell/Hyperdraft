@@ -270,6 +270,16 @@ describe("the map's key, direction, plot and a game's own marks (asks G2-map-key
     expect(mapLayout(MAP).get("a")!.y).toBe(1);
   });
 
+  it("draws who waits at a stop in place of its kind's glyph, his name first in the tooltip and then its kind and pay", () => {
+    const { store } = opened();
+    const who = { c: { name: "The Ogre", head: (size: number) => createElement("i", { "data-ogre": size }) } };
+    const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600, who }));
+    const [stop] = tagsWith(html, { "data-stop": "c", "data-tip": "The Ogre" });
+    expect(stop).toContain(`data-tip-line="Elite fight: 30 gold and a card. ${PLOT_LINE.mark}"`);
+    expect(stop).toContain('aria-label="The Ogre, Elite fight"');
+    expect(html.match(/data-ogre=/g)).toHaveLength(1);
+  });
+
   it("says on a stop ahead that a press marks it on the way planned", () => {
     const { store } = testStore();
     const html = render(store, createElement(RunMap, { map: MAP, open: {}, w: 800, h: 600 }));

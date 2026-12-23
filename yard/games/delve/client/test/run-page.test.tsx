@@ -24,6 +24,7 @@ import { game } from "../../content/index.ts";
 import { plainPay, plainPayWords } from "../../mechanics/course/forge.ts";
 import { metalInk } from "../bar.tsx";
 import { DIG_ON_KEY } from "../digon.tsx";
+import { waitingAt } from "../../mechanics/course/hard-rooms.ts";
 import { HARDER, HERE_ART, MARK_H, layerOf, mapGlyphs, paysAhead, placeArt, sectionFit, stopCentres, stopPays } from "../grid.tsx";
 import client from "../index.tsx";
 import type { DelveObs, DelveState, Model, Shape } from "../shape.tsx";
@@ -275,6 +276,25 @@ describe("the run page: the act's map", () => {
     const open = map.stops.find((x) => isHarder(x.kind) && x.been === undefined && obsOf(harderNow).legal.some((l) => l.key === `travel:${x.id}`));
     expect(open).toBeDefined();
     expect(obsOf(harderBehind).inner.run.map!.stops.some((x) => isHarder(x.kind) && x.been !== undefined)).toBe(true);
+  });
+
+  // 2026-12-23 (a first player: "The map shows what each room pays before you go in, but not who is in it").
+  it("draws who waits in each hard room and with the boss, ahead or behind, and says his name first, before what the room pays", () => {
+    for (const s of [...boards, harderNow, harderBehind]) {
+      const page = render(s);
+      const map = obsOf(s).inner.run.map!;
+      for (const stop of map.stops) {
+        const from = page.indexOf(`data-stop="${stop.id}"`);
+        const mark = page.slice(page.lastIndexOf("<", from), page.indexOf("data-stop=", from + 1) < 0 ? undefined : page.indexOf("data-stop=", from + 1));
+        const who = waitingAt(game, s.run, s.run.map!.stops.find((x) => x.id === stop.id)!);
+        expect(/data-foe-head="([^"]*)"/.exec(mark)?.[1], stop.id).toBe(who?.foe);
+        if (who === null) continue;
+        const tag = mark.slice(0, mark.indexOf(">"));
+        expect(/data-tip="([^"]*)"/.exec(tag)![1], stop.id).toBe(html(who.name));
+        const pays = `${map.kinds[stop.kind]!}${stop.says === "" ? "" : `: ${stop.says}`}.`;
+        expect(/data-tip-line="([^"]*)"/.exec(tag)![1]!.startsWith(html(pays)), stop.id).toBe(true);
+      }
+    }
   });
 
   // Regression (A1 r2 verifier finding 6, G01): the harder way wore the plain fight's glyph with no test to say so.
