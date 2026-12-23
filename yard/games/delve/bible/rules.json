@@ -105,7 +105,7 @@
     {
       "id": "course.temper-row",
       "by": "course",
-      "text": "Temper stands on its block for the fight. In the Work it is laid it lifts every edge to its right a tier. Each Work it has stood adds 4 tiers for each edge there: in its second Work 5 tiers with one edge, 9 with two, 13 with three; in its third 9, 17 and 25. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight. In the Work it is laid it lifts every edge to its right a tier. Each Work it has stood adds 6 tiers for each edge there: in its second Work 7 tiers with one edge, 13 with two, 19 with three; in its third 13, 25 and 37. One laid on the seam's face to dig counts. Every Temper standing lifts, and their lifts add up. It rings as it is laid and in each Work it lifts an edge.",
       "kind": "exact",
       "examples": [
         "temper-row",
@@ -761,7 +761,7 @@
     },
     {
       "n": 29,
-      "text": "Temper stands on its block for the fight; at every Work every edge to its right fires 1 + 4kw tiers higher, k the edges to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
+      "text": "Temper stands on its block for the fight; at every Work every edge to its right fires 1 + 6kw tiers higher, k the edges to its right, whatever their metal, and w the Works it has stood before this one, none in the Work it is set; no rule forbids a first-Work kill; every Temper standing lifts and their lifts add up; it rings when set and in each Work it lifts an edge.",
       "rules": [
         "course.temper-row"
       ],

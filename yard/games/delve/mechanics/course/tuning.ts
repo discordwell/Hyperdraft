@@ -87,7 +87,7 @@ export const COURSE_TUNING: CourseTuning = {
   // Measured on the measuring player's whole Hard runs from the starter with Temper (run/results/A3/r2/p0/revise.md):
   // with no card taken after it, 9 of 100 won at "card" and 2 (47 of 100 under the old bar at 1); taking cards as it
   // goes, 55 of 100 (32 of 100 under the old bar at 1).
-  temperPer: 4,
+  temperPer: 6,
   // A4 r2 (2026-12-18; LN456: "Every edge counting makes the count larger, so set the steps on measurement, down from
   // strong"): flat, so its steps are 2, 4 and 6 tiers, 2 for each edge to its right. Measured on the reference player's
   // whole Hard runs, 200 dev seeds an arm, Temper added as the run starts (run/results/A4/r2/p0/author-act-two.md): under
@@ -99,7 +99,9 @@ export const COURSE_TUNING: CourseTuning = {
   temperShape: "flat",
   // 2026-12-23: a tier in its first Work, and `temperPer` for each edge once more in each after (standing.ts `temperTiers`).
   // Its decks ended 74 in 100 of Act 1's hard rooms on turn one with 2 for each edge at every Work, and were spent by Act
-  // 3. Played from 72 doors of Edge decks with Temper: COUNT.
+  // 3. Counted 2026-12-23 on 35 of Act 1's hard rooms and 36 fights of Act 3 from doors of Edge decks with Temper, the
+  // reference player, Hard: turn-one wins in Act 1, health lost there, health lost in Act 3 and runs ended there: before 26,
+  // 3.6, 26.1, 8; a tier and then 4 an edge 1, 7.0, 29.9, 7; a tier and then 6 1, 5.5, 26.5, 6; 2 tiers first 10 turn-one wins.
   temperGrows: true,
   temperFirst: 1,
   temperRings: true,

@@ -231,7 +231,7 @@ const FOLD_TWO: ModuleExample = {
 // course.temper-row, promise 29. A3 r1 (B1, LN167 R1, 2026-12-12): Temper stands on its block for the fight and reads
 // the row to its right at every Work; one laid on the seam's face to dig counts. A4 r2 (2026-12-18; LN449, LN456): it
 // counts every edge there, whatever its metal: the stone Pick counts and is lifted as the bluesilver ones are. No card
-// marks an edge. 2026-12-23 (`temperGrows`): it lifts each a tier, and 4 for each edge there once more for each Work it has stood.
+// marks an edge. 2026-12-23 (`temperGrows`): it lifts each a tier, and 6 for each edge there once more for each Work it has stood.
 const TEMPER_ROW: ModuleExample = {
   id: "temper-row",
   title: "Temper on its block lifts every edge to its right by the edges there, a stone Pick and one laid on the face to dig among them, and more each Work it stands",
@@ -248,16 +248,16 @@ const TEMPER_ROW: ModuleExample = {
   script: [
     { act: { do: "endTurn", payload: "{Temper}@0" } },
     { expect: [{ check: "observed", id: "course", at: "blocks.0.stands.name", is: "Temper" }, { check: "observed", id: "course", at: "blocks.0.free", is: false }] },
-    // Its second Work, two edges to its right, one of them stone: 9 tiers up each. The bluesilver Pick fires at tier 11, the stone one at 10.
-    // Each does 30 or more, and only the first shakes a light loose. He takes it back after his move, here and below.
-    { act: { do: "endTurn", payload: "{PickW}@1,{PickS}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:11@1/PickW", ...shaken("PickW"), "fired:10@2/PickS", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 366 }] },
-    // Its third, two edges, one of them on the face: 17 tiers up. One hits; the other digs the seam's 8 ore.
+    // Its second Work, one edge to its right, a stone Pick: 7 tiers up. It does 30 or more, so it shakes a light loose. He takes it
+    // back after his move, here and below.
+    { act: { do: "endTurn", payload: "{PickS}@2" } },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:8@2/PickS", ...shaken("PickS"), LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 498 }] },
+    // Its third, two edges, one of them on the face: 25 tiers up. One hits; the other digs the seam's 8 ore.
     { act: { do: "endTurn", payload: "{PickX}@1,{PickY}@5" } },
     {
       expect: [
-        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:19@1/PickX", ...shaken("PickX"), "fired:19@5/PickY", "dug:8@5/PickY", LIGHT_OUT] },
-        { check: "enemyHp", enemy: "M", is: 162 },
+        { check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:27@1/PickX", ...shaken("PickX"), "fired:27@5/PickY", "dug:8@5/PickY", LIGHT_OUT] },
+        { check: "enemyHp", enemy: "M", is: 198 },
         { check: "observed", id: "course", at: "dug", is: 8 },
       ],
     },
@@ -309,12 +309,12 @@ const TEMPER_FORECAST: ModuleExample = {
     // A3 r1 (B1): Temper stands on block 1 for the fight, and the forecast shows it fire there, before the edges it lifts.
     {
       expect: [
-        { check: "forecast", payload: "{PickW}@1", fires: ["Temper@0:1", "PickW@1:7"] },
-        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:11", "PickX@2:11"] },
+        { check: "forecast", payload: "{PickW}@1", fires: ["Temper@0:1", "PickW@1:9"] },
+        { check: "forecast", payload: "{PickW}@1,{PickX}@2", fires: ["Temper@0:1", "PickW@1:15", "PickX@2:15"] },
       ],
     },
     { act: { do: "endTurn", payload: "{PickW}@1,{PickX}@2" } },
-    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:11@1/PickW", ...shaken("PickW"), "fired:11@2/PickX", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 354 }] },
+    { expect: [{ check: "events", id: "course", are: ["fired:1@0/Temper", "rang:1@0/Temper", "fired:15@1/PickW", ...shaken("PickW"), "fired:15@2/PickX", LIGHT_OUT] }, { check: "enemyHp", enemy: "M", is: 258 }] },
   ],
 };
 
