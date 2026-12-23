@@ -29,6 +29,7 @@ import { organ, pipeEel } from "./foes/organ.ts";
 import { organist } from "./foes/organist.ts";
 import { precentor } from "./foes/precentor.ts";
 import { seal } from "./foes/seal.ts";
+import { shipwright } from "./foes/shipwright.ts";
 import { snuffer } from "./foes/snuffer.ts";
 import { sprat } from "./foes/sprat.ts";
 import { urchin } from "./foes/urchin.ts";
@@ -39,6 +40,7 @@ type Made = Build | { readonly build: Build; readonly ragged?: boolean; readonly
 const BODIES: Readonly<Record<string, Made>> = {
   post: bollard, clam: { build: clam, inside: true }, sprat, puff: bellows, seal,
   port, star: starboard, snuff: { build: snuffer, inside: true }, master: { build: master, inside: true },
+  wright: { build: shipwright, inside: true },
   wax: { build: acolyte, inside: true }, leech, beadle: { build: beadle, inside: true }, stone: { build: gargoyle, inside: true },
   effigy: { build: effigy, inside: true }, chorister: { build: chorister, inside: true }, window: rose, pane: { build: pane, inside: true },
   cantor: { build: precentor, inside: true }, bell: { build: greatBell, inside: true },

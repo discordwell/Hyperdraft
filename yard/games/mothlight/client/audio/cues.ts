@@ -17,7 +17,7 @@ import { enemyId, weightOf } from "../table.tsx";
 import { climb, struck } from "./light.ts";
 import { hz } from "./kit.ts";
 import type { SoundName } from "./table.ts";
-import { GOING, voiceOf } from "./voices.ts";
+import { GOING, MOVES, PLANKED, voiceOf } from "./voices.ts";
 
 /** A sound asked for by a name the table has. */
 export type Ask = SoundAsk & { readonly sound: SoundName };
@@ -165,12 +165,15 @@ function won(at: At): Ask[] {
 function ofEvent(e: GameEvent, within: Within, at: At): Ask[] {
   switch (e.e) {
     case "hit":
-      return e.target.unit === "enemy" ? blow(e, within, at) : hurt(e, at);
+      if (e.target.unit !== "enemy") return hurt(e, at);
+      if (e.absorbed <= 0 || foeOf(e.target.uid, at) !== PLANKED) return blow(e, within, at);
+      return [...blow(e, within, at).filter((s) => s.sound !== "blow.held"), { sound: "planks.off", rate: semitones(3 - Math.min(8, e.absorbed / 3)) }];
     case "hp":
       if (e.cause === "heal") return e.delta > 0 ? [{ sound: "heal" }] : [];
       return [...(e.cause === "bleeding" ? [{ sound: "bleed.toll" } as const] : []), ...low(e, at)];
     case "block":
       if (e.delta <= 0) return [];
+      if (e.unit.unit === "enemy" && foeOf(e.unit.uid, at) === PLANKED) return [{ sound: "planks.on", rate: semitones(3 - Math.min(8, e.after / 6)) }];
       return [{ sound: "block", rate: semitones(e.unit.unit === "player" ? 2 - Math.min(9, e.after / 5) : -5), gain: e.unit.unit === "player" ? 0 : -6 }];
     case "energy":
       return energy(e, within, at);
@@ -244,7 +247,9 @@ export function soundsFor(cue: Cue<GameEvent>, at: At, seen: readonly Beat[]): r
   if (cue.block.block !== "enemyAct") return [];
   const who = seen.find((b) => b.beat === "turn")?.who;
   const foe = (fightOf(at.before)?.enemies ?? []).find((e) => enemyId(e.uid) === who);
-  return foe === undefined || !speaks(foe.uid, at) ? [] : call(foe.enemy, -5);
+  if (foe === undefined) return [];
+  const own = MOVES[foe.intent?.action ?? ""];
+  return [...(speaks(foe.uid, at) ? call(foe.enemy, -5) : []), ...(own === undefined || foe.intent?.hesitate === true ? [] : [{ sound: own }])];
 }
 
 /** The stage's cue table with its sounds. */

@@ -302,6 +302,8 @@ export class Part extends THREE.Group {
 type Said =
   | "guard" | "crust" | "hide" | "shut" | "swells" | "spines" | "heavy" | "flinches" | "counts" | "drinks" | "fears" | "dims" | "twin" | "rights" | "arms" | "splits" | "shoal" | "joins"
   | "asleep" | "thief" | "mourns" | "leads" | "new" | "rising"
+  /** The Block it stands behind. */
+  | "block"
   /** Energy you hold now; its health and its Flame; how many others stand with it, and how many of its kind stand before it. */
   | "light" | "health" | "flame" | "company" | "nth"
   /** It has lost its move; it has just fed; it has just got up; it is going down. */
