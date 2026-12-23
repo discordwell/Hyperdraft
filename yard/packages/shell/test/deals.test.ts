@@ -53,6 +53,16 @@ const WON: Book = { open: true, won: {} };
 const laid = (markup: string): string[] => [...markup.matchAll(/data-control="deal-([^"]*)"/g)].map((m) => m[1]!);
 const nothing: Send<TinyShape> = () => undefined;
 
+// Regression (Only Skating, 2026-12-23): its engine answered for its variants alone, and a run on a deal was refused as
+// another build's once the page was loaded again.
+describe("an engine that does not know its own deals", () => {
+  it("is named by the first store a test opens on it, and one that does is not", () => {
+    const short: GameClient<TinyShape> = { ...dealt, engine: { ...dealt.engine, contentHash: engine.contentHash } };
+    expect(() => testStore({ game: short })).toThrow(/^contentHash knows no deal-lead-boots, /);
+    expect(() => testStore({ game: dealt })).not.toThrow();
+  });
+});
+
 describe("the new-run page of a game with deals", () => {
   const page = (store: ReturnType<typeof after>) => render(store, createElement(NewRun));
 
