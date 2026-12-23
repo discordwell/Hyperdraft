@@ -45,6 +45,10 @@ const MOVES = { rises: 360, first: 260, comes: 420, each: 70, off: 760, back: 24
 const CSS = `
 [data-stays] button { display: block; width: 100%; padding: 0; border: none; background: none; min-height: 0; min-width: 0; color: var(--ink); text-transform: none; }
 [data-stays] [data-one] { position: absolute; top: 0; }
+/* A press is taken where one stands and never where it is seen to swim out from, which is on her cards; and not before it is there to be seen. */
+[data-stays] [data-comes] { pointer-events: none; }
+@keyframes stays-ready { from { pointer-events: none; } }
+[data-stays="alive"] [data-one] button { animation: stays-ready var(--ms) var(--late) linear backwards; }
 [data-stays] [data-moves] { display: block; transition: scale 130ms cubic-bezier(.3,1.5,.5,1); }
 [data-stays] button:hover:not(:focus-visible) { outline: none; }
 @media (hover: hover) { [data-stays] button:hover [data-moves] { scale: 1.16; } }
@@ -73,7 +77,7 @@ const CSS = `
 `;
 
 /** A follower as itself; a trick, which is nobody, as its picture in a bubble. */
-function Figure(props: { readonly card: string; readonly w: number; readonly h: number }) {
+export function Figure(props: { readonly card: string; readonly w: number; readonly h: number }) {
   const { card, w, h } = props;
   if (cardOf(game, card)?.kind === "follower") return <Art artKey={ART.crew(card)} w={w} h={h} fit="contain" />;
   return (

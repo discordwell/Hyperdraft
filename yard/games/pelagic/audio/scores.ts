@@ -5,7 +5,8 @@
 // one that does not answer. The Sparks is black and alive, small lights that ring and are answered. The Bottom is wide
 // and nearly empty, a wind through ribs, bones that knock, a chimney breathing somewhere off to one side.
 //
-// A fight's bed is the same water with a pulse in it. A boss's is his own: Broadbill all speed and blade, Gloves a
+// A hunt's bed is the same water with a pulse in it, and it goes round with no end; the hunter is in it as voices of its own,
+// one as it begins to hunt and one as it frenzies, and Maren while the turn would be her last. A boss's is his own: Broadbill all speed and blade, Gloves a
 // slow waltz that goes round and round her with three quick ones behind it, Auntie Glim a lullaby over an open mouth, Mother Holdfast eight voices that come in one after another and none of them ever lets go,
 // Carmine a slow court dance with his pack flashing round it.
 //
@@ -13,7 +14,8 @@
 // (patches.ts), so nothing she does is out of tune with the sea. A calm bed holds its tune back for its first 45 seconds:
 // the map comes back every few minutes and starts the bed again, and what is heard so often must be water alone.
 
-import type { BedId } from "./beds.ts";
+import type { Bed, Hunted, Piece, Voice } from "./beds.ts";
+import { MEASURE } from "./beds.ts";
 import type { Partial1, Place, Tape } from "./tape.ts";
 
 /** The note `st` semitones over the D below middle C. */
@@ -37,15 +39,17 @@ const BOX = [[1, 1, 1], [2, 0.3, 0.6], [3.01, 0.13, 0.4], [5.2, 0.06, 0.2]] as c
 
 /** The water of a depth: its weight, two currents that never move together, and how far up the light in it goes. */
 function sea(t: Tape, o: { readonly weight: number; readonly current: number; readonly low: number; readonly light?: number }): void {
+  // One that goes round gives way to itself.
+  const lap = t.rings > 0 ? 2 : 0;
   for (const pan of [-0.85, 0.85]) {
     const w = t.wander(37);
     const c = t.wander(53);
     const g = t.wander(19);
-    t.water({ at: 0, dur: t.seconds, amp: o.weight, rise: 0.1, fall: 0.1, q: 0.6, centre: () => 88, swell: (s) => 0.55 + 0.45 * w(s), pan, send: 0 });
-    t.water({ at: 0, dur: t.seconds, amp: o.current, rise: 0.1, fall: 0.1, q: 0.75, centre: (s) => o.low * (0.7 + 1.1 * c(s)), swell: (s) => 0.3 + 0.7 * g(s) ** 1.5, pan, send: 0.25 });
+    t.water({ at: 0, dur: t.seconds + lap, amp: o.weight, rise: 0.1 + lap, fall: 0.1 + lap, q: 0.6, centre: () => 88, swell: (s) => 0.55 + 0.45 * w(s), pan, send: 0 });
+    t.water({ at: 0, dur: t.seconds + lap, amp: o.current, rise: 0.1 + lap, fall: 0.1 + lap, q: 0.75, centre: (s) => o.low * (0.7 + 1.1 * c(s)), swell: (s) => 0.3 + 0.7 * g(s) ** 1.5, pan, send: 0.25 });
     if (o.light !== undefined) {
       const h = t.wander(11);
-      t.water({ at: 0, dur: t.seconds, amp: o.light, rise: 0.1, fall: 0.1, q: 0.9, centre: (s) => 1100 + 1500 * h(s), swell: (s) => 0.15 + 0.85 * h(s) ** 2, pan: pan * 0.6, send: 0.3 });
+      t.water({ at: 0, dur: t.seconds + lap, amp: o.light, rise: 0.1 + lap, fall: 0.1 + lap, q: 0.9, centre: (s) => 1100 + 1500 * h(s), swell: (s) => 0.15 + 0.85 * h(s) ** 2, pan: pan * 0.6, send: 0.3 });
     }
   }
 }
@@ -165,13 +169,13 @@ function blue(t: Tape): void {
 function blueFight(t: Tape): void {
   sea(t, { weight: 0.015, current: 0.0097, low: 270, light: 0.0018 });
   crackle(t, 5, 0.03, t.seconds);
-  const beat1 = 60 / 63;
-  const bar = beat1 * 4;
-  const bars = Math.floor((t.seconds - 3) / bar);
+  const { at: first, bar } = MEASURE["blue-fight"];
+  const beat1 = bar / 4;
+  const bars = Math.round(t.seconds / bar);
   const roots = [0, 0, -4, -2, 0, 0, 3, 1];
   const figures: readonly (readonly (number | null)[])[] = [[0, null, 7, 10, null, 7, 12, null], [0, null, 7, null, 10, null, 5, 7], [0, 7, null, 10, null, 12, null, 7], [0, null, null, 7, 10, null, 7, null]];
   for (let b = 0; b < bars; b++) {
-    const at = 1.4 + b * bar;
+    const at = first + b * bar;
     const root = roots[Math.floor(b / 4) % roots.length]!;
     // How much is awake: it opens thin, fills, falls back to the pulse alone, and fills further.
     const on = b < 4 ? 0 : b < 16 ? 1 : b < 20 ? 0.3 : 1.25;
@@ -190,12 +194,12 @@ function blueFight(t: Tape): void {
 
 function broadbill(t: Tape): void {
   sea(t, { weight: 0.0123, current: 0.0091, low: 380, light: 0.0032 });
-  const eighth = 60 / 92 / 3;
-  const bar = eighth * 6;
-  const bars = Math.floor((t.seconds - 3.5) / bar);
+  const { at: first, bar } = MEASURE.broadbill;
+  const eighth = bar / 6;
+  const bars = Math.round(t.seconds / bar);
   const roots = [0, 0, -4, -2, 0, 3, 5, -5];
   for (let b = 0; b < bars; b++) {
-    const at = 1 + b * bar;
+    const at = first + b * bar;
     const root = roots[Math.floor(b / 4) % roots.length]!;
     const part = Math.floor(b / 16);
     const level = [0.55, 0.9, 1, 0, 0.85, 1.1, 0.9][part] ?? 0.7;
@@ -224,10 +228,10 @@ function round(t: Tape, at: number, dur: number, amp: number): void {
 
 function gloves(t: Tape): void {
   sea(t, { weight: 0.0138, current: 0.0098, low: 290, light: 0.0022 });
-  const beat1 = 60 / 80;
-  const bar = beat1 * 3;
-  const B = (n: number): number => 1.2 + n * bar;
-  const bars = Math.floor((t.seconds - 5) / bar);
+  const { at: first, bar } = MEASURE.gloves;
+  const beat1 = bar / 3;
+  const B = (n: number): number => first + n * bar;
+  const bars = Math.round(t.seconds / bar);
   /** Where there is blood in the water, and where they have done with it. */
   const [red, done] = [36, 56];
   const roots = [0, 0, -4, -4, -2, -2, 0, 0, 3, 3, -4, -4, -7, -5, 0, 0];
@@ -330,12 +334,12 @@ function sparks(t: Tape): void {
 function sparksFight(t: Tape): void {
   sea(t, { weight: 0.0205, current: 0.0091, low: 200 });
   drone(t, 0.014, [-12, -5, 1]);
-  const eighth = 60 / 76 / 2;
-  const bar = eighth * 10;
-  const bars = Math.floor((t.seconds - 4) / bar);
+  const { at: first, bar } = MEASURE["sparks-fight"];
+  const eighth = bar / 10;
+  const bars = Math.round(t.seconds / bar);
   const lines: readonly (readonly number[])[] = [[5, 8, 7, 6], [5, 8, 9, 7], [5, 7, 6, 8], [6, 9, 8, 7]];
   for (let b = 0; b < bars; b++) {
-    const at = 1.6 + b * bar;
+    const at = first + b * bar;
     const hush = b % 12 >= 10;
     beat(t, at, 54, 0.15);
     beat(t, at + 5 * eighth, 58, 0.1);
@@ -358,8 +362,8 @@ function sparksFight(t: Tape): void {
 
 function glim(t: Tape): void {
   sea(t, { weight: 0.0221, current: 0.0075, low: 190 });
-  const beat1 = 0.9;
-  const bar = beat1 * 3;
+  const { at: first, bar } = MEASURE.glim;
+  const beat1 = bar / 3;
   // Her song, in the bright key that shares its notes with the dark one: [semitones over D, beats]. Its B is a step too high.
   const song: readonly (readonly [number, number])[] = [[19, 2], [22, 1], [24, 2], [22, 1], [19, 1], [17, 1], [15, 1], [17, 3], [19, 2], [22, 1], [27, 2], [24, 1], [22, 1], [21, 1], [17, 1], [15, 3]];
   const sing = (at0: number, amp: number, o: { readonly slow?: number; readonly sour?: number } = {}): void => {
@@ -370,7 +374,7 @@ function glim(t: Tape): void {
       at += beats * beat1 * (o.slow ?? 1);
     }
   };
-  const B = (n: number): number => 1.2 + n * bar;
+  const B = (n: number): number => first + n * bar;
   sing(B(3), 0.054);
   sing(B(15), 0.06);
   sing(B(27), 0.054, { sour: 1 });
@@ -378,7 +382,7 @@ function glim(t: Tape): void {
   // Her light: a warm chord that sways, always there, and once it goes out.
   for (const [at, dur] of [[0, 34], [24, 36], [52, 32], [100, 34], [124, 32]] as const) for (const [st, a] of [[3, 1], [7, 0.8], [10, 0.7], [15, 0.4]] as const) t.tone({ at, dur, amp: 0.0102 * a, f: D(st), rise: dur * 0.35, fall: dur * 0.4, partials: SOFT, shake: { rate: 0.21, depth: 0.5 }, alive: 0.4, pan: 0.2 * (st % 2 === 0 ? 1 : -1), send: 0.5 });
   // The mouth round it, breathing in and out, a breath every four bars.
-  for (let b = 0; b * bar < t.seconds - 10; b += 4) {
+  for (let b = 0; b * bar < t.seconds; b += 4) {
     const near = b >= 28 && b < 42 ? 1.5 : 1;
     t.water({ at: B(b), dur: 4.6, amp: 0.028 * near, rise: 3.6, fall: 0.9, q: 1.6, centre: (s) => 170 + 75 * s, pan: -0.35, send: 0.5 });
     t.water({ at: B(b) + 5, dur: 5, amp: 0.024 * near, rise: 0.9, fall: 3.9, q: 1.3, centre: (s) => 470 - 66 * s, pan: 0.35, send: 0.5 });
@@ -401,10 +405,10 @@ function glim(t: Tape): void {
 
 function holdfast(t: Tape): void {
   sea(t, { weight: 0.0235, current: 0.0068, low: 180 });
-  const beat1 = 60 / 63;
-  const bar = beat1 * 4;
-  const B = (n: number): number => 1.4 + n * bar;
-  const bars = Math.floor((t.seconds - 6) / bar);
+  const { at: first, bar } = MEASURE.holdfast;
+  const beat1 = bar / 4;
+  const B = (n: number): number => first + n * bar;
+  const bars = Math.round(t.seconds / bar);
   /** Where her arms are all round, she squeezes, and where she has let go of all but one. */
   const [shut, open] = [22, 31];
   // Eight arms, a voice each. One more comes in every few bars from a step below its note, and stays: what stands at the
@@ -500,11 +504,11 @@ function bottom(t: Tape): void {
 function bottomFight(t: Tape): void {
   sea(t, { weight: 0.0218, current: 0.0084, low: 175 });
   drone(t, 0.013, [-12, -5, -11]);
-  const beat1 = 60 / 52;
-  const bar = beat1 * 4;
-  const bars = Math.floor((t.seconds - 4) / bar);
+  const { at: first, bar } = MEASURE["bottom-fight"];
+  const beat1 = bar / 4;
+  const bars = Math.round(t.seconds / bar);
   for (let b = 0; b < bars; b++) {
-    const at = 1.4 + b * bar;
+    const at = first + b * bar;
     const full = b >= 4 && b % 9 < 7;
     beat(t, at, 50, 0.14);
     if (b % 2 === 1) beat(t, at + 3.5 * beat1, 56, 0.075);
@@ -525,10 +529,10 @@ function groan(t: Tape, at: number, amp: number, pan: number): void {
 
 function carmine(t: Tape): void {
   sea(t, { weight: 0.0269, current: 0.0096, low: 180 });
-  const beat1 = 60 / 66;
-  const bar = beat1 * 4;
-  const B = (n: number): number => 1.4 + n * bar;
-  const bars = Math.floor((t.seconds - 5) / bar);
+  const { at: first, bar } = MEASURE.carmine;
+  const beat1 = bar / 4;
+  const B = (n: number): number => first + n * bar;
+  const bars = Math.round(t.seconds / bar);
   const round = (at: number): number => Math.sin((2 * Math.PI * at) / 14.6);
   for (let b = 0; b < bars; b++) {
     const at = B(b);
@@ -719,4 +723,77 @@ function won(t: Tape): void {
   already(t, [-9, -2, 3], 0.024);
 }
 
-export const SCORES: { readonly [K in BedId]: (t: Tape) => void } = { blue, "blue-fight": blueFight, broadbill, gloves, sparks, "sparks-fight": sparksFight, glim, holdfast, bottom, "bottom-fight": bottomFight, carmine, title, shop, den, unknown, "blue-lost": blueLost, "sparks-lost": sparksLost, "bottom-lost": bottomLost, won };
+// ---- the hunter in a hunt's piece -----------------------------------------------------------------------------------------
+
+/**
+ * What each piece leaves room for, two bars at a time, "x" the heavier: where the hunter's tail beats as it comes on
+ * (`nears`), and where its teeth are as it frenzies (`mad`, twice as fine). `teeth`: what they are made of there.
+ */
+const ROOM: { readonly [K in Hunted]: { readonly nears: string; readonly mad: string; readonly teeth: typeof BONE | typeof GLASS } } = {
+  "blue-fight": { nears: "..o.x..o..o.x.oo", mad: "..x.o.x...x.oo....x.o.x.o.x.oox.", teeth: BONE },
+  broadbill: { nears: "..x..o..x.oo", mad: "x.oo.ox.o.o.x.oo.ox.oo.o", teeth: BONE },
+  gloves: { nears: "...x.o...x.o", mad: ".xo.....xo.o.xo.....xo.o", teeth: BONE },
+  "sparks-fight": { nears: ".o..x..o.x.o..x..oox", mad: "..x..o....x..o.o....x..o..x.o..x..o.o...", teeth: GLASS },
+  glim: { nears: "...o.x...oxo", mad: "..x.o...x.o...x.o.x.x.o.", teeth: GLASS },
+  holdfast: { nears: "...o..x....o.x.o", mad: "....x.o.....x.oo....x.o...x.o.o.", teeth: BONE },
+  "bottom-fight": { nears: "..o....x..o..o.x", mad: "...x..o....x.oo....x..o..x.o..oo", teeth: BONE },
+  carmine: { nears: "..x...ox..x.o.ox", mad: "..x..o....x..oo...x..o..x.x.o.o.", teeth: BONE },
+};
+
+/** The steps of `line`, laid over every two bars of a round: when each is, and whether it is a heavy one. */
+function* steps(id: Hunted, line: string): Generator<{ readonly at: number; readonly heavy: boolean; readonly i: number }> {
+  const { at, bar, bars } = MEASURE[id];
+  for (let b = 0; b < bars; b += 2)
+    for (let i = 0; i < line.length; i++) if (line.charAt(i) !== ".") yield { at: at + (b + (2 * i) / line.length) * bar, heavy: line.charAt(i) === "x", i: i + b * line.length };
+}
+
+/**
+ * It hunts: its tail beating under the piece, going round her as it comes. Only the home note and the fifth, which lie in
+ * every chord the pieces have.
+ */
+function nears(t: Tape, id: Hunted): void {
+  const { at, bar, bars } = MEASURE[id];
+  const whole = bar * bars;
+  for (const s of steps(id, ROOM[id].nears)) {
+    const pan = 0.7 * Math.sin((2 * Math.PI * s.at) / whole);
+    pluck(t, s.at, D(s.heavy ? -12 : -5), s.heavy ? 0.07 : 0.05, { ring: 0.5, pan, send: 0.3 });
+    pluck(t, s.at, D(s.heavy ? 0 : 7), s.heavy ? 0.04 : 0.026, { ring: 0.3, pan, send: 0.3 });
+  }
+  for (let b = 0; b < bars; b += 2) t.water({ at: at + (b + 0.8) * bar, dur: bar * 1.1, amp: 0.03, rise: bar * 0.7, fall: bar * 0.35, q: 1, centre: (s) => 240 + (300 * s) / bar, pan: b % 4 === 0 ? -0.7 : 0.7, send: 0.4 });
+}
+
+/** It frenzies: its teeth, quick and dry on one side and the other, and a growl that swells with every half of a bar. No faster than the piece. */
+function frenzies(t: Tape, id: Hunted): void {
+  const { at, bar, bars } = MEASURE[id];
+  const { mad, teeth } = ROOM[id];
+  for (const s of steps(id, mad)) {
+    const side = s.i % 4 < 2 ? -0.6 : 0.6;
+    t.struck({ at: s.at, amp: s.heavy ? 0.075 : 0.045, f: D(s.heavy ? 24 : s.i % 3 === 0 ? 31 : 27), ring: teeth === GLASS ? 0.3 : 0.11, partials: teeth, soft: 0.0015, pan: side, dry: 0.9, send: 0.3 });
+  }
+  for (let h = 0; h < bars * 2; h++) for (const [st, pan] of [[0, -0.3], [1, 0.3]] as const)
+    t.tone({ at: at + (h * bar) / 2, dur: bar * 0.55, amp: h % 2 === 0 ? 0.022 : 0.016, f: D(st - 12), rise: bar * 0.2, fall: bar * 0.3, partials: REED.slice(0, 10), cut: (u) => 260 + 620 * Math.sin(Math.PI * u), pan, send: 0.3 });
+}
+
+/**
+ * The turn as it stands is her last: her own heart, close by where all else is far off, slow as the piece is, and over it
+ * two notes a half step apart that lean on each other. It says how it stands and does not hurry her.
+ */
+function dies(t: Tape, id: Hunted): void {
+  const { at, bar, bars } = MEASURE[id];
+  // Never quicker than a beat every two seconds or so.
+  const every = bar < 2 ? bar * 2 : bar < 3 ? bar : bar / 2;
+  for (let when = at; when < at + bar * bars - 0.01; when += every) {
+    for (const [late, amp] of [[0, 1], [0.27, 0.62]] as const) {
+      t.struck({ at: when + late, amp: 0.2 * amp, f: 74, ring: 0.4, partials: DRUM, bend: 0.7, soft: 0.006, pan: 0, dry: 1, send: 0.05 });
+      t.struck({ at: when + late, amp: 0.16 * amp, f: 196, ring: 0.2, partials: [[1, 1, 1], [1.5, 0.4, 0.6]], bend: 0.74, soft: 0.006, pan: 0, dry: 1, send: 0.05 });
+    }
+    for (const [st, pan] of [[12, -0.35], [13, 0.35]] as const) t.tone({ at: when, dur: every * 1.5, amp: 0.032, f: D(st), rise: every * 0.55, fall: every * 0.8, partials: DARK, cut: () => 1100, sway: { rate: 4.6, cents: 6 }, pan, dry: 0.8, send: 0.4 });
+  }
+}
+
+const SUNG: { readonly [K in Voice]: (t: Tape, id: Hunted) => void } = { hunts: nears, frenzies, dies };
+
+/** Writes a bed on its tape. */
+export const score = (b: Bed, t: Tape): void => (b.over === undefined ? PIECES[b.id](t) : SUNG[b.voice](t, b.over));
+
+const PIECES: { readonly [K in Piece]: (t: Tape) => void } = { blue, "blue-fight": blueFight, broadbill, gloves, sparks, "sparks-fight": sparksFight, glim, holdfast, bottom, "bottom-fight": bottomFight, carmine, title, shop, den, unknown, "blue-lost": blueLost, "sparks-lost": sparksLost, "bottom-lost": bottomLost, won };

@@ -372,7 +372,7 @@ export function cast3d(act: Act, torn: boolean): Cast & { readonly canvas: HTMLC
         }
         if (x.eye === true && a.eye !== null) {
           a.group.updateMatrixWorld(true);
-          marks.set("eye", onStage(a.eye.getWorldPosition(at)));
+          marks.set(`eye:${x.id}`, onStage(a.eye.getWorldPosition(at)));
         }
         if (a.maw !== null) {
           a.group.updateMatrixWorld(true);
