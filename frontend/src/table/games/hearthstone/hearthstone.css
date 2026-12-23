@@ -151,6 +151,7 @@
 .hs-up .hs-attack { left: -5cqw; bottom: -5cqw; }
 .hs-up .hs-health { right: -5cqw; bottom: -5cqw; }
 .hs-up[data-kind=weapon] .hs-gem { --g: 28cqw; }
+.hs-up[data-kind=power] .hs-cost { --g: 38cqw; left: 50%; top: -12cqw; translate: -50% 0; }
 .hs-up-words { margin-top: calc(22 * var(--u)); font-size: max(14px, calc(16 * var(--u))); }
 .hs-stone[data-pays]::before { content: ''; position: absolute; inset: -34%; background: radial-gradient(closest-side, #f4fbff, rgb(150 205 255 / .75) 45%, transparent); animation: hs-pays .42s infinite alternate ease-in-out; }
 @keyframes hs-pays { from { opacity: .15; transform: scale(.8); } to { opacity: .95; } }
