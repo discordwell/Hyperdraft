@@ -224,7 +224,7 @@ export const playerRules: Readonly<Record<number, string>> = {
   134: "On Hard, every wave's turn comes 1 turn earlier, never before turn 2.",
   135: "On Hard, your starting deck holds Hangover, a Junk card that can never be removed.",
   136: "On Hard, in Acts 2 and 3 most steps ask for more symbols, hard cases and long steps the most. A step that asks for 1 symbol asks for 1 on Hard too.",
-  137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they and most ordinary people have more than that and hit harder, as their pages say. There, an ordinary case with every step filled waits for whoever still shows a blow: he lands it as your turn ends, after whatever happens when a step fills. Act 3's later arrivals do something as they come.",
+  137: "On Hard, elites and bosses have 10% more HP in Act 1, rounded up. In Acts 2 and 3 they and most ordinary people have more than that and hit harder, as their pages say. There, an ordinary case with every step filled waits for whoever shows a blow: he lands it as your turn ends, after what a filled step does. Act 3's later arrivals do something as they come.",
 
   // Steps, names and leads
   138: "A step may have an **on-fill** effect, which happens the moment the step fills and before your remaining symbols move on: named enemies flee, enemies arrive, the next wave comes in (rule 176), a later step is Rewritten, or an action in a pattern is swapped (rule 139).",
