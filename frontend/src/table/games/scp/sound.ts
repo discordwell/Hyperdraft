@@ -141,9 +141,10 @@ const voices: Record<string, Voice> = {
     boot(s, 0.02, 0.6);
     splash(s, 0.2, 0.26, 1100, 460, 0.5, 2);
   }),
-  heat: v(640, -8, (s) => { // the lamps behind the curtain take
-    flame(s, 0, 0.5, 105);
-    for (const f of [220, 332]) s.chain(s.osc('triangle', f, 0.03, 0.55, f * 1.26), s.swell(0.03, 0.14, 0.08, 0.32, 0.16));
+  heat: v(480, -10, (s) => { // the lamps behind the curtain take; heard more often than anything here
+    flame(s, 0, 0.36, s.vary(105, 0.06));
+    const f = s.vary(220, 0.04);
+    for (const x of [f, f * 1.51]) s.chain(s.osc('triangle', x, 0.03, 0.42, x * 1.26), s.swell(0.03, 0.1, 0.05, 0.24, 0.16));
   }),
   wreck: v(1000, -3, (s) => s.hall(0.6, 1400, -12, () => {
     creak(s, 0, 0.16, 90, 0.7);

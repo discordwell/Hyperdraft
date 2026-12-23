@@ -7,7 +7,7 @@ import type { Board, Step } from './types';
 
 const said: string[] = [];
 const own: { voices?: object; hears?: (m: { is: string; usual: { voice: string }[] }) => unknown } = {};
-vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), saidSoFar: () => said.length, touched: (id: string) => { if (id === 'waits') said.push('splash'); }, soundsOf: () => own }));
+vi.mock('./audio', () => ({ listen() {}, enter() {}, leave() {}, say: (voice: string) => void said.push(voice), saidSoFar: () => said.length, touched: (id: string) => id === 'was early' || (id === 'waits' && said.push('splash') > 0), soundsOf: () => own }));
 
 const board = (more: object = {}): Board => ({ turn: 1, active: 'you', you: { hand: ['a'], life: 20 }, foe: { life: 20 }, cards: { a: { name: 'A' } }, ...more });
 const step = (n: number, more: Partial<Step> = {}): Step => ({ n, by: 'you', kind: 'play', label: '', source: null, targets: [], placement: null, board: board(), beats: [], undoes: null, ...more });
@@ -95,5 +95,7 @@ it('what a game lets be heard itself as a thing touches the table takes the plac
   lands();
   expect(said).toEqual(['weld', 'down']);
   document.body.dispatchEvent(new CustomEvent('t-lands', { detail: { id: 'waits', heavy: 0.5, x: 10, y: 10 } })); // said before, for the moment it touches
+  expect(said).toEqual(['weld', 'down', 'splash']);
+  document.body.dispatchEvent(new CustomEvent('t-lands', { detail: { id: 'was early', heavy: 0.5, x: 10, y: 10 } })); // a slow page: it could not wait for it any longer
   expect(said).toEqual(['weld', 'down', 'splash']);
 });
