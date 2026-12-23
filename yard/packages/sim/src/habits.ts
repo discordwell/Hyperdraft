@@ -14,7 +14,8 @@
 //         (on a board, where the player under it takes a day off to rest or study: which of the two)
 //   hard  takes the hard fight at 86 of 100 such forks, however hurt (on a board: a hard lead, on the last day it is open)
 //   gift  takes every gift that may be left, and never hands one back. One it took in this act and is offered again is the
-//         player's own choice: nobody presses the button beside every fight each time because it gives something
+//         player's own choice: nobody presses the button beside every fight each time because it gives something. So is a
+//         trade, an act that takes a card or a trophy the run holds: a card sold is no gift (Last Train's auctions)
 //   pass  passes 15, 29 and 47 of 100 card rewards in acts 1, 2 and 3, and takes the card the player under it likes best
 //         from the others
 //   meet  does not know a foe's own rule in its first fight against it (first-meeting.ts)
@@ -113,15 +114,34 @@ function giftAt(game: Game, obs: Observation, held: Held): Crossing | null {
 type Offered = { readonly gifts: readonly HubView[]; readonly backs: readonly HubView[] };
 
 /**
- * The gifts the screen shows, read off what it says of each act. A gift gives something and may be left, because its
- * module says so (core `HubActs.leave`) or lists a way out among its acts, one that gives nothing ("Walk on"). An act
- * that names a gift the run took, and is not that gift offered again, hands it back.
+ * What the modules offer that gives something and may be left, because its module says so (core `HubActs.leave`) or lists
+ * a way out among its acts, one that gives nothing ("Walk on"). An act in a rest's place is one side of the rest: no such
+ * offer, and no way out of one.
  */
-function offeredAt(game: Game, obs: Observation, held: Held): Offered {
-  // An act in a rest's place is one side of the rest: no gift, and no way out of one.
+function leavable(game: Game, obs: Observation): readonly HubView[] {
   const hub = hubOn(obs).filter((h) => h.instead !== true);
   const mayLeave = (by: string): boolean => hub.some((h) => h.by === by && h.gives === undefined) || modulesOf(game).find((m) => m.id === by)?.hub?.leave !== undefined;
-  const offers = hub.filter((h) => h.gives !== undefined && mayLeave(h.by));
+  return hub.filter((h) => h.gives !== undefined && mayLeave(h.by));
+}
+
+/**
+ * The offers that are trades: taking one costs a card or a trophy the run holds (a sale, a card burned or swapped). No
+ * module marks them and their words differ, so each is taken on a sample to see.
+ */
+function tradesAt(obs: Observation, { game, sample }: PublicModel): ReadonlySet<LegalAction> {
+  const offers = new Set(leavable(game, obs).map((h) => h.key));
+  if (offers.size === 0) return new Set();
+  const now = sample(0);
+  const costsOne = ({ action }: LegalAction): boolean => {
+    const then = core.step(game, now, action, { events: false });
+    return then.ok && (Object.keys(now.run.deck).some((uid) => !(uid in then.state.run.deck)) || now.run.relics.some((id) => !then.state.run.relics.includes(id)));
+  };
+  return new Set(obs.legal.filter((l) => offers.has(l.key) && costsOne(l)));
+}
+
+/** The gifts the screen shows. An act that names a gift the run took, and is not that gift offered again, hands it back. */
+function offeredAt(game: Game, obs: Observation, held: Held): Offered {
+  const offers = leavable(game, obs);
   const handsBack = (h: HubView): boolean => !held.has(h.name) && [...held.keys()].some((name) => ` ${h.name} `.includes(` ${name} `));
   return { gifts: offers.filter((h) => !handsBack(h)), backs: offers.filter(handsBack) };
 }
@@ -282,8 +302,14 @@ export class HabitBot implements Bot {
     let screen: number | null = null;
     const roll: Roll = (choice) => unit(mix((screen ??= mixString(JSON.stringify(obs))), this.salt, mixString(choice)));
     const takes = this.who.everywhere === true && this.who.gift !== undefined;
+    // A trade is made where the player under it would make one, of all it could do there; the habits have their say on the rest.
+    const trades = takes ? tradesAt(obs, model) : new Set<LegalAction>();
+    if (trades.size > 0) {
+      const free = this.inner.decide(obs, model);
+      if ([...trades].some((l) => l.key === free.key)) return free;
+    }
     const { gifts, backs } = takes ? offeredAt(this.game, obs, this.held) : NOTHING;
-    const kept = without(obs, new Set(obs.legal.filter((l) => backs.some((h) => h.key === l.key))));
+    const kept = without(obs, new Set(obs.legal.filter((l) => trades.has(l) || backs.some((h) => h.key === l.key))));
     const seen = this.withPasses(withHabits(this.game, kept, this.habits, roll, this.held), model, roll);
     const own = this.inner.decide(seen, model);
     const act = takes ? hubOn(obs).find((h) => h.key === own.key) : undefined;

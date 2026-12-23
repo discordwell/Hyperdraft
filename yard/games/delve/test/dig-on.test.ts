@@ -13,10 +13,11 @@ import { DIG_ON, digOnHere } from "../mechanics/course/digon.ts";
 import { oreOf } from "../mechanics/course/forge.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { digOnWorth } from "../mechanics/course/value.ts";
-import { weightOf } from "../mechanics/noise/index.ts";
+import { fightHeard, weightOf } from "../mechanics/noise/index.ts";
 import { waitsIn } from "../mechanics/noise/waits.ts";
-import type { CourseRun } from "../mechanics/types.ts";
+import type { CourseRun, NoiseRun } from "../mechanics/types.ts";
 import { COURSE, NOISE } from "../mechanics/types.ts";
+import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import { read, work } from "./helpers/course-fixture.ts";
 
 const KEY = `mech:${COURSE}:${DIG_ON}`;
@@ -54,11 +55,19 @@ function rewards(): GameState[] {
 }
 
 const pages = rewards();
-/** The first page after a plain or a harder fight of an act, with nobody waiting ahead yet. */
-function after(act: number): GameState {
+/** The first page after a plain or a harder fight of an act, with nobody waiting ahead yet, that fight as loud as it was or `loud` noises. */
+function after(act: number, loud?: number): GameState {
   const s = cloneState(pages.find((x) => x.run.act === act && offer(x) !== undefined)!);
-  delete (s.run.mech![NOISE] as { waits?: unknown }).waits;
+  const n = s.run.mech![NOISE] as unknown as NoiseRun;
+  delete n.waits;
+  if (loud !== undefined) n.fight = loud * noiseTuning(game).unit;
   return s;
+}
+/** What each dig still to be made on a page adds to the health of him who waits. */
+function adds(s: GameState): number[] {
+  const out: number[] = [];
+  for (; offer(s) !== undefined; s = press(s, KEY)) out.push(here(s).more.who.hp - (here(s).more.was?.hp ?? 0));
+  return out;
 }
 
 describe("dig on (rule course.dig-on)", () => {
@@ -70,15 +79,15 @@ describe("dig on (rule course.dig-on)", () => {
   }, 120_000);
 
   it("says its ore and who goes ahead before it is pressed, and does both, three times at a fight", () => {
-    let s = after(1);
+    let s = after(1, 9);
     expect([t.digOnOre, t.digOnMost]).toEqual([[1, 2, 3], 3]);
-    // The first dig wakes the wolf, with its own 16; the second gives it twice the step, the third three times.
-    const has = [0, 2, 5].map((n) => 16 + t.digOnHealth[0]! * n);
+    // After a fight of 9 noise: the first dig, the tenth noise, wakes a wolf with ten times the step; the second gives it eleven times, the third twelve.
+    const has = [10, 21, 33].map((n) => t.digOnHealth[0]! * n);
     expect(offer(s)!.price).toBe(`A Starving Wolf (${has[0]} health) goes to wait with the Great Tor`);
     const ore = oreIn(s, t.seamMetal[0]!);
     for (const n of [1, 2, 3]) {
       s = press(s, KEY);
-      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, ...(n === 1 ? {} : { more: has[n - 1]! - 16 }) }]);
+      expect([s.screen.screen, oreIn(s, t.seamMetal[0]!) - ore, waitsIn(s.run)]).toEqual(["reward", n, { kind: "delve_wolf", level: 1, more: has[n - 1]! - 16 }]);
       if (n < 3) expect(offer(s)!.price).toBe(`The Starving Wolf waiting with the Great Tor comes with ${has[n]} health, not ${has[n - 1]}`);
     }
     expect(offer(s)).toBeUndefined();
@@ -94,32 +103,34 @@ describe("dig on (rule course.dig-on)", () => {
     }
   }, 120_000);
 
-  // 2026-12-22: the price began again at every fight, and a test player who read it dug twice after each: six times before
-  // the Great Tor, who then ended nearly three times as many of its runs.
-  it("costs more each time in one act, at this fight or the next, and starts again in the next act", () => {
+  // 2026-12-23: the price went by the act's digs, so the first two of Act 1 were taken in every run and none after them.
+  it("costs more the louder the fight was, and each dig there more than the one before", () => {
     for (const act of [1, 2, 3]) {
-      const first = after(act);
-      const adds: number[] = [];
-      let s = first;
-      while (offer(s) !== undefined) {
-        const m = here(s).more;
-        adds.push(m.who.hp - (m.was?.hp ?? 0));
-        s = press(s, KEY);
-      }
-      const own = weightOf(game, first.run, waitsIn(s.run)!.kind, 1).hp;
-      const step = t.digOnHealth[act - 1]!;
-      expect(adds).toEqual([own, step * 2, step * 3]);
-      // The one that wakes him is the cheapest.
-      expect([...adds].sort((a, b) => a - b)).toEqual(adds);
-      // Another fight won in the act: its face is fresh, and the one who waits is the same.
-      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act, stop: "another", n: 3, all: 3 } } as unknown as Json;
-      const again = here(s);
-      expect([again.left, again.more.who.hp - again.more.was!.hp]).toEqual([3, step * 4]);
-      // And in the next act.
-      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act: act + 1, stop: "another", n: 3, all: 9 } } as unknown as Json;
-      const fresh = here(s);
-      expect([fresh.left, fresh.more.who.hp - fresh.more.was!.hp]).toEqual([3, step]);
+      const [step, ore] = [t.digOnHealth[act - 1]!, t.digOnOre[act - 1]!];
+      const own = weightOf(game, after(act).run, here(after(act)).wait.kind, 1).hp;
+      const price = (loud: number) => [1, 2, 3].map((n) => step * (loud + ore * n));
+      // He who is woken has no less than his own health.
+      expect(adds(after(act, 0))).toEqual([Math.max(own, price(0)[0]!), ...price(0).slice(1)]);
+      expect(adds(after(act, 40))).toEqual(price(40));
+      // With one there already, the same: at the next fight as at this one, whatever she dug before.
+      const s = press(after(act, 40), KEY);
+      s.run.mech![COURSE] = { ...(s.run.mech![COURSE] as CourseRun), on: { act, stop: "another", n: 3 } } as unknown as Json;
+      (s.run.mech![NOISE] as unknown as NoiseRun).fight = 4 * noiseTuning(game).unit;
+      expect(adds(s)).toEqual(price(4));
     }
+  }, 120_000);
+
+  it("reads the last fight's own noise, as it went on to the act's count, and not its cell", () => {
+    const seen = pages.filter((x) => x.run.act === 1 && offer(x) !== undefined);
+    expect(seen.length).toBeGreaterThan(1);
+    seen.forEach((s, i) => {
+      const n = s.run.mech![NOISE] as unknown as NoiseRun;
+      const tuning = noiseTuning(game);
+      const cell = game.content.cases[s.run.lastEncounter!.case]!.tier === "elite" ? tuning.cellHarder : tuning.cell;
+      const before = i === 0 ? 0 : (seen[i - 1]!.run.mech![NOISE] as unknown as NoiseRun).count;
+      expect(n.fight, `the act's fight ${i + 1}`).toBe(n.count - before - cell);
+      expect(here(s).loud).toBe(fightHeard(game, s.run) + t.digOnOre[0]!);
+    });
   }, 120_000);
 
   // 2026-12-22: the players met the price only in the boss's fight, so what the page adds up is what steps in front of him.
@@ -140,16 +151,16 @@ describe("dig on (rule course.dig-on)", () => {
     }
   }, 120_000);
 
-  it("is taken once or twice in Act 1 by the test players, and then left: the ore is the same and its price goes up", () => {
-    let s = after(1);
-    const worth = [0, 1, 2].map(() => {
-      const w = digOnWorth(game, s.run, here(s));
-      s = press(s, KEY);
-      return w;
-    });
-    expect(worth[0]).toBeGreaterThan(worth[1]!);
-    expect(worth[1]).toBeGreaterThan(worth[2]!);
-    expect([worth[0]! > 0, worth[2]! > 0]).toEqual([true, false]);
+  it("is taken by the test players after a quiet fight and left after a loud one, in every act", () => {
+    for (const act of [1, 2, 3]) {
+      // One waits already, so what is weighed is the noise alone.
+      const worth = (loud: number) => {
+        const s = after(act, loud);
+        (s.run.mech![NOISE] as unknown as NoiseRun).waits = { kind: here(s).wait.kind, level: 1 };
+        return digOnWorth(game, s.run, here(s));
+      };
+      expect([act, worth(2) > 0, worth(18) > 0]).toEqual([act, true, false]);
+    }
   }, 120_000);
 
   it("opens on a run saved on a reward before it was, and leaves what the pack held", () => {
@@ -157,6 +168,13 @@ describe("dig on (rule course.dig-on)", () => {
     const held = s.run.mech![COURSE] as CourseRun;
     expect(held.on).toBeUndefined();
     const then = press(s, KEY).run.mech![COURSE] as CourseRun;
-    expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1, all: 1 } });
+    expect(then).toEqual({ ...held, ore: then.ore, on: { act: 1, stop: s.run.map!.at, n: 1 } });
+  }, 120_000);
+
+  // A run saved before the last fight's noise was kept goes on: its dig is priced as after a silent one.
+  it("goes on in a run saved before a fight's noise was kept", () => {
+    const s = after(1);
+    delete (s.run.mech![NOISE] as unknown as NoiseRun).fight;
+    expect([here(s).loud, adds(s)]).toEqual([1, [16, 4, 6]]);
   }, 120_000);
 });

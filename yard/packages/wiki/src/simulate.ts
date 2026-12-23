@@ -321,7 +321,9 @@ export function checkClaim(claim: Claim, tracks: readonly Track[], swaps: Readon
       let bad = 0;
       for (const t of tracks)
         for (const s of t.shown) {
-          if (s.base === null) continue;
+          // A move the fight's own rule chose is none of the swaps' (`Track.ruled`): Lot Thirty-One's two bidders swing in
+          // place of a bid once their bids are made, whether the lot is sold or not (2026-12-23).
+          if (s.base === null || t.ruled?.has(s.at) === true) continue;
           const live = (w: PatternSwap) => (w.when.swap === "flag" ? t.flags.has(w.when.flag) : w.when.swap === "piece" ? t.pieces.has(w.when.kind) : s.filled.has(w.when.step));
           const steps = claim.order.filter((w) => w.when.swap === "stepFilled" && live(w));
           const flagged = claim.order.filter((w) => w.when.swap !== "stepFilled" && live(w));

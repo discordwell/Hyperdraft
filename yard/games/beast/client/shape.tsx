@@ -670,6 +670,8 @@ export const SIGN_GLYPH: Readonly<Record<FoeSign["kind"], GlyphName>> = {
   swells: "push",
   copies: "push",
   overflows: "scare",
+  comesUp: "hiding",
+  caught: "scare",
   refines: "raised",
   doubles: "deck",
   wrecks: "exhausted",

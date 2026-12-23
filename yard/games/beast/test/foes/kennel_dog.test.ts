@@ -89,15 +89,26 @@ describe("the Kennel Dog", () => {
     const near = { key: "kennel_dog", fright: 19 } as const;
     const inside = (f: FoeFight): readonly number[] => cageIn(f.s, f.game).inCage.map((uid) => f.things.indexOf(uid));
 
-    it("stays out as its nerve goes and says so once, more Fright on it is panic, and it makes its move", () => {
+    it("stays out as its nerve goes and says so once, and makes its move", () => {
       const f = foeFight([near, near], ["hello", "encore"], { hard: true, bars: 40 });
       const g = playIn(f, 0);
       expect(g.signs.filter((x) => x.kind === "tomorrow")).toEqual([{ foe: f.things[1], kind: "tomorrow", on: { thing: f.things[1] } }]);
       expect([inside(g), lineOf(g, 1)]).toMatchObject([[0], { waits: true, inCage: false, foe: { n: 1 } }]);
       const h = playIn(g, 1);
-      expect([inside(h), lineOf(h, 1).panic > lineOf(g, 1).panic, h.signs.filter((x) => x.kind === "tomorrow")]).toEqual([[0], true, []]);
+      expect([inside(h), h.signs.filter((x) => x.kind === "tomorrow")]).toEqual([[0], []]);
       const night = asShown(h);
       expect([night.does, night.lost]).toEqual(["shut", 5]);
+    });
+
+    // Regression (the players' boards, 2026-12-22): the noise that ran the first in was panic on the one left out, and so was
+    // all he made that night, so The Kennels' last door asked for 24 health with one dog behind it.
+    it("no Fright panics it before it is in, the card's that ran the other in among them, and it runs in with its own push", () => {
+      const g = playIn(foeFight([near, near], ["hello", "encore"], { hard: true, bars: 40 }), 0);
+      const h = playIn(g, 1);
+      expect([lineOf(g, 0).panic > 0, lineOf(g, 1).panic, lineOf(h, 1).panic]).toEqual([true, 0, 0]);
+      const day = asShown(h).after;
+      const ran = playIn({ ...day, hand: read(day.s, day.game).enc.piles.hand.map((c) => c.uid) }, 0);
+      expect([inside(ran), lineOf(ran, 1).push]).toEqual([[1], 3]);
     });
 
     it("runs in with the first card of the next turn, whatever it is", () => {
@@ -113,7 +124,7 @@ describe("the Kennel Dog", () => {
     });
   });
 
-  it("nerve 20, push 3, a nip of 5 on its first turn, then 5 twice and 11", () => {
+  it("nerve 20, push 3, 5 on its first turn, then 5 twice and 11", () => {
     const f = foeFight(["kennel_dog"]);
     expect([lineOf(f, 0).nerve, lineOf(f, 0).push]).toEqual([20, 3]);
     const first = asShown(f), second = asShown(first.after);

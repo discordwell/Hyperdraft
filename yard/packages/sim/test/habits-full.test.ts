@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { CardId, EnemyDef, Game, GameState, HubOffer, MapRules, Mechanic, RngKey, RunState, Sim } from "@yard/core";
-import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, rollCardOffer, seed, step } from "@yard/core";
+import { cardId, choosingAt, cloneState, enemyDef, legalAction, newRun, observe, relicId, rollCardOffer, seed, step } from "@yard/core";
 import type { Bot, Decision } from "../src/index.ts";
 import { HabitBot, describeSpec, makeBot, parseFlags, publicModel, splitFlags } from "../src/index.ts";
 import { playerOf } from "../src/kit-play.ts";
@@ -212,6 +212,52 @@ describe("--habits full: gifts", () => {
       };
       expect([how, dug(false), dug(true)]).toEqual([how, [true, false, false, true, false, true], [true, true, true, true, true, true]]);
     }
+  });
+
+  // Last Train's auctions (2026-12-23): each "Sell" gave money and could be left, so it was taken as a gift, card after card.
+  it("takes no trade for a gift: a card or a trophy goes only if the player under it lets it go, a gift beside it or not", () => {
+    const cup = { id: relicId("cup"), name: "Cup", rarity: "common", passives: { triggers: [], statics: [] } };
+    const holdsCup = { ...threeActs, content: { ...threeActs.content, relics: { [cup.id]: cup } } } as unknown as Game;
+    const sale = (purse: boolean): Game =>
+      withModule(holdsCup, {
+        id: "sale",
+        hub: {
+          menu: (_g: Game, run: RunState): HubOffer[] => [
+            ...Object.keys(run.deck).map((uid) => ({ payload: `card:${uid}`, name: `Sell card ${uid}`, price: "20 gold", gives: "20 gold" })),
+            ...run.relics.map((id) => ({ payload: `relic:${id}`, name: `Sell ${id}`, price: "50 gold", gives: "50 gold" })),
+            ...(purse && run.gold < 1000 ? [{ payload: "purse", name: "A Purse", price: "all but 1 health", gives: "1000 gold" }] : []),
+          ],
+          apply: (sim: Sim, _r: unknown, payload: string) => {
+            const { run } = sim.state;
+            const [what, id] = payload.split(":");
+            if (what === "card") delete run.deck[Number(id) as keyof typeof run.deck];
+            if (what === "relic") run.relics = run.relics.filter((r) => r !== id);
+            run.gold += what === "purse" ? 1000 : 20;
+            return null;
+          },
+          leave: { worth: () => -1 },
+        },
+      } as unknown as Partial<Mechanic> & { readonly id: string });
+    /** What a player that begins with `first` wherever it can does with the habits on: its acts until it goes on, three at most. */
+    const acts = (purse: boolean, first: string): string[] => {
+      const game = sale(purse);
+      const under = (): Bot => ({ name: "under", reset: () => {}, decide: (obs) => ({ key: (obs.legal.find((l) => l.key.startsWith(first)) ?? obs.legal[0]!).key, steps: 0, search: null }) });
+      const bot = new HabitBot(game, under(), "full", { make: under });
+      const at = onMap(game, "fight", ["fight", "rest"], 1);
+      let s: GameState = { ...at, run: { ...at.run, gold: 0, relics: [cup.id] } };
+      const out: string[] = [];
+      while (out.length < 3) {
+        const key = decide(bot, game, s);
+        out.push(key.startsWith("mech:") ? key.split(":")[2]! : "goes on");
+        if (!key.startsWith("mech:")) break;
+        const r = step(game, s, legalAction(game, s, key)!.action, { events: false });
+        if (!r.ok) throw new Error("refused");
+        s = r.state;
+      }
+      return out;
+    };
+    expect([acts(false, "travel"), acts(true, "travel")]).toEqual([["goes on"], ["purse", "goes on"]]);
+    expect([acts(false, "mech:sale:card"), acts(true, "mech:sale:relic")[0]]).toEqual([["card", "card", "card"], "relic"]);
   });
 
   it("takes a gift no module calls a trap, however hurt, where bold does not", () => {

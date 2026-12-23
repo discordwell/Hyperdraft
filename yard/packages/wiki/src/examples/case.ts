@@ -468,17 +468,17 @@ export const startFromFlags: RunExample = {
   title: "A step that starts with symbols on it",
   teaches: [141],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3 }),
-  script: [expect({ check: "case", steps: [[4, 5], [0, 3], [0, 2]] })],
+  script: [expect({ check: "case", steps: [[4, 5], [0, 2], [0, 2]] })],
 };
 
-/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 7, and the steps of 3 and 2 ask 4 and 3 (rule 136). */
+/** Hard in Acts 2 and 3: the steps ask more, so the same start is 4 of 7, and the two steps of 2 ask 3 each (rule 136). */
 export const hardSteps: RunExample = {
   kind: "run",
   id: "hard-steps",
   title: "A case of the last act on Hard",
   teaches: [136],
   setup: inCase("the_civic_improvement_ball", { ...ballDeck, flags: [...FIVE_EXHIBITS, flagId("lapel_lamp")], day: 1, act: 3, difficulty: "hard" }),
-  script: [expect({ check: "case", steps: [[4, 7], [0, 4], [0, 3]] })],
+  script: [expect({ check: "case", steps: [[4, 7], [0, 3], [0, 3]] })],
 };
 
 const WATER = ["CrossRef", "CaseFile", "DuckA", "DuckB", "DuckC"];
