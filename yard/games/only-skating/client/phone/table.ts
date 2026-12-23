@@ -57,7 +57,7 @@ const LINE_TO = 0.72;
 export const TOP = { edge: 8, foot: 48 } as const;
 /**
  * A foe's part of the stone: his health and its bar in one row, the bar's place his landing's once there is one, and what
- * stands on him at his feet; in a crowd his marks stand here, over the bar, and the landing at his feet (sheet.ts). PLATE_W, or as wide as its chips ask, inside its own part of the width.
+ * stands on him at his feet (sheet.ts, phone/fight.tsx `OnStone`). PLATE_W, or as wide as its chips ask, inside its own part of the width.
  */
 export const PLATE_H = KERB.stone;
 const PLATE_W = 170;
@@ -78,21 +78,12 @@ const FOES_FROM = 0.46;
 const HERS_LEAST = 346;
 /** Half the ring that stands at a foe's feet, 52 across. */
 const LAND_HALF = 26;
-/**
- * A landing's ring on a phone, a tap across (line.tsx `LandMark` `size`), and the room it keeps over its plate (phone/
- * fight.tsx `FootStack`). Regression (T7 r5 fixer): at 52 over a plate, the Last Park's crowd at 750 by 340 stood each ring
- * over its foe's intent.
- */
-export const RING = PHONE.tap;
-export const RING_ROOM = RING + 2;
+/** What stands at a foe's feet over the iron, his marks or a word of his landing's: his intent never comes under it. */
+const AT_FEET = 20;
 /** The least width a foe's plate keeps its health and bar on one row at on a phone (the shell's Plate wraps under it). */
 const PLATE_ONE_ROW = 110;
 /** What each status chip of a foe asks of its plate beside them: a tap, and the gap to the next. */
 const PLATE_CHIP = PHONE.tap + PHONE.gap;
-/** How far a ring's debt badge stands over the ring on a phone (line.tsx `LandMark` with `ribbon`). */
-const RING_BADGE = 4;
-/** Where a landing's button begins over a foe's part of the stone: over the iron, as his marks stand inside his part. */
-export const ringTop = (plate: Pick<Rect, "y">): number => plate.y - KERB.iron - RING_ROOM;
 /** The least a fight's tallest figure is drawn, as a share of the box's height: past it a crowd stands closer than its rooms. */
 const LEAST_TALLEST = 0.16;
 
@@ -320,10 +311,9 @@ function laidOut(box: DesignBox, foes: readonly LaidFoe[], place: FightPlace, pe
   // A foe's plate stands under its feet, inside its own part of the width between its neighbours' feet.
   const order = [...placed].sort((a, b) => a.x - b.x);
   const apart = foes.length >= CROWDED ? 3 : PHONE.gap;
-  // Each one's intent stands on his head, over what stands at his feet: his marks, or in a crowd his landing's button
-  // (phone/fight.tsx `FootStack`); every second one of a crowd's a row under
-  // the lower of its neighbours'.
-  const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, kerb.y - RING_ROOM - RING_BADGE - INTENT_CHIP.below))));
+  // Each one's intent stands on his head, over what stands at his feet; every second one of a crowd's a row under the lower
+  // of its neighbours'.
+  const onHead = order.map((p) => Math.round(Math.max(stage.y + INTENT_ROOM, Math.min(p.contact - p.drawn - INTENT_GAP, kerb.y - AT_FEET - INTENT_CHIP.below))));
   const intentY = new Map(order.map((p, i) => [p.uid, foes.length >= CROWDED && i % 2 === 1 ? Math.max(onHead[i]!, onHead[i - 1]!, onHead[i + 1] ?? 0) + INTENT_ROW : onHead[i]!]));
   // Where a crowd's feet stand closer than their health's figures need, the plates stand apart as little as holds them.
   const each = Math.min(PLATE_HOLDS + apart, (part.to - part.from) / Math.max(1, order.length));

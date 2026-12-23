@@ -24,14 +24,14 @@ import { HUB, TERM, offerOf, readHub } from "../shape.tsx";
 
 type Legal = ReturnType<typeof legalActions>[number];
 
-/** Plays a new run by the greedy player (a `prefer`red act first) to the first state `want` holds, her health kept full. */
-function playTo(n: number, want: (s: GameState, o: Observation) => boolean, prefer: (l: Legal) => boolean = () => false): GameState {
+/** Plays a new run by the greedy player to the first state `want` holds, her health kept full. */
+function playTo(n: number, want: (s: GameState, o: Observation) => boolean): GameState {
   const r = rand(n);
   let s = newRun(game, { seed: seed(n), difficulty: "regular" });
   for (let i = 0; i < 3000; i++) {
     if (want(s, observe(game, s))) return s;
     const legal = legalActions(game, s);
-    const pick = legal.find(prefer) ?? greedyPolicy(r, legal, s, game);
+    const pick = greedyPolicy(r, legal, s, game);
     const out = step(game, s, pick.action, { events: false });
     if (!out.ok) break;
     s = { ...out.state, run: { ...out.state.run, hp: out.state.run.maxHp } };
@@ -48,23 +48,19 @@ const SIZES = [
   [1024, 768],
 ] as const;
 
-/** The opening stash after the first fight, the first page the gods offer on (beside the first three parts: LN545, LN551). */
-const reward = playTo(7, (_, o) => o.screen.view === "reward" && offerOf(o).length > 0, (l) => l.action.t === "takeCard" || l.action.t === "skipCard");
-/** The page after the opening stash, with the offer still standing beside the map. */
-const board = playTo(7, (_, o) => o.screen.view === "board" && offerOf(o).length > 0 && o.legal.some((l) => l.action.t === "travel"), (l) => l.action.t === "takeRelic" || l.action.t === "skipCard" || l.action.t === "takeCard");
+/** The first page the gods offer on, the map once her second fight is won; and a Rest they stand at. */
+const first = playTo(7, (_, o) => offerOf(o).length > 0 && o.legal.some((l) => l.action.t === "travel"));
+const rest = playTo(7, (_, o) => offerOf(o).length > 0 && !o.legal.some((l) => l.action.t === "travel"));
 
 describe("the gods' offer", () => {
-  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back; so is a part of
-  // the first three, beside them, since the others go. The first offer has one way out, Walk on, which leaves the parts too (sellers.tsx), so leaving them has no control of its own.
+  // A blessing is brought up large by its control, and taken there (closer.tsx): a debt is not taken back. So is a rest.
   it("draws each blessing shown and Walk on as its own control, beside every other act of the page", () => {
-    for (const s of [reward, board]) {
+    for (const s of [first, rest]) {
       const o = observe(game, s);
-      const lifted = (l: Legal): boolean => l.action.t === "takeRelic";
-      const own = (l: Legal): boolean => readHub(l.key as string)?.t !== "take" && l.action.t !== "leaveRelic" && !lifted(l);
+      const own = (l: Legal): boolean => readHub(l.key as string)?.t !== "take" && !(l.action.t === "offDuty" && l.action.what === "rest");
       for (const [w, h] of SIZES) {
         const html = renderState(client, s, [w, h]);
         for (const l of o.legal) expect(tagsWith(html, { "data-action-key": l.key as string }), `${o.screen.view} ${w}x${h}: ${l.key as string}`).toHaveLength(own(l as Legal) ? 1 : 0);
-        for (const l of o.legal.filter((x) => lifted(x as Legal))) expect(tagsWith(html, { "data-control": CLOSER.at(l.key as string) }), l.key as string).toHaveLength(1);
         expect(tagsWith(html, { "data-action-key": HUB.walk, "data-control": "walk-on" })).toHaveLength(1);
         for (const h of offerOf(o)) {
           const r = readHub(h.key as string);
@@ -84,14 +80,14 @@ describe("the gods' offer", () => {
   });
 
   it("says a blessing's price, one debt more, as the engine's step pays it", () => {
-    const o = observe(game, reward);
+    const o = observe(game, first);
     const takes = offerOf(o).filter((h) => readHub(h.key as string)?.t === "take");
     expect(takes.length).toBeGreaterThan(0);
-    const html = renderState(client, reward, [1440, 900]);
+    const html = renderState(client, first, [1440, 900]);
     for (const h of takes) {
       expect(tagsWith(html, { "data-says": "gains", "data-says-of": "debts", "data-says-n": "1", "data-says-on": encodeURIComponent(h.key as string) })).toHaveLength(1);
-      const before = client.engine.observe(reward) as SkateObs;
-      const after = step(game, reward, o.legal.find((l) => l.key === h.key)!.action, { events: false });
+      const before = client.engine.observe(first) as SkateObs;
+      const after = step(game, first, o.legal.find((l) => l.key === h.key)!.action, { events: false });
       if (!after.ok) throw new Error("the take was refused");
       expect((client.engine.observe(after.state) as SkateObs).gods.owed.length - before.gods.owed.length).toBe(1);
     }
@@ -108,7 +104,7 @@ describe("the gods' offer", () => {
   });
 
   it("says who offers, over the offer", () => {
-    expect(unescape(renderState(client, reward, [1024, 768]))).toContain("The dark gods");
+    expect(unescape(renderState(client, first, [1024, 768]))).toContain("The dark gods");
   });
 
   // The lead, 2026-12-23, of a first-time reader: a gift up close had seven sentences and a row for each of two acts, and
@@ -125,10 +121,10 @@ describe("the gods' offer", () => {
   // T7 r5 (unit pages; packet-vigil.md section 6, LN612): the bar holds her blessings as one mark a god with how many of
   // that god's she holds, and what she owes as her board cracked once a debt in its god's sign.
   it("counts the debt a blessing took on the run bar, its god's crack on her board, and the blessing by its god's mark", () => {
-    const o = observe(game, reward);
+    const o = observe(game, first);
     const take = offerOf(o).find((h) => readHub(h.key as string)?.t === "take")!;
     const id = (readHub(take.key as string) as { readonly id: string }).id;
-    const out = step(game, reward, o.legal.find((l) => l.key === take.key)!.action, { events: false });
+    const out = step(game, first, o.legal.find((l) => l.key === take.key)!.action, { events: false });
     if (!out.ok) throw new Error("the take was refused");
     const html = renderState(client, out.state, [1024, 768]);
     expect(html).toMatch(/data-value-of="debts"[^>]*>1</);
@@ -153,9 +149,9 @@ describe("the gods' offer", () => {
   // out of the dark under its god's mark and name. A blessing is usually a trap, and its price is written on it: the feat
   // its god asks now, in the kinds' symbols, and the Bailiff who comes until it is landed.
   it("holds each blessing out of the dark under its god's name, with the feat it asks now and its Bailiff on it, and in its explanation", () => {
-    const o = observe(game, reward);
-    const owed = (client.engine.observe(reward) as SkateObs).gods.owed.map((d) => d.god);
-    const html = renderState(client, reward, [1440, 900]);
+    const o = observe(game, first);
+    const owed = (client.engine.observe(first) as SkateObs).gods.owed.map((d) => d.god);
+    const html = renderState(client, first, [1440, 900]);
     for (const h of offerOf(o)) {
       const r = readHub(h.key as string);
       if (r?.t !== "take") continue;
@@ -166,7 +162,7 @@ describe("the gods' offer", () => {
       expect(inner, r.id).toContain("data-gift");
       expect(inner, r.id).toContain(`data-glyph="god-${def.god}"`);
       expect(unescape(inner), r.id).toContain(godName(def.god));
-      const act = observe(game, reward).run.act;
+      const act = observe(game, first).run.act;
       const line = inner.slice(inner.indexOf(`data-price-act="${act}"`)).split("data-price-act")[1]!;
       const way = waysToPay(def.god, act, [])[0]!;
       const drawn = line.slice(line.indexOf(`data-way="${way.feat}"`)).split("data-way")[1]!;
