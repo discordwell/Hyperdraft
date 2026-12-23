@@ -13,6 +13,7 @@ import type { Mark, P3 } from './scene/gl.js';
 import { hero } from './scene/folk2.js';
 import { extentOf, placesOf, type Box, type Places } from './scene/places';
 import { paintFog } from './scene/sky.js';
+import { useFront } from './front';
 import { BREAKS, Stage, fallsFor, inPurse } from './scene/stage';
 import { useCovered } from '../../../turning';
 import { still, type Lands } from '../../kit/motion';
@@ -687,7 +688,7 @@ function useFelt(own: RefObject<HTMLDivElement>, places: Places) {
 }
 
 export function World({ board }: BoardProps<McBoard>) {
-  const { hold, by, sent, aim, aimed, marked, pointer, table, ways } = usePlay<McBoard>();
+  const { hold, by, sent, aim, aimed, marked, pointer, table, ways, el } = usePlay<McBoard>();
   const own = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const fog = useRef<HTMLCanvasElement>(null);
@@ -769,6 +770,17 @@ export function World({ board }: BoardProps<McBoard>) {
     stage?.hold(carry ? id : null, carry ? pointer.current : null, strikes ? (phone ? -10 : -92) : over && !phone ? 34 : 0, phone ? -46 : strikes ? -20 : over ? -14 : 0);
   }, [stage, carry, id, strikes, over, pointer, places, sent, figure]);
 
+  // the match is over: who won it comes to the front, and the land goes down under the words
+  const front = useFront();
+  useEffect(() => {
+    if (!stage || !front) return;
+    stage.front({ ...front, y: front.y - front.down });
+    const number = el(`thing:${front.id}`);
+    number?.setAttribute('data-out', '');
+    return () => number?.removeAttribute('data-out');
+  }, [stage, front, view, el]);
+  useEffect(() => { if (stage && !front) stage.front(null); }, [stage, front]);
+
   // the world comes closer to whom the last blow has felled
   const last = useRef<P3 | null>(null);
   const fallen = table.lookingBack ? undefined : SIDES.find((s) => board[s].health <= 0 || board[s].oil >= board[s].oil_limit);
@@ -778,7 +790,7 @@ export function World({ board }: BoardProps<McBoard>) {
   const question = wanted(board);
   const foot = places.h - (places.phone ? 0 : places.cam.project(places.L.at(places.L.cx, places.L.H[2], places.L.d))[1]);
   return (
-    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} style={{ ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
+    <div ref={own} className="mc" data-own-blow="" data-own-light="" data-time={light.clock.now} data-fog={foggy ? '' : undefined} data-phone={places.phone ? '' : undefined} data-carry={carry ? '' : undefined} data-holding={hold ? '' : undefined} data-standing={standing ? '' : undefined} data-ready={ready ? '' : undefined} data-arriving={standing ? undefined : ''} data-asked={question ? '' : undefined} data-last={near ? '' : undefined} data-over={front ? '' : undefined} style={{ ...(front && { '--down': `${front.down}px` }), ...(near && { '--last': `${near[0].toFixed()}px ${near[1].toFixed()}px` }), '--foot': `${foot}px`, '--yes': !marked ? '"Stay as is"' : question === 'a square' ? '"Here"' : '"This one"' } as CSSProperties}>
       <canvas ref={skies[0]} className="mc-sky" aria-hidden />
       <canvas ref={skies[1]} className="mc-sky" aria-hidden />
       <img className="mc-painted" {...drawn(landOf(places.phone))} style={places.painted} alt="" draggable={false} />
