@@ -18,6 +18,7 @@ import { COURSE_UP } from "./pieces.ts";
 import { room as placeRoom, unitOf } from "./rooms.ts";
 import { OVER_ROW, rowOf } from "../plan.ts";
 import { FightStage } from "./stage.ts";
+import { onPointed } from "./pointed.ts";
 import { bunkhouse, type Glow, type Rooms } from "./bunkhouse.ts";
 import { DARK } from "./nights.ts";
 import type { CartAt } from "./stall.ts";
@@ -440,7 +441,7 @@ export function Theatre(props: StageProps) {
     replay.setReach((who, target) => who === HERO ? 0 : director.reachMs(who, target === HERO_OUT ? HERO : target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
     replay.setPlaced(() => stage.placed());
-    const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); });
+    const off = replay.subscribe(cue => { stage.cue(cue); end.ask(); }), unpoint = onPointed(() => end.ask());
     place.current();
     latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     let last = 0;
@@ -459,6 +460,7 @@ export function Theatre(props: StageProps) {
       el.removeEventListener("webglcontextrestored", restore);
       gpu.dispose();
       off();
+      unpoint();
       replay.setReach(null);
       replay.setGoing(null);
       replay.setPlaced(null);

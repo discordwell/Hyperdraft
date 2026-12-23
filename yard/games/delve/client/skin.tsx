@@ -52,6 +52,9 @@ export function ramp(ink: string): readonly string[] {
 
 export const tone = (ink: string, step: number): string => ramp(ink)[Math.max(0, Math.min(15, 10 + step))]!;
 
+/** The light each act has of its own, which what the pointer is on catches on its edge: the sun on the Fell, the lit salt of the Stair, the hall's lamps. */
+export const LIGHT: { readonly [P in Place]: string } = { fell: INK.flame, salt: INK.drip, hall: INK.amber };
+
 /** A hit, a figure gone to stone, or an actor standing beyond the lamp. */
 export type Lighting = number | "flash" | "stone" | `${"eyes" | "lamps"}-${number}`;
 /** What gives light of its own in the dark: gold and lit eyes on a figure, a lamp's glass in a room. */

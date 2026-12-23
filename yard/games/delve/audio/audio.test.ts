@@ -193,6 +193,7 @@ describe("the cue table", () => {
     // What comes in on the page after a fight won (client/won.tsx).
     for (const s of ["gold.lands", "ore.lands", "card.laid"] as const) played.add(s);
     played.add(touchSound("over", { kind: "card", id: "3001", zone: "shop" }) ?? "ui.full");
+    for (const id of ["foe:e1", "big:e3"]) played.add(touchSound("over", { kind: "thing", id }) ?? "ui.full");
     // Nobody asks for the night's (client/audio.ts `far`).
     for (const act of [1, 2, 3]) for (let n = 0; n < 4; n++) played.add(farSound("run", { act, boss: false }, n)!);
     // A blow's own, asked for by the client's beats (client/blow-sounds.ts).
@@ -219,6 +220,14 @@ describe("the cue table", () => {
     for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
     expect(farSound("service", { act: 1, boss: false, event: true }, 0), "an event").toBe("far.owl");
     for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
+  });
+
+  // 2026-12-23, as asked: "with a soft tick, a little lower for a big one; the stops on the map answer the same way".
+  test("a foe, a stop or a block ticks as the pointer comes to it, a big one lower, and a button does not", () => {
+    const over = (kind: "thing" | "control", id: string, big?: boolean) => touchSound("over", { kind, id }, big);
+    expect([over("thing", "foe:e1"), over("thing", "block:2"), over("control", "travel:s4"), over("control", "plot-s7")]).toEqual(["ui.over", "ui.over", "ui.over", "ui.over"]);
+    expect([over("thing", "big:e3"), over("control", "travel:s9", true)]).toEqual(["ui.over.big", "ui.over.big"]);
+    expect([over("control", "work"), over("control", "lay:3@0"), over("control", "leave")]).toEqual([null, null, null]);
   });
 
   test("a silent kind plays nothing, and the course's narration and the snap are heard through their own events", () => {

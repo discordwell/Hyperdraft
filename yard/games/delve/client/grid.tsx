@@ -28,6 +28,7 @@ import { metalInk } from "./bar.tsx";
 import type { AtBoss, AtNext, GlyphName, MapHeads, Model, Place, Shape, WalkEvent } from "./shape.tsx";
 import { mapWho } from "./heads.tsx";
 import type { HillPlaces } from "./hillmap.tsx";
+import { edgeOf } from "./answers.ts";
 import { HereSpot, reachOf, roomStates, signLook } from "./hillmap.tsx";
 import { WaitMark } from "./waits.tsx";
 import { Arrives, StandsIn } from "./walk.tsx";
@@ -229,12 +230,12 @@ function WayOn(props: { readonly stop: MapFacts["stops"][number]; readonly word:
  * `screen.map-undeclared` on the rest at every size). Each is its legal `travel`, drawn as the map draws a stop open now;
  * the map itself is the run page's, one step on.
  */
-export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly heads: MapHeads | undefined }) {
+export function WaysOn(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly heads: MapHeads | undefined }) {
   const glyphs = mapGlyphs();
   const who = mapWho(props.heads);
   const ways = props.map.stops.filter((s) => props.open[s.id] !== undefined).sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
   return (
-    <div data-region="ways-on" className="row" style={{ gap: 20, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
+    <div data-region="ways-on" className="row" style={{ ...edgeOf(props.place), gap: 20, justifyContent: "center", alignItems: "flex-start", flexWrap: "nowrap" }}>
       {ways.map((s) => (
         <WayOn key={s.id} stop={s} word={props.map.kinds[s.kind] ?? s.kind} k={props.open[s.id]!} glyph={glyphs[s.kind] ?? "on"} who={who[s.id]} />
       ))}
@@ -247,7 +248,7 @@ export function WaysOn(props: { readonly map: MapFacts; readonly open: Readonly<
  * `places` lays them, the stops open now its controls, and what each fight still ahead pays under its sign, a keepsake by
  * "Harder" or a plain fight's ore. Every sign says what it is when it is pointed at, so there is no key to the kinds.
  */
-export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
+export function ActMap(props: { readonly map: MapFacts; readonly place: Place; readonly open: Readonly<Record<string, ActionKey>>; readonly places: HillPlaces; readonly w: number; readonly h: number; readonly hero?: string; readonly atBoss?: AtBoss | undefined; readonly atNext?: AtNext | undefined; readonly heads?: MapHeads | undefined; readonly walk?: WalkEvent | null }) {
   const { map, places, w, h } = props, { signs, rooms, size, beside } = places;
   const goes = props.walk == null ? undefined : signs.get(props.walk.to);
   const here = map.at === null ? undefined : rooms.get(map.at), states = roomStates(map, props.open);
@@ -262,7 +263,7 @@ export function ActMap(props: { readonly map: MapFacts; readonly open: Readonly<
     },
   };
   return (
-    <div data-region="act-map" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
+    <div data-region="act-map" style={{ ...edgeOf(props.place), position: "absolute", left: 0, top: 0, width: w, height: h, color: "var(--paper)" }}>
       <RunMap map={map} open={props.open} w={w} h={h} glyphs={mapGlyphs()} who={mapWho(props.heads)} here="" legend={false} direction="down" drawn={drawn} />
       {here !== undefined && <HereSpot hero={props.hero ?? "Wren"} room={here} />}
       {here !== undefined && <StandsIn at={here} />}
