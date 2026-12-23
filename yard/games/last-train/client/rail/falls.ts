@@ -247,6 +247,7 @@ export class Falls {
   /** Where the man was thrown from. */
   private saddle: Point | null = null;
   private drawn = false;
+  private dusk = 0;
   private skipped = false;
   private last = 0;
 
@@ -289,6 +290,11 @@ export class Falls {
   /** Whether anyone goes by a way of his own now. */
   get on(): boolean {
     return this.under.length > 0;
+  }
+
+  /** How far the dark has come, 0 to 1. */
+  get dark(): number {
+    return this.dusk;
   }
 
   /** Whether `who` goes by a way of his own and it is drawn here now. */
@@ -403,6 +409,7 @@ export class Falls {
       this.sky.clear();
     }
     this.drawn = this.under.length > 0;
+    this.dusk = 0;
     if (!this.drawn) return;
     this.under = this.under.filter((u) => {
       const done = g.moving && t - u.from >= (u.way.stands ?? GONE_MS);
@@ -443,11 +450,11 @@ export class Falls {
         c.visible = now >= (p.from ?? Number.NEGATIVE_INFINITY) && now < (p.until ?? Number.POSITIVE_INFINITY) && !(p.name === "rider" && thrown);
       }
       if (u.way === HORSE && now < 330) this.saddle = this.at(u, "horse", [0.62, 0.42]);
+      if (u.way === LAST) this.night(g, g.moving ? over(now, DARK.from, DARK.by - DARK.from) : 1);
       if (!g.moving) continue;
       this.earth(u, now, unit, land);
       for (const b of u.way.bursts ?? []) this.burst(u, b, now, unit);
       this.hiss(u, now, unit, land);
-      if (u.way === LAST) this.dark(g, over(now, DARK.from, DARK.by - DARK.from));
     }
   }
 
@@ -507,7 +514,8 @@ export class Falls {
   }
 
   /** The sky goes out from the horizon up: one flat dark with a cut edge. */
-  private dark(g: Going, u: number): void {
+  private night(g: Going, u: number): void {
+    this.dusk = Math.max(this.dusk, u);
     if (u <= 0) return;
     const [l, r] = [g.view.left - 20, g.view.right + 20];
     const top = g.rail * (1 - u ** 1.4 * 1.12);

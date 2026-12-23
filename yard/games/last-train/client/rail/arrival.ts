@@ -8,6 +8,7 @@ import type { FigureId, StageFigure } from "../../../../packages/shell/src/game.
 import type { Carry, SceneryView } from "../../../../packages/shell/src/stage/scenery.ts";
 import { aspectOf } from "../art.tsx";
 import type { Comer } from "../arrival.ts";
+import { DRAW } from "../skin.tsx";
 import type { Going } from "./parts.ts";
 import { pool, seed } from "./smoke.ts";
 import type { SmokeAtlas } from "./smoke-atlas.ts";
@@ -142,6 +143,8 @@ export class Arrival {
       const over = on.ended === null ? 1 : 1 - clamp((g.clock - on.ended.at) / (2 * THERE_MS));
       const rides = on.how === "rides";
       const rolls = this.atlas.smoke[g.act];
+      // Dust is of the ground it comes from.
+      smoke.layer.tint = rides ? DRAW.wash : DRAW.white;
       for (let i = 0; i < BANK.billows; i++) {
         const u = ((g.clock - on.at) / on.ms - BANK.from - i * BANK.every) / BANK.lasts;
         if (u <= 0 || u >= 1) continue;

@@ -100,6 +100,8 @@ export type Going = {
   readonly low: boolean;
   /** One of them falls by a way of his own (rail/falls.ts): the track he ran on lies there still. */
   readonly falls: boolean;
+  /** How far the dark has come over the land as an act's last boss lies in it (rail/falls.ts), 0 to 1. */
+  readonly dark: number;
   /** 0 cruising to 1 at a highball's height: what blurs, streaks and throws sparks. */
   readonly rush: number;
   /** How large the train is drawn against its largest (1): the land on the rail is drawn to the same scale. */

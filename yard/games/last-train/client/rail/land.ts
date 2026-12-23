@@ -1,5 +1,5 @@
 // The land going by. All distances are measured back from the train's way.
-import { Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Texture } from "pixi.js";
+import { Color, Container, GlProgram, ImageSource, Mesh, MeshGeometry, Rectangle, Shader, Sprite, Texture } from "pixi.js";
 import { again } from "../../../../packages/shell/src/art/again.ts";
 import type { ArtTable } from "../../../../packages/shell/src/game.ts";
 import type { Going, Land } from "./parts.ts";
@@ -36,6 +36,9 @@ export function landFiles(act: Act, from: Readonly<Record<string, string>> = url
   }
   return out;
 }
+
+/** What the land is seen through once the dark is all there: plum, and little of the green. */
+const DUSK = [0.5, 0.42, 0.66] as const;
 
 const vertex = `
   attribute vec2 aPosition;
@@ -560,10 +563,16 @@ function country(act: Act, images: Images, program: GlProgram, overSky: Containe
   back.addChild(side.mesh);
   const beside = sideTrack(side);
   const rim = act === 3 ? add("rim") : null;
+  let dark = 0;
   return {
     act, back, front,
     draw(g: Going) {
       const { scale, rail, view, way, rush } = g;
+      if (g.dark !== dark) {
+        dark = g.dark;
+        const seen = new Color(DUSK.map((c) => 1 - (1 - c) * dark)).toNumber();
+        for (const c of [...back.children, ...front.children]) if (c !== overSky) c.tint = seen;
+      }
       landscape(g);
       passing(g);
       floor.draw(g, rail, view.height - rail, scale, 836 - way, rush, DEPTH, true);
