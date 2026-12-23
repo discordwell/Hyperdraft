@@ -12,6 +12,7 @@ import { mix } from './poses.ts';
 import { ROLL, TALL, betweenStances, isFive, stanceOf, type Five, type Stance } from './tricks.ts';
 import { makeWorld } from './world.ts';
 import { P, step, type Step } from './palette.ts';
+import { makeShots } from './shots.ts';
 
 export { step, type Step };
 
@@ -27,7 +28,10 @@ function fightCast(key: string, mode: Step, rank: number) {
   root.add(rig.root);
   rig.root.scale.setScalar(scale);
   rig.root.position.y = FEET_DROP - .53 / DRAWN_SHARE - idle.min.y * scale;
-  if (!heroGodsOf(key)) return { ...rig, root };
+  if (!heroGodsOf(key)) {
+    const muzzle = rig.root.getObjectByName('muzzle');
+    return { ...rig, root, ...(muzzle ? { muzzle } : {}) };
+  }
   // The golden hand stands in her units on her own ground, and comes and goes with her.
   const golden = goldenHand(), ground = new Group();
   ground.scale.setScalar(scale/TALL);
@@ -98,6 +102,7 @@ function cinema(mode: Step): Cinema & { step: Step } {
     // The shell also adds the lamp colour to every mote. Keep that rose
     // down in the ash, leaving the brighter edge to the rim alone.
     rim: P.vigil, key: P.fill, accent: 0x261e21,
+    makeShots, clears: true,
     float: 0, turn: -.23, titleX: .42, titleHeight: 2.59, titleY: -.21
   };
 }

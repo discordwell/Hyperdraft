@@ -5,6 +5,7 @@
 //
 // Every length here is in ms at Normal: at Fast a sound comes as much sooner as what it belongs to (`SoundAsk.after`).
 
+import { CANNON } from "./blows.ts";
 import type { GameEvent } from "../../../packages/core/src/index.ts";
 import type { Beat, Cue, CueTable, Settings, SoundAsk, Weight } from "../../../packages/shell/src/game.ts";
 import { ACT_LEAD, windowPause } from "../../../packages/shell/src/stage/weight.ts";
@@ -194,9 +195,6 @@ function shotAsks(b: BeatOf<"attack">, cue: Cue<GameEvent>, at: At): readonly As
   if (who === "pay_wagon" && deals >= CANNON) return [{ sound: "foe.breech" }, { sound: "foe.cannon", after: leaves, dip: 12 }];
   return [{ sound: "foe.bolt" }, { sound: "foe.shot", after: leaves, dip: 5 }];
 }
-/** The least the Pay Wagon's own gun does (content/act1.ts `cannon`). */
-const CANNON = 8;
-
 /** A swing of a size, at its loudest as the cue it is laid on ends: with the blow, however far he has to come for it. */
 const swingAsk = (size: 1 | 2 | 3 | 4): Ask => ({ sound: `foe.swing.${size}`, lands: SWINGS[size] });
 

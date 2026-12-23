@@ -63,6 +63,7 @@ function wagonRig(step: Step) {
   animate(0, 0, 0);
   if(step==='beyond') finish(root,0,step);
   batches(hull,[cannon],true);
+  group(cannon,-182,0,0).name='muzzle';
   return { root, pose, animate };
 }
 
