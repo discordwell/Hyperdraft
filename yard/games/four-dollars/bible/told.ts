@@ -10,7 +10,7 @@ export const told: Readonly<Record<string, Told>> = {
     opening: { by: "augie", text: "Ten years ago the Ragman took nine-year-old Dot Pruitt for her mother's debt, and I signed the paper as witness.", dates: [{ since: "dot-went-on-account", years: 10 },{ person: "dot", age: 9, year: 1921 }] },
     lines: [
       { by: "ida", text: "I'm Ida Pruitt. I can't read, Mr. Sloane. Would you read this to me?" },
-      { by: "ida", text: "That's my Dot. She's run off from the Ragman. Will you bring her home?", dates: [{ person: "dot", age: 9, year: 1921 }] },
+      { by: "ida", text: "That's my Dot. She's run off from the Ragman. Will you bring her home?" },
       { by: "ida", text: "I put my X on that paper, and a policeman signed it for me." },
       { by: "augie", text: "I read her all of it but my name." },
     ],
@@ -21,17 +21,17 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.room": {
     opening: { by: "narrator", text: "Somebody's Been in Her Room" },
     lines: [],
-    close: { by: "landlady", text: "Ragman's men, the both of them." },
+    close: { by: "landlady", text: "Dot went out by the window, mister. In a hurry." },
   },
   "a1.night-court": {
     opening: { by: "sergeant", text: "This girl saw Dot Pruitt run, and the Ragman's lawyer is on his way." },
     lines: [],
-    close: { by: "june", text: "A gentleman in gray gloves came looking for her, and she ran for the Viaduct." },
+    close: { by: "june", text: "She ran for the Viaduct." },
   },
   "a1.fulton": {
     opening: { by: "narrator", text: "Fulton Street at Dawn" },
     lines: [],
-    close: { by: "fulton_kid", text: "Dot picked the Ragman's book of debts right off his wrist, and now every fence in town is after it." },
+    close: { by: "fulton_kid", text: "Every fence in town is after it now." },
   },
   "a1.office": {
     lines: [],
@@ -64,7 +64,7 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.clean-hands": {
     opening: { by: "doc", text: "I've got your man from under the pier, Augie. No name, and chalk ground into both his palms." },
     lines: [],
-    close: { by: "doc", text: "That's Whistling Joe Mercer's harmonica. He played it for nickels under the Viaduct." },
+    close: { by: "doc", text: "" },
   },
   "a1.shakedown": {
     opening: { by: "sal_boy", text: "The Ragman's fellas lean on the newsstand man every Friday, for money he never borrowed." },
@@ -79,17 +79,17 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.sorkin": {
     opening: { by: "landlady", text: "The Ragman's people pawn at Abe Sorkin's, and they're in his back room tonight." },
     lines: [],
-    close: { by: "sorkin", text: "A charity buys the silver. And the Ragman keeps a vault under his loft." },
+    close: { by: "sorkin", text: "" },
   },
   "a1.big-sal": {
     opening: { by: "narrator", text: "Big Sal's Back Office" },
     lines: [],
-    close: { by: "sal", text: "There's your Pruitt. Look who witnessed it." },
+    close: { by: "sal", text: "" },
   },
   "a1.peacoat": {
     opening: { by: "feld", text: "A fellow in a peacoat beat up a reporter for it, under the Viaduct." },
     lines: [],
-    close: { by: "peacoat", text: "Some swell in a gray homburg paid me for that reporter's notebook. It was all about bums going missing out of the jungle." },
+    close: { by: "peacoat", text: "That reporter's notebook was all bums going missing out of the jungle." },
   },
   "a1.school": {
     opening: { by: "kowalczyk", text: "My Stanley hasn't been home in nine days. I saw him holding another man's wallet." },
@@ -104,17 +104,17 @@ export const told: Readonly<Record<string, Told>> = {
   "a1.loft.cage": {
     opening: { by: "narrator", text: "The Ragman's Loft" },
     lines: [],
-    close: { by: "ragman", text: "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper." },
+    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill." },
   },
   "a1.loft.vault": {
     opening: { by: "narrator", text: "The Ragman's Vault" },
     lines: [],
-    close: { by: "ragman", text: "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper." },
+    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill." },
   },
   "a1.loft.roofs": {
     opening: { by: "narrator", text: "The Roofs" },
     lines: [],
-    close: { by: "ragman", text: "You think it was my money, Mr. Sloane? Go up Crown Hill and ask for Ida Pruitt's paper." },
+    close: { by: "ragman", text: "It was never my money, Mr. Sloane. Ida Pruitt owes somebody up on Crown Hill." },
   },
   "a1.close": {
     lines: [
