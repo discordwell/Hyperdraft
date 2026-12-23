@@ -84,8 +84,6 @@ type Kept = {
   lost: number; wall: number;
   /** Damage not yet rasped into Shell; the last card she played this turn, or in the one before until it is back. */
   rasp: number; last: CardUid | null;
-  /** The card being played cost her nothing. */
-  free: boolean;
   /** Nothing hits her until her next turn (the Hinge); a jar was looked for as the fight ended. */
   shut: boolean; looked: boolean;
 };
@@ -255,7 +253,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     ...inner,
     init: (es, run) => {
       const s = of(inner.init!(es, run));
-      s.things = { lost: 0, wall: 0, rasp: 0, last: null, free: false, shut: false, looked: false };
+      s.things = { lost: 0, wall: 0, rasp: 0, last: null, shut: false, looked: false };
       if (has(es, "trap")) s.lost = 1;
       s.lost = Math.min(TUNING.limbs - 1, s.lost + sum(es, "jaws"));
       s.grown += sum(es, "bud");
@@ -316,7 +314,6 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
     playing(es, s, card, cost, effect) {
       // A jar is no card: it does not use up what the next card has coming.
       if (isFavor(es.run, card)) return has(es, "funnel") ? [...effect, ...effect] : effect;
-      of(s).things.free = cost === 0;
       const played = inner.playing!(es, s, card, cost, has(es, "rasp") ? noShell(effect) : effect);
       return sledged(es, card) ? [...played, ...played] : played;
     },
@@ -325,7 +322,7 @@ export function withThings(inner: Mechanic, wears: { readonly start: RelicId; re
       if (source.src !== "card" || !source.attack) return n;
       if ((es.enc.turnState.attacksPlayed ?? 0) === 0) n += es.enc.player.statuses.grit * sum(es, "steel");
       if (es.enc.player.block >= TUNING.wears) n += sum(es, "sinkers");
-      if (of(s).things.free) n += sum(es, "gaff");
+      if (of(s).price === 0) n += sum(es, "gaff");
       return n;
     },
     foeHit(es, s, hit) {
