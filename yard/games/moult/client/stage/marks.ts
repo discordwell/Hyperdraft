@@ -151,6 +151,9 @@ const STATES: GlyphSet = {
   openDoor: { svg: line(ARCH, 2.6) + cut("M12 7.4L17.2 13.4H14V22.6H10V13.4H6.8Z"), title: "Open" },
   // Her health, and the line it must not be under.
   line: { svg: cut("M12 5.2C13.6 2.2 16.8 1.4 19.4 2.8C21.8 4.1 22.6 6.9 21.9 9.4H18.9C19.5 7.6 19.2 6 17.9 5.3C15.8 4.2 13.7 5.6 12 9.4C10.3 5.6 8.2 4.2 6.1 5.3C4.8 6 4.5 7.6 5.1 9.4H2.1C1.4 6.9 2.2 4.1 4.6 2.8C7.2 1.4 10.4 2.2 12 5.2ZM0.6 11H23.4V13.4H0.6ZM3.8 15H20.2L12 23.2Z"), title: "Dead under" },
+  // A blow of theirs that her Shell does not stop, and one that no standing cast takes.
+  past: { svg: cut("M9.4 1.4H14V8H9.4ZM9.4 16H14V22.6H9.4ZM1 10.4H16V6.6L23 12L16 17.4V13.6H1Z"), title: "Past your Shell" },
+  over: { svg: cut("M1 4H15V0.8L22.8 5.8L15 10.8V7.4H1ZM10.6 12.8C7.6 13.8 6 16 6 18.2S7.6 22 10.6 22.8L9.8 18.2ZM13.4 12.8L14.2 18.2L13.4 22.8C16.4 22 18 20.4 18 18.2S16.4 13.8 13.4 12.8Z"), title: "Over the cast" },
   // The bag, gone off.
   bursts: { svg: cut("M14.2 9.6L12.8 5.4H18.6L17.4 9.6C19.8 11.2 21 13.4 21 15.8C21 19 19 20.6 15.8 20.6S10.6 19 10.6 15.8C10.6 13.4 11.8 11.2 14.2 9.6ZM15.8 12L14.8 14.4L12.4 14.6L14.2 16.2L13.6 18.6L15.8 17.2L18 18.6L17.4 16.2L19.2 14.6L16.8 14.4Z") + line("M9 8.4L4.4 4.6M8 14.8H1.6M9 20L4.6 22.8M20.6 6.8L23 3.8M15.6 3.8V0.8", 2), title: "Bursts" },
   // A card bitten; a card whole.
