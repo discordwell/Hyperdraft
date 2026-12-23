@@ -36,6 +36,8 @@ import { GrowPage } from "../look/grow.tsx";
 import { AskFurther, AskHome, AskRoom } from "../look/asked.tsx";
 import { LOOK_SIGNAL_CSS } from "../look/signal-css.ts";
 import { CallPage } from "../look/signal.tsx";
+import { LastPage } from "../look/ending.tsx";
+import { LOOK_ENDING_CSS } from "../look/ending-css.ts";
 import { FOUND_CSS } from "./found-css.ts";
 import { GraveyardPage, QuietPage } from "./found.tsx";
 import { AboardPage, ArmPage, FurtherPage, HomePage, PartsPage, RoomPage, SeamPage, SignalPage, WrecksPage } from "./pages.tsx";
@@ -70,7 +72,7 @@ function spare(work: Iterator<unknown>): void {
 /** The game's own style sheet, put in once; and with the first page the pictures of the next ones are sent for. */
 function dress(): void {
   if (document.getElementById("hf-css") !== null) return;
-  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_SIGNAL_CSS }));
+  document.head.append(Object.assign(document.createElement("style"), { id: "hf-css", textContent: CSS + DOCK_CSS + ENDING_CSS + FOUND_CSS + MOVE_CSS + (wanted ? HELD_CSS : HOLD_CSS) + SHORT_CSS + BAR_CSS + TITLE_CSS + LOOK_DOCK_CSS + LOOK_DRIFT_CSS + LOOK_SIGNAL_CSS + LOOK_ENDING_CSS }));
   listen();
   softly();
   answers(sound);
@@ -169,7 +171,7 @@ export default defineGame<Shape>({
     reward: styled(Reward),
     rest: null,
     services: { aboard: styled((props) => (wanted && props.box.form !== "phone" ? <AskedPage {...props} /> : <AboardPage {...props} />)), further: styled(wanted ? AskFurther : FurtherPage), home: styled(wanted ? AskHome : HomePage), room: styled(wanted ? AskRoom : RoomPage), port: styled(wanted ? DockPage : PortPage), quiet: styled(wanted ? DriftPage : QuietPage), graveyard: styled(GraveyardPage), signal: styled(wanted ? CallPage : SignalPage), seam: styled(SeamPage) },
-    ending: styled(EndPage),
+    ending: styled(wanted ? LastPage : EndPage),
     drawers: {},
     route,
     layer: () => ({ passed: [], open: [] }),
