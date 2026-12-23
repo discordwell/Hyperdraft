@@ -42,7 +42,7 @@ type Room = { readonly w: number; readonly h: number };
 export type Laid = { readonly cols: number; readonly colW: number; readonly gap: number; readonly apart: number; readonly e: number; readonly title: number; readonly mini: number; readonly runs: boolean };
 
 /** How wide a letter of the words is, and one of a name, in their own size; how high the line of a name is, and the space beside the words, in that of the words; and how many letters of a name the number of copies takes. */
-const LETTER = 0.51, NAMED = 0.5, NAME = 1.75, MANY = 4.2;
+const LETTER = 0.51, NAMED = 0.555, NAME = 1.75, MANY = 4.2;
 export const BESIDE = 0.62;
 /** How many letters of its words go on a line, under its picture and beside it; and how few beside it are still read well. */
 const lineOf = ({ colW, e, mini }: Pick<Laid, "colW" | "e" | "mini">): { readonly wide: number; readonly round: number } => { const wide = (colW - (INITIAL + BESIDE) * e) / (LETTER * e); return { wide, round: wide - (mini + BESIDE * e) / (LETTER * e) }; };

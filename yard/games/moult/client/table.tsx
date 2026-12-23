@@ -430,8 +430,9 @@ export function landing(i: Intent | null, e: EnemyView, enc: EncounterView | nul
     const now = { ...hit, n: lands === 0 ? null : per, times: Math.max(1, lands), tip: `${hit.tip} ${lands === 0 ? "It will miss." : `${m} of them will miss.`}` };
     return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
   }
-  const even = total % hit.times === 0;
-  const now = { ...hit, n: even ? total / hit.times : total, times: even ? hit.times : 1, tip: `${hit.tip} ${she.halved ? "Halved by the Wattle Hurdle, as long as you stay Soft." : `${total} of it would land now, before Shell.`}` };
+  // What her Might stops goes hit by hit, until it is gone: no two of them need be alike.
+  const even = total === 0 || (she.barely === 0 && total % hit.times === 0);
+  const now = { ...hit, n: even ? total / hit.times : total, times: even ? hit.times : 1, tip: `${hit.tip} ${she.barely > 0 ? `Each Might of yours stops ${she.barely} of it and is then gone. ${total} of it would land now.` : she.halved ? "Halved by the Wattle Hurdle, as long as you stay Soft." : `${total} of it would land now, before Shell.`}` };
   return { ...i, chips: i.chips.map((c) => (c === hit ? now : c)) };
 }
 
