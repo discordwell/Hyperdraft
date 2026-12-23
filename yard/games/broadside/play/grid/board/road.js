@@ -523,6 +523,8 @@ export function makeRoad(table, toy, words) {
     const e = sheet.querySelector({ card: ':is(.had,.rack)', one: ':is(.had,.rack)', pick: ':is(.answers,.stand .rack)', refit: '.cards .all', strike: '.cards .all', place: '.berths,.bays', course: '.odd' }[R.see(s).asks]); if (!e) return
     e.classList.remove('stirs'); void e.offsetWidth; e.classList.add('stirs')
   }
+  /** Whether two states say the same: what was read from the store has its fields in another order. (Played by hand, 2026-12-23: every order of the match was thrown away when the page was opened a second time.) */
+  const alike = (...two) => { const [a, b] = two.map((q) => JSON.stringify(q, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v))); return a === b }
   const taped = () => { const m = s?.log.at(-1)?.match; const all = m?.keys?.length ? R.replay(m) : null; return all && toy.over(all.at(-1).state) ? all : null } // of a match that an older build has kept from its middle on, or under other rules, nothing
   /** Every wound of the run (../shadow/wounds.mjs), the last one last, and at which stop. What an older build has not kept by whom is a wound somewhere on her, without a word. */
   const wounds = () => s.log.flatMap((q) => (q.hurt ?? (q.id && q.before > q.left ? [{ n: q.before - q.left, at: [((q.act * 5 + q.at * 3) % 7) - 3, q.at % 2 ? 1 : -1] }] : [])).map((h) => ({ ...h, stop: q })))
@@ -602,7 +604,7 @@ export function makeRoad(table, toy, words) {
     pics: () => { const of = (q) => [...sheet.querySelectorAll(q)].map((e) => e.dataset.pic); return sheet.hidden ? null : [...of('.has [data-pic]'), ...of('.stop:not(.past) [data-pic]'), ...s.deck.map((id) => words.cards?.[id]?.pic ?? id)] }, // and her deck, before it is dealt
     title: () => (on && s.place === 'fight' ? `${s.at > rows() ? endName(s) : `Act ${s.act + 1}, stop ${s.at} of ${rows()}`}, turn` : null),
     /** The fight she is in, order by order, as far as the run has kept it: nothing where that does not come to what stands there now, for these rules may be other ones. */
-    had: () => { const all = s.match?.keys?.length ? R.replay(s.match) : []; return all.length && JSON.stringify(all.at(-1).state) === JSON.stringify(s.fight) ? all : [] },
+    had: () => { const all = s.match?.keys?.length ? R.replay(s.match) : []; return all.length && alike(all.at(-1).state, s.fight) ? all : [] },
     /** The last match as the run has kept it, order by order: for looking back when the page was opened again since. */
     tape: taped,
     /** The match that is on the table was the last of the run. */
