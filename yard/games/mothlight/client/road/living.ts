@@ -13,28 +13,29 @@ const MOST = { stars: [10, 5], glints: [26, 14], groups: [5, 3], fires: [3, 2], 
 const roll = (i: number, k: number): number => Math.abs(Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453) % 1;
 const some = <T>(all: readonly T[], most: number): readonly T[] => (all.length <= most ? all : Array.from({ length: most }, (_, i) => all[Math.floor(((i + 0.5) * all.length) / most)]!));
 
+type Part = NonNullable<Lives["part"]>;
 /** How bright the painting is at a place, 0 to 255. */
-function lightAt(paint: CanvasRenderingContext2D, x: number, y: number): number {
-  const k = paint.canvas.width / W, [r, g, b] = paint.getImageData(Math.max(0, Math.min(paint.canvas.width - 1, Math.round(x * k))), Math.max(0, Math.min(paint.canvas.height - 1, Math.round(y * k))), 1, 1).data;
+function lightAt(paint: CanvasRenderingContext2D, [left, top, wide]: Part, x: number, y: number): number {
+  const k = paint.canvas.width / wide, [r, g, b] = paint.getImageData(Math.max(0, Math.min(paint.canvas.width - 1, Math.round((x - left) * k))), Math.max(0, Math.min(paint.canvas.height - 1, Math.round((y - top) * k))), 1, 1).data;
   return 0.3 * r! + 0.6 * g! + 0.1 * b!;
 }
 
 /** The layer over `painting`, or null where nothing in it moves. `few`: a phone's share. */
 export function livingOver(painting: HTMLCanvasElement, lives: Lives, few: boolean): HTMLElement | null {
-  const paint = painting.getContext("2d"), of = few ? 1 : 0;
+  const paint = painting.getContext("2d"), of = few ? 1 : 0, part: Part = lives.part ?? [0, 0, W, H], [left, top, wide, high] = part;
   if (paint === null) return null;
   const layer = document.createElement("div");
   layer.className = "road-living";
   const at = (what: string, x: number, y: number, w: number, h: number, wave: readonly [number, number], into: HTMLElement = layer): HTMLElement => {
     const el = document.createElement("i");
     el.className = `road-${what}`;
-    Object.assign(el.style, { left: `${(100 * (x - w / 2)) / W}%`, top: `${(100 * (y - h / 2)) / H}%`, width: `${(100 * w) / W}%`, height: `${(100 * h) / H}%` });
+    Object.assign(el.style, { left: `${(100 * (x - left - w / 2)) / wide}%`, top: `${(100 * (y - top - h / 2)) / high}%`, width: `${(100 * w) / wide}%`, height: `${(100 * h) / high}%` });
     if (wave[0] > 0) Object.assign(el.style, { animationDuration: `${wave[0].toFixed(1)}s`, animationDelay: `${(-wave[0] * wave[1]).toFixed(1)}s` });
     into.append(el);
     return el;
   };
   // A star behind the cliff and light under a rock are painted over: only what still shines moves.
-  const seen = (x: number, y: number, by: number): boolean => { const here = lightAt(paint, x, y); return here > Math.max(lightAt(paint, x, y - by), lightAt(paint, x, y + by)) + 9; };
+  const seen = (x: number, y: number, by: number): boolean => { const here = lightAt(paint, part, x, y); return here > Math.max(lightAt(paint, part, x, y - by), lightAt(paint, part, x, y + by)) + 9; };
   some(lives.stars.filter(s => seen(s.x, s.y, 7)), MOST.stars[of]).forEach((s, i) => at("star", s.x, s.y, 11, 11, [6 + 6 * roll(i, 1), roll(i, 2)]));
   const glints = some(lives.glints.filter(g => g.w > 6 && seen(g.x, g.y + g.h / 2, 5 + g.h)), MOST.glints[of]), groups = MOST.groups[of];
   for (let n = 0; n < groups && glints.length > 0; n++) {

@@ -9,7 +9,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
 import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
-import { DealOffer, RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
+import { RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -18,6 +18,8 @@ import type { Shape } from "../engine.tsx";
 import { faceOf } from "../table.tsx";
 import { useArrival } from "./arrive.ts";
 import { standsOver } from "./figure.ts";
+import { FerryIn } from "./ferry.tsx";
+import { DealMarks } from "./offered.tsx";
 import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx";
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
@@ -36,17 +38,19 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
   const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box, 0);
   const comes = useArrival('[data-region="way"] > [role=img]', '[data-region="deck"] > [role=img]');
+  // What was carried stands left of the ways on, as large as leaves them their room.
+  const relic = Math.min(54, (wide - 128 - (offer ? 1010 : 660)) / Math.max(1, run.relics.length) - 14);
   return (
-    <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
+    <Place box={props.box} bare region="ending" over={won && <FerryIn wide={props.box.size.w} high={props.box.size.h} />} picture={pictureOf(won ? "won" : lostTo(foe), run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
       <style>{roadStyle}</style>
-      {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
-        <span className="display" style={over}>
-          {!stands && <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>}
-          {list(road.lostTo.names)}
-        </span>
-      )}
-      {/* The deals come in once the picture has been seen: the ferry, and Pip on the rock. */}
-      {offer && <DealOffer<Shape> send={props.send} none={false} style={{ position: "absolute", right: 64, top: 64, height: 324, animation: "road-late .5s 2.2s both" }} />}
+      <div data-late="">
+        {beaten !== null ? <BeatBy size={stands ? 0 : 190} style={over} /> : !won && road.lostTo !== null && (
+          <span className="display" style={over}>
+            {!stands && <span style={{ display: "flex", gap: 14 }}>{road.lostTo.foes.map(foe => <FoePicture key={foe} foe={foe} px={150} />)}</span>}
+            {list(road.lostTo.names)}
+          </span>
+        )}
+      </div>
       <div ref={comes} className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>
@@ -64,10 +68,10 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
         <Way way={road.way} won={won} wide={wide - 128} />
         <Deck deck={run.deck} wide={wide - 128} />
         <footer style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          {run.relics.map(r => <Relic key={r.relic} relic={r} />)}
-          <span style={{ flex: 1 }} />
+          <span style={{ flex: 1, display: "flex", gap: 14 }}>{run.relics.map(r => <Relic key={r.relic} relic={r} size={relic} />)}</span>
           <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
           <ChooseButton<Shape> send={props.send} deals={!offer} className="road-quiet" />
+          {offer && <DealMarks send={props.send} />}
           <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} noDeal={offer} className="road-main" />
         </footer>
       </div>
@@ -140,7 +144,7 @@ function Deck(props: { readonly deck: readonly CardView[]; readonly wide: number
 }
 const RANK = ["special", "starter", "common", "uncommon", "rare"];
 
-function Relic(props: { readonly relic: RunView["relics"][number] }) {
+function Relic(props: { readonly relic: RunView["relics"][number]; readonly size: number }) {
   const tip = useTip({ title: props.relic.name, line: props.relic.text }, { page: `r:${props.relic.relic}` });
-  return <span {...tip} role="img" aria-label={props.relic.name} ><RelicPicture relic={props.relic.relic} size={54} /></span>;
+  return <span {...tip} role="img" aria-label={props.relic.name} ><RelicPicture relic={props.relic.relic} size={props.size} /></span>;
 }

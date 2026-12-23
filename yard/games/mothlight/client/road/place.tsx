@@ -27,8 +27,11 @@ export const OUT_W = 1120;
 /** What a cove's work comes to. */
 export const upgradeWord = (cards: number, verb = "upgrade"): string => `${verb} ${cards === 1 ? "a card" : `${cards} cards`}`;
 
-/** A picture: what it is called, and what draws it. `left`: only so much of it from its left edge, at half its size, to be laid over the whole. */
-export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly left?: number };
+/**
+ * A picture: what it is called, and what draws it. `share`: how much of a whole one's width it has, where it is a part of
+ * one. `left`: only so much of it from its left edge, at half its size, to be laid over the whole.
+ */
+export type Picture = { readonly key: string; readonly svg: () => string | Promise<string>; readonly share?: number; readonly left?: number };
 /** The places' drawings are fetched with the first one asked for, on the first chart: the title waits for none of them. */
 const DRAWINGS = later(() => import("./skin/pictures/index.ts"));
 /** `out`: its left part, with the light that is taken there gone. */
@@ -56,12 +59,12 @@ export const paintedNow = (of: Picture): HTMLCanvasElement | null => ready.get(o
 export const livesIn = (key: string): Lives | null => lives.get(key) ?? null;
 const KEPT = 8;
 /** Paints a picture, or finds it painted; the chart asks for the next stops' before they are sailed to. */
-export function paint({ key, svg, left }: Picture): Promise<HTMLCanvasElement> {
+export function paint({ key, svg, share = 1, left }: Picture): Promise<HTMLCanvasElement> {
   const known = painted.get(key) ?? new Promise<HTMLCanvasElement>((done, failed) => {
     const image = new Image();
     image.onload = () => {
       const canvas = document.createElement("canvas");
-      canvas.width = left !== undefined ? left / 2 : Math.round(Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
+      canvas.width = left !== undefined ? left / 2 : Math.round(share * Math.min(2592, Math.max(1200, innerWidth * Math.min(2, devicePixelRatio))));
       const w = left !== undefined ? WIDE / 2 : canvas.width, h = Math.round((w * image.naturalHeight) / image.naturalWidth);
       canvas.height = h;
       // `willReadFrequently` keeps the painting off the graphics card, where Chrome lost whole layers of the larger pictures.
@@ -114,15 +117,16 @@ export function Painted({ of }: { readonly of: Picture }) {
 
 export const wideOf = (box: DesignBox, bar = BAR_H): number => (HIGH * box.size.w) / (box.size.h - bar);
 
-export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; readonly children: ReactNode }) {
+export function Place(props: { readonly box: DesignBox; readonly region: string; readonly picture?: Picture; readonly shade?: string; /** A page with no run bar over it stands in the whole window. */ readonly bare?: true; /** What moves in the picture, under the shade. */ readonly over?: ReactNode; readonly children: ReactNode }) {
   const bar = props.bare === true ? 0 : BAR_H;
   const scale = (props.box.size.h - bar) / HIGH;
   const page = useTurning("covered", paceOf(useStore().getSnapshot()));
   return (
     <div ref={page} data-region={props.region} style={{ ...ROAD, position: "absolute", left: 0, right: 0, top: bar, bottom: 0, overflow: "hidden", background: "var(--chart-sea)", color: "var(--pale)", textAlign: "left", fontFamily: "var(--font-body)", fontWeight: 500 }}>
       {props.picture !== undefined && <Painted of={props.picture} />}
-      {props.shade !== undefined && <div style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
-      <div style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
+      {props.over}
+      {props.shade !== undefined && <div data-shade="" style={{ position: "absolute", inset: 0, background: props.shade, pointerEvents: "none" }} />}
+      <div className="road-page" style={{ position: "absolute", left: 0, top: 0, width: wideOf(props.box, bar), height: HIGH, transform: `scale(${scale})`, transformOrigin: "0 0" }}>{props.children}</div>
     </div>
   );
 }
