@@ -77,7 +77,7 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
     for (const h of hits) if (h.to === 'me') add(h.cell ?? end, h)
   }
   for (const h of turn.bumps) if (h.to === 'me' && h.cell && !(hurts.has(h.by) && !h.stopped)) add(h.cell, hurts.has(h.by) ? { ...h, dmg: 0 } : h) // the hull it takes stands at the end of its way
-  for (const { c, all } of lands.values()) { const sum = (is) => all.reduce((k, h) => k + (h[is] || 0), 0), n = sum('dmg'), held = sum('stopped'); if (n || held) t.tag(at(c), sc.UP, `−${n || held}`, `hit${n ? '' : ' held'}`) } // one number for a bay: what the hull loses there, or what the card in it takes
+  for (const { c, all } of lands.values()) { const n = all.reduce((k, h) => k + (h.dmg || 0), 0); if (n) t.tag(at(c), sc.UP, `−${n}`, 'hit') } // one number for a bay: what the hull loses there. What the thing in it takes for her is no hull, and is said by that thing (the lead, 2026-12-23, letter 41: "all three read one forecast")
 
   // hers: what hits it, whether it is gone, the fuel that is left
   for (const q of ships) if (q.cell) {
@@ -99,15 +99,16 @@ export function plan(t, f, left = new Map(), idle = new Map()) {
 }
 /** One torpedo's way, turn by turn, and whom it meets: { at, face, mine, run }. */
 export function track(t, q, burn = 0, left = undefined, told = false) {
+  const open = q.open /* whatever it is, it meets nobody: a thin way that goes out into the dark, and no point at its end (the lead, 2026-12-23, letter 41: "the way ends open and says so by its look") */
   const sc = t.scene, { low } = sc, at = (c) => sc.flat(c), color = q.mine ? HERS : HARM; let from = q.at, met = null, face = q.face
   for (const leg of q.run) {
     const end = leg.cells.at(-1); if (!end) break
     const way = [at(from), ...(leg.turns ?? []).map((b) => at(b.at)), at(end)]; face = leg.turns?.at(-1).face ?? face // it bends where it turns
-    if (burn && leg.in === 1) blaze(low, way); else low.line(way, leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
+    if (burn && leg.in === 1) blaze(low, way); else if (open) low.line(way, 1.6, color, [0.6, 0.34, 0.14][leg.in - 1] ?? 0.14, { y: 0.9, dash: 5 }); else low.line(way, leg.in === 1 ? (q.mine ? 4 : 1.8) : q.mine ? 2.6 : 1.6, color, 0.95 - 0.2 * (leg.in - 1), { y: 0.9, dash: leg.in === 1 ? 0 : 8 }); from = end
     if (leg.meets) { met = leg; break }
-    const a = sc.face(face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
+    if (open) continue; const a = sc.face(face), [x, z] = at(end), r = 9; low.line([[x - Math.sin(a) * r, z + Math.cos(a) * r], [x + Math.sin(a) * r, z - Math.cos(a) * r]], 3, color, 0.8, { y: 0.9 }) // as far as it comes in that turn
   }
-  const last = met ?? q.run.at(-1), n = last.in; if (!burn) low.tip(at(from), sc.face(face), 17, color, 1, 1)
+  const last = met ?? q.run.at(-1), n = last.in; if (!burn && !open) low.tip(at(from), sc.face(face), 17, color, 1, 1)
   if (!met?.n) return // two torpedoes take each other out: no number
   if (burn) return void t.tag(at(from), sc.UP, toll(burn, left), 'burns')
   // A great ship: this turn its armor says what becomes of it, there; for a later one the armor on the side it comes to stands beside the number, so that one sees when it comes to nothing. (The lead, 2026-12-23: "what is swallowed without a trace".)
