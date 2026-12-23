@@ -49,13 +49,15 @@ export const lowKin = (b: Pick<Board, "hunter">): boolean => b.hunter !== null &
  * those still to come, stand clear under that (Carmine's lay over the bodies of his own two, 2026-12-22). In the stage's units.
  */
 export function ruleFoot(b: Pick<Board, "hunter">, m: Measure): number {
-  const own = b.hunter?.own ?? null;
-  const said = own === null ? null : plateOf(own, b.hunter!.boss);
+  const { own, boss, greets } = b.hunter ?? { own: null, boss: false, greets: false };
   const size = ruleLetter(m);
   // Balanced lines of capitals, as wide as his life.
   const across = Math.floor(lifeBox(m, { moves: false, doubt: false, marks: 0 }).w / (size * 0.79));
   const lines = (says: string | null): number => (says === null ? 0 : Math.ceil(says.length / across));
-  const rule = own === null || said === null ? 0 : size * (1.2 * (lines(said.says) + lines(said.now) + lines(said.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6));
+  const said = own === null || !boss ? null : plateOf(own);
+  const rule = own === null ? 0
+    : said !== null ? size * (1.2 * (lines(said.says) + lines(said.later) + (own.count === null || own.count.what === "health to go" ? 0 : 1)) + (own.later === null ? 0.9 : 1.6))
+    : greets ? size * (1.2 * lines(own.says) + 0.9) : letter(m, 16, 11.5) * 1.7;
   return (stagesAt(m).b + 6 + rule + (b.hunter?.view?.second == null ? 0 : size * 1.7)) / m.k;
 }
 
@@ -508,7 +510,7 @@ export function hunterTag(b: Pick<Board, "hunter" | "lanes">, m: Measure, of: Pi
   if (of?.flags.includes("sword") === true) return ((letter(m, 20, 13) * (m.phone ? 2.4 : 1.16 * (2 + of.flags.length))) / 2 + 6) / m.k;
   const first = m.phone ? 104 : 46;
   if (b.hunter === null) return first;
-  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: statusesOn(b.hunter.foe) });
+  const box = lifeBox(m, { moves: b.hunter.after !== b.hunter.hp, doubt: false, marks: Math.max(1, statusesOn(b.hunter.foe)) });
   const left = lifeLeft(m, m.hunterBar.x, box, false);
   const wide = first + (m.hunterBar.x * m.k - (box.w - box.more) / 2 - left) / m.k;
   // A narrow hunter throws from over its own life, and one that strikes twice from level with it: all its numbers stand
@@ -527,7 +529,7 @@ const THROWS = 176;
 const throwsFrom = (m: Measure, hunter: Size): number => m.hunter.x - Math.min(THROWS, hunter.w * 0.48);
 
 /** How many statuses stand on a foe's life: its Sting hangs off the end of it instead (water.tsx `StungMark`). */
-export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && typeof n === "number" && n > 0).length;
+export const statusesOn = (e: { readonly statuses: object }): number => Object.entries(e.statuses).filter(([id, n]) => id !== "stung" && id !== "grown" && typeof n === "number" && n > 0).length;
 
 /** Where the `j`th of `n` guards stands in a lane, the first to be met nearest the foe. */
 export function guardSpot(l: LaneWay, j: number, n: number, m: Measure): Pt & { readonly s: number; readonly rot: number } {

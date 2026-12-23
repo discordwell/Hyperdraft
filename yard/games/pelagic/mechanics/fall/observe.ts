@@ -17,7 +17,7 @@ import type { ShownStrike } from "./block.ts";
 import { FIRST, LANDED, kinBlocks, strikesOn, turnText } from "./block.ts";
 import { cardOf, caseOf, faceAt, foeOf, idOf, keepsakesHeld, keepsakeWords, wholeCost } from "./data.ts";
 import { canBlock, eatsNothing, foeRead, foodNeeded, foodToGrow, guestsMost, gulpOf, has, isKin, keepsakeOf, keepsakeStatic, kinPower, powerOf, ready, strikesOf, theHunter, toughnessOf } from "./floor.ts";
-import { TURNED, blotted, fallIntentHidden, frenziesFrom, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
+import { TURNED, blotted, fallIntentHidden, frenziesFrom, growsNow, huntsFrom, risesAt, secondOf, stageNow } from "./foes.ts";
 import type { OwnView } from "./own.ts";
 import { countWhat, floorNow, ownBack, ownBrings, ownShown, swordOf } from "./own.ts";
 import { handLimit } from "./hand.ts";
@@ -179,6 +179,8 @@ export type HunterView = {
   readonly stages: readonly { readonly stage: 1 | 2 | 3; readonly from: number }[];
   /** How much stronger each frenzied turn is than the one before. */
   readonly frenzyGrows: number;
+  /** What its strikes gain as the next turn begins, by its stage alone. */
+  readonly growsNext: number;
   /** Its frenzy may begin sooner than the turn in `stages`: its own rule says when (`own.later`). */
   readonly sooner: boolean;
   /** The body it rises in when it falls: its health, what each kin it eats adds, and what that comes to `now`. Null once it has risen, and for a hunter with one. */
@@ -538,6 +540,7 @@ function hunterView(es: EncSim, s: FallState): HunterView | null {
     // One whose rule has turned its fight before turn 2 never hunts first.
     stages: [{ stage: 1 as const, from: 1 }, { stage: 2 as const, from: foe === null ? 2 : huntsFrom(s, foe) }, { stage: 3 as const, from: frenzies }].filter((x, i, all) => Number.isFinite(x.from) && (all[i + 1] === undefined || x.from < all[i + 1]!.from)),
     frenzyGrows: Number.isFinite(frenzies) ? (foe?.stages?.grow ?? 0) : 0,
+    growsNext: foe === null ? 0 : growsNow(s, foe, es.enc.turn + 1),
     sooner: foe?.turned?.frenzy === true && own?.turned === null && turn < frenzies,
     second: second === null ? null : { ...second, now: risesAt(es, s, uid, second) },
     dark: fallIntentHidden(es, s, uid),
@@ -749,7 +752,7 @@ export function fallView(es: EncSim, s: FallState): FallView {
     ...purseOf(es, s),
     laysEach: laysEach(es, s),
     stones: { n: s.stones.n, colours: s.stones.colours, wait: s.stones.n > 0 && s.stones.colours === null },
-    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe", drift: `a 0/${t.ink.ghost} ghost joins you`, heat: `each kin takes ${t.ink.kin} and the hunter ${t.ink.hunter}` } },
+    ink: { takes: inkTakes(es, s), done: s.ledger.turn.inked > 0, inks: s.ledger.fight.inks, does: { glow: "Dazzles every foe: the hunter's kin do nothing this turn, and one of the hunter's strikes is halved", drift: `a 0/${t.ink.ghost} ghost joins you, to guard`, heat: `each of the hunter's kin takes ${t.ink.kin}, and the hunter ${t.ink.hunter}` } },
     kept: s.kept.map((k) => {
       const fc = cardOf(game, idOf(k.key) as never);
       const face = fc === null ? null : faceAt(fc, k.tier);

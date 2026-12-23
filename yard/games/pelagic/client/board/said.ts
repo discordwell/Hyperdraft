@@ -84,7 +84,7 @@ export function fishSaid(f: Fish, b: Board, name: Names, may: May): string {
     v.last ? "It leaves as this turn ends, so it can guard nothing." : null,
     v.slimed ? "It is slimed: it has half its power until it eats." : null,
     f.doubt ? "A dark strike may pull it in front of you." : null,
-    f.fresh ? "It joined this turn, so it may guard, and not strike or eat." : null,
+    f.fresh ? "It joined this turn, so it can only guard." : null,
     v.holes > 0 ? `${v.holes} power and ${v.holes} toughness are bitten out of it, for this fight.` : null,
     aboard.length > 0 ? `It carries ${andList(aboard)}.` : null,
     changed,

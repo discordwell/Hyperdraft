@@ -101,8 +101,8 @@ describe("the boxes of a hunt", () => {
   }, 600_000);
 
   const box = (s: PgState, title: RegExp): string => boxesOf(s, "desk").find((x) => title.test(x.title))!.line;
-  const order = (s: PgState, key: RegExp): PgState => {
-    const r = engine.step(s, Object.values(engine.observe(s).turn!.choices).flat().find((c) => c.key !== null && key.test(c.key))!.key!);
+  const order = (s: PgState, kind: "s" | "g"): PgState => {
+    const r = engine.step(s, Object.values(engine.observe(s).turn!.choices).flat().find((c) => c.key !== null && c.order.kind === kind)!.key!);
     if (!r.ok) throw new Error(r.reason);
     return r.state;
   };
@@ -113,15 +113,17 @@ describe("the boxes of a hunt", () => {
     const [strike] = engine.observe(s).turn!.outcome!.after!.hunt;
     const reaches = Math.max(0, strike!.lands - 2 - 1);
     expect(box(s, /^Strike /)).toBe(`It goes through a guard, but loses the guard's toughness and 1 more: with Rockfish, ${reaches} reaches you.`);
-    const guarded = order(s, /=g>/);
+    const guarded = order(s, "g");
     expect(engine.observe(guarded).turn!.outcome!.after!.hunt[0]!.reaches).toBe(reaches);
     expect(box(guarded, /^Strike /)).toBe(`It goes through Rockfish, but loses its 2 toughness and 1 more: ${reaches} reaches you. Rockfish sinks.`);
   });
 
   it("of a follower with orders say what will happen in its order, and name whoever it happens with", () => {
     // Regression (the same stranger, over a stung Rockfish that a Thread blocks): five sentences, the last thing first, and "it" was three creatures.
-    const s = order({ inner: new Water({ hunt: "a1-shark", floor: ["rockfish^2"], kin: ["kin-thread-1"] }).state, draft: NO_DRAFT, spending: false }, /=s/);
-    expect(box(s, /^Rockfish$/)).toMatch(/^Strikes Thread for \d+ and takes \d+ back\. Then its Sting takes 2 as your next turn starts\.$/);
+    const w = new Water({ hunt: "a1-shark", floor: ["rockfish"], kin: ["kin-thread-1"] });
+    w.s.followers[0]!.stung = 1;
+    const s = order({ inner: w.state, draft: NO_DRAFT, spending: false }, "s");
+    expect(box(s, /^Rockfish$/)).toMatch(/^Strikes Thread for \d+ and takes \d+ back\. Then its Sting takes \d+ as your next turn starts, and it sinks\.$/);
   });
 
   const dir = process.env["BOXES"] ?? "";
