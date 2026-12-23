@@ -314,7 +314,7 @@ export const HUNTER_SPECS: Readonly<Record<FightKey, HunterSpec>> = {
   "a3-unfed": { name: "The One That Hasn't Eaten", health: 125,
     own: { word: "feeds", each: 8, says: "Each of yours it sinks gives it 8 health back." },
     turns: [[grow(1)], [heavy(10, "gape"), light(6), light(4)], [heavy(13, "gape"), light(7), light(5)], [heavy(11, "gape"), heavy(9, "gape"), light(6)], [heavy(15, "gape"), light(8), light(6)], [heavy(12, "gape"), heavy(10, "gape"), light(7)]],
-    frenzy: [[heavy(13, "gape"), light(8), light(6)]], grows: 2 },
+    frenzy: [[heavy(15, "gape"), light(8), light(6)]], grows: 2 },
   // Many guards, or thick ones.
   "a3-spider": { name: "Long Legs", health: 96, how: "reach",
     own: { word: "watch", says: "An Isopod that strikes cannot block in your next turn." },
