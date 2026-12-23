@@ -2047,6 +2047,10 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
   // Where the run's deal says how many cards a turn (`playsLeft`), a place for each stands empty until it is played.
   const places = Math.max(n, props.most ?? 0);
   const step = places <= 1 ? 0 : Math.min(OUT_CARD.w * 0.5, (props.rect.w - OUT_CARD.w) / (places - 1));
+  // Its bar comes off to the end, also where the replay is over before.
+  const bared = useRef(props.better ?? null);
+  if (props.better != null) bared.current = props.better;
+  else if (!props.cards.some((c) => c.uid === bared.current?.uid)) bared.current = null;
   const lies = (c: HandCard): ReactNode => <Card face={faceOf(c, c.uid, props.o)} w={OUT_CARD.w} h={OUT_CARD.h} zone={ZONE.played} kindWord={false} spine />;
   return (
     <div {...tip} data-zone={ZONE.played} role="img" aria-label={n === 0 ? words.title : `${words.title}: ${n}`} style={{ ...at(props.rect), isolation: "isolate" }}>
@@ -2063,7 +2067,7 @@ export function OutCards(props: { readonly cards: readonly HandCard[]; readonly 
             {/* Made better on a right-click or a long press, at a card's size beside the piles (raised.tsx). */}
             <RaisedFace card={c} uid={c.uid} o={props.o} w={OUT_CARD.w} h={OUT_CARD.h} side="right" face={CARD}>
               <span style={{ display: "block", pointerEvents: "none" }}>
-                {props.better?.uid === c.uid ? <BarOff w={OUT_CARD.w} h={OUT_CARD.h} after={0} rate={props.better.rate}>{lies(c)}</BarOff> : lies(c)}
+                {bared.current?.uid === c.uid ? <BarOff w={OUT_CARD.w} h={OUT_CARD.h} after={0} rate={bared.current.rate} flies={c.uid}>{lies(c)}</BarOff> : lies(c)}
               </span>
             </RaisedFace>
             {props.types?.card === c.uid && <TypedKey n={props.types.n} times={props.types.times} size={26} style={{ left: (OUT_CARD.w - 26) / 2, top: OUT_CARD.h - 31 }} />}

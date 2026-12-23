@@ -635,7 +635,7 @@ function ComesOut(props: { readonly made: NonNullable<CageTold["made"]>; readonl
       {Array.from({ length: n }, (_, i) => (
         <span key={i} aria-hidden="true" style={place(at, { zIndex: "var(--z-live)", pointerEvents: "none", ...one(i) })}>
           {/* One it has made better has its black bar on as it comes out, and the bar comes off as it stands to be read. */}
-          {made.kind === "refines" && !still ? <BarOff w={card.w} h={card.h} after={BAR_OFF_MS} rate={1} heard>{card.drawn}</BarOff> : card.drawn}
+          {made.kind === "refines" && !still ? <BarOff w={card.w} h={card.h} after={BAR_OFF_MS} rate={1}>{card.drawn}</BarOff> : card.drawn}
         </span>
       ))}
       <span aria-hidden="true" style={place({ x: Math.min(from.x - 80 * u, stage.x + stage.w - 164 * u), y: at.y - 24 * u, w: 160 * u, h: 34 * u }, { zIndex: "var(--z-live)", display: "flex", justifyContent: "center", pointerEvents: "none", ...(still ? {} : { animation: `beast-made-tag ${COMES_OUT_MS}ms linear ${HOME_AGAIN_MS}ms both` }) })}>

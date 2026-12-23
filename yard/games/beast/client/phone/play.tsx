@@ -43,7 +43,7 @@ import { look } from "../art.tsx";
 import { Card, useCardPicture } from "../pictured.tsx";
 import { MoreSigns, asksOf, usePlateSigns, CagePairs, CagePlate, CageCounts, Count, DareChips, EndGives, LandsOn, doorsTip, END_TURN_WORDS, GO_IN_WORDS, WALK_AWAY_WORDS, DoorWay, HOLD_WORDS, useEndGate, endLine, mayBeMore, pricedEnd, stoppedBy, heldOffLine, frightLine, playNow, pushOfLine, CLASS_NAME, WARN, FreeCards, NextUp, freeNow, nothingLeft, EndFace, signMarks, barsMore } from "../cage.tsx";
 import { CHALK, PALETTE } from "../skin.tsx";
-import { StripEnd } from "../black-bar.tsx";
+import { StripEnd, useBetterHeard } from "../black-bar.tsx";
 import type { Dress } from "../dress.tsx";
 import type { DoorsDo } from "../../mechanics/cage/gate.ts";
 import { ENTER_TIP } from "../../mechanics/cage/words.ts";
@@ -199,6 +199,7 @@ export function PhoneFight(props: { readonly bits: PhoneFightBits }) {
   const [door, setDoor] = useState<Door>(null);
   const aim = m.aim;
   const blockWords = useStore().game.words.block;
+  useBetterHeard(levelOf(m.shell.settings.motion) === "off" ? null : (m.told?.better ?? null));
   // A card read without being picked (one that cannot be played now): its band, as a picked card's.
   const [reading, setReading] = useState<number | null>(null);
   // The card a finger is held on.

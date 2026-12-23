@@ -4,7 +4,7 @@
 // her page (study.tsx) with her hand, and in a fight without it, where nobody is by to pull (`BarOff`).
 
 import type { CSSProperties, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useStore } from "../../../packages/shell/src/app/context.tsx";
 import type { Rect } from "../../../packages/shell/src/game.ts";
 import { run } from "./door.tsx";
@@ -25,22 +25,26 @@ const shape = (points: readonly Point[]): string => (points.length === 0 ? "" : 
 
 // ---- where the bars lie ---------------------------------------------------------------------------------------------------
 
-/** How far a bar lies over what it hides at its ends, and the least it is wide: under that there is nothing to take hold of. */
-const OVER = 3, LEAST = 22;
+/** How far a bar lies over what it hides at its ends, the least it is wide (under that there is nothing to take hold of), and the space of a word. */
+const OVER = 3, LEAST = 22, SPACE = 8;
 
 /** A bar over each line of all that is marked new on a card (`readAgainst`), in the card's own px (it is `w` wide): its words from the first on, then its Loud number. */
 export function barsOver(card: HTMLElement, w: number): readonly Rect[] {
   const was = card.style.transform;
   card.style.transform = "none";
   const on = card.getBoundingClientRect(), k = on.width / w || 1;
-  const news = [...card.querySelectorAll(".card-new"), ...card.querySelectorAll("[data-loud][data-new]")];
-  const bars = news.flatMap((el) =>
-    [...(el.getClientRects?.() ?? [])].flatMap((r): Rect[] => {
-      if (r.width < 2) return [];
-      const wide = max(LEAST, r.width / k + 2 * OVER);
-      return [{ x: (r.left + r.width / 2 - on.left) / k - wide / 2, y: (r.top - on.top) / k, w: wide, h: r.height / k }];
-    }),
-  );
+  const news = [...card.querySelectorAll(".card-new"), ...card.querySelectorAll("[data-loud][data-new]")], lines: { left: number; right: number; top: number; bottom: number }[] = [];
+  for (const r of news.flatMap((el) => [...(el.getClientRects?.() ?? [])])) {
+    if (r.width < 2) continue;
+    // What is new side by side on a line is under one bar.
+    const beside = lines.find((l) => Math.abs(l.top - r.top) < r.height / 2 && r.left < l.right + SPACE * k && r.right > l.left - SPACE * k);
+    if (beside === undefined) lines.push({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+    else Object.assign(beside, { left: min(beside.left, r.left), right: max(beside.right, r.right), top: min(beside.top, r.top), bottom: max(beside.bottom, r.bottom) });
+  }
+  const bars = lines.map((l): Rect => {
+    const wide = max(LEAST, (l.right - l.left) / k + 2 * OVER);
+    return { x: ((l.left + l.right) / 2 - on.left) / k - wide / 2, y: (l.top - on.top) / k, w: wide, h: (l.bottom - l.top) / k };
+  });
   card.style.transform = was;
   // A card too small for its words has one across its foot, where its numbers are.
   const h = on.height / k;
@@ -179,12 +183,13 @@ function Hand() {
     <>
       {line("M78 -58L1000 -746", 38, HERS.knit)}
       {line("M60 -45L74 -55.500", 40, HERS.cuff)}
-      {line("M36 -6Q24 2 15 14", 10, HERS.skin)}
-      {line("M46 -8Q34 2 27 16", 10, HERS.skin)}
-      {line("M44 -32L52 -38", 32, HERS.skin)}
-      {line("M34 -22Q18 -14 3 3", 11, HERS.skin)}
-      {line("M36 -46Q12 -44 1 -5", 11, HERS.skin)}
-      <path d="M36 -44L46 -30M34 -22L48 -26" fill="none" stroke={HERS.skin} strokeWidth={11} strokeLinecap="round" />
+      {/* Three fingers drawn in, clear of what she pulls; then her palm, and the thumb and the finger that hold it. */}
+      {line("M60 -26Q50 -12 38 -10", 10, HERS.skin)}
+      {line("M54 -28Q42 -16 30 -14", 10, HERS.skin)}
+      {line("M46 -34L56 -41", 32, HERS.skin)}
+      {line("M36 -24Q20 -18 3 1", 11, HERS.skin)}
+      {line("M38 -48Q14 -48 1 -6", 11, HERS.skin)}
+      <path d="M38 -46L48 -32M36 -24L50 -28" fill="none" stroke={HERS.skin} strokeWidth={11} strokeLinecap="round" />
     </>
   );
 }
@@ -267,16 +272,20 @@ export const ALONE: Pulls = { peels: 90, sticks: 330, snaps: 380, gone: 640 };
 
 /**
  * A card made better in a fight: `host` holds its better face, read against what it was, and the bars come off it, `after`
- * ms on, by the page's clock and at the player's speed (`rate`). `heard`: no cue tells of it, so it makes its own sound.
+ * ms on, by the page's clock and at the player's speed (`rate`), with their sound. `flies`: the card, where it comes flying
+ * to this place: its bars are on it as it lands, and come off from then.
  */
-function useBarsOff(host: RefObject<HTMLElement | null>, w: number, after: number, rate: number, heard: boolean): void {
+function useBarsOff(host: RefObject<HTMLElement | null>, w: number, after: number, rate: number, flies: number | undefined): void {
   const store = useStore();
   useLayoutEffect(() => {
     const el = host.current;
     if (el === null || rate === 0) return;
-    let bars: readonly Rect[] = [], sounds = heard;
+    let bars: readonly Rect[] = [], sounds = true, lands = 0;
     return run(store.clock, (ms) => {
-      const t = ms / rate - after;
+      const flying = flies !== undefined && store.fx.flying(flies);
+      if (flying) lands = ms;
+      for (const drawn of el.querySelectorAll<SVGElement>("[data-black-bars], [data-bright]")) drawn.style.visibility = flying ? "hidden" : "";
+      const t = (ms - lands) / rate - after;
       if (sounds && t >= ALONE.peels) {
         sounds = false;
         store.send({ kind: "local", msg: { t: "heard", what: "betters" } });
@@ -285,13 +294,21 @@ function useBarsOff(host: RefObject<HTMLElement | null>, w: number, after: numbe
       drawBars(el, bars, t, ALONE, w / FULL);
       return t < ALONE.gone;
     });
-  }, [store, host, w, after, rate, heard]);
+  }, [store, host, w, after, rate, flies]);
+}
+
+/** The sound of it alone, on a page that draws no card played (phone/play.tsx). */
+export function useBetterHeard(better: number | null): void {
+  const store = useStore();
+  useEffect(() => {
+    if (better !== null) store.send({ kind: "local", msg: { t: "heard", what: "betters" } });
+  }, [store, better]);
 }
 
 /** A card with its bars on it, that come off by themselves. */
-export function BarOff(props: { readonly w: number; readonly h: number; readonly after: number; readonly rate: number; readonly heard?: boolean; readonly children: ReactNode }) {
+export function BarOff(props: { readonly w: number; readonly h: number; readonly after: number; readonly rate: number; readonly flies?: number; readonly children: ReactNode }) {
   const host = useRef<HTMLSpanElement>(null);
-  useBarsOff(host, props.w, props.after, props.rate, props.heard === true);
+  useBarsOff(host, props.w, props.after, props.rate, props.flies);
   return (
     <span ref={host} data-bar-off="" data-file="" style={{ position: "relative", display: "block", width: props.w, height: props.h }}>
       {props.children}

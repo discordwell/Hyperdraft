@@ -160,8 +160,8 @@ export function InHerHands(props: { readonly stop: Stop | null; readonly o: Obse
     const to = lifts ?? { x: within(home.x, w, el.offsetWidth, 8), y: within(home.y, h, el.offsetHeight, 16) };
     let bars: readonly Rect[] = [];
     return (t) => {
-      // What is new is looked for until its words are fitted to it.
-      if (t < turned || bars.length === 0) bars = barsOver(card, w);
+      // What is new is looked for until she takes hold: its words may be fitted to it anew after its first frame.
+      if (t < peels || bars.length === 0) bars = barsOver(card, w);
       const up = ease(t, 0, turned), back = ease(t, gone - 40, ends), k = mix(mix(small, larger, up), small, back), tug = tugged(t, STOPS.betters), grips = swell(t, stops, peels, peels + 60);
       // It turns over as it comes up, and is a page of a file: what is new on it is blacked out.
       const turns = t < turned ? Math.max(0.04, Math.abs(Math.cos(Math.PI * share(t, 0, turned)))) : 1, wide = k * (1 + 0.012 * tug);
