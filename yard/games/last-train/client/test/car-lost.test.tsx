@@ -46,7 +46,7 @@ describe("a carriage the last step took off", () => {
 
   it("says how it went and where its card is", () => {
     expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Carriage 1: destroyed", line: "The Brand Inspector destroyed it: a hit got past your Block. Headbutt went to your discard pile." });
-    expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
+    expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the train\. Brace rides with the hook/);
   });
 
   it("says her own card did it, where no foe did", () => {
@@ -83,7 +83,7 @@ describe("the Hangman's hook", () => {
   const step = trainTuning(game).hangmanStep;
 
   it("says on its intent what the cards it holds do to the engine, by the train's tuning", () => {
-    expect(trainLine("hook", 0, "hooks your back carriage")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for each carriage it takes, until the Hook Car falls`);
+    expect(trainLine("hook:rear", 0, "")).toBe(`takes your back carriage off the train. The Hangman Express hits ${step} harder for it, until the Hook Car falls`);
   });
 
   // Regression: the plate had no picture for Rattled, and read its turns as damage: "deals that much less".
@@ -117,10 +117,12 @@ describe("the Hangman's hook", () => {
   it("says the same of Her Hook, for the Hangman's Widow", () => {
     const hers = holdsFor("her_hook")!;
     expect(hookedLine(["Brace"], hers).line).toBe(`The Hangman's Widow hits ${step} harder for each carriage the hook has taken. Beat Her Hook, and the card drops into your discard pile.`);
-    expect(trainLine("hook", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for each carriage it takes, until Her Hook falls`);
+    expect(trainLine("hook:rear", 0, "", hers)).toContain(`The Hangman's Widow hits ${step} harder for it, until Her Hook falls`);
     const widow = { uid: 2, enemy: "hangmans_widow", name: "The Hangman's Widow", hp: 75, maxHp: 75, block: 0, statuses: { [STRENGTH]: step }, intent: null } as unknown as EnemyView;
     expect(enemyPlate(widow, null, false, ["Brace"], null, hers).statuses.map((c) => c.tip)).toEqual([`Each of its hits deals that much more. ${step} of it is for the carriage its hook took.`]);
     expect(holdsFor("rustler")).toBeNull();
+    // A Vulture holds what it takes for all of them.
+    expect(trainLine("hook:rear", 0, "", holdsFor("vulture"))).toContain(`Every Vulture hits ${step} harder for it, until this Vulture falls`);
   });
 
   it("shows on each of her two hooks the cards that one took, and on the Hook Car all of his", () => {
@@ -130,7 +132,7 @@ describe("the Hangman's hook", () => {
   });
 
   it("marks a hooked carriage's card as dropped once the Hook Car has fallen", () => {
-    expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace", false).line).toBe("Hook Car hooked it off the back of the train. The hook fell, and Brace dropped into your discard pile.");
+    expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace", false).line).toBe("Hook Car hooked it off the train. The hook fell, and Brace dropped into your discard pile.");
   });
 });
 

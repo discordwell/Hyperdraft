@@ -212,7 +212,7 @@ describe("finding 6: the highball's price and run are shown before it is taken (
 describe("finding 7: the Hook Car's intent says what a hooked card gives the Hangman", () => {
   // Three seats were surprised by "Hook Car: The Hangman Express has Strength +4": the intent said "hooks your rear car".
   it("finding 7: the hook's words name the Strength each card it holds gives the Hangman", () => {
-    expect(enemyOpText("hook", 0)).toMatch(/Strength/);
+    expect(enemyOpText("hook:rear", 0)).toMatch(/Strength/);
   });
 });
 

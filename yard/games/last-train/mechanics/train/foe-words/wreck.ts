@@ -104,6 +104,7 @@ export const WRECK_TRAITS: Readonly<Record<Extract<FoeTrait, "mad" | "herd" | "c
   // Regression (a look at the Devil, 2026-12-23): a train that felled the horse in three turns with one carriage coupled
   // read only that the fight wasn't over, and was dead a turn later.
   then: { says: ({ then }) => `When it falls, the fight isn't over: it climbs aboard your back carriage with ${then!.hp} health.` },
-  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!)} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
+  // Every foe of that kind has it, the one that holds among them where it is of the kind itself.
+  keeps: { says: ({ keeps }, nameOf) => `It holds each carriage it takes until it falls, and ${nameOf(keeps!).replace(/^an? /, "every ")} has ${TRAIN_TUNING.hangmanStep} more Strength for each one held.` },
   twice: { says: () => "It makes two moves each turn." },
 };
