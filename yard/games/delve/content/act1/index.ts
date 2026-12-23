@@ -7,8 +7,8 @@
 //
 // The seven fights the probe pack built keep their ids and their foes, so every frame, fixture and measure that plays
 // one still plays it (client/facts.tsx, client/test/rendered.test.tsx and the first-minute tests read fights 1, 2, 3, 5
-// and 7). Each takes the story's name where the story names it: fight 2, the act's middle, is An Old Tunnel, where the
-// rock has Marl cornered (story 7.1's midpoint); fight 3's two Diggers are The Burrow, dug toward the house (the cold
+// and 7). Each takes the story's name where the story names it: fight 2, one of the act's three middles, is An Old
+// Tunnel, where the rock has Marl cornered (story 7.1's midpoint); fight 3's two Diggers are The Burrow, dug toward the house (the cold
 // open Under the Floor is a fight of its own, one Digger at a time); and fight 5, Three Wolves, is the wolves come up
 // after the wild sheep.
 //
@@ -24,7 +24,7 @@
 // G2-piece-lines). The boss opens on Wren's own line (content/told.ts, kept from the join, LN306). Block world has no
 // story pages (LN370): no closing, opening or row scene is written here. A fight's close stays in the bible.
 //
-// The map. The act's three cold opens stand on its first row, one a run; its middle fight on the middle row; its two
+// The map. The act's three cold opens stand on its first row, one a run; its three middle fights on the middle row, one a run; its two
 // harder fights and its plain fights where the map draws them, each no higher than its own row (`caseRows`, from the
 // story's days): a piece that names Marl stands below the middle, where he is met. Two plain pieces follow another
 // (`follows`, L14): the map deals each only once its first piece is closed, where a kind of stop is dealt as it is
@@ -85,14 +85,16 @@ const FLOOR: Way = { id: wayId("floor"), at: 0.8 };
 // ---- the act's fights ------------------------------------------------------------------------------------------
 
 /** A foe of the act, by its key: a kept kind of content/foes.ts, or a new kind of act1/foes.ts. */
-type Foe = { readonly kept: FoeKey } | { readonly own: ActOneFoeKey; readonly opensOn?: ActionId };
+type Foe = { readonly kept: FoeKey } | { readonly own: ActOneFoeKey; readonly opensOn?: ActionId; readonly late?: true };
 const kept = (k: FoeKey): Foe => ({ kept: k });
 const own = (k: ActOneFoeKey): Foe => ({ own: k });
+/** One that sits the foes' first turn out. */
+const waits = (k: ActOneFoeKey): Foe => ({ own: k, late: true });
 /** One that opens on a later move of its order, by the move's name. */
 const opensOn = (k: ActOneFoeKey, move: string): Foe => ({ own: k, opensOn: ACT_ONE_ENEMIES.find((e) => e.id === actOneFoeId(k))!.pattern.actions.find((a) => a.name === move)!.id });
 const enemyOf = (f: Foe): EnemyId => ("kept" in f ? foeId(f.kept) : actOneFoeId(f.own));
 
-/** Where a fight stands in the act: one of its cold opens, its middle, its boss, a harder fight, or a plain one. */
+/** Where a fight stands in the act: one of its cold opens, one of its middles, its boss, a harder fight, or a plain one. */
 type Role = "open" | "middle" | "boss" | "elite" | "pool";
 
 type Fight = {
@@ -127,6 +129,8 @@ const ROW = { second: 1, third: 2, afterMiddle: 4 } as const;
 export const IDS = {
   wolves: probe(1),
   tunnel: probe(2),
+  sleeper: kase("a1_mid_bear"),
+  cavein: kase("a1_mid_cave"),
   burrow: probe(3),
   bear: probe(4),
   flock: probe(5),
@@ -160,9 +164,17 @@ const FIGHTS: readonly Fight[] = [
   // (story 5.3, "Which things are night things"). Two at once struck 20 on the first turn, past the other cold opens.
   { id: IDS.floor, scene: "a1.open.floor", role: "open", foes: [own("noonman")], wave: { foes: [own("noonman")], turn: 2, via: FLOOR } },
 
-  // The middle: the rock has Marl cornered at the back of his old tunnel, behind it. When it splits, what chewed the props
-  // comes up the tunnel at what she built against the rock (2026-12-22).
+  // The middles, one a run (2026-12-23, as asked: the same fight stood there on day 4 of every run). Marl is met in each,
+  // cornered at the back, and each asks another thing of the row she lays.
+  //
+  // Which cards she lays first: the rock keeps the first to strike it each Work, and the third splits it. Then what chewed
+  // the props comes up the tunnel at what she built against the rock (2026-12-22).
   { id: IDS.tunnel, scene: "a1.mid", role: "middle", foes: [own("stone")], wave: { foes: [own("gnawer")], after: true }, people: [at(MARL, 0.9)] },
+  // How loud the row is: the Digger carries off her ore, a turn at a time, and every ore she digs to be first gives the bear
+  // behind him one more blow. Both sit turn one out, so she has one Work to be loud in.
+  { id: IDS.sleeper, scene: "a1.mid.bear", role: "middle", foes: [waits("noonman"), waits("bear")], people: [at(MARL, 0.9)] },
+  // Where her cards stand: on turn two the rock rolls down one marked block as the Great Digger breaks up through another.
+  { id: IDS.cavein, scene: "a1.mid.cave", role: "middle", foes: [own("delver"), waits("pebble")], people: [at(MARL, 0.9)] },
 
   // The plain fights, from the second row.
   { id: IDS.rock, scene: "a1.rock", role: "pool", foes: [own("stone")], row: ROW.second },
@@ -235,7 +247,7 @@ function closeOf(f: Fight): string | null {
 
 const TIER: Readonly<Record<Role, CaseTier>> = { open: "normal", middle: "normal", pool: "normal", elite: "elite", boss: "boss" };
 
-const slot = (f: Foe): EnemySlot => ({ enemy: enemyOf(f), cast: null, ownStep: null, ...("own" in f && f.opensOn !== undefined ? { opensOn: f.opensOn } : {}) });
+const slot = (f: Foe): EnemySlot => ({ enemy: enemyOf(f), cast: null, ownStep: null, ...("own" in f && f.opensOn !== undefined ? { opensOn: f.opensOn } : {}), ...("own" in f && f.late === true ? { late: true } : {}) });
 
 function caseOf(f: Fight): CaseDef {
   const waves: WaveDef[] =
@@ -297,14 +309,14 @@ const leadOf = (c: CaseDef, kind: LeadKind, id: LeadId = leadIdOf(c.id)): LeadDe
 const byRole = (role: Role): readonly CaseDef[] => FIGHTS.flatMap((f, i) => (f.role === role ? [CASES[i]!] : []));
 
 const opens = byRole("open");
-const middle = byRole("middle")[0]!;
+const middles = byRole("middle");
 const boss = byRole("boss")[0]!;
 const elites = byRole("elite");
 const pool = byRole("pool");
 
 // The chassis asks every act for the lead board's parts; on a map run nothing reads its leads (content/acts.ts).
 const street = leadOf(opens[0]!, "street", leadId("delve_street_1"));
-const midLead = leadOf(middle, "midpoint");
+const midLead = leadOf(middles[0]!, "midpoint");
 const eliteLeads = elites.map((c) => leadOf(c, "elite"));
 const poolLeads = pool.map((c) => leadOf(c, "pool"));
 
@@ -332,13 +344,13 @@ export const SCENE_OF: Readonly<Record<CaseId, string>> = Object.fromEntries(FIG
 export const ACT_ONE = {
   /** The act's new foe kinds (act1/foes.ts); the six kept kinds stay in content/foes.ts. */
   enemies: ACT_ONE_ENEMIES,
-  /** Every case of the act: cold opens, middle, plain, harder and boss. */
+  /** Every case of the act: cold opens, middles, plain, harder and boss. */
   cases: CASES,
   people: PEOPLE,
   act: ACT,
   leads: [street, midLead, ...eliteLeads, ...poolLeads] as readonly LeadDef[],
   coldOpens: ACT.coldOpens,
-  middle: middle.id,
+  middles: middles.map((c) => c.id),
   boss: boss.id,
   elites: elites.map((c) => c.id),
   pool: pool.map((c) => c.id),
