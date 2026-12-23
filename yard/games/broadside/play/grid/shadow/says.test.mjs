@@ -18,6 +18,12 @@ test('one that can go there is refused nowhere near it', () => { assert.equal(sa
 // "too far" was said where a ship of hers lay on the one space from which it could be done. (A player who won five stops, 2026-12-23.)
 test('the one space beside it is taken by a ship of hers: whose place it is, and not that it is far', () => { for (const [there, why] of [['corvette', 'A Corvette lies there'], ['fighters', 'Fighters lie there']]) assert.equal(says(board([['chaser', 9, 9, 0]], { ships: [['corvette', 5, 9], [there, 8, 9]] })), why) })
 
+// "Bow −4: Torpedo. She is lost", and no torpedo of his was out: it was the Mine that he laid in that turn. (Act 1 by hand, 2026-12-23.)
+test('what a mine will cost her is said of a mine, and not of a torpedo', () => {
+  const s = step(start(3, 'match.headlong', 'hard'), 'his:').state, [x, y] = cell(s, 5, 0); Object.assign(s, { rubble: [], ships: [], hand: [], still: 1, torps: [{ id: s.next++, kind: 'mine', card: 'mine', mine: 0, x, y, face: s.face, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }] })
+  assert.deepEqual(rules.losses(s, 2).flatMap((q) => q.sides.flatMap((k) => k.by)), ['mine'])
+})
+
 // Fighters sent at his Guard Flight said "Takes out the torpedo", and his Corvette "2 to the bow". (A player who won act 1, 2026-12-23.)
 test('what a ship does names whom it does it to, and whose that is', () => {
   const s = step(start(3, 'match.headlong', 'hard'), 'his:').state; Object.assign(s, { rubble: [], torps: [], ships: [], hand: [], still: 1 }); [s.him.x, s.him.y] = cell(s, 0, 9); Object.assign(s.him, { ships: [], hand: [], still: 1 })
