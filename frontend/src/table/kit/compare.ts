@@ -95,7 +95,8 @@ export interface Fate {
   to: string | null;
 }
 
-const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
+/** A zone of what is used up or dead. */
+export const GONE = /(^|\.)(\w*(graveyard|discard|trash|exile|banish|removed|scrap|gone|lost|dead|wreck)\w*)(\.|$)/i;
 /** A zone whose cards the other side does not see. */
 export const UNSEEN = /(^|\.)(\w*(hand|library|deck)\w*)(\.|$)/i;
 

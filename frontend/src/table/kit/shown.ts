@@ -3,7 +3,7 @@
  * from where it lay. While it is read it moves a little, as one that is held does.
  */
 import type { Play } from '../here';
-import { zonesOf } from './compare';
+import { GONE, zonesOf } from './compare';
 import { still } from './motion';
 import { thing } from './acting';
 
@@ -28,7 +28,7 @@ export function comesFrom(play: Pick<Play, 'el' | 'landed' | 'board'>, id: strin
   if (letGo?.id === id && seen(letGo.rect)) return middle(letGo.rect, letGo.rect.width, false);
   const lies = play.el(thing(id))?.getBoundingClientRect();
   if (seen(lies)) return middle(lies, lies.width, false);
-  const zone = zonesOf(play.board).get(id), pile = zone === undefined ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
+  const zone = zonesOf(play.board).get(id), pile = zone === undefined || !GONE.test(zone) ? undefined : play.el(`zone:${zone}`)?.getBoundingClientRect(); // it was laid by, and is played from there
   if (seen(pile)) return middle(pile, Math.min(pile.width, pile.height * 0.72), false);
   const leaves = by === 'foe' ? document.querySelector('.t-table [data-leaves]')?.getBoundingClientRect() : undefined;
   if (seen(leaves)) return { ...middle(leaves, Math.min(leaves.width, leaves.height * 0.72), true), seen: true };
