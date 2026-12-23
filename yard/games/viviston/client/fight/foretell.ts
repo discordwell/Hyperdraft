@@ -56,6 +56,8 @@ export function foretell(f: Fight, id: string, end: Tried, ask: Ask): string {
     if (first && !caught && !breaks && acts.length === 0) acts.push(...foe.acts.filter((a) => a.t !== "none" && a.t !== "load" && (a.in ?? 0) <= 0).map((a) => ask.act(foe, a)));
     // Whoever holds it can make it fire at its own: that is said instead of what it can't do.
     for (const e of of("gun", (q) => q.id === foe.id)) { const at = foeOf(f, e.to ?? undefined); acts.push(`Strikes ${at === undefined || at.id === foe.id ? "itself" : ask.who(at.kind)} for ${e.n ?? 0}.`); }
+    // What a ship takes when another breaks is no act of its own: a wreck that is not there yet.
+    if (of("seize", (e) => e.by === foe.id && thingOf(f, e.id) === undefined).length > 0) acts.push("Takes the wreck.");
     // The Cable is hauled in and does nothing to anybody: "Does nothing." under "Each hand hauls in 1" was read as the hauling that does nothing (2026-12-22).
     if (foe.kind === "cable") return breaks ? "All of it is in as the turn ends." : loses > 0 ? `${loses} comes in this turn.` : "";
     return said([breaks ? "Breaks this turn." : loses > 0 ? `Loses ${loses} this turn${ask.adds(foe).map(({ name, n }) => (n === loses ? `, by ${name}` : `, ${n} of it by ${name}`)).join("")}.` : "", ...acts, acts.length > 0 ? "" : breaks ? "" : caught ? (ask.goesOn(foe) ? "Caught: it can't strike." : "Caught: it does nothing.") : "Does nothing this turn.", first && !caught && !breaks && acts.length > 0 ? "But we bleed to death before that." : "", foe.rib !== null && passes(end, foe.id, foe.rib) ? "Its own blow passes it." : ""]);

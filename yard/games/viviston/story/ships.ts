@@ -149,7 +149,7 @@ export const SHIPS = {
   relief: {
     name: "Successor", act: 3,
     looks: "A smooth block with one empty frame where a weapon would be. It keeps its distance and waits.",
-    does: "Waits. When another ship breaks, it does that one's job from then on.",
+    does: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
     asks: "What order do you do them in?",
     parts: ["oneWithButtons", "niceGun", "captainsChair"],
   },

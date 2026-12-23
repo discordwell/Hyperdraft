@@ -80,7 +80,7 @@ const JOBS: Readonly<Record<string, FoeKind>> = { monitor, oyster, hospital, ram
 /** What order do you do them in? */
 export const relief = foe({
   act: 3, hull: 62, pull: 16, wreck: 9, parts: CARRIES.relief, n: { hit: 15 },
-  text: "Waits. When another ship breaks, it does that one's job from then on.",
+  text: "Waits. When another ship breaks, it does that one's job from then on, and takes the wreck, unless it's caught. Broken, it drops the lot.",
   plan: (f, turn, roll, n, c) => {
     const id = f.memo["job"];
     if (id === undefined) return [{ t: "none" }];
@@ -90,6 +90,10 @@ export const relief = foe({
   },
   does: { ...GRAZES, nurse: { text: "Mends the others.", run: (c, f, _n, act) => hospital.does?.["nurse"]?.run(c, f, hospital.n, act) } },
   on: {
-    anyBroke: (c, f, _n, what) => { if (what.kind === "foe" && what.id !== f.id && what.of !== null && what.of !== "blockship" && f.memo["job"] === undefined) c.memo(f, "job", what.of); },
+    anyBroke: (c, f, _n, what) => {
+      const wreck = c.thing(what.wreck);
+      if (what.kind === "foe" && wreck !== undefined && !c.caught(f)) { c.memo(wreck, "gift", 1); c.seize(f, wreck); }
+      if (what.kind === "foe" && what.id !== f.id && what.of !== null && what.of !== "blockship" && f.memo["job"] === undefined) c.memo(f, "job", what.of);
+    },
   },
 });

@@ -177,6 +177,27 @@ describe("a Tagalong", () => {
     expect(end(press(weakest, "grab:a0:w0")).foes[1]!.hull).toBeLessThan(9);
   });
 });
+
+// The ordinary fights by the Roads asked a strong crew nothing: whatever was announced was held before it came (2026-12-23).
+describe("the Successor takes the wreck of another ship that breaks", () => {
+  const at = (caught: boolean): State => board({ hand: ["palm:20", "palm:20"], foes: [caught ? { kind: "relief", caught } : "relief", { kind: "picket", hull: 5 }, {}], on: { a0: "f2", ...(caught ? { a1: "f1" } : {}) }, turn: 2 });
+  const wrecks = (s: State): readonly string[] => s.things.filter((x) => x.kind === "wreck").map((x) => String(x.of));
+  it("out of the hand that broke it, and has its job from then on", () => {
+    const s = end(at(false));
+    expect([wrecks(s), s.foes[0]?.has.map((x) => x.of)]).toEqual([[], ["picket"]]);
+  });
+  it("but not while it is caught, though it has the job all the same", () => {
+    const s = end(at(true));
+    expect([wrecks(s), s.foes[0]?.has.length, s.foes[0]?.memo["job"]]).toEqual([["picket"], 0, "picket"]);
+  });
+  it("keeps it when it is caught later, and drops it as it breaks", () => {
+    const took = end(at(false)), free = took.arms.find((a) => a.on === null && !a.limp)!;
+    const held = end({ ...took, arms: took.arms.map((a) => (a.id === free.id ? { ...a, on: "f1", grip: 20 } : a)) });
+    expect(held.foes[0]?.has.length).toBe(1);
+    const worn = { ...held, foes: held.foes.map((f) => (f.id === "f1" ? { ...f, hull: 1 } : f)) };
+    expect([...wrecks(end(worn))].sort()).toEqual(["picket", "relief"]);
+  });
+});
 it("the Eclipse puts out a light on its turn though it is caught, and none when it is broken by then", () => {
   const on = (hull: number): State => end(board({ hand: ["palm:30"], foes: [{ kind: "monitor", hull }, {}], on: { a0: "f1" }, turn: 3, lights: 20 }));
   expect([on(83).lights, on(20).lights]).toEqual([19, 20]);
