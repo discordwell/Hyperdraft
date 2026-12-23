@@ -121,14 +121,12 @@ export const words: GameWords = {
 
 /** The notes a mouse opens are 17 px (2026-12-23, off a film). */
 const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
-/** The page's small words on a desk (table.tsx `READ`). */
-const SMALL_CSS = '[data-form="desk"] { --fs-xs: 15.5px; --fs-sm: 15.5px; }\n';
 
 // The turns' dress, the blocks' look, what answers the pointer and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + SMALL_CSS + NOTES_CSS + NO_CSS;
+  dress.textContent = TURN_CSS + blockCss() + ANSWERS_CSS + SIGNS_CSS + NOTES_CSS + NO_CSS;
   document.head.append(dress);
   watchNo();
 }

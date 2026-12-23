@@ -41,7 +41,7 @@ ${ART} > .card-window > [data-art-status="drawn"] { object-fit: contain !importa
 /* Ten: the longest of all the texts still fits. */
 @container (max-width: 124.9px) { ${ART} > .card-text { font-size: 13px !important; } }
 .card-new { background: none; box-shadow: none; color: ${INK.verdigris}; font-weight: 700; }
-.kw { font-variant-caps: normal; letter-spacing: 0; border-bottom: none; font-weight: 700; }
+.kw { border-bottom: none; }
 `;
 
 const PAGE = `
