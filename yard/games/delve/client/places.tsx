@@ -5,7 +5,7 @@
 // phone's both draw it; the other events keep the page of views.tsx `EventPage`.
 
 import type { CSSProperties, ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ActionKey, Size } from "../../../packages/shell/src/game.ts";
 import { ActionButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -51,7 +51,10 @@ export function spotsOn(page: Size, choices: readonly EventChoiceView[], form: F
 /** An event's place on a page `page` large, its choices or what came of the one taken. `keyOf`: a choice's action, by its payload; `on`: Go on's. */
 export function EventPlace(props: { readonly stop: Stop; readonly ev: EventPage; readonly o: DelveObs; readonly healed: number; readonly dug: Dug | null; readonly paid: PaidNow | null; readonly page: Size; readonly form: Form; readonly keyOf: (payload: string) => ActionKey | null; readonly on: ActionKey | null; readonly children?: ReactNode }) {
   const { stop, ev, o, page, form, keyOf } = props;
-  const f = LOOK[form], at = spotsOn(page, ev.choices, form);
+  // Once one is taken the others may say something else, now that it is paid for: the place stays where it stood.
+  const asked = useRef(ev.choices);
+  if (ev.chose === null) asked.current = ev.choices;
+  const f = LOOK[form], at = spotsOn(page, asked.current, form);
   const [up, setUp] = useState<number | null>(null);
   const goTip = useTip({ title: "Go on", line: "Back to the map." });
   const chosen = ev.chose;
