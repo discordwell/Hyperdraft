@@ -224,7 +224,7 @@ class Mover extends Component<Drawn & { play: Play }> {
         if (played && !el.dataset.leap) {
           this.goesDown(el, id, to, a.x - b.x, a.y - b.y, grown);
         } else if (dealt && !shown && this.over) {
-          this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, nth++ * APART_MS);
+          this.draws(el, to, { x: a.x - b.x, y: a.y - b.y }, { x, y }, grown, lands + nth++ * APART_MS);
         } else if (Math.hypot(x, y) > 2 || Math.abs(grown - 1) > 0.03) {
           const leap = next ? Number(el.dataset.leap) || 0 : 0, closes = next && falls.has(zones.get(id) ?? '');
           if (leap) el.animate(arc(x, y, grown, leap), { duration: leapMs(Math.hypot(x, y)), easing: 'cubic-bezier(.4,.1,.5,1)' });
@@ -236,7 +236,7 @@ class Mover extends Component<Drawn & { play: Play }> {
       } else if (next) {
         el.animate(
           dealt ? [{ opacity: 0, translate: '0 45%' }, { opacity: 1, translate: '0 0' }] : [{ opacity: 0, scale: '.7' }, { opacity: 1, scale: '1' }],
-          { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', delay: dealt ? nth++ * APART_MS : 0, fill: 'backwards' },
+          { duration: 260, easing: 'cubic-bezier(.2,.8,.25,1)', delay: dealt ? lands + nth++ * APART_MS : 0, fill: 'backwards' },
         );
       }
     }

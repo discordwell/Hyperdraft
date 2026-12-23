@@ -38,7 +38,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['pokemon/sv3-223', 'pokemon/sv1-244'],
     news: { said: 'Any card you point at can be read', at: '2026-12-23T14:32:00Z' } },
   { id: 'minecraft', name: 'Minecraft', line: 'You’ve got a base with a bed in it. Dig, build, and send your mobs at theirs. Monsters come at night.', old: true,
-    news: { said: 'At night their eyes burn through the dark', at: '2026-12-23T14:33:00Z' } },
+    news: { said: 'A sign tells what you point at', at: '2026-12-23T14:51:00Z' } },
   { id: 'cats', name: 'Cats', line: 'You’ve got a house full of cats, and everybody wants the couch. Win a round and both cats come home with you.', old: true,
     news: { said: 'A cat on your couch makes your hand jump', at: '2026-12-23T13:42:00Z' } },
   { id: 'depths', name: 'Depths', line: 'You’ve got a fleet of submarines. You can’t shoot what you can’t see, and shooting gives you away.', old: true,
@@ -48,7 +48,7 @@ const GAMES: readonly CardGame[] = [
     faces: ['scp/kbo/kbo-hero-warden-vela-cross.png', 'scp/eth/eth-hero-sister-redline.png'],
     news: { said: 'You walk through each door to what lies behind', at: '2026-12-23T13:40:00Z' } },
   { id: 'clankers', name: 'Clankers', line: 'You build robots. Whatever gets knocked off one lands in the yard, and anybody can bolt it back on.', old: true,
-    news: { said: 'The machine you point at stands up on a pallet', at: '2026-12-23T14:39:00Z' } },
+    news: { said: 'Their sign says in large letters what they build', at: '2026-12-23T14:47:02Z' } },
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Their Trader lands and fills, and only then acts', at: '2026-12-23T13:36:00Z' } },
 ];
