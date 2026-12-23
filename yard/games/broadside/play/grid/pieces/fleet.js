@@ -1,130 +1,129 @@
-// fleet.js: the small ships of both sides, what they send and what they lay. Each looks like its work, from above, at the size of a cell on a phone.
-// HERS ARE PALE AND HEAVY: broad, thick, cut out of slabs as she is. THEIRS ARE DARK, LONG, NARROW AND LOW: they are built to lie in a crack. Nobody has to read which is which.
-// Bow to +x, port -z, one unit twenty metres, the ice at y = 0. hulls.js draws them, ../pieces/boats.js moves them, models.js has their names.
+// fleet.js: the small ships of both sides, what they send and what they lay. Each has one outline of its own that is read from above at thirty pixels, and the outline is its work.
+// HERS ARE PALE AND HEAVY: broad, thick, cut out of slabs as she is. HIS AND THE FOES' ARE NEAR BLACK WITH AN EDGE OF DULL RED: long, narrow, thin. Nobody has to read which is which.
+// They are spacecraft: no keel, no deck, no mast; an engine is a bell one looks into, and what is not needed is not there. Bow to +x, port -z, one unit twenty metres. hulls.js draws them, boats.js moves them, models.js has their names.
 const PI = Math.PI, both = (o) => [...o, ...o.slice().reverse().map(([x, z]) => [x, -z])]
 
-/** the paint of both sides, in one place, so that another manner is one change */
+/** the paint of both sides, in one place, so that another manner is one change. edge: the line round a ship, by which it stands off whatever it lies before */
 export const PAINT = {
-  ours: { side: '#aab4bd', deck: '#e4e9ec', slab: '#c6ced5', dark: '#3a444f', mark: '#f2b92e' },
-  theirs: { side: '#0d131b', deck: '#1c2632', slab: '#2b3846', dark: '#05080c', mark: '#3fa9ff' },
+  ours: { side: '#a4adb5', deck: '#e6eaed', slab: '#c3cbd1', dark: '#39424b', mark: '#a9d6ff', edge: '#070a0e' },
+  theirs: { side: '#1b1d21', deck: '#2c2f35', slab: '#3d4148', dark: '#08090b', mark: '#b04a3e', edge: '#793a33' },
 }
-const { ours: O, theirs: E } = PAINT
 
-/** shapes(hue): every shape is f(g). The shapes in `edge` belong to the outline of a ship, so that it stands off whatever it lies on */
-export const shapes = (hue) => {
+/** shapes(hue, paint of hers, paint of theirs): every shape is f(g). The shapes in `edge` belong to the outline of a ship */
+export const shapes = (hue, O = PAINT.ours, E = PAINT.theirs) => {
   const edge = (g, f) => { const was = g.rim; g.rim = false; f(); g.rim = was }
-  const slab = (g, o, y0, y1, c, bev = 0.25) => hue(g, c, 0.12).prism(both(o), y0, y1, { bev })
-  const drum = (g, x, y, z, r, h, c, shine = 0.12, seg = 16) => hue(g, c, shine).at(x, y, z, 0, () => g.lathe([[r, 0], [r, h * 0.8], [r * 0.86, h], [0, h]], seg))
-  const barrel = (g, a, b, r, c = O.dark) => { hue(g, c, 0.05).pipe([a, b], r, r * 0.9, 8) }
-  /** a hull of hers: a wall of a side, a deck a little inside it */
-  const ours = (g, o, top) => { edge(g, () => slab(g, o, -1.2, top, O.side, 0.35)); hue(g, O.deck, 0.18).prism(both(o.map(([x, z]) => [x * 0.95, Math.max(0, z - 0.45)])), top, top + 0.12, { bev: 0 }) }
-  /** a hull of theirs: a splinter */
-  const theirs = (g, long, beam, bow = 0.5, stern = 0.35, top = 0.9) => { const o = [[-long / 2, beam * 0.12], [-long * (0.5 - stern * 0.5), beam * 0.42], [-long * 0.08, beam / 2], [long * (0.5 - bow * 0.55), beam * 0.36], [long / 2, 0.05]]; edge(g, () => slab(g, o, -0.9, top, E.side, 0.2)); hue(g, E.deck, 0.15).prism(both(o.map(([x, z]) => [x * 0.96, Math.max(0, z - 0.25)])), top, top + 0.08, { bev: 0 }); return o }
-  const mark = (g, x, y, z, l, w, c = E.mark, k = 1.1) => hue(g, c, k).box(x, y, z, l, 0.1, w, { bev: 0 })
-  /** a small tower of theirs, laid back */
-  const fin = (g, x, y, l, h, w) => hue(g, E.slab, 0.15).prism(both([[x - l / 2, w * 0.4], [x - l * 0.1, w / 2], [x + l / 2, w * 0.12]]), y, y + h, { bev: 0.08 })
-  const tin = (g, x, y, z, s = 1, c = O.side, h = O.dark) => { drum(g, x, y, z, 1.05 * s, 0.8 * s, c, 0.2, 12); for (let i = 0; i < 6; i++) { const a = i * PI / 3; hue(g, h, 0).pipe([[x + Math.cos(a) * 0.9 * s, y + 0.4 * s, z + Math.sin(a) * 0.9 * s], [x + Math.cos(a) * 1.5 * s, y + 0.4 * s, z + Math.sin(a) * 1.5 * s]], 0.14 * s, 0.14 * s, 4) } }
-  const fish = (g, r, l, side, nose, ring) => { edge(g, () => hue(g, side, 0.2).spun(0, 0, 0, [[0, -l / 2], [r * 0.55, -l / 2], [r, -l * 0.36], [r, l * 0.2]], 12)); hue(g, nose, 0.9).spun(0, 0, 0, [[r, l * 0.2], [r, l * 0.3], [r * 0.8, l * 0.42], [0.05, l / 2]], 12); hue(g, ring, 0.4).spun(0, 0, 0, [[r * 1.06, -l * 0.1], [r * 1.06, 0]], 12); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; edge(g, () => hue(g, side, 0.1).pipe([[-l * 0.42, 0, 0], [-l * 0.5, Math.sin(a) * r * 1.7, Math.cos(a) * r * 1.7]], 0.2, 0.16, 4)) } }
+  /** a slab; w: its outline is that of the ship */
+  const slab = (g, o, y0, y1, c, bev = 0.25) => edge(g, () => hue(g, c, 0.12).prism(o, y0, y1, { bev }))
+  /** the same to both sides of it */
+  const pair = (g, o, y0, y1, c, bev = 0.25) => g.sides((s) => slab(g, o.map(([x, z]) => [x, z * s]), y0, y1, c, bev))
+  /** a lighter plate on top, a little further in */
+  const top = (g, o, y, c, k = 0.18) => hue(g, c, k).prism(o, y, y + 0.14, { bev: 0 })
+  const drum = (g, x, y, z, r, h, c, shine = 0.12, seg = 16) => edge(g, () => hue(g, c, shine).at(x, y, z, 0, () => g.lathe([[r, 0], [r, h * 0.8], [r * 0.86, h], [0, h]], seg)))
+  const bar = (g, a, b, r, c) => edge(g, () => hue(g, c, 0.08).pipe([a, b], r, r, 8))
+  /** an engine: a case, and a bell behind it that is dark inside. What burns in it is a light: `jets` */
+  const engine = (g, x, z, r, c, dark, y = 0.3, long = r * 2.2) => { edge(g, () => hue(g, c, 0.12).spun(x, y, z, [[r * 0.98, 0], [r, 0.3], [r * 0.66, long * 0.45], [r * 0.94, long * 0.5], [r * 0.94, long], [0, long]], 14)); hue(g, dark, 0).spun(x, y, z, [[0, r * 0.5], [r * 0.9, 0.02]], 14) }
+  const tin = (g, x, y, z, s, c, h) => { drum(g, x, y, z, 1.05 * s, 0.8 * s, c, 0.2, 12); for (let i = 0; i < 6; i++) { const a = i * PI / 3; bar(g, [x + Math.cos(a) * 0.9 * s, y + 0.4 * s, z + Math.sin(a) * 0.9 * s], [x + Math.cos(a) * 1.7 * s, y + 0.4 * s, z + Math.sin(a) * 1.7 * s], 0.17 * s, h) } }
+  const fish = (g, r, l, side, nose, ring) => { edge(g, () => hue(g, side, 0.2).spun(0, 0, 0, [[0, -l / 2], [r * 0.7, -l / 2], [r, -l * 0.42], [r, l * 0.2]], 12)); edge(g, () => hue(g, nose, 1).spun(0, 0, 0, [[r, l * 0.2], [r, l * 0.32], [r * 0.8, l * 0.43], [0.05, l / 2]], 12)); hue(g, ring, 0.4).spun(0, 0, 0, [[r * 1.08, -l * 0.1], [r * 1.08, 0]], 12); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; bar(g, [-l * 0.36, 0, 0], [-l * 0.5, Math.sin(a) * r * 2, Math.cos(a) * r * 2], 0.24, side) } }
+  const mark = (g, x, y, z, l, w, c = E.mark, k = 0.8) => hue(g, c, k).box(x, y, z, l, 0.12, w, { bev: 0 })
+  const dart = (g, k, c, dark) => { slab(g, both([[-2.4 * k, 0.5 * k], [-4.2 * k, 3.4 * k], [-2.8 * k, 4.2 * k], [1.2 * k, 1.5 * k], [5.4 * k, 0.12]]), -0.5, 0.6, c, 0.15); hue(g, dark, 0).box(0.4 * k, 0.6, 0, 2.4 * k, 0.5, 0.9 * k, { bev: 0.05 }) }
 
   return {
     // ------------------------------------------------ hers
-    /** one of a swarm: a dart with two short wings */
-    fighter(g) { edge(g, () => slab(g, [[-2.2, 1.7], [-1.2, 2], [0.4, 0.75], [2.9, 0.08]], -0.35, 0.4, O.deck, 0.12)); hue(g, O.dark, 0).box(-0.2, 0.4, 0, 1.5, 0.4, 0.6, { bev: 0.05 }) },
-    /** the one the others follow: twice as large, two fins */
-    leader(g) { edge(g, () => slab(g, [[-4.2, 2.6], [-3, 3.6], [0.4, 1.5], [5, 0.1]], -0.5, 0.7, O.deck, 0.2)); hue(g, O.mark, 0.6).prism(both([[-3, 0.5], [2.4, 0.5], [4, 0.05]]), 0.7, 0.95, { bev: 0 }); g.sides((s) => hue(g, O.slab, 0.1).box(-3, 0.6, s * 2.6, 1.8, 1.2, 0.25, { bev: 0 })) },
-    /** a fighter that looks outward: a dart with a round shield before it */
-    guard(g) { edge(g, () => slab(g, [[-1.8, 0.9], [0.8, 0.9], [1.4, 2.2], [2.3, 2], [2.6, 0.2]], -0.4, 0.6, O.deck, 0.12)); hue(g, O.mark, 0.6).box(1.9, 0.6, 0, 0.4, 0.15, 3.4, { bev: 0 }) },
+    /** one of a flight: an arrowhead with a notch behind */
+    fighter(g) { dart(g, 1, O.deck, O.dark) },
+    /** the one the others follow: half as large again, with two fins */
+    leader(g) { dart(g, 1.6, O.deck, O.dark); mark(g, -2.6, 0.7, 0, 3.4, 1, O.mark); g.sides((s) => hue(g, O.slab, 0.1).box(-4.6, 0.6, s * 4.8, 2.6, 1.6, 0.4, { bev: 0 })) },
+    /** a fighter that looks outward: it pushes a plate before it as wide as itself */
+    guard(g) { slab(g, both([[-3.4, 1], [-3, 1.9], [1.4, 1.3]]), -0.4, 0.8, O.slab, 0.15); slab(g, both([[0.8, 0], [1, 3.4], [2.2, 3.8], [3.2, 2.2], [3.6, 0]]), -0.8, 1.4, O.deck, 0.2) },
     /** nobody sits in it: a cross with a drum at each end */
-    drone(g) { edge(g, () => { hue(g, O.dark, 0.1).box(0, 0, 0, 3.2, 0.35, 0.5, { bev: 0 }).box(0, 0, 0, 0.5, 0.35, 3.2, { bev: 0 }); for (const [x, z] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) drum(g, x, -0.1, z, 0.75, 0.6, O.deck, 0.2, 10) }) },
-    /** two booms and what hangs between them. The load is a piece of its own: `bomb` */
-    bomber(g) { edge(g, () => { g.sides((s) => slab2(g, [[-4.6, 1.9], [-4.2, 3], [2.8, 3.2], [4.6, 2.5], [4.4, 1.9]], s, -0.5, 0.9, O.deck)); hue(g, O.slab, 0.12).box(-3.4, -0.3, 0, 2, 1.1, 4.2, { bev: 0.1 }) }); hue(g, O.dark, 0).box(-3.4, 0.8, 0, 1, 0.5, 1.4, { bev: 0.05 }) },
-    bomb(g) { edge(g, () => hue(g, O.dark, 0.05).ball(0.9, 0.5, 0, 2.05, 16, 8)); hue(g, O.mark, 0.8).at(0.9, 2.3, 0, 0, () => g.lathe([[0.95, 0], [0.6, 0.3], [0, 0.35]], 12)) },
-    /** its bow is a wall, wider than it is long, and it keeps that between them and what is behind it */
+    drone(g) { for (const a of [PI / 4, -PI / 4]) bar(g, [-Math.cos(a) * 2.7, 0.2, -Math.sin(a) * 2.7], [Math.cos(a) * 2.7, 0.2, Math.sin(a) * 2.7], 0.42, O.slab); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; drum(g, Math.cos(a) * 2.7, -0.3, Math.sin(a) * 2.7, 1.25, 0.9, O.deck, 0.2, 10) } },
+    /** two arms and what hangs between them. The load is a piece of its own: `bomb` */
+    bomber(g) { pair(g, [[-5, 2.4], [-4.6, 4.2], [3, 4.2], [5.4, 3], [5, 2.2], [2, 2.7]], -0.7, 1.1, O.deck); slab(g, both([[-5.6, 0], [-5.6, 2.8], [-3, 2.8], [-3, 0]]), -0.5, 1.4, O.slab); engine(g, -6.6, 1.6, 1, O.side, O.dark); engine(g, -6.6, -1.6, 1, O.side, O.dark) },
+    bomb(g) { edge(g, () => hue(g, O.dark, 0.05).ball(0.6, 0.4, 0, 2.3, 16, 8)); hue(g, O.mark, 0.9).at(0.6, 2.5, 0, 0, () => g.lathe([[1, 0], [0, 0.3]], 12)) },
+    /** its bow is a plate, wider than it is long, and it keeps that between them and what is behind it */
     corvette(g) {
-      ours(g, [[-9.5, 2.6], [-8.6, 3.2], [2.2, 3.4], [4.4, 5]], 1.5); edge(g, () => hue(g, O.slab, 0.14).prism([[3.6, -8.6], [5.4, -8.8], [8.2, -5], [9, 0], [8.2, 5], [5.4, 8.8], [3.6, 8.6], [5.6, 4.6], [6, 0], [5.6, -4.6]], -1.2, 4.4, { bev: 0.4 })); hue(g, O.mark, 0.5).prism([[6.6, -5], [7.3, -4.9], [8, 0], [7.3, 4.9], [6.6, 5], [7.2, 0]], 4.4, 4.55, { bev: 0 })
-      hue(g, O.slab, 0.15).box(-4.6, 1.6, 0, 5, 1.6, 3.8, { bev: 0.2 }); hue(g, O.dark, 0).box(-3, 3.2, 0, 1.6, 0.6, 2.4, { bev: 0.1 }); g.sides((s) => barrel(g, [0, 2.4, s * 2], [4, 2.8, s * 2.2], 0.32))
+      slab(g, both([[-7, 0], [-7, 2.6], [-5.6, 3.4], [4, 3.4], [4, 0]]), -1.2, 1.7, O.side, 0.35); top(g, both([[-6.2, 0], [-6.2, 2.3], [3.4, 2.7], [3.4, 0]]), 1.7, O.deck); slab(g, [[2.6, -9.6], [5, -10], [8.6, -6], [10, 0], [8.6, 6], [5, 10], [2.6, 9.6], [5, 5], [5.8, 0], [5, -5]], -2.4, 4.2, O.slab, 0.5); top(g, [[4.4, -8.8], [5.2, -8.7], [8, -5.2], [9.2, 0], [8, 5.2], [5.2, 8.7], [4.4, 8.8], [6.7, 5], [7.6, 0], [6.7, -5]], 4.2, O.deck, 0.3)
+      g.sides((s) => { engine(g, -10, s * 2.1, 1.7, O.slab, O.dark, 0.2); bar(g, [0, 1.4, s * 3], [5, 1.4, s * 6.6], 0.5, O.dark) }); hue(g, O.dark, 0).box(-2, 1.8, 0, 2.2, 0.7, 2.6, { bev: 0.1 })
     },
-    /** a nose and an engine */
+    /** two engines and a plate to push with: the engines are most of it */
     tug(g) {
-      edge(g, () => { slab(g, [[-6.4, 3.2], [-5.6, 3.9], [2.6, 3.4], [4, 2.8]], -1.2, 1.6, O.side, 0.3); hue(g, O.dark, 0.05).prism([[3.2, -4.2], [4.8, -4.4], [6.4, -2.6], [6.9, 0], [6.4, 2.6], [4.8, 4.4], [3.2, 4.2], [4.2, 0]], -0.9, 2.5, { bev: 0.3 }) })
-      g.sides((s) => { hue(g, O.deck, 0.2).spun(-3.2, 2.1, s * 1.75, [[0, -3.6], [1.35, -3.4], [1.5, -1], [1.5, 2.4], [1.1, 3.2], [0, 3.3]], 12); hue(g, O.mark, 0.6).spun(-3.2, 2.1, s * 1.75, [[1.56, -0.4], [1.56, 0.4]], 12) }); hue(g, O.dark, 0).box(1.8, 1.6, 0, 1.5, 1.7, 2, { bev: 0.1 })
+      g.sides((s) => { engine(g, -8, s * 3.5, 2.9, O.deck, O.dark, 0.4, 11); hue(g, O.mark, 0.5).spun(-8, 0.4, s * 3.5, [[2.8, 7.4], [2.8, 8.4]], 14) }); slab(g, both([[-4, 0], [-4, 2], [4.6, 2.4], [4.6, 0]]), -1, 1.8, O.side); slab(g, both([[4, 0], [4, 7], [5.2, 7.6], [6.8, 7], [6.8, 0]]), -2, 3, O.slab, 0.4); hue(g, O.dark, 0).box(1.6, 1.9, 0, 2, 0.9, 2.4, { bev: 0.1 })
     },
-    /** open from end to end, sledges in two rows, and at the bow two jaws that hold on to what it lies against */
+    /** a room with two jaws before it, open: they close on what they board */
     boardingBoat(g) {
-      edge(g, () => { g.sides((s) => slab2(g, [[-7.6, 2], [-7.4, 3.4], [5, 3.4], [8.6, 2.6], [9.4, 1.3], [7.6, 1.6], [4.6, 2]], s, -1.1, 2, O.side)); hue(g, O.slab, 0.1).box(-7, -1.1, 0, 1.4, 3.6, 6, { bev: 0.2 }) }); hue(g, O.dark, 0).box(-1.2, -0.5, 0, 11.6, 0.6, 4, { bev: 0 })
-      for (let i = 0; i < 6; i++) g.sides((s) => hue(g, i % 2 ? O.mark : O.deck, 0.5).box(-5.2 + i * 1.75, 0.1, s * 1, 1.1, 0.7, 1, { bev: 0.05 }))
+      slab(g, both([[-8, 0], [-8, 3.6], [-6.6, 4.8], [0.6, 4.8], [2.4, 3.4], [2.4, 0]]), -1.4, 2.2, O.side, 0.4); top(g, both([[-7, 0], [-7, 3.2], [-6.2, 3.9], [0.2, 3.9], [1.4, 3], [1.4, 0]]), 2.2, O.deck); pair(g, [[-0.6, 4.2], [0.6, 6.4], [5, 7.4], [10, 5.4], [11.6, 1.8], [10.2, 2], [8.4, 4.2], [4.8, 4.9], [1.8, 3]], -0.9, 1.6, O.slab, 0.3); g.sides((s) => { engine(g, -10.4, s * 2.4, 1.5, O.slab, O.dark, 0.3); mark(g, 10.7, 1.6, s * 3, 1, 1.4, O.mark) }); for (let i = 0; i < 4; i++) hue(g, O.dark, 0).box(-5.4 + i * 1.8, 2.35, 0, 0.8, 0.12, 5.2, { bev: 0 })
     },
-    /** two turrets as large as houses on a hull that nobody pushes away */
+    /** a block that nobody pushes away, two turrets side by side, and their barrels far out before it */
     frigate(g) {
-      ours(g, [[-13.4, 3.4], [-12, 4.6], [6, 4.8], [11.6, 2.8], [13.6, 0.4]], 1.8); hue(g, O.slab, 0.15).box(-1.6, 1.9, 0, 6.4, 1.5, 6, { bev: 0.25 }).box(-1.8, 3.4, 0, 3.8, 1.3, 3.6, { bev: 0.2 }); hue(g, O.dark, 0).box(0.5, 4.7, 0, 0.8, 0.5, 2.8, { bev: 0.05 })
-      for (const [x, d] of [[5.6, 1], [-8.4, -1]]) { drum(g, x, 1.9, 0, 2.7, 1.9, O.deck, 0.2, 8); edge(g, () => g.sides((s) => barrel(g, [x + d * 1.4, 3.1, s * 0.95], [x + d * 7.6, 3.5, s * 0.95], 0.42))) } hue(g, O.mark, 0.5).box(10.4, 1.9, 0, 1, 0.12, 4.4, { bev: 0 })
+      slab(g, both([[-10.6, 0], [-10.6, 4.4], [-9, 6.4], [4.6, 6.4], [8, 4], [8, 0]]), -1.8, 2, O.side, 0.45); top(g, both([[-9.6, 0], [-9.6, 4], [-8.4, 5.4], [4.2, 5.4], [7, 3.4], [7, 0]]), 2, O.deck); slab(g, both([[-9, 0], [-9, 2], [-3.4, 2.2], [-3.4, 0]]), 2, 4, O.slab, 0.3)
+      g.sides((s) => { drum(g, 1.4, 2.1, s * 3.2, 2.7, 1.7, O.slab, 0.2, 8); for (const d of [-0.85, 0.85]) bar(g, [2.6, 3.1, s * 3.2 + d], [14.4, 3.1, s * 3.2 + d], 0.5, O.dark); engine(g, -13.6, s * 3.6, 2.2, O.slab, O.dark, 0.2) })
     },
-    /** three round tanks in a row on a broad raft, and an arm to each side */
+    /** a ring, and whoever is hurt lies in it. Four arms reach in */
     tender(g) {
-      ours(g, [[-10, 5], [-9, 5.8], [8, 5.8], [10, 4.4]], 1.2); for (let i = 0; i < 3; i++) { drum(g, -6 + i * 5.6, 1.3, 0, 2.6, 2, O.slab, 0.16, 18); hue(g, O.mark, 0.6).at(-6 + i * 5.6, 3.32, 0, 0, () => g.lathe([[1.5, 0], [0.9, 0.05]], 16)) }
-      edge(g, () => g.sides((s) => { barrel(g, [2.6, 2, s * 4.4], [6, 3.4, s * 9.2], 0.4, O.dark); barrel(g, [-7, 2, s * 4.4], [-4, 3.4, s * 9.2], 0.4, O.dark) }))
+      const ring = (r0, r1, y0, y1, c, bev) => { const n = 20, p = (r, i) => [Math.cos(i / n * 2 * PI) * r + 1, Math.sin(i / n * 2 * PI) * r]; for (let i = 0; i < n; i++) edge(g, () => hue(g, c, 0.14).prism([p(r0, i), p(r1, i), p(r1, i + 1), p(r0, i + 1)], y0, y1, { bev })) }
+      ring(7.4, 10.6, -1.2, 1.4, O.side, 0); ring(8, 10, 1.4, 1.6, O.deck, 0); for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; slab(g, [[8, -0.9], [3, -0.35], [3, 0.35], [8, 0.9]].map(([r, w]) => [1 + Math.cos(a) * r - Math.sin(a) * w, Math.sin(a) * r + Math.cos(a) * w]), 0.4, 1.9, O.slab, 0.1); drum(g, 1 + Math.cos(a) * 9, 1.4, Math.sin(a) * 9, 1.7, 1.2, O.slab, 0.16, 12) }
+      slab(g, both([[-13, 0], [-13, 3], [-8, 4.4], [-7.6, 0]]), -1.2, 2.2, O.slab, 0.35); g.sides((s) => engine(g, -15, s * 1.8, 1.4, O.side, O.dark, 0.3))
     },
-    /** a frame and nothing in it, as long as a frigate, with a mirror for every eye */
+    /** as large as a frigate, and nothing but the edges of one, with a mirror for every eye */
     decoy(g) {
-      edge(g, () => { const o = [[-12.4, 3], [-10.6, 4.4], [6, 4.4], [12.6, 0.3]]; g.sides((s) => o.slice(1).forEach(([x, z], i) => barrel(g, [o[i][0], 0.7, o[i][1] * s], [x, 0.7, z * s], 0.42, O.deck))); barrel(g, [-12.4, 0.7, -3], [-12.4, 0.7, 3], 0.42, O.deck); for (const x of [-5.4, 1.2]) barrel(g, [x, 0.7, -4.4], [x, 0.7, 4.4], 0.3, O.deck); hue(g, O.slab, 0.1).box(-9, -0.8, 0, 3, 1.8, 2.6, { bev: 0.15 }) })
-      for (const x of [-5.4, 1.2, 6.6]) hue(g, O.mark, 1.4).at(x, 1, 0, 0, () => g.lathe([[1.1, 0], [0, 1.7]], 4))
+      const o = [[-11, 5.4], [5, 6], [12.4, 0.2]]; g.sides((s) => { o.slice(1).forEach(([x, z], i) => bar(g, [o[i][0], 0.6, o[i][1] * s], [x, 0.6, z * s], 0.6, O.deck)); bar(g, [-11, 0.6, 5.4 * s], [-3, 0.6, 0], 0.42, O.deck); bar(g, [5, 0.6, 6 * s], [-3, 0.6, 0], 0.42, O.deck) }); bar(g, [-11, 0.6, -5.4], [-11, 0.6, 5.4], 0.6, O.deck)
+      for (const [x, z] of [[-11, 5.4], [-11, -5.4], [5, 6], [5, -6], [12, 0], [-3, 0]]) edge(g, () => hue(g, O.mark, 1.2).at(x, 0.7, z, 0, () => g.lathe([[1.5, 0], [0, 1.6]], 4)))
     },
-    /** the longest of hers: two torpedoes lie along its deck and look ahead */
+    /** the longest of hers: a spine, and a torpedo beside it to each side, held off from it */
     destroyer(g) {
-      ours(g, [[-14.6, 2.4], [-13.4, 3.4], [4, 3.6], [11, 1.9], [15, 0.15]], 1.6); hue(g, O.slab, 0.15).box(-7, 1.7, 0, 6.6, 1.5, 4.2, { bev: 0.25 }).box(-7.6, 3.2, 0, 3.4, 1.2, 2.6, { bev: 0.15 }); drum(g, -12, 1.7, 0, 1.5, 1.3, O.deck, 0.2, 8); edge(g, () => barrel(g, [-12.6, 2.5, 0], [-16.6, 2.8, 0], 0.32))
-      g.sides((s) => { hue(g, O.dark, 0.05).spun(1.6, 2.5, s * 1.25, [[0, -4.6], [0.85, -4.6], [0.85, 4.2], [0.7, 5], [0, 5]], 10); hue(g, O.mark, 0.9).spun(1.6, 2.5, s * 1.25, [[0.72, 4.6], [0.5, 5.9], [0, 6.2]], 10) })
+      slab(g, both([[-11, 0], [-11, 2], [-9.6, 2.9], [3, 2.6], [13.6, 0.5], [13.6, 0]]), -1.3, 1.7, O.side, 0.35); top(g, both([[-10, 0], [-10, 1.8], [-9, 2.2], [2.8, 1.9], [12, 0.3], [12, 0]]), 1.7, O.deck); slab(g, both([[-7.6, 0], [-7.6, 1.6], [-2.6, 1.6], [-1.4, 0]]), 1.7, 3.6, O.slab); engine(g, -14.4, 0, 2.4, O.slab, O.dark, 0.2)
+      g.sides((s) => { for (const x of [-5, 1]) slab(g, [[x - 0.9, s * 2], [x + 0.9, s * 2], [x + 0.9, s * 5.4], [x - 0.9, s * 5.4]], 0, 0.8, O.dark, 0.1); edge(g, () => { hue(g, O.slab, 0.12).spun(-1.4, 0.6, s * 5.8, [[0, -7.6], [1.35, -7.2], [1.35, 5.4]], 12); hue(g, O.mark, 0.9).spun(-1.4, 0.6, s * 5.8, [[1.35, 5.4], [1.1, 7.2], [0, 8.2]], 12) }) })
     },
-    /** open at the stern, and what it lays stands ready in two rows */
-    minelayerOurs(g) { ours(g, [[-10.4, 4.6], [5, 4.4], [9, 2.6], [10.4, 0.4]], 1.2); hue(g, O.slab, 0.15).box(4.2, 1.3, 0, 3, 2, 5, { bev: 0.25 }); hue(g, O.dark, 0).box(5.2, 3.3, 0, 0.8, 0.5, 3.6, { bev: 0.05 }).box(-5, 1.3, 0, 11.4, 0.1, 6.6, { bev: 0 }); g.sides((s) => { for (let i = 0; i < 4; i++) tin(g, -9 + i * 3, 1.4, s * 1.75, 1, O.mark, O.dark) }) },
-    torpedoOurs: (g) => fish(g, 1.15, 14, O.side, O.mark, O.dark),
-    slowTorpedo: (g) => { fish(g, 2.3, 15, O.side, O.mark, O.dark) },
-    smallTorpedo: (g) => fish(g, 0.8, 9, O.side, O.mark, O.dark),
-    mineOurs(g) { edge(g, () => tin(g, 0, -0.5, 0, 2.3, O.slab, O.deck)); hue(g, O.mark, 1.2).at(0, 1.35, 0, 0, () => g.lathe([[1.2, 0], [1, 0.5], [0, 0.8]], 12)) },
+    /** a block with a rail to each side of it, and the mines sit on the rails */
+    minelayerOurs(g) { slab(g, both([[-2.4, 0], [-2.4, 3.8], [6, 3.8], [10.6, 2], [10.6, 0]]), -1.3, 1.9, O.side, 0.4); top(g, both([[-1.6, 0], [-1.6, 3], [5.8, 3], [9.6, 1.5], [9.6, 0]]), 1.9, O.deck); engine(g, -5.4, 0, 2.2, O.slab, O.dark, 0.3); g.sides((s) => { bar(g, [4, 0.2, s * 3.8], [2, 0.2, s * 6.2], 0.6, O.slab); bar(g, [3.4, 0.2, s * 6.2], [-11, 0.2, s * 6.2], 0.5, O.slab); for (let i = 0; i < 4; i++) tin(g, -9.6 + i * 4, 0.6, s * 6.2, 1.35, O.deck, O.dark) }) },
+    torpedoOurs: (g) => fish(g, 1.3, 15, O.slab, O.mark, O.dark),
+    slowTorpedo: (g) => fish(g, 2.5, 15, O.slab, O.mark, O.dark),
+    smallTorpedo: (g) => fish(g, 0.9, 10, O.slab, O.mark, O.dark),
+    mineOurs(g) { tin(g, 0, -0.8, 0, 2.6, O.slab, O.deck); hue(g, O.mark, 1.2).at(0, 1.35, 0, 0, () => g.lathe([[1.4, 0], [1.1, 0.5], [0, 0.8]], 12)) },
 
     // ------------------------------------------------ theirs
     /** one of five: a splinter that flies */
-    needle(g) { edge(g, () => slab(g, [[-2.8, 0.35], [-1.6, 1.15], [-0.6, 0.45], [3.8, 0.05]], -0.25, 0.35, E.side, 0.08)); mark(g, -0.4, 0.36, 0, 2.4, 0.34) },
-    /** what it sends hangs outside on both sides, and it is hardly more than that */
-    torpedoBoat(g) { theirs(g, 22, 2.4, 0.5, 0.3); fin(g, -4, 0.95, 4, 1.1, 1.3); edge(g, () => g.sides((s) => hue(g, E.slab, 0.1).spun(1, 0.9, s * 1.75, [[0, -4.6], [0.55, -4.4], [0.55, 3]], 8))); g.sides((s) => hue(g, E.mark, 1.2).spun(1, 0.9, s * 1.75, [[0.55, 3], [0.5, 4], [0, 4.9]], 8)) },
-    /** its guns look over its side, for it comes alongside to use them. The turret is a piece of its own: `broadside` */
-    gunboat(g) { theirs(g, 25, 3.6, 0.42, 0.3, 1.1); fin(g, -6.4, 1.15, 5, 1.3, 1.8); hue(g, E.slab, 0.1).box(8, 1.1, 0, 3, 0.3, 1.2, { bev: 0.05 }) },
-    broadside(g) { drum(g, 0, 0, 0, 1.75, 1.3, E.slab, 0.2, 8); edge(g, () => { for (const z of [-0.7, 0.7]) barrel(g, [1, 0.8, z], [6.6, 1, z], 0.36, E.side) }); for (const z of [-0.7, 0.7]) hue(g, E.mark, 1.2).pipe([[6.4, 1, z], [7.1, 1.02, z]], 0.42, 0.42, 8) },
-    /** all speed: a needle with four drives in a row at its stern */
-    chaser(g) { theirs(g, 28, 2, 0.6, 0.2, 0.8); fin(g, -5, 0.85, 7, 0.9, 1.1); edge(g, () => { for (const s of [-1, 1]) { hue(g, E.side, 0.1).prism([[-13.4, s * 0.4], [-13.6, s * 3.3], [-11.2, s * 3], [-7.4, s * 0.7]], -0.2, 0.5, { bev: 0.08 }); for (const z of [1.3, 2.7]) hue(g, E.slab, 0.1).spun(-12.6, 0.5, s * z, [[0, -1.6], [0.6, -1.5], [0.6, 1.4], [0, 1.6]], 8) } }); barrel(g, [6, 1.2, 0], [11, 1.3, 0], 0.26, E.slab); mark(g, 3, 0.9, 0, 5, 0.4) },
-    /** one gun, half as long as itself, and nothing else on it */
-    monitor(g) { theirs(g, 24, 4.6, 0.3, 0.3, 1); drum(g, -3.4, 1.05, 0, 2.5, 1.8, E.slab, 0.16, 8); edge(g, () => { barrel(g, [-1.6, 2.2, 0], [12.4, 2.6, 0], 0.85, E.slab); barrel(g, [12.2, 2.6, 0], [14.4, 2.66, 0], 1.15, E.side) }); hue(g, E.mark, 1.2).pipe([[14.3, 2.66, 0], [14.7, 2.67, 0]], 0.95, 0.95, 10); hue(g, E.mark, 0.9).box(-3.4, 2.9, 0, 2.2, 0.12, 0.5, { bev: 0 }) },
-    minelayer(g) { theirs(g, 26, 3, 0.4, 0.1); fin(g, 5, 0.95, 4, 1.2, 1.7); for (let i = 0; i < 6; i++) tin(g, -11 + i * 2.5, 0.95, 0, 0.78, E.mark, E.slab) },
+    needle(g) { slab(g, both([[-3.6, 0.3], [-3, 1.9], [-1.2, 0.8], [4.8, 0.05]]), -0.3, 0.5, E.slab, 0.1); mark(g, -1.2, 0.5, 0, 3.4, 0.5) },
+    /** two torpedoes as long as itself, and a bar that holds them apart */
+    torpedoBoat(g) { slab(g, both([[-7, 0], [-7, 1.7], [-2, 2], [4, 0.9], [4, 0]]), -0.8, 1.5, E.side); top(g, both([[-6.4, 0], [-6.4, 1.1], [-2, 1.4], [3, 0.5], [3, 0]]), 1.5, E.slab); engine(g, -9.4, 0, 1.6, E.slab, E.dark); g.sides((s) => { slab(g, [[-4.4, s * 1.4], [-1.6, s * 1.4], [-0.8, s * 4.6], [-3.2, s * 4.6]], 0, 0.8, E.slab, 0.1); edge(g, () => { hue(g, E.side, 0.1).spun(0, 0.5, s * 5.2, [[0, -10], [1.25, -9.6], [1.25, 6.4]], 12); hue(g, E.mark, 0.8).spun(0, 0.5, s * 5.2, [[1.25, 6.4], [1.05, 8.8], [0, 10.6]], 12) }) }) },
+    /** a lozenge, and a turret on it that looks to the side: it comes alongside to use it. The turret is a piece of its own: `broadside` */
+    gunboat(g) { slab(g, both([[-12, 1], [-9, 3.6], [0, 4.6], [8, 2.6], [13, 0.1]]), -1, 1.1, E.side, 0.3); top(g, both([[-11, 0.8], [-8.6, 2.6], [0, 3.6], [7.4, 2], [11, 0.1]]), 1.1, E.deck); g.sides((s) => engine(g, -13.6, s * 2, 1.3, E.slab, E.dark)); mark(g, 9, 1.3, 0, 3.4, 0.7) },
+    broadside(g) { drum(g, 0, 0, 0, 3, 1.6, E.slab, 0.2, 8); for (const z of [-1.1, 1.1]) { bar(g, [2, 1, z], [10.4, 1, z], 0.55, E.slab); hue(g, E.mark, 0.9).pipe([[10.2, 1, z], [11, 1, z]], 0.7, 0.7, 8) } mark(g, 0, 1.65, 0, 2.6, 0.8) },
+    /** all speed: a needle, two wings laid back, four engines in a row */
+    chaser(g) { slab(g, both([[-9, 0], [-9, 1.3], [0, 1.6], [15, 0.1]]), -0.7, 1.1, E.side); top(g, both([[-8, 0], [-8, 0.8], [0, 1], [11, 0.1]]), 1.1, E.slab); pair(g, [[-1, 1.2], [-9.4, 8.4], [-12.2, 8], [-8.6, 1.2]], -0.2, 0.6, E.slab, 0.12); for (const z of [-4.6, -1.6, 1.6, 4.6]) engine(g, -13, z, 1.3, E.slab, E.dark, 0.3, 3.6); mark(g, 3, 1.25, 0, 6, 0.6) },
+    /** two rails with nothing between them, as long as it is, and a block at the end of them that feeds them */
+    monitor(g) { slab(g, both([[-13, 0], [-13, 4.2], [-11, 5.4], [-5, 5], [-3.4, 2.6], [-3.4, 0]]), -1.2, 2, E.side, 0.35); top(g, both([[-12, 0], [-12, 3.6], [-10.6, 4.4], [-5.4, 4], [-4.4, 2.2], [-4.4, 0]]), 2, E.deck); pair(g, [[-4, 0.9], [-4, 2.5], [14.4, 2.2], [14.4, 0.9]], 0, 1.7, E.slab, 0.15); for (const x of [0, 4.6, 9.2]) slab(g, both([[x, 0], [x, 3], [x + 1.4, 3], [x + 1.4, 0]]), -0.6, 0.2, E.side, 0.1); g.sides((s) => { engine(g, -15.4, s * 2.6, 1.5, E.slab, E.dark); mark(g, 13.4, 1.75, s * 1.55, 1.8, 1.2, E.mark, 1) }); mark(g, -8, 2.2, 0, 4.4, 1) },
+    /** a head, and behind it on one string the mines it lays */
+    minelayer(g) { slab(g, both([[2.4, 0], [2.4, 2.6], [5, 3.8], [9, 3], [13, 0.4], [13, 0]]), -1, 1.4, E.side, 0.3); top(g, both([[3.2, 0], [3.2, 2], [5.2, 2.9], [8.8, 2.2], [11.6, 0.3], [11.6, 0]]), 1.4, E.slab); bar(g, [3, 0.2, 0], [-13, 0.2, 0], 0.5, E.slab); for (let i = 0; i < 4; i++) tin(g, -12 + i * 4.2, 0, 0, 1.4, E.mark, E.slab); g.sides((s) => engine(g, 0.6, s * 2.4, 1.1, E.slab, E.dark)) },
     /** two hooks before its bow */
-    boarder(g) { theirs(g, 18, 2.6, 0.35, 0.3); fin(g, -3.4, 0.95, 4, 0.9, 1.4); edge(g, () => g.sides((s) => { barrel(g, [5.4, 0.9, s * 0.8], [9.4, 0.9, s * 3], 0.45, E.slab); barrel(g, [9.4, 0.9, s * 3], [12.6, 0.9, s * 2.6], 0.42, E.slab); barrel(g, [12.6, 0.9, s * 2.6], [13, 0.9, s * 0.9], 0.36, E.slab); mark(g, 12.8, 1.2, s * 1.7, 0.7, 1.5) })) },
+    boarder(g) { slab(g, both([[-10, 0], [-10, 1.6], [-7, 2.8], [3, 2.2], [3, 0]]), -0.9, 1.4, E.side); top(g, both([[-9, 0], [-9, 1.2], [-6.8, 2], [2.4, 1.6], [2.4, 0]]), 1.4, E.slab); pair(g, [[0, 1.8], [2, 4.6], [8, 5.6], [12.4, 3], [13, 0.9], [11.4, 1.2], [10.6, 2.6], [7.4, 4], [3.4, 3.2], [2.4, 1.6]], 0, 1.1, E.slab, 0.15); engine(g, -12.4, 0, 1.7, E.slab, E.dark); g.sides((s) => mark(g, 12.2, 1.1, s * 1.9, 1, 1.6)) },
     /** an axe: the heaviest thing they have, and all of the weight is in the bow */
-    breaker(g) { edge(g, () => { slab(g, [[-15, 1.5], [-13, 2.6], [2, 2.8], [5, 4.6], [12, 5.4], [15.6, 3.8], [16.4, 0]], -1.2, 1.5, E.side, 0.35); slab(g, [[4.6, 3.6], [11.6, 4.5], [15, 3], [15.6, 0]], 1.5, 3, E.slab, 0.4) }); hue(g, E.mark, 1).prism([[14, -3.6], [15.2, -3], [15.9, 0], [15.2, 3], [14, 3.6], [15, 0]], 3, 3.12, { bev: 0 }); fin(g, -6, 1.55, 6, 1.5, 2.4); for (let i = 0; i < 3; i++) hue(g, E.dark, 0).box(-2 + i * 2, 1.5, 0, 1, 0.25, 3.8, { bev: 0 }) },
-    /** a deck and nothing on it but what it sends */
-    carrier(g) { edge(g, () => slab(g, [[-20, 3], [-19, 4], [14, 4], [20, 2.4]], -1.2, 1.9, E.side, 0.3)); hue(g, E.deck, 0.2).prism(both([[-19.4, 3.5], [13.8, 3.5], [19.4, 2]]), 1.9, 2, { bev: 0 }); for (let i = 0; i < 9; i++) mark(g, -16 + i * 4, 2.02, 0, 2.2, 0.35); for (let i = 0; i < 4; i++) hue(g, E.dark, 0).box(-14 + i * 6.4, 1.98, -2, 4, 0.1, 1.6, { bev: 0 }); edge(g, () => hue(g, E.slab, 0.15).prism([[-6, 3.2], [2, 3.2], [1, 4.8], [-5, 4.8]], 1.9, 4.6, { bev: 0.2 })) },
-    /** a wall on a keel. It lies across the way and shows its flat side */
-    screen(g) { theirs(g, 26, 1.8, 0.3, 0.3, 0.5); edge(g, () => { hue(g, E.slab, 0.2).box(0, 0.4, 0, 21, 5.4, 0.8, { bev: 0.15 }); for (const x of [-7, 0, 7]) g.sides((s) => barrel(g, [x, 3.6, s * 0.3], [x, 0.2, s * 2.6], 0.3, E.side)) }); hue(g, E.mark, 1).box(0, 5.8, 0, 20, 0.14, 0.4, { bev: 0 }) },
-    theirTorpedo: (g) => fish(g, 0.75, 12, E.slab, '#ffffff', E.mark),
-    theirMine(g) { edge(g, () => tin(g, 0, -0.5, 0, 2.1, E.side, E.slab)); hue(g, E.mark, 1.4).at(0, 1.2, 0, 0, () => g.lathe([[1.1, 0], [0.9, 0.5], [0, 0.8]], 10)) },
-    /** the Fort and the Other One come later: until then a block each, as large as they will be */
-    fort(g) { edge(g, () => { slab(g, [[-60, 40], [-44, 62], [44, 62], [60, 40]], -2, 9, E.side, 2); slab(g, [[-46, 30], [-34, 46], [34, 46], [46, 30]], 9, 16, E.slab, 2) }); for (const [x, z] of [[0, 46], [-38, -24], [38, -24]]) { drum(g, x, 16, z, 11, 7, E.slab, 0.2, 8); hue(g, E.mark, 1).at(x, 23, z, 0, () => g.lathe([[5, 0], [4, 0.3]], 16)) } },
-    otherOne(g) { edge(g, () => { slab(g, [[-172, 34], [-160, 56], [90, 56], [174, 3]], -8, 18, E.side, 3); slab(g, [[-150, 24], [-140, 40], [70, 40], [140, 5]], 18, 30, E.slab, 3) }); for (let i = 0; i < 3; i++) g.sides((s) => hue(g, E.mark, 1).box(-90 + i * 90, 18.2, s * 50, 40, 0.4, 5, { bev: 0 })) },
+    breaker(g) { slab(g, both([[-13, 0], [-13, 2.2], [3, 2.4], [3, 0]]), -1.2, 1.6, E.side, 0.3); slab(g, both([[1.6, 0], [1.6, 3], [6, 8.8], [9.4, 9.4], [12.6, 5.4], [13.8, 0]]), -1.8, 2.6, E.side, 0.5); top(g, both([[3, 0], [3, 2.6], [6.6, 7.4], [8.6, 7.8], [10.4, 4.8], [11.2, 0]]), 2.6, E.slab); mark(g, 7, 2.75, 0, 1.2, 10); g.sides((s) => engine(g, -15.6, s * 1.8, 1.6, E.slab, E.dark)) },
+    /** a long box with a slot to each side for every one that it sends */
+    carrier(g) { slab(g, both([[-17, 0], [-17, 3], [15, 3], [18.6, 1.6], [18.6, 0]]), -1.4, 2, E.side, 0.35); top(g, both([[-16, 0], [-16, 2.2], [14.6, 2.2], [17.4, 1.2], [17.4, 0]]), 2, E.deck); g.sides((s) => { for (let i = 0; i < 6; i++) slab(g, [[-15 + i * 5, s * 2.6], [-12.8 + i * 5, s * 2.6], [-12.8 + i * 5, s * 6.8], [-15 + i * 5, s * 6.8]], -0.8, 1.2, E.slab, 0.12); engine(g, -19.6, s * 1.7, 1.5, E.slab, E.dark) }); for (let i = 0; i < 5; i++) mark(g, -12.4 + i * 5.6, 2.2, 0, 2.8, 0.7) },
+    /** a plate that lies across the way, and a small ship behind it that carries it */
+    screen(g) { for (const [i, z] of [[0, 0], [1, -7.6], [2, 7.6]]) slab(g, [[4 - (i ? 2.2 : 0), z - 4.1], [7 - (i ? 2.2 : 0), z - 4.1], [7 - (i ? 2.2 : 0), z + 4.1], [4 - (i ? 2.2 : 0), z + 4.1]], -3, 4, E.slab, 0.3); slab(g, both([[-9, 0], [-9, 1.6], [-7, 2.6], [1, 1.8], [1, 0]]), -0.9, 1.4, E.side); g.sides((s) => { bar(g, [-3, 0.4, s * 1.4], [2.6, 0.4, s * 7.6], 0.5, E.slab); mark(g, 3.4, 4.05, s * 7.6, 0.9, 7) }); bar(g, [0, 0.4, 0], [5, 0.4, 0], 0.6, E.slab); mark(g, 5.5, 4.05, 0, 0.9, 7.4); engine(g, -11.4, 0, 1.7, E.slab, E.dark) },
+    theirTorpedo: (g) => fish(g, 1.1, 13, E.slab, '#ff9a8a', E.mark),
+    theirMine(g) { tin(g, 0, -0.8, 0, 2.5, E.side, E.slab); hue(g, E.mark, 1.3).at(0, 1.2, 0, 0, () => g.lathe([[1.4, 0], [1, 0.5], [0, 0.8]], 10)) },
+    /** the Fort comes later: until then a block as large as it will be */
+    fort(g) { slab(g, both([[-60, 40], [-44, 62], [44, 62], [60, 40]]), -2, 9, E.side, 2); slab(g, both([[-46, 30], [-34, 46], [34, 46], [46, 30]]), 9, 16, E.slab, 2); for (const [x, z] of [[0, 46], [-38, -24], [38, -24]]) { drum(g, x, 16, z, 11, 7, E.slab, 0.2, 8); hue(g, E.mark, 1).at(x, 23, z, 0, () => g.lathe([[5, 0], [4, 0.3]], 16)) } },
   }
-  function slab2(g, o, s, y0, y1, c, bev = 0.2) { hue(g, c, 0.12).prism(o.map(([x, z]) => [x, z * s]), y0, y1, { bev }) }
 }
 
-/** What each is, as BOATS of hulls.js has it: how long and wide in units of its own, its lamps [x, y, z, size, blink], its screws [x, z, size], its lane [long, wide].
- *  swarm: it is so many of one shape, each at a place of its own: { of, at: [[x, z]...], high, loose: how far each strays, ring: they go round }. load: what it carries, shown until it is spent. turns: a turret that looks at what it aims at, and where it stands */
+/** What each is, as BOATS of hulls.js has it: how long and wide in units of its own, its engines [x, z, r], its lamps [x, y, z, size, blink].
+ *  swarm: it is so many of one shape, each at a place of its own: { of, at: [[x, z]...], high, loose: how far each strays, ring: they go round }. load: what it carries, shown until it is spent. turns: a turret that looks at what it aims at, and where it stands. still: it goes nowhere by itself */
 export const fleet = ({ OURS, THEIRS }) => {
-  const h = (long, wide, wake, more = {}) => ({ long, wide, light: OURS, lamps: [], jets: [[-long / 2, 0, 0.8]], wake: wake && [wake, wide * 0.42], ours: true, ...more }), t = (long, wide, wake, more = {}) => ({ long, wide, light: THEIRS, lamps: [[-long * 0.2, 2.2, 0, 0.5]], jets: [[-long / 2, 0, 0.7]], wake: wake && [wake, wide * 0.5], ...more })
+  const h = (long, wide, jets = [], more = {}) => ({ long, wide, light: OURS, lamps: [], jets, ours: true, ...more }), t = (long, wide, jets = [], more = {}) => ({ long, wide, light: THEIRS, lamps: [], jets, ...more }), two = (x, z, r) => [[x, -z, r], [x, z, r]]
   return {
-    fighters: h(24, 20, 0, { jets: [], swarm: { of: 'fighter', at: [[9, 1], [4, -6.5], [3, 5.5], [-1.5, -0.5], [-5, -8], [-6.5, 7.5], [-10, -2.5]], high: 5, loose: 1.7 } }),
-    leadFlight: h(24, 20, 0, { jets: [], swarm: { of: 'fighter', lead: 'leader', at: [[7, 0], [0, -5.5], [0, 5.5], [-6, -10], [-6, 10]], high: 5, loose: 0.6 } }),
-    guardFlight: h(22, 22, 0, { jets: [], swarm: { of: 'guard', at: Array.from({ length: 6 }, (_, i) => [Math.cos(i * PI / 3) * 9.5, Math.sin(i * PI / 3) * 9.5]), high: 5, loose: 0, ring: 0.35 } }),
-    drones: h(22, 14, 0, { jets: [], swarm: { of: 'drone', at: [-6, 6].flatMap((x) => [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]].map(([a, b]) => [x + a * 1.1, b * 1.1])), high: 4, loose: 0 } }),
-    bombers: h(22, 22, 0, { jets: [], load: true, swarm: { of: 'bomber', load: 'bomb', at: [[6, 0], [-5, -8], [-5, 8]], high: 4, loose: 0.5 } }),
-    corvette: h(18.5, 17.6, 40), tug: h(13.4, 8.8, 30, { jets: [[-7, -1.8, 1.1], [-7, 1.8, 1.1]] }), boardingBoat: h(17, 6.8, 34), frigate: h(28, 9.6, 50), tender: h(20, 11.6, 34), decoy: h(26, 9, 0, { jets: [], lamps: [[-5.4, 2.6, 0, 1.4, 2], [1.2, 2.6, 0, 1.4, 2.6], [6.6, 2.6, 0, 1.4, 3.1]] }), destroyer: h(30, 7.2, 60), minelayerOurs: h(21, 9.2, 40),
-    torpedoOurs: h(14, 2.6, 90, { wake: [90, 1.3] }), slowTorpedo: h(15, 4.8, 60, { wake: [60, 2.4] }), smallTorpedo: h(9, 1.8, 70, { wake: [70, 0.9] }), mineOurs: h(7, 7, 0, { jets: [], still: true, lamps: [[0, 2.4, 0, 1.5, 2.2]] }),
-    flight: t(20, 14, 0, { jets: [], lamps: [], swarm: { of: 'needle', at: [[8, 0], [2.5, -4], [2.5, 4], [-3, -8], [-3, 8]], high: 4, loose: 0.3 } }),
-    torpedoBoat: t(22, 4.6, 44), gunboat: t(25, 3.6, 46, { turns: { of: 'broadside', at: [1.6, 1.2, 0], side: true } }), chaser: t(28, 6.6, 90, { jets: [[-14, -2.7, 0.7], [-14, -1.3, 0.7], [-14, 1.3, 0.7], [-14, 2.7, 0.7]] }), monitor: t(26, 4.6, 40), minelayer: t(26, 3, 44), boarder: t(22, 6, 44), breaker: t(31, 10.8, 40, { breaks: true, wake: [50, 5] }), carrier: t(40, 9.6, 60), screen: t(26, 5.2, 34),
-    theirTorpedo: t(12, 1.5, 86, { wake: [86, 1], lamps: [[5.6, 0.4, 0, 1.1]] }), theirMine: t(6.4, 6.4, 0, { jets: [], still: true, lamps: [[0, 2.2, 0, 1.4, 2.6]] }), fort: t(120, 124, 0, { jets: [], still: true, big: true, lamps: [] }), otherOne: t(346, 112, 0, { big: true, lamps: [] }),
+    fighters: h(27, 25, [], { swarm: { of: 'fighter', at: [[8, 0], [0, -8.4], [-0.6, 8.6], [-9, -1.2]], high: 5, loose: 1.1, burns: [-3.4, 1.5] } }),
+    leadFlight: h(27, 27, [], { swarm: { of: 'fighter', lead: 'leader', at: [[5, 0], [-6, -9], [-6, 9]], high: 5, loose: 0.5, burns: [-3.6, 1.7] } }),
+    guardFlight: h(26, 26, [], { swarm: { of: 'guard', at: Array.from({ length: 5 }, (_, i) => [Math.cos(i * PI / 2.5) * 9, Math.sin(i * PI / 2.5) * 9]), high: 5, loose: 0, ring: 0.35, burns: [-3.6, 1.1] } }),
+    drones: h(25, 25, [], { swarm: { of: 'drone', at: [[6.6, 6.6], [6.6, -6.6], [-6.6, 6.6], [-6.6, -6.6]], high: 4, loose: 0.3, burns: [0, 0] } }),
+    bombers: h(27, 27, [], { load: true, swarm: { of: 'bomber', load: 'bomb', at: [[7, 0], [-6, -8.6], [-6, 8.6]], high: 4, loose: 0.4, burns: [-6.8, 2] } }),
+    corvette: h(20, 20, two(-10, 2.1, 1.7)), tug: h(16, 15.2, two(-8, 3.5, 2.9)), boardingBoat: h(22, 14.8, two(-10.4, 2.4, 1.5)), frigate: h(28, 12.8, two(-13.6, 3.6, 2.2)), tender: h(27, 21, two(-15, 1.8, 1.4)), decoy: h(26, 13, [], { lamps: [[-11, 2, 5.4, 1.4, 2], [5, 2, -6, 1.4, 2.6], [12, 2, 0, 1.4, 3.1]] }), destroyer: h(28, 14.4, [[-14.4, 0, 2.4]]), minelayerOurs: h(24, 17, [[-5.4, 0, 2.2]]),
+    torpedoOurs: h(15, 5, [[-7.4, 0, 1.4]]), slowTorpedo: h(15, 8, [[-7.4, 0, 2.2]]), smallTorpedo: h(10, 4, [[-5, 0, 1]]), mineOurs: h(9, 9, [], { still: true, lamps: [[0, 2.4, 0, 1.5, 2.2]] }),
+    flight: t(27, 23, [], { swarm: { of: 'needle', at: [[9, 0], [2, -5], [2, 5], [-6, -9.6], [-6, 9.6]], high: 4, loose: 0.3, burns: [-3.6, 1.2] } }),
+    torpedoBoat: t(21, 13, [[-9.4, 0, 1.6]]), gunboat: t(26, 9.2, two(-13.6, 2, 1.3), { turns: { of: 'broadside', at: [-1, 1.2, 0], side: true } }), chaser: t(28, 16.8, [-4.6, -1.6, 1.6, 4.6].map((z) => [-13, z, 1.3])), monitor: t(30, 10.8, two(-15.4, 2.6, 1.5)), minelayer: t(27, 7.6, two(0.6, 2.4, 1.1)), boarder: t(26, 11.2, [[-12.4, 0, 1.7]]), breaker: t(30, 18.8, two(-15.6, 1.8, 1.6)), carrier: t(38, 13.6, two(-19.6, 1.7, 1.5)), screen: t(19, 23.4, [[-11.4, 0, 1.7]]),
+    theirTorpedo: t(13, 4.4, [[-6.4, 0, 1.1]]), theirMine: t(8.6, 8.6, [], { still: true, lamps: [[0, 2.2, 0, 1.4, 2.6]] }), fort: t(120, 124, [], { still: true, big: true }),
   }
 }

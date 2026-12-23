@@ -13,7 +13,7 @@ export const NAMES = {
   },
   them: {
     flight: { hull: 'flight' }, torpedoBoat: { hull: 'torpedoBoat' }, gunboat: { hull: 'gunboat' }, chaser: { hull: 'chaser' }, monitor: { hull: 'monitor' }, minelayer: { hull: 'minelayer' }, boarder: { hull: 'boarder' }, breaker: { hull: 'breaker' }, carrier: { hull: 'carrier' }, screen: { hull: 'screen' },
-    torpedo: { hull: 'theirTorpedo' }, mine: { hull: 'theirMine' }, fort: { hull: 'fort', cells: [3, 3] }, otherOne: { hull: 'otherOne', cells: [7, 3] },
+    torpedo: { hull: 'theirTorpedo' }, mine: { hull: 'theirMine' }, fort: { hull: 'fort', cells: [3, 3] },
   },
 }
 /** the hull of a piece by its name; a name nobody knows is null */

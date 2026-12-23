@@ -18,6 +18,16 @@
     "Torpedoes hit the first thing in their way, yours too. Whoever lies right before a bay keeps a torpedo in it, and a ship of yours in the way keeps a gun from firing. Flights keep clear of guns.",
     "She has 12 hull. At none, the fight is lost. Nobody fires on turn one."
   ],
+  "match": [
+    "A captain sits across from you, in a ship like hers, and plays by your rules with a deck you can read.",
+    "They order first, and you see it: cards, ships sent, Fire. One order is sealed: whether they swing, and which way. The pale outlines show where they can lie after the next turn.",
+    "Every great ship has armor: 2 on each long side, 4 on the bow, none behind. What reaches a side in one turn is added up, and the armor takes that much of it. So let things arrive together, or come from behind.",
+    "What gets past the armor hits what lies in that bay. An empty bay costs hull.",
+    "A bow that goes into the side or the back of the other takes 6 hull past any armor, and costs 1. Bow against bow costs both 3.",
+    "A small ship that lies where the other great ship comes is crushed. Flights get out of the way.",
+    "Your flights take out theirs, and torpedoes: send them there.",
+    "Everything happens to both at once. After turn twelve they get away, and nobody has won anything."
+  ],
   "words": [
     {"name": "her way", "means": "Every space she will cover this turn. What is still there when she comes is crushed."},
     {"name": "size", "means": "What must reach a foe in one turn to break it. Next turn it is whole again."},
@@ -44,7 +54,7 @@
     "guard": {"name": "Guard Flight", "text": "Each turn it takes out the first torpedo or flight that comes within three of it. Goes 4. Fuel 4.", "drilled": "Each turn it takes out the first two torpedoes or flights that come within three of it. Goes 4. Fuel 4.", "goes": "On an open bay", "piece": "guardFlight"},
     "corvette": {"name": "Corvette", "text": "2 a turn to a foe beside it. It stands in the way of shots. Goes 3. Hull 2.", "drilled": "2 a turn to a foe beside it, and that foe can shoot at nobody else. Goes 3. Hull 2.", "goes": "On an open bay", "piece": "corvette"},
     "tug": {"name": "Pusher", "text": "Pushes the foe beside it two spaces straight away, a great one (size 8 up) one space. Goes 4. Hull 1.", "drilled": "Pushes the foe beside it two spaces straight away, or pulls it along. A great one (size 8 up) one space. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "tug"},
-    "boat": {"name": "Boarding Pod", "text": "Two turns with a foe of size 6 or less, and it is taken. Goes 4. Hull 1.", "drilled": "Two turns with a foe of size 6 or less, and it is taken: it shoots once at its own first. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "boardingBoat", "short": "Pod"},
+    "boat": {"name": "Boarding Pod", "text": "Two turns with a foe of size 6 or less, and it is taken. Two turns at one bay of a great ship: that bay is shut for the fight, and what lay in it is in your hand. Goes 4. Hull 1.", "drilled": "Two turns with a foe of size 6 or less, and it is taken: it shoots once at its own first. Two turns at one bay of a great ship: that bay is shut for the fight, what lay in it is in your hand, and it costs that ship 4 hull. Goes 4. Hull 1.", "goes": "On an open bay", "piece": "boardingBoat", "short": "Pod"},
     "frigate": {"name": "Frigate", "text": "3 a turn to a foe beside it, and that foe cannot move. Goes 2. Hull 4. Lost for good.", "drilled": "3 a turn to a foe beside it, and that foe cannot move. Whole again every turn it was not hit. Goes 2. Hull 4. Lost for good.", "goes": "On an open bay", "piece": "frigate"},
     "tender": {"name": "Repair Ship", "text": "Ships within two of it are whole again when the turn ends, and burn no fuel. Goes 3. Hull 2.", "drilled": "Ships within two of it are whole again when the turn ends, burn no fuel, and Bombers are loaded. Goes 3. Hull 2.", "goes": "On an open bay", "piece": "tender", "short": "Repair"},
     "decoy": {"name": "Decoy", "text": "Whoever aims, aims at it, if it lies as near as she does. Goes 2. Hull 1.", "drilled": "Whoever aims, aims at it, if it lies as near as she does. Goes 2. Hull 3.", "goes": "On an open bay", "piece": "decoy"},
@@ -63,13 +73,15 @@
     "again": {"name": "Again", "text": "Every ship that is out works twice this turn.", "drilled": "For one order: every ship that is out works twice this turn.", "goes": "On her", "piece": null},
     "rerun": {"name": "Run Again", "text": "Every torpedo of yours that is out runs twice this turn.", "drilled": "For no order: every torpedo of yours that is out runs twice this turn.", "goes": "On her", "piece": null},
     "ahead": {"name": "Full Burn", "text": "She goes four spaces this turn. You cannot order a swing in the same turn.", "drilled": "She goes four spaces this turn. You can still order a swing.", "goes": "On her", "piece": null},
+    "seal": {"name": "Seal the Bays", "text": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Nothing leaves her bays.", "drilled": "Every side of her has 3 more armor this turn: the first 3 that hit it do nothing. Her bays open as always.", "goes": "On her", "piece": null},
+    "hold": {"name": "Hold Fire", "text": "Her guns cannot fire this turn. Next turn they reach eight spaces, and armor does not stop them.", "drilled": "Next turn her guns reach eight spaces, and armor does not stop them. They can fire this turn as well.", "goes": "On her", "piece": null},
     "over": {"name": "Swing Now", "text": "She swings this turn. Once a fight.", "drilled": "For one order: she swings this turn. Once a fight.", "goes": "On the side she swings to", "piece": null}
   },
   "parts": {
     "deck2": {"name": "Second Hangar", "text": "Seven ships can be out, and each has 1 more hull. You hold four cards, not five.", "piece": "hangar"},
     "bunkers": {"name": "Long Tanks", "text": "Every ship goes one space further, and fuel lasts two turns longer. A hit on a bay costs hull as well.", "piece": "plating"},
     "catapult": {"name": "Launch Rail", "text": "What is laid on her port bow bay leaves at once. No gun lies there.", "piece": "thruster"},
-    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she pushes aside takes 6. A hit on her bow costs double.", "piece": "claw"},
+    "ram": {"name": "Ram", "text": "Every foe right beside her when she has gone takes 2, and one she pushes aside takes 6. Against a great ship her ram takes 9 and costs her nothing. A hit on her bow costs double.", "piece": "claw"},
     "magazine": {"name": "Magazine", "text": "A Torpedo lies ready in both bow bays when a fight begins. Your torpedoes bring 2 more, and run one space a turn less.", "piece": "twin"},
     "crew": {"name": "Repair Crew", "text": "A bay that was hit opens again at once.", "piece": "turret"},
     "bowTugs": {"name": "Bow Thrusters", "text": "Once a fight, for all three orders, she swings this turn and not the next.", "piece": "claw"},
