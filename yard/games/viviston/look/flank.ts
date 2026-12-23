@@ -31,7 +31,7 @@ export const BARE: Flank = {
   skin: [0.80, 0.64, 0.62],
 };
 /** Her hold open to us, to the sky behind her and at the top: five bays of two storeys. Cut out of the painting of her whole body, until that comes empty. */
-const HOLD = { floors: [328, 162], tops: [187, 21], box: { wide: 166, high: 70 } } as const, BAYS = [[1258, 180], [1030, 199], [798, 188], [555, 213], [304, 206]] as const;
+const HOLD = { floors: [328, 162], tops: [188, 22], box: { wide: 166, high: 70 } } as const, BAYS = [[1258, 180], [1030, 199], [798, 188], [555, 213], [304, 206]] as const;
 export const OPEN: Flank = {
   picture: 'bays-frame', w: 1736, h: 474,
   lanes: [[1258, 394], [1030, 398], [798, 398], [555, 398], [304, 392]],
