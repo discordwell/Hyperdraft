@@ -93,7 +93,7 @@ const px = (w: number, h: number, ...at: readonly number[]): readonly number[] =
 const HANGMAN: Way = {
   art: "enemy/hangman",
   pose: "idle",
-  shape: 3.02,
+  shape: 3.01,
   lies: 1200,
   parts: [
     {
@@ -126,7 +126,7 @@ const HANGMAN: Way = {
 const CRANE: Way = {
   art: "enemy/hook_car",
   pose: "idle",
-  shape: 1.938,
+  shape: 1.928,
   lies: 820,
   into: { art: HANGMAN.art, on: "tender", at: [0.98, 0.8], by: 180 },
   parts: [
@@ -159,7 +159,7 @@ const CRANE: Way = {
 const TOWN: Way = {
   art: "enemy/company_town",
   pose: "idle",
-  shape: 1.762,
+  shape: 1.768,
   lies: 1600,
   parts: [
     {

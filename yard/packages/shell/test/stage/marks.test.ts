@@ -77,7 +77,7 @@ describe("the marks on the stage", () => {
     expect(drawn(false).fills).toBeGreaterThan(0);
     const { fills, m } = drawn(true);
     expect(fills).toBe(0);
-    expect(Math.abs(m.x + m.w / 2 - 340)).toBeLessThan(4);
+    expect(Math.abs(m.x + m.w / 2 - 364)).toBeLessThan(4);
     expect(Math.abs(m.y + m.h / 2 - 590)).toBeLessThan(4);
   });
 

@@ -441,8 +441,10 @@ describe("a machine on its rail", () => {
       const id = drawnAs(kind);
       const hind = (pose: string): number => {
         const p = pictureOf(`enemy/${id}`, pose, "right");
-        const { box } = SIZES[`char.${id}.${pose}`]!;
-        return (Math.min(...STANDS.wheels[id]![pose]!.filter((w) => w[2]! < 0.22 * (box[3] - box[1])).map((w) => w[0]!)) - p.feetX);
+        const { w: wide, box } = SIZES[`char.${id}.${pose}`]!;
+        const turned = turnsAbout(art, `enemy/${id}`, pose, "right");
+        const at = STANDS.wheels[id]![pose]!.filter((w) => w[2]! < 0.22 * (box[3] - box[1])).map((w) => (turned ? wide - w[0]! : w[0]!));
+        return Math.min(...at) - p.feetX;
       };
       expect(hind("hit"), kind).toBeCloseTo(hind("idle"), 0);
     }

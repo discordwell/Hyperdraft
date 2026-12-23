@@ -86,6 +86,8 @@ export type Spot = { readonly x: number; readonly feetY: number; readonly chestY
 /** How far from a figure's middle toward its front a blow from over it lands (`Fx` `over`). Regression (a player's look, 2026-12-22): shot from the train above, the first of two foes standing close had the star burst on the second. */
 const ON_BODY = 0.3;
 
+/** How far inside its drawing's far end a painted star has its middle, in px at 1440 wide. */
+const IN_STAR = 24;
 /** How much larger than its number's own star a blow built up to its fullest bursts. */
 const BUILT_UP = 1.6;
 
@@ -141,7 +143,7 @@ export class FxLayer {
           const e = t - f.t0;
           const full = 67;
           const grow = e < full ? 1 : Math.max(0, 1 - (e - full) / Math.max(1, f.t1 - f.t0 - full));
-          const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots, k) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           // A blow the game built up to bursts as much larger, as it does on a stage of models (cinema/marks.ts).
           const size = f.size * (1 + BUILT_UP * (f.force ?? 0));
           const r = f.painted === true ? 0 : size * k * grow;
@@ -172,7 +174,7 @@ export class FxLayer {
         case "guard": {
           // An arc where Block stopped it, facing the blow, drawn from its own start (an arc goes on from the last
           // point drawn, and after a striker's speed lines it drew a line across the stage).
-          const { x, y } = this.at(f, sp, spots) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
+          const { x, y } = this.at(f, sp, spots, k) ?? { x: f.over === true ? sp.x + (sp.skin - sp.x) * ON_BODY : sp.skin, y: sp.feetY - sp.height * f.high };
           const r = Math.max(14, sp.height * 0.09);
           const a0 = f.toward === 1 ? Math.PI * 0.6 : -Math.PI * 0.4;
           const sx = x + Math.cos(a0) * r;
@@ -238,14 +240,15 @@ export class FxLayer {
    * across the stage whose weapon ends short of its victim, on the victim's front at the weapon's height. Null for any
    * other mark.
    */
-  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<FigureId, Spot>): { readonly x: number; readonly y: number } | null {
+  private at(f: Extract<Fx, { kind: "impact" | "guard" }>, victim: Spot, spots: ReadonlyMap<FigureId, Spot>, k: number): { readonly x: number; readonly y: number } | null {
     const was = this.struck.get(f);
     if (was !== undefined) return was;
     const tip = f.by == null ? null : (spots.get(f.by)?.tip ?? null);
     if (tip === null) return null;
     if (f.kind === "impact" && f.painted === true) {
-      this.struck.set(f, tip);
-      return tip;
+      const star = { x: tip.x + victim.side * IN_STAR * k, y: tip.y };
+      this.struck.set(f, star);
+      return star;
     }
     const short = (tip.x - victim.front) * victim.side > 0;
     const top = victim.feetY - victim.height * 0.9;
