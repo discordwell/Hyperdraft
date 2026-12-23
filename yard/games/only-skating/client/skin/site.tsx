@@ -152,4 +152,15 @@ function Standing(props: StageProps) {
 }
 
 export const Theatre = Object.assign(Standing, { part: STAGE });
-export const CoverPicture = laterPicture(CITY, (m) => m.CoverPicture);
+
+/** The title's picture: the city, and her in the body she has in the fights, which comes next behind it (first.ts). Until both are here, and where her body will not come, the still of her stands. */
+const HER = bodyOf("scuff");
+const TITLE: Later<City> = {
+  now: () => (HER.now().it === null ? COMING : CITY.now()),
+  want: () => CITY.want(),
+  subscribe: (t) => {
+    const off = [CITY.subscribe(t), HER.subscribe(t)];
+    return () => off.forEach((stop) => stop());
+  },
+};
+export const CoverPicture = laterPicture(TITLE, (m) => m.CoverPicture);

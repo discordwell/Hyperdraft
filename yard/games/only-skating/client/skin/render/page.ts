@@ -4,6 +4,8 @@ import '@fontsource/source-serif-4/index.css';
 import { makeWorld } from '../world.ts';
 import { gift, panel, lineup, proofChanges, proofGods, heights } from '../pictures.ts';
 import { drawCover } from '../cover.ts';
+import { drawStill } from '../cover.tsx';
+import { TITLE_STILL } from '../../shape.tsx';
 import { coverOf, lightOf } from '../covers.ts';
 import { fetchEveryBody } from '../figures.ts';
 import { mapPage } from '../map.ts';
@@ -32,6 +34,7 @@ function portraits(id: string, moves: readonly Move[]) {
   for (const move of moves) add('char.'+id+'.'+move, 'figure', width, height);
 }
 portraits('player', ['idle', ...skaterPoses]);
+add(`char.player.${TITLE_STILL.pose}`, 'figure', Math.round(640*TITLE_STILL.wide), Math.round(640*TITLE_STILL.high));
 // Velvet is the last fight's foe (story 7.4): she hangs at 1 health, where she cannot fall.
 portraits('villain', ['idle','sit','attack','hit','hang']);
 portraits('mentor', ['idle']);
@@ -100,6 +103,11 @@ async function draw(id: string, { mask }: { mask: boolean }) {
   const shot = shots.find(x => x.id === id)!;
   if (shot.kind === 'strip') { await drawStrip(root, id); await frame(); await frame(); return; }
   if (shot.kind === 'theatre') { await drawTheatre(root, id); await frame(); await frame(); return; }
+  if (id === `char.player.${TITLE_STILL.pose}`) {
+    const canvas = Object.assign(document.createElement('canvas'), { style: 'display:block;width:100vw;height:100vh' });
+    root.replaceChildren(canvas); drawStill(canvas);
+    return;
+  }
   const s = stage(shot.width, shot.height, id.includes('beyond')?'beyond':'asked');
   root.replaceChildren(r.domElement);
   if (id === 'thing.dome') dome(s.actors, 0, -2.2, 0, 11.4);
