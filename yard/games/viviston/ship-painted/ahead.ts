@@ -31,8 +31,8 @@ const keeper = <T extends Kept & { dispose(): void }>(make: (canvas: HTMLCanvasE
   };
 };
 const arms = keeper(createArms), hulls = keeper(createHulls);
-/** The one drawing of her arms, on its canvas at the end of `host`; its `dispose` gives it back. Throws where there is no WebGL 2. */
-export const takeArms = (host: HTMLElement, name: string): Arms => arms.take(host, name);
+/** The one drawing of her arms, on its canvas at the end of `host`, over what `her` is drawn on: they take their first colour from her. Its `dispose` gives it back. Throws where there is no WebGL 2. */
+export const takeArms = (host: HTMLElement, name: string, her: () => HTMLCanvasElement | null): Arms => { const it = arms.take(host, name); it.over(her); return it; };
 export const takeHulls = (host: HTMLElement, name: string): Hulls => hulls.take(host, name);
 
 /** Without WebGL 2 there is nothing to wait for: the page draws its plain ones. */

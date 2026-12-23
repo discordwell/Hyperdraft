@@ -52,7 +52,7 @@ export const restOf = (box: DesignBox): number => (isPhone(box) ? 146 : box.size
 export function overhead(box: DesignBox, rest: number, bare: boolean): Stand {
   const top = barOf(box) + (bare ? 0 : isPhone(box) ? 24 : 64);
   const bottom = rest - (isPhone(box) ? 4 : 12);
-  return { ...within(box, top, bottom), near: ((bottom - top) / box.size.h) * 1.05 };
+  return within(box, top, bottom);
 }
 
 // ---------------------------------------------------------------------------
@@ -70,7 +70,7 @@ export function Page(props: Props & { readonly at: string; readonly children: Re
     <div ref={leaving} className="hf" data-form={box.form ?? "desk"} data-page={at} data-act={obs.act} style={{ width: box.size.w, height: box.size.h, "--bar": `${barOf(box)}px`, "--rest": `${rest}px` } as CSSProperties}>
       <Water place={props.place ?? at} act={obs.act} />
       <Her {...(props.body ?? bodyOf(obs))} size={box} view={view} away={without === "her"} {...(props.hidden === undefined ? {} : { hidden: props.hidden })} {...(props.preview === undefined ? {} : { preview: props.preview })} />
-      <Tendon box={box} band={view.band} />
+      <Tendon box={box} />
       <Bar {...props} obs={obs} />
       <InWreck.Provider value={at === "wrecks" || at === "graveyard" || at === "signal"}><main className="hf-main">{props.children}</main><Peeked box={box} /></InWreck.Provider>
       {model.local.behind > 0 && !model.local.meeting && at !== "end" && at !== "chart" && <p className="hf-says">{SAID.behind(model.local.behind)}</p>}
@@ -352,8 +352,7 @@ function Crew({ people, phone, spare, steady }: { readonly people: readonly Held
     eye.observe(el);
     return () => eye.disconnect();
   }, [phone, spare, people.length]);
-  const size = phone ? 26 : 36;
-  const { shown, step, more } = crewRow(people.length, room, size);
+  const { shown, size, step, more } = crewRow(people.length, room, phone ? 26 : 36);
   const rest = people.slice(shown);
   const tip = useTip({ title: BAR.more(more), line: `${rest.map((p) => nameOf(p.id)).join(", ")}.` });
   return (
