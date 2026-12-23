@@ -46,7 +46,7 @@ export const SAID: readonly (readonly Said[])[] = [
 /**
  * What is said as an act begins, over the one picture it begins on (the owner, 2026-12-07: a scene "to cap off the
  * previous act and to provide motivation for the new act"; 2026-12-20: short, "I kinda skip through it"). The picture
- * says the rest: Broadbill left stuck above them, the whale and the pack going on down; the whale come to rest, and the
+ * says the rest: Broadbill without his sword above them, and that in the rock, the whale and the pack going on down; the whale come to rest, and the
  * pack in a ring round her. Whose the yellow light is, nobody may say before she is met.
  */
 export const BEGUN: Readonly<Record<ActBegun, readonly Said[]>> = {

@@ -7,7 +7,8 @@
 //
 // None is handed over for nothing (LN325; A1 r1, the verifier's finding 8): a step is a harder way to win the fight it
 // stands in (a thing caged first or last, nothing let out, everything behind one door), or it is one of two, taken in
-// place of the room's prize money.
+// place of the room's prize money. That one is for a room of more than one thing: a thing alone pays 1, and nobody weighs
+// 1 prize money against 7 health (a player, 2026-12-22, over the Padded Cell's blanket).
 
 import type { Pay } from "../../../../packages/lint/src/story/types.ts";
 import type { CageStep, StepPay } from "../../mechanics/types.ts";
@@ -51,12 +52,12 @@ export const ACT_ONE_STEPS: readonly ActOneStep[] = [
   { piece: "prizes", name: "Take the lot", does: "Shut both heaps of shoes in behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "showers", name: "Wash the night off", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
   { piece: "fire_door", name: "Read the notice on the door", does: "Shut both in without either getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "tip" } },
-  { piece: "padded", name: "Fetch it a blanket", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
+  { piece: "padded", name: "Fetch it a blanket", does: "Shut it in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
   { piece: "crates", name: "Count to ten before you start looking", does: "Shut the shoes in last.", judge: { judge: "last", thing: "shoes" }, pays: { kind: "card" } },
   { piece: "mirror", name: "Have a proper look first", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "tip" } },
   { piece: "wish", name: "Ask for a second wish", does: "Shut it in, hands and all, behind one door.", judge: { judge: "one-cell" }, pays: { kind: "card" } },
   { piece: "gym", name: "Count them with him", does: "Shut the shoes in before the guard.", judge: { judge: "first", thing: "shoes" }, pays: { kind: "card" } },
-  { piece: "years", name: "Sit in with it for a minute", does: "Give up this room's prize money for it.", judge: { judge: "or-prize" }, pays: { kind: "heal" } },
+  { piece: "years", name: "Sit in with it for a minute", does: "Shut it in without it once getting out of the cage.", judge: { judge: "clean" }, pays: { kind: "heal" } },
 ];
 
 /**

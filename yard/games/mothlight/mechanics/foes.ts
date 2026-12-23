@@ -6,7 +6,8 @@ import {
   actionDef, actionText, addBlock, addEnemy, applyStatus, arrivalOrigin, cardDef, changeStacks, cloneState, createLog, dealHit, defOf, defeatEnemies, drive, emitMech, encSim, enemyByUid, enemyDef, enemyMaxHp, evalAmount, forecastTurn, healEnemy, mechState, settle, toHandOrDiscard,
 } from "../../../packages/core/src/index.ts";
 import type { CountOf } from "./kinds.ts";
-import { MARKS, WICK } from "./kinds.ts";
+import { AMBUSH, MARKS, WICK } from "./kinds.ts";
+import type { Waiting } from "./road.ts";
 
 /** Who comes after a boss that falls: `held` where you still hold energy as it falls, `spent` where you hold none. */
 export type Rise = readonly EnemyId[] | { readonly held: readonly EnemyId[]; readonly spent: readonly EnemyId[] };
@@ -79,7 +80,7 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   guard: { title: "Guard", says: () => "Takes the first card you aim each turn." },
   crust: { title: "Crust", says: () => "Takes half while it has Crust. Each hit knocks one off." },
   hide: { title: "Hide", says: (t) => (t.cracks === undefined ? `Each hit does ${t.n} less. Bleeding gets under it.` : `Each hit does ${t.n} less, until one of ${t.cracks} or more cracks it.`) },
-  shut: { title: "Shut", says: (t) => `Takes half until you have played ${t.n} cards this turn.` },
+  shut: { title: "Shut", says: (t) => `Takes half from the first ${t.n} cards you play each turn.` },
   heavy: { title: "Heavy", says: (t) => `Only the first ${t.n} hits each turn hurt it. Bleeding gets under it.` },
   swells: { title: "Swells", says: (t) => `Each hit from a card you play adds ${t.n} to its blow this turn.` },
   spines: { title: "Spines", says: (t) => `Each hit from a card you play pricks you for ${t.n}.` },
@@ -92,12 +93,12 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   twin: { title: "Twin", says: (t) => `If it stands when your turn ends, its fallen twin gets up with ${t.n} health.` },
   rights: { title: "Rights itself", says: (t) => `If you hold exactly 1 energy when it falls, it gets up once with ${t.n} health.` },
   arms: { title: "Arms up", says: () => "Hits you once with each arm that is up. Each hit on it sends one under until your next turn." },
-  splits: { title: "Splits", says: () => "At half its health it breaks in two, each with what is left." },
+  splits: { title: "Splits", says: () => "At half its health it breaks in two. Each has all the health that is left, and makes no move that turn." },
   falls: { title: "Falls apart", says: (t) => `When it falls, ${t.count} ${t.name}s are left. Two that stand when your next turn ends join again.` },
   joins: { title: "Joins", says: (t, foe) => `When your turn ends, two ${foe}s become one ${t.name} with the health of both.` },
   shoal: { title: "Shoal", says: (t, foe) => `Hits ${t.n} harder for each other ${foe}.` },
   cornered: { title: "Cornered", says: () => "At half its health or less, it strikes twice." },
-  asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Wakes when it is alone." },
+  asleep: { title: "Asleep", says: () => "Sleeps until it is hit. Bleeding does not wake it. Wakes when it is alone." },
   mends: { title: "Mends", says: () => "Mends what its hits take from you." },
   eats: { title: "Eats Flame", says: (t) => `Each hit that hurts you takes ${t.n} of your Flame and burns with it.` },
   dims: { title: "Puts out Flame", says: () => "As each of your turns starts, half your Flame goes out." },
@@ -242,10 +243,14 @@ const braceOf = (es: EncSim, id: EnemyId): number => (atOnce(es) ? 0 : Math.floo
 const roomOf = (es: EncSim): Room | undefined => es.game.content.cases[es.enc.caseId]?.mech?.["foes"] as Room | undefined;
 /** Whether nothing hurts it for the rest of this turn. */
 export const outOfReach = (es: EncSim, uid: EnemyUid): boolean => (mechState(es, foes) as unknown as Fight).rising.includes(uid);
-/** The Flame a foe comes with while your lantern is dark. */
+/**
+ * The Flame a foe comes with while your lantern is dark. An ambush's own does not come on top: the greater of the two
+ * counts. Together they struck for 44 at the least, on a first hand of 4 cards that could block 11 (a test player, 2026-12-22).
+ */
 function darken(es: EncSim, e: EnemyState): void {
-  const dark = roomOf(es)?.dark ?? 0;
-  if (dark > 0 && (es.enc.mech?.[WICK] as { readonly lit: number }).lit === 0) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", dark, { source: { src: "case" }, target: null, subject: null, paired: false });
+  const { lit, waiting, dreads } = es.enc.mech?.[WICK] as unknown as { readonly lit: number; readonly waiting: readonly Waiting[]; readonly dreads: boolean };
+  const dark = Math.max(0, (roomOf(es)?.dark ?? 0) - waiting.reduce((n, w) => n + (w.from === AMBUSH ? (w.foes?.flame ?? 0) : 0), 0));
+  if (dark > 0 && lit === 0 && dreads) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", dark, { source: { src: "case" }, target: null, subject: null, paired: false });
 }
 
 /** Who comes next, said on the plate of everyone who has to fall first: "the Lamprey (130 health)", "3 more Choristers (38 health each)". */
@@ -261,8 +266,15 @@ function nextWords(es: EncSim, s: Fight): string | null {
   const leader = es.enc.enemies.find((e) => traitOf(es, e, "leads") !== undefined), others = es.enc.enemies.length > 1;
   const falls = leader !== undefined ? `When the ${nameOf(es, leader.enemy).replace(/^The /, "")} falls${others ? ", the others leave and" : ","}` : `When ${others ? "the last of these" : "it"} falls,`;
   const many = ids.length > 1;
-  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this is your turn. Nothing hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}`;
+  return `${falls} ${said.join(" and ")} ${many ? "come" : "comes"}, and ${atOnce(es) ? `${many ? "strike" : "strikes"} at once if this falls on your turn, not if it bleeds out on its own. Nothing hurts what comes until your next hand` : `${many ? "make" : "makes"} no move that turn`}.${opening(es, s, next!)}${rulesOf(es, ids)}`;
 }
+
+/**
+ * The rules of those who come and can be struck at once: a test player threw Fireflies at an Urchin just in and paid for
+ * each, since only its health and Block had been told (2026-12-22).
+ */
+const rulesOf = (es: EncSim, ids: readonly EnemyId[]): string =>
+  atOnce(es) ? "" : [...new Set(ids)].flatMap((id) => traitsOf(es, id).map((t) => ` ${nameOf(es, id)}: ${traitDef(t, nameOf(es, id)).says}`)).join("");
 
 /**
  * What those who come next strike with as they come, for one that strikes at once: the fight as it stands is played on in
@@ -286,7 +298,7 @@ function opening(es: EncSim, s: Fight, next: Rise): string {
     if (traitOf(at, e, "answers") !== undefined) return marksOf(at, then, e).find((m) => m.id === "answers")!.says;
     if (traitOf(at, e, "dial") !== undefined) {
       const { at: late } = comes(s.plays), last = late.enc.enemies[i]!;
-      return `If your next card brings it, ${named} opens with ${move}. If your turn's end does: ${moveText(late, last, last.intent!.action)}.`;
+      return `If your next card fells this, ${named} opens with ${move}. If you play no more cards: ${moveText(late, last, last.intent!.action)}.`;
     }
     const drinks = traitOf(at, e, "drinks");
     return `${named[0]!.toUpperCase()}${named.slice(1)} opens with ${move}.${drinks === undefined ? "" : ` ${traitDef(drinks, "").says}`}`;

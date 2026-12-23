@@ -212,9 +212,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   // Act 1 (story 7.1).
   beast_third_chair: actThing({
     name: "The Third Chair", act: 1, height: 0.62, noun: "chair",
-    kind: "an office swivel chair of the site that has come alive, the angry one of three",
-    look: "An office swivel chair, alive and bigger than the others: a tall padded back, a padded seat, a short gas-lift column and five spoked legs on small round castors. It has no face; its padded back leans forward like a scowl and its two armrests are held out stiff like elbows. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
-    caged: "standing on its castors with its padded back turned sharply away from the cage's door, glaring through the bars at nothing, sulking",
+    kind: "an office swivel chair of the site that has come alive, the biggest of three",
+    look: "An office swivel chair, alive and bigger than the others: a tall padded back, a padded seat, a short gas-lift column and five spoked legs on small round castors. It has no face; its padded back leans forward and its two armrests are held out stiff. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
+    caged: "standing quite still on its castors close behind the bars, square to whoever looks",
   }),
   beast_shoes: actThing({
     name: "Left Shoes", act: 1, height: 0.32, noun: "shoes", wide: true,
@@ -231,9 +231,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_gold: actThing({
     name: "The Thing in Gold", act: 1, height: 0.45, noun: "thing",
     kind: "the thing in gold, a very old wish-granting thing that has to grant whoever asks one wish",
-    look: "A small, hunched, very old thing, about the size of a child, covered all over in thin gold leaf that is flaking off in places, with a round head, two large round dark eyes and a thin mouth, and short thin arms ending in long-fingered hands. It is read by its silhouette: a small hunched gilded figure with large round eyes",
-    idle: `cringing back toward screen-right with its thin gilded arms raised in front of its face, its large round eyes wide and staring toward screen-left, frightened of him; ${LEFT}`,
-    caged: "sitting hunched in the cage with its gilded arms wrapped round its knees, gold leaf flaking onto the cage's floor, sulking",
+    look: "A small, hunched, very old thing, about the size of a child, covered all over in thin gold leaf that is flaking off in places, that has been poured over it and set in runs round its chin. Its round head has no face, only two shallow places where eyes were, filled with gold, and its own thin green-black hands lie flat over them. It is read by its silhouette: a small hunched gilded figure with a round head and its hands over it",
+    idle: `standing quite still with both long hands flat over the front of its head, turned toward screen-left; ${LEFT}`,
+    caged: "standing quite still close behind the bars with its hands over the front of its head",
   }),
   beast_twin: actThing({
     name: "The Same Thing", act: 1, height: 0.95, noun: "thing",
@@ -326,9 +326,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_specimen: actThing({
     name: "Lab Specimen", act: 2, height: 0.3, noun: "specimen",
     kind: "one of Lab Four's small things, a small soft creature of the site",
-    look: "A small, soft, round creature the size of a cat, like a fat bean with four stubby legs, no neck, two big round eyes and a tiny mouth, with a paper label tied round one leg on a string. It is read by its silhouette: a small round body on stubby legs with two big eyes",
-    idle: `cringing low toward screen-right, its stubby legs braced, both big eyes wide open and staring toward screen-left, terrified of him; ${LEFT}`,
-    caged: "curled up into a ball at the back of the cage, peeking out over its stubby legs, sulking",
+    look: "A pale, wet, upright bulb the size of a cat, its skin whole and tight, hung over four thin legs with a joint too many. It has no eyes and no face: one long seam runs down its front, shut. A paper label is tied round one leg on a string. It is read by its silhouette: a pale bulb on thin legs",
+    idle: `standing quite still, its seam shut and turned toward screen-left, ${LEFT}`,
+    caged: "standing quite still close behind the bars, its seam shut and turned to whoever looks",
   }),
   beast_a2_masked: actThing({
     name: "Masked Man", act: 2, height: 0.74, noun: "man",
@@ -339,14 +339,14 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a2_head: actThing({
     name: "Head of the Table", act: 2, height: 0.8, noun: "thing",
     kind: "the thing at the head of a meeting table, which says the meeting is not over",
-    look: "A wide, heavy, grey thing with no neck and a broad flat face with small eyes and a long thin mouth, squeezed into a suit jacket and a tie far too small for it. It holds a wooden gavel in one hand and a fat sheaf of minutes in the other. It is read by its silhouette: a wide neckless thing in a tight jacket with a gavel",
-    caged: "sitting very upright in the cage with its gavel held up as if about to call the meeting to order, its minutes on its knees, sulking",
+    look: "A wide, heavy thing in a suit jacket and a tie too small for it, with a broad grey slab where its head should be and no face: one seam runs all the way across the slab. It holds a steel gavel in one hand and a fat sheaf of minutes in the other. It is read by its silhouette: a wide slab on a tight jacket, with a gavel",
+    caged: "standing quite still close behind the bars, its slab turned to whoever looks, its gavel down",
   }),
   beast_a2_vents: actThing({
     name: "The One from the Vents", act: 2, height: 0.9, noun: "thing",
     kind: "the last of Lab Four's small things, which got into the vents and has grown and is still growing",
-    look: "A huge, soft, round creature like a bean grown to the size of a wardrobe, with four short thick legs, no neck, two big round eyes, a wide mouth and a paper label on a string round one leg, far too small for it now. A bent square vent grille hangs off it. It is read by its silhouette: a huge round body on short legs with two big eyes",
-    caged: "squeezed into the cage, its soft body bulging out between the bars, its two big eyes looking up at the cage's top, still growing, sulking",
+    look: "A heavy, dark, wet body the size of a wardrobe on four thin legs, grown past its own pale skin, which is left on it in long torn strips. It has no eyes and no face: one long seam runs from its top to its belly. The same small paper label is on a string round one leg, and the bent square vent grille it came out through is driven into its back. It is read by its silhouette: a huge low body with a grille standing out of its back",
+    caged: "filling the cage to its bars and quite still, its seam turned to whoever looks",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a2_white: actThing({
@@ -379,9 +379,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   }),
   beast_a2_copy: actThing({
     name: "Wrong Copy", act: 2, height: 0.95, noun: "copy",
-    kind: "a wrong copy of the Beast, put out by SCP-914 on 1:1, which gets everything about him a little wrong",
-    look: "A copy of a huge shaggy round-shouldered monster in a boilersuit far too small for it, printed in flat grey photocopier toner, a little smudged and a little crooked: its grin is on upside down, its boilersuit is buttoned up on the wrong side, and one of its small round eyes is higher than the other. It is plainly a bad photocopy and not the real one. It is read by its silhouette: a big shaggy monster shape, flat grey and a little crooked",
-    caged: "sitting in the cage with its arms folded and its upside-down grin turned down at the corners, sulking",
+    kind: "a wrong copy of the Beast, put out by SCP-914 on 1:1, which has everything about him but his face",
+    look: "A copy of a huge shaggy round-shouldered monster in a boilersuit far too small for it, printed in flat grey photocopier toner, a little smudged: its boilersuit is buttoned up on the wrong side, both its hands are of the same side, and its face did not come out. Where his eyes and his grin would be there is a blank with rows of toner dragged across it. It is read by its silhouette: a big shaggy monster shape, flat grey and a little crooked",
+    caged: "standing quite still close behind the bars with its hand held out, its blank face turned to whoever looks",
   }),
   beast_a2_scp_049: actThing({
     name: "SCP-049", act: 2, height: 0.94, noun: "doctor",
@@ -424,15 +424,15 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_crawler: actThing({
     name: "Shutter Crawler", act: 3, height: 0.3, noun: "crawler", wide: true,
     kind: "a flat thing that squeezes up under the loading dock's shutters",
-    look: "A wide, flat, pale thing like a rolled-out rug, thin enough to slide under a door, with a row of small grey hands along its front edge and two small eyes at its middle. It is read by its silhouette: a flat wide shape with a fringe of small hands",
-    caged: "folded up into a heap on the cage's floor, its small hands tucked in, its two eyes peeking out, sulking",
+    look: "A wide, flat, pale thing like a rolled-out rug, thin enough to slide under a door, with a row of small pale hands along its front edge, which is humped up in the middle. It is dark under there, and nothing else of it is to be seen. It is read by its silhouette: a flat wide shape with a fringe of small hands",
+    caged: "lying quite still along the foot of the bars, its small hands flat on the floor in front of the dark under its edge",
   }),
   beast_a3_fence_walker: { ...FENCE_WALKER, poses: { ...FENCE_WALKER.poses, defeat: CAGED("folded up in the cage with its four stilts bent double round it and its face-plate turned to the bars, sulking", TALL_CAGE) } },
   beast_a3_big_moth: actThing({
     name: "Floodlight Moth", act: 3, height: 0.88, noun: "moth", wide: true,
     kind: "a moth as big as a car that batters the yard's floodlights",
-    look: "A moth as big as a car. A fat, round, furry body with a fluffy ruff at its neck; two pairs of huge, wide, rounded, powdery wings, wet with rain; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It is read by its silhouette: huge wide wings, a fat body, fern antennae",
-    caged: "squeezed into the cage with its huge wings folded down round it like a wet tent and its antennae bent against the cage's top, sulking",
+    look: "A moth as big as a car. A fat, round, furry body with a fluffy ruff at its neck; two pairs of huge, wide, rounded, powdery wings, wet with rain; two big feathery antennae like ferns; six thin jointed legs; two small dull black eyes, and a big pale-ringed eyespot on each wing. It is read by its silhouette: huge wide wings, a fat body, fern antennae",
+    caged: "filling the cage, quite still, its huge wings shut down round it and the eyespots on them turned to whoever looks",
     fits: "squeezed into a square cage far too small for it",
   }),
   beast_a3_storm_arm: actThing({
@@ -456,9 +456,9 @@ const ACTS_THINGS: Readonly<Record<string, FigureData>> = {
   beast_a3_pole: actThing({
     name: "The Thing up the Flagpole", act: 3, height: 1.1, noun: "thing",
     kind: "the thing up the flagpole, an old thing clinging to the top of the site's tall flagpole",
-    look: "A small round grey body clinging to the top of a tall plain flagpole, wrapped round the pole by a hundred long thin grey arms, the flag tangled up among them. It has two small round eyes and no mouth. The whole pole is in the picture, standing on its base. It is read by its silhouette: a tall pole with a round knot of many arms at the top",
-    idle: `clinging tight to the very top of the pole with all of its many arms, shaking, its two small eyes wide and staring toward screen-left, terrified of him and of coming down; ${LEFT}`,
-    caged: "its many arms wrapped round a short stump of flagpole in the cage, its small eyes shut tight, sulking",
+    look: "A long grey body wound round and round the top of a tall plain flagpole, held there by a hundred long thin grey arms, the flag tangled up among them. Its long blank head hangs upside down below the coils on a thin neck, with two sunken dark hollows for eyes and a line for a mouth. The whole pole is in the picture, standing on its base. It is read by its silhouette: a tall pole with a round knot of many arms at the top",
+    idle: `wound tight round the top of the pole, quite still, its head hung upside down and turned toward screen-left; ${LEFT}`,
+    caged: "wound round a short stump of flagpole in the cage, its head hung upside down close behind the bars and turned to whoever looks",
     fits: TALL_CAGE,
   }),
   beast_a3_runner: { ...RUNNER_FIGURE, act: 3 },
@@ -638,7 +638,7 @@ export const art: GameArt = {
       name: "Hall Moth",
       kind: "a hall moth, a moth as big as a dog",
       noun: "moth",
-      look: "A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two big round glossy eyes. It looks soft and foolish, and much too big. It is read by its silhouette: wide wings, a fat body, fern antennae",
+      look: "A moth as big as a large dog. A fat, round, furry body with a fluffy ruff at its neck; two pairs of wide, rounded, powdery wings; two big feathery antennae like ferns; six thin jointed legs; two small dull black eyes, and a big pale-ringed eyespot on each wing that seems to look at whoever looks. It is much too big. It is read by its silhouette: wide wings, a fat body, fern antennae",
       from: "idle",
       wide: true,
       height: 0.62,
@@ -647,7 +647,7 @@ export const art: GameArt = {
         idle: `hovering with its wings spread wide, legs dangling, antennae up; ${LEFT}`,
         attack: `diving toward screen-left, wings swept back, all six legs thrown forward to grab, antennae flat; ${LEFT}`,
         hit: "knocked tumbling backward toward screen-right, wings crumpled, legs curled, eyes squeezed shut; still facing screen-left",
-        defeat: CAGED("sitting hunched on the cage's floor with its wings folded down round it like a cloak and its antennae drooping, sulking"),
+        defeat: CAGED("standing quite still close behind the bars with its wings shut down round it and its antennae low"),
       },
     },
     // The Night Guard of Act 1's pool is the style's office guard (packet section 7), his pictures kept; his colour line
@@ -722,14 +722,14 @@ export const art: GameArt = {
       name: "Office Chair",
       kind: "an office swivel chair of the site that has come alive and rolls about on its own",
       noun: "chair",
-      look: "An ordinary office swivel chair, alive: a tall padded back and a padded seat, a short gas-lift column, and five spoked legs that end in small round castors. It has no face and no arms of flesh: its two padded armrests move like arms, and it leans, spins and rolls the way an eager dog bounds. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
+      look: "An ordinary office swivel chair, alive: a tall padded back and a padded seat, a short gas-lift column, and five spoked legs that end in small round castors. It has no face and no arms of flesh: its cushion is pressed in as if somebody were sitting in it, and it is always turned to whoever looks. It is read by its silhouette: a tall padded back on one column and a star of five castored legs",
       from: "idle",
       height: 0.55,
       poses: {
-        idle: `rolled back a little on its castors, its back tipped toward screen-left the way a dog cocks its head, its seat swivelled half round, ready to roll; ${LEFT}`,
+        idle: `standing quite still on its castors, square toward screen-left; ${LEFT}`,
         attack: `charging hard toward screen-left on its castors, tipped far forward so its back leads like a battering ram, its armrests thrust out in front of it; ${LEFT}`,
         hit: "spun half round and tipped back toward screen-right on two castors, its back flung back, one castor up off the floor; still facing screen-left",
-        defeat: CAGED("standing still on its castors in the middle of the cage, its padded back slumped forward over its seat, sulking"),
+        defeat: CAGED("standing quite still on its castors close behind the bars, square to whoever looks"),
       },
     },
     // *The Drains*: "The drains are full of rats, and they all move together, like one animal."

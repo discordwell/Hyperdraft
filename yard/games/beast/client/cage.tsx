@@ -46,7 +46,7 @@ import { TROPHIES } from "../content/relics.ts";
 import { KINDS } from "../mechanics/cage/cards.ts";
 import { cageCounts } from "../mechanics/cage/counts.ts";
 import { CAGE_TUNING } from "../mechanics/cage/tuning.ts";
-import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, stepLine, wanedSaid } from "../mechanics/cage/words.ts";
+import { ENTER_TIP, MARKS, cageLine, cageTrophyText, nextSaid, numberWord, stepLine, storedSaid, wanedSaid } from "../mechanics/cage/words.ts";
 import { headWord } from "../mechanics/dare/index.ts";
 import { CLEAN_DOOR, cleanPaySaid } from "../mechanics/dare/clean.ts";
 import { CAGE } from "../mechanics/types.ts";
@@ -304,6 +304,7 @@ export function CagePlate(props: CagePlateProps) {
   const short = c.door.short;
   const doorThen = pv === null ? null : pv.door;
   const shortThen = doorThen === null ? null : doorThen.short;
+  const asleep = pv?.stored ?? c.stored;
   const over = c.things.find((x) => plateMarks(x, pv?.things[String(x.uid)] ?? null).some((m) => m.id === "leftOver"));
   return (
     <div
@@ -320,6 +321,7 @@ export function CagePlate(props: CagePlateProps) {
         /
       </span>
       <Count glyph="push" n={c.push} field={VALUE.push} ghost={ghostOf(c.push, thenOf(c, pv)?.push ?? pv?.push)} tip={{ title: `Push in your cage: ${c.push}`, line: pushLine(c) }} />
+      {asleep !== undefined && <Count glyph="asleep" chip tone={asleep.push > 0 ? "warn" : "plain"} n={asleep.push > 0 ? `+${asleep.push}` : asleep.heads} size={14} attrs={{ "data-stored": String(asleep.heads) }} tip={{ title: asleep.push > 0 ? "Awake" : "Asleep", line: storedSaid(asleep) }} />}
       {over !== undefined && <Count glyph="leftOver" chip tone="warn" n="×2" size={14} attrs={{ "data-left-over": String(over.uid) }} tip={tipOf(over.name, { title: MARKS.leftOver.name, line: MARKS.leftOver.tip })} />}
       {askedOfBars(c, pv).map((a) => (
         <Count key={a.key} glyph="bars" chip tone={a.met ? "plain" : "warn"} n={a.words} size={14} attrs={{ "data-asked": a.key, "data-met": String(a.met) }} tip={a.tip} />
@@ -714,8 +716,8 @@ export type SignChip = PlateSign & {
   readonly does?: string;
 };
 
-/** What Cornered does, in one sentence: its tooltip opens with that the thing got out, and its row in the list has room for one. */
-export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => tipOf(x.name, statusWords(CORNERED, x.out)).line;
+/** What Cornered does to it now, for its row in the list of the folded: its tooltip opens with how it came, and gives the share for each time it got out. */
+export const corneredDoes = (x: Pick<CageThing, "name" | "out">): string => asWho(x.name, `Each of its hits lands ${harder(CAGE_TUNING.cornerBps * x.out)} until it is caged.`);
 
 /** Which of a thing's signs its plate shows now (plate-signs.ts), kept through the turn while the plate is drawn. `turn`: the turn, of whom, and what of his his figure wears, so another's plate or another stage begins again. */
 export function usePlateSigns<T extends PlateSign>(turn: string, signs: readonly T[], held: boolean): { readonly shown: readonly T[]; readonly folded: readonly T[] } {
@@ -742,6 +744,9 @@ export function FoldedRows(props: { readonly signs: readonly SignChip[] }) {
   );
 }
 
+/** How wide the list may stand: a row's sentence on one line, so that on a phone three rows fit between its top and the mark, clear of the hand. */
+const LIST_W = 460;
+
 /**
  * The signs a plate has no room for, behind one quiet mark that says how many. Pointed at, reached by the keys or tapped, it
  * lists them, each by its picture, its number and a line, where a tooltip stands: clear of the hand and the cage's prices.
@@ -752,7 +757,7 @@ export function MoreSigns(props: { readonly figure: string; readonly name: strin
   const title = `${n} more ${n === 1 ? "sign" : "signs"}`;
   // Its words stand by the mark itself, not by the finger's room round it.
   const mark = useRef<HTMLSpanElement | null>(null);
-  const tip = useTip({ title, line: "", extra: { key: props.signs.map((s) => `${s.key}:${s.n}`).join(" "), node: <FoldedRows signs={props.signs} /> } }, { page: props.page, anchor: () => mark.current });
+  const tip = useTip({ title, line: "", extra: { key: props.signs.map((s) => `${s.key}:${s.n}`).join(" "), node: <FoldedRows signs={props.signs} />, wide: LIST_W } }, { page: props.page, anchor: () => mark.current });
   return (
     <span {...tip} data-more-signs={props.figure} role="img" aria-label={`${title} on ${props.name}: ${props.signs.map((s) => `${nameOf(s)}${s.n === null ? "" : ` ${s.n}`}`).join(", ")}`} className="display" style={{ display: "inline-flex", alignItems: "center", flex: "none", minHeight: props.size + 6, padding: "0 2px", fontSize: props.size, lineHeight: 1, ...props.style }}>
       <span ref={mark} style={props.pill}>+{n}</span>

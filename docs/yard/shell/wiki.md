@@ -37,6 +37,9 @@ foe's own page says the same of that foe. What only a shop sells reads "For sale
 An address may name a card or a section: `plan.html#c%3Apick`, `plan.html#on-hard`.
 Each fight's row names its foes and what each can take there, on Hard too where that is another number (`cases.ts` `foesOf`),
 as its tile does on the page of fights. In an act the wiki holds back they stay behind that act's press.
+Over each list stands how many of those he has found in it a run meets by the end of each act, and how often at least one: of
+the words he searched and the way he set (`met.ts`). A card's own page, and an artifact's, says its chance by the end of each
+act on the usual way and what can bring it (`chance.ts`); in a game without a plan it keeps the strip of others of its rarity.
 
 What a game adds, each only where its data cannot say it:
 
@@ -44,8 +47,12 @@ What a game adds, each only where its data cannot say it:
 | --- | --- |
 | `plan.ts`, `own.hard` | A line for each thing the game's own rules change on Hard |
 | `plan.ts`, `own.acts` | Lines said openly of an act, by its number: what its dark does. A line every act has is said once over them all |
+| `plan.ts`, `own.fights` | What one fight gives that no other does, by the fight's id: a line after its foes, shut where they are |
+| `plan.ts`, `own.pays` | What a stop of a kind pays in an act beside the money core counts, as numbers from least to most: Delve!'s ore, by its metal. The page sums it beside the way he sets (`met.ts` `paidAlong`) |
+| `plan.ts`, `mayPay` of a stop | It may pay more than the numbers say, by what he does there: the sum of a way names it. An event has it by itself, and so has a prize with money among its things |
 | `plan.ts`, a fold's `who` | Those behind the press by id and chance: the page gives each once, with a way to its page |
 | `index.ts`, `flagActs` | The act of a flag that gives away somebody met later, where the flag's own words name nobody |
+| `index.ts`, `readings` | For each sentence that says when a foe's own rule puts a move in, whether it says that move comes now, read from its words alone: the check plays fights and holds the two against each other. `"made"` where the foe has made that move already in the player's own turn |
 | `index.ts`, `lines.called` | When a foe makes a move only the fight sets: "While the fall is empty: ". One text, or a function of the foe and its move |
 
 ## Checks
