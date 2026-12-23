@@ -196,7 +196,7 @@ describe("LN55: every fight ends", () => {
       let src = readFileSync(WORK_TS, "utf8");
       for (const [find, replace] of [
         ["self.n += s.data.spike.grows;", "self.n += s.data.spike.grows + (foldOf(s.data) === undefined ? 0 : 1);"],
-        ["const mend = sizeAt(t, wall.mend, tier);", "const mend = sizeAt(t, wall.mend, tier) + w.n * magnitudeAt(t, tier);"],
+        ["const heal = sizeAt(t, wall.mend, level);", "const heal = sizeAt(t, wall.mend, level) + w.n * magnitudeAt(t, level);"],
       ] as const) {
         expect(src.split(find).length - 1, find).toBe(1);
         src = src.replace(find, () => replace);

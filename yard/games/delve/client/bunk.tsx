@@ -127,12 +127,12 @@ export const sleepLine = (heals: number): string => (heals > 0 ? `You get back $
 
 /** What a night on a card does and costs, as its choice's tooltip says it; why it cannot be spent so, where no card can take it. */
 export function workLine(work: NightWork, o: DelveObs, cards: number): string {
-  if (work === "burn") return cards > 0 ? "Pick a card. Every copy of it at its tier burns. You get no sleep." : "No card in your deck can burn.";
+  if (work === "burn") return cards > 0 ? "Pick a card. Every copy of it at its level burns. You get no sleep." : "No card in your deck can burn.";
   const top = forgeTop(o.inner);
   const g = playedGame(o.inner);
   const never = [...new Set(o.inner.run.deck.filter((c) => neverRaised(g, c.card)).map((c) => c.name))];
   const not = never.length === 0 ? "" : ` The forge can't raise ${never.join(" or ")}.`;
-  return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a tier, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
+  return cards > 0 ? `Pick a card below ${metalName(top)}. It goes up a level, for no ore. You get no sleep.${not}` : `No card in your deck can go higher here.${not}`;
 }
 
 /** The heading over the list of cards to raise. */

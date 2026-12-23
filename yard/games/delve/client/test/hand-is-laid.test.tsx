@@ -76,11 +76,11 @@ describe("a card in the hand says what it says laid on an empty course", () => {
     const again = new Set<string>();
     for (const relic of RELICS)
       for (const [k, tier] of same) {
-        const f = both(fight([[k, tier]], [relic]), k), at = `${k} at tier ${tier} under ${relic}`;
+        const f = both(fight([[k, tier]], [relic]), k), at = `${k} at level ${tier} under ${relic}`;
         // The hand cannot know which edge of a Work comes first, which Forge Bellows fire once more: laid, the sign counts
         // both fires, and the words say there are two.
         if (f.fires <= 1) expect([f.hand, f.handWords, f.tiers[0]], at).toEqual([f.laid, f.laidWords, f.tiers[1]]);
-        else expect([again.add(relic).size, f.tip.includes(` This Work fires it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);
+        else expect([again.add(relic).size, f.tip.includes(` This Work activates it ${f.fires} times.`)], `${at}: ${f.tip}`).toEqual([1, true]);
       }
     expect([...again]).toEqual([kept("bellows")]);
   });

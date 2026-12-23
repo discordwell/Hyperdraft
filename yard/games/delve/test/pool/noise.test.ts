@@ -79,7 +79,7 @@ describe("P-noise: the noise's ops at their edges, in words and in the measure",
   });
 
   it("their words: whole sentences with their numbers, the noise said at the pack's ring", () => {
-    expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card fires once more per time the dark has heard you");
+    expect(poolWords({ op: "repeat", at: "next", count: "marks" }, say())).toBe("the next card activates once more per time the dark has heard you");
     expect(poolWords({ op: "noise", n: 3 }, say())).toBe(`noise ${(3 * NOISE_TUNING.ring) / NOISE_TUNING.unit}`);
     expect(poolWords({ op: "hush", n: 3 }, say())).toBe("the noise falls by 3, this Work's included");
   });

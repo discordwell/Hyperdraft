@@ -138,8 +138,8 @@ describe("Read the Grain", () => {
   });
 
   it("says it", () => {
-    expect(text("grain")).toBe("The second card to the right gains a tier, the third 2, and so on.");
-    expect(text("grain", 3)).toBe("The second card to the right gains a tier, the third 2, and so on. The last gains 2 tiers more.");
+    expect(text("grain")).toBe("The second card to the right gains a level, the third 2, and so on.");
+    expect(text("grain", 3)).toBe("The second card to the right gains a level, the third 2, and so on. The last gains 2 levels more.");
   });
 });
 
@@ -161,8 +161,8 @@ describe("Leave a Gap", () => {
   });
 
   it("says it, on one block", () => {
-    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right fires once more per block.", 1]);
-    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right fires once more per block, and gains a tier.");
+    expect([text("gap"), KINDS.gap.width]).toEqual(["The first card past the empty blocks to its right activates once more per block.", 1]);
+    expect(text("gap", 2)).toBe("The first card past the empty blocks to its right activates once more per block, and gains a level.");
   });
 });
 
@@ -218,8 +218,8 @@ describe("Set Aside", () => {
   });
 
   it("says it", () => {
-    expect(text("aside")).toBe("The first 2 cards left in your hand stay for next turn, a tier higher all fight.");
-    expect(text("aside", 0)).toBe("The first card left in your hand stays for next turn, a tier higher all fight.");
+    expect(text("aside")).toBe("The first 2 cards left in your hand stay for next turn, a level higher all fight.");
+    expect(text("aside", 0)).toBe("The first card left in your hand stays for next turn, a level higher all fight.");
   });
 });
 
@@ -263,7 +263,7 @@ describe("Sand the Blocks", () => {
   });
 
   it("says it", () => {
-    expect(text("salt")).toBe("Next turn no block is frozen, and a card laid here or on a block left empty gains 2 tiers.");
+    expect(text("salt")).toBe("Next turn no block is frozen, and a card laid here or on a block left empty gains 2 levels.");
   });
 });
 
@@ -328,7 +328,7 @@ describe("Crust of Bread", () => {
   });
 
   it("says it", () => {
-    expect(text("crust")).toBe(`Once a fight. Mend up to ${2 * M(1)} health lost last turn. Hit the front foe for all you and your walls lost.`);
+    expect(text("crust")).toBe(`Once a fight. Heal up to ${2 * M(1)} health lost last turn. Hit the front foe for all you and your walls lost.`);
   });
 });
 
@@ -381,8 +381,8 @@ describe("Bright as Day", () => {
   });
 
   it("says it", () => {
-    expect(text("noon")).toBe("Attacks left in your hand fire too, one per light.");
-    expect(text("noon", 3)).toBe("Attacks left in your hand fire too, one per light, each 2 tiers higher.");
+    expect(text("noon")).toBe("Attacks left in your hand activate too, one per light.");
+    expect(text("noon", 3)).toBe("Attacks left in your hand activate too, one per light, each 2 levels higher.");
   });
 });
 

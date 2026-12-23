@@ -224,7 +224,7 @@ describe("the health each card's fire took off foes, and the noise heard", () =>
 
   it("goes to the card the Work last said fired; health lost outside the Work is no card's", () => {
     const events: LogEntry[] = [
-      { block: "endTurn", label: "", children: [mech("fired", 1, "Block 1: Pick fires."), lost(1, 4), mech("fired", 1, "Block 2: Drystone Wall fires."), { block: "trigger", label: "", children: [lost(2, 6)] }, mech("fired", 2, undefined, { card: drive }), lost(1, 9)] },
+      { block: "endTurn", label: "", children: [mech("fired", 1, "Block 1: Pick activates."), lost(1, 4), mech("fired", 1, "Block 2: Drystone Wall activates."), { block: "trigger", label: "", children: [lost(2, 6)] }, mech("fired", 2, undefined, { card: drive }), lost(1, 9)] },
       { block: "enemyTurn", label: "", children: [lost(2, 3)] },
     ];
     const into: Record<string, number> = {};
@@ -234,10 +234,10 @@ describe("the health each card's fire took off foes, and the noise heard", () =>
 
   it("the card a fire is about: its uid where the line names one, else the card name its words say, the longest name first", () => {
     const line = (told?: string, about?: { card: number }) => mech("fired", 1, told, about) as Parameters<typeof firedKind>[2];
-    expect(firedKind(pack, run, line("Block 2: Drystone Wall fires a tier up, at bluesilver."))).toBe("wall");
-    expect(firedKind(pack, run, line("Beside the course: Light the Room fires."))).toBe("lightroom");
-    expect(firedKind(pack, run, line("Block 1: Pick fires.", { card: drive }))).toBe("drive");
-    expect(firedKind(pack, run, line("Something fires."))).toBe(OTHER);
+    expect(firedKind(pack, run, line("Block 2: Drystone Wall activates a level up, at bluesilver."))).toBe("wall");
+    expect(firedKind(pack, run, line("Beside the course: Light the Room activates."))).toBe("lightroom");
+    expect(firedKind(pack, run, line("Block 1: Pick activates.", { card: drive }))).toBe("drive");
+    expect(firedKind(pack, run, line("Something activates."))).toBe(OTHER);
   });
 
   it("noise: each ore dug and each ring, as the noise module counts them", () => {

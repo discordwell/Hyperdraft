@@ -52,10 +52,10 @@ describe("R4: each road's count has no top, and its words say how it climbs", ()
   // course shows the rest; the Fold's rule goes on past its last number.
   it("Drive Home's and the Fold's words say their first two steps, and the Fold's rule goes on past its last number", () => {
     for (const tier of [0, 1, 3]) expect([tier, words("drive", tier)]).toEqual([tier, expect.stringMatching(/, twice with one Cairn, 4 times with two\.$/)]);
-    expect(words("fold")).toContain("give 5, 15 with two others: left mends, right hits.");
+    expect(words("fold")).toContain("give 5, 15 with two others: left heals, right hits.");
     expect(course.rules.find((r) => r.id === "course.fold-strike")!.text).toContain("10 times with four, and more after.");
     // A4 r2 (2026-12-18; LN456): Temper's steps are flat, so "per edge" has no top to go past; nor has "each Work" (2026-12-23).
-    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringMatching(/gain a tier, then \d more per edge each Work\./)]);
+    for (const tier of [0, 1, 3]) expect([tier, words("temper", tier)]).toEqual([tier, expect.stringMatching(/gain a level, then \d more per tool each Work\./)]);
   });
 });
 
@@ -71,7 +71,7 @@ describe("F4: Temper's words say whose metal counts: the edges laid in the same 
   // A3 r1 (bold B1; the true-text judge's T3): the edges counted are those to its right in the Work. A4 r2 (LN449,
   // LN456): no word "worked"; where the bar counts fewer than every edge, the card names the metal.
   it("the bar is read on the edges to its right, not on 'them'", () => {
-    expect(words("temper")).toMatch(/Edges to its right gain .* per edge( of \S+ or better)? each Work/);
+    expect(words("temper")).toMatch(/Tools to its right gain .* per edge( of \S+ or better)? each Work/);
     expect(words("temper")).not.toMatch(/\bworked\b/);
     expect(words("temper")).not.toContain("if one of them is");
   });

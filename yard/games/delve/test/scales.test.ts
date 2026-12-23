@@ -116,11 +116,11 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
     // does Rocking Stone, a Cairn that hits for each (2026-12-22).
     expect(disagreements(game, old)).toEqual([
       "Drive Home: reads course:Cairns standing on the course",
-      "Drive Home: states course:fires before it this Work, which no card's data reads",
+      "Drive Home: states course:activates before it this Work, which no card's data reads",
       "Rocking Stone: reads course:Cairns standing on the course",
-      "Rocking Stone: states course:fires before it this Work, which no card's data reads",
+      "Rocking Stone: states course:activates before it this Work, which no card's data reads",
       "Cairn Hammer: reads course:Cairns standing on the course",
-      "Cairn Hammer: states course:fires before it this Work, which no card's data reads",
+      "Cairn Hammer: states course:activates before it this Work, which no card's data reads",
     ]);
   });
 
@@ -139,7 +139,7 @@ describe("scales: what each course card grows with (LN57; round 5's three counts
 
   it("break: Temper stated as growing with the turns (round 4's Temper), caught by the agreement example", () => {
     const old: Scales = (g, card) => courseScales(g, card).map((w) => (w === SCALES.edges ? SCALES.turns : w));
-    expect(disagreements(game, old)).toEqual(["Temper: reads course:edges laid this Work", "Temper: states turns, which no card's data reads"]);
+    expect(disagreements(game, old)).toEqual(["Temper: reads course:tools laid this Work", "Temper: states turns, which no card's data reads"]);
   });
 
   it("break: Raise the Fold stated as growing with the turns (round 4's Fold), caught by the agreement example", () => {

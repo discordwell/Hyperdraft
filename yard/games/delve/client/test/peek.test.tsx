@@ -229,9 +229,9 @@ describe("a peek", () => {
     for (const t of [0, 1, 2]) {
       const c = { ...card, tier: t };
       const page = drawn(store, c, uid, o);
-      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `tier ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
+      expect(page.slice(0, page.indexOf(`data-the-card="${uid}"`)), `level ${t}`).toContain(`--card-frame:var(--game-metal-${TIER_NAMES[t]})`);
       const laid = renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Peekable, { card: c, uid, o, w: 120, h: 168, frame: false, children: createElement("div") })));
-      expect(laid, `tier ${t} laid`).not.toContain("--card-frame");
+      expect(laid, `level ${t} laid`).not.toContain("--card-frame");
     }
   });
 

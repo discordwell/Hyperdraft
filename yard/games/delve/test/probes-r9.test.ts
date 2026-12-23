@@ -156,7 +156,7 @@ describe("R7: a spike's words say the noise it makes as often as it rings", () =
     expect(cardText(pack, pack.content.cards[kindId("fold")]!, 1)).toMatch(/ Noise 1\.$/);
     expect(course.rules.find((r) => r.id === "noise.heard")).toBeUndefined();
     const heard = pack.rules.mechanics.risk!.rules.find((r) => r.id === "noise.heard")!.text;
-    expect(heard).toMatch(/each time it fires/);
+    expect(heard).toMatch(/each time it activates/);
   });
 });
 
@@ -168,10 +168,10 @@ describe("looker-first-timer F5, F6 and F8: words a first-timer read wrong", () 
   // F6: a Pick laid to finish a wolf behind the Great Tor hit the Tor's Guard; "Hit 5." never said whom.
   it("F6: every card that hits names the foe it hits", () => {
     // A3 r2 (the true-text C7): an edge says it is one first.
-    expect(words("pick")).toMatch(/^Edge\. Hit the front foe for \d+\./);
+    expect(words("pick")).toMatch(/^Tool\. Hit the front foe for \d+\./);
     expect(words("mattock")).toMatch(/Hit the front foe for \d+\./);
     expect(words("drive")).toMatch(/^Hit the front foe for \d+, twice with one Cairn/);
-    expect(words("chisel")).toMatch(/Hit the farthest foe for \d+\./);
+    expect(words("chisel")).toMatch(/Hit the last foe for \d+\./);
   });
 
   // F5 (b): "It makes 1 noise when you lay it, and at each Work it lifts a card" read as a second thing it does.

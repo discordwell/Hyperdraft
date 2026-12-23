@@ -229,8 +229,8 @@ describe("P-lamplight: the lamplight road's cards", () => {
 
   it("Night Eyes and Cast the Light say what they do, in a person's words (L52, L102)", () => {
     const t = COURSE_TUNING;
-    expect(courseText(KINDS.eyes.course, 1, t)).toBe("Every foe's next move shows all fight. The next card gains a tier.");
-    expect(courseText(KINDS.eyes.course, 3, t)).toBe("Every foe's next move shows all fight. The next card gains a tier, and 2 more per foe in the dark.");
+    expect(courseText(KINDS.eyes.course, 1, t)).toBe("Every foe's next move shows all fight. The next card gains a level.");
+    expect(courseText(KINDS.eyes.course, 3, t)).toBe("Every foe's next move shows all fight. The next card gains a level, and 2 more per foe in the dark.");
     expect(courseText(KINDS.cast.course, 1, t)).toBe("Whatever the next card does to a foe, it does to every foe.");
   });
 

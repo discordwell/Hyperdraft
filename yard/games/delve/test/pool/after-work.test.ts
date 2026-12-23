@@ -24,18 +24,18 @@ describe("after this Work, on the Work alone", () => {
     const row = [lay(1, "swing", 1), lay(2, "aside", 2), lay(3, "longshift", 3), lay(4, "barrow", 4), lay(5, "pick", 5)];
     const { f } = workOnce(row, { foes: [{ hp: 999 }], cards: [pack("cairn")], course: { len: 6, built: [built(9, pack("cairn"), 0)] }, fight: (f) => void (f.hand = [11, 12, 13].map((uid) => ({ uid, card: kindId("pick"), tier: 1, width: 1, junk: false }))) });
     const said = f.calls.flatMap((c) => {
-      if (c.k === "fired") return [`fires ${c.card}`];
-      if (c.k === "acts") return [`after ${c.card} at ${c.at}, tier ${c.tier}, fire ${c.times}`];
+      if (c.k === "fired") return [`activates ${c.card}`];
+      if (c.k === "acts") return [`after ${c.card} at ${c.at}, level ${c.tier}, activate ${c.times}`];
       if (c.k === "pool") return [`${c.verb} ${String(c.args[0])}`];
       if (c.k === "emit" && c.ev === "kept") return [`keeps ${c.about?.card}`];
       return c.k === "emit" && c.ev === "again" ? ["again"] : [];
     });
     expect(said).toEqual([
-      "fires 9", "fires 1", "fires 2", "fires 2", "fires 3", "fires 4", "fires 5",
-      "after 2 at 2, tier 2, fire 1", "keeps 11", "keeps 12",
-      "after 2 at 2, tier 2, fire 2", "keeps 11", "keeps 12",
-      "after 4 at 4, tier 2, fire 1", "returnNext 5",
-      "again", "fires 9",
+      "activates 9", "activates 1", "activates 2", "activates 2", "activates 3", "activates 4", "activates 5",
+      "after 2 at 2, level 2, activate 1", "keeps 11", "keeps 12",
+      "after 2 at 2, level 2, activate 2", "keeps 11", "keeps 12",
+      "after 4 at 4, level 2, activate 1", "returnNext 5",
+      "again", "activates 9",
     ]);
   });
 
@@ -57,7 +57,7 @@ describe("after this Work, in the pack's own fight", () => {
     const shown = flat(said.events);
     expect(flat(pressed.events).slice(0, shown.length)).toEqual(shown);
     const lines = shown.flatMap((e) => (e.e === "mech" && e.by === COURSE && (e.ev === "fired" || e.ev === "acted" || e.ev === "dug") ? [`${e.ev} ${e.about?.card}`] : []));
-    expect(lines).toEqual([`fired ${aside}`, `fired ${pick}`, `dug ${pick}`, `acted ${aside}`]);
+    expect(lines).toEqual([`activated ${aside}`, `activated ${pick}`, `dug ${pick}`, `acted ${aside}`]);
     expect(shown.flatMap((e) => (e.e === "mech" && e.ev === "acted" ? [e.told] : []))).toEqual(["After this Work, block 1: Set Aside."]);
     expect(forecast(game, s, payload)).toEqual([
       { at: 0, uid: aside, tier: 1, times: 1 },

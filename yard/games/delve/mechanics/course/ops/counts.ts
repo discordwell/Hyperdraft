@@ -26,7 +26,8 @@ import type { Settled } from "../tiers.ts";
 import { settled, sizeAt, stepsAt } from "../tiers.ts";
 import type { Reading } from "../value.ts";
 import type { Say } from "../words.ts";
-import { is } from "./family.ts";
+import { levels } from "../who.ts";
+import { is, reachedDo } from "./family.ts";
 import type { Family, WorkCtx } from "./family.ts";
 import { oreBeyondOf, oreDugOf } from "./dig.ts";
 import { countedEdges } from "./edges.ts";
@@ -294,7 +295,6 @@ export function countAtLeaf(c: CourseState, data: (card: string) => CourseCardDa
 const NUMBER_WORDS = ["none", "one", "two", "three", "four", "five", "six", "seven", "eight"] as const;
 /** A small count as a person says it (words.ts `numberWord`, written out: a value import of words.ts closes a cycle). */
 const numberWord = (k: number): string => NUMBER_WORDS[k] ?? String(k);
-const tiersWord = (n: number): string => (n === 1 ? "a tier" : `${n} tiers`);
 
 /** What the words of a count need from the card's words (words.ts `Say`): the cards an edge is, and the bar an edge Temper counts clears. */
 export type CountSay = Pick<Say, "edges" | "starter" | "t">;
@@ -316,15 +316,15 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
       // every card that counts them.
       return FED_WORDS[count];
     case "edges": {
-      if (say === undefined || say.t.temperBar === "every") return ["edge you lay this Work", "edges you lay this Work"];
+      if (say === undefined || say.t.temperBar === "every") return ["tool you lay this turn", "tools you lay this turn"];
       const bar = barWords(say.t, say.starter);
-      return [`${say.edges} you lay this Work that is ${bar}`, `${say.edges} you lay this Work that are ${bar}`];
+      return [`${say.edges} you lay this turn that is ${bar}`, `${say.edges} you lay this turn that are ${bar}`];
     }
     case "oreDug":
       return ["ore dug this fight", "ore dug this fight"];
     // What it counts from before the Work is the keyword "beyond the seam"'s to say.
     case "oreBeyond":
-      return ["ore this Work", "ore this Work"];
+      return ["loose ore", "loose ore"];
     case "oreLeft":
       return ["ore left in the seam", "ore left in the seam"];
     case "marks":
@@ -334,21 +334,19 @@ export function countNouns(count: Count, say?: CountSay): readonly [string, stri
     case "dark":
       return ["foe in the dark", "foes in the dark"];
     case "statuses":
-      return ["different status on the front foe", "different statuses on the front foe"];
+      return ["different status on the foe", "different statuses on the foe"];
     case "kinds": {
-      // The integrator (2026-12-12; LN159, `cards.words`): "an edge", the keyword whose tooltip names the edges, in place
-      // of every edge by name (Tinker's Kit said itself in 48 words).
-      const list = ": Cairn, wall, light, edge, Cracks";
-      return [`kind${list}`, `kinds${list}`];
+      // Which kinds there are is the keyword's to say (wiki/terms.ts `kinds`).
+      return ["kind of card", "kinds of card"];
     }
     case "cracksFront":
-      return ["Cracks on the front foe", "Cracks on the front foe"];
+      return ["Crack on the front foe", "Cracks on the front foe"];
     case "lost":
       return ["health the foes' last turn took from you and your walls", "health the foes' last turn took from you and your walls"];
     case "hand":
-      return ["card left in your hand", "cards left in your hand"];
+      return ["card left in hand", "cards left in hand"];
     case "own":
-      return ["time it has fired this fight", "times it has fired this fight"];
+      return ["turn it has stood", "turns it has stood"];
   }
 }
 
@@ -422,17 +420,14 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
       const op = settled(raw, s.own);
       // The integrator (2026-12-12; LN167 R2): a thing that goes beside the course after its Work lifts every card after
       // it in the order the Work fires, to its right in its first Work and every card laid from beside (work.ts `reach`). 2026-12-23: Light the Room's words as asked.
-      const who = op.at === "next" ? "the next card gains" : s.beside ? "later cards gain" : "every card to the right gains";
       const nouns = countNouns(op.count, s);
       const from = op.from ?? 1;
       if (op.per === "rise") {
         const at = (j: number) => tierPerTiers(op, from - 1 + j);
-        return `${who} ${tiersWord(at(1))} with ${countedWords(from, nouns)}, ${at(2)} with ${numberWord(from + 1)}`;
+        return `with ${countedWords(from, nouns)}, ${op.at === "next" ? "the next card gains" : s.beside ? "cards after it gain" : "cards to its right gain"} ${levels(at(1))}; with ${numberWord(from + 1)}, ${at(2)}`;
       }
       const past = from <= 1 ? "" : ` past ${numberWord(from - 1)}`;
-      // "per kind past two: Cairn, wall, ...": what is counted past stands beside the noun, before its list.
-      const [noun, list] = nouns[0].split(":");
-      return `${who} ${tiersWord(op.per)} per ${noun}${past}${list === undefined ? "" : `:${list}`}`;
+      return `${reachedDo(op.at, "gain", levels(op.per))} per ${nouns[0]}${past}`;
     },
     // As `tier` is priced at the leaf (value.ts `opYield`): its tiers on each block it reaches, at one Work.
     worth: (op, n, thing, r) => FOE_HP * tierPerTiers(settled(op, thing.tier), leafCount(op.count, n, r)) * r.b.step * reachedAtLeaf(op.at, thing, r.c.len),
@@ -443,7 +438,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     part: "P-counts",
     fields: { count: is.feed },
     fire: () => undefined,
-    words: (op) => `every ${FED_WORDS[op.count][0]} counts twice, four times with two of these`,
+    words: (op) => `every ${FED_WORDS[op.count][0]} counts twice`,
     // Its worth is in what its partners read: every count of its kind at the leaf is doubled while it stands (`fedCount`),
     // so the things standing that read the kind (Light the Room) are priced higher, and pricing it again would count it twice.
     worth: () => 0,
@@ -458,7 +453,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
       const amount = sizeAt(x.r.t, op.size, x.tier) * x.count(op.count, { built: x.self });
       if (amount > 0) x.port.guard(amount);
     },
-    words: (op, s) => `Guard ${sizeAt(s.t, op.size, s.tier)} per ${countWords(op.count, s)}`,
+    words: (op, s) => `Guard ${sizeAt(s.t, op.size, s.tier)} per ${countWords(op.count, s)}${s.each}`,
     // As `guard` is priced at the leaf: what it gives, at most the foes' hits a turn.
     worth: (op, n, thing, r) => Math.min(sizeAt(r.t, op.size, thing.tier) * leafCount(op.count, n, r), r.b.threat),
     scales: (op) => scaleOf(op.count),
@@ -474,8 +469,7 @@ export const COUNT_OPS: Family<"tierPer" | "countDouble" | "guardPer" | "guardRi
     words: (op, s) => {
       const nouns = countNouns(op.count, s);
       const at = (k: number) => guardRiseOf(op, s.n(op.size), k);
-      const steps = `${at(1)} with one, ${at(2)} with two, ${at(3)} with three, and so on`;
-      return op.base > 0 ? `Guard ${at(0)}, more with each ${nouns[0]}: ${steps}` : `Guard for each ${nouns[0]}: ${steps}`;
+      return `Guard ${op.base > 0 ? `${at(0)}, ` : ""}${at(1)} with one ${nouns[0]}, ${at(2)} with two`;
     },
     worth: (op, n, thing, r) => Math.min(guardRiseOf(op, sizeAt(r.t, op.size, thing.tier), leafCount(op.count, n, r)), r.b.threat),
     scales: (op) => scaleOf(op.count),

@@ -83,7 +83,7 @@ describe("a card's sheet's close on a phone, after a hold", () => {
 function laidAnchor(): TipProps {
   let tip: TipProps | null = null;
   function Grab() {
-    tip = useTip({ title: "Drystone Wall", line: "Wall 10, +5 each fire. Press it to take it back to your hand." });
+    tip = useTip({ title: "Drystone Wall", line: "Wall 10, +5 each time. Press it to take it back to your hand." });
     return null;
   }
   renderToStaticMarkup(createElement(Grab));
