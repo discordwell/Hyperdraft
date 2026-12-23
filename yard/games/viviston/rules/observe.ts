@@ -42,7 +42,7 @@ export type Pay = {
   readonly strip: number;
   /** Eating it strips it as well. */
   readonly feasts: boolean;
-  /** Who is locked up in there and will ask to come aboard; null: nobody will. */
+  /** Who is locked up in there and will ask to come aboard, or what lies there instead; null: nothing. */
   readonly person: Prisoner | null;
   /** Another arm. */
   readonly arm: boolean;

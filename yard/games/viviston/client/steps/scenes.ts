@@ -265,7 +265,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     as: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 7, blow: { by: "g", ns: [4], at: "box" } }, steps: [
       { says: "Hold a container", acts: ["grab:b:f", "grab:me:box"], arrow: null },
       { says: "A blow hits it", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
-      { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+      { says: "Others hurt that ship", acts: [], arrow: ["b", "g"], hits: ["g"], since: "block" },
     ] },
     own: { cast: { b: "palm", g: [24, 9], box: 7, w: 9, blow: { by: "g", ns: [4], at: "box" } }, steps: [
       { says: "Hold a container", acts: ["grab:b:w", "grab:me:box"], arrow: null },
@@ -275,7 +275,7 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     metal: { cast: { b: "palm", f: [24, 9], g: [24, 9], box: 9, blow: { by: "g", ns: [4, 4], at: "box" } }, steps: [
       { says: "Two blows will come", acts: ["grab:b:f", "grab:me:box"], arrow: null },
       { says: "Only the first comes", acts: ["end"], during: true, arrow: ["g", "box"], hits: ["box"] },
-      { says: "Others squeeze again", acts: [], arrow: ["b", "f"], hits: ["f"], since: "block" },
+      { says: "Others hurt that ship", acts: [], arrow: ["b", "g"], hits: ["g"], since: "block" },
     ] },
   },
   fatLip: {
@@ -439,6 +439,11 @@ export const SCENES: Readonly<Record<string, Scenes>> = {
     { says: "Grab a ship", acts: ["grab:me:f"] },
     { says: "The other strikes it", acts: ["end"], during: true, arrow: ["g", "f"], hits: ["f"], by: "g" },
     { says: "Then us again", acts: [], arrow: null },
+  ] } },
+  qpetty: { as: { cast: { me: "palm", p: "petty", f: [40, 9], w: 0, blow: { by: "f", ns: [8], at: "w" }, deck: true }, steps: [
+    { says: "A blow will come", acts: [], arrow: ["f", "w"] },
+    { says: "It pays a container", acts: ["end"], arrow: null, now: { me: "gone", box: "here" } },
+    { says: "That stops the next", acts: ["end"], during: true, arrow: ["f", "box"], hits: ["box"] },
   ] } },
   qmaud: { as: { cast: { me: "palm", b: "palm", p: "maud", f: [40, 9], deck: true }, steps: [
     { says: "Two empty hands", acts: [] },
