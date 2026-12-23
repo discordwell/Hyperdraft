@@ -34,6 +34,7 @@ import { footTaken } from "./stays.tsx";
 import { Reward, Treasure, Unknown } from "./stops.tsx";
 
 export { cues } from "./beats.tsx";
+export { SeaBed } from "./bed.tsx";
 
 type Props = ViewProps<Shape>;
 /** A page drawn as the game's dress says (dress.tsx), or plain with none. */

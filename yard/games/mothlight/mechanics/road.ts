@@ -41,6 +41,8 @@ export type Road = {
   readonly way: readonly { readonly act: number; readonly stops: readonly Passed[] }[];
   /** The most lights the lantern has had. */
   readonly best: number;
+  /** How many lights the shops have bought: they hang on the trader's rail. Missing before the first. */
+  readonly sold?: number;
 };
 
 export const newRoad: Road = { seen: { act: 0, row: -1 }, done: [], omens: [], way: [], best: 0 };
@@ -181,7 +183,7 @@ const lights = (n: number): string => (n === 1 ? "one light" : `${n} lights`);
 function omenTold(game: Game, run: RunState, omen: Omen): Told[] {
   const { foes = {}, you = {} } = omen;
   const boss = omen.fights === "beacon" ? list(caseDef(game.content, bossCase(game, run)).enemies.map(slot => enemyDef(game.content, slot.enemy).name)) : null;
-  const when = boss !== null ? `Against ${boss}` : omen.fights === 1 ? "In your next fight" : `In your next ${omen.fights} fights`;
+  const when = boss !== null ? `Against ${boss}` : `In your next ${omen.fights === 1 ? "fight" : `${omen.fights} fights`}${sparesBosses(omen) ? ", bosses aside" : ""}`;
   const who = boss ?? "each foe";
   const told: Told[] = [];
   const say = (cost: boolean, icon: Told["icon"], text: string) => told.push({ cost, icon, text });
@@ -464,7 +466,7 @@ export function apply(sim: Sim, r: Json | null, payload: string): Lantern {
     if (got === null || sim.state.screen.screen !== "fence") throw new Error("no light to sell here");
     gainGold(sim, got.gold);
     // Nothing keeps it lit: with the Lamplighter's Fee a shop would buy the same light for ever.
-    return { ...(r as Lantern), lit: litIn(r) - 1, last: litIn(r) > 1 ? "kept" : "out", road: { ...roadIn(r), seen: shown(run, r) } };
+    return { ...(r as Lantern), lit: litIn(r) - 1, last: litIn(r) > 1 ? "kept" : "out", road: { ...roadIn(r), seen: shown(run, r), sold: (roadIn(r).sold ?? 0) + 1 } };
   }
   const here = choiceHere(run, r);
   if (here === null && payload === BEDDED && menu(sim.game, run, r).length > 0) {
@@ -496,10 +498,17 @@ export const hub: HubActs<Lantern> = { menu: (game, run, r, at) => (at?.screen =
 
 export const atBeacon = (es: EncSim): boolean => caseDef(es.game.content, es.enc.caseId).tier === "boss";
 
+/**
+ * Flame an answer leaves for foes passes over a boss and waits for the fight after. Regression (a reading, 2026-12-23): the
+ * Harbour Cat's 3 went to the Harbour Master, who strikes eight times a turn, and 3 of the 5 runs that met him so died of it,
+ * from over 60 health and within three turns. What names its boss (`fights: "beacon"`) says on the page whom it is for.
+ */
+const sparesBosses = ({ fights, foes }: Pick<Omen, "fights" | "foes">): boolean => fights !== "beacon" && foes?.flame !== undefined;
+
 /** What of the road waits in this fight: what earlier answers left, and an ambush's own start. */
 export function waitingIn(es: EncSim, r: Json | null): readonly Waiting[] {
   const { map, act } = es.run;
-  const left = roadIn(r).omens.filter(omen => omen.fights !== "beacon" || (atBeacon(es) && omen.act === act));
+  const left = roadIn(r).omens.filter(omen => (atBeacon(es) ? (omen.fights === "beacon" ? omen.act === act : !sparesBosses(omen)) : omen.fights !== "beacon"));
   const flame = map === undefined || stopAt(map)?.kind !== "ambush" ? 0 : ambushFlame(act, left);
   return flame === 0 ? left : [...left, { fights: 1, foes: { flame }, from: AMBUSH, act }];
 }
@@ -544,17 +553,19 @@ export const wayOf = (map: Pick<MapState, "stops" | "taken">): Passed[] =>
 
 /** What waits ahead, in a few words beside the lantern's. `fight`: one is on, at the beacon or before it, and what is spent as it ends is of this fight. */
 export function carriedWords(r: Json | null, fight: "beacon" | "before" | null = null): string[] {
-  const when = (fights: Waiting["fights"]): string => {
+  const when = (omen: Waiting): string => {
+    const { fights } = omen, aside = sparesBosses(omen) ? ", bosses aside" : "";
     if (fights === "beacon") return fight === "beacon" ? "this fight" : "at the beacon";
-    if (fight !== null) return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
-    return fights === 1 ? "next fight" : `next ${fights} fights`;
+    if (fight === null || (fight === "beacon" && aside !== "")) return `${fights === 1 ? "next fight" : `next ${fights} fights`}${aside}`;
+    return fights === 1 ? "this fight" : `this fight and the next${fights === 2 ? "" : ` ${fights - 1}`}`;
   };
-  return roadIn(r).omens.map(({ fights, foes = {}, you = {} }) => {
+  return roadIn(r).omens.map((omen) => {
+    const { foes = {}, you = {} } = omen;
     const parts = [
       foes.bleeding === undefined ? null : `foes start with ${foes.bleeding} Bleeding`, foes.flame === undefined ? null : `foes start with ${foes.flame} more Flame`,
       you.flame === undefined ? null : `you start with ${you.flame} more Flame`, you.energy === undefined ? null : `${you.energy} more energy`,
       you.draw === undefined ? null : `${Math.abs(you.draw)} ${you.draw < 0 ? "fewer" : "more"} ${cards(Math.abs(you.draw))} on turn 1`,
     ].filter(x => x !== null);
-    return `${when(fights)}: ${parts.join(", ")}`;
+    return `${when(omen)}: ${parts.join(", ")}`;
   });
 }

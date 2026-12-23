@@ -12,14 +12,17 @@ import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { stageResolution } from "../../../../packages/shell/src/stage/resolution.ts";
 import { LOOM } from "../../audio/touch.ts";
+import { subjectOf } from "../../skin/cast.ts";
 import type { Act } from "../../skin/palette.ts";
 import { depthOf } from "../../skin/places.ts";
 import { coast, svg } from "../../skin/sea.ts";
 import { bedIn } from "../../skin/shore.ts";
 import { makesWebgl2 } from "../../skin/theatre.ts";
 import { waterOf } from "../../skin/waters.ts";
+import type { Thing } from "../ready.ts";
+import { ART } from "../shape.tsx";
 import type { Cast } from "./cast.ts";
-import { cast3d, castFlat, learnCast, onSheet, readyCast } from "./cast.ts";
+import { cast3d, castFlat, learnCast, onSheet, readyCast, readyFor, readyOne } from "./cast.ts";
 import { figuresNow, order, paintOver, paintUnder } from "./draw.ts";
 import type { Solid } from "./left.ts";
 import { leaves } from "./left.ts";
@@ -28,7 +31,7 @@ import { goneBy } from "./onward.ts";
 import { slide } from "./slides.ts";
 import { heardNow } from "./looms.ts";
 import type { Scene } from "./scene.ts";
-import { learnSea, readySea, sea3d } from "./sea.ts";
+import { drawSea, learnSea, readySea, sea3d } from "./sea.ts";
 import type { Pt } from "./measure.ts";
 import { GLOOM } from "./skin-paint.ts";
 
@@ -68,13 +71,16 @@ function darkens(el: HTMLDivElement | null, s: Scene): void {
   if (el.style.opacity !== seen) el.style.opacity = seen;
 }
 
+/** In whose water the figures have their fins torn. */
+const isTorn = (backdrop: string): boolean => backdrop.includes("broadbill");
+
 /** The 3D of it, its two canvases laid where the page has room for them: they were there before this hunt and stay after it (glass.ts). `had`: as another page has them. */
 export function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, act: Act, had: Solid | null = null): Solid {
   const lay = (canvas: HTMLCanvasElement, on: HTMLElement): void => {
     Object.assign(canvas.style, { position: "absolute", inset: "0", width: "100%", height: "100%", display: "block" });
     on.append(canvas);
   };
-  const animals = had?.animals ?? cast3d(act, backdrop.includes("broadbill"));
+  const animals = had?.animals ?? cast3d(act, isTorn(backdrop));
   try {
     const place = had?.place ?? sea3d(backdrop);
     Object.assign(place.canvas.dataset, { cinema: "fight", coast: backdrop });
@@ -87,12 +93,17 @@ export function solidOn(at: HTMLElement, seaAt: HTMLElement, backdrop: string, a
   }
 }
 
-/** What the next hunt's 3D is drawn on and with, and the place it is in, to be made while no hunt is on. */
-export const huntReady = (backdrop: string): readonly (() => void)[] => [() => readyCast(depthOf(backdrop)), () => readySea(backdrop)].map((make) => () => {
-  if (makesWebgl2()) make();
-});
-/** What is left of it for the chip to say, a while later. */
-export const huntLearned: readonly (() => void)[] = [learnCast, learnSea];
+/** Who is sure to be in the hunt in this water, by their drawings: Maren, and a boss, whose place is called by his. */
+export function sureIn(backdrop: string): readonly string[] {
+  const at = backdrop.slice(backdrop.lastIndexOf(".") + 1);
+  return subjectOf(at) === null ? [ART.hero] : [ART.hero, at];
+}
+/** What the next hunt's 3D is drawn on and with, the place it is in and who is sure to be in it, to be made while no hunt is on. */
+export function huntReady(backdrop: string): readonly Thing[] {
+  const act = depthOf(backdrop), torn = isTorn(backdrop), who = sureIn(backdrop), boss = who.length > 1;
+  const things: readonly Thing[] = [() => readyCast(act, boss), () => readySea(backdrop, boss), () => readyFor(who, act, torn), learnCast, ...who.map((art) => () => readyOne(art, act, torn)), learnSea, drawSea];
+  return things.map((make) => () => (makesWebgl2() ? make() : undefined));
+}
 
 export function WaterStage(props: StageProps) {
   const latest = useRef(props);
@@ -285,7 +296,7 @@ export function WaterStage(props: StageProps) {
       replay.setPlaced(null);
       latest.current.onApi(null);
       // The page after a hunt that is won is the same water.
-      leaves(told, seaAt, drawn);
+      leaves(told, seaAt, drawn, [c2, c4]);
       if (drawn === null) animals.destroy();
     };
   }, [solid, backdrop, act]);

@@ -9,6 +9,8 @@ import type { Kit, SpotSet } from '../spot.ts';
 
 /** How many marks the floor has room for (mechanics/line/spots-bosses.ts `FLOOR_HOLDS`). */
 const MARKS = 24;
+/** How far over the bare floor they lie, in its own measure: over the wet on it, and over the sand that has come down. */
+const OVER = .0072;
 const SAND = 0xc2a467, WET = 0x8c7447, PLASTER = 0xb9c2c0, BAND = 0x3f7a8c;
 
 /** A tip cart on its four wheels, its body's hinge at the group's zero: `over` is how far it has gone. */
@@ -73,10 +75,10 @@ const set: SpotSet = {
     const dust = shine(stream, 460, 260, [0, -70, 20], [.86, .7, .42], 's=.42*pow(max(0.,1.-length(q)),1.4)*(.5+1.4*(texture2D(smog,st*vec2(.6,.4)+vec2(time*.03,-time*.05)).g-.2));', clock);
 
     // ---- what the fight does to it: a black mark for every trick she does, and the lord's two loads of sand over them ----
-    const at = (u: number, d: number): Pt => [across(u)*d/5, -((floor-.5)*1.8)/.005, (5-d)/.005], ink: number[] = [];
+    const at = (u: number, d: number): Pt => [across(u)*d/5, -((floor-.5)*1.8-OVER)/.005, (5-d)/.005], ink: number[] = [];
     for (let i = 0; i<MARKS; i++) {
-      // The first of them near her end, and then all over the place.
-      const u = .47+(i*.377)%.5, d = 1.95+r()*1.3, w = .028+r()*.04, turn = (r()-.5)*.6, bow = (r()-.5)*.16, half = .034+r()*.026, side: [Pt, Pt][] = [];
+      // Every third at the foot of her ramp, where neither a foe nor a button stands before it, and the rest all over the place.
+      const near = i%3 === 0, u = near ? .345+(i*.126)%.05 : .47+(i*.377)%.5, d = near ? 1.93+(i*.21)%.42 : 1.95+r()*1.3, w = near ? .018+r()*.012 : .028+r()*.04, turn = (r()-.5)*.6, bow = (r()-.5)*.16, half = .034+r()*.026, side: [Pt, Pt][] = [];
       for (let j = 0; j<=6; j++) { const s = j/6*2-1, thin = half*Math.sqrt(Math.max(.05, 1-s*s*.92)), c = u+s*w, e = d+s*turn*.4+bow*(1-s*s); side.push([at(c, e-thin), at(c, e+thin)]); }
       for (let j = 0; j<6; j++) { const [a, b] = side[j]!, [c, e] = side[j+1]!; ink.push(...a, ...c, ...b, ...b, ...c, ...e); }
     }

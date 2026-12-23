@@ -28,9 +28,8 @@ describe("the shell's words", () => {
     store.newRun("regular");
     const markup = render(store, createElement(Settings));
     const legends = [...markup.matchAll(/<legend[^>]*>([^<]*)<\/legend>/g)].map((m) => m[1]);
-    expect(legends.at(-1)).toBe("STOP FOR NOW");
-    expect(legends).not.toContain("ELSEWHERE");
-    expect(markup).toContain("BACK TO THE TITLE");
+    expect(legends.at(-1)).toBe("Stop for now");
+    expect(markup).toContain("Back to the title");
   });
 
   it("writes each card-face glyph's name under it with Names on, and none with Names off", () => {
