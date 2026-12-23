@@ -88,11 +88,11 @@ export function DriftPage(props: Props) {
   return (
     <Page {...props} at="quiet" made="rise" bare stand={stand} rest={box.size.h * 0.42} without="touch" foot={<span style={{ marginRight: beside?.picture.w }}><Go k="leave" quiet>{QUIET.leave}</Go></span>}>
       <Dust obs={obs} />
-      {home !== null && beside !== null && there([url(home.file)]) && <img className="lk-home" src={url(home.file)} alt="" draggable={false} decoding="sync" style={{ left: beside.picture.x - beside.picture.w / 2, top: beside.picture.y - beside.picture.h / 2, width: beside.picture.w, height: beside.picture.h }} />}
       <Lies ghost={ghost} />
       <h1 className="lk-unseen">{QUIET.title}</h1>
       <Hands things={[hand('further', row[1]!, part), hand('grow', row[2]!, EMPTY)].filter(({ whole }) => there([whole!]))} arms={3} box={box} root={root} near={near === 'heal' ? 'still' : near} also={still} />
       <div ref={root} className="hf-hold lk-rise" onClickCapture={pulled.catches}>
+        {home !== null && beside !== null && there([url(home.file)]) && <img className="lk-home" src={url(home.file)} alt="" draggable={false} decoding="sync" style={{ left: beside.picture.x - beside.picture.w / 2, top: beside.picture.y - beside.picture.h / 2, width: beside.picture.w, height: beside.picture.h }} />}
         {DEEDS.map((deed, i) => there([pictures[deed]]) && <Rises key={deed} deed={deed} at={row[i]!} can={page[deed]} will={wills[deed]} days={was(deed)?.days ?? page.days} is={held?.id === deed ? held.is : null} phone={phone} title={SAYS.title[deed]} over={overs[deed]} down={downs[deed]} pulls={grips(deed)}>{said[deed]}</Rises>)}
       </div>
     </Page>
