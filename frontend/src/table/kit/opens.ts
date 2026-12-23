@@ -23,11 +23,12 @@ export function useOpens(own: RefObject<HTMLElement>, from: () => Element | null
     if (!it) return;
     const moves = typeof it.animate === 'function' && !still(), at = from()?.getBoundingClientRect();
     if (heard) say(heard);
-    if (moves && at?.width) it.animate([{ transform: small(it.getBoundingClientRect(), at), opacity: 0.3 }, { opacity: 1, offset: 0.5 }, { transform: 'none' }], { duration: COMES_MS, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    const comes = moves && at?.width ? it.animate([{ transform: small(it.getBoundingClientRect(), at), opacity: 0.3 }, { opacity: 1, offset: 0.5 }, { transform: 'none' }], { duration: COMES_MS, easing: 'cubic-bezier(.2,.8,.25,1)' }) : null;
     const homes: Element[] = [];
     for (let up: Element | null = it; up; up = up.parentElement) homes.push(up);
     return () => {
       const stood = it.getBoundingClientRect(), to = from()?.getBoundingClientRect();
+      comes?.cancel();
       if (!moves || !stood.width) return;
       queueMicrotask(() => {
         // The page has let go of it, with whatever was around it alone; the board itself is still there, or nobody is here to see it.

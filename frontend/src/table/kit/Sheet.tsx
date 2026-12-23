@@ -66,7 +66,7 @@ export function Sheet({ title, count, onClose, children, className = '', side, f
   };
   const sheet = (
     <div className="t-shade" data-side={side ? '' : undefined} data-from={from ? '' : undefined} onPointerDown={(e) => e.target === e.currentTarget && beside()}>
-      <div ref={own} className={`t-sheet ${className}`} data-lies={lies || undefined} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
+      <div ref={own} className={`t-sheet ${from ? 't-stuff' : ''} ${className}`} data-lies={lies || undefined} data-of={from} role="dialog" aria-label={title} aria-modal={!side} onKeyDown={(e) => !side && keepTabInside(e, own.current)}>
         <div className="t-sheet-head">
           <strong>{title}</strong>
           {count !== undefined && <span>{count}</span>}
@@ -88,6 +88,7 @@ function layBeside(sheet: HTMLElement, pile: HTMLElement | null, n: number): voi
   const at = pile?.getBoundingClientRect(), room = at?.width ? roomBeside(at, page, phone) : page;
   sheet.style.maxWidth = `${room.width}px`;
   sheet.style.maxHeight = 'none';
+  room.height -= parseFloat(getComputedStyle(sheet).marginBottom) || 0; // a slab has a front under it
   const cards = sheet.querySelector<HTMLElement>('.t-sheet-cards'), one = cards?.querySelector<HTMLElement>('.t-sheet-card'), most = sheet.querySelector<HTMLElement>('.t-lie-gauge')?.offsetWidth || LEAST.desk;
   if (cards && one) {
     const lie = (columns: number, width: number) => {
