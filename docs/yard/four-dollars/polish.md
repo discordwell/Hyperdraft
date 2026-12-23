@@ -125,14 +125,14 @@ Shall be, from the last contact:
 | 0 | 200 | The stop. The picture jolts 8 px. The music is gone on this frame. |
 | 200 | 540 | He falls by his joints and lands at 540. Hand, clip, chips and the others' plates slide off by the nearest edge, 160 each, 35 apart. Augie's bar stays. |
 | 540 | 840 | Quiet. The light goes off the man on the floor. He stays lying. |
-| 840 | 1080 | The file, which is the case's band, slides out of its corner to the middle over the heads: centre 50 % across, 17.5 % down, 190 px high, 900 wide at most. |
+| 840 | 1080 | The file, which is the case's band, slides out of its corner to the middle of the cleared table: centre 50 % across, 78 % down, 190 px high, 900 wide at most. (It hung over the heads, 17.5 % down, until 2026-12-23: there it lay on his hat, over an empty table. In the lesson it still hangs there, for the words under it.) |
 | 1080 | 1190 | CASE CLOSED falls across it: red, letters and line cream, letters 100 px, -6 degrees. The picture jolts 8 px. |
 | 1190 | 1890 | Still. Coins fly into the purse, 60 apart. His bar takes the heal. |
 | 1890 | | The reward, which begins with this stamp in this place. |
 
 Closed by the last symbol, the tile's slam is the contact: on it the light goes off the first man still standing and his arms sink, the others 90 apart, each with the click of a lamp. Then the quiet of 300 and the file; it waits for no fall, since nobody falls. EMPTY-HANDED is the same without coins.
 Sound: the thud at 540, `encounterEnded` at 1190, `coin` as each arrives.
-Why: it is what every fight is for. Tried on the page: at 100 px the file under it stays readable, and nothing covers a head.
+Why: it is what every fight is for. Tried on the page: at 100 px the file under it stays readable. On the table it covers nobody.
 Files: `encounter/cues.ts`, `fx/fx.ts`, `FxLayer.tsx`, `CaseBand.tsx`, `EncounterScreen.tsx`, `stage/director.ts` (`defeat`, `encounterEnded`, `darken`).
 
 **5. Their blow, and the shot that answers (120 wind-ups, 300 hits).**
@@ -212,7 +212,7 @@ Files: `run/hub/Prologue.tsx`, `run/style.ts`.
 
 **4. The reward (24).**
 Now: everything stands there in one frame. The card he takes is gone, and nothing says where to.
-Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
+Shall be: the stamp starts where the fight left it (`ClosedStamp`), goes to the receipt's head in 240 and lands there. The receipt slides up under it, over the last picture of the fight, which lies there until the folder has come (`shared/app/App.tsx`, 240); behind it the place stays where the fight drew it, and only its light goes down. The offers come face down and turn over 90 apart. Under the pointer 12 px up and 1.04 in 90. Taken: it flies to the deck's button in 320, the button swells 1.2 to 1 and counts. The others drop off the page in 160, 40 apart. Then the next page. The purse in `RunBar.tsx` counts up by each coin that lands; fight flies them as the case closes. No "+0" at full health, unless something took the heal away.
 The flights are one small part, `run/Flights.tsx`, over every page outside a fight, mounted in `App.tsx`. It reads `runCues` in `run/cues.ts`, which is written and which nothing reads today. It serves deck, shelf and purse.
 Sound: `stamp`, `fly` as it leaves.
 Why: what he won must be seen to become his.

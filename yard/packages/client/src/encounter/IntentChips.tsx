@@ -136,9 +136,10 @@ export function IntentRow(props: { readonly m: EncounterModel; readonly aim: Aim
   // item 10). Hidden intents (V34f) hide what it does now, not its pattern, which the wiki prints: no move is ringed.
   const extra = patternTip(store.currentSession()?.pattern({ of: "enemy", uid: uid as EnemyUid }) ?? null, m.enc.intentsHidden ? null : (intent?.action ?? null), Math.min(1, m.layout.u) * 0.8, ctx);
   const chips: readonly Chip[] = (m.enc.intentsHidden ? (acts ? [HIDDEN_CHIP] : []) : intent === null ? [] : intentChips(intent, ctx)).map((c) => ({ ...c, ...(stopped ? { family: "none" as const, nothing: true } : {}), tip: { ...c.tip, extra } }));
-  if (chips.length === 0) return null;
-  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <StopLater stop={intent.stop} uid={uid} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
   const ahead = m.enc.intentsHidden || justIn ? null : next;
+  // One who only walks shows nothing for it, and yet the blow it brings him to.
+  if (chips.length === 0 && ahead === null) return null;
+  const stops = !justIn && acts && answerFor(m, uid) !== null ? <AnswerSlot m={m} uid={uid} reduced={props.reduced} /> : justIn && intent?.stop !== undefined ? <StopLater stop={intent.stop} uid={uid} u={m.layout.u} reduced={props.reduced} /> : intent?.second !== undefined && acts ? <SecondMove m={m} uid={uid} second={intent.second} ctx={ctx} reduced={props.reduced} /> : null;
   const aimed = props.aim.keys.has(uid);
   const aimKey = props.aim.keys.get(uid) ?? raisedPlayOn(m, snap, uid) ?? undefined;
   const who = m.enemyName(uid);

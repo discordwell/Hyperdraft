@@ -19,7 +19,7 @@ import { skin } from "../shared/theme/skin.ts";
 import type { Weight } from "../shared/theme/weight.ts";
 import { ACT_LEAD, BOSS_LANDS_MS, FALL_LANDS_MS, HARD_LEAD, HUGE, KNEE_MS, STAGGER_AT, actLead, beyondHard, heavyBlow, joltOf, stepOutMs, stopOf, weightOf } from "../shared/theme/weight.ts";
 import type { Fells } from "../shared/timeline/blows.ts";
-import { CLOSED_AT, DARK_EVERY } from "../shared/timeline/durations.ts";
+import { BREATH, CLOSED_AT, DARK_EVERY, STAMP } from "../shared/timeline/durations.ts";
 import type { AugiePose } from "../shared/theme/poses.ts";
 import { Channel, Steps, ease, strides } from "./motion.ts";
 import type { Ease } from "./motion.ts";
@@ -1237,8 +1237,10 @@ export class Director {
         a.lift.to(at, WORK.in, -6 * s, ease.out).to(hit, 120, 0, ease.in);
         continue;
       }
-      a.pose.cut(at, this.works, WORK.in).cut(hit + WORK.stays, a.rest, WORK.out);
-      a.lunge.to(at, WORK.in, 18 * s * (this.works.endsWith(".left") ? -1 : 1), ease.in).to(hit, WORK.stays + WORK.out, 0, ease.out);
+      // With the last his hand is on it until the stamp has come down.
+      const stays = WORK.stays + (this.homes.length === 0 ? BREATH + STAMP : 0);
+      a.pose.cut(at, this.works, WORK.in).cut(hit + stays, a.rest, WORK.out);
+      a.lunge.to(at, WORK.in, 18 * s * (this.works.endsWith(".left") ? -1 : 1), ease.in).to(hit, stays + WORK.out, 0, ease.out);
       a.squash.to(at, WORK.in, 0.05, ease.in).to(hit, 160, 0, ease.out);
     }
   }
@@ -1289,8 +1291,7 @@ export class Director {
     const left = [...this.rigs.values()].filter((r) => r.kind === "fighter" && typeof r.who === "number" && stands(r) && !goes.has(r.who) && r.value.final() !== CLOSED_VALUE);
     left.forEach((r, i) => {
       const at = t + DARK_EVERY * i;
-      // Bent as he comes out of a blow he has his arms down, where his rest is a club held up.
-      const sunk = this.has(r, "recover") ? "recover" : r.rest;
+      const sunk = this.env.jointed?.(r.who, "yield") === true ? "yield" : this.has(r, "recover") ? "recover" : r.rest;
       r.pose.cut(Math.max(at, r.pose.lastAt()), sunk, this.reduced ? 0 : this.blendMs(r, r.pose.final(), sunk));
       if (this.reduced) r.value.place(CLOSED_VALUE);
       else r.value.to(at, LIGHT_OFF, CLOSED_VALUE, ease.inOut);

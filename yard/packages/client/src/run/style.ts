@@ -29,6 +29,26 @@ export const RUN_CSS = `
 .run-room { position: absolute; inset: 0; overflow: hidden; }
 .run-room > img { display: block; width: 100%; height: 100%; }
 .run-room::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 42%, transparent) 0 70%, color-mix(in srgb, var(--ink) 86%, transparent) 94%); }
+/* The fight just won lies under this page until it has come over it (shared/app/App.tsx useLiesUnder): only the light goes
+   down, and the stamp on its file is this page's own by now. */
+.fight { position: absolute; inset: 0; }
+.fight[data-under] { isolation: isolate; }
+.fight[data-under] [data-region="closed-stamp"] { visibility: hidden; }
+.fight[data-under] ~ .run-screen { background: none; }
+.fight[data-under] ~ .run-screen > .run-room > * { visibility: hidden; }
+.fight[data-under] ~ .run-screen > .run-room::after { animation: lamp-down calc(240ms * var(--pace)) linear; }
+@keyframes lamp-down { from { opacity: 0; } }
+/* What is left on its table goes off by the nearest edge, and what is his comes in by its own. */
+.fight[data-under] :is(.enc-case, [data-region="player-plate"]) { --off: 420px 0 0; }
+.fight[data-under] [data-region="his-health"] { --off: 0 0 0 -200px; }
+.fight[data-under] .fight-kept { --off: -80px 0 0; }
+.fight[data-under] :is(.enc-case, [data-region="player-plate"], [data-region="his-health"], .fight-kept) { animation: slides-off calc(160ms * var(--pace)) cubic-bezier(0.5, 0, 0.9, 0.5) forwards; }
+@keyframes slides-off { to { margin: var(--off); } }
+.fight[data-under] ~ .run-screen :is(.his-leaf, .his-block-at, .deck-strip) { animation: slides-on calc(160ms * var(--pace)) var(--ease-out) backwards; }
+.fight[data-under] ~ .run-screen .his-leaf { --from: 0 -110%; }
+.fight[data-under] ~ .run-screen .his-block-at { --from: -240px 0; }
+.fight[data-under] ~ .run-screen .deck-strip { --from: 0 120px; }
+@keyframes slides-on { from { translate: var(--from); } }
 .kicker { font-family: var(--font-display); text-transform: uppercase; letter-spacing: 0.14em; font-size: var(--fs-xs); line-height: 1.1; }
 .typed { font-family: var(--font-type); line-height: 1.45; }
 .serif { font-family: var(--font-body); }
@@ -140,8 +160,8 @@ export const RUN_CSS = `
 .day-pips[data-many="true"] { gap: 2px; }
 .day-pips[data-many="true"] .day-pip { width: 7px; height: 7px; }
 .day-pips[data-last="true"] .day-pip { background: var(--mark); }
-.by-day { font-family: var(--font-display); font-size: 15px; line-height: 1; letter-spacing: 0.04em; white-space: nowrap; }
-.by-day[data-last="true"] { color: var(--mark); }
+.by-day { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; min-width: 1.6em; padding: 0.1em 0.3em; border: 2.5px solid var(--mark); border-radius: 0.65em; font-family: var(--font-display); font-size: 15px; line-height: 1; white-space: nowrap; }
+.by-day[data-last="true"] { background: var(--spot); color: var(--on-spot); }
 .lead-shut { font-family: var(--font-body); font-size: 15px; line-height: 1.25; }
 .day-pips:focus-visible { outline: 2px solid var(--on-paper); outline-offset: 2px; }
 .lead-foot { flex: none; display: flex; align-items: center; gap: 8px; }
@@ -632,7 +652,7 @@ button.filed:hover:not(:disabled), button.filed:focus-visible { border-color: va
 [data-form="phone"] .lead-when .hint-disc { flex: 1 0 100%; justify-content: center; }
 [data-form="phone"] .lead-when .hint-disc .fact { width: 28px; height: 28px; }
 [data-form="phone"] .lead-when .lead-fate { gap: 3px; margin-left: 0; }
-[data-form="phone"] .lead-when .by-day { font-size: 12px; white-space: normal; text-align: center; }
+[data-form="phone"] .lead-when .by-day { font-size: 13px; }
 
 /* The title at a desk (TitlePage.tsx): its words on the picture itself, in the dark at its left. \`--k\`: how large they are
    on this page against 1728 by 934. Every row's letters begin under the name's, the yellow bar's a little inside it. */

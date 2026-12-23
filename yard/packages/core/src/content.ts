@@ -229,7 +229,7 @@ export type ActionDef = {
   readonly how?: HowDone;
   /** What you can give him in your turn so that he does not do it (engine/answer.ts). */
   readonly answer?: Answer;
-  /** He shows it a turn before he does it as well, beside what he does now (`EnemyView.next`): it is a move on what you are at, and wants time to answer. */
+  /** He shows it a turn before he does it as well, beside what he does now (`EnemyView.next`): it is a move on what you are at, and wants time to answer, or a blow nothing else would tell of in time. */
   readonly ahead?: true;
   /** Another of his pattern's actions, which he does instead this turn once you do what he minds (engine/second.ts). */
   readonly second?: SecondMove;
