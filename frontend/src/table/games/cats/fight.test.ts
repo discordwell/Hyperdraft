@@ -36,6 +36,18 @@ describe('a fight on the sill', () => {
     expect(way).toEqual([...way].sort((a, b) => b - a));
   });
 
+  it('under a large one, and only there, who is hit lies flat from the blow until it jumps off', () => {
+    for (const { breed, bout } of bouts) {
+      if (breed !== 'fluffy') expect(bout.flat).toBeUndefined();
+      else {
+        const [from, until] = bout.flat!, sits = bout.best.filter((f) => (f.offset as number) * bout.ms > from + 1 && (f.offset as number) * bout.ms < until - 100).map(x);
+        expect(from).toBeCloseTo(bout.hits[0]);
+        expect(until).toBeLessThan(bout.ms);
+        expect(new Set(sits.map(Math.round)).size).toBe(1); // it stays on it all the while
+      }
+    }
+  });
+
   it('throws who is hit away from the winner, further the harder it is hit', () => {
     for (const breed of ['sleek', 'scrappy'] as const) for (const away of [-700, 700]) {
       const [soft, hard] = [0, 1].map((n) => Math.max(...boutOf(breed, away, n, 1420, 1).lost.map((f) => x(f) * Math.sign(away))));

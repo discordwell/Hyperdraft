@@ -14,16 +14,25 @@ export const useGrain = () => useContext(Grain);
 /** `n` units, for a style. */
 export const u = (n: number): string => `calc(var(--u) * ${Math.round(n * 100) / 100})`;
 
-/** `solid`: nothing shows through it, and the browser leaves out what lies beneath. */
-export function Sheet({ of, className = '', style, solid = false }: { of: ImageBitmap | undefined; className?: string; style?: CSSProperties; solid?: boolean }) {
+/** `solid`: nothing shows through it, and the browser leaves out what lies beneath. `dim`: paler and darker, as what is tapped; painted once, for the same reason as `Lights`. */
+export function Sheet({ of, className = '', style, solid = false, dim = false }: { of: ImageBitmap | undefined; className?: string; style?: CSSProperties; solid?: boolean; dim?: boolean }) {
   const own = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const sheet = own.current;
     if (!sheet || !of || !of.width) return;
     sheet.width = of.width;
     sheet.height = of.height;
-    sheet.getContext('2d', { alpha: !solid })?.drawImage(of, 0, 0);
-  }, [of, solid]);
+    const c = sheet.getContext('2d', { alpha: !solid });
+    c?.drawImage(of, 0, 0);
+    if (!c || !dim) return;
+    for (const [how, colour] of [['saturation', 'rgb(128 128 128 / .5)'], ['source-over', 'rgb(0 0 0 / .17)']] as const) {
+      c.globalCompositeOperation = how;
+      c.fillStyle = colour;
+      c.fillRect(0, 0, of.width, of.height);
+    }
+    c.globalCompositeOperation = 'destination-in'; // only it, and not the air round it
+    c.drawImage(of, 0, 0);
+  }, [of, solid, dim]);
   return <canvas ref={own} className={className} style={style} aria-hidden />;
 }
 
