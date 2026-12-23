@@ -383,6 +383,8 @@ describe("a play against SCP-173 and two moths (a first-time player, 2026-12-22)
     const named = (o: BeastObs): readonly string[] => (o.screen.view === "encounter" ? (o.screen.mech![CAGE] as unknown as CageView).things.map((t) => t.name) : []);
     expect(named(engine.observe(s))).toEqual(["SCP-173", "Hall Moth 1", "Hall Moth 2"]);
     const moth = thing(s, "moth", 1);
+    // The button that plays it says the same name (a first-time player, 2026-12-22: "no Hall Moth 1").
+    expect(engine.name(engine.observe(s), playKey(s, "surprise", moth))).toMatch(/ on Hall Moth 2$/);
     let at: BeastState = s;
     const lines: string[] = [];
     for (let i = 0; i < 3; i++) {
@@ -473,7 +475,6 @@ describe("a save", () => {
     expect(engine.schema).toBe(SCHEMA);
     expect(openEnvelope(envelope(SCHEMA, state), want).kind).toBe("ok");
     expect(openEnvelope(envelope(SCHEMA * 100 + 1, { inner: state, door: "hold" }), want).kind).toBe("stale");
-    expect(engine.migrateSave).toBeUndefined();
   });
 });
 

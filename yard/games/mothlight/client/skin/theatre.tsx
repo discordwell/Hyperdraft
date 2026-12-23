@@ -9,6 +9,7 @@ import type { StageCue, StageProbe, StageProps } from "../../../../packages/shel
 import type { Form } from "../../../../packages/shell/src/layout/screens.ts";
 import { StandardStage } from "../../../../packages/shell/src/stage/Stage.tsx";
 import { StageDriver } from "../../../../packages/shell/src/stage/driver.ts";
+import { frameEnd } from "../../../../packages/shell/src/stage/frame-end.ts";
 import { graphicsOf } from "../../../../packages/shell/src/stage/graphics.ts";
 import { levelOf } from "../../../../packages/shell/src/stage/level.ts";
 import { makeCalm } from "../phone/calm.ts";
@@ -184,6 +185,7 @@ export function Crossing(props: StageProps) {
     let facts: StageProbe;
 
     function draw() {
+      end.drew();
       const now = latest.current, level = levelOf(now.motion()), reduced = level === "off", idle = !now.frozen && !reduced;
       const stamp = driver.time.now(), sea = calm.at(stamp, false), time = idle ? sea / 1000 : 0;
       const { w, h } = now.scene.rect, unit = 5 / h;
@@ -239,7 +241,7 @@ export function Crossing(props: StageProps) {
       for (const f of now.scene.figures) if (f.mood !== undefined) told.set(driver.time.now(), f.id, f.mood, still || held, opened);
       told.keep(new Set([...now.scene.figures.map((f) => f.id), ...director.rigs.keys()]));
       opened = true;
-      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().tier === 2).map((id) => `enemy/${id}`);
+      coming = comingAfter(now.scene.figures.flatMap((f) => (f.art.startsWith("enemy/") ? [f.art.slice(6) as EnemyId] : [])), moodNow().act, moodNow().tier === 2).map((id) => `enemy/${id}`);
       met = false;
       if (held) { director.snap(); fray.clear(); }
       draw();
@@ -250,6 +252,7 @@ export function Crossing(props: StageProps) {
       try { draw(); }
       catch (error) { active = false; console.warn("Using illustrated stage", error); fail(true); }
     };
+    const end = frameEnd(drawn);
     const graphics = graphicsOf(surface, clock, drawn);
     replay.setReach((who, target) => director.reachMs(who, target));
     replay.setGoing((who, how, kill) => director.goingMs(who, how, kill));
@@ -264,10 +267,10 @@ export function Crossing(props: StageProps) {
       if (cue.snap) fray.clear();
       else fray.cue(cue.beats, t, dur, still);
       driver.onCue(cue);
-      drawn();
+      end.ask();
     });
     update.current();
-    latest.current.onApi({ ready: async () => {}, probe: () => facts, draw });
+    latest.current.onApi({ ready: async () => {}, probe: () => { end.settle(); return facts; }, draw });
     clock.loop(() => {
       if (!active) return false;
       if (graphics.gone()) { fail(true); return false; }
@@ -278,7 +281,7 @@ export function Crossing(props: StageProps) {
       const stamp = driver.time.now(), moving = facts.moving || director.moving(stamp) || weather.moving(stamp) || fray.moving(stamp);
       calm.at(stamp, moving);
       if (moving || (!calm.rests() && !latest.current.frozen && levelOf(latest.current.motion()) !== "off" && now - previous >= 32 && !(pace.unsure() && after))) {
-        drawn();
+        end.ask();
         previous = now;
         drew = true;
       }

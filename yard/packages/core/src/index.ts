@@ -46,6 +46,8 @@ export * from "./engine/enemy-turn.ts";
 export * from "./engine/damage.ts";
 export * from "./engine/statuses.ts";
 export * from "./engine/intents.ts";
+export { swingAt } from "./ops/turnAround.ts";
+export { turned } from "./ops/playsYours.ts";
 export * from "./engine/triggers.ts";
 export * from "./engine/interpreter.ts";
 export * from "./engine/zones.ts";
@@ -63,7 +65,7 @@ export { forecastTurn, payloadForecast } from "./engine/forecast.ts";
 export type { ForecastOpts, TurnForecast } from "./engine/forecast.ts";
 
 export { coreOps } from "./ops/index.ts";
-export { hesitate, resume, showMove } from "./ops/changeIntent.ts";
+export { hesitate, resume, showAgain, showMove } from "./ops/changeIntent.ts";
 export { attackNow } from "./ops/attack.ts";
 export { tradedHealth } from "./ops/trade.ts";
 export { grantText } from "./ops/reward.ts";

@@ -40,12 +40,13 @@ import {
 import type { GameArt } from "../art.ts";
 import { foldsFrom } from "../ask.ts";
 import type { WikiGame } from "../build.ts";
+import { foesOf, healthSaid } from "../cases.ts";
 import type { Source } from "../game.ts";
 import { healGroups, lostShare, onHard, startsWith } from "../hard.ts";
 import { healsBetween } from "../heals.ts";
 import type { WikiOwn } from "../own.ts";
 import { ART_DIR, finalName } from "../pictures.ts";
-import { layAct, layings } from "./core-acts.ts";
+import { layActs } from "./core-acts.ts";
 import type { Laid } from "./core-acts.ts";
 import { boardGroups, layBoards } from "./core-board.ts";
 import { changesPages } from "./core-deal.ts";
@@ -54,7 +55,7 @@ import { BOSS, eachKind, stopGroups, waitsFor } from "./core-stops.ts";
 import type { StopGroup } from "./core-stops.ts";
 import { numberWord, shareWords, upgradeWord } from "./core-words.ts";
 import { laidAt } from "./odds.ts";
-import type { Act, Draw, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
+import type { Act, Draw, Foes, Form, Hidden, Kind, Luck, Offer, Pool, Rarity, RunPlan, Stop, StopId, Thing, Who } from "./plan.ts";
 
 export { coreDeal } from "./core-deal.ts";
 export { numberWord, shareWords } from "./core-words.ts";
@@ -103,6 +104,10 @@ export type OwnPlan = {
   readonly stops?: Readonly<Record<StopId, Partial<Pick<Stop, "name" | "as" | "gives" | "offers" | "hidden" | "once">> & { readonly instead?: true }>>;
   /** What a run is given before its first stop, beside core's first choice. */
   readonly opens?: readonly Offer[];
+  /** What the page says openly of an act under its map, after where its stops stand, a line each, by the act's number: what its dark does. One that every act says alike stands once over them all. */
+  readonly acts?: Readonly<Record<number, readonly string[]>>;
+  /** What the page says of one fight after its foes, a line each, by the fight's id: what it gives that no other does. Shut where its foes are. */
+  readonly fights?: Readonly<Record<string, readonly string[]>>;
   /** What the page keeps shut of an act beside core's, by the act's number. */
   readonly hidden?: Readonly<Record<number, readonly Hidden[]>>;
   /**
@@ -386,11 +391,11 @@ function choiceOf(r: Reader, tier: CaseTier): Choice | null {
   return most === 0 ? null : { pool: POOL.boss, count: Math.min(most, offerSize) };
 }
 const howMany = (tier: CaseTier, count: number): "given" | "choose" => (tier === "elite" && count === 1 ? "given" : "choose");
-/** That choice at a kind of fight, in the acts none of whose fights has a relic of its own. */
-function choiceAt(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, at: readonly ActNo[]): Offer[] {
+/** That choice at a kind of fight that stands in `every` of the acts, in those of them (`at`) none of whose fights has a relic of its own. */
+function choiceAt(r: Reader, tier: CaseTier, cases: ReadonlyMap<number, readonly CaseId[]>, at: readonly ActNo[], every: number): Offer[] {
   const c = choiceOf(r, tier);
   const on = at.filter((act) => !someOwn(r, cases.get(act) ?? []));
-  return c === null || on.length === 0 ? [] : [{ how: howMany(tier, c.count), draws: [relicDraw(c.pool, c.count)], ...(on.length === acts(r.game).length ? {} : { acts: on }) }];
+  return c === null || on.length === 0 ? [] : [{ how: howMany(tier, c.count), draws: [relicDraw(c.pool, c.count)], ...(on.length === every ? {} : { acts: on }) }];
 }
 /** And at one fight, in an act where some fight has its own. */
 function choiceFrom(r: Reader, id: CaseId): Offer[] {
@@ -497,15 +502,19 @@ function partnerPool(game: Game): Pool {
 function poolsOf(game: Game, run: RunState, own: OwnPlan): { readonly pools: Record<string, Pool>; readonly rarity: ReadonlyMap<string, Rarity> } {
   const relics = Object.values(game.content.relics);
   const waits = waitsFor(game, own.late?.(run) ?? run);
+  const leaves = game.content.economy.leftLast === true ? "left" : "owned";
   const poolOf = (from: readonly RelicDef[]): Pool => ({
-    leaves: "owned",
+    leaves,
     holds: from.map((d) => {
       const atLast = waits(d.id);
       return { id: relicId(d.id), ...(d.acts === undefined ? {} : { acts: d.acts }), ...(atLast === undefined ? {} : { atLast }) };
     }),
   });
   // One with a place of its own is dealt there alone, unless it says it is dealt anywhere `too` (core `relicPool`).
-  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true))));
+  // A game that offers them `fresh` rests those it has shown for the act, while an offer has enough others (core `unseen`).
+  // Read by its name, for the core on this branch may not have it yet.
+  const rests = (game.content as { readonly offersRelics?: "fresh" }).offersRelics === "fresh" ? { rests: game.content.economy.offerSize } : {};
+  const ofRelics = (rarities: readonly RelicDef["rarity"][]): Pool => ({ ...poolOf(relics.filter((d) => rarities.includes(d.rarity) && (d.place === undefined || (d.place.at === "case" && d.place.too === true)))), ...rests });
   const placed = [...new Set(relics.flatMap((d) => (d.place?.at === "case" ? d.place.cases : [])))];
   const ofCards = (cards: readonly { readonly id: string }[]): Pool => ({ holds: cards.map((c) => ({ id: cardId(c.id) })) });
   const { economy, firstChoice } = game.content;
@@ -615,9 +624,11 @@ function stopOf(r: Reader, g: StopGroup, cases: Fights): Stop {
   switch (does.does) {
     case "fight": {
       const at = cases.get(g.id) ?? new Map<number, readonly CaseId[]>();
-      const relics = does.tier === "elite" ? choiceAt(r, "elite", at, acts(game)) : [];
+      // What it gives "in every act" is in those it stands in.
+      const stands = acts(game).filter((act) => at.has(act));
+      const relics = does.tier === "elite" ? choiceAt(r, "elite", at, stands, stands.length) : [];
       const once = alike(r, at);
-      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, g.id, does.pays?.card ?? does.tier, acts(game), acts(game).length, paysCards(r, at));
+      const page = once.length > 0 && [...at.values()].flat().every((c) => takes(game.content.cases[c]!)) ? [] : pageOffers(r, g.id, does.pays?.card ?? does.tier, stands, stands.length, paysCards(r, at));
       return { ...base, ...fightGives(r, does.tier, at, does.pays), offers: [...relics, ...page, ...once] };
     }
     case "rest":
@@ -673,8 +684,8 @@ function bossStop(r: Reader, name: string, bosses: ReadonlyMap<number, readonly 
   const { game } = r;
   const before = acts(game).filter((a) => a !== lastAct(game));
   const cases = beforeLast(game, bosses);
-  const relics = choiceAt(r, "boss", cases, before);
   const every = acts(game).length;
+  const relics = choiceAt(r, "boss", cases, before, every);
   const pays = before.length === 0 ? null : fightGives(r, "boss", cases);
   return {
     ...pays,
@@ -727,16 +738,27 @@ function hiddenStop(r: Reader, g: StopGroup, behind: readonly StopGroup[], cases
 // ---------------------------------------------------------------------------
 // Acts
 
-/** Who stands at a kind of stop, by how often a way met each; two fights of one name are one. */
+/** Who stands at a kind of stop, by how often a way met each, with the foes of each fight and what the game says of it; two fights of one name are one, whose foes are the one's or the other's. */
 function whoOf(r: Reader, met: ReadonlyMap<CaseId, number>, extra: (c: CaseId) => readonly Offer[]): Who[] {
   const all = [...met.values()].reduce((a, b) => a + b, 0);
-  const by = new Map<string, { chance: number; page: string; offers: readonly Offer[] }>();
+  const by = new Map<string, { chance: number; page: string; offers: readonly Offer[]; foes: readonly (readonly Foes[])[]; says: readonly string[] }>();
   for (const [id, n] of met) {
-    const { name } = r.game.content.cases[id]!;
-    const had = by.get(name);
-    by.set(name, { chance: (had?.chance ?? 0) + n / all, page: had?.page ?? `k:${id}`, offers: had?.offers ?? extra(id) });
+    const def = r.game.content.cases[id]!;
+    const had = by.get(def.name);
+    const foes = foesOf(r.game, def);
+    const known = had?.foes ?? [];
+    by.set(def.name, {
+      chance: (had?.chance ?? 0) + n / all,
+      page: had?.page ?? `k:${id}`,
+      offers: had?.offers ?? extra(id),
+      foes: foes.length === 0 || known.some((f) => JSON.stringify(f) === JSON.stringify(foes)) ? known : [...known, foes],
+      says: [...new Set([...(had?.says ?? []), ...(r.own.fights?.[id] ?? [])])],
+    });
   }
-  return [...by].map(([name, w]) => ({ name, chance: w.chance, page: w.page, ...(w.offers.length > 0 ? { offers: w.offers } : {}) })).sort((a, b) => b.chance - a.chance || (a.name < b.name ? -1 : 1));
+  const either = (each: readonly (readonly Foes[])[]): readonly Foes[] => each.flatMap((foes, i) => (i === 0 ? foes : [{ ...foes[0]!, when: "Or" }, ...foes.slice(1)]));
+  return [...by]
+    .map(([name, w]) => ({ name, chance: w.chance, page: w.page, ...(w.offers.length > 0 ? { offers: w.offers } : {}), ...(w.foes.length > 0 ? { foes: either(w.foes) } : {}), ...(w.says.length > 0 ? { says: w.says } : {}) }))
+    .sort((a, b) => b.chance - a.chance || (a.name < b.name ? -1 : 1));
 }
 
 function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], cases: Fights): Act {
@@ -762,11 +784,17 @@ function actOf(r: Reader, act: ActNo, laid: Laid, groups: readonly StopGroup[], 
       if (over === undefined) behind(`What stands behind ${g.word}`);
       else behind(`What stands behind ${over.word}`, [`${r.own.stops?.[stop]?.name ?? g.word}, one of these:`]);
     } else if (shut) behind(g === undefined ? "Its boss" : `Who stands at a ${lower(g.word)}`);
-    else who[stop] = all;
+    else if (act < r.folds) who[stop] = all;
+    else {
+      // Named for what they bring; who they are stays shut with the rest of the act.
+      who[stop] = all.map(({ foes: _f, says: _s, ...w }) => w);
+      if (all.some((w) => w.foes !== undefined || w.says !== undefined)) hidden.push({ title: g === undefined ? "Who stands with its boss" : `Who stands in each ${lower(g.word)}`, lines: names, who: all });
+    }
   }
   hidden.push(...(r.own.hidden?.[act] ?? []));
   const { met: _met, behind: _behind, ...rest } = laid;
-  return { name: `Act ${act}: ${def.name}`, ...rest, ...(Object.keys(who).length > 0 ? { who } : {}), ...(hidden.length > 0 ? { hidden } : {}) };
+  const where = [...(rest.where ?? []), ...(r.own.acts?.[act] ?? [])];
+  return { name: `Act ${act}: ${def.name}`, ...rest, ...(where.length > 0 ? { where } : {}), ...(Object.keys(who).length > 0 ? { who } : {}), ...(hidden.length > 0 ? { hidden } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -791,12 +819,6 @@ function opensOf(r: Reader): Offer[] {
   ];
 }
 
-/** The acts of a game on a map, read from the same runs. */
-function laysOf(game: Game): ReadonlyMap<ActNo, Laid> {
-  const runs = layings(game);
-  return new Map(acts(game).map((a) => [a, layAct(game, runs, a)]));
-}
-
 /** The plan of a game on core, from what its wiki is built from and what the game says itself. */
 export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const { game } = source;
@@ -810,7 +832,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   const { map } = game.content;
   const groups = map === undefined ? boardGroups(game) : stopGroups(map);
   for (const g of eachKind(groups)) if (g.def.does.does === "prize" && g.def.does.cards !== undefined) pools[`at:${g.id}`] = { holds: g.def.does.cards.map((id) => ({ id: cardId(id) })) };
-  const laid = map === undefined ? layBoards(game) : laysOf(game);
+  const laid = map === undefined ? layBoards(game) : layActs(game);
   const cases: Fights = new Map([...eachKind(groups).map((g) => g.id), BOSS].map((id) => [id, new Map([...laid].flatMap(([act, l]) => (l.met.has(id) ? [[act as number, [...l.met.get(id)!.keys()]] as const] : [])))]));
   const stops = [...groups.filter((g) => [...laid.values()].some((l) => l.holds[g.id] !== undefined)).map((g) => (g.behind === undefined ? stopOf(r, g, cases) : hiddenStop(r, g, g.behind, cases, laid))), bossStop(r, map?.last.word ?? "Boss", cases.get(BOSS)!)].map((s) => withOwn(s, own));
   const plans = acts(game).map((a) => actOf(r, a, laid.get(a)!, groups, cases));
@@ -827,6 +849,7 @@ export function corePlan(source: PlanSource, own: OwnPlan = {}): RunPlan {
   return {
     game: game.content.name,
     title: source.wiki.title,
+    health: healthSaid(game),
     kinds: [
       { id: "card", one: "card", many: "cards", ...(steps.length > 1 ? { steps } : {}) },
       { id: "relic", one: word, many: manyOf(word), ...(own.steps?.["relic"] === undefined ? {} : { steps: own.steps["relic"] }) },

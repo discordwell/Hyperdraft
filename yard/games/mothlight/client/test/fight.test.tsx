@@ -4,6 +4,7 @@ import type { GameEvent, GameState } from "../../../../packages/core/src/index.t
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
+import { fight as room, play } from "../../test/table.ts";
 import client from "../index.tsx";
 import { outcomeOf } from "../outcome.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
@@ -172,4 +173,14 @@ it("explains that Exposed and Shaken stacks extend duration", () => {
   const { html } = fight("fight-statuses");
   expect(html).toMatch(/50% more damage[^"]*stacks extend/);
   expect(html).toMatch(/a third less damage[^"]*stacks extend/);
+});
+
+it("in the dark the first hand shows the place of the card it is short of, until a card is played", () => {
+  const cards = Array.from({ length: 12 }, () => "fold");
+  const shows = (state: GameState): boolean => renderState(client, state, [1728, 934]).includes('data-region="lost-to-dark"');
+  const dark = room(cards, { room: "2_pier", lit: 0 });
+  expect(shows(dark)).toBe(true);
+  expect(shows(play(dark, "play:1"))).toBe(false);
+  expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
+  expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
 });

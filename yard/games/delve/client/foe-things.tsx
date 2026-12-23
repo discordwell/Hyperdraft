@@ -16,7 +16,7 @@ import { blockAt, cellAt, type CourseBox, type FightLayout } from "./table.tsx";
 
 /** A cell of a thing's model, of a block's width: a thing is as coarse as the foe it came from. */
 const CELL = .026;
-/** A Crawler's, over a block: small enough to hang under the chips of a wall in the narrowest cell there is (1024 by 768, fourteen blocks). */
+/** A Crawler's, over a block. Under the chips of a wall in the narrowest cells (1024 by 768, thirteen blocks and more) it is as small as fits there. */
 const CRAWLER = .0165;
 /** How strongly a thing is drawn where it will be. */
 const FAINT = .42;
@@ -230,9 +230,10 @@ export function FoeThings(props: { readonly layer: Layer; readonly course: Cours
       {thingsOn(props.course, props.covered, props.signs)
         .filter((t) => t.layer === props.layer && !(t.from === "hangs" && props.inRow?.has(t.block) === true))
         .map((t) => {
-          const d = foeThing(t.thing), cell = c.block * (t.cell ?? CELL);
+          const d = foeThing(t.thing), chips = t.from === "hangs" && !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null;
+          const cell = Math.min(c.block * (t.cell ?? CELL), chips ? (c.cell - CHIPS_H) / d.h : Infinity);
           const r = t.from === "face" ? blockAt(c, t.block) : cellAt(c, t.block);
-          const foot = t.from === "hangs" ? hangsAt(c, d.h * cell, !props.covered.has(t.block) && props.course.blocks[t.block]!.stands !== null) - d.y * cell : t.y * c.block;
+          const foot = t.from === "hangs" ? hangsAt(c, d.h * cell, chips) - d.y * cell : t.y * c.block;
           const box = { x: r.x + t.x * c.block - d.x * cell, y: r.y + foot - (d.h - d.y) * cell, w: d.w * cell, h: d.h * cell };
           return <span key={t.key} aria-hidden="true" data-foe-thing={t.thing} data-over={t.block} style={{ ...place(box), display: "block", lineHeight: 0, pointerEvents: "none", ...(t.over === true ? { zIndex: 3 } : {}), ...(t.faint === true ? { opacity: FAINT } : {}), ...(t.falls === true ? { animation: "delve-falls var(--t-base) ease-in" } : {}), ...(t.opens === true ? { transformOrigin: "50% 70%", animation: "delve-opens var(--t-slow) ease-out backwards", animationDelay: "calc(var(--t-slow) * 2)" } : {}), ...(t.thing === "stone" ? { transition: "left var(--t-slow) ease-in-out" } : {}) }} dangerouslySetInnerHTML={{ __html: d.svg }} />;
         })}

@@ -11,7 +11,7 @@ import { firstMet } from "../ask.ts";
 import type { Part, Sentence } from "../behaviour.ts";
 import { besides, foeHealth, healthBy, plainSentence, sameOnHard, traitLines } from "../behaviour.ts";
 import type { CaseFacts, FlagFacts, FlagLine } from "../cases.ts";
-import { hasSteps, healthSaid, kitKinds, onMap, tierSaid } from "../cases.ts";
+import { foesOf, hasSteps, healthSaid, kitKinds, onMap, tierSaid } from "../cases.ts";
 import type { CheckResult } from "../checks.ts";
 import type { ExampleView } from "../examples.ts";
 import type { Term } from "../glossary.ts";
@@ -27,7 +27,7 @@ import { PLAN_CSS } from "../plan/look.ts";
 import { upgradeWord } from "../plan/core-words.ts";
 import { planBody } from "../plan/page.ts";
 import type { RunPlan, Thing } from "../plan/plan.ts";
-import { PLAN_WORDS } from "../plan/words.ts";
+import { PLAN_WORDS, foesSaid } from "../plan/words.ts";
 import type { Rule } from "../rules.ts";
 import { rulesInForce } from "../manual.ts";
 import { flagParts } from "../flag-words.ts";
@@ -721,7 +721,13 @@ function caseBody(model: Model, from: string, c: CaseFacts): string {
     const e = model.enemies.find((x) => x.def.id === id);
     return e === undefined ? esc(name) : a(from, enemyPath(e), esc(name), "ent", ` data-tip="e:${esc(e.slug)}"`);
   };
-  const starts = c.enemies.length === 0 ? "nobody" : c.enemies.map((e) => `${enemyName(e.enemy, e.name)}${e.note === null ? "" : ` <span class="muted small">(${rich(e.note, ro(model, from))})</span>`}`).join(", ");
+  // With the health this fight gives them, which its tile below does not say of one that has more in some fights (Mothlight,
+  // 2026-12-22: "61 to 86"); where one goes by another name or may not come, each by itself with that beside it.
+  const starts = c.enemies.length === 0
+    ? "nobody"
+    : c.enemies.every((e) => e.note === null)
+      ? foesSaid("", foesOf(model.game, d).slice(0, 1), { health: healthSaid(model.game), named: (f) => enemyName(f.page!.slice(2), f.name), say: esc }).slice(0, -1)
+      : c.enemies.map((e) => `${enemyName(e.enemy, e.name)}${e.note === null ? "" : ` <span class="muted small">(${rich(e.note, ro(model, from))})</span>`}`).join(", ");
   const people = casePeople(model, c);
   const scene = c.scene.behaviour;
   const sceneHtml = scene === null ? '<p class="behaviour">It does nothing.</p>' : sentencesHtml(model, from, scene.sentences);
@@ -776,6 +782,12 @@ function casePage(model: Model, c: CaseFacts): string {
   });
 }
 
+/** The foes of a fight with their health, on its tile, which leads to its page and so holds no other link; nothing for one with nobody in it. */
+function foesLine(model: Model, c: CaseFacts): string {
+  const foes = foesOf(model.game, c.def);
+  return foes.length === 0 ? "" : `<span class="tc-foes">${foesSaid(c.def.name, foes, { health: healthSaid(model.game), named: (f) => esc(f.name), say: esc })}</span>`;
+}
+
 function casesIndex(model: Model): string {
   const from = "cases/index.html";
   const acts = [...new Set(model.cases.map((c) => c.def.act))].sort();
@@ -784,7 +796,7 @@ function casesIndex(model: Model): string {
     .map((act) => {
       const list = model.cases.filter((c) => c.def.act === act).sort((x, y) => Number(x.def.street) - Number(y.def.street) || order[x.def.tier] - order[y.def.tier] || x.def.name.localeCompare(y.def.name));
       const tiles = list
-        .map((c) => `<li>${a(from, casePath(c), `${picture(model.art.place(c.def.id), "", "pic-place")}<span class="tc-name">${esc(caseLabel(model, c))}</span><span class="tc-meta">${esc(tierSaid(model.game, c.def.tier, c.def.street))}${hasSteps(model.game) ? ` · ${c.steps.length} steps` : ""}</span>`, "tile-case")}</li>`)
+        .map((c) => `<li>${a(from, casePath(c), `${picture(model.art.place(c.def.id), "", "pic-place")}<span class="tc-name">${esc(caseLabel(model, c))}</span><span class="tc-meta">${esc(tierSaid(model.game, c.def.tier, c.def.street))}${hasSteps(model.game) ? ` · ${c.steps.length} steps` : ""}</span>${foesLine(model, c)}`, "tile-case")}</li>`)
         .join("");
       const grid = `<ul class="gallery cases-grid">${tiles}</ul>`;
       return folded(act) ? spoiler(`Act ${act}: ${list.length} ${fights(model)}.`, grid) : `<h2>Act ${act}</h2>${grid}`;

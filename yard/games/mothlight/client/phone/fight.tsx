@@ -16,7 +16,7 @@ import { UndoButton } from "../../../../packages/shell/src/ui/UndoButton.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
 import { costSaid, costSays, endTurnKey, wickSaid } from "../fight.tsx";
 import { WICK_TUNING, wickOf } from "../../mechanics/wick.ts";
-import { keeps, numbers, stakeSaid, stakeTip } from "../lantern.tsx";
+import { HandFull, LostCard, keeps, lostToDark, numbers, stakeTip, stakes } from "../lantern.tsx";
 import { Loss, outcomeOf } from "../outcome.tsx";
 import { HERO, encounterOf, enemyId, enemyPlate, faceOf, heroPlate, intentOf, marksOf, presentedHand } from "../table.tsx";
 import type { HandCard } from "../table.tsx";
@@ -76,11 +76,13 @@ function Stake({ o, enc, l }: { readonly o: MothObs; readonly enc: Encounter; re
   const kept = keeps(won);
   return (
     <span {...tip} data-region="lantern" data-lit={kept ? "" : undefined} className="ph-stake display" style={at(l.lantern)}>
-      <span>
-        <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />
-        {kept ? "Win now" : `Win on ${on}`}
-      </span>
-      <span>{stakeSaid(wick, won, o.lantern)}</span>
+      {stakes(wick, won, o.lantern, on).map(({ says, glyph, now }, i) => (
+        <span key={says} data-now={now ? "" : undefined}>
+          {i === 0 && <Glyph name={kept ? "lantern" : "lantern-out"} size={16} />}
+          {says}
+          {glyph !== undefined && <Glyph name={glyph} size={12} />}
+        </span>
+      ))}
     </span>
   );
 }
@@ -178,7 +180,7 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
     });
   };
 
-  const slots = l.slots(hand.hand.length);
+  const lost = lostToDark(o, enc, wickOf(enc)), slots = l.slots(hand.hand.length + (lost ? 1 : 0));
   // With Names on an intent's names are a second line: it stands no higher, and lies a little over the foe's head.
   const intentsFrom = m.shell.settings.labels ? l.bar.h + 38 : 0;
   const hero = heroPlate(o, enc, v, hp);
@@ -239,7 +241,9 @@ export function PhoneFightPage(props: ViewProps<Shape>) {
               />
             );
           })}
+          {lost && <LostCard rect={slots.at(-1)!} small />}
         </div>
+        <HandFull hand={hand.hand.length} x={l.energy.x + l.energy.w / 2} y={l.piles.y + 8} small />
         <UndoButton style={at(l.undo)} />
         {choice === null ? (
           <>

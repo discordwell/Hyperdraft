@@ -15,6 +15,12 @@ const hunt: Record<string, Animal> = {
   hunter_a2_red: 'loosejaw', hunter_a2_giant: 'bigfin', hunter_boss_2: 'glim',
   hunter_a3_first_slime: 'hagfish_knot', hunter_a3_first_shells: 'giant_isopod', hunter_a3_first_frozen: 'kit_deserter_late', hunter_a3_unfed: 'unfed',
   hunter_a3_spider: 'long_legs', hunter_boss_3: 'carmine',
+  hunter_a1_barracudinas: 'barracudinas', hunter_a1_tiger: 'tiger_shark', hunter_a1_gannets: 'gannets', kin_gannet: 'gannet',
+  hunter_a1_mackerel: 'snake_mackerel', hunter_a1_thresher: 'thresher', hunter_a1_humpback: 'humpback',
+  hunter_a2_seal: 'hooded_seal', hunter_a2_oarfish: 'oarfish', hunter_a2_cookies: 'big_cookiecutter', kin_cookie: 'cookiecutter',
+  hunter_a2_blackfish: 'blackfish', hunter_a2_swallower: 'swallower', hunter_a2_phronima: 'pram_bug', kin_barrel: 'barrel',
+  hunter_a3_rattails: 'rattails', hunter_a3_lizardfish: 'mud_lizardfish', hunter_a3_wavers: 'mop_crab', hunter_a3_carrier: 'carrier_crab',
+  hunter_a3_brisinga: 'brisinga', hunter_a3_goosebeak: 'goosebeak', hunter_a3_phantom: 'phantom_jelly', kin_waver: 'waver', kin_sponge: 'sponge',
 }
 
 export function animalOf(kind: 'follower' | 'foe', id: string): Animal {
