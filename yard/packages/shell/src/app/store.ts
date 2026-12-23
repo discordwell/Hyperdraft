@@ -951,7 +951,7 @@ export class Store<G extends GameShape> {
   /** Takes back the whole turn the slice holds (`Slice.holds`), its end included: the page is where the turn began. */
   turnBack(): boolean {
     const s = this.session;
-    if (this.introOpen || s === null || !s.turnBack()) return false;
+    if (this.intro !== null || s === null || !s.turnBack()) return false;
     const from = this.turnFrom ?? { local: this.game.slice.init(), keptOn: null };
     this.turnFrom = null;
     this.undoLocals = [];
