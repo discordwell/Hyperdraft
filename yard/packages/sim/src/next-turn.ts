@@ -30,6 +30,8 @@ export type Ahead = {
   readonly steps: number;
   /** Turns each line is played on: its worth is read where the last of them ends, or where the fight does. One where not given. */
   readonly turns?: number;
+  /** Beside the lines, for each card none of them plays the best line that does (`--ahead-each`). */
+  readonly each?: boolean;
 };
 
 /** Plans of the search looked through for lines that differ, for each line wanted. */
@@ -142,11 +144,24 @@ export function nextTurn(game: Game, state: GameState, plan: Plan, turn: number,
   return es.enc.outcome === null ? search().value : evaluate(es, small.weights);
 }
 
-/** The lines of `result`, found on `sample`, that are worth playing on: at most `most`, the search's own best first. */
-export function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter): Plan[] {
+/**
+ * The lines of `result`, found on `sample`, that are worth playing on: at most `most`, the search's own best first; with
+ * `each`, one more for every card that can be played and is in none of them. A card whose whole worth comes next turn is in
+ * no good line of this one (2026-12-23, a card that costs a whole turn's energy, keeps the hand and lets no foe move: by its
+ * leaf its line was 25th to 34th, and the best of all once played on).
+ */
+export function linesToSeeOn(game: Game, sample: GameState, result: SearchResult, params: T2Params, most: number, counter: SearchCounter, each = false): Plan[] {
   const [first, ...others] = result.plans as [Plan, ...Plan[]];
   const { sizes, top } = otherEnds(game, sample, first, params, most * LOOKED, counter);
-  return linesThatDiffer(game, sample, [first, ...sizes, ...(top.length === 0 ? others : [...others, ...top].sort((a, b) => b.value - a.value))], most, counter);
+  const lines = linesThatDiffer(game, sample, [first, ...sizes, ...(top.length === 0 ? others : [...others, ...top].sort((a, b) => b.value - a.value))], most, counter);
+  return each ? [...lines, ...linesOfTheRest(sample, lines, others)] : lines;
+}
+
+/** Of `plans`, best first, those that play a card that is in none of `lines` nor in one taken before. */
+function linesOfTheRest(sample: GameState, lines: readonly Plan[], plans: readonly Plan[]): Plan[] {
+  const cards = (p: Plan): readonly string[] => p.plays.flatMap((a) => (a.t === "play" ? [sample.run.deck[a.card]!.card] : []));
+  const met = new Set(lines.flatMap(cards));
+  return plans.filter((p) => cards(p).filter((c) => !met.has(c) && met.add(c)).length > 0);
 }
 
 /** Which row of `values` (a line's next turns, one for each sample) is best: the first, or the one that gains most over it, sample by sample, `sure` standard errors taken off its mean gain. */
@@ -181,7 +196,7 @@ export function lookOn(game: Game, model: PublicModel, result: SearchResult, par
   const sample = model.sample(0);
   // A line that wins the fight now is played, not looked past, whether a play wins it or the turn's end does.
   if (!first.chance && (first.end === null || winsNow(game, sample, first, counter))) return first;
-  const lines = linesToSeeOn(game, sample, result, params, ahead.lines, counter);
+  const lines = linesToSeeOn(game, sample, result, params, ahead.lines, counter, ahead.each);
   if (lines.length < 2) return first;
   const { turn } = simIn(game, sample).enc;
   const small = smallSearch(params, ahead.steps);

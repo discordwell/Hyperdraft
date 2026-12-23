@@ -33,8 +33,9 @@
 //   --probes 0|1                where the module grows its rows: the kill probe and the loss plateau's ranking (HT-a; off by default)
 //   --distinct 0|1              a depth's beam keeps one node of each outcome, not the same cards in other orders (T5-search-order; off by default)
 //   --max-steps N               engine steps one decision's search may make before it returns its best plan so far (harness unit ID; unbounded by default)
-//   --ahead L,S,N[,T]           each turn's best L lines that leave different things standing are played T turns on (one), on the same S
-//                               samples, each of those turns searched in N steps, and the line whose last turn ends best is played (off by default)
+//   --ahead L,S,N[,T][,each]    each turn's best L lines that leave different things standing are played T turns on (one), on the same S
+//                               samples, each of those turns searched in N steps, and the line whose last turn ends best is played (off by default);
+//                               with "each", also the best line of every card that none of the L plays
 //   --chance-shrink X           standard errors taken off a chance play's sampled mean (0: the mean)
 //   --habit-samples N           samples a Habit in hand is tried on to value it in play (0: no value)
 //   --rollouts N                C3's skill dial
@@ -297,9 +298,11 @@ export function parseFlags(argv0: readonly string[]): RunFlags {
         if (t2.maxSteps < 1) throw new Error("--max-steps needs a whole number of 1 or more");
         break;
       case "--ahead": {
-        const n = next().split(",").map((x) => int(flag, x));
-        if (n.length < 3 || n.length > 4 || n[0]! < 2 || n.slice(1).some((x) => x < 1)) throw new Error("--ahead needs LINES,SAMPLES,STEPS[,TURNS]: 2 lines or more, 1 or more of each other");
-        t2.ahead = { lines: n[0]!, samples: n[1]!, steps: n[2]!, ...(n[3] === undefined ? {} : { turns: n[3] }) };
+        const said = next().split(",");
+        const each = said.at(-1) === "each" && said.pop() !== undefined;
+        const n = said.map((x) => int(flag, x));
+        if (n.length < 3 || n.length > 4 || n[0]! < 2 || n.slice(1).some((x) => x < 1)) throw new Error("--ahead needs LINES,SAMPLES,STEPS[,TURNS][,each]: 2 lines or more, 1 or more of each other");
+        t2.ahead = { lines: n[0]!, samples: n[1]!, steps: n[2]!, ...(n[3] === undefined ? {} : { turns: n[3] }), ...(each ? { each } : {}) };
         break;
       }
       case "--chance-shrink": {
