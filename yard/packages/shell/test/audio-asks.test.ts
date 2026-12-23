@@ -377,7 +377,7 @@ describe("the beds a page plays", () => {
     expect(it!.from ?? 0).toBe(0);
   });
 
-  // Regression (heard by the owner's side, 2026-12-23): with the music at nothing a train's wheels were gone too.
+  // Regression (a film, 2026-12-23): with the music at nothing a train's wheels were gone too.
   it("are moved by the volume of the sounds, and not by the music's, where they say they are no music", async () => {
     const wheels: DrawnBed = { ...loop(6), bus: "effects" };
     const p = page(table({ beds: { ...BEDS, wheels }, bed: () => ["wheels", "music"] }));
