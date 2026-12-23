@@ -143,7 +143,7 @@ const pace = (n: number): number => Math.min(1, Math.max(EASY.closest, EASY.most
 const winds = (level: MotionLevel | undefined, foe: number, s: { readonly ref: StrikeRef | null; readonly n: number; readonly blood?: boolean }, nth: Turn, long = 0): readonly Beat[] => {
   const ms = windMs(s.n, nth) * (s.blood === true ? 0.76 : 1);
   const waits = long * 0.7;
-  return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms), ...(waits > 0 ? { after: Math.round(waits) } : {}) } as const])];
+  return [own(level, "wind", FIG.foe(foe), { ...(s.ref === null ? {} : { to: String(s.ref) }), n: s.n }, (waits + ms) / MS.wind.on), ...(level === "off" ? [] : [{ beat: "sound", ...heardComing(s.n, nth, ms) } as const])];
 };
 /** `n` of a strike lands on `who`; `on`: it goes on past him, to land on another. */
 const struck = (level: MotionLevel | undefined, who: FigureId, foe: number, n: number, on: { readonly who: FigureId } | null): readonly Beat[] => {

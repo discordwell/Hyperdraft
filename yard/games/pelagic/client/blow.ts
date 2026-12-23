@@ -41,8 +41,8 @@ export const RUSHES = 0.55;
 
 /** A strike of the hunt's as it draws back and comes: the first of a turn, and each that follows close on it. `ms`: how long each is as it was made. */
 const COMES = { first: { sound: "hunt.winds", ms: 460 }, next: { sound: "hunt.comes", ms: 280 } } as const satisfies Record<string, { readonly sound: One; readonly ms: number }>;
-/** What is heard of one of hers of `n` that is there in `ms`. */
-export const heardGoing = (n: number, ms: number): SoundAsk => ({ sound: "strike.goes" satisfies One, rate: Math.round((RUSH / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 });
+/** What is heard of one of hers of `n` that is there in `ms`, as its cue ends: hurried, only the end of it. */
+export const heardGoing = (n: number, ms: number): SoundAsk => ({ sound: "strike.goes" satisfies One, lands: RUSH, rate: Math.round((RUSH / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 });
 /** What is heard of each of a row of hers as it lands on the hunter, `ns` what each takes: a tone up each time, no more than an octave in all, and the last the loudest. */
 export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
   // As they were drawn (audio/patches.ts), dB.
@@ -58,8 +58,8 @@ export function heardLanding(ns: readonly number[]): readonly SoundAsk[] {
     return { sound: `strike.${by}` satisfies One, rate: Math.round(2 ** ((i * tone) / 12) * 1000) / 1000, gain: Math.round(gain * 10) / 10 };
   });
 }
-/** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands. */
+/** What is heard of a strike of `n` of theirs that lands in `ms`: the harder, the louder, and over as it lands, which its cue ends with: hurried, only the end of it. */
 export function heardComing(n: number, nth: Turn, ms: number): SoundAsk {
   const q = nth === "next" ? COMES.next : COMES.first;
-  return { sound: q.sound, rate: Math.round((q.ms / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 };
+  return { sound: q.sound, lands: q.ms, rate: Math.round((q.ms / ms) * 100) / 100, gain: Math.round((force(n) * 8 - 5) * 10) / 10 };
 }
