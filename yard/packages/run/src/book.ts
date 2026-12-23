@@ -95,7 +95,7 @@ export type Offers = {
   readonly uncommon: By<"fight" | "hard", number>;
   /** The chance in a hundred that a card after a fight is a rare: where it starts, what each card shown adds, what a hard fight adds. */
   readonly rare: { readonly start: number; readonly climb: number; readonly hard: number };
-  /** What the cards after an act's boss all are; absent, none are offered there. */
+  /** What the cards after an act's boss are, and of the nearest rarity where the pool holds too few; absent, none are offered there. */
   readonly boss?: Sold;
   /** The share of offered cards that come upgraded, by act. */
   readonly upgraded: readonly number[];
