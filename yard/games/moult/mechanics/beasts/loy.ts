@@ -31,7 +31,7 @@ const broken = (a: At, of: readonly string[]): string => `loy_${of.find((id) => 
  * King's he has a turn to run first, and out of a cast he runs at once. `falls`: one has still to come down; `far`: it is the King's.
  */
 function out(a: At, fallen: FallenFoe, inCast: boolean, falls: boolean, far: boolean): void {
-  const loy = a.s.beasts.loy!, running = (a.e.enemy as string) === OPEN, mine = yourTurn(a.es);
+  const loy = a.s.beasts.loy!, running = (a.e.enemy as string) === OPEN;
   if (!inCast) loy.at += 1;
   const next = loy.shells[loy.at];
   if (next === undefined) {
@@ -42,7 +42,7 @@ function out(a: At, fallen: FallenFoe, inCast: boolean, falls: boolean, far: boo
   const hp = inCast ? loy.left : maxOf(a, next), up = risesAs(a, fallen, OPEN, falls ? comesDown(far) : "runs", hp);
   up.e.maxHp = maxOf(a, next);
   // The rest of the blow that broke it is lost.
-  Object.assign(up.mine, { n: falls ? 1 : 0, in: far, done: mine, flat: !mine });
+  Object.assign(up.mine, { n: falls ? 1 : 0, in: far, done: yourTurn(a.es) });
   say(up, "shellBroken", loy.at, running ? "Loy runs past that one." : "It breaks, and Loy falls out of it.");
 }
 
@@ -83,7 +83,7 @@ export const LOY: Table<LoyRule> = {
     toCome: (a) => ((a.e.enemy as string) === CAST ? [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: a.s.beasts.loy!.left }, ...rest(a)] : rest(a)),
   },
   // n: the shell he fell out of has still to come down; in: it is the King's, and he runs after that; done: the rest of the
-  // blow that broke it is lost; flat: it broke while he was at it, so this is no turn of his in the open.
+  // blow that broke it is lost.
   runs: {
     words: { name: "In the open", says: () => "Health Loy loses here is missing from the next shell, down to a quarter of it. Loy does not hit you, unless your cast lies there: then that is the next shell, and the boathook comes with it." },
     live: true,
@@ -94,13 +94,12 @@ export const LOY: Table<LoyRule> = {
     takes: (a, _r, n) => (a.mine.done ? 0 : Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e)))),
     bears: (a, _r, n) => Math.min(n, a.e.block + Math.max(0, a.e.hp - atLeast(a.e))),
     settled: (a) => void (a.mine.done = false),
-    turn: (a) => void Object.assign(a.mine, { done: false, flat: false }),
+    turn: (a) => void (a.mine.done = false),
     moulted: seesCast,
     gone: (a, _r, was) => void (was.was.hp <= 0 && out(a, was, false, a.mine.n > 0, a.mine.in)),
     // His health now is the next shell's: it is told as good as gone, for what it will do to her.
     toCome: (a) => [{ ...whole(a.es, a.s.beasts.loy!.shells[a.s.beasts.loy!.at]!), hp: 1 }, ...rest(a)],
     acted(a, _r, move) {
-      if (a.mine.flat) return;
       a.mine.n = 0;
       if (move !== comesDown(true)) dresses(a);
     },

@@ -205,7 +205,9 @@ function fell(es: EncSim, s: S, foe: EnemyState): void {
 /** Its move is made. */
 function acted(es: EncSim, s: S, e: EnemyState): void {
   const move = shows(e), a = at(es, s, e);
-  if (move === null) return;
+  // Broken by its own blow it is another beast by now, and what that one shows it has not done yet.
+  if (move === null || a.mine.moving !== true) return;
+  delete a.mine.moving;
   a.mine.made[move] = (a.mine.made[move] ?? 0) + 1;
   // What she kept it from is begun again: but not a blow it has drawn back, which comes when it said, nor what it only does as the fight opens.
   if (move.startsWith(LUNGE) && !a.drew() && e.cursor.taken > enemyDef(es.game.content, e.enemy).pattern.opener.length) e.cursor.taken -= 1;
@@ -316,7 +318,7 @@ export function withBeasts(moult: Mechanic): Mechanic {
       ...m.foes,
       move: (es, s, uid, picked) => { const e = foeAt(es, uid); return e === null ? picked : turned(at(es, s, e), picked); },
       attack: (es, s, uid, as: FoeAttack) => { const e = foeAt(es, uid); if (e === null || shows(e) === null) return null; const a = seen(es, s, e), move = shows(e)!; return { amount: sized(a, move, as.amount, as), times: again(a, move, as.times) }; },
-      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
+      acts: (es, s, uid) => { const e = foeAt(es, uid); if (e !== null) { const a = at(es, s, e); a.mine.moving = true; ask(a, (rule, r) => rule.acts?.(a, r)); } return m.foes?.acts?.(es, s, uid) ?? false; },
       gone: (es, s, uid, was) => {
         m.foes?.gone?.(es, s, uid, was);
         const a = at(es, s, was.was);

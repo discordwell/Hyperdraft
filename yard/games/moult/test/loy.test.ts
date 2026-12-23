@@ -139,4 +139,15 @@ describe("a card that makes him move now", () => {
       for (let i = 0; i < 2; i++) { next.run.hp = 70; next = act(next, "endTurn"); look(next); }
     });
   }
+
+  it("lets a shell come down that his own blow broke", () => {
+    // Through His Legs and then Get It Over With: he fell out, and was in the next shell in the same breath (2026-12-23).
+    const state = at("drags", "over");
+    enc(state).enemies[0]!.hp = 12;
+    (enc(state).mech as unknown as { moult: { turned: object[] } }).moult.turned.push({ foe: enc(state).enemies[0]!.uid, might: false });
+    const out = act(state, "play");
+    expect(enc(out).enemies[0]).toMatchObject({ enemy: "loy_open", intent: { hesitate: true } });
+    const next = act(out, "endTurn");
+    expect(enc(next).enemies[0]).toMatchObject({ enemy: "loy_open", intent: { action: "tumbles_king" } });
+  });
 });
