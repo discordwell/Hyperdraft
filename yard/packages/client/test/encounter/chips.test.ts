@@ -284,7 +284,7 @@ describe("a Rewrite a wave brings as it comes in", () => {
       { family: "case", sym: "rewrite", times: null, n: "+1", riders: [], byThen: null, faces: [] },
     ]);
     expect(chips[1]!.tip.line).toContain("It will need 6 symbols instead of 5.");
-    expect([...comingRewrites({ enc: e }, e.scene.intent, tell)]).toEqual([["before_the_next_stop", 1]]);
+    expect([...comingRewrites({ enc: e }, [e.scene.intent], tell)]).toEqual([["before_the_next_stop", 1]]);
     const markup = render(store);
     expect(tagsWith(markup, { "data-rewrite-coming": "+1" })).toHaveLength(1);
     // The tell's row's first two chips: the door, then the pencil and its "+1".

@@ -3,10 +3,10 @@
 // case's steps beat by beat (rule 183).
 
 import type { CardDef, CaseDef, CaseStepDef, Content, EnemySlot, PatternDef, StepDef } from "./content.ts";
-import type { CaseId, EnemyId, StepKey } from "./ids.ts";
+import type { CaseId, EnemyId, EnemyUid, StepKey } from "./ids.ts";
 import type { CardSymbol } from "./symbols.ts";
 import { inSymbolOrder } from "./symbols.ts";
-import type { Effect, Op, Trigger } from "./ops.ts";
+import type { Effect, Op, StepRef, Trigger } from "./ops.ts";
 import type { CaseProgress, RunState, StepState } from "./state.ts";
 
 /** Every operation in an effect, depth first, with those inside `if`, `delay` and a rewritten step's on-fill effect. */
@@ -106,6 +106,13 @@ export function openBeatIndex(beats: readonly { readonly steps: readonly { reado
 /** Rules 31, 183: the steps that can take progress now, the open beat's unfilled ones, left to right; none once every step has filled. */
 export function openSteps(progress: CaseProgress): StepState[] {
   return progress.beats[openBeatIndex(progress.beats)]?.steps.filter((s) => !s.filled) ?? [];
+}
+
+/** The step a reference names for this enemy now (ops.ts StepRef); null where there is none. */
+export function stepAt(enc: { readonly progress: CaseProgress; readonly enemies: readonly { readonly uid: EnemyUid; readonly ownStep: StepKey | null }[] }, ref: StepRef, actor: EnemyUid | null): StepKey | null {
+  if (ref.step === "key") return ref.key;
+  if (ref.step === "open") return openSteps(enc.progress).find((s) => s.def.goals.some((g) => g.goal === "symbols"))?.key ?? null;
+  return enc.enemies.find((e) => e.uid === actor)?.ownStep ?? null;
 }
 
 /**
