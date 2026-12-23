@@ -1,0 +1,149 @@
+crit 130 steps {"won":false,"cause":"prizes","turns":18,"broke":false}
+0 null deal The cards are dealt 
+1 you pick Go first draw7
+2 you pick Start with Iron Hands ex 
+3 you stop Ready 
+4 foe pick Puts a Pokémon face down 
+-- turn 1 you
+5 foe stop Ready 
+6 you play Play Nest Ball 
+7 you pick Put Fezandipiti ex on the Bench 
+8 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+9 you play Play Battle Cage 
+10 you play Play Nest Ball 
+11 you pick Put Iron Hands ex on the Bench 
+-- turn 2 foe
+12 you end End your turn 
+13 foe play Play Artazon 
+14 foe stadium Use Artazon 
+15 foe pick Put Munkidori on the Bench 
+16 foe play Play Buddy-Buddy Poffin 
+17 foe pick Put Ralts on the Bench 
+18 foe play Play Earthen Vessel 
+19 foe pick Discard Counter Catcher discard1
+20 foe pick Take Psychic Energy find2
+21 foe energy Attach Psychic Energy to Ralts (Active) 
+-- turn 3 you
+22 foe end End your turn 
+23 you stadium Use Artazon 
+24 you pick Put Raikou on the Bench 
+25 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+26 you play Play Iono draw6
+27 you play Play Electric Generator look5
+28 you play Play Switch: send in Fezandipiti ex (Bench 1) 
+-- turn 4 foe
+29 you end End your turn 
+30 foe evolve Evolve Ralts (Bench 3) into Kirlia 
+31 foe stadium Use Artazon 
+32 foe pick Put Munkidori on the Bench 
+33 foe ability Use Refinement, Kirlia (Bench 3) strike0
+34 foe pick Discard Technical Machine: Evolution discard1,draw2
+35 foe play Give Technical Machine: Evolution to Ralts (Active) 
+36 foe bench Put Ralts on your Bench 
+37 foe play Play Professor's Research discard4,draw7
+38 foe energy Attach Darkness Energy to Munkidori (Bench 1) 
+39 foe evolve Evolve Ralts (Active) into Kirlia 
+40 foe ability Use Refinement, Kirlia (Active) strike0
+41 foe pick Discard Artazon discard1,draw2
+42 foe play Play Earthen Vessel 
+43 foe pick Discard Psychic Energy discard1
+44 foe pick Take Psychic Energy find2
+45 foe attack Evolution: Choose up to 2 of your Benched Pokémon. For each of those Pokémon, search your deck for a card that evolves from that Pokémon and put it onto that Pokémon to evolve it. Then, shuffle your deck. 
+46 foe pick Evolve Kirlia (Bench 3) 
+-- turn 5 you
+47 foe pick Evolve Ralts (Bench 5) 
+48 you stadium Use Artazon nothing
+49 you play Play Professor's Research 
+50 you bench Put Latias ex on your Bench 
+51 you energy Attach Lightning Energy to Fezandipiti ex (Active) 
+52 you retreat Retreat Fezandipiti ex (Active), send in Iron Hands ex (Bench 1) for free 
+53 you play Play Electric Generator 
+54 you pick Lightning Energy to Iron Hands ex (Bench 2) 
+55 you play Play Battle Cage 
+56 you play Play Energy Switch 
+57 you pick Move Lightning Energy from Iron Hands ex (Active) 
+58 you pick Move it to Fezandipiti ex (Bench 1) 
+-- turn 6 foe
+59 you end End your turn 
+60 foe ability Use Psychic Embrace, Gardevoir ex (Bench 3): on Kirlia (Active) strike0,counters20
+61 foe energy Attach Darkness Energy to Munkidori (Bench 4) 
+62 foe ability Use Refinement, Kirlia (Active) strike0
+63 foe pick Discard Psychic Energy discard1,draw2
+64 foe ability Use Psychic Embrace, Gardevoir ex (Bench 3): on Gardevoir ex (Bench 3) strike0,counters20
+65 foe play Play Night Stretcher recover1
+66 foe ability Use Refinement, Kirlia (Bench 5) strike0
+67 foe pick Discard Scream Tail discard1,draw2
+68 foe ability Use Adrena-Brain, Munkidori (Bench 1): on their Iron Hands ex (Active) strike0
+69 foe pick Take from Kirlia (Active) 
+70 foe pick Move 2 damage counters heal20,strike20,counters20
+71 foe ability Use Adrena-Brain, Munkidori (Bench 4): on their Iron Hands ex (Active) strike0
+72 foe pick Move 2 damage counters heal20,strike20,counters20
+73 foe play Play Arven 
+74 foe pick Take Buddy-Buddy Poffin find1
+75 foe pick Take Bravery Charm find1
+76 foe play Give Bravery Charm to Mimikyu (Bench 2) 
+77 foe retreat Retreat Kirlia (Active), send in Mimikyu (Bench 2) for Psychic and Psychic Energy 
+78 foe ability Use Psychic Embrace, Gardevoir ex (Bench 3): on Mimikyu (Active) strike0,counters20
+79 foe ability Use Psychic Embrace, Gardevoir ex (Bench 3): on Mimikyu (Active) strike0,counters20
+-- turn 7 you
+80 foe attack Ghost Eye: Put 7 damage counters on your opponent's Active Pokémon. strike70,counters70
+81 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+82 you play Play Boss's Orders: pull up their Munkidori (Bench 1) 
+83 you retreat Retreat Iron Hands ex (Active), send in Fezandipiti ex (Bench 1) for free 
+84 you play Play Night Stretcher 
+-- turn 8 foe
+85 you end End your turn 
+86 foe ability Use Adrena-Brain, Munkidori (Active): on their Fezandipiti ex (Active) strike0
+87 foe pick Move 3 damage counters heal30,strike30,counters30
+88 foe ability Use Adrena-Brain, Munkidori (Bench 4): on their Fezandipiti ex (Active) heal10,strike10,counters10
+89 foe ability Use Refinement, Kirlia (Bench 2) strike0
+90 foe pick Discard Drifloon discard1,draw2
+91 foe ability Use Refinement, Kirlia (Bench 5) strike0
+92 foe pick Discard Buddy-Buddy Poffin discard1,draw2
+93 foe evolve Evolve Kirlia (Bench 2) into Gardevoir ex 
+94 foe retreat Retreat Munkidori (Active), send in Mimikyu (Bench 1) for Darkness Energy 
+-- turn 9 you
+95 foe attack Ghost Eye: Put 7 damage counters on your opponent's Active Pokémon. strike70,counters70
+96 you energy Attach Lightning Energy to Fezandipiti ex (Active) 
+97 you attack Cruel Arrow: 100 damage to a Pokémon of your choice 
+-- turn 10 foe
+98 you pick Hit their Mimikyu (Active) strike0,damage0
+-- turn 11 you
+99 foe attack Ghost Eye: Put 7 damage counters on your opponent's Active Pokémon. strike70,counters70
+100 you attack Cruel Arrow: 100 damage to a Pokémon of your choice 
+-- turn 12 foe
+101 you pick Hit their Mimikyu (Active) strike0,damage0
+102 foe energy Attach Psychic Energy to Gardevoir ex (Bench 2) 
+103 foe attack Ghost Eye: Put 7 damage counters on your opponent's Active Pokémon. strike70,counters70,ko,prize2
+-- turn 13 you
+104 you promote Send in Iron Hands ex (Bench 1) 
+105 you play Give Bravery Charm to Iron Hands ex (Active) 
+106 you retreat Retreat Iron Hands ex (Active), send in Iron Hands ex (Bench 1) for free 
+107 you bench Put Miraidon ex on your Bench 
+108 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+109 you ability Use Tandem Unit, Miraidon ex (Bench 4) strike0
+110 you pick Put Iron Hands ex on the Bench 
+-- turn 14 foe
+111 you end End your turn 
+112 foe play Give Bravery Charm to Munkidori (Bench 1) 
+113 foe energy Attach Psychic Energy to Gardevoir ex (Bench 2) 
+-- turn 15 you
+114 foe attack Ghost Eye: Put 7 damage counters on your opponent's Active Pokémon. strike70,counters70
+115 you energy Attach Lightning Energy to Iron Hands ex (Active) 
+-- turn 16 foe
+116 you attack Arm Press: 0 damage to Mimikyu (120 → 120) strike0,damage0
+117 foe energy Attach Psychic Energy to Gardevoir ex (Bench 2) 
+118 foe play Play Super Rod 
+119 foe pick Shuffle back Scream Tail 
+120 foe play Play Boss's Orders: pull up their Iron Hands ex (Bench 1) 
+121 foe retreat Retreat Mimikyu (Active), send in Gardevoir ex (Bench 2) for Psychic Energy 
+122 foe ability Use Psychic Embrace, Gardevoir ex (Active): on Gardevoir ex (Bench 3) strike0,counters20
+123 foe ability Use Adrena-Brain, Munkidori (Bench 4): on their Iron Hands ex (Active) strike0
+124 foe pick Move 2 damage counters heal20,strike20,counters20
+125 foe attack Miracle Force: 190 damage to Iron Hands ex (150 → 0) strike190,damage190,ko,prize2
+-- turn 17 you
+126 you promote Send in Iron Hands ex (Bench 1) 
+-- turn 18 foe
+127 you attack Arm Press: 160 damage to Gardevoir ex (310 → 150) strike160,damage160
+128 foe attack Miracle Force: 190 damage to Iron Hands ex (160 → 0) strike190,damage190,ko,prize2
+129 null over prizes 

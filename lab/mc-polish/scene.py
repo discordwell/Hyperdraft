@@ -67,7 +67,22 @@ def lastme(w):
     me = w.me; foe = 1 - me; night(w); plain(w, "Zombie", "Wall"); add(w, me, "Iron Golem", "lane0", tired=True); add(w, me, "Wolf Pack", "lane0", tired=True); add(w, foe, "Enderman", "lane0", tired=True); add(w, foe, "Zombie", "lane2", tired=True); w.seats[foe].hp = 1
     wear(w, me, "Diamond Sword"); wear(w, me, "Diamond Armor")
     b = C.bed(w, foe); w.grid[foe][b.sq] = None; del w.pieces[b.id]
-SCENES.clear(); SCENES.update({123: lastme, 120: dim, 121: dragon2, 122: seven, 113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
+def bedmine(w):
+    """My Bed at two, their Ender Dragon before an open lane, somebody of both in every lane and in my base."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall", "Creeper", "Iron Golem", "Blaze"); w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
+    add(w, foe, "Iron Golem", "lane1"); add(w, me, "Zombie", "lane0"); add(w, me, "Village Guard", "lane0"); add(w, me, "Skeleton Archer", "lane2"); add(w, me, "Wall", "sq0")
+    add(w, foe, "Zombie", "lane0"); add(w, foe, "Wolf Pack", "lane2"); C.bed(w, me).hp = 2; w.seats[me].hp = 14
+def bedtheirs(w):
+    """Their Bed at four, my Iron Golem before an open lane."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall", "Creeper", "Iron Golem", "Blaze"); w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
+    add(w, me, "Iron Golem", "lane1"); add(w, me, "Zombie", "lane0"); add(w, me, "Skeleton Archer", "lane2"); add(w, foe, "Zombie", "lane0"); add(w, foe, "Village Guard", "lane0"); add(w, foe, "Wolf Pack", "lane2"); add(w, foe, "Torch", "sq4"); C.bed(w, foe).hp = 4
+def bedfew(w):
+    """Me at three with a Bed, their Iron Golem before the lane I stand in: I fall and wake, and the Bed is gone."""
+    me = w.me; foe = 1 - me; plain(w, "Zombie", "Wall"); add(w, foe, "Iron Golem", "lane1"); add(w, foe, "Wolf Pack", "lane0"); add(w, me, "Zombie", "lane0"); w.seats[me].hp = 3; w.seats[me].out = 1; w.seats[foe].mats[:] = [0, 0, 0, 0, 0]; hand(w, foe)
+def torches(w):
+    """The day before the night, wood for torches on their side and nothing in their hand."""
+    me = w.me; foe = 1 - me; w.turn = 2 + me; plain(w, "Zombie", "Wall"); add(w, me, "Zombie", "lane0"); add(w, foe, "Wolf Pack", "lane0", tired=True); w.seats[foe].mats[:] = [4, 0, 0, 0, 0]; hand(w, foe)
+SCENES.clear(); SCENES.update({124: bedmine, 125: bedtheirs, 126: bedfew, 127: torches, 123: lastme, 120: dim, 121: dragon2, 122: seven, 113: warden2, 111: torch, 112: warden, 110: burns, 109: booms, 107: dusk, 108: dawn, 105: wakes, 106: bedless, 101: kill, 102: theirs, 103: last, 104: lost, 9001: crowd, 9002: four, 9003: fog, 9005: dark, 9006: blood, 9008: blaze, 9014: tenhand, 9021: full})
 if __name__ == "__main__":
     port = int(sys.argv[1]); os.environ["HYPERDRAFT_TABLE_DIR"] = f"/tmp/hd-table-{port}"
     import src.server.main as S
