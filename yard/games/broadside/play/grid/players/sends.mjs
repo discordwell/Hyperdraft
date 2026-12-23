@@ -45,11 +45,13 @@ export function sendings(G, s, p, see, T = {}) {
     }
     if ((K.works && !empty) || K.takes || K.shoves) for (const q of G.ships(s, 0)) if (near(q.x, q.y, p.x, p.y) <= K.go + 1) add(`s${q.id}`, 'at his ship')
   }
+  if (K.guards) for (const q of s.ships) if (q !== p && !G.shipOf(q.card).guards && q.card !== 'claw') add(`s${q.id}`, 'guards it') // she herself is the space beside her, below
   for (const { cells } of see.lines) { let best = null, far = 99; for (const [x, y] of cells) { const d = near(x, y, p.x, p.y); if (d < far && to.has(y * W + x)) { far = d; best = [x, y] } } if (best) place(...best, 'in the line') }
   for (const t of see.torps) if (K.clears) { if (near(t.x, t.y, p.x, p.y) <= K.go + 1) add(`s${t.id}`, 'takes it out') } else { const [dx, dy] = G.B.dirs[t.face]; for (const i of [1, 2]) if (place(t.x + dx * i, t.y + dy * i, 'in its way')) break }
   if (!K.stays && (empty || (p.fuel !== null && p.fuel <= 2) || p.hull < K.hull || (T.home && s.him))) { const far = (b) => near(...G.cell(s, [2, 0, -2][b % 3], b < 3 ? -2 : 2), p.x, p.y), [b] = [0, 1, 2, 3, 4, 5].filter((b) => !s.bays[b]).sort((a, b) => far(a) - far(b)); if (b !== undefined && far(b) <= K.go + 1) add(`b${b}`, 'home') } // by whichever: it is in the hand at once
   if (empty && K.beside) for (const o of [-2, 2]) for (const t of [2, 0, -2]) by(...G.cell(s, t, o), 'loads beside her', 1)
   if (K.mends) for (const q of s.ships) if (q !== p) by(q.x, q.y, 'beside them')
-  if (!K.works || empty || p.hull < K.hull || K.lays) for (const o of [-3, 3]) for (const t of K.guards || K.lays ? [3, -2] : [-1]) by(...G.cell(s, t, o), 'beside her', 1)
+  if (K.guards) for (const o of [-2, 2]) by(...G.cell(s, 0, o), 'guards her', 9)
+  if ((!K.works && !K.guards) || empty || p.hull < K.hull || K.lays) for (const o of [-3, 3]) for (const t of K.lays ? [3, -2] : [-1]) by(...G.cell(s, t, o), 'beside her', 1)
   return out
 }
