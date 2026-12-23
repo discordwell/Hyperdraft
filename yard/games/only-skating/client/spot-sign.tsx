@@ -53,11 +53,11 @@ export function signAt(wide: number, phone: boolean): Point {
   return { x: marginOf(wide, phone), y: phone ? 3 : TOP_LINE };
 }
 
-/** The sentence's size, and how many lines it stands in: two everywhere but on a desk in the Last Park, where Velvet stands close to her: her signs stood behind the end of two. */
+/** The sentence's size, and how many lines it stands in: two everywhere but on a desk in the Last Park, where Velvet stands close to her: her signs stood behind the end of two. Three of the largest would reach down to Scuff's head with what is said under them. */
 export function sentenceIn(key: string, wide: number, phone: boolean): { readonly px: number; readonly lines: number } {
   if (phone) return { px: wide < 760 ? 14 : 15, lines: 2 };
   const px = Math.round(Math.max(22, Math.min(32, 22 + ((wide - 1024) * 10) / 704)));
-  return key === "a4-park" ? { px: wide < 1400 ? 22 : px, lines: 3 } : { px, lines: 2 };
+  return key === "a4-park" ? { px: wide < 1400 ? 22 : Math.min(px, 28), lines: 3 } : { px, lines: 2 };
 }
 const LEAD = 1.14;
 /** What is round the sentence, over it and beside it. */
