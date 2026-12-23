@@ -88,6 +88,17 @@ describe("a run an earlier build saved", () => {
     expect(did(state)).toBeGreaterThan(0);
   });
 
+  // Regression (2026-12-23, found by a player's second run): a run on a board won on Hard could not be continued once the page was loaded again.
+  it.each(engine.deals!.list.map((d) => [d.name, d.tuning] as const))("goes on after the page is loaded again on %s, by this build and by the next", (_, variant) => {
+    const state = engine.newRun({ seed: 7, difficulty: "hard", variant } as never, engine.profiles.fresh) as GameState;
+    const key = engine.legal(engine.observe(state as never))[0]!.key;
+    const slot = { v: 2, game: "only-skating", schema: engine.schema, contentHash: engine.contentHash(variant), variant, state, profile: null, kept: null, rec: null, undo: null };
+    for (const s of [slot, { ...slot, contentHash: "an-earlier-build", state: { ...state, contentHash: "an-earlier-build" } }]) {
+      const back = opened(JSON.stringify(s));
+      expect([engine.variantOf(back as never), engine.step(back as never, key).ok]).toEqual([variant, true]);
+    }
+  });
+
   it("is refused, and not half opened, when it holds a card this build has not", () => {
     const gone = left(fresh, (s) => ({ ...s, run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } }));
     expect(openEnvelope(gone, now).kind).toBe("stale");
