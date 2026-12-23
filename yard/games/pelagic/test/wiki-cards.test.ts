@@ -188,8 +188,9 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   "vent-skate": [
     [{ floor: ["vent-skate", "eelpout"], hand: ["sinking"] }, (w) => w.cast("sinking", { name: ["eelpout"] }), { floor: ["vent-skate 1/4", "fry 1/1", "fry 1/1", "pup 2/2"] }],
-    [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4"] }],
-    [{ floor: ["vent-skate", "fry", "fry"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["fry", "fry"] }), { floor: ["vent-skate 1/4"] }],
+    [{ floor: ["vent-skate"], hand: ["boil-up"] }, (w) => w.cast("boil-up"), { floor: ["vent-skate 1/4", "pup 2/2", "pup 2/2"] }],
+    [{ floor: ["vent-skate", "ventworm", "giant-tube-worm"], food: 2 }, (w) => w.end(), { floor: ["vent-skate 1/4", "ventworm 1/4", "giant-tube-worm 3/7", "pup 2/2", "pup 2/2"] }],
+    [{ floor: ["vent-skate", "fry", "fry"], hand: ["down-they-go"] }, (w) => w.cast("down-they-go", { name: ["fry", "fry"] }), { floor: ["vent-skate 1/4", "pup 2/2", "pup 2/2"] }],
   ],
   cannonball: [[{ floor: ["sea-cucumber^9"], hand: ["cannonball", "old-bones"], kin: ["kin-isopod-1"] }, (w) => w.cast("cannonball", { name: ["sea-cucumber"] }).cast("old-bones", { name: ["sea-cucumber"] }).cast("sea-cucumber"), { dealt: 9, floor: ["fry 1/1", "fry 1/1", "sea-cucumber 9/11"] }]],
   "squat-lobster": [[{ hand: ["squat-lobster", "moray"], sources: ["source-glow", "source-heat", "source-drift"] }, (w) => w.cast("squat-lobster", { name: ["source-glow", "source-heat", "source-drift"] }).cast("moray"), { dealt: 11, sources: 0, floor: ["squat-lobster 11/11", "moray 3/2"] }]],
@@ -208,12 +209,13 @@ const PLAYS: Readonly<Record<string, readonly Row[]>> = {
   ],
   spout: [
     [{ hand: ["spout"], deck: ["nip"] }, (w) => w.cast("spout"), { dealt: 3, hand: ["nip"] }],
+    [{ hand: ["spout"], deck: ["nip"], food: 4 }, (w) => w.cast("spout"), { dealt: 6, food: 3, hand: ["nip"] }],
     [{ floor: ["opah"], hand: ["scraps", "spout"] }, (w) => w.cast("scraps").cast("spout").end([["opah", "s"]]), { dealt: 6 + 2 * 3 }],
   ],
   jet: [
     [{ floor: ["snapping-shrimp"], hand: ["hot-seep", "jet"], food: 2 }, (w) => w.cast("hot-seep").cast("jet", { at: "hunter" }).cast("jet", { at: "hunter" }), { dealt: 6 + 4 + 1 + 4 + 2, hand: ["jet"] }],
     [{ hand: ["boil-up", "jet"] }, (w) => w.cast("boil-up").cast("jet", { at: "hunter" }), { hand: ["jet"] }],
-    [{ hand: ["spout", "jet"], food: 3 }, (w) => w.cast("spout").cast("jet", { at: "hunter" }), { hand: ["jet"] }],
+    [{ hand: ["spout", "jet"], food: 3 }, (w) => w.cast("spout").cast("jet", { at: "hunter" }), { hand: ["jet", "nip"] }],
   ],
   punch: [[{ floor: ["sea-cucumber"], hand: ["punch"], food: 4 }, (w) => w.cast("punch", { name: ["sea-cucumber"] }).end([["sea-cucumber", "s"]]), { dealt: 3 + 5, food: 0 }]],
   opah: [

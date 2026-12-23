@@ -56,6 +56,7 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     card.style.left = `${p.x}px`; card.style.top = `${p.y}px`;
     card.style.visibility = "visible";
   };
+  let read = false;
   const stage = new Stage(host, { ...o, tell, note(what) {
     note.style.visibility = what === null ? "hidden" : "visible";
     if (what === null) return false;
@@ -64,6 +65,8 @@ export function mount(layers: HTMLElement, page: HTMLElement, o: Omit<Options, "
     note.style.left = `${p.x}px`; note.style.top = `${p.y}px`;
     // A lesson never lies on a number: it waits until there is room.
     if (what.shy && !p.clear) note.style.visibility = "hidden";
+    // The first line of a fight comes with what is written on the ships, and as softly.
+    else if (!read) { read = true; if (!o.calm) note.animate([{ opacity: 0 }, { opacity: 1 }], 220); }
     return p.clear || !what.shy;
   } });
   note.addEventListener("click", () => stage.heard());

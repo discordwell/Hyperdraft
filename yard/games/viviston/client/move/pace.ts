@@ -13,6 +13,9 @@ export const quick = (): number => speedFactor[settings().speed];
 /** The same, and 0 when nothing is to move. */
 export const pace = (): number => (typeof window !== "undefined" && (new URLSearchParams(location.search).has("still") || levelOf(settings().motion) === "off") ? 0 : quick());
 
+/** She goes from page to page herself (`leave.ts`): the shell's picture of the last page, laid over the next, would show her twice. Only over a drawer she lies still. */
+export const turns = (from: string, to: string): null | undefined => (/^drawer:/.test(from) || /^drawer:/.test(to) ? undefined : null);
+
 /** She sails for so long, ms as drawn: a day after the other, but the whole way is never long. */
 const DAY = 330, WAY = 940;
 export const sails = (days: number): number => Math.min(DAY * days, WAY);
