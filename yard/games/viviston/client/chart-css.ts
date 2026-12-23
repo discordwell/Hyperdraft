@@ -35,10 +35,9 @@ body[data-page-kind="title"] .pl-ground { display: none; }
 .pl-stop[data-off="true"] .hf-mark, .pl-stop[data-off="true"] .pl-ships { opacity: .3; } .pl-stop[data-off="true"] .pl-sign { filter: opacity(.62); }
 .pl-stop[data-next="true"] .pl-sign, .pl-stop[data-lit="true"] .pl-sign { filter: none; }
 .pl-stop[data-next="true"] .hf-mark, .pl-stop[data-next="true"] .pl-ships, .pl-stop[data-lit="true"] .hf-mark, .pl-stop[data-lit="true"] .pl-ships { opacity: 1; }
-.pl-sign { position: absolute; z-index: 1; left: 50%; top: 50%; display: grid; place-items: center; border-radius: 52% 48% 50% 50%; background: radial-gradient(circle at 36% 28%, #fff, var(--cream) 70%); --rim: rgb(28 104 99 / .7); box-shadow: 0 0 0 1.6px var(--rim), 0 4px 9px var(--shade); transform: translate(-50%, -50%); transition: transform .15s; color: var(--teal); }
-.pl-stop:is([data-kind="fight"], [data-kind="hard"], [data-kind="boss"]) .pl-sign { color: var(--wine); --rim: rgb(111 29 59 / .75); }
-.pl-sign[data-whose] { box-shadow: 0 0 0 4px var(--rim), 0 5px 11px var(--shade); } .pl-stop .pl-sign.pl-sign[data-whose="melk"] { --rim: var(--melk); } .pl-stop .pl-sign.pl-sign[data-whose="bitaxi"] { --rim: var(--bitaxi); } .pl-stop .pl-sign.pl-sign[data-whose="court"] { --rim: var(--court); }
-.pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.14); } .pl-stop[data-lit="true"] .pl-sign:not([data-whose]) { box-shadow: 0 0 0 3px var(--wine), 0 5px 12px var(--shade); }
+.pl-sign { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); transition: transform .15s; }
+.pl-sign[data-whose] { --ring: 4px; } .pl-sign[data-whose="melk"] { --rim: var(--melk); } .pl-sign[data-whose="bitaxi"] { --rim: var(--bitaxi); } .pl-sign[data-whose="court"] { --rim: var(--court); }
+.pl-stop[data-lit="true"] .pl-sign, .pl-stop:hover:not(span) .pl-sign { transform: translate(-50%, -50%) scale(1.14); } .pl-stop[data-lit="true"] .pl-sign:not([data-whose]) { --ring: 3px; --rim: var(--wine); }
 .pl-ships { position: absolute; left: 50%; display: flex; justify-content: center; align-items: center; transform: translateX(-50%); width: max-content; }
 .pl-craft { filter: drop-shadow(0 0 2px rgb(248 244 236 / .9)) drop-shadow(0 0 5px rgb(248 244 236 / .6)); } .pl-craft[data-dead] { filter: saturate(.25); }
 .pl-been { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgb(42 22 32 / .5); background: rgb(248 244 236 / .5); }

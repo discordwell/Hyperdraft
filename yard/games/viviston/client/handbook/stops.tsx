@@ -6,15 +6,15 @@ import type { ReactNode } from "react";
 import type { Chart, Rank, StopKind } from "../../rules/types.ts";
 import { SHAPE } from "../../rules/chart.ts";
 import { SHOWN, onWrecks, poolOf, rarities, showsOf } from "../../wiki/odds.ts";
-import { ACTS, STOPS, entryAt, linesOf } from "../../wiki/pages.ts";
+import { ACTS, STOPS, linesOf } from "../../wiki/pages.ts";
 import type { Stop } from "../../wiki/pages.ts";
 import { fromOf, outcomesOf, rootOf, signalWhere } from "../../wiki/signals.ts";
 import { STOP_NAMES, book, endOf, nameOf, signalName, taleOf, tongue } from "../../wiki/source.ts";
 import { type Water, beside, sample, standing } from "../../wiki/waters.ts";
 import { FOLLOWS_SAY, PARTS_SAY, PRESS, SHIPS_SAY, STOPS_SAY, oneIn, percents } from "../../wiki/words.ts";
 import { Grain } from "../card.tsx";
-import { Mark } from "../marks.tsx";
-import { CHARTS, Chance, Crew, Far, Picture, Say, To, stopMark, useWaters } from "./bits.tsx";
+import { StopBadge } from "../marks.tsx";
+import { CHARTS, Chance, Crew, Far, Say, To, useWaters } from "./bits.tsx";
 
 const { numbers, signals, groups } = book;
 const COUNT = (k: Stop): string => {
@@ -22,7 +22,7 @@ const COUNT = (k: Stop): string => {
   const n = numbers.stops[k];
   return STOPS_SAY.many(n, n + (numbers.extra.includes(k) ? Math.min(1, numbers.more) : 0));
 };
-const drawn = (kind: StopKind) => <span className="hb-stop-mark" data-kind={kind}><Mark name={stopMark(kind)} size={kind === "boss" ? 44 : kind === "hard" ? 34 : 26} /></span>;
+const drawn = (kind: StopKind) => <StopBadge kind={kind} size={kind === "boss" ? 52 : kind === "hard" ? 46 : 36} />;
 
 /** One chart as the game draws them: what stands where, and the days between. */
 function ChartOf({ chart }: { readonly chart: Chart }) {
@@ -57,7 +57,7 @@ function Sample() {
       <header><h2>{STOPS_SAY.sample}</h2><span className="hb-views">{ACTS.map((a, i) => <button key={a} type="button" aria-pressed={act === i + 1} onClick={() => setAct(i + 1)}>{a}</button>)}</span><button type="button" className="hb-press" onClick={() => setN(n + 1)}>{STOPS_SAY.another}</button></header>
       <div>
         <ChartOf chart={chart} />
-        <div className="hb-legend">{STOPS.map((k) => <To key={k} to={`t:${k}`}><Picture e={entryAt.get(`t:${k}`)!} size={44} /><span><b>{STOP_NAMES[k]}</b><small>{COUNT(k)}</small></span></To>)}<p>{STOPS_SAY.reads}</p></div>
+        <div className="hb-legend">{STOPS.map((k) => <To key={k} to={`t:${k}`}><StopBadge kind={k} size={36} /><span><b>{STOP_NAMES[k]}</b><small>{COUNT(k)}</small></span></To>)}<p>{STOPS_SAY.reads}</p></div>
       </div>
     </section>
   );
@@ -104,7 +104,7 @@ function Beside({ kind }: { readonly kind: Stop }) {
   return (
     <section>
       <h2>{STOPS_SAY.beside(STOPS_SAY.one[kind])}</h2>
-      <ul className="hb-beside">{STOPS.filter((k) => k !== "boss" || kind !== "boss").map((k) => [k, by.get(k) ?? 0] as const).sort((a, b) => b[1] - a[1]).map(([k, p]) => <li key={k}><To to={`t:${k}`} className="hb-from-stop"><Mark name={stopMark(k)} size={24} /><b>{STOP_NAMES[k]}</b></To><Chance p={p} /></li>)}</ul>
+      <ul className="hb-beside">{STOPS.filter((k) => k !== "boss" || kind !== "boss").map((k) => [k, by.get(k) ?? 0] as const).sort((a, b) => b[1] - a[1]).map(([k, p]) => <li key={k}><To to={`t:${k}`} className="hb-from-stop"><StopBadge kind={k} size={30} /><b>{STOP_NAMES[k]}</b></To><Chance p={p} /></li>)}</ul>
       <small className="hb-made">{STOPS_SAY.besideSay(waters.length, STOPS_SAY.each[kind])}</small>
     </section>
   );
@@ -136,7 +136,7 @@ export function StopsShelf() {
       <Sample />
       <div className="hb-stops">{STOPS.map((k) => (
         <section key={k}>
-          <header><To to={`t:${k}`} quiet className="hb-stop-head"><Picture e={entryAt.get(`t:${k}`)!} size={62} /><span><b>{STOP_NAMES[k]}</b><small>{COUNT(k)}</small></span></To></header>
+          <header><To to={`t:${k}`} quiet className="hb-stop-head"><StopBadge kind={k} size={48} /><span><b>{STOP_NAMES[k]}</b><small>{COUNT(k)}</small></span></To></header>
           <ul>{linesOf[k].map((l) => <li key={l}><Say text={l} own={`t:${k}`} /></li>)}</ul>
           <Shares kind={k} />
           <FarOf kind={k} />
@@ -214,7 +214,7 @@ export function SignalPage({ id }: { readonly id: string }) {
 export function StopPage({ kind }: { readonly kind: Stop }) {
   return (
     <article className="hb-page" data-kind="stop">
-      <header className="hb-stop-page"><Picture e={entryAt.get(`t:${kind}`)!} size={120} /><div><h1>{STOP_NAMES[kind]}</h1><p>{COUNT(kind)}</p></div></header>
+      <header className="hb-stop-page"><StopBadge kind={kind} size={88} /><div><h1>{STOP_NAMES[kind]}</h1><p>{COUNT(kind)}</p></div></header>
       <div className="hb-two">
         <ul className="hb-lines">{linesOf[kind].map((l) => <li key={l}><Say text={l} own={`t:${kind}`} /></li>)}</ul>
         <section><Shares kind={kind} /><FarOf kind={kind} /><small className="hb-made">{STOPS_SAY.made(CHARTS * ACTS.length)}</small></section>

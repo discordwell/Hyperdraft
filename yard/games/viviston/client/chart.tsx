@@ -19,7 +19,7 @@ import { groupName, nameOf } from "./engine.ts";
 import { HIGH, standAt, under } from "./her-layer.tsx";
 import type { Rest } from "./mouse.ts";
 import { mouseAt, moved } from "./mouse.ts";
-import { Mark, STOP_MARK } from "./marks.tsx";
+import { StopBadge } from "./marks.tsx";
 import type { At } from "./orbit.ts";
 import { ROOM, daysOn, lay } from "./orbit.ts";
 import type { Props } from "./parts.tsx";
@@ -130,7 +130,7 @@ const badgeWide = (kind: SeenStop["kind"]): number => (kind === "boss" ? 70 : ki
 /** Whose ship lies across the end of this act. */
 const lastOf = (obs: Observation): People | null => peopleOf(obs.chart.stops.find((s) => s.kind === "boss")?.foes[0]?.id ?? "");
 /** The mark of a kind of stop on its round badge, `size` across. The badge of a prison ship and of the ship at the end of an act has a rim in the colour of the people `whose` they are. */
-const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <span className="pl-sign" data-whose={whose ?? undefined} style={{ width: size, height: size }}><Mark name={STOP_MARK[kind]} size={size * 0.62} /></span>;
+const Sign = ({ kind, size, whose = null }: { readonly kind: SeenStop["kind"]; readonly size: number; readonly whose?: People | null }) => <StopBadge className="pl-sign" kind={kind} size={size} whose={whose ?? undefined} />;
 
 type StopProps = {
   readonly stop: SeenStop; readonly act: number; readonly at: At; readonly phone: boolean; readonly live: boolean; readonly touch: boolean;

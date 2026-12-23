@@ -1,6 +1,6 @@
 // The small drawings: hands, containers, the marks of rules and stops, ships in outline, and people.
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useState } from "react";
 import type { StopKind } from "../rules/types.ts";
 import { painted } from "./art.ts";
@@ -70,6 +70,13 @@ export const Mark = ({ name, size = 20 }: { readonly name: MarkName; readonly si
  * dock, a moon for the drift, a pod with three in it, a call that goes out both ways.
  */
 export const STOP_MARK: Readonly<Record<StopKind, MarkName>> = { gate: "gate", fight: "fight", hard: "hard", port: "port", quiet: "quiet", lifeboat: "lifeboat", graveyard: "graveyard", signal: "signal", boss: "boss" };
+const FOUGHT: ReadonlySet<StopKind> = new Set(["fight", "hard", "boss"]);
+/** That mark on its round badge, wine where they fight and sea-green elsewhere: on the chart, and wherever the wiki shows a stop. A page may set another `--rim` and `--ring` round it. */
+export function StopBadge({ kind, size, className, whose }: { readonly kind: StopKind; readonly size: number; readonly className?: string; readonly whose?: string | undefined }) {
+  const [ink, rim] = FOUGHT.has(kind) ? ["#6f1d3b", "rgb(111 29 59 / .75)"] : ["#1c6863", "rgb(28 104 99 / .7)"];
+  const style: CSSProperties = { display: "inline-grid", placeItems: "center", flex: "none", width: size, height: size, borderRadius: "52% 48% 50% 50%", color: ink, background: "radial-gradient(circle at 36% 28%, #fff, #ebe4d8 70%)", boxShadow: `0 0 0 var(--ring, 1.6px) var(--rim, ${rim}), 0 4px 9px rgb(20 33 31 / .36)` };
+  return <span className={className} data-whose={whose} style={style}><Mark name={STOP_MARK[kind]} size={size * 0.62} /></span>;
+}
 
 // ---------------------------------------------------------------------------
 // People: the whole of them, or small, their face cut out of it. Whoever is not painted yet is a dark pod with the name on it
