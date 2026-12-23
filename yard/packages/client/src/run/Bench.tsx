@@ -3,7 +3,7 @@
 // press on one begins it: no screen in between. The last is always Augie, who tells it as it was, over cases and a last
 // man he has not met.
 
-import type { DealMark, DealOffer, Game, RunView } from "@yard/core";
+import type { DealOffer, Game, RunView } from "@yard/core";
 import { casesDealt, dealNamed, dealTable } from "@yard/core";
 import { witnessOf } from "@yard/content-noir";
 import { useEffect, useMemo, useState } from "react";
@@ -11,7 +11,7 @@ import { useSnap, useStore } from "../shared/app/context.tsx";
 import type { Snapshot } from "../shared/app/store.ts";
 import { resolveAsset } from "../shared/assets/resolve.ts";
 import { useForm } from "../shared/layout/phone.ts";
-import type { ClientProfile, Statement } from "../shared/session/profile.ts";
+import type { ClientProfile } from "../shared/session/profile.ts";
 import { Art } from "../shared/ui/Art.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
@@ -167,61 +167,5 @@ export function WonOnHard(props: { readonly run: RunView }) {
         </div>
       </div>
     </RunScreen>
-  );
-}
-
-/** What a witness signed, in one line, or null for one who has not. */
-export function statementSaid(s: Statement | undefined): string | null {
-  if (s === undefined) return null;
-  return `${s.cases} cases, ${s.byHand === 0 ? "none" : s.byHand} by hand, ${s.cards} cards${s.mostly === undefined ? "" : `, mostly ${s.mostly}`}.`;
-}
-
-/** One of the folder's faces: a press tells a run their way again; one never called is a dark outline that says nothing. */
-function Filed(props: { readonly mark: DealMark; readonly signed: Statement | undefined }) {
-  const store = useStore();
-  const { mark } = props;
-  const w = witnessOf(mark.deal.tuning);
-  const kept = statementSaid(props.signed);
-  const tip = useTip({ page: null, title: mark.seen ? (w?.name ?? mark.deal.name) : "Not called yet", line: mark.seen ? `${mark.deal.face}${kept === null ? "" : ` Signed: ${kept}`}` : "" });
-  if (w === null) return null;
-  return (
-    <button type="button" {...tip} className="filed" data-witness={mark.deal.id} data-seen={mark.seen} data-signed={mark.won > 0} disabled={!mark.seen} aria-label={mark.seen ? `Hard, as ${w.name} tells it. ${mark.deal.face}` : "Not called yet"} onClick={() => store.callWitness(mark.deal.tuning)}>
-      <span className="filed-face">
-        <Portrait art={w.face} act={1} />
-      </span>
-      {mark.won > 0 && <Signature name={w.name} />}
-    </button>
-  );
-}
-
-/** A name signed in a hurry: a stroke for each letter, tall ones tall. */
-function Signature(props: { readonly name: string }) {
-  let x = 2;
-  const d = [...props.name.toLowerCase()].map((c, i) => {
-    if (c === " ") return ((x += 4), "");
-    const h = i === 0 || "bdfhklt".includes(c) ? 11 : "gjpqy".includes(c) ? -7 : 5;
-    const from = x;
-    x += 5;
-    return `${from === 2 ? "M2 14" : ""} C${from + 1} ${14 - h} ${from + 3} ${14 - h} ${from + 3} 13 S${from + 4} 15 ${x} 13`;
-  });
-  return (
-    <svg className="filed-signed" viewBox={`0 0 ${x + 4} 22`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={`${d.join("")} q4 -2 4 -4`} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" />
-    </svg>
-  );
-}
-
-/** Everybody who tells the case another way, small, for a browser that has won on Hard: a run on Hard as any of them who has been called tells it. */
-export function Folder() {
-  const store = useStore();
-  const snap = useSnap();
-  const table = dealTable(store.pageGame);
-  if (table === undefined || !(snap.past.streaks.hard.wins > 0 || snap.profile.deals?.open === true)) return null;
-  return (
-    <div className="folder" data-region="folder">
-      {table.wall(table.opened(snap.profile)).map((m) => (
-        <Filed key={m.deal.id} mark={m} signed={snap.profile.signed?.[m.deal.id]} />
-      ))}
-    </div>
   );
 }

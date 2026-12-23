@@ -18,7 +18,7 @@ export const FIGHT = later(async () => {
 /** What the page knows of every picture but the opening's (assets/tables.ts): whatever comes after a run's first fight waits for it. */
 export const PICTURES = later(async () => {
   const { REST } = await import("../assets/rest.ts");
-  if (REST !== null) learn(REST);
+  if (REST !== null) learn(await REST());
   return REST;
 });
 /** The wiki's panel and the words it explains, which the page marks from then on. */
