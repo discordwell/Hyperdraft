@@ -6,6 +6,8 @@ import { arcade, blob, boat, shore, spire } from "./places.ts";
 
 const N = nights[1];
 
+export { hermit } from "./hermit.ts";
+
 /** Inside the drowned nave: the choir in its stalls, moonlight in the windows, one place empty. */
 export function loft(): string {
   const p = new Paint(N, 700, 31), hot = { x: 640, y: 520, r: 250 };
@@ -63,32 +65,6 @@ export function oil(): string {
   p.add(`<g stroke="#dfe7f7" stroke-opacity=".75" stroke-width="4.500" fill="none" stroke-linecap="round"><path d="M392 604v28M392 604h.1M408 604v28M424 604v28M386 630l48 -24"/><circle cx="470" cy="620" r="11"/><path d="M470 613v14M520 610q14 -10 18 4t-18 22h22M566 606v28M552 622h28M612 634v-26l14 12l14 -12v26"/></g>`,
     p.solid("M700 572L900 700L892 712L692 584ZM884 690L948 722Q966 744 940 746L878 712Z", ["#5f5050", "#262030"], { cool: [2, 3] }), p.foam(170, 850, 672, 0.5), p.foam(870, 980, 730, 0.5));
   p.add(p.rock(20, 860, 260, 120, { hot: { x: 170, y: 720, r: 170 } }), p.pip(150, 746, 138, { stance: "lifts", look: [46, 8] }));
-  return p.svg();
-}
-
-/** A great bell on its side, somebody living in it, and the spare beside it. */
-export function hermit(): string {
-  const p = new Paint(N, 500, 41), hot = { x: 214, y: 640, r: 330 };
-  p.sky({ x: 210, y: 150, r: 50 }, 0.6);
-  const far = shore(p, 2) + arcade(p, 640, 500, 3, 96, 110, N.mid);
-  p.add(far); p.haze(0.45);
-  p.water(far);
-  p.glitter(210, 160, 80, N.moon, 0.6);
-  p.add(p.rock(110, 800, 940, 250, { hot }), p.rock(-60, 850, 420, 170, { hot }));
-  const bell = (x: number, y: number, s: number, turn: number, dweller: boolean) => {
-    const d = "M-150 -40C-140 -170 -90 -270 0 -280C90 -270 140 -170 150 -40Q168 -6 190 14Q0 74 -190 14Q-168 -6 -150 -40Z";
-    const moss = Array.from({ length: 9 }, () => `<ellipse cx="${f(p.between(-120, 120))}" cy="${f(p.between(-230, 0))}" rx="${f(p.between(8, 26))}" ry="${f(p.between(4, 10))}"/>`).join("");
-    return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})">${p.solid(d, ["#6d6a62", "#23232f"], { cool: [4, 6], coolA: 0.8, more: `<path d="M-160 -60Q0 -10 160 -60M-156 -40Q0 12 156 -40M-118 -190Q0 -160 118 -190M-126 -170Q0 -140 126 -170" stroke="#17161f" stroke-width="5" stroke-opacity=".7" fill="none"/><path d="M-160 -56Q0 -6 160 -56M-118 -186Q0 -156 118 -186" stroke="#a8a08b" stroke-width="2" stroke-opacity=".5" fill="none"/><path d="M-60 -260Q-116 -170 -112 -60" stroke="#c4bda5" stroke-opacity=".35" stroke-width="16" fill="none"/><g fill="#33584f" opacity=".6">${moss}</g>` })}<path d="M-24 -276Q-30 -330 0 -332Q30 -330 24 -276" stroke="#3a3840" stroke-width="16" fill="none"/>
-      <ellipse cy="14" rx="190" ry="44" fill="${dweller ? "#0b0a14" : "#14131d"}" stroke="#7d796d" stroke-width="5"/></g>`;
-  };
-  p.add(bell(610, 560, 1, 96, true));
-  // Two stalked eyes, a great claw and a small one, out of the mouth of it.
-  const shell = ["#c0604a", "#4a2230"] as const, side = { cool: [2, 3] as P, coolA: 0.6, hot: { ...hot, x: 330, y: 610, r: 330 }, edge: [3, 2] as P };
-  const leg = (d: string) => `<path d="${d}" stroke="#3a1a28" stroke-width="22" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="${d}" stroke="#9a4a40" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"/>`;
-  p.add(leg("M560 620L500 640L470 716"), leg("M556 590L470 596L420 700"), leg("M560 560L520 520"), p.solid(blob([[586, 500], [520, 516], [486, 560], [500, 610], [560, 634], [596, 610]] as P[]), shell, side),
-    `<path d="M524 530L486 452M556 520L540 440" stroke="#7e3a3c" stroke-width="9"/><circle cx="484" cy="446" r="15" fill="#f4e6c8"/><circle cx="539" cy="434" r="15" fill="#f4e6c8"/><circle cx="480" cy="448" r="7" fill="#15131f"/><circle cx="534" cy="436" r="7" fill="#15131f"/>`,
-    p.solid(blob([[470, 610], [410, 590], [346, 606], [310, 646], [352, 650], [388, 640], [366, 668], [330, 676], [372, 706], [440, 700], [484, 660]] as P[]), shell, side), p.solid(blob([[500, 560], [460, 540], [424, 548], [408, 570], [440, 568], [424, 584], [462, 592], [500, 584]] as P[]), shell, side));
-  p.add(bell(880, 706, 0.44, 8, false), p.pip(200, 716, 142, { stance: "reaches", look: [58, 10] }), p.foam(60, 1080, 808, 0.5));
   return p.svg();
 }
 
