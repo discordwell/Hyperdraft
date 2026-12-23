@@ -72,6 +72,15 @@ ${flap(".lt-rows .lt-pick")}
 [data-form="phone"] .lt-row[data-noted] > h3 { align-self: end; }
 [data-form="phone"] .lt-row[data-noted] > p { grid-area: 2 / 1; align-self: start; }
 [data-form="phone"] .lt-row[data-noted] > :is(.lt-picks, .lt-volume) { grid-area: 1 / 2 / 3 / 3; }
+/* A small phone has no width for that: there it stands under both. */
+@container (width < 790px) {
+  [data-form="phone"] .lt-picks { --pad: 7px; }
+  [data-form="phone"] .lt-picks > .lt-pick[data-two] { width: 90px; }
+  [data-form="phone"] .lt-row[data-noted] { grid-template: auto auto / minmax(0, 1fr) auto; }
+  [data-form="phone"] .lt-row[data-noted] > h3 { align-self: center; }
+  [data-form="phone"] .lt-row[data-noted] > p { grid-area: 2 / 1 / 3 / 3; }
+  [data-form="phone"] .lt-row[data-noted] > :is(.lt-picks, .lt-volume) { grid-area: 1 / 2; }
+}
 /* A volume, as many of its flaps bone as it is loud, and the grip that is slid along them. */
 .lt-volume { position: relative; flex: none; display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; width: calc(var(--s) * 440px); height: 40px; margin-left: 2px; --grip: 24px; }
 [data-form="phone"] .lt-volume { flex: 0 1 210px; min-width: 0; height: 30px; margin-right: 13px; gap: 1.5px; --grip: 24px; }
