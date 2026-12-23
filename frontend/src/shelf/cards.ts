@@ -19,7 +19,7 @@ export interface CardGame {
   news?: News;
 }
 
-export const CARD_GAMES: readonly CardGame[] = [
+const GAMES: readonly CardGame[] = [
   // owner 2026-12-22, on its name: "Nine Fires is a good name."
   { id: 'hearthstone', name: 'Nine Fires', line: 'You’re a hero with a fire to feed. Every card you burn pays for the others.',
     news: { said: 'See what their fire can deal', at: '2026-12-23T01:35:00Z' } },
@@ -51,6 +51,10 @@ export const CARD_GAMES: readonly CardGame[] = [
   { id: 'finance', name: 'Finance', line: 'You’re a trader living on borrowed money. Debt makes your people hit harder, and you pay for it every day.', old: true,
     news: { said: 'Two Cash on your first day', at: '2026-12-23T05:45:00Z' } },
 ];
+
+/** What the frame all of them share has brought: said over every game whose own news is older. */
+const SHARED: News = { said: 'Polish: cards lift, lean and land', at: '2026-12-23T07:00:00Z' };
+export const CARD_GAMES: readonly CardGame[] = GAMES.map((g) => (g.news && g.news.at > SHARED.at ? g : { ...g, news: SHARED }));
 
 /** The games with a box, and the ones behind "Older boards". A game whose board lands (`table/games/<id>/`) gets its box
  * by that alone; one that is still being built is in neither. */
