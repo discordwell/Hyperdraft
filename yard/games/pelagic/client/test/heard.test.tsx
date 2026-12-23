@@ -20,6 +20,7 @@ import { bedFor } from "../../audio/cues.ts";
 import { hand } from "../../audio/touch.ts";
 import { bedAt } from "../audio.ts";
 import { route } from "../views.tsx";
+import { fallView } from "./held.ts";
 import { come, stood } from "./stood.ts";
 
 const audio = client.audio as GameAudio<Shape>;
@@ -100,6 +101,15 @@ describe("with closed eyes one hears where one is", () => {
 
   it("at each stop its own piece, and none of them the slope's", () => {
     expect([come(STOP.shop), come(STOP.rest), stood(1, STOP.unknown)].map(at)).toEqual(["shop", "den", "unknown"]);
+  });
+
+  it("in a hunt by its stage, and by whether END TURN as it stands would take her last arm", () => {
+    const { s } = offering(/^order:/);
+    const hurt = { ...s, inner: { ...s.inner, run: { ...s.inner.run, hp: 1 } } };
+    const [well, ill] = [s, hurt].map((x) => bedAt(game)(engine.observe(x)));
+    const { stage } = fallView(engine, s).hunter!;
+    expect(well).toMatchObject({ act: 1, boss: false, stage, dies: false });
+    expect(ill).toMatchObject({ stage, dies: true });
   });
 
   it("at a run's end the tune of the depth it was lost at, or the light", () => {

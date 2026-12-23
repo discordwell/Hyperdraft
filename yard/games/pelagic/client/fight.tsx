@@ -50,7 +50,8 @@ import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
-import { AskLook, paceOf, useAway } from "./offered.tsx";
+import { AskLook, useAway } from "./offered.tsx";
+import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
 import { Sources, sourceName, sourcesAt } from "./pool.tsx";
 import { colourAt, giveInk, inkKey, waysOf } from "./play.ts";
@@ -60,7 +61,7 @@ import type { Clear } from "./spent.tsx";
 import { SpentRow, spentAt, spentRow } from "./spent.tsx";
 import { Stones } from "./stones.tsx";
 import type { HandCard } from "./table.tsx";
-import { HAND_WORDS, TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, wordsAt } from "./table.tsx";
+import { TERM, backdropOf, encounterOf, handRow, handViewOf, layoutFor, presentedHand, sizesOf, slotsOf, wordsAt } from "./table.tsx";
 import { purseOf } from "./told.ts";
 import { ahead, orderOf, putAt } from "./turn.tsx";
 import { UndoControl } from "./undo.tsx";
@@ -503,7 +504,7 @@ function Hunt(props: Props) {
         {...(phone ? { ghost: { w: 80, h: 104 }, draw: (c, s, on) => <Card face={c.face} w={s.w} h={s.h} zone={ZONE.hand} playable={on.playable} selected={on.up || on.picked} says={c.says} kindWord={false} brief tips={false} />, look: (c, on, close) => <PhoneLook card={c} view={viewOf(c.uid)} l={l} playable={on.playable} close={close} /> } : small ? { draw: () => undefined } : {})}
       />
       <Heaps backdrop={backdrop} cards={phone ? [] : lain} pace={paceOf(m.shell.settings)} />
-      {wordsAt(stood[0]) === HAND_WORDS && !phone && <Names />}
+      {!phone && stood[0] !== undefined && <Names w={stood[0].w} least={wordsAt(stood[0])} />}
       {askew && <Askew uids={cards.filter((c) => c.picked !== true).map((c) => c.uid)} />}
       {/* What the play she holds would draw or look at. */}
       {after !== null && after.unknown.draws > 0 && last !== undefined && last.x + last.w <= l.hand.w + 1 && <Backs n={after.unknown.draws} face={cards[0]!.face} x={last.x + last.w + 8} hand={l.hand} card={{ w: last.w * BACK, h: last.h * BACK }} />}

@@ -12,6 +12,7 @@ import { Settings } from "../../../packages/shell/src/ui/Settings.tsx";
 import type { Shape } from "./shape.tsx";
 
 export const DEEP = later(() => import("./deep.ts"));
+export type Deep = typeof import("./deep.ts");
 
 export const WaterStage = laterTheatre(DEEP, (m) => m.WaterStage);
 

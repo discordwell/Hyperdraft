@@ -63,7 +63,8 @@ const tipped = (e: El): boolean => (e.attrs["data-tip"] ?? "").trim() !== "";
 
 /** Whether a hover on the control opens a tooltip with words: it or an element round it carries one, or the element filling it. */
 function anchorsTip(e: El): boolean {
-  for (let x: El | null = e; x !== null; x = x.parent) if (tipped(x)) return true;
+  // One of her gang on the stones of the yard: pointed at, it is said over them all by its two cards (client/yard.tsx).
+  for (let x: El | null = e; x !== null; x = x.parent) if (tipped(x) || "data-learner" in x.attrs) return true;
   // Inside it over its middle: in markup, the one element it holds (a card's face filling the button that plays it).
   for (let x: El | undefined = e.kids.length === 1 ? e.kids[0] : undefined; x !== undefined; x = x.kids.length === 1 ? x.kids[0] : undefined) if (tipped(x)) return true;
   return false;
