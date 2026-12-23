@@ -526,7 +526,7 @@ export const trainLayout: TrainLayoutFn = (box: DesignBox, input: LayoutInput, a
   const centres = [...(ahead?.centres ?? []), ...alongCentres.slice(0, alongside.length)];
   // Each plate under its foe's middle, held inside the ground and clear of the next: one on the line ahead no wider than
   // its foe or than its row needs, nor than the step to the next leaves, nor than its share of the ground before those alongside.
-  const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)), alongside.length === 0 ? Infinity : (from - LO) / inLine.length - PLATE_GAP);
+  const step = Math.min(...inLine.map((_, i) => (i === 0 ? Infinity : centres[i]! - centres[i - 1]! - PLATE_GAP)), alongside.length === 0 ? Infinity : Math.max(PLATE.least, (from - LO) / inLine.length - PLATE_GAP));
   const groundPlates = spread(centres.map((c, i) => ({ centre: c, w: i < inLine.length ? Math.min(PLATE.w, step, Math.max(PLATE.whole, groundW[i]!)) : alongPlateW })), ahead === null ? from : LO, plateTo, PLATE_GAP);
 
   // ---- every foe's spot, its plate and the point its intent stands on (the intent's bottom middle)
