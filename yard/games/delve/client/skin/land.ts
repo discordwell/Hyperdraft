@@ -1,8 +1,9 @@
 // The camera looks down on two axes of the same quarry grid. Units in this
 // file are texels. x, z refer to positions on the floor, y is elevation.
 import { GROUND, INK as I, RUN, tone } from "../skin.tsx";
-import { DUSK, type Ground, type Hour, groundOf } from "../plan.ts";
+import { DUSK, type Ground, type Hour, bedrockOf, groundOf } from "../plan.ts";
 import type { Place } from "../shape.tsx";
+import { under, underOn } from "./under.ts";
 import { Raster, noise } from "./voxels.ts";
 
 export const BLOCK = 12;
@@ -77,8 +78,8 @@ export function tuft(r: Raster, x: number, z: number, seed: (blade: number) => n
   if (grain === "leaf") r.lives("tuft",x,0,z,9,8,3);
 }
 
-/** Where the moon stands, between Wren and her house, clear of whoever comes: in shares of the stage from its left and from its foot, as the night begins and as it goes down behind the ridge. */
-const MOON = { from: [.245, .86], to: [.3, .59], down: 4/6, r: 8 } as const;
+/** Where the moon stands, between Wren and her house, clear of whoever comes: in shares of the stage from its left and from its foot, as the night begins and as it goes down behind the ridge, which is no higher there than `ridge`. */
+const MOON = { from: [.245, .86], to: [.315, .53], down: 4/6, r: 8, ridge: .59 } as const;
 /** The red sky from the ridge up: each band's ink, how much darker it is, and how far up it reaches (a share of the stage). */
 const RED = [[I.rootsMetal, -1, .5], [I.shell, 0, .6], [I.shell, -2, .7], [I.hot, 1, .82], [I.hot, -1, 1]] as const;
 
@@ -110,19 +111,19 @@ export function sky(r: Raster, day: boolean, hour: Hour | null = null) {
   }
 }
 
-/** A hill of the far ridge: where it is highest (from the stage's left), and by how many blocks it stands over the rest. */
-type Rise = { readonly at: number; readonly up: number };
-/** The far ridge, a column: how many blocks high, and where it stands. */
-function bluff(r: Raster, a: number, day: boolean, rise: Rise | null) {
-  const seed = noise(a,23), over = rise === null ? 0 : Math.max(0, rise.up-Math.floor(Math.abs(a-rise.at)/12));
-  return { ...groundAt(r,a,0,4), seed, blocks: Math.floor(r.h*(day ? .62 : .58)/8+Math.cos(a/20)*1.2)+seed%3+over };
+/** What a night makes of the far ridge: how many blocks high a column is that was so many, by where it stands from the stage's left. */
+type Ridge = (a: number, blocks: number) => number;
+/** The far ridge, a column. */
+function bluff(r: Raster, a: number, day: boolean, ridge: Ridge | null) {
+  const seed = noise(a,23), blocks = Math.floor(r.h*(day ? .62 : .58)/8+Math.cos(a/20)*1.2)+seed%3;
+  return { ...groundAt(r,a,0,4), seed, blocks: ridge?.(a,blocks) ?? blocks };
 }
 
-export function heights(r: Raster, day: boolean, red = false, rise: Rise | null = null) {
+export function heights(r: Raster, day: boolean, red = false, ridge: Ridge | null = null) {
   // Stepped distant bluffs. The whole top plane turns with the cliff face.
   const h = r.h;
   for (let a=-16;a<r.w+30;a+=8) {
-    const {x,z,seed,blocks}=bluff(r,a,day,rise);
+    const {x,z,seed,blocks}=bluff(r,a,day,ridge);
     for (let i=0;i<blocks;i++)
       r.box(x,i*8-8,z,10,8,12,day ? I.hill : red ? I.wine : GROUND.fell.far,"bed",-2+seed%2,seed+i);
   }
@@ -148,11 +149,13 @@ function headland(r: Raster, a: number, v: number, u: number) {
 }
 
 function meadow(r: Raster, hour: Hour) {
-  const red = hour.round === "tor", ridge: Rise | null = red ? { at: 8*Math.round(r.w*.36/8), up: 1 } : null;
+  const red = hour.round === "tor", hers = 8*Math.round(r.w*.36/8);
+  // A hill for her house behind the Tor; on the nights before, a low place where the moon goes down, so that it is seen to at every width.
+  const ridge: Ridge = red ? (a,n) => n+(Math.abs(a-hers) < 12 ? 1 : 0) : (a,n) => Math.abs(a-MOON.to[0]*r.w) > 26 ? n : Math.min(n, Math.floor(r.h*MOON.ridge/8));
   sky(r,false,hour);
-  if (ridge !== null) {
+  if (red) {
     // All that is seen of her house from here, under the last of the ridge's own light.
-    const {x,z,blocks} = bluff(r,ridge.at,false,ridge), y = blocks*8-8;
+    const {x,z,blocks} = bluff(r,hers,false,ridge), y = blocks*8-8;
     r.lamp(x+4,y+3,z,15);
     house(r,x+1,y,z+2,.4);
     r.box(x+4,y+1,z+1,2,2,1,I.lamp,"glass",3);
@@ -165,7 +168,7 @@ function meadow(r: Raster, hour: Hour) {
     if (z/2-3*i < horizon)
       r.box(i*12,-12,z,12,12,12,red ? I.hot : I.lake,"glass",-4-seed%2,seed);
   }
-  if (ridge === null) headland(r, r.w*(.38+.04*hour.gone), horizon-7+6*hour.gone, 1/(1+1.8*hour.gone));
+  if (!red) headland(r, r.w*(.38+.04*hour.gone), horizon-7+6*hour.gone, 1/(1+1.8*hour.gone));
   for (const side of [0,1]) {
     for (let i=0;i<5;i++) {
       const at = side ? r.w-i*13 : i*13;
@@ -338,7 +341,7 @@ export function posts(w: number, h: number, lit: Lamps): Raster {
 
 export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3 }) {
   // Ice lies in the blue rock of the caves.
-  const ice = p==="ice", g=GROUND[ice ? "salt" : p], { hers } = lit;
+  const ice = p==="ice", g=GROUND[bedrockOf(p)], { hers } = lit;
   const n = Math.ceil(r.w/24)+4;
   const stand = lamps(r,g.course,depth,lit);
   if (hers !== undefined) {
@@ -352,7 +355,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
     const shade = (seed%3)-4 - (back?2:0);
     // These are full quarry pavers. Irregular beds of lichen and slate
     // go through the stone, including the exposed returns of the ledge.
-    const ink = ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="fell" && seed%5===0 ? I.hill : g.top;
+    const ink = ice ? (seed%11===0 ? I.ice : seed%3 ? I.slate : I.azure) : p==="rock" ? (seed%4 ? I.folk : I.granite) : p==="fell" && seed%5===0 ? I.hill : g.top;
     r.box(x,-12,z,12,12,12,ink,ice && seed%11===0 ? "glass" : "rock",ice ? shade-1 : shade,seed);
     if (p==="fell" && k===-4) {
       r.box(x,-10,z-1,12,3,13,I.slate,"bed",-3,seed);
@@ -368,7 +371,7 @@ export function court(r: Raster, p: Ground, depth = 5, lit: Lamps = { burning: 3
         }
       }
     }
-    if (back && seed%4===0 && p!=="hall") {
+    if (back && seed%4===0 && p!=="hall" && p!=="rock") {
       const ink = ice ? I.ice : p==="salt" ? I.jade : I.turfLit;
       tuft(r,x+2,z+3,b => noise(i,b),ink,ice || p==="salt"?"glass":"leaf");
     }
@@ -398,12 +401,15 @@ function cutStone(r: Raster) {
 export function room(place: Place, w: number, h: number, yard = false, lamps?: Lamps, depth = 5, hour: Hour = DUSK): Raster {
   const r=land(w,h);
   const ground = groundOf(place,hour);
-  if (place==="fell") meadow(r,hour);
+  const round = hour.round==="tunnel" || hour.round==="ring" ? hour.round : null;
+  if (round!==null) under(r,round);
+  else if (place==="fell") meadow(r,hour);
   else if (place==="salt") salt(r);
   else hall(r);
   if (ground==="ice") iceCave(r);
   r.contact().layer();
   court(r,ground,depth,lamps);
+  if (round!==null) underOn(r,round);
   if (yard) cutStone(r);
   return r;
 }

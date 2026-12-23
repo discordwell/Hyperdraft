@@ -60,7 +60,7 @@ import { heartBeats } from "./skin/quiet.ts";
 import { ShakesBack, useMoves } from "./refused.tsx";
 import type { CourseTurn, DelveObs, GlyphName, HitPart, Keys, Model, NoiseView, Opening, Outcome, Place, Shape } from "./shape.tsx";
 import { CONTROL, GUARD_LINE, HERO, KEY, VALUE, ZONE, foeFigure, guardKeptLine } from "./shape.tsx";
-import { groundOf, type Ground } from "./plan.ts";
+import { bedrockOf, groundOf, type Ground } from "./plan.ts";
 import type { Came, Faced, FightLayout, Held, LineItem, Mark, Waiting } from "./table.tsx";
 import { HOLDS_CARDS, HeldCards } from "./foe-things.tsx";
 import { AtNotch, NotchCalls } from "./waits.tsx";
@@ -1300,7 +1300,7 @@ function CutFace(props: { readonly place: Ground; readonly l: FightLayout }) {
 }
 
 /** The band the hand lies on, under the course: the place's last stratum. */
-const HandBand = (props: { readonly place: Ground; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${props.place === "ice" ? "salt" : props.place}-under)` }} />;
+const HandBand = (props: { readonly place: Ground; readonly l: FightLayout }) => <div data-region="band" style={{ position: "absolute", left: 0, right: 0, top: props.l.bandTop, bottom: 0, background: `var(--game-${bedrockOf(props.place)}-under)` }} />;
 
 /** What is laid on the ground as the fight's start is folded in comes up on it; the ground is there from the first frame. */
 const COMES_CSS = `

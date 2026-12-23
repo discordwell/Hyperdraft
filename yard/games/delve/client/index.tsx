@@ -24,7 +24,7 @@ import { numbers } from "./numbers.tsx";
 import { glyphs } from "./glyphs.tsx";
 import type { Shape } from "./shape.tsx";
 import { GUARD_LINE } from "./shape.tsx";
-import { skins } from "./skin.tsx";
+import { skins, SIGNS_CSS } from "./skin.tsx";
 import { Descent } from "./skin/theatre.tsx";
 import { slice } from "./slice.tsx";
 import { TURN_CSS, turn } from "./turns.ts";
@@ -117,11 +117,14 @@ export const words: GameWords = {
   },
 };
 
-// The turns' dress and the blocks' look stand with the document, for every page.
+/** The notes a mouse opens are 17 px (2026-12-23, off a film). */
+const NOTES_CSS = "@media (hover: hover) { .tip { --fs-sm: 17px; } }\n";
+
+// The turns' dress, the blocks' look and the size of a card's signs and notes stand with the document, for every page.
 if (typeof document !== "undefined") {
   const dress = document.createElement("style");
   dress.dataset["turns"] = "";
-  dress.textContent = TURN_CSS + blockCss();
+  dress.textContent = TURN_CSS + blockCss() + SIGNS_CSS + NOTES_CSS;
   document.head.append(dress);
 }
 

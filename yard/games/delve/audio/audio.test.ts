@@ -217,6 +217,7 @@ describe("the cue table", () => {
   // 2026-12-23: in a fight only the King's miners are heard, for they stop after the last blow; at a stall only the harp.
   test("something is heard far off on the title, the map, a reward and at the bunk, and nothing in a fight or at a stall", () => {
     for (const page of ["title", "newRun", "run", "reward", "rest"] as const) for (const act of [null, 1, 2, 3]) for (let n = 0; n < 5; n++) expect(farSound(page, { act, boss: false }, n), page).toMatch(/^far\./);
+    expect(farSound("service", { act: 1, boss: false, event: true }, 0), "an event").toBe("far.owl");
     for (const page of ["fight", "service", "ending"] as const) for (const act of [1, 2, 3]) expect(farSound(page, { act, boss: false }, 0), page).toBeNull();
   });
 

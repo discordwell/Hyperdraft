@@ -66,7 +66,7 @@ describe("a fight nobody touches", () => {
     for (const caseId of Object.keys(pack.content.cases) as CaseId[]) {
       const deck = Array.from({ length: 8 }, () => ({ card: kindId("brace"), upgraded: false, tier: 0 }));
       const f = standing({ inner: encounterState(pack, { caseId, difficulty: "hard", soured: false, deck, relics: [], flags: [], hp: 70 }, 1), row: [] }), { stage, figures, told } = f.layout;
-      const kept = [...figures.slice(1), ...told].flatMap((o) => [{ x: o.intent.x - 40, y: o.intent.y - 14, w: 80, h: 28 }, o.plate]).map((r) => ({ ...r, x: r.x - stage.x, y: r.y - stage.y }));
+      const kept = [...figures.slice(1), ...told].flatMap((o) => [{ x: o.intent.x - 40, y: o.intent.y - 32, w: 80, h: 32 }, o.plate]).map((r) => ({ ...r, x: r.x - stage.x, y: r.y - stage.y }));
       waits += told.length;
       const looks = new Map<string, Set<unknown>>();
       for (let i = 0; i < 40; i++) for (const o of f.draw(6000 + i * 6 * STEP).lives) if (kept.some((b) => o.x < b.x + b.w && o.x + o.w > b.x && o.y < b.y + b.h && o.y + o.h > b.y)) {
