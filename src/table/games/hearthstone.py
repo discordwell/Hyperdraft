@@ -121,7 +121,7 @@ class Hearthstone(TableGame):
                 d = CARDS[m.key]
                 why = g.ready(i, m)
                 return because(show(m.id, d, bonus=bonus, attack=g.attack_of(i, m), health=max(0, m.hp), max_health=m.top,
-                            printed_attack=d.atk, printed_health=d.hp, hurt=m.hp < m.top,
+                            **({} if d.size else {"printed_attack": d.atk, "printed_health": d.hp}), hurt=m.hp < m.top,
                             keywords=[k for k, bit in KEYWORDS.items() if m.kw & bit], frozen=bool(m.frozen),
                             can_attack=why is None and i == g.active and bool(g.prey(i, m)), new=m.sick, token=d.token),
                             [], _stronger(g, i, m))
