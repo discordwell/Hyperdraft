@@ -75,6 +75,7 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
     const lands = () => {
       it.removeEventListener('t-lands', lands);
       clearTimeout(timer);
+      say('down', { gain: heavy * 3 - 3, pan, theirs });
       say((['airs', 'airm', 'airl'] as const)[heavy], { after: 0.03, pan, theirs });
       for (const wait of waits) wait?.cancel();
       if (!moves) return;
@@ -90,10 +91,7 @@ function useComing(id: string, ghost: boolean, cost: number, u: number, stood: M
       shakes(street, 0, 1, 5 * u, 0);
       cheer(street, ms * 0.45, 1);
     };
-    const timer = setTimeout(() => {
-      say('down', { gain: heavy * 3 - 3, pan, theirs });
-      lands();
-    }, moves ? first : 0);
+    const timer = setTimeout(lands, moves ? first : 0);
     it.addEventListener('t-lands', lands);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, ghost]);

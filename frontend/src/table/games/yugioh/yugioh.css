@@ -462,6 +462,7 @@
 .yg[data-phone] .yg-life:has(.yg-loss) { z-index: 15; }
 .yg[data-phone] .yg-mon .yg-strength { margin-left: 0; }
 .yg[data-phone] .yg-pad { z-index: 5; }
+.yg[data-phone] .yg-court[data-lands] .yg-block[data-ghost] { z-index: 6; }
 .yg[data-phone] .yg-pad-top { place-content: end center; padding-bottom: 6px; background: rgb(255 208 98 / .2); }
 .yg[data-phone] .yg-question[data-many] .yg-answers { flex-wrap: wrap; row-gap: 8px; }
 .yg[data-phone] .yg-held .yg-face-numbers .yg-chip[data-tone=attack] { font-size: 20cqw; padding: .16em .24em .08em; }
