@@ -50,6 +50,7 @@ import { KeptTricks } from "./kept.tsx";
 import { LessonLook, useFirst } from "./lesson/look.tsx";
 import { hadItsTurn } from "./lesson/waters.ts";
 import { Looking } from "./looking.tsx";
+import { useMurmurs } from "./murmur.ts";
 import { AskLook, useAway } from "./offered.tsx";
 import { paceOf } from "./pace.ts";
 import { Asked, RingsCome, useWaiter, waits, withWaiter } from "./naming.tsx";
@@ -322,6 +323,8 @@ function Hunt(props: Props) {
   const card = useCardHeld(m);
   const held = useHeld();
   const looming = useLooming();
+  // Each thing she takes up or plays begins the wait anew: it is heard while she thinks.
+  useMurmurs(m.shell.replayKind === null && looming === null && card === null ? "hunt" : null);
   const o = pageObs(m);
   const enc = encounterOf(o);
   const l = layoutFor(m, box);
