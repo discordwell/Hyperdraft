@@ -128,7 +128,8 @@ export const LOY: Table<LoyRule> = {
   },
   // n: the turn he sat down in; done: what happens now is not her doing, and does nothing to him.
   // 2026-12-23, the lead: "Nobody spares him without choosing." She has one whole turn with him sitting there, after the one
-  // his last shell broke in; if she ends it and has not hit him, he puts the old gauntlet down and goes. Nothing says so beforehand.
+  // his last shell broke in; if she ends it and has not hit him, he puts the old gauntlet down and goes. On that turn he shows it,
+  // as every foe shows its move: a stranger who let him be for a turn took the game for stuck.
   sits: {
     words: null,
     open: (a) => !a.mine.done,
@@ -168,4 +169,5 @@ export const LOY_DEEDS = {
   takes_cast: { says: () => "pulls on your cast" },
   // 2026-12-23, the lead's words.
   sits: { says: () => "He has nothing left." },
+  goes: { says: () => "Loy leaves as you end your turn." },
 } satisfies Record<string, DeedOf>;

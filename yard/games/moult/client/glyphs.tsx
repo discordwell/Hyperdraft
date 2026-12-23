@@ -90,6 +90,8 @@ const MOVES: GlyphSet = {
   listens: { svg: `${line("M6.4 10.4C6.4 5.4 9.2 2.4 13 2.4C17 2.4 19.8 5.2 19.8 9C19.8 13.8 15.2 14.8 14.4 18.6C13.8 21.2 12 22.2 9.4 21.4", 2.8)}${line("M10.6 10.6C10.6 7.8 11.8 6.6 13.2 6.6C15 6.6 15.8 8 15.6 9.6C15.4 11.8 12.4 12 12 15", 2)}`, title: "Listens" },
   blunders: { svg: `${line("M3 1.6L7 12H15.6", 3.6)}${cut("M14.6 6.6H18.4V17.4H14.6Z")}${line("M20 6L23.2 3.6M20.6 12H23.8M20 18L23.2 20.4", 2)}`, title: "Kicks another foe" },
   rakes: { svg: cut("M10.6 1H13.4V11H22V14H19.6V21H16.8V14H13.4V21H10.6V14H7.2V21H4.4V14H2V11H10.6Z"), title: "Rakes the fire" },
+  // The soles of two bare feet, one before the other.
+  goes: { svg: cut("M7.4 7.6C9.8 7.6 10.8 9.8 10.4 12.4C10.2 14 9.8 15 9.6 16.6H5.2C5 15 4.6 14 4.4 12.4C4 9.8 5 7.6 7.4 7.6ZM5.4 18H9.4C9.6 20.8 9 22.4 7.4 22.4S5.2 20.8 5.4 18ZM16.6 1.6C19 1.6 20 3.8 19.6 6.4C19.4 8 19 9 18.8 10.6H14.4C14.2 9 13.8 8 13.6 6.4C13.2 3.8 14.2 1.6 16.6 1.6ZM14.6 12H18.6C18.8 14.8 18.2 16.4 16.6 16.4S14.4 14.8 14.6 12Z"), title: "Leaves" },
   busy: { svg: cut("M3 13H21C21 18.4 17.4 22 12 22S3 18.4 3 13ZM6.4 2.4L12.4 5L13 10.8L8.2 11.4L4.6 7.6ZM15.4 5.6L19.6 7L19 11.2L14.8 11Z"), title: "Eating" },
 };
 /** The moves that do what a mark or a move above says already, by its name: the same glyph, each with its own words in the tooltip. */

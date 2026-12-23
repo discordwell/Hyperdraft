@@ -62,12 +62,16 @@ describe("Loy with no shell left", () => {
     const shed = act(state, "mech");
     expect(ended(act(act(shed, "endTurn"), "endTurn"))).toMatchObject({ over: true, dead: false, left: true });
   });
-  it("shows no blow, and nothing of what letting him be would do", () => {
-    const { screen } = observe(game, undone());
-    if (screen.view !== "encounter") throw new Error("no fight");
-    const [{ intent, traits }] = screen.enemies as unknown as [{ intent: { parts: { text?: string }[] }; traits?: unknown[] }];
-    expect(intent.parts.map((p) => p.text)).toEqual(["He has nothing left."]);
-    expect(traits ?? []).toEqual([]);
+  it("shows no blow, and on her whole turn with him that he leaves", () => {
+    const shown = (state: GameState) => {
+      const { screen } = observe(game, state);
+      if (screen.view !== "encounter") throw new Error("no fight");
+      const [{ intent, traits }] = screen.enemies as unknown as [{ intent: { parts: { text?: string }[] }; traits?: unknown[] }];
+      return { says: intent.parts.map((p) => p.text), traits: traits ?? [] };
+    };
+    const state = undone();
+    expect(shown(state)).toEqual({ says: ["He has nothing left."], traits: [] });
+    expect(shown(act(state, "endTurn"))).toEqual({ says: ["Loy leaves as you end your turn."], traits: [] });
   });
 });
 

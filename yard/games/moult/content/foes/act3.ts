@@ -221,7 +221,7 @@ export const beasts3: EnemyDef[] = [
     ],
     rules: [{ is: "runs" }, ...thing()],
   }),
-  beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
+  beast("loy", "Perkin Loy", { acts, hp: 1, role: "boss", moves: [move("goes", "Gets up and goes", null, does("goes"))], put: [move("sits", "Sits there", null, does("sits"))], rules: [{ is: "sits" }, ...thing()] }),
 ];
 
 export const fights3: CaseDef[] = [
