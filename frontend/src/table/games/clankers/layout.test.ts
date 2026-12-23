@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hallFor, homeward, placesOf, sending, settingOut, sizeOf } from './layout';
+import { grownSpot, hallFor, homeward, meets, placesOf, sending, settingOut, sizeOf } from './layout';
 import type { Card, Clankers, Lane } from './types';
 
 const BODIES = ['tinkerling', 'tungsten_walker', 'embankment', 'foundryman', 'counterweight_walker', 'scout_drone', 'heavy_assembly', 'loop_engine'];
@@ -67,5 +67,27 @@ it('after a fight those who struck go home first, one after another, then those 
     expect(Math.min(...struck)).toBe(0);
     expect(Math.min(...stopped, ...waits(['you4', 'you5', 'foe2']))).toBeGreaterThan(Math.max(...struck));
     expect(Math.max(...[...ways.values()].map((way) => way.wait + way.ms))).toBeLessThan(900);
+  }
+});
+
+// Ten that struck were ankle high, and on a phone 45 px (the critic, 2026-12-23).
+it('whoever strikes is as large while it strikes as one that stands in front, and inside the hall', () => {
+  for (const [w, h] of [[1728, 894], [1280, 680], [390, 800]]) {
+    const at = hallFor(w, h), high = (sent: number, target: string, shoots = false) => {
+      const board = hall(sent, 2, 'foe', sent, 0), places = placesOf(at, board, (who) => board[who].robots), cores = { you: { x: at.w - 90 * (at.phone ? 0.5 : 1), y: at.wall }, foe: { x: 90, y: at.wall } };
+      return board.foe.robots.map((id) => {
+        const met = meets(at, { ...board, you: { ...board.you, core: 'core' } }, places, cores, id, target, shoots).get(id)!, spot = grownSpot(places.get(id)!, met), { w: wide, h: tall } = sizeOf(board.cards[id], spot);
+        expect(spot.x - wide / 2).toBeGreaterThan(-1);
+        expect(spot.x + wide / 2).toBeLessThan(at.w + 1);
+        expect(spot.y).toBeLessThanOrEqual(at.bench);
+        expect(met.grown).toBeGreaterThanOrEqual(1);
+        return tall;
+      });
+    };
+    for (const target of ['core', 'you0']) {
+      const few = Math.min(...high(1, target)), crowd = high(10, target);
+      expect(Math.min(...crowd)).toBeGreaterThan(few * 0.6);
+      expect(Math.min(...crowd) * at.s).toBeGreaterThan(at.phone ? 60 : 130);
+    }
   }
 });

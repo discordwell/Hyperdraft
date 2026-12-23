@@ -5,6 +5,7 @@ import { Controls, Hand, usePlay } from '../../kit';
 import { still } from '../../kit/motion';
 import { Blow, Sky } from './Blow';
 import { Chain, Question, Tray, useAnswers } from './Asked';
+import { castOf } from './cast';
 import { Dealt } from './Dealt';
 import { Face } from './Face';
 import { Field, useFight } from './Field';
@@ -29,7 +30,7 @@ import type { DuelBoard } from './types';
 const FLOORS = { court: noon, 'court-phone': low };
 
 function Scene({ board, court }: { board: DuelBoard; court: Court }) {
-  const { table, hold, sent, looking, zone, landed } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
+  const { table, hold, sent, looking, zone, landed, el } = usePlay<DuelBoard>(), answers = useAnswers(), fight = useFight();
   const asked = answers.length > 0;
   // While an answer does its work it stands in the middle, turned up, with the light behind it.
   const turned = !!board.chain.length && table.beats.some((b) => (b as { what?: string }).what === 'answer') ? board.chain[board.chain.length - 1].by : undefined;
@@ -61,12 +62,12 @@ function Scene({ board, court }: { board: DuelBoard; court: Court }) {
       <Guessed />
       {asked ? <Question answers={answers} /> : (
         <>
-          <div className="yg-hand" style={{ ...court.hand }}><Hand fan={court.phone ? 7 : 3}>{(c) => <HandCard id={c.id} />}</Hand></div>
+          <div className="yg-hand" style={{ ...court.hand, '--n': board.you.hand.length } as CSSProperties}><Hand fan={court.phone ? 7 : 3}>{(c) => <HandCard id={c.id} />}</Hand></div>
           <div className="yg-corner" style={{ ...court.controls }}><Controls className="yg-controls" /></div>
         </>
       )}
       <Sinks asked={asked} />
-      <Passing board={board} landed={landed} />
+      <Passing board={board} landed={landed} court={court} el={el} cast={castOf(board, table)} />
       <Tray />
       <Felt />
       <div className="yg-grit" data-of="chips" aria-hidden />

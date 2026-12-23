@@ -33,7 +33,12 @@ const HANGS = 1.35, HANGS_AGAIN = 1;
 /** One that runs into a life itself is told until the two meet, and the life goes down there and then (`clockOf`). */
 const RAMS = 0.4, RAMS_LAST = 0.64, AFTER_LAST = 1.5;
 
+/** A card that takes something goes there itself first (cast.ts). */
+const CASTS = 1.2, CASTS_PLAIN = 0.9;
+
 const GOES = ['destroy', 'banish', 'tribute', 'bounce'];
+/** What a card may do to another on the court. */
+const TAKES = ['destroy', 'banish', 'bounce', 'turn', 'down', 'cross', 'swallow'];
 type Changes = Record<string, unknown>;
 
 const put = (row: (string | null)[], at: number, id: string | null) => row.map((v, i) => (i === at ? id : v));
@@ -66,6 +71,17 @@ function back(sent: Happened[], board: DuelBoard, after: DuelBoard): Partial<Bea
     said.push(`${after.cards[card!]?.name ?? c?.name ?? 'A card'} goes back ${inHand ? `to ${whose} hand` : fused ? `to ${whose} extra deck` : `on top of ${whose} deck`}`);
   }
   return { set, says: said.join('; ') };
+}
+
+/** What the card that begins to work here takes, up to where something else begins. */
+function taken(all: readonly Happened[], at: number, board: DuelBoard): string[] {
+  const out: string[] = [], id = all[at].card;
+  for (const b of all.slice(at + 1)) {
+    if (['works', 'play', 'answer', 'use', 'attack', 'clash', 'turn_begins'].includes(b.what)) break;
+    const on = b.what === 'swallow' ? b.target : b.card;
+    if (TAKES.includes(b.what) && on && on !== id && !out.includes(on) && SIDES.some((s) => board[s].monsters.includes(on) || board[s].backs.includes(on))) out.push(on);
+  }
+  return out;
 }
 
 /** It comes to stand in a row, out of wherever it was. */
@@ -119,7 +135,10 @@ export function beat(sent: Record<string, unknown>, board: DuelBoard, step: Step
       }, { targets: b.targets?.length ? b.targets : undefined, source: b.targets?.length ? id : undefined, shows: up ? undefined : id!, ...(up && step.by === 'foe' && !b.targets?.length ? { lasts: WORKS } : {}) });
     }
     case 'use': case 'aim': return show({}, { source: id, targets: b.targets?.filter((t) => t !== id) });
-    case 'works': return weatherOf((after.cards[id!] ?? board.cards[id!])?.name) ? show() : null;
+    case 'works': {
+      const weather = weatherOf((after.cards[id!] ?? board.cards[id!])?.name), on = board.chain.some((l) => l.card === id) ? taken(all, at, board) : [];
+      return on.length ? show({}, { hits: { on }, lasts: weather ? CASTS : CASTS_PLAIN }) : weather ? show() : null;
+    }
     case 'nothing': return show({}, { source: id, words: 'Nothing happens' });
     case 'negate': return show({ chain: board.chain.map((l) => (l.card === id ? { ...l, undone: true } : l)) });
     case 'attack': case 'clash': {
