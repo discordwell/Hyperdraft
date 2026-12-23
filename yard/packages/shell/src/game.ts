@@ -750,9 +750,10 @@ export type Beat =
    * get there. `ms`: the move runs evenly over that long instead; it runs on under the cues after it until another move
    * or a hit cuts it. `after`: how far into its cue it begins, so one cue can hold several, one after another. `at`: whom
    * the move is aimed at, where no attack follows it. `quick`: it holds up nothing after it (a small thing that goes off
-   * by itself, many times a turn).
+   * by itself, many times a turn). `stays`: once done it stays so, through a skip too, until another move or a hit: whoever
+   * goes down in it for good is never seen up again.
    */
-  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean }
+  | { readonly beat: "pose"; readonly who: FigureId; readonly pose: string; readonly as?: string; readonly ms?: number; readonly after?: number; readonly at?: readonly FigureId[]; readonly quick?: boolean; readonly stays?: true }
   /** A figure lies over, having acted, or stands up again (`StageFigure.turned`), as it happens; the scene says it at rest. */
   | { readonly beat: "turned"; readonly who: FigureId; readonly over: boolean }
   /**
@@ -797,9 +798,11 @@ export type Beat =
   /**
    * From this cue on the replay, and all that moves with it, runs `rate` times as fast, until the next pace (1: as it
    * was): what the player has seen once this turn may go by quicker the second time. It takes no time itself. `press`: a
-   * press while it runs goes straight to the next pace that says none, and what follows is still seen.
+   * press while it runs goes straight to the next pace that says none, and what follows is still seen. `nears`: the fight is
+   * over with nobody to go along with, and so long into it, in ms at Normal, the picture comes down to its foot
+   * (`StageScene.travels`).
    */
-  | { readonly beat: "pace"; readonly rate: number; readonly press?: "ends" };
+  | { readonly beat: "pace"; readonly rate: number; readonly press?: "ends"; readonly nears?: number };
 
 /** A sound asked for, and how it is played this time: one take serves a light blow and a heavy one. */
 export type SoundAsk = {
@@ -946,6 +949,13 @@ export type StageScene = {
   readonly quiet?: { readonly alive: readonly FigureId[] };
   /** A cut of the camera to a part of the stage, for a scene told in it, on a stage drawn in 3D (cinema/). Absent: all of it. */
   readonly shot?: Shot;
+  /**
+   * On a stage drawn in 3D, the picture travels with whoever ends the fight (Beat "attack" `past`): from the end of that
+   * blow's pause on, and no sooner than `after` ms into it, it goes along, so that they and the one they struck last come
+   * to rest inside it, and comes nearer until it reaches down to `foot`, in stage px from its own top, over what the page
+   * had laid under it (`Travelled`). Absent: it stands where it is.
+   */
+  readonly travels?: { readonly foot: number; readonly after: number };
 };
 
 /** What a cut shows: a part of the stage in its own px, of the stage's shape (it may reach past its edge), and who is in it. Nobody else is drawn. */
@@ -1052,7 +1062,10 @@ export type StageTable = {
 };
 
 /** What the stage does for the page: wait for its drawings, read what it shows, draw one frame now. */
-export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void };
+export type StageApi = { ready(): Promise<void>; probe(): StageProbe; draw(): void; /** How the picture was drawn last, or null where it stands (`StageScene.travels`). */ travelled?(): Travelled | null };
+
+/** How far the picture has gone along with whoever ended the fight: `x` px of the design box to the right, and drawn `nearer` times its size, from its top left corner `from`. What lies on its figures goes with it (stage/fx/FxLayer.tsx). */
+export type Travelled = { readonly x: number; readonly nearer: number; readonly from: Point };
 
 /** The stage component's props: the contract between the shell's core (which renders it) and its stage. */
 export type StageProps = {

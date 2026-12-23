@@ -149,8 +149,8 @@ describe("the pool's words", () => {
           "+6 to the line. A flip. When this fells a foe, gain 20 coin and this is back in hand next turn.",
         ],
         [
-          "Snap. +6 to the line. Gain 8 coin for each kind on the bar.",
-          "Snap. +6 to the line. Gain 7 coin for each symbol on the bar.",
+          "Snap. +6 damage. Gain 8 coin for each kind on the bar.",
+          "Snap. +6 damage. Gain 7 coin for each symbol on the bar.",
         ],
         [
           "Style. Each turn, put a hand trick on the bar for each foe standing.",
@@ -233,8 +233,8 @@ describe("the pool's words", () => {
           "A flip. In the line: you can't wipe out and nothing leaves the bar. Ride: put a flip on the bar.",
         ],
         [
-          "+5 to the line. Ride: gain 1 energy next turn for each ride on this line.",
-          "+5 to the line. Ride: gain 1 energy and draw 1 card next turn for each ride on this line.",
+          "+5 damage. Ride: gain 1 energy next turn for each ride on this line.",
+          "+5 damage. Ride: gain 1 energy and draw 1 card next turn for each ride on this line.",
         ],
         [
           "Gain 1 energy for each kind on the bar and empty the bar.",
@@ -381,8 +381,8 @@ describe("the pool's words", () => {
           "+10 to the line. Two of each kind. Gain 4 Block. Costs 1 less for each blessing you hold.",
         ],
         [
-          "+5 to the line. Put one of each kind this spot favours on the bar.",
-          "+5 to the line. Put two of each kind this spot favours on the bar.",
+          "+5 damage. Put one of each kind this spot favours on the bar.",
+          "+5 damage. Put two of each kind this spot favours on the bar.",
         ],
         [
           "Put a card from your hand on top of your draw pile to gain 2 energy.",
@@ -1025,5 +1025,31 @@ describe("landing 6: a dare, a full hand, and what each landing leaves bigger", 
     const f = cast(at(["not_yet", "ollie", "ollie"], "dummy", ["not_yet"]), "not_yet").state;
     expect(energy(pick(pick(f, inHand(game, f, "ollie")[0]!), null)) - energy(f)).toBe(2);
     expect(canPlay(at(["not_yet"]), "not_yet")).toBe(false);
+  });
+});
+
+describe("a plain card that counts something", () => {
+  /** What of the line's points its cards say the multiplier takes, and what they say goes on after. */
+  const said = (s: GameState): readonly [number, number] => line(s).cards.reduce<readonly [number, number]>(([a, b], c) => { const into = c.plain ? (c.into ?? 0) : c.points; return [a + into, b + c.points - into]; }, [0, 0]);
+
+  // Regression (2026-12-23): the Block Lean On It counts is multiplied, and its sticker and the landing's count had it go on
+  // after the multiplier; the count then jumped to the true sum at its last card.
+  it("puts what it counts where the multiplier takes it, and every step of the landing's count has it there", () => {
+    for (const [k, into] of [["lean_on_it", 4], ["ollie", 0]] as const) {
+      const s = played(["ollie_180", "five_o", k, "ollie_flip"]);
+      const own = line(s).cards.find((c) => c.key === k)!;
+      expect(own.into ?? 0, k).toBeGreaterThanOrEqual(into);
+      expect(said(s), k).toEqual([line(s).trickPoints, line(s).plainPoints]);
+      const { tally } = landingOf(read(game, s), line(s), foes(s)[0]!);
+      const at = tally.findIndex((x) => x.key === k), before = tally[at - 1]!, step = tally[at]!;
+      expect([step.points - before.points, step.plain - before.plain], k).toEqual([own.into ?? 0, own.points - (own.into ?? 0)]);
+    }
+  });
+
+  // Regression (2026-12-23): what stayed for the next line had the Block Lean On It had counted in it twice over.
+  it("has it once in what stays of a landing", () => {
+    const s = land(played(["five_o", "lean_on_it", "run_it_back"]));
+    expect(line(s).cards.map((c) => c.key)).toEqual(["five_o", "lean_on_it"]);
+    expect(said(s)).toEqual([line(s).trickPoints, line(s).plainPoints]);
   });
 });
