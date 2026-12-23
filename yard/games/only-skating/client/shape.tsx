@@ -610,7 +610,7 @@ export function partyOfMark(mark: string | undefined): PartyId | null {
  *   hard   the Unbending Captain on the stair (LN281: the knights at full size)
  *   boss   the Pay Wagon with a Bailiff standing for a debt, an Ultimate on the bar to land
  *   run    Act 1's zine page, three rows walked
- *   home   the stash under the rail with the gods' first offer beside the three parts (LN545, LN551)
+ *   home   the stash under the rail: the three first parts, one of which she takes (LN545, LN551)
  *   last   the Last Park (T7 r5; LN613, LN620, LN621): Velvet hanging at 1, Bailiffs on the rails for the debts Scuff
  *          owes, and Skate with her beside the kicktail where the run has earned it
  *   offer  the gods' offer at a Rest (T7 r5; LN577, LN614): two blessings held out, each under its god's mark and name,
