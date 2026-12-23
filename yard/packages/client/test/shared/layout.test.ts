@@ -125,11 +125,12 @@ describe("the encounter layout", () => {
               const at = `${w}x${h}, ${owed} owe, ${inPlay} in play, ${enemies} men, he stands at ${x}`;
               expect(l.favors, at).toHaveLength(owed);
               expect(l.favors[0]!.h, at).toBeGreaterThan(22);
-              const all: Record<string, Rect> = { runBar: l.runBar, player: l.playerPlate, bottom: l.bottom, ...(inPlay === 0 ? {} : { inPlay: l.inPlay }) };
+              const all: Record<string, Rect> = { runBar: l.runBar, player: l.playerPlate, bottom: l.bottom, column: l.leftColumn, ...(inPlay === 0 ? {} : { inPlay: l.inPlay }) };
               l.favors.forEach((r, i) => (all[`favor${i}`] = r));
               if (l.favorsHead !== null) all["heading"] = l.favorsHead;
               l.enemyPlates.forEach((r, i) => (all[`plate${i}`] = r));
-              for (const p of noOverlaps(all)) if (/favor|heading/.test(p)) wrong.push(`${at}: ${p}`);
+              for (const p of noOverlaps(all)) if (/favor|heading|inPlay/.test(p)) wrong.push(`${at}: ${p}`);
+              if (l.phone === true && x >= STAGE.detectiveX && right(l.inPlay) > l.augieBack + 8) wrong.push(`${at}: inPlay lies on him`);
             }
     }
     expect(wrong.slice(0, 12)).toEqual([]);
