@@ -4,6 +4,11 @@
 // where it is in the window), and a reward or a stall she goes straight on from into a fight about its way out; as a run starts, about the mine's door; back to the map the place goes into the room it was dug
 // in, where she stands; and anywhere else it fades.
 
+import { TURN_MS } from "../../../packages/shell/src/app/turn.ts";
+
+/** The part of a page's name while a list is open over it: the deck at the crusher and at the bunk's fire, the forge's in the night (views.tsx `route`). */
+export const OPENED = "opened";
+const isOpened = (name: string): boolean => name.endsWith(`:${OPENED}`);
 /** What lies over a page, by its name, and is no page: the shell's own short fade is right for it. */
 const OVER = /^(intro|over:|drawer:)/;
 const HOME = new Set(["title", "newRun"]);
@@ -19,6 +24,8 @@ export const TURN_IN = 400;
 /** How long each turn takes, ms at Normal; undefined for the shell's own. */
 export function turn(from: string, to: string): { readonly ms: number } | undefined {
   if (OVER.test(from) || OVER.test(to)) return undefined;
+  // Regression (a run filmed, 2026-12-23): a list opened over its page and shut in one frame, two thirds of the page at once.
+  if (isOpened(from) !== isOpened(to) && from.replace(`:${OPENED}`, "") === to.replace(`:${OPENED}`, "")) return { ms: TURN_MS.over };
   if (HOME.has(from) && HOME.has(to)) return { ms: 380 };
   if (from === "newRun") return { ms: 480 };
   if (from === "run" || walksOn(from, to)) return { ms: TURN_IN };

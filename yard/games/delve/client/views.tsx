@@ -47,6 +47,7 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { Words } from "../../../packages/shell/src/ui/Words.tsx";
 import { howFar } from "../../../packages/protocol/src/index.ts";
 import { HerPlate, ON_PLATE, Slab, WayOn, WonPlace, fellOn, wonPlaces, wonStone, wonWay } from "./slabs.tsx";
+import { OPENED } from "./turns.ts";
 import { Named, heldBy, namedIn, takeWords } from "./named.tsx";
 import { whyMore } from "./things.tsx";
 import { PLACE_NAMES } from "../content/fights.ts";
@@ -88,7 +89,7 @@ import { Taken, offerUid } from "./taken.tsx";
 import { WaitsAhead } from "./waits.tsx";
 import { comesUp } from "./stall-moves.tsx";
 import { useWalk, useWayOut } from "./walk.tsx";
-import { dugOre } from "./won.tsx";
+import { dugOre, inParting } from "./won.tsx";
 import { Stats } from "./stats.tsx";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { forgeMenu, forgePrice } from "../mechanics/course/forge.ts";
@@ -706,7 +707,6 @@ function Reward(props: Props) {
   return o !== null && rewardKind(o.inner) === "fight" ? <WonReward {...props} o={o} /> : <OpeningReward {...props} />;
 }
 
-/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
 /** How large a keepsake offered is drawn, in its window. */
 const KEEPSAKE = 150;
 /**
@@ -731,6 +731,7 @@ function OfferedKeepsake(props: { readonly relic: string; readonly name: string;
   );
 }
 
+/** How tall a keepsake offered `w` wide needs to be: its picture, its name at 13 px a letter and its words at 9. */
 const offerTall = ({ name, text }: { readonly name: string; readonly text: string }, w: number): number => 186 + 24 * Math.ceil((name.length * 13) / (w - 32)) + 20 * Math.ceil((text.length * 9) / (w - 32));
 
 /**
@@ -1468,11 +1469,12 @@ export function route(m: Model): Route {
       return { view: "reward", ...(part === undefined ? {} : { part }) };
     }
     case "fence":
-      return { view: "service", service: "fence" };
+      // The deck opened over a page to take a card out of it is a page of its own to whoever turns them, as its drawers are.
+      return { view: "service", service: "fence", ...(m.removing === true ? { part: OPENED } : {}) };
     case "over":
       return { view: "ending" };
     default:
-      return atBunk(pageObs(m)) || m.rested > 0 || (m.spent ?? null) !== null ? { view: "rest" } : { view: "run" };
+      return atBunk(pageObs(m)) || m.rested > 0 || (m.spent ?? null) !== null ? { view: "rest", ...((m.night ?? null) === null ? {} : { part: OPENED }) } : { view: "run" };
   }
 }
 

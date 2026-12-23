@@ -6,7 +6,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { ActionKey, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
+import { TURN_MS, standing, turnOf } from "../../../../packages/shell/src/app/turn.ts";
+import type { ActionKey, GameClient, GameShape, Touched } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
@@ -33,8 +34,8 @@ import { faceOf } from "../table.tsx";
 import { drags } from "../../../../packages/shell/src/ui/drag.ts";
 import { DROP, ZONE } from "../shape.tsx";
 import { INK, ramp, voxel } from "../skin.tsx";
-import { roadside } from "../skin/world.ts";
 import { CRUSHER, IN_MOUTH, OVER_STONES } from "../skin/stall.ts";
+import { roadside } from "../skin/world.ts";
 import type { Place } from "../shape.tsx";
 import { faint, wordsOn } from "./legible.ts";
 import { shares } from "./palette.ts";
@@ -705,6 +706,17 @@ describe("taking a card out for gold (LN539)", () => {
       expect(after).not.toContain(`data-drop="${DROP.takeOut}"`);
       expect(after).not.toContain(`data-control="${TAKE_OUT.open}"`);
     }
+  });
+
+  // Regression (a run filmed, 2026-12-23): the opened deck stood over two thirds of the page in one frame, and was gone in one,
+  // where every drawer over a page comes and goes in a short fade.
+  it("opens and shuts over the page in the fade a drawer has", () => {
+    const store = storeOf(base), shuts = [SHUT_REMOVAL, OPEN_REMOVAL, SHUT_REMOVAL].map((msg) => {
+      store.send({ kind: "local", msg });
+      return standing(client.views, store.getSnapshot());
+    });
+    const turns = shuts.slice(1).map((to, i) => turnOf(client as unknown as GameClient<GameShape>, shuts[i]!, to, "normal")?.ms);
+    expect(turns).toEqual([TURN_MS.over, TURN_MS.over]);
   });
 
   it("gives back a card that may not leave, the Rubble of Hard", () => {
