@@ -213,7 +213,7 @@ export const HARD = {
     does: "Any hand still on it when the turn ends comes away with a wound, unless it's caught.",
     asks: "Can you fight without holding on?",
     parts: ["goodSilver", "coatHooks", "hatStand"],
-    cell: "She had hold of eleven of the saws, and they'd stopped. She waved with the rest of her.",
+    cell: "She had hold of eleven of the saws, and they'd stopped. With the rest of her she was playing cards.",
   },
   knowYourStation: {
     name: "Rank", act: 2, prisoner: "keepDry",
@@ -270,8 +270,8 @@ export const BOSSES = {
   usualChannels: {
     name: "The Harrow", act: 1, frees: "bernadette",
     looks: "Two kilometres long, with a ram forged out of the bows of forty others.",
-    does: "Its shield is as thick as tar. The first thing we do every turn goes in slowly, and arrives next turn.",
-    half: "The shield thickens. Now it's the first two.",
+    does: "The first thing we do every turn goes in slowly, and arrives next turn.",
+    half: "Now it's the first two things we do.",
     asks: "What do you ask for first, when the first thing comes late?",
     parts: ["frontDoor", "letterbox", "captainsChair"],
   },

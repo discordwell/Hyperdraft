@@ -10,6 +10,8 @@ sense in a kitchen, an office or a harbour, it does not belong.
 
 1. **Every ship has a shield, and so has she** (asked for so, 2026-12-22). A shield stops whatever comes fast and lets through whatever
    comes slowly. Nobody has won anything with a fast gun for centuries. In the game the word is **shield** and nothing more.
+   - **A shield is no rule** (the owner, 2026-12-23): "shields don't actually change gameplay they just explain why TF spaceships are fighting with hands". A picture, a sound, one line of the
+     first fight. Nobody gains, loses or spends one, no card and no ship's rule names one, no number hangs on one.
    - So there are **no guns, no beams, no bolts**. The owner, 2026-12-23; it stays as it is: "because they're holtzmann shields enemy ships should be using melee attacks,
      slow missiles; like more sawblades and hammers. our theme is hands we don't need *them* to have hands." A warship comes alongside and does it by hand's length: saw, hammer, ram,
      press, guillotine, weight, lance, drill, shears; or it lets a **missile** go, heavy and slow, that creeps the last metres.

@@ -35,11 +35,11 @@ export const PEOPLE = {
   },
   ulla: {
     name: "Ulla Brandt", was: "was a mooring point, eleven years", from: "hard",
-    habit: "Never lets go of anything first. She'd miss something.",
-    aboard: "She shook thirty of our hands at once at four. It's gone six.",
-    leaves: "She had hold of the airlock for two days. Nobody wanted her to stop.",
-    look: "A terrato. For eleven years ships were tied up to her, six at a time, and she knew every crew by name.",
-    pic: "Ulla Brandt, a terrato who for eleven years was a mooring point: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the long, weathered, handsome face of a woman of sixty with a thick grey plait, beaming. Pale grey skin worn smooth in deep rings round the four great ones where the hawsers ran. Dozens of the thin ones are each wound round something different, rope, rail, ring, and none of them is letting go.",
+    habit: "Never lets go of anything first. That goes for winnings.",
+    aboard: "She shook thirty of our hands at once. Four of us owe her money.",
+    leaves: "She had hold of the airlock for two days, until we'd finished the game.",
+    look: "A terrato. For eleven years ships were tied up to her, and she still knows every crew by name.",
+    pic: "Ulla Brandt, who for eleven years was a mooring point, in the middle of a card game and winning: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the sly, grinning face of a woman of fifty with one eyebrow raised. Three fine tips hold a fan of playing cards close to the knot, a coil lies round a heap of betting chips, another holds a thin cigar well away from us. Ivory and slate hide, a dark red silk scarf tied round one of the great tentacles.",
   },
   keepDry: {
     name: "Keep Dry", was: "a Melk, who came for a container and stayed", from: "hard",
@@ -98,8 +98,8 @@ export const PEOPLE = {
     habit: "One lift, of anything, however heavy, and she laughs all the way through it. Then she has her break.",
     aboard: "They had me down as equipment. Best month I've had.",
     leaves: "She hugged all four hundred of us at once. She can.",
-    look: "A terrato: some sixty tentacles, four of them twenty metres long, and a broad face in the middle that's enjoying all of it.",
-    pic: "Bernadette Sloan, a terrato and a rigger: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the broad, weathered, delighted face of a woman of forty with a broken nose, laughing at something. Slate-grey skin with old white scars, broad flat pads along the inner sides. Tether rings and a tool belt in faded orange wound in among the coils, a small orange container held lightly in one of the four.",
+    look: "A terrato: some sixty tentacles, five metres across, and a broad face in the middle that's enjoying all of it.",
+    pic: "Bernadette Sloan, a rigger after her shift: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the broad, broken-nosed face of a woman of forty-five, thrown back and laughing out loud. Four thin tentacles hold four different full glasses, and one of them is held out to us. Grey-violet hide with old white scars, a few steel tether rings and work tags on wires.",
   },
   // The name and the fingers: asked for so by the owner, 2026-12-23.
   obuya: {
@@ -116,7 +116,7 @@ export const PEOPLE = {
     aboard: "I'd like to be warm, please. I was told one only had to ask.",
     leaves: "He left the heating on for us.",
     look: "He asked for a body that is warm. He has not taken the blanket off since.",
-    pic: "Low Fever, who was very high at an ancient, cold, alien court and asked for a human body, because he had been told they are warm: a very tall, very straight, ageless man with skin of an exact, even, pale platinum colour, silver-white hair drawn back without one strand out of place, and a face so symmetrical that one looks twice. The one change is that he is warm, a few degrees more than anybody: a deep, rosy, living flush over cheeks, nose, ears, throat and fingertips, a faint steam rising from her shoulders in the cold, and eyes half closed with pleasure. A severe, high, pale gold robe of state, and round it, clutched with both hands, an enormous, cheap, tartan wool blanket.",
+    pic: "Low Fever, who was very high at an ancient, cold, alien court and asked for a human body, because he had been told they are warm: a very tall, very straight, ageless man with skin of an exact, even, pale platinum colour, silver-white hair drawn back without one strand out of place, and a face so symmetrical that one looks twice. The one change is that he is warm, and it shows from across a room: from the breastbone up through the throat, and in the ears, the nose, the lips and all ten fingers, a deep rose light glows through the skin from inside, as through a hand held before a strong lamp, with the fine branching of the veins dark in it, while the brow, the cheekbones and the shoulders stay pale platinum; a faint steam rises from his shoulders in the cold, and his eyes are half closed with pleasure. A severe, pale gold robe of state, open at the throat and breast, and round it, clutched with both hands, an enormous, cheap, tartan wool blanket.",
   },
   wilf: {
     name: "Wilf Okafor", was: "one of us, before", from: "signal", great: true,
@@ -228,11 +228,11 @@ export const PEOPLE = {
   },
   warden: {
     name: "Fourth Gate", was: "one of the Court's gates, for sixty years", from: "anywhere",
-    habit: "Stands in front of one rib and can't be moved off it. He says the view's wonderful.",
-    aboard: "Sixty years I faced inwards. Put me where there's something to look at.",
+    habit: "Stands in front of one rib and can't be moved off it. He dances on the spot.",
+    aboard: "Sixty years I stood still for them. Do you mind if I dance?",
     leaves: "He waved with everything he's got. It went on for an hour.",
-    look: "A terrato. For sixty years he was a gate of the Court's, shut. He has been open ever since.",
-    pic: "Fourth Gate, a terrato who served the Court for sixty years as a gate: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the long, dark face of a man of ninety with white eyebrows, looking out with open, astonished pleasure. Dark skin. The four great ones still lie crossed, exactly symmetrically, as a gate is shut, with the remains of a pale high-collared livery round them, and all the thin ones have come loose and are reaching out to every side.",
+    look: "A terrato. For sixty years he was a gate of the Court's, shut. He has been open ever since, and he sings.",
+    pic: "Fourth Gate, who served the Court for sixty years as a gate, dancing by himself: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils an old, creased, blissful face with shut eyes, singing. Every tentacle, from the thickest to the thinnest, is in the middle of a movement and spread out wide. Rust-red hide, pale on the inner sides, brass bracelets and coloured rings on dozens of the tips.",
   },
   sunny: {
     name: "Sunny Ramaswamy", was: "bookmaker, barred from nine moons", from: "anywhere",
@@ -262,10 +262,10 @@ export const PEOPLE = {
   norm: {
     name: "Little Norm", was: "a foreman, who pushes ships because he likes it", from: "anywhere",
     habit: "Shoves. Nothing's too big for him, and the big ones make his day.",
-    aboard: "Is there anything big you'd like moved? Do say yes.",
-    leaves: "He did three laps round us on the way out.",
-    look: "A terrato, the largest there is. He was called Little before, and he still enjoys that.",
-    pic: "Little Norm, a terrato and a foreman, the largest of them: a living knot of dozens of tentacles, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the round, bald, bearded face of a man past sixty, grinning with his eyes shut. Red-brown skin, pale pads along the inner sides. A patched work vest stretched over the thickest coils, a tin mug held in the tip of a thin one.",
+    aboard: "Anything big want moving? Watch this.",
+    leaves: "He went out spinning one of our containers. He did bring it back.",
+    look: "A terrato and a foreman at thirty, and the largest there is. He was called Little before, and he still enjoys that.",
+    pic: "Little Norm, a foreman, at work and showing off: a terrato, a great living knot of dozens of tentacles five metres across, thick and thin, roughly in the shape of a person, four immense ones reaching out of it, and deep in the coils the dark, bearded, delighted face of a man of about thirty, whooping. On the tip of one immense tentacle he spins a battered orange steel container, and the others are flung out wide for balance. Olive-black hide, a band of worn orange safety webbing round the knot.",
   },
 } as const satisfies Record<string, Person>
 
