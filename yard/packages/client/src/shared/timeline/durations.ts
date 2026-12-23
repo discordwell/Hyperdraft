@@ -82,11 +82,12 @@ function attackerWeight(c: TimingCtx): Weight | null {
 }
 
 /**
- * A boss comes as his fight opens (encounter/BossComes.tsx), ms at Normal: three steps in the dark until `light`, the light
- * and he with it over `comes`, and his name alone for `name`; then the cards. The steps and the low note are one sound
- * (audio/sounds/people.ts `boss.step`).
+ * A boss comes as his fight opens (encounter/BossComes.tsx), ms at Normal: three steps in the dark, each nearer, and they
+ * stop. This game's quiet is that one: he stands there, the tune and the rain are gone, and nothing happens for longer
+ * than it should, until `light`. Then the light and he with it over `comes`, and his name alone for `name`; then the
+ * cards. The steps are one sound and the low note under the light another (audio/cues.ts `arrived`).
  */
-export const BOSS = { light: 780, comes: 240, name: 1200 } as const;
+export const BOSS = { light: 1640, comes: 240, name: 1200 } as const;
 
 type EventTiming<K extends GameEventKind> = (e: EventOf<K>, c: TimingCtx) => Timing;
 
@@ -214,7 +215,7 @@ export const eventTimings: { readonly [K in GameEventKind]: EventTiming<K> } = {
         return fixed(350);
     }
   },
-  runEnded: (e) => fixed(e.result === "won" ? 2000 : 400),
+  runEnded: (e) => fixed(e.result === "won" ? 2000 : 200),
   // Rule 186: the step that ends an act folds at once, and the store plays the seam from what these said (the closing,
   // the heal, the act card, the opening), then shows the next act's office (store.ts, seam.ts).
   actEnded: () => fixed(0),

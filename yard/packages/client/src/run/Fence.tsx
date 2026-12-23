@@ -74,12 +74,12 @@ export function fenceFaceScale(boxWidth: number): number {
 
 /**
  * A price as the coin and its number, a list price struck before it when cut; hot when you cannot pay it. `asked`: how
- * often he has pressed for it all the same. It shakes with each press, and says what he is short.
+ * often he has pressed for it all the same: then it says what he is short.
  */
 function Price(props: { readonly price: number; readonly list?: number | null; readonly short: number; readonly asked?: number }) {
   const { asked = 0 } = props;
   return (
-    <span key={asked} className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined} data-asked={asked > 0 && props.short > 0 ? "true" : undefined}>
+    <span className="price" data-price={props.price} data-short={props.short > 0 ? props.short : undefined}>
       {props.list != null && props.list > props.price && <s>{props.list}</s>}
       <Sym name="coin" size={20} />
       <span>{props.price}</span>
@@ -89,7 +89,7 @@ function Price(props: { readonly price: number; readonly list?: number | null; r
 }
 
 /**
- * A press on what he can't pay for: the price is refused where it stands (`Price` `asked`). It opens no page, as a press
+ * A press on what he can't pay for is refused (ui/No.tsx), and its price says what he is short (`Price` `asked`). It opens no page, as a press
  * on a dead thing does, for he meant to buy; its page is a right click away. It is shut and not disabled, so the pointer
  * and the keys still reach its words, and the press is heard (audio/hand.ts `shut`).
  */

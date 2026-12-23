@@ -74,7 +74,7 @@ export function payOf(game: Game, c: CaseDef): Pay {
       const g = op.grant;
       if (g.grant === "gold") granted += g.amount;
       else if (g.grant === "relic" || g.grant === "namedRelic") relics++;
-      else if (g.grant !== "card") things.push(grantText(game.content, g));
+      else if (g.grant !== "card") things.push(grantText(game, g));
       else if (g.tier === "rare" || g.tier === "power") {
         // An elite's own card reward joins its take (rules 100, 43): one choice, of rares, where there were two.
         takes++;
