@@ -4,7 +4,9 @@ import type { Room } from "../room.ts";
 import { bench } from "./bench.ts";
 import { boiler_room } from "./boiler.ts";
 import { burned } from "./burned.ts";
+import { canteen } from "./canteen.ts";
 import { cloakroom } from "./cloakroom.ts";
+import { clockworks } from "./clockworks.ts";
 import { control } from "./control.ts";
 import { corner } from "./corner.ts";
 import { crates } from "./crates.ts";
@@ -12,8 +14,10 @@ import { cube } from "./cube.ts";
 import { cupboard } from "./cupboard.ts";
 import { dock } from "./dock.ts";
 import { drains } from "./drains.ts";
+import { filing } from "./filing.ts";
 import { fire_door } from "./fire_door.ts";
 import { floodlights } from "./floodlights.ts";
+import { goods_lift } from "./goods_lift.ts";
 import { gym } from "./gym.ts";
 import { isolation } from "./isolation.ts";
 import { kennels } from "./kennels.ts";
@@ -29,9 +33,11 @@ import { nine } from "./nine.ts";
 import { old_wing } from "./old_wing.ts";
 import { own_cell } from "./own_cell.ts";
 import { padded } from "./padded.ts";
+import { post_room } from "./post_room.ts";
 import { quiet } from "./quiet.ts";
 import { radio_room } from "./radio.ts";
 import { ramp } from "./ramp.ts";
+import { rot } from "./rot.ts";
 import { showers } from "./showers.ts";
 import { stair } from "./stair.ts";
 import { storm_drains } from "./storm_drains.ts";
@@ -47,6 +53,7 @@ export const ROOMS: Readonly<Record<RoomName, Room>> = {
   corner, lengthwise, cloakroom,
   cube, bench, ramp,
   quiet, control, ward, radio: radio_room, levers, tank: tank_yard,
+  filing, canteen, goods_lift, post_room, clockworks, rot,
   old_wing,
   meeting, lab, lab_last, typing, burned,
   floodlights, kennels, storm_drains, dock,
