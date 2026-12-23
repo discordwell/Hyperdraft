@@ -35,7 +35,9 @@ const helpers = () => {
     const q = e.getBoundingClientRect(), list = e.closest('.tale,.has'), w = list?.getBoundingClientRect() ?? { left: 0, top: 0, right: innerWidth, bottom: innerHeight }, down = list?.scrollTop ?? 0, by = Math.round(Math.max(w.left - q.left, w.top - q.top - down, q.right - Math.min(w.right, innerWidth), q.bottom + down - Math.min(w.bottom, innerHeight)))
     const says = list && (list.matches('.more') || down + list.clientHeight >= list.scrollHeight - 2)
     return by <= 2 || (says && /^(refit|strike|strip|build|plates)/.test(e.dataset.road)) ? [] : [`${e.dataset.road || 'sail'} is cut off by ${by} px${says ? '' : ', and nothing says so'}`]
-  })]
+  }), ...(document.querySelector('.phone') ? drags() : [])]
+  /** Every list that is longer than its place goes along under a finger, wherever in it the finger lies. (A player on the phone, 23 December: the cards to refit "won't scroll under a finger drag", for in the hand a card is held and not scrolled.) */
+  const drags = () => [...document.querySelectorAll('.road *, .tb-panel *')].filter((e) => e.getClientRects().length && /auto|scroll/.test(getComputedStyle(e).overflow)).flatMap((e) => [['pan-y', e.scrollHeight - e.clientHeight], ['pan-x', e.scrollWidth - e.clientWidth]].filter(([, by]) => by > 2).flatMap(([way]) => { const stuck = [e, ...e.querySelectorAll('*')].find((q) => { const t = getComputedStyle(q).touchAction; return !(t === 'auto' || t === 'manipulation' || t.includes(way)) }); return stuck ? [`${e.className || e.tagName} does not go along under a finger on ${stuck.className || stuck.tagName}`] : [] }))
   /** What can be pressed on the road's page now: where it is, and whether it lies on top there. */
   window.buttons = () => [...document.querySelectorAll('.road [data-road]')].filter((b) => b.dataset.road && !b.disabled && getComputedStyle(b).visibility !== 'hidden' && b.getClientRects().length).map((b) => {
     if (b.closest('.tale,.has')) b.scrollIntoView({ block: 'nearest' }); const q = b.getBoundingClientRect(), x = q.x + q.width / 2, y = q.y + Math.min(q.height / 2, b.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y)

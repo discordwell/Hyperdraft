@@ -22,7 +22,7 @@ try {
   if (great.length) throw new Error(`drawn as great ships: ${great.join(', ')}`)
   // A great ship goes and swings; it never jumps. (23 December: at the moment of the ram he stood three spaces back, where his move had begun, and the blow fell on empty space.)
   const ram = start(5, 'match.headlong'); Object.assign(ram, { helm: null, rubble: [], ships: [], face: 0 }); Object.assign(ram.him, { helm: null, ships: [], hand: [], deck: [], bays: ram.him.bays.map(() => null), face: 1, x: ram.x, y: ram.y - 7, dash: 0, speed: 3 })
-  const jumps = await page.evaluate(async (s) => { const T = window.table, sc = T.scene, out = []; T.begin(s); await new Promise((go) => setTimeout(go, 300)); T.press('end'); let was = null, met = false, far = -Infinity
+  const jumps = await page.evaluate(async (s) => { const T = window.table, sc = T.scene, out = []; T.begin(s); for (let i = 0; i < 400 && (T.busy || !T.keys().includes('end')); i++) await new Promise((go) => setTimeout(go, 50)); T.press('end'); let was = null, met = false, far = -Infinity
     for (let i = 0; i < 160; i++) { sc.tick(0.04, false); await new Promise((go) => setTimeout(go)); const now = ['him', 'me'].map((id) => sc.where(id)); met ||= was && now[1][1] - was[1][1] > 1; /* she is pushed */ far = Math.max(far, now[0][1]); if (far - now[0][1] > sc.S * 1.2) out.push(`he stands ${((far - now[0][1]) / sc.S).toFixed(1)} spaces back at step ${i}`); was = now }
     return met ? out.slice(0, 3) : ['he never reached her'] }, ram)
   if (jumps.length) throw new Error(`a great ship jumps: ${jumps.join(', ')}`)

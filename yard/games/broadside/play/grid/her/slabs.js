@@ -3,6 +3,7 @@
 // One unit is twenty metres, bow to +x, starboard +z. Everything that moves is a shape of its own: the lid and the gate of a bay, the two guns that are rolled into one, the barrels beside it.
 import { INK } from '../pieces/palette.js'
 import { barrel, bake, bell, hue, KIND, mirror, plate, rail as bars, rect } from './build.js'
+import { plated } from './bow.js'
 import { BAYS, HERS, MOUTH } from './line.js'
 
 /** how high she is where a mark lies on her; the floor of a bay; how far in it goes; how wide she is, half */
@@ -66,12 +67,12 @@ const lid = (g) => { for (let i = 0; i < 3; i++) hue(g, i === 1 ? O.wall : O.blu
 const gate = (g) => { for (let i = 0; i < 4; i++) hue(g, i % 2 ? O.blue : O.wall).box((i - 1.5) * 11, -20, 0, 10.8, 20, 3.4, { bev: 0.6 }) }
 
 /** what ship.js needs to know of a build: its shapes; how high its deck is, its floor, how far in a bay goes; where what moves stands: a lid from under the deck to over the bay, a gate from below up into the mouth, guns drawn in and run out; its muzzles from the middle of a bay [x, out, up, how big]; its engines [x, y, z, r], and where on its sides it is pushed round [x, y, z] */
-const built = (paint, more = () => {}) => { let made = null; const f = (what) => (g) => { g.paint = paint; what(g) }; return {
-  side, shapes: () => (made ??= { hull: bake(f((g) => { hull(g); more(g) }), 13, 1), lid: bake(f(lid), 8), gate: bake(f(gate), 8), besides: bake(f(besides), 5, 0), great: bake(f(great), 6, 0), rail: bake(f((g) => bars(g, O.pale, O.wall)), 5, 1) }),
+const built = (paint, more = () => {}, bow = { line: [[TIP - 0.5, 0], [NECK - 3, WIDE]] }, inks = {}) => { let made = null; const f = (what) => (g) => { g.paint = paint; what(g) }; return {
+  side, shapes: () => { if (made) return made; const all = bake(f((g) => { hull(g); more(g) }), 13, 1); return made = { hull: all, ...plated(all, bow, { slab: O.pale, edge: INK.herEdge, wall: O.wall, dark: O.dark, rib: O.wall, ...inks }), lid: bake(f(lid), 8), gate: bake(f(gate), 8), besides: bake(f(besides), 5, 0), great: bake(f(great), 6, 0), rail: bake(f((g) => bars(g, O.pale, O.wall)), 5, 1) } },
   deck: DECK, floor: FLOOR, back: BACK, lid: { y: DECK - 0.7, in: -14, shut: BACK - 0.5 }, gate: { z: WIDE - 2.4, down: -4, up: DECK - 1.2 }, besides: GUN, great: GREAT,
   muzzles: [...GREAT.at.map((x) => [x, GREAT.in + GREAT.out, GREAT.y, 1]), ...GUN.at.map((x) => [x, GUN.in + GUN.out, GUN.y, 0.7])],
   engines: [-38, -13, 13, 38].map((z) => [-186, -3, z, 10.8]), jets: [[124, -10, 48], [-150, -14, 59]], edge: INK.herEdge, burns: [INK.hersShot, INK.fire]
 } }
 export const slabs = built(null)
 /** her own hull in his colors, with more on it: act3.js. paint: { color of hers: color of his } */
-export const hersIn = (paint, more, o) => ({ ...built(paint, more), ...o })
+export const hersIn = (paint, more, { bow, inks, ...o }) => ({ ...built(paint, more, bow, inks), ...o })

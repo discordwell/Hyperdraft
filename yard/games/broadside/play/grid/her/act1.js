@@ -89,4 +89,4 @@ function ambush(g) {
 }
 
 /** by the ids of ../shadow/captains.mjs */
-export const ACT1 = { headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]]), fullside: built(fullside), interceptor: built(interceptor), fuse: built(fuse), carrier: built(carrier), heldfire: built(heldfire), sealed: built(sealed), ambush: built(ambush) }
+export const ACT1 = { headlong: built(headlong, [[-186, -2, -20, 15], [-186, -2, 20, 15]], { line: [[186, 0], [186, 35], [152, 75]] }), fullside: built(fullside, undefined, { line: [[153, 0], [153, 36], [130, 58]] }), interceptor: built(interceptor, undefined, { line: [[190, 0], [138, 20], [122, 22], [114, 36]] }), fuse: built(fuse, undefined, { line: [[182, 0], [181, 20], [171, 42], [160, 62]] }), carrier: built(carrier, undefined, { line: [[182, 0], [182, 50], [166, 70]], wide: 14 }), heldfire: built(heldfire, undefined, { line: [[164, 0], [164, 14], [146, 46], [130, 59]] }), sealed: built(sealed, undefined, { line: [[176, 0], [176, 34], [157, 62]] }), ambush: built(ambush, undefined, { line: [[194, 37], [191, 48], [155, 65], [112, 60]], dim: true }) }
