@@ -90,6 +90,9 @@ with feathers, the guy in a suit with wolf fur instead of hair, flexible feet. T
 - **A person is no bust.** The owner, 2026-12-23, of the pictures: "Give me some different shots, different angles, slightly different styles. person facing the camera and smiling is fine as a default but it can't just be that."
   So every picture that is ordered says from where one looks, in which moment and in which light, and the list is laid out as a table first; where a column says the same more than four times, it is changed.
   A picture may be tall, wide or square, somebody may hang into it from above, be seen from behind or be small in a large place, and the page gives way to the picture.
+- **Many of the people are shown in an art of their own** (the owner, 2026-12-23: "I genuinely like the idea of having different art styles for many of the portraits, with a single style for the main game."): Low Fever as a heat
+  camera sees him, Bashir pricked into black card, Szabo baked of dough, the Sixtieth carved into an eggshell, the Abernathys bent out of one copper wire, Keep Dry in a child's crayons. The way it is made says who somebody is.
+  Nothing of a page tries to match them: no filter, no tint, no ground in common, no frame; where the ground is pale the words on it are dark. She, the ships and all that happens in the game keep the one manner of `The picture` below.
 - **Fashion:** a lot of it. Plumage, fur, skin that moves its own patterns, feet as clever as hands. Groomed, and in good taste or gloriously not.
 - Living and grown, never bolted on: no metal, no cables, nothing that glows for show; the one exception is somebody's plain machine arm at the edge of a picture (above). Not a costume, not an animal, not a monster, no joke.
 
