@@ -186,7 +186,7 @@ export const marksOf = (o: Observation | null, uid: number): readonly Mark[] => 
   return (enc?.mech?.["foes"] as unknown as FoesView | undefined)?.foes[uid] ?? [];
 };
 /** Signs on which a 0 says nothing: nothing has come of the rule yet. */
-const QUIET = new Set(["echoes", "learns", "shoal", "dims", "drinks", "tolls"]);
+const QUIET = new Set(["buries", "echoes", "learns", "shoal", "dims", "drinks", "tolls"]);
 /**
  * The signs of a foe's own rules as its plate has them. The arms a foe has up are how often its blow lands, and stand over it as that alone: "'8×5' over
  * him, 8 arms up ... I never made these agree" (a stranger, 2026-12-23).
