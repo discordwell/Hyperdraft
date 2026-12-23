@@ -793,21 +793,21 @@ const MARKS_GAP = 4;
 const digit = (px: number): number => 0.62 * px;
 
 /**
- * What an idle mark prints beside its glyph: for a card that spends more ore than the pack holds, what the pack holds, so
- * the reason stands in sight beside a face that asks for 2 (2026-12-22: a player laid Pay Dirt with 1 ore
- * and 4 dug, and only a hover said why it did nothing). On a phone, whose blocks hold no words, the numbers alone.
+ * What an idle mark prints beside its glyph, after the ore's: for a card that spends more ore than the pack holds, what the
+ * pack holds of what it takes, so the reason stands in sight beside a face that asks for 2 (2026-12-22: a player laid Pay
+ * Dirt with 1 ore and 4 dug, and only a hover said why it did nothing). As asked (2026-12-23), the ore's sign and "1/2" on
+ * the desk and on a phone, where the desk said "pack holds 1".
  */
-export function idleSaid(idle: Idle, data: CourseCardData | null, phone: boolean): string {
-  if (idle.why !== "short") return "";
+export function idleSaid(idle: Idle, data: CourseCardData | null): string {
   const costs = spends(data);
-  return phone && costs !== null ? `${idle.held}/${costs}` : `pack holds ${idle.held}`;
+  return idle.why !== "short" || costs === null ? "" : `${idle.held}/${costs}`;
 }
 
 /** The ore a card spends from the pack as it fires, or null for one that spends none. */
 const spends = (data: CourseCardData | null): number | null => data?.ops.flatMap((x) => (x.op === "spendOre" ? [x.n] : []))[0] ?? null;
 
-/** The size an idle mark's words are printed at. */
-const IDLE_SAID_PX = 13;
+/** The size an idle mark's numbers are printed at, and the ore's sign before them with the gap after it. */
+const IDLE_SAID_PX = 13, IDLE_ORE = { px: 15, gap: 2 } as const;
 
 /**
  * How wide the forecast's marks over one block stand, unscaled: the fire mark (×N), the chip that says nothing changes,
@@ -817,7 +817,7 @@ export function rowMarksWidth(mark: Pick<FireMark, "times"> | undefined, idle: s
   const least = phone ? 0 : READ;
   const items: number[] = notes.map((x) => chipWidth(0.7, (x.lead === undefined ? 0 : 1) + String(x.n ?? "").length, least));
   if (mark !== undefined) items.push((phone ? 0 : 18 + 1) + (1 + String(mark.times).length) * digit(20));
-  if (idle !== null) items.push(chipWidth(0.7, 0, least) + (idle === "" ? 0 : nameWidth(idle, phone ? IDLE_SAID_PX : READ)));
+  if (idle !== null) items.push(chipWidth(0.7, 0, least) + (idle === "" ? 0 : IDLE_ORE.px + IDLE_ORE.gap + nameWidth(idle, phone ? IDLE_SAID_PX : READ)));
   // A road's count: its glyph and its number, and a Fold or Temper that does not count wears the idle mark too.
   if (scale !== null) items.push(chipWidth(0.7, String(scaleNumber(scale)).length, least) + ("counts" in scale && !scale.counts ? 14 + 2 * 0.7 : 0));
   // A laid wall's stand: its arrow is a digit's room.
@@ -892,8 +892,8 @@ function notesOf(course: CourseView, o: DelveObs, turn: Pick<CourseTurn, "drawn"
 
 /** The mark over a card that does nothing in the Work as laid, with what it prints of why (`idleSaid`). */
 function IdleChip(props: { readonly idle: Idle; readonly data: CourseCardData | null; readonly phone: boolean }) {
-  const said = idleSaid(props.idle, props.data, props.phone);
-  const lead = said === "" ? {} : { lead: <span className="small" style={{ fontSize: props.phone ? IDLE_SAID_PX : READ, textTransform: "none", whiteSpace: "nowrap" }}>{said}</span> };
+  const said = idleSaid(props.idle, props.data);
+  const lead = said === "" ? {} : { lead: <span className="small" data-idle-short={said} style={{ display: "inline-flex", alignItems: "center", gap: IDLE_ORE.gap, fontSize: props.phone ? IDLE_SAID_PX : READ, whiteSpace: "nowrap" }}><Glyph name="ore" size={IDLE_ORE.px} />{said}</span> };
   return <Chip glyph="idle" dashed u={0.7} tip={idleWords(props.idle, props.data)} {...lead} />;
 }
 
@@ -1250,7 +1250,7 @@ export function Course(props: { readonly m: Model; readonly real: Model; readonl
     const why = idle.find((x) => x.at === at);
     const wall = walls.get(at) ?? null;
     const sc = scaled.get(at) ?? null;
-    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid), phone), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? overWidth(crawlers.get(at)!, l.course) + MARKS_GAP : 0);
+    return rowMarksWidth(marks.get(at), why === undefined ? null : idleSaid(why, dataOf(why.uid)), face?.at === at ? { dig: dig?.took ?? null, ore: course.seam.ore, taken: digs } : seamOver?.at === at ? { dig: null, ore: course.seam.ore, taken: digs } : null, wall, sc?.scale ?? null, notes.get(at), empties.get(at), phone) + (wornAt.has(at) ? wornWidth(wornAt.get(at)!) + MARKS_GAP : 0) + (crawlers.has(at) ? overWidth(crawlers.get(at)!, l.course) + MARKS_GAP : 0);
   };
   const heads = headsOver(course);
   /** How many blocks the card laid from `at` lies on: 1 where a wall that stands does the hitting. */

@@ -175,9 +175,8 @@ describe("a laid Pay Dirt says whether the pack can pay", () => {
     const idle = x.o.turn!.idle;
     expect(idle).toEqual([{ at: 0, uid: x.row[0]!.uid, why: "short", held: 1 }]);
     expect(idleWords(idle[0]!, KINDS.paydirt.course).line).toBe("It spends 2 ore and your pack holds 1, so it does nothing. Ore dug this fight reaches your pack once you win.");
-    // In sight, with no hover: the mark says what the pack holds, and so does the laid card's own hover.
-    expect(idleSaid(idle[0]!, KINDS.paydirt.course, false)).toBe("pack holds 1");
-    expect(idleSaid(idle[0]!, KINDS.paydirt.course, true)).toBe("1/2");
+    // In sight, with no hover: the mark says what the pack holds of what it takes, and the laid card's own hover says so in words.
+    expect(idleSaid(idle[0]!, KINDS.paydirt.course)).toBe("1/2");
     const words = laidWords(x.o, x.row[0]!.uid, { title: "Pay Dirt", line: "Its words." }).line;
     expect(words).toContain("Your pack holds 1, so it does nothing this Work.");
     const said = flat(preview(game, x.s, payloadOf(x.row))!.events).flatMap((e) => (e.e === "mech" && e.ev === "short" ? [e.n] : []));
