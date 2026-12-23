@@ -234,20 +234,21 @@ export function WhileHeld(props: { readonly card: CardHeld }) {
   return <style>{`[data-drag-ghost] { will-change: transform; } ${through} ${small}`}</style>;
 }
 
-/** The narrowest card in whose top a price of two and a follower's numbers stand side by side. */
-const ABREAST = 154;
+/** The narrowest card in whose top a price of two and a follower's numbers stand side by side, and the narrowest that has room there for its numbers as large as a wide one's. */
+const [ABREAST, CORNERS] = [154, 90];
 /**
  * The names of a hand whose words are kept at `HAND_WORDS`: beside the cost at 18 and then at 16; then on a line of their
  * own under it, at 18, at 16, and at 16 on two. The shell has no title of two lines over 15 (its ui/card/name.ts): it cut
  * every name too long for one. Its steps, which it numbers on the title (`data-fit-name`), are drawn as these, the last at
  * 14 for one long word on a narrow card; goes when the shell has them. None stands on two lines between the cost and a
- * follower's numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
+ * follower's numbers. A card with no room for its words is the yard's narrow face, whose picture lay over those numbers. Regression (the lead's film of 2026-12-23): there "Wreckfish" ran under its 4/4 (test/faces.browser.ts).
  */
 export function Names(props: { readonly w: number; readonly least: number }) {
   // From nine cards on the two prices of a Young one stand one over the other, as on a phone: side by side they ran into its numbers (2026-12-23).
+  const narrow = props.w >= ABREAST ? "" : `[data-hand-card] [data-card-spine] > :is([data-body], [data-pearls]) { z-index: 1; }${props.w < CORNERS ? " [data-hand-card] [data-card-spine] > [data-body] { right: 11px !important; padding: 3px 3px !important; font-size: 14px !important; }" : ""}`;
   const prices = props.w < ABREAST ? ":is([data-hand-card], [data-drag-ghost]) [data-cost] { flex-direction: column; align-items: center !important; gap: 1px !important; }" : "";
   // Cards too narrow for names of that size keep the shell's steps.
-  if (props.least !== HAND_WORDS) return <style>{prices}</style>;
+  if (props.least !== HAND_WORDS) return <style>{prices + narrow}</style>;
   const at = (...steps: readonly number[]): string => `:is([data-hand-card], [data-drag-ghost]) :is(${steps.map((n) => `[data-fit-name='${n}']`).join(", ")})`;
   return (
     <style>{`${at(1, 2)} { font-size: 16px; }
