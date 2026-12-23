@@ -12,7 +12,7 @@ Six cats at the start, five more after round 5. You play one a round, so one of 
 
 ## Leading
 
-The lead wins two tricks in three, so your lead is where you say what the round is worth. Choose the place as carefully as the cat: whoever names it at random loses 85 matches in 100, whoever always leads the highest number 74.
+The lead wins two tricks in three, so your lead is where you say what the round is worth. Choose the place as carefully as the cat: whoever names it at random loses 87 matches in 100, whoever always leads the highest number 83.
 
 A small scrappy cat is the lead against big cats or a full couch: their couch then works against them. The Alley Phantom wins six leads in seven, Princess Mayhem the Fourth three in four.
 
@@ -20,7 +20,7 @@ In round 10 a cat on the couch pays nobody, except beside Mittens or The Landlor
 
 ## Answering
 
-Taking every trick you can loses 76 matches in 100. When both are open to you, give the trick away about four times in ten: when their two cats would hurt your house, when the place is worth little to you, or when the cat that wins is needed later. Win by a little or lose by a lot.
+Taking every trick you can loses 83 matches in 100. When both are open to you, give the trick away about four times in ten: when their two cats would hurt your house, when the place is worth little to you, or when the cat that wins is needed later. Win by a little or lose by a lot.
 
 What you lose works for them, so lose the nuisances (The Yowling Stranger, Hairball, Eclipse) and never Tabitha.
 
