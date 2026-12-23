@@ -234,7 +234,7 @@ function whichOf(map: MapFacts, id: string): string {
  * What foes who stand there do, in a few words, as the wiki has it. Regression (a player's look, 2026-12-23): where a
  * fight's foes stand is all that tells one plain fight from another, and what it means was two explanations away.
  */
-const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them lay Drag", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
+const FOES_DO: Readonly<Record<Trouble, string>> = { ahead: "most of them put Drag on your train", alongside: "they go for a carriage or for you", aboard: "a carriage with one on it does nothing" };
 
 /** Who tells her what stands at the Unknown stops: the rider whose rule it is. */
 const TELLS = Object.values(RIDERS).find((r) => r.rules.some((x) => x.do === "while" && x.what === "knowsUnknown"))?.name;
