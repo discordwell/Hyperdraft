@@ -20,6 +20,7 @@ import type { CardUid, EncSim, EventBlock, EventLog, Game, GameEvent, GameState,
 import { SCREEN_SEED, UNHURT, cloneState, createLog, encSim, endTurn, intentHidden, legalAction, observe, payloadsOf, redrawPiles, runTurnEnd, seed, step } from "../../../../packages/core/src/index.ts";
 import { CINDER } from "../../content/keys.ts";
 import type { Act, AshState, EndStep, Landing, Lay, TrainState } from "../types.ts";
+import { trainRunOf } from "../road/state.ts";
 import { ASH, TRAIN, at, countsOf, flatActs, hearsOf } from "../types.ts";
 import { aimPayload } from "./aim.ts";
 import { boltedOf } from "./bolted.ts";
@@ -103,9 +104,10 @@ export type TurnAhead = {
    * Daisy's health when the player next acts, and what took it: the foes' hits (of which `none` came to nothing, Block
    * took `blocked` and the carriages `byCars`), the Boiler's burn (`boiler`), the Cinders that burned in her hand
    * (`cinders`), what her own cards cost her and a foe that pricks (`own`). `falls`: she falls.
+   * `stands`: her health reaches 0 on the way and becomes `n`, by the fitting or what she is owed with the key `by`.
    * `unseen`: a foe acts whose intent is hidden.
    */
-  readonly daisy: Left & { readonly falls: boolean; readonly unseen: boolean; readonly hits: number; readonly none: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number; readonly own: number };
+  readonly daisy: Left & { readonly falls: boolean; readonly stands: { readonly by: string; readonly n: number } | null; readonly unseen: boolean; readonly hits: number; readonly none: number; readonly blocked: number; readonly byCars: number; readonly boiler: number; readonly cinders: number; readonly own: number };
   readonly heat: Left;
   /** The Cinders in the hand that burn as the turn ends. */
   readonly burned: number;
@@ -125,8 +127,8 @@ export type TurnAhead = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
-  /** Foes that come in by then (the Company Town's next model), each with the health it is left with. */
-  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly hp: number }[];
+  /** Foes that come in by then (the Company Town's next model), each with the health it comes with (`came`) and what the next pass leaves it (`hp`). */
+  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number; readonly hp: number }[];
   /** The carriages that burn up as this turn ends or as the next one does, or null when none does. */
   readonly fire: FireAhead | null;
 };
@@ -206,7 +208,7 @@ type Read = {
   readonly cars: readonly CarWork[];
   readonly acts: readonly FoeWork[];
   readonly cows: readonly CowsClimb[];
-  readonly arrives: readonly { readonly foe: number; readonly key: string }[];
+  readonly arrives: readonly { readonly foe: number; readonly key: string; readonly came: number }[];
   readonly beforeActs: Moment;
   readonly beforeDraw: Moment;
   /** The next hand was drawn: the fight was not over by then. */
@@ -264,11 +266,11 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
 
   const hp = new Map(now.map((e) => [e.uid, e.hp]));
   const felled = new Map<number, "before" | "after">();
-  const daisy = { n: state.run.hp, falls: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
+  const daisy = { n: state.run.hp, falls: false, stands: null as TurnAhead["daisy"]["stands"], hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 };
   const cars: Write<CarWork>[] = [];
   const acts: Write<FoeWork>[] = [];
   const cows: CowsClimb[] = [];
-  const arrives: { readonly foe: number; readonly key: string }[] = [];
+  const arrives: { readonly foe: number; readonly key: string; readonly came: number }[] = [];
   const gone: Write<Omit<Gone, "sure">>[] = [];
   const rests: number[] = [];
   const next = { draw: 0, energy: 0, block: 0 };
@@ -330,6 +332,9 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         if (maker !== undefined) maker.heat += e.n;
         return;
       }
+      case "standsUp":
+        daisy.stands = { by: trainRunOf(es.run)!.done!.at(-1)!, n: e.n };
+        return;
       case "boiler":
         why = "boiler";
         return;
@@ -467,11 +472,11 @@ function readOn(game: Game, state: GameState, payload: string, draw: Draw, befor
         break;
       case "arrived":
         hp.set(e.enemy as number, e.hp);
-        arrives.push({ foe: e.enemy as number, key: String(e.def) });
+        arrives.push({ foe: e.enemy as number, key: String(e.def), came: e.hp });
         break;
       case "defeated":
         hp.set(e.enemy as number, 0);
-        if (known.has(e.enemy as number)) felled.set(e.enemy as number, beforeActs === null ? "before" : "after");
+        if (known.has(e.enemy as number)) felled.set(e.enemy as number, acts.some((a) => a.foe === (e.enemy as number)) ? "after" : "before");
         break;
       case "turnStarted":
         // The hand is drawn after this, and the pass that follows is the one part of a turn's end a hidden card can change.
@@ -635,7 +640,7 @@ function aheadOf(game: Game, state: GameState, payload: string, before: Before):
    * stand in another's place), or as far as the draw (nothing before it turns on what comes up).
    */
   const health = (uid: number, of: (x: Read) => number | undefined): Left => {
-    const known = [...(r.unseen && r.felled.get(uid) !== "before" ? [r.beforeActs] : []), ...(r.blinded !== null && r.blinded.hp.get(uid) !== 0 ? [r.blinded] : []), ...(same(of) ? [] : [r.beforeDraw])];
+    const known = [...(r.unseen && r.beforeActs.hp.get(uid) !== 0 ? [r.beforeActs] : []), ...(r.blinded !== null && r.blinded.hp.get(uid) !== 0 ? [r.blinded] : []), ...(same(of) ? [] : [r.beforeDraw])];
     if (known.length === 0) return { n: of(r)!, sure: true };
     return { n: Math.max(...known.map((x) => x.hp.get(uid) ?? r.beforeDraw.hp.get(uid) ?? of(r)!)), sure: false };
   };
@@ -751,7 +756,7 @@ function over(state: GameState, stood: readonly number[], hp: number): TurnAhead
   const s = trainOn(state);
   return {
     foes: falls ? {} : Object.fromEntries(stood.map((uid) => [String(uid), { n: 0, sure: true, falls: "before" as const }])),
-    daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, unseen: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
+    daisy: { n: falls ? 0 : state.run.hp, sure: true, falls, stands: null, unseen: false, hits: 0, none: 0, blocked: 0, byCars: 0, boiler: 0, cinders: 0, own: 0 },
     heat: { n: s?.heat ?? 0, sure: true },
     burned: 0,
     cinders: 0,

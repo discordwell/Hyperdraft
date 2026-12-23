@@ -9,7 +9,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { CardDef, CardFaceView, EnemyDef, EnemyView } from "../../../packages/core/src/index.ts";
-import { topTier, wordsOf } from "../../../packages/core/src/index.ts";
+import { cardLabel, topTier, wordsOf } from "../../../packages/core/src/index.ts";
 import type { CardFace, PlateModel, Rect, WhyState } from "../../../packages/shell/src/game.ts";
 import { useForm } from "../../../packages/shell/src/app/box.ts";
 import { useSnap } from "../../../packages/shell/src/app/context.tsx";
@@ -241,15 +241,16 @@ export function StageWords(props: { readonly l: TrainLayout; readonly foe: (uid:
 const LAY_LEAST = trainTuning(game).layFloor;
 
 /** Why a hand card can be neither played nor laid now, as a person would say it: what it lacks, read off the page. */
-export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card: Pick<HandCard, "name" | "type" | "cost">): string {
+export function refusal(m: Pick<Model, "obs" | "shown" | "view" | "legal">, card: Pick<HandCard, "name" | "type" | "cost" | "tierMark">): string {
+  const name = cardLabel(card);
   const energy = pageObs(m)?.fight?.energy ?? 0;
   const lay = Math.max(LAY_LEAST, card.cost ?? 0);
   const free = flatcarCards(m).some((f) => f.coupled === null && f.marked === null);
   const left = `you have ${energy === 0 ? "none" : energy} left`;
-  if (card.type === "junk") return `${card.name} can't be played. ${energy < lay ? `Laying it costs ${lay} energy, and ${left}.` : free ? "It can't be laid now." : "It can be laid, but you have no empty carriage."}`;
+  if (card.type === "junk") return `${name} can't be played. ${energy < lay ? `Laying it costs ${lay} energy, and ${left}.` : free ? "It can't be laid now." : "It can be laid, but you have no empty carriage."}`;
   const cost = card.cost ?? 0;
-  if (energy < cost) return `${card.name} costs ${cost} energy, and ${left}.`;
-  return `${card.name} can't be played or laid now.`;
+  if (energy < cost) return `${name} costs ${cost} energy, and ${left}.`;
+  return `${name} can't be played or laid now.`;
 }
 
 /**

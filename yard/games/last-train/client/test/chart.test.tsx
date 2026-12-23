@@ -215,6 +215,19 @@ describe("the act's chart", () => {
     expect(runParts(m).choice.map((c) => c.what).sort()).toEqual(m.legal.flatMap((l) => (l.action.t === "inner" && l.action.action.t === "offDuty" ? [l.action.action.what] : [])).sort());
   });
 
+  // Regression (a player's run, 2026-12-23): with Company Time aboard Water offered the engine shed alone, and at full
+  // health its drink said "+0"; neither said why.
+  it("says why Water heals nothing: the fitting that forbids it, or her health full", () => {
+    const at = (run: Partial<GameState["run"]>) => draw(modelOf({ ...water, run: { ...water.run, ...run } }));
+    const full = at({ hp: water.run.maxHp });
+    expect(full).toContain(", health full");
+    expect(full).not.toContain("data-no-rest");
+    const dry = at({ hp: 30, relics: [...water.run.relics, "company_time" as never] });
+    expect(dry).toContain("Company Time: no healing.");
+    expect(dry).not.toContain("health full");
+    expect(at({ hp: 30 })).not.toMatch(/data-no-rest|health full/);
+  });
+
   // Every choice a stop asks (mechanics/road/stops.ts), with what it asks and what it gives before it is pressed.
   it("draws the Berth's choice as a row of the deck's cards, each the control of its act", () => {
     const s: GameState = { ...ways, run: { ...ways.run, relics: [...ways.run.relics, "first_class_berth" as never] } };

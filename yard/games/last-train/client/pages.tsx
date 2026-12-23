@@ -6,6 +6,7 @@
 // and Daisy's at a loss.
 
 import type { CSSProperties, ReactNode } from "react";
+import { useRef } from "react";
 import type { CardFaceView, EndingPanel, Observation } from "../../../packages/core/src/index.ts";
 import { relicsOffered, wordsOf } from "../../../packages/core/src/index.ts";
 import type { ActionKey, DesignBox, Route, ViewProps, Views } from "../../../packages/shell/src/game.ts";
@@ -22,6 +23,7 @@ import { ScenePanel } from "../../../packages/shell/src/ui/Frame.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { ThingOffer } from "../../../packages/shell/src/ui/Offer.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../packages/shell/src/ui/Past.tsx";
+import { ScrollMore } from "../../../packages/shell/src/ui/ScrollMore.tsx";
 import type { TakeOutAt, TakeOutCard } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
@@ -42,14 +44,14 @@ import { DRAWER_GAP, FACE_LEAST, FACE_RATIO, OUT_FACE, SHOP_CARD, SHOP_RELIC, dr
 import { SLOT } from "./layout.tsx";
 import { AGAIN } from "./ran.ts";
 import { castName, closingOf, metBefore } from "./said.ts";
-import { trainNow } from "./road.tsx";
+import { trainNow, trainWon } from "./road.tsx";
 import { startPage } from "./start.tsx";
 import type { Found } from "./find.tsx";
 import { FindPlace, findLayout } from "./find.tsx";
 import type { Staging } from "./staged.tsx";
 import { Front, Moving, actStaging, atRest, moves, painted, shopStaging, stagingOf } from "./staged.tsx";
 import type { Given } from "./stop.tsx";
-import { BillOn, GivenThing, HIS_BILL, SELL_WORDS, answerStaging, collecting, givenCards, ridingOn } from "./stop.tsx";
+import { BillOn, GivenThing, HIS_BILL, footOf, SELL_WORDS, answerStaging, collecting, givenCards, ridingOn } from "./stop.tsx";
 import { phoneDrawerFace, phoneSeamPanel } from "./phone/pages.tsx";
 import { PhoneScenePanel } from "./phone/scene.tsx";
 
@@ -216,14 +218,18 @@ const GUTTER = 15;
 
 /** A page's rows of piles, under its other parts: they take the room left, and scroll where they need more. */
 function PileRows(props: { readonly zone: string; readonly laid: Laid; readonly gap: number; readonly rowGap: number; readonly children: (i: number) => ReactNode }) {
+  const list = useRef<HTMLDivElement>(null);
   return (
-    <div data-zone={props.zone} style={{ alignSelf: "stretch", flex: "0 1 auto", minHeight: 0, overflow: "auto", scrollbarGutter: "stable both-edges", display: "flex", flexDirection: "column", alignItems: "safe center", gap: props.rowGap }}>
-      {props.laid.rows.map((row, r) => (
-        <div key={r} className="row" style={{ gap: props.gap, flexWrap: "nowrap", flex: "none", alignItems: "center" }}>
-          {row.map((i) => props.children(i))}
-        </div>
-      ))}
-    </div>
+    <>
+      <div ref={list} data-zone={props.zone} style={{ alignSelf: "stretch", flex: "0 1 auto", minHeight: 0, overflow: "auto", scrollbarGutter: "stable both-edges", display: "flex", flexDirection: "column", alignItems: "safe center", gap: props.rowGap }}>
+        {props.laid.rows.map((row, r) => (
+          <div key={r} className="row" style={{ gap: props.gap, flexWrap: "nowrap", flex: "none", alignItems: "center" }}>
+            {row.map((i) => props.children(i))}
+          </div>
+        ))}
+      </div>
+      <ScrollMore list={list} name={props.zone} bare />
+    </>
   );
 }
 
@@ -332,6 +338,37 @@ export function Paid(props: { readonly glyph: string; readonly n: string; readon
 }
 
 /**
+ * The fittings a fight paid without asking, each its picture and name (its picture alone where `style` says a phone's
+ * finger, whose row has no room for a second line over the cards). Regression (a player's run, 2026-12-23): the one
+ * the Bum Steer promises went to the bar in silence, and the page of what the fight paid did not show it.
+ */
+export function PaidFittings(props: { readonly won: Won; readonly o: Observation; readonly style?: CSSProperties }) {
+  return props.o.run.relics.filter((r) => props.won.fittings?.includes(r.relic) === true).map((r) => <PaidFitting key={r.relic} relic={r.relic} name={r.name} text={r.text} style={props.style} />);
+}
+function PaidFitting(props: { readonly relic: string; readonly name: string; readonly text: string; readonly style?: CSSProperties | undefined }) {
+  const tip = useTip({ title: props.name, line: props.text });
+  return (
+    <span {...tip} data-paid-fitting={props.relic} role="img" aria-label={props.name} className="display" style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: "var(--fs-xl)", ...props.style }}>
+      <span style={{ flex: "none", width: 34, height: 34 }}>
+        <Art artKey={`relic/${props.relic}`} w={34} h={34} fit="contain" alt="" />
+      </span>
+      {props.style === undefined && <span>{props.name}</span>}
+    </span>
+  );
+}
+
+/**
+ * The fight's pay, and what of it her tab at the Company Store took: all of it, or what was left to pay. Regression (a
+ * player's run, 2026-12-23): in debt the page showed no pay at all, and nothing said when the tab was paid off.
+ */
+export function payWords(w: Won): { readonly n: string; readonly tip: { readonly title: string; readonly line: string } } {
+  const title = `Paid ${w.gold}`;
+  if (w.tab === undefined) return { n: `+${w.gold}`, tip: { title, line: "The fight's pay, for the Cash Cow's shop." } };
+  const off = w.tab < w.gold;
+  return { n: `+${w.gold}, ${off ? `${w.tab} to the tab: paid off` : "to the tab"}`, tip: { title, line: off ? `The Company Store took the last ${w.tab} you owed it.` : "What you owe at the Company Store took it all." } };
+}
+
+/**
  * The reward's heading: the fight beaten, and what it paid (the scrip, the health healed), each a glyph and a number. Regression (early slice, verifier r1 finding 6): the page had no heading and said nothing of what
  * the fight had paid.
  */
@@ -352,8 +389,9 @@ function Haul(props: { readonly won: Won; readonly o: Observation }) {
         </p>
       )}
       <div className="row" style={{ gap: 28, alignItems: "center" }}>
-        {w.gold > 0 && <Paid glyph="gold" n={`+${w.gold}`} tip={{ title: `Paid ${w.gold}`, line: "The fight's pay, for the Cash Cow's shop." }} />}
+        {w.gold > 0 && <Paid glyph="gold" {...payWords(w)} />}
         {w.heal > 0 && <Paid glyph="health" n={props.o.run.hp >= props.o.run.maxHp ? `+${w.heal}, to full` : `+${w.heal}`} tip={{ title: `Healed ${w.heal}`, line: `Daisy heals ${game.content.economy.healAfterCase[props.o.run.difficulty]} after each fight, up to her full health.` }} />}
+        <PaidFittings won={w} o={props.o} />
       </div>
     </div>
   );
@@ -400,7 +438,7 @@ function Find(props: Props & { readonly found: readonly Found[]; readonly leave:
   return (
     <>
       <div data-region="reward" style={{ position: "absolute", left: 0, right: 0, top: BAR_H, bottom: props.below }}>
-        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainNow(o)} found={props.found} finder={props.model.won == null} phone={false} />
+        <FindPlace l={l} picture={backdropOf(o?.inner.run.act ?? 1)} train={trainWon(o, props.model.won)} found={props.found} finder={props.model.won == null} phone={false} />
         <div className="col" style={{ position: "absolute", left: -left, right: -right, top: 0, height: head + FIND_DUSK, alignItems: "center", gap: 8, padding: "12px 16px 0", background: `linear-gradient(color-mix(in srgb, var(--game-ink-plum) 72%, transparent) ${head}px, transparent)`, color: "var(--game-ink-bone)" }}>
           {props.children}
         </div>
@@ -700,7 +738,7 @@ export function WithRemoval(props: Props & { readonly top: number; readonly chil
         />
       )}
       {sells.length > 0 && (
-        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} />} />
+        <TakeOut top={props.top} zone={ZONE.remove} wide cards={givenCards(o!.inner, sells, bills)} words={{ ...SELL_WORDS, gone: "" }} price={null} onBack={() => props.send(SHUT_REMOVAL)} draw={(card, at) => <GivenThing card={card} at={at} billed={bills.includes(card.uid)} phone={phone} foot={footOf(o!.inner, sells, card)} />} />
       )}
     </>
   );
@@ -725,7 +763,7 @@ function OutCard(props: { readonly card: TakeOutCard; readonly at: TakeOutAt; re
   return (
     <span {...(!at.large && key !== null ? tip : {})} style={{ position: "relative", display: "block", marginBottom: at.large ? 0 : foot }}>
       <Card face={bare ? { ...face, text: NO_WORDS } : face} w={at.w} h={at.large ? at.h - foot : OUT_FACE[phone ? "phone" : "desk"].h} zone={at.zone} selected={at.selected} pick tips={!spine} spine={spine} inSight={at.inSight} kindWord={false} />
-      {props.billed && !spine && <BillOn h={at.h - foot} tips={false} />}
+      {props.billed && !spine && <BillOn h={at.h - foot} tips={false} low={bare} />}
       {/* The card picked on a phone needs its whole height for its words: its mark is short, off the corner of its frame. */}
       {berth !== undefined && <BerthMark flatcar={berth} name={face.title} short={phone && at.large} at={!phone ? { right: 6, bottom: 2 - OUT_FOOT } : at.large ? { left: -14, bottom: -10 } : { right: -4, bottom: 6 }} />}
     </span>
@@ -803,10 +841,14 @@ export function RemovalDim(props: { readonly price: number; readonly gold: numbe
   );
 }
 
-/** The removal once she has taken a card, and the sale once she has bought one: its place, empty, as a card's already sold is. */
+/** The removal once she has taken a card, and the sale once she has bought one: its place, saying so. Regression (a player's run, 2026-12-23): an empty dashed line stood there. */
 function Done(props: { readonly title: string; readonly line: string }) {
   const tip = useTip(props);
-  return <span {...tip} role="img" aria-label={props.title} style={{ ...REMOVAL_SHAPE, width: 200, border: "2px dashed var(--line)", opacity: 0.5 }} />;
+  return (
+    <span {...tip} role="img" aria-label={props.title} className="display" style={{ ...REMOVAL_SHAPE, ...NOT_YET, width: 200, border: "2px dashed var(--line)", textTransform: "uppercase" }}>
+      {props.title}
+    </span>
+  );
 }
 
 /** A place on her crate already sold: an empty outline, no control. */
@@ -998,7 +1040,7 @@ export function TrainAtRest(props: { readonly cars: readonly string[]; readonly 
 }
 
 /** What an ending's page holds besides its picture, at its most: the heading or what beat her, the lines, the runs, the ways on. */
-const ENDING_REST = 440;
+const ENDING_REST = 472;
 
 /** How a card's worth stands among the deck's, for the carriages of the last page: the rarest first. */
 const RANK: Readonly<Record<string, number>> = { rare: 0, uncommon: 1, common: 2 };
@@ -1022,6 +1064,9 @@ export function trainBuilt(m: Model): readonly string[] {
   return rode.map((k) => { const kind = k ?? spare.shift() ?? null; return kind === null ? ART.empty : ART.car(kind); });
 }
 
+/** What a run won was, in a line on its last page. Regression (a player's run, 2026-12-23): the page was the same for every run. */
+export const wonSaid = (o: Observation): Said => ({ by: null, text: `Won on ${o.run.difficulty === "hard" ? "Hard" : "Regular"} with ${o.run.hp} of ${o.run.maxHp} health, ${o.run.deck.length} cards and ${o.run.relics.length} ${o.run.relics.length === 1 ? "fitting" : "fittings"}.` });
+
 /**
  * The run's end, won or lost, with the run bar still up: what beat her, what the run did to his wins in a row, and one
  * main control that starts the next run on the difficulty just played (2026-12-22); the other difficulty and the title
@@ -1033,7 +1078,7 @@ export function Ending(props: Props) {
   const won = o?.screen.view === "over" && o.screen.result === "won";
   const panel = o?.screen.view === "over" ? o.screen.ending[0] : undefined;
   const lines: readonly Said[] = won
-    ? (panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says }))
+    ? [...(panel?.lines ?? []).map((l) => ({ by: l.narrated === true ? null : l.name, text: l.says })), wonSaid(o)]
     : [
         { by: castName("villain"), text: bible("loss/line") },
         { by: castName("player"), text: bible("loss/answer") },

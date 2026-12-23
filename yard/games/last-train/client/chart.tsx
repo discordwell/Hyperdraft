@@ -41,7 +41,7 @@ import { foePage } from "./wiki.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { RIDERS } from "../content/riders.ts";
-import { BERTH, BERTH_CARRIAGES } from "../content/keys.ts";
+import { BERTH, BERTH_CARRIAGES, fitting } from "../content/keys.ts";
 import { TRAIN_ACTS } from "../mechanics/train/runstate.ts";
 import { numberWord } from "../mechanics/train/say.ts";
 import type { Trouble } from "../mechanics/types.ts";
@@ -439,6 +439,9 @@ export function runParts(m: Model): RunParts {
 const BOARD_BUTTON: CSSProperties = { width: "100%", boxSizing: "border-box", minWidth: 0, minHeight: 50, padding: "4px 12px", justifyContent: "flex-start", textTransform: "none", fontSize: 18, background: INKS.lemon, color: INKS.plum, border: `2px solid ${INKS.plum}`, borderRadius: 7, lineHeight: 1.15 };
 const BOARD_BUTTON_PHONE: CSSProperties = { ...BOARD_BUTTON, minHeight: TAP, padding: "2px 8px", fontSize: 15 };
 
+/** The fitting that keeps her from healing at Water. */
+const NO_REST = fitting("company_time");
+
 /** What the water tower gave her as she drank (pages.tsx `Rest`): the health, and what Clinker says, a sentence a caption. */
 export type Drink = { readonly heal: number; readonly says: readonly Said[] };
 
@@ -453,13 +456,16 @@ export function boardOf(m: Model, o: Observation, parts: RunParts, phone: boolea
   if (parts.choice.length > 0) {
     const { word } = stopWords(o);
     const heal = o.screen.view === "board" ? o.screen.restHeals : 0;
+    const dry = parts.choice.some((c) => c.what === "rest") ? undefined : o.run.relics.find((r) => r.relic === NO_REST);
     rows.push({
-      h: (phone ? 18 : 28) + parts.choice.length * ((phone ? 6 : 8) + (phone ? TAP : 50)),
+      h: (phone ? 18 : 28) + (dry === undefined ? 0 : phone ? 24 : 28) + parts.choice.length * ((phone ? 6 : 8) + (phone ? TAP : 50)),
       node: (
         <div key="choice" data-region="stop-choice" style={{ display: "flex", flexDirection: "column", gap: phone ? 6 : 8 }}>
           <span className="display" style={{ fontSize: phone ? 15 : 22, lineHeight: phone ? "18px" : "28px", textAlign: "center" }}>
             <Words text={word} />
           </span>
+          {/* Regression (a player's run, 2026-12-23): the last Water before the boss offered no rest, and nothing said why. */}
+          {dry !== undefined && <span data-no-rest="" style={{ fontSize: phone ? 12 : 15, lineHeight: phone ? "18px" : "20px", textAlign: "center" }}>{dry.name}: no healing.</span>}
           {parts.choice.map((c) => (
             <ChoiceButton key={c.key} item={c} heal={heal} one={parts.choice.length > 1} style={button} />
           ))}
@@ -531,6 +537,7 @@ export function ChoiceButton(props: { readonly item: ChoiceItem; readonly heal: 
             <Glyph name="health" size={16} />
             <span>
               +<span data-value-of={VALUE.restHeal}>{props.heal}</span>
+              {props.heal === 0 && ", health full"}
             </span>
           </span>
         </span>

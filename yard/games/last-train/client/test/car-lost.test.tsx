@@ -10,7 +10,12 @@ import type { Block, Log } from "../../../../packages/shell/src/game.ts";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { TRAIN } from "../../mechanics/types.ts";
 import { aspectOf } from "../art.tsx";
-import type { EnemyView } from "../../../../packages/core/src/index.ts";
+import type { EnemyView, Observation } from "../../../../packages/core/src/index.ts";
+import { cloneState, enemyId, observe } from "../../../../packages/core/src/index.ts";
+import { foeDataOf } from "../../mechanics/train/data.ts";
+import { take } from "../../test/helpers/chart-walk.ts";
+import { DIFFICULTIES, inFight, standing } from "../../test/helpers/road-stops.ts";
+import { engine } from "../engine.tsx";
 import { game } from "../../content/index.ts";
 import { RATTLED, STRENGTH } from "../../content/foes.ts";
 import { movesOf } from "../../../../packages/wiki/src/behaviour.ts";
@@ -19,6 +24,7 @@ import { hookLoadRect, lostLine } from "../fight.tsx";
 import { glyphs } from "../glyphs.tsx";
 import { enemyPlate, holdsFor, hookedLine, trainLine } from "../table.tsx";
 import { trainLayout } from "../layout.tsx";
+import { PaidFittings, payWords } from "../pages.tsx";
 import type { LtEvent, Shape } from "../shape.tsx";
 import { ART } from "../shape.tsx";
 import { lostBy, slice, wonBy } from "../slice.tsx";
@@ -38,6 +44,11 @@ describe("a carriage the last step took off", () => {
   it("says how it went and where its card is", () => {
     expect(lostLine({ flatcar: 1, card: 7, how: "loose", by: "The Brand Inspector" }, "Headbutt")).toEqual({ title: "Carriage 1: destroyed", line: "The Brand Inspector destroyed it: a hit got past your Block. Headbutt went to your discard pile." });
     expect(lostLine({ flatcar: 4, card: 9, how: "hook", by: "Hook Car" }, "Brace").line).toMatch(/^Hook Car hooked it off the back of the train\. Brace rides with the hook/);
+  });
+
+  it("says her own card did it, where no foe did", () => {
+    expect(lostBy([{ block: "play", label: "", children: [mech("loose", 2, 7)] } as unknown as LtEvent])).toEqual([{ flatcar: 2, card: 7, how: "loose", by: null }]);
+    expect(lostLine({ flatcar: 2, card: 7, how: "loose", by: null }, "Brace").line).toBe("One of your own cards destroyed it. Brace went to your discard pile.");
   });
 
   it("tipped, dropped into the canyon or kicked off, it is taken off the page's train and says so", () => {
@@ -169,6 +180,28 @@ describe("a fight won", () => {
     expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), log)).toEqual({ fight: "Heelers", gold: 15, heal: 6 });
   });
 
+  // Regression (a player's run, 2026-12-23): the tab took the fight's pay, and the page showed none and said nothing.
+  it("says what of its pay the tab took, and that it is paid off when that is not all of it", () => {
+    const paid = (took: number) => wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }), ev({ e: "gold", delta: 34, after: 132 }), ev({ e: "gold", delta: -took, after: 132 - took })])!;
+    expect([payWords(paid(34)).n, payWords(paid(20)).n]).toEqual(["+34, to the tab", "+34, 20 to the tab: paid off"]);
+  });
+
+  // Regression (a player's run, 2026-12-23): the fitting the Bum Steer's fight paid was on the bar and nowhere on the page.
+  it("names a fitting the fight paid without asking", () => {
+    const won = wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 }), ev({ e: "gold", delta: 11, after: 70 }), ev({ e: "relic", relic: "pressure_gauge" as never })])!;
+    expect(won.fittings).toEqual(["pressure_gauge"]);
+    const o = { run: { relics: [{ relic: "bigger_whistle", name: "Bigger Whistle", text: "" }, { relic: "pressure_gauge", name: "Pressure Gauge", text: "" }] } } as unknown as Observation;
+    expect(PaidFittings({ won, o }).map((x) => x.key)).toEqual(["pressure_gauge"]);
+  });
+
+  // Regression (a player's run, 2026-12-23): the page drew the train the run rides with most often, without the gun that won.
+  it("remembers the train that won it, the cards laid on its last turn too", () => {
+    const before = { ...obs({ view: "encounter", case: { name: "Heelers" } }), lays: [{ flatcar: 2, card: 8 }], fight: { train: { flatcars: [{ flatcar: 1, card: { uid: 7 } }, { flatcar: 2, card: null }, { flatcar: 3, card: null }] } }, billed: [7] };
+    (before.inner as unknown as { run: unknown }).run = { deck: [{ uid: 7, card: "buffalo_gun" }, { uid: 8, card: "ratchet" }] };
+    const won = wonBy(before as unknown as Shape["obs"], obs({ view: "reward" }), [ev({ e: "encounterEnded", result: "victory", way: null, turn: 4 })])!;
+    expect(won.train).toEqual([{ kind: "buffalo_gun", billed: true }, { kind: "ratchet", billed: false }, { kind: null, billed: false }]);
+  });
+
   it("is no fight won on a step that stays in the fight or ends on a loss", () => {
     expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "encounter" }), [])).toBeNull();
     expect(wonBy(obs({ view: "encounter", case: { name: "Heelers" } }), obs({ view: "over" }), [])).toBeNull();
@@ -215,7 +248,7 @@ describe("what a foe has of its own", () => {
     const signs = new Map<string, string>();
     for (const [kind, d] of Object.entries(game.content.enemies)) {
       const { at: _at, role: _role, town: _town, ...own } = (d.mech as Record<string, Record<string, unknown>>)[TRAIN]!;
-      const badge = badgeOf(kind);
+      const badge = badgeOf(foeDataOf(game, enemyId(kind)));
       expect([kind, badge?.signs.length ?? 0, badge?.rules.length ?? 0]).toEqual([kind, Object.keys(own).length, Object.keys(own).length]);
       for (const s of badge?.signs ?? []) {
         expect(Object.keys(glyphs), kind).toContain(s.glyph);
@@ -223,8 +256,28 @@ describe("what a foe has of its own", () => {
       }
     }
     expect(new Set(signs.values()).size).toBe(signs.size);
-    expect(badgeOf("fence")!.rules.join(" ")).toContain("each time you hit it, with a card or a carriage, you lose 2 health");
-    expect(badgeOf("ramrod")!.rules.join(" ")).toContain("call in a Fence Rider");
+    expect(badgeOf(foeDataOf(game, enemyId("fence")))!.rules.join(" ")).toContain("each time you hit it, with a card or a carriage, you lose 2 health");
+    expect(badgeOf(foeDataOf(game, enemyId("ramrod")))!.rules.join(" ")).toContain("call in a Fence Rider");
+  });
+
+  // Regression (a player's runs on Hard, 2026-12-23): the Fence Rider was said to come with 15 health and came with 18, the
+  // Fence with 20 and came with 24; and Death's hand took a tenth off every foe but the ones that came in later.
+  it("says the health its helper then comes with, on both difficulties, and with Death's hand shaken", async () => {
+    const { badgeOf } = await import("../table.tsx");
+    for (const difficulty of DIFFICULTIES)
+      for (const [room, helper] of [["a1_drive", "fence_rider"], ["a2_wire", "fence"]] as const)
+        for (const owed of [{}, { deaths_hand: { run: true } as const }]) {
+          let s = inFight(standing("find", { act: room === "a1_drive" ? 1 : 2, difficulty, train: { owed } }), room);
+          const caller = room === "a1_drive" ? "ramrod" : "wire_stringer";
+          const said = Number(/ with (\d+) health/.exec(badgeOf(engine.observe({ inner: s, seam: [] }).fight!.foes[caller])!.rules.join(" "))![1]);
+          const came = (): number | undefined => (s.screen.screen === "encounter" ? s.screen.enc.enemies.find((e) => e.enemy === helper)?.maxHp : undefined);
+          for (let i = 0; i < 6 && came() === undefined; i++) {
+            s = cloneState(s);
+            s.run.hp = s.run.maxHp;
+            s = take(s, observe(game, s).legal.map((l) => l.key).find((k) => k.startsWith("endTurn"))!).state;
+          }
+          expect([difficulty, helper, came()]).toEqual([difficulty, helper, said]);
+        }
   });
 });
 

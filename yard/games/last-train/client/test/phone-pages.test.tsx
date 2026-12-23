@@ -127,7 +127,7 @@ describe("the fight on a phone", () => {
       const broke = { ...model, obs: null, shown: { ...pageObs(model)!, fight: { ...pageObs(model)!.fight!, energy: 0 } } } as typeof model;
       for (const card of presentedHand(model)!.hand) {
         const sheet = (why: string | null): string => {
-          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, held: false, why, close: () => {} });
+          const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card, held: false, idle: false, why, close: () => {} });
           return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn))).replace(/<[^>]*>/g, "");
         };
         const why = refusal(broke, card);
@@ -145,7 +145,7 @@ describe("the fight on a phone", () => {
     const { store, model, box } = onPhone("fight", PHONES[0]!, "touch");
     const l = layoutOfModel(model, box, aspectOf);
     if (l === null || !isPhoneLayout(l)) throw new Error("not a phone layout");
-    const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card: presentedHand(model)!.hand[0]!, held: true, why: null, close: () => {} });
+    const drawn = createElement(PhoneSheet, { room: l.phone.sheet, card: presentedHand(model)!.hand[0]!, held: true, idle: false, why: null, close: () => {} });
     expect(renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(BoxContext.Provider, { value: box }, drawn)))).toContain('data-control="undo"');
   });
 

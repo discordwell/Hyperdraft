@@ -662,13 +662,13 @@ describe("a fight that a stop starts or puts on the line", () => {
     const s = standing("unknown", { act: 2, stands: "a2-store", money: 0 });
     const opened = choose(s, "tab").state;
     const on = take(opened, legalKeys(opened)[0]!).state;
-    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn pays it first.");
+    expect(owes(on)).toContain("You owe the Company Store 150 money, and what you earn from now on pays it first.");
     const won = winFight(inFight(on, "a2_gang")).state;
     const paid = 150 - (runTrain(won).road!.tab ?? 0);
     expect(paid).toBeGreaterThan(0);
     expect(won.run.gold).toBe(0);
     /** The last row of the act, as the train comes to it owing this much. */
-    const lastRow = (tab: number): string[] => {
+    const lastRow = (tab: number): (readonly [kind: string, name: string | null | undefined])[] => {
       let x = standing("unknown", { act: 2, stands: "a2-store", train: { road: { tab } } });
       x = cloneState(x);
       const nine = x.run.map!.stops.find((y) => y.row === 9)!;
@@ -677,9 +677,9 @@ describe("a fight that a stop starts or puts on the line", () => {
       const r = winFight(inFight(x, "a2_gang")).state;
       let y = r;
       for (let i = 0; i < 6 && y.run.day === 10; i++) y = take(y, legalKeys(y).find((k) => /^(skip|leave)/.test(k)) ?? legalKeys(y)[0]!).state;
-      return y.run.map!.stops.filter((z) => z.row === 10).map((z) => z.kind);
+      return mapView(game, y.run)!.stops.filter((z) => z.row === 10).map((z) => [z.kind, z.name] as const);
     };
-    expect(lastRow(1000)).toEqual(["fight"]);
-    expect(lastRow(5)).toEqual(["water"]);
+    expect(lastRow(1000)).toEqual([["fight", expect.stringContaining("The Repossession men, for what you owe the Company Store")]]);
+    expect(lastRow(5).map(([kind]) => kind)).toEqual(["water"]);
   });
 });

@@ -139,6 +139,8 @@ export type FightObs = {
   readonly wide: TurnAhead | null;
   /** What each pull of the lever past End turn takes and throws now, and why it cannot be made (null: it can). */
   readonly pulls: Readonly<Record<Pull, PullPrice>>;
+  /** What a pull makes, the cards laid coupled first: `passes` a Highball makes, how often a carriage `alight` activates in one, and the `turns` it burns on after this one. */
+  readonly makes: { readonly passes: number; readonly alight: number; readonly turns: number };
   /** Why the sight cannot be set on a foe now, by its uid; a foe not here can be reached. */
   readonly unreached: Readonly<Record<string, string>>;
   /** The foe the carriages' hits land on first now (aim.ts `aimOf`), or null. */
@@ -150,6 +152,8 @@ export type FightObs = {
   readonly aimed: readonly number[];
   /** The carriage every foe goes for in place of the one its move names (foe-words/cars.ts `decoyAt`); absent where none is a decoy. */
   readonly decoy?: number;
+  /** What each kind of foe standing has of its own, with this fight's numbers: whoever it calls in comes with the health said here. */
+  readonly foes: Readonly<Record<string, FoeData | null>>;
   /** Each foe's move after the one it shows (forecast.ts `movesAfter`), while something lets the player see two; absent otherwise. */
   readonly after?: Readonly<Record<string, IntentView>>;
 };
@@ -304,9 +308,11 @@ export const isTakes = (ev: string | undefined): ev is Takes => (TAKES as readon
 
 /**
  * What a fight just won paid, from the step's own log (core `gold` and `hp` heal events after `encounterEnded`): the
- * fight's name, the scrip and the health healed. A Pick-up is a stop's or a scene's, never a fight's (`Local.picked`).
+ * fight's name, the scrip and the health healed. `tab`: how much of the scrip what she owes at the Company Store took,
+ * where it took any. `fittings`: those it paid without asking. `train`: what rode on each carriage as the last turn was called. A Pick-up is a stop's or a scene's,
+ * never a fight's (`Local.picked`).
  */
-export type Won = { readonly fight: string; readonly gold: number; readonly heal: number };
+export type Won = { readonly fight: string; readonly gold: number; readonly heal: number; readonly tab?: number; readonly train?: readonly Coupled[]; readonly fittings?: readonly string[] };
 
 export type Msg =
   | { readonly t: "aim"; readonly card: number }
@@ -513,15 +519,27 @@ const MARKS: readonly MarkRule[] = [
   { find: /gains (\d+|a) cows? for every cow/, glyph: "cows", text: (m) => `×${m[1] === "a" ? 2 : Number(m[1]) + 1}` },
 ];
 
+/** What a rule says that its marks don't: the words left once those a mark stands for are taken out. */
+const PLAIN = /\b(?:Play|deal|gain|draw|generate|and|cards?|cow|s|a)\b|[\s.,;:]/gi;
+const saysMore = (text: string): boolean => MARKS.reduce((t, r) => t.replace(r.find, " "), text).replace(PLAIN, "") !== "";
+/** The sign at the end of a row whose rule says more than it. */
+const MORE = { text: "…" } as const;
+
 /**
- * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regression
- * (the merge with the shell's hand, 2026-12-22): what a card gives "Couple for 1:" was left out, Buckshot's five shots
- * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals.
+ * What a card gives played, and under it what its carriage gives coupled, for a hand too large for the words. Regressions:
+ * (the merge with the shell's hand, 2026-12-22) what a card gives "Couple for 1:" was left out, Buckshot's five shots
+ * were marked as one, and Runaway Boiler's burn of its own driver as a hit it deals; (a player's run, 2026-12-23) in a
+ * hand of ten Emergency Brake was "14 Block" and no more, neither of its prices told or hinted at.
  */
 function marksIn(text: string): NonNullable<CardFace["marks"]> {
-  const [play = "", couple] = text.split(/Couple(?: for \d+)?: /);
-  const coupled = couple === undefined ? [] : marksOf(couple, MARKS, 2);
-  return [...marksOf(play, MARKS, 2), ...coupled.map((row) => [{ glyph: "couple" }, ...row])];
+  const [play = "", couple = ""] = text.split(/Couple(?: for \d+)?: /);
+  const rows = [play, couple].map((x) => {
+    const [row = []] = marksOf(x, MARKS, 2);
+    return saysMore(x) ? [...row, MORE] : row;
+  });
+  // A card none of whose words has a mark is its name alone.
+  if (rows.every((row) => row.every((m) => m === MORE))) return [];
+  return rows.flatMap((row, i) => (row.length === 0 ? [] : [i === 0 ? row : [{ glyph: "couple" }, ...row]]));
 }
 
 /**

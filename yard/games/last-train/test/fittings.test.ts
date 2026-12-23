@@ -13,6 +13,7 @@ import type { FoeRow } from "../content/foes/rows.ts";
 import { drag, hit, move, onCar, word } from "../content/foes/rows.ts";
 import type { CardKey, FittingKey } from "../content/keys.ts";
 import { BUILDS, FITTING_KEYS, card, fitting } from "../content/keys.ts";
+import type { TrainView } from "../mechanics/train/view.ts";
 import { relicWords } from "../mechanics/train/words.ts";
 import { fittingWorth } from "../mechanics/train/worth.ts";
 import { fightTrain, take, winFight } from "./helpers/chart-walk.ts";
@@ -73,6 +74,8 @@ const energy = (f: Side, s: GameState): number => enc(f, s).player.energy;
 const block = (f: Side, s: GameState): number => enc(f, s).player.block;
 const handOf = (f: Side, s: GameState): string[] => enc(f, s).piles.hand.map((h) => s.run.deck[h.uid]!.card as string);
 const train = (f: Side, s: GameState) => trainIn(s, f.game);
+/** The train as the page is shown it. */
+const trainSeen = (f: Side, s: GameState): TrainView => (observe(f.game, s).screen as unknown as { mech: { train: TrainView } }).mech.train;
 /** The kinds on the train, by carriage. */
 const riding = (f: Side, s: GameState): string[] => Object.entries(train(f, s).cars).map(([n, uid]) => `${n}:${s.run.deck[uid as never]!["card"]}`);
 
@@ -204,7 +207,11 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
     expect(beside("superheater", { ...o, heat: 9 }, (f) => foeHp(f, ends(f))), "under 10 Heat").toEqual([196, 196]);
   },
   mailbag: () => expect(opens("mailbag", (s) => idly(s, 2).map((x) => first(x).piles.hand.length))).toEqual([[6, 6, 6], [5, 5, 5]]),
-  fireproof_paint: () => expect(beside("fireproof_paint", { cars: ["headbutt", "brace"], alight: 1 }, (f) => riding(f, ends(f)))).toEqual([["1:headbutt"], []]),
+  fireproof_paint: () => {
+    expect(beside("fireproof_paint", { cars: ["headbutt", "brace"], alight: 1 }, (f) => riding(f, ends(f)))).toEqual([["1:headbutt"], []]);
+    // Regression (a player's run, 2026-12-23): the front carriage wore the same "this turn" as those that burn up.
+    expect(beside("fireproof_paint", { cars: ["headbutt", "brace"], alight: 1 }, (f) => trainSeen(f, f.s).flatcars.slice(0, 2).map((c) => c.goesOut))).toEqual([[true, false], [false, false]]);
+  },
   open_gate: () => expect(beside("open_gate", { cars: ["brace", "headbutt"] }, (f) => train(f, ends(f, "", ends(f))).cows[String(f.cars[1])] ?? 0)).toEqual([2, 0]),
   fourth_stomach: () => {
     const o: Bench = { hp: 3, foe: foe([hit(9)]) };
@@ -266,6 +273,13 @@ const DOES: Readonly<Record<FittingKey, () => void>> = {
       return foeHp(f, ends(f, "", edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game)));
     };
     expect([cow("herd_bull"), cow(null)]).toEqual([200 - 2 - 4, 200 - 2 - 2]);
+    // Regression: the carriage's tooltip said "2 more" with a Herd Bull too, the cows aboard and not what they count for.
+    const says = (k: FittingKey | null): number => {
+      const f = fight(k, { cars: ["headbutt"] });
+      const s = edit(f.s, (_es, t) => void (t.cows[String(f.cars[0])] = 2), f.game);
+      return trainSeen(f, s).flatcars[0]!.herd;
+    };
+    expect([says("herd_bull"), says(null)]).toEqual([4, 2]);
     expect(beside("herd_bull", { cars: ["headbutt"], energy: 9 }, (f) => [may(f, "endTurn::wo"), may(f, "endTurn::hb")])).toEqual([[false, true], [true, true]]);
   },
 };

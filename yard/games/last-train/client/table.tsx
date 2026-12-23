@@ -277,16 +277,14 @@ function roleName(role: FoeRole, otherwise: string): string {
 /** What a foe has of its own, as the badge on its plate says it: a sign for each, and their rules. */
 export type Badge = { readonly signs: readonly (typeof TRAIT_SIGNS)[keyof typeof TRAIT_SIGNS][]; readonly rules: readonly string[] };
 const one = (name: string): string => (/^The /.test(name) ? name.replace(/^The /, "the ") : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
-const badges = new Map<string, Badge | null>();
-/** A foe kind's badge, or null for one with nothing of its own. */
-export function badgeOf(kind: string): Badge | null {
-  const made = badges.get(kind);
-  if (made !== undefined) return made;
-  const data = foeTable[kind]?.mech?.[TRAIN] as FoeData | undefined;
-  const traits = data === undefined ? [] : traitsOf(data);
-  const badge = traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
-  badges.set(kind, badge);
-  return badge;
+/**
+ * A foe's badge from what it has of its own in this fight (`FightObs.foes`), or null for one with nothing. Regression (a
+ * player's run on Hard, 2026-12-23): it was read off the foe's row, whose numbers are Regular's, so the Devil was said to
+ * come back with 179 health and came with 210.
+ */
+export function badgeOf(data: FoeData | null | undefined): Badge | null {
+  const traits = data == null ? [] : traitsOf(data);
+  return traits.length === 0 ? null : { signs: traits.map((t) => TRAIT_SIGNS[t]), rules: foeTraitsSay(data!, (k) => one(foeTable[k]?.name ?? k)) };
 }
 
 /** A sentence's first word with its capital. */
@@ -385,12 +383,16 @@ function chipOf(p: PartView, i: IntentView, drags: string | null = null, holds: 
   }
 }
 
-/** What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another foe, or where the turn does not say. */
+/**
+ * What the Company Town's one word comes to this turn: the health of the model it builds, or its shells. Null for another
+ * foe, or where the turn does not say. Regression (a player's run, 2026-12-23): it said a model with 11 health, what the
+ * next pass would leave of one that came with 35.
+ */
 export function townWork(turn: TurnAhead | null, uid: number): { readonly builds: number } | { readonly shells: true } | null {
   const w = turn?.acts.find((x) => x.foe === uid);
   if (w === undefined) return null;
   const model = w.builds ? turn!.arrives.find((x) => foeRole(x.key) === "model") : undefined;
-  return model !== undefined ? { builds: model.hp } : w.builds ? null : { shells: true };
+  return model !== undefined ? { builds: model.came } : w.builds ? null : { shells: true };
 }
 
 /**
@@ -431,7 +433,7 @@ type Presented = NonNullable<View["encounter"]>;
 
 export function heroPlate(o: Observation, enc: EncounterView, v: Presented | null, hp: number, turn: TurnAhead | null = null): PlateModel {
   const after = daisyAfter(turn);
-  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Daisy. Health ${hp} of ${o.run.maxHp}.${daisyAfterLine(turn)}`, ...(after === undefined ? {} : { after }) };
+  return { figure: HERO, hp, maxHp: o.run.maxHp, block: v?.block ?? enc.block, owner: "hero", statuses: statusChips(v?.statuses ?? enc.statuses), intent: null, tip: `Daisy. Health ${hp} of ${o.run.maxHp}.${daisyAfterLine(turn, (key) => o.run.relics.find((r) => r.relic === key)?.name)}`, ...(after === undefined ? {} : { after }) };
 }
 
 /** Whether a status adds to each of its holder's hits (Strength), by the game's table. */
@@ -493,7 +495,11 @@ export type TrainCard = {
   readonly sits: FlatcarView["sits"];
   /** The cows aboard its carriage, and how many of the player's turns' ends it has left where it is alight (null: it is not). */
   readonly cows: number;
+  /** What the cows give each of its damage and Block numbers. */
+  readonly herd: number;
   readonly alight: number | null;
+  /** Whether its fire goes out then, and leaves it. */
+  readonly goesOut: boolean;
 };
 
 /** What a flatcar holds as the page draws it: the card coupled there, the card laid there (its lift while legal; `stays`: a card played since counted it, so it has none), and whether it fires next. */
@@ -524,7 +530,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
   const next = nextToFire(m.obs);
   const views = [m.obs?.fight?.train.flatcars ?? [], o?.fight?.train.flatcars ?? []];
   const deck = (m.obs ?? o)?.inner ?? null;
-  const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "alight"> => {
+  const card = (uid: number): Omit<TrainCard, "line" | "sits" | "cows" | "herd" | "alight" | "goesOut"> => {
     const kind = deck === null ? null : cardKind(deck, uid);
     return { uid, kind, name: nameOf(m, uid), paint: paintOf(kind) };
   };
@@ -535,7 +541,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const f = i + 1;
     const uid = m.view?.cars[String(f)];
     const held = views.map((vs) => vs.find((x) => x.flatcar === f && x.card?.uid === uid)).find((x) => x !== undefined) ?? null;
-    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, alight: held?.alight ?? null };
+    const coupled: TrainCard | null = uid === undefined ? null : { ...card(uid), line: held?.chip ?? "", sits: held?.sits ?? null, cows: held?.cows ?? 0, herd: held?.herd ?? 0, alight: held?.alight ?? null, goesOut: held?.goesOut === true };
     const lay = m.view?.lays.find((l) => l.flatcar === f) ?? null;
     const lift = lay === null ? null : (m.legal.find((l) => l.key === liftKey(lay.card))?.key ?? null);
     const laid = lay === null ? null : card(lay.card);
@@ -543,7 +549,7 @@ export function flatcarCards(m: Pick<Model, "obs" | "shown" | "view" | "legal">)
     const said = laid === null ? undefined : views.map((vs) => vs.find((x) => x.flatcar === f && x.laid?.uid === laid.uid)).find((x) => x !== undefined)?.chip;
     const line = laid === null || laid.kind === null ? "" : (said ?? carWords(game, laid.kind, tierOf(laid.uid), { flatcar: f, coupled: atWhistle }) ?? "");
     const stays = views[0]!.find((x) => x.flatcar === f)?.laid?.stays === true;
-    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, alight: null, lift, stays };
+    const marked = laid === null ? null : { ...laid, line, sits: null, cows: 0, herd: 0, alight: null, goesOut: false, lift, stays };
     return { flatcar: f, coupled, marked, next: next === f };
   });
 }
