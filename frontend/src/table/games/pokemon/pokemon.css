@@ -55,6 +55,8 @@
 :is(.pk-spot, .pk-front):has(> .pk-mon[data-evolves]) { z-index: 42 !important; }
 .pk-dim { position: absolute; inset: 0; z-index: 41; opacity: 0; pointer-events: none; background: #0b1430; transition: opacity .3s; }
 .pk:has(.pk-mon[data-evolves=glows]) .pk-dim { opacity: .42; }
+.pk[data-struck=dark] .pk-dim { opacity: .46; transition-duration: .16s; }
+.pk[data-struck] .pk-front { z-index: 42 !important; } /* the two stand in the light of it, until all is as light as before */
 .pk:has(.pk-mon[data-evolves=glows][data-great]) .pk-dim { opacity: .62; }
 .pk-evolve { position: absolute; inset: 0; z-index: 4; border-radius: 4.6% / 3.3%; overflow: clip; opacity: 0; background: #fff; pointer-events: none; }
 .pk-evolve-face { position: absolute !important; inset: 0; opacity: 0; }
