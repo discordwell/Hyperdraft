@@ -180,7 +180,7 @@ describe("a hunter's own rule on the page", () => {
   });
 
   it("a guard that will live through the Goosebeak's first strike is seen to cost it a breath, and the turn it goes up on comes nearer", () => {
-    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^9"], health: 80 };
+    const given: Given = { hunt: "a3-goosebeak", floor: ["sperm-whale^20"], health: 80 };
     const [waits, holds] = [none, (ids: readonly number[]) => ids].map((who) => turns(given, 1, who, { kind: "g", guards: "h" })[0]!) as [Turn, Turn];
     expect([waits, holds].map(({ was, now }) => [was.hunter!.own!.wears, was.hunter!.own!.will, was.hunter!.own!.then, now!.hunter!.own!.wears])).toEqual([[6, 5, 5, 5], [6, 4, 4, 4]]);
     expect([waits, holds].map(({ was }) => was.hunter!.own!.now)).toEqual([7, 6].map((n) => `It goes up for air after turn ${n}, and you win.`));
