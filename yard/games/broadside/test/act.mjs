@@ -13,6 +13,8 @@ import { road } from '../play/run/road.mjs'
 import { sailor } from '../play/run/sailor.mjs'
 
 const R = road(fight), easy = road({ ...fight, over: () => 'won' }), sails = sailor(R, fight, 'knows'), looks = player('looks'), must = (is, why) => { if (!is) throw new Error(why) }
+/** What of two states is not the same, for whoever reads the log; nothing when they are alike. */
+export const differs = (a, b) => Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a?.[k]) !== JSON.stringify(b?.[k])).map((k) => `${k} is ${JSON.stringify(a?.[k])?.slice(0, 300)} and not ${JSON.stringify(b?.[k])?.slice(0, 300)}`).join('; ')
 /** A run that has come to this stop of this act, whole. */
 export function dealt(seed, act, at = 0) {
   const by = sailor(easy, fight, 'knows'); let s = easy.start(seed, 'hard')
@@ -27,11 +29,12 @@ function hand({ page, phone, T, shot }) {
   /** Pressed where it stands on the page, if it lies on top there. */
   const press = async (sel, at) => {
     const q = await T((sel) => { const e = [...document.querySelectorAll(sel)].find((b) => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility !== 'hidden'); if (!e) return null; if (e.closest('.tale,.has,.tb-panel')) e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + Math.min(b.height / 2, e.matches('.stop') ? 20 : 999), top = document.elementFromPoint(x, y); return { x, y, free: e.contains(top), under: top?.outerHTML.slice(0, 120) } }, sel)
+    if (q && !q.free) { const was = await T(() => document.querySelector('.road').className); await page.waitForTimeout(3000); console.log('DIAG', was, '| 3 s later', await T((sel) => { const e = document.querySelector(sel), b = e.getBoundingClientRect(); return document.querySelector('.road').className + ' free ' + e.contains(document.elementFromPoint(b.x + b.width / 2, b.y + 20)) }, sel)) }
     if (!q || !q.free) await shot('cannot be pressed'); must(q, `${at}: nothing there can be pressed for ${sel}`); must(q.free, `${at}: ${sel} cannot be pressed at ${Math.round(q.x)}, ${Math.round(q.y)}, it lies under ${q.under}`)
     if (phone) await page.touchscreen.tap(q.x, q.y); else await page.mouse.click(q.x, q.y)
   }
   const until = async (f, a, why, ms = 30000) => { for (const end = Date.now() + ms; ;) { if (await T(f, a)) return; if (Date.now() > end) { await shot('stood still'); throw new Error(`${why}: the page stands still, ${JSON.stringify(await T(() => ({ road: document.querySelector('.road')?.className, hidden: document.querySelector('.road')?.hidden, panel: !document.querySelector('.tb-panel').hidden, busy: window.table.busy, place: window.table.road.state.place, at: window.table.road.state.at })))}`) } await page.waitForTimeout(60) } }
-  const stopped = () => { const r = document.querySelector('.road'); return !r.hidden && !r.matches('.sailing,.coming,.unseen') && !document.querySelector('.tb.flies') } // flies: the eye is still on its way here from the first page, and a press only ends that
+  const stopped = () => { const r = document.querySelector('.road'); return !r.hidden && !r.matches('.sailing,.coming,.unseen,.backs') && !document.querySelector('.tb.flies') } // backs: the eye draws back from a fight, and the stops are not there yet. flies: the eye is still on its way here from the first page, and a press only ends that
   return { press, until, stopped }
 }
 /** Sails from stop `from` of the act to stop `to`, or over its end. begun: on from where the run stands. visits(s): at every place she comes to. */
@@ -56,7 +59,7 @@ export async function sail(p, { seed, act, from = 0, to = 99, begun = false, don
   async function undone(f, key) {
     const before = JSON.stringify(f); await T((k) => void window.table.press(k), key); await page.waitForTimeout(300); const after = await saved(); must(JSON.stringify(after.fight) !== before, `${key} was not taken`)
     await again(); await rest(); must(JSON.stringify(await mine()) === JSON.stringify(after), 'the fight did not open where it stood'); await shot('before Undo'); await press('[data-do=undo]', `${where(after)}, Undo after the page was read again`); await page.waitForTimeout(400)
-    must(JSON.stringify((await mine()).fight) === before, 'Undo after the page was read again did not take the order back'); must(await T(() => document.querySelector('[data-do=undo]').disabled), 'more could be taken back than was ordered'); await agree('after Undo'); say(`${where(after)}: ${key} was given, the page read again, and Undo took it back`)
+    const now = differs((await mine()).fight, JSON.parse(before)); must(!now, `Undo after the page was read again did not take ${key} back: ${now}`); must(await T(() => document.querySelector('[data-do=undo]').disabled), 'more could be taken back than was ordered'); await agree('after Undo'); say(`${where(after)}: ${key} was given, the page read again, and Undo took it back`)
   }
   /** The look back from whatever page stands there: one turn is played, it is closed, and the page stands there again. */
   async function looksBack(at, stands) {
