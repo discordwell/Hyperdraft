@@ -9,7 +9,7 @@ export const him = (s) => s.him
 export const ships = (s, mine) => s.ships.filter((p) => !p.his === !!mine)
 export const torps = (s, mine) => s.torps.filter((p) => !!p.mine === !!mine && p.kind === 'torpedo')
 /** Where a great ship lies after this turn: the same thing, further on. */
-export const next = (a) => { const to = C.course(a); return { ...a, x: to.x, y: to.y, face: to.face, dash: 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
+export const next = (a) => { const by = a.helm?.in === 1 ? a.helm.by : 0, go = by ? 0 : a.dash || a.speed, [dx, dy] = D[a.face]; return { ...a, x: a.x + dx * go, y: a.y + dy * go, face: (a.face + by + 4) % 4, dash: 0, helm: a.helm && a.helm.in > 1 ? { ...a.helm, in: a.helm.in - 1 } : null } }
 /** The armor that something flying one way meets, by that way against her face: from behind, on a side, on the bow, on a side. */
 export const armor = [0, 2, 4, 2]
 /** The places beside a great ship: its bays, its bow, its stern. */

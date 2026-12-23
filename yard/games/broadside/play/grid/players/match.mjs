@@ -34,15 +34,23 @@ function arriving(M, torps, b, then) {
   for (const p of torps) for (let i = 1, x = p.x, y = p.y; i <= p.run * 3; i++) { const [dx, dy] = M.D[p.face], turn = Math.ceil(i / p.run); x += dx; y += dy; if (M.on(at[turn - 1], x, y)) { const k = `${turn}:${(p.face - at[turn - 1].face + 4) % 4}`, e = by.get(k) ?? { n: 0, l: 0, armor: faced(M, at[turn - 1].face, p.face) }; e.n += p.n ?? 4; e.l++; by.set(k, e); break } }
   let past = 0, together = 0, alone = 0; for (const e of by.values()) { past += Math.max(0, e.n - e.armor); if (e.l > 1) together += e.l; else alone++ } return { past, together, alone }
 }
+/** What small ships could bring to one side of b next turn, past the armor of a long side: one alone does nothing, and three that are out together do. */
+const pressing = (M, l, b) => { let n = 0; for (const p of l) { const K = M.shipOf(p.card), k = K.works || (p.load > 0 ? K.once : 0); if (k && (p.fuel === null || p.fuel > 1) && Math.abs(p.x - b.x) + Math.abs(p.y - b.y) <= K.go + 4) n += k } return Math.max(0, n - 2) }
+function posture(M, a, b, T) {
+  const g = bears(M, a, b), e = bears(M, b, a); let v = rams(M, a, b) * T.ram - rams(M, b, a) * T.care * 0.6
+  if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
+  return v - Math.abs(Math.abs(b.x - a.x) + Math.abs(b.y - a.y) - T.near) * T.pull
+}
 /** From the chair: what s is worth to somebody of this temper. */
 export function worth(M, s, T) {
   if (s.over) return s.over === 'won' ? LOST + s.lights * T.care - s.turn : s.over === 'lost' ? -LOST + s.turn : (s.lights * T.care - M.him(s).lights * T.bite) / 2
   const h = M.him(s), mine = M.ships(s, 1), his = M.ships(s, 0); let v = s.lights * T.care - h.lights * T.bite + outWorth(M, mine) * T.ships - outWorth(M, his) * T.hunt
   for (const f of s.foes) v -= (M.FOES[f.kind].worth ?? 5) * 1.5
   const a = arriving(M, M.torps(s, 1), h, M.next(h)), b = arriving(M, M.torps(s, 0), s, M.next(s)); v += a.past * T.bite * 0.45 + a.together * T.salvo + a.alone * T.alone - b.past * T.care * 0.45 - b.together
-  const g = bears(M, s, h), e = bears(M, h, s); if (g) v += (g.n * 1.5 + g.k * 0.4) * T.guns + (g.armor ? 0 : T.stern); if (e) v -= (e.n * 1.5 + e.k * 0.4) * T.care * 0.1 + (e.armor ? 0 : T.stern) - (e.armor > 2 ? T.bow : 0)
-  v += rams(M, s, h) * T.ram - rams(M, h, s) * T.care * 0.6
-  const d = Math.abs(h.x - s.x) + Math.abs(h.y - s.y); return v - Math.abs(d - T.near) * T.pull
+  v += pressing(M, mine, h) * T.bite * 0.3 - pressing(M, his, s) * T.care * 0.3
+  // How they lie to each other now, after the turn that is certain, and after one more straight on: a ship this heavy is judged by where she is going.
+  let me = s, you = h; for (const part of [0.4, 0.35, 0.25]) { v += part * posture(M, me, you, T); me = M.next(me); you = M.next(you) }
+  return v
 }
 
 // ---------------------------------------------------------------- a quick hand, in the chair it is given
