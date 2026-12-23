@@ -24,7 +24,7 @@ import type { Foe } from "./act2.ts";
 import { block, calls, castName, foeDefOf, hit, move, onDebt, onLine, summon } from "./act2.ts";
 import { BAILIFF_OF } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
-import { LEVEL } from "./level.ts";
+import { LEVEL, REGULAR } from "./level.ts";
 
 /** What a Forewarned foe shows where its intent would stand (core trait, rule 188): its move is hidden while her line rides. */
 const FOREWARNED = { id: "forewarned", name: "Forewarned", says: "Its move is hidden while your line rides. Land, and the next turn shows it." } as const;
@@ -144,12 +144,12 @@ const WAVES3: Readonly<Record<string, NonEmpty<FoeKey>>> = {
  * in which nobody ever moves (docs/yard/only-skating/acts.md). The Block she lands with is what meets it, and the screen says
  * it from the turn before.
  */
-const swingsIn = (foes: NonEmpty<FoeKey>): readonly Op[] =>
+const swingsIn = (foes: NonEmpty<FoeKey>, share: number): readonly Op[] =>
   [...new Set(foes)].flatMap((k): Op[] => {
     const first = FOES3.find((f) => f.key === k)?.cycle.flatMap((m) => m.does.flatMap((d) => ("hit" in d ? [d.hit] : [])))[0];
-    return first === undefined ? [] : [{ op: "attack", amount: Math.round(first * LEVEL[3].plain.hit), times: foes.filter((x) => x === k).length }];
+    return first === undefined ? [] : [{ op: "attack", amount: Math.round(first * LEVEL[3].plain.hit * share), times: foes.filter((x) => x === k).length }];
   });
-const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, onIn: swingsIn(foes) }]]));
+const comeIn = (rooms: Readonly<Record<string, NonEmpty<FoeKey>>>): Readonly<Record<string, readonly Later[]>> => Object.fromEntries(Object.entries(rooms).map(([k, foes]) => [k, [{ foes, onIn: { regular: swingsIn(foes, REGULAR.hit), hard: swingsIn(foes, 1) } }]]));
 
 /** The worst each of them does, by the move's name. */
 const WORST: Readonly<Partial<Record<FoeKey, string>>> = { oathless: "Great Swing", critic: "Two Stars", framer: "Hang It Up", lord: "Off the Floor, Please" };
