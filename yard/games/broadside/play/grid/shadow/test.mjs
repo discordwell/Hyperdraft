@@ -155,6 +155,27 @@ test('where a torpedo in a bay is told to meet him is where it meets him, for ea
   assert.ok(met > 5, `${met}`)
 })
 
+test('a mine under a great ship brings what its card says, past the armor of the bow that comes over it', () => { // 23 December: four of its five were stopped there
+  const s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })), [x, y] = cell(s.him, 4, 0); s.rubble = []; s.torps = [{ id: s.next++, kind: 'mine', card: 'mine', mine: 1, x, y, face: 0, n: CARDS.mine.hits, run: 0, turns: 0, hull: 1 }]
+  assert.equal(s.him.lights - press(s, 'his:', 'end').him.lights, CARDS.mine.hits)
+})
+
+test('a swing that a ram stops is told as stopped, and one that comes is told as coming', () => { // the lead, 23 December: "She swings to port" stood there, and she never swung
+  let said = 0
+  for (const [ahead, off, by, face] of [[4, 3, 1, 0], [4, -3, -1, 0], [9, 0, -1, 2], [7, 1, 1, 2], [11, 0, -1, 2]]) {
+    let s = rules.now(rules.start(1, 'match.headlong', 'hard', { deck: ['gun'] })); s.rubble = []; [s.him.x, s.him.y] = cell(s, ahead, off); s.him.face = (s.face + face) % 4; s.delay = 2
+    s = press(s, 'his:', `wheel:${by}`); const told = rules.see(s).me.orders.find((o) => o.in === 2).text; s = press(s, 'end', 'his:')
+    const swung = rules.step(s, 'end').events.some((e) => e.t === 'turn' && e.id === 'me'); assert.equal(/^she swings/.test(told), swung, told); if (!swung) { assert.equal(told, 'the ram stops her swing'); said++ }
+  }
+  assert.equal(said, 2)
+})
+
+test('a captain who stays comes to whoever keeps away', () => { // 23 December: one stood at turn 40
+  let s = rules.now(rules.start(1, 'match.carrier', 'regular', { deck: ['gun'] })), near = 99; s.rubble = []; s.turn = 13; s.lights = s.lightsMax = 400; s.waits = 1; [s.him.x, s.him.y] = cell(s, -14, 0); s.him.face = s.face // he is behind her, she runs straight away, and both are as fast
+  for (; !rules.over(s) && s.turn < 28; s = press(s, 'his', 'end')) near = Math.min(near, Math.max(Math.abs(s.x - s.him.x), Math.abs(s.y - s.him.y)))
+  assert.ok(near <= 8, `${near} apart at the nearest`)
+})
+
 test('whoever changes chairs takes everything along that is their own', () => {
   const s = { him: {}, foes: [], mates: [], torps: [], chair: 0, over: null }; for (const k of SIDE) { s[k] = `hers ${k}`; s.him[k] = `his ${k}` }
   swap(s); for (const k of SIDE) assert.deepEqual([s[k], s.him[k]], [`his ${k}`, `hers ${k}`], k)
