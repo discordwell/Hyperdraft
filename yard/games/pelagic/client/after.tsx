@@ -58,5 +58,11 @@ export function reachLine(a: After, ref: StrikeRef, followerName: (id: number) =
   return `If you end the turn now, it strikes for ${h.lands}${guards.length === 0 ? "" : `: ${guards.join(", ")}`}, and ${h.reaches} reaches you.`;
 }
 
+/** Sentences of one forecast, one after another: the first alone says that the turn is ended. */
+export const together = (lines: readonly (string | null)[]): string | null => {
+  const said = lines.filter((x): x is string => x !== null);
+  return said.length === 0 ? null : said.map((x, i) => (i === 0 ? x : x.replace(/^If you end the turn now, (\w)/, (_, c: string) => c.toUpperCase()))).join(" ");
+};
+
 /** A tooltip's line with the forecast's sentence after it, where there is one. */
 export const withLine = (line: string, more: string | null): string => (more === null ? line : line === "" ? more : `${line} ${more}`);

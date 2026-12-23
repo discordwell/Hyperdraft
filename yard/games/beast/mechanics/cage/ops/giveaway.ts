@@ -1,12 +1,12 @@
 // The Giveaway family (A3 r1, 2026-12-17; synthesis 5.9, 6, 7, 9.7 and 9.8, results/A3/r1/p0/synthesis.md, as its fixer
 // amended them): P-giveaway's file. It builds the pool's `giveaway` words (types.ts `POOL_WORDS.giveaway`), the cards
-// used up this fight as a count the screen shows, and the five trophies that act on it.
+// used up this fight as a count the screen shows, and the six trophies that act on it.
 //
 // The count is core's used-up pile (`CagePort.usedUp`): every card used up this fight, played or given. A give-away is
 // core's `exhaustFromHand` on a face (kind.ts `giveAway`), so a reader after a give-away on one card reads the card it
 // gave. The card being played is not in the pile until it is done, so a used-up reader does not count itself.
 //
-// What hears each card used up (Biggest Giveaway Ever, Gift Bag, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
+// What hears each card used up (Biggest Giveaway Ever, Gift Bag, Gaffer Tape, The Prize Wheel, Everything Must Go, Clearance Sale's price) hears it at the
 // `beforeLoud` point of the card that used it up, before that card's noise and run-in: the card itself, where it is used
 // up, and every card the pile gained since the card before it (the cards its give-aways took, which core tells no
 // module: ask A3-give-choice, part 2). `heard` is the pile as it will stand once the card being played is done, so no
@@ -54,6 +54,11 @@ function stateOf(s: CageState): GiveawayState {
  */
 export const GIVEAWAY_TROPHIES = {
   gift_bag: { block: 3 },
+  /**
+   * Gaffer Tape: the bars the first card used up in a fight puts up; each after it puts up as many more than the one before.
+   * 2026-12-22 (the trophies round): it halved what a thing's cut takes off the bars, which few rooms' things make.
+   */
+  gaffer: { bars: 1 },
   donation_box: { money: 2 },
   prize_wheel: { draw: 1 },
   clearance: { times: 2, price: 2 },
@@ -132,11 +137,14 @@ const READS_USED: ReadonlySet<PoolCardEv> = new Set(["scareByUsed", "barsByUsed"
 
 // ---- hearing a card used up -----------------------------------------------------------------------------------------
 
+/** 1 for the first, 2 for the second, up to `n`, added up: what Gaffer Tape has put up once `n` cards are used up. */
+const summed = (n: number): number => (n * (n + 1)) / 2;
+
 /**
  * Each card used up since the last card was heard, at the `beforeLoud` point of the card being played: that card where
  * it is used up, and the cards its give-aways took. Everything Must Go first uses up the next card a draw would take for
  * each, and those are heard with them; then Biggest Giveaway Ever frightens every loose thing for each, Gift Bag gives
- * Block and The Prize Wheel draws. Clearance Sale's price is paid for each card given from the hand alone.
+ * Block, Gaffer Tape puts up its bars and The Prize Wheel draws. Clearance Sale's price is paid for each card given from the hand alone.
  */
 function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null }): void {
   const { s, port, ctx, kit } = p;
@@ -169,6 +177,11 @@ function hear(p: PointCtx & { readonly card: { readonly usedUp: boolean } | null
     const block = GIVEAWAY_TROPHIES.gift_bag.block * now;
     port.emit("giveaway:bag", block);
     port.block(block);
+  }
+  if (ctx.r.gaffer) {
+    const bars = GIVEAWAY_TROPHIES.gaffer.bars * (summed(st.heard) - summed(st.heard - now));
+    s.bars += bars;
+    port.emit("giveaway:tape", bars);
   }
   if (ctx.r.prize_wheel) {
     const draw = GIVEAWAY_TROPHIES.prize_wheel.draw * now;
@@ -222,7 +235,7 @@ function text(ev: PoolCardEv, k: number, q: (noun: (n: number) => string) => str
     // A3 r2 (judge-true-text TT-2): "for each card used up this fight" is the readers' phrase for the count times n; this
     // pays n each time, as Gift Bag and The Prize Wheel say it.
     case "giveaway":
-      return `for the rest of the fight, each time a card is used up, frighten every loose thing ${num}`;
+      return `this fight, each time a card is used up, frighten every loose thing ${num}`;
     default:
       return ev;
   }
@@ -236,6 +249,8 @@ function line(ev: string, n: number): string | null {
       return `Biggest Giveaway Ever: every loose thing takes ${n} Fright.`;
     case "giveaway:bag":
       return `Gift Bag: you gain ${n} Block.`;
+    case "giveaway:tape":
+      return `Gaffer Tape: you put up ${n === 1 ? "1 bar" : `${n} bars`}.`;
     case "giveaway:wheel":
       return `The Prize Wheel: you draw ${n === 1 ? "a card" : `${n} cards`}.`;
     case "giveaway:sale":
@@ -375,10 +390,14 @@ function counts(): readonly CountDef[] {
 
 const timesWord = (n: number): string => (n === 2 ? "twice" : n === 3 ? "three times" : `${n} times`);
 
-const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "donation_box" | "prize_wheel" | "clearance" | "must_go", TrophyRule>>> = {
+const TROPHY_RULES: Partial<Readonly<Record<"gift_bag" | "gaffer" | "donation_box" | "prize_wheel" | "clearance" | "must_go", TrophyRule>>> = {
   gift_bag: {
     text: (game: Game) => `Each time a card is used up, gain ${GIVEAWAY_TROPHIES.gift_bag.block} ${blockWord(wordsOf(game))}.`,
     worth: () => GIVEAWAY_TROPHIES.gift_bag.block * USED_FIGHT * BLOCK,
+  },
+  gaffer: {
+    text: () => `Each card used up puts up ${GIVEAWAY_TROPHIES.gaffer.bars} ${GIVEAWAY_TROPHIES.gaffer.bars === 1 ? "bar" : "bars"} more than the last.`,
+    worth: () => GIVEAWAY_TROPHIES.gaffer.bars * ((1 - FIGHT.built) * summed(USED.plain) + FIGHT.built * summed(USED.builtTurn * FIGHT.turns)) * BAR,
   },
   donation_box: {
     text: (game: Game) => `When you win a fight, gain ${GIVEAWAY_TROPHIES.donation_box.money} ${wordsOf(game).money ?? "gold"} for each card used up in it.`,

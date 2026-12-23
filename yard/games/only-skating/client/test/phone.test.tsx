@@ -30,8 +30,8 @@ import { PhoneFight, besideHer, phoneLayoutFor } from "../phone/fight.tsx";
 import { PHONE_PAGES, zineSize } from "../phone/pages.tsx";
 import { layerOf, zineGeometry } from "../grid.tsx";
 import { END_W, INTENT_ROOM, LINE_W, STICKER_H, perchOf, phoneCard, phoneHandRow, phoneLayoutOf, phonePerchOf } from "../phone/table.ts";
-import type { FightLayout, FightPlace, Shape } from "../shape.tsx";
-import { DRAWN_SHARE, FEET_DROP, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
+import type { FightLayout, FightMech, FightPlace, Shape } from "../shape.tsx";
+import { DROP, DRAWN_SHARE, FEET_DROP, FIG, FORMS_LAID, SET, kindGlyph, readHub } from "../shape.tsx";
 import { PHONE } from "../../../../packages/shell/src/theme/css.ts";
 import { cardMarks, placeIn, spanOf } from "../table.tsx";
 
@@ -207,6 +207,8 @@ describe("the hand on a phone", () => {
           expect(s.x, at).toBeGreaterThanOrEqual(-0.5);
           expect(s.x + s.w, at).toBeLessThanOrEqual(l.hand.w + 0.5);
           expect(s.spine ? s.inSight : Math.min(s.w, s.h), at).toBeGreaterThanOrEqual(PRESS);
+          // Drawn narrower, it stands as tall: its second row of icons has its place.
+          expect(s.h, at).toBe(card.h);
         }
         const whole = slots.filter((s) => !s.spine);
         for (let i = 1; i < whole.length; i++) expect(whole[i]!.x, at).toBeGreaterThanOrEqual(whole[i - 1]!.x + whole[i - 1]!.w - 0.5);
@@ -288,6 +290,12 @@ describe("every page of a run on a phone", () => {
           // What is paid for or cannot be taken back is lifted before it is taken: its control brings it up large.
           if (a.t === "buyCard" || a.t === "buyRelic" || a.t === "upgrade" || readHub(l.key as string)?.t === "take") {
             if (!drawn(html, { "data-control": CLOSER.at(l.key as string) })) missing.push(`${f.id}: ${l.key} (its closer look)`);
+            continue;
+          }
+          // The Wood Chipper is fed a card that is held: the card and the machine it goes into (hand.test.tsx holds one).
+          const fed = /^mech:line:feed:(\d+)$/.exec(l.key as string)?.[1];
+          if (fed !== undefined) {
+            if (!drawn(html, { "data-card-uid": fed, "data-card-zone": "hand" }) || !drawn(html, { "data-drop": DROP.chipper })) missing.push(`${f.id}: ${l.key} (its card and the machine)`);
             continue;
           }
           if (!drawn(html, { "data-action-key": l.key as string })) missing.push(`${f.id}: ${l.key}`);
@@ -402,7 +410,13 @@ describe("the stage on a phone", () => {
         const l: FightLayout = phoneLayoutFor(m, box)!;
         expect(l, `${w}x${h}`).toEqual(phoneLayoutOf(box, enc!.enemies.map((e) => ({ uid: e.uid as number, enemy: e.enemy as string })), placeIn(enc!)));
         expect(scene.rect, `${w}x${h}`).toEqual(l.stage);
+        // The Bailiffs she has paid stand behind her, on no foe's plate (client/yours.tsx).
+        const hers = new Set((enc!.mech as unknown as FightMech).debt.yours.map((b) => FIG.yours(b.id)));
         for (const fig of scene.figures) {
+          if (hers.has(fig.id)) {
+            expect(fig.feet.x + l.stage.x, `${fig.id} at ${w}x${h}`).toBeLessThan(l.hero.feet.x);
+            continue;
+          }
           const want = fig.id === "hero" ? l.hero : l.foes.find((x) => `e${x.uid}` === fig.id)!;
           expect({ x: fig.feet.x + l.stage.x, y: fig.feet.y + l.stage.y }, `${fig.id} at ${w}x${h}`).toEqual(want.feet);
           expect(fig.height, `${fig.id} at ${w}x${h}`).toBe(want.height);
@@ -422,6 +436,7 @@ describe("a hand card on a phone", () => {
     expect(html.match(/data-card-marks=""/g) ?? []).toHaveLength(hand.hand.length);
     expect(cardMarks({ type: "attack", card: "nose_grab" as never, tier: 0 })).toEqual([[{ glyph: kindGlyph("hands") }, { text: "+2" }], [{ glyph: "guard", text: "3" }]]);
     expect(cardMarks({ type: "attack", card: "ollie" as never, tier: 0 })).toEqual([[{ glyph: "plain" }, { text: "+6" }]]);
-    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ text: "…" }]);
+    expect(cardMarks({ type: "attack", card: "carve" as never, tier: 0 }).at(-1), "a card with more to it").toEqual([{ glyph: kindGlyph("spin") }, { text: "+3…" }]);
+    expect(cardMarks({ type: "attack", card: "five_forty" as never, tier: 0 }), "three of a kind").toEqual([[{ glyph: kindGlyph("spin") }, { text: "×3" }, { text: "+6" }]]);
   });
 });

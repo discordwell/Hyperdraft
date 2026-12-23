@@ -7,10 +7,10 @@ import { runTurnStart } from "../../src/mechanic.ts";
 import { forecastTurn } from "../../src/engine/forecast.ts";
 import { runEnemyTurn } from "../../src/engine/enemy-turn.ts";
 import { addEnemy, arrivalOrigin, defeatEnemies, raiseFallen } from "../../src/engine/encounter.ts";
-import { showMove } from "../../src/ops/changeIntent.ts";
+import { hesitate, resume, showAgain, showMove } from "../../src/ops/changeIntent.ts";
 import { actionText } from "../../src/text/render.ts";
 import { coreOps } from "../../src/ops/index.ts";
-import { actionDef } from "../../src/engine/intents.ts";
+import { actionDef, showIntents } from "../../src/engine/intents.ts";
 import { enemyDef } from "../../src/engine/lookup.ts";
 import type { EnemyUid } from "../../src/ids.ts";
 import type { EncSim } from "../../src/rules.ts";
@@ -124,6 +124,17 @@ describe("a module's rules for its foes", () => {
     expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => e.uid)).toEqual([first, second, third]);
   });
 
+  it("gets a fallen foe up with part of its health and the move it was about to make, which it makes that turn", () => {
+    const es = fight({ gone: (sim, _s, _foe, was) => raiseFallen(sim, was, { hp: 3, acts: true }) }, { caseId: K.plain, enemies: [{ enemy: E.dummy, intent: A.jab }] });
+    const uid = es.enc.enemies[0]!.uid;
+    const before = projectView(es.state);
+    const block = capture(es, () => defeatEnemies(es, [uid], "killed"));
+    expect(es.enc.enemies.map((e) => [e.uid, e.hp, e.intent?.action])).toEqual([[uid, 3, A.jab]]);
+    expect(es.enc.outcome).toBeNull();
+    expect(foldEvents(before, [{ block: "play", label: "", children: block.filter((e) => "e" in e) }]).encounter!.enemies.map((e) => [e.uid, e.hp])).toEqual([[uid, 3]]);
+    expect(labels(capture(es, () => runEnemyTurn(es))).filter((l) => l.startsWith("hit:player")).length).toBe(1);
+  });
+
   it("a foe called to stand before its caller comes in right in front of it, and the view has it there", () => {
     const es = fight({}, { caseId: K.plain, enemies: [{ enemy: E.dummy }, { enemy: E.dummy }, { enemy: E.dummy }] });
     const [first, second, third] = es.enc.enemies.map((e) => e.uid);
@@ -156,6 +167,31 @@ describe("a module's rules for its foes", () => {
     foe.intent = { action: A.jab, hesitate: true };
     showMove(es, foe.uid, A.guard);
     expect(foe.intent).toEqual({ action: A.guard, hesitate: true });
+  });
+
+  it("a module gives a foe back the move it lost, the one it showed, and it makes it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = { ...foe.intent! };
+    expect(resume(es, foe.uid)).toBe(false);
+    hesitate(es, foe.uid);
+    expect(labels(capture(es, () => resume(es, foe.uid)))).toEqual(["[play]", `intent:${foe.uid}:${shown.action}`]);
+    expect(foe.intent).toEqual(shown);
+    expect(labels(capture(es, () => runEnemyTurn(es))).some((l) => l.startsWith("hit:player:3"))).toBe(true);
+  });
+
+  it("a module has a foe show its lost move again next turn, and its order goes on after it", () => {
+    const es = fight({});
+    const foe = es.enc.enemies[0]!;
+    const shown = foe.intent!.action;
+    const other = fight({});
+    hesitate(es, foe.uid);
+    expect(showAgain(es, foe.uid)).toBe(true);
+    showIntents(es, 2);
+    expect(foe.intent).toEqual({ action: shown, hesitate: false });
+    showIntents(es, 3);
+    showIntents(other, 2);
+    expect(foe.intent).toEqual(other.enc.enemies[0]!.intent);
   });
 
   // Regression (2026-12-22): a foe the noise brought in as the turn started threw the L62 fault, since the course gave it

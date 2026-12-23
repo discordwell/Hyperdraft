@@ -27,6 +27,7 @@ import type { EvalWeights, LeafContext } from "./eval.ts";
 import { EVAL_WEIGHTS, NO_CONTEXT, caseTurnsLeft, caseValue, evaluate, handCardValue, neededSymbols, paceOf, windowReader } from "./eval.ts";
 import { applyInPlace, chanceMark, determinize, metChance, mix, nodeKey, simIn, simOf, outcomeKey } from "./model.ts";
 import { canMake, listsMoves, sameMove, turnMoves } from "./moves.ts";
+import type { Ahead } from "./next-turn.ts";
 import { quickTake, searchWide } from "./wide-search.ts";
 
 export type T2Params = {
@@ -76,6 +77,11 @@ export type T2Params = {
    * worst took 624 s, every leaf growing its end-of-turn payloads round after round.
    */
   readonly maxSteps?: number;
+  /**
+   * The player's best few lines played one turn on before one is chosen (next-turn.ts). Read by the player at its own
+   * decisions (bots.ts), never inside a search. Absent: the search's best line is played.
+   */
+  readonly ahead?: Ahead | undefined;
 };
 
 export const T2_DEFAULTS: T2Params = { beam: 10, maxNodes: 120, chanceSamples: 3, chanceBeam: 3, chanceNodes: 12, weights: EVAL_WEIGHTS, chanceShrink: 1, habitSamples: 3 };
@@ -658,8 +664,10 @@ function killCanWin(es: EncSim): boolean {
   if (enc.enemies.length === 0 || staysAtZero(es.game)) return false;
   const open = openBeatIndex(enc.progress.beats);
   const left = enc.progress.beats.flatMap((b, i) => b.steps.filter((s) => !s.filled).map((s) => ({ s, i })));
-  if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal === "defeat"))) return true;
-  return enc.tier === "normal" && enc.waves.every((w) => w.came > 0);
+  if (left.length > 0 && left.every(({ s, i }) => i === open && s.def.goals.some((g) => g.goal !== "symbols"))) return true;
+  // Of steps any one of which is enough, one blow may do it.
+  if (open === enc.progress.beats.length - 1 && enc.progress.beats[open]?.any === true && enc.progress.beats[open].steps.some((s) => s.def.goals.some((g) => g.goal !== "symbols"))) return true;
+  return enc.tier === "normal" && es.game.content.cases[enc.caseId]?.shut !== true && enc.waves.every((w) => w.came > 0);
 }
 
 /**

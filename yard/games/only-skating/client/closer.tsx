@@ -11,13 +11,22 @@ import { WAY_BACK } from "../../../packages/shell/src/page.ts";
 import { PHONE } from "../../../packages/shell/src/theme/css.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { ActionButton, UiButton } from "../../../packages/shell/src/ui/Button.tsx";
-import { Card, RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
+import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
+import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import type { TipWords } from "../../../packages/shell/src/ui/Tip.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { BAR_H } from "./bar.tsx";
+import { PAGE_CARD, PageCard } from "./pick.tsx";
 
-/** The names of its controls (`data-control`): the thing on its page (by the key of the act that takes it), and the button that takes it. */
-export const CLOSER = { at: (key: string): string => `closer:${key}`, take: "closer-take" } as const;
+/**
+ * The names of its controls (`data-control`): the thing on its page (by the key of the act that takes it), and the button
+ * that takes it. A card to take out is picked by one name, here and in the shop's deck (the shell's TakeOut), since the
+ * act is one and its gesture cannot know the page.
+ */
+export const CLOSER = {
+  at: (key: string): string => (key.startsWith("removeCard:") ? TAKE_OUT.pick(Number(key.slice("removeCard:".length))) : `closer:${key}`),
+  take: "closer-take",
+} as const;
 
 /** A thing on its page, the whole of it the control that brings it up (`at`, its name). */
 export function LookAt(props: { readonly at: string; readonly label: string; readonly tip: TipWords; /** Its wiki page, on a held explanation. */ readonly page?: string; readonly onLook: (key: string) => void; readonly style?: CSSProperties; readonly attrs?: Readonly<Record<string, string>>; readonly children: ReactNode }) {
@@ -47,8 +56,6 @@ export type CloseUp = {
 /** The letter of a card and a part on their page, where each stands in its own button: here they stand in none. */
 export const LETTER: CSSProperties = { fontFamily: "var(--font-display)", letterSpacing: "var(--track-display)" };
 
-/** A card as a page draws it: brought up, it is this same card, larger, its words with it. */
-const PAGE_CARD = { w: 152, h: 212 } as const;
 const ASPECT = PAGE_CARD.h / PAGE_CARD.w;
 const DESK = { card: 440, side: 280, gap: 40, thing: 560 } as const;
 const HAND = { card: 320, side: 168, gap: 14, thing: 470 } as const;
@@ -93,7 +100,8 @@ export function Closer(props: { readonly up: CloseUp; readonly room: { readonly 
             <RulesText text={up.says} size={phone ? 13 : 16} tips />
           </p>
         )}
-        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" onPressed={onBack} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
+        {/* All it does is said beside it: the engine's name for it is the whole of a god's price over again. */}
+        <ActionButton actionKey={up.key} control={CLOSER.take} moveOn="take" tip={null} onPressed={onBack} style={{ minHeight: phone ? 52 : 64, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 10, textTransform: "none", whiteSpace: "nowrap", ...(up.key === null ? {} : { background: "var(--hot)", color: "var(--on-hot)", border: "var(--stroke-base) solid var(--ink)" }) }}>
           {up.take}
         </ActionButton>
         <UiButton control={WAY_BACK} tip={back} onClick={onBack} style={{ textTransform: "none", minHeight: PHONE.tap }}>
@@ -119,11 +127,7 @@ function Cards(props: { readonly cards: readonly CardFace[]; readonly room: { re
               <path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="var(--hot)" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           )}
-          <span style={{ display: "block", width: w, height: h, flex: "none" }}>
-            <span style={{ display: "block", width: PAGE_CARD.w, height: PAGE_CARD.h, transformOrigin: "0 0", transform: `scale(${w / PAGE_CARD.w})` }}>
-              <Card face={c} w={PAGE_CARD.w} h={PAGE_CARD.h} zone={`${props.zone}-closer`} tips kindWord={false} />
-            </span>
-          </span>
+          <PageCard face={c} size={{ w, h }} zone={`${props.zone}-closer`} />
         </span>
       ))}
     </div>

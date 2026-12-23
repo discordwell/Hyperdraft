@@ -38,6 +38,12 @@ const oneOf =
   (v) =>
     typeof v === "string" && (xs as readonly string[]).includes(v);
 
+/** The cards a word names, as every card says them (2.4). A deal may turn the two about (deals.ts `passedDown`), so an op's words and its rider read its `at`. */
+export const REACHED: Readonly<Record<Where, string>> = { next: "the next card", right: "every card to the right" };
+
+/** Whether a thing on the course reaches block `at` by the word `where`: a rider's read of what work.ts `reach` names for a fire. */
+export const reachesBlock = (where: Where, thing: Pick<Built, "at" | "width">, at: number): boolean => thing.at >= 0 && (where === "next" ? at === thing.at + thing.width : at >= thing.at + thing.width);
+
 /** Five whole numbers from 0 (types.ts `Steps`). */
 export const isSteps: FieldTest = (v) => Array.isArray(v) && v.length === 5 && v.every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0);
 
@@ -96,6 +102,8 @@ export type WorkScratch = {
   readonly quiet: boolean[];
   /** A card there digs as if on the face (`faceAt`): family `dig` reads it. */
   readonly faceAt: boolean[];
+  /** The Guard a card gives as a card there digs ore, and that card (`guardIfDigs`): family `dig` pays it, once for all the blocks that hold the same one. */
+  readonly digGuard: { readonly by: number; readonly n: number; paid: boolean }[][];
   /** A card there strikes every foe with each hit (`spread`): the Work's `foes` reads it for that block's fires. */
   readonly spread: boolean[];
   /** The blocks a foe's pick lies in now (course/foes, the King's Miner; 2026-12-22): it is raised as an edge laid there is, and counted as none. */
@@ -110,6 +118,8 @@ export type WorkScratch = {
    * it, and each ore dug in it, once each. Family `dig` adds to it as ore is dug.
    */
   ore: number;
+  /** 2026-12-22: the ore dug and shaken loose before this Work, and what blasts had taken of it: a blast takes of its own Work's alone (dig.ts `burnOre`). */
+  readonly before: { readonly ore: number; readonly burnt: number };
   /**
    * 2026-12-22: what the next card's hits give the foes they land on, by that card's block (`statusByNext`: Wedge, Scoring
    * Iron). The Work's strike gives it; one that waits for the first hit ("dealt") is spent by it.
@@ -179,8 +189,8 @@ export type WorkCtx = {
   readonly sized: (tier: Tier, size: Size) => (foe: FoeRef) => number;
   /** The blocks `at` names from a card whose last block is `end` (work.ts `reach`). Nothing points left. */
   readonly reach: (at: Where, end: number) => number[];
-  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own` and `edges`. */
-  readonly count: (count: Count, self?: { readonly built: Built | null; readonly end: number }) => number;
+  /** A count as the Work reads it now (ops/counts.ts `countOf`); `self` the thing that reads it, for `own`. */
+  readonly count: (count: Count, self?: { readonly built: Built | null }) => number;
   /** The face's block, or null (work.ts `faceOf`). */
   readonly face: () => number | null;
 };
@@ -308,7 +318,5 @@ export const QUIET_POOL_PORT: PoolPort = {
   reachToWalls: () => undefined,
   marks: () => 0,
   hush: () => undefined,
-  called: () => ({ n: 0, fresh: 0 }),
   holdBack: () => undefined,
-  arrived: () => [],
 };

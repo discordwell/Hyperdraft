@@ -36,7 +36,7 @@ export const DRIFT: Cards = {
 
   "tripod-fish": follower({
     name: "Tripod Fish", animal: "tripod fish", rarity: "common", step: 3, builds: ["gulp", "vent"], starts: true,
-    cost: cost(1, "drift"), body: [1, 2],
+    cost: cost(1, "drift"), body: [1, 3],
     plain: {
       text: "When food drops, it gulps 1 of it.",
       rule: ["drops: gulp(me,1)"],
@@ -77,7 +77,7 @@ export const DRIFT: Cards = {
   }),
 
   "swimming-cucumber": follower({
-    name: "Swimming Cucumber", animal: "swimming cucumber", rarity: "common", step: 2, builds: ["bones", "rise"],
+    name: "Swimming Cucumber", animal: "swimming cucumber", rarity: "common", step: 2, builds: ["bones", "rise", "vent"],
     cost: cost(0, "drift"), body: [2, 1],
     plain: {
       text: "When it sinks, it goes on top of your deck.",
@@ -92,43 +92,28 @@ export const DRIFT: Cards = {
 
   "feather-star": follower({
     name: "Feather Star", animal: "feather star", rarity: "common", step: 2, builds: ["rise", "bones"],
-    cost: cost(1, "drift"), body: [1, 3],
+    cost: cost(1, "drift"), body: [1, 3], keywords: ["Rise"],
     plain: {
-      text: "When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile.",
+      text: "Rise. When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile.",
       rule: ["joins: look(3,spend=1)"],
     },
     practised: {
-      text: "When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile, and it grows 1 for each follower among them.",
+      text: "Rise. When it joins, look at the top three cards of your deck. Take one; the others go in your spent pile, and it grows 1 for each follower among them.",
       rule: ["joins: look(3,spend=1,grow=1)"],
     },
     fact: "Walks on its toes, and swims by beating its arms.",
-  }),
-
-  undertow: trick({
-    name: "Undertow", rarity: "common", step: 2, builds: ["rise", "ink"],
-    cost: cost(0, "drift"),
-    plain: {
-      text: "Take a follower back to your hand. It costs 2 less this turn.",
-      rule: ["cast: lift(aim,off=2)"],
-      ask: one("mine"),
-    },
-    practised: {
-      text: "Take any number of followers back to your hand. They cost 1 less this turn.",
-      rule: ["cast: lift_many(off=1)"],
-      ask: anyOf("mine"),
-    },
   }),
 
   "stir-the-silt": trick({
     name: "Stir the Silt", rarity: "common", step: 3, builds: ["gulp", "vent", "ink"],
     cost: cost(0, "drift"),
     plain: {
-      text: "Drop 1 food for each card you have played this turn, this one too.",
-      rule: ["cast: drop(cards)"],
+      text: "Drop 1 food for each card you have played this turn, this one too. Your biggest follower gulps 2.",
+      rule: ["cast: drop(cards); gulp(big,2)"],
     },
     practised: {
-      text: "Drop 1 food for each card you have played or drawn this turn, this one too.",
-      rule: ["cast: drop(cards+drawn)"],
+      text: "Drop 1 food for each card you have played or drawn this turn, this one too. Your biggest follower gulps 2.",
+      rule: ["cast: drop(cards+drawn); gulp(big,2)"],
     },
   }),
 
@@ -149,13 +134,13 @@ export const DRIFT: Cards = {
     name: "Sinking", rarity: "common", step: 2, builds: ["bones", "ink"],
     cost: cost(0, "drift"),
     plain: {
-      text: "Sink a follower. Draw a card for every 2 power it had, at least one.",
-      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); draw(k)"],
+      text: "Sink a follower, and two fry join. Draw a card for every 2 power it had, at least one.",
+      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); fry(2); draw(k)"],
       ask: one("mine"),
     },
     practised: {
-      text: "Sink a follower. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.",
-      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); draw(k); grow(big,k)"],
+      text: "Sink a follower, and two fry join. Draw a card for every 2 power it had, at least one. Another follower grows 1 for each.",
+      rule: ["cast: k=max(1,pw(aim)//2); sink(aim); fry(2); draw(k); grow(big,k)"],
       ask: one("mine"),
     },
   }),
@@ -338,12 +323,12 @@ export const DRIFT: Cards = {
     name: "Coelacanth", animal: "coelacanth", rarity: "uncommon", step: 2, builds: ["bones"], starts: true,
     cost: cost(5, "drift"), body: [7, 6],
     plain: {
-      text: "When four followers have sunk in a fight, it joins free, from wherever it is.",
-      rule: ["anywhere sinks yours if n==4: joinfree(me)"],
+      text: "For every four followers that sink in a fight, one Coelacanth joins free, from wherever it is.",
+      rule: ["anywhere sinks yours if n%4==0: joinfree(me,n)"],
     },
     practised: {
-      text: "Each time four followers have sunk in a fight, it joins free, from wherever it is, or a copy does.",
-      rule: ["anywhere sinks yours if n%4==0: joinfree(me,copy=1)"],
+      text: "For every three followers that sink in a fight, one Coelacanth joins free, from wherever it is.",
+      rule: ["anywhere sinks yours if n%3==0: joinfree(me,n)"],
     },
     fact: "Thought dead for 66 million years, until one came up in a net in 1938.",
   }),
@@ -352,12 +337,12 @@ export const DRIFT: Cards = {
     name: "Pearlfish", animal: "pearlfish", rarity: "uncommon", step: 4, builds: ["gulp", "bones", "rise"],
     cost: cost(0, "drift"), body: [1, 1], keywords: ["Guest"],
     plain: {
-      text: "Guest. When its host leaves or sinks, this keeps all the host had grown.",
-      rule: ["hostleaves: grow(me,n)"],
+      text: "Guest. Its host grows 1 as this joins. When its host leaves or sinks, this keeps all it had grown.",
+      rule: ["joins: grow(host,1)", "hostleaves: grow(me,n)"],
     },
     practised: {
-      text: "Guest. When its host leaves or sinks, this keeps all the host had grown and moves into your biggest other follower.",
-      rule: ["hostleaves: grow(me,n); board(me,big_other)"],
+      text: "Guest. Its host grows 1 as this joins. When its host leaves or sinks, this keeps all it had grown and moves into your biggest other follower.",
+      rule: ["joins: grow(host,1)", "hostleaves: grow(me,n); board(me,big_other)"],
     },
     fact: "Lives inside a sea cucumber and comes out at night.",
   }),
@@ -377,7 +362,7 @@ export const DRIFT: Cards = {
   }),
 
   "flapjack-octopus": follower({
-    name: "Flapjack Octopus", animal: "flapjack octopus", rarity: "uncommon", step: 2, builds: ["rise", "ink", "vent"],
+    name: "Flapjack Octopus", animal: "flapjack octopus", rarity: "uncommon", step: 2, builds: ["rise", "ink"],
     cost: cost(1, "drift"), body: [1, 2],
     plain: {
       text: "When it joins, you can lay one more source this turn.",
@@ -453,11 +438,11 @@ export const DRIFT: Cards = {
     name: "Giant Oarfish", animal: "giant oarfish", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4, "drift", "drift"), body: [6, 9], keywords: ["Young 4"],
     plain: {
-      text: "Young 4. When it sinks, it joins again at once with 3 less toughness, until it has none left.",
+      text: "Young 4. When it sinks, it joins again at once as a 6/6, and the next time as a 6/3.",
       rule: ["sinks if printed_th(me)>3: rejoin(me,0,-3)"],
     },
     practised: {
-      text: "Young 4. When it sinks, it joins again at once with 3 less toughness and 3 more power, until it has no toughness left.",
+      text: "Young 4. When it sinks, it joins again at once as a 9/6, and the next time as a 12/3.",
       rule: ["sinks if printed_th(me)>3: rejoin(me,3,-3)"],
     },
     fact: "Eleven metres long. Drops pieces of its own tail, and lives.",
@@ -467,12 +452,12 @@ export const DRIFT: Cards = {
     name: "Greenland Shark", animal: "greenland shark", rarity: "rare", step: 5, builds: ["gulp", "sting"],
     cost: cost(3, "drift"), body: [3, 5],
     plain: {
-      text: "Win a fight with it on your floor, and it grows 1 for the rest of the run.",
-      rule: ["won: rungrow(1)"],
+      text: "Win a fight with it on your floor, and it grows 2 for the rest of the run.",
+      rule: ["won: rungrow(2)"],
     },
     practised: {
-      text: "Win a fight with it on your floor, and it grows 1 for the rest of the run, or 3 if it struck the last blow.",
-      rule: ["won: rungrow(3 if lastblow else 1)"],
+      text: "Win a fight with it on your floor, and it grows 2 for the rest of the run, or 4 if it struck the last blow.",
+      rule: ["won: rungrow(4 if lastblow else 2)"],
     },
     fact: "Lives four hundred years. It is a hundred and fifty before it has young.",
   }),
@@ -481,11 +466,11 @@ export const DRIFT: Cards = {
     name: "Whale Fall", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4, "drift", "drift"),
     plain: {
-      text: "Every follower that sank this fight joins again.",
+      text: "Every follower that sank this fight joins again, from your hand and your deck too.",
       rule: ["cast: raise_sunk(0)"],
     },
     practised: {
-      text: "Every follower that sank this fight joins again, and is Quick.",
+      text: "Every follower that sank this fight joins again, from your hand and your deck too, and is Quick.",
       rule: ["cast: raise_sunk(1)"],
     },
   }),

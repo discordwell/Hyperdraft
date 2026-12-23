@@ -21,9 +21,6 @@ export type ThingSpec = {
   readonly cls?: ThingClass;
   readonly hides?: boolean;
   readonly counts?: number;
-  /** SCP-173's and SCP-096's rules (types.ts `ThingData`). */
-  readonly still?: true;
-  readonly shy?: number;
   readonly hit?: number;
   readonly times?: number;
 };
@@ -38,8 +35,6 @@ export type FakeThing = {
   readonly cls: ThingClass;
   readonly hides: boolean;
   readonly counts: number;
-  readonly still: boolean;
-  readonly shy: number;
   /** Its shown hit: a test changes it to stand for a new intent. */
   hit: number;
   readonly times: number;
@@ -124,7 +119,7 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     if (fright > sp.nerve) s.panic[key(uid)] = fright - sp.nerve;
     return {
       uid, enemy: sp.enemy ?? `thing${uid}`, nerve: sp.nerve, left: sp.nerve - Math.min(fright, sp.nerve), push: sp.push,
-      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, still: sp.still ?? false, shy: sp.shy ?? 0, hit: sp.hit ?? 0, times: sp.times ?? 1,
+      cls: sp.cls ?? "safe", hides: sp.hides ?? false, counts: sp.counts ?? 0, hit: sp.hit ?? 0, times: sp.times ?? 1,
       cornered: 0, count: 0, star: false, stars: 0, hesitating: false,
     };
   });
@@ -162,7 +157,6 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
     return {
       uid: x.uid, enemy: x.enemy, nerve: x.nerve, left: x.left, push: x.push, cls: x.cls, hides: x.hides, counts: x.counts,
       hit: x.hit, times: x.times, blow: () => blow, bonus: x.cornered + x.count, star: x.star, stars: x.stars,
-      ...(x.still ? { still: true as const } : {}), ...(x.shy > 0 ? { shy: x.shy } : {}),
     };
   };
   const port: CagePort = {
@@ -193,6 +187,12 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       const x = onBoard(uid);
       x.star = true;
       x.stars += 1;
+    },
+    resume: (uid: number) => {
+      const x = onBoard(uid);
+      const lost = x.hesitating;
+      x.hesitating = false;
+      return lost;
     },
     hesitate: (uid: number) => {
       const x = onBoard(uid);
@@ -271,9 +271,11 @@ export function fakeRoom(specs: readonly ThingSpec[], opts: RoomOpts = {}): Room
       hero.hand += uids.length;
     },
     showMove: () => undefined,
+    showAgain: () => undefined,
     cardName: (uid) => `card ${uid}`,
     hand: () => [],
     take: () => void (hero.hand -= 1),
+    remake: () => true,
     give: (cards) => void (hero.hand += cards.length),
     letOut: () => [],
   };

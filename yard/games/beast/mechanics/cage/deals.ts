@@ -3,8 +3,8 @@
 // that plays under another deal or none.
 
 import type { CardDef, CardId, CardUid, EncSim, Game } from "../../../../packages/core/src/index.ts";
-import { cardDef, deckCards, defOf, emitMech, faceOf, loseForRun, playsDeal, raiseTier, toDiscard, topTier } from "../../../../packages/core/src/index.ts";
-import type { CageRun, CageState } from "../types.ts";
+import { cardDef, deckCards, defOf, drawCards, emitMech, faceOf, loseForRun, playsDeal, raiseTier, shuffleDiscardIntoDraw, toDiscard, topTier } from "../../../../packages/core/src/index.ts";
+import type { CageRun, CageState, Cell } from "../types.ts";
 import { CAGE } from "../types.ts";
 import { STARTER, kindId } from "./cards.ts";
 
@@ -103,3 +103,71 @@ export function betterNow(es: EncSim, s: CageState): readonly CardUid[] {
 
 /** Whether the first hand's Block card must be a quiet one: here every Block card in his first deck shouts. */
 export const firstBlockIsQuiet = (game: Game): boolean => !playsDeal(game, "back-to-front-earmuffs");
+
+// ---------------------------------------------------------------------------
+// One More Crisp: one card held at a time, the next one up as it is done, until he stops or Buffering comes up.
+
+/** Whether he holds one card, and the next comes up as it is played. */
+export const holdsOne = (game: Game): boolean => playsDeal(game, "one-more-crisp");
+
+/** Whether a card that draws draws nothing: his whole deck is his hand already, or the next card comes up without it. */
+export const drawsNothing = (game: Game): boolean => holdsWholeDeck(game) || holdsOne(game);
+
+/** How many cards a turn starts by drawing here: one, or none while one he kept is still in his hand. */
+export const oneDraw = (es: EncSim): number => (es.enc.piles.hand.length === 0 ? 1 : 0);
+
+const isJunk = (es: EncSim, uid: CardUid): boolean => defOf(es.game, es.run, uid).type === "junk";
+
+/**
+ * As a turn starts, before its draw: Buffering on top of the draw pile goes one card down, so no turn is over before it
+ * has begun. With nothing under it, it goes to the discard pile and the pile is shuffled first.
+ */
+export function neverFirst(es: EncSim): void {
+  if (!holdsOne(es.game)) return;
+  const piles = es.enc.piles;
+  if (piles.window.length > 0) return;
+  if (piles.unseen.length === 1 && isJunk(es, piles.unseen[0]!) && piles.discard.length > 0) toDiscard(es, piles.unseen[0]!);
+  if (piles.unseen.length === 0) shuffleDiscardIntoDraw(es);
+  const next = piles.unseen.findIndex((uid) => !isJunk(es, uid));
+  if (next > 0) piles.unseen.unshift(...piles.unseen.splice(next, 1));
+}
+
+/** As a card is done: the next comes up, unless he holds one still. */
+export function nextUp(es: EncSim): void {
+  if (holdsOne(es.game) && es.enc.outcome === null && es.enc.piles.hand.length === 0) drawCards(es, 1);
+}
+
+/** The cards the next one comes from, and how many of them would stop him; null in any other run, and once one has. */
+export function comesNext(es: EncSim): { readonly of: number; readonly stops: number } | null {
+  const piles = es.enc.piles;
+  if (!holdsOne(es.game) || piles.hand.some((h) => isJunk(es, h.uid))) return null;
+  const out = es.enc.turnState.out ?? [];
+  const from = piles.unseen.length > 0 ? piles.unseen : piles.discard.filter((uid) => !out.includes(uid));
+  return { of: from.length, stops: from.filter((uid) => isJunk(es, uid)).length };
+}
+
+/** Whether a card that has come up ends his turn and bursts the cage. */
+export const stopsHim = (es: EncSim, card: CardUid): boolean => holdsOne(es.game) && isJunk(es, card);
+
+// ---------------------------------------------------------------------------
+// A Cell for Two: the heads in the cage pair off as they run in. A pair pushes only its panic, and whoever is left over
+// pushes twice as hard.
+
+/** Whether the heads in the cage pair off, and push by it (rules.ts `pairOf`). */
+export const pairsOff = (game: Game): boolean => playsDeal(game, "a-cell-for-two");
+
+// ---------------------------------------------------------------------------
+// Shush Storage: an intern and everyone he shut in last fight sleep in the cage, each a head for his cards. A loud card
+// wakes them for the turn, and then each pushes (rules.ts; tuning.ts `STORAGE`).
+
+/** Whether last fight's things sleep in this one's cage. */
+export const keepsSleepers = (game: Game): boolean => playsDeal(game, "shush-storage");
+
+/** Who sleeps in the cage as a fight starts: the intern, and everyone shut in the fight before. */
+export const sleepersOf = (es: EncSim, run: CageRun | null): Pick<CageState, "stored"> => (keepsSleepers(es.game) ? { stored: { who: run?.last ?? [], awake: false } } : {});
+
+/** How many heads sleep in the cage: the intern's, and one for each of them. */
+export const asleepIn = (s: CageState): number => (s.stored === undefined ? 0 : 1 + s.stored.who.length);
+
+/** As a fight ends: the things its doors shut in, who sleep in the next one's cage. */
+export const shutInLast = (es: EncSim, cells: readonly Cell[]): Pick<CageRun, "last"> => (keepsSleepers(es.game) ? { last: cells.flatMap((c) => c.kinds) } : {});

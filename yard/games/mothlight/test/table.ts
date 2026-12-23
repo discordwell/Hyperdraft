@@ -1,17 +1,20 @@
 // A fight laid out for a test: the hand in this order and what lies under it, what the run holds, and plays by their keys.
 
 import type { ActNo, GameState } from "../../../packages/core/src/index.ts";
-import { cardTextAt, cardUid, caseId, createLog, encounterKey, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
+import { cardTextAt, cardUid, caseId, createLog, encounterKey, gameForRun, legalAction, newRun, observe, relicId, rngKeys, seed, startEncounter, step } from "../../../packages/core/src/index.ts";
 import { cardKey } from "../content/cards.ts";
 import { game } from "../content/index.ts";
 
-export type Setup = { readonly room?: string; readonly relics?: readonly string[]; readonly lit?: number; readonly hp?: number; readonly foes?: readonly number[] };
+export type Setup = { readonly room?: string; readonly relics?: readonly string[]; readonly lit?: number; readonly hp?: number; readonly foes?: readonly number[]; readonly deal?: string };
+
+/** The game a run plays: its deal's, where it has one. */
+const gameOf = (state: GameState) => gameForRun(game, state.run);
 
 /** A Hard fight. A card's key with a plus is its upgraded side. The first five are the hand; card n answers to `play:n`. */
 export function fight(cards: readonly string[], set: Setup = {}): GameState {
   const id = caseId("moth_" + (set.room ?? "1_beacon"));
   const state = newRun(game, {
-    seed: seed(1), difficulty: "hard", relics: (set.relics ?? []).map((r) => relicId("moth_" + r)),
+    seed: seed(1), difficulty: "hard", ...(set.deal === undefined ? {} : { tuning: `deal-${set.deal}` }), relics: (set.relics ?? []).map((r) => relicId("moth_" + r)),
     deck: cards.map((k) => ({ card: cardKey(k.replace("+", "")), upgraded: k.endsWith("+") })),
     forced: { [rngKeys.shuffle(encounterKey(id, null), 1)]: { forced: "order", uids: cards.map((_, i) => cardUid(i + 1)) } },
   });
@@ -22,7 +25,7 @@ export function fight(cards: readonly string[], set: Setup = {}): GameState {
   return state;
 }
 export function begin(state: GameState, room: string, foes: readonly number[] = []): GameState {
-  startEncounter({ game, state, log: createLog(false) }, { caseId: caseId("moth_" + room), soured: false, street: null });
+  startEncounter({ game: gameOf(state), state, log: createLog(false) }, { caseId: caseId("moth_" + room), soured: false, street: null });
   if (state.screen.screen !== "encounter") throw new Error(room);
   state.screen.enc.enemies.forEach((e, i) => { if (foes[i] !== undefined) Object.assign(e, { hp: foes[i], maxHp: foes[i] }); });
   return state;
@@ -30,22 +33,29 @@ export function begin(state: GameState, room: string, foes: readonly number[] = 
 
 export function play(state: GameState, ...keys: string[]): GameState {
   for (const key of keys) {
-    const entry = legalAction(game, state, key);
-    if (!entry) throw new Error(`No ${key} among ${observe(game, state).legal.map((l) => l.key).join(", ")}`);
-    const result = step(game, state, entry.action);
+    const entry = legalAction(gameOf(state), state, key);
+    if (!entry) throw new Error(`No ${key} among ${observe(gameOf(state), state).legal.map((l) => l.key).join(", ")}`);
+    const result = step(gameOf(state), state, entry.action);
     if (!result.ok) throw new Error(result.rejected.reason);
     state = result.state;
   }
   return state;
 }
 /** The numbers in a card's words, in their order: a rule is tested on whatever numbers the cards have today. */
+/** A Cocoon's Block, the starting card most fights here are filled with. */
+export const cocoon = (): number => nums("fold")[0]!;
 export const nums = (card: string): number[] => [...cardTextAt({ game, combat: null }, game.content.cards[cardKey(card.replace("+", ""))]!, card.endsWith("+") ? 1 : 0).matchAll(/\d+/g)].map(Number);
-export const legal = (state: GameState): string[] => observe(game, state).legal.map((l) => l.key);
+export const legal = (state: GameState): string[] => observe(gameOf(state), state).legal.map((l) => l.key);
 
 export function page(state: GameState) {
-  const s = observe(game, state).screen;
+  const s = observe(gameOf(state), state).screen;
   if (s.view !== "encounter") throw new Error(s.view);
   return s;
+}
+/** A fight laid out with this much energy in hand. */
+export function withEnergy(state: GameState, energy: number): GameState {
+  enc(state).player.energy = energy;
+  return state;
 }
 /** No foe moves this turn. */
 export function quiet(state: GameState): GameState {

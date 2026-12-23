@@ -63,12 +63,35 @@ For a move that strikes nobody: it runs evenly for 700 ms. `ms` on the pose sets
 `attack` stays at 0 through a `"goes"` move, so draw the blow from `act`. The foe is knocked back on the frame it is struck,
 and `to` stays at the place it stood in.
 
+## Who comes and who goes
+
+- A figure that comes or falls is let through where it stands, on both stages. `looks(art).goesAfter` leaves one lying as it
+  fell for so many ms first, for a game that draws the fall.
+- One that stood dark in its place until its turn came gives `was`, the id it stood there under. The stage carries that figure
+  on into the light, where it would have drawn a second one beside it.
+- Name who comes from the moment they come, not from the end of the turn: the page the player sees is the one before the step
+  until the replay is over. `cameIn` in `games/beast/client/table.tsx` reads them from the newest observation.
+- The page is at rest only when the plates and intents of the last to come are up. `__yard.settled()` waits for it.
+
 ## A stage of your own
 
 A game that draws its own stage with `StageDriver` gives `plays: (who, name) => ...` where it gives `poses` and `looks`.
 Each frame it asks `director.actAt(rig, now)` for the act (ask `plays` before you use it) and draws the figure
 `act.to.across * rig.height` px across. When the act is gone, draw it at its last offset times `director.awayAt(rig, now)`,
 which goes from 1 to 0 on the way home.
+
+Draw one picture a frame. Several things ask for one on the same frame: your clock's round, a cue that lands, the scene the
+page writes. Give them all `frameEnd` (`packages/shell/src/stage/frame-end.ts`):
+
+```ts
+const end = frameEnd(draw);                                       // `draw` begins with `end.drew()`
+replay.subscribe((cue) => { driver.onCue(cue); end.ask(); });     // a cue asks, and never draws
+clock.loop(() => { end.ask(); return active; });
+onApi({ probe: () => { end.settle(); return facts; }, ... });     // what a test reads is drawn first
+```
+
+A press that skips a foe's turn lands every cue that is left at once. A stage that drew for each drew 37 pictures before
+the page answered.
 
 ## See it
 

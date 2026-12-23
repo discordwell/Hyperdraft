@@ -4,8 +4,11 @@ import type { GameEvent, GameState } from "../../../../packages/core/src/index.t
 import { cardLabel } from "../../../../packages/core/src/index.ts";
 import type { ActionKey, Delivered } from "../../../../packages/shell/src/game.ts";
 import { cuesOf } from "../../../../packages/shell/src/game.ts";
+import { fight as room, play, withEnergy } from "../../test/table.ts";
+import { lanternOf, wickOf } from "../../mechanics/wick.ts";
 import client from "../index.tsx";
-import { outcomeOf } from "../outcome.tsx";
+import { stakeOf } from "../lantern.tsx";
+import { outcomeOf, wonBy } from "../outcome.tsx";
 import { KINDS, cardFace } from "../wiki.tsx";
 
 const frames = client.frames.scripted();
@@ -26,16 +29,23 @@ function endTurn(state: GameState) {
   return { obs, enc: obs.screen, html: renderState(client, result.state, [1024, 768]) };
 }
 
+// Regression (2026-12-22): a stop that asks something first gave two pages the name of their day, and no check of the built page ran.
+it("gives each of its pages a name of its own", () => {
+  const ids = frames.map((f) => f.id);
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+});
+
 it("puts every choice on a button, with Done only when burning is optional", () => {
   for (const id of ["fight-choice", "fight-topdeck"]) {
-    const { html, obs, enc } = fight(id);
+    const { state, html, obs, enc } = fight(id);
     expect(html).toContain('data-words="prompt"');
     expect(html).not.toContain('data-control="end-turn"');
     expect(html.includes('data-control="done-choosing"')).toBe(id === "fight-choice");
     for (const { key } of obs.legal) expect(html).toContain(`data-action-key="${key}"`);
     expect(enc.hand.some(h => h.type === "junk")).toBe(true);
     expect(html).toMatch(/<button [^>]*data-action-key="chooseCard:5"/);
-    expect(html).toContain('data-keyword="Burn"');
+    // Where a card is wide enough for its words, a rule's word on it explains itself.
+    expect(renderState(client, state, [1728, 934])).toContain('data-keyword="Burn"');
   }
 });
 
@@ -153,6 +163,26 @@ it("tells of a card held over a foe exactly what playing it does, in every fight
   }
 });
 
+// Regression (a test player, 2026-12-22): Kingfisher gives its energy back for the last foe too, and the page says before the
+// play what the lantern is left with.
+it("says what the lantern is left with by the card that would win the fight", () => {
+  const at = (energy: number) => withEnergy(room(["diver", "fold", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy);
+  for (const energy of [1, 2]) {
+    const state = at(energy), obs = client.engine.observe(state), key = "play:1:e1";
+    const over = play(state, key).run;
+    expect(outcomeOf(obs, key)?.won).toMatchObject({ lit: lanternOf(over).lit, last: lanternOf(over).last });
+    expect(outcomeOf(obs, "play:2")?.won ?? null).toBeNull();
+    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, key)]), obs.lantern);
+    expect([said?.kept, said?.turns, said?.lines[0]?.says]).toEqual(energy === 1 ? [true, false, "Light stays"] : [false, false, "Light goes out"]);
+  }
+  // First Light gives nothing back: on 2 it keeps the light a win now would lose, and the other way round on 1.
+  for (const [energy, kept] of [[2, true], [1, false]] as const) {
+    const obs = client.engine.observe(withEnergy(room(["beam", "fold", "fold", "fold", "fold", "fold"], { room: "1_shore", foes: [5], lit: 2 }), energy));
+    const said = stakeOf(wickOf(obs.screen.view === "encounter" ? obs.screen : {}), wonBy([outcomeOf(obs, "play:1:e1")]), obs.lantern);
+    expect([said?.kept, said?.turns]).toEqual([kept, true]);
+  }
+});
+
 it("replaces the cancelled attack with a pause above its foe", () => {
   const { html, enc, obs } = fight("fight-hesitate");
   expect(enc.enemies[0]?.intent?.hesitate).toBe(true);
@@ -165,4 +195,14 @@ it("explains that Exposed and Shaken stacks extend duration", () => {
   const { html } = fight("fight-statuses");
   expect(html).toMatch(/50% more damage[^"]*stacks extend/);
   expect(html).toMatch(/a third less damage[^"]*stacks extend/);
+});
+
+it("in the dark the first hand shows the place of the card it is short of, until a card is played", () => {
+  const cards = Array.from({ length: 12 }, () => "fold");
+  const shows = (state: GameState): boolean => renderState(client, state, [1728, 934]).includes('data-region="lost-to-dark"');
+  const dark = room(cards, { room: "2_pier", lit: 0 });
+  expect(shows(dark)).toBe(true);
+  expect(shows(play(dark, "play:1"))).toBe(false);
+  expect(shows(room(cards, { room: "2_pier", lit: 1 }))).toBe(false);
+  expect(shows(room(cards, { room: "1_pier", lit: 0 }))).toBe(false);
 });

@@ -36,7 +36,10 @@ export function bottle(j: Joint, glass?: T.Material) {
   j.tube(p.ink, [[-2, 5, 0, .45], [0, 4.6, 2, .52], [2, 5, 0, .45]])
 }
 
-export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean) {
+/** Some of Maren's arms laid otherwise than she holds them at rest, by their place in `arms` below. */
+export type Arms = Readonly<Partial<Record<number, Knot[]>>>
+
+export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean | Arms) {
   const dome = j.joint(-4, 9, -4)
   dome.oval(p.rose, -6, 10, -1, 21, 24, 20, .52, 3, p.pink)
   moves.push(({ breath: b, strike: a, recoil: h }) => {
@@ -75,7 +78,8 @@ export function maren({ body: j, moves }: Rig, healed: boolean, reach: boolean) 
     [[0, -3, 11, 8], [-9, -12, 19, 6.5], [-12, -23, 21, 4.5], [-5, -26, 28, 3.1], [1, -22, 29, 2], [-1, -18, 29, .2]],
   ]
   if (healed) arms[4] = [[14, -1, -1, 6], [24, -2, 2, 5.1], [30, 1, 5, 4.5], [33, 5, 6, 4.3]]
-  if (reach) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
+  if (reach === true) arms[4] = [[14, 0, -1, 6], [34, 1, 1, 4.7], [54, -4, 2, 3.6], [73, -14, 3, 2.8], [87, -35, 5, 1.5], [88, -45, 7, 0]]
+  else if (reach) Object.assign(arms, reach)
   arms.forEach((knots, i) => {
     const [x, y, z] = knots[0]!, arm = j.joint(x, y, z)
     const path = knots.map(([a, b, c, r]): Knot => [a - x, b - y, c - z, r])
@@ -111,6 +115,52 @@ export function inkCloud(j: Joint) {
   }
 }
 
+/** Whom an arm is after: how far it is from the arm's root, in the figure's own frame, and how much of the way there the arm has gone. */
+export type Aim = (x: number, y: number, way: number) => void
+/** The most arms he has: his two, and one for each of the six squid he may have eaten. */
+export const ARMS = 8
+
+/**
+ * Carmine's long arms in a fight, each reaching for one creature: at rest his two hang out before him. The stage tells each
+ * that has somebody to reach for where that one is (client/board/cast.ts), by the joint's `aim`; the others stay in.
+ */
+function reaching(j: Joint, looks: Joint, r: number, moves: Rig['moves']) {
+  const LONG = 100
+  const arms = Array.from({ length: ARMS }, (_, i) => {
+    const side = i % 2 ? 1 : -1, k = Math.floor(i / 2)
+    const lead = j.joint(13 - k * 1.5, side * (8 - k * 2.2), 9 + k * 2)
+    lead.name = 'arm' + i
+    const stalk = lead.joint(), club = lead.joint(LONG, 0, 0)
+    stalk.tube(p.pearl, [[-4,0,0,5.4],[18,2*side,1,4.2],[45,3.4*side,2,3.3],[76,1.4*side,1,3],[LONG+1,0,0,3]], 0, p.opal, 6)
+    club.tube(p.pearl, [[-3,0,0,2.9],[7,-.6*side,0,5.4,4.4],[18,-1.6*side,0,6.2,4.6],[28,-4.4*side,0,3.6,3],[35,-8*side,0,.1]], 0, p.opal, 6)
+    for (let q = 0; q < 9; q++) club.oval(q % 4 === 1 ? p.red : '#d998b1', 4 + q * 2.8, (q % 2 ? 1.9 : -1.9) - side * q * .3, 4.6, 1.5, 1.4, 1, 0, 2)
+    return { lead, stalk, club, side }
+  })
+  moves.push(({ t, strike: a, recoil: h, coil: c }) => {
+    looks.position.set(3 + .3 * r, 0, looks.position.z)
+    arms.forEach(({ lead, stalk, club, side }, i) => {
+      lead.visible = i < 2
+      const long = 46 + 22 * a - 18 * c - 16 * h
+      lead.rotation.z = side * (.34 + .3 * c + .2 * h - .16 * a) + .04 * Math.sin(t * 2 + i)
+      stalk.scale.x = long / LONG
+      club.position.x = long
+      club.rotation.z = -side * .5
+      const aim: Aim = (x, y, way) => {
+        const far = Math.hypot(x, y)
+        const reach = Math.max(24, way * (far - 22))
+        lead.visible = true
+        lead.rotation.z = Math.atan2(y, x) + .02 * Math.sin(t * 2.3 + i * 1.7)
+        stalk.scale.x = reach / LONG
+        club.position.x = reach
+        club.rotation.z = .14 * Math.sin(t * 1.9 + i)
+        // His eye is on the first of them.
+        if (i === 0) looks.position.set(3 + .32 * r * x / (far || 1), .32 * r * y / (far || 1), looks.position.z)
+      }
+      lead.userData['aim'] = aim
+    })
+  })
+}
+
 type Squid = 'pack_squid' | 'firefly_squid' | 'carmine' | 'biggest' | 'kit_deserter' | 'kit_deserter_late'
 
 export function squid({ body: j, moves }: Rig, kind: Squid, fighting = false) {
@@ -134,6 +184,13 @@ export function squid({ body: j, moves }: Rig, kind: Squid, fighting = false) {
   j.oval(p.opal, 3, 0, z, r * 1.3, r * 1.29, r * .47)
   if (chief) j.oval(p.red, 3, 0, z + 1.4, r * 1.22, r * 1.21, 6, 0, 2)
   eye(j, 3, 0, z + r * .35, r, chief ? '#f7d4ce' : '#c3ce95')
+  // In a fight Carmine is seen to look at whom he will eat.
+  const looks = chief && fighting ? j.joint(3, 0, z + r * .95) : null
+  if (looks !== null) {
+    j.oval('#f7d4ce', 3.4, 0, z + r * .62, r * .93, r * .92, r * .36, 0, 1)
+    looks.oval(p.pupil, 0, 0, 0, r * .56, r * .6, r * .16, 0, 1)
+    looks.oval(p.foam, -r * .2, r * .24, r * .13, r * .16, r * .15, r * .06, 0, 1)
+  }
   if (chief) {
     for (let i = 0; i < 5; i++) {
       const x = -14 - i * 9, rad = h * (1 - .072 * i - .006 * i * i)
@@ -171,28 +228,23 @@ export function squid({ body: j, moves }: Rig, kind: Squid, fighting = false) {
       arm.scale.x = 1 + a * .43 - h * .22 + .28 * leave
     })
   }
-  if (chief) for (const s of [-1, 1]) {
+  if (chief && fighting) reaching(j, looks!, r, moves)
+  else if (chief) for (const s of [-1, 1]) {
     const lead = j.joint(13, s * 8, 7)
-    const tentacle: Knot[] = fighting ? [
-      [0,0,0,5],[21,15*s,4,3],[42,20*s,8,2.5],[62,16*s,12,2.5],
-      [69,4*s,14,3],[60,-3*s,14,5],[49,1*s,16,.1]
-    ] : [[0,0,0,4.1],[19,12*s,3,2.35],[44,14*s,4,1.87],[64,11*s,7,2.3],
+    const tentacle: Knot[] = [[0,0,0,4.1],[19,12*s,3,2.35],[44,14*s,4,1.87],[64,11*s,7,2.3],
       [75,12*s,9,4.5],[87,7*s,9,0]]
     lead.tube(p.pearl,tentacle,0,p.opal,6)
-    for (let i=0;i<7;i++) {
-      const x = fighting ? 52 + 2*i : 68 + i*2.14
-      const y = fighting ? -4 + .16*i : 10.1-.16*i
-      lead.oval(i===1 ? p.red : '#d998b1',x,y*s,fighting ? 18 : 11.7,1.12,1,1,0,2)
-    }
+    for (let i=0;i<7;i++) lead.oval(i===1 ? p.red : '#d998b1',68 + i*2.14,(10.1-.16*i)*s,11.7,1.12,1,1,0,2)
     moves.push(({ t, strike: a, recoil: h, coil: c, leave }) => {
-      lead.rotation.z = (fighting ? s*.005 : 0) + .036 * Math.sin(t * 2 + s) +
-        s * (.41 * h - .072 * a + .19 * c - .09 * leave)
-      lead.scale.set((fighting ? .68 : 1) + .31 * a - .31 * h - .18 * c, 1 - .27 * a + .27 * h, 1)
+      lead.rotation.z = .036 * Math.sin(t * 2 + s) + s * (.41 * h - .072 * a + .19 * c - .09 * leave)
+      lead.scale.set(1 + .31 * a - .31 * h - .18 * c, 1 - .27 * a + .27 * h, 1)
     })
   }
   const ink = j.joint()
   inkCloud(ink)
-  moves.push(({ strike: a, recoil: h, breath: b, leave }) => {
+  moves.push(({ strike: a, recoil: h, breath: b, leave, n = 0 }) => {
+    // Once he has eaten his pack he is red all over, and stays so (skin/cast.ts).
+    if (chief) j.userData['flush'] = Math.min(1, n)
     j.rotation.z += -.08 + .01 * b + .28 * a + .18 * h - leave * .28
     if (chief && fighting) {
       j.rotation.y = -.19 + .03*b

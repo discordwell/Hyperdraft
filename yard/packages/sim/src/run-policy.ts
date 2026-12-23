@@ -14,11 +14,11 @@
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { Game, Observation, Sym } from "@yard/core";
-import { facesTaken } from "@yard/core";
+import type { Game, HubHeal, Observation, Sym } from "@yard/core";
+import { facesTaken, relicsOffered } from "@yard/core";
 import TABLE from "../policy/run-policy.json" with { type: "json" };
 import type { Features, PlayRates, PolicyTable, RunPolicy, RunWeights } from "./policy.ts";
-import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, optionFeatures, ratesIn } from "./policy.ts";
+import { STOP_ACT, cardFeatures, deckOf, deckShares, dot, healActFeatures, optionFeatures, ratesIn, workFeatures } from "./policy.ts";
 import { mixString } from "./model.ts";
 import { deckPolicy, usesDeckEngine } from "./deck-policy.ts";
 import { runPolicyFor } from "./own-table.ts";
@@ -147,6 +147,11 @@ export function stopActs(obs: Observation): Observation["legal"] {
   return own.size === 0 ? [] : obs.legal.filter((l) => own.has(l.key));
 }
 
+/** What an act in a rest's place heals and costs, where its module says it heals (core `HubOffer.heals`). */
+export function healsAt(obs: Observation, legal: Observation["legal"][number]): HubHeal | null {
+  return (obs.screen.view === "board" ? obs.screen.hub?.find((h) => h.key === legal.key)?.heals : undefined) ?? null;
+}
+
 /** A scored legal action. */
 export type Scored = { readonly legal: Observation["legal"][number]; readonly score: number };
 
@@ -207,6 +212,17 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
     const rates = ratesIn(game, p, deckOf(obs), obs.run.relics.map((r) => r.relic));
     return obs.legal.map((legal) => {
       const a = legal.action;
+      // Work a prize or a case paid: the card it does most for, and none where it would do harm.
+      if (a.t === "removeCard" || a.t === "copyCard") {
+        const on = obs.run.deck.find((c) => c.uid === a.card);
+        const x = on === undefined ? null : workFeatures(game, obs, a.t === "removeCard" ? "remove" : "copy", on, rates, shares);
+        return { legal, score: x === null ? -1 : dot(w, x) };
+      }
+      // A full kit leaves the piece whose symbol the deck shows least.
+      if (a.t === "leavePiece") {
+        const symbol = obs.screen.view === "study" ? obs.screen.pieces?.find((q) => q.kind === a.kind)?.symbol : undefined;
+        return { legal, score: -obs.run.deck.filter((c) => c.symbols.some((s) => s === symbol)).length };
+      }
       if (a.t !== "upgrade") return { legal, score: 0 };
       const card = obs.run.deck.find((c) => c.uid === a.card);
       if (card === undefined || card.type === "junk") return { legal, score: -1 };
@@ -221,11 +237,15 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
   // the best worth first; with no worth, none is taken here (the lookahead weighs them by its rollouts). So has a single
   // offer that may be left (HubOffer.leave), after what its module lists to be taken.
   // An act that is one of the stop's own choices (`stopActs`) is taken in place of its rest, so it is weighed against it:
-  // the module's first as a Study at that stop (policy.ts `STOP_ACT`), the others behind it in order.
+  // one that heals as that rest, for what it heals and costs; of the others the module's first as a Study at that stop
+  // (policy.ts `STOP_ACT`), the rest behind it in order.
   const own = stopActs(obs);
   const hubFirst = obs.legal.findIndex((l) => l.action.t === "mech" && !own.includes(l) && hubLeave(game, obs, l) === null);
   return optionFeatures(game, obs, p).map(({ legal, x }) => {
-    if (own.includes(legal)) return { legal, score: dot(w, STOP_ACT) - own.indexOf(legal) };
+    if (own.includes(legal)) {
+      const heals = healsAt(obs, legal);
+      return { legal, score: heals === null ? dot(w, STOP_ACT) - own.indexOf(legal) : dot(w, healActFeatures(obs.run, heals)) };
+    }
     if (legal.action.t === "mech") {
       const leave = hubLeave(game, obs, legal);
       if (leave === null) return { legal, score: legal === obs.legal[hubFirst] ? HUB_FIRST : 0 };
@@ -253,7 +273,7 @@ export function scoreRunActions(game: Game, obs: Observation, policy: RunPolicy 
 /** A relic's text as the screen offering it prints it. */
 function relicText(obs: Observation, relic: string): string {
   const s = obs.screen;
-  if (s.view === "reward" && s.choice.choice !== "card") return s.choice.options.find((o) => o.relic === relic)?.text ?? "";
+  if (s.view === "reward") return relicsOffered(s.choice).find((o) => o.relic === relic)?.text ?? "";
   if (s.view === "fence") return s.relics.find((r) => r.relic === relic)?.text ?? "";
   return "";
 }

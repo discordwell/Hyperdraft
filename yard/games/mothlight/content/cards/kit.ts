@@ -3,7 +3,7 @@
 import type { ActionCardDef, Amount, CardFace, Condition, Count, HabitCardDef, HabitFace, Json, Keyword, MechData, MechOp, Op, StaticMod, Trigger } from "../../../../packages/core/src/index.ts";
 import { cardId, opsIn } from "../../../../packages/core/src/index.ts";
 import type { CardData, CountOf, Does, Happened, Less, Need, Rule, Side } from "../../mechanics/kinds.ts";
-import { WICK } from "../../mechanics/kinds.ts";
+import { MARKS, WICK } from "../../mechanics/kinds.ts";
 
 export const cardKey = (key: string) => cardId(`moth_${key}`);
 export const hit = (amount: Amount, times: Amount = 1): Op => ({ op: "damage", amount, times, target: { sel: "chosen" } });
@@ -15,6 +15,8 @@ export const oil = (n: Amount): Op => ({ op: "gainEnergy", n });
 export const grit = (n: Amount): Op => ({ op: "gainGrit", n });
 export const status = (status: "shaken" | "exposed" | "bleeding", stacks: Amount, sel: "chosen" | "allEnemies" = "chosen"): Op =>
   ({ op: "applyStatus", status, stacks, target: { sel } });
+/** Flame for every foe. */
+export const feeds = (stacks: number): Op => ({ op: "applyStatus", status: "grit", stacks, target: { sel: "allEnemies" } });
 export const pause = (sel: "chosen" | "allEnemies"): Op => ({ op: "changeIntent", to: "hesitate", target: { sel } });
 export const onTop = (n: number): Op => ({ op: "topdeck", n });
 /** What the lantern's own rules do (mechanics/wick.ts). `aimed`: the card needs a foe chosen for it. */
@@ -35,7 +37,7 @@ export const energy: Count = { count: "energy" };
 export const plays: Count = { count: "playedThisTurn" };
 export const guard: Count = { count: "block" };
 export const burned: Count = { count: "exhausted" };
-export const marks: Count = { count: "differentStatusesOn", target: { sel: "chosen" } };
+export const marks: Count = { count: "differentStatusesOn", target: { sel: "chosen" }, among: MARKS };
 export const brine: Count = { count: "statusStacks", status: "bleeding", target: { sel: "chosen" } };
 export const heat: Count = { count: "statusStacks", status: "grit", target: { sel: "player" } };
 export const kill: Condition = { cond: "targetDefeated" };
@@ -82,7 +84,7 @@ export function card(key: string, name: string, rarity: ActionCardDef["rarity"],
   };
   const base = face(0);
   return { id: cardKey(key), name, rarity, archetype: rarity === "starter" ? "starter" : "neutral", symbols: [],
-    type: opsIn(base.effect).some((op) => op.op === "damage" || (op.op === "applyStatus" && op.target.sel === "chosen")) ? "attack" : "skill",
+    type: opsIn(base.effect).some((op) => op.op === "damage") ? "attack" : "skill",
     base, upgraded: face(1),
     mech: data({ sides: [side(0), side(1)], says: both(says), ...(more.light ? { light: true } : {}) }) };
 }

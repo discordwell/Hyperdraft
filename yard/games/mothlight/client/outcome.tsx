@@ -1,9 +1,9 @@
 // What the card in your hand would do, shown on the foes before you let go of it: the play itself, run on a copy.
 
-import { useSyncExternalStore } from "react";
 import type { GameEvent, GameState, IntentView, LogEntry } from "../../../packages/core/src/index.ts";
 import { legalAction, observe, step } from "../../../packages/core/src/index.ts";
-import { drags } from "../../../packages/shell/src/ui/drag.ts";
+import type { WickView } from "../mechanics/wick.ts";
+import { lanternOf } from "../mechanics/wick.ts";
 import type { Placed } from "./table.tsx";
 import { played } from "./played.ts";
 
@@ -13,6 +13,8 @@ export type Outcome = {
   readonly foes: Readonly<Record<number, { readonly lost: number; readonly falls: boolean }>>;
   /** Each foe's move as the play leaves it, by uid. */
   readonly next: Readonly<Record<number, IntentView | null>>;
+  /** What the lantern is left with where the play wins the fight; null where it does not. */
+  readonly won: WickView["won"];
 };
 
 const states = new WeakMap<object, GameState>();
@@ -36,6 +38,9 @@ export function outcomeOf(obs: object | null, key: string | null): Outcome | nul
   return mine.get(key)!;
 }
 
+/** What the lantern would be left with by the first of these plays that wins the fight. */
+export const wonBy = (outcomes: readonly (Outcome | null)[]): Outcome["won"] => outcomes.find((x) => x !== null && x.won !== null)?.won ?? null;
+
 function tried(state: GameState, key: string): Outcome | null {
   const g = played(state);
   const legal = legalAction(g, state, key);
@@ -54,13 +59,13 @@ function tried(state: GameState, key: string): Outcome | null {
     if (e.e === "defeated") (foes[e.enemy] ??= { lost: 0, falls: false }).falls = true;
   }
   const page = observe(g, r.state).screen;
-  return { you, foes, next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {} };
+  const wins = end < 0 && events.some((e) => e.e === "encounterEnded" && e.result === "victory");
+  return { you, foes, next: page.view === "encounter" ? Object.fromEntries(page.enemies.map((e) => [e.uid, e.intent])) : {}, won: wins ? leftBy(r.state) : null };
 }
 
-/** What the hand card being dragged is held over, by its drop name; null with no drag, or over nothing. */
-export function useOver(): string | null {
-  const read = () => drags.get()?.over ?? null;
-  return useSyncExternalStore(drags.subscribe, read, read);
+function leftBy(state: GameState): Outcome["won"] {
+  const { lit, last, gave = 0, healed = 0 } = lanternOf(state.run);
+  return last === null ? null : { lit, last, pays: 0, gave, heals: healed };
 }
 
 /** The number a play would take, over the plate it takes it from. */

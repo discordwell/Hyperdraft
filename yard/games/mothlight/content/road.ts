@@ -19,6 +19,14 @@ const caseRows: Readonly<Record<CaseId, number>> = Object.fromEntries(([1, 2, 3]
   return plain.slice(Math.ceil(plain.length / 2)).map(kase => [kase.id, HEAVY_FROM] as const);
 }));
 
+/**
+ * What a warm bed asks for each health it heals. It heals as a rest does and leaves the cove's own choice open: sold in
+ * its place, at 70 gold to full it left rest and wings no choice, and at 2 gold a health five nights of six it healed what
+ * the free rest beside it did; and runs end with 90 to 300 gold and nothing to buy (first players, 2026-12-22). At 3 three players took the bed and
+ * the training at every cove (2026-12-22): at 4 a night from half health costs what a relic does.
+ */
+export const BED = { each: 4 };
+
 /** What each foe of an ambush starts with, by act: it pays better than the fight beside it, and hits harder. */
 export const AMBUSH_FLAME: Readonly<Record<ActNo, number>> = { 1: 2, 2: 3, 3: 4, 4: 4 };
 
@@ -66,7 +74,7 @@ export type Change =
   | { readonly do: "allGold"; readonly least: number }
   | { readonly do: "health"; readonly n: number | "all" }
   | { readonly do: "mostHealth"; readonly n: number }
-  /** Lights the lantern if it is out, and the next fight starts with 2 Flame for each `n`. */
+  /** Lights the lantern if it is out, and the next fight starts with the Flame of `n` lights more. */
   | { readonly do: "lantern"; readonly n: number }
   /** `least`: only a lantern with so many lights will do, so what one fight lit does not buy a rare card. */
   | { readonly do: "lanternOut"; readonly goldEach?: number; readonly least?: number }
@@ -176,7 +184,8 @@ export const choices: readonly Choice[] = [
     answer("sleep", "Let him sleep", heal(16)),
   ] },
   { id: "slack", act: 3, name: "Slack Water", lines: ["The sea has stopped, and everything in it.", "You could stay a while."], answers: [
-    answer("stay", "Stay", omen(2, { foes: { flame: 4 } }), heal("all")),
+    // At the beacon, wherever it is met: as Flame for the next two fights a test player took it with only the boss left to feel it (2026-12-22).
+    answer("stay", "Stay", omen("beacon", { foes: { flame: 6 } }), heal("all")),
     answer("row", "Row", lose(9), better(2)),
     answer("wait", "Wait for the turn", outAfter(2), rare("tide")),
   ] },

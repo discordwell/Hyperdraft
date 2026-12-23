@@ -11,6 +11,7 @@ import type { Action, CardUid, Game, GameState } from "@yard/core";
 import { actionId, endTurnThroughEnemyTurn, legalAction, observe, parseSpendPayload, progressSteps, step } from "@yard/core";
 import { noir } from "@yard/content-noir";
 import { edit, enc, end, play, start } from "../../content-noir/test/verify/helpers.ts";
+import { wayOut } from "../../content-noir/test/verify/way-out.ts";
 import {
   EVAL_WEIGHTS, SearchBot, T2_DEFAULTS, applyOverrides, caseTurnsLeft, determinize, evaluate, paceOf, parseOverride, playerBleed, publicModel, rootContext, simIn, simOf, wavesToCome,
 } from "../src/index.ts";
@@ -177,14 +178,14 @@ describe("filling a step is progress even when the fill sets a Scene calling ene
 describe("symbols held for a later step are progress", () => {
   it("with Defeat the Ragman alone open and the rag chute to come, T2 spends the keys the chute takes", () => {
     // Turn 1's hand: a Jab and four Ducks [key]; energy for three plays.
-    let s = start(noir, { case: "the_ledger_cage", deck: ["jab", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
+    let s = start(wayOut, { case: "the_ledger_cage", deck: ["jab", "duck", "duck", "duck", "duck", "jab", "duck", "duck", "duck", "duck"], hp: 999 });
     s = edit(s, (c) => {
       for (const st of progressSteps(enc(c).progress).filter((x) => x.key !== "defeat_the_ragman" && x.key !== "out_the_rag_chute")) {
         st.placed = 3;
         st.filled = true;
       }
     });
-    const { actions, after } = t2Turn(noir, s);
+    const { actions, after } = t2Turn(wayOut, s);
     const spent = actions.find((a) => a.startsWith("end "))!.slice(4).split("+").filter((x) => x !== "");
     expect(spent.length).toBeGreaterThan(0);
     expect(enc(after).progress.held.symbols.filter((x) => x === "key").length).toBe(spent.filter((x) => x === "duck").length);
@@ -211,7 +212,7 @@ describe("a step whose fill calls the next wave is still progress", () => {
     expect(actions.find((a) => a.startsWith("end "))).toContain("snoop");
     expect(progressSteps(enc(after).progress)[1]!.filled).toBe(true);
     expect(enc(after).enemies.some((e) => e.enemy === "ragman")).toBe(true);
-  }, 60_000);
+  });
 });
 
 describe("an enemy's statuses count only for the turns it has left", () => {
@@ -222,7 +223,7 @@ describe("an enemy's statuses count only for the turns it has left", () => {
   // The cage without his pickers' wave: since tune-attrition (2026-12-05) made them 18 HP with Hook 6, the one-turn leaf
   // prices the kill's cleared room at the two pickers it brings, which is not what this test reads (statuses by turns left).
   // The rag chute at 3 (it is 2 since tune-fights, 2026-12-06), so the turn's spends after the kill do not close the case.
-  const cage = applyOverrides(noir, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]"), parseOverride("cases.the_ledger_cage.beats.3.steps.0.goals.0.count=3")] });
+  const cage = applyOverrides(wayOut, { tuning: [], content: [parseOverride("cases.the_ledger_cage.waves=[]"), parseOverride("cases.the_ledger_cage.beats.3.steps.0.goals.0.count=3")] });
   const vault = (): GameState =>
     edit(start(cage, { case: "the_ledger_cage", deck: ["jab", "case_file", "shot_of_rye", "snoop", "shoe_leather", ...STARTER] }), (c) => {
       const e = enc(c);

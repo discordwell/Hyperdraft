@@ -4,11 +4,12 @@
 // break its reading catches. Every number read here is the pack's, never written twice.
 
 import { describe, expect, it } from "vitest";
-import type { CaseTier, Game, GameState, Mechanic, RelicId } from "../../../packages/core/src/index.ts";
-import { SCHEMA, contentHash, gainGold, goldRange, initialRun, legalActions, newRun, rewardCards, rollFenceStock, seed } from "../../../packages/core/src/index.ts";
+import type { ActNo, CaseTier, Game, GameState, Mechanic, Profile, RelicId } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, aheadOf, contentHash, createLog, gainGold, goldRange, initialRun, legalActions, makeMap, newRun, openFence, openPrize, profileAfterRun, rewardCards, rollFenceStock, seed } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { FIRST_PARTS, SHOP_ONLY, game } from "../content/index.ts";
 import { STARTER, card, fight } from "../content/keys.ts";
+import { lineRunOf } from "../mechanics/state.ts";
 import type { LineState } from "../mechanics/types.ts";
 import { LINE, emptyBar } from "../mechanics/types.ts";
 import { act, edit, endTurn, fightOf, read } from "./helpers/fight.ts";
@@ -37,8 +38,8 @@ function winNow(g: Game, s: GameState): GameState {
 // ---- promise 33 ---------------------------------------------------------------------------------------------------------
 
 /** A new run's first fight won, and its rewards made up to the run's first selection: the screen, and the parts it shows. */
-function firstSelection(g: Game, n: number): { readonly state: GameState; readonly shown: readonly RelicId[] } {
-  let s = newRun(g, { seed: seed(n), difficulty: "regular" });
+function firstSelection(g: Game, n: number, profile?: Profile): { readonly state: GameState; readonly shown: readonly RelicId[] } {
+  let s = newRun(g, { seed: seed(n), difficulty: "regular", ...(profile === undefined ? {} : { profile }) });
   for (let i = 0; s.screen.screen !== "encounter"; i++) {
     if (i > 20) throw new Error(`seed ${n}: no first fight`);
     s = act(g, s, legalActions(g, s)[0]!.key).state;
@@ -76,6 +77,70 @@ describe("the run's first selection (LN545)", () => {
     const { drawRelics: _, ...all } = game.content.firstChoice!;
     const g: Game = { ...game, content: { ...game.content, firstChoice: all } };
     expect(firstSelection(g, DEV[0]!).shown.length).toBeGreaterThan(3);
+  });
+});
+
+// ---- what is offered again, and what is of use to nobody (2026-12-22) ------------------------------------------------------
+
+describe("parts offered over a run and over two (2026-12-22)", () => {
+  it("no run opens on a part of the last run's first three", () => {
+    for (const n of DEV) {
+      const last = firstSelection(game, n);
+      const now = firstSelection(game, n + 1, profileAfterRun(NEW_PROFILE, last.state));
+      expect(now.shown, `seed ${n}`).toHaveLength(3);
+      expect(now.shown.filter((r) => last.shown.includes(r)), `seed ${n}`).toEqual([]);
+    }
+  });
+
+  it("a part passed by, in an offer or a shop, does not come back in the same act, and may in the next", () => {
+    let again = 0;
+    for (const n of DEV.slice(0, 12)) {
+      const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: initialRun(game, { seed: seed(n), difficulty: "regular", forced: {} }), screen: { screen: "board" } };
+      const sim = { game, state, log: createLog(false) };
+      const seen = new Map<ActNo, RelicId[]>();
+      for (const act of [1, 2] as const) {
+        state.run.act = act;
+        const shown: RelicId[] = [];
+        for (const stop of ["r1c0", "r3c0", "r5c0"]) {
+          openPrize(sim, { does: "prize", relics: 3 }, stop);
+          const head = state.screen.screen === "reward" ? state.screen.queue[0] : undefined;
+          if (head?.choice !== "prizeRelic") throw new Error("no offer of parts");
+          shown.push(...head.options);
+        }
+        openFence(sim);
+        if (state.screen.screen === "fence") shown.push(...state.screen.stock.relics.map((r) => r.relic));
+        expect(new Set(shown).size, `seed ${n} act ${act}`).toBe(12);
+        seen.set(act, shown);
+      }
+      again += seen.get(2)!.filter((r) => seen.get(1)!.includes(r)).length;
+    }
+    expect(again).toBeGreaterThan(0);
+  });
+});
+
+describe("a Stash's coin (2026-12-22)", () => {
+  it("is offered only where a Shop still lies ahead, in this act or a later one", () => {
+    const offered = { shop: 0, none: 0 };
+    for (const n of DEV) for (const act of [1, 3] as const) {
+      const run = { ...initialRun(game, { seed: seed(n), difficulty: "regular", forced: {} }), act };
+      const map = makeMap(game, run, act);
+      const byId = new Map(map.stops.map((s) => [s.id, s]));
+      // Every stop stands in for a Stash's place on the road.
+      for (const s of map.stops.filter((x) => x.row < 8)) {
+        const state: GameState = { schema: SCHEMA, contentHash: contentHash(game.content), run: { ...structuredClone(run), map: { ...map, at: s.id } }, screen: { screen: "board" } };
+        const stash = game.content.map!.kinds["stash"]!.does;
+        if (stash.does !== "prize") throw new Error("a Stash is no prize");
+        openPrize({ game, state, log: createLog(false) }, stash, s.id);
+        const head = state.screen.screen === "reward" ? state.screen.queue[0] : undefined;
+        if (head?.choice !== "thing") throw new Error("a Stash holds no things");
+        expect(head.options).toHaveLength(3);
+        const coin = head.options.some((o) => o.gives === "gold");
+        const ahead = act < 3 || [...aheadOf(map, s.id)].some((t) => byId.get(t)!.kind === "shop");
+        if (coin) offered[ahead ? "shop" : "none"]++;
+      }
+    }
+    expect(offered.shop).toBeGreaterThan(0);
+    expect(offered.none).toBe(0);
   });
 });
 
@@ -189,7 +254,7 @@ function payOf(g: Game, rides: number, n = 400): { readonly gold: number; readon
     gold: s.run.gold - before.run.gold,
     choices: [...screen.queue.map((q) => q.choice), ...screen.later.map((q) => q.choice)],
     turn,
-    lineAfter: (s.run.mech?.[LINE] ?? null) !== null,
+    lineAfter: (lineRunOf(s.run)?.bar ?? null) !== null,
   };
 }
 

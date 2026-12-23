@@ -18,11 +18,13 @@ import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { CAPTION_WORDS } from "../../../../packages/shell/src/page.ts";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
 import { Store } from "../../../../packages/shell/src/app/store.ts";
+import { STUDY_LEAST } from "../study.tsx";
 import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixture/replayer.ts";
 import { makeBot, parseFlags, publicModel } from "../../../../packages/sim/src/index.ts";
 import { story } from "../../bible/story.ts";
 import { game } from "../../content/index.ts";
+import { queueOf } from "../../mechanics/cage/data.ts";
 import { CAPTION_LINES, speakerName } from "../dress.tsx";
 import { RUTH_HELD } from "../acts.ts";
 import client from "../index.tsx";
@@ -31,7 +33,7 @@ import { ART, CONTROL } from "../shape.tsx";
 import type { CardNumber } from "../table.tsx";
 import { cardNumbers } from "../table.tsx";
 import { bareMarks, packMarks } from "../fight.tsx";
-import { OPEN_TAKE_OUT, STUDY_WORDS_LEAST, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
+import { OPEN_TAKE_OUT, heldTip, WON_WORDS, AGAIN_WORDS, ENDING_TIPS, caughtAtGate, deckGroups, endingLines, endingPagesOf, gateTip, leaveTip, nanSays, offerWords, raisedTip, rewardHeading, rewardParts, viewsOf } from "../views.tsx";
 
 vi.mock("../raised.tsx", () => ({
   raisedOf: (c: CardFaceView, uid: number) =>
@@ -86,7 +88,9 @@ function pagesOf(want: readonly Seen[]): ReadonlyMap<Seen, GameState> {
       const o = obsOf(s);
       const v = o.screen.view;
       const choosing = v === "board" && o.legal.some((l) => l.action.t === "offDuty");
-      const seen: Seen | null = v === "reward" && o.screen.choice.choice === "card" && o.screen.opening !== true ? "card" : choosing ? "choice" : v === "fence" || v === "study" ? v : null;
+      // Ruth's page goes back to the Rest room's choice; a "?" room's prize opens a page of the same view that does not.
+      const ruths = o.screen.view === "study" && o.screen.back === true;
+      const seen: Seen | null = v === "reward" && o.screen.choice.choice === "card" && o.screen.opening !== true ? "card" : choosing ? "choice" : v === "fence" ? v : ruths ? "study" : null;
       if (seen !== null && !found.has(seen)) found.set(seen, s);
       const kindOf = (l: Legal<Shape>) => o.run.map?.stops.find((x) => x.id === (l.action as { stop?: string }).stop)?.kind;
       const go = legalOf(o).find((l) => l.action.t === "travel" && ["shop", "rest"].includes(kindOf(l) ?? ""));
@@ -177,23 +181,20 @@ describe("the Rest room while Ruth is held (story 6.4: he reads it himself, with
 
   // Regression (G2 r1 integrator, 2026-12-17): a deck of 23 on Ruth's page at 1024 by 768, under his reading, laid its
   // cards 72 wide and Duck's rules stood 28 px past their box (screen.clipping, frame study-held).
-  it("draws a crowded page's faces with their rules behind the hover where a face is too narrow for them", () => {
+  it("draws a crowded page's cards no smaller than their words are read at, in a list that scrolls", () => {
     const state = PAGES.get("study")!;
     const o = obsOf(state);
     if (o.screen.view !== "study") throw new Error("no study page");
     const ups = o.screen.upgrades;
     const crowded = { ...held(o), screen: { ...o.screen, upgrades: Array.from({ length: 23 }, (_, i) => ({ ...ups[i % ups.length]!, uid: 5000 + i })) } } as unknown as BeastObs;
     const study = viewsOf(null).services["study"]!;
-    const widths = (markup: string) => [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
     for (const [w, h] of [[1024, 768], [1440, 900]] as const) {
       const markup = renderView(state, study, modelOf(crowded), w, h);
-      const each = widths(markup);
-      expect(each.length, `${w}`).toBe(23);
-      expect(count(markup, "data-rules-hover"), `${w}`).toBe(each.filter((x) => x < STUDY_WORDS_LEAST).length);
+      const each = [...markup.matchAll(/data-card-zone="study"[^>]*style="[^"]*width:(\d+)px/g)].map((m) => Number(m[1]));
+      expect(each, `${w}`).toEqual(Array.from({ length: 23 }, () => STUDY_LEAST));
+      expect(count(markup, "data-rules-hover"), `${w}`).toBe(0);
+      expect(markup, `${w}`).toMatch(/overflow-y:auto[^>]*><div[^>]*data-zone="study"/);
     }
-    expect(widths(renderView(state, study, modelOf(crowded), 1024, 768)).every((x) => x < STUDY_WORDS_LEAST)).toBe(true);
-    // A page of a smaller deck keeps its words at rest.
-    expect(count(renderView(state, study, modelOf(held(o)), 1024, 768), "data-rules-hover")).toBe(0);
   });
 
   it("says on the Rest room's choice that he reads it himself, and never that Ruth reads it", () => {
@@ -328,13 +329,14 @@ describe("the ending (screens.json 'Death and victory')", () => {
   });
 
   it("shows the hard rooms walked past as caught at the gate, by who waited there, and none where the last fight read none", () => {
-    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the order he walked past them.
+    // The front gate's queue (story 6.2): the first thing of each Hard room walked past, in the line's order.
     const passed = game.content.map!.passed ?? {};
     const rooms = Object.keys(passed).slice(0, 2);
     const run = (f: readonly string[]) => ({ run: { ...obsOf(PAGES.get("card")!).run, flags: f as never } });
     const names = rooms.map((c) => game.content.enemies[game.content.cases[c as never]!.enemies[0]!.enemy]!.name);
-    // The last walked past is the first in, as the Doorman's queue has them (mechanics/cage/data.ts `queueOf`).
-    expect(caughtAtGate(game, run(rooms.map((c) => passed[c as never]!)))).toEqual(names.toReversed());
+    const flags = rooms.map((c) => passed[c as never]!);
+    expect(caughtAtGate(game, run(flags))).toEqual(queueOf(game, flags).map((e) => game.content.enemies[e as never]!.name));
+    expect([...caughtAtGate(game, run(flags))].sort()).toEqual([...names].sort());
     expect(caughtAtGate(game, run([]))).toEqual([]);
     // A game whose last fight reads no walked-past room: none caught.
     const last = game.content.acts.at(-1)!.boss.fallback;

@@ -7,8 +7,8 @@ import type { ActNo, Game, GameState, Json, MapState, MapStop, StopKind } from "
 import { LAST_STOP, SCHEMA, cardId, caseId, contentHash, initialRun, seed, stopId } from "../../../packages/core/src/index.ts";
 import { STARTER } from "../content/keys.ts";
 import { debtRunInit } from "../mechanics/debt/run.ts";
-import { DEBT_TUNING } from "../mechanics/debt/tuning.ts";
-import { fightCostTable, featChance, linePerTurn, roadAhead, sessionLife, shareOf, weighBlessing, weighKeeping } from "../mechanics/debt/weigh.ts";
+import { DEBT_TUNING, debtTuning } from "../mechanics/debt/tuning.ts";
+import { fightCostTable, featChance, linePerTurn, roadAhead, debtLife, shareOf, weighBlessing } from "../mechanics/debt/weigh.ts";
 import type { Bar, DebtRun, DebtTuning } from "../mechanics/types.ts";
 import { DEBT, emptyBar } from "../mechanics/types.ts";
 import { FX, PLAIN_STARTER, fixture, withContent, withTuning } from "./helpers/fixture.ts";
@@ -100,19 +100,17 @@ describe("the road ahead", () => {
 
 describe("the chance a line holds the feat", () => {
   it("is none for a deck that prints nothing, and a deep spin line holds the Carver's Ultimate more often than another god's feat", () => {
-    expect(featChance("session", 1, "spin", emptyBar(), [], true)).toBe(0);
+    expect(featChance(1, "spin", emptyBar(), [], true)).toBe(0);
     const spin = bar({ spin: 4 });
-    expect(featChance("session", 1, "spin", spin, [], true)).toBeGreaterThan(0.4);
-    expect(featChance("session", 1, "grind", spin, [], true)).toBe(0);
-    // Any kind pays any god in the codex arm.
-    expect(featChance("codex", 1, "grind", spin, [], true)).toBeCloseTo(featChance("session", 1, "spin", spin, [], true), 6);
+    expect(featChance(1, "spin", spin, [], true)).toBeGreaterThan(0.4);
+    expect(featChance(1, "grind", spin, [], true)).toBe(0);
   });
 
   it("asks the act's feat: the 4x4 in Act 2 and the Groove from Act 3 are rarer than Act 1's", () => {
     const mix = bar({ spin: 4, grind: 2, hands: 2, flip: 2 });
-    const a1 = featChance("session", 1, "spin", mix, [], true);
-    const a2 = featChance("session", 2, "spin", mix, [], true);
-    const a3 = featChance("session", 3, "spin", mix, [], true);
+    const a1 = featChance(1, "spin", mix, [], true);
+    const a2 = featChance(2, "spin", mix, [], true);
+    const a3 = featChance(3, "spin", mix, [], true);
     expect(a1).toBeGreaterThan(a2);
     expect(a2).toBeGreaterThan(a3);
     expect(a3).toBeGreaterThan(0);
@@ -120,15 +118,16 @@ describe("the chance a line holds the feat", () => {
 
   it("in Act 1 a feat the gods have seen counts for nothing, and the rule's switch turns it off", () => {
     const mix = bar({ spin: 4, grind: 2, hands: 2, flip: 2 });
-    expect(featChance("session", 1, "spin", mix, ["ultimate-spin", "hatTrick"], true)).toBe(0);
-    expect(featChance("session", 1, "spin", mix, ["ultimate-spin"], true)).toBeGreaterThan(0);
-    expect(featChance("session", 1, "spin", mix, ["ultimate-spin", "hatTrick"], false)).toBeGreaterThan(0);
-    expect(featChance("session", 2, "spin", mix, ["ultimate-spin", "hatTrick"], true)).toBeGreaterThan(0);
+    expect(featChance(1, "spin", mix, ["ultimate-spin", "hatTrick"], true)).toBe(0);
+    expect(featChance(1, "spin", mix, ["ultimate-spin"], true)).toBeGreaterThan(0);
+    expect(featChance(1, "spin", mix, ["ultimate-spin", "hatTrick"], false)).toBeGreaterThan(0);
+    expect(featChance(2, "spin", mix, ["ultimate-spin", "hatTrick"], true)).toBeGreaterThan(0);
   });
 
-  it("reads the deck's symbols a card, a hand's worth to a line", () => {
-    // LN661: the starter's one trick of each kind, five cards of ten drawn a turn: half a symbol of each.
-    expect(linePerTurn(game3, boardAt(game3, REST).run)).toEqual({ spin: 0.5, grind: 0.5, hands: 0.5, flip: 0.5 });
+  it("reads the deck's symbols a card, a line's worth of hands", () => {
+    // LN661: the starter's one trick of each kind, five cards of ten drawn a turn: half a symbol of each a hand.
+    const half = 0.5 * debtTuning(game3).weigh.reach;
+    expect(linePerTurn(game3, boardAt(game3, REST).run)).toEqual({ spin: half, grind: half, hands: half, flip: half });
     expect(linePerTurn(game3, boardAt(game3, REST, { deck: PLAIN_STARTER }).run)).toEqual(emptyBar());
     const spin = linePerTurn(game3, boardAt(game3, REST, { deck: SPIN }).run);
     expect(spin.spin).toBeGreaterThan(2);
@@ -137,12 +136,13 @@ describe("the chance a line holds the feat", () => {
 });
 
 describe("what a blessing is worth against its debt", () => {
-  it("LN323, LN324: a deck that prints nothing (the starter before LN661) weighs every blessing below its debt at the stash: it can land no feat to pay", () => {
+  it("LN323, LN324: a deck that prints nothing (the starter before LN661) weighs every blessing below the same one with a deck that pays its god: his Bailiff never comes over", () => {
     const s = boardAt(game3, STASH, { deck: PLAIN_STARTER });
-    for (const id of ["frenzy", "callus", "more", "foresight"] as const) expect(weighBlessing(game3, s.run, debtOf(s), id), id).toBeLessThan(DEBT_TUNING.weigh.margin);
+    const spin = boardAt(game3, STASH, { deck: SPIN });
+    expect(weighBlessing(game3, s.run, debtOf(s), "frenzy")).toBeLessThan(weighBlessing(game3, spin.run, debtOf(spin), "frenzy"));
   });
 
-  it("session: a deck weighs its own god's blessing above another god's, and a deep spin deck takes the Carver's", () => {
+  it("a deck weighs its own god's blessing above another god's, and a deep spin deck takes the Carver's", () => {
     const spin = boardAt(game3, STASH, { deck: SPIN });
     expect(weighBlessing(game3, spin.run, debtOf(spin), "frenzy")).toBeGreaterThan(DEBT_TUNING.weigh.margin);
     expect(weighBlessing(game3, spin.run, debtOf(spin), "frenzy")).toBeGreaterThan(weighBlessing(game3, spin.run, debtOf(spin), "callus"));
@@ -154,50 +154,29 @@ describe("what a blessing is worth against its debt", () => {
     const early = boardAt(game3, STASH, { deck: SPIN });
     const late = boardAt(game3, LAST_REST, { act: 3, deck: SPIN });
     expect(weighBlessing(game3, late.run, debtOf(late), "frenzy")).toBeLessThan(weighBlessing(game3, early.run, debtOf(early), "frenzy"));
-    const owing = boardAt(game3, STASH, { deck: SPIN, debt: (r) => ({ ...r, blessings: [{ id: "edge", god: "spin", act: 1, debt: 1, awake: false }], owed: [{ id: 1, god: "spin", blessing: "edge", act: 1, from: "stash" }], nextId: 2 }) });
+    const owing = boardAt(game3, STASH, { deck: SPIN, debt: (r) => ({ ...r, blessings: [{ id: "edge", god: "spin", act: 1, debt: 1 }], owed: [{ id: 1, god: "spin", blessing: "edge", act: 1, from: "stash" }], nextId: 2 }) });
     expect(weighBlessing(game3, owing.run, debtOf(owing), "frenzy")).toBeLessThan(weighBlessing(game3, early.run, debtOf(early), "frenzy"));
   });
 
-  it("a debt's life: its Bailiff costs more the less the deck can pay, and the cut stops at the floor", () => {
+  it("a debt's life: its Bailiff costs more the less the deck can pay, and is on her side only for a deck that can", () => {
     const spin = boardAt(game3, STASH, { deck: SPIN });
     // A deck that can land no feat (LN661's starter lands a Hat Trick on some hands).
     const starter = boardAt(game3, STASH, { deck: PLAIN_STARTER });
-    const paying = sessionLife(game3, spin.run, debtOf(spin), { god: "spin", heldBefore: 0, ahead: 0 });
-    const never = sessionLife(game3, starter.run, debtOf(starter), { god: "spin", heldBefore: 0, ahead: 0 });
-    expect(never.paid).toBe(0);
-    expect(never.awake).toBe(0);
-    expect(paying.paid).toBeGreaterThan(0.9);
+    const paying = debtLife(game3, spin.run, debtOf(spin), { god: "spin", heldBefore: 0, ahead: 0 });
+    const never = debtLife(game3, starter.run, debtOf(starter), { god: "spin", heldBefore: 0, ahead: 0 });
+    expect(never.after).toBe(0);
+    expect(paying.after).toBeGreaterThan(0);
     expect(never.cost).toBeGreaterThan(paying.cost);
-    // Never paid, the cut takes her most health down to the floor and no further.
-    const hits = sessionLife(withTuning({}, game3, { cut: { maxHp: 0, floor: 30 } }), starter.run, debtOf(starter), { god: "spin", heldBefore: 0, ahead: 0 }).cost;
-    expect(never.cost - hits).toBeCloseTo(70 - 30, 6);
-  });
-
-  it("codex: any kind pays any god and a blessing works at once, so a grind deck weighs the Carver's blessing above the session arm does; its price is counted", () => {
-    const codex = tuned({ bargain: "codex" });
-    const s = boardAt(codex, STASH, { deck: GRIND });
-    const session = boardAt(game3, STASH, { deck: GRIND });
-    expect(weighBlessing(codex, s.run, debtOf(s), "frenzy")).toBeGreaterThan(weighBlessing(game3, session.run, debtOf(session), "frenzy"));
-    const dear = tuned({ bargain: "codex", codex: { ...DEBT_TUNING.codex, priceHp: 60, priceMaxHp: 60 } });
-    expect(weighBlessing(dear, boardAt(dear, STASH, { deck: GRIND }).run, debtOf(s), "frenzy")).toBeLessThan(weighBlessing(codex, s.run, debtOf(s), "frenzy"));
   });
 
   it("each blessing saves a share of a fight from its own numbers, so a tuning that moves a number moves its worth", () => {
-    expect(shareOf("session", "frenzy", DEBT_TUNING)).toBeCloseTo(0.25, 6);
+    expect(shareOf("frenzy", DEBT_TUNING)).toBeCloseTo(0.25, 6);
     const more = { ...DEBT_TUNING, blessings: { ...DEBT_TUNING.blessings, frenzy: { energy: 2 } } };
-    expect(shareOf("session", "frenzy", more)).toBeCloseTo(0.5, 6);
+    expect(shareOf("frenzy", more)).toBeCloseTo(0.5, 6);
     for (const id of ["frenzy", "edge", "bloodIn", "callus", "overgrowth", "regrowth", "more", "again", "afterglow", "foresight", "loophole", "upTheSleeve"] as const) {
-      expect(shareOf("session", id, DEBT_TUNING), id).toBeGreaterThan(0);
-      expect(shareOf("session", id, DEBT_TUNING), id).toBeLessThan(1);
+      expect(shareOf(id, DEBT_TUNING), id).toBeGreaterThan(0);
+      expect(shareOf(id, DEBT_TUNING), id).toBeLessThan(1);
     }
   });
 
-  it("the hand-back's weighing: keeping a blessing still asleep is worth less than nothing to a deck that cannot pay it, and more to one that can", () => {
-    const owe = (r: DebtRun): DebtRun => ({ ...r, blessings: [{ id: "frenzy", god: "spin", act: 1, debt: 1, awake: false }], owed: [{ id: 1, god: "spin", blessing: "frenzy", act: 1, from: "stash" }], nextId: 2 });
-    const starter = boardAt(game3, REST, { debt: owe });
-    const spin = boardAt(game3, REST, { deck: SPIN, debt: owe });
-    expect(weighKeeping(game3, starter.run, debtOf(starter), 1)).toBeLessThan(0);
-    expect(weighKeeping(game3, spin.run, debtOf(spin), 1)).toBeGreaterThan(weighKeeping(game3, starter.run, debtOf(starter), 1));
-    expect(weighKeeping(game3, spin.run, debtOf(spin), 99)).toBe(0);
-  });
 });

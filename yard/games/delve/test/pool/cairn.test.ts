@@ -2,8 +2,8 @@
 // written. The contract seat wrote the first two failing (2026-12-12); P-cairn made each pass in
 // mechanics/course/ops/stones.ts and content/pool/cairn.ts, and added its cards' own tests here (LN136, LN143, LN144:
 // more than one decision, late too). A card that reads another part's op (Capstone and Read the Stones `tierPer`, Stand
-// Behind the Stones `guardRise`: P-counts; Heaped Cairn's `feedsAs` and Set the Foot's `footing`: P-counts' count) is
-// played here with its op as that part builds it. The cards of the round of 2026-12-22 (Set the Foot, Standing Stone,
+// Behind the Stones `guardRise`: P-counts; Heaped Cairn's `feedsAs`: P-counts' count) is
+// played here with its op as that part builds it. The cards of the round of 2026-12-22 (Rocking Stone, Standing Stone,
 // Counting Stones) are played whole in test/pool/walls-stones.test.ts.
 
 import { describe, expect, it } from "vitest";
@@ -107,18 +107,18 @@ describe("P-cairn: the cairn road's cards", () => {
     expect(unwritten("P-cairn")).toEqual([]);
   });
 
-  it("every Cairn kind feeds the count, and Capstone, the footing and the payloads do not stand as Cairns", () => {
+  it("every Cairn kind feeds the count, and Capstone and the payloads do not stand as Cairns", () => {
     const feeds = Object.entries(CAIRN_KINDS)
       .filter(([, k]) => "feeds" in k.course && k.course.feeds === "cairn")
       .map(([key]) => key)
       .sort();
     // A4 r3 (LN467): Wedge Cairn, the bridge of the Cairns and the Cracks.
-    expect(feeds).toEqual(["cairn", "counting", "guide", "heaped", "standing", "waymark", "wedgecairn"]);
+    expect(feeds).toEqual(["cairn", "counting", "foot", "guide", "heaped", "standing", "waymark", "wedgecairn"]);
   });
 
-  it("each card that counts as a Cairn says so in its words, Heaped Cairn as two and Set the Foot for its Work (L52)", () => {
+  it("each card that counts as a Cairn says so in its words, Heaped Cairn as two (L52)", () => {
     // The count is the game's (ops/counts.ts `countOf`); the words are the course's (words.ts `courseText`), which must
-    // say what the count reads: with none of this said, Set the Foot's words were "." (P-cairn, 2026-12-12).
+    // say what the count reads.
     const text = (key: KindKey): string => cardText(game, game.content.cards[kindId(key)]!, 1) ?? "";
     const said = {
       waymark: /counts as a Cairn/i.test(text("waymark")),
@@ -126,7 +126,7 @@ describe("P-cairn: the cairn road's cards", () => {
       wedgecairn: /counts as a Cairn/i.test(text("wedgecairn")),
       guide: /counts as a Cairn/i.test(text("guide")),
       heaped: /counts as two Cairns/i.test(text("heaped")),
-      foot: /counts as a Cairn/i.test(text("foot")) && /Work/.test(text("foot")),
+      foot: /counts as a Cairn/i.test(text("foot")),
     };
     expect(said).toEqual({ waymark: true, standing: true, wedgecairn: true, guide: true, heaped: true, foot: true });
   });
@@ -177,12 +177,6 @@ describe("P-cairn: the cairn road's cards", () => {
     // Drive Home in the next block, a tier up, with two Cairns counted: 1 + rise(2) = 4 sizes at bluesilver.
     expect(total(f.calls, 2)).toBe(4 * M(2));
     expect(callsOf(f.calls, "fired").find((x) => x.card === 3)?.tier).toBe(1);
-  });
-
-  it("Set the Foot counts as a Cairn for the Work it is laid in, to its right, and stands nowhere after it; promise 25; promise 37", () => {
-    const { f, c } = workOnce([lay(1, "foot", 0), lay(2, "drive", 1)], { foes: [{ hp: 999 }] });
-    expect(total(f.calls, 2)).toBe(2 * M());
-    expect(c.built).toEqual([]);
   });
 
   it("Capstone lifts every card to its right a tier for each Cairn standing, and is no Cairn itself", () => {

@@ -9,7 +9,7 @@
 // - `examples`: the rules' executable examples (examples/), each shown with the rules bible/rules.json says it shows.
 // - `drawn`, `pictures`: the client draws every picture in code (client/art.tsx `art.standIn`), so the wiki draws them
 //   with it; the picture table names the drawing of each key the wiki names otherwise.
-// - `own.caseParts`: what a fight's own data sets, on its page: its place, its seam, a Hard fight's ore, what its noise
+// - `own.caseParts`: what a fight's own data sets, on its page: its place, its seam, a chosen Fight's ore, what its noise
 //   wakes.
 // - `own.enemyParts`: what a foe's own course data sets, on its page: whether it snaps and for what, whether it is a night
 //   thing.
@@ -41,6 +41,7 @@ import { siteOf } from "../mechanics/course/digsite.ts";
 import { kindId } from "../mechanics/course/kinds.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
+import { plainPay, plainPayWords } from "../mechanics/course/forge.ts";
 import { caseData, isNight, placeOf, snapsOf } from "../mechanics/course/data.ts";
 import { getsWords, priceWords } from "../mechanics/course/events.ts";
 import { DRAW_PER_FOUND } from "../mechanics/course/index.ts";
@@ -48,10 +49,15 @@ import { ruleOf, snapsPast } from "../mechanics/course/foes/index.ts";
 import { courseTuning } from "../mechanics/course/tuning.ts";
 import { PLACE_NAMES, tierName } from "../mechanics/course/words.ts";
 import { MOUNTAIN } from "../bible/story.ts";
+import { wakingWords } from "../mechanics/noise/index.ts";
 import { noiseTuning } from "../mechanics/noise/tuning.ts";
 import type { Place } from "../mechanics/types.ts";
 import { PLACES } from "../mechanics/types.ts";
 import { exampleStyle, exampleWords } from "./examples.ts";
+import { called } from "./called.ts";
+import { roomsOf } from "./foes.ts";
+import { turnsOf } from "./king.ts";
+import { READINGS } from "./readings.ts";
 import { STOPS, pct, said } from "./run.ts";
 
 /** The rule sections by the player's words: the course's rules, and the noise's. */
@@ -132,15 +138,15 @@ const GLYPHS: NonNullable<PackWikiData["glyphs"]> = {
   hit: { title: "Hit", line: "It hits Wren for the number beside it. Her Guard takes the hit first, then her walls." },
   guard: { title: "Guard", line: "It gains the number beside it in Guard. A hit on it takes its Guard before its health." },
   arrive: { title: "Calls one in", line: "As many more foes as the number beside it come into the fight." },
-  // A foe's mend, drawn as the fight screen draws it (client/table.tsx: a heal part's glyph is "act").
-  act: { title: "Mends", line: "It mends the number beside it: it gets back that much health, never above its most." },
+  // A foe's mend, drawn as the fight screen draws it (client/table.tsx `partsOf`).
+  health: { title: "Mends", line: "It mends the number beside it: it gets back that much health, never above its most." },
 };
-const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "act" };
+const PART_GLYPHS: Readonly<Record<string, string>> = { hit: "hit", block: "guard", arrives: "arrive", heal: "health" };
 
 /**
  * What a fight's own data sets, on its page (L84: what makes the fight what it is): its place, with the course's length
- * there and the place's dark; the seam it opens with; and the ore a Hard fight pays as it is won (mechanics/course
- * index.ts, the seam and `harderOre`; rules course.face, course.harder-pay, light.fell, light.salt, light.hall).
+ * there and the place's dark; the seam it opens with; and the ore a Fight chosen on the map pays as it is won (mechanics/course
+ * forge.ts `plainPay`; rules course.face, course.plain-pay, light.fell, light.salt, light.hall).
  */
 function fightParts(caseId: string): { readonly title: string; readonly lines: readonly string[] }[] {
   const c = game.content.cases[caseId as keyof typeof game.content.cases];
@@ -152,15 +158,19 @@ function fightParts(caseId: string): { readonly title: string; readonly lines: r
   // W1 r1 p1 (looker-rules F9): what the noise wakes here, the case's `mech.noise.sends` (rule noise.bill: "one thing of the
   // place comes in").
   const sends = (c as { readonly mech?: { readonly noise?: { readonly sends?: string } } }).mech?.noise?.sends;
+  const pay = plainPay(game, caseId);
   const woken = sends === undefined ? undefined : game.content.enemies[sends as keyof typeof game.content.enemies]?.name;
   const lines = [
     `${where}: the course opens with ${COURSE.lengths[at]} blocks. ${DARK[place]}`,
     seam.ore === 0 ? "The seam holds no ore." : `The seam opens with ${seam.ore} ${tierName(seam.metal)} ore.`,
-    ...(c.tier === "elite" ? [`Won, it pays ${COURSE.harderOre[at]} ${tierName(COURSE.seamMetal[at]!)} ore beyond what was dug.`] : []),
-    ...(woken === undefined ? [] : [`When the dark hears you here, ${oneOf(woken)} comes in.`]),
+    ...(pay === null ? [] : [`Won, it pays ${plainPayWords(pay)} beyond what was dug.`]),
+    ...(woken === undefined ? [] : [`${WAKES_AT[at]} the dark hears you here, ${oneOf(woken)} wakes and comes in.`]),
   ];
   return [{ title: "The place and its seam", lines }];
 }
+
+/** The time the dark hears her that wakes who sleeps by a fight's seam, act by act. */
+const WAKES_AT = NOISE.wakesAt.map((k) => `The ${["", "first", "second", "third", "fourth", "fifth"][k]} time`);
 
 /** A thing by its name with "a" or "an", or as it is where its name is "The ...". */
 const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name}`);
@@ -168,12 +178,13 @@ const oneOf = (name: string): string => (/^The /.test(name) ? name : `${/^[AEIOU
 /** What being a night thing means: in full on each one's own page, and once above the manual's foes, where most are one. */
 const NIGHT = `On the meadow, in the dark, it shies when a light first falls on it, and loses its next move. In the caves, while unlit, it is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`;
 
-/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. */
+/** The game's manual: every pack's (packages/wiki/src/manual.ts), its foes' table saying once what a night thing is. Digging on stands in its rules, so what the run's page says of it is left out. */
 function manual(model: Model): Manual {
   const whole = packManual(model);
   const once = (b: ManualBlock): ManualBlock[] =>
     b.kind === "table" ? [{ kind: "p", text: `A night thing is marked so. ${NIGHT}` }, { ...b, rows: b.rows.map((r) => r.map((cell) => cell.replace(` ${NIGHT}`, ""))) }] : [b];
-  return { ...whole, sections: whole.sections.map((s) => (s.id === "enemies-act-1" ? { ...s, blocks: s.blocks.flatMap(once) } : s)) };
+  const apart = (b: ManualBlock): boolean => b.kind !== "p" || b.text !== DIG_ON;
+  return { ...whole, sections: whole.sections.map((s) => ({ ...s, blocks: s.id === "enemies-act-1" ? s.blocks.flatMap(once) : s.blocks.filter(apart) })) };
 }
 
 /**
@@ -190,7 +201,9 @@ function foeParts(enemyId: string): OwnPart[] {
   if (isNight(game, id)) {
     lines.push(`It is a night thing. ${NIGHT}`);
   }
-  return lines.length === 0 ? [] : [{ title: "On the course", lines }];
+  const turns = turnsOf(enemyId);
+  const rest = lines.filter((line) => !turns.some((part) => part.lines.includes(line)));
+  return [...turns, ...(rest.length === 0 ? [] : [{ title: "On the course", lines: rest }]), ...roomsOf(id)];
 }
 
 /** What one of the Trader's own cards costs, by its rarity: a card's price and her markup on it. */
@@ -203,6 +216,10 @@ const ownPrice = (rarity: "uncommon" | "rare"): number => {
 const atAct = (act: number): RunState => ({ act }) as unknown as RunState;
 
 const listed = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+/** A figure of each act, in a list: "10 in Act 1, 35 in Act 2 and 50 in Act 3". */
+const byAct = (of: readonly number[]): string => listed(game.content.acts.map(({ act }) => `${of[act - 1]} in Act ${act}`));
+/** What a dig on gives, and its price (rule course.dig-on), which neither the run's page nor the page a run is planned on said until 2026-12-22. */
+const DIG_ON = `After a fight won, but not the act's boss's, you may dig on, at most ${said(COURSE.digOnMost)} times there. A dig gives ore of that fight's seam: ${byAct(COURSE.digOnOre)}. It gives who waits with the act's boss more health for each noise of that fight, your digs there counted: ${byAct(COURSE.digOnHealth)}. Where nobody waits yet, it wakes one who goes to wait there, with that health where it is more than his own.`;
 const ACTS_SAID = (acts: readonly number[]): string => (acts.length === 1 ? `Act ${acts[0]}` : `Acts ${listed(acts.map(String))}`);
 
 /** The offers' tier in an act (core rewards.ts `actTier`): the act's tier, or one below at the act's share, never below stone. */
@@ -287,6 +304,7 @@ function runParts(): OwnPart[] {
       title: "After a fight",
       lines: [
         `After a fight won you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and the forge spends the ore you dug.`,
+        DIG_ON,
         `A fight pays ${gold(ECO.gold.normal)} gold, a Hard fight ${gold(ECO.gold.elite)} and a boss ${gold(ECO.gold.boss)}; the last boss pays none.`,
         `Then you take one of ${said(OFFER ?? 0)} cards, or skip them. After a fight each card is common, uncommon or rare at these odds: ${odds(ECO.offerOdds.normal)}. After a Hard fight: ${odds(ECO.offerOdds.elite)}. A boss offers rare cards only.${WALLS_COME === 1 ? "" : ` ${WALLS_COME === 2 ? "A wall comes twice" : `A wall comes ${said(WALLS_COME)} times`} as often as another card as rare as it is.`}`,
         `Each common card shown adds ${pct(ECO.rarePity.perCommon)} to the chance that the next card is rare, and a rare shown takes that back to ${pct(ECO.rarePity.start)}.`,
@@ -307,7 +325,7 @@ function runParts(): OwnPart[] {
 }
 
 /** What each place's dark does, as its rule says it (light.fell, light.salt, light.hall). */
-const DARK: Readonly<Record<Place, string>> = {
+export const DARK: Readonly<Record<Place, string>> = {
   fell: "Foes behind the front foe hide their intents while unlit, and their hits pass Guard.",
   // W1 r1 p1 (looker-rules F6): the caves' Ravenous, as the tuning sets it.
   salt: `Every unlit night thing is Ravenous ${COURSE.ravenous}: each of its hits deals ${COURSE.ravenous} more.`,
@@ -323,7 +341,7 @@ export const wikiData: PackWikiData = {
       // looker-first-timer F4: Hard's junk card, as the run shows it before the first choice.
       `You start with a deck of ${said(STARTER)} cards${FIRST?.draw === undefined ? "" : `, and choose ${FIRST.partners === undefined ? `one more from ${said(FIRST.draw)}` : `two more from ${said(FIRST.draw)} pairs`}`}.${RUBBLE === undefined ? "" : ` On Hard the deck also holds a ${RUBBLE}, which is never laid.`} Each turn you draw a hand, lay cards, then end your turn.`,
       // looker-first-timer F1: a fight's own later foes still come after the room is cleared.
-      "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
+      "Foes show what they will do before they act, unless the dark hides it. On Hard most foes hit harder and have more health; each foe's page says how much, and a hit it gives no number on Hard is the same there. Some fights bring more of their own foes on a later turn, or as soon as the room is cleared; each fight's page says when. Guard is this game's Block: it stops hits until your next turn starts.",
       // looker-first-timer F5: the heal after each fight.
       `After a fight you heal up to ${ECO.healAfterCase.regular} health (${ECO.healAfterCase.hard} on Hard), and take a card from ${OFFER === undefined ? "those offered" : said(OFFER)} or skip it. Three acts, each ending in a boss. Lose all your health and the run is over.`,
       "Each act is a map of stops: Fights, Hard fights, Events, Rests, and the Trader, who trades cards with you and sells keepsakes for gold. Keepsakes are this game's relics.",
@@ -382,13 +400,13 @@ export const wikiData: PackWikiData = {
       },
       {
         title: "Noise brings more",
-        text: `Each ore dug and each ring makes noise. Each time the fight's noise comes to a multiple of ${NOISE.mark}, the dark hears you: a tell shows at the start of the next turn, and something comes in a turn or two after, stronger at each noise level.`,
+        text: `Each ore dug and each ring makes noise. At every ${NOISE.mark} noise the dark hears you, and what sleeps in the rock by the seam stirs, or wakes. One time wakes it: ${wakingWords(NOISE.wakesAt)}. It steps in front of the other foes as that Work ends, and strikes the turn after. Nothing more wakes in that fight.`,
         rules: rules("noise.heard", "noise.mark", "noise.bill", "noise.level", "noise.won", "noise.waits"),
       },
       {
         title: "The act remembers",
-        // looker-first-timer F7: the fights' own noise and the first turn's tell, as rule noise.act-count states them.
-        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, with a tell on its first turn. The count starts again at each new act.`,
+        // looker-first-timer F7: the fights' own noise, as rule noise.act-count states them.
+        text: `Everything heard goes on to the act's count, each swing at an Event you dig at too, and each fight won adds ${CELL} more, a harder fight ${CELL_HARDER}. Each later fight of the act opens a noise level higher for every ${NOISE.actStep} noise of it, so what sleeps there is heavier. The count starts again at each new act.`,
         rules: rules("noise.act-count"),
       },
     ],
@@ -402,21 +420,24 @@ export const wikiData: PackWikiData = {
   people: PEOPLE,
   glyphs: GLYPHS,
   partGlyphs: PART_GLYPHS,
+  // The King's mend is the course's own part of his moves (mechanics/course/index.ts `enemyOp`), drawn as any mend.
+  mechChips: (op) => (op.ev === "mends" && typeof op.n === "number" ? [{ glyph: PART_GLYPHS["heal"]!, n: String(op.n), family: "self" }] : []),
   // What the game takes from elsewhere, the same list its credits page draws (../audio/credits.ts).
   credits: CREDIT_PARTS,
   exampleWords,
   exampleStyle,
   own: {
     manual,
+    readings: READINGS,
     caseParts: fightParts,
     enemyParts: foeParts,
     runParts: runParts(),
     stops: STOPS,
     // W1 r1 p1 (looker-screen 3; LN672): the title is drawn as written, "Delve!", not in the display face's capitals.
     titleAsWritten: true,
-    // W1 r1 p1 (looker-rules F14): the kit's pieces by the game's word for whom they are taken from (client views.tsx
-    // "the King's keepers"), not the engine's flags.
+    // W1 r1 p1 (looker-rules F14): the kit's pieces by whom they are taken from, not the engine's flags. 2026-12-22: the
+    // title stands in the open, and the King is told behind a press.
     // W1 r1 p1 (looker-rules F20, LN370): no story pages, so the page is who you meet, not "the people of the story".
-    lines: { flags: "Taken from the King's keepers", people: "Who you meet on the way.", examples: "Fights played move by move, every random result stated, each showing a few of the rules." },
+    lines: { called, flags: "Taken from the keepers", people: "Who you meet on the way.", examples: "Fights played move by move, every random result stated, each showing a few of the rules." },
   },
 };

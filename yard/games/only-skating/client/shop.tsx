@@ -12,11 +12,14 @@ import { saysAttrs } from "../../../packages/shell/src/page.ts";
 import { Art } from "../../../packages/shell/src/ui/Art.tsx";
 import { UiButton } from "../../../packages/shell/src/ui/Button.tsx";
 import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
+import { RulesText } from "../../../packages/shell/src/ui/card/Card.tsx";
 import { TAKE_OUT, TakeOut } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { game } from "../content/index.ts";
 import type { CloseUp } from "./closer.tsx";
 import { LookAt, PartPicture, WithCloser } from "./closer.tsx";
+import { FitStrip, fitsOf } from "./fit.tsx";
+import type { Fit } from "../mechanics/line/fit.ts";
 import type { Model } from "./shape.tsx";
 import { ART, TERM, VALUE, ZONE, pageObs } from "./shape.tsx";
 import { faceOf } from "./table.tsx";
@@ -25,13 +28,16 @@ export type Size = { readonly w: number; readonly h: number };
 
 /** A card on the shelf: its face, the key that buys it (null where her coin does not reach), its price and what it was. */
 export type ShelfCard = { readonly face: CardFaceView; readonly key: ActionKey | null; readonly uid: number; readonly price: number; readonly full?: number; readonly sold: boolean };
-export type ShelfPartFor = FenceView["relics"][number] & { readonly key: ActionKey | null };
+/** A part on the shelf: the key that buys it (null where her coin does not reach), and what it would do for the deck she holds. */
+export type ShelfPartFor = FenceView["relics"][number] & { readonly key: ActionKey | null; readonly fit: Fit | null };
 
 export type ShopRead = {
   readonly offered: readonly ShelfCard[];
   readonly fixed: readonly ShelfCard[];
   readonly only: readonly ShelfCard[];
   readonly parts: readonly ShelfPartFor[];
+  /** Whether this run's shops take a card out at all (deals/the-same-ten.ts takes none). */
+  readonly takesOut: boolean;
   /** The card taken out: its price, and each card of the deck with the key that takes it; null once one is gone. */
   readonly takeOut: { readonly price: number; readonly keys: readonly ActionKey[]; readonly deck: readonly { readonly face: CardView; readonly key: ActionKey | null }[] } | null;
 };
@@ -49,12 +55,14 @@ export function shopOf(m: Model): ShopRead | null {
     if (l.action.t === "removeCard") takes.set(l.action.card, l.key);
   }
   const part = shelfParts(game.content.economy.fence);
+  const fit = fitsOf(o);
   const cards = f.cards.map((c, i): ShelfCard => ({ face: c.card, key: c.sold ? null : (buys.get(c.card.card) ?? null), uid: 2000 + i, price: c.price, ...(c.full === undefined ? {} : { full: c.full }), sold: c.sold }));
   return {
     offered: cards.filter((_, i) => part(i) === "offered"),
     fixed: cards.filter((_, i) => part(i) === "fixed"),
     only: cards.filter((_, i) => part(i) === "shopOnly"),
-    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null) })),
+    parts: f.relics.map((r) => ({ ...r, key: r.sold ? null : (buys.get(r.relic) ?? null), fit: fit(r.relic) })),
+    takesOut: f.noRemoval !== true,
     takeOut: f.removalUsed ? null : { price: f.removalPrice, keys: [...takes.values()], deck: o.run.deck.map((c) => ({ face: c, key: takes.get(c.uid) ?? null })) },
   };
 }
@@ -79,7 +87,7 @@ export function shelfCloser(shop: ShopRead, name: string): CloseUp | null {
   const c = [...shop.offered, ...shop.fixed, ...shop.only].find((x) => !x.sold && shelfName.card(x.face) === name);
   if (c !== undefined) return { key: c.key, show: { cards: [faceOf(c.face, c.uid)] }, take: buy(c.price, c.full), ...short(c.key, c.price) };
   const p = shop.parts.find((x) => !x.sold && shelfName.part(x.relic) === name);
-  return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text }, take: buy(p.price), ...short(p.key, p.price) };
+  return p === undefined ? null : { key: p.key, show: { picture: <PartPicture art={ART.part(p.relic)} />, name: p.name, text: p.text, under: <FitStrip fit={p.fit} left /> }, take: buy(p.price), ...short(p.key, p.price) };
 }
 
 /** What a price says when pointed at: what buying takes, or that her coin does not reach it. */
@@ -112,21 +120,50 @@ export function Price(props: { readonly n: number; readonly on: ActionKey | null
   );
 }
 
-/** A part for sale: its picture, name and price; what it does when pointed at, and once it is looked at closer. */
-export function PartForSale(props: { readonly part: ShelfPartFor; readonly w: number; readonly h: number; readonly art: number; readonly name: number; readonly onLook: (name: string) => void }) {
-  const { part, w, h, art } = props;
-  // A part bought is gone from the cart, its place kept.
-  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ width: w, height: h, boxSizing: "border-box", border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
+/** A part for sale's tile, on the desk and on a phone: its most width, its picture, the room round both and between them, and its name's size in px. */
+export const PART_TILE = { desk: { most: 420, art: 84, pad: 10, gap: 12, name: 18 }, phone: { most: 300, art: 40, pad: 8, gap: 8, name: 14 } } as const;
+/** The room between one part for sale and the next. */
+const PARTS_GAP = { desk: 14, phone: 8 } as const;
+
+/** The parts for sale, side by side on a shelf of their own, each with its words and what it would do for her deck, as wherever a part is offered. */
+export function PartsForSale(props: { readonly parts: ShopRead["parts"]; readonly phone?: boolean; /** Each one's height on the desk; on a phone, their words'. */ readonly h?: number; readonly onLook: (name: string) => void }) {
+  if (props.parts.length === 0) return null;
+  const form = props.phone === true ? "phone" : "desk";
   return (
-    <LookAt at={shelfName.part(part.relic)} label={part.name} tip={{ title: `${part.name}: ${part.price} coin`, line: part.text }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ width: w, height: h, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, padding: "4px 10px", textAlign: "left", whiteSpace: "normal", ...(part.key === null ? { opacity: 0.6 } : {}) }}>
-      <span aria-hidden="true" style={{ width: art, height: art, flex: "none" }}>
-        <Art artKey={ART.part(part.relic)} w={art} h={art} fit="contain" />
+    <div data-region="parts-for-sale" style={{ display: "flex", gap: PARTS_GAP[form], alignItems: "stretch", justifyContent: "center", width: "100%", flexShrink: 0, ...(props.h === undefined ? {} : { height: props.h }) }}>
+      {props.parts.map((p) => (
+        <PartForSale key={p.relic} part={p} form={form} onLook={props.onLook} />
+      ))}
+    </div>
+  );
+}
+
+/** A part for sale. One her coin does not reach has its price dim and its words not: she may come back for it. */
+function PartForSale(props: { readonly part: ShelfPartFor; readonly form: "desk" | "phone"; readonly onLook: (name: string) => void }) {
+  const { part } = props;
+  const phone = props.form === "phone";
+  const t = PART_TILE[props.form];
+  const box = { flex: "1 1 0", minWidth: 0, maxWidth: t.most, boxSizing: "border-box" } as const;
+  // A part bought is gone from the cart, its place kept.
+  if (part.sold) return <span data-sold="" aria-hidden="true" style={{ ...box, border: "var(--stroke-base) dashed var(--line)", borderRadius: 6, opacity: 0.5 }} />;
+  return (
+    <LookAt at={shelfName.part(part.relic)} label={`${part.name}: ${part.text}`} tip={{ title: `${part.name}: ${part.price} coin`, line: priceLine(part.key !== null) }} onLook={props.onLook} attrs={{ "data-part": part.relic }} style={{ ...box, display: "flex", alignItems: "center", gap: t.gap, padding: t.pad, textAlign: "left", whiteSpace: "normal" }}>
+      <span aria-hidden="true" style={{ width: t.art, height: t.art, flex: "none" }}>
+        <Art artKey={ART.part(part.relic)} w={t.art} h={t.art} fit="contain" />
       </span>
-      <span className="col" style={{ gap: 2, alignItems: "flex-start", minWidth: 0 }}>
-        <span className="display" data-part-name="" style={{ fontSize: props.name, lineHeight: 1.1 }}>
-          {part.name}
-        </span>{" "}
-        <Price n={part.price} on={part.key} px={16} />
+      <span className="col" style={{ flex: 1, gap: phone ? 3 : 5, alignItems: "stretch", minWidth: 0 }}>
+        <span className="row" style={{ gap: 8, justifyContent: "space-between", alignItems: "baseline", flexWrap: "nowrap" }}>
+          <span className="display" data-part-name="" style={{ fontSize: t.name, lineHeight: 1.1 }}>
+            {part.name}
+          </span>{" "}
+          <span style={{ fontSize: t.name, flex: "none" }}>
+            <Price n={part.price} on={part.key} px={t.name - 2} />
+          </span>
+        </span>
+        <span data-words="rules" style={{ fontSize: phone ? "var(--fs-xs)" : "var(--fs-sm)", lineHeight: 1.25 }}>
+          <RulesText text={part.text} size={phone ? 12 : 14} tips={!phone} />
+        </span>
+        <FitStrip fit={part.fit} phone={phone} left />
       </span>
     </LookAt>
   );

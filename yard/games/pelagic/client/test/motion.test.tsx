@@ -13,6 +13,7 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { cues } from "../beats.tsx";
 import type { Board } from "../board/board.ts";
 import { boardOf } from "../board/board.ts";
@@ -23,8 +24,9 @@ import type { Spots } from "../board/stand.ts";
 import { engine } from "../engine.tsx";
 import client from "../index.tsx";
 import type { Model, PgState, Shape } from "../shape.tsx";
-import { FIG } from "../shape.tsx";
+import { FIG, mechOf } from "../shape.tsx";
 import { layoutFor } from "../table.tsx";
+import { NO_DRAFT } from "../turn.tsx";
 
 const DESK: DesignBox = (() => {
   const b = boxFor({ w: 1728, h: 934 }, "desk");
@@ -59,6 +61,16 @@ function steps(seed: number, bot: BotKind, cap: number): Told[] {
   }
   return out;
 }
+/** A Nip that sinks a kin: the sampled fights need not have one. */
+function nipped(): Told {
+  const water = new Water({ hunt: "a1-shark", hand: ["nip"], floor: ["fry"], kin: ["kin-squid-1"] });
+  water.s.mana = { glow: 1, drift: 1, heat: 1, any: 0 };
+  const before: PgState = { inner: water.state, draft: NO_DRAFT, spending: false };
+  const key = `play:1:e${mechOf(engine.observe(before))!.fall.kin[0]!.uid}` as unknown as ActionKey;
+  const r = engine.step(before, key);
+  if (!r.ok) throw new Error(r.reason);
+  return { key, before, after: r.state };
+}
 const told = [...steps(3, "greedy", 260), ...steps(5, "random", 200)];
 
 /** Plays a step in the water as the stage does, a frame at a time; `each` sees every frame. Then what stands there is held to the board. */
@@ -89,7 +101,7 @@ function tell(t: Told, speed: number, each: (s: Scene, b: Board) => void = () =>
   return { s, b: now };
 }
 
-const figures = (b: Board): string[] => ["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...b.fish.map((f) => f.fig), ...b.kin.map((k) => k.fig)].sort();
+const figures = (b: Board): string[] => ["hero", ...(b.hunter === null ? [] : [b.hunter.fig]), ...b.fish.flatMap((f) => [f.fig, ...f.riders.map((g) => g.fig)]), ...b.kin.map((k) => k.fig)].sort();
 
 describe("a step told in the water", () => {
   it("ends on the true board, at its own pace and hurried, whoever came or went by the way", () => {
@@ -115,7 +127,7 @@ describe("a step told in the water", () => {
   it("has whoever a card sinks stand until it is told", () => {
     // Regression (2026-12-22): the board after a card is there at once, so a kin the card killed was gone before the card reached it.
     let sunk = 0;
-    for (const t of told.filter((x) => x.key.startsWith("play"))) {
+    for (const t of [nipped(), ...told.filter((x) => x.key.startsWith("play"))]) {
       const was = boardOf(modelOf(t.before));
       const now = boardOf(modelOf(t.after));
       if (was === null || now === null) continue;
@@ -144,13 +156,13 @@ describe("two or three that attack", () => {
       const m = modelOf({ ...t.before, draft: { orders: could.map((f) => ({ follower: f.id, kind: "s" as const })), spend: [] } });
       return could.length < 3 ? [] : [{ m, b: boardOf(m)! }];
     });
-    const kin = boards.flatMap((x) => x.b.kin).find((k) => k.holds !== null)!;
+    const kin = boardOf(modelOf(nipped().before))!.kin[0]!;
     const { m, b } = boards[0]!;
     const out = b.fish.filter((f) => f.order.kind === "s");
     let pairs = 0;
     for (const held of [1, 2]) for (let i = 0; i < 24; i++) {
       const spots: Spots = new Map(out.map((f, j) => [f.id, { x: (0.13 + i * 0.618 + j * 0.37) % 1, y: (0.41 + i * 0.414 + j * 0.29) % 1, side: 1, at: j + 1 }]));
-      const holding = out.slice(0, held).map((f, j) => ({ ...kin, uid: 90 + j, fig: FIG.foe(90 + j), holds: { ...kin.holds!, fish: f.id } }));
+      const holding = out.slice(0, held).map((f, j) => ({ ...kin, uid: 90 + j, fig: FIG.foe(90 + j), holds: { fish: f.id, why: "trades" as const } }));
       const s = new Scene({ ...b, kin: holding, fish: b.fish.map((f) => (out.includes(f) ? { ...f, strike: { n: 5, at: "h" as const } } : f)) }, measureOf(layoutFor(m, DESK)!.stage, false), spots);
       s.settle();
       for (let k = 0; k < 90; k++) s.step(0.016);

@@ -2,7 +2,7 @@
 // written from the bible's act 3 (bible/story.ts 7.3 and 7.4), which held more of the act than the pack did. Each fight
 // is won by clearing the room, as every fight of the course is (fights.ts: no step, `beats: []`). A fight of more than
 // one wave says how they come: "together" is one first wave; "in order" is a second wave the cleared room brings in
-// (rule 180), on no turn of its own, so nothing comes on an announced turn and nothing counts down (the brief's trap).
+// (rule 180), or by a set turn at the latest where the fight says so (`by`: Stone Hounds and The Keystone, 2026-12-22).
 //
 // The act's shape:
 // - the spine: three cold opens (a run meets one: The Miners, A Mender at the Wall, Lamp-eaters, the bible's three),
@@ -52,6 +52,8 @@ export type Act3Fight = {
   readonly turnOne?: TurnOne;
   /** A second wave the cleared room brings in, once ("in order"). */
   readonly then?: readonly Act3Key[];
+  /** The turn that wave is in the room at the latest, whether the first has fallen or not (core `WaveDef.turn`). */
+  readonly by?: number;
   /** The keeper's thing it gives as it closes (story 7.4), said on its map stop before it is chosen. */
   readonly gives?: Piece;
   /** Its seam where it is not the Old Country's plain one (tuning seamMetal and seamOre). */
@@ -64,7 +66,9 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // and two, then a third, 44, where the act's hard fights cost 12: two of them strike for up to 60 a turn between them).
   { n: 15, slot: "cold-open", kind: "normal", name: "The Miners", scene: "a3.open.folk", foes: ["household"], then: ["household", "household"] },
   // A Miner in front of a Mender, who gets him up again (2026-12-22, the foes' design: a Mender alone asks nothing).
-  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"] },
+  // 2026-12-22: the Mender sits turn one out. His Hammer came on turn two with the pick under her thickest wall, and no row
+  // met both: 15 of the 35 health the room took on Hard went there, and 5 of 18 fights were lost.
+  { n: 16, slot: "cold-open", kind: "normal", name: "A Mender at the Wall", scene: "a3.open.mender", foes: ["household", "tender"], turnOne: { 1: "waits" } },
   // Two Lamp-eaters together, both past every wall, so one light does not quiet both (2026-12-22, the foes' critic: in
   // order, one light a turn bought the whole fight and nobody lost any health in it). Together they strike half as hard
   // (mechanics/course/foes/hungry.ts).
@@ -74,16 +78,22 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // The middle: one of the King's Miners comes for the keystone, and the moment he is felled a Stone Hound and a Mender,
   // who gets the Hound up again (2026-12-22, over whole runs on Hard: with a second Miner beside the Mender this ordinary
   // fight took the strongest player 22 health and ended 7 runs of 38, with nobody beside him 13 and none; asked for at 17).
-  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"] },
+  // They wait for turn three at most: while they waited for him to fall, the two of them cost nothing in 14 fights of 18.
+  { n: 301, slot: "middle", kind: "normal", name: "The Keystone", scene: "a3.mid", foes: ["household"], then: ["hound", "tender"], by: 3 },
   // The pool.
   // Two Miners in front of a Mender, in the menders' yard: fell one a turn and he gets one up a turn. Their bucket is the
   // King's mend.
   // 2026-12-22 (the first turn): the second opens on Close Ranks, and strikes from turn two. His Two Blows beside the
   // first one's pick were 38 on Hard with nothing laid.
+  // 2026-12-22 (as asked: 22 to 24, from 39): with two of them standing the first lays his pick every other turn
+  // (mechanics/course/foes/household.ts). A Mender who waits, a lighter one or one who gets them up at half their health
+  // took none of it off.
   { n: 18, slot: "pool", kind: "normal", name: "The Menders' Yard", scene: "a3.yard", foes: ["household", "household", "tender"], turnOne: { 1: { opensOn: actionId("household_3") } }, gives: "dew" },
   // A weak caller behind a strong foe (B5.13-weak-caller): a Miner in front, the Horn-blower behind him calling more. Its
   // seam is a metal softer than the act's, as in act two, so more of her Picks can answer him (2026-12-22).
-  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], gives: "song", seam: { metal: 3, ore: 10 } },
+  // 2026-12-22 (the first turn): he calls or Jabs from turn two. The Miner's pick beside a Jab was 30 on Hard, three
+  // quarters of what the room cost.
+  { n: 302, slot: "pool", kind: "normal", name: "The Horn Hall", scene: "a3.horns", foes: ["household", "hornblower"], turnOne: { 1: "waits" }, gives: "song", seam: { metal: 3, ore: 10 } },
   // The fountain's guard, in order: a Miner and the Toll-taker behind him (2026-12-22: the good card played answers the
   // one, the good card left in the hand pays the other), then a Lamp-eater alone. A second Miner came in with it until
   // the first dug under her wall (mechanics/course/foes/household.ts): over 70 Hard fights with the decks players had
@@ -91,10 +101,11 @@ export const ACT3_FIGHTS: readonly Act3Fight[] = [
   // 2026-12-22 (the first turn): he raises his cudgel on turn one, and takes his card, and strikes with it from turn two.
   // With the Miner's pick it was 42 on Hard with nothing laid.
   { n: 303, slot: "pool", kind: "normal", name: "A Dry Fountain", scene: "a3.fountain", foes: ["household", "toll"], turnOne: { 1: { opensWith: [actionId("toll_4")] } }, then: ["hungry"] },
-  // Three Stone Hounds together: many small bites.
-  // 2026-12-22 (the first turn): the first bites on turn one and the two behind it growl. All three bites were 48 on
+  // Three Stone Hounds, two and then one: many small bites. The third comes on turn two at most, so a row that fells the
+  // two at once meets it whole (2026-12-22: all three stood from the start, and 9 rows of 18 felled them in one Work).
+  // 2026-12-22 (the first turn): the first bites on turn one and the one behind it growls. All three bites were 48 on
   // Hard with nothing laid.
-  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] }, 2: { opensWith: [actionId("hound_4")] } } },
+  { n: 304, slot: "pool", kind: "normal", name: "Stone Hounds", scene: "a3.hounds", foes: ["hound", "hound"], turnOne: { 1: { opensWith: [actionId("hound_4")] } }, then: ["hound"], by: 2 },
   // The late fight: his folk in rows before his hall, in order, two ranks of two: a Miner and a Mender, then a Miner and
   // the Horn-blower.
   { n: 305, slot: "late", kind: "normal", name: "The King's Gate", scene: "a3.late", foes: ["household", "tender"], then: ["household", "hornblower"] },
@@ -156,7 +167,7 @@ function caseOf(f: Act3Fight): CaseDef {
   // The sack's stolen light shows every foe in the King's fight (kit.ts `KIT_FLAGS`; the course's `litWhen`).
   const course: CourseCaseData = { place: "hall", ...(f.kind === "boss" ? { litWhen: KIT.colour } : {}), ...(f.seam === undefined ? {} : { seam: f.seam }) };
   const noise: NoiseCaseData = { sends: act3FoeId(f.kind === "boss" ? HALL_SENDS.king : HALL_SENDS.plain) };
-  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: null }];
+  const waves: WaveDef[] = f.then === undefined ? [] : [{ enemies: act3Slots(f.then) as [EnemySlot, ...EnemySlot[]], turn: f.by ?? null }];
   return {
     id, name: f.name, act: 3, tier: f.kind, street: false,
     place: { plate: `bg/case/${id}`, mirror: false, ways: [] },

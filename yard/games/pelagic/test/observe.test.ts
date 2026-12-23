@@ -8,9 +8,10 @@ import { game as pack } from "../content/index.ts";
 import type { FallView } from "../mechanics/fall/observe.ts";
 import { endAhead } from "../mechanics/fall/observe.ts";
 import { FALL } from "../mechanics/types.ts";
-import { endTurn, fallIn, read } from "./helpers/fight.ts";
+import { endTurn, fallIn, packWith, read } from "./helpers/fight.ts";
 import type { TestHunt } from "./helpers/hunt.ts";
 import { eat, foeAt, stage, strike, toldIn, wait, withCards, withHunt } from "./helpers/hunt.ts";
+import { Water } from "./helpers/water.ts";
 
 const CARDS = {
   test_plain: { power: 3, toughness: 3 },
@@ -30,7 +31,7 @@ describe("who will eat, before it eats", () => {
 
   it("says how much each gets, what it will be and what is left, for the orders as they stand", () => {
     const [, squid, crab] = [0, 1, 2].map((i) => Number(foeAt(g, s, i)!.uid));
-    expect(ahead("")).toEqual({ eats: [{ foe: squid, name: "Test squid", n: 2, body: { power: 4, toughness: 5 }, growth: 2 }, { foe: crab, name: "Test crab", n: 2, body: { power: 3, toughness: 3 }, growth: 2 }], left: 1, reaches: 4, ends: null, stings: [] });
+    expect(ahead("")).toMatchObject({ eats: [{ foe: squid, name: "Test squid", n: 2, body: { power: 4, toughness: 5 }, growth: 2 }, { foe: crab, name: "Test crab", n: 2, body: { power: 3, toughness: 3 }, growth: 2 }], left: 1, reaches: 4, ends: null, stings: [] });
     // Two of hers eat first, and one food is left for the kin.
     const less = ahead("1:e,2:e");
     expect([less.eats.map((e) => e.n), less.left]).toEqual([[1, 0], 0]);
@@ -67,7 +68,7 @@ describe("who will eat, before it eats", () => {
 
   it("stands on the screen for the orders the game proposes, in the player's words, and tells him to do nothing", () => {
     const v = view(g, s);
-    expect({ eats: v.eats, left: v.fallAfter, reaches: v.reaches, ends: v.ends, stings: v.stings }).toEqual(ahead(v.proposed!));
+    expect(ahead(v.proposed!)).toMatchObject({ eats: v.eats, left: v.fallAfter, reaches: v.reaches, ends: v.ends, stings: v.stings });
     const line = lines(g, s).find((l) => l.startsWith("If you end the turn on the orders shown"))!;
     for (const e of v.eats) expect(line).toContain(e.n === 0 ? "there will be no food left for it" : `${e.name} ${e.foe} will eat ${e.n} food and be ${e.body!.power}/${e.body!.toughness}`);
     expect(line).not.toMatch(/should|could|before it|so that/);
@@ -116,5 +117,15 @@ describe("a card in her hand", () => {
       expect(views, card).toHaveLength(held);
     }
     expect(seen("silt").views[0]).toMatchObject({ name: "Silt", kind: null, cost: null, asks: null, clouds: [] });
+  });
+
+  // One Body could be let go on nothing: each thing it can name was tried alone, and alone it is refused (2026-12-22).
+  it("that must name two says each of hers that can be one of them, and none where there is no second", () => {
+    for (const card of ["one-body", "one-body+"]) {
+      const three = new Water({ floor: ["krill", "wreckfish", "rockfish"], hand: [card] }, packWith());
+      expect(view(three.game, three.state).hand[0]!.aims.followers, card).toEqual(three.s.followers.map((f) => f.id));
+      const one = new Water({ floor: ["krill"], hand: [card] }, packWith());
+      expect(view(one.game, one.state).hand[0]!.aims.followers, card).toEqual([]);
+    }
   });
 });

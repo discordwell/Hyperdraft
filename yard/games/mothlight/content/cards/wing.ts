@@ -1,7 +1,7 @@
 // The Wings: many cheap plays in a turn, Fireflies among them.
 
 import type { CardDef } from "../../../../packages/core/src/index.ts";
-import { hit, sweep, block, draw, oil, does, when, either, atLeast, left, opener, sparked, kill, plays, heat, own, scale, just, on, rule, turnStart, card, habit } from "./kit.ts";
+import { hit, sweep, block, draw, oil, does, when, either, atLeast, left, opener, sparked, kill, plays, heat, own, scale, just, on, rule, card, habit } from "./kit.ts";
 
 export const wingCards: CardDef[] = [
   card("openjar", "Open the Jar", "common", 1, (up) => [block(4), up ? either(sparked, [does("firefly", 5)], [does("firefly", 3)]) : does("firefly", 3)],
@@ -13,34 +13,33 @@ export const wingCards: CardDef[] = [
   card("launch", "Cast Off", "common", 1, (up) => [block(7), when(opener, oil(1), ...(up ? [does("firefly")] : []))],
     ["Gain $0. If this is your first card this turn, gain $1.0.",
     "Gain $0. If this is your first card this turn, gain $1.0 and $1.1."]),
-  card("swoop", "Low Flight", "common", 1, (up) => [hit(14), when(left(0), hit(14, up ? just(plays) : 1))],
+  card("swoop", "Low Flight", "common", 1, (up) => [hit(12), when(left(0), hit(12, up ? just(plays) : 1))],
     ["Deal $0. With 0 energy left, hit again.",
-    "Deal $0. With 0 energy left, hit again for each card you played this turn."]),
-  card("nest", "Leave the Nest", "common", 1, (up) => [hit(20), when(atLeast(plays, 4), ...(up ? [hit(20)] : []), oil(2))],
+    "Deal $0. With 0 energy left, hit again for each other card you played this turn."]),
+  card("nest", "Leave the Nest", "common", 1, (up) => [hit(18), when(atLeast(plays, 4), ...(up ? [hit(18)] : []), oil(2))],
     ["Deal $0. After 4 other cards this turn, gain $1.0.",
     "Deal $0. After 4 other cards this turn, hit again and gain $1.1."], { burns: true }),
-  card("diver", "Kingfisher", "common", 1, (up) => [hit(18), when(kill, oil(1), draw(2), ...(up ? [does("back")] : []))],
+  card("diver", "Kingfisher", "common", 1, (up) => [hit(16), when(kill, oil(1), draw(2), ...(up ? [does("back")] : []))],
     ["Deal $0. If it fells the foe, gain $1.0 and draw $1.1.",
     "Deal $0. If it fells the foe, gain $1.0, draw $1.1 and take this card back."]),
-  card("stream", "Slipstream", "uncommon", 4, (up) => [hit(15, 2 + up)],
+  card("stream", "Slipstream", "uncommon", 4, (up) => [hit(12, 2 + up)],
     "Deal $0. Costs 1 less for each card you played this turn.", { less: () => ({ by: just(plays) }) }),
-  habit("dance", "Moth Dance", "uncommon", 1, () => [does("firefly", 2)], (up) => [...(up ? [turnStart([does("firefly", 2)])] : []), on("free", [sweep(7)])],
-    ["Put $0 in your hand. Whenever you play a card that costs nothing, deal $t0.0.",
-    "Each turn, put $0 in your hand. Whenever you play a card that costs nothing, deal $t1.0."]),
+  habit("dance", "Moth Dance", "uncommon", 2, () => [does("firefly", 2)], (up) => [on("free", [sweep(5 + 3 * up)])],
+    "Put $0 in your hand. Whenever you play a card that costs nothing, deal $t0.0."),
   card("updraft", "Updraft", "uncommon", 0, (up) => [does("lose", 1), draw(up ? just(own("lacks")) : 2)],
     ["Lose #0 Flame. Draw $1.",
-    "Lose #0 Flame. Draw until you hold 5 cards."], {
+    "Lose #0 Flame. Draw until you hold 6 cards."], {
     needs: () => ({ is: atLeast(heat, 1), why: "It needs a Flame." }),
   }),
-  card("swarm", "Moth Swarm", "uncommon", 0, (up) => [does("firefly", just(plays)), ...(up ? [does("brighter", 2)] : [])],
-    ["Put a Firefly in your hand for each card you played this turn.",
-    "Put a Firefly in your hand for each card you played this turn. Your Fireflies do #1 more damage this fight."], { burns: true }),
-  card("echo", "Echo Chamber", "rare", 1, (up) => [(up ? sweep : hit)(9, just(plays))],
+  card("swarm", "Moth Swarm", "uncommon", 1, (up) => [does("firefly", scale(plays, 1)), ...(up ? [does("brighter", 2)] : [])],
+    ["Put a Firefly in your hand for each card you played this turn, this one too.",
+    "Put a Firefly in your hand for each card you played this turn, this one too. Your Fireflies do #1 more damage this fight."], { burns: true }),
+  card("echo", "Echo Chamber", "rare", 2, (up) => [(up ? sweep : hit)(10, just(plays))],
     "Deal $0."),
-  habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(up ? scale(heat, 9) : 9)])],
-    ["Draw $0. Each card you draw after the first 5 in a turn deals $t0.0.",
-    "Draw $0. Each card you draw after the first 5 in a turn deals $t0.0."]),
-  habit("third", "Every Third Wave", "rare", 1, () => [draw(1)], (up) => [rule("third", up)],
+  habit("chorus", "Dawn Chorus", "rare", 1, () => [draw(2)], (up) => [on("drew", [sweep(9 + 4 * up)], atLeast(own("drew"), 1))],
+    // The hand a turn begins with struck too, and won three fights before a card was played (a test player, 2026-12-22).
+    "Draw $0. From then on, each card you draw after your first play of a turn deals $t0.0."),
+  habit("third", "Every Third Wave", "rare", 2, () => [draw(1)], (up) => [rule("third", up)],
     ["Draw $0. Every third card you play in a turn happens twice.",
     "Draw $0. Every third card you play happens twice, counted on from turn to turn."]),
 ];

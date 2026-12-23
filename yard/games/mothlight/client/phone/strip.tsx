@@ -6,6 +6,7 @@ import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { SETTINGS_DRAWER } from "../../../../packages/shell/src/app/store.ts";
 import type { ViewProps } from "../../../../packages/shell/src/game.ts";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
+import { DealInBar } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { BarItem, SETTINGS_TIP } from "../../../../packages/shell/src/ui/RunBar.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
 import type { MothObs, Shape } from "../engine.tsx";
@@ -49,16 +50,17 @@ function Settings({ send }: { readonly send: Send }) {
 export function Strip(props: { readonly o: MothObs; readonly send: Send; readonly left?: ReactNode; readonly middle?: ReactNode; /** The chart lies open under it. */ readonly chart?: boolean }) {
   const { o, send } = props;
   const store = useStore();
-  const kept = store.getSnapshot().shell.saveError;
+  const kept = store.getSnapshot().shell.saveError, deal = store.deal();
   return (
     <div data-region="run-bar" data-tip-through="" className="ph-strip display">
       {props.left}
       <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
       <span className="ph-middle">{kept === null ? props.middle : "Not saving: this browser blocked storage."}</span>
+      {deal !== null && <DealInBar deal={deal} />}
       <Relics o={o} />
-      <LanternItem lantern={o.lantern} />
+      <LanternItem o={o} />
       <BehindItem o={o} />
-      <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
+      <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
       {o.run.map !== undefined && <BarItem glyph="map" valueOf={undefined} label="Map" control="map" onClick={() => send({ kind: "local", msg: { t: "chart", open: props.chart !== true } })} tip={{ title: "The chart", line: "Every stop of this coast and the ways between them." }} />}
       <Settings send={send} />
     </div>

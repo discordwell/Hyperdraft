@@ -17,14 +17,15 @@
 //   least once (a map is never one line, nor a choice between two of the same); and the game's spacing holds.
 
 import type { Action } from "../actions.ts";
-import type { CaseId, FlagId } from "../ids.ts";
+import type { CaseId, FlagId, RelicId, Seed } from "../ids.ts";
 import type { ActNo, EitherDoes, KindCount, MapRules, MapSpacing, RowScene, StopDoes, StopKind, StopKindDef, StopPay } from "../content.ts";
 import { LAST_STOP, UNKNOWN_STOP } from "../content.ts";
 import type { Game, Sim } from "../rules.ts";
 import type { GameState, MapState, MapStop, RunState, StopId } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
-import { moneyWord, relicWord, wordsOf } from "../text/words.ts";
-import { rollBelow, rollWeighted, shuffled } from "../rng.ts";
+import type { Words } from "../text/words.ts";
+import { moneyWord, pluralOf, relicWord, wordsOf } from "../text/words.ts";
+import { drawFrom, rollBelow, rollWeighted, shuffled } from "../rng.ts";
 import { cardDef, caseDef } from "../engine/lookup.ts";
 import { startEncounter } from "../engine/encounter.ts";
 import { setFlag } from "./flags.ts";
@@ -35,12 +36,13 @@ import { openFence } from "./fence.ts";
 import type { LeadPay } from "./leads.ts";
 import { rewardOf, rewardText } from "./leads.ts";
 import type { EndingPanel, MapSceneShown } from "../events.ts";
-import { isLastAct, openPrize, panelsOf } from "./rewards.ts";
+import { everGiven, isLastAct, openPrize, panelsOf, rewardCards } from "./rewards.ts";
 import { economyValue } from "./economy.ts";
 import { idivCeil, mulBps } from "../math.ts";
 import type { HubOffer, ModulePay } from "../mechanic.ts";
 import { applyHub, hubOffers, modulesOf, stopOffers, stopSays } from "../mechanic.ts";
 import { andList, article, orList } from "../text/grammar.ts";
+import { thingSaid } from "../text/things.ts";
 
 /** The game's map rules, or null for a run on the lead board. */
 export function mapRulesOf(game: Game): MapRules | null {
@@ -186,6 +188,12 @@ function foesOf(game: Game, c: CaseId): string {
   return foes.length === 0 ? c : foes.map((e) => e.enemy as string).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).join(" ");
 }
 
+/** What a fight leaves on the road that the next must not have (`MapRules.apart`): its foes together, or under "foe" each of them. */
+function leftBy(game: Game, rules: MapRules, c: CaseId): readonly string[] {
+  const foes = game.content.cases[c]?.enemies ?? [];
+  return rules.apart === "foe" && foes.length > 0 ? foes.map((e) => e.enemy) : [foesOf(game, c)];
+}
+
 function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, attempt: number): MapState {
   const key = rngKeys.map(act, attempt);
   let n = 0;
@@ -261,9 +269,12 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   const opens: readonly CaseId[] = game.content.acts.find((a) => a.act === act)?.coldOpens ?? [];
   const firstRun = game.content.acts.find((a) => a.act === act)?.firstRun;
   const opening = (pool: readonly CaseId[]) => pool.length > 0 && pool.every((c) => opens.includes(c)) && (pool.includes(run.coldOpen) || run.coldOpen === firstRun);
+  // What the player's last run met comes after the rest of its pool (deal.ts), so two runs in a row meet other fights.
+  const last = new Set(run.deal?.last ?? []);
   const orders = new Map(
     [...pools].map(([k, pool]) => {
-      const order = shuffled(run.seed, rngKeys.mapCases(act, k), pool);
+      const dealt = shuffled(run.seed, rngKeys.mapCases(act, k), pool);
+      const order = [...dealt.filter((c) => !last.has(c)), ...dealt.filter((c) => last.has(c))];
       return [k, opening(pool) ? [run.coldOpen, ...order.filter((c) => c !== run.coldOpen)] : order];
     }),
   );
@@ -271,7 +282,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
   // With `once`, the cases bound on the stops with a path to each stop, row by row (a road meets each case once).
   const bound: (CaseId | null)[][] = widths.map((w) => Array.from({ length: w }, () => null));
   const behind: Set<CaseId>[][] = widths.map((w) => Array.from({ length: w }, () => new Set<CaseId>()));
-  // With `apart`, the foes of the last fight on each road to a stop, itself included once its case is bound.
+  // With `apart`, what the last fight on each road to a stop left there (`leftBy`), itself included once its case is bound.
   const lastFoes: ReadonlySet<string>[][] = widths.map((w) => Array.from({ length: w }, () => new Set<string>()));
   for (let r = 0; r < rules.rows; r++) {
     for (let c = 0; c < widths[r]!; c++) {
@@ -289,7 +300,7 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
       let kase: CaseId | null = null;
       if (order !== undefined && order.length > 0 && rules.kinds[kind]?.dealt !== "entered") {
         const beside = new Set(bound[r]!.slice(0, c).flatMap((x) => (x === null ? [] : [foesOf(game, x)])));
-        const apart = (x: CaseId) => rules.apart !== true || (!before.has(foesOf(game, x)) && !beside.has(foesOf(game, x)));
+        const apart = (x: CaseId) => rules.apart === undefined || (!leftBy(game, rules, x).some((f) => before.has(f)) && !beside.has(foesOf(game, x)));
         const fits = (x: CaseId) => (rules.caseRows?.[x] ?? 0) <= r;
         const fresh = (x: CaseId) => fits(x) && !met.has(x);
         const best = (x: CaseId) => fresh(x) && apart(x);
@@ -303,20 +314,20 @@ function attemptMap(game: Game, run: RunState, act: ActNo, rules: MapRules, atte
         left.set(kind, at < 0 ? now : now.filter((_, i) => i !== at));
       }
       bound[r]![c] = kase;
-      lastFoes[r]![c] = kase === null ? before : new Set([foesOf(game, kase)]);
+      lastFoes[r]![c] = kase === null ? before : new Set(leftBy(game, rules, kase));
       const outs = r + 1 < rules.rows ? to[r]![c]!.map((j) => stopId(r + 1, j)) : [stopId(rules.rows, 0)];
       stops.push({ id: stopId(r, c), row: r, col: c, kind, case: kase, to: outs });
     }
   }
   stops.push({ id: stopId(rules.rows, 0), row: rules.rows, col: 0, kind: LAST_STOP, case: null, to: [] });
-  return { act, stops: withDetours(game, act, rules, stops, orders), at: null, taken: [], passed: [] };
+  return { act, stops: withDetours(game, act, run.seed, rules, stops, orders), at: null, taken: [], passed: [] };
 }
 
 /**
  * The act's side roads (`MapRules.detours`) laid beside a page already made, so the page is the same one: each a line of
  * stops right of its rows, its fights each kind's pool in the pool's own order.
  */
-function withDetours(game: Game, act: ActNo, rules: MapRules, page: readonly MapStop[], orders: ReadonlyMap<StopKind, readonly CaseId[]>): MapStop[] {
+function withDetours(game: Game, act: ActNo, seed: Seed, rules: MapRules, page: readonly MapStop[], orders: ReadonlyMap<StopKind, readonly CaseId[]>): MapStop[] {
   const stops = [...page];
   const dealt = new Set<CaseId>();
   for (const d of (rules.detours ?? []).filter((x) => x.act === act)) {
@@ -334,6 +345,8 @@ function withDetours(game: Game, act: ActNo, rules: MapRules, page: readonly Map
       const to = [...(last || d.ways?.includes(i) === true ? [up] : []), ...(last ? [] : [id(row + 1)])].filter((x) => x !== undefined);
       return { id: id(row), row, col: rowOf({ stops }, row).length, kind, case: kase, to, detour: true };
     });
+    const holds = drawFrom(seed, rngKeys.road(act, d.from), 0, (d.holds ?? []).filter((h) => h.met === undefined || way.some((s) => s.case === h.met)), (h) => h.relic);
+    if (holds !== undefined) way.push({ ...way.pop()!, holds: holds.relic });
     const before = rowOf({ stops }, d.from - 1);
     for (const door of d.mouths === "row" ? before : before.slice(-1)) stops[stops.indexOf(door)] = { ...door, to: [...door.to, way[0]!.id] };
     stops.push(...way);
@@ -492,6 +505,14 @@ export function routeMeasure(map: Pick<MapState, "stops">): { readonly routes: n
   return { routes: after.reduce((t, x) => t + x.routes, 0), forks: w.fork + Math.min(...after.map((x) => x.forks)), kindForks: w.kind + Math.min(...after.map((x) => x.kindForks)) };
 }
 
+/** Every stop some way on from this one meets, itself aside. */
+export function aheadOf(map: Pick<MapState, "stops">, from: StopId): ReadonlySet<StopId> {
+  const on = new Set<StopId>([from]);
+  for (const s of [...map.stops].sort((a, b) => a.row - b.row)) if (on.has(s.id)) for (const t of s.to) on.add(t);
+  on.delete(from);
+  return on;
+}
+
 /** What a map breaks of the generator's promises and the game's spacing, one line each; empty when it keeps them all. */
 export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pick<MapState, "act">>): string[] {
   const act = map.act ?? game.content.acts[0].act;
@@ -570,6 +591,7 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
       if (n.least !== undefined && of.length < n.least) out.push(`the map holds ${of.length} ${k}, fewer than ${n.least}`);
       if (n.most !== undefined && of.length > n.most) out.push(`the map holds ${of.length} ${k}, more than ${n.most}`);
       if (n.chosen === true) for (const s of map.stops) if (s.to.length > 0 && s.to.every((t) => byId.get(t)?.kind === k)) out.push(`${s.id} leads to a ${k} and nowhere else`);
+      if (n.ahead !== undefined) for (const s of rowOf(page, n.ahead)) if (![...aheadOf(map, s.id)].some((t) => byId.get(t)?.kind === k)) out.push(`${s.id} has no ${k} on any way on`);
       const b = n.before;
       const early = b === undefined ? 0 : of.filter((s) => s.row < b.row).length;
       if (b?.least !== undefined && early < b.least) out.push(`the map holds ${early} ${k} before row ${b.row + 1}, fewer than ${b.least}`);
@@ -608,14 +630,14 @@ export function mapFaults(game: Game, map: Pick<MapState, "stops"> & Partial<Pic
 /** The fights beside or right after one with the same foes, which `MapRules.apart` forbids. */
 function togetherFaults(game: Game, map: Pick<MapState, "stops">, rules: MapRules): string[] {
   const out: string[] = [];
-  if (rules.apart !== true) return out;
+  if (rules.apart === undefined) return out;
   const lastOn = new Map<StopId, Set<string>>();
   for (const s of [...map.stops].sort((a, b) => a.row - b.row || a.col - b.col)) {
-    const own = s.case === null ? null : foesOf(game, s.case);
+    const own = s.case === null ? null : leftBy(game, rules, s.case);
     const before = lastOn.get(s.id) ?? new Set<string>();
-    if (own !== null && before.has(own)) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
-    if (own !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === own)) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
-    for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own === null ? before : [own])]));
+    if (own?.some((f) => before.has(f)) === true) out.push(`${s.id} holds ${s.case}, whose foes a road to it has just fought`);
+    if (s.case !== null && map.stops.some((x) => x.row === s.row && x.col < s.col && x.case !== null && foesOf(game, x.case) === foesOf(game, s.case!))) out.push(`${s.id} holds ${s.case}, whose foes stand beside it on its row`);
+    for (const t of s.to) lastOn.set(t, new Set([...(lastOn.get(t) ?? []), ...(own ?? before)]));
   }
   return out;
 }
@@ -644,15 +666,15 @@ export function choosingAt(game: Game, run: RunState): readonly EitherDoes[] | n
   return d?.does === "either" && run.day === here.row + 1 ? eitherOf(game, run, d.of) : null;
 }
 
-/** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest") takes the rest out, where the stop has anything else. */
+/** What a stop of one thing or another offers this run: a relic that keeps it from resting (`Economy` "noRest"), or a game whose rest heals nothing, takes the rest out, where the stop has anything else. */
 function eitherOf(game: Game, run: RunState, of: readonly EitherDoes[]): readonly EitherDoes[] {
-  const left = economyValue(game, run, "noRest") > 0 ? of.filter((x) => x !== "rest") : of;
+  const left = economyValue(game, run, "noRest") > 0 || game.content.economy.restHeal === 0 ? of.filter((x) => x !== "rest") : of;
   return left.length > 0 ? left : of;
 }
 
 /** A prize stop that pays nothing: no gold, no relic, no card (content `StopDoes` prize). It is an event stop (`eventAt`). */
 export const paysNothing = (p: Extract<StopDoes, { does: "prize" }>): boolean =>
-  (p.gold ?? 0) <= 0 && (p.relics ?? 0) <= 0 && p.card === undefined && p.cards === undefined;
+  (p.gold ?? 0) <= 0 && (p.relics ?? 0) <= 0 && p.oneOf === undefined && p.card === undefined && p.cards === undefined;
 
 /**
  * The event stop the player stands on with its day not yet ended, or null (ask T3-ways in its smallest form; LN2066 (4)).
@@ -736,17 +758,42 @@ export function passRowScenes(state: GameState): void {
 const entryCases = (game: Game, rules: MapRules, kind: StopKind, act: ActNo): readonly CaseId[] => kindPools(game, act, rules).get(kind) ?? [];
 
 /**
+ * The part of a kind's pool this stop is dealt from (content `MapRules.some`): the rooms on its list, by the stop's own
+ * roll or, under `apart`, because the last stop of the kind held none; or the rest. Of the listed rooms, one the run has
+ * met in no act; with none such, one this act has not dealt; with none of those either, the rest of the pool.
+ */
+function ofItsList(run: RunState, rules: MapRules, map: MapState, s: MapStop, pool: readonly CaseId[]): readonly CaseId[] {
+  const some = rules.some?.[s.kind];
+  if (some === undefined) return pool;
+  const listed = some.rooms.flat();
+  const rest = pool.filter((c) => !listed.includes(c));
+  const met = [...run.closed, ...Object.values(map.dealt ?? {})];
+  const here = pool.filter((c) => listed.includes(c) && !met.includes(c) && (rules.caseRows?.[c] ?? 0) <= s.row);
+  if (here.length === 0) return rest;
+  const fresh = here.filter((c) => !some.rooms.some((room) => room.includes(c) && room.some((x) => met.includes(x))));
+  // The case of the kind's last stop he took: this act's by its deal, and at the act's first, the last one closed before it.
+  const kinds = new Map(map.stops.map((x) => [x.id, x.kind]));
+  const before = map.taken.filter((id) => id !== s.id && kinds.get(id) === s.kind).at(-1);
+  const does = rules.kinds[s.kind]?.does;
+  const cases = does?.does === "fight" ? (does.cases ?? []) : [];
+  const last = before === undefined ? run.closed.filter((c) => cases.includes(c)).at(-1) : map.dealt?.[before];
+  const owed = some.apart === true && (last === undefined || !listed.includes(last));
+  if (!owed && rollBelow(run.seed, rngKeys.mapCases(map.act, `${s.kind}/${s.id}`), 0, 10000) >= some.bps) return rest;
+  return fresh.length > 0 ? fresh : here;
+}
+
+/**
  * A fight's case dealt as the player enters its stop (content `StopKindDef.dealt`): its kind's pool in the map's own
  * order for the kind, the first that may stand on the stop's row (`caseRows`) and whose first piece, for a follow-up
  * (`follows`), has been closed this run, and that this act's road has not met (dealt as entered, or bound on a stop it
- * took) nor holds on a stop still ahead of it; with none such, the first not met on the road; with none new, the first
- * that may stand there again. Under `apart`, each of these is asked first without the foes just fought or the next. A
+ * took) nor holds on a stop still ahead of it; with none such, the first not met on the road; with none new, the one
+ * met longest ago. Under `apart`, each of these is asked first without the foes just fought or the next. A
  * kind whose pool no other kind's holds meets only its own deals: the first not yet dealt.
  */
 export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop): CaseId | null {
   const rules = mapRulesOf(game);
   if (rules === null) return null;
-  const order = shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]);
+  const order = ofItsList(run, rules, map, s, shuffled(run.seed, rngKeys.mapCases(map.act, s.kind), [...entryCases(game, rules, s.kind, map.act)]));
   const byId = new Map(map.stops.map((x) => [x.id, x]));
   const bound = (id: StopId): CaseId[] => {
     const c = byId.get(id)?.case;
@@ -769,17 +816,19 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
   // dealt a fight the same map named at another stop).
   const named = new Set(map.stops.flatMap((x) => bound(x.id)));
   const may = (c: CaseId) => (rules.caseRows?.[c] ?? 0) <= s.row && (rules.follows?.[c] === undefined || run.closed.includes(rules.follows[c]!));
-  // With `apart`: not the foes just fought, nor the next on a road from it; and, while one is left, none on the page
+  // With `apart`: not the foes just fought, nor those of the next on a road from it; and, while one is left, none on the page
   // beside this stop, which she has walked past by now.
-  const fought = [...map.taken].reverse().flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id)))).slice(0, 1);
+  const road = map.taken.flatMap((id) => (id === s.id ? [] : (map.dealt?.[id] ?? bound(id))));
+  const fought = road.slice(-1);
   const beside = rowOf(map, s.row).flatMap((x) => (x.id === s.id ? [] : bound(x.id)));
   const next = (id: StopId): CaseId[] => (bound(id).length > 0 ? bound(id) : (byId.get(id)?.to ?? []).flatMap(next));
-  const clearOf = (cases: readonly CaseId[]): ((c: CaseId) => boolean) => {
-    const foes = new Set(cases.map((c) => foesOf(game, c)));
-    return (c) => rules.apart !== true || !foes.has(foesOf(game, c));
+  const clearOf = (cases: readonly CaseId[], by: (c: CaseId) => readonly string[]): ((c: CaseId) => boolean) => {
+    const foes = new Set(cases.flatMap(by));
+    return (c) => rules.apart === undefined || !by(c).some((f) => foes.has(f));
   };
-  const apart = clearOf([...fought, ...s.to.flatMap(next)]);
-  const alone = clearOf(beside);
+  const longestAgo = (cases: readonly CaseId[]): CaseId | undefined => cases.reduce<CaseId | undefined>((best, c) => (best === undefined || road.lastIndexOf(c) < road.lastIndexOf(best) ? c : best), undefined);
+  const apart = clearOf([...fought, ...s.to.flatMap(next)], (c) => leftBy(game, rules, c));
+  const alone = clearOf(beside, (c) => [foesOf(game, c)]);
   return (
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c) && alone(c)) ??
     order.find((c) => may(c) && !met.has(c) && !named.has(c) && apart(c)) ??
@@ -788,7 +837,7 @@ export function dealOnEntry(game: Game, run: RunState, map: MapState, s: MapStop
     order.find((c) => may(c) && !met.has(c) && !named.has(c)) ??
     order.find((c) => may(c) && !met.has(c) && !ahead.has(c)) ??
     order.find((c) => may(c) && !met.has(c)) ??
-    order.find(may) ??
+    longestAgo(order.filter(may)) ??
     null
   );
 }
@@ -954,6 +1003,8 @@ export type MapStopView = {
   readonly modules?: readonly ModulePay[];
   /** It stands on a side road (content `MapRules.detours`). */
   readonly detour?: true;
+  /** What the side road holds, for whoever wins at this stop, its last (content `Detour.holds`). */
+  readonly holds?: RelicId;
   /**
    * What a stop of a module's act still ahead offers, as its module lists it now (`stopOffers`; content `StopDoes` mech):
    * what the sim's players price a route by. Absent on any other stop, a hidden one, and one behind the player.
@@ -995,7 +1046,8 @@ export function prizePay(game: Game, prize: Extract<StopDoes, { does: "prize" }>
   const card = prize.card !== undefined ? ["a card"] : stated.length > 0 ? [orList(stated)] : [];
   // The game's own words for its money and its relic (ask beast T4-money-words: its map said "40 gold" of prize money).
   const w = wordsOf(game);
-  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...card]);
+  const things = (prize.oneOf?.of ?? []).filter((t) => everGiven(game, t)).map((t) => thingSaid(t, w));
+  const says = andList([...((prize.gold ?? 0) > 0 ? [`${prize.gold} ${moneyWord(w)}`] : []), ...(relics > 0 ? [article(relicWord(w))] : []), ...(prize.oneOf === undefined ? [] : [`one of ${Math.min(prize.oneOf.shows, things.length)}: ${orList(things)}`]), ...card]);
   return { says, pays: { gold: prize.gold ?? 0, relic: relics > 0, card: card.length > 0, takes: [] } };
 }
 
@@ -1061,6 +1113,23 @@ function saysOf(game: Game, run: RunState, s: MapStop, rules: MapRules): Pick<Ma
   }
 }
 
+/** Whether gold can still be spent on this run's road: some way on from here meets a shop, or a later act has one. True where no map is walked. */
+export function shopAhead(game: Game, run: RunState): boolean {
+  if (run.map === undefined) return true;
+  const sells = (rules: MapRules | null, k: StopKind): boolean => {
+    const does = rules?.kinds[k]?.does;
+    return does?.does === "fence" || (does?.does === "either" && does.of.includes("fence"));
+  };
+  const here = actRulesOf(game, run.act);
+  const on = reachable(run.map, anyStop(game, run));
+  if (run.map.stops.some((s) => on.has(s.id) && sells(here, s.kind))) return true;
+  return game.content.acts.some((a) => {
+    if (a.act <= run.act) return false;
+    const rules = actRulesOf(game, a.act);
+    return rules !== null && (roadOf(game, a.act) ?? Object.keys(rules.kinds)).some((k) => sells(rules, k) && kindInAct(rules.kinds[k]!, a.act));
+  });
+}
+
 /** What a rest, a study or a shop offers, in the map's words (saysOf's), for a stop of one or the other. */
 function doesSays(game: Game, run: RunState, does: EitherDoes): string {
   if (does === "rest") return `heal ${mulBps(run.maxHp, game.content.economy.restHeal)} at most`;
@@ -1068,7 +1137,8 @@ function doesSays(game: Game, run: RunState, does: EitherDoes): string {
     const n = economyValue(game, run, "studyUpgrades");
     return `make ${n} ${n === 1 ? "card" : "cards"} better`;
   }
-  return `spend ${moneyWord(wordsOf(game))} on cards${game.content.economy.fence.removal === "none" ? "" : ", or pay to remove one"}`;
+  const w = wordsOf(game);
+  return `spend ${moneyWord(w)} on ${rewardCards(game).length > 0 ? "cards" : pluralOf(relicWord(w))}${game.content.economy.fence.removal === "none" ? "" : ", or pay to remove one"}`;
 }
 
 /** Every stop the player can still reach from where it stands, by the map's paths (ask beast T5-unknown-passed). */
@@ -1103,10 +1173,10 @@ function pathsOf(map: MapState, next: readonly StopId[]): (readonly [StopId, Sto
 
 /** What a module says stands at a stop (`HubActs.stands`): at an event in place of the kind's own words, at a fight after `says`, what it pays. */
 function stoodAt(game: Game, run: RunState, does: StopDoes | undefined, s: MapStop, says: string): Partial<Pick<MapStopView, "name" | "says">> {
-  if (does?.does !== "event" && does?.does !== "fight") return {};
+  if (does?.does !== "event" && does?.does !== "fight" && s.kind !== LAST_STOP) return {};
   for (const m of modulesOf(game)) {
     const it = m.hub?.stands?.(game, run, run.mech?.[m.id] ?? null, s);
-    if (it !== undefined && it !== null) return does.does === "event" ? it : { says: [says, it.says].filter((x) => x !== "").join("; ") };
+    if (it !== undefined && it !== null) return does?.does === "event" ? it : { ...(it.name === undefined ? {} : { name: it.name }), says: [says, it.says].filter((x) => x !== "").join("; ") };
   }
   return {};
 }
@@ -1142,7 +1212,7 @@ export function mapView(game: Game, run: RunState): MapView | null {
     const named = kase !== null && (d?.named === true || been !== undefined || told || seen) ? { name: caseDef(game.content, kase).name } : {};
     const marks = kase === null ? undefined : caseDef(game.content, kase).marks;
     const said = saysOf(game, run, s, rules);
-    return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
+    return { id: s.id, kind, row: s.row, col: s.col, ...(s.detour === true ? { detour: true as const } : {}), ...(s.holds === undefined ? {} : { holds: s.holds }), ...(been === undefined ? {} : { been }), ...named, ...(marks === undefined || marks.length === 0 ? {} : { marks }), ...said, ...stoodAt(game, run, d?.does, s, said.says) };
   });
   const scenes = (map.scenes ?? []).flatMap((id) => {
     const x = (rules.scenes ?? []).find((y) => y.id === id && y.act === map.act);

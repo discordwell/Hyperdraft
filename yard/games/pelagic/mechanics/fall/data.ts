@@ -6,8 +6,8 @@
 
 import type { CardDef, CardFace, CardId, CaseId, EnemyId, Game, Json, MechFault, Rarity, RelicId, RunState } from "../../../../packages/core/src/index.ts";
 import { cardId } from "../../../../packages/core/src/index.ts";
-import type { AskOf, CardKind, Face, FallCard, FallCase, FallFoe, Keepsake, KeywordName } from "../types.ts";
-import { COLOURS, FALL, PLAY } from "../types.ts";
+import type { AskOf, CardKind, Face, FallCard, FallCase, FallFoe, Keepsake, KeywordName, ManaCost } from "../types.ts";
+import { COLOURS, FALL, OWN_WORDS, PLAY } from "../types.ts";
 import type { CardLine, Fn, LineWhen, Words } from "./lines.ts";
 import { exprOf, lineFaults, lineOf } from "./lines.ts";
 
@@ -66,6 +66,11 @@ const cases = keptBy((game, key): FallCase => {
 /** A case's `mech.fall`; `{}` for one that carries none. */
 export const caseOf = (game: Game, c: CaseId): FallCase => cases(game, game.content.cases, c);
 
+/** The kin a fight brings as that turn of hers starts. */
+export const comesOn = (c: FallCase, turn: number): readonly string[] => [...(c.arrivals?.[String(turn)] ?? []), ...(c.every !== undefined && turn >= c.every.from ? [c.every.kin] : [])];
+/** Whether a fight brings any after that turn. */
+export const moreCome = (c: FallCase, turn: number): boolean => c.every !== undefined || Object.keys(c.arrivals ?? {}).some((t) => Number(t) > turn);
+
 const keepsakes = keptBy((game, key): Keepsake | null => {
   const data = game.content.relics[key as RelicId]?.mech;
   const own = isRecord(data) ? data[FALL] : undefined;
@@ -92,6 +97,8 @@ export const owns = (run: RunState, key: string): boolean => {
 export const holds = (run: RunState, id: string): boolean => run.relics.includes(id as RelicId);
 
 /** Food it needs to grow up, 0 for one that is never young. */
+/** All of a cost, whatever its colours. */
+export const wholeCost = (c: ManaCost): number => c.generic + Object.values(c.pips).reduce((n, k) => n + k, 0);
 export const youngOf = (face: Face): number => face.keywords.reduce((n, k) => (k.kw === "young" ? k.n : n), 0);
 
 // ---- compiled: a face's lines by the event they wait for --------------------------------------------------------------
@@ -277,6 +284,8 @@ function foeFaults(j: Json, path: string): MechFault[] {
   if (stages !== undefined && (!isRecord(stages) || !["hunts", "frenzies", "grow"].every((k) => isWhole(stages[k])))) out.push(fault(`${path}.stages`, "a hunter's stages say when it hunts, when it frenzies and how much it grows"));
   const second = j["second"];
   if (second !== undefined && (!isRecord(second) || !isWhole(second["health"]) || !isWhole(second["each"]))) out.push(fault(`${path}.second`, "a second body has its health, and more for each kin it eats"));
+  const own = j["own"];
+  if (own !== undefined && (!isRecord(own) || typeof own["says"] !== "string" || !(OWN_WORDS as readonly Json[]).includes(own["word"] ?? null))) out.push(fault(`${path}.own`, `a hunter's own rule has its sentence, and is one of ${OWN_WORDS.join(", ")}`));
   return out;
 }
 
@@ -289,6 +298,8 @@ function caseFaults(j: Json, path: string): MechFault[] {
   const arrivals = j["arrivals"];
   if (arrivals !== undefined && (!isRecord(arrivals) || !Object.entries(arrivals).every(([t, who]) => /^[1-9]\d*$/.test(t) && Array.isArray(who) && who.every((w) => typeof w === "string"))))
     out.push(fault(`${path}.arrivals`, "arrivals name the kin that come, by turn"));
+  const every = j["every"];
+  if (every !== undefined && (!isRecord(every) || !isWhole(every["from"]) || typeof every["kin"] !== "string")) out.push(fault(`${path}.every`, "one that comes every turn has its turn to begin, and is named"));
   return out;
 }
 

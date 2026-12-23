@@ -1,8 +1,9 @@
 import type { CardFaceView, EnemyView, EncounterView, IntentView, Observation, PartView, Statuses, View } from "../../../packages/core/src/index.ts";
 import { cardLabel } from "../../../packages/core/src/index.ts";
 import type { CardFace, DesignBox, FigureId, Intent, IntentChip, PlateModel, Point, Rect, StatusChip, Weight } from "../../../packages/shell/src/game.ts";
-import type { HandSlot } from "../../../packages/shell/src/ui/hand.ts";
-import { roomyRow } from "../../../packages/shell/src/ui/hand.ts";
+import type { HandLay } from "../../../packages/shell/src/ui/hand/lay.ts";
+import type { MarkRule } from "../../../packages/shell/src/ui/hand/marks.ts";
+import { marksOf as givesOf } from "../../../packages/shell/src/ui/hand/marks.ts";
 import { game } from "../content/index.ts";
 import type { FoesView, Mark } from "../mechanics/foes.ts";
 import type { CardData } from "../mechanics/kinds.ts";
@@ -21,8 +22,8 @@ export type Layout = {
 
   readonly bandTop: number;
   readonly hand: Rect;
-
-  slots(n: number): readonly HandSlot[];
+  /** Everywhere over the sea a card may be let go: from the bar down to the hand's band, the plates among it. */
+  readonly ground: Rect;
   /** Where the Powers in play stand (the shell's ui/InPlay.tsx): over the hero, left of every foe and its intent. */
   readonly inPlay: { readonly x: number; readonly y: number; readonly w: number };
   readonly figures: readonly Placed[];
@@ -32,10 +33,22 @@ export const HAND_X = 96;
 export const END_COLUMN = 255;
 export const END_W = END_COLUMN - 40;
 
-export const SLOTS = 5;
-export const SLOT = { w: 120, h: 170, gap: 10 } as const;
-/** The most a card in hand grows to where the row has room for it: five stand at it on a wide window, ten are as before. */
-const SLOT_MOST = { w: 156, h: 186 } as const;
+/** A whole card of the hand reads at 14 px from 140 px wide; narrower, it is its name and its marks (`MARKS`). */
+export const HAND_LAY: HandLay = { h: 186, w: 156, whole: 140 };
+
+const times = (m: RegExpMatchArray): string => `${m[1]}${m[2] !== undefined ? "+" : ""}${m[3] !== undefined ? `×${m[3]}` : m[4] !== undefined ? "×2" : ""}`;
+/** What a card gives, as its words say it, for a hand too large for the words. */
+const MARKS: readonly MarkRule[] = [
+  { find: /deal (\d+) damage(?: to all enemies)?(, plus[^.]*?)?(?: (\d+) times| (twice))?(?=[.,])/i, glyph: "hit", text: times },
+  { find: /gain (\d+) Block(, plus)?/i, glyph: "guard", text: times },
+  { find: /draw (\d+) card/i, glyph: "draw" },
+  { find: /gain (\d+) energy/i, glyph: "energy" },
+  { find: /(\d+) Flame/, glyph: "grit" },
+  { find: /(\d+) Exposed/, glyph: "exposed" },
+  { find: /(\d+) Shaken/, glyph: "shaken" },
+  { find: /(\d+) Bleeding/, glyph: "bleeding" },
+  { find: /Hesitate/, glyph: "hesitate" },
+];
 
 const PLATE_W = 230;
 
@@ -77,9 +90,7 @@ export function layoutOf(box: DesignBox, enemies: readonly Pick<EnemyView, "uid"
     stage,
     bandTop,
     hand: { x: win.x + HAND_X, y: bandTop + 18, w: w - HAND_X - END_COLUMN, h: 186 },
-    // Long rules such as Tinderbox need a full face. Fan larger hands and
-    // expose each full card on hover, touch or keyboard focus.
-    slots: (count) => roomyRow(count, w - HAND_X - END_COLUMN, SLOT, SLOT_MOST, SLOT.gap, SLOTS, { wholeLeast: 96 }),
+    ground: { x: win.x, y: win.y, w, h: bandTop - win.y },
     inPlay: { x: win.x + EDGE, y: win.y + EDGE, w: from - win.x - 2 * EDGE },
     figures: [place(HERO, win.x + w * 0.2, Math.min(300, stage.h * 0.8), PLATE_W), ...enemies.map((e, i) => place(enemyId(e.uid), from + (i + 0.5) * spacing, foeHeight(e.enemy), plateW))],
   };
@@ -89,6 +100,7 @@ export function encounterOf(o: Observation | null): EncounterView | null {
   return o !== null && o.screen.view === "encounter" ? o.screen : null;
 }
 
+/** A card of the hand as the page presents it. */
 export type HandCard = CardFaceView & { readonly uid: number; readonly playable: boolean };
 
 export function presentedHand(m: { readonly obs: Observation | null; readonly shown: Observation | null; readonly view: View | null }) {
@@ -143,7 +155,7 @@ export const statusHelp = {
   Exposed: "Takes 50% more damage from attacks. More stacks extend the effect.",
   Shaken: "Attacks deal a third less damage. More stacks extend the effect.",
   Bleeding: "Loses 1 health per stack at turn start, then sheds 1 stack. Ignores Block.",
-  Hesitate: "It loses its next move.",
+  Hesitate: "It does nothing on its next turn.",
 };
 
 export function statusChips(s: Statuses): StatusChip[] {
@@ -162,7 +174,7 @@ const statusName = (id: string): string => (game.statuses ?? []).find((d) => d.i
 
 function chipOf(p: PartView, i: IntentView, page: string | undefined): IntentChip {
   const said = (line: string) => {
-    if (i.nothing === "falls") return `This enemy falls before it can use ${i.name}.`;
+    if (i.nothing === "falls") return `This enemy is gone before it can use ${i.name}.`;
     if (i.nothing === "closes") return `The fight ends before ${i.name}.`;
     if (i.nothing === "noEffect") return `${i.name} has no effect.`;
     return `${i.name}: ${line}.`;
@@ -243,6 +255,7 @@ export function faceOf(c: CardFaceView & { readonly uid?: number }, uid: number 
     glyph: c.type === "attack" ? "hit" : c.type === "junk" ? "junk" : c.type === "habit" ? "habit" : "guard",
     cost: c.cost,
     upgraded: plus > 0,
+    marks: c.type === "habit" ? [[{ glyph: "habit" }], ...givesOf(c.text, MARKS, 2)] : givesOf(c.text, MARKS),
   };
   if (c.upgrade !== null) upgrades.set(face, c.upgrade);
   return face;

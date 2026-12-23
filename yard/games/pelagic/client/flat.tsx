@@ -3,8 +3,14 @@ import { game } from "../content/index.ts";
 import { subjectOf } from "../skin/cast.ts";
 import { homeOf } from "../skin/figures.ts";
 import { portrait, profile } from "../skin/profile.ts";
-import { coast, floor, intro, sea, slope, svg } from "../skin/sea.ts";
+import { figureOf } from "../skin/roster.ts";
+import { coast, floor, sea, slope, svg } from "../skin/sea.ts";
+import { frame as scene } from "../skin/story/frame.ts";
+import { stopArt } from "../skin/stops/index.ts";
+import { storyArt } from "../skin/story/index.ts";
 import { treasure } from "../skin/treasures.ts";
+import { frame } from "../skin/unknowns/frame.ts";
+import { unknownArt } from "../skin/unknowns/index.ts";
 import { windowArt } from "../skin/windows.ts";
 import { coloursOf } from "./cards.tsx";
 import { DEPTH_OF_ACT } from "./shape.tsx";
@@ -18,14 +24,24 @@ export function drawing(key: string): Drawn {
   if (key.startsWith("relic/") && Object.hasOwn(game.content.relics, id)) {
     return size => svg(size, 100, 100, treasure(id), "xMidYMid meet");
   }
-  const panel = /^panel\/intro_([123])$/.exec(key);
-  if (panel) return size => svg(size, 1600, 1000, intro(Number(panel[1])), "xMidYMid slice");
+  const told = key.startsWith("panel/") ? storyArt(id) : undefined;
+  if (told !== undefined) return size => svg(size, scene.w, scene.h, told, "xMidYMid slice");
+  const met = key.startsWith("met/") ? unknownArt(id) : undefined;
+  if (met !== undefined) return size => svg(size, frame.w, frame.h, met, "xMinYMid slice");
+  const place = key.startsWith("stop/") ? stopArt(id) : undefined;
+  if (place !== undefined) {
+    return size => {
+      const { w, h, body } = place(size);
+      return svg(size, w, h, body, "xMidYMid slice");
+    };
+  }
   const map = /^map\/act([123])$/.exec(key);
   if (map) {
     const n = Number(map[1]);
     return size => svg(size, 1024, 1400, slope(n, DEPTH_OF_ACT[n]!));
   }
-  const figure = key.includes("/") ? null : subjectOf(key);
+  // A foe by its id, for who knows no figure's name (the wiki's pages).
+  const figure = key.startsWith("enemy/") ? subjectOf(figureOf("foe", id)) : key.includes("/") ? null : subjectOf(key);
   if (figure) {
     const { id, flip } = figure;
     const act = homeOf(id);

@@ -3,6 +3,7 @@
 import type { Action } from "../actions.ts";
 import type { CardUid } from "../ids.ts";
 import { cardUid } from "../ids.ts";
+import { dealRule } from "../content.ts";
 import type { EncSim } from "../rules.ts";
 import { freshTurnState } from "../state.ts";
 import { bleed, decayStatuses } from "./statuses.ts";
@@ -16,7 +17,7 @@ import { runHeld } from "./held.ts";
 import { runEnemyTurn } from "./enemy-turn.ts";
 import type { ActWatch } from "./enemy-turn.ts";
 import { drunkChances, endDrunkMarks } from "./drunk.ts";
-import { mechDraw, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnStart } from "../mechanic.ts";
+import { hearsTurnBegun, mechDraw, mechKeepsEnergy, mechKeptBlock, mechSpendLimit, runAfterDraw, runDefiningTurnEnd, runGoesOn, runRiskTurnEnd, runTurnBegun, runTurnStart } from "../mechanic.ts";
 import { waveAfterTurnEnd } from "./waves.ts";
 
 /**
@@ -35,13 +36,19 @@ export function runTurnEnd(es: EncSim, payload: string): void {
   runRiskTurnEnd(es, payload, heard);
 }
 
+/** How many cards a turn's draw is before what anything you hold adds: the game's number, or its deal's (content `DealRules` draws). */
+function drawOf(es: EncSim, chassis: number): number {
+  const deal = dealRule(es.game, "draws");
+  return deal === undefined ? chassis : es.enc.turn === 1 ? deal.first : deal.later;
+}
+
 /**
  * Rule 13, in order: Block removed (not on turn 1); Bleeding; Drunk read for
  * this turn's chances (rule 165, engine/drunk.ts); the modules' turn start,
  * the risk module's and then the defining module's (mechanic.ts
  * runTurnStart: the first game's Drunk drops there); energy set to
  * economy.energy plus energyPerTurn statics (added to the carried energy
- * under energyCarry, V34e); draw tuning.draw plus drawPerTurn statics, as the
+ * under energyCarry, V34e; under a module's `keepsEnergy`, what was left and those statics); draw tuning.draw plus drawPerTurn statics, as the
  * modules size it (mechanic.ts mechDraw; zones.drawCards), each card that is
  * not Junk rolled for a miss and for dead symbols as it joins the hand (rule
  * 166); then turnStart triggers, relics in the order got and then Habits in
@@ -56,6 +63,10 @@ export function startPlayerTurn(es: EncSim): void {
   log.open("turnStart", `Turn ${enc.turn + 1}`);
   enc.turn += 1;
   enc.phase = "player";
+  const stays = enc.turnState.blockStays === true || hasStatic(es, "blockStays");
+  // What was spent last turn (the `takeBack` operation).
+  if (enc.turnState.spentNow === undefined) delete enc.spentLast;
+  else enc.spentLast = enc.turnState.spentNow;
   // Rule 24: this turn's spend limit changes start from nothing.
   enc.turnState = freshTurnState();
   log.emit({ e: "turnStarted", turn: enc.turn });
@@ -63,7 +74,7 @@ export function startPlayerTurn(es: EncSim): void {
   // Rule 13: Block gained before your first turn (a start-of-encounter effect) is kept on turn 1; a module may keep some
   // through every turn's start (`keepsBlock`).
   if (player.block > 0 && enc.turn > 1) {
-    const kept = hasStatic(es, "blockStays") ? player.block : Math.min(player.block, mechKeptBlock(es));
+    const kept = stays ? player.block : Math.min(player.block, mechKeptBlock(es));
     const removed = player.block - kept;
     if (removed > 0) {
       player.block = kept;
@@ -79,12 +90,13 @@ export function startPlayerTurn(es: EncSim): void {
     runTurnStart(es);
     // V34e: with energy carried over, rule 13's "set to 3" is "gain 3".
     const carried = hasStatic(es, "energyCarry") ? player.energy : 0;
-    const energy = carried + Math.max(0, economy.energy + staticTotal(es, "energyPerTurn"));
+    const more = staticTotal(es, "energyPerTurn");
+    const energy = mechKeepsEnergy(es) ? Math.max(0, player.energy + more) : carried + Math.max(0, economy.energy + more);
     if (energy !== player.energy) {
       log.emit({ e: "energy", delta: energy - player.energy, after: energy });
       player.energy = energy;
     }
-    drawCards(es, mechDraw(es, Math.max(0, tuning.draw + staticTotal(es, "drawPerTurn"))), chances);
+    drawCards(es, mechDraw(es, Math.max(0, drawOf(es, tuning.draw) + staticTotal(es, "drawPerTurn"))), chances);
     // Draw triggers (Matchbook, Master Plan) run before start-of-turn effects.
     drive(es);
     // The modules after the draw (ask last-train T3-run-after-draw): last-train's train runs here.
@@ -103,6 +115,11 @@ export function startPlayerTurn(es: EncSim): void {
   if (enc.outcome === null) {
     runLines(es, due);
     drive(es);
+  }
+  if (enc.outcome === null && hearsTurnBegun(es.game)) {
+    // A choice holds the rest of the turn's start: the hook goes under everything that waits for its answer.
+    if (enc.pending === null) runTurnBegun(es);
+    else enc.pending.stack.unshift({ effect: [], next: 0, ctx: { source: { src: "case" }, target: null, subject: null, paired: false }, done: { done: "turnBegun" } });
   }
   log.close();
 }
@@ -148,7 +165,7 @@ export function endTurnThroughEnemyTurn(es: EncSim, payload: string, watch?: Act
     decayStatuses(es, "player");
     endDrunkMarks(es);
     // Rule 17: unused energy is lost, but for what energyCarry keeps.
-    const kept = Math.min(enc.player.energy, energyCarryCap(es));
+    const kept = mechKeepsEnergy(es) ? enc.player.energy : Math.min(enc.player.energy, energyCarryCap(es));
     if (enc.player.energy !== kept) {
       log.emit({ e: "energy", delta: kept - enc.player.energy, after: kept });
       enc.player.energy = kept;

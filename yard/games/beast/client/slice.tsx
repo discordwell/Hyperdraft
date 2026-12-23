@@ -16,6 +16,7 @@ import { CAGE, DARE } from "../mechanics/types.ts";
 import { NO_HISTORY, historyAfter, plansAfter, readHistory, readPlans, writeHistory } from "./history.tsx";
 import { seamAt, seamOf } from "./seam.ts";
 import { outIn, signIn } from "../mechanics/cage/foes/forecast.ts";
+import { HERO, isMade } from "./shape.tsx";
 import type { BeastEvent, BeastObs, CageTold, Healed, Local, PastVideo, Shape, WasCut } from "./shape.tsx";
 
 const NONE: Local = { aim: null, rest: null, scene: 0, told: null };
@@ -26,18 +27,25 @@ const A_VIDEO: PastVideo = { n: 1, seed: 1, difficulty: "regular", result: "lost
 
 /**
  * Who the cage holds as a replay's cues are delivered (shape.tsx `CageTold`): a thing that runs in is added; a burst
- * lets out everything in the cage; a dare judged is told in order. A door shut is the view's (`cagedOf`), and the newest
+ * lets out everything in the cage; a dare judged is told in order; a thing whose blow lands on him has struck. A door shut is the view's (`cagedOf`), and the newest
  * observation takes over on settle.
  */
-export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue">): CageTold | null {
+export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, "cue"> & Partial<Pick<Delivered<BeastEvent>, "beats">>): CageTold | null {
+  for (const b of d.beats ?? []) if (b.beat === "attack" && b.at.includes(HERO)) return { ...(told ?? { ran: [], burst: false }), strikes: b.who };
   if (d.cue.t !== "event") return told;
   const e = d.cue.event;
+  if (e.e === "hit" && e.target.unit === "player" && told?.strikes !== undefined) {
+    const { strikes, ...was } = told;
+    return { ...was, struck: [...(was.struck ?? []), strikes] };
+  }
   if (e.e === "mech" && e.by === DARE && (e.ev === "won" || e.ev === "lost")) {
     const was = told ?? { ran: [], burst: false };
     return { ...was, dares: [...(was.dares ?? []), e.ev] };
   }
   if (e.e !== "mech" || e.by !== CAGE) return told;
   const was = told ?? { ran: [], burst: false };
+  const sign = signIn(e);
+  if (sign !== null && isMade(sign.kind) && "card" in sign.on) return { ...was, made: { foe: sign.foe, card: sign.on.card, kind: sign.kind } };
   // One that got out by a thing's own rule stands where it stood (mechanics/cage/foes).
   const out = outIn(e);
   if (out !== null) return { ...was, ran: was.ran.filter((uid) => uid !== out), out: [...(was.out ?? []), out] };
@@ -52,17 +60,13 @@ export function toldAfter(told: CageTold | null, d: Pick<Delivered<BeastEvent>, 
   return told;
 }
 
-/** The cards he was cut for, as a cue tells of one more: two Clerks' cuts for one card are one number. */
+/** The cards he was cut for, as a cue tells of a Clerk's stamp on them: two Clerks' cuts for one card are one number. */
 export function cutsAfter(cuts: readonly WasCut[], d: Pick<Delivered<BeastEvent>, "cue">): readonly WasCut[] {
   const sign = d.cue.t === "event" ? signIn(d.cue.event) : null;
-  if (sign === null || sign.kind !== "cuts" || !("card" in sign.on)) return cuts;
-  const card = sign.on.card;
-  const n = (sign.n ?? 0) + (cuts.find((c) => c.card === card)?.n ?? 0);
-  return [...cuts.filter((c) => c.card !== card), { card, n }];
+  if (sign === null || sign.kind !== "cuts" || !("cards" in sign.on)) return cuts;
+  const { cards } = sign.on;
+  return [...cuts.filter((c) => !cards.includes(c.card)), ...cards.map((card) => ({ card, n: (sign.n ?? 0) + (cuts.find((c) => c.card === card)?.n ?? 0) }))];
 }
-
-/** Those of them still out as a step begins: a card given back to him is out no more, and none is as a turn begins. */
-const stillOut = (cuts: readonly WasCut[], o: BeastObs): readonly WasCut[] => cuts.filter((c) => o.turn?.played.includes(c.card) === true);
 
 /**
  * Escape (`Slice.cancel`): the pick goes; else his deck opened over Nan's hatch shuts, nothing taken out and nothing
@@ -168,14 +172,12 @@ export const slice: Slice<Shape> = {
     // Each G2 field is set only where it holds something, so a step with none leaves the slice's four fields alone.
     // His deck shuts over Nan's hatch with any step: a card taken out, or a buy, leaves her page as it now is (LN539).
     const { seam: _seam, plans: _plans, history: _history, removing: _removing, cuts: _cuts, ...kept } = local;
-    const cuts = stillOut(local.cuts ?? [], step.before);
     return {
       ...kept,
       aim: null,
       rest: healed,
       scene: 0,
       told: null,
-      ...(cuts.length === 0 ? {} : { cuts }),
       ...(seam === null ? {} : { seam }),
       ...(plans.length === 0 ? {} : { plans }),
       ...(local.history === undefined && history === NO_HISTORY ? {} : { history }),

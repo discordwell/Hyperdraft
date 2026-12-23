@@ -16,6 +16,7 @@
 import type { CSSProperties } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ActNo, CaseId, Content, EnemyId, FlagId, LeadDef, LeadId, LeadView, Observation, OfferSlot, PersonId, Sym } from "@yard/core";
+import { joinedLine } from "@yard/core";
 import type { CardWords } from "@yard/content-noir";
 import { cardWords, leadPictures, noirStory, sceneThatTold } from "@yard/content-noir";
 import { useSnap } from "../shared/app/context.tsx";
@@ -28,7 +29,7 @@ import { ActionButton } from "../shared/ui/Button.tsx";
 import { Portrait } from "../shared/ui/Face.tsx";
 import { Glyph } from "../shared/ui/Glyph.tsx";
 import { useTip } from "../shared/ui/Tip.tsx";
-import { Fact, PayCoin } from "./parts.tsx";
+import { Fact, JobStamp, PayCoin } from "./parts.tsx";
 import { RarityCorner } from "../shared/ui/card/rarity.tsx";
 import { NameLabel, isProperName, useNamedOnce } from "../shared/ui/NameUnder.tsx";
 import { CAST } from "../assets/cast.ts";
@@ -47,6 +48,10 @@ export type LeadCardProps = {
    * card carries a FOLLOW only where following it is legal now, never one that cannot be pressed (Her Mark 4c, item 4).
    */
   readonly follow: boolean;
+  /** Why it cannot be followed today, on a day that must follow another one. */
+  readonly shut?: string | null;
+  /** What picks it as the next to come, where a case let you hear of it before the board does (Reward.tsx). */
+  readonly pick?: string | null;
   readonly arrived: boolean;
   readonly lifting: boolean;
   readonly onFollow: () => void;
@@ -136,6 +141,36 @@ export function DayPips(props: { readonly left: number; readonly tip: { readonly
 }
 
 /**
+ * How long a lead stays open, on its card, its pin's tag and its door's: a pip a day. One that does not go cold but has to
+ * be followed by a day (rules 120 and 132) says the day, since nothing else can be done on it. Regression (a player's
+ * log, 2026-12-22): a day of study before such a day cost a lead, "and nothing on the way said so".
+ */
+export function OpenDays(props: { readonly lead: LeadView; readonly day: number; readonly tip?: { readonly title: string; readonly line: string } }) {
+  const { lead: l, tip } = props;
+  const left = l.lastDay - props.day + 1;
+  if (l.goesCold.cold === "never") return <ByDay left={left} last={l.lastDay} tip={tip ?? null} />;
+  if (tip !== undefined) return <DayPips left={left} tip={tip} />;
+  return (
+    <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
+      {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
+        <span key={i} className="day-pip" />
+      ))}
+    </span>
+  );
+}
+
+function ByDay(props: { readonly left: number; readonly last: number; readonly tip: { readonly title: string; readonly line: string } | null }) {
+  const tip = useTip({ ...(props.tip ?? { title: "", line: "" }), page: "t:lead" });
+  const pad = useTapPad(true);
+  return (
+    <span className="by-day" data-lead-days={props.left} data-by-day={props.last} data-last={props.left <= 1 ? "true" : undefined} {...(props.tip === null ? {} : { ...tip, style: pad.style })}>
+      {props.left <= 1 ? "TODAY" : `BY DAY ${props.last}`}
+      {props.tip !== null && pad.node}
+    </span>
+  );
+}
+
+/**
  * A take's one choice in words, card by card as the engine will draw them with the relics held (LeadView.pays[].takes
  * [].slots): a Habit first, rares, and on an elite its own card reward's cards at elite odds (rule 100, the one tuning,
  * 2026-12-08). The count is the run's, so the Retainer's take says 4, not 5 (it said the content's 3 where it gave 2).
@@ -174,15 +209,22 @@ function Facts(props: { readonly lead: LeadView; readonly day: number; readonly 
             <Fact sym={h} tip={{ title: `Hint: ${h}`, line: "The symbol its case asks for most." }} data={{ hint: h }} />
           </span>
         ))}
-      <DayPips left={left} tip={daysTip} />
-      <span className="lead-pays" data-pays={l.reward}>
+      <OpenDays lead={l} day={props.day} tip={daysTip} />
+      <span className="lead-pays" data-pays={l.reward} data-ways={l.pays.length > 1 ? "true" : undefined}>
         {l.pays.map((p, i) => (
           <span key={i} className="pay">
-            {i > 0 && <span className="pay-or" aria-hidden="true" />}
+            {i > 0 && l.pays.length > 1 && l.pays[i]!.says === undefined && <span className="pay-or" aria-hidden="true" />}
             {p.says !== undefined && <span className="pay-way">{p.says}</span>}
             <PayCoin pay={p} data={{ "pay-gold": p.gold }} />
+            {p.upFront === true && <span className="pay-way">as you take it</span>}
             {p.owes !== undefined && <span className="pay-way">{p.owes} owes you</span>}
-            {p.card && <Fact sym="gift" tip={{ title: "A card", line: "Pick a card for your deck when the case closes." }} data={{ "pay-card": "true" }} />}
+            {p.gives?.map((g) => (
+              <span key={g} className="pay-way">
+                {p.gold === 0 ? g : `and ${g}`}
+              </span>
+            ))}
+            {p.says !== undefined && p.gold === 0 && !p.card && !p.relic && p.owes === undefined && p.gives === undefined && <span className="pay-way">nothing</span>}
+            {p.card && <Fact sym="gift" {...(p.picks === undefined ? {} : { n: p.picks })} tip={p.picks === undefined ? { title: "A card", line: "Pick a card for your deck when the case closes." } : { title: `${p.picks} cards`, line: `Pick ${p.picks} of the cards offered when the case closes.` }} data={{ "pay-card": "true" }} />}
             {p.relic && <Fact sym="relic" tip={l.redPencil ? { page: "t:elite", title: "Hard case: a relic", line: "A hard case, ringed in red pencil. It pays a relic as well." } : { title: "A relic", line: "" }} data={{ "pay-relic": "true" }} />}
             {/* Teeth (gameplay-client-asks.md, 2026-12-07; the owner, BRIEF 5.10 and 5.11: a strong deck takes more risk and
                 gains more power): an elite's take, a Habit first (the maintainer's ruling, 2026-12-07), with the rare corner
@@ -356,6 +398,7 @@ export function LeadCard(props: LeadCardProps) {
       data-arrived={props.arrived ? "true" : undefined}
       data-lifting={props.lifting ? "true" : undefined}
       data-must={props.must ? "true" : undefined}
+      data-pick={props.pick !== undefined ? "true" : undefined}
       aria-label={`Lead: ${l.title}`}
       style={props.style}
     >
@@ -376,6 +419,7 @@ export function LeadCard(props: LeadCardProps) {
             )}
             {corner !== null && <Corner art={corner} lead={l.lead} act={act} content={props.content} />}
             <Marks content={props.content} obs={obs} lead={l.lead} />
+            {l.job !== undefined && <JobStamp job={l.job} />}
           </span>
           <span className="lead-title" role="heading" aria-level={3} data-pencil={l.redPencil ? "true" : undefined}>
             {l.redPencil && <Pencil />}
@@ -387,8 +431,22 @@ export function LeadCard(props: LeadCardProps) {
             </span>
           )}
         </div>
+        {l.job !== undefined && l.job.says !== "" && <span className="lead-job">{l.job.says}</span>}
+        {l.joined !== undefined && <span className="lead-job" data-joined="true">{joinedLine(l.joined)}</span>}
         {l.ready !== undefined && <Ready ready={l.ready} />}
         <Facts lead={l} day={obs.run.day} act={act} />
+        {props.pick !== undefined && (
+          <div className="lead-go">
+            <ActionButton actionKey={props.pick} moveOn="take">
+              THIS ONE
+            </ActionButton>
+          </div>
+        )}
+        {go.length === 0 && props.shut != null && (
+          <div className="lead-go lead-shut" data-shut="true">
+            {props.shut}
+          </div>
+        )}
         {go.length > 0 && (
           <div className="lead-go" data-split={split ? "true" : undefined}>
             {!split ? (

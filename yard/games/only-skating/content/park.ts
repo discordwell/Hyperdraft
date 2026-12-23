@@ -12,7 +12,10 @@
 // - While Velvet hangs at 1 the Receiver's arm reaches out of her, and hits harder every turn; hit her again, and it
 //   stands up out of her shadow at full health (LN620, promise 31): the true last boss and the hardest foe of the run
 //   (LN601). It is a collector, so its odd rule is its own: the Block she has left after its hit is its to wear, and its
-//   hits grow with interest (mechanics/line/park.ts, which brings it in and counts it).
+//   hits grow with interest (mechanics/line/park.ts, which brings it in and counts it). Its reach takes a trick off a
+//   line that rides, one the crowd didn't call while there is one (`pocket`).
+// - A crowd is there, and asks what she came to do (mechanics/line/crowd.ts): each trick of the kind she calls pays more
+//   than the one before it, all fight, which the Receiver's health is set against.
 // - *Skate with her* is the line's (`skate`, promise 32), and the secret ending the story's.
 //
 // Act 4 is one road (core `ActDef.road`): the pump room, a Rest, and then the park (LN613: "just a fire, and the final
@@ -27,6 +30,7 @@ import type { FoeHabit } from "../mechanics/types.ts";
 import type { Foe } from "./act1.ts";
 import { block, caseDefOf, debtWord, foeDefOf, hit, hits, leadOf, leadTo, line, move } from "./act1.ts";
 import { castName } from "./act2.ts";
+import { DOUBLES } from "./gods.ts";
 import type { ActPack, FoeKey } from "./keys.ts";
 import { fight } from "./keys.ts";
 
@@ -36,8 +40,8 @@ export const PARK = "a4-park";
 /** What the park's foes are on one setting: health, hits, and what the Receiver's hits grow by each turn. */
 export type ParkLevel = { readonly velvet: number; readonly arm: number; readonly hp: number; readonly reach: number; readonly fast: number; readonly block: number; readonly hooks: number };
 export const PARK_LEVEL: { readonly regular: ParkLevel; readonly hard: ParkLevel } = {
-  regular: { velvet: 60, arm: 10, hp: 1300, reach: 16, fast: 12, block: 35, hooks: 5 },
-  hard: { velvet: 60, arm: 14, hp: 3000, reach: 22, fast: 22, block: 60, hooks: 7 },
+  regular: { velvet: 60, arm: 10, hp: 2500, reach: 16, fast: 12, block: 35, hooks: 5 },
+  hard: { velvet: 60, arm: 14, hp: 7000, reach: 22, fast: 22, block: 60, hooks: 7 },
 };
 /** The Receiver's odd rule beside the Block it takes: its hits are this much harder every turn, from its arm's first. */
 export const INTEREST: FoeHabit = { does: "interest", n: 5, hard: 10 };
@@ -57,7 +61,7 @@ const receiver = (at: ParkLevel): Foe => ({
   hp: at.hp,
   habit: INTEREST,
   traits: [{ id: "collects", name: "Collector", says: "Whatever Block you have left after it hits, it takes and wears. It hits harder by half the Block it wears." }],
-  cycle: [move("Reach", "reach", hit(at.reach), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
+  cycle: [move("Reach", "reach", hit(at.reach), line("pocket", 1), line("collect")), move("Hold Fast", "club", hit(at.fast), block(at.block), line("collect")), move("Hooks", "hook", hits(at.hooks, 3), line("collect"))],
 });
 
 /** One foe from the two settings': Regular's numbers on its face, Hard's beside them. */
@@ -75,14 +79,14 @@ const RAILS: Foe = {
   name: "Bailiff on the Rails",
   hp: DEBT_TUNING.park.hp,
   cycle: [move("Hook", "hook", hit(DEBT_TUNING.park.hit))],
-  traits: [{ id: "on_account", name: "On Velvet's Account", says: "His hook doubles each turn he stands." }],
+  traits: [{ id: "on_account", name: "On Velvet's Account", says: DOUBLES }],
 };
 
 /** The park's room: Velvet in front, then the rails' Bailiffs (DEBT_TUNING.park.rails of them). */
 export const PARK_ROOM: NonEmpty<FoeKey> = ["velvet", ...Array.from({ length: DEBT_TUNING.park.rails }, (): FoeKey => "rails_bailiff")];
 
-/** The Last Park's foes, in the order the room meets them. */
-const FOES4: readonly EnemyDef[] = [bySetting((at) => foeDefOf("velvet", velvet(at), { role: "velvet" })), bySetting((at) => foeDefOf("receiver", receiver(at), { role: "receiver" })), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })];
+/** The Last Park's foes, in the order the room meets them, at the level as it stands (players/last-park.ts turns it). */
+const foes4 = (): readonly EnemyDef[] => [bySetting((at) => foeDefOf("velvet", velvet(at), { role: "velvet" })), bySetting((at) => foeDefOf("receiver", receiver(at), { role: "receiver" })), foeDefOf("rails_bailiff", RAILS, { role: "rails", core: "regular" })];
 
 /**
  * Act 4, as the story's act card names it: its one road is the pump room's Rest, then the park. The seam into it gives
@@ -93,7 +97,7 @@ const FOES4: readonly EnemyDef[] = [bySetting((at) => foeDefOf("velvet", velvet(
 export function act4(): ActPack {
   const last = leadOf(PARK);
   return {
-    foes: FOES4,
+    foes: foes4(),
     fights: [caseDefOf(PARK, PARK_ROOM)],
     leads: [leadTo(PARK, "midpoint")],
     act: { act: 4, name: "Private Collection", road: ["rest"], coldOpens: [fight(PARK)], boss: { variants: [], fallback: fight(PARK) }, midpoint: last, elites: [last], pool: [], street: [last] },

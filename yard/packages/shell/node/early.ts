@@ -177,6 +177,8 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
         put(kept({ save, device }));
         for (const n of counts) for (const streak of [false, true]) put(kept({ save, device, runs: n, streak }));
       }
+    // A run that is won is the last he finished, so there is a line on his wins beside it.
+    for (const device of [null, ...devices.keys()]) for (const n of counts) put(kept({ save: "won", device, runs: n, streak: true }));
     try {
       for (const hard of [false, true])
         for (const some of ASKED) {
@@ -195,7 +197,7 @@ export function titlesOf(game: Client, draw: Draw, title: string, { planned = fa
   });
   const { skin } = draw.lookOf(game);
   const contentHash = Object.fromEntries([null, ...game.engine.variants.map((v) => v.name)].map((v) => [v ?? "", game.engine.contentHash(v)]));
-  return { ns: game.ns, schema: game.engine.schema, contentHash, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
+  return { ns: game.ns, schema: game.engine.schema, contentHash, carries: game.engine.migrateSave !== undefined, skin, forms, fills, grid, runs, device: devices.map((d) => d.has), deals: game.engine.deals !== undefined, records, at, pages, rows, drawings, drawn, stills: Object.fromEntries(left), busy: draw.busyLine(title) };
 }
 
 /**

@@ -1,15 +1,17 @@
 // Nobody Touches Him (fights.md 8): a dead man in the rail yards, and his dog. She bites whoever reaches for him: you,
-// on a turn you pitch, or a railroad man, on a turn he tries to carry the body off. Talk to her, and she
+// on a turn you spend, or a railroad man, on a turn he tries to carry the body off. Talk to her, and she
 // lets you near. She never lets them.
 
 import type { Condition } from "@yard/core";
-import { caseId, enemyId, leadId, relicId, stepKey } from "@yard/core";
+import { caseId, enemyId, leadId, personId, relicId, stepKey } from "@yard/core";
 import { action, also, apply, attack, cycle, damage, gainBlock, player, says, self, step, symbols, together, until, wave } from "../../dsl.ts";
 import type { Fight } from "./fight.ts";
 import { GROWS, slot } from "./fight.ts";
 
 const DUCHESS = enemyId("duchess");
 const BULL = enemyId("gate_bull");
+/** The one she guards: he lies there from first to last. */
+const WATCHMAN = personId("dead_watchman");
 const CASE = caseId("nobody_touches_him");
 const POCKET = "his_coat_pocket";
 const HOME = "carry_him_home";
@@ -36,6 +38,7 @@ export const duchess: Fight = {
       pattern: cycle([], [reaches, club]),
     },
   ],
+  people: [{ id: WATCHMAN, name: "The Night Watchman" }],
   relics: [{
     // She bites as they come through the door.
     id: relicId("duchess"), name: "Duchess", rarity: "uncommon", place: { at: "none" },
@@ -44,16 +47,16 @@ export const duchess: Fight = {
   case: {
     id: CASE, name: "Nobody Touches Him", act: 1, tier: "normal", street: false,
     grows: GROWS,
-    mech: says(`She bites whoever reaches for him: ${BITE}. After turn 1 that's you, when you pitch.`, `Pitch, and she bites: ${BITE}`),
-    place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [] },
+    mech: says(`She bites whoever reaches for him: ${BITE}. This turn that's the bull; from the next, you, if you spend a card.`, `Spend, and she bites: ${BITE}`),
+    place: { plate: "bg/case/nobody_touches_him", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: BULL }, says: "Company property, pal. So's he. Hold the dog." },
-    people: [],
+    people: [{ who: WATCHMAN, at: { x: 0.47, lift: 0.05 } }],
     enemies: [slot(DUCHESS), slot(BULL)],
     waves: [wave([slot(BULL)], 4)],
     scene: { name: "The Rail Yards", pattern: null },
     beats: [
-      together(step(POCKET, "His coat pocket", [symbols(4, "lens", "key")], { at: 0.36, pose: "lens" })),
-      together(step(HOME, "Carry him home", [symbols(5, "boot", "key")], { at: 0.4, pose: "boot", onFill: [{ op: "if", cond: there, then: [{ op: "reward", grant: { grant: "namedRelic", relic: relicId("duchess") } }], else: [] }] })),
+      together(step(POCKET, "His coat pocket", [symbols(4, "lens", "key")], { at: 0.33, pose: "lens", subject: { person: WATCHMAN } })),
+      together(step(HOME, "Carry him home", [symbols(5, "boot", "key")], { at: 0.35, pose: "boot", subject: { person: WATCHMAN }, onFill: [{ op: "if", cond: there, then: [{ op: "reward", grant: { grant: "namedRelic", relic: relicId("duchess") } }], else: [] }] })),
     ],
     optional: { key: stepKey("talk_to_her"), name: "Talk to her", goal: symbols(3, "lips"), reward: [{ op: "swapAction", actor: { actor: "enemy", enemy: DUCHESS }, from: guards.id, to: letsYou.id }] },
     rival: null, onClose: [], followUps: [],

@@ -8,9 +8,10 @@
 // TypeScript project (harness/tsconfig.json, `**/*.ts`) does not compile it without the DOM.
 
 import type { Action, EventBlock, GameEvent, GameState, LogEntry, Observation, Profile, View } from "../../../packages/core/src/index.ts";
-import { NEW_PROFILE, SCHEMA, contentHash, createLog, encSim, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
+import { NEW_PROFILE, SCHEMA, contentHash, continueRetired, createLog, encSim, foldPlayerEvents, gameForRun, legalAction, mechState, modulesOf, newRun, observe, playerEvents, playerView, profileAfterRun, seed, statusTableOf, step, variantsOf, withOpenStarted } from "../../../packages/core/src/index.ts";
 import { coreMarks, coreOpening, narrate, spokenName } from "../../../packages/protocol/src/index.ts";
 import type { ActionKey, Engine, Legal, Log, ShellState, Variant } from "../../../packages/shell/src/game.ts";
+import type { Fired } from "../../../packages/shell/src/ui/InPlay.tsx";
 import { game } from "../content/index.ts";
 
 /** What a cell of the run layer's grid holds: a fight, a find (goods or a lesson), a rest, or the way on. */
@@ -31,10 +32,11 @@ export type Dug = { readonly col: number; readonly what: CellKind };
 
 /**
  * What a view holds before an action: a card picked up, waiting for its target; the rows of the grid dug so far (kept
- * over a reload); a rest just taken, shown on its own page until the next step; and how many pictures of the scenes the
- * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step.
+ * over a reload); a rest just taken, shown on its own page until the next step; how many pictures of the scenes the
+ * run plays now the player has gone on from (views.tsx `sceneOver`), none again after each step; and the card in play
+ * that did something last in the step replayed, for its plaque to light.
  */
-export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number };
+export type Local = { readonly aim: number | null; readonly dug: readonly Dug[]; readonly rest: { readonly heal: number } | null; readonly scene: number; readonly fired: Fired | null };
 export type Msg = { readonly t: "aim"; readonly card: number } | { readonly t: "drop" } | { readonly t: "rested"; readonly heal: number } | { readonly t: "restSeen" } | { readonly t: "scene" };
 
 /** What the views draw from (Slice.model). */
@@ -50,6 +52,8 @@ export type Model = {
   readonly rest: { readonly heal: number } | null;
   /** The pictures of the scenes the run plays now that the player has gone on from. */
   readonly scene: number;
+  /** The card in play that did something last in the step replayed. */
+  readonly fired: Fired | null;
   readonly shell: ShellState;
 };
 
@@ -137,8 +141,12 @@ const played = (state: GameState) => gameForRun(game, state.run);
 const VARIANTS: readonly Variant[] = variantsOf(game).map((v) => ({ name: v.name, title: v.title, isDefault: v.isDefault }));
 
 export const engine: Engine<Shape> = {
+  // Not raised as the game grows: a run saved under another number is refused before `migrateSave` is asked.
   schema: SCHEMA,
   contentHash: (variant) => (variant === null ? contentHash(gameForRun(game, {}).content) : VARIANTS.some((v) => v.name === variant) ? contentHash(gameForRun(game, { tuning: variant }).content) : null),
+  // A run saved by an earlier build goes on where this one can still show it and play it (the game says `anyBuild`): a
+  // game changes several times a day while somebody is in the middle of a run.
+  migrateSave: (state) => continueRetired(game, state as GameState),
   variants: VARIANTS,
   newRun: (setup, profile) => newRun(game, { seed: seed(setup.seed >>> 0), difficulty: setup.difficulty, profile, ...(setup.variant === null ? {} : { tuning: setup.variant }) }),
   variantOf: (state) => state.run.tuning ?? null,

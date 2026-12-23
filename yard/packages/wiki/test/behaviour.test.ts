@@ -24,7 +24,7 @@ describe("enemy sentences", () => {
     expect(text(MUGGER)).toBe("Every turn: Swing: 4 damage and gains 2 Grit.");
     expect(text(BIG_SAL)).toBe(
       // An action is written out the first time a page names it and by name after (tune-fights, 2026-12-06).
-      "Always opens with Shakedown 10, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 3 Grit, then Shakedown.",
+      "Always opens with Shakedown 13, then repeats in order: Call the Boys: 1 Goon arrives, up to 1 Goon, then Count the Money: gains 10 Block and 4 Grit, then Count the Money again. Once the step “The ledger” fills, Hesitate replaces Call the Boys.",
     );
   });
 
@@ -118,8 +118,7 @@ describe("how a foe picks its next move, its moves named only", () => {
   });
 
   it("reads an opening that ends as the round does as a part of the round, and a move that grows as one move", () => {
-    // Big Sal's content opens with Shakedown and ends its round on it.
-    expect(order(BIG_SAL)).toBe("Its moves go in order: Shakedown, then Call the Boys, then Count the Money, then round again.");
+    expect(said("S", "B C S")).toBe("Its moves go in order: S, then B, then C, then round again.");
     // Only Skating writes a hit that grows as an action a round: The Provost's opening is 27 moves long.
     expect(said("W P7 C W P9 C W P11 C", "W P13 C")).toBe("Its moves go in order: W, then P, then C, then round again.");
     expect(said("S P7 C P9 C", "P11 C")).toBe("It opens with S. After that its moves go in order: P, then C, then round again.");
@@ -143,6 +142,20 @@ describe("a move the pattern holds and never picks", () => {
     const b = describePattern(noir, { actions: [{ id: a, name: "A", effect: [] }, { id: z, name: "Z", effect: [] }], opener: [], then: { kind: "cycle", order: [a] }, swaps: [] });
     expect(b.sentences.map(plainSentence)).toEqual(["Every turn: A.", "When the fight calls for it, instead: Z."]);
     expect(b.claims.map((c) => c.kind)).toEqual(["cycle"]);
+  });
+
+  // Regression (2026-12-22): "Every turn: Swings Wide 8. When the fight calls for it, instead: Swings Wide 8.", and four
+  // foes of Delve! whose old move is kept under its own id for the fights saved on it. The check still knows them all.
+  it("is not named where it is the same as a move said already, and once where two of them are the same", () => {
+    const move = (id: string, name: string, hits = 1) => ({ id: actionId(id), name, effect: [{ op: "attack" as const, amount: hits, times: 1, target: { sel: "you" as const } }] });
+    const said = (...more: ReturnType<typeof move>[]) => {
+      const b = describePattern(noir, { actions: [move("a", "A"), ...more], opener: [], then: { kind: "cycle", order: [actionId("a")] }, swaps: [] });
+      return { says: b.sentences.map(plainSentence).slice(1), set: b.setByFight };
+    };
+    expect(said(move("old", "A"))).toEqual({ says: [], set: ["old"] });
+    expect(said(move("z", "Z"), move("old", "A"), move("z2", "Z"))).toEqual({ says: ["When the fight calls for it, instead: Z 1."], set: ["z", "old", "z2"] });
+    // One of the same name that does something else is another move.
+    expect(said(move("a2", "A", 2)).says).toEqual(["When the fight calls for it, instead: A 2."]);
   });
 });
 
@@ -211,6 +224,38 @@ describe("claims against simulated tracks", () => {
     expect(check(cycle!, track(dry, dry, a, b))).toBe(true);
     expect(check(cycle!, track(a, dry, b))).toBe(false);
     expect(check(opens!, track(dry, b, a))).toBe(false);
+  });
+
+  // A foe's own rule puts a move in, and the page says when. Regression (2026-12-22): the check took a move the fight sets for
+  // a fault of that sentence (Delve!'s Root Gnawer once the dark has drawn in), and so one the foe had made in the player's
+  // own turn (the King's Miner, whose pick strikes in her Work), so neither page could say when.
+  describe("a sentence that says when a foe's own rule puts a move in", () => {
+    const [put, set] = [actionId("put"), actionId("set")];
+    const claim: Claim = { kind: "put", action: put, says: "It does this when it rains." };
+    type Acted = NonNullable<Track["acted"]>[number];
+    const check = (...acted: Acted[]) => checkClaim(claim, [{ ...track(), acted }], new Map(), new Map(), [set]);
+    const dry: Acted = { action: a, base: a, made: true, holds: false };
+    const wet: Acted = { action: put, base: a, made: true, holds: true };
+
+    it("holds where the move comes when it says and the order's own at every other time, and fails where either does not", () => {
+      expect(check(dry, wet)).toMatchObject({ ok: true, seen: 2 });
+      expect(check(dry, wet, { ...wet, holds: false }).ok).toBe(false);
+      expect(check(dry, wet, { ...dry, holds: true }).ok).toBe(false);
+      expect(check(dry, wet, { ...wet, made: false }).ok).toBe(false);
+      expect(check(dry, wet, { ...wet, holds: null }).detail).toContain("has no reading");
+    });
+
+    it("passes over a move the fight itself set, whether it says so or not", () => {
+      expect(check(dry, wet, { ...dry, action: set }, { ...dry, action: set, holds: true })).toMatchObject({ ok: true, seen: 2 });
+      expect(check(dry, { ...dry, action: set, holds: true }).ok).toBe(false);
+    });
+
+    it("counts one made in the player's own turn, which is not made again in the foe's", () => {
+      const early: Acted = { ...wet, made: false, holds: "made" };
+      expect(check(dry, early)).toMatchObject({ ok: true, seen: 2 });
+      expect(check(dry, early, { ...early, made: true }).ok).toBe(false);
+      expect(check(dry, early, { ...early, action: a }).ok).toBe(false);
+    });
   });
 
   // Regression: the Jungle's Scene swaps its opening arrival for Quiet, an action it also does on its own.

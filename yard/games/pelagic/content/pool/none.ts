@@ -10,12 +10,12 @@ export const NONE: Cards = {
     name: "Change Colour", rarity: "common", step: 3, builds: ["ink"],
     cost: cost(0),
     plain: {
-      text: "Gain 1 mana of any colour, or 2 if you inked this turn.",
-      rule: ["cast: mana(1+(inkedturn>0))"],
+      text: "Gain 1 mana of any colour. If you inked this turn, gain 1 more and draw a card.",
+      rule: ["cast: mana(1+(inkedturn>0)); draw(1 if inkedturn else 0)"],
     },
     practised: {
-      text: "Gain 1 mana of any colour. When you ink, this comes back to your hand.",
-      rule: ["cast: mana(1)", "spent ink: tohand(me)"],
+      text: "Gain 1 mana of any colour, or 2 if you inked this turn. When you ink, this comes back to your hand.",
+      rule: ["cast: mana(1+(inkedturn>0))", "spent ink: tohand(me)"],
     },
   }),
 
@@ -38,14 +38,14 @@ export const NONE: Cards = {
     name: "Grab", rarity: "common", step: 3, builds: ["gulp", "ink"],
     cost: cost(1),
     plain: {
-      text: "Hold a kin still: your biggest follower strikes it and is not struck back.",
-      rule: ["cast: fight(big,aim)"],
-      ask: one("kin"),
+      text: "Hold a foe still: your biggest follower strikes it and is not struck back.",
+      rule: ["cast: answer(big,aim)"],
+      ask: one("foe"),
     },
     practised: {
-      text: "Hold a kin still: your biggest follower and each that has grown strike it, and none is struck back.",
-      rule: ["cast: fight_grown(aim)"],
-      ask: one("kin"),
+      text: "Hold a foe still: your biggest follower strikes it and is not struck back. Draw a card.",
+      rule: ["cast: answer(big,aim); draw(1)"],
+      ask: one("foe"),
     },
   }),
 
@@ -107,8 +107,23 @@ export const NONE: Cards = {
     fact: "Older than the dinosaurs, and in no hurry.",
   }),
 
+  undertow: trick({
+    name: "Undertow", rarity: "common", step: 2, builds: ["rise", "ink"],
+    cost: cost(0),
+    plain: {
+      text: "Take a follower back to your hand. It costs 2 less this turn.",
+      rule: ["cast: lift(aim,off=2)"],
+      ask: one("mine"),
+    },
+    practised: {
+      text: "Take any number of followers back to your hand. They cost 1 less this turn.",
+      rule: ["cast: lift_many(off=1)"],
+      ask: anyOf("mine"),
+    },
+  }),
+
   "carry-stones": trick({
-    name: "Carry Stones", rarity: "common", step: 3, builds: ["ink", "vent"],
+    name: "Carry Stones", rarity: "common", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "Take two of your sources back to your hand. You can lay two more this turn.",
@@ -140,7 +155,7 @@ export const NONE: Cards = {
   }),
 
   "same-again": trick({
-    name: "Same Again", rarity: "uncommon", step: 3, builds: ["ink", "vent"],
+    name: "Same Again", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "The next trick you play this turn happens twice.",
@@ -194,7 +209,7 @@ export const NONE: Cards = {
   }),
 
   "leave-it-to-wait": trick({
-    name: "Leave It to Wait", rarity: "uncommon", step: 3, builds: ["ink", "vent"],
+    name: "Leave It to Wait", rarity: "uncommon", step: 3, builds: ["ink"],
     cost: cost(1),
     plain: {
       text: "Set a card from your hand aside. After as many turns as half its cost, you play it for nothing.",
@@ -239,14 +254,14 @@ export const NONE: Cards = {
   // ---- rare ------------------------------------------------------------------------------------------------------
 
   "eight-arms": trick({
-    name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink", "vent"],
+    name: "Eight Arms", rarity: "rare", step: 5, builds: ["ink"],
     cost: cost(3),
     plain: {
-      text: "For the rest of the fight, the first trick you play each turn happens twice.",
+      text: "For the rest of the fight, the first other trick you play each turn happens twice.",
       rule: ["keep: firstagain=1"],
     },
     practised: {
-      text: "For the rest of the fight, the first trick you play each turn happens once more for each trick you hold.",
+      text: "For the rest of the fight, the first other trick you play each turn happens once more for each trick in your arms.",
       rule: ["keep: firstagain=held"],
     },
   }),
@@ -290,7 +305,7 @@ export const NONE: Cards = {
       rule: ["cast: alltricks(0)"],
     },
     practised: {
-      text: "Take every trick in your spent pile back to your hand. The next one you play costs nothing.",
+      text: "Take every trick in your spent pile back to your hand. The next trick you play that costs mana costs nothing.",
       rule: ["cast: alltricks(1)"],
     },
   }),
@@ -299,12 +314,12 @@ export const NONE: Cards = {
     name: "Open Arms", rarity: "rare", step: 5, builds: ["bones", "rise"],
     cost: cost(4),
     plain: {
-      text: "A kin joins you.",
+      text: "A kin joins you, and every other of its kind with it.",
       rule: ["cast: turnkin(aim,0)"],
       ask: one("kin"),
     },
     practised: {
-      text: "A kin joins you, and is yours for the run.",
+      text: "A kin joins you, and every other of its kind with it. They are yours for the run.",
       rule: ["cast: turnkin(aim,1)"],
       ask: one("kin"),
     },

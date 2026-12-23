@@ -1,14 +1,13 @@
 // The wiki's data for Pelagic, on what the pack declares (packages/wiki/src/pack.ts `packWiki`): its cards, keepsakes, foes
 // and fights from the pack, its rules from the fall's own list, its words from content/terms.ts. This module adds what only
 // a person writes: how to play for one who knows Magic and Slay the Spire, the run between fights (./run.ts), and what a
-// foe's page says beside its moves (./foes.ts). The questions a page answers are ./questions.ts and ./cards.ts, given with
+// foe's page says (./foes.ts). The questions a page answers are ./questions.ts and ./cards.ts, given with
 // the words.
 //
 // The manual and the page of the run name nobody met past Act 1. The manual leaves out the cards nobody is offered: who
 // comes to the whale, and kin that turn up as cards.
 
 import { mechFoeBody } from "../../../packages/core/src/index.ts";
-import { foeOrder } from "../../../packages/wiki/src/behaviour.ts";
 import type { CardFacts, Model } from "../../../packages/wiki/src/model.ts";
 import type { Manual, ManualSection } from "../../../packages/wiki/src/manual.ts";
 import { packManual } from "../../../packages/wiki/src/manual.ts";
@@ -19,8 +18,9 @@ import { game } from "../content/index.ts";
 import { FALL } from "../mechanics/types.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
 import { fallCardHead, fallCardText, frenzyIsThrough, numberWord } from "../mechanics/fall/words.ts";
-import { enemyParts } from "./foes.ts";
-import { caseParts, runParts } from "./run.ts";
+import { enemyParts, foe } from "./foes.ts";
+import { LOOK } from "./look.ts";
+import { caseParts, pays, runParts } from "./run.ts";
 
 const SECTION_TITLES: Readonly<Record<string, string>> = { [FALL]: "The rules" };
 
@@ -35,9 +35,6 @@ const rules = (...ids: string[]): number[] =>
 
 const t = fallTuning(game);
 const eco = game.content.economy;
-
-/** What opens the sentence that names a move the fight itself sets: a kin waits then, and nothing else is set so. */
-const CALLED = "On turn 1, or when it would Eat and the fall is empty, instead: ";
 
 const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
   lede: "You are Maren, an octopus, and you are following a dead whale down to the bottom of the sea. The fish you cast stay and fight beside you, and each turn you choose who strikes, who guards and who eats.",
@@ -87,7 +84,7 @@ const HOW_TO_PLAY: NonNullable<PackWikiData["differ"]> = {
     },
     {
       title: "A full floor still takes one more",
-      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then a fry sinks to make room, or your smallest if there is no fry.`,
+      text: `Your floor has ${numberWord(t.floor)} places. A follower cast on a full floor joins and does what it does as it joins. Then your smallest sinks to make room. Of two as small, a fry goes first.`,
       rules: rules("floor", "full-floor"),
     },
     {
@@ -121,19 +118,24 @@ function cardsSection(model: Model): ManualSection {
   };
 }
 
-/** The hunters of Act 1 and the kin that come with them, each as its page tells it, but for who it is. */
+/** The hunters of Act 1 and the kin that come with them, each as its page tells it, but for who it is. What holds of every hunter is said once. */
 function foesSection(model: Model): ManualSection {
   const act1 = model.enemies.filter((e) => e.def.acts.includes(1));
   const parts = (id: string) => enemyParts(id).filter((p) => p.title !== "Who it is");
   const hunters = act1.filter((e) => e.def.id.startsWith("hunter"));
   const kin = act1.filter((e) => !e.def.id.startsWith("hunter") && parts(e.def.id).some((p) => p.title === "Where it comes"));
-  const lines = (title: string, first: string, id: string) => [{ kind: "h3", text: title } as const, { kind: "p", text: first } as const, ...parts(id).flatMap((p) => p.lines).map((text) => ({ kind: "p", text }) as const)];
+  const p = (text: string) => ({ kind: "p", text }) as const;
+  const told = (id: string) => parts(id).flatMap((x) => x.lines);
+  const every = told(hunters[0]?.def.id ?? "").filter((l) => hunters.every((e) => told(e.def.id).includes(l)));
+  const lines = (title: string, first: string, id: string) => [{ kind: "h3", text: title } as const, p(first), ...told(id).filter((l) => !every.includes(l)).map(p)];
   return {
     id: "enemies-act-1",
     title: "The hunters of Act 1",
     blocks: [
+      p("This holds of every hunter here:"),
+      ...every.map(p),
       ...hunters.flatMap((e) => lines(e.def.name, `It has ${e.hpRegular} health, and ${e.hpHard[0]?.hp ?? e.hpRegular} on Hard.`, e.def.id)),
-      ...kin.flatMap((e) => lines(e.def.name, `Its body is ${mechFoeBody(game, e.def.id)}. ${foeOrder(game, e.def, CALLED)}`, e.def.id)),
+      ...kin.flatMap((e) => lines(e.def.name, `Its body is ${mechFoeBody(game, e.def.id)}.`, e.def.id)),
     ],
   };
 }
@@ -145,11 +147,22 @@ function manual(model: Model): Manual {
   return { ...m, sections: m.sections.map((s) => own[s.id]?.() ?? s) };
 }
 
+// ---- the pictures -------------------------------------------------------------------------------------------------------------
+
+/** The client's drawing for each key the wiki names otherwise (client/flat.tsx): a foe's figure, and a fight's place, its act's water or its boss's. A card and a keepsake have one key in both. */
+const PICTURES: Readonly<Record<string, string>> = {
+  ...Object.fromEntries(Object.keys(game.content.enemies).map((id) => [`char/${id}/idle`, `enemy/${id}`])),
+  ...Object.fromEntries(Object.values(game.content.cases).map((c) => [c.place.plate, `bg.${["blue", "sparks", "bottom"][c.act - 1]}.${c.tier === "boss" ? "boss" : "fight"}`])),
+};
+
 export const wikiData: PackWikiData = {
   differ: HOW_TO_PLAY,
   sectionTitles: SECTION_TITLES,
   credits: CREDITS,
+  drawn: "client",
+  pictures: PICTURES,
+  look: LOOK,
   // The hunters and kin of Acts 2 and 3 stay folded; in the game each act's open once a run has come there.
   foldsFrom: 2,
-  own: { lines: { called: CALLED }, manual, enemyParts, caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
+  own: { manual, foe, enemyParts, pays: (id) => pays(game, id), caseParts: (id) => caseParts(game, id), runParts: runParts(game) },
 };

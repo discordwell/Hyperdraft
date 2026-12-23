@@ -7,18 +7,21 @@ import type { Act } from "../../skin/palette.ts";
 import { p as C } from "../../skin/palette.ts";
 import type { Motion } from "../../skin/poses.ts";
 import { FIG } from "../shape.tsx";
-import type { Fish } from "./board.ts";
+import type { Board, Fish } from "./board.ts";
 import type { Figure } from "./cast.ts";
 import { drawFlat } from "./cast.ts";
 import type { Pt, Way } from "./measure.ts";
 import { TAU, along, clamp, lerp, smooth, swimway } from "./measure.ts";
 import { IN_INK, blinded, eyeOn, flash, ghost, out, pooled, scald, veil } from "./skin-cloud.ts";
 import type { Deed, G } from "./skin-paint.ts";
-import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, strand, tentacle, threads } from "./skin-paint.ts";
+import { LOOKS, LOSS, WATER, armOf, bowWave, breath, bubble, crossed, current, dazzle, greenButton, heapAt, inkCloud, late, loss, murk, noose, pearl, pool, rim, shut, sign, stillWater, sting, stingers, strand, tentacle, threads } from "./skin-paint.ts";
 import type { Actor, Rope, Scene } from "./scene.ts";
 import { eyeAt } from "./size.ts";
-import { paintPale } from "./skin-pale.ts";
-import { buttonAt, homes, postOf, width } from "./stand.ts";
+import { paintBoarding, paintPale } from "./skin-pale.ts";
+import { paintBossOver, paintBossUnder, paintBossWater, withBoss } from "./skin-boss.ts";
+import { paintBottomOver, paintBottomUnder } from "./skin-bottom.ts";
+import { paintOwnOver, paintOwnUnder } from "./skin-own.ts";
+import { buttonAt, homes, isUnder, postOf, struckAt, width, folds } from "./stand.ts";
 
 // ---- the animals ---------------------------------------------------------------------------------------------------------
 
@@ -26,7 +29,7 @@ import { buttonAt, homes, postOf, width } from "./stand.ts";
 function motionOf(a: Actor, calm: boolean): Motion {
   const t = calm ? 0 : a.beat + a.seed;
   const breath = calm ? 0 : Math.sin(t * 1.74) * (1 - clamp(a.dead));
-  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave) };
+  return { t, breath: lerp(breath, -0.5, clamp(a.sleep)), strike: clamp(Math.max(a.strike, 0.72 * a.reach)), coil: clamp(Math.max(a.coil, 0.62 * a.tense)), recoil: clamp(Math.max(a.hit, a.side === "hunt" ? 0.25 * a.dead : 0)), sink: 0, leave: clamp(a.leave), held: 0, ...(a.count === null ? (a.far > 0.01 ? { n: clamp(a.far) } : {}) : { n: a.count.n, then: a.count.then }) };
 }
 
 export function figureOfActor(a: Actor, s: Scene): Figure {
@@ -41,10 +44,16 @@ export function figureOfActor(a: Actor, s: Scene): Figure {
     f: a.f,
     roll: clamp(a.roll, 0, 1.12),
     motion: motionOf(a, s.calm),
-    light: 1 - 0.42 * clamp(a.sleep) - 0.16 * clamp(s.mood.dusk),
-    pale: 0.86 * clamp(a.dead),
+    // Under the foot of the water it is only its shadow.
+    light: 1 - 0.42 * clamp(a.sleep) - 0.18 * clamp(a.wan) - 0.16 * clamp(s.mood.dusk) - (a.id === s.board.hunter?.fig && isUnder(s.board.hunter) ? 0.32 * clamp(a.count?.n ?? 0) : 0),
+    pale: Math.max(0.86 * clamp(a.dead), 0.72 * clamp(a.wan)),
+    glass: clamp(a.glass),
+    dark: clamp(a.haunt),
   };
 }
+
+/** Everyone the cast draws now, the furthest first, with whoever sits in a boss's mouth and whom his arms are after. */
+export const figuresNow = (s: Scene): readonly Figure[] => withBoss(s, order(s).filter((a) => !inInk(a)).map((a) => ({ a, figure: figureOfActor(a, s) })));
 
 /** A ghost is her own shape in ink, painted in the water, so that it is never taken for her (skin-cloud.ts). */
 export const inInk = (a: Pick<Actor, "id" | "art" | "side">): boolean => a.side === "hers" && a.art === "maren" && a.id !== FIG.hero;
@@ -67,7 +76,11 @@ export function order(s: Scene): Actor[] {
     if (a.side === "hers") return a.goal.z < 2 ? 0 : a.goal.z >= 6 ? 60 : 30;
     return a.reach > 0.3 ? 40 : 20;
   };
-  return all.sort((a, b) => z(a) - z(b) || (a.side === "hers" && z(a) === 30 ? b.x - a.x : a.y - b.y));
+  const list = all.filter((a) => a.on === null).sort((a, b) => z(a) - z(b) || a.y - b.y);
+  // Each guest right over the one that carries it, the one behind first. The lower of two is over the upper, so that what
+  // rides on it is seen before the upper one's belly.
+  const riders = all.filter((a) => a.on !== null).sort((a, b) => b.on!.i - a.on!.i);
+  return list.flatMap((a) => [a, ...riders.filter((q) => q.on!.host === a.id)]);
 }
 
 // ---- under them ------------------------------------------------------------------------------------------------------------
@@ -98,13 +111,14 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     }
     g.restore();
   }
+  paintBossWater(g, s);
 
   // The places. At rest each is a shade in the water with the faint picture of what it is for (the owner's remark on the
   // toys, 2026-12-21: found before anything is touched).
   const zone = s.places.get("s");
   const attackers = b.fish.filter((f) => f.order.kind === "s").length;
   const feeds = b.fish.filter((f) => f.order.kind === "e").length;
-  if (b.hunter !== null) threads(g, m.zone, { x: m.hunter.x - 190, y: m.hunter.y + 14 }, clock, zone?.lit ?? 0);
+  if (b.hunter !== null) threads(g, m.zone, struckAt(b, m, 190), clock, zone?.lit ?? 0);
   for (const p of s.places.values()) {
     if (p.order === "g") continue;
     pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * (p.order === "e" ? 40 : 54)), { x: p.cx, y: p.cy }, Math.max(p.rx, p.ry), p.lit, p.on, b.planning ? 1 : 0.5);
@@ -113,6 +127,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
   sign(g, "attack", m.zone.l + (attackers === 0 ? (m.zone.r - m.zone.l) * 0.42 : 70), attackers === 0 ? m.zone.cy : m.zone.t + 34, attackers === 0 ? 34 : 17, show * (attackers === 0 ? 0.72 : 0.5) * (1 - 0.6 * mood.hold), clock);
   sign(g, "wait", m.wait.x, m.wait.y - m.wait.ry + 26, 21, show * 0.62, clock);
   sign(g, "bed", m.food.x - (feeds === 0 ? 190 : 214), m.food.y - (feeds === 0 ? 14 : 44), feeds === 0 ? 26 : 17, show * 0.66, clock);
+
+  paintOwnUnder(g, s, act);
 
   // Her ink, gathered behind her before it goes out.
   if (s.pool !== null) {
@@ -149,6 +165,8 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
       if (l.past > 0.03) current(g, way, Math.min(way.len - 40, stop + 90), way.len, width(lane.reaches, l.way.rows) * 0.6, width(lane.reaches, l.way.rows), L, clock, { alpha: open * clamp(l.past), quiet: 34, swells });
     }
   }
+  paintBossUnder(g, s, act);
+
   // Where a held fish would stand in each of them: a gap in the current; at rest its own small shade and picture, as every place has.
   for (const p of s.places.values()) if (p.order === "g") {
     if (p.lit > 0.02) pool(g, rim(p.cx, p.cy, p.rx, p.ry, p.square, clock, p.over ? null : lean, p.lit * 40), { x: p.cx, y: p.cy }, p.rx, p.lit, p.on, 0, true);
@@ -178,13 +196,17 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     if (r.way === null || r.n <= 0) continue;
     const w = width(r.n, 1) * 0.94;
     const { len } = r.way;
-    current(g, r.way, 0, len * smooth(0, 0.8, r.open), w * 0.5, w, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
+    // One that throws more than a hit may take sets out as broad as it is, and little of it gets there.
+    const cut = b.fish.find((f) => f.id === id)?.cut ?? null;
+    current(g, r.way, 0, len * smooth(0, 0.8, r.open), cut === null ? w * 0.5 : width(cut, 1) * 1.1, cut === null ? w : w * 0.62, LOOKS[act].run, clock + id, { alpha: clamp(r.open * 1.2), quiet: r.free ? 40 : 0, swells: s.runSwells(id).map((u) => u * len) });
   }
+
+  paintBottomUnder(g, s);
 
   // A kin that has gone up to defend and will still strike leaves its shape where its strike will start, and in the
   // rehearsal its echo goes back there before the strike runs: so it is seen to do both, and in which order.
   if (!b.playing) {
-    const at = homes(b.kin, m);
+    const at = homes(b, m);
     for (const l of rows) {
       const c = s.actor(FIG.foe(l.way.lane.foe));
       const h = at.get(l.way.lane.foe);
@@ -229,7 +251,7 @@ export function paintUnder(g: G, s: Scene, act: Act): void {
     const q = seabedButton(s, kind);
     const who = s.hand?.id ?? b.acting;
     const f = b.fish.find((x) => x.id === who);
-    const on = kind === "act" ? s.hand?.act === true || s.hand === null : s.hand?.order.kind === "e" && !s.hand.act;
+    const on = kind === "act" ? s.hand?.does === "act" || s.hand === null : s.hand?.order.kind === "e" && s.hand.does === null;
     const can = kind === "act" ? f?.act?.can === true : f !== undefined && (f.order.kind === "e" || s.may(f.id, { kind: "e" }));
     greenButton(g, q.x, q.y, q.r, kind === "eat" ? "eat" : deedOf(f?.act ?? null), on && can ? 1 : 0, clock, clamp(mood.down) * (can ? 1 : 0.36));
   }
@@ -301,6 +323,9 @@ function cast(g: G, s: Scene, r: Rope): void {
   if (!r.on) noose(g, r.tip.x, r.tip.y, 5, 12, 0.3, r.w * 0.7, true, kind);
 }
 
+/** How much Sting there is on a creature of the board, as it will next take it. */
+const stungOn = (b: Board, id: FigureId): number => (b.fish.find((f) => f.fig === id) ?? b.kin.find((k) => k.fig === id) ?? (b.hunter?.fig === id ? b.hunter : undefined))?.stings?.n ?? 0;
+
 export function paintOver(g: G, s: Scene, act: Act): void {
   const { m, board: b, clock, mood } = s;
   for (const l of s.lanes.values()) {
@@ -309,7 +334,7 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     const e = way.pts[way.pts.length - 1]!;
     sting(g, e.x - 2, e.y, Math.PI, 15 + Math.min(16, lane.reaches) * 2.4, WATER.onHer, clock + l.way.row, clamp(l.open) * (l.guarded ? clamp(l.past) : smooth(way.len - 60, way.len - 6, l.stop)));
   }
-  for (const r of s.runs.values()) if (r.end !== null && r.free && r.n > 0) sting(g, r.end.x + 2, r.end.y, 0, 14 + Math.min(16, r.n) * 2.4, WATER.onHunter, clock, smooth(0.7, 1, r.open));
+  for (const r of s.runs.values()) if (r.end !== null && r.free && !r.lost && r.n > 0) sting(g, r.end.x + 2, r.end.y, 0, 14 + Math.min(16, r.n) * 2.4, WATER.onHunter, clock, smooth(0.7, 1, r.open));
 
   // The lines, the one nearest the hunter first, so one that runs on to another passes over whoever it does not hold; the
   // one on the fish in the hand last, over everything.
@@ -320,12 +345,18 @@ export function paintOver(g: G, s: Scene, act: Act): void {
     turn(g, s, r, true);
   }
   whips(g, s);
+  paintOwnOver(g, s, act);
+  paintBossOver(g, s);
+  paintBottomOver(g, s);
   ghosts(g, s, act, true);
+  paintBoarding(g, s, act);
 
   for (const a of s.actors.values()) {
     if (a.fade < 0.1) continue;
     const kin = b.kin.find((k) => k.fig === a.id);
-    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), clock, clamp(a.fresh));
+    if (a.fresh > 0.02) bubble(g, a.x, a.y, Math.min(Math.max(a.w, a.h) * 0.56 * (0.9 + 0.1 * a.fresh), Math.max(m.col * 0.5, a.x - m.col)), clock, clamp(a.fresh));
+    const stings = a.on === null && a.hangs === null && !a.gone ? stungOn(b, a.id) : 0;
+    if (stings > 0) stingers(g, a.x, a.y, a.w, a.h, a.rot, stings, clock + a.seed, clamp(a.fade) * (1 - 0.5 * clamp(a.dead)));
     if (kin?.dazzled === true && !a.gone) dazzle(g, a.x + a.f * a.w * 0.2, a.y - a.h * 0.42, 34, clock, 1);
     // A doomed creature's eye is crossed out; a tapped one's is shut.
     const gone = clamp(a.dead * 1.15) * clamp(a.fade);
@@ -457,7 +488,9 @@ function ink(g: G, s: Scene): void {
 /** What each blow takes, as it lands: over everything. */
 function losses(g: G, s: Scene): void {
   const px = Math.max(34, 22 / s.m.k);
-  for (const d of s.drops) loss(g, d.x, d.y, d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
+  // On a phone that writes a rule along the top of the water, none goes up behind that.
+  const top = folds(s.board, s.m) ? 58 + px * 0.5 + 24 / s.m.k : 0;
+  for (const d of s.drops) loss(g, d.x, Math.max(top, d.y), d.s, px, d.good ? WATER.foeLoss : LOSS, d.age / 1.1);
 }
 
 /** What an Act does, for its button's picture. */

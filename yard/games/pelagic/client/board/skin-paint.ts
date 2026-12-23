@@ -39,6 +39,9 @@ export const WATER = {
   onHer: "#fff3f8",
   onHunter: "#f8ffe4",
   flash: "#fffbe0",
+  /** A jelly's thread on whatever is Stung, and the cells along it. */
+  thread: "#f58bc0",
+  cell: "#fff0a8",
   hers: "#ffd9ea",
   theirs: "#d8fff4",
   /** The hunter's own loss, as its bar is coloured. */
@@ -50,6 +53,12 @@ export const WATER = {
   /** The flat drawings' own: one dying, one in shadow. */
   pale: "#e2e8d0",
   shaded: "#1b4135",
+  /** Clear skin with the water in it, the dark inside one that somebody lives in, and that one's eyes. */
+  clear: "#a8e6da",
+  gloom: "#241d3a",
+  redEye: "#f0213f",
+  /** The light of a small shark's belly, far off. */
+  far: "#a9ffc4",
 } as const;
 
 /** The numbers' plates: a strike's, a life's bar with the piece that goes, the ring round what a card may be aimed at, the ink's button while it is on. */
@@ -301,6 +310,61 @@ export function sting(g: G, x: number, y: number, a: number, r: number, col: str
   g.restore();
 }
 
+/**
+ * Sting on a body: a jelly's threads laid over its back and trailing off under it, their cells alight one after another.
+ * `n`: how much; more of it, more threads. `w`, `h`: the body's, about its middle, turned as it is.
+ */
+export function stingers(g: G, x: number, y: number, w: number, h: number, rot: number, n: number, clock: number, alpha: number): void {
+  if (alpha < 0.02 || n <= 0) return;
+  g.save();
+  g.translate(x, y);
+  g.rotate(rot);
+  g.globalAlpha *= alpha;
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  const many = Math.min(5, 1 + n);
+  for (let i = 0; i < many; i++) {
+    const u = many === 1 ? 0 : (i / (many - 1)) * 2 - 1;
+    const at = u * w * 0.26 - w * 0.03;
+    const half = (h / 2) * Math.sqrt(Math.max(0.1, 1 - ((2 * at) / w) ** 2)) * 0.82;
+    const tail = half + h * (0.2 + 0.1 * ((i * 7) % 3));
+    // Down over the flank, bowed as the body is round, then loose in the water.
+    const pt = (t: number): Pt => {
+      const v = -half + (half + tail) * t;
+      const on = clamp((half - v) / half);
+      return { x: at - w * 0.07 * Math.sin(Math.PI * clamp((v + half) / (2 * half))) + (1 - on) * 5 * Math.sin(t * 9 - clock * 3 + i * 1.7), y: v };
+    };
+    const line = (): void => {
+      g.beginPath();
+      for (let k = 0; k <= 16; k++) {
+        const p = pt(k / 16);
+        if (k === 0) g.moveTo(p.x, p.y);
+        else g.lineTo(p.x, p.y);
+      }
+    };
+    line();
+    g.strokeStyle = C.ink;
+    g.lineWidth = 5.4;
+    g.stroke();
+    line();
+    g.strokeStyle = WATER.thread;
+    g.lineWidth = 2.6;
+    g.stroke();
+    for (let k = 1; k <= 4; k++) {
+      const p = pt(k / 4.6);
+      const lit = 0.5 + 0.5 * Math.sin(clock * 5 - k * 1.5 + i * 2.1);
+      g.beginPath();
+      g.arc(p.x, p.y, 2.5 + 1.5 * lit, 0, TAU);
+      g.fillStyle = WATER.cell;
+      g.fill();
+      g.strokeStyle = C.ink;
+      g.lineWidth = 1.4;
+      g.stroke();
+    }
+  }
+  g.restore();
+}
+
 /** Maren's ink in the water: a cloud that swallows a strike (`full` 1) or thins it. */
 export function inkCloud(g: G, x: number, y: number, r: number, clock: number, alpha: number, seed: number): void {
   if (alpha < 0.02) return;
@@ -336,6 +400,24 @@ const ARMS: Readonly<Record<Arm, { readonly skin: string; readonly shade: string
   hers: { skin: "#a9708f", shade: "#7d4a69", dot: "#e6c3d4", thick: 1.2 },
 };
 export const armOf = (art: string): Arm => (/thread|jelly|siphon|lantern/.test(art) ? "thread" : /isopod|crab|spider|lobster/.test(art) ? "feeler" : "arm");
+
+/** A dotted way from one place to another, over `lift`, its dots going along it: who goes where, before they do. */
+export function dots(g: G, from: Pt, to: Pt, lift: number, clock: number, ink: string, alpha = 1): void {
+  g.save();
+  g.lineCap = "round";
+  g.setLineDash([2, 13]);
+  g.lineDashOffset = -clock * 16;
+  g.globalAlpha = alpha;
+  for (const [w, col] of [[9, C.ink], [5, ink]] as const) {
+    g.strokeStyle = col;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(from.x, from.y);
+    g.quadraticCurveTo((from.x + to.x) / 2, Math.min(from.y, to.y) - lift, to.x, to.y);
+    g.stroke();
+  }
+  g.restore();
+}
 
 /** The points of a line from `A` to `B`: `sag` lets it hang, `wave` runs along it; `bend` lifts it over, or dips it under, whoever is in its way at `at`. */
 export function strand(A: Pt, B: Pt, o: { readonly sag?: number; readonly wave?: number; readonly phase?: number; readonly loops?: number; readonly bend?: number; readonly at?: number } = {}, n = 40): Pt[] {
@@ -802,7 +884,8 @@ export function loss(g: G, x: number, y: number, says: string, px: number, col: 
   const k = 0.7 + 0.5 * late(clamp(t * 5)) - 0.2 * smooth(0.2, 0.45, t);
   g.save();
   g.globalAlpha *= 1 - smooth(0.68, 1, t);
-  g.translate(x, y - 58 * late(clamp(t * 1.2)));
+  // Off one that lies at the top of the water it goes no higher than it can be read.
+  g.translate(x, Math.max(px * 0.8, y - 58 * late(clamp(t * 1.2))));
   g.scale(k, k);
   g.font = `800 ${px}px ui-rounded, system-ui, sans-serif`;
   g.textAlign = "center";

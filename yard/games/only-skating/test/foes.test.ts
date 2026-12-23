@@ -117,7 +117,7 @@ function lineCard(es: EncSim, k: TestCard, points: number, skip: readonly number
 
 const keysOf = (l: LineState): string[] => l.cards.map((c) => c.key);
 
-const blessing = (id: BlessingId, n: number): Blessing => ({ id, god: "spin", act: 1, debt: n, awake: false });
+const blessing = (id: BlessingId, n: number): Blessing => ({ id, god: "spin", act: 1, debt: n });
 const debtOf = (id: number): Debt => ({ id, god: "spin", blessing: null, act: 1, from: "card" });
 
 // ---- the words ------------------------------------------------------------------------------------------------------------
@@ -248,13 +248,13 @@ describe("each word does what its clause says", () => {
     expect(lineIn(G, endTurn(G, once, "ride").state).whistled).toBe(false);
   });
 
-  it("a grab: no riding with a card in the line, a landing only on the grabber, and his fall frees her", () => {
+  it("a grab: a landing only on the grabber, and his fall frees her", () => {
     const s = endTurn(G, start("grab_pair"), "ride").state;
     const [grabber, other] = foesOn(s) as [number, number];
     expect(lineIn(G, s).grabbedBy).toBe(grabber);
     expect(legalAction(G, s, "endTurn:ride")).not.toBeNull();
     const up = plays(s, ["plain"]);
-    expect(legalAction(G, up, "endTurn:ride")).toBeNull();
+    expect(legalAction(G, up, "endTurn:ride")).not.toBeNull();
     expect(legalAction(G, up, `endTurn:land:${other}`)).toBeNull();
     expect(legalAction(G, up, `endTurn:land:${grabber}`)).not.toBeNull();
     const low = edit(G, up, (es) => void (es.enc.enemies.find((e) => e.uid === grabber)!.hp = 1));

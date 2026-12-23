@@ -6,13 +6,13 @@
 // The words build (BUILD-WORDS W8, 2026-12-09; first-run.new.md screen 19): the map draws its states. The first time a
 // profile opens it, each district's name shows on it and each pin lifts once while the day strip's square for today
 // glows; after that a name shows only under the pointer (or on focus). A pin ringed in red shows a relic among its pay; a
-// lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case.
+// lead's last day is a red last dot and a curled corner on its tag; a red string joins two pins that lead to one case, or of which you can follow one.
 // The office is the shoe repair's iron boot sign, OFFICE under the pointer.
 
 import type { ActNo, AheadPerson, AheadView, BoardView, LeadView, Observation } from "@yard/core";
 import type { City, CityDistrict } from "@yard/content-noir";
 import { DISTRICT_IDS, centroid, inside, noirCity } from "@yard/content-noir";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSnap, useStore } from "../../shared/app/context.tsx";
 import type { Frame, Rect } from "../../shared/layout/screens.ts";
 import { isPhone } from "../../shared/layout/screens.ts";
@@ -26,8 +26,8 @@ import { Sym } from "../../shared/ui/Sym.tsx";
 import { useTip } from "../../shared/ui/Tip.tsx";
 import type { DayNews } from "../account.ts";
 import { dayLine, morning } from "../account.ts";
-import { LeadCard, useCardWords } from "../LeadCard.tsx";
-import { dayWayOn } from "./way-on.ts";
+import { LeadCard, OpenDays, useCardWords } from "../LeadCard.tsx";
+import { dayWayOn, mustToday } from "./way-on.ts";
 import { Fact, PayCoin } from "../parts.tsx";
 import { DayOffSign, DaysOffPips } from "./dayoff.tsx";
 import { Backdrop, Face } from "./parts.tsx";
@@ -68,16 +68,12 @@ export function TipMark(props: { readonly size: number }) {
 /** The pin's small tag: the hint, the days left, the hot tip, the pay, what going cold does (§3.3), as symbols. */
 function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly act: number }) {
   const l = props.lead;
-  const left = l.lastDay - props.day + 1;
   const pay = l.pays[0];
   return (
-    <span className="pin-tag" data-pin-tag={l.lead}>
+    <span className="pin-tag" data-pin-tag={l.lead} data-kind={l.job === undefined ? undefined : "true"}>
+      {l.job !== undefined && <span className="pin-job">{l.job.name}</span>}
       {l.routes.length === 0 && l.hints[0] !== undefined && <Fact sym={l.hints[0]} size={14} focusable={false} tip={{ title: `Hint: ${l.hints[0]}`, line: "The symbol its case asks for most." }} />}
-      <span className="day-pips" data-lead-days={left} data-last={left <= 1 ? "true" : undefined}>
-        {Array.from({ length: Math.max(1, Math.min(left, 6)) }, (_, i) => (
-          <span key={i} className="day-pip" />
-        ))}
-      </span>
+      <OpenDays lead={l} day={props.day} />
       {l.tip === true && <TipMark size={14} />}
       {pay !== undefined && <PayCoin pay={pay} size={14} focusable={false} />}
       {pay?.card === true && <Fact sym="gift" size={14} focusable={false} tip={{ title: "A card", line: "Pick a card when the case closes." }} />}
@@ -96,11 +92,11 @@ function PinTag(props: { readonly lead: LeadView; readonly day: number; readonly
  * its card's speech on hover; a click turns up its card. One lead has one face on the pin, the card and a close's pin
  * (the words build's lookers, 2026-12-09: the Fire Bell's pin was Lottie and its card the landlady).
  */
-function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; readonly dim: boolean; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
+function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number; readonly y: number }; readonly day: number; readonly act: number; /** Why it cannot be followed today, or null. */ readonly shut: string | null; readonly arrived: boolean; readonly lift: number | null; readonly onOpen: () => void }) {
   const p = props.pin;
   const l = p.lead;
   const words = useCardWords(l.lead, props.act);
-  const tip = useTip({ title: l.title, line: words.says.join(" "), story: true, page: l.redPencil ? "t:elite" : "t:lead" });
+  const tip = useTip({ title: l.title, ...(props.shut === null ? { line: words.says.join(" "), story: true } : { line: props.shut }), page: l.redPencil ? "t:elite" : "t:lead" });
   const face = words.corner !== null && isReal(words.corner) ? words.corner : null;
   return (
     <button
@@ -111,7 +107,7 @@ function PinButton(props: { readonly pin: Pin; readonly at: { readonly x: number
       data-route={p.route ?? undefined}
       data-elite={l.redPencil ? "true" : undefined}
       data-soured={l.soured ? "true" : undefined}
-      data-dim={props.dim ? "true" : undefined}
+      data-dim={props.shut === null ? undefined : "true"}
       data-loose={l.pushedOutNext ? "true" : undefined}
       data-arrived={props.arrived ? "true" : undefined}
       data-last-day={l.lastDay <= props.day ? "true" : undefined}
@@ -171,14 +167,17 @@ export function CaseCrop(props: { readonly caseId: string; readonly act: number 
 }
 
 /** The act's day strip at small size (§3.3): twelve cells, the days past struck, today lit, the boss's day marked. */
-export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean }) {
-  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: "One lead or one day off a day." });
+export function DayStrip(props: { readonly day: number; readonly style: React.CSSProperties; readonly glow?: boolean; readonly ahead?: AheadView }) {
+  // The days a fight the rules fix takes for itself, ringed as on a wall calendar; the boss's has its star.
+  const due = (props.ahead?.days ?? []).filter((d) => d.kind !== "boss");
+  const says = due.map((d) => d.kind === "late" ? ` Day ${d.day} is “${d.name}”.` : ` “${d.name}” ${d.day <= props.day ? "can't wait another day" : `can wait until day ${d.day}`}.`).join("");
+  const tip = useTip({ page: "t:day", title: `Day ${props.day} of ${DAYS_PER_ACT}`, line: `One lead or one day off a day.${says}` });
   // On a phone the strip is pressed as a tap tall (verify r1); it is placed absolutely, so the pad needs no style.
   const pad = useTapPad(true);
   return (
     <div {...tip} className="day-strip" data-region="day-strip" role="img" aria-label={`Day ${props.day} of ${DAYS_PER_ACT}`} style={props.style}>
       {Array.from({ length: DAYS_PER_ACT }, (_, i) => (
-        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined}>
+        <span key={i} data-past={i + 1 < props.day ? "true" : undefined} data-today={i + 1 === props.day ? "true" : undefined} data-glow={props.glow === true && i + 1 === props.day ? "true" : undefined} data-boss={i + 1 === DAYS_PER_ACT ? "true" : undefined} data-due={due.some((d) => d.day === i + 1) ? "true" : undefined}>
           {i + 1 === DAYS_PER_ACT ? "✶" : i + 1}
         </span>
       ))}
@@ -273,6 +272,21 @@ export function CityMap(props: { readonly frame: Frame }) {
   useEffect(() => {
     if (first) store.markTaught(MAP_FIRST);
   }, [first, store]);
+  const reading = openLead?.lead ?? (snap.hub.at === "map" ? (snap.hub.lead ?? null) : null);
+  useEffect(() => {
+    store.readLead(reading);
+  }, [reading, store]);
+  // The pins' tags and the faces of the days ahead are as wide as their words: measured as they are drawn, before anybody
+  // sees them, and the pins part by that. Regression (a player's log, 2026-12-22): a face with its case's name lay on
+  // the pay of a pin at the map's foot.
+  const map = useRef<HTMLDivElement>(null);
+  const [drawn, setDrawn] = useState<{ readonly tags: readonly number[]; readonly faces: readonly { readonly x: number; readonly y: number; readonly w: number; readonly h: number }[] }>({ tags: [], faces: [] });
+  useLayoutEffect(() => {
+    if (map.current === null) return;
+    const all = (sel: string) => [...map.current!.querySelectorAll<HTMLElement>(sel)];
+    const now = { tags: all("[data-pin-tag]").map((e) => e.offsetWidth), faces: all("[data-ahead]").map((e) => ({ x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight })) };
+    if (JSON.stringify(now) !== JSON.stringify(drawn)) setDrawn(now);
+  });
   const obs = snap.shown;
   if (obs === null || obs.screen.view !== "board") return null;
   const board: BoardView = obs.screen;
@@ -284,6 +298,7 @@ export function CityMap(props: { readonly frame: Frame }) {
   const busy = busyDistricts(pins);
   const { arrived } = morning(snap.lastEvents);
   const must = board.mustFollow?.lead ?? null;
+  const shut = mustToday(board);
   // The buildings' signs and the districts' names stay put; the pins and their tags part round them (§3.3).
   const fixed = [
     ...buildingsOf(act).filter((b) => b.id !== "office").map((b) => onPicture(pic, centroid(town.buildings[b.id].poly))),
@@ -300,24 +315,30 @@ export function CityMap(props: { readonly frame: Frame }) {
   const news = dayLine(snap.lastEvents, content);
   // The day line stands at the top left; the pins part round it as round a sign (hub look, defect 13: "Gone sour" covered the midpoint's pin).
   const newsBox = news.length === 0 ? [] : [{ x: 16, y: 44, w: 24 + news.reduce((n, x) => n + 12 * x.title.length + 40, 0), h: 32 }];
+  // So does the day strip at the bottom right, with the days off at its left hand and the boss's face over its end: on a
+  // phone the picture runs under them.
+  const { w: screenW, h: screenH } = props.frame.size;
+  const stripW = Math.min(360, screenW * 0.3);
+  const daysW = 28 + stripW + (board.offDutyUsable > 0 ? 20 + 26 * board.offDutyUsable : 0);
+  const days = [{ x: screenW - daysW, y: screenH - 58, w: daysW, h: 58 }, { x: screenW - 150, y: screenH - 100, w: 150, h: 42 }];
   const at = pinSpots(
     pins.map((p) => onPicture(pic, p.spot)),
-    [...fixed, ...names, ...newsBox],
-    // A tag runs a little wider than its box with a long row of days: kept 12 px in from the picture's sides, and on the
-    // screen where the picture runs past its foot.
+    [...fixed, ...names, ...newsBox, ...days, ...drawn.faces],
+    // Kept 12 px in from the picture's sides, and on the screen where the picture runs past its foot.
     { x: pic.x + 12, y: Math.max(pic.y, 40), w: pic.w - 24, h: Math.min(pic.y + pic.h, props.frame.size.h) - Math.max(pic.y, 40) - 4 },
-    phone,
+    drawn.tags,
+    pins.some((p) => p.lead.job !== undefined),
   );
   const city = noirCity.acts[act];
   const rainOn = new Set<CityDistrict>([...city.rain.districts, ...pins.filter((p) => city.rain.whileLead.includes(p.lead.lead)).map((p) => p.district)]);
   const office = town.buildings.office;
-  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too.
+  // A split lead's two routes, tied by a red string (§3.3); two leads to one case, too, and an act's two openings.
   const strings: { x1: number; y1: number; x2: number; y2: number }[] = [];
   pins.forEach((p, i) => {
     const j = pins.findIndex((q, k) => k > i && q.lead.lead === p.lead.lead);
     if (j > i) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[j]!.x, y2: at[j]!.y });
     pins.forEach((q, k) => {
-      if (k > i && q.lead.lead !== p.lead.lead && q.caseId === p.caseId) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
+      if (k > i && q.lead.lead !== p.lead.lead && (q.caseId === p.caseId || q.lead.joined === p.lead.title)) strings.push({ x1: at[i]!.x, y1: at[i]!.y, x2: at[k]!.x, y2: at[k]!.y });
     });
   });
   // An arrival pressed in the office comes here with its lead: its card turns up at its pin.
@@ -328,10 +349,9 @@ export function CityMap(props: { readonly frame: Frame }) {
   // The lead's card over the map: room for its picture with its bringer's face, the title and their speech, which a
   // lead-in lengthens (BUILD-WORDS W5); at 250 x 410 the picture shrank to a strip under a four-line speech.
   const cardW = 264;
-  const stripW = Math.min(360, props.frame.size.w * 0.3);
   const cardH = 456;
   return (
-    <div data-region="map" data-hub="map" data-act={act} className="hub">
+    <div ref={map} data-region="map" data-hub="map" data-act={act} className="hub">
       {pic.h < props.frame.size.h && <Backdrop assetKey={noirCity.map} act={act} />}
       <div className="hub-pic" data-region="map-picture" style={{ left: pic.x, top: pic.y, width: pic.w, height: pic.h }}>
         <MapGround act={act} />
@@ -389,7 +409,7 @@ export function CityMap(props: { readonly frame: Frame }) {
           at={at[i]!}
           day={obs.run.day}
           act={act}
-          dim={must !== null && must !== p.lead.lead}
+          shut={must === p.lead.lead ? null : shut}
           arrived={arrived.has(p.lead.lead)}
           lift={first ? i : null}
           onOpen={() => setOpenLead({ lead: p.lead.lead, x: at[i]!.x, y: at[i]!.y })}
@@ -419,11 +439,13 @@ export function CityMap(props: { readonly frame: Frame }) {
           ))}
         </div>
       )}
-      <DayStrip day={obs.run.day} glow={first} style={{ right: 16, bottom: 16, width: stripW }} />
+      <DayStrip day={obs.run.day} glow={first} {...(board.ahead === undefined ? {} : { ahead: board.ahead })} style={{ right: 16, bottom: 16, width: stripW }} />
       <AheadFaces ahead={board.ahead} act={act} stripW={stripW} phone={phone} />
-      <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
-        <DaysOffPips board={board} />
-      </div>
+      {board.offDutyUsable > 0 && (
+        <div data-region="off-duty" className="day-line-map" style={{ right: 28 + stripW, bottom: 18 }}>
+          <DaysOffPips board={board} />
+        </div>
+      )}
       <button type="button" className="back" data-control="back-office" data-move-on="back" style={{ left: 16, bottom: 16 }} onClick={() => store.goHub({ at: "office" })}>
         THE OFFICE
       </button>
@@ -448,14 +470,16 @@ export function LeadPop(props: { readonly lead: LeadView; readonly obs: Observat
   // FOLLOW is on the screen (unit hermark-phone: a 456 tall card on a 390 window ran its FOLLOW off the foot).
   const h = isPhone(props.frame) ? Math.min(props.h, H - 52) : props.h;
   const top = Math.max(44, Math.min(H - h - 8, props.y - h / 2));
-  // On a day the office's door takes on (a forced day's lead), no card carries FOLLOW (Her Mark 4c, item 4).
-  const follow = dayWayOn(props.obs, store.game.content) === null;
+  // On a day the office's door takes on (a forced day's lead) that lead's card here carries FOLLOW too: somebody who
+  // came by the map, as on every other day, goes on from it.
+  const way = dayWayOn(props.obs, store.game.content);
+  const follow = way === null || (way.to === "case" && way.lead === props.lead.lead);
   return (
     <>
       {/* A click anywhere off the card puts it back (§3.3). */}
       <button type="button" className="pop-shade" data-control="close-lead" aria-label="Put the lead back" onClick={props.onClose} />
       <div className="lead-pop" data-region="lead-pop" data-lead-pop={props.lead.lead} style={{ left, top, width: props.w, height: h }}>
-        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
+        <LeadCard lead={props.lead} obs={props.obs} content={store.game.content} must={props.must} follow={follow} shut={props.must || props.obs.screen.view !== "board" ? null : mustToday(props.obs.screen)} arrived={false} lifting={false} onFollow={() => undefined} style={{ position: "absolute", left: 0, top: 0, width: props.w, height: h }} />
       </div>
     </>
   );

@@ -73,8 +73,9 @@ export async function shown(page: Page): Promise<Shown> {
         remaining: document.querySelector("[data-scry-count=new]") === null ? null : Number((document.querySelector("[data-scry-count=new]")?.textContent ?? "").replace("+", "")),
       };
     } else if (screen !== "title" && screen !== "newRun") {
-      out["keys"] = all("[data-action-key]:not([disabled])")
-        .map((e) => e.dataset["actionKey"]!)
+      // A card at the desk is picked up first; its key is on the press that upgrades it.
+      out["keys"] = all("[data-action-key]:not([disabled]), [data-pick-up]")
+        .map((e) => e.dataset["actionKey"] ?? e.dataset["pickUp"]!)
         .sort();
     }
     if (screen === "board") {
@@ -122,8 +123,9 @@ export function expected(o: Observation, room9: boolean): Shown {
       };
     case "board":
       // Read in the case file (act1.spec's playThrough opens it): its FOLLOWs; a day off asks at its place first (the
-      // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look.
-      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.leads.map((l) => l.lead), today: o.run.day };
+      // cot, the lamp, the shop's sign: hub look, defect 2), so its key shows only in its look. While somebody calls at
+      // the office he is answered first (run/hub/Caller.tsx), and the leads show after.
+      return { screen, ...run, keys: keys.filter((k) => !k.startsWith("offDuty:")), leads: s.caller === undefined ? s.leads.map((l) => l.lead) : [], today: o.run.day };
     case "reward":
       return { screen, ...run, keys, offers: s.choice.choice === "card" ? s.choice.options.map((c) => c.card) : [], relicOffers: s.choice.choice === "bossRelic" || s.choice.choice === "eliteRelic" ? s.choice.options.map((r) => r.relic) : [] };
     case "fence":

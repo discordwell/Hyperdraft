@@ -7,8 +7,9 @@ import { LAST_STOP } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, Send } from "../../../../packages/shell/src/game.ts";
 import { useStore } from "../../../../packages/shell/src/app/context.tsx";
 import { Art } from "../../../../packages/shell/src/ui/Art.tsx";
-import { AgainButton, ChooseButton } from "../../../../packages/shell/src/ui/Again.tsx";
+import { AgainButton, ChooseButton, useEndingOffer } from "../../../../packages/shell/src/ui/Again.tsx";
 import { Card } from "../../../../packages/shell/src/ui/card/Card.tsx";
+import { DealOffer, RunDeal } from "../../../../packages/shell/src/ui/Deals.tsx";
 import { FoePicture } from "../../../../packages/shell/src/ui/Foe.tsx";
 import { BeatBy, EndLine, LastRuns } from "../../../../packages/shell/src/ui/Past.tsx";
 import { useTip } from "../../../../packages/shell/src/ui/Tip.tsx";
@@ -19,8 +20,8 @@ import { Mark, Place, Quiet, pictureOf, RelicPicture, wideOf } from "./place.tsx
 import { glow, night, roadStyle, shadowText, warm } from "./skin/look.ts";
 import { MARKS, markOf } from "./skin/marks.ts";
 import type { RoadView, WayView } from "./view.ts";
+import { list } from "../../mechanics/road.ts";
 
-const list = (names: readonly string[]): string => (names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)!}`);
 
 /** What the run came to, in a line, and what its lantern did. */
 export const endedWords = (won: boolean, run: RunView, road: RoadView): string => won ? "Three beacons answer, and the ferry comes in." : `It ended in ${game.content.acts[run.act - 1]!.name}, with ${["no beacon", "one beacon", "two beacons", "three beacons"][road.way.filter(w => w.lit).length]} burning.`;
@@ -29,6 +30,7 @@ export const burnedWords = ({ best }: RoadView): string => best === 0 ? "Your la
 export function LastPage(props: { readonly box: DesignBox; readonly won: boolean; readonly run: RunView; readonly road: RoadView; readonly send: Send<Shape> }) {
   const { won, run, road } = props;
   const beaten = useStore().ended()?.by?.foe != null;
+  const offer = useEndingOffer(won, run.difficulty);
   const wide = wideOf(props.box, 0);
   return (
     <Place box={props.box} bare region="ending" picture={pictureOf(won ? "won" : "lost", run.act)} shade={`linear-gradient(180deg, transparent 34%, ${night(0.72)} 56%, ${night(0.92)})`}>
@@ -39,6 +41,8 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
           {list(road.lostTo.names)}
         </span>
       )}
+      {/* The deals come in once the picture has been seen: the ferry, and Pip on the rock. */}
+      {offer && <DealOffer<Shape> send={props.send} none={false} style={{ position: "absolute", right: 64, top: 64, height: 324, animation: "road-late .5s 2.2s both" }} />}
       <div className="road-moving" style={{ position: "absolute", left: 64, right: 64, top: 372, bottom: 34, display: "grid", gridTemplateRows: "auto auto 1fr auto", gap: 16 }}>
         <header style={{ display: "flex", alignItems: "flex-end", gap: 30, textShadow: shadowText }}>
           <div style={{ flex: 1 }}>
@@ -48,6 +52,7 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
             </p>
           </div>
           <div style={{ display: "grid", justifyItems: "end", gap: 6, fontSize: 18 }}>
+            <RunDeal />
             <EndLine />
             <LastRuns />
           </div>
@@ -58,8 +63,8 @@ export function LastPage(props: { readonly box: DesignBox; readonly won: boolean
           {run.relics.map(r => <Relic key={r.relic} relic={r} />)}
           <span style={{ flex: 1 }} />
           <Quiet name="Title" control="to-title" moveOn="title" onClick={() => props.send({ kind: "title" })} />
-          <ChooseButton<Shape> send={props.send} className="road-quiet" />
-          <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} className="road-main" />
+          <ChooseButton<Shape> send={props.send} deals={!offer} className="road-quiet" />
+          <AgainButton<Shape> label="Again" difficulty={run.difficulty} send={props.send} noDeal={offer} className="road-main" />
         </footer>
       </div>
     </Place>

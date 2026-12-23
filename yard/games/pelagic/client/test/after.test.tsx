@@ -78,8 +78,11 @@ const KEEPSAKES: readonly RelicId[] = Object.keys(game.content.relics) as RelicI
 const flat = (xs: readonly LogEntry[]): GameEvent[] => xs.flatMap((x) => ("block" in x ? flat(x.children) : [x as GameEvent]));
 const blocks = (log: readonly LogEntry[], names: readonly string[]): GameEvent[] => log.flatMap((x) => ("block" in x && names.includes(x.block) ? flat(x.children) : []));
 
+/** What a turn's end and the hunt's turn tell, and where in that the hunt's turn begins. */
+type EndTold = Pick<Outcome, "told" | "hunt">;
+
 /** The turn as the engine plays it on the real state: its own end of the turn and hunt's turn, read by `afterOf` with each striker's own working. */
-function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[]; readonly left: ReadonlySet<number> } {
+function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]): { readonly after: Omit<After, "hidden">; readonly events: readonly GameEvent[]; readonly left: ReadonlySet<number>; readonly run: EndTold } {
   const events: GameEvent[] = [];
   const told: Told[] = [];
   const log: EventLog = {
@@ -96,13 +99,17 @@ function played_(inner: GameState, d: FallPayload, strikers: Outcome["strikers"]
   let hunt: number | null = null;
   endTurnThroughEnemyTurn(encSim({ game: played(inner), state, log }), payloadText(d), undefined, () => (hunt = told.length));
   const left = new Set(told.flatMap((t) => ((t.ev === FALL_EV.leave || t.ev === FALL_EV.rise) && t.who !== undefined && "f" in t.who ? [t.who.f] : [])));
-  return { after: afterOf(quiet(inner), { told, hunt, after: state }, strikers), events, left };
+  return { after: afterOf(quiet(inner), { told, hunt, after: state }, strikers), events, left, run: { told, hunt } };
 }
 
-/** What the turn's end alone does: each follower's strike, meal and death there, and each foe's death there. */
-function endOf(a: Omit<After, "hidden">): unknown {
+/**
+ * What the turn's end alone does: each follower's strike, meal and death there, and each foe's death there. A meal of the
+ * hunt's turn is left out: a practised Tripod Fish eats of what a guard sunk by a dark strike drops.
+ */
+function endOf(a: Omit<After, "hidden">, { told, hunt }: EndTold): unknown {
+  const eats = (id: number): number => told.slice(0, hunt ?? told.length).reduce((n, t) => n + ((t.ev === FALL_EV.eat || t.ev === FALL_EV.gulp) && t.who !== undefined && "f" in t.who && t.who.f === id ? t.n : 0), 0);
   return {
-    followers: Object.fromEntries(Object.entries(a.followers).map(([id, f]) => [id, { strike: f.strike, eats: f.eats, end: f.dies === "end" }])),
+    followers: Object.fromEntries(Object.entries(a.followers).map(([id, f]) => [id, { strike: f.strike, eats: eats(Number(id)), end: f.dies === "end" }])),
     foes: Object.fromEntries(Object.entries(a.foes).map(([uid, f]) => [uid, f.dies === "end"])),
   };
 }
@@ -163,7 +170,7 @@ describe("the numbers on the board before END TURN", () => {
         if (shown.hidden) {
           unknown++;
           // The turn's end is known all the same: each strike, meal and death there.
-          expect(endOf(shown), at).toEqual(endOf(truth.after));
+          expect(endOf(shown, o!), at).toEqual(endOf(truth.after, truth.run));
           // A guess is never drawn as a fact (the undo check, 2026-12-21; a guard a Beckon pulled away, 2026-12-22): whatever the dark strike changed wears its sign.
           for (const [id, f] of Object.entries(shown.followers)) {
             const did = truth.after.followers[Number(id)]!;
@@ -175,8 +182,9 @@ describe("the numbers on the board before END TURN", () => {
         // The working behind each strike is the strike: its parts add up to what lands, on the kin or the hunter.
         for (const [id, f] of Object.entries(known.followers)) {
           const by = o!.strikers[Number(id)];
-          expect(f.strike === null || by !== undefined, `${at}: follower ${id}`).toBe(true);
-          if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) expect(by!.parts.reduce((n, x) => n + x.n, 0), `${at}: follower ${id}`).toBe(f.strike.n);
+          // One that a card has strike as others set out (a practised Moray) was told no strike of its own: its number stands alone, with no working beside it.
+          if (by === undefined) expect(f.strike === null || orderOf(d, Number(id)).kind !== "s", `${at}: follower ${id}`).toBe(true);
+          else if (f.strike !== null && f.dies !== "end" && truth.after.foes[theHunter(es) as number]?.dies === null) expect(by.parts.reduce((n, x) => n + x.n, 0), `${at}: follower ${id}`).toBe(f.strike.n);
         }
         // Each strike's lane: it comes where the foe that shows it strikes in the turn, and lands what the turn lands.
         for (const x of o!.strikes) {
@@ -188,7 +196,7 @@ describe("the numbers on the board before END TURN", () => {
           // She falls in the hunt's turn, and the run ends there: the page says she falls, and the turn's end as it is.
           expect(known.hp, at).toBe(0);
           expect(truth.after.hp, at).toBe(0);
-          expect(endOf(shown), at).toEqual(endOf(truth.after));
+          expect(endOf(shown, o!), at).toEqual(endOf(truth.after, truth.run));
           falls++;
           continue;
         }
@@ -229,6 +237,7 @@ describe("the numbers on the board before END TURN", () => {
     // positions set as the page sets them; a number is drawn where the preview has it and nowhere else (the owner,
     // 2026-12-21: "a detailed combat overlay option is valuable, in addition to the summary").
     let drawn_ = 0;
+    let grew = 0;
     const verdicts = { dies: 0, wins: 0, none: 0 };
     try {
       for (const { s, from } of turns.filter((_, i) => i % 11 === 0)) for (const d of draftsAt(s, from).slice(0, 3)) {
@@ -252,11 +261,13 @@ describe("the numbers on the board before END TURN", () => {
         const frenzy = mechOf(engine.observe(at))!.fall.hunter?.stage === 3;
         for (const [id, f] of Object.entries(a.followers)) {
           const body = o.strikers[Number(id)] ?? f.body;
-          const now = fallOf(quiet(at.inner))!.followers.find((x) => x.id === Number(id))!;
-          if (f.eats === 0 || body === null) continue;
+          const now = mechOf(engine.observe(at))!.fall.followers.find((x) => x.id === Number(id))!;
+          if (body === null || (body.power === now.plate.power && body.toughness - now.damage === now.plate.toughness)) continue;
           always.set(VALUE.powerThen(Number(id)), String(body.power));
           always.set(VALUE.toughnessThen(Number(id)), String(body.toughness - now.damage));
+          if (f.eats > 0) grew++;
         }
+        for (const x of o.joins) always.set(`ghost${x.id}:power`, String(x.plate.power)).set(`ghost${x.id}:toughness`, String(x.plate.toughness));
         // In its frenzy every strike that lands on her says its number.
         if (frenzy) for (const x of o.strikes) if (x.comes && x.reaches > 0) always.set(VALUE.reaches(x.ref), `−${x.reaches}`);
         const math = new Map(always);
@@ -275,8 +286,9 @@ describe("the numbers on the board before END TURN", () => {
           const where = `fight ${from}: ${payloadText(d)} at ${box.size.w}x${box.size.h}${on ? " with MATH" : ""}`;
           expect(sorted(valuesIn(html)), where).toEqual(sorted(want));
           for (const way of ["−", "+"]) expect(html.includes(`data-doubt="${way}"`), `${where}: ${way}?`).toBe(a.hidden && (hunter === null || a.foes[hunter]?.dies !== "end"));
-          // Who dies is seen on the creature itself, on both sides, and nobody else.
-          const doomed = [...html.matchAll(/data-plate-of="([^"]+)"[^>]*data-dies=""/g)].map((x) => x[1]!).sort();
+          // Who goes is seen on the creature itself, on both sides, and nobody else: in red who dies, by the mouth beside its
+          // numbers who is swallowed alive; one that Carmine eats has both, since it dies of that mouth.
+          const doomed = [...new Set([/data-plate-of="([^"]+)"[^>]*data-dies=""/g, /data-plate-of="([^"]+)"(?:(?!data-plate-of).)*?data-goes="in"/gs].flatMap((is) => [...html.matchAll(is)].map((x) => x[1]!)))].sort();
           expect(doomed, where).toEqual([...Object.entries(a.followers).flatMap(([id, f]) => (f.dies === null ? [] : [`f${id}`])), ...Object.entries(a.foes).flatMap(([uid, f]) => (f.dies === null || Number(uid) === hunter ? [] : [`e${uid}`]))].sort());
           // A turn that kills her, or wins, says so by END TURN.
           expect(/data-region="verdict" data-verdict="([a-z]+)"/.exec(html)?.[1] ?? null, where).toBe(verdict);
@@ -287,6 +299,7 @@ describe("the numbers on the board before END TURN", () => {
       live.setMath(false);
     }
     expect(drawn_).toBeGreaterThan(400);
+    expect(grew).toBeGreaterThan(0);
     expect(verdicts.none).toBeGreaterThan(5);
   });
 });

@@ -9,20 +9,22 @@ import type { RngKey } from "../rng-keys.ts";
 import { rngKeys } from "../rng-keys.ts";
 import { drawFrom, rollBelow } from "../rng.ts";
 import { cardDef, cardOf, createCard, deckCards, dropFromRun, gainPlace, relicDef } from "../engine/lookup.ts";
-import { AT_FENCE, applyHub, hubOffers, mechOfferCards, mechOfferTier, settleRun } from "../mechanic.ts";
+import { applyHub, AT_FENCE, hubOffers, mechOfferCards, mechOfferTier, mechRelicSuits, settleRun } from "../mechanic.ts";
 import type { Bps } from "../math.ts";
 import { idiv, mulBps } from "../math.ts";
 import { endDay } from "./days.ts";
 import { onMap } from "./map.ts";
 import { spendOffDuty, topTier } from "./off-duty.ts";
 import type { RewardCard, RewardRarity } from "./rewards.ts";
-import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards } from "./rewards.ts";
+import { fenceOnlyCards, foundTier, gainGold, giveRelic, nearestRarity, offerTier, relicPool, rewardCards, rollRarity, shopOnlyCards, showRelics } from "./rewards.ts";
 
 // Roll counters within the visit's stream: two per card (rarity, pick), then
 // the half-price picks, then the relics. A pick is a draw (rng.ts drawFrom):
 // each candidate's own roll at that counter.
 const HALF_PRICE_ROLLS = 100;
 const RELIC_ROLLS = 200;
+/** The boss relic under the counter (content `FenceDef.counter`). */
+const COUNTER_ROLL = 290;
 /** The fence's card tiers' rolls (A4 r2: `Economy.offerTierByAct`), apart from the rarities', prices' and relics'. */
 const TIER_ROLLS = 300;
 
@@ -128,16 +130,22 @@ export function rollFenceStock(game: Game, run: RunState): FenceStock {
   const always = eco.fence.ownRelics ?? 0;
   const ownChoices = always > 0 ? relicPool(game, run, ["fence"]) : [];
   const anyRelic = relicPool(game, run, always > 0 ? ["common", "uncommon", "rare"] : ["common", "uncommon", "rare", "fence"]);
+  const suits = mechRelicSuits(game, run);
   for (let j = 0; j < eco.fence.relics; j++) {
     const relicChoices = j < always && ownChoices.length > 0 ? ownChoices : anyRelic;
+    // The first of the ordinary ones is drawn from those that suit what the run holds, where the game says which do.
+    const suited = suits !== null && relicChoices === anyRelic && !relics.some((r) => suits(r.relic)) ? relicChoices.filter(suits) : [];
     // Rule 129: an owned relic changes the stock only where it would have been drawn.
-    const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, relicChoices, (r) => r);
+    const relic = drawFrom(run.seed, key, RELIC_ROLLS + j, suited.length > 0 ? suited : relicChoices, (r) => r);
     if (relic === undefined) break;
     relicChoices.splice(relicChoices.indexOf(relic), 1);
     const rarity = relicDef(game.content, relic).rarity;
     if (rarity === "boss") throw new Error(`boss relic ${relic} in the Fence pool`);
     relics.push({ relic, price: relicPrice(game, rarity), sold: false });
   }
+  // Under the counter, a boss relic, after the others so the shelf's own rolls stand.
+  const under = eco.fence.counter === undefined ? undefined : drawFrom(run.seed, key, COUNTER_ROLL, relicPool(game, run, ["boss"]), (r) => r);
+  if (under !== undefined) relics.push({ relic: under, price: eco.fence.counter!, sold: false });
   const second = eco.fence.secondShelf;
   const own = mechOfferCards(game, run, fenceOnlyCards(game));
   const secondShelf = second === undefined ? null : shelfCards(game, run, rngKeys.fenceSecond(run.act, run.fenceVisits), () => own, eco.offerOdds.normal, second.cards, (c) => secondShelfPrice(game, c));
@@ -162,7 +170,9 @@ export function openFence(sim: Sim): void {
   const run = sim.state.run;
   spendOffDuty(run);
   run.fenceVisits += 1;
-  sim.state.screen = { screen: "fence", stock: rollFenceStock(sim.game, run) };
+  const stock = rollFenceStock(sim.game, run);
+  showRelics(sim.game, run, stock.relics.map((r) => r.relic));
+  sim.state.screen = { screen: "fence", stock };
 }
 
 /** Rule 135: a Junk card that never leaves cannot be removed. */
@@ -185,6 +195,7 @@ export function removable(game: Game, run: RunState) {
  * newcomer's deck from the first game, priced on the scaffold, threw on its Cold Feet).
  */
 export function removableAt(game: Game, deck: readonly { readonly card: string }[]): boolean[] {
+  if (game.content.economy.deck === "stays") return deck.map(() => false);
   const cards = game.content.cards as Readonly<Record<string, CardDef | undefined>>;
   const defs = deck.map((c) => cards[c.card]);
   const attacks = defs.filter((d) => d?.type === "attack").length;

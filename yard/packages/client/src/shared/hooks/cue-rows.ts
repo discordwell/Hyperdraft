@@ -44,6 +44,7 @@ export const CUE_ROWS = [
   "defeated:killed",
   "defeated:fled",
   "stoodUp",
+  "keptOut",
   "moved",
   "triggered",
   "intent",
@@ -80,7 +81,8 @@ export type CueRow = (typeof CUE_ROWS)[number];
 
 function cardMovedRow(e: Extract<GameEvent, { e: "cardMoved" }>, within: readonly BlockKind[]): CueRow {
   const { from, to } = e;
-  if (to === "hand" && (from === "unseen" || from === "window")) return "cardMoved:draw";
+  if (to === "hand" && (from === "unseen" || from === "window" || from === "taken")) return "cardMoved:draw";
+  if (to === "taken") return "cardMoved:topdeck";
   if (from === "hand" && to === "resolving") return "cardMoved:play";
   if (from === "resolving" && to === "discard") return "cardMoved:resolve-discard";
   if (to === "exhausted") return "cardMoved:exhaust";
@@ -118,6 +120,7 @@ const ROW_OF: { readonly [K in GameEventKind]: (e: Extract<GameEvent, { e: K }>,
   stepWorked: () => "stepWorked",
   defeated: (e) => `defeated:${e.how}`,
   stoodUp: () => "stoodUp",
+  keptOut: () => "keptOut",
   moved: () => "moved",
   triggered: () => "triggered",
   intent: () => "intent",
@@ -146,6 +149,7 @@ const ROW_OF: { readonly [K in GameEventKind]: (e: Extract<GameEvent, { e: K }>,
   relic: () => "relic",
   piece: () => "relic",
   pieceRefused: () => "gold",
+  relicWorn: () => "relic",
   day: () => "day",
   leadArrived: () => "leadArrived",
   leadGone: (e) => `leadGone:${e.why}` as CueRow,

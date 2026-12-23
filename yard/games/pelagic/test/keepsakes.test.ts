@@ -6,6 +6,7 @@ import { legalActions, relicId } from "../../../packages/core/src/index.ts";
 import { game } from "../content/index.ts";
 import { SLICE_KEEPSAKES } from "../content/keepsakes.ts";
 import { idOf } from "../mechanics/fall/data.ts";
+import { fallRunOf } from "../mechanics/state.ts";
 import type { Given, Row, Water } from "./helpers/water.ts";
 import { played } from "./helpers/water.ts";
 
@@ -51,7 +52,7 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
 
   // ---- up and back again
   // The first follower you take back each turn costs 1 less to cast. (Undertow takes 2 off by itself.)
-  "brass-pulley": [[{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 1 + (4 - 2 - 1) }]],
+  "brass-pulley": [[{ floor: ["wreckfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["wreckfish"] }).cast("wreckfish"), { paid: 4 - 2 - 1 }]],
   // When a follower goes back to your hand, drop 1 food.
   "egg-case": [[{ floor: ["rockfish"], hand: ["undertow"] }, (w) => w.cast("undertow", { name: ["rockfish"] }), { food: 1 }]],
   // When a fourth follower joins in one turn, gain 2 mana of any colour and draw a card. (The second Spawning Run costs 0.)
@@ -86,29 +87,29 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // As your turn ends, drop 1 food for each mana you leave unspent.
   "cracked-jar": [[{ hand: ["scraps"] }, (w) => w.cast("scraps").end(), { food: 2 + 19 }]],
   // When you Vent, each kin takes 1 for every two food burned, at least 1. (Boil Up Vents 1 twice; the practised Eelpout of 5/5 Vents 5.)
-  pumice: [[{ hand: ["boil-up"], kin: ["kin-hagfish-1"] }, (w) => w.cast("boil-up"), { kin: [], dealt: 6 }], [{ floor: ["eelpout+^3"], hand: ["cannonball"], food: 9, kin: ["kin-hagfish-3"] }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { kin: ["kin-hagfish-3 3/2"] }]],
+  pumice: [[{ hand: ["boil-up"], kin: ["kin-hagfish-1"] }, (w) => w.cast("boil-up"), { kin: [], dealt: 6 }], [{ floor: ["eelpout+^3"], hand: ["let-go"], food: 9, kin: ["kin-hagfish-3"] }, (w) => w.cast("let-go", { name: ["eelpout"] }), { kin: ["kin-hagfish-3 3/2"] }]],
   // For every three food you Vent at once, drop 1. (The practised Eelpout of 7/7 Vents 7 of the 9 as it sinks.)
-  "ash-tray": [[{ floor: ["eelpout+^5"], hand: ["cannonball"], food: 7 }, (w) => w.cast("cannonball", { name: ["eelpout"] }), { food: 7 + 2 - 7 + 2 }]],
+  "ash-tray": [[{ floor: ["eelpout+^5"], hand: ["let-go"], food: 7 }, (w) => w.cast("let-go", { name: ["eelpout"] }), { food: 7 + 2 - 7 + 2 }]],
   // Vent deals 1 more for each food.
   "warm-stone": [[{ hand: ["boil-up"] }, (w) => w.cast("boil-up"), { dealt: 4 + 4 }]],
 
   // ---- the dead
   // The first follower to sink each fight leaves 3 more food.
-  "glass-bottle": [[{ floor: ["goatfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["goatfish"] }), { food: 2 + 3 + 2 }]],
+  "glass-bottle": [[{ floor: ["goatfish", "goatfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["goatfish"] }).cast("let-go", { name: ["goatfish"] }), { food: 2 + 3 + 2 }]],
   // Your followers leave 1 more food when they sink.
-  "picked-bones": [[{ floor: ["goatfish"], hand: ["cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }), { food: 2 + 1 }]],
+  "picked-bones": [[{ floor: ["goatfish"], hand: ["let-go"] }, (w) => w.cast("let-go", { name: ["goatfish"] }), { food: 2 + 1 }]],
   // The first time a follower sinks each turn, the hunter takes 2.
-  "rusty-bell": [[{ floor: ["goatfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["goatfish"] }), { dealt: 1 + 2 + 1 }]],
+  "rusty-bell": [[{ floor: ["goatfish", "goatfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["goatfish"] }).cast("let-go", { name: ["goatfish"] }), { dealt: 1 + 2 + 1 }]],
   // Each fight starts with the two dearest followers you left at home in your spent pile. (A trick is none.)
   "whale-rib": [[{ first: "dealt", home: ["krill", "wreckfish", "nip", "coelacanth"] }, nothing, { spent: ["coelacanth", "wreckfish"] }]],
   // Followers that join from your spent pile are Quick and have grown 2.
   "rib-cage": [[{ hand: ["boil-up"], spent: ["vent-shrimp"] }, (w) => w.cast("boil-up").end([["vent-shrimp", "s"]]), { dealt: 6 + 3 }]],
   // Once a fight, as your turn starts, the biggest follower to sink last round joins again.
-  "bit-of-amber": [[{ floor: ["wreckfish", "goatfish"], hand: ["cannonball", "cannonball"] }, (w) => w.cast("cannonball", { name: ["goatfish"] }).cast("cannonball", { name: ["wreckfish"] }).end(), { floor: ["wreckfish 4/4"] }]],
+  "bit-of-amber": [[{ floor: ["wreckfish", "goatfish"], hand: ["let-go", "let-go"] }, (w) => w.cast("let-go", { name: ["goatfish"] }).cast("let-go", { name: ["wreckfish"] }).end(), { floor: ["wreckfish 4/4"] }]],
   // When four followers have sunk in a fight, you have one more mana each turn for that fight.
   "grave-goods": [
-    [{ floor: ["goatfish"], hand: ["cannonball"], fight: { mysunk: 3 } }, (w) => w.cast("cannonball", { name: ["goatfish"] }), { paid: 2 - 1, also: (w) => { w.take({ t: "endTurn", payload: "" }); expect(w.s.mana.any).toBe(1); } }],
-    [{ floor: ["goatfish"], hand: ["cannonball"], fight: { mysunk: 2 } }, (w) => w.cast("cannonball", { name: ["goatfish"] }), { paid: 2, also: (w) => { w.take({ t: "endTurn", payload: "" }); expect(w.s.mana.any).toBe(0); } }],
+    [{ floor: ["goatfish"], hand: ["let-go"], fight: { mysunk: 3 } }, (w) => w.cast("let-go", { name: ["goatfish"] }), { paid: 2 - 1, also: (w) => { w.take({ t: "endTurn", payload: "" }); expect(w.s.mana.any).toBe(1); } }],
+    [{ floor: ["goatfish"], hand: ["let-go"], fight: { mysunk: 2 } }, (w) => w.cast("let-go", { name: ["goatfish"] }), { paid: 2, also: (w) => { w.take({ t: "endTurn", payload: "" }); expect(w.s.mana.any).toBe(0); } }],
   ],
 
   // ---- spines
@@ -118,6 +119,23 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   "iron-filings": [[{ floor: ["wreckfish^2", "goatfish"] }, (w) => w.end([["wreckfish", "g>h"]]), { floor: ["wreckfish 7/7", "goatfish 1/2"] }]],
   // The first foe to strike one of your guards each round is Stung 1.
   "loose-spine": [[{ floor: ["wreckfish^2"] }, (w) => w.end([["wreckfish", "g>h"]]), { also: (w) => expect(w.mark("hunter", "stung")).toBe(1) }]],
+  // Whenever a foe is Stung, it is Stung 1 more. (One for each Sting, not for each point of it; no follower of hers is a foe.)
+  "jar-of-stings": [
+    [{ floor: ["krill", "fry"], hand: ["trailing-threads", "trailing-threads"] }, (w) => { w.cast("trailing-threads", { at: "hunter" }); expect(w.mark("hunter", "stung")).toBe(2 + 1); w.cast("trailing-threads", { at: "hunter" }); }, { also: (w) => expect(w.mark("hunter", "stung")).toBe(3 + 2 + 1) }],
+    [{ floor: ["krill"], hand: ["trailing-threads+"], kin: ["kin-squid-1"] }, (w) => w.cast("trailing-threads+"), { also: (w) => expect([w.mark("hunter", "stung"), w.mark("kin-squid-1", "stung")]).toEqual([2, 2]) }],
+  ],
+
+  // ---- guests
+  // A follower with a guest has +0/+2. (One guest or two, it is 2; one that carries none has nothing.)
+  "mooring-rope": [
+    [{ floor: ["wreckfish", "krill"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish"), { floor: ["wreckfish 5/7", "krill 1/1"] }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate"), { floor: ["wreckfish 5/8"] }],
+  ],
+  // A follower with two guests strikes once more. (4 and 1 is a strike of 5, twice.)
+  "rent-book": [
+    [{ floor: ["wreckfish"], hand: ["pilotfish"] }, (w) => w.board("wreckfish", "pilotfish").end([["wreckfish", "s"]]), { dealt: 5 }],
+    [{ floor: ["wreckfish"], hand: ["pilotfish", "anglers-mate"] }, (w) => w.board("wreckfish", "pilotfish", "anglers-mate").end([["wreckfish", "s"]]), { dealt: 5 + 5 }],
+  ],
 
   // ---- ink and tricks
   // The first trick you play each fight costs nothing.
@@ -153,6 +171,9 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
   // The first follower you cast each fight that costs 5 or more joins with a twin.
   "twin-pearl": [[{ hand: ["coelacanth", "moray"] }, (w) => w.cast("coelacanth"), { floor: ["coelacanth 7/6", "coelacanth 7/6"], paid: 6 }], [{ hand: ["wreckfish"] }, (w) => w.cast("wreckfish"), { floor: ["wreckfish 4/4"] }]],
 
+  // Your biggest follower keeps half of what it has grown for the next fight it joins. (Of 5 that is 2.)
+  "whale-tooth": [[{ floor: ["rockfish^5", "krill^3"], health: 7 }, (w) => { const card = w.follower("rockfish").card!; w.end([["rockfish", "s"]]); expect(fallRunOf(w.state.run).next).toEqual({ [card]: 2 }); }, {}]],
+
   // ---- the bosses' own
   // Your first striker each turn has Through, and +1 power for each turn of the fight so far. (It is turn 2.)
   "bill-chip": [
@@ -160,12 +181,15 @@ const KEEPSAKES: Readonly<Record<string, readonly Held[]>> = {
     // Of the Grenadier's 4 a squid stops 2, and 1 is lost at it.
     [{ floor: ["grenadier"], kin: ["kin-squid-1"] }, (w) => w.end([["grenadier", "s"]]), { dealt: 2 + 2 - 2 - 1, kin: [], floor: [] }],
   ],
-  // The first follower to sink each turn comes back to your hand as your next turn starts, and costs 1 less.
-  "torn-sail": [[{ floor: ["rockfish", "goatfish"], hand: ["cannonball", "cannonball"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("cannonball", { name: ["rockfish"] }).cast("cannonball", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 1, hand: ["nip", "scraps"] }]],
-  // The first kin you Dazzle each fight joins you.
+  // The first of your follower cards to sink each turn comes back to your hand as your next turn starts, and costs nothing that turn. A fry has no card, so it is not the first.
+  "torn-sail": [[{ floor: ["fry", "rockfish", "goatfish"], hand: ["let-go", "let-go", "let-go"], deck: ["nip", "scraps", "krill"] }, (w) => w.cast("let-go", { name: ["fry"] }).cast("let-go", { name: ["rockfish"] }).cast("let-go", { name: ["goatfish"] }).end().cast("rockfish"), { paid: 0, hand: ["nip", "scraps"] }]],
+  // Each turn, the first kin you Dazzle joins you. The first time you Dazzle the hunter, a fry joins.
   "scrap-of-glims-light": [[{ hand: ["bomber-worm"], kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.cast("bomber-worm", { at: "kin-squid-1" }), { floor: ["bomber-worm 1/2", "kin-squid-1 2/2"], kin: ["kin-isopod-1 1/4"] }]],
-  // The kin block your smallest strikers first.
-  "glims-rod": [[{ floor: ["wreckfish", "fry"], kin: ["kin-isopod-1"] }, (w) => w.end([["wreckfish", "s"], ["fry", "s"]]), { dealt: 4 }]],
+  // As your turn starts, Dazzle the biggest kin, or the hunter if it is alone.
+  "glims-rod": [
+    [{ kin: ["kin-squid-1", "kin-isopod-1"] }, (w) => w.end(), { also: (w) => expect(["kin-squid-1", "kin-isopod-1", "hunter"].map((who) => w.mark(who, "dazzled"))).toEqual([0, 1, 0]) }],
+    [{}, (w) => w.end(), { also: (w) => expect(w.mark("hunter", "dazzled")).toBe(1) }],
+  ],
 };
 
 const KEYS = Object.keys(SLICE_KEEPSAKES);

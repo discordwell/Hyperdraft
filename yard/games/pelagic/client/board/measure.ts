@@ -35,8 +35,8 @@ export type Measure = {
   readonly wait: Pt & { readonly rx: number; readonly ry: number };
   /** How wide each of the two columns behind Maren is, where her six have their places. */
   readonly col: number;
-  /** Over the hand, across: where each empty place at its end is, for the followers told to rise into it (water.tsx has them from the hand's own layout). */
-  readonly slots: readonly number[];
+  /** Over the hand, across: where the empty place at its end is, for the follower held over it to rise into (water.tsx has it from the hand's own layout); null while none is held that may. */
+  readonly slot: number | null;
   /** Where the kin that will strike stand, at the front of their side. */
   readonly front: number;
   /** Where a kin that defends stands, before the hunter. */
@@ -72,7 +72,7 @@ export function measureOf(stage: Pick<Rect, "w" | "h">, phone: boolean): Measure
     wait: { x: wide / 2, y: (TOP + foot) / 2, rx: wide / 2 - 3, ry: (foot - TOP) / 2 },
     front,
     meet: lerp(zone.r, hunter.x - 190, 0.6),
-    slots: [],
+    slot: null,
   };
 }
 
@@ -89,6 +89,17 @@ export function lifeBox(m: Measure, o: { readonly moves: boolean; readonly doubt
   const base = Math.max(Math.round(320 * m.k), Math.round(size * 9.4));
   const more = Math.max(0, Math.round(size * ((o.moves ? 7.8 : 5.4) + (o.doubt ? 1.5 : 0) + 1.5 * o.marks)) + 24 - base);
   return { w: base + more, h: Math.round(size * 1.5), more };
+}
+
+/** The row of the hunter's three stages: under its life on a desk; on a phone over it, at the page's edge, since its kin crowd up to the life; `top`: there at the top of the water, over a hunter whose rule is told by what hangs under it (stand.ts `hangs`). */
+export function stagesAt(m: Measure, top = false): { readonly l: number; readonly t: number; readonly r: number; readonly b: number } {
+  const size = letter(m, 16, 11.5);
+  const wide = size * 11.7;
+  const high = size * 1.6 + 3;
+  const y = m.hunterBar.y * m.k;
+  if (!m.phone) return { l: m.hunterBar.x * m.k - wide / 2, r: m.hunterBar.x * m.k + wide / 2, t: y + letter(m, 27, 15) * 0.95, b: y + letter(m, 27, 15) * 0.95 + high };
+  const b = top ? 3 + high : y - lifeBox(m, { moves: true, doubt: false, marks: 0 }).h / 2 - 1;
+  return { l: m.W * m.k - 4 - wide, r: m.W * m.k - 4, t: b - high, b };
 }
 
 /** Where a life's left edge stands, in design pixels: about its place, growing toward the open water, and whole on the page. */

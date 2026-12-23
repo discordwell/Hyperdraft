@@ -36,7 +36,8 @@ it("gives every foe a body of its own that stands on the water, in its place, an
     const still = makeFoe(key);
     still.root.updateMatrixWorld(true);
     const { min, max } = new THREE.Box3().setFromObject(still.root, true);
-    expect(min.y, key).toBeGreaterThan(-0.62);
+    // One who wades has the rest of it under the water, where nothing of it is seen.
+    expect(min.y, key).toBeGreaterThan(foe.wades ? -0.8 : -0.62);
     expect(max.y, key).toBeLessThan(0.8);
   }
   // The two harbour lamps are one shape in two colours.
@@ -45,7 +46,7 @@ it("gives every foe a body of its own that stands on the water, in its place, an
 
 it("shows on a foe's body what its rule asks of you", () => {
   const before: Readonly<Record<string, readonly [Tells, Tells]>> = {
-    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_gull": [{ thief: 0 }, { thief: 1 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_snuff": [{ light: 0 }, { light: 3 }],
+    "1_clam": [{ shut: 2 }, { shut: 0 }], "1_gull": [{ thief: 0 }, { thief: 1 }], "1_puff": [{ swells: 0 }, { swells: 9 }], "1_snuff": [{ light: 0 }, { light: 3 }], "1_master": [{ arms: 8 }, { arms: 3 }],
     "2_wax": [{ light: 0 }, { light: 2 }], "2_leech": [{ light: 0 }, { light: 3 }], "2_beadle": [{ counts: 5 }, { counts: 2 }], "2_effigy": [{ asleep: 1 }, { asleep: 0 }],
     "2_window": [{ health: 1 }, { health: 0.4 }], "2_bell": [{ swells: 0 }, { swells: 8 }], "2_organ": [{ counts: 5 }, { counts: 1 }],
     "2_pipe": [{ company: 2, nth: 0 }, { company: 0, nth: 0 }], "2_organist": [{ next0: 1 }, { next0: 0, next2: 1 }],
@@ -111,6 +112,8 @@ it("knows everyone who can still come into a fight before they come, so that the
   for (const [id, room] of Object.entries(game.content.cases)) for (const left of [() => 1, (most: number) => Math.floor(most / 2) + 2]) for (const energy of [1, 9]) {
     const state = newRun(game, { seed: seed(3), difficulty: "hard", deck: Array.from({ length: 12 }, () => ({ card: cardKey("wake"), upgraded: false })) });
     state.run.act = Number(/_(\d)_/.exec(id)![1]) as ActNo;
+    // Nobody here blocks, and everyone still to come has to come.
+    state.run.maxHp = state.run.hp = 999;
     startEncounter({ game, state, log: createLog(false) }, { caseId: room.id, soured: false, street: null });
     let now: GameState = state;
     for (let turns = 0; turns < 60 && now.screen.screen === "encounter"; turns++) {
@@ -120,7 +123,7 @@ it("knows everyone who can still come into a fight before they come, so that the
       for (const e of enc.enemies) e.hp = Math.min(e.hp, left(e.maxHp));
       const before = observe(game, now), keeper = room.tier === "boss";
       if (before.screen.view !== "encounter") break;
-      const known = comingAfter(before.screen.enemies.map((e) => e.enemy), keeper).slice(), there = new Set(before.screen.enemies.map((e) => e.uid));
+      const known = comingAfter(before.screen.enemies.map((e) => e.enemy), state.run.act, keeper).slice(), there = new Set(before.screen.enemies.map((e) => e.uid));
       const next = step(game, now, (before.legal.find((l) => l.key.startsWith("play:")) ?? before.legal.find((l) => l.key.startsWith("endTurn"))!).action);
       if (!next.ok) throw new Error(next.rejected.reason);
       now = next.state;

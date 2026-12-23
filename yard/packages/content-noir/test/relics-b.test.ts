@@ -88,19 +88,19 @@ const scryShown = (s: GameState) => {
 
 describe("text: every relic prints the bible's text", () => {
   const designed: Record<string, string> = {
-    pawn_ticket: "At the start of your turn, if it is turn 1, gain 1 energy.",
-    rabbits_foot: "Whenever the Floor gives you a wild, gain 5 Block.",
-    umbrella: "At the start of each encounter, gain 8 Block.",
-    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this encounter, gain 1 energy.",
+    pawn_ticket: "At the start of each case, gain 1 energy.",
+    rabbits_foot: "Whenever you spend 2 or more cards and none fits, gain 5 Block.",
+    umbrella: "At the start of each case, gain 8 Block.",
+    ashtray: "At the start of your turn, if 3 or more cards are Exhausted this case, gain 1 energy.",
     telephone_slug: "Whenever a step fills, next turn, gain 1 energy.",
-    ward_bosss_card: "At the start of each encounter, apply 2 Shaken to all enemies.",
+    ward_bosss_card: "At the start of each case, apply 2 Shaken to all enemies.",
     dime_novel: "Whenever the optional step fills, heal 6.",
-    rubber_stamp: "The Floor gives you 2 wilds, not 1, if you spent 2 or more cards.",
+    rubber_stamp: "When you spend 2 or more cards and none fits, you get 2 wilds, not 1.",
     getaway_car: "Whenever a step fills, apply 1 Shaken to all enemies.",
-    union_card: "At the start of your turn, if 3 or more enemies are on the board, draw 1 card.",
+    union_card: "At the start of your turn, if there are 3 or more enemies, draw 1 card.",
     thermos: "Unused energy carries over to your next turn, up to 10.",
     typewriter: "If you played 1 or fewer cards this turn, your spend limit is 1 higher.",
-    loaded_dice: "The Floor needs only 1 spent card.",
+    loaded_dice: "Spend just 1 card that doesn't fit, and you get 1 wild anyway.",
     pawnbrokers_loupe: "Card rewards offer 1 more card.",
     forged_library_card: "Study upgrades 3 cards, not 2.",
     wanted_poster: "Leads stay open 1 day longer.",
@@ -111,11 +111,11 @@ describe("text: every relic prints the bible's text", () => {
     // The words table's name for an off-duty action (noirWords.dayOff, 2026-12-09): the calendar's and the relic's word.
     late_hours: "Gain 1 more energy each turn. You may take 1 fewer day off in each act.",
     violin_case: "Gain 1 more energy each turn. Your spend limit is 1 lower.",
-    blank_check: "Your spend limit is 1 higher. At the start of each encounter, apply 1 Grit to all enemies.",
+    blank_check: "Your spend limit is 1 higher. At the start of each case, apply 1 Grit to all enemies.",
     lamp_pin: "Draw 2 more cards each turn. Your spend limit is 1 lower. Hunch never happens.",
-    float: "You heal no HP when you close a case. At the start of each encounter, Fill 2.",
+    float: "You heal no HP when you close a case. At the start of each case, Fill 2.",
     // The doubled pool (2026-12-19), as the renderer prints it (T4).
-    gossip_column: "Whenever the Floor gives you a wild, apply 2 Shaken to all enemies.",
+    gossip_column: "Whenever you spend 2 or more cards and none fits, apply 2 Shaken to all enemies.",
     gold_tooth: "Whenever an enemy is defeated or flees on your turn, Fill 1.",
     sap_gloves: "At the end of your turn, if you have 10 or more Block, deal 5 damage to all enemies.",
     roll_of_nickels: "At the end of your turn, if you played 4 or more cards this turn, apply 2 Exposed to all enemies.",
@@ -251,8 +251,10 @@ describe("8.4 Fence-only relics", () => {
     const fenceIds = new Set<RelicId>(fenceRelics.map((r) => r.id));
     state.run.relics = Object.values(G.content.relics).filter((r) => r.rarity !== "boss" && !fenceIds.has(r.id)).map((r) => r.id);
     const stock = rollFenceStock(G, state.run);
-    expect(stock.relics.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
-    expect(stock.relics.length).toBe(3);
+    // The boss relic he keeps under the counter has a price of its own.
+    const shelf = stock.relics.filter((r) => G.content.relics[r.relic]!.rarity !== "boss");
+    expect(shelf.every((r) => fenceIds.has(r.relic) && r.price === G.content.economy.relicPrice.common)).toBe(true);
+    expect(shelf.length).toBe(3);
   });
 
   it("Loaded Dice: 1 spent card that places nothing makes the Floor give a wild; without it, nothing", () => {
@@ -330,7 +332,7 @@ describe("8.5 boss relics", () => {
     expect([enc(s).player.energy, encView(s).spendLimit, widestSpend(s)]).toEqual([4, 1, 1]);
   });
 
-  it("Blank Check: a spend limit of 3, and every enemy starts each encounter with 1 Grit", () => {
+  it("Blank Check: a spend limit of 3, and every enemy starts each case with 1 Grit", () => {
     const s = begin("r_three", ["r_boot", "r_lens", "r_lips"], ["blank_check"]);
     expect([encView(s).spendLimit, widestSpend(s)]).toEqual([3, 3]);
     expect(enc(s).enemies.map((e) => e.statuses.grit)).toEqual([1, 1, 1]);
@@ -346,7 +348,7 @@ describe("8.5 boss relics", () => {
     expect(wildsOf(spendAll(setHand(begin("r_post", ["r_five"]), [1]), [1]).events, "hunch")).toBe(2);
   });
 
-  it("Head Start: Fill 2 at the start of each encounter, and no heal when the case closes", () => {
+  it("Head Start: Fill 2 at the start of each case, and no heal when the case closes", () => {
     expect(caseShape(begin("r_post", ["r_boot"], ["float"]))).toEqual(["2/40"]);
     const s = begin("r_three_lips", ["r_lips"], ["float"], 50);
     expect(caseShape(s)).toEqual(["2/3"]);

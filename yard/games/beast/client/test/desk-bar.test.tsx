@@ -5,8 +5,9 @@ import { boxFor } from "../../../../packages/shell/src/layout/screens.ts";
 import { DEALS } from "../../deals/index.ts";
 import { game } from "../../content/index.ts";
 import type { DeskNeeds } from "../desk-bar.tsx";
-import { deskBar, deskParts, rowWide } from "../desk-bar.tsx";
+import { deskBar, deskParts, gapOf, rowWide } from "../desk-bar.tsx";
 import { CHAPTER_NARROW } from "../dress.tsx";
+import { trophiesKept } from "../fight.tsx";
 
 const longest = (xs: readonly string[]): string => [...xs].sort((a, b) => b.length - a.length)[0]!;
 const PLACE = longest(game.content.acts.map((a) => a.name));
@@ -47,5 +48,31 @@ describe("the run bar on the desk", () => {
     expect([...deskBar(1800, parts)]).toEqual([]);
     const narrow = deskBar(1024, deskParts(fullest(1024, false, false)));
     expect([...narrow].slice(0, 3)).toEqual(["close", "word", "trophies"]);
+  });
+
+  // Regression (the kit's lead, 2026-12-22): every gap closed by 6 px at one width, and what stands at the bar's right
+  // jumped by 14 px while a window was resized.
+  it("closes its gaps no faster than the window closes, and stands inside it all the way", () => {
+    const parts = deskParts(fullest(1800, true, false));
+    const seen = new Set<number>();
+    for (let w = 1800; w > 1024 && deskBar(w, parts).size <= 1; w--) {
+      const [now, next] = [w, w - 1].map((x) => gapOf(x, parts, deskBar(x, parts)));
+      expect((now! - next!) * (parts.length - 1), `${w} wide`).toBeLessThanOrEqual(1.001);
+      expect(rowWide(parts, new Set()) - (parts.length - 1) * (gapOf(1800, parts, new Set()) - now!), `${w} wide`).toBeLessThanOrEqual(w + 0.001);
+      seen.add(Math.round(now!));
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12, 13, 14]);
+  });
+
+  // Regression (my own mend of the trophies' room, 2026-12-22, seen by the resize sweep and never published): read a hair
+  // wider with one count than with the next, the count went between the two for ever, and the page went blank.
+  it("comes to rest on a count of trophies, whatever it drew before and however its room is rounded", () => {
+    for (const total of [1, 7, 43])
+      for (let room = 0; room < 400; room += 0.25)
+        for (const from of [0, 3, total]) {
+          const counts: number[] = [from];
+          for (let i = 0; i < 8; i++) counts.push(trophiesKept(counts.at(-1)!, total, room + (counts.at(-1)! % 2 === 0 ? 0.2 : -0.2)));
+          expect(counts.at(-1), `${total} in ${room} px from ${from}`).toBe(counts.at(-2));
+        }
   });
 });

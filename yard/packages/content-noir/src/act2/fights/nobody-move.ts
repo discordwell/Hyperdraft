@@ -16,7 +16,6 @@ const slot = (enemy: EnemyId): EnemySlot => ({ enemy, cast: null, ownStep: null 
 
 const people: readonly EnemyDef[] = [
   {
-    // 146 on Hard.
     id: PIKE, name: "Lonnie Pike", acts: [2], role: "elite", hp: 132, triggers: [], behind: { enemy: AGNES, unless: "shaken" },
     traits: [{ id: "behind_her", name: "Behind Agnes", says: "Your hits on him land on Agnes. Shake him, and they land on him.", while: "covered" }],
     pattern: cycle([], [
@@ -36,7 +35,7 @@ export const nobodyMove: Fight = {
   kase: {
     id: NOBODY_MOVE, name: "Nobody Move", act: 2, tier: "elite", street: false,
     mech: says("Your hits on him land on Agnes. Shake him, and they land on him.", "Shake him to hit him"),
-    place: { plate: "bg/case/the_hill_account", mirror: false, ways: [] },
+    place: { plate: "bg/case/nobody_move", mirror: false, ways: [] },
     opening: { who: { by: "enemy", enemy: PIKE }, says: "I'm calm. Do I look calm? I'm calm." },
     people: [],
     enemies: [slot(AGNES), slot(PIKE)],
@@ -63,7 +62,7 @@ export const nobodyMove: Fight = {
   ],
   spot: { district: "lantern_row", spot: [0.42, 0.18] },
   story: {
-    speaker: "bust/cobbler", knows: ["precinct"],
+    speaker: "bust/cobbler", head: "bust/lonnie_pike", knows: ["precinct"],
     cracked: ["Agnes went right back to her window. There was still a line."],
     hands: {},
   },

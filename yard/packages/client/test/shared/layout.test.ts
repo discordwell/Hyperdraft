@@ -15,7 +15,7 @@ import { initAssets } from "../../src/shared/assets/resolve.ts";
 import { enemyShare } from "../../src/shared/layout/figures.ts";
 import { describe, expect, it } from "vitest";
 import type { ChipSlot, EncounterLayout } from "../../src/shared/layout/encounter.ts";
-import { HAND_CARD_LEAST, CHIP_H, HEAD, MAX_TOP_CUT, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
+import { HAND_CARD_LEAST, CHIP_H, HEAD, MAX_TOP_CUT, PAYS, RAIL, ROW_OVERLAP, STAGE, encounterLayout, rowFit } from "../../src/shared/layout/encounter.ts";
 import type { Rect } from "../../src/shared/layout/screens.ts";
 import { frameFor, overlaps, right } from "../../src/shared/layout/screens.ts";
 
@@ -78,7 +78,8 @@ describe("the encounter layout", () => {
                 const step = hand === 1 ? l.card.w : l.handCards[1]!.x - l.handCards[0]!.x;
                 if (w === 1440 && step < l.handCards[0]!.w) problems.push(`${at}: a card covers another`);
                 if (l.handCards[0]!.w < HAND_CARD_LEAST) problems.push(`${at}: a card ${l.handCards[0]!.w} wide`);
-                if (step < 55) problems.push(`${at}: a card shows ${step} px`);
+                // Where a narrow window lays them on each other, the middle of a card and of its SPEND band is still its own.
+                if (step < l.handCards[0]!.w * 0.6) problems.push(`${at}: a card shows ${step} px`);
                 // Up to six keep a plate readable at a glance; seven to nine take their slots (narrower, never on each other).
                 if (enemies <= 6) for (const p of l.enemyPlates) if (p.w < (w === 1024 ? 80 : 92)) problems.push(`${at}: plate ${p.w} wide`);
                 // Every enemy keeps its chips and plate inside its own slot.
@@ -89,6 +90,24 @@ describe("the encounter layout", () => {
               }
     }
     expect(problems).toEqual([]);
+  });
+
+  // Regression (a run by hand, 2026-12-22): in the Steward's Report the cards in play lay over "Nobody beaten down 28-48",
+  // the one thing that fight is about, and moved under it they lay on his face.
+  it("lists the cards in play under what the case pays, and never on the detective's face", () => {
+    for (const [w, h] of [[1728, 934], [1366, 768], [1440, 900], [1024, 768]] as const) {
+      const f = frameFor({ w, h });
+      if (!f.ok) throw new Error("frame");
+      for (const pays of [0, 1, 2, 3, 4])
+        for (const x of [0.06, 0.08, 0.15, STAGE.detectiveX, 0.4]) {
+          const l = encounterLayout(f.frame, { heights: normal(3), tallest: 1, hand: 5, spendSlots: 2, augie: x, pays });
+          const at = `${w}x${h}, ${pays} lines, he stands at ${x}`;
+          const listFoot = pays === 0 ? 0 : l.band.y + l.band.h + (PAYS.tabs + 2 * PAYS.pad + pays * PAYS.line + (pays - 1) * PAYS.gap) * l.u;
+          expect(l.inPlay.y, at).toBeGreaterThan(listFoot);
+          const head = { x: l.augie.feet.x - 0.1 * l.augie.height, y: l.augie.feet.y - l.augie.height, w: 0.2 * l.augie.height, h: 0.2 * l.augie.height };
+          expect(noOverlaps({ inPlay: { ...l.inPlay, h: Math.max(l.inPlay.h, RAIL.head + RAIL.row) }, head, scene: l.scene, lane: l.intentLane }).filter((p) => p.includes("inPlay")), at).toEqual([]);
+        }
+    }
   });
 
   it("fits the whole box in any window down to 60% of it, and asks for landscape below that", () => {

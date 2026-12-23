@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { CaseId, EncSim, GameState } from "../../../../packages/core/src/index.ts";
-import { caseId, cloneState, createLog, encSim, finishEncounter, goldBounds, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
+import { LAST_STOP, caseId, cloneState, createLog, encSim, finishEncounter, goldBounds, newRun, seed, startEncounter } from "../../../../packages/core/src/index.ts";
 import type { DesignBox, GameShape } from "../../../../packages/shell/src/game.ts";
 import { Page } from "../../../../packages/shell/src/app/App.tsx";
 import { StoreContext } from "../../../../packages/shell/src/app/context.tsx";
@@ -18,6 +18,8 @@ import { ManualClock, fakeReplayer } from "../../../../packages/shell/test/fixtu
 import { seedsOf } from "../../../../packages/sim/src/index.ts";
 import { game } from "../../content/index.ts";
 import { trophyId } from "../../content/keys.ts";
+import { runRow } from "../../mechanics/cage/data.ts";
+import { oneHandOf } from "../../mechanics/cage/one-hand.ts";
 import { cagePort } from "../../mechanics/cage/port.ts";
 import { stepOf } from "../../mechanics/cage/steps.ts";
 import type { CageState, DareState } from "../../mechanics/types.ts";
@@ -68,6 +70,24 @@ function page(state: GameState): string {
   if (!b.ok) throw new Error("no box");
   return renderToStaticMarkup(createElement(StoreContext.Provider, { value: store as unknown as Store<GameShape> }, createElement(Page, { box: b.box as DesignBox })));
 }
+
+describe("the reward page after an act's first fight", () => {
+  // Regression (a first-time player, 2026-12-22): three Lab Rats, a cell each, paid 3, and the page said "2x2 + 1x1 + 1x1
+  // + 1x1 = +7" over a picture of Act 1's boss, whose cell it had added to theirs.
+  it("counts the cells of that fight, and not the boss's of the act before", () => {
+    const room = Object.values(game.content.cases).find((c) => c.act === 2 && c.tier === "normal" && stepOf(game, c.id) === null && oneHandOf(game, c.id) === null)!;
+    const state = wonIn(room.id.replace(/^beast_/, ""), 1, (es) => {
+      const map = es.run.map!;
+      const row = runRow(game, { act: 1 as typeof es.run.act, map: { ...map, at: map.stops.find((x) => x.kind === LAST_STOP)!.id } });
+      expect(row).toBeLessThan(cagePort(es, null).row());
+      es.run.mech = { ...es.run.mech, [CAGE]: { ...(es.run.mech?.[CAGE] as object), cells: [{ heads: 2, kinds: ["beast_grey_man"], classes: ["keter"], row, hundred: false }] } };
+    });
+    const heads = room.waves[0]!.enemies.length;
+    const o = engine.observe(state);
+    expect(o.block.map((c) => c.heads)).toEqual([2, heads]);
+    expect(o.paid).toMatchObject({ pay: heads * heads, cells: [{ heads, pays: heads * heads }] });
+  });
+});
 
 describe("the reward page after a Hard fight", () => {
   it("draws what the Hard fight paid on top of its cells, and its hover says both", () => {
@@ -178,14 +198,30 @@ describe("the reward page's sum is what the purse gained", () => {
     expect(markup).not.toContain("data-paid");
   });
 
+  // Regression (a first-time player, 2026-12-22): Mixed Bag taken on the reward page counted the cells again, "3x3x2 +
+  // Hard fight 7 = +25" beside a purse that had gained 16. Every trophy, taken after the fight is paid.
+  it("as the fight paid it, whatever trophy he takes on that very page", () => {
+    const won = wonIn("eyes", 1, (es) => {
+      const s = es.enc.mech![CAGE] as unknown as CageState;
+      s.cells = s.cells.map((c) => ({ ...c, classes: ["safe", "keter"] as const }) as (typeof s.cells)[number]);
+    });
+    const wrong = Object.keys(game.content.relics).flatMap((id) => {
+      const state = cloneState(won);
+      state.run.relics.push(id as (typeof state.run.relics)[number]);
+      const paid = engine.observe(state).paid!;
+      return paidAll(paid) === gained(won) && !paid.mixed ? [] : [`${id}: ${paidAll(paid)} said, ${gained(won)} gained`];
+    });
+    expect(wrong).toEqual([]);
+  });
+
   // Regression (the player of whole runs, 2026-12-22, on an older build): a won dare's 10 and a bonus's 5 reached the purse
   // and stood nowhere, so the Filing Room said +4 for 19. Every room, by every way it pays, before and after its offer.
   it.each([
     ["its cells and its own pay", [], false],
-    ["a dare won twice over", ["double"], true],
+    ["a dare won", [], true],
     ["the Donation Box", ["donation_box"], false],
     ["Mixed Bag", ["mixed_bag"], false],
-    ["all of them", ["double", "donation_box", "mixed_bag"], true],
+    ["all of them", ["donation_box", "mixed_bag"], true],
   ] as const)("in every room, with %s", (_, trophies, dare) => {
     const wrong = (Object.keys(game.content.cases) as CaseId[]).flatMap((id) => {
       const won = wonIn(id.replace(/^beast_/, ""), 1, (es) => {

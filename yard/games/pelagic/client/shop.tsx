@@ -21,8 +21,8 @@ import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { story } from "../bible/story.ts";
 import { game } from "../content/index.ts";
 import { TERM } from "../content/term-ids.ts";
-import { Practise, PractiseButton, practices } from "./practise.tsx";
-import type { Shape } from "./shape.tsx";
+import { Practise, PractiseButton, practiceEnds, practices } from "./practise.tsx";
+import type { PgObs, Shape } from "./shape.tsx";
 import { ART, CONTROL, THING, VALUE, pageObs } from "./shape.tsx";
 import { Foot, Offered, StopPage, Title, keyWhere, facesFor, isWide, othersOf, stopLayout } from "./stops.tsx";
 
@@ -49,6 +49,7 @@ export const SHOP_WORDS = {
   poor: (n: number) => `You need ${n} catch.`,
   pick: "Pick a card to clean out.",
   ends: "Ends your visit",
+  oneThing: "Your catch buys one thing here. Then you go on.",
   kept: (names: readonly string[]) => `Never cleaned out: ${names.join(", ")}.`,
   removeCard: (name: string, n: number) => ({ title: `Clean out ${name}: ${n} catch`, line: "It leaves the gang's deck for good." }),
   leave: "LEAVE",
@@ -73,6 +74,24 @@ export function removalEnds(f: FenceView, gold: number): boolean {
   const left = gold - f.removalPrice;
   return !f.cards.some((c) => !c.sold && c.price <= left) && !f.relics.some((r) => !r.sold && r.price <= left);
 }
+
+/**
+ * Whether buying this leaves nothing here she can pay for, so the visit ends with it (core run/fence.ts `leaveIfOneWay`):
+ * said under its price, as the clean-out says it. Regression (the player of 2026-12-22): the shop shut with no word on the
+ * last thing the catch would buy.
+ */
+export function buyEnds(o: PgObs, thing: FenceView["cards"][number] | FenceView["relics"][number]): boolean {
+  if (o.screen.view !== "fence" || !(onMap(game) || game.content.oneWay === "on")) return false;
+  const f = o.screen;
+  const left = o.run.gold - thing.price;
+  if (left < 0 || [...f.cards, ...f.relics].some((x) => x !== thing && !x.sold && x.price <= left)) return false;
+  // A card bought is one more that can be practised.
+  if (o.deck !== null && o.deck.practice <= left && ("card" in thing || practices(o).length > 0)) return false;
+  return f.removalUsed || f.noRemoval === true || f.removalPrice > left;
+}
+
+/** The word under what ends the visit; where each thing she can pay for ends it, one line under the title says so instead. */
+const Ends = () => <span data-buy-ends="true" style={{ fontSize: "var(--fs-sm)" }}>{SHOP_WORDS.ends}</span>;
 
 /**
  * What a thing costs: the catch's mark and the number. Where it can be bought now, the claim the engine's step is held
@@ -120,8 +139,9 @@ function Stock(props: Page) {
   // The removals are drawn only once the clean-out is pressed (LN2089): they are not this page's, nor the foot's.
   const drawn = new Set<string>([...buys, ...keeps, leave, ...props.removes.map((r) => r.key), ...practices(o).map((c) => c.key)].flatMap((k) => (k === null ? [] : [k])));
   const others = othersOf(m, drawn);
+  const last = [...f.cards.filter((_, i) => buys[i] != null).map((c) => buyEnds(o, c)), ...f.relics.filter((_, i) => keeps[i] != null).map((r) => buyEnds(o, r)), ...(props.removes.length > 0 ? [props.ends] : []), ...(practices(o).length > 0 ? [practiceEnds(o)] : [])];
+  const oneThing = last.length > 1 && last.every((x) => x);
   const l = stopLayout(props.box, o, leave !== null || others.length > 0);
-  const phone = props.box.form === "phone";
   // Every card offered whole, as large as leaves the keepsakes and the clean-out in sight under them (`REST`; the slice's
   // fixer, 2026-12-20: at 96 by 134 names and words were cut on a phone and on the clean-out); the body scrolls where a
   // row runs past it.
@@ -132,22 +152,22 @@ function Stock(props: Page) {
     </Foot>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} head={<ShopTitle box={props.box} />}>
-      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} /> }))} />
+    <StopPage m={m} box={props.box} send={props.send} region="fence" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`), lit: true }} head={<ShopTitle oneThing={oneThing} box={props.box} />}>
+      <Offered zone="shop" size={size} gap={l.gap} cards={f.cards.map((c, i) => ({ face: c.card, uid: 2000 + i, key: buys[i] ?? null, tip: SHOP_WORDS.buyCard(c.card.name, c.price), under: <><Price n={c.price} on={buys[i] === null || buys[i] === undefined ? [] : [buys[i]!]} sold={c.sold} />{!oneThing && buys[i] != null && buyEnds(o, c) && <Ends />}</> }))} />
       {f.relics.length > 0 && (
         <div className="row" data-region="keepsakes" style={{ gap: l.gap, justifyContent: "center", flexWrap: "wrap", width: "100%" }}>
           {f.relics.map((r, i) => (
-            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} box={props.box} />
+            <KeepsakeForSale key={r.relic} relic={r.relic} name={r.name} text={r.text} price={r.price} sold={r.sold} k={keeps[i] ?? null} ends={!oneThing && keeps[i] != null && buyEnds(o, r)} box={props.box} />
           ))}
         </div>
       )}
-      {f.noRemoval === true ? <PractiseButton {...props} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={props.ends} send={props.send} box={props.box} />}
+      {f.noRemoval === true ? <PractiseButton {...props} quiet={oneThing} /> : <CleanOutButton f={f} removes={props.removes.map((r) => r.key)} ends={!oneThing && props.ends} send={props.send} box={props.box} />}
     </StopPage>
   );
 }
 
-/** The cleaners' title and the shrimp's one line. */
-function ShopTitle(props: { readonly box: DesignBox }) {
+/** The cleaners' title and the shrimp's one line; and, where any one thing she can pay for ends the visit, that it does. */
+function ShopTitle(props: { readonly oneThing: boolean; readonly box: DesignBox }) {
   return (
     <Title glyph="stop-shop" word={SHOP_WORDS.title} thing={THING.term(TERM.cleaners)} box={props.box}>
       {SHOP_WORDS.line !== null && (
@@ -155,6 +175,7 @@ function ShopTitle(props: { readonly box: DesignBox }) {
           {SHOP_WORDS.line}
         </q>
       )}
+      {props.oneThing && <span data-buy-ends="true">{SHOP_WORDS.oneThing}</span>}
     </Title>
   );
 }
@@ -177,14 +198,15 @@ const TILE = { desk: 280, phone: 232, wide: 380 } as const;
  * A keepsake for sale: its picture, its name and price, and what it does in its own words, seen without a pointer
  * (LN2009); the whole of it the button that buys it.
  */
-function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly box: DesignBox }) {
+function KeepsakeForSale(props: { readonly relic: string; readonly name: string; readonly text: string; readonly price: number; readonly sold: boolean; readonly k: ActionKey | null; readonly ends: boolean; readonly box: DesignBox }) {
   // Its page on the button that carries its words (LN2094): on the tile round it no explanation found it (T7 r2's lookers).
   const tip = useTip(SHOP_WORDS.buyKeepsake(props.name, props.price, props.text), { page: THING.relic(props.relic) });
   const phone = props.box.form === "phone";
   const wide = isWide(props.box);
   const pic = phone ? 40 : wide ? 72 : 48;
   return (
-    <span style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0 }}>
+    // Its own ground, so that one she cannot pay for, half seen through, has nothing of the picture under its words.
+    <span style={{ display: "flex", flex: `0 1 ${phone ? TILE.phone : wide ? TILE.wide : TILE.desk}px`, minWidth: 0, borderRadius: 8, background: "#1b1420" }}>
       <ActionButton actionKey={props.k} tip={tip} attrs={{ "data-keepsake": props.relic }} style={{ flex: "1 1 auto", display: "flex", flexDirection: "column", alignItems: "stretch", gap: 4, padding: phone ? "6px 10px" : "8px 12px", minHeight: PHONE.tap, textTransform: "none", textAlign: "left", whiteSpace: "normal" }}>
         <span className="row" style={{ gap: 8, alignItems: "center", flexWrap: "nowrap" }}>
           <span aria-hidden="true" style={{ width: pic, height: pic, flex: "none" }}>
@@ -196,6 +218,7 @@ function KeepsakeForSale(props: { readonly relic: string; readonly name: string;
             </span>
             {/* A space between the parts, drawn as nothing in a flex box, so the tile's words read apart ("Pumice300When you"). */}{" "}
             <Price n={props.price} on={props.k === null ? [] : [props.k]} sold={props.sold} />
+            {props.ends && <Ends />}
           </span>
         </span>{" "}
         <span data-words="rules" style={{ fontSize: wide ? "var(--fs-md)" : "var(--fs-sm)", lineHeight: 1.3 }}>
@@ -251,7 +274,7 @@ function CleanOut(props: Page) {
     </UiButton>
   );
   return (
-    <StopPage m={m} box={props.box} send={props.send} region="clean-out" foot={foot} head={<CleanOutTitle n={f.removalPrice} on={props.removes.map((r) => r.key)} ends={props.ends} kept={f.kept ?? []} box={props.box} />}>
+    <StopPage m={m} box={props.box} send={props.send} region="clean-out" foot={foot} behind={{ art: ART.stop(`shop-${o.run.act}`) }} head={<CleanOutTitle n={f.removalPrice} on={props.removes.map((r) => r.key)} ends={props.ends} kept={f.kept ?? []} box={props.box} />}>
       <Offered zone="remove" size={facesFor(props.box, l, cards.length, { under: 48 })} gap={l.gap} cards={cards} />
     </StopPage>
   );

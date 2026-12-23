@@ -8,7 +8,8 @@
 // - `sectionTitles`: the two modules' sections by the player's words.
 // - `examples`, `exampleWords`: the rules' executable examples (examples/), each shown with the rules bible/rules.json
 //   says it shows, and the sentences for what the cage and the dares show in them (./examples.ts).
-// - `pictures`: the picture table, each thing's picture where the art run's final is named otherwise than its id.
+// - `pictures`: the picture table, each thing's picture where the art run's final is named otherwise than its id;
+//   `drawings`, the people drawn in code where none is painted.
 // - `credits`, `licence`, `basedOn`: the client's own list (../client/credits.ts), the notice that the wiki is shared
 //   under CC BY-SA 4.0 (./notice.ts), and the last boss's page linking its credit.
 // - The glossary's terms are the game's registry (./terms.ts), read by the wiki's loader beside this module.
@@ -20,6 +21,9 @@ import type { PackWikiData } from "../../../packages/wiki/src/pack.ts";
 import { packBook } from "../../../packages/wiki/src/pack.ts";
 import rulesFile from "../bible/rules.json" with { type: "json" };
 import { CREDITS } from "../client/credits.ts";
+import { svg } from "../client/lines.ts";
+import { DOORMAN_DRAWN } from "../client/skin/after_you.ts";
+import { GREY_MAN_DRAWN } from "../client/skin/shut_in.ts";
 import { ON_LAST_TURN } from "../content/act3/script.ts";
 import { game } from "../content/index.ts";
 import { examples } from "../examples/index.ts";
@@ -28,8 +32,8 @@ import { dareTuning } from "../mechanics/dare/tuning.ts";
 import { CAGE } from "../mechanics/types.ts";
 import { exampleWords } from "./examples.ts";
 import { BASED_ON, LICENCE_LINE, NOTICE } from "./notice.ts";
-import { caseParts, enemyParts, mapStops, runParts } from "./parts.ts";
-import { READINGS } from "./readings.ts";
+import { caseParts, enemyParts, letIn, mapStops, oneHandPays, runParts } from "./parts.ts";
+import { READINGS, STRONG_DECK } from "./readings.ts";
 
 /** The rule sections by the player's words: the cage's rules, and the dares'. */
 const SECTION_TITLES: Readonly<Record<string, string>> = { cage: "The cage", dare: "Dares" };
@@ -95,7 +99,12 @@ const PICTURES: Readonly<Record<string, string>> = {
   "person/beast_keeper": "char/keeper/idle",
   "person/beast_trader": "char/trader/idle",
   "person/beast_runner": "char/runner/idle",
-  "person/beast_villain": "char/villain/idle",
+};
+
+/** The people no final is painted of, on their own pages as the game's story draws them (2026-12-22). */
+const DRAWINGS: Readonly<Record<string, string>> = {
+  "char/beast_a3_gate_one/idle": svg({ w: 400, h: 424 }, DOORMAN_DRAWN.body, DOORMAN_DRAWN.box),
+  "char/beast_grey/idle": svg({ w: 320, h: 568 }, GREY_MAN_DRAWN.body, GREY_MAN_DRAWN.box),
 };
 
 /**
@@ -207,7 +216,7 @@ export const wikiData: PackWikiData = {
               title: "A Hard fight you pass waits for you",
               // W1 r2, looker-first-timer surprise 1: going past is taking another stop on its row, whether or not a path
               // led to it (core run/map.ts `travel`).
-              text: "If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3, and you fight it there.",
+              text: `If you take any other stop on a Hard fight's row of the map, whether or not your path led to it, its thing goes on ahead to the front gate at the end of Act 3. ${letIn(game)}`,
               // The map's own, which no module's rule states (content/map.ts `PLAN.passed`).
               rules: [],
             },
@@ -221,6 +230,7 @@ export const wikiData: PackWikiData = {
   // The rules that have an example: the floor the build never drops below (`pnpm wiki:check --game beast --raise-baseline`).
   baseline: fileURLToPath(new URL("./coverage.json", import.meta.url)),
   pictures: PICTURES,
+  drawings: DRAWINGS,
   glyphs: GLYPHS,
   mechChips,
   // What the game takes from elsewhere, the same list its client's credits page draws (../client/credits.ts), then the
@@ -232,12 +242,16 @@ export const wikiData: PackWikiData = {
   // (./parts.ts; W1 r1, looker-rules F3, F4 and F9). The flags page is named for what it holds, in the game's words, not
   // the workshop's (W1 r2, looker-screen 10).
   own: {
+    pays: (id) => oneHandPays(game, id),
     caseParts: (id) => caseParts(game, id),
     enemyParts: (id) => enemyParts(game, id),
     runParts: runParts(game),
     stops: mapStops(game),
     readings: READINGS,
+    strongDeck: STRONG_DECK,
     // The only move the game itself sets that no thing's own rule puts in is the spider's, on the last turn of the act.
     lines: { flags: "What the run remembers", called: ON_LAST_TURN },
+    // Act 3's script sets it as the last fight ends, and its words name nobody: it stands in that act's fold.
+    flagActs: { beast_a3_spider_kept: 3 },
   },
 };

@@ -373,14 +373,15 @@ describe("promise 27: the dark hides a foe's next move and never the order of it
     for (const f of hallFights()) {
       const s = opening(g, f.id);
       const lit = edit(s, (es, c) => raise(es, c, deckOf(s, "lamp")[0]!, -1, { width: 0 }), g);
-      // After one Work with nothing laid and no light: every foe has moved, unread.
+      // After one Work with nothing laid and no light: every foe that acts on turn one has moved, unread.
       const moved = work(s, "", g).state;
       for (const [when, x] of [["unlit", s], ["lit", lit], ["unlit, moved", moved]] as const) {
         if (x.screen.screen !== "encounter") continue;
         const lines = renderObservation(observe(g, x)).split("\n").filter((l) => l.startsWith("    Moves: "));
         const foes = read(x, g).enc.enemies;
         // A4 (2026-12-18): a foe called in on the foes' turn (the Horn Hall's miner) has not moved yet, so its first is next.
-        const there = new Set(read(s, g).enc.enemies.map((e) => e.uid));
+        // So is that of one who sits turn one out (its Horn-blower, 2026-12-22).
+        const there = new Set(read(s, g).enc.enemies.filter((_, i) => g.content.cases[f.id]!.enemies[i]?.late !== true).map((e) => e.uid));
         if (lines.length !== foes.length) wrong.push(`${f.name}, ${when}: ${lines.length} lines of moves for ${foes.length} foes`);
         const seen = view(x, g).enemies;
         foes.forEach((e, i) => {
@@ -736,6 +737,19 @@ describe("promise 21: on the meadow an unlit foe strikes past Guard, not past wa
     expect(darkHits(fixture, true)).toBe(0);
   });
 
+  // Regression (2026-12-22): who sleeps by the seam steps in front as the Work that woke it ends, so the front foe, whose
+  // blow Wren had read and laid Guard against, struck past it out of the dark.
+  it("promise 21: a foe that another steps in front of stays in the light for that turn, and is in the dark from the next", () => {
+    const guarded = (s: GameState): GameState => edit(s, (es) => void (es.enc.player.block = 9));
+    const stepped = edit(guarded(fightOf("pack", BRACES)), (es) => void addEnemy(es, foeId("wolf"), { origin: arrivalOrigin(es, foeId("wolf")), cast: null, ownStep: null, from: null, at: 0 }));
+    const read = (s: GameState): boolean[] => view(s).enemies.map((e) => e.intent !== null);
+    const met = (t: { readonly events: readonly EventBlock[] }): number[] => hitsOnWren(t.events).map((e) => (e.e === "hit" ? e.absorbed : 0));
+    const one = work(stepped, "");
+    expect([read(stepped), met(one)]).toEqual([[true, true, false], [FOE.wolf.hit, 0]]);
+    const next = guarded(one.state);
+    expect([read(next), met(work(next, ""))]).toEqual([[true, false, false], [FOE.wolf.hit, 0, 0]]);
+  });
+
   it("break: a hit out of the dark that passes a wall, caught by promise 21's example", () => {
     const planted: Mechanic = {
       ...course,
@@ -916,13 +930,15 @@ describe("promises 1 and 7 through the engine", () => {
   });
 
   it("F4's other way: under `seamPays` \"whole\" a seam dug in part pays nothing; loose ore always pays", () => {
-    // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+    // The close reads the fight it closes (a fight chosen on the map pays more), so it is given the fight's own sim.
     const close = (game: Game, c: Partial<CourseState>) => {
       const s = fightOf("wolf", BRACES, { game });
       return course.run!.close(read(s, game), { ...courseIn(s, game), ...c } as never, { ore: { 2: 1 } });
     };
     const whole = withTuning({ seamPays: "whole" });
     expect(close(fixture, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 4 } });
+    // 2026-12-22: what went up in Burst the Vein's blast is not paid.
+    expect(close(fixture, { dug: 2, loose: 1, burnt: 3 })).toEqual({ ore: { 2: 1 } });
     expect(close(whole, { dug: 2, loose: 1 })).toEqual({ ore: { 2: 2 } });
     expect(close(whole, { dug: 4, loose: 1, seam: { metal: 2, ore: 0, start: 4 } })).toEqual({ ore: { 2: 6 } });
   });
@@ -1158,7 +1174,7 @@ describe("promise 23: Keld's forge (the course's hub)", () => {
   });
 
   const names = (offers: readonly { readonly name: string }[]) => offers.map((o) => o.name.replace(/ #\d+/, ""));
-  // The close reads the fight it closes (LN117: a harder fight pays more), so it is given the fight's own sim.
+  // The close reads the fight it closes (a fight chosen on the map pays more), so it is given the fight's own sim.
   const close = (key: string) => {
     const s = fightOf(key, BRACES);
     return course.run!.close(read(s), { ...courseIn(s), dug: 4 } as never, { ore: { 2: 1 } });

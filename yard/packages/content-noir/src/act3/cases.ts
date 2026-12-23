@@ -29,7 +29,7 @@ const tenantOut = wave([later(TENANTS_OUT, GUEST_FROM_BELOW)], 2);
 // A3-1. The Man in the Rain (hint lips): kill the man or say his name, and the ending remembers.
 
 const MAN_IN_THE_RAIN_NAME = "the man in the rain";
-const jungleInTheRain: Place = { plate: "bg/case/the_jungle_under_the_viaduct", mirror: false, ways: [] };
+const jungleInTheRain: Place = { plate: "bg/case/the_man_in_the_rain", mirror: false, ways: [] };
 
 /**
  * Act3-staged.md section 3.3. Old Tuesday at his fire at the end of the block, out of the fight. Saying Joe's name sends
@@ -41,9 +41,10 @@ export const manInTheRain: CaseDef = {
   id: MAN_IN_THE_RAIN, name: "The Man in the Rain", act: 3, tier: "normal", street: false,
   place: jungleInTheRain,
   opening: { who: { by: "person", person: TUESDAY }, says: "That's Whistling Joe. I buried him myself in August." },
-  people: [{ who: TUESDAY, at: 0.03 }],
-  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([cast(USHER, "the hearse man"), slot(USHER), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
+  people: [{ who: TUESDAY, at: 0.07 }],
+  // Everybody is here when you walk in, the hearse man too, and nobody comes later.
+  enemies: [cast(HOLLOW_MAN, MAN_IN_THE_RAIN_NAME), cast(USHER, "the hearse man"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
+  waves: [tenantOut],
   scene: { name: "Under the Viaduct", pattern: null },
   // In order: the name is read off the palms.
   beats: inOrder(
@@ -69,15 +70,13 @@ const lamplight = action("lamplight", "Caught in the Light", [apply("exposed", 2
 /** A room that helps the enemy: the new lamp Exposes you every enemy turn until it is put out (rule 139). */
 export const lamplightersRound: CaseDef = {
   id: LAMPLIGHTERS_ROUND, name: "The New Lamp", act: 3, tier: "normal", street: false,
-  place: { plate: "bg/case/chalk_on_the_water_tower", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.8, lift: 0.4 } }] },
+  place: { plate: "bg/case/the_lamplighters_round", mirror: false, ways: [{ id: YARD_OFFICE, at: { x: 0.92, lift: 0.5 } }] },
   opening: null,
   people: [],
-  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman"), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  // The Masked Guest keeps one Lamplighter now (2026-12-07, the join; the owner, BRIEF 5.13: "It's more like there was
-  // one guy who was calling two dudes"), so the one he rang in on turn 1 comes in the turn-2 wave instead, at the same
-  // time (rule 177): the first three turns stay in lint 8's band (they fell to 8.3 of 10). The whole-run tune
-  // measures it.
-  waves: [wave([slot(LAMPLIGHTER), later(TENANTS_OUT, GUEST_FROM_BELOW)], 2), wave([slot(LAMPLIGHTER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
+  enemies: [slot(LAMPLIGHTER), cast(MASKED_GUEST, "a masked gentleman")],
+  // The gentleman rings for a Lamplighter of his own, so nobody else comes in on turn 2 (the owner, BRIEF 5.13: "It's more
+  // like there was one guy who was calling two dudes").
+  waves: [tenantOut, wave([slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)], LAST_WAVE_TURN.normal, undefined, { via: YARD_OFFICE })],
   scene: { name: "The Lamp Post", pattern: cycle([], [lamplight], [{ when: { swap: "stepFilled", step: stepKey("put_out_the_lamp") }, from: lamplight, to: action("dark", "The Lamp Is Out", []) }]), at: THE_LAMP_POST },
   // In order: the lamp is why they came.
   beats: inOrder(
@@ -93,21 +92,22 @@ export const lamplightersRound: CaseDef = {
 
 const THE_STONE = 0.44;
 
-/** Two of the League's men stand between Augie and the stone, and the column has to come off it before the run. */
+/** Two of the League's men stand between Augie and the stone, and each thing done there calls another of them in. */
 export const stopPress: CaseDef = {
   id: STOP_PRESS, name: "Stop the Presses", act: 3, tier: "normal", street: false,
   place: { plate: "bg/case/stop_press", mirror: false, ways: [] },
   opening: { who: { by: "enemy", enemy: USHER }, says: "The League has paid for this page, sir. Kindly step back." },
   people: [{ who: FOREMAN, at: 0.05 }],
   enemies: [slot(USHER), slot(USHER), later(LEAGUE_KNOWS, LAMPLIGHTER)],
-  waves: [tenantOut, wave([slot(LAMPLIGHTER), slot(LAMPLIGHTER), slot(MASKED_GUEST), later(LEAGUE_KNOWS, USHER)], LAST_WAVE_TURN.normal)],
+  // Nobody watches the clock here: what you do brings them, one as each step fills.
+  waves: [wave([slot(USHER)], null), wave([slot(MASKED_GUEST)], null), tenantOut],
   scene: { name: "The Composing Room", pattern: null },
   // In order, then together: the type is read first, to know which column; then the press and the column are two jobs.
   beats: [
-    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }] })),
+    together(step("the_reversed_type", "Read the type backwards", [symbols(3, "lens", "book")], { at: 0.34, pose: "look", subject: { thing: "the stone", at: THE_STONE }, startProgress: [{ flag: FIRE_UNANSWERED, amount: 1 }], onFill: [call] })),
     together(
-      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN } }),
-      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE } }),
+      step("the_foreman", "Ask the foreman", [symbols(2, "lips")], { at: 0.18, pose: "lips", faces: "left", subject: { person: FOREMAN }, onFill: [call] }),
+      step("pull_the_column", "Pull the column", [symbols(3, "lens", "key")], { at: 0.34, pose: "key", subject: { thing: "the stone", at: THE_STONE }, onFill: [call] }),
     ),
   ],
   // Story v3 10.3 (story v2 BUILD R7): every optional step pays something small; the wire room hears where the act's
@@ -123,7 +123,7 @@ export const stopPress: CaseDef = {
 const STUDY_MIRROR = wayId("mirror");
 /** Ashworth's gate at the top of Crown Hill: the act's painting under a case key (act3-staged.md section 9 ask 7). */
 const ashworthsGate: Place = { plate: "bg/case/ashworths_gate", mirror: false, ways: [] };
-const studyLit: Place = { plate: "bg/case/ashworth_study", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
+const studyLit: Place = { plate: "bg/case/ashworths_mirrors", mirror: false, ways: [{ id: STUDY_MIRROR, at: { x: 0.5, lift: 0.45 }, overlay: "fx.mirror_door" }] };
 
 /** Breaking the thing the enemies come out of, as the last beat: until the mirror is broken its Tenants come back each time the room is cleared. */
 export const ashworthsMirrors: CaseDef = {
@@ -144,7 +144,7 @@ export const ashworthsMirrors: CaseDef = {
     { steps: [step("what_the_glass_shows", "Look in the mirror", [symbols(3, "lens", "book")], { at: 0.36, pose: "look", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } })], place: studyLit },
     // Graves is beaten for good only when nothing else is left to do (rule 6), so his step stands with the last.
     together(
-      step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } } }),
+      step("break_it", "Break it", [symbols(4, "boot", "key")], { at: 0.38, pose: "force", subject: { thing: "the mirror", at: { x: 0.5, lift: 0.45 } }, onFill: [fleeAll(GUEST_FROM_BELOW)] }),
       step("defeat_graves", "Defeat Graves", [defeat(GRAVES)], { at: 0.38, pose: "boot" }),
     ),
   ],
@@ -188,7 +188,7 @@ export const athenaeumChoir: CaseDef = {
 // ---------------------------------------------------------------------------
 // A3-6. Every Death in Harrow (elite, Hard; hint book)
 
-/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn. */
+/** A fight against the next draw: the Recorder's book puts a Chalked Palm on top of the draw pile every other turn, unless your Block stops the blow. */
 export const everyDeath: CaseDef = {
   id: EVERY_DEATH, name: "Every Death in Harrow", act: 3, tier: "elite", street: false,
   place: { plate: "bg/case/every_death_in_harrow", mirror: false, ways: [] },

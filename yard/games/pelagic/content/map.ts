@@ -1,6 +1,6 @@
 // The slope: one page an act, made from the run's seed as the act starts (core `makeMap`), with the act's own fights on
-// it. Eleven rows of two or three stops, then the boss alone. The first row is the act's three plain fights, side by
-// side, and the last is rests. Rows count from 0 here, as core counts them.
+// it. Eleven rows of two or three stops, then the boss alone. The first row is plain fights, side by side, and the last
+// is rests. Rows count from 0 here, as core counts them.
 //
 // - A hard fight always has a plain way beside it: two or more a page, each reached by two ways or more.
 // - An Unknown pays nothing by itself: its ways are the fall's forced offers (mechanics/fall/gang.ts), and what it holds
@@ -8,12 +8,13 @@
 // - A Treasure is one of three keepsakes, or none. A Rest is a rest or a practice, one or the other.
 
 import type { MapRules, StopKindDef } from "../../../packages/core/src/index.ts";
+import { fightId } from "./fights.ts";
 import { STOP } from "./keys.ts";
 
 /** Each kind of stop: what it does, its word on the page's key, and how often it is drawn where it may stand. */
 export const KINDS: Readonly<Record<(typeof STOP)[keyof typeof STOP], StopKindDef>> = {
-  [STOP.fight]: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 46 },
-  [STOP.hard]: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 12 },
+  [STOP.fight]: { does: { does: "fight", tier: "normal" }, word: "Fight", weight: 46, dealt: "entered" },
+  [STOP.hard]: { does: { does: "fight", tier: "elite" }, word: "Hard fight", weight: 12, dealt: "entered" },
   [STOP.unknown]: { does: { does: "prize" }, word: "Unknown", weight: 22, hidden: true },
   [STOP.treasure]: { does: { does: "prize", relics: 3 }, word: "Treasure", weight: 6 },
   [STOP.shop]: { does: { does: "fence" }, word: "Shop", weight: 6 },
@@ -24,6 +25,8 @@ export const KINDS: Readonly<Record<(typeof STOP)[keyof typeof STOP], StopKindDe
 export const UNKNOWNS_A_PAGE = 2;
 /** How many hard fights a page holds at least, and by how many ways each is reached. */
 export const HARD_A_PAGE = { least: 2, ways: 2 } as const;
+/** Every page holds a shop. One in eleven had none, and an act's catch was then good for nothing. */
+export const SHOPS_A_PAGE = { least: 1 } as const;
 
 export const MAP: MapRules = {
   kinds: KINDS,
@@ -39,9 +42,12 @@ export const MAP: MapRules = {
     // the fifth.
     from: { [STOP.hard]: 2, [STOP.rest]: 2, [STOP.shop]: 1, [STOP.treasure]: 4, [STOP.unknown]: 1 },
   },
-  counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE },
-  // An act has three plain fights: none stands beside itself, or right after itself on a road.
+  counts: { [STOP.unknown]: { most: UNKNOWNS_A_PAGE }, [STOP.hard]: HARD_A_PAGE, [STOP.shop]: SHOPS_A_PAGE },
+  // A fight is dealt as she enters its stop (`dealt`): one this act's road has not met while there is one, then the one
+  // met longest ago, never the one just fought. Dealt as the page was made, two roads in five met one hunt three times.
   apart: true,
+  // The Tiger Shark is a hunt over food, and wants a floor that can spare some: from the fourth stop on.
+  caseRows: { [fightId("a1-tiger")]: 3 },
   // A stop with one way on waits for a press, so the slope is seen after each stop: a Rest that led straight into the
   // next fight showed nothing of the rest.
   waits: ["rooms"],

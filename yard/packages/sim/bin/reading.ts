@@ -9,7 +9,9 @@
 //                   nothing of it). A rows folder keeps to the one it was begun with
 //   --minutes M     the time it plays for, all told, from its first worker slot (default 35). 0: read the rows that are there and play nothing
 //   --workers W     runs at once, at most (default: the machine's worker slots): fewer while other jobs want theirs
-//   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left
+//   --rows DIR      where the rows go. A reading stopped half way goes on from them, with the time it had left. Rows that
+//                   an earlier version of the test players left there are set aside, in earlier-N, and the build is played
+//                   again; with --minutes 0 they are read, and the page says whose they are
 //   --to DIR        writes DIR/ID.md, the page, and DIR/ID.json, its facts
 //   --last FILE     the facts of the game's page as it stands (default: DIR/ID.json as it was). Where it is that build's
 //                   page, by the same players, the runs it kept are not played again, and where the new build plays the
@@ -26,15 +28,17 @@ import { git, gitTry } from "../../../harness/run/lanes.ts";
 import type { Lease } from "../../lock/src/index.ts";
 import { capacity, lease } from "../../lock/src/index.ts";
 import { atEnd } from "../../tmp/src/index.ts";
+import { kitHash } from "../src/kit.ts";
 import { readRows } from "../src/kit-row.ts";
 import type { Before, BySeed, DeckKind, Facts, Failed, Pilot, Played, Who } from "../src/reading.ts";
 import { alike, enoughDecks, factsOf, gaveUp, kitOf, knownFrom, pilotOf } from "../src/reading.ts";
 import type { Ask, Chunk, Design } from "../src/reading-plan.ts";
-import { SHAPE, deckKinds, design, fitting, flagsOf, next } from "../src/reading-plan.ts";
-import { asThisKit, bySeed, joined } from "../src/reading-since.ts";
+import { SHAPE, SHORTEST, deckKinds, design, fitting, flagsOf, inTurn, next, patience } from "../src/reading-plan.ts";
+import { asThisKit, bySeed, joined, kitsIn } from "../src/reading-since.ts";
 import { filed, page } from "../src/reading-words.ts";
-import { brought, hostedEarlier, judgedOtherwise } from "../src/readings-watch.ts";
+import { brought, hostedEarlier, judgedOtherwise, readOn } from "../src/readings-watch.ts";
 import { SEED_POOLS } from "../src/seeds.ts";
+import { flagsTakenUp } from "../src/strongest.ts";
 
 const YARD = resolve(import.meta.dirname, "../../..");
 const REPO = dirname(YARD);
@@ -80,16 +84,20 @@ function fail(why: string): never {
 }
 const asked = tree ? "HEAD" : (args.get("commit") ?? (JSON.parse(git(REPO, ["show", `${HOSTED}:yard/games/${game}/release.json`])) as { commit: string }).commit);
 const commit = brought(REPO, "origin", asked) ?? fail(`no commit ${asked} here or at origin`);
-const whose = readJson<{ readonly game: string; readonly commit: string; readonly before?: string }>("of.json");
+const whose = readJson<{ readonly game: string; readonly commit: string; readonly before?: string; /** Who played the rows. */ readonly by?: string }>("of.json");
 if (whose !== null && !tree && (whose.game !== game || whose.commit !== commit)) throw new Error(`${need("rows")} holds rows of ${whose.game} ${whose.commit.slice(0, 9)}: give this build a folder of its own`);
 const lastFile = args.get("last") ?? join(to, `${game}.json`);
 const words = (json: string): string => json.replace(/\.json$/, ".md");
-/** The game's page as it stood when this reading began, kept with the rows: the file it came from may by now hold this build's own. */
-const last = readJson<Facts>("last.json") ?? (existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null);
-const lastWords = existsSync(file("last.md")) ? readFileSync(file("last.md"), "utf8") : last !== null && !existsSync(file("last.json")) && existsSync(words(lastFile)) ? readFileSync(words(lastFile), "utf8") : null;
+/** The game's page as it stood when this reading began, kept with the rows: the file it came from may by now hold this build's own. Where that is still the page of that build, its words may have been put right since. */
+const [keptLast, newLast] = [readJson<Facts>("last.json"), existsSync(lastFile) ? (JSON.parse(readFileSync(lastFile, "utf8")) as Facts) : null];
+const fromKept = keptLast !== null && newLast?.commit !== keptLast.commit;
+const last = fromKept ? keptLast : newLast;
+const lastMd = fromKept ? file("last.md") : words(lastFile);
+const lastWords = last !== null && existsSync(lastMd) ? readFileSync(lastMd, "utf8") : null;
 /** The builds hosted before this one. The page before is of the last of them, but where builds came faster than they were read: then what its reader wants told is what changed since that page. */
 const earlier = hostedEarlier(REPO, HOSTED, game, commit);
-const beforeAsked = whose?.before ?? args.get("before") ?? (last !== null && earlier.includes(last.commit) ? last.commit : earlier[0]) ?? "none";
+const lastRead = readOn(REPO, "origin", { words: lastWords, facts: JSON.stringify(last) });
+const beforeAsked = whose?.before ?? args.get("before") ?? (lastRead !== null && earlier.includes(lastRead) ? lastRead : earlier[0]) ?? "none";
 // The runs of it that are there already were of the one they were begun with, whatever has been hosted since.
 if (!beforeAsked.startsWith(args.get("before") ?? "")) console.error(`the rows there were begun beside ${beforeAsked.slice(0, 9)}, so the page says what changed since that one`);
 const before = beforeAsked === "none" ? null : brought(REPO, "origin", beforeAsked);
@@ -146,6 +154,7 @@ const { deckKindsOf } = (await load(at("packages/core/src/index.ts"))) as { read
 const stated = (deckKindsOf?.(content) ?? []).map(({ name, cards }): DeckKind => ({ name, cards }));
 const names = stated.length > 0 ? [] : await deckNames();
 const kinds: readonly DeckKind[] = stated.length > 0 ? stated : (deckKinds(content, names, names.length > 0 ? [] : await cardFiles())?.kinds ?? []);
+const turned = inTurn(kinds, commit);
 
 // ---- what has been played ------------------------------------------------------------------------------------------
 
@@ -169,11 +178,32 @@ const jsonLines = <T>(name: string): T[] =>
         })
     : [];
 
-if (whose?.before === undefined) writeWhole(file("of.json"), JSON.stringify({ game, commit, before: before ?? beforeAsked }));
+/** The test players as they are now: a newer kit mends what an older one did wrong, and what the strongest was measured to win more by makes it another. */
+const KIT = kitHash();
+const players = [KIT, ...flagsTakenUp(YARD, game)].join(" ");
+/** What a folder keeps when the build is played again: the page it is set beside. */
+const STAYS = ["of.json", "last.json", "last.md"];
+/** Runs of two versions of the players say nothing together, so where the rows there are of an earlier one they are set aside. */
+function setAside(): void {
+  const there = readdirSync(rowsDir, { withFileTypes: true }).flatMap((f) => (f.isFile() && !STAYS.includes(f.name) ? [f.name] : []));
+  const rows = jsonLines<Chunk>("given.jsonl").flatMap((c) => (existsSync(file(`${c.file}.jsonl`)) ? readRows(readFileSync(file(`${c.file}.jsonl`), "utf8")) : []));
+  const theirs = whose?.by === undefined ? rows.some((r) => r.kit !== KIT) : whose.by !== players;
+  if (!theirs || there.length === 0) return;
+  const to = `earlier-${1 + readdirSync(rowsDir).filter((f) => f.startsWith("earlier-")).length}`;
+  mkdirSync(file(to));
+  for (const f of there) renameSync(file(f), join(file(to), f));
+  console.error(`the ${rows.length} runs there were played by an earlier version of the test players: they are set aside in ${to}, and the build is played again`);
+}
+if (minutes > 0) {
+  setAside();
+  writeWhole(file("of.json"), JSON.stringify({ game, commit, before: whose?.before ?? before ?? beforeAsked, by: players }));
+} else if (whose?.before === undefined) writeWhole(file("of.json"), JSON.stringify({ game, commit, before: before ?? beforeAsked }));
 
 const given: Chunk[] = jsonLines<Chunk>("given.jsonl");
 let pilot: Pilot | null = readJson<Pilot>("pilot.json");
-let settled: Design | null = readJson<Design>("design.json");
+const settledBefore = readJson<Design>("design.json");
+/** What the set runs try. Where nothing drawn named a card it is asked anew: a reading begun again with more time has more to draw. */
+let settled: Design | null = settledBefore?.cards.length === 0 ? null : settledBefore;
 const builtOn = (c: string): string => git(REPO, ["log", "-1", "--format=%cs", c]).trim();
 if (last !== null && last.commit !== commit) {
   writeWhole(file("last.json"), JSON.stringify(last));
@@ -185,7 +215,10 @@ const pageBefore = last !== null && last.v === 2 && last.commit === before && !o
 const lastSeeds: readonly BySeed[] = pageBefore?.seeds ?? [];
 const seedsOf = (arm: "plain" | "before"): BySeed[] => bySeed(allPlayed().filter((p) => p.arm.arm === arm), allFailed().filter((f) => f.arm.arm === arm));
 const replayed = (): BySeed[] => seedsOf("before");
-const knownRuns = (who: Who, quick: boolean): number => asThisKit(lastSeeds, lastSeeds, replayed()).find((s) => s.who === who && s.quick === quick && s.kit === kitOf(allPlayed()))?.runs.length ?? 0;
+const knownRuns = (who: Who, quick: boolean): number => {
+  const kit = kitOf(allPlayed().filter((p) => p.arm.arm === "plain" && p.arm.who === who && p.arm.quick === quick));
+  return asThisKit(lastSeeds, lastSeeds, replayed()).find((s) => s.who === who && s.quick === quick && s.kit === kit)?.runs.length ?? 0;
+};
 /** What it says, if the players of this one made it. */
 const known = (): Before | null => (pageBefore === null || pilot === null ? null : knownFrom(pageBefore, { kit: kitOf(allPlayed()), quick: pilot.quick }, SHAPE.plainLeast));
 /** Why the build before cannot be played by these players; then nothing is said of what changed. */
@@ -223,6 +256,9 @@ const spent = (): number => spentBefore + (began === null ? 0 : Date.now() - beg
 /** This build's sim cannot set a player's cards: only the plain runs are played. */
 let plainOnly = false;
 
+/** Once the quick player is chosen, a run of the slow one that is still out has nothing left to tell, and holds a slot for as long as the longest take. */
+const moot = (c: Chunk): boolean => pilot?.quick === true && !c.arm.quick;
+
 /** Chunks a stopped reading left unfinished are finished first, so no run is dropped for having been a long one. */
 const left = given.filter((c) => !whole(c));
 /**
@@ -231,10 +267,13 @@ const left = given.filter((c) => !whole(c));
  * finishes, so it does the same but for those, and ends.
  */
 const BOUNDED = " --max-steps 5000";
+/** That player drafts as it did: by itself, though one so bounded be measured to win more by trials (strongest.ts). */
+const AS_IT_DID = ["--draft", "own"];
 type Job = { readonly chunk: Chunk; /** The seed of the one run of it that is played with the search bounded. */ readonly bounded?: number };
 function longOnes(): Job | null {
   if (limit - spent() < Math.min(SHORTEST * 60_000, limit / 2)) return null;
   for (const chunk of given) {
+    if (moot(chunk)) continue;
     const long = results.get(chunk.file)?.failed.find((f) => gaveUp(f) && !again.has(`${chunk.file} ${f.seed}`));
     if (long === undefined) continue;
     again.add(`${chunk.file} ${long.seed}`);
@@ -253,9 +292,10 @@ function sameAsBefore(): Ask["alike"] {
   const { same } = alike(seedsOf("plain"), joined([...lastSeeds, ...replayed()]));
   return same === null ? { is: "ask", quick: most?.quick ?? true, both } : { is: same ? "same" : "no" };
 }
-/** The kinds of deck left to play where that page stands: none, if it has them. */
-const kindsLeft = (): readonly DeckKind[] => (enoughDecks(pageBefore?.decks ?? null) && JSON.stringify(pageBefore?.kinds) === JSON.stringify(kinds) ? [] : kinds);
+/** The kinds of deck left to play where that page stands: none, if it has them by these players. */
+const kindsLeft = (): readonly DeckKind[] => (pageBefore !== null && enoughDecks(pageBefore.decks) !== null && kitsIn(pageBefore.kit) === KIT && JSON.stringify(pageBefore.kinds) === JSON.stringify(kinds) ? [] : turned);
 function take(): Job | null {
+  while (left.length > 0 && moot(left[0]!)) left.shift();
   if (left.length > 0) {
     const c = left.shift()!;
     const had = results.get(c.file)!;
@@ -269,11 +309,12 @@ function take(): Job | null {
     writeWhole(file("pilot.json"), JSON.stringify(pilot));
   }
   const whos = (["strongest", "habits"] as const).filter((w) => !refused.has(w));
-  const ask = () => next({ whos, kinds: plainOnly ? [] : twin.is === "same" ? kindsLeft() : kinds, given, played: allPlayed(), pilot, alike: twin, own: twin.is === "same" ? lastSeeds : [], before: before !== null && beforeCannot === null && (known() === null || lastSeeds.length > 0) && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit });
+  const ask = () => next({ whos, kinds: plainOnly ? [] : twin.is === "same" ? kindsLeft() : turned, given, played: allPlayed(), pilot, alike: twin, own: twin.is === "same" ? lastSeeds : [], before: before !== null && beforeCannot === null && (known() === null || lastSeeds.length > 0) && !(plainOnly && otherList), known: knownRuns, byDrawn: otherList, design: settled, gone: spent() / limit, fits: roomFor(pilot?.quick ?? false) });
   let c = ask();
   if (c === "pilot") {
     pilot = pilotOf(allPlayed());
     writeWhole(file("pilot.json"), JSON.stringify(pilot));
+    children.forEach((its, child) => moot(its) && child.kill("SIGTERM"));
     c = ask();
   }
   if (c === "design") {
@@ -291,21 +332,22 @@ function take(): Job | null {
   return { chunk: c };
 }
 
-/** Minutes after which a run is given up at the most, and at the least. */
-const LONGEST = 15;
-const SHORTEST = 5;
-/** Three times the slowest run of its kind so far, that none is given up for being a long one. */
-function patience(c: Chunk): number {
-  const s = allPlayed().flatMap((p) => (p.arm.who === c.arm.who && p.arm.quick === c.arm.quick ? [p.row.seconds] : []));
-  return s.length < 5 ? LONGEST : Math.max(SHORTEST, Math.min(LONGEST, Math.ceil((3 * Math.max(...s)) / 60)));
-}
+/** The minutes after which a run of the chunk is given up. */
+const waits = (c: Chunk): number => patience(allPlayed().flatMap((p) => (p.arm.who === c.arm.who && p.arm.quick === c.arm.quick ? [p.row.seconds] : [])), minutes);
 
-const children = new Set<ReturnType<typeof spawn>>();
-atEnd(() => children.forEach((c) => c.kill("SIGTERM")));
+const children = new Map<ReturnType<typeof spawn>, Chunk>();
+atEnd(() => children.forEach((_, c) => c.kill("SIGTERM")));
 /** How long each run took by the clock, by the player's form. A machine that is shared takes many times what a run is worth. */
 const took = new Map(readJson<Spent>("spent.json")?.took ?? [true, false].map((quick): [boolean, number[]] => [quick, []]));
 /** How many of a chunk's runs still fit; by a guess, until one is done. */
 const fits = (c: Chunk, runs: number): number => fitting(runs, limit - spent(), took.get(c.arm.quick)!.length > 0 ? took.get(c.arm.quick)! : [Math.min(20_000, limit / 4)]);
+/** How many runs of a player's form end in the time that is left, about, on the slots it has, beside those that are out. */
+function roomFor(quick: boolean): number {
+  const its = took.get(quick)!;
+  if (its.length === 0) return Infinity;
+  const out = [...children.values()].reduce((s, c) => s + Math.max(0, c.runs - (results.get(c.file)?.played.length ?? 0) - (results.get(c.file)?.failed.length ?? 0)), 0);
+  return Math.floor((slotsHeld * (limit - spent()) * its.length) / its.reduce((s, x) => s + x, 0)) - out;
+}
 /** Notes what the runs of a chunk took: together `ms`, each its share by the work it was. */
 function timed(c: Chunk, had: ReadonlySet<number>, ms: number): void {
   const its = results.get(c.file)!.played.flatMap((p) => (had.has(p.row.seed) ? [] : [p.row.seconds]));
@@ -318,15 +360,16 @@ const half = (): boolean => 2 * spent() >= limit || allPlayed().filter((p) => p.
 
 function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
   const from = Date.now();
-  const flags = flagsOf(c.arm, kinds).map((f, i, all) => (bounded !== undefined && all[i - 1] === "--player" ? `${f}${BOUNDED}` : f));
-  const its = bounded === undefined ? { from: c.from, runs: c.runs, limit: patience(c), out: `${c.file}.jsonl` } : { from: SEED_POOLS[c.seeds].indexOf(bounded), runs: 1, limit: SHORTEST, out: secondTry(c, bounded) };
+  const asked = flagsOf(c.arm, kinds);
+  const flags = bounded === undefined ? asked : [...asked.map((f, i) => (asked[i - 1] === "--player" ? `${f}${BOUNDED}` : f)), ...(asked.includes("--draft") ? [] : AS_IT_DID)];
+  const its = bounded === undefined ? { from: c.from, runs: c.runs, limit: waits(c), out: `${c.file}.jsonl` } : { from: SEED_POOLS[c.seeds].indexOf(bounded), runs: 1, limit: SHORTEST, out: secondTry(c, bounded) };
   const build = c.arm.arm === "before" ? ["--commit", before!] : tree ? ["--tree"] : ["--commit", commit];
   const child = spawn(process.execPath, [RUNNER, "--game", game, ...build, ...flags, "--seeds", c.seeds, "--from", String(its.from), "--runs", String(its.runs), "--workers", "1", "--limit", String(its.limit), "--out", file(its.out)], {
     cwd: YARD,
     stdio: ["ignore", "ignore", "pipe"],
     env: { ...process.env, ...slots.env },
   });
-  children.add(child);
+  children.set(child, c);
   let said = "";
   child.stderr.on("data", (b: Buffer) => void (said = `${said}${b.toString("utf8")}`.slice(-4000)));
   return new Promise((done, fail) => {
@@ -338,8 +381,8 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
       if (half()) process.send?.("half");
       if (signal === null && code !== null) timed(c, had, Date.now() - from);
       writeWhole(file("spent.json"), JSON.stringify({ ms: spent(), took: [...took] } satisfies Spent));
-      // A second try that comes to nothing leaves the run as it was: given up.
-      if (bounded !== undefined) return done();
+      // A second try that comes to nothing leaves the run as it was: given up. And one of the slow player is let go of once the quick one is chosen.
+      if (bounded !== undefined || moot(c)) return done();
       const cannot = /^this build cannot play it: (.*)/m.exec(said)?.[1];
       if (c.arm.arm === "before" && !stopping && !whole(c)) {
         beforeCannot = cannot ?? said.trim().split("\n").at(-1) ?? "";
@@ -362,6 +405,7 @@ function run({ chunk: c, bounded }: Job, slots: Lease): Promise<void> {
 }
 
 let stopping = false;
+let slotsHeld = 1;
 /**
  * Plays chunks on as many worker slots as the machine gives it, up to `workers`, and gives back one it holds above its
  * share as a chunk ends. It holds them as one job from first to last: asking anew for each chunk, it stood behind every
@@ -383,13 +427,14 @@ async function play(): Promise<void> {
   const running = new Set<Promise<void>>();
   const clock = setTimeout(() => {
     stopping = true;
-    children.forEach((c) => c.kill("SIGTERM"));
+    children.forEach((_, c) => c.kill("SIGTERM"));
     wake();
   }, Math.max(0, limit - spent()));
   const told = setInterval(() => console.error(`${Math.round(spent() / 60_000)} min: ${allPlayed().length} runs, ${allFailed().length} failed, ${running.size} at once, at ${given.at(-1)?.file ?? "nothing"}`), 60_000);
   try {
     for (let [over, stood] = [false, false]; ; ) {
       while (!over && running.size < slots.held) {
+        slotsHeld = slots.held;
         const c = stopping ? null : take();
         if (c === null) [over, stood] = [true, sameAsBefore().is === "same"];
         else {
@@ -442,6 +487,7 @@ const facts = factsOf({
   before: before === null ? null : { commit: before, built: builtOn(before), known: known(), otherList, judged, between: Math.max(0, earlier.indexOf(before)), cases: sameAsBefore().is === "same" ? null : await casesOf(before) },
   last,
   paid,
+  kit: KIT,
   kinds,
   stated: stated.length > 0,
   cardName,

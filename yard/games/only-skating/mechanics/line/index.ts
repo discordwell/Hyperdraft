@@ -8,18 +8,21 @@
 import type { Mechanic } from "../../../../packages/core/src/index.ts";
 import type { LineRun, LineState } from "../types.ts";
 import { LINE } from "../types.ts";
-import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo } from "./cardop.ts";
+import { lineAfterDraw, lineCanPlay, lineCardOp, lineCostLess, lineCosts, lineDraw, linePlayedTo, linePlaying } from "./cardop.ts";
+import { lineActs } from "./acts.ts";
 import { lineDeckWorth } from "./deck.ts";
-import { fire, lineHandChoice } from "./effects.ts";
+import { lineSuits } from "./fit.ts";
+import { fire, lineHandChoice, lineShuffled } from "./effects.ts";
 import { lineCounts } from "./counts.ts";
 import { lineCheck, lineOffersCard, lineOffersRelic } from "./data.ts";
 import { foesCheck, lineEnemyOp, lineHitWords, lineIntentHidden } from "./foes.ts";
+import { getUp } from "./habits.ts";
 import { lineAmountNow, lineNarrate, lineObserve, lineTell } from "./observe.ts";
 import { weigh } from "./park.ts";
 import { landable, lineEndTurn, lineTurnEnd } from "./payload.ts";
 import { lineAfterHit, lineBeforeBlock, lineBlockComing, lineKeepsBlock, lineKeepsHand, lineKeepsUp, lineShortOf, lineTurnStart } from "./ride.ts";
 import { lineScales } from "./scales.ts";
-import { initLine, keepLine } from "./state.ts";
+import { doubledLine, initLine, keepLine } from "./state.ts";
 import { LINE_TUNING, lineTuning } from "./tuning.ts";
 import { lineHabitWorth, lineProgress, lineRelicWorth, lineValue, lineWonValue } from "./value.ts";
 import { lineCardText, lineRelicText, lineRules, rulesAt } from "./words.ts";
@@ -29,7 +32,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   role: "defining",
   secondWay: false,
   // Its own state; foes' health (a landing, through `dealHit`), arrivals (the Receiver), statuses (a foe's hit sized by
-  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick, the codex arm's lock), coin (a fee, the
+  // the line's rules), Block (grinds, parts), the hand and piles (a seized trick), coin (a fee, the
   // strongbox, loot), energy (a wipe-out), her health (Blood In, what Dead Hang held).
   writes: [LINE, "enemies", "arrivals", "statuses", "block", "hand", "piles", "gold", "energy", "hp"],
   tuning: LINE_TUNING,
@@ -39,7 +42,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
   rulesAt: (game) => rulesAt(lineTuning(game)),
   check: (game) => [...lineCheck(game), ...foesCheck(game)],
   init: (es, run) => initLine(es, run),
-  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept) },
+  run: { init: () => null, close: (es, s, kept) => keepLine(es, s, kept), doubled: doubledLine },
   hooks: {
     turnStart: lineTurnStart,
     afterDraw: lineAfterDraw,
@@ -48,7 +51,7 @@ export const line: Mechanic<LineState, LineRun | null> = {
       fire(es, s, "blockGained", { gained: n });
       weigh(es, s);
     },
-    shuffled: (es, s) => fire(es, s, "shuffle", { now: true }),
+    shuffled: lineShuffled,
     turnEnd: lineTurnEnd,
   },
   canPlay: lineCanPlay,
@@ -62,13 +65,17 @@ export const line: Mechanic<LineState, LineRun | null> = {
   amountNow: lineAmountNow,
   offersCard: lineOffersCard,
   offersRelic: lineOffersRelic,
+  relicSuits: lineSuits,
   relicWorth: lineRelicWorth,
   deckWorth: lineDeckWorth,
   habitWorth: lineHabitWorth,
   enemyOp: lineEnemyOp,
   cardOp: lineCardOp,
+  playing: linePlaying,
   hitWords: lineHitWords,
+  foes: { gone: getUp },
   endTurn: lineEndTurn,
+  acts: lineActs,
   // A card is aimed only to land the line, so at a foe she may land on.
   aimable: (es, s, enemy) => landable(es, s).includes(enemy),
   beforeBlock: lineBeforeBlock,

@@ -63,6 +63,8 @@ export const bibleWord = (path: string, fallback: string): string => story.strin
 export const ULTIMATE = bibleWord("feat/four-of-a-kind", "Ultimate");
 /** The Last Park's second control (LN622; bible `fight/redeem`). */
 export const SKATE_WITH_HER = bibleWord("fight/redeem", "Skate with her");
+/** What the gods say when a feat they have seen lets nothing go (LN569; the bible's `gods/seen`). */
+export const SEEN_LINE = bibleWord("gods/seen", "we've seen that.");
 /** The turn's two ends, as their buttons say them: the line landed on a foe, or her riding on through their turn (bible `fight/end-on-a-foe`, `fight/end-turn`). */
 export const LAND = bibleWord("fight/end-on-a-foe", "Land");
 export const RIDE_ON = bibleWord("fight/end-turn", "Ride on");
@@ -190,6 +192,27 @@ function Count(props: { readonly glyph: GlyphName; readonly n: number | string; 
   );
 }
 
+/**
+ * Who steps in once the room is cleared, at the stage's edge from the fight's first turn: a landing carries nothing on to
+ * them, so she knows it before she spends a huge one on what stands now. `short`, on a phone: how many, and who they are a
+ * tap away; three names lay across what each foe is about to do.
+ */
+export function NextIn(props: { readonly next: LineView["next"]; readonly hits: LineView["nextHits"]; readonly style: CSSProperties; readonly short?: true }) {
+  const who = props.next.map((x) => (x.n === 1 ? x.name : `${x.name} ×${x.n}`)).join(", ");
+  const { tip, attrs } = useTermTip(null, () => ({ title: `Next in: ${who}`, line: `Clear the room and they step in. Nothing of a landing carries on to them, and they do nothing the turn they come.${props.hits === null || props.hits === 0 ? "" : ` Then they hit for ${props.hits}${props.next.length > 1 || props.next[0]!.n > 1 ? " between them" : ""}.`}` }));
+  if (props.next.length === 0) return null;
+  return (
+    <span {...tip} {...attrs} data-next-in="" className="display" style={{ position: "absolute", padding: "4px 8px", background: "var(--ink)", color: "var(--paper)", fontSize: "var(--fs-sm)", lineHeight: 1.1, whiteSpace: "nowrap", zIndex: "var(--z-live)", ...props.style }}>
+      Next in: {props.short === true ? props.next.reduce((n, x) => n + x.n, 0) : who}
+      {props.hits !== null && props.hits > 0 && (
+        <span data-next-hits={props.hits} style={{ marginLeft: 8, whiteSpace: "nowrap" }}>
+          <Glyph name="hit" size={props.short === true ? 14 : 18} /> {props.hits}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** The room the line's counts take beside its chips at most. */
 export const COUNTS_W = 590;
 
@@ -302,11 +325,14 @@ function Times(props: { readonly line: LineView }) {
 /** What a card in hand is stamped with, by what playing it, or keeping it, would do now (fight.tsx `stampOf`). */
 export type Stamp = { readonly glyph: GlyphName; readonly says: string | null };
 
-/** Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. */
-export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number }) {
+/**
+ * Over a card in hand: it scores nothing now, or it hurts to play, or it is what is eaten if she keeps it. `brief`: its
+ * number alone, beside the cost, where a covered card on a phone shows no name and has what it does down its whole height.
+ */
+export function HandStamp(props: { readonly stamp: Stamp; readonly left: number; readonly top: number; readonly brief?: boolean }) {
   return (
     <span data-stale="" aria-hidden="true" className="display" style={{ position: "absolute", left: props.left, top: props.top, display: "flex", alignItems: "center", gap: 2, padding: "1px 6px 1px 4px", background: "var(--ink)", color: "var(--paper)", border: "2px solid var(--hot)", fontSize: "var(--fs-md)", lineHeight: 1, transform: "rotate(-8deg)", pointerEvents: "none", zIndex: 2 }}>
-      <Glyph name={props.stamp.glyph} size={18} />
+      {(props.brief !== true || props.stamp.says === null) && <Glyph name={props.stamp.glyph} size={18} />}
       {props.stamp.says}
     </span>
   );
@@ -393,7 +419,8 @@ function KindCount(props: { readonly line: LineView; readonly kind: Kind }) {
  * much more. T7 r6 (first-timer 10): the tip said "If you ride on", and ending a turn with an empty line closed in too, as the
  * rules list says ("Every turn you end without landing").
  */
-export const closingWords = (n: number): string => `Every turn you end without landing, they close in and hit you for ${n} more. It doubles each time, and a landing sets it back.`;
+export const closingWords = ({ next, anyway }: Pick<LineView["closing"], "next" | "anyway">): string =>
+  anyway ? `They've had enough of you. Every turn, landed or not, they close in and hit you for ${next} more. It doubles each time.` : `Every turn you end without landing, they close in and hit you for ${next} more. It doubles each time, and a landing sets it back.`;
 
 /**
  * The line's own look: dark iron with bone letters and its worn edge, as every plate of the interface is (packet sections
@@ -485,7 +512,7 @@ export function Line(props: { readonly line: LineView; readonly cards: readonly 
           ))}
         </span>
         <Count glyph="grip" n={v.grip} valueOf={VALUE.grip} title="Grip" term={TERM.grip} line="Each Grip covers one turn of theirs that takes your health while you ride, so you don't wipe out. Hand tricks give it." />
-        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing.next)} />
+        <Count glyph="closing" n={v.closing.next} valueOf={VALUE.closing} title="Closing in" term={TERM.closing} line={closingWords(v.closing)} />
         {v.held > 0 && <Count glyph="held" n={v.held} valueOf={VALUE.held} title="Hanging" term={TERM.godTrick.hands} line={`Dead Hang has ${v.held} hanging over you. It all lands on you when you come down, unless your landing ends the fight.`} />}
         {v.marks.sand > 0 && <Count glyph="sand" n={`−${v.marks.sand}`} valueOf={VALUE.sand} title="Sand" line={`Your next landing deals ${v.marks.sand} less.`} />}
       </div>
@@ -501,8 +528,8 @@ function Claim(props: { readonly says: Says }) {
 
 /**
  * The claims of one end of the turn: the health it takes off each foe left standing, and the health and coin the step
- * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it; the tooltip says
- * he falls.
+ * then takes off her. A foe it fells leaves the fight, so no number of his is there to read after it, or gets back up
+ * with a health of its own; the tooltip says which.
  */
 export function claimsOf(end: End): readonly Says[] {
   const on = [end.key as string];
@@ -521,8 +548,9 @@ export function tookWords(took: readonly Took[], name: (uid: number) => string):
   return took
     .map((t) => {
       const who = name(t.uid);
-      if (t.falls) return `${who} takes ${t.hp} and falls`;
       const healed = t.healed ?? 0;
+      if (t.up !== undefined) return `${who} takes ${t.hp + healed}, falls and gets back up with ${t.up}`;
+      if (t.falls) return `${who} takes ${t.hp} and falls`;
       if (healed === 0) return `${who} takes ${t.hp}`;
       return t.hp === 0 ? `their turn heals ${who} back up by ${healed}` : `${who} takes ${t.hp + healed}, and their turn heals ${healed} of it`;
     })
@@ -553,6 +581,9 @@ export const LETS_GO_PHONE = 16;
 const ON_LIT: CSSProperties = { filter: "brightness(0)" };
 const PULSE = "@keyframes skate-land-ready { 0%, 100% { box-shadow: 0 0 0 0 var(--hot); } 50% { box-shadow: 0 0 14px 5px var(--hot); } }";
 
+/** The health the foe it is landed on gets back up with after it, or null where he stands or stays down. */
+export const upAt = (e: Pick<End, "foe" | "took">): number | null => e.took.find((x) => x.uid === e.foe)?.up ?? null;
+
 /** What a landing leaves the foe it is landed on at, as it hits (what their turn mends comes after). */
 export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
   const t = e.took.find((x) => x.uid === e.foe);
@@ -562,6 +593,30 @@ export const leavesAt = (e: Pick<End, "foe" | "took">, hp: number): number => {
 /** A desk's landing button; a plate narrower than it gives it the plate's width. A phone's is as high as a tap. */
 export const LAND_W = 148;
 export const LAND_H = 54;
+
+/** The widths of what a landing button says, in em of the plain face the narrow one falls back to. */
+const EM = { digit: 0.57, arrow: 1.6, land: 2.8 } as const;
+/** The smallest a landing's numbers are written, in px: under it the word beside them goes, and the health it starts from is left to the foe's plate. */
+const LEAST = 11;
+
+/**
+ * The sizes a landing button writes its numbers at, so that they stay inside it however many figures they have (`wide`:
+ * the button's own width). `word`: there is room for "Land" beside what it deals. `before`: the second row has room for
+ * the foe's health now, and not only what is left of it.
+ */
+export function landSizes(wide: number, deals: number, from: number, to: number, up: number | null, phone: boolean): { readonly deals: number; readonly word: boolean; readonly leaves: number; readonly before: boolean } {
+  const figures = (n: number): number => String(n).length * EM.digit;
+  const room = wide - (phone ? 10 : 18);
+  const beside = (phone ? 12 : 16) * EM.land + (phone ? 4 : 7);
+  const written = (taken: number): number => Math.min(phone ? 15 : 26, Math.floor((room - taken) / figures(deals)));
+  const word = written(beside) >= LEAST;
+  const most = phone ? 11 : 16;
+  const marks = (phone ? 13 : 19) + (up === null ? 0 : phone ? 13 : 20);
+  const fits = (em: number): number => Math.min(most, Math.floor((room - marks) / em));
+  const after = EM.arrow + figures(to) + (up === null ? 0 : figures(up));
+  const both = fits(figures(from) + after);
+  return { deals: written(word ? beside : 0), word, leaves: both >= LEAST ? both : Math.max(LEAST, fits(after)), before: both >= LEAST };
+}
 
 /** Where a foe's landing button stands: under its feet as far as its plate leaves room, within the plate's width. */
 export function landRect(f: Pick<FightLayout["foes"][number], "land" | "plate">, w: number = LAND_W, h: number = LAND_H): Rect {
@@ -585,29 +640,37 @@ export function LandMark(props: { readonly end: End; readonly rect: Rect; readon
   const phone = props.phone === true;
   const lit = props.ready === true || props.ringed === true;
   const crack = phone ? LETS_GO_PHONE : 22;
+  const size = landSizes(props.rect.w, deals, props.foeHp, leavesAt(e, props.foeHp), upAt(e), phone);
   return (
     <ActionButton
       actionKey={e.key}
       tip={tip}
-      attrs={{ "data-land": FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
+      // No tooltip lies over it, the line's own above all: it is what she reads the line for (shell `placeTip`).
+      attrs={{ "data-tip-clear": "", "data-land": FIG.foe(e.foe ?? 0), ...(e.ultimates.length > 0 ? { "data-ultimate": e.ultimates.join(" ") } : {}), ...(props.ready === true ? { "data-ready": "true" } : {}), ...(props.ringed === true ? { "data-ringed": "true" } : {}) }}
       style={{ ...at(props.rect), boxSizing: "border-box", minWidth: 0, minHeight: 0, padding: 0, borderRadius: 10, background: lit ? "var(--hot)" : "var(--paper)", color: lit ? "var(--on-hot)" : "var(--on-paper)", border: `${phone ? "2px" : "var(--stroke-heavy)"} solid ${lit ? "var(--ink)" : "var(--hot)"}`, display: "flex", flexDirection: "column", gap: phone ? 1 : 3, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", zIndex: "var(--z-live)", pointerEvents: "auto", ...(props.ready === true ? { animation: "skate-land-ready 1.5s ease-in-out infinite" } : {}), ...(props.ringed === true ? { outline: "3px solid var(--hot)", outlineOffset: 4 } : {}), ...arrivedStyle(arrived) }}
     >
       {props.ready === true && <style>{PULSE}</style>}
       {phone && e.ultimates.length > 0 && <UltimateWord phone />}
       <span className="display" style={{ display: "inline-flex", alignItems: "baseline", gap: phone ? 4 : 7, fontSize: phone ? 12 : "var(--fs-md)", lineHeight: 1 }}>
-        {LAND}
-        <span data-value-of={e.foe === null ? undefined : VALUE.lands(e.foe)} style={{ fontSize: phone ? 15 : "var(--fs-xl)", lineHeight: 1 }}>
+        {size.word && LAND}
+        <span data-value-of={e.foe === null ? undefined : VALUE.lands(e.foe)} style={{ fontSize: size.deals, lineHeight: 1 }}>
           {deals}
         </span>
       </span>
       {/* On Velvet at 1 no health moves: what the landing does is let the Receiver out of her. */}
-      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: phone ? PHONE.text : "var(--fs-md)", lineHeight: 1, whiteSpace: "nowrap" }}>
+      <span className="display" data-leaves={leavesAt(e, props.foeHp)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 2 : 4, fontSize: e.brings ? (phone ? PHONE.text : "var(--fs-md)") : size.leaves, lineHeight: 1, whiteSpace: "nowrap" }}>
         {e.brings ? (
           "Lets it out"
         ) : (
           <>
             <Glyph name="health" size={phone ? 11 : 15} {...(lit ? { style: ON_LIT } : {})} />
-            {props.foeHp} → {leavesAt(e, props.foeHp)}
+            {size.before && props.foeHp} → {leavesAt(e, props.foeHp)}
+            {upAt(e) !== null && (
+              <span data-up={upAt(e)} style={{ display: "inline-flex", alignItems: "center", gap: phone ? 1 : 2, marginLeft: phone ? 2 : 4 }}>
+                <Glyph name="gets_up" size={phone ? 10 : 14} />
+                {upAt(e)}
+              </span>
+            )}
           </>
         )}
       </span>
@@ -673,11 +736,11 @@ export function rideBadges(end: End | null): readonly GlyphName[] {
 }
 
 /**
- * Why she cannot ride, in two or three words drawn over the sticker while it is off (Grabbed, Whistled, or the pack's own
+ * Why she cannot ride, in two or three words drawn over the sticker while it is off (Whistled, or the pack's own
  * refusal): a disabled control that moves the turn on says why on the screen, not only in its tooltip (L100).
  */
-export function offWords(line: Pick<LineView, "marks"> | null): string {
-  if (line?.marks.grabbedBy != null) return "Grabbed: land on him";
+export function offWords(line: Pick<LineView, "marks"> | null, choosing = false): string {
+  if (choosing) return "Finish choosing first";
   if (line?.marks.whistled === true) return "Whistled: land the line";
   return "Can't ride: land the line";
 }
@@ -697,10 +760,12 @@ const RIDE_TRICK = (k: Kind): string | null => (k === "spin" ? null : GOD_TRICK_
  * right edge, on at most two lines: on a phone UNDO stands right over the sticker, and the words over it took UNDO from a
  * finger (T7 r5, the verifier's finding 1: UNDO gave 48 by 14 under "Whistled: land the line").
  *
+ * While a card waits for her to choose (`choosing`), that is what holds it.
+ *
  * While the turn she ended plays out (`playing`) it says nothing of what comes after, whether that is her next turn or
  * the fight won: it is drawn quiet, without a number, and with no turn to come it is a picture of itself alone.
  */
-export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
+export function Sticker(props: { readonly turn: LineTurn | null; readonly open: boolean; readonly lead?: Kind | null; readonly offWords?: string; readonly choosing?: boolean; readonly over?: boolean; readonly playing?: boolean; readonly ready?: boolean; readonly hp?: number | null; readonly noteBeside?: { readonly right: number; readonly gap: number; readonly room: number; readonly font: number } }) {
   const whyId = useId();
   const key = props.turn?.sticker ?? null;
   const end = key === null ? null : (props.turn?.ends.find((x) => x.key === key) ?? null);
@@ -708,7 +773,7 @@ export function Sticker(props: { readonly turn: LineTurn | null; readonly open: 
   const over = props.over === true && key === null;
   const quiet = over || props.playing === true;
   const why = props.turn?.noRide ?? "You can't ride now.";
-  const off = quiet ? null : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
+  const off = quiet ? null : key === null && props.choosing === true ? "Finish choosing first, then ride or land." : key === null && props.open ? (/\bland\b/i.test(why) ? why : `${why} ${LAND_TO_END}`) : null;
   const hp = props.hp ?? null;
   const trick = props.lead === undefined || props.lead === null ? null : RIDE_TRICK(props.lead);
   const goesDown = end?.after !== null && end?.after !== undefined && hp !== null && hp > 0 && end.after.takes >= hp ? ` ${afterLine(end, hp)}` : "";

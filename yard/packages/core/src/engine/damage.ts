@@ -13,7 +13,7 @@ import type { Bps } from "../math.ts";
 import { mulBps } from "../math.ts";
 import { enemyByUid, enemyDef } from "./lookup.ts";
 import { settle } from "./encounter.ts";
-import { provoke } from "./second.ts";
+import { provoke, yourDoing } from "./second.ts";
 import { blockComing, mechFoeTakes, mechHitBonus, runAfterFoeHit, runAfterHit, runBeforeBlock, runBlockGained, runFoeHit, runFoeHurt, runFoeStruck } from "../mechanic.ts";
 
 /**
@@ -155,7 +155,14 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     es.log.emit({ e: "block", unit: target, delta: -absorbed, after: block - absorbed });
   }
   const lost = takeHp(es, target, passed - absorbed, "damage");
-  if (e !== null && attacker?.unit === "player") provoke(es, { hit: e.uid });
+  // Counted only while an enemy makes its move (enemy-turn.ts), so a hit outside one leaves nothing on the fight.
+  if (e === null && attack && es.enc.tookFromYou !== undefined) es.enc.tookFromYou += lost;
+  if (yours && source.src === "card") {
+    const t = es.enc.turnState;
+    t.dealt = (t.dealt ?? 0) + amount;
+    if (e !== null && e.hp <= 0) t.over ??= passed - absorbed - lost;
+  }
+  if (e !== null && attacker?.unit === "player" && yourDoing(source)) provoke(es, { hit: e.uid });
   // The other of the two feels it as a blow of his own, past any Block: the log and the screen show it land on both.
   if (lost > 0)
     for (const twin of twinsOf(es, target)) {
@@ -164,7 +171,7 @@ export function dealHit(es: EncSim, source: EffectSource, attacker: UnitRef | nu
     }
   if (e === null && amount > 0) runAfterHit(es, { amount, attack, flags, source, absorbed, lost });
   if (foe !== null) runAfterFoeHit(es, { ...foe, amount, lost });
-  if (yours) runFoeStruck(es, target.uid);
+  if (yours) runFoeStruck(es, target.uid, source);
   if (e !== null && lost > 0 && e.hp > 0) runFoeHurt(es, e.uid);
   settle(es);
   return lost;

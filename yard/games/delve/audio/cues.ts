@@ -62,6 +62,7 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   defeated: "picked",
   // Nobody of this game gets up again.
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
   favor: "silent",
   answered: "silent",
@@ -108,10 +109,11 @@ export const CUES: { readonly [K in GameEvent["e"]]: CueOf } = {
   pieceRefused: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
   told: "silent",
 };
 
-/** The course's own events. A null is heard through another event: the snap's hit, the fight's end, the narration. */
+/** The course's own events. A null is heard through another event: the snap's hit, the blast's, the fight's end, the narration. */
 const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   built: "course.built",
   dug: "course.dug",
@@ -120,12 +122,14 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   passedOn: null,
   loosed: "course.loosed",
   packed: "course.quiet",
+  burnt: null,
   walled: "course.walled",
   flat: "course.flat",
   broke: "course.broke",
   stood: "course.stood",
   mended: "course.mended",
   robbed: "course.walled",
+  wallHits: null,
   toppled: "course.toppled",
   cleared: "course.cleared",
   widened: "course.widened",
@@ -139,7 +143,7 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
   alone: "course.nothing",
   unfired: null,
   snapped: null,
-  harder: "ore.pay",
+  paid: "ore.pay",
   dugOn: "course.dug",
   // A3 r1's pool's events (mechanics/types.ts COURSE_EVENTS), met at the merge of the trunk into A3's lane (2026-12-14):
   // the pool was written with no sound table to fill, and the table with no pool. Each is silent until a sound is
@@ -187,10 +191,9 @@ const COURSE_SOUND: { readonly [K in CourseEvent]: DelveSound | null } = {
 /** What a foe does to something of hers (types.ts `FoeSign`), by its kind, where no other event of the act is heard. */
 const SIGN_SOUND: { readonly [K in FoeSign["kind"]]?: DelveSound } = { frost: "course.frost" };
 
-/** The noise's own events. An arrival it told is heard as the arrival itself (`arrived`). */
+/** The noise's own events. Who it woke is heard as the arrival itself (`arrived`). */
 const NOISE_SOUND: { readonly [K in NoiseEvent]: DelveSound | null } = {
   marked: "noise.mark",
-  told: "noise.tell",
   arrived: null,
   neverCame: null,
   waits: "noise.tell",

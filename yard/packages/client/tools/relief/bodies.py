@@ -11,6 +11,7 @@ The cuts are SAM 2.1's (hiera small, Meta, Apache 2.0, as ONNX: vision_encoder.o
 
     venv/bin/pip install onnxruntime numpy pillow scipy opencv-python-headless
     venv/bin/python bodies.py <paintings> <readings of relief.py> <SAM folder> <public/bodies> [<id> | char.<id>.<pose> ...]
+    venv/bin/python bodies.py --acts <public/bodies> <id | char.<id>.<pose>> ...
     venv/bin/python bodies.py --cuts <folder> <paintings> <readings> <SAM folder> <id | char.<id>.<pose>> ...
 """
 import glob
@@ -167,6 +168,11 @@ def drawn(line, H, W):
     return q > 0
 
 
+def folded(side, j):
+    """Whether his forearm is a piece of its own (cast/README.md): the arm is then only what is above the elbow."""
+    return j.get("hand" + side) == "lo" + side
+
+
 def chain_of(part, j):
     """The line of joints a part lies along: an arm's or a hand's own, the neck and up through the head."""
     if part == "head":
@@ -174,6 +180,8 @@ def chain_of(part, j):
     if part[:3] == "leg":
         return j[part]
     side = part[-1]
+    if part[:3] == "arm" and folded(side, j):
+        return j[side][:2]
     return j[side][:2] + j[side][1:] if part[:3] == "arm" else j[side][2:]
 
 
@@ -400,8 +408,9 @@ def lying(j):
     return abs(j["chest"][0] - j["hip"][0]) > abs(j["chest"][1] - j["hip"][1])
 
 
-def weigh(part, P, j, tall, foot, skirt=False):
-    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with them."""
+def weigh(part, P, j, tall, foot, skirt=False, nods=False):
+    """How much each joint carries each point of a part. `skirt`: his legs are cut free, so what hangs over them goes with
+    them. `nods`: his head is not cut free, so it is moved as one piece with him."""
     hip, chest = np.array(j["hip"], float), np.array(j["chest"], float)
     # He is bent along his back, whichever way it runs.
     lies = lying(j)
@@ -443,6 +452,11 @@ def weigh(part, P, j, tall, foot, skirt=False):
             low = max(j["legA"][0][1], j["legB"][0][1])
             t = 0.94 * ramp(low - 0.05 * tall, low + 0.1 * tall, P[:, 1])[:, None]
             w = w * (1 - t) + t * ((1 - b) * leg("A", False) + b * leg("B", False))
+        if nods:
+            up = np.array(j["crown"], float) - j["neck"]
+            t = ramp(0, 0.6 * np.hypot(*up), (P - j["neck"]) @ up / np.hypot(*up))
+            w *= 1 - t[:, None]
+            w[:, BONE["head"]] += t
         return w
     if part == "head":
         t = ramp(j["neck"][1] + 0.012 * tall, j["neck"][1] - 0.03 * tall, P[:, 1])
@@ -471,6 +485,9 @@ def weigh(part, P, j, tall, foot, skirt=False):
             w[idx, b[i - 1]] += 1 - a
         if i < 2:
             w[idx, b[i + 1]] += e * a
+    if part[:3] == "arm" and folded(side, j):
+        w[:] = 0
+        w[:, b[0]] = 1
     if part[:3] == "arm":
         # A sleeve's root stays with the shoulder it comes out of.
         k = ramp(0.05 * tall, 0, np.hypot(*(P - np.array(j[side][0], float)).T)) * 0.7
@@ -560,26 +577,33 @@ def reaches(part, parts, m, z, over, j, tall):
         q = np.where((m & (yy > j["neck"][1] - 0.05 * tall)).any(0))[0]
         if len(q) > 8:
             under |= grown & solid & (yy > j["neck"][1] - 0.02 * tall) & (xx > q[0] + 3) & (xx < q[-1] - 3)
-        if lying(j):
-            # A beast's neck has no collar: it stays well inside, or it looks out over the back when the head lifts.
-            under &= shrink(solid, round(0.09 * tall))
     return under
 
 
 def joined(m, parts, part):
     """What a thing hides behind each part that breaks it in two: straight across, from one broken edge to the other."""
-    out = np.zeros_like(m)
     _, bits = cv2.connectedComponents(m.astype(np.uint8))
     near = grow(m, 4)
+    breaks = []
     for p, q in parts.items():
         if p == part or not (q & near).any():
             continue
         ends = m & grow(q, 5)
-        if len(np.unique(bits[ends])) < 2:
+        ids = np.unique(bits[ends])
+        if len(ids) < 2:
             continue
         hull = np.zeros(m.shape, np.uint8)
         cv2.fillConvexPoly(hull, cv2.convexHull(np.argwhere(ends)[:, ::-1].astype(np.int32)), 1)
-        out |= (hull > 0) & ~m
+        breaks.append((int(((hull > 0) & ~m).sum()), p, ids, hull > 0))
+    # The smallest first, and once two pieces are joined nothing else joins them: a shovel is broken by the fist on it, not by
+    # the shawl it lies on from end to end.
+    out, piece = np.zeros_like(m), {i: i for i in range(1, bits.max() + 1)}
+    for _, _, ids, hull in sorted(breaks, key=lambda b: b[:2]):
+        if len({piece[i] for i in ids}) < 2:
+            continue
+        old, new = {piece[i] for i in ids}, piece[ids[0]]
+        piece = {i: new if k in old else k for i, k in piece.items()}
+        out |= hull & ~m
     return out & (sum(parts.values(), np.zeros(m.shape, int)) > 0)
 
 
@@ -609,12 +633,13 @@ def seat(parts, j, tall):
     H, W = parts["body"].shape
     yy, xx = np.mgrid[:H, :W]
     both = parts["legA"] | parts["legB"]
-    # Where they part: the first row under the hips with a gap between them; a tenth of him down where they never do.
+    # Where they part: the first row under the hips with a gap between them, and a tenth of him down at most: wide trousers
+    # that meet at the knee would hang a cloth between his thighs as he walks.
     top = min(j[p][0][1] for p in legs)
     a, b = (int(j[p][0][0]) for p in legs)
     solid = sum(parts.values(), np.zeros((H, W), int)) > 0
     gaps = [y for y in range(int(top), int(min(top + 0.25 * tall, H - 1))) if not solid[y, min(a, b) : max(a, b)].all()]
-    fork = gaps[0] if gaps else min(top + 0.11 * tall, H - 1)
+    fork = min([*gaps[:1], top + 0.11 * tall, H - 1])
     # Round below, so it never looks out beside a thigh.
     mid, half = (a + b) / 2, abs(a - b) / 2 + 0.03 * tall
     down = np.clip((yy - top) / max(1, fork - top), 0, 1)
@@ -651,9 +676,10 @@ def stiff(front, m, full):
     return plane + 5 * np.tanh((front - plane) / 5)
 
 
-def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
+def solid_part(part, full, m, z, low, rgb, whole, same, unlike, only=None):
     """One part's depth in front, behind and along its outline over its box, and its colours in front and behind.
-    `same`: where what lies over the part is the same cloth, so it is painted there as that is. `unlike`: what no hidden cloth is made like."""
+    `same`: where what lies over the part is the same cloth, so it is painted there as that is. `unlike`: what no hidden cloth is made like.
+    `only`: where the hand is that holds it, for a thing that keeps one line from end to end: it leans back from there behind what lies over it, so it swings free unbent."""
     rnd, most, _ = SHAPE[part]
     core = shrink(m, 3)
     core = core if core.sum() > 40 else m
@@ -663,7 +689,20 @@ def solid_part(part, full, m, z, low, rgb, whole, same, unlike):
     front = np.where(full, front, on)
     if part[:4] == "prop":
         front = stiff(np.where(core, z, on), m, full)
-        front = np.where(m, front, np.minimum(front, low - 3))
+        if only is not None and (full & ~m).any():
+            yy, xx = np.mgrid[: m.shape[0], : m.shape[1]]
+            away = np.hypot(xx - only[0], yy - only[1])
+            hid, near = full & ~m, away < 45
+            lift = lambda q: max(0.0, float(np.percentile((front - low + 3)[q], 90))) if q.any() else 0.0
+            front = front - lift(hid & near)
+            far = hid & ~near
+            if far.any():
+                # Only on the side of the hand where it goes in behind him: the end that sticks out past his fist stays there.
+                to = np.array([xx[far].mean() - only[0], yy[far].mean() - only[1]])
+                t = np.maximum(0, ((xx - only[0]) * to[0] + (yy - only[1]) * to[1]) / (to @ to))
+                front = front - lift(far) * t
+        else:
+            front = np.where(m, front, np.minimum(front, low - 3))
     d = inside(full)
     rim = full & (d <= 2.5)
     share = np.maximum(ndi.uniform_filter(full.astype(np.float32), 5), 0.04)
@@ -778,7 +817,9 @@ def build(name, spec, cutter, readings, out):
                 far = np.where(hand, ndi.distance_transform_edt(~m), 1e9)
                 z = np.where(m, np.median(z[far < far.min() + 12]), z)
         # What stands on the floor beside him (a barrel, a cage's wire) ends where it shows.
-        under = np.zeros((H, W), bool) if j.get(part) == "root" else reaches(part, parts, m, z, over, j, tall)
+        # With `only`, a part goes on where its `under` is drawn and nowhere else.
+        only = spec["parts"].get(part, {}).get("only", False)
+        under = np.zeros((H, W), bool) if j.get(part) == "root" or only else reaches(part, parts, m, z, over, j, tall)
         for line in spec["parts"].get(part, {}).get("under", []):
             under |= drawn(line, H, W) & visible & ~m
         over = over | m
@@ -796,7 +837,7 @@ def build(name, spec, cutter, readings, out):
         # A little past the seat's own edge too, or its rim is a thread of coat between his thighs.
         same = grow(seat(parts, j, tall), 10) & (parts["legA"] | parts["legB"]) if part == "body" and "legA" in parts and "legB" in parts else np.zeros((H, W), bool)
         unlike = sum((drawn(q, H, W) for q in spec["parts"].get(part, {}).get("unlike", [])), np.zeros((H, W), bool)) > 0
-        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c])
+        front, back, edge, paint, hind = solid_part(part, full, m, z[c], (deep if part[:3] == "leg" else low)[c], rgb[c], whole[c], same[c], unlike[c], np.array(j[part[-1]][2]) - (x0, y0) if only and part[:4] == "prop" else None)
         tiles.append((x0, y0, paint, hind))
 
         loops = outline(full)
@@ -820,7 +861,7 @@ def build(name, spec, cutter, readings, out):
         points.append(np.c_[G, np.r_[zf, zb]])
         back_.append(np.r_[np.zeros(n), np.ones(len(P2))])
         other_.append(np.r_[hid, np.zeros(len(P2))])
-        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts))
+        weights.append(weigh(part, G, j, tall, foot, "legA" in parts and "legB" in parts, "head" not in parts))
         whose.append(np.full(len(G), len(tiles) - 1))
         triangles.append(np.r_[T, T2[:, [0, 2, 1]] + n] + base)
         base += len(G)
@@ -853,7 +894,7 @@ def build(name, spec, cutter, readings, out):
         ],
         # Where each hand (with what it holds) and the head point, and which hand holds his weapon.
         "tips": [[float(q) for q in j["A"][3]], [float(q) for q in j["B"][3]], [round(float(np.mean(xs)), 1), round(float(np.mean(ys)), 1)]],
-        "holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "clasp") if k in spec},
+        **moves(spec),
         # Where each leg cut free of him has its ankle, or null.
         "ankles": [[float(q) for q in j["leg" + side][2]] if parts.get("leg" + side) is not None and parts["leg" + side].any() else None for side in "AB"],
         # The arms that were cut free of him, and so can be moved.
@@ -861,15 +902,33 @@ def build(name, spec, cutter, readings, out):
         "soles": soles(visible, tall),
         "sheet": [sheet.shape[1], sheet.shape[0]], "tiles": places, "shade": [*spot, SHADE, pad],
     }
-    raw = pack(P, back, other, who, three, w, F)
-    text = json.dumps(head, separators=(",", ":"), default=float).encode()
-    text += b" " * ((4 - len(text) % 4) % 4)
     os.makedirs(out, exist_ok=True)
-    with open(os.path.join(out, name + ".bin"), "wb") as f:
-        f.write(struct.pack("<I", len(text)) + text + zlib.compress(raw, 9))
+    write(os.path.join(out, name + ".bin"), head, zlib.compress(pack(P, back, other, who, three, w, F), 9))
     Image.fromarray(sheet).save(os.path.join(out, name + ".webp"), quality=80, method=6)
     size = [os.path.getsize(os.path.join(out, name + e)) // 1024 for e in (".bin", ".webp")]
     print(name, len(P), "corners", len(F), "triangles", *size, "KB", flush=True)
+
+
+def moves(spec):
+    """What the cast's file says of how he moves, which the stage reads as it stands there."""
+    return {"holds": spec.get("holds", ""), **{k: spec[k] for k in ("strike", "acts", "clasp") if k in spec}}
+
+
+def write(path, head, raw):
+    text = json.dumps(head, separators=(",", ":"), default=float).encode()
+    text += b" " * ((4 - len(text) % 4) % 4)
+    with open(path, "wb") as f:
+        f.write(struct.pack("<I", len(text)) + text + raw)
+
+
+def move(name, spec, out):
+    """Writes how he moves into a body baked before, and leaves its mesh."""
+    path = os.path.join(out, name + ".bin")
+    with open(path, "rb") as f:
+        b = f.read()
+    size = struct.unpack("<I", b[:4])[0]
+    head = {k: v for k, v in json.loads(b[4 : 4 + size]).items() if k not in ("strike", "acts", "clasp")}
+    write(path, {**head, **moves(spec)}, b[4 + size :])
 
 
 def pack(P, back, other, who, bones, w, F):
@@ -985,6 +1044,10 @@ def main():
         to, art, _, models, *names = args[1:]
         specs = people(names)
         show_cuts(to, Cutter(art, models), specs, list(specs) or names)
+        return
+    if args[:1] == ["--acts"]:
+        for name, spec in people(args[2:]).items():
+            move(name, spec, args[1])
         return
     art, readings, models, out, *names = args
     cutter = Cutter(art, models)

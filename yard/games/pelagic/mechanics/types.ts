@@ -96,6 +96,7 @@ export type Thing = { readonly t: "f" | "c" | "s"; readonly id: number };
 export type How = { readonly way: Way; readonly things: readonly Thing[] };
 export type FallAct =
   | { readonly act: "act"; readonly follower: number; readonly target: number | null; readonly things: readonly Thing[] }
+  | { readonly act: "rise"; readonly follower: number }
   | { readonly act: "ink"; readonly cards: readonly { readonly card: number; readonly colour?: Colour }[] }
   | { readonly act: "stones"; readonly colours: readonly Colour[] };
 
@@ -113,7 +114,7 @@ export type Cause = { readonly by: "card" | "follower" | "keepsake" | "foe" | "r
 export type What =
   | "joins" | "leaves" | "lifted" | "sinks" | "eats" | "strikes" | "hurts" | "struck" | "kills" | "stung" | "dazzled"
   | "trick" | "lays" | "vents" | "drops" | "draws" | "ink" | "starts" | "ends"
-  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike";
+  | "hostleaves" | "noroom" | "grows" | "survives" | "sourcesinks" | "massstrike" | "guards";
 
 /**
  * An event of the queue. `who`: whom it happened to; `foe`: the other side of a blow or a mark, which is `it` in "when it
@@ -165,6 +166,8 @@ export type Follower = {
   pump: { power: number; toughness: number };
   isNew: boolean;
   tapped: boolean;
+  /** Stunned by a hunter's tail: it stays tapped through her next turn. */
+  stunned?: true;
   /** Made Quick by something other than its own card. */
   quick: boolean;
   /** Turns of hers it has started on the floor. */
@@ -185,12 +188,14 @@ export type Follower = {
   wake: boolean;
   /** Leaves as this turn of hers ends (a copy in the ink, what Firefly Squid raised). */
   until: number | null;
-  /** Rise given for this turn alone. */
-  rise: boolean;
 };
 
 /** What the module keeps of a foe, by its uid; its health is the chassis's. A kin is a creature: `power` is printed on its data. */
-export type Foe = { growth: number; tapped: boolean; blocked: boolean; stung: number; dazzled: number };
+export type Foe = {
+  growth: number; tapped: boolean; blocked: boolean; stung: number; dazzled: number;
+  /** Which of hers it was before it joined the hunt, by that one's card (`Was.key`). */
+  was?: string;
+};
 
 /** A laid source. Its card stands in the exhausted pile while it lies. */
 export type Source = { readonly card: number; readonly colours: readonly Colour[]; readonly laid: number; rested: boolean };
@@ -198,8 +203,8 @@ export type Source = { readonly card: number; readonly colours: readonly Colour[
 export type Kept = { readonly card: number; readonly key: string; readonly tier: number; num: number };
 /** Mana off a card, from this turn of the fight to that one, both counted; `until` null: until it is cast. */
 export type Off = { readonly n: number; readonly from: number; readonly until: number | null };
-/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it. */
-export type Memo = { growth?: number; off?: Off[] };
+/** What the module remembers of a card while it lies in a pile or the hand, by its uid: growth it keeps, mana off it, how often it rose this fight. */
+export type Memo = { growth?: number; off?: Off[]; rose?: number };
 /** A look at the top of the deck that waits for its turn to be asked: the queue is empty first. */
 export type Look = { readonly n: number; readonly spend: boolean; readonly grow: number | null; readonly cause: Cause };
 
@@ -237,13 +242,15 @@ export type FallState = {
   hpAtHit: number;
   /** Carmine's second body has risen. */
   risen: boolean;
+  /** Those of hers the hunter holds, in Auntie Glim's mouth or in the Lancetfish, in the order they went in. */
+  mouth?: Follower[];
 };
 
 // ---- the end of the turn: the payload ---------------------------------------------------------------------------------
 
-/** What a follower does this round: strike, guard one shown strike, eat, rise to her hand, wait. One not named waits. */
-export type OrderKind = "s" | "g" | "e" | "r" | "w";
-export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "r", "w"];
+/** What a follower does this round: strike, guard one shown strike, eat, wait. One not named waits. */
+export type OrderKind = "s" | "g" | "e" | "w";
+export const ORDER_KINDS: readonly OrderKind[] = ["s", "g", "e", "w"];
 /** A shown strike a guard stands against: the hunter's (`h`; its second of the round is `h2`, and so on) or a kin's, by its uid. */
 export type StrikeRef = "h" | `h${number}` | number;
 /** `guards` beside `s` or `e`: one that can strike and still guard names the strike it goes back to. */
@@ -251,7 +258,7 @@ export type Order = { readonly follower: number; readonly kind: OrderKind; reado
 /** Why a kin blocks a striker, in the order it looks: it kills and lives; it lives; both die; it saves the hunter. */
 export type BlockWhy = "kills" | "lives" | "trades" | "saves";
 export type KinBlock = { readonly kin: number; readonly striker: number; readonly why: BlockWhy };
-/** `<id>:<s|g|e|r|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
+/** `<id>:<s|g|e|w>[><strike>]` joined by commas, then `;spend:<uid>.<uid>` (the cards given up at the hand's limit). */
 export type FallPayload = { readonly orders: readonly Order[]; readonly spend: readonly number[] };
 
 /** The payload as a string, in the one order `parsePayload` reads: orders by follower id, then the cards given up. */
@@ -268,10 +275,10 @@ export function parsePayload(s: string): FallPayload | { readonly refused: strin
   const [head = "", ...flags] = s.trim().split(";");
   const orders: Order[] = [];
   for (const part of head.split(",").map((x) => x.trim()).filter((x) => x !== "")) {
-    const m = /^(\d+):([sgerw])(?:>(h\d*|\d+))?$/.exec(part);
-    if (m === null) return { refused: `"${part}" is not an order: a follower's number, a colon, and s, g, e, r or w` };
+    const m = /^(\d+):([sgew])(?:>(h\d*|\d+))?$/.exec(part);
+    if (m === null) return { refused: `"${part}" is not an order: a follower's number, a colon, and s, g, e or w` };
     const kind = m[2] as OrderKind;
-    if (m[3] !== undefined && (kind === "r" || kind === "w")) return { refused: `"${part}": one that rises or waits guards nothing` };
+    if (m[3] !== undefined && kind === "w") return { refused: `"${part}": one that waits guards nothing` };
     if (orders.some((o) => o.follower === Number(m[1]))) return { refused: `follower ${m[1]} has two orders` };
     const guards = m[3] === undefined ? undefined : m[3].startsWith("h") ? (m[3] as StrikeRef) : Number(m[3]);
     orders.push({ follower: Number(m[1]), kind, ...(guards === undefined ? {} : { guards }) });
@@ -292,6 +299,8 @@ export type { Family };
  * A foe's own. The hunter is the other player, a life total; a kin is a creature, its toughness its health. `threads`:
  * what it hits, or what hits it, is Stung that much. `shell`: each hit on it is that much smaller. `dark`: its numbers
  * show only while the floor glows. `second`: the body it rises in when it falls, and the health each kin it eats adds.
+ * `own`: a hunter's own rule. `turned`: how many turns it has for once that rule has turned its fight (foes.ts `TURNED`), by
+ * whether it frenzies in them, and how much stronger each is than the one before.
  */
 export type FallFoe = {
   readonly role: "hunter" | "kin";
@@ -303,16 +312,73 @@ export type FallFoe = {
   /** The hunter's stages: the turn it begins to hunt, the turn it frenzies, and how much stronger each frenzied turn is. */
   readonly stages?: { readonly hunts: number; readonly frenzies: number; readonly grow: number };
   readonly second?: { readonly health: number; readonly each: number };
+  readonly own?: OwnRule;
+  readonly turned?: { readonly turns: number; readonly frenzy: boolean; readonly grow: number };
 };
-/** A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. */
-export type FoeEv = "eat" | "grow" | "wait" | "rake";
-export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake"];
-/** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. */
-export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting";
-export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting"];
+/**
+ * A hunter's own rule: the one thing true in its hunt and in no other. `says` is the whole of it, in twelve words or
+ * fewer, and stands on its plate; `word` is what the fall does by it (mechanics/fall/own.ts, one entry a word).
+ *
+ * - `fewer`: each of its turns is one strike, made once for every `each` health it has left.
+ * - `leaves`: once it has eaten `at` food it swims away, and that is a hunt won.
+ * - `ring`: each turn after the first closes one of her places, down to `least`.
+ * - `told`: its turns say it themselves (a dive, a tail), and the fall does nothing more.
+ * - `sleeps`: it does nothing until something hurts it, or until turn `until`; then come its `turns` waking turns, round and round.
+ * - `cap`: each hit on it takes `most` of its health at the most.
+ * - `tires`: its strikes are weaker each turn, as its turns are written.
+ * - `holds`: its turns swallow her biggest; once what it holds comes to `at` toughness it floats away, and that is a hunt won.
+ * - `barrels`: each of hers that it sinks stands with it as a kin, `kin`, while there is room.
+ * - `smells`: each of its strikes is 1 stronger for each food in the fall as the hunt's turn begins.
+ * - `arms`: it strikes once more, for `each`, for every follower that struck this turn, `most` times at the most.
+ * - `buried`: no strike of hers finds it, and a guard hits it back as it would a kin.
+ * - `ribbons`: one more of its `of` strikes comes each turn, as its turns are written; the fall counts them.
+ * - `breath`: after turn `at` it goes up for air, and that is a hunt won.
+ * - `keeps`: what it sinks it has swallowed whole: that has not sunk, and leaves no food. For every `each` health it loses
+ *   while it holds any, the biggest joins again. It has room for `most`; past them what it sinks has sunk, as in any hunt, so
+ *   that no deck ever lies in there whole.
+ *
+ * The three bosses'. Each turns its own fight once, for good:
+ * - `sword`: the first guard to live through a strike of his sword keeps it, and has its power; that turns it.
+ * - `mouth`: each of hers that takes health off her is in her mouth from then on. With `at` health left (Hard's number) her
+ *   light goes out and all of them swim out; that turns it. `holds`: the card of hers that is in there from the start.
+ * - `smallest`: as the hunt's turn begins he eats the smallest creature, and each strike of that turn has its power. Rising
+ *   turns it: he eats `risen` a turn from then on, and one more for each kin he ate as he fell.
+ */
+export type OwnRule = { readonly says: string } & (
+  | { readonly word: "fewer"; readonly each: number }
+  | { readonly word: "leaves"; readonly at: number }
+  | { readonly word: "ring"; readonly least: number }
+  | { readonly word: "told" }
+  | { readonly word: "smells" }
+  | { readonly word: "arms"; readonly each: number; readonly most: number }
+  | { readonly word: "buried" }
+  | { readonly word: "ribbons"; readonly of: number }
+  | { readonly word: "breath"; readonly at: number }
+  | { readonly word: "keeps"; readonly each: number; readonly most: number }
+  | { readonly word: "sleeps"; readonly until: number; readonly turns: number }
+  | { readonly word: "cap"; readonly most: number }
+  | { readonly word: "tires" }
+  | { readonly word: "holds"; readonly at: number }
+  | { readonly word: "barrels"; readonly kin: string }
+  | { readonly word: "sword" }
+  | { readonly word: "mouth"; readonly at: number; readonly holds: string }
+  | { readonly word: "smallest"; readonly risen: number }
+);
+export type OwnWord = OwnRule["word"];
+export const OWN_WORDS: readonly OwnWord[] = ["fewer", "leaves", "ring", "told", "sleeps", "cap", "tires", "holds", "barrels", "smells", "arms", "buried", "ribbons", "breath", "keeps", "sword", "mouth", "smallest"];
+/**
+ * A foe's word to the fall in its intent. A strike is core's `attack` with its words; a Call is core's `summon`. `rest`
+ * is a hunter's quiet turn; `tail` stuns each follower that struck this turn, which stays tapped through her next; `swallow`
+ * takes her biggest follower whole; `air`: it goes up to breathe, and the hunt is won.
+ */
+export type FoeEv = "eat" | "grow" | "wait" | "rake" | "rest" | "tail" | "swallow" | "air";
+export const FOE_EVS: readonly FoeEv[] = ["eat", "grow", "wait", "rake", "rest", "tail", "swallow", "air"];
+/** The words on a foe's strike. `light` and `heavy` say its weight; a heavy one stops at a guard unless it says `through`. `sword`: it is made with his sword (`OwnRule`). */
+export type HitFlag = "light" | "heavy" | "through" | "beckon" | "gape" | "sting" | "sword";
+export const HIT_FLAGS: readonly HitFlag[] = ["light", "heavy", "through", "beckon", "gape", "sting", "sword"];
 export type FightDeed = "together" | "untouched" | "crowd";
-/** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. */
-export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>> };
+/** `mech.fall` on a case: the food it opens on, whether the kit stands with her, its deeds, and the kin that come, by turn. `every`: one more as each turn starts, from that turn on. */
+export type FallCase = { readonly fall?: number; readonly kit?: true; readonly deeds?: readonly FightDeed[]; readonly arrivals?: Readonly<Record<string, readonly string[]>>; readonly every?: { readonly from: number; readonly kin: string } };
 
 // ---- the run: `run.mech.fall` -------------------------------------------------------------------------------------------
 
@@ -381,23 +447,44 @@ export const FALL_EV = {
   most: "most", // a line has happened LINE_MOST times and does no more this turn, n: LINE_MOST; or a chain was too long and nothing more answers it, n: 0
   becomes: "becomes", // a creature that stands is another now, in size or in kind; n: 0; `was` in own
   given: "given", // she, or a follower, may do more than before, or a strike at her will do less: `gives` in own says what; n: how often
+  fused: "fused", // several are one from now on; n: how many bodies it has
+  borrows: "borrows", // one that has what the others have (Siphonophore) has more or less of it than before; n: how many keywords
+  swallows: "swallows", // a follower swallows a kin whole: about.foe; n: the kin's power
+  back: "back", // a card comes to her hand from her spent pile, or from a look nobody was asked about; who: it, n: 1
   heals: "heals", // Maren gets health back; n: how much
   sounds: "sounds", // a line of a creature, a held trick or a keepsake happens; n: 0. Its cause is who did it
   // the round
   spend: "spend", // a card given up at the hand's limit; n: its uid
   block: "block", // a kin blocks a striker; n: the striker's id
   strike: "strike", // a striker wounds the hunter; n: damage
-  blow: "blow", // a striker's blow lands on what blocks it; n: damage
+  blow: "blow", // a striker's blow lands on what blocks it, or a guard's on what it guards against; n: damage
   guard: "guard", // a guard meets a strike in the hunt's turn; n: damage taken
   missed: "missed", // a strike of the hunt's misses; n: 0; `who` is the foe
   reaches: "reaches", // a strike of the hunt's reaches Maren; n: the health she loses; about.foe
-  rise: "rise", // a follower told to rise goes up to her hand; n: its id
+  rise: "rise", // a follower goes up to her hand by its Rise; n: what its card costs now
   huntEats: "hunt-eats", // the hunt eats; n: food; about.foe
   huntGrows: "hunt-grows", // a foe Grows; n: by how much; about.foe
   stays: "stays", // a kin waits, untapped; about.foe
+  rests: "rests", // the hunter has a quiet turn; about.foe
+  // the hunter's own rule (`OwnRule`)
+  stuns: "stuns", // the hunter's tail stuns one of hers that struck: about.foe; n: 0
+  fewer: "fewer", // it has health for fewer strikes than it showed; n: how many are left
+  away: "away", // it swims away, and the hunt is won; n: what its rule counted, food eaten or toughness held
+  ring: "ring", // its ring closes one of her places; n: how many are left
+  swallowed: "swallowed", // the hunter swallows one of hers whole: about.foe; n: its toughness; `was` in own
+  frees: "frees", // the hunter is hurt enough to let go this one, which it had swallowed (its `join` follows): about.foe; n: how many it still holds; `was` in own
+  smells: "smells", // as the hunt's turn begins it smells the fall; n: the food, and how much stronger each of its strikes is this turn
+  arms: "arms", // as the hunt's turn begins, a strike more for each that struck; n: how many
+  unfound: "unfound", // a strike of hers does not find it; n: 0; `who` struck, about.foe
+  air: "air", // it goes up to breathe, and the hunt is won; n: the turn
+  wakes: "wakes", // the hunter that slept is awake; n: the first turn it strikes on
+  sword: "sword", // his sword breaks off in the guard that lived through it, which keeps it; n: the power it gives
+  mouth: "mouth", // she closes her mouth on one of hers that struck her, or as the fight opens on the one she had: about.foe; n: how many she holds now; `was` in own
+  lightOut: "light-out", // her light goes out, and all in her mouth swim out (a `join` each follows); n: how many
+  meal: "meal", // he eats a creature, hers or his own: about.foe; n: the power it gives each strike of his this turn; `was` in own. The `sink` follows
   stage: "stage", // the hunter's stage begins; n: 1 circles, 2 hunts, 3 frenzies
-  arrives: "arrives", // kin that the case said would come; n: 1; about.foe
-  second: "second", // Carmine's second body rises; n: its health
+  arrives: "arrives", // kin that the case said would come, or one of hers that the hunter sank and has turned: about.foe is the follower then, and `was` it; n: 1
+  second: "second", // Carmine's second body rises, his kin eaten; n: its health
   flee: "flee", // the kin flee as the hunter falls; n: how many
   deed: "deed", // a deed of the fight was done, as it is won; n: its place among the fight's deeds, from 0
 } as const;
@@ -409,9 +496,10 @@ export type FallEv = (typeof FALL_EV)[keyof typeof FALL_EV];
 export type ToldOf = { readonly who?: Who; readonly foe?: Who; readonly cause: Cause; readonly was?: Was; readonly colour?: Colour; readonly gives?: Gives; readonly strike?: { readonly ref: StrikeRef; readonly n: number }; readonly past?: true };
 /**
  * What `given` gives. A follower: strikes once more, can strike or act and still guard, Rise. She: a source more to lay,
- * strikes at her that miss, the next trick again, her next follower to sink back. A foe: its Sting off its strikes.
+ * strikes at her that miss, the next trick again or for nothing, her next follower to sink back, all her followers Rise.
+ * A card in her hand: another cost, `n` mana in all; one whose follower stands as a fight is won: growth for the rest of the run, or for the next fight it joins. A foe: its Sting off its strikes.
  */
-export type Gives = "strikes" | "guards" | "rise" | "lays" | "misses" | "again" | "saves" | "weaker";
+export type Gives = "strikes" | "guards" | "allrise" | "lays" | "misses" | "again" | "free" | "saves" | "costs" | "weaker" | "run" | "next";
 
 // ---- what a play would do (rules 12, "What the screen must show") ----------------------------------------------------------
 
@@ -419,20 +507,24 @@ export type Gives = "strikes" | "guards" | "rise" | "lays" | "misses" | "again" 
 export type Told = ToldOf & { readonly ev: FallEv; readonly n: number };
 /** One of hers that will take its Sting as her next turn starts, and whether it sinks of it. */
 export type StingAhead = { readonly follower: number; readonly n: number; readonly sinks: boolean };
+/** What the hunter's ring does as her next turn starts: how many places it leaves her, and who sinks for want of one. */
+export type RingAhead = { readonly places: number; readonly sinks: readonly number[] };
 /**
- * What an action would do, run on a copy with everything hidden taken out of it: every event in order, the state after,
- * and what it cannot know. `draws`: cards that would be drawn or looked at. A number after the first of them may change.
- * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
- * For END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
- * fight is over before it; and `stings`: what comes just past `after`, before she can do anything about it.
+ * One playing of an action on a copy, everything hidden taken out of it: every event in order, and the state after. For
+ * END TURN, `hunt`: where in `told` the hunt's turn begins (its length where nothing comes of it), or null where the
+ * fight is over before it; and `stings` and `ring`: what comes just past `after`, before she can do anything about it.
  */
-export type Ahead<S> = {
-  readonly told: readonly Told[];
-  readonly after: S;
+export type Playing<S> = { readonly told: readonly Told[]; readonly after: S; readonly hunt: number | null; readonly stings: readonly StingAhead[]; readonly ring: RingAhead | null };
+/**
+ * What an action would do, and what it cannot know. `draws`: cards that would be drawn or looked at, the first of them
+ * before `told[from]`. `others`, played when first asked for: where there are any, the action played on with other cards on top of the deck, a look
+ * answered in each: what is the same in all of them comes so whatever the cards are, and what is not hangs on them.
+ * `blind`: the foes whose move is hidden, so that nothing of theirs is told and what they do comes on top of it.
+ */
+export type Ahead<S> = Playing<S> & {
   readonly unknown: { readonly draws: number; readonly from: number | null };
+  readonly others: () => readonly Playing<S>[];
   readonly blind: readonly number[];
-  readonly hunt: number | null;
-  readonly stings: readonly StingAhead[];
 };
 
 // ---- tuning: `content.tuning.mech.fall` -------------------------------------------------------------------------------------
@@ -468,6 +560,10 @@ export type FallTuning = {
   readonly practice: { readonly price: number; readonly more: number };
   readonly catch: { readonly normal: number; readonly elite: number; readonly boss: number };
   readonly deedPays: number;
+  /** What the searching bot likes beyond what its value sees, in health for each follower that rises. 0 in the game; a measure sets it (`--tuning mech.fall.likes.rise=3`). */
+  readonly likes: { readonly rise: number };
+  /** How much less a card costs from then on, each time it rises. */
+  readonly rise: number;
   readonly unknown: { readonly littleHealth: number; readonly someHealth: number; readonly littleCatch: number; readonly someCatch: number; readonly littleHeal: number };
 };
 export type PelagicTuning = Tuning & { readonly mech: { readonly [FALL]: FallTuning } };

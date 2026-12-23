@@ -2,7 +2,7 @@
 // their openings over the plate, the lamps' glows on it, the light behind a case's windows, a plate's props (Dunne's hat on the water), and a level (the
 // water, the concrete) over the figures' legs.
 
-import { BlurFilter, ColorMatrixFilter, Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
+import { BlurFilter, ColorMatrixFilter, Container, Graphics, Sprite, Texture } from "pixi.js";
 import type { Point } from "../shared/layout/screens.ts";
 import type { StageLook } from "./look.ts";
 import { gradeMatrix, mixGrade } from "./look.ts";
@@ -13,12 +13,16 @@ import { pixiColor, skin } from "../shared/theme/skin.ts";
 const L = skin.stage.later;
 const LEVEL = { water: { fill: pixiColor(L.water), alpha: 0.5, edge: pixiColor(L.waterEdge) }, concrete: { fill: pixiColor(L.concrete), alpha: 0.88, edge: pixiColor(L.concreteEdge) } } as const;
 const LAMP = pixiColor(L.lamp);
+const DARK_GLASS = pixiColor(L.glassOut);
 
 const bounds = (poly: readonly Point[]) => {
   const xs = poly.map((p) => p.x);
   const ys = poly.map((p) => p.y);
   return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
 };
+
+/** How far down its height an overlay has its lit window (fx.mirror_door). */
+const OVERLAY_WINDOW = 0.33;
 
 /** One cut-out sprite clipped to a polygon. */
 class Clipped {
@@ -38,9 +42,11 @@ class Clipped {
     // Cover the opening's box (an overlay fills its glass); a figure behind it stands on its foot, `scale` of its height.
     const k = (anchorBottom ? b.h / t.height : Math.max(b.w / t.width, b.h / t.height)) * scale;
     this.sprite.scale.set(k);
-    // An overlay's lit window is a little above its middle (art-acts OVERLAYS.mirror_door): keep it in the glass's middle.
-    this.sprite.anchor.set(0.5, anchorBottom ? 1 : 0.42);
-    this.sprite.position.set(b.x + b.w / 2, anchorBottom ? b.y + b.h : b.y + b.h / 2);
+    this.sprite.anchor.set(0.5, anchorBottom ? 1 : 0);
+    // An overlay's lit window comes as near the glass's middle as the overlay can go and still fill the glass.
+    const h = t.height * k;
+    const top = Math.min(b.y, Math.max(b.y + b.h - h, b.y + b.h / 2 - OVERLAY_WINDOW * h));
+    this.sprite.position.set(b.x + b.w / 2, anchorBottom ? b.y + b.h : top);
   }
 }
 
@@ -59,12 +65,10 @@ export class LookLayer {
   private readonly overlays: Clipped[] = [];
   private readonly landlord = new Clipped();
   private readonly lamps = new Graphics();
-  /** The windows the painting lacks, each a part of the plate standing again, and the light behind every lit one. */
-  private readonly panes = new Container();
-  private readonly paneCuts = new Graphics();
+  /** A case's windows: the light of each lit one, and the dark glass of each put out. */
+  private readonly out = new Graphics();
   private readonly lit = new Graphics();
   private readonly glow = new Graphics();
-  private paneOf: Texture | null = null;
   private readonly level = new Graphics();
   /** Behind every figure: the water's surface about a person who stands in it upstage, cut at their waterline. */
   private readonly wading = new Graphics();
@@ -76,12 +80,11 @@ export class LookLayer {
   constructor(track: <T>(p: Promise<T>) => Promise<T>, plate: Sprite) {
     this.track = track;
     this.plate = plate;
-    this.back.addChild(this.panes, this.paneCuts, this.glow, this.lit, this.lamps, this.landlord.root, this.props, this.wading);
+    this.back.addChild(this.out, this.glow, this.lit, this.lamps, this.landlord.root, this.props, this.wading);
     this.lamps.blendMode = "add";
     this.lit.blendMode = "add";
     this.glow.blendMode = "add";
     this.glow.filters = [new BlurFilter({ strength: 22, quality: 3 })];
-    this.panes.mask = this.paneCuts;
     this.front.addChild(this.level, this.pieces);
   }
 
@@ -141,33 +144,17 @@ export class LookLayer {
     }
   }
 
-  /** The case's windows (look.ts `windows`): the panes the painting lacks, under the plate's own grade, and light through the blind of each lit one, spilling a little on the wall round it. */
+  /** The case's windows (look.ts `windows`): a lit one spills a little on the wall round it, and one put out is the night's own glass. */
   private drawWindows(look: StageLook): void {
-    const plate = this.plate.texture;
-    const copies = look.windows.flatMap((w) => (w.copy === null ? [] : [w.copy]));
-    this.paneCuts.clear();
-    if (copies.length > 0 && plate !== Texture.EMPTY) {
-      if (this.paneOf !== plate) {
-        this.paneOf = plate;
-        for (const c of this.panes.removeChildren()) c.destroy();
-        for (const c of copies) this.panes.addChild(new Sprite(new Texture({ source: plate.source, frame: new Rectangle(c.from.x * plate.width, c.from.y * plate.height, c.from.w * plate.width, c.from.h * plate.height) })));
-      }
-      copies.forEach((c, n) => {
-        const s = this.panes.children[n] as Sprite;
-        s.position.set(c.to.x, c.to.y);
-        s.setSize(c.to.w, c.to.h);
-        this.paneCuts.poly(c.outline.flatMap((p) => [p.x, p.y])).fill({ color: 0xffffff });
-      });
-      this.panes.filters = [...(this.plate.filters ?? [])];
-    }
-    this.panes.visible = copies.length > 0 && plate !== Texture.EMPTY;
-    this.lit.clear();
-    this.glow.clear();
+    for (const g of [this.out, this.lit, this.glow]) g.clear();
     for (const w of look.windows) {
-      if (!w.lit) continue;
       const shape = w.glass.flatMap((p) => [p.x, p.y]);
-      this.glow.poly(shape).fill({ color: LAMP, alpha: 0.55 });
-      this.lit.poly(shape).fill({ color: LAMP, alpha: 0.5 });
+      if (!w.lit) {
+        this.out.poly(shape).fill({ color: DARK_GLASS, alpha: 0.94 });
+        continue;
+      }
+      this.glow.poly(shape).fill({ color: LAMP, alpha: 0.5 });
+      this.lit.poly(shape).fill({ color: LAMP, alpha: 0.12 });
     }
   }
 

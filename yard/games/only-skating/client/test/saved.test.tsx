@@ -1,0 +1,68 @@
+// A run saved by one build and opened by the next (packages/shell/src/game.ts `openEnvelope`; packages/core/src/tunings.ts `continueRetired`).
+// Regression (2026-12-22, found by the harness's lead): every new build refused the run its player was in the middle of.
+
+import { describe, expect, it } from "vitest";
+import type { GameState, Json } from "../../../../packages/core/src/index.ts";
+import { openEnvelope } from "../../../../packages/shell/src/game.ts";
+import { memoryStore, readSlot, writeSlot } from "../../../../packages/shell/src/session/save.ts";
+import { expectOf } from "../../../../packages/shell/src/session/session.ts";
+import { STARTER } from "../../content/keys.ts";
+import { fightOf } from "../../test/helpers/fight.ts";
+import { game } from "../../content/index.ts";
+import client from "../index.tsx";
+
+const { engine } = client;
+const now = expectOf({ ns: "only-skating", engine } as never);
+const fresh = engine.newRun({ seed: 7, difficulty: "regular", variant: null } as never, engine.profiles.fresh) as GameState;
+const fight = fightOf(game, "a1_boss", STARTER);
+
+/** The slot as a build with other content left it: a run one step in, the first step still there to undo. */
+function left(from: GameState, change: (s: GameState) => GameState = (s) => s): string {
+  const old = (s: GameState): GameState => change({ ...structuredClone(s), contentHash: "an-earlier-build" });
+  const key = engine.legal(engine.observe(from as never))[0]!.key;
+  const r = engine.step(from as never, key);
+  if (!r.ok) throw new Error(r.reason);
+  return JSON.stringify({ v: 2, game: "only-skating", schema: engine.schema, contentHash: "an-earlier-build", variant: null, state: old(r.state as GameState), profile: null, kept: null, rec: null, undo: { base: old(from), keys: [key] } });
+}
+const opened = (raw: string): GameState => {
+  const o = openEnvelope<never>(raw, now);
+  if (o.kind !== "ok") throw new Error(o.kind);
+  return o.envelope.state as GameState;
+};
+
+describe("a run an earlier build saved", () => {
+  it.each([["before a fight", fresh], ["in a fight", fight]] as const)("is opened %s where it stands, with its undo, and is this build's from then on", (_, from) => {
+    const o = openEnvelope<never>(left(from), now);
+    expect(o.kind).toBe("ok");
+    if (o.kind !== "ok") return;
+    const state = o.envelope.state as GameState;
+    const was = (JSON.parse(left(from)) as { state: GameState }).state;
+    expect([state.run, state.screen]).toEqual([was.run, was.screen]);
+    expect(engine.legal(engine.observe(state as never)).length).toBeGreaterThan(0);
+    expect(o.envelope.undo?.keys).toHaveLength(1);
+    const store = memoryStore();
+    writeSlot(store, o.envelope);
+    expect(readSlot(store, { ...now, migrateSave: () => null }).kind).toBe("ok");
+  });
+
+  it("goes on in a fight saved before the line kept all it keeps today, with what it had", () => {
+    // As the build of midday on 2026-12-22 left one: no `company`, no `chips`, no `next`.
+    const old = left(fight, (s) => {
+      if (s.screen.screen !== "encounter") throw new Error("not in a fight");
+      const { company: _c, chips: _p, next: _n, ...line } = s.screen.enc.mech!["line"] as Record<string, Json>;
+      s.screen.enc.mech!["line"] = { ...line, grip: 3 };
+      return s;
+    });
+    const state = opened(old);
+    if (state.screen.screen !== "encounter") throw new Error("not in a fight");
+    const line = state.screen.enc.mech!["line"] as Record<string, Json>;
+    expect([line["grip"], line["chips"]]).toEqual([3, []]);
+    const key = engine.legal(engine.observe(state as never)).find((l) => String(l.key).startsWith("endTurn"))!.key;
+    expect(engine.step(state as never, key).ok).toBe(true);
+  });
+
+  it("is refused, and not half opened, when it holds a card this build has not", () => {
+    const gone = left(fresh, (s) => ({ ...s, run: { ...s.run, deck: Object.fromEntries(Object.entries(s.run.deck).map(([k, c]) => [k, { ...c, card: "gone" }])) as never } }));
+    expect(openEnvelope(gone, now).kind).toBe("stale");
+  });
+});

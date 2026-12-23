@@ -64,6 +64,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
       // side is shown.
       const seen = intent.unseen !== true;
       const attacks = aboutToAttack(es, e);
+      enc.tookFromYou = 0;
       if (seen) watch?.(es, actor, "runs");
       const instead = runFoeActs(es, uid);
       const goesOn = (): boolean => enc.outcome === null && enemyByUid(es, uid) !== null;
@@ -75,6 +76,7 @@ function enemyPhase(es: EncSim, watch: ActWatch | undefined): void {
         fireHook(es, { on: "enemyAttacked", enemy: uid });
         drive(es);
       }
+      delete enc.tookFromYou;
     }
     log.close();
     if (enc.outcome !== null) return;

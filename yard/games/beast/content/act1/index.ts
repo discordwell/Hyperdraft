@@ -49,6 +49,8 @@ import { THINGS, hitOf, waitIds, windUpIds } from "../things.ts";
 import type { ActOneThingKey } from "./things.ts";
 import { ACT_ONE_ENEMIES, ACT_ONE_THINGS, actOneThingId } from "./things.ts";
 import { ACT_ONE_STEPS, cageStep } from "./steps.ts";
+import type { OneHandRoom } from "../one-hand.ts";
+import { oneHandData } from "../one-hand.ts";
 
 // ---- the things ----------------------------------------------------------------------------------------------------
 
@@ -106,6 +108,8 @@ export type Piece = {
   readonly inTurn?: true;
   /** The things its things call in, in order (`mech.cage.calls`: a move says the nth, and each comes once). */
   readonly calls?: readonly Foe[];
+  /** The room is one hand long, and which of them it is (content/one-hand.ts). */
+  readonly oneHand?: OneHandRoom;
   /** Who stands in the picture and is never in the fight. */
   readonly people?: readonly Person[];
 };
@@ -149,6 +153,10 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   { key: "drain", scene: "a1-drain", kind: "fight", things: ["hands", "hands", "moth"] },
   // The moth in front of the tenant's chair, the tenant reading at the back of his cell.
   { key: "tenant", scene: "a1-tenant", kind: "odd", things: ["moth"], people: [TENANT_AT] },
+  // One hand long (content/one-hand.ts): four asleep round their dinner.
+  { key: "feeding", scene: "a1-feeding", kind: "odd", oneHand: "feeding", things: ["bear", "moth", "shoes", "guard"] },
+  // One hand long (content/lift.ts): three asleep before the service lift's doors, and the cage is the lift.
+  { key: "lift", scene: "a1-lift", kind: "odd", oneHand: "lift", things: ["chair", "moth", "guard"] },
   // The chair hides among its coats, the coats' moths in front of it (story 12).
   { key: "coat_rack", scene: "a1-coat-rack", kind: "fight", things: ["moth", "moth", "chair"], hides: ["chair"] },
   // In order: two moths, then the third out of the dryers.
@@ -158,15 +166,21 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The guard riding the front chair, the second chair beside it.
   { key: "chairs", scene: "a1-chairs", kind: "fight", things: ["chair", "chair", "guard"], people: [RUTH_BEHIND] },
   // In order: two guards, then the third out of the back of the boiler room with the moth from their lamp.
-  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
+  // 2026-12-22: both wound up on turn one and hit for 15 on turn two, 30 together. The second hits on turn three now: on the
+  // same boards the room costs 7 health on Hard where it cost 10.
+  { key: "barricade", scene: "a1-barricade", kind: "fight", things: ["guard", "guard"], inTurn: true, then: { things: ["guard", "moth"], via: BOILER_DOOR }, people: [RUTH_BEHIND] },
   // Two heaps of left shoes hopping out of the cupboard.
   { key: "prizes", scene: "a1-prizes", kind: "odd", things: ["shoes", "shoes"], people: [RUTH_BEHIND] },
+  // One hand long: three asleep on what other people lost.
+  { key: "lost", scene: "a1-lost", kind: "odd", oneHand: "lost", things: ["chair", "tapper", "rats"] },
   // In order: two hands up the plugholes, then a third.
   { key: "showers", scene: "a1-showers", kind: "fight", things: ["hands", "hands"], then: { things: ["hands"], via: PLUGHOLE }, people: [RUTH_BEHIND] },
   // The moth round the fire door's sign, the guard behind it at the door.
   { key: "fire_door", scene: "a1-fire-door", kind: "odd", things: ["moth", "guard"], people: [RUTH_BEHIND] },
   // The thing in the wall, alone.
   { key: "padded", scene: "a1-padded", kind: "odd", things: ["tapper"], people: [RUTH_BEHIND] },
+  // One hand long (content/one-more.ts): three in the open cage already, two asleep beside it.
+  { key: "more", scene: "a1-more", kind: "odd", oneHand: "more", things: ["guard", "hands", "moth", "chair", "shoes"], people: [RUTH_BEHIND] },
   // A thousand crates: the moths in front, the shoes hiding in a crate behind them.
   { key: "crates", scene: "a1-crates", kind: "fight", things: ["moth", "moth", "shoes"], hides: ["shoes"], people: [RUTH_BEHIND] },
   // The hands on the mirror's frame, the moth on its glass.
@@ -180,10 +194,12 @@ export const ACT_ONE_PIECES: readonly Piece[] = [
   // The probe's two Hard fights (content/keys.ts `FIGHT_KEYS`): cases of the pack, never dealt (A4 r3; LN703).
   { key: "eyes", scene: "a1-isolation", kind: "probe", things: ["eyes", "moth"], people: [RUTH_BEHIND] },
   { key: "monitor", scene: "a1-monitor", kind: "probe", things: ["monitor", "guard"], people: [RUTH_BEHIND] },
-  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, two moths at the light.
-  { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth"], people: [RUTH_BEHIND] },
-  // After it: SCP-096 in its cell, a night guard who looked.
-  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard"], people: [RUTH_BEHIND] },
+  // The Hard rooms (LN703, LN729, LN738). Before the middle room: SCP-173 in the corridor, moths at the light: two that hit
+  // on turn one, and since 2026-12-22 a third that winds up, for the room cost 10 health on Hard once SCP-173 could be held still.
+  { key: "room_173", scene: "a1-statue", kind: "hard", things: ["scp_173", "moth", "moth", "moth"], people: [RUTH_BEHIND] },
+  // After it: SCP-096 out of its cell, and two night guards, one who hits on turn one and one who winds up (2026-12-22: with
+  // one guard, looking at it cost 3 more health than not; with two, 9).
+  { key: "room_096", scene: "a1-sobbing", kind: "hard", things: ["scp_096", "guard", "guard"], people: [RUTH_BEHIND] },
   // After it: SCP-1048 in the toy store, a bear it built beside it, two more to come.
   { key: "room_1048", scene: "a1-bears", kind: "hard", things: ["scp_1048", "bear"], calls: ["bear", "bear"], people: [RUTH_BEHIND] },
   // The same thing in both doorways: two of it, side by side. A plain fight since A4 r3.
@@ -236,7 +252,10 @@ const TURN_ONE: Readonly<Record<CaseTier, { readonly things: number; readonly hi
 
 /** What a thing hits for on the turn it opens, by its own order. */
 const opensFor = (k: Foe): number => hitOf(isKept(k) ? THINGS[k].moves[0]! : (ACT_ONE_THINGS[k].opener ?? ACT_ONE_THINGS[k].moves)[0]!);
-const windsUp = (k: Foe): boolean => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]).winds !== undefined;
+const thingOf = (k: Foe) => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k]);
+const windsUp = (k: Foe): boolean => thingOf(k).winds !== undefined;
+/** It waits turn one out in every room (content/things.ts `Thing.waits`). */
+const comesLate = (k: Foe): boolean => typeof thingOf(k).waits === "string";
 
 /**
  * The first wave's slots, front to back: a thing hits on turn one while the room's share of it lasts, and else winds up.
@@ -245,10 +264,12 @@ const windsUp = (k: Foe): boolean => (isKept(k) ? THINGS[k] : ACT_ONE_THINGS[k])
  */
 function slotsOf(p: Piece): EnemySlot[] {
   // The probe's two rooms are measured as they are, and no map deals them.
-  const { things, hits } = p.kind === "probe" ? { things: Infinity, hits: Infinity } : TURN_ONE[TIER[p.kind]];
+  // Nothing in a room one hand long is awake to hit him first.
+  const { things, hits } = p.kind === "probe" || p.oneHand !== undefined ? { things: Infinity, hits: Infinity } : TURN_ONE[TIER[p.kind]];
   const now = { things: 0, hits: 0, wound: 0 };
   return p.things.map((k): EnemySlot => {
     const slot: EnemySlot = { enemy: foeId(k), cast: null, ownStep: null };
+    if (comesLate(k) && p.kind !== "probe") return { ...slot, opensWith: waitIds(k) };
     const n = opensFor(k);
     const hides = p.hides?.includes(k) === true;
     if (n === 0 || (!hides && now.things < things && now.hits + n <= hits)) {
@@ -272,6 +293,7 @@ function caseOf(p: Piece): CaseDef {
   // A4 r1 (the fixer; ask A1-optional-steps): the room's optional step, for the cage to judge, show and pay.
   const step = ACT_ONE_STEPS.find((x) => x.piece === p.key);
   const data: CaseData = {
+    ...(p.oneHand === undefined ? {} : oneHandData(p.oneHand, p.things.map(foeId), 1)),
     ...(p.hides === undefined ? {} : { hides: p.hides.map(foeId) }),
     ...(p.calls === undefined ? {} : { calls: p.calls.map(foeId) }),
     ...(step === undefined ? {} : { step: cageStep(step, foeId) }),

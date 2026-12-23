@@ -2,11 +2,11 @@
 
 import { describe, expect, it } from "vitest";
 import { game } from "../content/index.ts";
-import { lanternOf } from "../mechanics/wick.ts";
+import { lanternOf, wickOf } from "../mechanics/wick.ts";
 import { legalAction, mechOfferCards, offerTier, relicPool, rewardCards, step } from "../../../packages/core/src/index.ts";
 import { rest } from "../../../packages/core/src/run/off-duty.ts";
 import { createLog } from "../../../packages/core/src/index.ts";
-import { begin, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says } from "./table.ts";
+import { begin, cocoon, costs, enc, fight, flame, hand, legal, lost, marks, nums, page, play, quiet, says, withEnergy } from "./table.ts";
 
 const FILL = ["fold", "fold", "fold", "fold", "fold"];
 
@@ -21,6 +21,24 @@ describe("1. Lights", () => {
     return { ...lanternOf(over.run), gold: over.run.gold };
   };
 
+  // "A number on the page": three guests of three never felt what the dark gives the foes (2026-12-22).
+  it("the dark costs a card of the first hand from Act 2 on, and of no other", () => {
+    const hands = (room: string, lit: number) => {
+      const s = fight(Array.from({ length: 20 }, () => "fold"), { room, lit });
+      return [s, play(s, "endTurn:")].map((x) => page(x).hand.length);
+    };
+    expect([hands("1_pier", 0), hands("2_pier", 1), hands("2_pier", 0), hands("3_pier", 0)]).toEqual([[5, 5], [5, 5], [4, 5], [4, 5]]);
+  });
+
+  // Regression (a reading of 60 runs, 2026-12-23): it won 0 of the 8 that took it, and paid for the dark in every fight.
+  it("costs nothing to whoever holds the Dark Lantern, which can be nothing else", () => {
+    const starts = (relics: string[]) => {
+      const s = fight(Array.from({ length: 20 }, () => "fold"), { room: "3_pier", lit: 0, relics });
+      return [page(s).hand.length, Math.max(...page(s).enemies.map((e) => e.statuses["grit"] ?? 0)) > 0];
+    };
+    expect([starts([]), starts(["dark"])]).toEqual([[4, true], [6, false]]);
+  });
+
   it("sets the next fight's lights by the first row that applies", () => {
     expect(won(1, {})).toMatchObject({ lit: 3, last: "lit" });
     expect(won(2, {})).toMatchObject({ lit: 0, last: "out" });
@@ -28,7 +46,30 @@ describe("1. Lights", () => {
     expect(won(2, { first: "cover" })).toMatchObject({ lit: 2, last: "kept" });
     expect(won(2, { first: "cover+" })).toMatchObject({ lit: 3, last: "lit" });
     expect(won(1, { relics: ["dark"] })).toMatchObject({ lit: 0 });
-    expect(won(1, { relics: ["star"], lit: 3 })).toMatchObject({ lit: 3, last: "lit" });
+    // Regression (a test player, 2026-12-22): with these two held, 37 fights of 38 were won lit and none asked for a thought.
+    expect(won(2, { relics: ["doublewick"] })).toMatchObject({ lit: 0, last: "out" });
+    expect(won(0, { first: "smoulder" })).toMatchObject({ lit: 0, last: "out" });
+    expect(won(1, { relics: ["doublewick"], first: "smoulder" })).toMatchObject({ lit: 3, last: "lit" });
+    expect(won(1, { relics: ["star"], lit: 1 })).toMatchObject({ lit: 1, last: "lit" });
+  });
+
+  it("heals 3 for each light a win puts out, up to most health, and says so before the blow", () => {
+    const after = (energy: number, hp: number, set: { relics?: string[]; lit?: number; first?: string } = {}) => {
+      const s = fight([set.first ?? "dust", "firefly", ...FILL], { relics: set.relics ?? [], lit: set.lit ?? 4, room: "1_shore", foes: [1] });
+      s.run.hp = hp;
+      const played = set.first === undefined ? s : play(s, "play:1");
+      enc(played).player.energy = energy;
+      const said = wickOf(page(played))!, over = play(played, "play:2:e1");
+      expect(over.run.hp - played.run.hp).toBe(said.won?.heals ?? 0);
+      return { healed: over.run.hp - played.run.hp, warms: said.warms };
+    };
+    expect(after(2, 30)).toEqual({ healed: 12, warms: 12 });
+    expect(after(1, 30)).toEqual({ healed: 0, warms: 12 });
+    expect(after(2, 30, { lit: 0 })).toEqual({ healed: 0, warms: 0 });
+    // A lantern that stays lit has no light to give.
+    expect(after(2, 30, { first: "cover" })).toEqual({ healed: 0, warms: 0 });
+    const most = fight(FILL).run.maxHp;
+    expect(after(2, most - 5)).toEqual({ healed: 5, warms: 5 });
   });
 
   it("pays the Lamplighter 10 gold only when the light would go out and the gold is there", () => {
@@ -43,8 +84,8 @@ describe("1. Lights", () => {
   it("puts lights out at once, and what is out stays out", () => {
     const s = fight(["ends", "furnace+", "match", "cover", "keeper", ...FILL], { lit: 2 });
     const [low, high] = nums("match") as [number, number];
-    const white = 2 * (4 + nums("furnace")[0]!);
-    expect(flame(s)).toBe(4);
+    const white = 3 + nums("furnace+")[0]! + nums("furnace+")[1]!;
+    expect(flame(s)).toBe(3);
     expect(says(s, "Strike a Match")).toBe(`Gain ${low} Flame, or ${high} while your lantern is dark. Burns.`);
     expect(says(s, "Lightkeeper")).toBe(`Gain ${nums("keeper")[0]! + 2 * nums("keeper")[1]!} Block.`);
     const one = play(s, "play:1");
@@ -52,13 +93,13 @@ describe("1. Lights", () => {
     const dark = play(one, "play:2");
     expect(flame(dark)).toBe(white);
     expect(page(dark).mech).toMatchObject({ wick: { lit: 0 } });
-    expect(page(dark).hand.length).toBe(page(one).hand.length);
+    expect(page(dark).hand.length).toBe(page(one).hand.length - 1);
     // In the dark it only draws.
     const out = play(s, "play:2");
     const drew = page(play(out, "play:1"));
-    expect([drew.energy, drew.hand.length]).toEqual([3, page(out).hand.length + 1]);
+    expect([drew.energy, drew.hand.length]).toEqual([2, page(out).hand.length + 1]);
     expect(flame(play(dark, "play:3"))).toBe(white + high);
-    expect(flame(play(s, "play:3"))).toBe(4 + low);
+    expect(flame(play(s, "play:3"))).toBe(3 + low);
   });
 
   it("reads the lights as a turn starts, for the Owl, and for the Porch Lamp's first card", () => {
@@ -149,13 +190,36 @@ describe("2. The wick catches", () => {
     expect(page(play(fight(["smoulder", "fold", "stump", ...FILL]), "play:1", "play:2", "play:4", "play:5", "play:3")).energy).toBe(1);
   });
 
+  it("puts a Shadow on the draw pile each time energy comes to 0 with Smoulder, and lets the turn end on 0 all the same", () => {
+    const s = play(fight(["smoulder", "fold", "fold", "fold", "stump", ...FILL]), "play:1", "play:2", "play:3", "play:4");
+    expect(page(s).window.map((c) => c.name)).toEqual(["Shadow"]);
+    // The Stub gives 1 back, so the next Cocoon comes to 0 once more.
+    enc(s).piles.hand.push({ uid: enc(s).piles.discard.pop()!, paired: false });
+    const again = play(s, "play:5", "play:4");
+    expect(page(again).window.map((c) => c.name)).toEqual(["Shadow", "Shadow"]);
+    const next = play(quiet(again), "endTurn:");
+    expect(flame(next)).toBe(2);
+    expect(hand(next).filter((n) => n === "Shadow")).toHaveLength(2);
+    // It starts a turn with energy, and has not come to 0.
+    expect(page(next).window.map((c) => c.name)).not.toContain("Shadow");
+  });
+
   it("lets what a catch sets off make it catch again, in order, till the draw pile ends", () => {
-    const s = fight(["everlamp", "wisp", "fold", "fold", "fold", "beam", "wake", "dust"], { relics: ["doublewick"] });
+    const s = fight(["everlamp+", "wisp", "fold", "fold", "fold", "beam", "wake", "dust"], { relics: ["doublewick"] });
     enc(s).player.energy = 2 + costs(s, "Everburning Lamp")!;
     // Paying for the lamp landed on 2, before it stood. The next card lands on 1: a card burns for 1 energy, which lands on 2.
     const lit = play(s, "play:1", "play:3");
     expect(page(lit).exhausted.map((c) => c.name)).toEqual(["First Light", "Afterglow"]);
     expect(page(lit).energy).toBe(3);
+  });
+
+  it("burns one card a turn for the Everburning Lamp, however often the wick catches", () => {
+    const s = fight(["everlamp", "fold", "fold", "fold", "fold", "beam", "wake", "dust"]);
+    enc(s).player.energy = 2 + costs(s, "Everburning Lamp")!;
+    const lit = play(s, "play:1", "play:2");
+    expect([page(lit).exhausted.length, page(lit).energy]).toEqual([1, 2]);
+    const again = play(lit, "play:3");
+    expect([page(again).exhausted.length, page(again).energy]).toEqual([1, 1]);
   });
 });
 
@@ -179,9 +243,9 @@ describe("3. Spend all but 1", () => {
     expect(flame(play(quiet(out), "endTurn:"))).toBe(more);
   });
 
-  it("spends once when it happens twice, and both times count it", () => {
+  it("has nothing left to spend the second time when it happens twice", () => {
     const s = fight(["twins", "cupped", ...FILL]);
-    expect(page(play(s, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 4 * nums("cupped")[1]! });
+    expect(page(play(s, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 2 * nums("cupped")[1]! });
   });
 });
 
@@ -196,7 +260,7 @@ describe("4. Cards made in a fight", () => {
     expect(lost(flew)).toEqual([nums("firefly")[0]]);
     expect(page(flew).exhausted.map((c) => c.name)).toEqual(["Firefly"]);
     const swarm = play(flew, "play:1");
-    expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 2);
+    expect(hand(swarm).filter((n) => n === "Firefly")).toHaveLength(made - 1 + 3);
     expect(says(swarm, "Firefly")).toBe(`Deal ${nums("firefly")[0]! + nums("swarm+")[0]!} damage. Burns. Gone when your turn ends.`);
     const full = fight(["draw", ...FILL].slice(1));
     for (let k = 0; k < 4; k++) enc(full).piles.hand.push({ ...enc(full).piles.hand[0]! });
@@ -235,9 +299,14 @@ describe("5. Burning", () => {
     expect(page(play(must, "chooseCard:2")).block).toBe(bare + each);
     const may = play(fight(["moult+", "soot", "fold"]), "play:1");
     expect(legal(may)).toContain("doneChoosing");
-    expect(page(play(may, "doneChoosing")).block).toBe(bare);
     expect(page(play(may, "chooseCard:2", "chooseCard:3")).block).toBe(bare + 2 * each);
-    expect(page(play(fight(["moult"]), "play:1")).block).toBe(bare);
+    expect(legal(play(may, "doneChoosing"))).toContain("endTurn:");
+  });
+
+  // A run whose deck had burned down to one Moult blocked every blow with it and could be neither won nor lost (2026-12-22).
+  it("gives Moult's Block for a card burned now, and none for burning nothing", () => {
+    expect(page(play(fight(["moult+", "soot", "fold"]), "play:1", "doneChoosing")).block).toBe(0);
+    expect(page(play(fight(["moult"]), "play:1")).block).toBe(0);
   });
 
   it("does a burned card's own words however it burns, the count first, then relics, then Powers", () => {
@@ -252,7 +321,7 @@ describe("5. Burning", () => {
     // Boat 2, Letters 1, from a hand of four.
     expect(page(unseen).hand).toHaveLength(7);
     const played = play(fight(["boats", "driftwood", ...FILL], { relics: ["rope"] }), "play:1", "play:2:e1");
-    expect(page(played)).toMatchObject({ energy: 1 + nums("driftwood")[1]!, block: 2 });
+    expect(page(played)).toMatchObject({ energy: nums("driftwood")[1]!, block: 2 });
   });
 
   // A guest played Letters Home as the card that happens twice, was told that it did, and got it once (2026-12-22).
@@ -284,12 +353,34 @@ describe("5. Burning", () => {
     expect(page(play(s, "play:2", "chooseCard:4")).hand).toHaveLength(2 + nums("kindling")[0]! + 2);
   });
 
+  // Regression (a test player, 2026-12-22): each Firefly drew a card as it burned, and with Ash Moths the turn never ended.
+  it("draws nothing for a Firefly, with Tinderbox", () => {
+    const s = play(fight(["tinder", "ashmoths", "fold", "fold", "fold", ...FILL, ...FILL]), "play:1", "chooseCard:3", "play:2", "chooseCard:4", "chooseCard:5");
+    const flies = page(s).hand.filter((c) => c.name === "Firefly");
+    expect(flies.length).toBeGreaterThan(1);
+    expect(page(play(s, `play:${flies[0]!.uid}:e1`)).hand).toHaveLength(page(s).hand.length - 1);
+  });
+
   it("leaves a Power in play with Burn the Boats, and burns Soot as the Ash Pan draws it", () => {
     const s = play(fight(["boats", "smoulder", "fold", "fold", "fold"]), "play:1", "play:2");
     expect(page(s).habits.map((c) => c.name)).toEqual(["Burn the Boats", "Smoulder"]);
     const pan = fight(["soot", "fold", "fold", "soot", "fold", "beam", "wake", "dust"], { relics: ["ashpan"] });
     expect(hand(pan)).toEqual(["Cocoon", "Cocoon", "Cocoon", "First Light", "Afterglow"]);
     expect(page(pan).exhausted.map((c) => c.name)).toEqual(["Soot", "Soot"]);
+  });
+
+  it("takes the energy of each turn with Burn the Boats, so that only what gives energy lights the wick", () => {
+    const s = play(fight(["boats", "fold", "fold", "fold", "fold", "driftwood", ...FILL]), "play:1");
+    expect([page(s).energy, costs(s, "Cocoon")]).toEqual([0, 0]);
+    const next = play(quiet(s), "endTurn:");
+    expect([page(next).energy, page(next).mech]).toMatchObject([0, { wick: { caught: 0 } }]);
+    const wood = play(next, `play:${page(next).hand.find((c) => c.name === "Driftwood")!.uid}:e1`);
+    expect([page(wood).energy, page(wood).mech]).toMatchObject([1, { wick: { caught: 1 } }]);
+    expect(flame(play(quiet(wood), "endTurn:"))).toBe(2);
+    expect(page(play(quiet(wood), "endTurn:")).energy).toBe(0);
+    // Under Smoulder the 0 each turn comes to is a catch.
+    const coal = play(quiet(play(fight(["boats", "smoulder", ...FILL, ...FILL]), "play:2", "play:1")), "endTurn:");
+    expect(page(coal).mech).toMatchObject({ wick: { caught: 1 } });
   });
 
   it("gives the Everburning Lamp nothing from an empty draw pile", () => {
@@ -353,6 +444,14 @@ describe("8. What is set for next turn", () => {
     expect(page(next).hand).toHaveLength(7);
     expect(flame(next)).toBe(nums("tonight")[1]);
     expect(lost(next)).toEqual([flare + 2 * under]);
+  });
+
+  // "Each of your next 2 turns, deal 0 damage to every foe": the foe on the board had just come (a guest, 2026-12-22).
+  it("says what a later blow will do to a foe that nothing hurts this turn", () => {
+    const s = fight(["beam", "ripples", "ripples+", ...FILL], { room: "2_deep", foes: [1], lit: 1 });
+    const after = play(s, "play:1:e1");
+    expect(says(after, "Ripples")).toMatch(/^Deal 0 damage to every foe\. Next turn, deal [1-9]\d* damage again\.$/);
+    expect(page(play(after, "play:2")).nextTurn[0]).toMatch(/^Next turn, deal [1-9]/);
   });
 
   it("puts \"each of your next 2 turns\" back once", () => {
@@ -420,9 +519,9 @@ describe("9. Block that stays, and what Block stops", () => {
   });
 
   it("keeps hand and Block through Dead Calm, in which no foe moves", () => {
-    const s = play(fight(["still+", "fold", "beam", "wake", "dust", ...FILL, ...FILL]), "play:1", "play:2", "endTurn:");
+    const s = play(withEnergy(fight(["still", "fold", "beam", "wake", "dust", ...FILL, ...FILL]), 4), "play:1", "play:2", "endTurn:");
     expect(s.run.hp).toBe(500);
-    expect(page(s).block).toBe(nums("still+")[0]! + 6);
+    expect(page(s).block).toBe(nums("still")[0]! + cocoon());
     expect(hand(s).slice(0, 3)).toEqual(["First Light", "Afterglow", "Wing Dust"]);
   });
 
@@ -449,16 +548,30 @@ describe("10. Happens twice", () => {
     expect(flame(s)).toBe(2 * glow);
   });
 
+  // A player who set Twin Stars before the third card of Every Third Wave got one doubling for both (2026-12-22).
+  it("keeps Twin Stars for the next card where a card happens twice without it", () => {
+    const third = play(fight(["third", "twins", "fold", "fold", "fold", ...FILL], { relics: ["star"] }), "play:1", "play:2", "play:3");
+    expect([page(third).block, page(third).mech]).toMatchObject([2 * cocoon(), { wick: { twice: 1 } }]);
+    expect(page(play(third, "play:4")).block).toBe(4 * cocoon());
+    const candle = play(fight(["twins", "fold", "fold", "fold", ...FILL], { relics: ["candle"] }), "play:2", "play:1", "play:3");
+    expect([page(candle).block, page(candle).mech]).toMatchObject([3 * cocoon(), { wick: { twice: 1 } }]);
+    expect(page(play(candle, "play:4")).block).toBe(5 * cocoon());
+    // A card that spends down to 1 has nothing to spend again: the candle leaves it alone, and Twin Stars does not know better.
+    const words = play(fight(["fold", "cupped", "fold", ...FILL], { relics: ["candle"] }), "play:2");
+    expect(page(words)).toMatchObject({ energy: 1, block: 2 * nums("cupped")[1]! });
+  });
+
   it("goes on to the foe with the most health when the first has fallen, and stops when the fight is won", () => {
     const s = play(fight(["twins", "beam", ...FILL], { room: "1_pier", foes: [5, 90] }), "play:1", "play:2:e1");
-    expect(lost(s)).toEqual([4 + 3 * 2]);
+    const [flat, left] = nums("beam") as [number, number];
+    expect(lost(s)).toEqual([flat + left * 2]);
   });
 
   it("leaves a second copy of a Power for this fight", () => {
     const s = play(fight(["twins", "spray", "fold", ...FILL]), "play:1", "play:2", "play:3");
     expect(page(s).habits.map((c) => c.name)).toEqual(["Spray", "Spray"]);
     const [own, each] = nums("spray") as [number, number];
-    expect(page(s).block).toBe(2 * own + 6);
+    expect(page(s).block).toBe(2 * own + cocoon());
     expect(lost(s)).toEqual([2 * each]);
   });
 
@@ -473,51 +586,64 @@ describe("10. Happens twice", () => {
 
   it("doubles every third card of the turn, plays before it counted; upgraded it counts on", () => {
     const s = play(fight(["third", "dust", "fold", "fold", "fold", ...FILL], { relics: ["star", "clock"] }), "play:1", "play:2", "play:3");
-    expect(page(s).block).toBe(2 + 12);
+    expect(page(s).block).toBe(2 + 2 * cocoon());
+    expect([s, play(s, "play:4")].map((x) => wickOf(page(x))!.third)).toEqual([3, 2]);
     const on = play(fight(["third+", "fold", "fold", "fold", "fold", ...FILL], { relics: ["star"] }), "play:1", "endTurn:");
     const first = page(on).hand[0]!.uid;
     const second = page(on).hand[1]!.uid;
-    expect(page(play(on, `play:${first}`)).block).toBe(6);
-    expect(page(play(on, `play:${first}`, `play:${second}`)).block).toBe(18);
+    expect(page(play(on, `play:${first}`)).block).toBe(cocoon());
+    expect(page(play(on, `play:${first}`, `play:${second}`)).block).toBe(3 * cocoon());
   });
 
-  it("doubles the card that lands on 1 with the Black Candle, and costs 3 health on any other ending", () => {
+  it("doubles the card that lands on 1 with the Black Candle, and draws one card fewer", () => {
     const s = fight(["fold", "fold", "stump", "fold", "fold", ...FILL], { relics: ["candle"] });
     const lit = play(s, "play:1", "play:2");
-    expect(page(lit)).toMatchObject({ energy: 1, block: 18 });
-    expect(page(play(lit, "play:4"))).toMatchObject({ energy: 0, block: 24 });
-    enc(s).player.block = 200;
-    expect(play(s, "endTurn:").run.hp).toBe(497);
-    expect(play(s, "play:1", "play:2", "endTurn:").run.hp).toBe(500);
+    expect(page(lit)).toMatchObject({ energy: 1, block: 3 * cocoon() });
+    expect(page(play(lit, "play:4"))).toMatchObject({ energy: 0, block: 4 * cocoon() });
+    // Once a turn: with 2 energy counted as 1 as well, two cards a turn happened twice and one long turn won every fight (a first player, 2026-12-22).
+    const wick = fight(["fold", "fold", "fold", "fold", "fold", ...FILL], { relics: ["candle", "doublewick"] });
+    expect(page(play(wick, "play:1", "play:2"))).toMatchObject({ energy: 1, block: 3 * cocoon() });
+    expect(hand(fight([...FILL, ...FILL], { relics: ["candle"] }))).toHaveLength(4);
   });
 });
 
 describe("11. New counts", () => {
-  it("counts the other cards in the hand, the draw pile, the deck, all Bleeding, twelves of Block, and what the hand lacks", () => {
+  it("counts the other cards in the hand, the draw pile, the deck, all Bleeding, and what the hand lacks", () => {
     const ink = fight(["squid", ...FILL]);
     expect(marks(play(ink, "play:1:e1"))).toEqual({ shaken: 1, bleeding: nums("squid")[1]! + 4 });
     expect(lost(play(fight(["low", ...FILL, ...FILL]), "play:1:e1"))).toEqual([nums("low")[0]! + 6]);
     expect(lost(play(fight(["low+", "fold"]), "play:1:e1"))).toEqual([2 * nums("low+")[0]!]);
-    const reef = fight(["reef+", ...FILL]);
-    enc(reef).player.block = 20;
-    expect(page(play(reef, "play:1")).energy).toBe(4);
     const shells = fight(["shells+", ...FILL], { room: "1_pier" });
     enc(shells).enemies[1]!.statuses.bleeding = 4;
     expect(page(play(shells, "play:1:e1")).block).toBe(4 + nums("shells+")[0]!);
     const up = fight(["updraft+", "fold", ...FILL.slice(0, 3), ...FILL]);
     enc(up).player.statuses.grit = 3;
     const drew = play(up, "play:1");
-    expect([page(drew).hand.length, flame(drew)]).toEqual([5, 2]);
+    expect([page(drew).hand.length, flame(drew)]).toEqual([6, 2]);
     expect(page(fight(FILL, { relics: ["plimsoll"] })).energy).toBe(4);
     expect(page(fight([...FILL, ...FILL, ...FILL, ...FILL, ...FILL, "fold"], { relics: ["plimsoll"] })).hand).toHaveLength(7);
   });
 
-  it("strikes for each card drawn after the first five", () => {
+  it("strikes for each card drawn once a card has been played", () => {
     const s = play(fight(["chorus", "soundings", ...FILL, ...FILL, ...FILL]), "play:1");
     // The two it draws itself came before it stood.
     expect(lost(s)).toEqual([0]);
     const drew = play(s, "play:2");
-    expect(lost(play(drew, legal(drew)[0]!))).toEqual([3 * nums("chorus")[2]!]);
+    expect(lost(play(drew, legal(drew)[0]!))).toEqual([3 * nums("chorus")[1]!]);
+  });
+
+  // Regression (a test player, 2026-12-22): with enough draw in the deck the hand a turn starts with won the fight by itself.
+  it("strikes for no card a turn starts with, and Flame adds nothing", () => {
+    const after = (chorus: string) => {
+      const s = fight([chorus, "dust", "wisp", "fold", "fold", ...FILL, ...FILL], { lit: 3 });
+      const stands = play(s, "play:1");
+      return [lost(play(stands, "play:2")), nums(chorus)[1]!] as const;
+    };
+    // The Dust draws one.
+    expect(after("chorus")[0]).toEqual([after("chorus")[1]]);
+    // The turn after, the hand comes in while it stands.
+    const next = play(quiet(play(fight(["chorus+", ...FILL, ...FILL, ...FILL, ...FILL], { lit: 3 }), "play:1")), "endTurn:");
+    expect(lost(next)).toEqual([0]);
   });
 });
 
@@ -559,6 +685,19 @@ describe("13. Marks", () => {
     expect([marks(lamp), lost(lamp)]).toEqual([{ bleeding: first + 6 }, [0]]);
   });
 
+  // A foe's own Flame gave Urchin Spines a hit more, and Red Buoy a card (2026-12-22).
+  it("counts Bleeding, Exposed and Shaken, and not the Flame a foe has", () => {
+    for (const [grit, exposed] of [[0, 0], [3, 0], [3, 1]] as const) {
+      const s = fight(["spines", "buoy", "sparkle", "spines+", ...FILL, ...FILL]);
+      Object.assign(enc(s).enemies[0]!.statuses, { grit, exposed });
+      const each = Math.floor(nums("spines")[0]! * (exposed ? 1.5 : 1));
+      expect(lost(play(s, "play:1:e1"))).toEqual([each * (1 + exposed)]);
+      expect(lost(play(s, "play:4:e1"))).toEqual([Math.floor(nums("spines+")[0]! * (exposed ? 1.5 : 1)) * (2 + exposed)]);
+      expect(page(play(s, "play:2:e1")).hand).toHaveLength(4 + 2);
+      expect(page(play(s, "play:3:e1")).energy).toBe(3 + 1 + exposed);
+    }
+  });
+
   it("bleeds at once for its Bleeding, which then falls by one", () => {
     const s = play(fight(["barb", "rust+", ...FILL]), "play:1:e1");
     const [n] = nums("barb") as [number];
@@ -580,21 +719,22 @@ describe("13. Marks", () => {
     expect(marks(fell)).toEqual({ shaken: 6, exposed: 3 * (1 + exposed), bleeding: 3 * bleeding });
   });
 
-  it("adds Red Tide beside Flame, before Exposed, and counts Nettle Sting by the health it took", () => {
+  it("adds Red Tide beside Flame, before Exposed, and counts Nettle Sting by half the health it took", () => {
     const s = fight(["red", "beam", "sting", ...FILL], { relics: ["clock"] });
     enc(s).enemies[0]!.statuses.exposed = 1;
     const cut = play(s, "play:1", "play:2:e1");
-    // 4, 3 for each of 3 energy left, 1 for each Bleeding; half as much again.
-    expect(lost(cut)).toEqual([Math.floor((4 + 9 + nums("red")[0]!) * 1.5)]);
+    // First Light with 3 energy left, 1 for each Bleeding; half as much again.
+    const [flat, left] = nums("beam") as [number, number];
+    expect(lost(cut)).toEqual([Math.floor((flat + 3 * left + nums("red")[0]!) * 1.5)]);
     const guarded = fight(["sting", ...FILL]);
     enc(guarded).enemies[0]!.block = 4;
-    expect(marks(play(guarded, "play:1:e1"))).toEqual({ bleeding: nums("sting")[0]! - 4 });
+    expect(marks(play(guarded, "play:1:e1"))).toEqual({ bleeding: (nums("sting")[0]! - 4) / 2 });
   });
 
   it("lets no mark on a foe fade under the Drowned Bell, and yours as ever", () => {
     const s = fight([...FILL, ...FILL], { relics: ["bell"] });
-    expect(marks(s)).toEqual({ exposed: 1 });
-    enc(s).enemies[0]!.statuses.bleeding = 3;
+    expect(marks(s)).toEqual({ bleeding: 3 });
+    enc(s).enemies[0]!.statuses.exposed = 1;
     enc(s).player.statuses.shaken = 1;
     const next = play(s, "endTurn:");
     expect(marks(next)).toMatchObject({ bleeding: 3, exposed: 1 });
@@ -605,7 +745,7 @@ describe("13. Marks", () => {
 describe("14. Prices other than energy", () => {
   it("strikes twice with an upgraded Sea Wall when the turn ends on 1 energy", () => {
     const ends = (...keys: string[]) => lost(play(fight(["wall+", "fold", "fold", ...FILL], { relics: ["star"] }), "play:1", ...keys, "endTurn:"));
-    expect([ends(), ends("play:2")]).toEqual([[nums("wall+")[0]!], [2 * (nums("wall+")[0]! + 6)]]);
+    expect([ends(), ends("play:2")]).toEqual([[nums("wall+")[0]!], [2 * (nums("wall+")[0]! + cocoon())]]);
   });
 
   it("refuses a card whose price is not there", () => {
@@ -619,8 +759,38 @@ describe("14. Prices other than energy", () => {
     const [flat] = nums("breakers+") as [number];
     expect(lost(play(s, "play:1"))).toEqual([flat, flat]);
     const broke = play(s, "play:2", "play:1");
-    expect([page(broke).block, lost(broke)]).toEqual([0, [flat + 12, flat + 12]]);
-    expect(page(broke).nextTurn).toEqual(["Next turn, gain 6 Block."]);
+    expect([page(broke).block, lost(broke)]).toEqual([0, [flat + 2 * cocoon(), flat + 2 * cocoon()]]);
+    expect(page(broke).nextTurn).toEqual([`Next turn, gain ${cocoon()} Block.`]);
+  });
+});
+
+describe("15. What a card says", () => {
+  it("says what it counts while that comes to nothing", () => {
+    const s = fight(["echo", "fold", "kiln", "fold", "fold", ...FILL]);
+    expect(says(s, "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage, once for each other card you played this turn.`);
+    expect(says(s, "Salt Kiln")).toContain("Gain 1 Flame for each card burned this fight.");
+    expect(says(play(s, "play:4"), "Echo Chamber")).toBe(`Deal ${nums("echo")[0]} damage.`);
+  });
+
+  it("counts Flame and Exposed in what a card deals when it burns", () => {
+    const s = fight(["match", "driftwood", "kindling", "fold", "fold", ...FILL]);
+    const lit = play(s, "play:1");
+    enc(lit).enemies[0]!.statuses.exposed = 1;
+    const said = Number(/deal (\d+) damage to every foe/.exec(says(lit, "Driftwood"))![1]);
+    expect(said).toBeGreaterThan(nums("driftwood")[2]!);
+    expect(lost(play(lit, "play:3", "chooseCard:2"))).toEqual([said]);
+  });
+
+  it("does no less upgraded, however soon it is played", () => {
+    const deals = (card: string, turns: number, energy: number) => {
+      let s = quiet(fight([card, "fold", "fold", "fold", "fold"], { relics: ["coat"] }));
+      for (let i = 0; i < turns; i++) s = quiet(play(s, "endTurn:"));
+      enc(s).player.energy = energy;
+      const out = play(s, legal(s).find((k) => k.startsWith("play:1"))!, ...(card === "feed" ? ["chooseCard:2"] : card === "feed+" ? ["chooseCard:2", "doneChoosing"] : []));
+      return card.startsWith("feed") ? flame(out) - flame(s) : lost(out)[0]!;
+    };
+    for (const turns of [0, 1, 2, 3]) for (const card of ["swell", "sootfall"]) expect(deals(card + "+", turns, 3), `${card} after ${turns}`).toBeGreaterThanOrEqual(deals(card, turns, 3));
+    for (const energy of [1, 3]) expect(deals("feed+", 0, energy)).toBeGreaterThanOrEqual(deals("feed", 0, energy));
   });
 });
 
@@ -631,15 +801,42 @@ describe("Small things", () => {
     expect(page(s).energy).toBe(3);
   });
 
+  it("counts the energy a card gives after its blow when that blow wins the fight", () => {
+    const won = (cards: string[], energy: number, ...keys: string[]) =>
+      lanternOf(play(withEnergy(fight([...cards, ...FILL], { room: "1_shore", foes: [5], lit: 2 }), energy), ...keys).run);
+    // Kingfisher: 1 energy pays for it, and felling the foe gives 1 back.
+    expect(won(["diver"], 1, "play:1:e1")).toMatchObject({ lit: 3, last: "lit" });
+    expect(won(["diver"], 2, "play:1:e1")).toMatchObject({ lit: 0, last: "out" });
+  });
+
+  it("gives Reef Knot's energy back at 12 Block, its own counted", () => {
+    const left = (card: string, block: number): number => {
+      const s = fight([card, ...FILL]);
+      enc(s).player.block = block;
+      return page(play(s, "play:1")).energy;
+    };
+    expect([left("reef", 6), left("reef", 7), left("reef+", 3), left("reef+", 4)]).toEqual([2, 3, 2, 3]);
+  });
+
+  it("makes of two cards as many Fireflies as Ash Moths says, and burns no third", () => {
+    for (const [card, each] of [["ashmoths", 2], ["ashmoths+", 3]] as const) {
+      const s = play(fight([card, "fold", "fold", "fold", ...FILL]), "play:1", "chooseCard:2", "chooseCard:3");
+      expect([card, hand(s).filter((c) => c === "Firefly").length, page(s).exhausted.length]).toEqual([card, 2 * each, 2]);
+    }
+  });
+
   it("pays for Letters Home played as for Letters Home burned", () => {
     const read = play(fight(["letters", ...FILL, ...FILL]), "play:1");
     expect([flame(read), page(read).hand.length, page(read).energy]).toEqual([nums("letters")[0], 5, 3]);
   });
 
-  it("sends First Light to every foe through the Ground Lens, with no foe chosen", () => {
-    const s = fight(["beam", ...FILL], { room: "1_pier", relics: ["lens"] });
-    expect(says(s, "First Light")).toBe("Deal 10 damage to every foe.");
-    expect(lost(play(s, "play:1"))).toEqual([10, 10]);
+  it("sends First Light and Afterglow to every foe through the Ground Lens, with no foe chosen", () => {
+    const s = fight(["beam", "wake", ...FILL], { room: "1_pier", relics: ["lens"] });
+    const [flat, left] = nums("beam") as [number, number];
+    expect(says(s, "First Light")).toBe(`Deal ${flat + 2 * left} damage to every foe.`);
+    expect(lost(play(s, "play:1"))).toEqual([flat + 2 * left, flat + 2 * left]);
+    const [after] = nums("wake") as [number];
+    expect(lost(play(s, "play:2"))).toEqual([after, after]);
   });
 
   it("gives the Glass Float's energy after a turn of three cards, not four", () => {
@@ -667,5 +864,32 @@ describe("Small things", () => {
     const soot = Object.values(won.state.run.deck).filter((c) => c.card === "moth_soot");
     expect(soot.map((c) => c.lifetime)).toEqual(["run"]);
     expect(JSON.stringify(won.events)).toContain(JSON.stringify({ e: "cardGained", card: soot[0]!.uid, def: "moth_soot", tier: 0, lifetime: "run" }));
+  });
+});
+
+describe("When every card that can hurt a foe has burned", () => {
+  // Regression (2026-12-22): such a deck, with three cards that block left, stood a hundred turns before a foe that could not get through.
+  const burnt = (hp: number, ...rest: string[]) => {
+    const s = play(quiet(fight(["kindling", "beam", "fold", "fold", "fold", ...rest], { room: "1_shore", foes: [hp] })), "play:1");
+    return play(s, "chooseCard:2");
+  };
+  it("a Firefly comes each turn, and only then", () => {
+    const s = play(burnt(400), "endTurn:");
+    expect(hand(s)).toEqual(["Cocoon", "Cocoon", "Cocoon", "Firefly"]);
+    expect(hand(play(quiet(s), "endTurn:")).filter((c) => c === "Firefly")).toHaveLength(1);
+    for (const armed of ["beam", "salt", "openjar"]) expect(hand(play(burnt(400, armed), "endTurn:")), armed).not.toContain("Firefly");
+    expect(hand(play(quiet(fight(["fold", "fold", "fold"], { foes: [400] })), "endTurn:"))).not.toContain("Firefly");
+  });
+  it("the one energy kept each turn wins the fight in the end", () => {
+    let s = play(burnt(146), "endTurn:"), turns = 1;
+    while (turns < 40) {
+      const uid = (name: string, i = 0) => page(s).hand.filter((c) => c.name === name)[i]!.uid;
+      s = play(quiet(s), `play:${uid("Firefly")}:e1`);
+      if (s.screen.screen !== "encounter") break;
+      s = play(s, `play:${uid("Cocoon")}`, `play:${uid("Cocoon", 1)}`, "endTurn:");
+      turns++;
+    }
+    expect(s.screen.screen).not.toBe("encounter");
+    expect(turns).toBeLessThan(15);
   });
 });

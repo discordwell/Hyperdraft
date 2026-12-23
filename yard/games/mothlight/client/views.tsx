@@ -24,6 +24,7 @@ import { PhoneChartOver, PhoneEnding, PhoneRoad, PhoneShop } from "./phone/road.
 import { Strip } from "./phone/strip.tsx";
 import { scaled } from "./skin/phone.ts";
 import { Reward, Study } from "./pages/offers.tsx";
+import { DEALS_DRESS } from "./skin/deals.tsx";
 import { NewRun, Title } from "./pages/title.tsx";
 import { ChartOver, LastPage, RoadPage, Shop } from "./road/index.tsx";
 import { BAR_H, HERO, encounterOf, enemyId, faceOf, layoutOf, weightOf } from "./table.tsx";
@@ -48,8 +49,8 @@ function Bar(props: Dressed) {
       right={
         <>
           <BarItem glyph="gold" n={o.run.gold} valueOf="gold" label={`Gold ${o.run.gold}`} tip={{ title: `${o.run.gold} gold`, line: "Spent between fights." }} />
-          <BarItem glyph="deck" n={o.run.deck.length} valueOf="deck" label={`Deck ${o.run.deck.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.run.deck.length} cards`, line: "Every card you own." }} />
-          <LanternItem lantern={o.lantern} />
+          <BarItem glyph="deck" n={o.owned.length} valueOf="deck" label={`Deck ${o.owned.length}`} control="deck" onClick={() => props.send({ kind: "drawer", open: "deck" })} tip={{ title: `Your deck, ${o.owned.length} cards`, line: "Every card you own." }} />
+          <LanternItem o={o} />
           <Held o={o} />
           <BehindItem o={o} />
           {o.run.map !== undefined && <MapButton send={props.send} />}
@@ -145,6 +146,7 @@ export function viewsOf(dress: Dress | null): Views<Shape> {
   const at = (V: (p: Dressed) => ReactNode) => (p: Props) => <V {...p} dress={dress} />;
   const sceneView = at(SceneOver);
   return {
+    deals: DEALS_DRESS,
     title: Title,
     newRun: NewRun,
     run: at(Run),

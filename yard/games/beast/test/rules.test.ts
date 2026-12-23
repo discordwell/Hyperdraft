@@ -660,7 +660,7 @@ describe("the run-in (2.4)", () => {
     applyCardEv(r.s, r.port, "echo", 33, null, r.ctx);
     applyCardEv(r.s, r.port, "loud", 1, null, r.ctx);
     expect([r.s.inCage, r.fright(2)]).toEqual([[1], 1 + 10]);
-    expect(cageOpText("echo", 33, () => "33")).toBe("for the rest of the fight, each thing that runs in frightens every loose thing by a third of its own nerve");
+    expect(cageOpText("echo", 33, () => "33")).toBe("this fight, what runs in frightens every loose thing by a third of its own nerve");
   });
 
   it("Fright past the nerve is panic, kept by the cage while the chassis's nerve stops at 0", () => {
@@ -703,16 +703,6 @@ describe("doors, bars and trophies (2.5, 2.6, 8.4)", () => {
     const none = fakeRoom([at(MOTH, 3)], { inside: [1], s: { bars: 4 }, ctx: ctxOf({ door: "none" }) });
     expect(canHold(none.s, none.port, none.ctx)).toBe(false);
     expect(endOfTurn(none.s, none.port, "hold", none.ctx).out).toEqual([1]);
-  });
-
-  it("The Padded Cage lets every burst out at three quarters of the nerve, Cornered once more each time (the fixer's F10)", () => {
-    const r = fakeRoom([at(MOTH, 2)], { inside: [1], ctx: ctxOf({}, ["padded"]) });
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect([r.fright(1), r.s.cornered]).toEqual([Math.floor((MOTH.nerve * CAGE_POOL.paddedBps) / 10000), { "1": 1 }]);
-    r.thing(1).left = 0;
-    r.s.inCage.push(1);
-    endOfTurn(r.s, r.port, "press", r.ctx);
-    expect([r.fright(1), r.s.cornered]).toEqual([6, { "1": 2 }]);
   });
 
   // T5 r6: the Chalk landed at the door, so a door at the turn's end raised Fright by the turn, which Fright's sentence

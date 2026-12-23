@@ -24,6 +24,7 @@ import type { OwnLines, WikiOwn } from "./own.ts";
 import type { GameTerms, Question } from "./registry.ts";
 import type { Rule, RuleBook } from "./rules.ts";
 import { unmetRows } from "./said.ts";
+import type { WikiLook } from "./site/look.ts";
 
 /** What a game's wiki module adds to its pack's declarations: what only a person writes. Every part may be left out. */
 export type PackWikiData = {
@@ -97,6 +98,8 @@ export type PackWikiData = {
    * A person is drawn only where the table names `person/<id>` (W1 r1, looker-screen 1: every bust was empty).
    */
   readonly pictures?: Readonly<Record<string, string>>;
+  /** Pictures drawn in code for keys the art run has no final of, by the key a page names: each an SVG document. */
+  readonly drawings?: Readonly<Record<string, string>>;
   /**
    * Where the game draws its pictures in code: `client`, its shell client's art table (`standIn`), which draws every
    * picture its screens show. The build loads the client as its build does, draws each picture from it, reading no
@@ -105,6 +108,8 @@ export type PackWikiData = {
    * Absent, the art run's finals fill what they can, and a glyph has the drawing `glyphs` gives it.
    */
   readonly drawn?: "client" | "glyphs";
+  /** Its own colours and faces, in place of the first game's the site wears (site/look.ts); its pages then fetch no web font. */
+  readonly look?: WikiLook;
 };
 
 /** `PackWikiData.comesBack`: by a foe's id, the foes it comes back as. */
@@ -285,6 +290,7 @@ export function packSource(g: PackGame, data: PackWikiData = {}, terms?: GameTer
     ...(data.lastAct === undefined ? {} : { lastAct: data.lastAct }),
     ...(data.foldsFrom === undefined ? {} : { foldsFrom: data.foldsFrom }),
     ...(data.comesBack === undefined ? {} : { comesBack: data.comesBack }),
+    ...(data.look === undefined ? {} : { look: data.look }),
   };
 }
 

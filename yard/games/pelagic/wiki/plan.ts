@@ -11,10 +11,9 @@ import { story } from "../bible/story.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { BASIC, FIGHTS, STARTER, STOP } from "../content/keys.ts";
-import { plainSources } from "../mechanics/fall/button.ts";
 import { cardOf, caseOf, faceAt, idOf } from "../mechanics/fall/data.ts";
 import { UNKNOWN_BRINGS, UNKNOWN_WAYS, fallHub, unknownPool } from "../mechanics/fall/gang.ts";
-import { cardWeight, deckColours, keptFor, leanWeight } from "../mechanics/fall/lean.ts";
+import { cardWeight, colourLean, keptFor, leanWeight } from "../mechanics/fall/lean.ts";
 import { KIT_FINDS, KIT_FIXED } from "../mechanics/fall/run.ts";
 import { deedSaid } from "../mechanics/fall/say.ts";
 import { fallTuning } from "../mechanics/fall/tuning.ts";
@@ -31,31 +30,22 @@ function startedWith(card: CardId | null): RunState {
   return { ...run, deck: { ...run.deck, [uid]: { ...deckCards(run)[0]!, uid, card } } } as RunState;
 }
 
-/** The colours her sources give once this card is taken: its own where it is a source, and the plain ones that follow. */
-function coloursWith(card: CardId | null): ReadonlySet<Colour> {
-  const run = startedWith(card);
-  const plain = plainSources(game, deckCards(run));
-  return new Set([...deckColours(game, run), ...(Object.keys(plain) as Colour[]).filter((c) => plain[c] > 0)]);
-}
-
 const CARDS = rewardCards(game).map((c) => c.id);
 const page = (id: string): string => `c:${id}`;
-/** The colour the starting deck has no source of, and the cards that bring one. */
-const STARTS_WITH = coloursWith(null);
-const HEAT = CARDS.filter((id) => coloursWith(id).size > STARTS_WITH.size);
-const AFTER = new Set([...STARTS_WITH, ...HEAT.flatMap((id) => [...coloursWith(id)])]);
+/** The colours a page leans to before her first card: every one. */
+const EVERY = colourLean(game, startedWith(null));
 
 /** The cards that come likelier once she owns one of them: Bristlemouth. */
-const MORE_OF = CARDS.filter((id) => cardWeight(game, startedWith(id), id, STARTS_WITH) > cardWeight(game, startedWith(null), id, STARTS_WITH));
+const MORE_OF = CARDS.filter((id) => cardWeight(game, startedWith(id), id, EVERY) > cardWeight(game, startedWith(null), id, EVERY));
 
-/** How likely each card is on a page: by the colours her sources give (mechanics/fall/lean.ts), those of the third once she has it. */
+/**
+ * How likely each card is on a page (mechanics/fall/lean.ts), as before her first. The plan knows no taste of hers, so it
+ * leans to no colour: a run that takes its cards as they come leans to each as often as to the others.
+ */
 const CARD_POOL: Pool = {
   holds: CARDS.map((id): Held => {
-    const run = startedWith(null);
-    const weight = cardWeight(game, run, id, STARTS_WITH);
-    const again = MORE_OF.includes(id);
-    const later = again ? cardWeight(game, startedWith(id), id, STARTS_WITH) : cardWeight(game, run, id, AFTER);
-    return { id: page(id), weight, ...(later === weight ? {} : { leans: { once: again ? id : "heat", weight: later } }) };
+    const weight = cardWeight(game, startedWith(null), id, EVERY);
+    return { id: page(id), weight, ...(MORE_OF.includes(id) ? { leans: { once: id, weight: cardWeight(game, startedWith(id), id, EVERY) } } : {}) };
   }),
 };
 /** The builds, each with its cards, weighed as on any page. */
@@ -120,7 +110,7 @@ const quick = (): Game => {
   const { defining, ...others } = game.rules.mechanics;
   const at = new WeakMap<OfferPlace, { readonly kept: ReturnType<typeof keptFor>; readonly colours: ReadonlySet<Colour> }>();
   const offerWeight: Mechanic["offerWeight"] = (g, run, card, place) => {
-    const known = at.get(place) ?? { kept: keptFor(g, run, place), colours: deckColours(g, run) };
+    const known = at.get(place) ?? { kept: keptFor(g, run, place), colours: colourLean(g, run) };
     at.set(place, known);
     if (known.kept === null) return cardWeight(g, run, card, known.colours);
     return leanWeight(g, run, card, place);
@@ -146,7 +136,7 @@ export const own: OwnPlan = {
     ...kitFrom(),
   },
   pools: { cards: CARD_POOL, starts: START_POOL, ...Object.fromEntries(BUILDS.map((b) => [b, buildPool(b)])) },
-  sets: { heat: HEAT.map(page), ...Object.fromEntries(MORE_OF.map((id) => [id, [page(id)]])) },
+  sets: Object.fromEntries(MORE_OF.map((id) => [id, [page(id)]])),
   keeps: { builds: { pools: BUILDS, of: OFFERS.of, chance: OFFERS.again / 100 } },
   // What a place of a fight's page is kept for (mechanics/fall/lean.ts `keptFor`): in Act 1 one for a card a build starts
   // with, and one for more of a build she has.
@@ -157,12 +147,15 @@ export const own: OwnPlan = {
     return { keeps: "builds", draws: act !== 1 ? draws : [{ ...first, pool: "starts", times: 1 }, ...(left > 0 ? [{ ...first, times: left }] : []), ...rest] };
   },
   stops: {
-    [STOP.fight]: withQuiet(deeds("normal")),
-    [STOP.hard]: withQuiet(deeds("elite")),
+    // Beside its own pay: what she gets for taking no card, and for a deed done.
+    [STOP.fight]: { ...withQuiet(deeds("normal")), mayPay: true },
+    [STOP.hard]: { ...withQuiet(deeds("elite")), mayPay: true },
     boss: deeds("boss"),
     [STOP.unknown]: {
+      mayPay: true,
       gives: ["Two or three ways on, each with its price. You take one."],
-      hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
+      // Dealt from the act's pool in the map's own order (mechanics/fall/gang.ts `unknownOrder`), so each is as likely as the next.
+      hidden: game.content.acts.map(({ act }) => ({ title: `What an Unknown may be in Act ${act}, 1 in ${unknownPool(act).length} each`, lines: unknownPool(act).map((p) => unknownLine(act, p)) })),
     },
   },
   taken: "What an Unknown gives is not counted.",
@@ -174,7 +167,7 @@ export const own: OwnPlan = {
         if (a.t !== "mech") return false;
         const [verb, piece = "", at] = a.payload.split(":");
         if (verb !== "way") return true;
-        const { get } = UNKNOWN_WAYS[piece]![Number(at)]!.gain;
+        const get = UNKNOWN_WAYS[piece]![Number(at)]?.gain.get;
         return get === "heal" || get === "catch" || get === "practise";
       });
       return may[pick(may.length)]!;

@@ -36,7 +36,7 @@ export type FoeCtx = PointCtx &
     readonly show: (move: string) => void;
   };
 
-/** A door on the whole cage as it is judged: the bars up, the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
+/** A door on the whole cage as it is judged: the bars that count at it (`counts`), the push of everything in the cage, whether he holds it, and whether a card shuts it in the middle of the turn. */
 export type DoorAt = { readonly bars: number; readonly push: number; readonly held: boolean; readonly mid: boolean };
 
 /**
@@ -52,7 +52,7 @@ export type BarsAsked = { readonly spare: number } | { readonly wall: number };
 export type Fall = "shut" | "burst" | "out" | "close" | "gone";
 
 /** The cage's own points (ops/family.ts `Points`) a thing may act at: those that change the fight, and those that fold a number. */
-export const RUN_POINTS = ["turnStart", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
+export const RUN_POINTS = ["turnStart", "turnEnd", "beforeLoud", "afterNoise", "played", "aim", "again", "frightened", "echoed", "ran", "out", "door", "held", "calmed", "dared", "prized", "hyped"] as const;
 export const FOLD_POINTS = ["loud", "hush", "hears", "noisePanic", "room", "heads", "barsLeft", "holdPrice", "cut", "hypeRead", "barsPut", "hypeGiven"] as const;
 type RunPoint = (typeof RUN_POINTS)[number];
 type FoldPoint = (typeof FOLD_POINTS)[number];
@@ -71,10 +71,14 @@ export type FoePoints = { readonly [K in RunPoint]?: (x: FoeCtx, p: Omit<GivenAt
 export type Foe = {
   /** Its question as a player reads it, one sentence or two of 20 words at most in all: first on its hover, in the text game, on its wiki page. */
   readonly says: (hard: boolean) => string;
+  /** What it does today, by the move it shows, a sentence its hover adds to `says`; null for a move that says no more. */
+  readonly today?: (move: string) => string | null;
   /** What its hover says in place of `says` once its rule is done for the fight (`me.spent`). */
   readonly spent?: string;
   /** The rest of its rule, for its wiki page alone, a sentence a line. */
   readonly more?: readonly string[];
+  /** What raises its Counted, where its rule does (`x.port.count`): said on the chip and on the hit. */
+  readonly raises?: string;
 
   // ---- as it stands on the board ----
   /** It is on the board: as the fight opens, as it comes in, or as the turn starts in a fight saved before it had a rule. */
@@ -131,6 +135,11 @@ export type Foe = {
   readonly overnight?: (x: FoeCtx) => void;
   /** Who is taken back out (`x.kit.getOut`): `inCage`, who is in the cage as the step starts, in the order they ran in, and `nth`, its place among those of its kind that pull, from 0. */
   readonly pulls?: (x: FoeCtx, at: { readonly inCage: readonly number[]; readonly nth: number }) => void;
+  /**
+   * What it does to him with the row and the cage as the door will find them, once those four are done. Asked of what is
+   * loose alone: nothing in the cage as the door is judged hits him, so a door that wins the fight costs him nothing.
+   */
+  readonly last?: (x: FoeCtx) => void;
   /** The bars it asks for, which the plate by the bars shows while it is in the cage: at most `spare` past the push, or at least `wall` up. */
   readonly bars?: (hard: boolean) => BarsAsked;
   /** How many of the bars up now count at a door while it is in the cage (rules.ts `barsCounting`). The least any thing in there asks for is what counts. */
@@ -144,11 +153,10 @@ export type Foe = {
   /**
    * The move it makes in the place of its order's, by name, while `when` holds: asked as each turn's moves are shown,
    * and in the middle of his turn as a door shuts without it or a prize takes a thing's move. When that is, is what `says` tells: its wiki page gives that sentence with its order, and
-   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts).
+   * the wiki's check holds the sentence in play against a reading of its own (wiki/readings.ts). `puts.says` tells it
+   * where `says` is of more than this.
    */
-  readonly puts?: { readonly move: string; readonly when: (x: FoeCtx) => boolean };
-  /** Its hits break his bars first, a bar for each point, as a hit of one that has just burst out does (rules.ts `breakBars`). */
-  readonly breaks?: true;
+  readonly puts?: { readonly move: string; readonly says?: string; readonly when: (x: FoeCtx) => boolean };
   /** Its attack as it lands now, on its sign and as it lands. */
   readonly blow?: (x: FoeCtx, as: FoeAttack) => { readonly amount: number; readonly times: number };
   /** Before its move; true when this is in its move's place. */

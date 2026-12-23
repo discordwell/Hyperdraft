@@ -127,6 +127,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   beatOpened: "silent",
   stepWorked: "silent",
   stoodUp: () => one("step.foot"),
+  keptOut: "silent",
   moved: "silent",
   defeated: (e) => one(e.how === "killed" ? "body.fall" : "step.away"),
   triggered: (e) => (e.by.src === "relic" ? one("relic.tick") : e.by.src === "habit" ? one("card.pin") : none),
@@ -157,6 +158,7 @@ export const soundCues: { readonly [K in GameEventKind]: Pick<K> | "silent" } = 
   relic: () => one("relic.set"),
   piece: () => one("relic.set"),
   pieceRefused: "silent",
+  relicWorn: "silent",
   day: () => one("paper.tear"),
   leadArrived: () => one("card.pin"),
   leadGone: (e) => {

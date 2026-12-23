@@ -2,6 +2,7 @@
 
 import type { Economy, Tuning } from "@yard/core";
 import { cardId } from "@yard/core";
+import { HARD } from "./level.ts";
 
 export const economy: Economy = {
   maxHp: 70,
@@ -24,7 +25,9 @@ export const economy: Economy = {
   cardPrice: { common: 50, uncommon: 75, rare: 150 },
   relicPrice: { common: 150, uncommon: 250, rare: 300 },
   removal: { base: 75, step: 25 },
-  fence: { cards: 6, relics: 3, halfPrice: 1 },
+  // The boss relic under the counter is about an act's pay less one other thing (the lead, 2026-12-22, of a run that ended with
+  // 600 gold and no shop seen: "two dear things an act are bought and five wanted").
+  fence: { cards: 6, relics: 3, halfPrice: 1, counter: 350 },
   offerOdds: {
     normal: { common: 6000, uncommon: 3700, rare: 300 },
     elite: { common: 5000, uncommon: 4000, rare: 1000 },
@@ -50,7 +53,7 @@ export const economy: Economy = {
   // of cash ... Rest is something that you do when you have to." Study upgrades 2, the usual pick; the days off are fine
   // unequal.
   studyUpgrades: 2,
-  hard: { leadLifespan: 1, eliteBossHp: 11000, elites: 3, firstEliteBy: 10, largestStepExtra: 1, waveEarlier: 1 },
+  hard: HARD,
 };
 
 /** Section 9's fork numbers at their defaults (section 3.1). The playtest bots vary them with withTuning. */

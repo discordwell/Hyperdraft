@@ -7,18 +7,18 @@
 // game's own tuning, so the words follow an arm that changes a part's number or its rule (synthesis 3).
 //
 // Where a part comes from is half of what it does (docs/yard/only-skating/pool.md, "The parts"):
-// - `run`: the first stash draws its three from these, and every later stash has one of them among its two;
+// - `run`: the first stash draws its three from these; later they are found as any other part is;
 // - `shop`: one of a shop's three is always one of these, and nothing else gives them (core's rarity `fence`);
 // - a fight: a hard foe's or a boss's own part is always one of those he offers, and nobody else has it (`too`: anybody);
-// - `gone`: nothing gives it any more;
-// - none of these: any stash, shop or hard fight, or any boss for a boss's.
+// - `road`: the undercity holds one of these a run, past Old No (map.ts `detours`): somebody who quits and comes up with her;
+// - none of these: any shop or hard fight, or any boss for a boss's.
 
 import type { EconomyField, RelicDef, RelicPlace, RelicRarity } from "../../../packages/core/src/index.ts";
 import type { PartKey } from "./keys.ts";
 import { LINE_TUNING } from "../mechanics/line/tuning.ts";
 import { PART_KEYS, fight, part } from "./keys.ts";
 
-export type PartFrom = "run" | "shop" | "gone" | { readonly fight: string; readonly too?: true };
+export type PartFrom = "run" | "shop" | "road" | { readonly fight: string; readonly too?: true };
 export type PartSpec = {
   readonly name: string;
   readonly rarity: Exclude<RelicRarity, "fence">;
@@ -34,11 +34,10 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   folded_deck: { name: "Folded Deck", rarity: "uncommon" },
   slate_tape: { name: "Slate Tape", rarity: "common" },
   organ_trucks: { name: "Organ Trucks", rarity: "common", from: { fight: "a1-walker", too: true } },
-  // The owner's (LN603), these two: each arm's, by the blessings she holds.
+  // The owner's (LN603), these two: by the blessings she holds.
   gods_wheels: { name: "The Dark God's Wheels", rarity: "boss" },
   cracked_deck: { name: "Cracked Deck", rarity: "rare" },
-  // Toe Caps does the same and more.
-  wire_pads: { name: "Wire Pads", rarity: "common", from: "gone" },
+  wire_pads: { name: "Wire Pads", rarity: "common" },
   shrine_nose: { name: "Shrine Nose", rarity: "common" },
   brass_kicktail: { name: "Brass Kicktail", rarity: "uncommon" },
   toe_caps: { name: "Toe Caps", rarity: "common" },
@@ -78,7 +77,7 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   loose_trucks: { name: "Loose Trucks", rarity: "boss" },
   twin_tail: { name: "Twin Tail", rarity: "boss" },
   pro_model: { name: "Pro Model", rarity: "rare" },
-  crossed_ledger: { name: "Crossed Ledger", rarity: "rare", from: { fight: "a3-oath" } },
+  crossed_ledger: { name: "Crossed Ledger", rarity: "rare" },
   worn_in_deck: { name: "Worn-In Deck", rarity: "rare", from: "run" },
   two_tone_deck: { name: "Two-Tone Deck", rarity: "rare" },
   notched_deck: { name: "Notched Deck", rarity: "rare", from: { fight: "a2-hunt" } },
@@ -86,13 +85,15 @@ export const PARTS: Readonly<Record<PartKey, PartSpec>> = {
   unbending_plate: { name: "Unbending Plate", rarity: "rare", from: { fight: "a1-orders" } },
   bolt_cutters: { name: "Bolt Cutters", rarity: "uncommon", run: { anyStop: 1 } },
   all_nighter: { name: "All-Nighter", rarity: "uncommon", run: { noRest: 1, studyUpgrades: LINE_TUNING.parts.allNighter } },
+  can_of_worms: { name: "Can of Worms", rarity: "boss", from: "road" },
+  finders_keepers: { name: "Finders Keepers", rarity: "boss", from: "road" },
+  stamp_of_approval: { name: "Stamp of Approval", rarity: "boss", from: "road" },
 };
 
 /** Where a part comes from, as core reads it; undefined for one dealt anywhere, and for a shop's, whose rarity says it. */
 function placeOf(from: PartFrom | undefined): RelicPlace | undefined {
-  if (from === undefined || from === "shop") return undefined;
-  if (from === "run") return { at: "prize" };
-  if (from === "gone") return { at: "none" };
+  if (from === undefined || from === "shop" || from === "run") return undefined;
+  if (from === "road") return { at: "road" };
   return { at: "case", cases: [fight(from.fight)], ...(from.too === true ? { too: true as const } : {}) };
 }
 

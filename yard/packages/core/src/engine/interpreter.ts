@@ -3,7 +3,7 @@
 // Unit: operations and text (U2).
 //
 // Loop: take the top frame; if it is finished, pop it (and if its `done` is
-// set, call encounter.finishCardPlay); else run effect[next] through
+// set, a played card moves on or the turn has begun); else run effect[next] through
 // game.rules.ops[op.op].execute and advance `next`. Stop when the stack is
 // empty, when `enc.pending` is set (scry; the remaining stack moves into it),
 // or when `enc.outcome` is set (rule 39: nothing else happens).
@@ -30,12 +30,13 @@ import { finishCardPlay } from "./encounter.ts";
 import { spendLimit } from "./turn.ts";
 import { toldWave, waveSlotsAt } from "./waves.ts";
 import { aboutToAttack } from "./intents.ts";
+import { blowsOf } from "./blows.ts";
 import { differentStatuses, statusesOf } from "./statuses.ts";
 import { effectiveSymbols } from "./triggers.ts";
-import { opsIn, progressSteps, windowsLit } from "../query.ts";
+import { opsIn, progressSteps, stepsFilled, windowsLit } from "../query.ts";
 import { caseDef, defOf, faceOf, touchable } from "./lookup.ts";
 import { kitHolds } from "../run/kit.ts";
-import { mechCount } from "../mechanic.ts";
+import { mechCount, runTurnBegun } from "../mechanic.ts";
 
 /** Pushes the effect and drives the stack until it is empty, paused or the encounter ended. */
 export function runEffect(es: EncSim, effect: Effect, ctx: EffectCtx, done: Frame["done"]): void {
@@ -98,12 +99,16 @@ function driveDownTo(es: EncSim, floor: number): void {
       es.stack.pop();
       const fired = announced.get(frame);
       if (fired !== undefined && JSON.stringify(es.state) === fired.before) es.log.retract?.(fired.event);
-      if (frame.done !== null) finishCardPlay(es, frame.done.card, frame.ctx);
+      if (frame.done?.done === "cardPlayed") finishCardPlay(es, frame.done.card, frame.ctx);
+      if (frame.done?.done === "turnBegun") runTurnBegun(es);
       continue;
     }
     frame.next += 1;
     execute(es, op, frame.ctx);
   }
+  // What is pushed while a choice waits for its answer comes after it: it waits under the stack the choice holds.
+  const waits = es.enc.pending;
+  if (waits !== null && es.stack.length > 0) es.enc.pending = { ...waits, stack: [...es.stack.splice(0), ...waits.stack] };
 }
 
 function execute(es: EncSim, op: Op, ctx: EffectCtx): void {
@@ -161,14 +166,42 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "differentStatusesOn": {
       const unit = selectUnits(es, c.target, ctx)[0];
-      return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit));
+      return unit === undefined ? 0 : differentStatuses(statusesOf(es, unit), c.among);
     }
     case "statusStacks": {
       const unit = selectUnits(es, c.target, ctx)[0];
       return unit === undefined ? 0 : idiv(statusesOf(es, unit)[c.status] ?? 0, c.every ?? 1);
     }
+    case "stepsLeft":
+      return progressSteps(enc.progress).filter((s) => !s.filled).length;
+    case "symbolsOnCase":
+      return progressSteps(enc.progress).reduce((n, s) => n + s.placed, 0);
+    case "drinksThisEncounter":
+      return enc.drinks ?? 0;
+    case "timesPlayed":
+      return enc.timesPlayed?.[c.card] ?? 0;
+    case "dealt":
+      return (c.over === true ? enc.turnState.over : enc.turnState.dealt) ?? 0;
+    case "onEnemies":
+      return enc.enemies.reduce((n, e) => n + (e.statuses[c.status] ?? 0), 0);
+    case "quiet":
+      return enc.enemies.filter((e) => !aboutToAttack(es, e)).length;
+    case "blows":
+      return enc.enemies.reduce((n, e) => n + blowsOf(es, e).length, 0);
+    case "blow": {
+      const him = enc.enemies.find((e) => e.uid === selectEnemies(es, c.target, ctx)[0]);
+      return him === undefined ? 0 : blowsOf(es, him).reduce((n, b) => n + b, 0);
+    }
+    case "tookFromYou":
+      return enc.tookFromYou ?? 0;
+    case "met":
+      return enc.enemies.length + enc.defeated.length + (enc.down ?? []).length;
+    case "inHand":
+      return enc.piles.hand.length;
     case "filledSteps":
-      return progressSteps(enc.progress).filter((s) => s.filled).length;
+      return stepsFilled(enc.progress);
+    case "deed":
+      return progressSteps(enc.progress).find((s) => s.deeds !== undefined)?.deeds?.last ?? 0;
     case "enemiesNamed":
       return enc.enemies.filter((e) => e.enemy === c.enemy).length;
     case "meterFilled":
@@ -176,7 +209,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "enemies":
       return enc.enemies.length;
     case "beaten":
-      return enc.defeated.length;
+      return c.only === "down" ? enc.defeated.filter((d) => d.left !== true).length + (enc.down ?? []).length : enc.defeated.length;
     case "litWindows":
       return windowsLit(caseDef(es.game.content, enc.caseId), enc.progress).filter((lit) => lit).length;
     case "topCost": {
@@ -185,6 +218,8 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     }
     case "tagged":
       return enc.tagged?.length ?? 0;
+    case "taken":
+      return enc.taken?.length ?? 0;
     case "aboutToAttack":
       return enc.enemies.filter((e) => aboutToAttack(es, e)).length;
     case "comingIn": {
@@ -202,7 +237,7 @@ export function evalCount(es: EncSim, c: Count, ctx: EffectCtx): number {
     case "held":
       return enc.piles.hand.filter((h) => defOf(es.game, es.run, h.uid).type !== "junk").length;
     case "exhausted":
-      return enc.piles.exhausted.length;
+      return c.in === "turn" ? (enc.turnState.exhausted ?? 0) : enc.piles.exhausted.length;
     case "scriedThisEncounter":
       return enc.scried;
     case "spentThisEncounter":
@@ -238,6 +273,10 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
     case "targetDefeated":
       // Rule 70: the card chose a target, and it is no longer on the board (killed or fled, rule 58).
       return ctx.target !== null && !es.enc.enemies.some((e) => e.uid === ctx.target);
+    case "targetAtMost":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp <= evalAmount(es, cond.health, ctx));
+    case "targetHurt":
+      return es.enc.enemies.some((e) => e.uid === ctx.target && e.hp * 2 <= e.maxHp);
     case "targetAboutToAttack":
       return es.enc.enemies.some((e) => e.uid === ctx.target && aboutToAttack(es, e) === cond.is);
     case "subjectHas": {
@@ -251,6 +290,10 @@ export function evalCondition(es: EncSim, cond: Condition, ctx: EffectCtx): bool
       const shows = ctx.shows ?? effectiveSymbols(es, ctx.subject.uid);
       return shows.includes(cond.has) || shows.includes("wild");
     }
+    case "stepDone":
+      return progressSteps(es.enc.progress).some((s) => s.key === cond.step && s.filled && s.over !== true);
+    case "busy":
+      return es.enc.turnState.played > es.enc.enemies.length;
     case "passed":
       // Rule 181: a case closes with every step filled (cracked) or with one left (passed by fighting); the onClose
       // effect runs as it closes, with the outcome put aside (run/rewards.ts), so the steps say which.

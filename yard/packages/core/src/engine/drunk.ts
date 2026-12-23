@@ -11,13 +11,15 @@
 
 import type { CardUid } from "../ids.ts";
 import type { CardFace, Tuning } from "../content.ts";
+import { dealRule } from "../content.ts";
 import type { Bps } from "../math.ts";
 import type { EncSim } from "../rules.ts";
 import type { HandCard } from "../state.ts";
 import { rngKeys } from "../rng-keys.ts";
 import type { RngKey } from "../rng-keys.ts";
 import { rollIndex } from "../rng.ts";
-import { defOf } from "./lookup.ts";
+import { defOf, faceOf } from "./lookup.ts";
+import { pointOf } from "./energy.ts";
 import { hasStatic, staticsOf } from "./triggers.ts";
 import { hasEnergyPool } from "../chassis.ts";
 import { mechCostLess, mechCosts } from "../mechanic.ts";
@@ -63,7 +65,10 @@ export function rollMarks(es: EncSim, card: HandCard, place: number, chances: Dr
   const def = defOf(es.game, es.run, card.uid);
   if (def.type === "junk") return;
   const { key, turn } = es.enc;
-  if (def.type === "attack" && lands(es, rngKeys.miss(key, turn, place), chances.miss)) card.miss = true;
+  const face = faceOf(es.game, es.run, card.uid);
+  // An Attack card whose blow lands on a later turn has nothing to miss with now.
+  const strikes = def.type === "attack" && face !== null && !face.keywords.includes("steady") && (face.effect.length === 0 || face.effect.some((op) => op.op !== "delay"));
+  if (strikes && lands(es, rngKeys.miss(key, turn, place), chances.miss)) card.miss = true;
   if (lands(es, rngKeys.dead(key, turn, place), chances.dead)) card.dead = true;
 }
 
@@ -100,8 +105,10 @@ export function willMiss(es: EncSim, uid: CardUid): boolean {
 /** Rule 15 with Iron Liver: the energy playing this hand card costs now, less what a module takes off (`Mechanic.costLess`), never below 0. */
 export function playCost(es: EncSim, uid: CardUid, face: CardFace): number {
   // X4b: a game with no energy pool plays its cards free of energy (chassis.ts hasEnergyPool).
-  if (!hasEnergyPool(es.game)) return 0;
-  return Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0);
+  if (!hasEnergyPool(es.game) || dealRule(es.game, "playsFree") === true) return 0;
+  // It came back from whoever held it (engine/taken.ts).
+  if (inHand(es, uid)?.free === true) return 0;
+  return pointOf(es.game) * (Math.max(0, mechCosts(es, uid, face) - mechCostLess(es, uid, face)) + (inHand(es, uid)?.miss === true ? (missPaidExtra(es) ?? 0) : 0));
 }
 
 /** Rule 168 with Rosa's Tab (part 4 V34c): whether a card with dead symbols may be spent, as 1 wild. */

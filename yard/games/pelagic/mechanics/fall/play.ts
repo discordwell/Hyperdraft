@@ -13,20 +13,20 @@ import { enemyByUid, toDiscard } from "../../../../packages/core/src/index.ts";
 import { actText, howText, isRefused, parseAct, parseHow } from "../how.ts";
 import type { Ask, Cause, Colour, Face, FallAct, FallCard, FallState, Follower, Thing, Way } from "../types.ts";
 import { COLOURS, FALL_EV, PLAY } from "../types.ts";
-import { cardByUid, cardOf, faceAt, wordsOf, youngOf } from "./data.ts";
-import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
+import { cardByUid, cardOf, faceAt, wholeCost, wordsOf, youngOf } from "./data.ts";
+import { allMine, biggest, byId, causeOf, floorStatic, floorSum, guestsMost, has, isFoe, isFollower, isKin, keepsakeStatic, keptStatic, kinBySize, ready, sizeOf, smallest, sourcesOf, stands, theHunter, topOf, wordsNow } from "./floor.ts";
 import type { Body, CardLine, CardRef, Words } from "./lines.ts";
 import { Ctx, exprOf } from "./lines.ts";
-import { CAST, costNow, pay, payProblem } from "./mana.ts";
+import { CAST, costFree, costNow, pay, payProblem } from "./mana.ts";
 import type { Named } from "./queue.ts";
 import { NOTHING_NAMED, THRICE, atOnce, firstId, happen, oneThing, tell } from "./queue.ts";
 import { castOnce } from "./run.ts";
 import { actWords, playWords } from "./say.ts";
-import { LOOKED, askLooks, costOf, dearest, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
+import { LOOKED, askLooks, costOf, dearest, handOf, kindOf, lies, looked, moveCard, spentOf } from "./verbs/card.ts";
 import { PLAYED } from "./verbs/index.ts";
 import { lay } from "./verbs/ground.ts";
-import { NEXT_FREE, SAILS } from "./verbs/index.ts";
-import { cheaper, copy, join } from "./verbs/join.ts";
+import { FREE, NEXT_FREE, SAILS } from "./verbs/index.ts";
+import { ROSE_NOW, cheaper, copy, join, rise } from "./verbs/join.ts";
 import { dazzle } from "./verbs/mark.ts";
 import { hit } from "./verbs/strike.ts";
 import { fallTuning } from "./tuning.ts";
@@ -257,6 +257,11 @@ function play(es: EncSim, s: FallState, uid: CardUid, target: EnemyUid | null, h
   s.playing = { card: uid, to: kind === "trick" ? "discard" : "exhausted" };
   castOnce(es, uid);
   if (kind !== "source") pay(es, s, uid, costNow(es, s, uid, way.way === "young"));
+  if (kind === "trick" && s.flags[NEXT_FREE] !== undefined) {
+    // One that costs nothing without it leaves it for the next.
+    delete s.flags[NEXT_FREE];
+    if (costFree(costNow(es, s, uid))) s.flags[NEXT_FREE] = 1;
+  }
   if (s.memo[String(uid)]?.off !== undefined) delete s.memo[String(uid)]!.off;
   s.ledger.turn.cards += 1;
   oneThing(es, s, () => {
@@ -284,13 +289,15 @@ function cast(es: EncSim, s: FallState, uid: number, way: Way, named: Named, cau
 /** Twin Pearl has had its follower this fight. */
 const TWIN = "twin";
 
+/** A trick she took hold of this turn, by its card. */
+const TAKEN = "turn.taken.";
 /** She plays a trick: it is heard, then it happens, once or as often as other cards say. */
 function playTrick(es: EncSim, s: FallState, uid: number, named: Named, cause: Cause): void {
   const again = s.flags["turn.again"] ?? 0;
   delete s.flags["turn.again"];
-  delete s.flags[NEXT_FREE];
   if (keepsakeStatic(es, s, "firsttrick_free") > 0) s.flags[CAST.trick] = 1;
-  const first = s.ledger.turn.tricks === 0 && s.kept.length > 0 ? keptStatic(es, s, "firstagain") : 0;
+  // The first OTHER trick of the turn: a trick she holds does not count its own playing.
+  const first = s.kept.length > 0 ? keptStatic(es, s, "firstagain", (k) => s.ledger.turn.tricks === (s.flags[`${TAKEN}${k.card}`] ?? 0)) : 0;
   atOnce(es, s, { what: "trick", who: { c: uid }, n: 1, cause });
   happens(es, s, uid, named, cause, 1 + again + first);
   // Counted once the play is over: one that happens twice is played once.
@@ -309,14 +316,24 @@ function happens(es: EncSim, s: FallState, uid: number, named: Named, cause: Cau
   const card = cardByUid(es, uid)!;
   const words = wordsOf(es.game, card.key, card.tier);
   if (stays(words)) {
+    const before = heldChanges(es, s);
     // It stays in one of Maren's arms. Twice is two of it.
     for (let i = 0; i < Math.min(times, 9); i++) s.kept.push({ card: uid, key: card.key, tier: card.tier, num: 0 });
+    s.flags[`${TAKEN}${uid}`] = 1;
     moveCard(es, s, uid, "floor");
     tell(es, s, FALL_EV.arm, uid, { who: { c: uid }, cause });
+    const after = heldChanges(es, s);
+    if (after.rise > before.rise) tell(es, s, FALL_EV.given, after.rise, { cause, gives: "allrise" });
+    for (const [c, n] of after.costs) if (n !== before.costs.get(c)) tell(es, s, FALL_EV.given, n, { who: { c }, cause, gives: "costs" });
     return;
   }
   for (let i = 0; i < Math.min(times, 99); i++) for (const line of words.on.cast ?? []) runLine(es, s, line, { uid }, named, cause);
 }
+/** What a trick may change by being held, beside what it does later (Night Rise): how many of hers can rise, and what each card of her hand costs. */
+const heldChanges = (es: EncSim, s: FallState): { readonly rise: number; readonly costs: ReadonlyMap<number, number> } =>
+  es.log.enabled
+    ? { rise: s.followers.filter((f) => has(es, s, f, "rise")).length, costs: new Map(handOf(es).map((c) => [c, wholeCost(costNow(es, s, c))])) }
+    : { rise: 0, costs: new Map() };
 /** Whether a trick is one "for the rest of the fight". */
 const stays = (w: Words): boolean => w.armed !== null || Object.values(w.on).some((lines) => lines.some((l) => l.where === "keep"));
 
@@ -386,7 +403,8 @@ export function playAside(es: EncSim, s: FallState): void {
     const uid = Number(k.slice(SAILS.length));
     if (lies(es, uid, s) !== "spent") continue;
     moveCard(es, s, uid, "hand");
-    cheaper(es, s, uid, { n: 1, until: null });
+    cheaper(es, s, uid, { n: FREE, until: es.enc.turn });
+    tell(es, s, FALL_EV.back, 1, { who: { c: uid }, cause: { by: "keepsake", key: "torn_sail" } });
   }
 }
 
@@ -443,6 +461,15 @@ function actProblem(es: EncSim, s: FallState, a: ActAct): string | null {
   if (topOf(s, f).tapped) return "it has acted this turn";
   if (!ready(es, s, f)) return "it is new: it can Act from your next turn";
   return askProblem(es, s, w.face?.actAsk, f, a, w.face?.actAsk?.least ?? 0);
+}
+/** Why this one cannot rise now, or null: it rises once a turn, from standing ready. */
+export function riseProblem(es: EncSim, s: FallState, id: number): string | null {
+  const f = s.followers.find((x) => x.id === id);
+  if (f === undefined) return "that follower is not on your floor";
+  if (!has(es, s, f, "rise")) return "it has no Rise, or no card to rise as";
+  if (f.tapped) return "it has acted this turn";
+  if (!ready(es, s, f)) return "it is new: it can rise from your next turn";
+  return s.flags[`${ROSE_NOW}${f.card}`] === 1 ? "it has risen this turn" : null;
 }
 function stonesProblem(s: FallState, colours: readonly Colour[]): string | null {
   if (!waits(s)) return "your stones have their colours";
@@ -568,6 +595,7 @@ export const fallActs: Acts<FallState> = {
         const { actAsk } = w.face!;
         for (const p of picks(es, s, actAsk, f, true)) out.push(actText({ act: "act", follower: f.id, target: p.target, things: p.things }));
       }
+    for (const f of bySize(es, s)) if (riseProblem(es, s, f.id) === null) out.push(actText({ act: "rise", follower: f.id }));
     return [...out, ...inks(es, s)];
   },
   problem: (es, s, payload) => {
@@ -575,6 +603,7 @@ export const fallActs: Acts<FallState> = {
     if (isRefused(a)) return a.refused;
     if (a.act === "stones") return stonesProblem(s, a.colours);
     if (waits(s)) return WAITS;
+    if (a.act === "rise") return riseProblem(es, s, a.follower);
     return a.act === "ink" ? inkProblem(es, s, a) : actProblem(es, s, a);
   },
   name: (es, s, payload) => actWords(es, s, payload),
@@ -588,6 +617,11 @@ export const fallActs: Acts<FallState> = {
       return;
     }
     if (a.act === "ink") ink(es, s, a);
+    else if (a.act === "rise") {
+      const f = byId(s, a.follower)!;
+      s.flags[`${ROSE_NOW}${f.card}`] = 1;
+      oneThing(es, s, () => rise(es, s, f, { by: "rule", key: "rise" }));
+    }
     else {
       const f = byId(s, a.follower)!;
       const named = namedOf(es, s, a);

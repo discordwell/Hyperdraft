@@ -35,7 +35,8 @@ function clientFiles(): { readonly f: string; readonly rel: string; readonly tex
 }
 
 const COLOUR = /#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b(?![\w-])|\brgba?\(|\bhsla?\(/;
-const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*(?<![\w.-])(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b/;
+/** A colour by its name in a string or a style sheet; `red` with a comma or a brace after it is a value the code holds (`${red}`). */
+const KEYWORD = /\b(?:color|background|fill|stroke|border(?:-[a-z]+)?|outline|accentColor|borderColor|backgroundColor)["']?\s*:\s*["'`]?[^;"'`}\n]*(?<![\w.-])(white|black|red|blue|green|yellow|orange|gr[ae]y|purple|pink|brown|navy|maroon|gold)\b(?!\s*[,}])/;
 
 /** Every line of the client files outside skin files that matches `re`. */
 function linesMatching(re: RegExp, fs = clientFiles()): string[] {
@@ -77,6 +78,12 @@ describe("the skins' tokens", () => {
     expect(css).toContain(`--game-felt: ${tinySkin.game["felt"]}`);
     for (const owner of Object.keys(tinySkin.tokens.plate.health)) expect(css).toContain(`--hp-${owner}:`);
     expect(() => skinVars({ ...tinySkin, game: { "Not A Name": "x" } })).toThrow(/lower-case/);
+  });
+
+  it("prints a card's rules in one face wherever the card stands, for a skin that names it, and says nothing for one that does not", () => {
+    const fonts = { ...tinySkin.fonts, faces: { ...tinySkin.fonts.faces, card: '"A Face", serif' } };
+    expect(skinCss({ ...tinySkin, fonts })).toContain('.card-text { font-family: "A Face", serif; letter-spacing: normal; }');
+    expect(skinCss(tinySkin)).not.toContain(".card-text");
   });
 });
 

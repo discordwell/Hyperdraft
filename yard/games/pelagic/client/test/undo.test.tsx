@@ -24,13 +24,14 @@ import type { BotKind } from "../../../../packages/sim/src/index.ts";
 import { makeBot } from "../../../../packages/sim/src/index.ts";
 import { enginePlayer } from "../../../../loops/player.ts";
 import { game } from "../../content/index.ts";
+import { Water } from "../../test/helpers/water.ts";
 import { engine, keptBy } from "../engine.tsx";
 import { Fight } from "../fight.tsx";
 import client from "../index.tsx";
 import type { Kept, PgObs, PgState, Shape } from "../shape.tsx";
 import { KEY, mechOf, readKey } from "../shape.tsx";
 import { keptAfter } from "../slice.tsx";
-import { orderOf } from "../turn.tsx";
+import { NO_DRAFT, ahead, orderOf } from "../turn.tsx";
 import { layoutFor } from "../table.tsx";
 import { dice, loose, looseKeys } from "./loose.ts";
 import { KEPT_WORDS, undoFace, undoWords } from "../undo.tsx";
@@ -227,13 +228,13 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       const face = undoFace(c.key, name);
       const fish = mechOf(engine.observe(two))!.fall.followers.find((f) => f.id === id)!.name;
       expect(face.who).toBe(fish);
-      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", r: "rise", w: "wait" }[c.order.kind]);
+      expect(face.did).toBe({ s: "strike", g: "guard", e: "eat", w: "wait" }[c.order.kind]);
       did.add(face.did!);
     }
     expect(did.size).toBeGreaterThan(1);
   });
 
-  it("names a play, an Act and an ink by the cards and the fish alone, whatever they name", () => {
+  it("names a play, an Act, a rise and an ink by the cards and the fish alone, whatever they name", () => {
     // Regression (step 0, 2026-12-22): an ink's name lists its three cards, and ran out over the button and END TURN. And
     // (2026-12-22) one that named several things was in no menu, so UNDO said its key: "play:5>f1.f3".
     const met = new Set<string>();
@@ -245,11 +246,11 @@ describe("UNDO and the spend step (the undo check, 2026-12-21)", () => {
       const uid = /^play:(\d+)/.exec(key)?.[1];
       const [, act, fish] = /^mech:fall:(\w+):f?(\d+)?/.exec(key) ?? [];
       if (uid !== undefined) expect(face, name).toEqual({ who: mechOf(o)!.fall.hand.find((h) => h.card === Number(uid))!.name, did: null });
-      else if (act === "act") expect(face, name).toEqual({ who: mechOf(o)!.fall.followers.find((f) => f.id === Number(fish))!.name, did: "act" });
+      else if (act === "act" || act === "rise") expect(face, name).toEqual({ who: mechOf(o)!.fall.followers.find((f) => f.id === Number(fish))!.name, did: act });
       else expect(face, name).toEqual({ who: act === "ink" ? "Ink" : "Stones", did: null });
       met.add(act ?? (key.includes(">young") ? "young" : key.includes(".") ? "several" : key.includes(":e") ? "foe" : "play"));
     }
-    expect([...met].sort()).toEqual(["act", "foe", "ink", "play", "several", "stones", "young"]);
+    expect([...met].sort()).toEqual(["act", "foe", "ink", "play", "rise", "several", "stones", "young"]);
   });
 
   it("names what it takes back as the page it was taken on named it: a card by its name, never a key", () => {
@@ -416,5 +417,46 @@ describe("UNDO on the page", () => {
         expect(u.tag).not.toContain("data-kept");
       }
     }
+  });
+});
+
+describe("a dark hunter's strikes", () => {
+  it("stay unread while a light is only held over the floor, and once it stands there UNDO cannot take it back", () => {
+    // Regression (the player of 2026-12-22): Lanternfish held over the floor gave the exact life she would be left with,
+    // and cast, read by, and undone, the hunter was dark again at no cost.
+    for (const hunt of ["a2-first-lamp", "a2-red", "a2-giant"]) {
+      const s: PgState = { inner: new Water({ hunt, floor: ["grouper"], hand: ["lanternfish"], sources: ["source-glow"], kin: ["kin-squid-2"], food: 3 }).state, draft: NO_DRAFT, spending: false };
+      const strikes = (q: PgState) => mechOf(engine.observe(q))!.fall.strikes.map((x) => x.n);
+      expect(strikes(s), hunt).toContain(null);
+      const obs = engine.observe(s);
+      const key = engine.legal(obs).find((l) => l.key.startsWith("play:"))!.key;
+      const out = ahead(obs.turn!, { t: "key", key })!.outcome!;
+      expect(out.after.hidden, hunt).toBe(true);
+      expect(out.strikes.filter((x) => x.foe === mechOf(obs)!.fall.hunter!.uid), hunt).toMatchObject([{ ref: "h", amount: 0, flags: [], lands: 0 }]);
+      const r = engine.step(s, key);
+      if (!r.ok) throw new Error(r.reason);
+      expect(strikes(r.state), hunt).not.toContain(null);
+      expect(keptBy(r.action, blocksOf(r.log)), hunt).toBe("intent");
+      expect(engine.undoable(r.action, r.log), hunt).toBe(false);
+    }
+  });
+});
+
+describe("cards in her arms for an ink that takes more", () => {
+  it("come back one a press of UNDO, the last given first, and only then the step before them", () => {
+    // Regression (the player of 2026-12-22): UNDO was grey with two cards in her arms.
+    const s: PgState = { inner: new Water({ hunt: "a1-shark", floor: ["grouper"], hand: ["nip", "krill", "moray"], food: 3 }).state, draft: NO_DRAFT, spending: false };
+    const store = storeOf(s);
+    const now = () => store.getSnapshot().model;
+    const [fish] = mechOf(now().obs)!.fall.followers;
+    store.send({ kind: "act", key: KEY.order(fish!.id, { kind: "s" }) });
+    store.settleNow();
+    const [a, b] = mechOf(now().obs)!.fall.hand.map((h) => h.card);
+    store.send({ kind: "local", msg: { t: "arms", arms: [{ card: a! }] } });
+    store.send({ kind: "local", msg: { t: "arms", arms: [{ card: a! }, { card: b! }] } });
+    const left = () => [now().local.arms.length, now().obs!.turn!.draft.orders.length];
+    const seen = [left()];
+    for (let i = 0; i < 3; i++) seen.push((store.send({ kind: "undo" }), store.settleNow(), left()));
+    expect(seen).toEqual([[2, 1], [1, 1], [0, 1], [0, 0]]);
   });
 });

@@ -42,6 +42,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   handFull: "silent",
   arrived: "silent",
   stoodUp: "silent",
+  keptOut: "silent",
   moved: "silent",
   favor: "silent",
   answered: "silent",
@@ -79,6 +80,7 @@ const CUES: Readonly<Record<GameEvent["e"], "picked" | "silent">> = {
   meterFull: "silent",
   leadArrived: "silent",
   leadGone: "silent",
+  relicWorn: "silent",
 };
 
 const PATCHES: Readonly<Record<string, Patch>> = SHARED_PATCHES;

@@ -1,12 +1,10 @@
-# Delve!: the build of 22 December 2026, 16:41 (95f91ba08), read by 16:44
+# Delve!: the build of 23 December 2026, 00:01 (eaefef49a), read by 00:30
 
-- **On Hard the strongest test player won 19 of 44 runs, so 30 to 58 in 100**; on 2a30fb78f, the build before, 16 of the same 44. The lost ones ended in Act 1 (1), Act 2 (11) and Act 3 (13).
-- **The player with a person's habits won 15 of 44, so 22 to 49 in 100;** 13 on the build before. It digs on at every stop, ten times an act, which hardly a person would.
-- **Six kinds of deck, each forced, 44 runs each:** Light 23, Ore 14, Cracks 8, Walls 6, Cairns 5, Edges 3. Before: 21, 12, 8, 7, 1, 5.
-- **Digging on has a fair price now.** The player digs twice before the Great Tor, where it dug six times, and does about as well as with nobody digging (73 and 80 of the same 297 starts, no sure difference).
-- **The Great Tor ends far fewer runs for it:** 52 of the 256 that a forced deck brought to him (97 of 257 before), for 24 health.
-- **The King, Act 3's boss, ends the most runs of those who reach him,** 64 of 157, for 34 of 70 health. He is hardest on decks that grow a long row: Edges lose 18 of 21 to him, Cracks 9 of 17, Cairns 7 of 12, Walls 6 of 12; Light 5 of 28.
-- **Edges need only that:** they pass the Great Tor nearly always now (2 of 44 end there, 11 before), and then fall to The King.
-- The Mason ends 42 of 229, for 27 health; the Shield-bearer 4 of 85.
-- Its maker has The King in hand for the next build.
-- How: 352 runs on Hard, and 299 with nobody digging, by test players that see only what a player sees, in their quick form (they do not play ahead between fights). Regular and cards at random were not played.
+- **Hard is winnable, and the choice of cards decides it.** The test player that chooses cards by trial fights won 21 of 43 runs, so 35 to 63 in 100. The same player choosing by our table won 11 on the same starts, and the player with a person's habits 12 of 44.
+- **Of the six kinds of deck Walls stands far ahead:** 26 of 43 won. Light 17 of 44, Cairns 12, Ore 9, Edges 8, Cracks 6.
+- **Act 3's ordinary rooms are the hardest part of the game now.** One takes 26 health and ends 17 runs in 100. On 95f91ba08, the last build read like this, it took 16 and ended 5.
+- **It is the thing the noise wakes, not the rooms.** In Act 3 it comes into 68 of 100 ordinary rooms, mostly as the first turn ends. A room costs 33 health with it and 11 without, and it ended 63 runs of 267 with it and 6 of 123 without. It bites for 13 of the 33 itself.
+- **In Acts 1 and 2 it does no harm:** it comes into 85 and 44 of 100 ordinary rooms and takes almost nothing.
+- **The King has room to be harder.** Of the runs that came to him with 45 health or more he ended 15 in 100, for 22 health and six turns.
+- **What to change first:** in Act 3 let the woken thing come a turn later, or take a third off its bite. Nothing else there before that is played.
+- How: 393 runs on Hard by test players that see only what a player sees, in their quick form; 294 of them were played again to count what the noise woke. Regular was not played on this build.

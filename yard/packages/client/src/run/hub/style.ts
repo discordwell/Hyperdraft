@@ -97,6 +97,9 @@ export const HUB_CSS = `
 .pin .pencil-ring { position: absolute; inset: -11px; pointer-events: none; }
 .pin .lemon { position: absolute; right: -10px; top: -10px; }
 .pin-tag { position: absolute; left: 50%; top: 100%; transform: translate(-50%, 4px); display: flex; gap: 2px; align-items: center; background: var(--paper); color: var(--on-paper); border: 2px solid var(--ink); padding: 1px 4px; white-space: nowrap; pointer-events: none; }
+/* The kind of lead, under its tag's symbols and inside the tag's own box. */
+.pin-tag[data-kind="true"] { padding-bottom: 17px; }
+.pin-job { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; color: var(--mark); font-family: var(--font-display); font-size: 14px; line-height: 1; text-transform: uppercase; letter-spacing: var(--track-display); }
 .pin-tag .day-pips { gap: 2px; }
 /* On a phone a pin's tag takes the finger as its pin does: a tap opens the card, a hold on a fact reads it (LN496). */
 [data-form="phone"] .pin-tag { pointer-events: auto; }
@@ -128,6 +131,8 @@ export const HUB_CSS = `
 .day-strip span[data-glow="true"] { animation: day-glow 1.1s ease-in-out 3 both; }
 @keyframes day-glow { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--spot) 80%, transparent); } 50% { box-shadow: 0 0 10px 4px color-mix(in srgb, var(--spot) 80%, transparent); } }
 .day-strip span[data-boss="true"] { color: var(--mark); }
+/* A day a fight takes for itself: ringed in the red pencil. */
+.day-strip span[data-due="true"] { border: 3px solid var(--mark); border-radius: 11px; }
 .back { position: absolute; z-index: 7; font-family: var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
 .back.file-way-on { border-color: var(--spot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--spot) 45%, transparent); }
 .lead-pop { position: absolute; z-index: 6; }
@@ -160,6 +165,7 @@ export const HUB_CSS = `
 /* The close scene and the walk home (§1.4, §11). */
 .close-scene { position: absolute; inset: 0; cursor: pointer; }
 .close-scene .dim { position: absolute; inset: 0; background: color-mix(in srgb, var(--ink) 60%, transparent); }
+.close-slip { position: absolute; top: 36px; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .close-card { position: absolute; display: flex; flex-direction: column; gap: 10px; }
 .close-speech { display: flex; gap: 22px; align-items: flex-start; }
 .close-card .bust { width: 168px; height: 168px; border: var(--stroke) solid var(--paper); flex: none; background: var(--paper); }
@@ -199,6 +205,10 @@ export const HUB_CSS = `
 .prologue .panel-pic { width: min(max(1100px, 74cqw), 90cqw, calc((100cqh - 230px) * 16 / 9)); border: var(--stroke) solid var(--paper); overflow: hidden; }
 .prologue .panel-lines { display: flex; flex-direction: column; gap: 8px; max-width: min(1100px, 90cqw); }
 .prologue .panel-said { display: flex; gap: 14px; align-items: center; }
+/* A second speaker who comes in a moment after the first. */
+.prologue .panel-said[data-late] { animation: yard-late 500ms var(--ease-out) 1000ms both; }
+@keyframes yard-late { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .prologue .panel-said[data-late] { animation: none; } }
 .prologue .panel-face { width: 64px; height: 64px; flex: none; border: var(--stroke) solid var(--paper); background: var(--paper); }
 .prologue .panel-line { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); text-align: left; }
 
@@ -220,10 +230,65 @@ export const HUB_CSS = `
 
 /* The pencil notes that teach once (§8). */
 .margin-note { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; font-family: var(--font-type); font-size: var(--fs-sm); color: var(--ink); background: var(--paper); border: 2px dashed var(--ink); padding: 4px 10px; transform: rotate(-2deg); white-space: nowrap; }
+/* While a lead's card is turned up over the map, a note about another pin would be read as about that card. */
+body:has(.lead-pop) :is(.margin-note, .margin-arrow) { visibility: hidden; }
 /* On a phone's small map a long note on one line, 375 px wide, had no clear place and stood on THE OFFICE (2026-12-20). */
 [data-form="phone"] .margin-note[data-long="true"] { white-space: normal; width: max-content; max-width: 232px; line-height: 1.25; }
 .margin-arrow { position: absolute; z-index: calc(var(--z-flight) + 2); pointer-events: none; overflow: visible; }
 .margin-arrow path { fill: none; stroke: var(--paper); stroke-width: 3; stroke-linecap: round; }
+
+/* Somebody in the office of a morning (Caller.tsx): him and what he says at the left, his answers at the right, each a slip of paper. */
+.caller-room { position: absolute; inset: 0; }
+.caller-room img { display: block; width: 100%; height: 100%; filter: brightness(0.42); }
+.caller { position: absolute; inset: 36px 0 0; display: flex; align-items: center; justify-content: center; gap: 48px; padding: 24px; overflow-y: auto; }
+.caller-who { flex: 0 1 320px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.caller-face { display: block; width: 260px; height: 260px; border: var(--stroke) solid var(--paper); background: var(--paper); overflow: hidden; }
+.caller-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.caller-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
+.caller-ways { flex: 0 1 520px; display: flex; flex-direction: column; gap: 14px; }
+.caller-way { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 18px; text-align: left; text-transform: none; letter-spacing: normal; font-family: var(--font-body); font-size: var(--fs-md); line-height: 1.35; background: var(--paper); color: var(--on-paper); border: var(--stroke) solid var(--ink); }
+.caller-way b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-lg); letter-spacing: 0.04em; }
+.caller-way [data-side="pays"] { color: var(--mark); }
+.caller-way:hover:enabled, .caller-way:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.caller .caller-way:disabled { opacity: 1; background: color-mix(in srgb, var(--paper) 38%, var(--ink)); color: var(--ink); }
+.caller .caller-way:disabled [data-side="pays"] { color: inherit; text-decoration: underline; }
+/* Somebody at the door with something to sell (AtTheDoor.tsx): his paper tag on the door, and what he has opened large. */
+.caller-face img { object-position: 50% 100% !important; }
+.door-tag { --cut: var(--paper); position: absolute; display: flex; align-items: center; gap: 8px; padding: 5px; min-width: 0; min-height: 0; border: var(--stroke-hair) solid var(--ink); border-radius: 3px; background: var(--paper); color: var(--ink); transform: rotate(-2deg); box-shadow: 0 4px 8px color-mix(in srgb, var(--ink) 60%, transparent); }
+.door-tag:hover, .door-tag:focus-visible { outline: 3px solid var(--spot); outline-offset: 2px; }
+.door-thing { position: relative; display: block; height: 100%; aspect-ratio: 1.05; flex: none; }
+.door-thing > img { display: block; width: 100%; height: 100%; border-radius: 2px; }
+.door-thing-sign { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; padding: 3px; border-radius: 5px; background: var(--ink); color: var(--paper); --cut: var(--ink); }
+.door-good .door-thing { height: 190px; aspect-ratio: 1.5; }
+.door-tag-price { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; }
+.door-tag[data-short] .door-tag-price { color: var(--mark); }
+.at-the-door { left: 50%; top: 50%; transform: translate(-50%, -50%); flex-direction: row; align-items: center; gap: 36px; padding: 24px 30px; max-width: calc(100% - 24px); }
+.at-the-door-who { flex: 0 0 260px; display: flex; flex-direction: column; gap: 12px; }
+.at-the-door-who h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.05; }
+.at-the-door-who p { margin: 0; font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; }
+.at-the-door-good { display: flex; flex-direction: column; align-items: center; gap: 20px; min-width: 300px; }
+.at-the-door-short { color: var(--mark); font-size: var(--fs-md); }
+.door-good { width: 320px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-size: var(--fs-lg); line-height: 1.35; padding: 18px 0; }
+.door-good b { font-family: var(--font-display); font-weight: normal; font-size: var(--fs-xl); line-height: 1.15; }
+.door-good .emblem { width: 120px; height: 120px; }
+[data-form="phone"] .at-the-door { gap: 18px; padding: 10px 14px; }
+[data-form="phone"] .at-the-door-who { flex-basis: 200px; gap: 6px; }
+[data-form="phone"] .at-the-door-who p { font-size: var(--fs-md); }
+[data-form="phone"] .at-the-door-good { gap: 10px; }
+[data-form="phone"] .door-good { padding: 4px 0; }
+[data-form="phone"] .door-good .emblem { width: 64px; height: 64px; }
+/* A phone's door is narrow: the price stands under the thing. */
+[data-form="phone"] .door-tag { min-height: 74px; min-width: 88px; flex-direction: column; gap: 2px; padding: 4px; }
+[data-form="phone"] .door-tag .door-thing { height: auto; width: 100%; flex: 1 1 0; min-height: 0; aspect-ratio: auto; }
+[data-form="phone"] .door-tag .door-thing-sign { right: -2px; bottom: -2px; padding: 1px; }
+[data-form="phone"] .door-tag-price { flex: none; font-size: var(--fs-lg); }
+[data-form="phone"] .door-good .door-thing { height: 96px; }
+[data-form="phone"] .caller { inset: 44px 0 0; gap: 20px; padding: 10px 16px; align-items: flex-start; }
+[data-form="phone"] .caller-who { flex: 0 0 200px; gap: 6px; }
+[data-form="phone"] .caller-face { width: 96px; height: 96px; }
+[data-form="phone"] .caller-who p { font-size: var(--fs-md); }
+[data-form="phone"] .caller-ways { gap: 8px; flex: 1 1 auto; }
+[data-form="phone"] .caller-way { padding: 6px 12px; gap: 0; min-height: 44px; }
 
 /* The shop and the days off as rooms (§5). */
 [data-region="fence"] .run-body, [data-region="study"] .run-body { isolation: isolate; }

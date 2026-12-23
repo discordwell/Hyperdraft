@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { GameState, MapState } from "../../../packages/core/src/index.ts";
-import { LAST_STOP, UNKNOWN_STOP, cloneState, hubOffers, initialRun, legalActions, makeMap, mapFaults, mapView, minForks, newRun, rowOf, seed, step } from "../../../packages/core/src/index.ts";
+import { LAST_STOP, UNKNOWN_STOP, cloneState, dealOnEntry, hubOffers, initialRun, legalActions, makeMap, mapFaults, mapView, minForks, newRun, rowOf, seed, step } from "../../../packages/core/src/index.ts";
 import { seedsOf } from "../../../packages/sim/src/seeds.ts";
 import { LIMITS } from "../../../harness/targets.ts";
 import { leastChoice, strandedStops, unmetRules } from "../../../harness/checks/content/map-made.check.ts";
@@ -11,7 +11,7 @@ import { story } from "../bible/story.ts";
 import { fightId } from "../content/fights.ts";
 import { game } from "../content/index.ts";
 import { FIGHTS, STOP } from "../content/keys.ts";
-import { HARD_A_PAGE, KINDS, MAP, UNKNOWNS_A_PAGE } from "../content/map.ts";
+import { HARD_A_PAGE, SHOPS_A_PAGE, KINDS, MAP, UNKNOWNS_A_PAGE } from "../content/map.ts";
 
 const SEEDS = seedsOf("dev", 200);
 const ACTS = [1, 2, 3] as const;
@@ -64,26 +64,35 @@ describe("the slope's map is made on every dev seed, every act", () => {
 });
 
 describe("a page of the map", () => {
-  it("is eleven rows of two or three stops: the act's three plain fights first, rests last, then the boss alone", () => {
+  it("is eleven rows of two or three stops: plain fights first, rests last, then the boss alone", () => {
     for (const [at, map] of MAPS) {
-      const act = map.act;
-      const plain = FIGHTS.filter((f) => f.act === act && f.tier === "normal").map((f) => fightId(f.key));
-      for (const s of rowOf(map, 0)) {
-        expect(s.kind, at).toBe(STOP.fight);
-        expect(plain, at).toContain(s.case);
-      }
+      for (const s of rowOf(map, 0)) expect(s.kind, at).toBe(STOP.fight);
       expect(rowOf(map, 10).map((s) => s.kind).every((k) => k === STOP.rest), at).toBe(true);
       expect(rowOf(map, 11).map((s) => s.kind), at).toEqual([LAST_STOP]);
       for (let r = 0; r < 11; r++) expect([2, 3], `${at} row ${r + 1}`).toContain(rowOf(map, r).length);
     }
   });
 
-  it("deals each fight stop a case of its act and its tier", () => {
-    for (const [at, map] of MAPS)
-      for (const s of map.stops.filter((x) => x.kind === STOP.fight || x.kind === STOP.hard)) {
-        const kase = game.content.cases[s.case!]!;
-        expect([kase.act, kase.tier], `${at} ${s.id}`).toEqual([map.act, s.kind === STOP.hard ? "elite" : "normal"]);
+  it("deals each fight as it is entered, of its act and its tier: one the road has not met while there is one, and never the one just fought", () => {
+    for (const [at, made] of MAPS) {
+      const run = { ...initialRun(game, { seed: seed(1), difficulty: "regular" }), act: made.act };
+      const map = structuredClone(made);
+      const met: Record<string, string[]> = { [STOP.fight]: [], [STOP.hard]: [] };
+      const last: string[] = [];
+      for (let s = map.stops[0]!; s.kind !== LAST_STOP; s = map.stops.find((x) => x.id === s.to[last.length % s.to.length])!) {
+        map.taken.push(s.id);
+        if (s.kind !== STOP.fight && s.kind !== STOP.hard) continue;
+        const tier = s.kind === STOP.hard ? "elite" : "normal";
+        const pool = FIGHTS.filter((f) => f.act === map.act && f.tier === tier).map((f) => fightId(f.key));
+        const dealt = dealOnEntry(game, run, map, s)!;
+        map.dealt = { ...map.dealt, [s.id]: dealt };
+        expect(pool, `${at} ${s.id}`).toContain(dealt);
+        expect(dealt, `${at} ${s.id}`).not.toBe(last.at(-1));
+        if (pool.some((c) => !met[s.kind]!.includes(c))) expect(met[s.kind], `${at} ${s.id}`).not.toContain(dealt);
+        met[s.kind]!.push(dealt);
+        last.push(dealt);
       }
+    }
   });
 
   it("keeps each kind off the rows before its own, and never meets a hard fight, a rest, the shop or a Treasure twice in a row", () => {
@@ -107,6 +116,10 @@ describe("a page of the map", () => {
     }
     const c = census(MAPS);
     expect(c.unknownMost).toBe(UNKNOWNS_A_PAGE);
+  });
+
+  it(`holds ${SHOPS_A_PAGE.least} shop a page or more, so that no act's catch is good for nothing`, () => {
+    for (const [at, map] of MAPS) expect(map.stops.filter((s) => s.kind === STOP.shop).length, at).toBeGreaterThanOrEqual(SHOPS_A_PAGE.least);
   });
 
   it("break: the Unknowns' count taken off, caught by the census above: a page holds three", () => {

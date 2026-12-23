@@ -14,7 +14,7 @@ import type { InputKind } from "../app/input.ts";
 import { useInputKind } from "../app/input.ts";
 import { PHONE, useForm } from "../layout/phone.ts";
 import { skin } from "../theme/skin.ts";
-import { pagesNow, subscribePages } from "../wiki/pages.ts";
+import { cardsLeft, pagesNow, printedCard, subscribePages } from "../wiki/pages.ts";
 import { TERMS, termPage, termsIn } from "../wiki/terms.ts";
 import { Card } from "./card/Card.tsx";
 import { installCardCss } from "./card/style.ts";
@@ -127,14 +127,29 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
       ))}
     </div>
   );
+  const act = store?.getSnapshot().obs?.run.act ?? 1;
+  // What it leaves in your deck is what you weigh before you play it, so it is drawn, not named.
+  const left = cardsLeft(props.face.card).map(printedCard).filter((f) => f !== null);
+  const leaves = left.length > 0 && (
+    <div data-leaves="" style={{ marginTop: 8 }}>
+      <div style={{ fontSize: "var(--fs-sm)", marginBottom: 4 }}>It leaves this in your deck:</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        {left.map((f) => (
+          <div key={f.card} data-leaves-card={f.card} style={{ position: "relative", width: w, height: h }}>
+            <Card face={f} act={act} w={w} h={h} tip={false} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
   if (!props.held || store === null)
     return (
       <>
         {props.line}
         {means}
+        {leaves}
       </>
     );
-  const act = store.getSnapshot().obs?.run.act ?? 1;
   const face = (f: CardFaceView, was?: CardFaceView) => (
     <div style={{ position: "relative", width: Math.round(w * k), height: Math.round(h * k), flex: "none" }}>
       <div style={{ position: "absolute", left: 0, top: 0, transform: `scale(${k})`, transformOrigin: "0 0" }}>
@@ -162,6 +177,7 @@ function CardPart(props: { readonly face: CardFaceView; readonly marks: readonly
           </div>
         )}
         {means}
+        {leaves}
         {props.wiki}
       </div>
     </div>
@@ -361,7 +377,9 @@ export function TipLayer(props: { readonly height: number }) {
       if (el == null) return;
       const size = { w: el.offsetWidth, h: el.offsetHeight };
       if (i === 0) {
-        out.push({ id: o.id, box: { ...placeTip(rel(root.el.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });
+        // A word of the reason a card cannot be played is explained clear of the whole reason.
+        const over = root.el.closest?.("[data-cannot-play]") ?? root.el;
+        out.push({ id: o.id, box: { ...placeTip(rel(over.getBoundingClientRect()), size, room, { below: root.words.below, beside: root.words.card !== undefined && root.el.closest?.(IN_HAND) != null }), ...size } });
         continue;
       }
       // The word, inside the one before, where that one stands now.

@@ -30,9 +30,10 @@ import { Glyph } from "../../../packages/shell/src/ui/Glyph.tsx";
 import { TAKE_OUT } from "../../../packages/shell/src/ui/TakeOut.tsx";
 import { useTip } from "../../../packages/shell/src/ui/Tip.tsx";
 import { cardText, tierName } from "../mechanics/course/words.ts";
-import { Card } from "./card.tsx";
+import { Card, OFFERS } from "./card.tsx";
 import { useDragged } from "./course.tsx";
 import { LiftedFromHand } from "./fight.tsx";
+import { placeOfAct } from "./grid.tsx";
 import { Peekable } from "./peek.tsx";
 import { useSaid } from "./phone/words.tsx";
 import { SHAKE_CSS, shake, useMoves } from "./refused.tsx";
@@ -619,8 +620,8 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
   return (
     <Page {...props} region="fence" body={{ flexDirection: "row", alignItems: "stretch", justifyContent: "flex-start", gap: ASIDE, isolation: "isolate", userSelect: "none" }}>
       <style>{SHAKE_CSS}</style>
-      {/* Her door stands behind her wares, in the first tenth of the page. */}
-      <TraderRoom clear={0.8} />
+      {/* In Act 1 her door stands behind her wares, in the first tenth of the page. */}
+      <TraderRoom place={placeOfAct(o.run.act)} clear={0.8} />
       <div className="col" inert={under} aria-hidden={under ? true : undefined} style={{ width: l.stall, flex: "none", alignItems: "flex-start", justifyContent: "center", gap: ROW_GAP }}>
         <div className="row" style={{ height: HEAD, alignItems: "center", flexWrap: "nowrap", gap: 16 }}>
           <HostBust who="trader" size={HEAD} />
@@ -632,7 +633,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           </h2>
         </div>
         <div className="row" style={{ alignItems: "flex-start", gap: GROUP_GAP }}>
-          <div className="row" data-zone="shop" style={{ gap: WARE_GAP }}>
+          <div className="row" data-zone="shop" {...OFFERS} style={{ gap: WARE_GAP }}>
             {s.first.map((c) => (
               <TradeWare key={c.slot.card.card} c={c} s={s} o={o} held={t.lights} size={l.ware} clear={t.asked} ask={t.ask} {...t.hers(c.slot.card.card)} />
             ))}
@@ -644,7 +645,7 @@ function DeskStall(props: Props & { readonly o: DelveObs; readonly s: Stall }) {
           {s.own.length > 0 && (
             <div className="col" style={{ alignItems: "center", gap: 0 }}>
               <Caption of="data-own-caption" text="Only at Tansy's" line="Cards no fight gives you. Any deck can use them." />
-              <div className="row" data-zone="own" style={{ gap: WARE_GAP }}>
+              <div className="row" data-zone="own" {...OFFERS} style={{ gap: WARE_GAP }}>
                 {s.own.map((c) => {
                   const k = c.slot.sold ? null : s.buy(c.slot.card.card);
                   const stock: Stock = c.slot.sold ? "sold" : k === null ? "short" : "open";

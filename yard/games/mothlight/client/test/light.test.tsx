@@ -153,12 +153,11 @@ it("ends a fight in the light, before the page turns: the wick kept or spent, an
   expect(end("1_shore", 2).pose).toBe("lantern:kept");
   expect(end("1_shore", 2).stands).toBeGreaterThanOrEqual(AFTER_MS);
   expect(end("1_shore", 3)).toMatchObject({ pose: "lantern:out" });
-  // On 1 energy, or the Buoy King gets up again.
   // The beacon takes the light this win lit.
-  expect(end("1_beacon", 2)).toMatchObject({ pose: "sky:beacon:given" });
-  expect(end("1_beacon", 2).stands).toBeGreaterThanOrEqual(BEACON.all);
+  expect(end("1_quay", 2)).toMatchObject({ pose: "sky:beacon:given" });
+  expect(end("1_quay", 2).stands).toBeGreaterThanOrEqual(BEACON.all);
   // Motion off waits for no movement, but the lit beacon stands to be seen.
-  expect(end("1_beacon", 2, "off").stands).toBeGreaterThanOrEqual(700);
+  expect(end("1_quay", 2, "off").stands).toBeGreaterThanOrEqual(700);
 });
 
 it("a beacon's lamp takes when the last of the lantern's lights has come up to it", () => {
