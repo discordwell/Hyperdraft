@@ -88,8 +88,9 @@ for (const { hand, w, h } of HANDS) {
         }
       }
   // Marked and taken off, and its words read.
-  await load(page, { inner: onChart(3, { act: 1, seed: list(o.seeds)[0]! }), seam: [] });
+  const save = { inner: onChart(3, { act: 1, seed: list(o.seeds)[0]! }), seam: [] };
   const plot = '[data-region="map"] [data-control^="plot-"]';
+  await load(page, save);
   await page.waitForSelector(plot);
   const at = await middle(page, plot);
   const marked: (string | null)[] = [];
@@ -99,10 +100,23 @@ for (const { hand, w, h } of HANDS) {
     else await (hand === "mouse" ? page.mouse.click(at.x, at.y) : page.touchscreen.tap(at.x, at.y));
   };
   if (hand === "keys") await page.locator(plot).first().focus();
-  // Two quick presses are one: the second took the mark off again, and a double press seemed to do nothing.
-  await press();
-  await press();
-  await page.waitForTimeout(500);
+  // Two quick presses are one: the second took the mark off again, and a double press seemed to do nothing. A busy machine
+  // may deliver the two too far apart to be quick: then the mark is off by rights, and they are made again.
+  await page.evaluate(() => {
+    const at: number[] = [];
+    Object.assign(window, { pressedAt: at });
+    document.addEventListener("click", (e) => at.push(e.timeStamp), true);
+  });
+  for (let i = 0; i < 12; i++) {
+    await press();
+    await press();
+    await page.waitForTimeout(500);
+    const apart = await page.evaluate(() => {
+      const [a, b] = (window as unknown as { pressedAt: number[] }).pressedAt.slice(-2);
+      return b! - a!;
+    });
+    if (apart < 300) break;
+  }
   marked.push(await isMarked());
   const named = await page.locator('[data-region="stop-asked"]').count();
   if (named !== (hand === "finger" ? 1 : 0)) wrong.push(`${hand}, ${w} by ${h}: a stop marked is named ${named} times on the chart`);

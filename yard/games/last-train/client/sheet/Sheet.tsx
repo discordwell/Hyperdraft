@@ -116,6 +116,7 @@ export function Sheet(props: SheetProps) {
   );
   const stops = [...map.stops].filter((s) => s.id !== laid.end).sort((a, b) => at[a.id]!.y - at[b.id]!.y);
   const drawn = stops.map((s) => s.id);
+  const [still, dark] = [drawn.filter((id) => stood.of[id] !== "shut" && stood.of[id] !== "taken"), drawn.filter((id) => stood.of[id] === "shut" || stood.of[id] === "taken")];
   const ground = (y: number): string => land.ground[clamp(Math.floor(((y - h * 0.115) / (h * 0.885)) * 5), 0, 4)]!;
   const her = runTo === null ? restsAt(laid, stood.here) : null;
   const plate = plateOf(laid, props.boss.name);
@@ -192,7 +193,7 @@ export function Sheet(props: SheetProps) {
       {map.stops.filter((s) => stood.of[s.id] !== "open").map(press)}
       {stops.map((s) => {
         const { name } = saidOf(s.id);
-        return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} stops={drawn} />;
+        return name === undefined ? null : <NameOf key={s.id} id={s.id} name={name} laid={laid} stops={still} gone={dark} />;
       })}
       {asked !== null && runTo === null && marked.includes(asked) && <Asked laid={laid} title={saidOf(asked).tip.title} />}
       <div style={{ position: "absolute", left: rim + (phone ? 4 : 8), bottom: rim + (phone ? 4 : 6), width: laid.bossW + (phone ? 20 : 34), maxHeight: h - rim - 12 - plate.y - plate.h, display: "flex", flexDirection: "column", justifyContent: "flex-end", gap: 6 }}>{props.foot}</div>
@@ -435,9 +436,9 @@ function Asked(props: { readonly laid: Laid; readonly title: string }) {
 }
 
 /** The name of a stop that has one of its own (an Unknown she has been told of), on a slip by it. */
-function NameOf(props: { readonly id: string; readonly name: string; readonly laid: Laid; readonly stops: readonly string[] }) {
-  const { laid, id, name, stops } = props;
-  const slip = useMemo(() => slipOf(laid, id, name, stops), [laid, id, name]);
+function NameOf(props: { readonly id: string; readonly name: string; readonly laid: Laid; readonly stops: readonly string[]; readonly gone: readonly string[] }) {
+  const { laid, id, name, stops, gone } = props;
+  const slip = useMemo(() => slipOf(laid, id, name, stops, gone), [laid, id, name, stops.join()]);
   if (slip === null) return null;
   const { px, lines, ...box } = slip;
   return (

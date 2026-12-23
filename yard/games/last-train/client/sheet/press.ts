@@ -40,15 +40,18 @@ const MUCH = 0.28;
 
 /**
  * The slip with a stop's own name on it: by its picture, in one line or two, where it hides the least of the stops round
- * it (`others`), and there under its track sooner than over it or beside it. Regression (a player's look, 2026-12-23):
+ * it (`others`; those that are `gone`, behind her or closed, matter little), and there under its track sooner than over
+ * it or beside it. Regression (a player's look, 2026-12-23):
  * the names of two Unknowns lay on the Water stops under them. Null where every place by it hides much of another stop, as
  * on the shortest phones: its words name it there.
  */
-export function slipOf(laid: Laid, id: string, name: string, others: readonly string[]): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
+export function slipOf(laid: Laid, id: string, name: string, others: readonly string[], gone: readonly string[] = []): (Rect & { readonly px: number; readonly lines: readonly string[] }) | null {
   const { u, w: W, h: H, rim } = laid;
   const p = laid.at[id]!;
   const px = u < 0.75 ? 12 : 14;
-  const near = others.filter((x) => x !== id && Math.abs(laid.at[x]!.x - p.x) < 260 * u + 160).map((x) => pictureOf(laid, x));
+  const round = (ids: readonly string[]): readonly Rect[] => ids.filter((x) => x !== id && Math.abs(laid.at[x]!.x - p.x) < 260 * u + 160).map((x) => pictureOf(laid, x));
+  const near = round(others);
+  const dark = round(gone);
   const own = pictureOf(laid, id);
   let best: { readonly at: Rect; readonly lines: readonly string[]; readonly cost: number } | null = null;
   for (const lines of [[name], inTwo(name)]) {
@@ -58,11 +61,14 @@ export function slipOf(laid: Laid, id: string, name: string, others: readonly st
     for (let y = p.y - 68 * u - h; y <= p.y + 20 * u; y += 3)
       for (let x = p.x - 42 * u - w; x <= p.x + 42 * u; x += 5) {
         if (x < rim + 2 || y < rim + 2 || x + w > W - rim - 2 || y + h > H - rim - 2) continue;
+        // Over it, under it or beside it, never off its corner, where it reads as the next stop's.
+        const [middle, level] = [x + w > p.x - 14 * u && x < p.x + 14 * u, y + h / 2 > p.y - 62 * u && y + h / 2 < p.y - 4 * u];
+        if (!middle && !level) continue;
         const at = { x, y, w, h };
         const hidden = shared(at, own) + near.reduce((n, q) => n + shared(at, q), 0);
         // A name against a stop's edge reads as its name too, and lies on the ring round it once it is marked.
         const close = near.reduce((n, q) => n + shared(at, { x: q.x - 9 * u, y: q.y - 9 * u, w: q.w + 18 * u, h: q.h + 18 * u }), 0);
-        const cost = 20 * hidden + 0.5 * close + Math.abs(x + w / 2 - p.x) + 3 * Math.abs(y - p.y - 9 * u) + (lines.length > 1 ? 30 : 0);
+        const cost = 20 * hidden + dark.reduce((n, q) => n + shared(at, q), 0) + 0.5 * close + Math.abs(x + w / 2 - p.x) + 3 * Math.abs(y - p.y - 9 * u) + (lines.length > 1 ? 30 : 0);
         if (best === null || cost < best.cost) best = { at, lines, cost };
       }
   }
