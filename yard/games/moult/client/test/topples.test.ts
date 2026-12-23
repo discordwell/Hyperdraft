@@ -2,13 +2,13 @@
 // on its feet and turned over once all of the turn had been told, so that whoever played it said it never did (2026-12-23).
 
 import { describe, expect, it } from "vitest";
-import type { GameEvent, Block } from "../../../../packages/core/src/index.ts";
+import type { EventBlock, GameEvent } from "../../../../packages/core/src/index.ts";
 import { createLog, newRun, observe, seed, startEncounter, step } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { cues } from "../beats.tsx";
 import { enemyId } from "../table.tsx";
 
-const flat = (x: GameEvent | Block<GameEvent>): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
+const flat = (x: GameEvent | EventBlock): GameEvent[] => ("children" in x ? x.children.flatMap(flat) : [x]);
 
 /** The Watchman's fight at the turn it charges on, she with so much Shell; and the beats of the step that ends that turn. */
 function charged(shell: number): readonly string[] {
@@ -16,7 +16,7 @@ function charged(shell: number): readonly string[] {
   startEncounter({ game, state, log: createLog(false) }, { caseId: "a1_watchman" as never, soured: false, street: null });
   const ends = (s: typeof state) => step(game, s, observe(game, s).legal.find((l) => l.key.startsWith("end"))!.action);
   const first = ends(state);
-  if (!first.ok || first.state.screen.view !== "encounter") throw new Error("no fight");
+  if (!first.ok || first.state.screen.screen !== "encounter") throw new Error("no fight");
   first.state.screen.enc.player.block = shell;
   const before = observe(game, first.state), then = ends(first.state);
   if (!then.ok) throw new Error("the turn does not end");

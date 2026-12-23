@@ -6,7 +6,7 @@ import { createLog, newRun, observe, seed, startEncounter, step, legalActions } 
 import type { GameState, Json } from "../../../../packages/core/src/index.ts";
 import { game } from "../../content/index.ts";
 import { MOULT } from "../../mechanics/kinds.ts";
-import { goOn } from "../saved.ts";
+import { engine } from "../engine.tsx";
 
 const CASE = Object.keys(game.content.cases).find((id) => game.content.cases[id as never]!.act === 1)!;
 
@@ -26,7 +26,7 @@ const nones = (v: unknown, at = ""): string[] =>
 function turnOn(without: readonly string[]): { readonly state: GameState; readonly text: string } {
   const old = { ...structuredClone(fight()), contentHash: "an-earlier-build" } as GameState;
   for (const k of without) delete kept(old)[k];
-  const opened = goOn(old);
+  const opened = engine.migrateSave!(old, "an-earlier-build", "this-build") as GameState | null;
   if (opened === null) throw new Error("the save is refused");
   const end = legalActions(game, opened).find((l) => String(l.key).startsWith("endTurn"))!;
   const r = step(game, opened, end.action);
@@ -43,7 +43,7 @@ describe("a fight an earlier build saved", () => {
 
   it("goes on as it stood where nothing was missing", () => {
     const at = fight();
-    const opened = goOn({ ...structuredClone(at), contentHash: "an-earlier-build" } as GameState)!;
+    const opened = engine.migrateSave!({ ...structuredClone(at), contentHash: "an-earlier-build" } as GameState, "an-earlier-build", "this-build") as GameState;
     expect(opened.screen).toEqual(at.screen);
   });
 });
