@@ -339,10 +339,8 @@
 .kin[data-won=you] .kin-candles[data-who=you] .kin-halo, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-halo { opacity: 1; animation: kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 .kin[data-won=you] .kin-candles[data-who=you] .kin-flame, .kin[data-won=foe] .kin-candles[data-who=foe] .kin-flame { animation: kin-lick 1.6s calc(var(--i) * -.66667s) steps(3) infinite, kin-leaps .9s calc(.45s + var(--i) * .06s) both; }
 @keyframes kin-leaps { 40% { scale: 1.7; } 100% { scale: 1.25; } }
-/* The last page is a card that lay on the table and stands up. */
-.t-table[data-game=kindling] .t-end-shade { perspective: 1400px; background: color-mix(in srgb, #14202c 58%, transparent); }
-.t-table[data-game=kindling] .t-over { transform-origin: 50% 100%; animation: kin-page .52s .9s both; }
-@keyframes kin-page { 0% { opacity: 0; transform: translateY(12vh) rotateX(78deg) scale(.8); animation-timing-function: cubic-bezier(.3, .4, .4, 1); } 12% { opacity: 1; } 62% { opacity: 1; transform: rotateX(-9deg); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+/* Behind the last page the room goes dark, and not black. */
+.t-table[data-game=kindling] .t-end-shade { background: color-mix(in srgb, #14202c 58%, transparent); }
 /* On the door whoever is chosen stands up out of the table, and its shadow grows on the wall behind it. */
 .t-seat-face .kin-puppet-small { transform-origin: 50% 100%; animation: kin-stands .55s .08s both; }
 @keyframes kin-stands { 0% { opacity: 0; transform: perspective(1100px) rotateX(84deg); animation-timing-function: cubic-bezier(.3, .4, .4, 1); } 8% { opacity: 1; } 55% { transform: perspective(1100px) rotateX(-14deg); animation-timing-function: ease-in-out; } 80% { transform: perspective(1100px) rotateX(5deg); } 100% { transform: none; } }
@@ -465,7 +463,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .kin-scene * { animation: none !important; } .kin *, .kin *::before { animation-duration: 0s !important; animation-delay: 0s !important; transition-duration: .01s !important; }
-  .t-table[data-game=kindling] .t-over { animation: t-in .2s .9s both; } .t-seat-face .kin-puppet > *, .kin-door > img { animation: none; } }
+  .t-seat-face .kin-puppet > *, .kin-door > img { animation: none; } }
 
 /* The shadow comes off the wall and stands on the table; the one it is the shadow of turns until nothing is seen of it. */
 .kin-walks { position: absolute; transform-origin: 50% 100%; animation: kin-walks .42s cubic-bezier(.5, .05, .4, 1) both; }
