@@ -54,7 +54,7 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   const color = new T.Color()
   Object.assign(model.material, { color })
   model.material.uniforms['light'] = { value: color }
-  // How pale it has gone: one that will die (the fight's stage).
+  // How pale it has gone: one that will die (the fight's stage). Past 1 it is lit through and through, as it is struck.
   const pale = { value: 0 }
   model.material.uniforms['pale'] = pale
   // How far it has turned to glass, and how dark it is inside that: a skin with another in it (the Pram Bug's Prams).
@@ -71,10 +71,36 @@ export function makeCast(key: string, act: Act = 'blue', torn = false) {
   model.root.position.copy(bounds.getCenter(new T.Vector3())).negate()
   root.scale.setScalar(1 / (bounds.max.y - bounds.min.y))
   root.add(model.root)
+  // Its parts and how each stands on the body, while they are away from it (`parts`).
+  let loose: { part: T.Object3D, at: T.Vector3, turn: T.Quaternion }[] = []
+  const middles = new Map<T.Object3D, T.Vector3>()
   return {
-    root, animate: model.animate,
+    root, animate: model.animate, body: model.body,
+    // What is many comes apart: each part of its body, whose middle is at x, y from the body's own, so far from its place in
+    // the view, turned on its own middle, with so much of its light. It holds until the next `hold`, which has it whole again.
+    parts(of: (i: number, n: number, x: number, y: number) => { x: number, y: number, rot: number, light: number }) {
+      const { body } = model, all = body.children.filter(x => x.children.length > 0), whole = color.clone(), z = new T.Vector3(0,0,1)
+      loose = all.map(part => ({ part, at: part.position.clone(), turn: part.quaternion.clone() }))
+      const [here, there] = [body.getWorldPosition(new T.Vector3()), new T.Vector3()]
+      loose.forEach(({ part }, i) => {
+        let mid = middles.get(part)
+        if (!mid) middles.set(part, mid = body.worldToLocal(new T.Box3().setFromObject(part).getCenter(new T.Vector3())))
+        const set = body.localToWorld(there.copy(mid)), q = of(i, all.length, set.x-here.x, set.y-here.y)
+        const off = body.worldToLocal(there.set(here.x+q.x,here.y+q.y,here.z)), spin = new T.Quaternion().setFromAxisAngle(z,q.rot)
+        part.position.sub(mid).applyQuaternion(spin).add(mid).add(off)
+        part.quaternion.premultiply(spin)
+        part.traverse(node => {
+          if (node instanceof T.Mesh && node.material === model.material) node.onBeforeRender = () => {
+            color.copy(whole).multiplyScalar(q.light)
+            model.material.uniformsNeedUpdate = true
+          }
+        })
+      })
+    },
     // The fight holds a posture of its own making, and tints the whole animal by it.
     hold(m: Motion, light: number, ghost: number, clear = 0, dark = 0) {
+      for (const { part, at, turn } of loose) { part.position.copy(at); part.quaternion.copy(turn) }
+      loose = []
       model.hold(m)
       glass.value = clear
       gloom.value = dark
@@ -122,7 +148,7 @@ const wetFragment = `
     float through = clamp(mix(.16,.74,gloom)+.62*rim+.8*shine, 0., .96);
     return vec4(mix(c,skin,glass), mix(1.,through,glass));
   }
-  vec3 wan(vec3 c){ return mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), pale); }
+  vec3 wan(vec3 c){ return mix(mix(c*light, vec3(.90,.92,.83)*(.62+.38*dot(c,vec3(.3,.5,.2))), min(pale,1.)), vec3(1.,.99,.88), max(0.,pale-1.)); }
   void main(){
     vec3 c = dye.rgb;
     if (dye.a>.5 && dye.a<1.5) { gl_FragColor = clear(wan(c),normalize(N)); return; }

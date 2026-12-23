@@ -8,14 +8,14 @@ import { rig, sample, type Motion } from './poses.ts'
 import { Joint, type Knot, type V, type XY } from './sculpt.ts'
 
 type Part = {
-  path: T.Vector3[], oval?: boolean, color: string, finish: number, belly?: string | undefined, depth: number
+  path: T.Vector3[], oval?: boolean, bent?: true, color: string, finish: number, belly?: string | undefined, depth: number
   /** On the socket of an eye: the ring of its iris. */
   ring?: T.Vector3[] | undefined
 }
 /** The iris of the eye whose socket is the `i`-th of a joint's parts; sculpt.ts `eye` lays its ovals in a row: the socket, the iris, the pupil, the glint. */
 function irisOf(parts: readonly Part[], i: number) {
   const part = parts[i]!, [iris, pupil, glint] = [parts[i+1], parts[i+2], parts[i+3]]
-  return !part.oval || part.color !== p.pupil || part.finish || iris?.finish !== 1 ||
+  return !(part.oval || part.bent) || part.color !== p.pupil || part.finish || iris?.finish !== 1 ||
     pupil?.color !== p.pupil || pupil.finish !== 1 || glint?.color !== p.foam ? undefined : iris
 }
 
@@ -62,6 +62,7 @@ export class FlatJoint extends Joint {
   }
   override deform(map: (x: number, y: number, z: number) => V) {
     for (const part of this.parts) {
+      if (part.oval) part.bent = true
       part.oval = false
       for (const v of part.path) v.set(...map(v.x, v.y, v.z))
     }
