@@ -52,6 +52,9 @@ export type Trait =
   | { readonly is: "nails" }
   | { readonly is: "learns" }
   | { readonly is: "locks"; readonly n: number }
+  /** `n`: the Flame it gains when the other falls. */
+  | { readonly is: "calls"; readonly n: number }
+  | { readonly is: "withdraws" }
   | { readonly is: "returns"; readonly then: readonly Rise[]; readonly says: string };
 
 /**
@@ -98,6 +101,9 @@ type Fight = {
   /** The cards of this turn's hand that were locked, and how many plays into the turn they open. */
   locked: CardUid[];
   opens: number;
+  /** Whom the last card that hit anyone hit, whatever turn that was; and whom the card now played has hit so far. */
+  struck: EnemyUid[];
+  striking: EnemyUid[];
 };
 
 const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly says: (t: Of<K>, foe: string) => string } } = {
@@ -137,6 +143,8 @@ const WORDS: { readonly [K in TraitName]: { readonly title: string; readonly say
   locks: { title: "Locks", says: (t) => `Locks the first and last card of your hand as your turn starts. Play ${t.n} others to open them.` },
   nails: { title: "Boards up", says: () => "When you gain Block, it nails as much onto itself. Its Block stays until you knock it off." },
   learns: { title: "Remembers", says: () => "Takes half from a card if one of that name has already hit it this turn." },
+  calls: { title: "Call and answer", says: (t) => `Takes half from a card if the last card that hit anyone hit it. When the other falls it loses this rule and gains ${t.n} Flame.` },
+  withdraws: { title: "Draws in", says: () => "Takes half from an attack played right after an attack." },
   returns: { title: "Comes back", says: (t) => `${t.says} What comes strikes at once if this falls on your turn, not if it bleeds out on its own. Until your next hand only Bleeding hurts it, and nothing you set for next turn does.` },
 };
 
@@ -202,6 +210,10 @@ const knows = (es: EncSim, mine: Own, card: CardUid): boolean => {
   const by = mine.knows?.[es.run.deck[card]!.card];
   return by !== undefined && by !== card;
 };
+/** Whether one of the two choirs still has the other to answer. */
+const answered = (es: EncSim, e: EnemyState): boolean => traitOf(es, e, "calls") !== undefined && es.enc.enemies.some((x) => x.uid !== e.uid && x.hp > 0 && traitOf(es, x, "calls") !== undefined);
+/** Whether the next card, or the next attack, does it half. All the hits of one play count alike, also where the card happens twice. */
+const halves = (es: EncSim, s: Fight, e: EnemyState): boolean => (answered(es, e) && s.struck.includes(e.uid)) || (traitOf(es, e, "withdraws") !== undefined && s.last === "attack");
 const rises = (r: Rise, held: boolean): readonly EnemyId[] => ("held" in r ? (held ? r.held : r.spent) : r);
 
 /** The cards of your hand that are locked. One that has left it, and comes back, comes back open. */
@@ -513,6 +525,10 @@ function marksOf(es: EncSim, s: Fight, e: EnemyState): Mark[] {
       case "dial":
         // Every move ahead, in order: the round is what a turn is counted by.
         return mark(t, null, `Each card you play turns it to its next move. Next: ${Array.from({ length: pattern.then.kind === "cycle" ? pattern.then.order.length - 1 : 1 }, (_, i) => move(chosen(pattern, e.cursor.taken + s.plays + i))).join(". Then: ")}.`);
+      case "calls":
+        return !answered(es, e) ? [] : halves(es, s, e) ? [{ id: "hushed", title: "Takes half", n: null, says: `${says(t)} Your next card does it half.` }] : mark(t, null);
+      case "withdraws":
+        return halves(es, s, e) ? [{ id: "drawn", title: "Drawn in", n: null, says: `${says(t)} Your last card was an attack.` }] : mark(t, null);
       case "locks": {
         const shut = lockedNow(es, s).length > 0 ? s.opens - s.plays : 0;
         return mark(t, shut, `${says(t)} ${shut === 0 ? "Nothing is locked now." : `${shut} more to go.`}`);
@@ -568,7 +584,7 @@ const mechanic: Mechanic<Fight & Json> = {
   init(es) {
     // Whoever stands here as the fight opens; the rest have it as they come in (`comeIn`).
     for (const e of es.enc.enemies) e.hp = Math.min(e.hp, healthOf(es, e.enemy));
-    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: [], foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0 } as Fight & Json;
+    return { plays: 0, free: 0, last: null, aimed: false, light: 0, left: 0, over: [], foes: {}, took: {}, down: [], next: [...(roomOf(es)?.then ?? [])], rising: [], righted: [], hp: 0, locked: [], opens: 0, struck: [], striking: [] } as Fight & Json;
   },
 
   canPlay: (es, s, card) => {
@@ -596,7 +612,7 @@ const mechanic: Mechanic<Fight & Json> = {
       const e = enemyByUid(es, uid);
       if (e === null) return [];
       const { n } = read(es, s, e);
-      const over = (t: Trait): boolean => (t.is === "asleep" || t.is === "hide" || t.is === "last" ? n > 0 : t.is === "crust" ? n === 0 : t.is === "rights" && s.righted.includes(e.enemy));
+      const over = (t: Trait): boolean => (t.is === "asleep" || t.is === "hide" || t.is === "last" ? n > 0 : t.is === "crust" ? n === 0 : t.is === "calls" ? !answered(es, e) : t.is === "rights" && s.righted.includes(e.enemy));
       return traitsOf(es, e.enemy).filter(over).map((t) => t.is);
     },
     /**
@@ -612,6 +628,8 @@ const mechanic: Mechanic<Fight & Json> = {
       for (const t of traitsOf(es, e.enemy)) {
         if ((t.is === "crust" && mine.n > 0) || (t.is === "shut" && s.plays < t.n)) n = Math.ceil(n / 2);
         if (t.is === "learns" && source?.src === "card" && knows(es, mine, source.card)) n = Math.ceil(n / 2);
+        // What a card left for this turn lands by itself, and is no card you play.
+        if ((t.is === "calls" || t.is === "withdraws") && source?.src === "card" && (t.is === "calls" || source.attack) && es.enc.piles.resolving !== null && halves(es, s, e)) n = Math.ceil(n / 2);
         if ((t.is === "heavy" && mine.n === 0) || (t.is === "last" && mine.n > 0)) n = 0;
         if (t.is === "hide" && mine.n === 0 && n < (t.cracks ?? Infinity)) n = Math.max(0, n - t.n);
       }
@@ -656,6 +674,7 @@ const mechanic: Mechanic<Fight & Json> = {
   },
 
   afterFoeHit(es, s, hit) {
+    if (es.enc.piles.resolving !== null && hit.source.src === "card" && !s.striking.includes(hit.foe)) s.striking.push(hit.foe);
     const e = enemyByUid(es, hit.foe);
     if (e === null || s.rising.includes(e.uid)) return;
     const mine = own(es, s, e);
@@ -711,7 +730,7 @@ const mechanic: Mechanic<Fight & Json> = {
     if (es.enc.enemies.length === 0) rise(es, s);
     // One that leaves with its health has not fallen.
     if (foe.hp <= 0) for (const e of es.enc.enemies) {
-      const t = traitOf(es, e, "mourns");
+      const t = traitOf(es, e, "mourns") ?? (traitOf(es, foe, "calls") === undefined ? undefined : traitOf(es, e, "calls"));
       if (t !== undefined) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", t.n, { source: { src: "enemy", enemy: e.uid }, target: null, subject: null, paired: false });
     }
     show(es, s);
@@ -775,7 +794,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (gone > 0) changeStacks(es, { unit: "player" }, "grit", -gone);
       if (es.enc.turn > 1) for (const n of es.enc.enemies.flatMap((e) => traitOf(es, e, "rings")?.n ?? []))
         for (const e of es.enc.enemies) applyStatus(es, { unit: "enemy", uid: e.uid }, "grit", n, { source: { src: "case" }, target: null, subject: null, paired: false });
-      Object.assign(s, { plays: 0, free: 0, last: null, aimed: false, over: [], locked: [], opens: 0 });
+      Object.assign(s, { plays: 0, free: 0, last: null, aimed: false, over: [], locked: [], opens: 0, striking: [] });
       // Two that slept on side by side gave every turn after for nothing.
       const still = es.enc.enemies.every((e) => traitOf(es, e, "asleep") !== undefined && own(es, s, e).n === 0);
       for (const e of es.enc.enemies) {
@@ -813,6 +832,7 @@ const mechanic: Mechanic<Fight & Json> = {
       if (s.locked.length > 0 && s.plays >= s.opens) open(es, s);
       s.last = defOf(es.game, es.run, card).type === "attack" ? "attack" : "other";
       if (target !== null) s.aimed = true;
+      if (s.striking.length > 0) Object.assign(s, { struck: s.striking, striking: [] });
       // By a hit it broke as the hit landed; by Bleeding a card brought on it stood whole until the next hit (a guest, 2026-12-23).
       if (es.enc.enemies.filter((e) => breaks(es, s, e)).length > 0) settle(es);
       // The cards that cost nothing are counted by the lantern, a step before this one.
