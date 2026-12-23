@@ -192,7 +192,7 @@ export function landPrice(es: EncSim, s: LineState, foe: number): LandPrice {
   const next = cleared && !landing.endsFight ? nextIn(es, s, landing) : null;
   if (next !== null && (next.nextSays !== null || next.nextSwing > 0)) words.push(next.nextSays ?? `Who steps in hits you for ${next.nextSwing}.`);
   if (next !== null && next.nextDoes !== null && next.nextDoes.says !== "") words.push(next.nextDoes.says);
-  if (anyway > 0) words.push(`They close in for ${anyway} all the same.`);
+  if (anyway > 0) words.push(`They close in for ${anyway} all the same, and no Block stops it.`);
   if (goesOn) words.push("Your turn goes on.");
   // Where the Receiver is about, what it makes of the Block she has left is as true of a landing as of a ride.
   const c = goesOn || cleared || (atHer(es) === undefined && velvetOf(es) === null) ? null : endCopy(es, payloadText({ t: "land", foe }));

@@ -570,7 +570,7 @@ function KindCount(props: { readonly line: LineView; readonly kind: Kind; readon
  * rules list says ("Every turn you end without landing").
  */
 export const closingWords = ({ next, anyway }: Pick<LineView["closing"], "next" | "anyway">): string =>
-  anyway ? `They've had enough of you. Every turn, landed or not, they close in and hit you for ${next} more. It doubles each time.` : `Every turn you end without landing, they close in and hit you for ${next} more. It doubles each time, and a landing sets it back.`;
+  anyway ? `They've had enough of you. Every turn, landed or not, they close in and hit you for ${next} more. It doubles each time, and Block doesn't stop it.` : `Every turn you end without landing, they close in and hit you for ${next} more. It doubles each time, and a landing sets it back.`;
 
 /**
  * The line's own look: dark iron with bone letters and its worn edge, as every plate of the interface is (packet sections
