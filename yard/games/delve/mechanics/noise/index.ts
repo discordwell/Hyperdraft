@@ -217,7 +217,7 @@ function bolderAlone(es: EncSim, n: NoiseFight): void {
  *
  * Nearer is a quarter of its full health lost since the count last started again, or fallen. At first any blow that
  * brought a foe lower than ever was enough, and a deck whose standing things took 4 a turn off a Miner of 300 and a Mender
- * of 500 stood in front of them unhurt for 60 turns (A Mender at the Wall and The Keystone, the measurer's seeds 1004308
+ * of 500 stood in front of them unhurt for 60 turns (A Mender at the Wall and Miner, Hound and Mender, the measurer's seeds 1004308
  * and 1004364, 2026-12-22). A foe has four quarters to lose and its count never goes back up, so a fight ends.
  *
  * It doubles because a wall fed by lights mends by more each Work, and Rise that only climbs falls behind it. It is no

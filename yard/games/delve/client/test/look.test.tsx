@@ -3,6 +3,7 @@ import { monolith } from "../skin/cards.ts";
 import { construction, farHit, guardStone, implement, tiers } from "../skin/equipment.ts";
 import { panel } from "../skin/story.ts";
 import { figure } from "../skin/cast.ts";
+import { flattened, house, land } from "../skin/land.ts";
 import { room, section } from "../skin/rooms.ts";
 import { chamber, entrance } from "../skin/world.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -537,6 +538,24 @@ describe("the screen list's look (G2)", () => {
     for (const ink of [INK.stone, INK.copper, INK.lamp, INK.oak]) expect(house, ink).toContain(ink);
     expect(house).not.toBe(art.standIn(RUN_ART)({ w: 1440, h: 900 }));
     expect(house).not.toBe(art.standIn("bg/none")({ w: 1440, h: 900 }));
+  });
+
+  // Regression (2026-12-23): the first page stands in the cottage's ruin, and the same cottage stood whole and lit behind
+  // Wren in every fight of Act 1.
+  it("has the cottage in ruins behind Act 1's fights, no window lit", () => {
+    const drawn = (what: typeof house) => {
+      const r = land(80, 60, 20);
+      what(r, -10, 0, 0, 1);
+      const rows = r.pixels.flatMap((ink, i) => (ink === "" ? [] : [r.h - Math.floor(i / r.w)]));
+      return { lit: r.pixels.filter((ink) => ramp(INK.lamp).includes(ink)).length, top: Math.max(...rows) };
+    };
+    const [stands, lies] = [drawn(house), drawn(flattened)];
+    expect(stands.lit).toBeGreaterThan(0);
+    expect(lies.lit).toBe(0);
+    expect(lies.top).toBeLessThan(stands.top - 6);
+    // Where it stood in the meadow, right of the near lamp, nothing burns.
+    const r = room("fell", 247, 91);
+    expect(r.pixels.filter((ink, i) => ink === INK.lamp && i % r.w > r.w * 0.31 && i % r.w < r.w * 0.45)).toEqual([]);
   });
 
   it("models the shopkeepers and surveyor with their own faces and tools", () => {
