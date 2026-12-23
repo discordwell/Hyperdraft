@@ -1,10 +1,10 @@
-# Only Skating: the harder Hard of 23 December 2026 (c6c737dea), read by 13:20 UTC
+# Only Skating: Hard as it is out since 13:30 UTC on 23 December 2026 (6a1942894, played as 87ad65b9b, which has the same rules), read by 13:52 UTC
 
-- **Hard is very hard now: a strong human should win about one run in five.** Our strongest test player, going boldly over the map, won 6 of 30 runs, so 10 to 37 in 100. On the build before (3c643b6c5) it won 16 of the same 30.
-- **A player with a person's habits wins about one run in eight:** 4 of 30, so 5 to 30 in 100, where it won 20 before.
-- **Act 1 is as it was.** What got harder is every boss after it. Suet the Cook takes 25 health from the strongest player (7 before) and Lord Alabaster 34 (10).
-- **The Last Park is the wall for a strong deck.** 19 of the 30 runs got there and 13 ended there, 12 of them on a blow of The Receiver. Before it ended 2 of 18.
-- **One blow ends too many good runs.** 10 of the strongest player's 24 lost runs ended on one blow while it had more than half of its health. For the other player 8 of 26 ended on one doubled blow of a Bailiff.
-- **Lord Alabaster costs by the bleeding of his marks, not by his men:** 26 of the 38 health he takes in a fight, 4 to 7 on each of the first five turns.
-- **What to change first:** a top on what a Bailiff and The Receiver hit for, and a third off Lord Alabaster's marks. The makers' next build has the first of the two, and it is being played now.
-- How: 60 runs on Hard from the same 30 starts, by players that see only what a player sees.
+- **A strong human should win about one run in four on Hard.** Our strongest test player won 14 of 59 runs, so 15 to 36 in 100. On the build before (c6c737dea) it won 6 of 30.
+- **Lord Alabaster is the wall now.** 52 meetings, 24 runs ended, 36 health a fight; on the build before he ended 3 of 22. Two thirds of what he takes is the bleeding of his marks. With a Bailiff at the door he costs more still, and all the runs that he ended on one blow ended by the Bailiff.
+- **The Last Park is won by whoever gets through its first half.** 14 of 28 meetings ended the run. Eight of them ended on The Receiver's very first blow, four before he stood up at all, none on his last two parts.
+- **That first blow is your own Block coming back.** He takes the Block you have left as he stands up and adds about half of it to his reach. So break Velvet with little Block left, or break his Block before you end the turn.
+- **Suet the Cook is right now:** 14 health and 2 of 55 meetings lost, where it was 25 and 3 of 26.
+- **One blow still ends too many good runs:** 17 of the 45 lost runs ended on one blow from over half health.
+- **What to change first:** a low first blow for the Bailiffs, a third off Lord Alabaster's marks, and a set number for The Receiver's first blow. The makers are at all three.
+- How: 60 runs on Hard from 30 starts, two ways to weigh the price of blessings (8 of 29 and 6 of 30 won, not told apart; one run still plays), by a player that sees only what a player sees. A player with a person's habits plays the next build.
